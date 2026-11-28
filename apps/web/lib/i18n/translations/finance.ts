@@ -51,6 +51,23 @@ export const FINANCE = {
     invColRemitted: 'تم تحويله إلى المؤمِّن',
     invColStatus: 'الحالة',
     invColDue: 'تاريخ الاستحقاق',
+    /* 🔴 DECISION 169 RULING 1 — THE SCREEN'S OWN ACT PHRASE, AND IT IS A COMPOSITION THE OWNER
+     * RATIFIED RATHER THAN ONE I MADE.
+     *
+     * Message 57 reported this as an EMPTY ARABIC CELL and borrowed `caRefusalAct` — whose words
+     * «عرض تقرير حسابات العملاء» name the AGEING REPORT, a different screen on the same
+     * permission. It refused to compose «عرض الفواتير» out of «عرض» and «الفواتير» because
+     * decision 125 forbids making a third word out of two shipped ones, and because ratifying ONE
+     * composition (decision 152 §١'s «عرض الفرص») is not ratifying the pattern.
+     *
+     * ⟶ She has now ratified THIS one, by name, in decision 169 ruling 1: «**«عرض الفواتير»**:
+     *   «عرض» من النصوص الشغّالة و«الفواتير» كلمة الإدارة في ١٦٧/١٣. تركيب صادقت عليه الإدارة».
+     *
+     * ⛔ ITS OWN KEY, never a reword of `caRefusalAct` — decision 169 ruling 1 says that key is not
+     * changed and keeps serving `/client-accounting`, which decision 157 ruling 2 already requires:
+     * one key serving two screens is one key that cannot move. Sliced from her paper's own
+     * guillemets and re-sliced at test time by `decision-169.strings.test.ts`. */
+    invRefusalAct: 'عرض الفواتير',
     caHeading: 'حسابات العملاء',
     caIntro:
       'الذمم المدينة موزّعة بأعمارها حسب العميل — كل فاتورة قسط لم تُحصَّل بالكامل بعد، مقسّمة إلى شرائح 30 و60 و90 يوماً بالقياس إلى التاريخ المرجعي. والصفوف مرتّبة من الأسوأ أولاً (الأقدم ديناً أولاً).',
@@ -247,6 +264,8 @@ export const FINANCE = {
     invColRemitted: 'Remitted to insurer',
     invColStatus: 'Status',
     invColDue: 'Due date',
+    // Decision 169 ruling 1's own English, given in its engineer note: "view invoices".
+    invRefusalAct: 'view invoices',
     caHeading: 'Client accounting',
     caIntro:
       'Accounts receivable aged by customer — every premium invoice that has not yet been collected in full, split into 30 / 60 / 90-day buckets against the reference date. Rows are ordered worst-first (oldest debt first).',

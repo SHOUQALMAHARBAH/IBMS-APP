@@ -140,68 +140,64 @@ export default function InvoicesPage() {
   if (isLoading || !user) return null;
 
   /*
-   * 🔴 THE REFUSAL USES THE CODE'S OWN ACT PHRASE, AND THE PHRASE NAMES THE SIBLING SCREEN.
+   * ✅ DECISION 169 RULING 1 — THE REFUSAL NAMES THIS SCREEN NOW, NOT THE SIBLING ONE.
    *
    * ⚠️ `check:four-states` REFUSED THE FIRST VERSION OF THIS SCREEN, which had no client-side
    * refusal at all: «no permission refusal 10 against a budget of 9 … a screen that refuses
    * without saying so sends somebody to ask for the wrong grant», and that budget only falls. It
-   * was right, and it is why this is here rather than reported as an empty cell.
+   * was right, and it is why a refusal is here at all.
    *
-   * ⛔ BUT «عرض الفواتير» IS NOT SHIPPED AND IS NOT COMPOSED HERE. It would be «عرض» (four
-   * shipping keys) joined to «الفواتير» — the composition decision 125 forbids, which `/employees`
-   * reported as an empty cell and which the owner later ratified ONCE, as «عرض الفرص» (decision
-   * 152 §١). Ratifying one composition is not ratifying the pattern. Measured: all 110
-   * `*RefusalAct` keys are screen-specific and not one of them mentions an invoice.
+   * Message 57 then shipped it borrowing `caRefusalAct` and REPORTED the defect rather than
+   * papering over it: that phrase is «عرض تقرير حسابات العملاء», which names the AGEING REPORT —
+   * a different screen on the same permission. It declined to compose «عرض الفواتير» out of «عرض»
+   * and «الفواتير», because decision 125 forbids making a third word out of two shipped ones and
+   * ratifying ONE composition (decision 152 §١) is not ratifying the pattern.
    *
-   * ⟶ So it takes `caRefusalAct`, the act phrase of the very code this screen is gated on
-   *   (`client-accounting.read`), SLICED rather than written. ⚠️ AND IT NAMES THE SIBLING SCREEN —
-   *   «عرض تقرير حسابات العملاء», the ageing report — which is the one thing wrong with it and is
-   *   REPORTED rather than papered over. What the reader actually needs is in the sentence's other
-   *   half: `({name})` carries the permission's own ratified Arabic name, which is what they ask
-   *   their administrator for.
+   * ⟶ Decision 169 ruling 1 ratifies this one by name, so the screen takes its OWN act phrase,
+   *   `invRefusalAct`. ⛔ `caRefusalAct` IS NOT CHANGED and keeps serving `/client-accounting` —
+   *   ruling 1 says so, and decision 157 ruling 2 already required it: one key serving two screens
+   *   is one key that cannot move.
    *
-   *   ⚠️ And that name, «يرى ما لم يُقبَض من العملاء وأعماره», itself describes the ageing report —
-   *   so the code she named for one surface now has two. Hers to settle; ⛔ neither the code nor
-   *   the name is changed here.
+   *   ⚠️ AND THE PERMISSION'S OWN NAME IS SETTLED RATHER THAN OUTSTANDING. The sentence's other
+   *   half interpolates `({name})` — «يرى ما لم يُقبَض من العملاء وأعماره» — which describes the
+   *   ageing report, and message 57 handed that back as a finding. Decision 169 ruling 3 answers
+   *   it: the name STAYS as it is, because this screen shows the collected and the uncollected
+   *   too. ⛔ Neither the code nor its name is changed.
    */
   if (!canRead) {
     return (
       <main style={pageStackStyle}>
         <p role="alert">
-          {permissionRefusal(t, 'caRefusalAct', 'client-accounting.read')}
+          {permissionRefusal(t, 'invRefusalAct', 'client-accounting.read')}
         </p>
       </main>
     );
   }
 
   /*
-   * ⚠⚠ AND THE SCREEN'S OWN ACT PHRASE IS STILL AN EMPTY ARABIC CELL.
+   * ✅ AND THE SCREEN'S ACT PHRASE IS NO LONGER AN EMPTY CELL — decision 169 ruling 1 gives it.
    *
-   * `permissionRefusal` interpolates an ACT into «ليست لديك صلاحية {act}», and the act here would
-   * be «عرض الفواتير» — «عرض» (four shipping keys) joined to «الفواتير» (three). ⛔ That is
-   * making a third word out of two shipped ones, which decision 125 forbids: `/employees` kept the
-   * bare «عرض» and reported «فتح الفرص» as an empty cell for exactly this reason, and the owner
-   * then RATIFIED «عرض الفرص» herself in decision 152 §١. Ratifying one composition is not
-   * ratifying the pattern, and all 110 `*RefusalAct` keys are screen-specific — there is no generic
-   * one to borrow.
+   * `permissionRefusal` interpolates an ACT into «ليست لديك صلاحية {act}», and the act here is
+   * `invRefusalAct` «عرض الفواتير», which the owner ratified by name. Message 57 reported it as an
+   * empty cell for the right reason — «عرض» joined to «الفواتير» is the composition decision 125
+   * forbids, and ratifying ONE (decision 152 §١) is not ratifying the pattern — and it is filled
+   * here because she filled it, not because the reasoning changed.
    *
-   * ⛔ AND THE NEAREST SHIPPING ACT IS FALSE HERE: `caRefusalAct` is «عرض تقرير حسابات العملاء»,
-   * which names the AGEING REPORT — a different screen on the same permission.
-   *
-   * ⟶ So what stands in for it is the two gates that need no new word: the nav entry carries
-   *   `client-accounting.read`, so a reader without it never sees the link (`destinations.ts`);
-   *   and a direct URL visit gets the SERVER's own 403 surfaced through `loadError` below. That is
-   *   §C's raw-English problem, which this message explicitly excludes — named here so the next
-   *   session finds it rather than rediscovering it.
+   * ⛔ AND THE TWO GATES THAT STOOD IN FOR IT STAY, because neither was a substitute: the nav
+   * entry carries `client-accounting.read`, so a reader without it never sees the link
+   * (`destinations.ts`), and a direct URL visit gets the SERVER's own 403 surfaced through
+   * `loadError` below. ⚠️ That second one is still raw English, which no message has ruled on —
+   * named here so the next session finds it rather than rediscovering it.
    */
   return (
     <main style={pageStackStyle}>
       {/*
-        ⚠️ NO DESCRIPTION, AND THAT IS AN EMPTY ARABIC CELL rather than an omission.
-        `PageHeader`'s `description` is optional, and every sibling finance screen has a ruled
-        intro paragraph (`caIntro`, `iaIntro`, `brIntro`). Decision 167/13 gives the TITLE
-        («الفواتير») and the two buttons and no intro, and composing one out of other screens'
-        sentences is what decision 125 forbids. ⟶ Reported; hers to give in one line.
+        ✅ NO DESCRIPTION, AND THAT CELL IS NOW REMOVED RATHER THAN EMPTY — decision 169 ruling 2:
+        «لا فقرة. الخانة تُشال، لا تُملأ». Message 57 reported it as an empty Arabic cell, because
+        `PageHeader`'s `description` is optional while every sibling finance screen has a ruled
+        intro paragraph (`caIntro`, `iaIntro`, `brIntro`) — so the absence read as something owed.
+        It is not owed: she ruled this screen has no intro. ⛔ So nothing is composed here, and
+        ⛔ the empty cell is CLOSED rather than carried forward to the next session's report.
       */}
       <PageHeader title={t('invHeading')} />
 
