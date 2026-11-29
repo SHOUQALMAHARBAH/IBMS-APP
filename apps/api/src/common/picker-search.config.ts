@@ -54,6 +54,17 @@
  * A code added here that no screen needs is not caught by anything, deliberately — widening a picker is
  * a judgement about who may search a register, and a guard that refused it would refuse the entity's
  * own read code above.
+ *
+ * ✅ AND THE CLAIM PICKER WAS ADDED TO BOTH MAPS IN THE COMMIT THAT BUILT IT (decision 170), which
+ * took the report from **33 (picker, screen) pairs to 35, 0 stuck** — the second new pair being
+ * `/complaints` under the USER picker, which it had never been listed under even though that screen
+ * now names the officer a complaint is assigned to.
+ *
+ * ⚠️ That is the OPPOSITE of what `DOCUMENT_SEARCH_CODES` below records, and the difference is worth
+ *   knowing: the document route is DELIBERATELY narrow, so a screen-side entry for it would print a
+ *   permanent stuck row with nowhere to say it is decided — which is how a correct refusal gets
+ *   "fixed" by widening. The claim route has no such narrowness: every `complaint.log` holder reaches
+ *   it, so the entry reports `ok` and the join is VISIBLE rather than defended by tests alone.
  */
 
 /**

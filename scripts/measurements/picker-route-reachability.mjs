@@ -112,11 +112,29 @@ const PICKERS = {
   user: {
     route: routeCodes('USER_SEARCH_CODES'),
     screens: {
+      // OWNER DECISION 170 — `/complaints` names the officer a complaint is ASSIGNED to, which was a
+      // typed `responsibleEmployeeUserId` until this picker replaced it.
+      complaints: ['complaint.log'],
       consent: ['consent.manage'],
       'information-assets': ['information-asset.manage'],
       'payment-channels': ['payment-channel.read'],
       'regulatory-compliance': ['compliance-calendar.manage', 'license.manage'],
       'sales-performance': ['dashboard.sales.view'],
+    },
+  },
+  /*
+   * OWNER DECISION 170 — the disputed claim on `/complaints`.
+   *
+   * ONE SCREEN, and it is the one the decision was written from: a complaint about a delayed claim
+   * has to name that claim, and the field asked for a uuid. The route's gate is the claim read codes
+   * PLUS `complaint.log`, which is what makes this report `ok` rather than stuck — on the claim codes
+   * alone, COMPLIANCE_OFFICER and FINANCE_COLLECTIONS_OFFICER would be refused the picker on their
+   * own screen.
+   */
+  claim: {
+    route: routeCodes('CLAIM_SEARCH_CODES'),
+    screens: {
+      complaints: ['complaint.log'],
     },
   },
   branch: {

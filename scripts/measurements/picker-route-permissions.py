@@ -38,8 +38,9 @@ import os
 import re
 import sys
 
-# The four the owner named, plus the two that already have a route — kept in the measurement so the
-# union for each can be re-checked rather than taken from a commit message.
+# The four the owner named, plus the two that already had a route when this was written, plus the
+# CLAIM picker added under decision 170 — kept in the measurement so the union for each can be
+# re-checked rather than taken from a commit message.
 ENTITIES: dict[str, list[str]] = {
     "insurer": ["insurerId"],
     "policy": ["policyId", "summaryPolicyId"],
@@ -47,6 +48,13 @@ ENTITIES: dict[str, list[str]] = {
     "branch": ["branchId"],
     "employee": ["employeeId"],
     "customer": ["customerId"],
+    # OWNER DECISION 170. `/complaints` is the only screen in the tree that names a claim by id
+    # (measured: one `page.tsx` under `app/(app)` contains `claimId`), and it is the disputed claim a
+    # complaint is filed about. Kept here rather than left out — unlike `documentId`, whose route is
+    # DELIBERATELY narrow and would print a permanent stuck row with nowhere to say it is decided
+    # (see `common/picker-search.config.ts`), every `complaint.log` holder reaches the claim route, so
+    # this entry reports `ok` and the join becomes visible instead of being defended by tests alone.
+    "claim": ["claimId"],
 }
 
 PERMISSION_PATTERNS = [
