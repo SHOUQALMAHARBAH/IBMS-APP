@@ -15,16 +15,16 @@ A rule with no row in that map prints as an EMPTY CELL rather than silently defa
 
 🔴 AND IT IS IN `check:guards`, NOT `check:screen-pass`, BECAUSE CI DOES NOT RUN THAT BUNDLE
 --------------------------------------------------------------------------------------------
-Measured 2026-11-29 against `.github/workflows/ci.yml`: CI runs **nine** `check:*` steps —
-`css-properties`, `token-contrast`, `inline-styles`, `opacity-muting`, `literal-colours`,
-`dead-helpers`, `maker-checker-pairs`, and the two BUNDLES `check:guards` and `check:docs`.
-**`check:screen-pass` is not one of them.** Of its seventeen constituent gates CI reaches only
-five, each named individually.
+Measured 2026-11-29 across ALL THREE workflow files: nine `check:*` invocations, three of which are
+bundles, and **`check:screen-pass` is not among them**. Taking the transitive closure —
+`scripts/measurements/ci-gate-coverage.py`, which is where this figure is re-run rather than
+recalled — **CI reaches 19 of the 36 leaf gates and does not run 17.**
 
 ⚠️ AND SIX RECORDED NOTES SAY OTHERWISE — «in `check:screen-pass` and so in CI», written when
 `check:eastern-digits` and `check:role-act-word` were added among others. The first half is true
-and the second half has never been. So those gates run on a developer's machine and nowhere else,
-and a branch can be merged with any of them red.
+and the second half has never been. Among the seventeen are those two plus
+`check:rendered-identifiers`, `check:typed-identifiers` and `check:four-states` — three ratchets
+past batches tightened BY NAME, each of which can therefore be left red by a merge.
 
 ⟶ This gate is joined to `check:guards` so it actually runs where it matters. ⛔ That is a
 WORKAROUND and not the fix: `check:guards`' CI step is named "Every brain guard is present,
