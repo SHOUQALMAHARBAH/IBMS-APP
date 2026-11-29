@@ -220,6 +220,37 @@ export const COMMON = {
     entitySearchDocumentPlaceholder: 'اسم الملف — ثلاثة أحرف على الأقل',
     entitySearchDocumentNoMatches: 'لا يوجد مستند مطابق لما أدخلته.',
     entitySearchDocumentError: 'تعذّر تنفيذ البحث عن المستندات. حاول مرة أخرى.',
+    /*
+     * THE DISPUTED-CLAIM PICKER's own words (owner decision 170) — ⛔ NOT ONE OF THEM IS NEW.
+     *
+     * All five are SLICED byte-for-byte from the keys the claims QUEUE already ships for this same
+     * entity, and `decision-170.strings.test.ts` re-slices and compares at test time. Their OWN keys
+     * rather than a second render of the queue's (decision 157 ruling 2): a reword of the queue's
+     * search box must not move a word inside a picker on another screen.
+     *
+     * «مطالبة», never «شكوى» and never «وثيقة» — the same noun-collision care the document source
+     * one block up takes: in this product «وثيقة» is the POLICY, and the thing being chosen here is
+     * the CLAIM a complaint disputes.
+     *
+     * ⚠️ TWO SLICES ARE SUB-SPANS AND BOTH ARE SHORTER ON PURPOSE:
+     *
+     *   - the PLACEHOLDER takes the queue's FIRST segment only («رقم المطالبة»). The queue's full
+     *     value promises the insurer reference and the policy number as well, and this picker matches
+     *     NEITHER — decision 170 ruling 3 bounds it to what it displays — so the whole value would be
+     *     a false promise. ⚠️ It is therefore incomplete rather than false: it does not mention that
+     *     the customer's NAME matches too. A span saying both is an EMPTY CELL, reported, and not
+     *     composed out of two shipping ones.
+     *   - `noMatches` takes the queue's FIRST SENTENCE only. The second — «جرّب مرجعاً أو حالة
+     *     أخرى.» — tells the reader to try another STATUS, and a picker has no status control.
+     */
+    entitySearchClaimLabel: 'بحث',
+    entitySearchClaimPlaceholder: 'رقم المطالبة',
+    entitySearchClaimNoMatches: 'لا توجد مطالبة تطابق هذا البحث.',
+    entitySearchClaimError: 'تعذر تحميل المطالبات — حاول مرة أخرى.',
+    /* A claim is NOTIFIED before it is registered and the number arrives with registration, so this
+       is a real state rather than a blank first column — the treatment `entitySearchPolicyUnnumbered`
+       above already gives the same case on a policy. */
+    entitySearchClaimUnnumbered: 'لم يُسجَّل رقم مطالبة بعد',
     // DiscardControl.tsx — withdrawing a record raised in error, shared by policy / claim / endorsement /
     // recommendation. NOT «إلغاء» anywhere: that word is this product's CANCELLATION (a cancellation
     // endorsement on a live policy), and reusing it here would make a withdrawal read as cancelling the
@@ -483,6 +514,11 @@ export const COMMON = {
       'The file name — at least three characters',
     entitySearchDocumentNoMatches: 'No document matches what you entered.',
     entitySearchDocumentError: 'The document search could not run. Try again.',
+    entitySearchClaimLabel: 'Search',
+    entitySearchClaimPlaceholder: 'Claim number',
+    entitySearchClaimNoMatches: 'No claim matches this search.',
+    entitySearchClaimError: 'Could not load claims — try again.',
+    entitySearchClaimUnnumbered: 'No claim number yet',
     // DiscardControl.tsx — see the note in the Arabic block above on why «إلغاء» is not used there.
     discardButton: 'Withdraw as raised in error',
     discardHeading: 'Withdraw a record raised in error',

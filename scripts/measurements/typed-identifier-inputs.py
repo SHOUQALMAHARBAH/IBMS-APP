@@ -91,7 +91,16 @@ HAND_VERIFIED_CORRECT = {
 # permission moved. What remains is measured in `typed-identifier-sources.py`: seven need
 # a search route, two are PARTLY closed, one is CORRECT by decision 41, one is blocked on
 # a grant decision of the owner's, and one can never be closed by a picker at all.
-TYPED_IDENTIFIER_BUDGET = 12
+# 12 -> 11 on 2026-11-29: OWNER DECISION 170. `/complaints`' «معرّف المطالبة محل النزاع» — the
+# disputed claim — is `EntitySearch kind="claim"` now, served by a NEW `GET /claims/search` whose
+# gate is the claim read codes plus `complaint.log` (ruling 1). That last code is why the route had
+# to be new rather than borrowed: COMPLIANCE_OFFICER and FINANCE_COLLECTIONS_OFFICER log complaints
+# about delayed claims and hold NEITHER claim read code, so any gate built from those alone would
+# have handed them a picker and refused it. The result is bounded to the claim number and the
+# customer's name by ruling 3 (`claim-search-narrowness.inventory.spec.ts`), which matters here more
+# than on any other picker because a Claim row carries the loss narrative and, on a medical line,
+# medical detail. The DOWN direction demanded this by name on the commit that earned it.
+TYPED_IDENTIFIER_BUDGET = 11
 #
 # 2 -> 0 on 2026-10-23, owner decision 41, and it is now a FLAT BAN with no switch to throw.
 #

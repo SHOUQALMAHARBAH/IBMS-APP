@@ -104,12 +104,26 @@ BLOCKED_ON_A_DECISION = {
 
 # field -> the MODEL a route would have to search, and what makes it hard.
 NEEDS_A_ROUTE = {
-    'claimId': 'Claim. A claim carries a `claimNumber` that is broker-internal and OPTIONAL '
-               '(null on 78 of 82 claims measured), so a route would have to search the '
-               'customer and the loss date rather than a reference.',
+    #: 🔴 `claimId` WAS HERE AND IS NOT ANY MORE — OWNER DECISION 170, 2026-11-29. The row read:
+    #:
+    #:   "Claim. A claim carries a `claimNumber` that is broker-internal and OPTIONAL (null on 78
+    #:    of 82 claims measured), so a route would have to search the customer and the loss date
+    #:    rather than a reference."
+    #:
+    #: Deleted because `GET /claims/search` now exists and `/complaints` uses it, so a row claiming
+    #: no source serves this model describes a finding that cannot occur — the STALE direction, and
+    #: the same reason nine declared parenthetical rows had to go in one commit.
+    #:
+    #: ⚠️ ITS MEASUREMENT WAS RIGHT AND HAS ONLY GOT STRONGER, which is why it is kept here as
+    #:   history rather than erased: re-measured on dev before the route was built,
+    #:   `scripts/measurements/claim-picker-population.ts` reports **0 of 22** live claims carrying a
+    #:   number — 100% null against the recorded 95%. So the route really could not be built on the
+    #:   number alone, and it is not: it matches the claim number AND the customer's legal name, and
+    #:   DISPLAYS the loss date beside them, which is the third field that old note predicted would
+    #:   be needed. The one thing the note got wrong was treating "hard" as "not yet".
     'vendorId': 'Vendor. The third party a data-sharing approval is for — the record that makes '
                 'sending personal data to them lawful at all. A vendor has a name, so this is '
-                'the most ordinary of the seven.',
+                'the most ordinary of the six.',
     'eventPiPolicyId': 'ProfessionalIndemnityPolicy — a DIFFERENT model from `Policy`. The '
                        'existing `policy` source would search the wrong table and answer '
                        'nothing for every term, which is why this map is derived and not '

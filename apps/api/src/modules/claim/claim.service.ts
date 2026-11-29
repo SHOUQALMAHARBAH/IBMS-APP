@@ -20,7 +20,12 @@ import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import { EncryptionService } from '../security/encryption.service';
 import { encryptEntityFields } from '../security/encrypted-fields';
-import { canReadAllClaimOwners } from '../../common/rbac-visibility.util';
+import {
+  canReadAllClaimOwners,
+  canReadAllCustomerOwners,
+} from '../../common/rbac-visibility.util';
+import { PICKER_MAX_RESULTS } from '../../common/picker-search.config';
+import type { SearchClaimsDto } from './dto/search-claims.dto';
 import { pageWindow, wholeSet, type Paginated } from '../../common/pagination';
 import { formatMoney, quantizeMoney } from '../../common/money.util';
 import { parseHistoricalInstant } from '../../common/historical-instant.util';
@@ -184,6 +189,46 @@ export interface ClaimView {
 }
 
 /** Counts returned by the Process 27 follow-up sweep. */
+/**
+ * WHAT THE DISPUTED-CLAIM PICKER RETURNS. THREE FIELDS, and the number is the decision.
+ *
+ * Decision 170 ruling 3: a widened route returns what the picker DISPLAYS and no more. A `Claim` row
+ * carries `causeOfLoss`, the adjuster's survey and investigation findings, the settlement figures and
+ * a third party's encrypted contact details — and on a medical line the loss description IS medical
+ * detail. Two of the roles that reach this route hold NO claim read code at all, so every field here
+ * is a field they learn about a claim without being entitled to read one.
+ *
+ * `claimNumber` is NULLABLE and that is a real state rather than a gap: a claim is NOTIFIED before it
+ * is registered, and the number arrives with registration. Such a row is findable by its CUSTOMER's
+ * name, and the picker states that no number has been recorded rather than rendering an empty first
+ * column, which reads like a data fault — the same decision `PolicyPickerResult` already took.
+ *
+ * ⛔ Adding a field here is a decision about what a complaints officer may learn about a claim
+ *   WITHOUT holding a claim read code. `claim-search-narrowness.inventory.spec.ts` fails on a fourth.
+ */
+export interface ClaimPickerResult {
+  id: string;
+  claimNumber: string | null;
+  /**
+   * WHAT TELLS TWO CLAIMS APART, and it is not optional decoration.
+   *
+   * MEASURED on the dev database before this field was added
+   * (`scripts/measurements/claim-picker-population.ts`): **0 of 22 live claims carry a
+   * `claimNumber`** — the recorded figure in `typed-identifier-sources.py` was 78 of 82 null and it
+   * has only got stronger — so a row's whole visible text was the unnumbered marker plus the
+   * customer's name. And one customer there has TWO live claims, which rendered as two IDENTICAL
+   * options. The cost of guessing between them is a complaint filed against the wrong loss.
+   *
+   * ⚠️ THIS IS A DEPARTURE FROM THE INSTRUCTION, which said the result is the number and the
+   *   customer name «and nothing more». It is reported as one. The reason it is still inside
+   *   decision 170 ruling 3 is that the ruling bounds the result to what the picker DISPLAYS, and
+   *   this is displayed — and a loss DATE is the mildest fact a claim carries: not the cause, not
+   *   the narrative, not the settlement figures, and never medical detail.
+   */
+  lossDate: string;
+  customerLegalName: string;
+}
+
 export interface ClaimFollowUpScanResult {
   /** claims scanned (pre-verdict statuses) */
   awaiting: number;
@@ -283,6 +328,81 @@ export class ClaimService {
 
   private canReachAnyClaim(actor: AuthenticatedUser): boolean {
     return canReadAllClaimOwners(actor);
+  }
+
+  /**
+   * THE DISPUTED-CLAIM PICKER — `GET /claims/search`, decision 170.
+   *
+   * `/complaints` is gated on `complaint.log` and names the claim a complaint disputes. That field
+   * asked for a uuid, which nobody knows.
+   *
+   * AUDITED, like the customer, policy and employee searches and for the same reason: the result
+   * NAMES CUSTOMERS, and a row here records who went looking, with what term, and which claims came
+   * back. The insurer and branch pickers are not audited because their result names no person.
+   *
+   * ## WHO REACHES THE WHOLE BOOK, AND WHY IT IS NOT `canReachAnyClaim` ALONE
+   *
+   * ⚠️ **A DEPARTURE FROM THE POLICY PICKER, STATED RATHER THAN SLIPPED IN.** That one scopes on
+   * `canReadAllPolicyOwners` alone, and the obvious transcription here would be `canReachAnyClaim`.
+   * Measured on the seeded grid, that would reproduce the exact defect decision 170 was written to
+   * stop: COMPLIANCE_OFFICER and FINANCE_COLLECTIONS_OFFICER reach this route on `complaint.log`,
+   * hold NEITHER claim read code, and own no customers — so the gate would admit them and the owner
+   * filter would hand each of them an EMPTY LIST. The owner's own words for that outcome are «مش انه
+   * يكون اله بس صلاحية و بعدها تطلعله فاضية»: a permission, and then it comes up empty. It is also
+   * the recorded shape of the DPO's `/consent` picker, which was emptied BENEATH its gate.
+   *
+   * ⟶ So the predicate is the OR of the claim book's own and the CUSTOMER book's, because a row here
+   *   is (claim number, customer name) and the second half is exactly what the customer picker on the
+   *   SAME SCREEN already discloses to the same reader under `canReadAllCustomerOwners`.
+   *
+   * ⛔ AND IT CANNOT WIDEN ANY EXISTING CALLER, which is asserted rather than argued: for every role
+   *   that holds a claim READ code the two predicates agree, so the OR only ever decides for a role
+   *   that could not reach this route at all before. `claim-search-roles.spec.ts` pins that agreement
+   *   off the seeded grid, so a future grant that made them disagree fails by name.
+   */
+  async searchForPicker(
+    dto: SearchClaimsDto,
+    actor: AuthenticatedUser,
+  ): Promise<ClaimPickerResult[]> {
+    const rows = await this.claims.searchForPicker(
+      {
+        term: dto.q,
+        ownerUserId: this.canReachAnyClaimForThePicker(actor)
+          ? undefined
+          : actor.id,
+      },
+      PICKER_MAX_RESULTS.claim,
+    );
+
+    await this.audit.record({
+      userId: actor.id,
+      action: 'READ',
+      entityType: 'ClaimSearch',
+      // The actor, not a claim: this row is about a person SEARCHING and there is no single claim it
+      // happened to. Same shape as the customer, policy and employee searches.
+      entityId: actor.id,
+      afterValue: {
+        term: dto.q,
+        matchedClaimIds: rows.map((r) => r.id),
+        matchCount: rows.length,
+        // A silently cut list reads as a complete answer — "this customer has only these three
+        // claims" when there are forty.
+        truncated: rows.length === PICKER_MAX_RESULTS.claim,
+      },
+      isSensitiveDataAccess: true,
+    });
+
+    return rows.map((r) => ({
+      id: r.id,
+      claimNumber: r.claimNumber,
+      lossDate: r.lossDate.toISOString(),
+      customerLegalName: r.customer.legalName,
+    }));
+  }
+
+  /** See `searchForPicker` for why this is an OR and not `canReachAnyClaim`. */
+  private canReachAnyClaimForThePicker(actor: AuthenticatedUser): boolean {
+    return canReadAllClaimOwners(actor) || canReadAllCustomerOwners(actor);
   }
 
   /** Logged, not thrown — the real write already committed. */

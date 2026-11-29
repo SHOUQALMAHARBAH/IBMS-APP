@@ -10,6 +10,8 @@ import { DecideClaimAssessmentDto } from './dto/decide-claim-assessment.dto';
 import { RecordSettlementDto } from './dto/record-settlement.dto';
 import { CloseClaimDto } from './dto/close-claim.dto';
 import { ListClaimsQueryDto } from './dto/list-claims-query.dto';
+import { SearchClaimsDto } from './dto/search-claims.dto';
+import { CLAIM_SEARCH_CODES } from '../../common/picker-search.config';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { DiscardDto } from '../../common/dto/discard.dto';
@@ -41,6 +43,30 @@ export class ClaimController {
   @Post()
   notify(@Body() dto: NotifyClaimDto, @CurrentUser() user: AuthenticatedUser) {
     return this.claims.notify(dto, user);
+  }
+
+  /**
+   * THE DISPUTED-CLAIM PICKER's source — the chooser behind `/complaints`' «المطالبة محل النزاع».
+   *
+   * Gated on ANY OF `CLAIM_SEARCH_CODES`, which is the claim read codes PLUS `complaint.log` —
+   * **OWNER DECISION 170 ruling 1**, and here the widening is not a no-op: COMPLIANCE_OFFICER and
+   * FINANCE_COLLECTIONS_OFFICER log complaints about delayed claims and hold NEITHER claim read code,
+   * so this route refused them before. `PermissionsGuard` ORs its codes, so the spread is exactly
+   * "any one of these is enough".
+   *
+   * ⛔ A ROUTE widening and NEVER a grant (ruling 2) — no role received a code, and
+   *   `claim-search-roles.spec.ts` asserts the admitted set BY NAME, before and after.
+   *
+   * DECLARED BEFORE ANY `:id` ROUTE so `search` is never parsed as a claim id — the same reason
+   * `follow-up-sweep` below is where it is.
+   */
+  @RequirePermissions(...CLAIM_SEARCH_CODES)
+  @Get('search')
+  searchForPicker(
+    @Query() query: SearchClaimsDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.claims.searchForPicker(query, user);
   }
 
   /** Process 27 — run the insurer non-response follow-up sweep now (it is

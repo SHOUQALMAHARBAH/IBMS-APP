@@ -56,7 +56,12 @@ SITE = re.compile(r"style=\{\{")
 # collection forms moved out of `FinanceSection` into `components/finance/InvoiceCollectionControls`
 # — which is OUTSIDE these roots' screen count only for the wrapper that went, not for the forms
 # themselves. The DOWN direction demanded this by name on the commit that earned it.
-SCREEN_BUDGET = 1055
+# 1055 -> 1050 on 2026-11-29: DECISION 170. `/complaints` split its one free-text box per row
+# into a control per action, which multiplies the layout that cell needs — so all five of the
+# screen's objects were hoisted into `app/(app)/complaints/complaints.styles.ts` rather than
+# leaving them inline and adding more beside them. The screen's own count is now ZERO. The DOWN
+# direction demanded this by name on the commit that earned it.
+SCREEN_BUDGET = 1050
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

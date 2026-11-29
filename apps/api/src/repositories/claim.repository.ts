@@ -204,6 +204,69 @@ export type ClaimDocumentWithFile = ClaimDocument & { document: Document };
  * post-transition artefacts (the `REGISTERED` history row + the `Adjuster`)
  * are written here.
  */
+/**
+ * WHAT A CLAIM PICKER MAY MATCH ON — the disputed-claim chooser behind `GET /claims/search`.
+ *
+ * ## A PURE FUNCTION, and that is the point rather than a tidiness
+ *
+ * Inlined inside the `findMany` below, these clauses would be reachable only through a real Prisma
+ * client, which means only through an api e2e — and an api e2e does not run on the authoring machine
+ * (recorded: the db-test credentials fail here). Extracted, every branch and every composition is
+ * provable locally by `claim-search-where.spec.ts`. That is message 57 §29's lesson pointed the
+ * useful way round: when a change makes something locally provable that was not, prove it locally.
+ *
+ * ## It matches EXACTLY what the picker displays, and no more
+ *
+ * Decision 170 ruling 3 bounds a widened route to what the picker shows, which here is the claim
+ * number and the customer's name. The claims QUEUE additionally matches `insurerClaimReference` and
+ * the policy's number and line — right there, because those columns are on that screen. Here they
+ * would return rows for a reason the reader cannot see, and on a route two roles reach WITHOUT any
+ * claim read code that is a disclosure with no visible cause.
+ *
+ * ## `ownerUserId` is applied HERE, in the `where`
+ *
+ * Never to the rows afterwards. A filter applied after a bounded read lets the page size decide what
+ * the caller cannot see — the recorded `DpoWorkspaceService` defect, which this repository's policy
+ * sibling also records. `undefined` means this caller reaches the whole claims book.
+ *
+ * ⚠️ AND A DISCARDED CLAIM IS EXCLUDED, which the claims queue does NOT do. A chooser offers a record
+ *   to act ON; a claim withdrawn as raised in error is not one a complaint should be filed against,
+ *   and the queue shows them because its job is to show the office its own record.
+ */
+export interface ClaimSearchFilter {
+  /** Matched against the claim number and the customer's legal name — the two fields displayed. */
+  term: string;
+  /** `undefined` = the whole claims book. Otherwise only claims whose Customer this user owns. */
+  ownerUserId: string | undefined;
+}
+
+export function buildClaimSearchWhere(
+  filter: ClaimSearchFilter,
+): Prisma.ClaimWhereInput {
+  const contains = {
+    contains: filter.term,
+    mode: 'insensitive',
+  } as const;
+
+  /*
+   * THE OWNER FILTER AND THE SEARCH BOTH WANT TO WRITE `customer`, so the owner clause is top-level
+   * and the name match lives inside `OR`. That is the hazard message 57 §30 found on the invoice
+   * builder and it is the same one here: hoisting the customer-name match out of `OR` would
+   * OVERWRITE the owner filter and widen the read to every customer in the office. Pinned in both
+   * directions by the spec.
+   */
+  const where: Prisma.ClaimWhereInput = {
+    discardedAt: null,
+    OR: [{ claimNumber: contains }, { customer: { legalName: contains } }],
+  };
+
+  if (filter.ownerUserId !== undefined) {
+    where.customer = { ownerUserId: filter.ownerUserId };
+  }
+
+  return where;
+}
+
 @Injectable()
 export class ClaimRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -463,6 +526,52 @@ export class ClaimRepository {
   countForActor(filter: ListClaimsFilter): Promise<number> {
     return this.prisma.client.claim.count({
       where: buildClaimListWhere(filter),
+    });
+  }
+
+  /**
+   * THE DISPUTED-CLAIM PICKER's source — `GET /claims/search`.
+   *
+   * TWO COLUMNS AND A JOINED NAME, and the SELECT is the enforcement rather than the service's
+   * projection: a `Claim` row carries `causeOfLoss`, the adjuster's findings and a third party's
+   * encrypted contact details, and on a medical line the loss description IS medical detail. Decision
+   * 170 ruling 3 bounds a widened route to what the picker displays, so nothing else is read from the
+   * database at all — `claim-search-narrowness.inventory.spec.ts` fails if a column is added here,
+   * which a request test could not catch (a new column can be selected and simply be null in the
+   * fixture).
+   *
+   * ⛔ NOT `CLAIM_INCLUDE`, which pulls the policy, every coverage-schedule window, the status trail
+   *   and the third-party child. That include exists for a claim read; this is a chooser.
+   *
+   * `orderBy` is TOTAL — `claimNumber` is nullable, so it cannot carry one alone, and an unstable
+   * secondary order puts a row on two pages or none (message 48 §3).
+   */
+  searchForPicker(
+    filter: ClaimSearchFilter,
+    take: number,
+  ): Promise<
+    {
+      id: string;
+      claimNumber: string | null;
+      lossDate: Date;
+      customer: { legalName: string };
+    }[]
+  > {
+    return this.prisma.client.claim.findMany({
+      where: buildClaimSearchWhere(filter),
+      select: {
+        id: true,
+        claimNumber: true,
+        // THE LOSS DATE, and it is the one field here that is not simply "what the row is called".
+        // Measured on dev: 0 of 22 live claims carry a `claimNumber`, and one customer has TWO —
+        // so number-plus-name rendered two IDENTICAL options and choosing between them was a coin
+        // toss whose cost is a complaint filed against the wrong loss. Decision 170 ruling 3 bounds
+        // this result to what the picker DISPLAYS, and the picker displays this.
+        lossDate: true,
+        customer: { select: { legalName: true } },
+      },
+      orderBy: [{ claimNumber: 'asc' }, { id: 'asc' }],
+      take,
     });
   }
 

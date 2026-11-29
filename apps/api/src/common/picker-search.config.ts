@@ -126,13 +126,46 @@ export const INSURER_SEARCH_CODES = [
 export const POLICY_SEARCH_CODES = ['policy.read', 'document.read'] as const;
 
 /**
- * `GET /admin/users/search` — the five screens that name an OWNER of something (an information asset, a
- * licence, a payment channel, a consent record, a sales target).
+ * `GET /admin/users/search` — the screens that name a PERSON against a record: the five that name an
+ * OWNER of something (an information asset, a licence, a payment channel, a consent record, a sales
+ * target) plus `/complaints`, which names the officer a complaint is ASSIGNED to.
  *
  * Narrower in CONTENT than `GET /admin/users`, not merely in filtering: a name and an id, no email and
  * no role list. The precedent is `GET /audit-trail/actors`, whose own comment explains why an email
  * beside every actor would put a contact list in front of a read-only auditor for no gain. Here the
  * same reasoning applies to five screens' worth of readers.
+ *
+ * ## `complaint.log` IS HERE BY DECISION 170, AND IT WIDENS THE ROUTE TO NOBODY TODAY
+ *
+ * `/complaints` assigns a complaint to the person who will handle it, which is the owner's own
+ * example («Laila logs a complaint about a delayed claim and must assign it to Samer»). That field
+ * used to be a typed `responsibleEmployeeUserId`; it is `EntitySearch kind="user"` now, so the
+ * screen's own code belongs in this list by ruling 1.
+ *
+ * **MEASURED BEFORE ADDING IT, AND THE EFFECT ON THE SEEDED GRID IS ZERO.** All five
+ * `complaint.log` holders already reach this route, and every one of them by a DIFFERENT code:
+ *
+ *   | role                        | already admitted by                                              |
+ *   |-----------------------------|------------------------------------------------------------------|
+ *   | BRANCH_DEPARTMENT_MANAGER   | `dashboard.sales.view`                                            |
+ *   | CLAIMS_OFFICER              | `consent.manage`                                                  |
+ *   | COMPLIANCE_OFFICER          | `information-asset.manage`, `compliance-calendar.manage`, `license.manage` |
+ *   | FINANCE_COLLECTIONS_OFFICER | `payment-channel.read`                                            |
+ *   | SALES_RELATIONSHIP_OFFICER  | `consent.manage`, `dashboard.sales.view`                          |
+ *
+ * So this closes the rule's gap for a CUSTOM office role holding `complaint.log` ALONE — which
+ * decision 131 makes the ordinary case, since a new office starts with the office-administrator role
+ * and defines the rest itself — and changes nothing for any seeded role. It is stated rather than
+ * left to be rediscovered, exactly as `consent.manage` is above: "the screen's reader is refused at
+ * the gate" is NOT the premise here, and a reader who assumed it was would go looking for a defect
+ * that is not there.
+ *
+ * ⚠️ AND NOTHING ON THE SEEDED GRID NOTICES IF IT IS REMOVED AGAIN, which is why the assertion that
+ *   defends it is `route-role-reach.spec.ts`'s CONSTRUCTED one-code role rather than its role-set
+ *   row — the row is identical before and after.
+ *
+ * ⛔ AND IT IS A ROUTE WIDENING, NEVER A GRANT (decision 170 ruling 2). No role receives a code and
+ *   decision 131 is untouched: the OFFICE still decides who holds `complaint.log`.
  */
 export const USER_SEARCH_CODES = [
   'user.manage',
@@ -142,6 +175,7 @@ export const USER_SEARCH_CODES = [
   'compliance-calendar.manage',
   'license.manage',
   'dashboard.sales.view',
+  'complaint.log',
 ] as const;
 
 /**
@@ -216,6 +250,55 @@ export const BRANCH_SEARCH_CODES = [
 export const DOCUMENT_SEARCH_CODES = ['document.read'] as const;
 
 /**
+ * `GET /claims/search` — the DISPUTED CLAIM on `/complaints`, which was the last typed identifier on
+ * that screen.
+ *
+ * The owner's example is the whole of it: «Laila logs a complaint about a delayed claim and must
+ * assign it to Samer.» A complaint about a delayed claim has to NAME that claim, and the field asked
+ * for a uuid.
+ *
+ * ## `complaint.log` IS HERE BY DECISION 170, AND HERE IT IS NOT A NO-OP
+ *
+ * This is the case that distinguishes 170 from a tidy-up. `/complaints` is gated on `complaint.log`,
+ * and measured on the seeded grid the claim read codes alone REFUSE TWO of that code's five holders:
+ *
+ *   | role                        | `claim.read` | `claim.all-owners.read` | reached before? |
+ *   |-----------------------------|--------------|-------------------------|-----------------|
+ *   | BRANCH_DEPARTMENT_MANAGER   | yes          | yes                     | yes             |
+ *   | CLAIMS_OFFICER              | yes          | yes                     | yes             |
+ *   | SALES_RELATIONSHIP_OFFICER  | yes          | no                      | yes             |
+ *   | COMPLIANCE_OFFICER          | **no**       | **no**                  | **NO**          |
+ *   | FINANCE_COLLECTIONS_OFFICER | **no**       | **no**                  | **NO**          |
+ *
+ * And both of those are roles that log complaints about delayed claims for a living. Admitted set
+ * before: BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, EXECUTIVE_MANAGEMENT, SALES_RELATIONSHIP_OFFICER
+ * (four). After: those four plus COMPLIANCE_OFFICER and FINANCE_COLLECTIONS_OFFICER (six).
+ * `route-role-reach.spec.ts` computes both sets off the seeded grid and pins them BY NAME.
+ *
+ * ⛔ A ROUTE WIDENING, NEVER A GRANT (ruling 2). ⚠️ And in a REAL NEW OFFICE this route admits
+ *   NOBODY either way — the office-administrator role decision 131 ships holds neither claim read
+ *   code nor `complaint.log` — so the complaints screen itself is unreachable there until the office
+ *   grants its own role the code, which is precisely the custom-role case 170 exists for.
+ *
+ * ## RULING 3 IS LOAD-BEARING HERE MORE THAN ANYWHERE ELSE
+ *
+ * A `Claim` row carries HIGHLY_CONFIDENTIAL narrative — `causeOfLoss`, the adjuster's findings, a
+ * third party's encrypted contact details, and on a medical line the loss description IS medical
+ * detail. Ruling 3 bounds a widened route to what the picker DISPLAYS, and what this picker displays
+ * is the claim number, the customer's name and the loss date: `ClaimPickerResult` has exactly four
+ * fields and `claim-search-narrowness.inventory.spec.ts` fails if a fifth arrives.
+ *
+ * It matches on a SUBSET of what it shows, too. The claims QUEUE additionally matches the insurer
+ * reference and the policy number, and that is right there because those columns are on that screen;
+ * a picker that matched them would return rows for a reason its reader cannot see.
+ */
+export const CLAIM_SEARCH_CODES = [
+  'claim.read',
+  'claim.all-owners.read',
+  'complaint.log',
+] as const;
+
+/**
  * The floors, per picker, because the floor is a judgement about how much of THAT set one keystroke may
  * return and not a constant to be shared.
  *
@@ -227,7 +310,13 @@ export const DOCUMENT_SEARCH_CODES = ['document.read'] as const;
  *
  * DOCUMENT is three, for the same reason as the policy book and more so: the register holds every
  * version of every file this office has ever attached to a customer, a policy or a claim, so it is the
- * largest set of the seven.
+ * largest set of the eight.
+ *
+ * CLAIM is three, and NOT because the set is large — a claims book is a small fraction of a policy
+ * book. It is three because MEMBERSHIP of this set is itself the disclosure: a row says "this
+ * customer has made a claim", and two of the roles this route admits (COMPLIANCE_OFFICER,
+ * FINANCE_COLLECTIONS_OFFICER) reach it on `complaint.log` rather than on any claim read code. A
+ * one-character floor over a set like that is a browse, which is the owner's own condition 1.
  */
 export const PICKER_MIN_CHARS = {
   customer: 3,
@@ -237,6 +326,7 @@ export const PICKER_MIN_CHARS = {
   user: 1,
   branch: 1,
   document: 3,
+  claim: 3,
 } as const;
 
 /**
@@ -251,6 +341,10 @@ export const PICKER_MIN_CHARS = {
  * repeat heavily by nature ("policy.pdf" against forty policies), so the thing that tells two matches
  * apart is the category and the version beside the name, and a list cut to ten would often cut inside
  * one customer's own file.
+ *
+ * Twenty-five for a claim, and the bound is a backstop again: a search by claim number matches at most
+ * one row, and a search by customer name matches that customer's claims — a handful. The number is
+ * there to stop a two-character-past-the-floor term returning the book.
  */
 export const PICKER_MAX_RESULTS = {
   customer: 10,
@@ -260,4 +354,5 @@ export const PICKER_MAX_RESULTS = {
   user: 25,
   branch: 25,
   document: 25,
+  claim: 25,
 } as const;

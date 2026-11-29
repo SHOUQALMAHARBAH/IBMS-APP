@@ -11,6 +11,7 @@ import type { ComplaintRepository } from '../../repositories/complaint.repositor
 import type { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import type { SlaTimerService } from '../sla/sla-timer.service';
 import type { AuditService } from '../audit/audit.service';
+import type { UserRepository } from '../../repositories/user.repository';
 
 const row = (over: Record<string, unknown> = {}) => ({
   // RULE 2 — the view projects the customer's NAME now, so the repository double has to
@@ -45,7 +46,12 @@ const row = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function makeService(over: { repo?: Record<string, unknown> } = {}) {
+function makeService(
+  over: {
+    repo?: Record<string, unknown>;
+    users?: Record<string, unknown>;
+  } = {},
+) {
   const repo = {
     customerExists: vi.fn().mockResolvedValue(true),
     userExists: vi.fn().mockResolvedValue(true),
@@ -88,14 +94,31 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
   // The SHARED double, not a local `mockResolvedValue(null)`: a permissive mock would make this file's
   // own self-approval assertions pass on the mock rather than on the code.
   const dutySegregation = segregatedOfficeDutySegregation();
+  /*
+   * THE ASSIGNEE'S DISPLAY NAME (decision 48). Both forms are stubbed — the single-id one for every
+   * one-complaint path and the bulk map for the list — because `deriveComplaintView` now REQUIRES the
+   * name and the service is the only thing that may resolve it.
+   *
+   * It answers a NAME rather than `null`, deliberately: a double that always returned null would let
+   * "the view carries the assignee's name" pass against a service that never looked it up, which is
+   * the permissive-mock failure the comment above this one guards against for duty segregation.
+   */
+  const users = {
+    displayNameForUserId: vi.fn().mockResolvedValue('Samer Al-Khatib'),
+    displayNamesForUserIds: vi
+      .fn()
+      .mockResolvedValue(new Map([['u-claims', 'Samer Al-Khatib']])),
+    ...over.users,
+  };
   const service = new ComplaintService(
     repo as unknown as ComplaintRepository,
     workflow as unknown as WorkflowTransitionService,
     slaTimer as unknown as SlaTimerService,
     audit as unknown as AuditService,
     dutySegregation,
+    users as unknown as UserRepository,
   );
-  return { service, repo, workflow, slaTimer, audit };
+  return { service, repo, workflow, slaTimer, audit, users };
 }
 
 describe('ComplaintService.create (Process 42)', () => {

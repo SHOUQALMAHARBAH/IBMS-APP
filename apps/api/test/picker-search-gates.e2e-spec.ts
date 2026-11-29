@@ -21,6 +21,13 @@ import { createTestApp } from './utils/test-app';
  *      are gated on codes held by BRANCH_DEPARTMENT_MANAGER and EXECUTIVE_MANAGEMENT.
  *   2. THE DPO COULD NOT FIND A CUSTOMER. `GET /customers/search` was gated on `customer.read`, which
  *      the DATA_PROTECTION_OFFICER does not hold — and `/dsr` is their screen.
+ *   3. A COMPLIANCE OFFICER COULD NOT FIND THE CLAIM A COMPLAINT DISPUTES — the first case tested
+ *      here under the rule as a RATIFIED standing one (**OWNER DECISION 170**, 28 November 2026)
+ *      rather than as a defect found after shipping. `/complaints` is gated on `complaint.log`, and
+ *      COMPLIANCE_OFFICER and FINANCE_COLLECTIONS_OFFICER hold that code and NEITHER claim read
+ *      code, so a `GET /claims/search` built from the claim codes alone would have admitted four of
+ *      the six roles that need it. Measured off the seeded grid and pinned by name in
+ *      `src/modules/rbac/route-role-reach.spec.ts`; asserted through real HTTP here.
  *
  * ## Why a 200 is not enough on its own, and what else each case asserts
  *
@@ -187,6 +194,190 @@ describe('Picker search gates (e2e) — any of the using screens permissions', (
       .get('/employees/search')
       .query({ q: 'a' })
       .set(bearer(exec.accessToken))
+      .expect(400);
+  });
+
+  it('A COMPLIANCE OFFICER CAN FIND THE CLAIM A COMPLAINT DISPUTES — decision 170', async () => {
+    const app = await boot();
+    /*
+     * COMPLIANCE_OFFICER holds `complaint.log` and NEITHER `claim.read` NOR `claim.all-owners.read`.
+     * `/complaints` is their screen for this act, and the field that names the disputed claim asked
+     * for a uuid — so this role had no way to fill it and no way to search for what to fill it with.
+     *
+     * ⚠️ AND THE OWNER FILTER IS WHY A 200 WOULD NOT BE ENOUGH HERE, which is the lesson the DPO
+     *   test below records paying for: its sibling asserted a 200 alone and was HOLLOW for the whole
+     *   period it was broken, because the owner filter sits BENEATH the gate and returned an empty
+     *   array. A Compliance Officer owns no customers, so a claim picker scoped on
+     *   `canReadAllClaimOwners` alone would have done exactly that — admitted them and answered
+     *   nothing. That is why `ClaimService.searchForPicker` scopes on the claim book predicate OR
+     *   the CUSTOMER book one, and why the assertion below is that a ROW COMES BACK.
+     */
+    const compliance = await makeUser(
+      'picker-claim-comp',
+      'COMPLIANCE_OFFICER',
+    );
+
+    const marker = `Pickerclaim${runId()}`;
+    // Written with the tenant-scoped client rather than through the HTTP routes: a claim needs a
+    // placed policy, which needs an accepted recommendation on an opportunity, none of which this
+    // test is about. The `crm.e2e-spec.ts` fixture establishes this shape.
+    const insurer = await prisma.insurer.create({
+      data: { legalName: `${marker} Insurance` },
+      select: { id: true },
+    });
+    /*
+     * 🔴 THE CUSTOMER IS OWNED BY SOMEBODY ELSE, AND THAT IS THE WHOLE TEST.
+     *
+     * `Customer.ownerUserId` is NOT NULL, so it has to be somebody — and the compiler asking the
+     * question is what makes the answer load-bearing. Setting it to `compliance.userId` would make
+     * every assertion below pass through the OWNER branch of the filter, and the test would prove
+     * only that a Compliance Officer can find a claim on a customer they own. They own none: that is
+     * the measured fact this route exists to survive.
+     *
+     * So it is owned by a SALES officer, and the Compliance Officer reaching the row is then
+     * evidence about the predicate rather than about the fixture.
+     */
+    const owner = await makeUser(
+      'picker-claim-owner',
+      'SALES_RELATIONSHIP_OFFICER',
+    );
+    const customer = await prisma.customer.create({
+      data: {
+        customerType: 'CORPORATE',
+        legalName: `${marker} Trading`,
+        ownerUserId: owner.userId,
+      },
+      select: { id: true },
+    });
+    const opportunity = await prisma.opportunity.create({
+      data: { customerId: customer.id },
+      select: { id: true },
+    });
+    const policy = await prisma.policy.create({
+      data: {
+        opportunityId: opportunity.id,
+        customerId: customer.id,
+        insurerId: insurer.id,
+        insuranceLine: 'Property All Risks',
+        requestedPremium: '1200.000',
+        status: 'ACTIVE',
+        inceptionDate: new Date('2026-01-01T00:00:00Z'),
+      },
+      select: { id: true },
+    });
+    const claim = await prisma.claim.create({
+      data: {
+        policyId: policy.id,
+        customerId: customer.id,
+        lossDate: new Date('2026-03-15T00:00:00Z'),
+        lossLocation: 'Zarqa warehouse',
+        // The field this picker must NEVER return. Written so the key-set assertion below has
+        // something real to refuse rather than a null that would pass either way.
+        causeOfLoss: 'Fire in the warehouse — CONFIDENTIAL detail',
+        estimatedLoss: '45000.000',
+        isLargeClaim: true,
+        status: 'NOTIFIED',
+      },
+      select: { id: true },
+    });
+
+    let rows: Record<string, unknown>[];
+    try {
+      const found = await request(app.getHttpServer())
+        .get('/claims/search')
+        .query({ q: marker })
+        .set(bearer(compliance.accessToken))
+        .expect(200);
+      rows = found.body as Record<string, unknown>[];
+    } finally {
+      // Removed BY ID, in dependency order. db-test is CUMULATIVE, so a row left behind is a row
+      // every later run of every other spec has to be correct in spite of.
+      await prisma.claim.delete({ where: { id: claim.id } });
+      await prisma.policy.delete({ where: { id: policy.id } });
+      await prisma.opportunity.delete({ where: { id: opportunity.id } });
+      await prisma.customer.delete({ where: { id: customer.id } });
+      await prisma.insurer.delete({ where: { id: insurer.id } });
+    }
+
+    expect(
+      rows.map((r) => r.id),
+      'the Compliance Officer searched for a claim that exists, by its customer name, and got ' +
+        'nothing back — a 200 proves only that the ROUTE admitted them, and the owner filter sits ' +
+        'beneath the gate',
+    ).toContain(claim.id);
+
+    const row = rows.find((r) => r.id === claim.id);
+    if (!row)
+      throw new Error(
+        'the claim this test just created was not found by its own unique marker — the shape ' +
+          'assertions below would be vacuous',
+      );
+    /*
+     * AN EXACT KEY SET — decision 170 ruling 3, and the only assertion that catches the real risk.
+     *
+     * A disclosure leak on this route arrives as an ADDITION, and every `not.toHaveProperty` keeps
+     * passing while a new field appears beside it. This is the route where that matters most: a
+     * `Claim` carries the cause of loss, the adjuster findings, the settlement figures and a third
+     * party encrypted contact details, and on a medical line the loss description IS medical
+     * detail — and the reader here holds no claim read code at all.
+     */
+    expect(Object.keys(row).sort()).toEqual([
+      'claimNumber',
+      'customerLegalName',
+      'id',
+      'lossDate',
+    ]);
+    for (const withheld of [
+      'causeOfLoss',
+      'lossLocation',
+      'estimatedLoss',
+      'status',
+      'policyId',
+      'customerId',
+      'isLargeClaim',
+    ]) {
+      expect(row).not.toHaveProperty(withheld);
+    }
+
+    // THE OTHER NEWLY ADMITTED ROLE, separately. One 200 does not establish both, and they arrive
+    // through the same code for different reasons — Finance chases the money on a delayed claim.
+    const finance = await makeUser(
+      'picker-claim-fin',
+      'FINANCE_COLLECTIONS_OFFICER',
+    );
+    await request(app.getHttpServer())
+      .get('/claims/search')
+      .query({ q: 'abc' })
+      .set(bearer(finance.accessToken))
+      .expect(200);
+
+    // AND THE ROLE THE CLAIM CODES ALREADY ADMITTED still does, so the widening did not displace it.
+    const claimsOfficer = await makeUser('picker-claim-off', 'CLAIMS_OFFICER');
+    await request(app.getHttpServer())
+      .get('/claims/search')
+      .query({ q: 'abc' })
+      .set(bearer(claimsOfficer.accessToken))
+      .expect(200);
+
+    // STILL REFUSED. Without this the test would pass on a route with no gate at all.
+    const auditor = await makeUser('picker-auditor-claim', 'EXTERNAL_AUDITOR');
+    await request(app.getHttpServer())
+      .get('/claims/search')
+      .query({ q: 'abc' })
+      .set(bearer(auditor.accessToken))
+      .expect(403);
+
+    // THE FLOOR SURVIVED THE WIDENING. Three characters for a claim; two is refused — and so is a
+    // whitespace-only term, which is the trap the DTO decorator ORDER exists to close.
+    await request(app.getHttpServer())
+      .get('/claims/search')
+      .query({ q: 'ab' })
+      .set(bearer(compliance.accessToken))
+      .expect(400);
+    await request(app.getHttpServer())
+      .get('/claims/search')
+      .query({ q: '   ' })
+      .set(bearer(compliance.accessToken))
       .expect(400);
   });
 

@@ -50,6 +50,11 @@ const OWN_RESOLVED_COMPLAINT = {
   status: "RESOLVED",
   isClosed: false,
   responsibleEmployeeUserId: "user-1",
+  // `GET /complaints` sends the assignee's name beside the id (decision 48). This spec is about the
+  // combined-duty declaration rather than the assignee column, but the fixture must still be the
+  // wire shape — a fixture that lags the api is the message-47-§33 class, and here it would quietly
+  // render an em dash where the screen is asserted to name somebody.
+  responsibleEmployeeName: "Branch Manager",
   resolution: "Refunded the duplicate debit and confirmed with the client",
   resolvedByUserId: "user-1",
   closureApprovedByUserId: null,

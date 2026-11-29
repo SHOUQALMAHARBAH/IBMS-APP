@@ -29,6 +29,7 @@ import type { ResolveComplaintDto } from './dto/resolve-complaint.dto';
 import type { EscalateComplaintDto } from './dto/escalate-complaint.dto';
 import type { ListComplaintsQueryDto } from './dto/list-complaints-query.dto';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
+import { UserRepository } from '../../repositories/user.repository';
 
 /**
  * Process 42 — Complaints Management (backlog Part C #42, Domain E). Logs a
@@ -56,6 +57,12 @@ export class ComplaintService {
     private readonly slaTimer: SlaTimerService,
     private readonly audit: AuditService,
     private readonly dutySegregation: DutySegregationService,
+    /*
+     * The assignee's display name (decision 48). `CustomerServiceModule` already imports
+     * `AuthModule`, which exports this repository — so this is one more constructor argument rather
+     * than a new module wire, the same note `PolicyService` carries for the checker's name.
+     */
+    private readonly users: UserRepository,
   ) {}
 
   // --- 1. create -----------------------------------------------------
@@ -124,7 +131,7 @@ export class ComplaintService {
       }),
     });
 
-    return deriveComplaintView(created);
+    return this.viewOf(created);
   }
 
   private assertBelongsToCustomer(
@@ -219,7 +226,7 @@ export class ComplaintService {
 
     const after = await this.load(id);
     await this.auditUpdate(actorUserId, after);
-    return deriveComplaintView(after);
+    return this.viewOf(after);
   }
 
   // --- 3. start ({ASSIGNED | ESCALATED} -> IN_PROGRESS) --------
@@ -227,7 +234,7 @@ export class ComplaintService {
   async start(id: string, actorUserId: string): Promise<ComplaintView> {
     const complaint = await this.load(id);
     if (complaint.status === 'IN_PROGRESS') {
-      return deriveComplaintView(complaint); // idempotent
+      return this.viewOf(complaint); // idempotent
     }
     if (isTerminalComplaintStatus(complaint.status)) {
       throw new UnprocessableEntityException(
@@ -254,14 +261,14 @@ export class ComplaintService {
     } catch (err) {
       if (err instanceof ConflictException) {
         const now = await this.load(id);
-        if (now.status === 'IN_PROGRESS') return deriveComplaintView(now);
+        if (now.status === 'IN_PROGRESS') return this.viewOf(now);
       }
       throw err;
     }
 
     const after = await this.load(id);
     await this.auditUpdate(actorUserId, after);
-    return deriveComplaintView(after);
+    return this.viewOf(after);
   }
 
   // --- 4. add an action note -----------------------------------
@@ -296,7 +303,7 @@ export class ComplaintService {
       }),
     });
 
-    return deriveComplaintView(await this.load(id));
+    return this.viewOf(await this.load(id));
   }
 
   // --- 5. resolve ({IN_PROGRESS | ESCALATED} -> RESOLVED) -----
@@ -310,7 +317,7 @@ export class ComplaintService {
 
     if (complaint.status === 'RESOLVED') {
       if (complaint.resolution === dto.resolution) {
-        return deriveComplaintView(complaint); // idempotent
+        return this.viewOf(complaint); // idempotent
       }
       throw new ConflictException(
         `Complaint ${id} is already RESOLVED with a different resolution.`,
@@ -340,7 +347,7 @@ export class ComplaintService {
 
     const after = await this.load(id);
     await this.auditUpdate(actorUserId, after);
-    return deriveComplaintView(after);
+    return this.viewOf(after);
   }
 
   // --- 6. escalate (IN_PROGRESS -> ESCALATED) -----------------
@@ -377,7 +384,7 @@ export class ComplaintService {
       // engine's TRANSITION row is the authoritative "it was escalated" record;
       // an operator re-runs a fresh IN_PROGRESS -> ESCALATED cycle to re-record
       // the target / reason.
-      return deriveComplaintView(complaint);
+      return this.viewOf(complaint);
     }
 
     // Engine validates the from-state (only IN_PROGRESS -> ESCALATED is legal;
@@ -396,7 +403,7 @@ export class ComplaintService {
       },
     });
 
-    return deriveComplaintView(await this.load(id));
+    return this.viewOf(await this.load(id));
   }
 
   private async writeEscalation(
@@ -436,7 +443,7 @@ export class ComplaintService {
   ): Promise<ComplaintView> {
     const complaint = await this.load(id);
     if (isTerminalComplaintStatus(complaint.status)) {
-      return deriveComplaintView(complaint); // idempotent
+      return this.viewOf(complaint); // idempotent
     }
     if (complaint.status !== 'RESOLVED') {
       throw new UnprocessableEntityException(
@@ -489,7 +496,7 @@ export class ComplaintService {
 
     const after = await this.load(id);
     await this.auditUpdate(actorUserId, after);
-    return deriveComplaintView(after);
+    return this.viewOf(after);
   }
 
   private async resolveSlaTimerBestEffort(
@@ -513,7 +520,7 @@ export class ComplaintService {
   // --- reads -----------------------------------------------------
 
   async get(id: string): Promise<ComplaintView> {
-    return deriveComplaintView(await this.load(id));
+    return this.viewOf(await this.load(id));
   }
 
   async list(query: ListComplaintsQueryDto): Promise<ComplaintView[]> {
@@ -531,8 +538,26 @@ export class ComplaintService {
         `Complaint list truncated at ${COMPLAINT_READ_LIMIT} rows — narrow with customerId / status / claimId / responsibleEmployeeUserId.`,
       );
     }
+    /*
+     * THE ASSIGNEE NAMES IN BULK — decision 48, and ONE query for the whole page.
+     *
+     * `displayNameForUserId` per row would be an N+1 on every complaints list, which is the shape
+     * message 51 §5 recorded when the policy checker's name was added. `deriveComplaintView` stays
+     * SYNCHRONOUS and takes the resolved name, exactly as `PolicyService.toView` does.
+     */
+    const names = await this.users.displayNamesForUserIds(
+      rows.map((r) => r.responsibleEmployeeUserId),
+    );
     const now = new Date();
-    return rows.map((r) => deriveComplaintView(r, now));
+    return rows.map((r) =>
+      deriveComplaintView(
+        r,
+        r.responsibleEmployeeUserId
+          ? (names.get(r.responsibleEmployeeUserId) ?? null)
+          : null,
+        now,
+      ),
+    );
   }
 
   // --- helpers -------------------------------------------------
@@ -573,6 +598,21 @@ export class ComplaintService {
         closedAt: after.closedAt,
       }),
     });
+  }
+
+  /**
+   * ONE HOME for "this complaint, as the screen sees it" — including the assignee's NAME.
+   *
+   * Every single-complaint path returns through here, so a path that forgot the name cannot exist:
+   * `deriveComplaintView` requires it, and this is the only place the single-row lookup is written.
+   * The LIST does not use this — it resolves every name in ONE query (see `list`), because a helper
+   * called per row is an N+1 however tidy it looks.
+   */
+  private async viewOf(row: ComplaintWithDetail): Promise<ComplaintView> {
+    return deriveComplaintView(
+      row,
+      await this.users.displayNameForUserId(row.responsibleEmployeeUserId),
+    );
   }
 
   private async safeAudit(input: RecordAuditEntryInput): Promise<void> {

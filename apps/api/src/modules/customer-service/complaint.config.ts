@@ -142,6 +142,19 @@ export interface ComplaintView {
   status: string;
   isClosed: boolean;
   responsibleEmployeeUserId: string | null;
+  /**
+   * WHO IS HANDLING IT, BY NAME — decision 48, resolved through
+   * `UserRepository.displayNamesForUserIds` and never `User.fullName`.
+   *
+   * The owner's example is this field: «Laila logs a complaint about a delayed claim and must assign
+   * it to Samer.» The screen used to type Samer's uuid into a free-text box and then render nothing
+   * back, so a register a regulator reads could not say who was answering the customer.
+   *
+   * `null` is a real state — a complaint at LOGGED has nobody assigned yet — and is distinct from a
+   * name that failed to resolve, which `displayNameForUserId` also returns as `null`. The screen
+   * renders the house em dash for both, because a reader cannot act on the difference.
+   */
+  responsibleEmployeeName: string | null;
   resolution: string | null;
   resolvedByUserId: string | null;
   resolvedAt: string | null;
@@ -171,6 +184,21 @@ export interface ComplaintView {
 
 export function deriveComplaintView(
   row: ComplaintRow,
+  /**
+   * REQUIRED rather than optional, and positioned BEFORE `now` so it cannot be forgotten.
+   *
+   * An optional parameter here would let a read path omit it and ship `undefined`, which
+   * `JSON.stringify` DROPS — the exact defect message 56 §30 recorded, where four columns reached a
+   * constant and the SELECT still named eighteen, and the payload simply had no field: no error, no
+   * 500, a missing key that reads exactly like a field nobody added. Required means a path that
+   * forgets is a compile error.
+   *
+   * ⛔ Resolved by the CALLER, never here: this function is pure and synchronous, and making it
+   *   async would turn the list's `rows.map` into one name query per complaint — the N+1 message 51
+   *   §5 recorded for `displayNameForUserId`. `ComplaintService.viewOf` is the single-row home and
+   *   the list uses the bulk map.
+   */
+  responsibleEmployeeName: string | null,
   now: Date = new Date(),
 ): ComplaintView {
   return {
@@ -184,6 +212,7 @@ export function deriveComplaintView(
     status: row.status,
     isClosed: isTerminalComplaintStatus(row.status),
     responsibleEmployeeUserId: row.responsibleEmployeeUserId,
+    responsibleEmployeeName,
     resolution: row.resolution,
     resolvedByUserId: row.resolvedByUserId,
     resolvedAt: row.resolvedAt ? row.resolvedAt.toISOString() : null,

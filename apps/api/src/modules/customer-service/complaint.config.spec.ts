@@ -65,7 +65,7 @@ describe('complaint.config', () => {
   describe('deriveComplaintView', () => {
     it('maps the row, flags breach only when overdue AND unresolved', () => {
       const now = new Date('2026-09-20T00:00:00.000Z'); // past dueAt
-      const v = deriveComplaintView(baseRow(), now);
+      const v = deriveComplaintView(baseRow(), null, now);
       expect(v.status).toBe('IN_PROGRESS');
       expect(v.isClosed).toBe(false);
       expect(v.sla?.breached).toBe(true);
@@ -83,6 +83,7 @@ describe('complaint.config', () => {
             resolvedAt: new Date('2026-09-16T00:00:00.000Z'),
           },
         }),
+        null,
         now,
       );
       expect(v.sla?.breached).toBe(false);
@@ -115,6 +116,7 @@ describe('complaint.config', () => {
             },
           ],
         }),
+        null,
       );
       expect(v.actions.map((a) => a.id)).toEqual(['a-1', 'a-2']);
       expect(v.escalations[0]?.escalatedTo).toBe(
@@ -124,7 +126,7 @@ describe('complaint.config', () => {
     });
 
     it('null SLA timer -> sla is null', () => {
-      const v = deriveComplaintView(baseRow({ slaTimer: null }));
+      const v = deriveComplaintView(baseRow({ slaTimer: null }), null);
       expect(v.sla).toBeNull();
     });
   });
