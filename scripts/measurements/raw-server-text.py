@@ -67,7 +67,7 @@ ROOTS = ("app", "components", "lib")
 # QUOTE the idiom being removed, plus the quoted mentions inside strings. 281 is the figure after
 # comments and string bodies are masked — which is the population that can actually reach a reader.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
-BUDGET = 241
+BUDGET = 232
 
 # A `.message` read that is NOT the server's error prose reaching a reader. Each entry names the
 # exact path and the reason; `check_exemptions_are_live` fails if a path stops existing, so an entry

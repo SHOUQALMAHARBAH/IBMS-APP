@@ -21,7 +21,6 @@ import {
   type ClaimDocClassification,
   type ClaimDocType,
 } from '../../lib/claim/claim-api';
-import { ApiError } from '../../lib/auth/api-client';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { rfqBadgeStyle } from '../rfq/rfq.styles';
 import {
@@ -41,6 +40,9 @@ import {
 import { useLanguage } from '../../lib/i18n/language-context';
 import { formatDate, formatMoney } from '../../lib/i18n/format';
 import type { Language, TranslationKey } from '../../lib/i18n/translations';
+import { actionErrorText } from '../../lib/i18n/action-error';
+import { useFieldErrors } from '../../lib/i18n/use-field-errors';
+import { FieldError } from '../ui/Field';
 
 /*
  * One claim, rendered as the card the Claims desk actually works in — the
@@ -120,9 +122,7 @@ function ClaimRegistrationForm({
       await onDone();
     } catch (err) {
       setError(
-        err instanceof ApiError
-          ? err.message
-          : t('claimRegistrationError'),
+        actionErrorText(err, t, 'claimRegistrationError'),
       );
     } finally {
       setBusy(false);
@@ -227,9 +227,7 @@ function ClaimDocumentation({
       await onDone();
     } catch (err) {
       setError(
-        err instanceof ApiError
-          ? err.message
-          : t('claimDocError'),
+        actionErrorText(err, t, 'claimDocError'),
       );
     } finally {
       setBusy(false);
@@ -398,9 +396,7 @@ function ClaimAssessment({
       await onDone();
     } catch (err) {
       setError(
-        err instanceof ApiError
-          ? err.message
-          : t('claimAssessmentError'),
+        actionErrorText(err, t, 'claimAssessmentError'),
       );
     } finally {
       setBusy(false);
@@ -589,9 +585,7 @@ function ClaimFollowUp({
       await onDone();
     } catch (err) {
       setError(
-        err instanceof ApiError
-          ? err.message
-          : t('claimAlertResolveError'),
+        actionErrorText(err, t, 'claimAlertResolveError'),
       );
     } finally {
       setBusy(false);
@@ -663,6 +657,25 @@ function ClaimSettlement({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /*
+   * OWNER DECISION 172 — her sentences, UNDER the field. And 176 ruling 2 — the line above.
+   *
+   * THE SETTLEMENT IS THE LARGEST SUM IN THE PRODUCT A BROKER TYPES, and before this a figure with
+   * four decimal places printed `approvedAmount must be a decimal string with at most 3 decimal
+   * places (fils precision)` beside it — our own column, in English, with a parenthetical written
+   * for a developer. Her #10 is the owner's own worked example of what this decision removes.
+   *
+   * ⛔ «{الخانة}» is each input's own printed label.
+   *
+   * ⚠️ AND THE HOOK IS CALLED BEFORE THE `SETTLE_STATUSES` EARLY RETURN, which it has to be: a hook
+   * after a conditional return is called on some renders and not others, and React's rules forbid
+   * it. The early return moved BELOW rather than the hook being made conditional.
+   */
+  const errors = useFieldErrors({
+    approvedAmount: t('claimApprovedAmountLabel'),
+    deductible: t('poldDeductible'),
+  });
+
   if (!SETTLE_STATUSES.includes(claim.status)) return null;
 
   const s = claim.settlement;
@@ -670,15 +683,13 @@ function ClaimSettlement({
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
     setError(null);
+    errors.clear();
     try {
       await fn();
       await onDone();
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : t('claimSettlementError'),
-      );
+      // OWNER DECISION 172 — the two money boxes answer for themselves; everything else is her ج.
+      errors.capture(err, 'claimSettlementError');
     } finally {
       setBusy(false);
     }
@@ -687,9 +698,13 @@ function ClaimSettlement({
   return (
     <div style={{ marginTop: '0.75rem' }}>
       <strong style={{ fontSize: '0.9rem' }}>{t('claimSettlementHeading')}</strong>
-      {error ? (
+      {/*
+        OWNER DECISION 176 RULING 2 — the line when two or more money boxes are wrong, a business
+        refusal where the server named no field, and nothing where exactly one is wrong.
+      */}
+      {error ?? errors.banner ? (
         <p role="alert" style={errorStyle}>
-          {error}
+          {error ?? errors.banner}
         </p>
       ) : null}
 
@@ -728,22 +743,34 @@ function ClaimSettlement({
           <div style={quoteFieldStyle}>
             <label htmlFor={`stl-appr-${claim.id}`}>{t('claimApprovedAmountLabel')}</label>
             <input
+              {...errors.fieldProps('approvedAmount', `stl-appr-${claim.id}-error`)}
               id={`stl-appr-${claim.id}`}
               inputMode="decimal"
               placeholder="17500.000"
               value={approvedAmount}
               onChange={(ev) => setApprovedAmount(ev.target.value)}
             />
+            {errors.fieldError('approvedAmount') ? (
+              <FieldError id={`stl-appr-${claim.id}-error`}>
+                {errors.fieldError('approvedAmount')}
+              </FieldError>
+            ) : null}
           </div>
           <div style={quoteFieldStyle}>
             <label htmlFor={`stl-ded-${claim.id}`}>{t('poldDeductible')}</label>
             <input
+              {...errors.fieldProps('deductible', `stl-ded-${claim.id}-error`)}
               id={`stl-ded-${claim.id}`}
               inputMode="decimal"
               placeholder="2500.000"
               value={deductible}
               onChange={(ev) => setDeductible(ev.target.value)}
             />
+            {errors.fieldError('deductible') ? (
+              <FieldError id={`stl-ded-${claim.id}-error`}>
+                {errors.fieldError('deductible')}
+              </FieldError>
+            ) : null}
           </div>
           <label style={{ display: 'flex', gap: '0.5rem', margin: '0.5rem 0' }}>
             <input
@@ -850,9 +877,7 @@ function ClaimClosure({
       await onDone();
     } catch (err) {
       setError(
-        err instanceof ApiError
-          ? err.message
-          : t('claimCloseError'),
+        actionErrorText(err, t, 'claimCloseError'),
       );
     } finally {
       setBusy(false);

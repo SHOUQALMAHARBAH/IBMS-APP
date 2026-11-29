@@ -15,6 +15,7 @@ import { ClaimCard } from '../../../../components/claim/ClaimCard';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatDate } from '../../../../lib/i18n/format';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 /**
  * One claim, on a route the Claims desk can actually reach.
@@ -64,9 +65,7 @@ export default function ClaimDetailPage() {
       setLoadError(
         err instanceof ApiError && err.status === 404
           ? t('claimsDetailNotFound')
-          : err instanceof ApiError
-            ? err.message
-            : t('claimsDetailLoadError'),
+          : actionErrorText(err, t, 'claimsDetailLoadError'),
       );
     }
   }, [params.id, t]);

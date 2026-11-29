@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import type { Claim } from "../lib/claim/claim-api";
+import { expectNone } from "./support/anchored";
 
 /**
  * THE COMBINED-DUTY ACT ON A CLAIM SETTLEMENT — Part 4 step 5.
@@ -244,4 +245,119 @@ test("the settlement amount a customer BEARS is labelled «مبلغ التحمّ
   // The approved-amount input beside it keeps its own distinct name, so this is one label per
   // control rather than one word landing on both.
   await expect(page.locator("#stl-appr-clm-1")).toHaveAccessibleName("المبلغ المعتمد");
+});
+
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ * OWNER DECISIONS 172 AND 176 ON THE SETTLEMENT FORM — message 62 §2's fourth priority group.
+ *
+ * THIS IS THE LARGEST SUM IN THE PRODUCT A BROKER TYPES, and before this a figure with four decimal
+ * places printed `approvedAmount must be a decimal string with at most 3 decimal places (fils
+ * precision)` beside it: our own column name, in English, with a parenthetical written for a
+ * developer. Her #10 is the owner's own worked example of exactly this.
+ *
+ * ⚠️ The refusal route is registered AFTER `mockClaim`, so it takes precedence for the POST while
+ * the helper still serves the claim read the card is built from.
+ */
+test("decision 172 — a refused settlement amount shows her sentence under that field", async ({
+  page,
+}) => {
+  await mockAuth(page, ["CLAIMS_OFFICER"], "AR");
+  await mockClaim(page, AWAITING_SETTLEMENT);
+  await page.route("**/claims/clm-1/settlement", (route) =>
+    route.fulfill({
+      status: 400,
+      json: {
+        statusCode: 400,
+        // Still the English array — three things depend on that shape and none is a reader.
+        message: [
+          "approvedAmount must be a decimal string with at most 3 decimal places (fils precision)",
+        ],
+        error: "Bad Request",
+        code: "VALIDATION_FAILED",
+        fields: [{ field: "approvedAmount", rule: "isMoneyString" }],
+      },
+    }),
+  );
+
+  await page.goto("/claims/clm-1");
+  await page.locator("#stl-appr-clm-1").fill("17500.5000");
+  await page.locator("#stl-ded-clm-1").fill("2500.000");
+  await page.getByRole("button", { name: "تسجيل التسوية" }).click();
+
+  // HER #10, byte for byte, UNDER the box the figure was typed into.
+  const underField = page.locator('[data-field-error="stl-appr-clm-1-error"]');
+  await expect(underField).toHaveText(
+    "المبلغ المعتمد مبلغ بالأرقام، وبثلاث خانات عشرية على الأكثر (مثل 1100.500).",
+  );
+
+  // AND THE WIRING IS REAL, NOT MERELY ADJACENT.
+  await expect(page.locator("#stl-appr-clm-1")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#stl-appr-clm-1")).toHaveAttribute(
+    "aria-describedby",
+    "stl-appr-clm-1-error",
+  );
+  // ⛔ AND THE DEDUCTIBLE BESIDE IT IS NOT MARKED — the server did not name it.
+  await expect(page.locator("#stl-ded-clm-1")).toHaveAttribute("aria-invalid", "false");
+
+  // ⛔ AND NEITHER OUR COLUMN NAME NOR THE DEVELOPER'S PARENTHETICAL IS ON THE SCREEN.
+  await expectNone(page.getByText("approvedAmount", { exact: false }), underField);
+  await expectNone(page.getByText("fils precision", { exact: false }), underField);
+});
+
+test("decision 176 — both settlement amounts refused: the line, both sentences, focus on the first", async ({
+  page,
+}) => {
+  await mockAuth(page, ["CLAIMS_OFFICER"], "AR");
+  await mockClaim(page, AWAITING_SETTLEMENT);
+  await page.route("**/claims/clm-1/settlement", (route) =>
+    route.fulfill({
+      status: 400,
+      json: {
+        statusCode: 400,
+        message: [
+          "approvedAmount must be a decimal string with at most 3 decimal places",
+          "deductible must be a decimal string with at most 3 decimal places",
+        ],
+        error: "Bad Request",
+        code: "VALIDATION_FAILED",
+        fields: [
+          { field: "approvedAmount", rule: "isMoneyString" },
+          { field: "deductible", rule: "isMoneyString" },
+        ],
+      },
+    }),
+  );
+
+  await page.goto("/claims/clm-1");
+  await page.locator("#stl-appr-clm-1").fill("17500.5000");
+  await page.locator("#stl-ded-clm-1").fill("2500.5000");
+  await page.getByRole("button", { name: "تسجيل التسوية" }).click();
+
+  // 1 — HER LINE, above the form.
+  await expect(page.getByText("بعض الخانات تحتاج تصحيحاً.")).toBeVisible();
+
+  /*
+   * 2 — AND EACH BOX NAMES ITSELF. One rule, two sentences, because «{الخانة}» is filled from each
+   * input's OWN label — «المبلغ المعتمد» and «مبلغ التحمّل», the two the message-34 ruling separated.
+   * A single-field test cannot show that.
+   */
+  const appr = page.locator('[data-field-error="stl-appr-clm-1-error"]');
+  const ded = page.locator('[data-field-error="stl-ded-clm-1-error"]');
+  await expect(appr).toHaveText(
+    "المبلغ المعتمد مبلغ بالأرقام، وبثلاث خانات عشرية على الأكثر (مثل 1100.500).",
+  );
+  await expect(ded).toHaveText(
+    "مبلغ التحمّل مبلغ بالأرقام، وبثلاث خانات عشرية على الأكثر (مثل 1100.500).",
+  );
+
+  // 3 — AND BOTH ARE MARKED.
+  await expect(page.locator("#stl-appr-clm-1")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#stl-ded-clm-1")).toHaveAttribute("aria-invalid", "true");
+
+  // 4 — AND FOCUS IS ON THE FIRST WRONG FIELD IN DOCUMENT ORDER, the approved amount.
+  await expect(page.locator("#stl-appr-clm-1")).toBeFocused();
+
+  await expectNone(page.getByText("decimal string", { exact: false }), appr);
 });
