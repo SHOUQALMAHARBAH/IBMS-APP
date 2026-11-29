@@ -5,6 +5,17 @@
  * use it.** It is a rule rather than a preference because the opposite was shipped twice, and both
  * times the symptom was a person stuck on a screen built for them:
  *
+ * ✅ AND THAT RULE IS NOW RATIFIED AS A STANDING ONE — **OWNER DECISION 170** (28 November 2026),
+ * in her own words: «أي حد معه صلاحية لازم ينفتح اله الاذن يشوف الموظفين … مش انه يكون اله بس صلاحية
+ * و بعدها تطلعله فاضية». Its ruling 1 is this file's rule, for every module; ruling 2 says a
+ * widening here is a ROUTE widening and ⛔ never a grant — no role receives a code, and the engineer
+ * asserts BY NAME which roles the widened route admits; ruling 3 bounds what a widened route may
+ * return to what the picker displays.
+ *
+ * ⟶ So the two paragraphs below stop being a local convention and become the citable rule. ⛔ And
+ *   decision 131 is untouched beside it: the OFFICE still decides who holds the screen's own code,
+ *   and 170 only says what that code opens once granted.
+ *
  *   1. `GET /employees/search` was gated on `employee.national-id.reveal` — the narrowest code in the
  *      whole employee family, because revealing a national ID is the flow it was first built for.
  *      Measured on the seeded grid: that code is held by COMPLIANCE_OFFICER alone, while both screens

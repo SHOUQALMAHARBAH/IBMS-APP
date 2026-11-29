@@ -341,3 +341,59 @@ test('⛔ and the opportunity page STILL refuses finance — no code was granted
     page.locator('main [role="alert"]'),
   );
 });
+
+test('🔴 the screen REFUSES by naming ITS OWN act, not the ageing report (decision 169 ruling 1)', async ({
+  page,
+}) => {
+  /*
+   * ✅ DECISION 169 RULING 1, RENDERED.
+   *
+   * Message 57 shipped this refusal borrowing `caRefusalAct` — «عرض تقرير حسابات العملاء» /
+   * "view the client accounting report" — which names the AGEING REPORT, a DIFFERENT screen on
+   * the same permission. A reader refused here was told to ask for the wrong screen.
+   *
+   * ⚠️ AND NOTHING RENDERED THIS REFUSAL BEFORE. `decision-169.strings.test.ts` pins the
+   * dictionary, and a dictionary pin cannot see the screen still passing the OLD key — so
+   * swapping the call site back would have left every suite green. That is the «a plant that
+   * fails to bite reads exactly like a guard that works» shape, and this test is what makes the
+   * plant bite.
+   */
+  await mockAuth(page, ['CLAIMS_OFFICER']);
+  await page.goto('/invoices');
+
+  const alert = page.locator('main [role="alert"]');
+  await expect(alert).toContainText('view invoices');
+  // ⛔ AND IT NAMES THE CODE, so a reader knows what to ask for.
+  await expect(alert).toContainText('client-accounting.read');
+
+  /*
+   * ⛔ THE OTHER DIRECTION, WHICH IS THE DEFECT ITSELF. A presence check alone passes against a
+   * sentence carrying BOTH phrases, and against one that reworded `caRefusalAct` to match.
+   */
+  await expect(alert).not.toContainText('client accounting report');
+  /*
+   * ⛔ And the table is not there, so this is a refusal rather than a screen that loaded empty.
+   * ⚠️ `[data-invoice-customer]` is a selector the screen REALLY carries — my first version wrote
+   * `[data-invoice-row]`, which exists nowhere, so the absence would have been satisfied by any
+   * page at all. An absence is only evidence when the thing absent is a thing that can be present.
+   */
+  await expectNone(page.locator('[data-invoice-customer]'), alert);
+});
+
+test('… and the Arabic reader is refused with her own «عرض الفواتير»', async ({
+  page,
+}) => {
+  /*
+   * The Arabic half, which is the one she ratified. ⚠️ The parenthetical carries the permission's
+   * ratified NAME in Arabic rather than its code (decision 127), and ruling 3 keeps that name as
+   * it is — so this asserts the name she left alone, beside the act she changed.
+   */
+  await mockAuth(page, ['CLAIMS_OFFICER'], 'AR');
+  await page.goto('/invoices');
+
+  const alert = page.locator('main [role="alert"]');
+  await expect(alert).toContainText('عرض الفواتير');
+  await expect(alert).toContainText('يرى ما لم يُقبَض من العملاء وأعماره');
+  // ⛔ NOT the ageing report's act phrase, which is what it used to say.
+  await expect(alert).not.toContainText('عرض تقرير حسابات العملاء');
+});
