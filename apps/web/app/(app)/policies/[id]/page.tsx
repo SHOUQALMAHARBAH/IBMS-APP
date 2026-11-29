@@ -30,7 +30,6 @@ import {
   profileGridStyle,
 } from '../../../../components/prospect/prospect.styles';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
-import { insurerDisplayName } from '../../../../lib/i18n/names';
 
 /**
  * DERIVED from the API client's own `Policy`, not re-declared beside it.
@@ -45,35 +44,31 @@ import { insurerDisplayName } from '../../../../lib/i18n/names';
  * Deriving makes the page unable to CONTRADICT the API on any shared field, and unable to miss one. The
  * same move the insurer work made for the same reason, which is what caught the nameless-insurer case.
  *
- * `recommendation` is intersected because it is genuinely absent from `Policy` — this detail read returns
- * it and the list read does not. That is the only field this page may declare for itself.
+ * ⚠️ AND THIS PARAGRAPH USED TO END «`recommendation` is intersected because it is genuinely absent
+ * from `Policy` — this detail read returns it and the list read does not. That is the only field this
+ * page may declare for itself.» — WHICH WAS FALSE WHEN WRITTEN. The detail read returns no such
+ * field; measured in message 60 and ruled on by owner decision 174 ruling 3. Kept as history and
+ * corrected rather than deleted, because the sentence is the evidence for the paragraph below it:
+ * the structure protected this page from MISSING a field and nothing protected it from DECLARING one.
  */
 /*
- * 🔴 MEASURED, MESSAGE 60 §1 — `recommendation` HAS NEVER BEEN SENT BY ANY ROUTE, so the
- * "Commercial Terms" block below has been dead since it was written.
+ * ⛔ AND THERE IS NO `recommendation` MEMBER — OWNER DECISION 174 RULING 3, 29 November 2026.
  *
- * `PolicyView` (api `policy.service.ts`) lists 28 fields and `recommendation` is not among them;
- * `PolicyService.present`/`toView` never sets one; and this page's only read is
- * `GET /policies/:id`. The header above says this is "the only field this page may declare for
- * itself" — and declaring a field the server does not send is not a type error either, which is
- * the SAME blindness the header was written about, one direction over.
+ * This type used to intersect `SharedPolicyDetail` with an optional `recommendation` chain, and the
+ * header above called that "the only field this page may declare for itself". Measured in message
+ * 60: `PolicyView` lists 28 fields and `recommendation` has never been among them, `toView` never
+ * sets one, and `GET /policies/:id` is this page's only read — so the «Commercial Terms» block that
+ * read it was dead from the day it was written, and DECLARING a field the server does not send is
+ * not a type error either. That is the same blindness the header was written about, one direction
+ * over: the header guards against the page MISSING a field the payload carries, and nothing guarded
+ * against it INVENTING one.
  *
- * ⛔ NOT REPAIRED HERE. What a policy screen should say about the accepted quotation's commercial
- * terms is a decision about a screen, and this batch's §1 is a form's prefill; removing a section
- * an owner has not been shown would be deciding it. Reported in the batch report instead, with the
- * block left exactly as it stands.
+ * ⟶ So the page now derives its whole shape and declares nothing of its own, which makes both
+ * directions structural rather than disciplinary. Her ruling: «يُشال الآن» — and ⛔ nothing goes in
+ * its place, because what a policy screen should say about the accepted quotation's commercial terms
+ * «يُقرَّر مع «صفحة الوثيقة الكاملة» في الشكل ٣–٥».
  */
-type PolicyDetail = SharedPolicyDetail & {
-  recommendation?: {
-    id: string;
-    recommendedQuotation?: {
-      premium: string;
-      insurer?: { name: string };
-      deductible?: string;
-      commission?: string;
-    };
-  };
-};
+type PolicyDetail = SharedPolicyDetail;
 
 export default function PolicyDetailPage() {
   const router = useRouter();
@@ -316,59 +311,6 @@ export default function PolicyDetailPage() {
           )}
         </div>
       </div>
-
-      {/* Recommendation & Commercial Terms */}
-      {policy.recommendation?.recommendedQuotation && (
-        <div style={{ marginBottom: '2rem' }}>
-          <h2
-            style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '1rem' }}
-          >
-            {t('poldCommercialTerms')}
-          </h2>
-          <div style={profileGridStyle}>
-            {policy.recommendation.recommendedQuotation.insurer && (
-              <div>
-                <div style={profileFieldLabelStyle}>{t('poldInsurer')}</div>
-                <div style={profileFieldValueStyle}>
-                  <bdi>
-                    {insurerDisplayName(policy.recommendation.recommendedQuotation.insurer, language)}
-                  </bdi>
-                </div>
-              </div>
-            )}
-
-            {policy.recommendation.recommendedQuotation.deductible && (
-              <div>
-                <div style={profileFieldLabelStyle}>{t('poldDeductible')}</div>
-                <div style={profileFieldValueStyle}>
-                  <bdi>
-                    {formatMoney(
-                      policy.recommendation.recommendedQuotation.deductible,
-                      language,
-                      policy.currency,
-                    )}
-                  </bdi>
-                </div>
-              </div>
-            )}
-
-            {policy.recommendation.recommendedQuotation.commission && (
-              <div>
-                <div style={profileFieldLabelStyle}>{t('poldCommission')}</div>
-                <div style={profileFieldValueStyle}>
-                  <bdi>
-                    {formatMoney(
-                      policy.recommendation.recommendedQuotation.commission,
-                      language,
-                      policy.currency,
-                    )}
-                  </bdi>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Process 20. This is the screen a Policy Checking Officer can
           actually reach: their three permissions do not include

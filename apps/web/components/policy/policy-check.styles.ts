@@ -64,6 +64,18 @@ export const checkResultDiffCellStyle: CSSProperties = {
   fontWeight: 600,
 };
 
+/**
+ * A row whose two sides agree — owner decision 174 ruling 1.
+ *
+ * ⛔ NOT the differing row's weight or colour. The reader of a check result is looking for the
+ * disagreement, so that row stays `--danger-ink` and bold and this one is quiet: `--ink-secondary`,
+ * the same token the absence marker below uses. ⛔ And no `opacity` — `check:opacity-muting` refuses
+ * it, because axe measures the BLENDED colour and an opacity-muted token stops meeting contrast.
+ */
+export const checkResultMatchCellStyle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+};
+
 /** The absence marker in a result cell: this side said nothing about this item. */
 export const checkResultNoneStyle: CSSProperties = {
   color: 'var(--ink-secondary)',

@@ -36,18 +36,27 @@ import { lookupOptional } from './translations';
  * same removal decision 155 ruling 4 made in the other direction. ⚠️ REVERSIBLE IN ONE LINE if she
  * wants the parentheticals back, and reported as a judgement rather than applied silently.
  *
- * ## ⚠️ ONE EMPTY ARABIC CELL, AND THE THREE CANDIDATES THAT FAIL
+ * ## ✅ THE ONE EMPTY ARABIC CELL IS CLOSED — OWNER DECISION 174 RULING 1, 29 November 2026
  *
- * A row whose two sides AGREE carries no word — the difference is what is named. There is no shipped
- * Arabic for "these two agree" that fits a line item:
+ * This section used to read «ONE EMPTY ARABIC CELL, AND THE THREE CANDIDATES THAT FAIL»: a row whose
+ * two sides AGREE carried no word, because no shipped Arabic for "these two agree" fitted a line
+ * item. The three candidates were named with the reason each failed:
  *
  *   `policyQcVerified`        «مُتحقَّق منها»  — feminine; it agrees with «الوثيقة», not with a بند.
  *   `customerPickerNoMatches` «… مطابق …»   — its ENGLISH half is the verb "matches", not a label.
  *   `smConfirmMatch`          «تأكيد المطابقة» — the screening sense, and its English slices to a
  *                                               lower-case "match".
  *
- * All three are asserted below to still read as described, so the day one of them changes this
- * reasoning fails rather than quietly going stale.
+ * ⟶ She ruled on the THIRD reason and overrode it: «‫«مطابق» شغّالة داخل `customerPickerNoMatches`؛
+ * استعمالها وحدها تسمية صادقت عليها الإدارة». So `policyQcRowMatches` «مطابق» is SLICED from that
+ * sentence and re-sliced below, and its English half is written fresh ("Matches") — which is what
+ * the objection was actually about, the Arabic having been right all along.
+ *
+ * ⛔ THE REPORTING WAS STILL CORRECT AND THE THREE ASSERTIONS STAY. The cell was reported rather
+ * than filled, and a ruling is what filled it; all three candidates are still asserted to read as
+ * described, because the reasoning that named them is what she answered. What is corrected is only
+ * the DIRECTION of the last assertion: it used to require that no matching-row word be rendered,
+ * and it now requires that hers is.
  *
  * ## NON-VACUITY COMES FIRST, in every block
  *
@@ -211,7 +220,7 @@ describe('the add and remove controls, and the blocked reason', () => {
   });
 });
 
-describe('⚠️ the matching-row word is an EMPTY CELL, and the three candidates still fail for their stated reasons', () => {
+describe('✅ the matching-row word is «مطابق» (decision 174 ruling 1), and the three candidates still read as reported', () => {
   it('policyQcVerified is the feminine form that agrees with the policy, not with a line item', () => {
     const verified = pair('policyQcVerified');
     expect(verified.ar).toBe('مُتحقَّق منها');
@@ -232,12 +241,39 @@ describe('⚠️ the matching-row word is an EMPTY CELL, and the three candidate
     expect(confirm.en.split(' ')[1]).toBe('match');
   });
 
-  it('⛔ AND NO MATCHING-ROW WORD HAS BEEN INVENTED — the result renderer names none', () => {
+  it('policyQcRowMatches is SLICED from customerPickerNoMatches, and its English is NOT that verb', () => {
+    const matches = pair('policyQcRowMatches');
+    const source = pair('customerPickerNoMatches');
+
+    // The Arabic is a sub-span of the shipping sentence — her ruling's own authorisation.
+    expect(source.ar).toContain(matches.ar);
+    expect(matches.ar).toBe('مطابق');
+
+    /*
+     * ⛔ AND THE ENGLISH IS NOT SLICED, which is the half the message-60 objection was about.
+     * `customerPickerNoMatches`' English is 'No customer matches what you entered.' — "matches" there
+     * is a VERB with a subject and an object, and a label sliced out of it would read as a sentence
+     * fragment. Decision 172's engineer note is the standing rule: her rulings give the Arabic and
+     * the English halves are the engineer's.
+     */
+    expect(matches.en).toBe('Matches');
+    expect(source.en).not.toContain(matches.en);
+  });
+
+  it('⟶ AND THE RESULT RENDERER NAMES IT — a matching row no longer renders nothing', () => {
     const source = readSource('components', 'policy', 'PolicyCheckResult.tsx');
-    // The verdict cell renders the differing word or NOTHING. A `policyQcRowMatches` key appearing
-    // here means somebody composed the owner's word for her.
-    expect(source).not.toContain('policyQcRowMatches');
-    expect(source).toContain('row.match ? null :');
+
+    /*
+     * The direction of this assertion is REVERSED from message 60's, where `policyQcRowMatches`
+     * appearing here meant somebody had composed the owner's word for her. She has now given it, so
+     * its ABSENCE is what would be wrong — and `row.match ? null :` is the exact shape that has to
+     * be gone, because that is the branch that rendered the empty cell.
+     */
+    expect(source).toContain("t('policyQcRowMatches')");
+    expect(source).not.toContain('row.match ? null :');
+
+    // ⛔ And the differing row's own word is untouched, which her ruling says in as many words.
+    expect(source).toContain("t('policyQcRowDiffers')");
   });
 });
 

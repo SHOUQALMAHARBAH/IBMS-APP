@@ -24,7 +24,17 @@ const ME_BASE = {
   stepUpFresh: true,
 };
 
-async function mockAuth(page: Page, roles: string[]) {
+async function mockAuth(
+  page: Page,
+  roles: string[],
+  /*
+   * This spec is an ENGLISH spec and stays one by default. The parameter exists for owner decision
+   * 174 ruling 1: the word she ratified is the ARABIC «مطابق», and an English-only run asserts the
+   * engineer's "Matches" instead — which is a true assertion about the wrong half. Both halves are
+   * pinned, each in the language it belongs to.
+   */
+  languagePreference: 'AR' | 'EN' = 'EN',
+) {
   await page.route('**/auth/refresh', (route) =>
     route.fulfill({ status: 200, json: { accessToken: 'fake-access-token' } }),
   );
@@ -33,6 +43,7 @@ async function mockAuth(page: Page, roles: string[]) {
       status: 200,
       json: {
         ...ME_BASE,
+        languagePreference,
         roles,
         // DECISION 157 - the home page greets a person by their role's NAME, so
         // /auth/me carries the display names. Required of every spec that can reach `/`;
@@ -490,7 +501,7 @@ function checkingBlock(over: Record<string, unknown> = {}) {
   };
 }
 
-test('the check result marks the one differing item and leaves the matching ones unmarked', async ({
+test('the check result marks the one differing item and says «مطابق» on the matching ones', async ({
   page,
 }) => {
   await mockAuth(page, ['POLICY_CHECKING_OFFICER']);
@@ -512,15 +523,72 @@ test('the check result marks the one differing item and leaves the matching ones
   await expect(differing).toContainText('60000.000');
   await expect(differing.locator('[data-check-differs="true"]')).toBeVisible();
 
-  // AND THE MATCHING ROWS ARE NOT MARKED. Presence first, then the absence anchored on it —
-  // a bare `toHaveCount(0)` here would be satisfied by a page that failed to load.
+  /*
+   * AND THE MATCHING ROWS SAY «مطابق» — OWNER DECISION 174 RULING 1.
+   *
+   * This used to assert only that they were UNMARKED, which was message 60's empty cell: a row whose
+   * sides agreed showed two identical figures and no word at all. Her ruling filled it, so the
+   * assertion is now a PAIR — the word is present AND the differing marker is still absent. Keeping
+   * only the absence would pass against a row that said nothing, which is the state being fixed.
+   */
   const matching = result.locator('[data-check-item="الإجمالي السنوي"]');
   await expect(matching).toContainText('126968.000');
+  // This spec runs in English, so the engineer's half is what renders here. The ARABIC word she
+  // ratified is asserted by the Arabic test below, which is the half her ruling is about.
+  await expect(matching.locator('[data-check-matches="true"]')).toHaveText('Matches');
   await expectNone(matching.locator('[data-check-differs="true"]'), matching);
 
-  // EXACTLY ONE row is marked across the whole result — so "one differs, the others match" is
-  // asserted as a count and not only per row.
+  /*
+   * EXACTLY ONE row is marked different and EVERY OTHER row says «مطابق», asserted as counts rather
+   * than only per row — so "one differs, the others match" is one claim about the whole result.
+   *
+   * ⚠️ THE DENOMINATOR IS 3 ROWS, NOT 4, AND THAT WAS MEASURED RATHER THAN ASSUMED. The fixture
+   * carries all four dimensions, but `checkResultRows` builds a list-group row by iterating
+   * `[...requested, ...issued]` — so an EMPTY `namedPerils` or `extensions` yields NO row at all,
+   * however `match: true` reads on the wire. A group that agrees because neither side named
+   * anything has nothing to put in an item cell. ⟶ 2 limits + 1 sum insured = 3 rows, 1 differing
+   * and 2 matching. A first version of this assertion said 3 matching and failed here.
+   */
   await expect(result.locator('[data-check-differs="true"]')).toHaveCount(1);
+  await expect(result.locator('[data-check-matches="true"]')).toHaveCount(2);
+  await expect(result.locator('[data-check-item]')).toHaveCount(3);
+});
+
+test('on an Arabic screen the matching rows say «مطابق» — owner decision 174 ruling 1', async ({
+  page,
+}) => {
+  /*
+   * THE HALF HER RULING IS ABOUT. «مطابق» is the word she ratified, sliced from
+   * `customerPickerNoMatches`; "Matches" is the engineer's English. A dictionary pin cannot see the
+   * call site (message 58's recorded lesson), so this renders it.
+   */
+  await mockAuth(page, ['POLICY_CHECKING_OFFICER'], 'AR');
+  await page.route('http://localhost:4000/policies/pol-1', (route) =>
+    route.fulfill({
+      status: 200,
+      json: policy({ status: 'DISCREPANCY', checking: checkingBlock() }),
+    }),
+  );
+
+  await page.goto('/policies/pol-1');
+
+  const result = page.getByTestId('policy-check-result');
+  await expect(result).toBeVisible();
+
+  const matching = result.locator('[data-check-item="الإجمالي السنوي"]');
+  await expect(matching.locator('[data-check-matches="true"]')).toHaveText('مطابق');
+
+  /*
+   * ⛔ AND THE ENGLISH HALF IS NOT ON THE ARABIC SCREEN. Without this, a renderer that hard-coded
+   * one string for both languages would satisfy the assertion above in only one direction — and the
+   * whole point of the slice is that the two halves are different words.
+   */
+  await expectNone(result.getByText('Matches', { exact: true }), matching);
+
+  // The differing row keeps its own ratified word, which her ruling leaves untouched.
+  await expect(
+    result.locator('[data-check-item="لكل حادث"] [data-check-differs="true"]'),
+  ).toHaveText('يوجد اختلاف');
 });
 
 test('the result rows come from the server per-item payload, not from the English prose blob', async ({

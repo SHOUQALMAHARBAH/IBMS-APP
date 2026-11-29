@@ -7,6 +7,7 @@ import {
   checkGroupHeadingStyle,
   checkGroupStyle,
   checkResultDiffCellStyle,
+  checkResultMatchCellStyle,
   checkResultNoneStyle,
 } from './policy-check.styles';
 
@@ -30,13 +31,22 @@ import {
  * whitespace-insensitively; a screen that re-ran that in JavaScript would eventually print a
  * verdict disagreeing with the record a regulator reads.
  *
- * ⚠️ AND THE MATCHING ROWS CARRY NO WORD — AN EMPTY ARABIC CELL, REPORTED NOT INVENTED. A row whose
- * two sides agree shows the two figures and no marker; the difference is what is named. The three
- * nearest shipping candidates each fail for their own reason: `policyQcVerified` «مُتحقَّق منها» is
- * feminine and agrees with «الوثيقة», not with a line item; `customerPickerNoMatches`' «مطابق» has
- * an English half that is the verb "matches", not a label; and `smConfirmMatch`'s «المطابقة» means
- * the screening sense and its English half slices to a lower-case "match". A word for "these two
- * agree" is the owner's.
+ * ✅ AND THE MATCHING ROW'S WORD IS «مطابق» NOW — OWNER DECISION 174 RULING 1, WHICH CLOSED THE
+ * EMPTY CELL MESSAGE 60 REPORTED. That cell was reported rather than filled, with all three nearest
+ * shipping candidates named and the reason each failed: `policyQcVerified` «مُتحقَّق منها» is
+ * feminine and agrees with «الوثيقة» rather than with a بند; `smConfirmMatch`'s «المطابقة» is the
+ * screening sense and its English half slices to a lower-case "match"; and `customerPickerNoMatches`
+ * «لا يوجد عميل مطابق لما أدخلته.» carries «مطابق» inside a sentence whose English half is the VERB
+ * "matches", with no noun-phrase label to pair with.
+ *
+ * Her ruling names that third one and authorises the slice: «‫«مطابق» شغّالة داخل
+ * `customerPickerNoMatches`؛ استعمالها وحدها تسمية صادقت عليها الإدارة». ⟶ So the Arabic is SLICED
+ * from that shipping sentence and re-sliced byte-for-byte at test time, and the ENGLISH half is
+ * written fresh ("Matches") rather than taken from the verb — her ruling gives the Arabic, and
+ * decision 172's own engineer note is the standing rule that English halves are the engineer's.
+ *
+ * ⛔ `policyQcRowDiffers` IS UNCHANGED, which her ruling says in as many words. A differing row is
+ * still what is MARKED; what changed is that an agreeing row now says so instead of saying nothing.
  */
 
 /** The four dimensions, in the order `diffCoverage` reports them, each with its own shipped word. */
@@ -115,7 +125,11 @@ export function PolicyCheckResult({
                       <ValueCell value={row.issued} />
                     </Td>
                     <Td>
-                      {row.match ? null : (
+                      {row.match ? (
+                        <span style={checkResultMatchCellStyle} data-check-matches="true">
+                          {t('policyQcRowMatches')}
+                        </span>
+                      ) : (
                         <span style={checkResultDiffCellStyle} data-check-differs="true">
                           {t('policyQcRowDiffers')}
                         </span>
