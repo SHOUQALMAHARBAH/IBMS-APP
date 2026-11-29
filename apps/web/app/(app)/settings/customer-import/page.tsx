@@ -66,6 +66,7 @@ import {
 import type { TranslationKey } from '../../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { buildImportTemplate } from '../../../../lib/customer/import-template';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 /**
  * A TOTAL map from field to label key.
@@ -139,7 +140,7 @@ export default function CustomerImportPage() {
     } catch (err) {
       setBatches(null);
       setBatchesError(
-        err instanceof ApiError ? err.message : t('impPastLoadError'),
+        actionErrorText(err, t, 'impPastLoadError'),
       );
     }
   }, [t]);
@@ -179,7 +180,7 @@ export default function CustomerImportPage() {
         router.push('/settings/security');
         return;
       }
-      setError(err instanceof ApiError ? err.message : t('impFailed'));
+      setError(actionErrorText(err, t, 'impFailed'));
     } finally {
       setBusy(false);
     }
@@ -435,9 +436,7 @@ export default function CustomerImportPage() {
                         setOpenIssues(full.issues);
                       } catch (err) {
                         setBatchesError(
-                          err instanceof ApiError
-                            ? err.message
-                            : t('impPastLoadError'),
+                          actionErrorText(err, t, 'impPastLoadError'),
                         );
                       }
                     })();

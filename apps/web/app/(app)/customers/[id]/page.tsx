@@ -48,6 +48,7 @@ import {
   KYC_STATUS_LABEL_KEY,
 } from '../../../../lib/kyc/kyc-status-labels';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 const TYPE_LABEL_KEY: Record<CustomerType, TranslationKey> = {
   INDIVIDUAL: 'customerTypeIndividual',
@@ -156,9 +157,7 @@ export default function CustomerProfilePage() {
       setLoadError(
         err instanceof ApiError && (err.status === 403 || err.status === 404)
           ? t('customerProfileNotFound')
-          : err instanceof ApiError
-            ? err.message
-            : t('commonTryAgain'),
+          : actionErrorText(err, t, 'commonTryAgain'),
       );
     }
   }, [params.id, t]);
@@ -212,7 +211,7 @@ export default function CustomerProfilePage() {
       setRevealTarget(null);
       setRevealReason('');
     } catch (err) {
-      setRevealError(err instanceof ApiError ? err.message : t('customerRevealError'));
+      setRevealError(actionErrorText(err, t, 'customerRevealError'));
     }
   }
 

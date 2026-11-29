@@ -7,12 +7,12 @@ import {
   type CustomerIdentifierCorrection as CorrectionInput,
 } from '../../lib/customer/customer-api';
 import { Button, Card } from '../ui';
-import { ApiError } from '../../lib/auth/api-client';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { errorStyle } from '../auth/auth-form.styles';
 import { permissionRefusal } from '../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 /*
  * CORRECTING A CUSTOMER'S DATE OF BIRTH OR NATIONALITY — the owner's narrow strike of her own
@@ -109,7 +109,7 @@ export function CustomerIdentifierCorrection({
       await onCorrected();
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : t('customerCorrectError'),
+        actionErrorText(err, t, 'customerCorrectError'),
       );
     } finally {
       setBusy(false);

@@ -18,10 +18,12 @@ import {
   type Ubo,
 } from '../../lib/customer/customer-api';
 import { startKyc, submitKyc, type KycRecord } from '../../lib/kyc/kyc-api';
-import { ApiError } from '../../lib/auth/api-client';
 import { assertNoPresetSensitiveDefaults } from '../../lib/forms/privacy-by-default';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { actionErrorText } from '../../lib/i18n/action-error';
+import { useFieldErrors } from '../../lib/i18n/use-field-errors';
+import { FieldError } from '../ui/Field';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import {
   buttonStyle,
@@ -177,6 +179,55 @@ export function CustomerOnboardingWizard() {
   const [docClassification, setDocClassification] = useState<DocumentClassification>('CONFIDENTIAL');
 
   const [error, setError] = useState<string | null>(null);
+
+  /*
+   * ═══════════════════════════════════════════════════════════════════════════════════════════
+   * OWNER DECISION 172 — HER SENTENCES, UNDER THE FIELDS. AND 176 RULING 2 — THE LINE ABOVE.
+   *
+   * THREE INSTANCES, NOT ONE, AND A SHARED PROPERTY NAME IS WHY. The profile step and the UBO
+   * step both send `givenName`, `familyName`, `nationalId`, `dateOfBirth` and `nationality` —
+   * so one instance would mark `cust-given-name` for a refusal about the UBO's given name. The
+   * two steps are never on screen together, which makes that invisible rather than harmless:
+   * the bug would be a marked control the reader never sees, and a cleared one they do.
+   *
+   * ⛔ «{الخانة}» IS THIS WIZARD'S OWN WORD FOR EACH FIELD. Every value below is the key this
+   * form already prints over that input — read out of its own `htmlFor` / `{t(…)}` pairing —
+   * and ⛔ never the DTO property humanised, which is our column in English one step prettier.
+   * A property with no entry falls to a sentence that names no field, so these maps are allowed
+   * to be incomplete and can never put `registeredAddress` on an Arabic screen.
+   */
+  const profileErrors = useFieldErrors({
+    givenName: t('customerFieldGivenName'),
+    fatherName: t('customerWizardFatherNameOptionalLabel'),
+    grandfatherName: t('customerWizardGrandfatherNameOptionalLabel'),
+    familyName: t('customerFieldFamilyName'),
+    legalName: t('customerWizardLegalNameLabel'),
+    nationalId: t('customerFieldNationalId'),
+    registrationNumber: t('customerWizardRegistrationNumberLabel'),
+    dateOfBirth: t('customerFieldDateOfBirth'),
+    nationality: t('impFieldNationality'),
+    registeredAddress: t('customerFieldRegisteredAddress'),
+    natureOfBusiness: t('customerFieldNatureOfBusiness'),
+    taxRegistrationNumber: t('customerWizardTaxRegLabel'),
+    languagePreference: t('customerFieldLanguagePreference'),
+    contactPhone: t('customerFieldContactPhone'),
+    contactEmail: t('customerFieldContactEmail'),
+  });
+  const uboErrors = useFieldErrors({
+    givenName: t('customerFieldGivenName'),
+    fatherName: t('customerWizardFatherNameOptionalLabel'),
+    grandfatherName: t('customerWizardGrandfatherNameOptionalLabel'),
+    familyName: t('customerFieldFamilyName'),
+    nationalId: t('customerFieldNationalId'),
+    dateOfBirth: t('customerFieldDateOfBirth'),
+    nationality: t('impFieldNationality'),
+    ownershipPercent: t('customerWizardOwnershipPercentLabel'),
+  });
+  const docErrors = useFieldErrors({
+    fileName: t('customerWizardFileNameLabel'),
+    storageRef: t('customerWizardStorageRefLabel'),
+    classification: t('customerWizardClassificationLabel'),
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // LAYER 1. `null` means no question has been asked; an empty array would mean "asked, nothing found",
@@ -204,6 +255,7 @@ export function CustomerOnboardingWizard() {
   ) {
     if (!customerType) return;
     setError(null);
+    profileErrors.clear();
     setIsSubmitting(true);
     try {
       const createdCustomer = await createCustomer({
@@ -239,7 +291,16 @@ export function CustomerOnboardingWizard() {
       setDuplicateMatches(null);
       goTo(customerType === 'CORPORATE' ? 'ubos' : 'documents');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('customerWizardCreateError'));
+      /*
+       * OWNER DECISION 172 — her sentences, under the fields, never the server's English.
+       *
+       * This read `err instanceof ApiError ? err.message : t('customerWizardCreateError')`, so a
+       * two-letter nationality typed in lower case printed `nationality must match /^[A-Z]{2}$/`
+       * — a regular expression, at a broker. ⛔ And the banner is NOT set here: `capture` decides
+       * between decision 176's line, a business refusal and nothing, from the fields it actually
+       * found, so the two cannot disagree.
+       */
+      profileErrors.capture(err, 'customerWizardCreateError');
     } finally {
       setIsSubmitting(false);
     }
@@ -274,7 +335,7 @@ export function CustomerOnboardingWizard() {
       // which is the wrong direction for something that cannot prevent a duplicate anyway.
       setIsSubmitting(false);
       setError(
-        err instanceof ApiError ? err.message : t('customerDuplicateCheckFailed'),
+        actionErrorText(err, t, 'customerDuplicateCheckFailed'),
       );
       await createAndStartKyc();
       return;
@@ -303,7 +364,7 @@ export function CustomerOnboardingWizard() {
       setDuplicateAbandoned(true);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : t('customerDuplicateCheckFailed'),
+        actionErrorText(err, t, 'customerDuplicateCheckFailed'),
       );
     } finally {
       setIsSubmitting(false);
@@ -314,6 +375,7 @@ export function CustomerOnboardingWizard() {
     e.preventDefault();
     if (!customer) return;
     setError(null);
+    uboErrors.clear();
     setIsSubmitting(true);
     try {
       const ubo = await addUbo(customer.id, {
@@ -336,7 +398,7 @@ export function CustomerOnboardingWizard() {
       setUboOwnershipPercent('');
       setUboIsPep(false);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('customerWizardUboError'));
+      uboErrors.capture(err, 'customerWizardUboError');
     } finally {
       setIsSubmitting(false);
     }
@@ -346,6 +408,7 @@ export function CustomerOnboardingWizard() {
     e.preventDefault();
     if (!customer) return;
     setError(null);
+    docErrors.clear();
     setIsSubmitting(true);
     try {
       const document = await addCustomerDocument(customer.id, {
@@ -358,7 +421,7 @@ export function CustomerOnboardingWizard() {
       setDocStorageRef('');
       setDocClassification('CONFIDENTIAL');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('customerWizardDocError'));
+      docErrors.capture(err, 'customerWizardDocError');
     } finally {
       setIsSubmitting(false);
     }
@@ -372,7 +435,11 @@ export function CustomerOnboardingWizard() {
       await submitKyc(kyc.id);
       router.push(`/customers/${customer.id}`);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('customerWizardKycError'));
+      /*
+       * ⛔ `actionErrorText` AND NOT A FIELD MAP: submitting the KYC file sends no fields of its
+       * own, so there is no box for «{الخانة}» to name. Her section ج answers it.
+       */
+      setError(actionErrorText(err, t, 'customerWizardKycError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -388,9 +455,22 @@ export function CustomerOnboardingWizard() {
         ))}
       </div>
 
-      {error ? (
+      {/*
+        ABOVE THE FORM: the step's own line, and `error` for the acts that have no fields.
+
+        OWNER DECISION 176 RULING 2 gives `banner` three possible values and the hook chooses
+        between them: «بعض الخانات تحتاج تصحيحاً.» when two or more fields are wrong, a business
+        refusal when the server named no field at all, and `null` when exactly one field is wrong —
+        because that field's sentence is already under it.
+
+        ⛔ The three steps are mutually exclusive, so at most one `banner` can be set; they are
+        coalesced rather than rendered as three paragraphs, which would stack an empty region above
+        every step. `error` comes FIRST because the duplicate-name and KYC-submit acts set it and
+        carry no fields, so nothing else could be speaking when it is set.
+      */}
+      {error ?? profileErrors.banner ?? uboErrors.banner ?? docErrors.banner ? (
         <p role="alert" style={errorStyle}>
-          {error}
+          {error ?? profileErrors.banner ?? uboErrors.banner ?? docErrors.banner}
         </p>
       ) : null}
 
@@ -436,6 +516,7 @@ export function CustomerOnboardingWizard() {
                   {t('customerFieldGivenName')}
                 </label>
                 <input
+                  {...profileErrors.fieldProps('givenName', 'cust-given-name-error')}
                   id="cust-given-name"
                   required
                   dir="auto"
@@ -443,36 +524,48 @@ export function CustomerOnboardingWizard() {
                   onChange={(e) => setGivenName(e.target.value)}
                   style={inputStyle}
                 />
+                {profileErrors.fieldError('givenName') ? (
+                  <FieldError id="cust-given-name-error">{profileErrors.fieldError('givenName')}</FieldError>
+                ) : null}
               </div>
               <div style={fieldStyle}>
                 <label htmlFor="cust-father-name" style={labelStyle}>
                   {t('customerWizardFatherNameOptionalLabel')}
                 </label>
                 <input
+                  {...profileErrors.fieldProps('fatherName', 'cust-father-name-error')}
                   id="cust-father-name"
                   dir="auto"
                   value={fatherName}
                   onChange={(e) => setFatherName(e.target.value)}
                   style={inputStyle}
                 />
+                {profileErrors.fieldError('fatherName') ? (
+                  <FieldError id="cust-father-name-error">{profileErrors.fieldError('fatherName')}</FieldError>
+                ) : null}
               </div>
               <div style={fieldStyle}>
                 <label htmlFor="cust-grandfather-name" style={labelStyle}>
                   {t('customerWizardGrandfatherNameOptionalLabel')}
                 </label>
                 <input
+                  {...profileErrors.fieldProps('grandfatherName', 'cust-grandfather-name-error')}
                   id="cust-grandfather-name"
                   dir="auto"
                   value={grandfatherName}
                   onChange={(e) => setGrandfatherName(e.target.value)}
                   style={inputStyle}
                 />
+                {profileErrors.fieldError('grandfatherName') ? (
+                  <FieldError id="cust-grandfather-name-error">{profileErrors.fieldError('grandfatherName')}</FieldError>
+                ) : null}
               </div>
               <div style={fieldStyle}>
                 <label htmlFor="cust-family-name" style={labelStyle}>
                   {t('customerFieldFamilyName')}
                 </label>
                 <input
+                  {...profileErrors.fieldProps('familyName', 'cust-family-name-error')}
                   id="cust-family-name"
                   required
                   dir="auto"
@@ -480,6 +573,9 @@ export function CustomerOnboardingWizard() {
                   onChange={(e) => setFamilyName(e.target.value)}
                   style={inputStyle}
                 />
+                {profileErrors.fieldError('familyName') ? (
+                  <FieldError id="cust-family-name-error">{profileErrors.fieldError('familyName')}</FieldError>
+                ) : null}
               </div>
             </div>
           ) : null}
@@ -490,6 +586,7 @@ export function CustomerOnboardingWizard() {
                   {t('customerWizardLegalNameLabel')}
                 </label>
                 <input
+                  {...profileErrors.fieldProps('legalName', 'cust-legal-name-error')}
                   id="cust-legal-name"
                   required
                   dir="auto"
@@ -497,6 +594,9 @@ export function CustomerOnboardingWizard() {
                   onChange={(e) => setLegalName(e.target.value)}
                   style={inputStyle}
                 />
+                {profileErrors.fieldError('legalName') ? (
+                  <FieldError id="cust-legal-name-error">{profileErrors.fieldError('legalName')}</FieldError>
+                ) : null}
               </div>
             ) : null}
             {customerType === 'INDIVIDUAL' ? (
@@ -505,12 +605,16 @@ export function CustomerOnboardingWizard() {
                   {t('customerFieldNationalId')}
                 </label>
                 <input
+                  {...profileErrors.fieldProps('nationalId', 'cust-national-id-error')}
                   id="cust-national-id"
                   required
                   value={nationalId}
                   onChange={(e) => setNationalId(e.target.value)}
                   style={inputStyle}
                 />
+                {profileErrors.fieldError('nationalId') ? (
+                  <FieldError id="cust-national-id-error">{profileErrors.fieldError('nationalId')}</FieldError>
+                ) : null}
               </div>
             ) : (
               <div style={fieldStyle}>
@@ -518,6 +622,7 @@ export function CustomerOnboardingWizard() {
                   {t('customerWizardRegistrationNumberLabel')}
                 </label>
                 <input
+                  {...profileErrors.fieldProps('registrationNumber', 'cust-registration-number-error')}
                   id="cust-registration-number"
                   required
                   dir="auto"
@@ -525,6 +630,9 @@ export function CustomerOnboardingWizard() {
                   onChange={(e) => setRegistrationNumber(e.target.value)}
                   style={inputStyle}
                 />
+                {profileErrors.fieldError('registrationNumber') ? (
+                  <FieldError id="cust-registration-number-error">{profileErrors.fieldError('registrationNumber')}</FieldError>
+                ) : null}
               </div>
             )}
           </div>
@@ -559,6 +667,7 @@ export function CustomerOnboardingWizard() {
                     {t('customerFieldDateOfBirth')}
                   </label>
                   <input
+                    {...profileErrors.fieldProps('dateOfBirth', 'cust-date-of-birth-error')}
                     id="cust-date-of-birth"
                     type="date"
                     required
@@ -567,12 +676,16 @@ export function CustomerOnboardingWizard() {
                     onChange={(e) => setDateOfBirth(e.target.value)}
                     style={inputStyle}
                   />
+                  {profileErrors.fieldError('dateOfBirth') ? (
+                    <FieldError id="cust-date-of-birth-error">{profileErrors.fieldError('dateOfBirth')}</FieldError>
+                  ) : null}
                 </div>
                 <div style={fieldStyle}>
                   <label htmlFor="cust-nationality" style={labelStyle}>
                     {t('impFieldNationality')}
                   </label>
                   <input
+                    {...profileErrors.fieldProps('nationality', 'cust-nationality-error')}
                     id="cust-nationality"
                     required
                     maxLength={2}
@@ -581,6 +694,9 @@ export function CustomerOnboardingWizard() {
                     onChange={(e) => setNationality(e.target.value)}
                     style={inputStyle}
                   />
+                  {profileErrors.fieldError('nationality') ? (
+                    <FieldError id="cust-nationality-error">{profileErrors.fieldError('nationality')}</FieldError>
+                  ) : null}
                 </div>
               </div>
             ) : null}
@@ -592,6 +708,7 @@ export function CustomerOnboardingWizard() {
                   {t('customerFieldRegisteredAddress')}
                 </label>
                 <input
+                  {...profileErrors.fieldProps('registeredAddress', 'cust-address-error')}
                   id="cust-address"
                   required
                   dir="auto"
@@ -599,12 +716,16 @@ export function CustomerOnboardingWizard() {
                   onChange={(e) => setRegisteredAddress(e.target.value)}
                   style={inputStyle}
                 />
+                {profileErrors.fieldError('registeredAddress') ? (
+                  <FieldError id="cust-address-error">{profileErrors.fieldError('registeredAddress')}</FieldError>
+                ) : null}
               </div>
               <div style={fieldStyle}>
                 <label htmlFor="cust-nature" style={labelStyle}>
                   {t('customerFieldNatureOfBusiness')}
                 </label>
                 <input
+                  {...profileErrors.fieldProps('natureOfBusiness', 'cust-nature-error')}
                   id="cust-nature"
                   required
                   dir="auto"
@@ -612,6 +733,9 @@ export function CustomerOnboardingWizard() {
                   onChange={(e) => setNatureOfBusiness(e.target.value)}
                   style={inputStyle}
                 />
+                {profileErrors.fieldError('natureOfBusiness') ? (
+                  <FieldError id="cust-nature-error">{profileErrors.fieldError('natureOfBusiness')}</FieldError>
+                ) : null}
               </div>
             </div>
           ) : null}
@@ -622,18 +746,23 @@ export function CustomerOnboardingWizard() {
                 {t('customerWizardTaxRegLabel')}
               </label>
               <input
+                {...profileErrors.fieldProps('taxRegistrationNumber', 'cust-tax-reg-error')}
                 id="cust-tax-reg"
                 dir="auto"
                 value={taxRegistrationNumber}
                 onChange={(e) => setTaxRegistrationNumber(e.target.value)}
                 style={inputStyle}
               />
+              {profileErrors.fieldError('taxRegistrationNumber') ? (
+                <FieldError id="cust-tax-reg-error">{profileErrors.fieldError('taxRegistrationNumber')}</FieldError>
+              ) : null}
             </div>
             <div style={fieldStyle}>
               <label htmlFor="cust-language" style={labelStyle}>
                 {t('customerFieldLanguagePreference')}
               </label>
               <select
+                {...profileErrors.fieldProps('languagePreference', 'cust-language-error')}
                 id="cust-language"
                 value={languagePreference}
                 onChange={(e) => setLanguagePreference(e.target.value as LanguagePreference)}
@@ -642,6 +771,9 @@ export function CustomerOnboardingWizard() {
                 <option value="AR">{t('customerWizardLanguageArabicOption')}</option>
                 <option value="EN">{t('customerWizardLanguageEnglishOption')}</option>
               </select>
+              {profileErrors.fieldError('languagePreference') ? (
+                <FieldError id="cust-language-error">{profileErrors.fieldError('languagePreference')}</FieldError>
+              ) : null}
             </div>
           </div>
 
@@ -651,6 +783,7 @@ export function CustomerOnboardingWizard() {
                 {t('customerFieldContactPhone')}
               </label>
               <input
+                {...profileErrors.fieldProps('contactPhone', 'cust-phone-error')}
                 id="cust-phone"
                 required
                 value={contactPhone}
@@ -658,12 +791,16 @@ export function CustomerOnboardingWizard() {
                 style={inputStyle}
                 placeholder="+962-7-..."
               />
+              {profileErrors.fieldError('contactPhone') ? (
+                <FieldError id="cust-phone-error">{profileErrors.fieldError('contactPhone')}</FieldError>
+              ) : null}
             </div>
             <div style={fieldStyle}>
               <label htmlFor="cust-email" style={labelStyle}>
                 {t('customerFieldContactEmail')}
               </label>
               <input
+                {...profileErrors.fieldProps('contactEmail', 'cust-email-error')}
                 id="cust-email"
                 type="email"
                 required
@@ -671,6 +808,9 @@ export function CustomerOnboardingWizard() {
                 onChange={(e) => setContactEmail(e.target.value)}
                 style={inputStyle}
               />
+              {profileErrors.fieldError('contactEmail') ? (
+                <FieldError id="cust-email-error">{profileErrors.fieldError('contactEmail')}</FieldError>
+              ) : null}
             </div>
           </div>
 
@@ -788,6 +928,7 @@ export function CustomerOnboardingWizard() {
                   {t('customerFieldGivenName')}
                 </label>
                 <input
+                  {...uboErrors.fieldProps('givenName', 'ubo-given-name-error')}
                   id="ubo-given-name"
                   required
                   dir="auto"
@@ -795,36 +936,48 @@ export function CustomerOnboardingWizard() {
                   onChange={(e) => setUboGivenName(e.target.value)}
                   style={inputStyle}
                 />
+                {uboErrors.fieldError('givenName') ? (
+                  <FieldError id="ubo-given-name-error">{uboErrors.fieldError('givenName')}</FieldError>
+                ) : null}
               </div>
               <div style={fieldStyle}>
                 <label htmlFor="ubo-father-name" style={labelStyle}>
                   {t('customerWizardFatherNameOptionalLabel')}
                 </label>
                 <input
+                  {...uboErrors.fieldProps('fatherName', 'ubo-father-name-error')}
                   id="ubo-father-name"
                   dir="auto"
                   value={uboFatherName}
                   onChange={(e) => setUboFatherName(e.target.value)}
                   style={inputStyle}
                 />
+                {uboErrors.fieldError('fatherName') ? (
+                  <FieldError id="ubo-father-name-error">{uboErrors.fieldError('fatherName')}</FieldError>
+                ) : null}
               </div>
               <div style={fieldStyle}>
                 <label htmlFor="ubo-grandfather-name" style={labelStyle}>
                   {t('customerWizardGrandfatherNameOptionalLabel')}
                 </label>
                 <input
+                  {...uboErrors.fieldProps('grandfatherName', 'ubo-grandfather-name-error')}
                   id="ubo-grandfather-name"
                   dir="auto"
                   value={uboGrandfatherName}
                   onChange={(e) => setUboGrandfatherName(e.target.value)}
                   style={inputStyle}
                 />
+                {uboErrors.fieldError('grandfatherName') ? (
+                  <FieldError id="ubo-grandfather-name-error">{uboErrors.fieldError('grandfatherName')}</FieldError>
+                ) : null}
               </div>
               <div style={fieldStyle}>
                 <label htmlFor="ubo-family-name" style={labelStyle}>
                   {t('customerFieldFamilyName')}
                 </label>
                 <input
+                  {...uboErrors.fieldProps('familyName', 'ubo-family-name-error')}
                   id="ubo-family-name"
                   required
                   dir="auto"
@@ -832,6 +985,9 @@ export function CustomerOnboardingWizard() {
                   onChange={(e) => setUboFamilyName(e.target.value)}
                   style={inputStyle}
                 />
+                {uboErrors.fieldError('familyName') ? (
+                  <FieldError id="ubo-family-name-error">{uboErrors.fieldError('familyName')}</FieldError>
+                ) : null}
               </div>
             </div>
             <div style={formRowStyle}>
@@ -840,12 +996,16 @@ export function CustomerOnboardingWizard() {
                   {t('customerFieldNationalId')}
                 </label>
                 <input
+                  {...uboErrors.fieldProps('nationalId', 'ubo-national-id-error')}
                   id="ubo-national-id"
                   required
                   value={uboNationalId}
                   onChange={(e) => setUboNationalId(e.target.value)}
                   style={inputStyle}
                 />
+                {uboErrors.fieldError('nationalId') ? (
+                  <FieldError id="ubo-national-id-error">{uboErrors.fieldError('nationalId')}</FieldError>
+                ) : null}
               </div>
               {/* A company has no date of birth or nationality of its own —
                   `screening-subjects.util.ts` names the UBO subjects as where they
@@ -857,6 +1017,7 @@ export function CustomerOnboardingWizard() {
                   {t('customerFieldDateOfBirth')}
                 </label>
                 <input
+                  {...uboErrors.fieldProps('dateOfBirth', 'ubo-date-of-birth-error')}
                   id="ubo-date-of-birth"
                   type="date"
                   max={TODAY_ISO}
@@ -864,12 +1025,16 @@ export function CustomerOnboardingWizard() {
                   onChange={(e) => setUboDateOfBirth(e.target.value)}
                   style={inputStyle}
                 />
+                {uboErrors.fieldError('dateOfBirth') ? (
+                  <FieldError id="ubo-date-of-birth-error">{uboErrors.fieldError('dateOfBirth')}</FieldError>
+                ) : null}
               </div>
               <div style={fieldStyle}>
                 <label htmlFor="ubo-nationality" style={labelStyle}>
                   {t('impFieldNationality')}
                 </label>
                 <input
+                  {...uboErrors.fieldProps('nationality', 'ubo-nationality-error')}
                   id="ubo-nationality"
                   maxLength={2}
                   pattern="[A-Za-z]{2}"
@@ -877,12 +1042,16 @@ export function CustomerOnboardingWizard() {
                   onChange={(e) => setUboNationality(e.target.value)}
                   style={inputStyle}
                 />
+                {uboErrors.fieldError('nationality') ? (
+                  <FieldError id="ubo-nationality-error">{uboErrors.fieldError('nationality')}</FieldError>
+                ) : null}
               </div>
               <div style={fieldStyle}>
                 <label htmlFor="ubo-ownership" style={labelStyle}>
                   {t('customerWizardOwnershipPercentLabel')}
                 </label>
                 <input
+                  {...uboErrors.fieldProps('ownershipPercent', 'ubo-ownership-error')}
                   id="ubo-ownership"
                   type="number"
                   min={0}
@@ -891,6 +1060,9 @@ export function CustomerOnboardingWizard() {
                   onChange={(e) => setUboOwnershipPercent(e.target.value)}
                   style={inputStyle}
                 />
+                {uboErrors.fieldError('ownershipPercent') ? (
+                  <FieldError id="ubo-ownership-error">{uboErrors.fieldError('ownershipPercent')}</FieldError>
+                ) : null}
               </div>
             </div>
             <div style={{ marginTop: '0.75rem' }}>
@@ -935,30 +1107,39 @@ export function CustomerOnboardingWizard() {
                   {t('customerWizardFileNameLabel')}
                 </label>
                 <input
+                  {...docErrors.fieldProps('fileName', 'doc-file-name-error')}
                   id="doc-file-name"
                   required
                   value={docFileName}
                   onChange={(e) => setDocFileName(e.target.value)}
                   style={inputStyle}
                 />
+                {docErrors.fieldError('fileName') ? (
+                  <FieldError id="doc-file-name-error">{docErrors.fieldError('fileName')}</FieldError>
+                ) : null}
               </div>
               <div style={fieldStyle}>
                 <label htmlFor="doc-storage-ref" style={labelStyle}>
                   {t('customerWizardStorageRefLabel')}
                 </label>
                 <input
+                  {...docErrors.fieldProps('storageRef', 'doc-storage-ref-error')}
                   id="doc-storage-ref"
                   required
                   value={docStorageRef}
                   onChange={(e) => setDocStorageRef(e.target.value)}
                   style={inputStyle}
                 />
+                {docErrors.fieldError('storageRef') ? (
+                  <FieldError id="doc-storage-ref-error">{docErrors.fieldError('storageRef')}</FieldError>
+                ) : null}
               </div>
               <div style={fieldStyle}>
                 <label htmlFor="doc-classification" style={labelStyle}>
                   {t('customerWizardClassificationLabel')}
                 </label>
                 <select
+                  {...docErrors.fieldProps('classification', 'doc-classification-error')}
                   id="doc-classification"
                   value={docClassification}
                   onChange={(e) => setDocClassification(e.target.value as DocumentClassification)}
@@ -971,6 +1152,9 @@ export function CustomerOnboardingWizard() {
                     {t('customerWizardClassificationHighlyConfidentialOption')}
                   </option>
                 </select>
+                {docErrors.fieldError('classification') ? (
+                  <FieldError id="doc-classification-error">{docErrors.fieldError('classification')}</FieldError>
+                ) : null}
               </div>
             </div>
             <button type="submit" disabled={isSubmitting} style={{ ...buttonStyle, width: 'auto' }}>

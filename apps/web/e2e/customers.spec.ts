@@ -427,8 +427,27 @@ test("says which fields cannot be corrected here, and why", async ({ page }) => 
   ).toContainText("screening event");
 });
 
-test("surfaces the server's refusal rather than a generic failure", async ({ page }) => {
-  await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
+/*
+ * 🔴 CORRECTED IN BOTH DIRECTIONS BY OWNER DECISION 172, NOT DELETED — AND IT PINNED THE DEFECT.
+ *
+ * This test was called «surfaces the server's refusal rather than a generic failure», and it
+ * asserted that the api's own English — «registeredAddress is a corporate field and this customer
+ * is an individual.» — was VISIBLE on the screen. It was TRUE of the code it named and would have
+ * passed forever. Her ruling is that no error reaches a reader in the server's words, so what the
+ * test was protecting is exactly what this decision removes.
+ *
+ * ⟶ The assertion is REVERSED rather than dropped: a deleted test records nothing, and this one now
+ * records which direction the product moved in. The same treatment message 51 gave the four tests
+ * that asserted an internal id was on a customer's paper.
+ *
+ * ⚠️ AND IT IS A REAL LOSS, REPORTED RATHER THAN HIDDEN. That 422's English said something a reader
+ * could act on, and her #32 «حدث خطأ ما — حاول مرة أخرى.» does not. The api has no message i18n at
+ * all, so the honest repair is error CODES on the DOMAIN refusals too — the same build decision 172
+ * made for the validation pipe, one layer over. `refusalSentence` already records the same gap for
+ * the 409 that is both «somebody else edited this» and «that is a duplicate».
+ */
+test("a domain refusal shows her generic sentence, never the server's English", async ({ page }) => {
+  await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"], "AR");
   await mockCustomerDetail(page);
   // Re-routed after the helper, so this takes precedence for the PATCH.
   await page.route("http://localhost:4000/customers/cust-1", (route) => {
@@ -449,9 +468,19 @@ test("surfaces the server's refusal rather than a generic failure", async ({ pag
   await page.getByTestId("correct-address").fill("12 King Hussein Street, Amman");
   await page.getByTestId("customer-correct-submit").click();
 
-  await expect(page.getByTestId("customer-correct-error")).toContainText(
-    "corporate field",
-  );
+  /*
+   * HER #32, which is what `refusalSentence`'s `default:` branch answers for a status with no
+   * sentence of its own — and ⛔ with NO reference number, which she was offered and declined.
+   */
+  const banner = page.getByTestId("customer-correct-error");
+  await expect(banner).toHaveText("حدث خطأ ما — حاول مرة أخرى.");
+
+  /*
+   * ⛔ AND THE SERVER'S OWN WORDS ARE NOWHERE, WHICH IS THE DIRECTION THAT MATTERS. Anchored on the
+   * sentence above — a bare absence here would be satisfied by a page that never rendered the form.
+   */
+  await expectNone(page.getByText("corporate field", { exact: false }), banner);
+  await expectNone(page.getByText("registeredAddress", { exact: false }), banner);
 });
 
 test("a reader without customer.update is told, not shown a dead form", async ({
@@ -1366,3 +1395,179 @@ for (const theme of ["light", "dark"] as BaseTheme[]) {
     );
   });
 }
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ * OWNER DECISIONS 172 AND 176 ON THE ONBOARDING WIZARD — THE KYC PATH MESSAGE 62 §2 NAMES FIRST.
+ *
+ * Before this, `POST /customers` refusing a lower-case nationality printed
+ * `nationality must match /^[A-Z]{2}$/` on an Arabic screen: a regular expression, at a broker.
+ *
+ * ## WHY THESE RENDER THE SCREEN RATHER THAN READING THE DICTIONARY
+ *
+ * `decision-172.strings.test.ts` proves the sentences are hers and `field-error.test.ts` proves the
+ * map cannot produce a column name. Neither can see a CALL SITE — message 58's recorded lesson,
+ * where reverting a page left 15/15 green because nothing rendered the refusal. So these mock the
+ * body `validationExceptionFactory` really sends and read what the screen shows.
+ */
+test("decision 172 — a refused field on the onboarding wizard shows her sentence under that field", async ({
+  page,
+}) => {
+  await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"], "AR");
+  await page.route("http://localhost:4000/customers", (route) => {
+    if (route.request().method() !== "POST") {
+      return route.fulfill({ status: 200, json: paged([CUSTOMER]) });
+    }
+    return route.fulfill({
+      status: 400,
+      json: {
+        statusCode: 400,
+        // Still the English array — three things depend on that shape and none is a reader.
+        message: ["nationalId must match /^[0-9]{10}$/ regular expression"],
+        error: "Bad Request",
+        code: "VALIDATION_FAILED",
+        fields: [{ field: "nationalId", rule: "matches" }],
+      },
+    });
+  });
+
+  /*
+   * Routed explicitly rather than left to fall through: an unrouted call exercises the lookup's own
+   * FAILURE branch, which sets the banner from `actionErrorText` and then creates anyway — so the
+   * test would be passing through a path it is not about. The existing wizard tests route it for
+   * the same reason and say so.
+   */
+  await page.route(
+    "http://localhost:4000/customers/duplicate-name-check**",
+    (route) =>
+      route.fulfill({ status: 200, json: { canonicalKey: "k", matches: [] } }),
+  );
+
+  await page.goto("/customers/new");
+  await page.getByRole("button", { name: "فرد" }).click();
+  await page.getByLabel("الاسم الأول").fill("أحمد");
+  await page.getByLabel("اسم العائلة").fill("الزعبي");
+  await page.getByLabel("الرقم الوطني").fill("12");
+  /*
+   * ⚠️ BOTH OF THESE ARE `required` IN THE MARKUP, and leaving them empty made the first version of
+   * these tests fail with no error on the page at all: the browser's own constraint validation
+   * refuses the submit silently, so nothing was ever POSTed and the field sentence could not appear.
+   * Which reads exactly like the screen not rendering her sentence.
+   */
+  await page.getByLabel("تاريخ الميلاد").fill("1986-01-22");
+  await page.getByLabel("الجنسية").fill("JO");
+  await page.getByLabel("رقم الهاتف").fill("0790000000");
+  await page.getByLabel("البريد الإلكتروني").fill("a@b.test");
+  await page.getByRole("button", { name: "إنشاء العميل وبدء اعرف عميلك" }).click();
+
+  /*
+   * HER SENTENCE #17, byte for byte, UNDER the field that is wrong — and «{الخانة}» is filled with
+   * THIS WIZARD'S OWN WORD for that input, which is the key printed over it.
+   */
+  const underField = page.locator('[data-field-error="cust-national-id-error"]');
+  await expect(underField).toHaveText("صيغة الرقم الوطني غير صحيحة.");
+
+  // AND THE WIRING IS REAL, NOT MERELY ADJACENT.
+  const input = page.locator("#cust-national-id");
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  await expect(input).toHaveAttribute("aria-describedby", "cust-national-id-error");
+
+  /*
+   * ⛔ AND NEITHER OUR COLUMN NAME NOR THE REGULAR EXPRESSION IS ON THE SCREEN. Anchored on the
+   * sentence above, which is a positive assertion from the same render — a bare absence would be
+   * satisfied by a page that never loaded.
+   */
+  await expectNone(page.getByText("nationalId", { exact: false }), underField);
+  await expectNone(page.getByText("regular expression", { exact: false }), underField);
+});
+
+test("decision 176 — two refused fields on the wizard: the line, both sentences, focus on the first", async ({
+  page,
+}) => {
+  await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"], "AR");
+  await page.route("http://localhost:4000/customers", (route) => {
+    if (route.request().method() !== "POST") {
+      return route.fulfill({ status: 200, json: paged([CUSTOMER]) });
+    }
+    return route.fulfill({
+      status: 400,
+      json: {
+        statusCode: 400,
+        message: [
+          "nationalId must match /^[0-9]{10}$/ regular expression",
+          "nationality must be a two-letter ISO country code",
+        ],
+        error: "Bad Request",
+        code: "VALIDATION_FAILED",
+        /*
+         * ⚠️ TWO FIELDS THE BROWSER LETS THROUGH, WHICH IS WHY IT IS NOT THE EMAIL.
+         *
+         * The first version of this test sent a bad `contactEmail` — and `#cust-email` is
+         * `type="email" required`, so Chromium's own constraint validation refuses the submit and
+         * NOTHING is POSTed. The page then shows no error of any kind, which reads exactly like the
+         * screen failing to render her sentence. Same trap as the two `required` fields above, one
+         * field over. ⟶ Both of these are plain text inputs the browser has no opinion about, so
+         * the refusal really does come from the server.
+         */
+        fields: [
+          { field: "nationalId", rule: "matches" },
+          { field: "nationality", rule: "isNationality" },
+        ],
+      },
+    });
+  });
+
+  /*
+   * Routed explicitly rather than left to fall through: an unrouted call exercises the lookup's own
+   * FAILURE branch, which sets the banner from `actionErrorText` and then creates anyway — so the
+   * test would be passing through a path it is not about. The existing wizard tests route it for
+   * the same reason and say so.
+   */
+  await page.route(
+    "http://localhost:4000/customers/duplicate-name-check**",
+    (route) =>
+      route.fulfill({ status: 200, json: { canonicalKey: "k", matches: [] } }),
+  );
+
+  await page.goto("/customers/new");
+  await page.getByRole("button", { name: "فرد" }).click();
+  await page.getByLabel("الاسم الأول").fill("أحمد");
+  await page.getByLabel("اسم العائلة").fill("الزعبي");
+  await page.getByLabel("الرقم الوطني").fill("12");
+  /*
+   * ⚠️ BOTH OF THESE ARE `required` IN THE MARKUP, and leaving them empty made the first version of
+   * these tests fail with no error on the page at all: the browser's own constraint validation
+   * refuses the submit silently, so nothing was ever POSTed and the field sentence could not appear.
+   * Which reads exactly like the screen not rendering her sentence.
+   */
+  await page.getByLabel("تاريخ الميلاد").fill("1986-01-22");
+  await page.getByLabel("الجنسية").fill("jo");
+  await page.getByLabel("رقم الهاتف").fill("0790000000");
+  // ⛔ A VALID email: the browser refuses an invalid one before the server ever sees the form.
+  await page.getByLabel("البريد الإلكتروني").fill("a@b.test");
+  await page.getByRole("button", { name: "إنشاء العميل وبدء اعرف عميلك" }).click();
+
+  // 1 — HER LINE, above the form.
+  await expect(page.getByText("بعض الخانات تحتاج تصحيحاً.")).toBeVisible();
+
+  // 2 — AND BOTH FIELDS KEEP THEIR OWN SENTENCES. The line does not stand in for them.
+  const idError = page.locator('[data-field-error="cust-national-id-error"]');
+  const natError = page.locator('[data-field-error="cust-nationality-error"]');
+  /*
+   * Her #17 twice, with «{الخانة}» filled from EACH FIELD'S OWN LABEL — which is the half a single
+   * -field test cannot show: one sentence naming the right box proves nothing about the mapping.
+   */
+  await expect(idError).toHaveText("صيغة الرقم الوطني غير صحيحة.");
+  await expect(natError).toHaveText("صيغة الجنسية غير صحيحة.");
+
+  // 3 — AND BOTH ARE MARKED, while a field the server did not name is NOT.
+  await expect(page.locator("#cust-national-id")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#cust-nationality")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#cust-given-name")).toHaveAttribute("aria-invalid", "false");
+
+  // 4 — AND FOCUS IS ON THE FIRST WRONG FIELD IN DOCUMENT ORDER, which is the national id.
+  await expect(page.locator("#cust-national-id")).toBeFocused();
+
+  await expectNone(page.getByText("ISO country code", { exact: false }), natError);
+  await expectNone(page.getByText("nationality", { exact: false }), natError);
+});
