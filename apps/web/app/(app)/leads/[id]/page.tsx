@@ -22,6 +22,7 @@ import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
 import { leadStatusLabelKey } from '../../../../lib/lead/lead-status';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { formatDate } from '../../../../lib/i18n/format';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 // Typed, not `string`: these two are printed to a person, so they go through
 // ENUM_LABEL, and that lookup only compiles against the real vocabulary.
@@ -57,9 +58,7 @@ export default function LeadDetailPage() {
       setLoadError(
         err instanceof ApiError && err.status === 404
           ? t('leaddNotFound')
-          : err instanceof ApiError
-            ? err.message
-            : t('leaddPleaseTryAgain'),
+          : actionErrorText(err, t, 'leaddPleaseTryAgain'),
       );
     } finally {
       setIsLoading2(false);

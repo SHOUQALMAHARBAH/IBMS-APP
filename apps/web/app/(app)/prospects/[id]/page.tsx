@@ -16,6 +16,7 @@ import {
   profileFieldValueStyle,
   profileGridStyle,
 } from '../../../../components/prospect/prospect.styles';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 function ProfileField({ label, value }: { label: string; value: string | number | null | undefined }) {
   return (
@@ -46,9 +47,7 @@ export default function ProspectProfilePage() {
       setLoadError(
         err instanceof ApiError && (err.status === 403 || err.status === 404)
           ? t('prosdNotFound')
-          : err instanceof ApiError
-            ? err.message
-            : t('prosdLoadError'),
+          : actionErrorText(err, t, 'prosdLoadError'),
       );
     }
   }, [params.id, t]);

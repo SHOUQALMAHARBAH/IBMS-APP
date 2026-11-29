@@ -11,7 +11,6 @@ import {
   type LeadSource,
   type LeadStatus,
 } from '../../lib/lead/lead-api';
-import { ApiError } from '../../lib/auth/api-client';
 import { errorStyle } from '../auth/auth-form.styles';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
@@ -25,6 +24,7 @@ import {
   emptyColumnStyle,
   smallButtonStyle,
 } from './lead.styles';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 // Keyed by the current status a column/badge represents.
 const STATUS_LABEL_KEY: Record<LeadStatus, TranslationKey> = {
@@ -89,7 +89,7 @@ export function LeadPipelineBoard({ leads, currentUserId, onLeadTransitioned }: 
       const result = await transitionLead(lead.id, toStatus);
       onLeadTransitioned(result);
     } catch (err) {
-      const message = err instanceof ApiError ? err.message : t('leadsUpdateError');
+      const message = actionErrorText(err, t, 'leadsUpdateError');
       setErrors((prev) => ({ ...prev, [lead.id]: message }));
     } finally {
       setTransitioningId(null);

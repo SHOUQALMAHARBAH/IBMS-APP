@@ -3,9 +3,9 @@
 import { useState, type FormEvent } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { convertLeadToProspect, type Prospect } from '../../lib/prospect/prospect-api';
-import { ApiError } from '../../lib/auth/api-client';
 import { buttonStyle, errorStyle, inputStyle, labelStyle } from '../auth/auth-form.styles';
 import { fieldStyle, formRowStyle, sectionStyle } from '../lead/lead.styles';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 interface ProspectConversionFormProps {
   leadId: string;
@@ -63,9 +63,7 @@ export function ProspectConversionForm({
       onProspectCreated(prospect);
     } catch (err) {
       setError(
-        err instanceof ApiError
-          ? err.message
-          : t('prosnConvertError'),
+        actionErrorText(err, t, 'prosnConvertError'),
       );
     } finally {
       setIsSubmitting(false);

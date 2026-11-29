@@ -15,6 +15,7 @@ import { cardMetaStyle, cardStyle, pageStackStyle } from '../../../components/le
 import { listGridStyle } from '../../../components/prospect/prospect.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 export default function ProspectsPage() {
   const { t } = useLanguage();
@@ -37,9 +38,7 @@ export default function ProspectsPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'prosRefusalAct', 'prospect.read')
-          : err instanceof ApiError
-            ? err.message
-            : t('prosLoadError'),
+          : actionErrorText(err, t, 'prosLoadError'),
       );
     }
   }, [t]);
