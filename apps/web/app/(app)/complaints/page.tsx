@@ -27,6 +27,7 @@ import {
 } from "../../../lib/customer-service/complaint-api";
 import { ApiError } from "../../../lib/auth/api-client";
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { useFieldErrors } from '../../../lib/i18n/use-field-errors';
 import {
   Badge,
   Button,
@@ -144,9 +145,7 @@ export default function ComplaintsPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'complaintsRefusalAct', 'complaint.log')
-          : err instanceof ApiError
-            ? err.message
-            : t("complaintsLoadError"),
+          : actionErrorText(err, t, "complaintsLoadError"),
       );
     }
   }, [t]);
@@ -199,9 +198,31 @@ export default function ComplaintsPage() {
     }
   }
 
+  /*
+   * OWNER DECISION 172 — her sentences, UNDER the field. And 176 ruling 2 — the line above.
+   *
+   * ⛔ THIS IS THE LOG FORM'S OWN INSTANCE, and `run()` is NOT used for it. `run` serves the eleven
+   * per-row acts — acknowledge, assign, act, resolve, escalate — which carry a note or an id and no
+   * form of their own; wiring those through here would mark a field on the LOG form for a refusal
+   * about some row further down the page, which the reader is not even looking at.
+   *
+   * ⛔ «{الخانة}» is each control's own printed label. `customerId` and `claimId` are both
+   * `EntitySearch` pickers, so a refusal naming either is #8 «اختر {الخانة} من القائمة.» — which is
+   * exactly right: the value came from a list and the remedy is the list.
+   */
+  const logErrors = useFieldErrors({
+    customerId: t("complaintsCustomerIdLabel"),
+    issue: t("complaintsIssueLabel"),
+    category: t("complaintsCategoryLabel"),
+    claimId: t("complaintsClaimPickerLabel"),
+  });
+
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();
-    await run(async () => {
+    setBusy(true);
+    setActionError(null);
+    logErrors.clear();
+    try {
       await createComplaint({
         customerId: customerId.trim(),
         issue: issue.trim(),
@@ -212,7 +233,12 @@ export default function ComplaintsPage() {
       setIssue("");
       setCategory("");
       setClaimId("");
-    });
+      await load();
+    } catch (err) {
+      logErrors.capture(err, "complaintsActionError");
+    } finally {
+      setBusy(false);
+    }
   }
 
   /**
@@ -259,7 +285,11 @@ export default function ComplaintsPage() {
               required
             />
 
-            <Field label={t("complaintsIssueLabel")} required>
+            <Field
+              label={t("complaintsIssueLabel")}
+              required
+              error={logErrors.fieldError("issue")}
+            >
               {(props) => (
                 <TextArea
                   {...props}
@@ -272,7 +302,10 @@ export default function ComplaintsPage() {
               )}
             </Field>
 
-            <Field label={t("complaintsCategoryLabel")}>
+            <Field
+              label={t("complaintsCategoryLabel")}
+              error={logErrors.fieldError("category")}
+            >
               {(props) => (
                 <Select
                   {...props}
@@ -314,6 +347,19 @@ export default function ComplaintsPage() {
               onChange={setClaimId}
               label={t("complaintsClaimPickerLabel")}
             />
+
+            {/*
+              OWNER DECISION 176 RULING 2 — the line above the form when two or more fields are
+              wrong, and a business refusal where the server named no field. ⛔ Rendered HERE, inside
+              the log form, rather than beside `actionError` at the top of the page: that banner
+              belongs to the eleven per-row acts, and a sentence about this form appearing above a
+              table of complaints would name a box the reader cannot see.
+            */}
+            {logErrors.banner ? (
+              <p role="alert" style={{ color: "var(--danger-ink)", margin: 0 }}>
+                {logErrors.banner}
+              </p>
+            ) : null}
 
             <div>
               <Button type="submit" loading={busy}>
