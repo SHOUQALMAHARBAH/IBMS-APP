@@ -140,7 +140,7 @@ test("completing the change signs the employee in and lands them in the app", as
   expect(sentToken).toBe(ONBOARDING_TOKEN);
 });
 
-test("password reuse is reported in the server's own words, not a generic failure", async ({
+test("password reuse is reported as her sentence — ⚠️ indistinguishable from a wrong current one", async ({
   page,
 }) => {
   // The last five hashes live only on the server; nothing on the page can
@@ -158,7 +158,16 @@ test("password reuse is reported in the server's own words, not a generic failur
   await page.getByRole("button", { name: "Save and continue" }).click();
 
   await expect(
-    page.getByText("This password was used recently; choose one you have not used before"),
+    /*
+     * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THE SERVER'S OWN ENGLISH.
+     *
+     * ⚠️ AND THE LOSS HERE IS THE SHARPEST OF THE TWENTY-TWO, SO IT IS NAMED: «this password was
+     * used recently» and «current password is incorrect» are two DIFFERENT facts a reader acts on
+     * differently, and both now read «حدث خطأ ما — حاول مرة أخرى.» Her thirty-four contain neither
+     * sentence. ⟶ REPORTED: this pair is the strongest case in the product for error CODES on the
+     * domain refusals, which is a build and hers to order.
+     */
+    page.getByText("Something went wrong — try again."),
   ).toBeVisible();
   await expect(page).toHaveURL(/change-password/);
 });
@@ -290,7 +299,7 @@ test("an empty device list says so rather than showing an empty panel", async ({
   await expect(page.getByText("No trusted devices.")).toBeVisible();
 });
 
-test("a wrong current password shows the server's message and keeps the form", async ({ page }) => {
+test("a wrong current password shows her sentence and keeps the form", async ({ page }) => {
   await openSecurity(page);
   await page.route("**/auth/password/change", (route) =>
     route.fulfill({ status: 401, json: { message: "Current password is incorrect" } }),
@@ -301,6 +310,12 @@ test("a wrong current password shows the server's message and keeps the form", a
   await page.getByLabel("Confirm password").fill(GOOD_PASSWORD);
   await page.getByRole("button", { name: "Change password" }).click();
 
-  await expect(page.getByText("Current password is incorrect")).toBeVisible();
+  /*
+   * 🔴 CORRECTED BY OWNER DECISION 172 — the api's own English. ⚠️ See the note above: this and the
+   * reuse refusal are now the SAME sentence, which is a real loss and is reported rather than hidden.
+   */
+  await expect(page.getByText("Something went wrong — try again.")).toBeVisible();
+  // ⛔ AND THE api's OWN WORDS ARE NOWHERE.
+  await expect(page.getByText("Current password is incorrect")).toHaveCount(0);
   await expect(page.getByLabel("Current password")).toBeVisible();
 });

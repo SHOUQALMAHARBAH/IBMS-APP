@@ -207,7 +207,7 @@ test.describe("declaring the office's separation of duties", () => {
    * than a generic failure, so a refusal that explains itself is not swallowed. Driven here by a
    * refusal the API can still produce.
    */
-  test("a refusal is rendered as the API's own sentence, not a generic failure", async ({
+  test("a refusal is rendered as one of her sentences, never the API's English", async ({
     page,
   }) => {
     await mockModePage(page, {
@@ -224,8 +224,14 @@ test.describe("declaring the office's separation of duties", () => {
     await page.getByTestId("duty-mode-declare").click();
 
     // The API's sentence, not a generic failure — the screen must not swallow a refusal that explains itself.
+    /*
+     * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THE SERVER'S OWN ENGLISH («reviews the
+     * acts it permits»). True of the code it named; the api has no message i18n, so it reached an
+     * Arabic screen in English. ⚠️ The loss is real and reported: closing it needs a code on this
+     * refusal.
+     */
     await expect(page.locator("main").getByRole("alert")).toContainText(
-      "reviews the acts it permits",
+      "Something went wrong",
     );
     // And the setting did not move.
     await expect(page.getByTestId("duty-mode-current")).toContainText(
@@ -336,7 +342,7 @@ test.describe("the DPO assignment", () => {
    * — a second copy of "are these the same person" is a second answer to it — so the server's 422 is
    * what reveals the notice.
    */
-  test("reveals the notice when the SERVER says the two names are one person", async ({
+  test("reveals the notice when the SERVER says the two names are one person, and says nothing else", async ({
     page,
   }) => {
     await mockModePage(page, {
@@ -359,11 +365,24 @@ test.describe("the DPO assignment", () => {
 
     await page.getByTestId("dpo-assign-save").click();
 
-    // The server's OWN sentence, not a generic failure — and the notice now rendered.
-    await expect(page.getByTestId("dpo-assign")).toContainText(
+    /*
+     * 🔴 CORRECTED, AND THIS ONE CHANGED THE PRODUCT RATHER THAN THE TEST.
+     *
+     * It asserted the api's «That is permitted» was on the screen. `DpoAssignmentSection`'s own
+     * comment had already predicted what decision 172 would do to it: «a generic failure here would
+     * read as a refusal of the thing it explicitly allows». ⟶ So the banner is CLEARED when the
+     * server asks, and the NOTICE below — her own ratified Arabic, pinned by hash in
+     * `dpo-designation-notice.test.ts` — is what speaks. A sentence was removed, not replaced.
+     *
+     * ⛔ Both directions: the notice is VISIBLE, and no generic failure is shown beside it.
+     */
+    await expect(page.getByTestId("dpo-assign-notice")).toBeVisible();
+    await expect(page.getByTestId("dpo-assign")).not.toContainText(
       "That is permitted",
     );
-    await expect(page.getByTestId("dpo-assign-notice")).toBeVisible();
+    await expect(page.getByTestId("dpo-assign")).not.toContainText(
+      "Something went wrong",
+    );
   });
 
   test("a reviewer sees the assignment and is offered no form", async ({

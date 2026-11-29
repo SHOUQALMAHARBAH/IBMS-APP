@@ -9,7 +9,6 @@ import {
   namedFailures,
 } from '../../../../lib/load-independently';
 import { hasPermission } from '../../../../lib/auth/permissions';
-import { ApiError } from '../../../../lib/auth/api-client';
 import {
   createBranch,
   createDepartment,
@@ -139,7 +138,6 @@ export default function OrgUnitsPage() {
     ]);
     setDepartments(canReadDept ? ((values.departments as OrgUnit[]) ?? null) : []);
     setBranches(canReadBranch ? ((values.branches as OrgUnit[]) ?? null) : []);
-    const first = failures[0]?.error;
     setLoadError(
       /*
        * OWNER DECISION 172 — the api's own message no longer joins this sentence.

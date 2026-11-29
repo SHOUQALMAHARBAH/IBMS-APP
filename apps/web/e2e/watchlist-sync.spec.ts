@@ -257,7 +257,7 @@ test("restores a generation only with a stated reason of at least ten characters
   });
 });
 
-test("renders the server's own refusal when its live row count disagrees", async ({
+test("renders her sentence when the live row count disagrees", async ({
   page,
 }) => {
   // The screen decides from `recordCount`, the ingest figure; the server checks
@@ -274,8 +274,17 @@ test("renders the server's own refusal when its live row count disagrees", async
     .fill("Restoring the last good generation after a bad ingest");
   await page.getByTestId("restore-confirm-ver-old").click();
 
+  /*
+   * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THE SERVER'S OWN ENGLISH («past the retention window»).
+   * True of the code it named; the api has no message i18n, so it reached an Arabic-first screen
+   * in English. ⚠️ The loss is real and reported: closing it needs an error CODE on this refusal.
+   * ⛔ Both directions — her sentence present, the api's prose ABSENT.
+   */
   await expect(page.getByTestId("watchlist-restore-error")).toContainText(
-    "past the retention window",
+    "Something went wrong",
+  );
+  await expect(page.getByTestId("watchlist-restore-error")).not.toContainText(
+    "retention window",
   );
 });
 
@@ -377,7 +386,7 @@ test("says work is under way while the sync runs, and then says what it did", as
   await expect(page.getByTestId("ws-action-pending")).toHaveCount(0);
 });
 
-test("a failed sync is announced as a failure, not as a quiet nothing", async ({
+test("a failed sync is announced as her sentence, not as a quiet nothing", async ({
   page,
 }) => {
   await mockAuth(page, ["COMPLIANCE_OFFICER"]);
@@ -392,7 +401,13 @@ test("a failed sync is announced as a failure, not as a quiet nothing", async ({
   // `role="alert"`, not the outcome's polite `role="status"` — a failure is not
   // a quieter kind of success.
   const failed = page.getByTestId("ws-action-error");
-  await expect(failed).toContainText("OFAC is unreachable");
+  /*
+   * 🔴 CORRECTED BY OWNER DECISION 172 — the api's own English. ⚠️ And the loss here is worth naming:
+   * «OFAC is unreachable» tells a compliance officer the PROVIDER is down rather than our system,
+   * which changes what they do next. Reported; the repair is a code on that refusal.
+   */
+  await expect(failed).toContainText("Something went wrong");
+  await expect(failed).not.toContainText("OFAC is unreachable");
   await expect(failed).toHaveAttribute("role", "alert");
   await expect(page.getByTestId("ws-action-outcome")).toHaveCount(0);
 });

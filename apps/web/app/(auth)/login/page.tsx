@@ -14,7 +14,7 @@ import {
   errorStyle,
   helperLinkStyle,
 } from '../../../components/auth/auth-form.styles';
-import { actionErrorText } from '../../../lib/i18n/action-error';
+import { authErrorText } from '../../../lib/i18n/action-error';
 
 /*
  * THE SIGN-IN SCREEN — the first thing a client sees, and the first screen of the design batch.
@@ -66,7 +66,7 @@ export default function LoginPage() {
         router.push('/');
       }
     } catch (err) {
-      setError(actionErrorText(err, t, 'authGenericError'));
+      setError(authErrorText(err, t, 'authGenericError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -83,7 +83,7 @@ export default function LoginPage() {
     try {
       await verifyMfaChallenge({ mfaChallengeToken, code });
     } catch (err) {
-      setError(actionErrorText(err, t, 'authInvalidCode'));
+      setError(authErrorText(err, t, 'authInvalidCode'));
       setIsSubmitting(false);
       return;
     }

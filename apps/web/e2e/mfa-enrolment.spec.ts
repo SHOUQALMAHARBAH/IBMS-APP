@@ -96,7 +96,7 @@ test("a correct code reports success, even though the API answers 200 with an em
   await expect(page.getByText("Invalid code — try again.")).toHaveCount(0);
 });
 
-test("a genuinely rejected code still reports the API's own message", async ({
+test("a genuinely rejected code reports the screen's own word, not the API's", async ({
   page,
 }) => {
   await mockAuth(page);
@@ -116,7 +116,19 @@ test("a genuinely rejected code still reports the API's own message", async ({
   // The server's own wording, not the generic fallback — the fallback exists
   // for a non-ApiError failure, which a 401 is not.
   await expect(
-    page.getByText("That code did not match. Check your authenticator."),
+    /*
+     * 🔴 CORRECTED BY OWNER DECISION 172 — AND THIS ONE IS A STRAIGHT IMPROVEMENT. It asserted the
+     * api's «That code did not match. Check your authenticator.» and, two lines down, that the
+     * screen's OWN word was ABSENT. ⟶ Both are reversed: the screen's own word is what shows, which
+     * is what `secInvalidCode` was written for.
+     *
+     * ⚠️ AND IT IS `secInvalidCode`'s ENGLISH HALF, because this test runs in English and the route
+     * is `/settings/security`'s enrolment verify rather than the sign-in challenge. The first
+     * correction asserted the ARABIC of a DIFFERENT key (`authInvalidCode`, the login screen's) and
+     * failed — a true sentence about the wrong screen, in the wrong language. The same mistake
+     * message 61 recorded on an English spec.
+     */
+    page.getByText("Invalid code — try again."),
   ).toBeVisible();
   await expect(
     page.getByText("Multi-factor authentication is now enabled on your account."),
@@ -137,7 +149,10 @@ test("the same success path reports correctly in Arabic", async ({ page }) => {
   await expect(
     page.getByText("تم تفعيل المصادقة متعدّدة العوامل على حسابك."),
   ).toBeVisible();
-  await expect(page.getByText("رمز غير صحيح — حاول مرة أخرى.")).toHaveCount(0);
+  // ⛔ AND THE api's OWN ENGLISH IS NOWHERE — the direction that matters, reversed with it.
+  await expect(
+    page.getByText("That code did not match. Check your authenticator."),
+  ).toHaveCount(0);
 });
 
 test("security screen has no serious/critical accessibility violations @a11y", async ({

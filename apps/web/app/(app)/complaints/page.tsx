@@ -52,6 +52,7 @@ import {
   actionStackStyle,
   logFormStyle,
   stackedControlStyle,
+  logFormBannerStyle,
 } from "./complaints.styles";
 import { hasAnyPermission } from "../../../lib/auth/permissions";
 import { formatNumber } from "../../../lib/i18n/format";
@@ -356,7 +357,7 @@ export default function ComplaintsPage() {
               table of complaints would name a box the reader cannot see.
             */}
             {logErrors.banner ? (
-              <p role="alert" style={{ color: "var(--danger-ink)", margin: 0 }}>
+              <p role="alert" style={logFormBannerStyle}>
                 {logErrors.banner}
               </p>
             ) : null}

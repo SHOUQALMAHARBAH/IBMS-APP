@@ -53,7 +53,7 @@ test("the brand panel says what the product is, in the reader's own language", a
   await expect(page.getByText("سجلّ تدقيق كامل", { exact: true })).toBeVisible();
 });
 
-test("shows a server-provided error message on invalid credentials", async ({ page }) => {
+test("shows her sentence on invalid credentials, and NOT «your session has ended»", async ({ page }) => {
   await page.route("**/auth/login", (route) =>
     route.fulfill({ status: 401, json: { message: "Invalid email or password" } }),
   );
@@ -63,7 +63,24 @@ test("shows a server-provided error message on invalid credentials", async ({ pa
   await page.getByRole("button", { name: "Sign in" }).click();
   // `getByRole("alert")` also matches Next.js's route-announcer div — scope
   // to the form's own error paragraph instead.
-  await expect(page.locator('main [role="alert"]')).toHaveText("Invalid email or password");
+  /*
+   * 🔴 CORRECTED BY OWNER DECISION 172, AND IT CAUGHT A DEFECT THIS BATCH INTRODUCED.
+   *
+   * It asserted the api's «Invalid email or password» was on the sign-in screen. ⟶ Her #32
+   * «حدث خطأ ما — حاول مرة أخرى.» replaces it, which `authGenericError` already was.
+   *
+   * 🔴 AND THE FIRST ATTEMPT PRINTED HER #34 «انتهت جلستك. ادخل مرة أخرى.» — «your session has
+   * ended, sign in again» — TO SOMEBODY WHO WAS SIGNING IN. `refusalSentence` answers every 401
+   * with #34, which is right on an authenticated screen and nonsense on this one: #34's unstated
+   * precondition is that a session EXISTED. ⟶ `authErrorText` is what the five credential screens
+   * call, and this test is what found it.
+   *
+   * ⚠️ The loss is real and reported: «invalid email or password» names which half to re-check, and
+   * her table has no sentence for it, so #32 is what her own ruling prescribes.
+   */
+  await expect(page.locator('main [role="alert"]')).toHaveText(
+    "Something went wrong — try again.",
+  );
 });
 
 test("switches to the MFA challenge step when the server requires it", async ({ page }) => {

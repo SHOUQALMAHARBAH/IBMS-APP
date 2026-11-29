@@ -562,7 +562,7 @@ test("sends the named calendar when one is chosen", async ({ page }) => {
   });
 });
 
-test("shows the API's own sentence when the day is already recorded", async ({
+test("shows her #29 when the day is already recorded - not #30, and not the day", async ({
   page,
 }) => {
   // A duplicate used to be an unhandled P2002 and a 500. Two people working from
@@ -577,8 +577,22 @@ test("shows the API's own sentence when the day is already recorded", async ({
   await page.getByTestId("sla-holiday-name").fill("Independence Day");
   await page.getByTestId("sla-holiday-add").click();
 
+  /*
+   * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THE SERVER'S OWN ENGLISH, and its own name
+   * said so: «shows the API's own sentence when the day is already recorded». A duplicate day is a
+   * 409, so it now takes her #29.
+   *
+   * ⚠️ AND #29 IS A STATED JUDGEMENT THE MAP ITSELF RECORDS. A 409 is both «somebody else edited
+   * this» (#29) and «that is a duplicate» (#30); nothing on the wire tells them apart, so
+   * `refusalSentence` chooses the one that says what to DO. Here the truth is #30, and the day's
+   * own date is lost with it. ⚠️ REPORTED — `SlaHolidayCalendar`'s comment used to call the api's
+   * sentence «more useful than a generic failure», which was true and was true IN ENGLISH.
+   */
   await expect(page.getByTestId("sla-holiday-add-error")).toContainText(
-    "already recorded as a non-working day",
+    "Someone else edited this record",
+  );
+  await expect(page.getByTestId("sla-holiday-add-error")).not.toContainText(
+    "non-working day",
   );
 });
 

@@ -19,7 +19,7 @@ import {
   labelStyle,
 } from '../../../components/auth/auth-form.styles';
 import { AuthFrame } from '../../../components/ui';
-import { actionErrorText } from '../../../lib/i18n/action-error';
+import { authErrorText } from '../../../lib/i18n/action-error';
 
 /*
  * Part II §4.3.1 — the mandatory first password change.
@@ -78,7 +78,7 @@ function ChangePasswordForm() {
       // REUSE is reported (the last five hashes live only on the server, so
       // nothing on this page can know about them) and where any policy rule
       // the client-side list cannot express would surface.
-      setError(actionErrorText(err, t, 'authGenericError'));
+      setError(authErrorText(err, t, 'authGenericError'));
     } finally {
       setIsSubmitting(false);
     }

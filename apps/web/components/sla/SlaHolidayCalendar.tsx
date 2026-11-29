@@ -13,7 +13,6 @@ import {
   type HolidayYearView,
   type SlaCalendarType,
 } from '../../lib/sla/sla-holiday-api';
-import { ApiError } from '../../lib/auth/api-client';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { hasPermission } from '../../lib/auth/permissions';

@@ -1,3 +1,4 @@
+import { ApiError } from '../auth/api-client';
 import { refusalSentence } from './field-error';
 import type { TranslationKey } from './translations';
 
@@ -66,5 +67,38 @@ export function actionErrorText(
   t: (key: TranslationKey, params?: Record<string, string | number>) => string,
   fallbackKey: TranslationKey,
 ): string {
+  return refusalSentence(err, t) ?? t(fallbackKey);
+}
+
+/**
+ * THE SAME THING, FOR A SCREEN WHERE A 401 MEANS «THAT CREDENTIAL IS WRONG».
+ *
+ * 🔴 WHY THIS EXISTS, AND IT IS A DEFECT MESSAGE 62 INTRODUCED AND THE SUITE CAUGHT.
+ *
+ * `refusalSentence` answers a 401 with her #34 «انتهت جلستك. ادخل مرة أخرى.» — correct on every
+ * authenticated screen, because there a 401 is the session having ended. ⛔ IT IS NONSENSE ON FIVE
+ * SCREENS: sign-in, the MFA challenge, authenticator enrolment, the password change, and the role
+ * screen's step-up. There a 401 is the CREDENTIAL being refused — so a reader who mistyped a
+ * password was told to «sign in again», which is what they were already doing, and a reader who
+ * mistyped six digits was told their session had ended when it had not even begun.
+ *
+ * ⟶ #34's unstated precondition is that a session EXISTED. That is a property of the call site, and
+ * there are five, so it is named once here rather than re-reasoned at each.
+ *
+ * ## AND THE FALLBACK IS THE SCREEN'S OWN WORD, WHICH IS ALREADY RIGHT
+ *
+ * `authInvalidCode` «رمز غير صحيح — حاول مرة أخرى.» for a code; `authGenericError` — which IS her
+ * #32 — for a password. ⛔ No new word: her thirty-four contain no «wrong email or password»
+ * sentence, and #32 is what her own ruling prescribes for an error with no sentence of its own.
+ *
+ * ⛔ AND EVERY OTHER STATUS STILL GOES THROUGH `refusalSentence`, so a 404, a 409 and a network
+ * failure read the same on these screens as everywhere else.
+ */
+export function authErrorText(
+  err: unknown,
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string,
+  fallbackKey: TranslationKey,
+): string {
+  if (err instanceof ApiError && err.status === 401) return t(fallbackKey);
   return refusalSentence(err, t) ?? t(fallbackKey);
 }

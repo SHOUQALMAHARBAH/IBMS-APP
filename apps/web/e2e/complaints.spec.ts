@@ -405,7 +405,16 @@ test("a validation complaint naming one of our columns never reaches the screen"
   await page.getByRole("button", { name: "Log complaint" }).click();
 
   const alert = page.locator("main").getByRole("alert");
-  await expect(alert).toContainText("That action failed");
+  /*
+   * ⚠️ THE EXPECTED SENTENCE MOVED, AND THE TEST'S OWN SUBJECT IS UNCHANGED. It read «That action
+   * failed» — the screen's own fallback — and owner decision 172 puts her #32 there instead: an
+   * error with no sentence of its own takes «حدث خطأ ما — حاول مرة أخرى.» by her ruling, and the
+   * screen's fallback is now reached only when the error is not an `ApiError` at all.
+   *
+   * ⛔ The assertion BELOW is the one this test exists for, and it is untouched and still passes:
+   * the column name never reaches the screen.
+   */
+  await expect(alert).toContainText("Something went wrong");
   // The two halves asserted separately: our column name, and the framework's
   // phrasing. A reword of either must still not reach her.
   await expect(alert).not.toContainText("customerId");
