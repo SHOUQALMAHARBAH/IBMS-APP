@@ -29,6 +29,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate, formatMoney } from '../../../lib/i18n/format';
 import { insurerDisplayName } from '../../../lib/i18n/names';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { refusalSentence } from '../../../lib/i18n/field-error';
 
 /**
  * 🔴 THE FINANCE INVOICE SCREEN — DECISION 167/13.
@@ -98,8 +99,26 @@ export default function InvoicesPage() {
       setLoadError(null);
     } catch (err) {
       setPage(null);
+      /*
+       * ✅ OWNER DECISION 172 §2 ITEM 9 — THE SERVER'S 403 ON A DIRECT URL VISIT NOW SAYS IT IN
+       * ARABIC. Named as an outstanding defect in this file's own header (message 58): the nav
+       * entry hides the link from a reader without `client-accounting.read`, but somebody arriving
+       * by URL got the guard's own sentence, *«You do not hold a permission required to perform
+       * this action»*, surfaced raw through `loadError`.
+       *
+       * ⟶ Her #26 is the SHIPPING `permissionRefusal` template, and the act is this screen's own
+       * `invRefusalAct` «عرض الفواتير» — the same call the render below already makes for the
+       * permission the page knows about up front. So the two routes to the same refusal now say
+       * the same thing, which is what made the raw one findable in the first place.
+       *
+       * ⛔ AND A 403 IS NOT ANSWERED BY `refusalSentence`, deliberately: her #26 needs the ACT in
+       * Arabic and only the calling screen knows it. Everything else — 404, 409, a session end, a
+       * network failure, and #32 for the rest — is that function's.
+       */
       setLoadError(
-        err instanceof ApiError ? err.message : t('commonTryAgain'),
+        err instanceof ApiError && err.status === 403
+          ? permissionRefusal(t, 'invRefusalAct', 'client-accounting.read')
+          : (refusalSentence(err, t) ?? t('commonTryAgain')),
       );
     }
   }, [search, pageIndex, t]);
@@ -131,7 +150,14 @@ export default function InvoicesPage() {
     try {
       await step();
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : failMsg);
+      /*
+       * OWNER DECISION 172 — ⛔ NOT HALF-MAPPED. The collection controls post a receipt, a
+       * reconciliation and a remittance; a refusal from any of them reached the screen in the
+       * server's own English. ⚠️ The per-FIELD half is NOT wired here, deliberately: the controls
+       * live in `InvoiceCollectionControls`, which owns their inputs and their labels, so the
+       * label map belongs there and not on this page. Named so the next session finds it.
+       */
+      setActionError(refusalSentence(err, t) ?? failMsg);
     } finally {
       setBusy(false);
     }

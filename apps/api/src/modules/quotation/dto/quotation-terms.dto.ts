@@ -9,7 +9,8 @@ import {
   Min,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
-import { emptyStringToUndefined, MONEY_STRING } from '../../../common/dto.util';
+import { emptyStringToUndefined } from '../../../common/dto.util';
+import { IsMoneyString } from '../../../common/is-money-string.validator';
 import {
   MAX_BI_PERIOD_MONTHS,
   MIN_BI_PERIOD_MONTHS,
@@ -18,13 +19,24 @@ import {
 /** The quote terms an insurer sends — shared by `POST /quotations`
  * (capture, a version-1 row) and `POST /quotations/:id/revise` (a new
  * version). Every monetary field is a fils-precision decimal string
- * (`MONEY_STRING`), quantized + range-checked in `quotation.config.ts`'s
+ * (`MONEY_STRING`, carried by `@IsMoneyString` so the web can reach owner
+ * decision 172's sentence #10), quantized + range-checked in `quotation.config.ts`'s
  * `normalizeQuotationTerms`; `premium` is the only required one. `limits`
  * is a free-form coverage-limits object (e.g. per-occurrence / aggregate) —
  * stored as opaque JSON, its internal shape is not validated here
  * (README § Known gaps, Part C #13). */
 export class QuotationTermsDto {
-  @Matches(MONEY_STRING, {
+  /*
+   * OWNER DECISION 172 sentence #10 — THE OWNER'S OWN WORKED EXAMPLE.
+   *
+   * «Ahmad types «ألف» in the premium field» and today sees `premium must be a decimal string with
+   * at most 3 decimal places`. `@Matches` cannot reach her sentence: its constraint name is
+   * `matches` for all 114 of its uses in this api, so the web could only ever offer the generic
+   * format sentence #17. `@IsMoneyString` gives the rule a name of its own, and ⛔ validates the
+   * SAME `MONEY_STRING` pattern — so no amount that used to pass is refused. The message below is
+   * kept word for word, for the developer and the network tab; ⛔ the screen never shows it.
+   */
+  @IsMoneyString({
     message:
       'premium must be a decimal string with at most 3 decimal places (fils precision), e.g. "125000.500"',
   })
@@ -39,7 +51,7 @@ export class QuotationTermsDto {
 
   @IsOptional()
   @Transform(emptyStringToUndefined)
-  @Matches(MONEY_STRING, {
+  @IsMoneyString({
     message:
       'deductible must be a decimal string with at most 3 decimal places (fils precision)',
   })
@@ -57,7 +69,7 @@ export class QuotationTermsDto {
 
   @IsOptional()
   @Transform(emptyStringToUndefined)
-  @Matches(MONEY_STRING, {
+  @IsMoneyString({
     message:
       'liabilityLimit must be a decimal string with at most 3 decimal places (fils precision)',
   })

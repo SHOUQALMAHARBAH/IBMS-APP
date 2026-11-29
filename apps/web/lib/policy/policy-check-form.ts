@@ -92,6 +92,23 @@ export interface PolicyCheckForm {
  * array, a scalar or null from before any shape this code knows. It is narrowed once, here, instead
  * of being asserted at the call site — the shape `checkResultRows` takes with the stored checklist
  * for the same reason.
+ *
+ * ⛔ AND THE OTHER THREE DIMENSIONS ARE NOT ADDED HERE — OWNER DECISION 175, 29 November 2026.
+ *
+ * The check compares four dimensions and this interface offers one, so three quarters of the
+ * prefill has no source anywhere: `sumsInsured`, `namedPerils` and `extensions` are columns on
+ * `PolicySchedule` and on NO other model in the database. The officer types the agreed side of
+ * those three by hand, which is what she does today.
+ *
+ * ⟶ Her ruling is that the fix belongs to MODULE 6 and not here: «مديول العروض احسن بس سجله مع
+ * مديوله عشان ما تنسى». Widening this interface without widening `Quotation` would declare a field
+ * the server cannot send — which is the exact defect decision 174 ruling 3 removed from
+ * `/policies/[id]` in this same batch, where a page declared a `recommendation` no route returns.
+ * ⛔ So it stays at one field until `Quotation` carries the other three, and ruling 2 adds that the
+ * perils and extensions become PICK-LISTS whose words the owner ratifies before they are built.
+ *
+ * Recorded with its module at `docs/modules/module-06-request-for-quotes.md` § «قراراتٌ مسجَّلةٌ
+ * لهذا المديول», so the next session finds it from the module rather than from this comment.
  */
 export interface AcceptedCoverage {
   limits: unknown;

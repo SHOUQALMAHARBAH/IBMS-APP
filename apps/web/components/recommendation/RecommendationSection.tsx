@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   approveRecommendation,
   discloseConflictOfInterest,
@@ -20,7 +20,14 @@ import {
   setTargetPremiumThreshold,
   type OpportunityWithContext,
 } from "../../lib/opportunity/opportunity-api";
-import { ApiError } from "../../lib/auth/api-client";
+/*
+ * ⛔ `ApiError` IS NO LONGER IMPORTED, AND THAT IS THE POINT — OWNER DECISION 172.
+ *
+ * Every catch in this file used to hold `err instanceof ApiError ? err.message : t('…')`, which is
+ * the idiom that puts the server's English on an Arabic screen. `fieldErrors` and `refusalSentence`
+ * discriminate the error themselves, by CODE — so a screen that cannot name the type cannot render
+ * its message by accident.
+ */
 import { DiscardControl, DiscardedNotice } from "../ui/DiscardControl";
 import { useAuth } from "../../lib/auth/auth-context";
 import { CombinedDutyOnRecord } from "../ui/CombinedDutyOnRecord";
@@ -30,6 +37,18 @@ import {
   needsCombinedDutyDeclaration,
 } from "../ui/CombinedDutyReasonField";
 import { useLanguage } from "../../lib/i18n/language-context";
+import { fieldErrors, refusalSentence } from "../../lib/i18n/field-error";
+import { FieldError } from "../ui/Field";
+/*
+ * ⚠️ A POLICY-CHECK STYLE IN A RECOMMENDATION COMPONENT, DELIBERATELY AND WITH A LIMIT.
+ *
+ * `checkBlockedReasonStyle` is this codebase's ONE appearance for "why this control is disabled",
+ * and message 60 §1 item 3 is where it was written. A second copy here would be a second home for
+ * one appearance, and an inline object would raise `check:inline-styles`' ratchet, which may only
+ * fall. ⟶ Imported. The right move the day a THIRD site needs it is to promote it into
+ * `components/ui/`, which is a change to three files rather than to this one.
+ */
+import { checkBlockedReasonStyle } from "../policy/policy-check.styles";
 import { formatMoney } from "../../lib/i18n/format";
 import type { TranslationKey } from "../../lib/i18n/translations";
 import { buttonStyle, errorStyle } from "../auth/auth-form.styles";
@@ -148,6 +167,11 @@ export function RecommendationSection({
 
   const [quotationId, setQuotationId] = useState("");
   const [rationale, setRationale] = useState("");
+  /*
+   * OWNER DECISION 172, her answer «أ» to question 1: the error goes UNDER THE FIELD that is wrong.
+   * Keyed by the field path the server reports, DOTTED for the nested `rationaleFactors` group.
+   */
+  const [fieldErrorsByName, setFieldErrorsByName] = useState<Record<string, string>>({});
   const [factors, setFactors] = useState<RationaleFactors>(EMPTY_FACTORS);
   const [thresholdInput, setThresholdInput] = useState("");
   const [disclosureText, setDisclosureText] = useState("");
@@ -163,7 +187,14 @@ export function RecommendationSection({
       setLoadError(null);
     } catch (err) {
       setRec(null);
-      setLoadError(err instanceof ApiError ? err.message : t("recLoadError"));
+      /*
+       * OWNER DECISION 172 — ⛔ NO SCREEN IS LEFT HALF-MAPPED, which message 61 §2 states outright:
+       * a screen with some of her sentences and some of the server"s English is worse than one with
+       * none, because a reader cannot tell which to trust. This is a LOAD failure rather than a
+       * field one, so it takes `refusalSentence` (#28 to #34) and keeps the screen"s own fallback
+       * for anything that is not an `ApiError` at all.
+       */
+      setLoadError(refusalSentence(err, t) ?? t("recLoadError"));
     }
   }, [opportunity.id, t]);
 
@@ -192,20 +223,69 @@ export function RecommendationSection({
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setFormError(
-        err instanceof ApiError ? err.message : t("recDownloadError"),
-      );
+      // As the load above: her sentences or this screen's own fallback, never the server's words.
+      setFormError(refusalSentence(err, t) ?? t("recDownloadError"));
     }
   }
+
+  /*
+   * «{الخانة}» IS THIS SCREEN'S OWN WORD FOR THE FIELD — OWNER DECISION 172.
+   *
+   * ⛔ Not a central glossary and ⛔ never the DTO property name humanised. The six factor keys are
+   * built from the same `FACTOR_LABEL_KEY` map the labels render, so the sentence and the label
+   * over the box can never disagree about what that box is called.
+   */
+  const fieldLabels = useMemo(
+    () => ({
+      recommendedQuotationId: t("recQuoteLabel"),
+      rationale: t("recRationaleLabel"),
+      targetPremiumThreshold: t("recThresholdLabel"),
+      disclosureText: t("recCoiDisclosureLabel"),
+      ...Object.fromEntries(
+        RATIONALE_FACTOR_FIELDS.map(({ key }) => [
+          `rationaleFactors.${key}`,
+          t(FACTOR_LABEL_KEY[key]),
+        ]),
+      ),
+    }),
+    [t],
+  );
+
+  /*
+   * THE GATE, NAMED ONCE — OWNER DECISION 172 sentence #36.
+   *
+   * It used to be written inline on the `disabled` attribute. Now that a SENTENCE depends on the
+   * same condition, two copies of it would be two places to edit and one of them would be missed:
+   * a button that is disabled while nothing says why, or a sentence shown beside a live control.
+   *
+   * ⚠️ The 10 is the api's own minimum (decision 129) and her sentence writes it out. A drift
+   * between them would make the sentence a lie, which is why `decision-172.strings.test.ts` pins
+   * the figure in her text and `recommendation.config.ts` holds the one the server enforces.
+   */
+  const draftBlocked = !quotationId || rationale.trim().length < 10;
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
     setFormError(null);
+    setFieldErrorsByName({});
     try {
       await fn();
       await load();
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : t("recActionError"));
+      /*
+       * OWNER DECISION 172 — her sentences, under the fields, never the server's English.
+       *
+       * This read `err instanceof ApiError ? err.message : t('recActionError')`, so a rationale one
+       * character short of the server's minimum printed `rationale must be longer than or equal to
+       * 10 characters` on an Arabic screen.
+       */
+      const perField = fieldErrors(err, t, fieldLabels);
+      setFieldErrorsByName(perField);
+      setFormError(
+        Object.keys(perField).length > 0
+          ? null
+          : (refusalSentence(err, t) ?? t("recActionError")),
+      );
     } finally {
       setBusy(false);
     }
@@ -261,7 +341,18 @@ export function RecommendationSection({
             inputMode="decimal"
             placeholder="250000.000"
             onChange={(e) => setThresholdInput(e.target.value)}
+            aria-invalid={Boolean(fieldErrorsByName.targetPremiumThreshold)}
+            aria-describedby={
+              fieldErrorsByName.targetPremiumThreshold
+                ? "rec-threshold-error"
+                : undefined
+            }
           />
+          {fieldErrorsByName.targetPremiumThreshold ? (
+            <FieldError id="rec-threshold-error">
+              {fieldErrorsByName.targetPremiumThreshold}
+            </FieldError>
+          ) : null}
           <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.4rem" }}>
             <button
               type="button"
@@ -315,6 +406,14 @@ export function RecommendationSection({
                 id="rec-quote"
                 value={quotationId}
                 onChange={(e) => setQuotationId(e.target.value)}
+                aria-invalid={Boolean(
+                  fieldErrorsByName.recommendedQuotationId,
+                )}
+                aria-describedby={
+                  fieldErrorsByName.recommendedQuotationId
+                    ? "rec-quote-error"
+                    : undefined
+                }
               >
                 <option value="">{t("recSelectQuoteOption")}</option>
                 {currentQuotes.map(({ chain, quote: q }) => (
@@ -332,6 +431,11 @@ export function RecommendationSection({
                   </option>
                 ))}
               </select>
+              {fieldErrorsByName.recommendedQuotationId ? (
+                <FieldError id="rec-quote-error">
+                  {fieldErrorsByName.recommendedQuotationId}
+                </FieldError>
+              ) : null}
               {currentQuotes.length === 0 ? (
                 <span
                   style={{ color: "var(--ink-secondary)", fontSize: "0.85rem" }}
@@ -348,7 +452,16 @@ export function RecommendationSection({
                 rows={3}
                 maxLength={8000}
                 onChange={(e) => setRationale(e.target.value)}
+                aria-invalid={Boolean(fieldErrorsByName.rationale)}
+                aria-describedby={
+                  fieldErrorsByName.rationale ? "rec-rationale-error" : undefined
+                }
               />
+              {fieldErrorsByName.rationale ? (
+                <FieldError id="rec-rationale-error">
+                  {fieldErrorsByName.rationale}
+                </FieldError>
+              ) : null}
             </div>
             {RATIONALE_FACTOR_FIELDS.map(({ key }) => (
               <div key={key} style={quoteFieldStyle}>
@@ -363,39 +476,68 @@ export function RecommendationSection({
                   onChange={(e) =>
                     setFactors((prev) => ({ ...prev, [key]: e.target.value }))
                   }
+                  aria-invalid={Boolean(
+                    fieldErrorsByName[`rationaleFactors.${key}`],
+                  )}
+                  aria-describedby={
+                    fieldErrorsByName[`rationaleFactors.${key}`]
+                      ? `rec-f-${key}-error`
+                      : undefined
+                  }
                 />
+                {/*
+                  A DOTTED KEY, BECAUSE THAT IS WHAT THE SERVER SENDS. `rationaleFactors` is a
+                  nested DTO, and `fieldFailures` builds `rationaleFactors.coverage` for it — so a
+                  lookup on the bare `key` would find nothing and the sentence would land nowhere
+                  while every other field on the form worked.
+                */}
+                {fieldErrorsByName[`rationaleFactors.${key}`] ? (
+                  <FieldError id={`rec-f-${key}-error`}>
+                    {fieldErrorsByName[`rationaleFactors.${key}`]}
+                  </FieldError>
+                ) : null}
               </div>
             ))}
             {/*
-              ⚠️ THE FULL WALK §A ITEM 6, SECOND HALF — THIS BUTTON STILL DOES NOT SAY WHY IT IS
-              DISABLED, AND THAT IS AN EMPTY ARABIC CELL RATHER THAN AN OVERSIGHT.
+              ✅ THE BUTTON SAYS WHY IT IS DISABLED — OWNER DECISION 172 sentence #36, which closed
+              the empty cell the full walk §A item 6 reported and message 56 left open.
 
-              The gate is `!quotationId || rationale.trim().length < 10`, and the second half is
-              the one a reader cannot guess: the form looks complete with a nine-character
-              rationale. The house pattern for saying so is a `title` on the disabled control —
-              `ClaimCard.tsx` does exactly that with `claimCompleteDocsFirst`.
+              The cell was reported rather than filled, and the reasoning is worth keeping because
+              it is what she answered. The gate is `!quotationId || rationale.trim().length < 10`,
+              and the second half is the one a reader cannot guess: the form looks complete with a
+              nine-character rationale. ⛔ No sentence was composed, because none shipped whose
+              whole text is true here. The three nearest were named —
+              `discardReasonHint` / `dutyModeReasonHint` / `coiRegDisclosureHint`, each opening
+              «{min} أحرف على الأقل.» and then saying something FALSE of a recommendation rationale
+              — and `pwRuleMinLength` («12 حرفاً على الأقل») was rejected because its number is
+              baked in and «حرفاً» is the singular Arabic takes after 12 where 10 needs «أحرف».
 
-              ⛔ NO SENTENCE WAS COMPOSED, because none ships whose whole text is true here.
-              Measured across the dictionary, the three nearest are
-              `discardReasonHint` / `dutyModeReasonHint` / `coiRegDisclosureHint` — each opens
-              «{min} أحرف على الأقل.» and then says something FALSE of a recommendation
-              rationale (that the reason stays on a withdrawn record, that it is kept in the audit
-              trail answering «who decided this», or that it names a conflict of interest). Slicing
-              the first clause out of one of them is composing a sentence out of part of another,
-              which decision 125 forbids — the same refusal decision 163 ruling 5 made about
-              «تم إنشاء الدور», and the sentence the owner then gave was not the one that would
-              have been assembled.
+              ⟶ HER SENTENCE IS «اكتب مبرّر التوصية، 10 أحرف على الأقل، ليعمل الزرّ.» — and note it
+              writes «أحرف», the plural the reasoning above said 10 requires. Refusing to compose
+              was right: `pwRuleMinLength` could not have been bent into it.
 
-              `pwRuleMinLength` («12 حرفاً على الأقل») is a whole sentence and still cannot be
-              reused: its number is baked in, and «حرفاً» is the singular form Arabic takes after
-              12 where 10 needs the plural «أحرف». A number word is hers.
+              ⚠️ ONE SENTENCE FOR BOTH HALVES OF THE GATE, WHICH IS A STATED JUDGEMENT. Her #36
+              names the rationale only, and the button is also disabled with no quotation picked.
+              That half is visible — the select sits directly above and is empty — and inventing a
+              second sentence for it is the composition she has twice shown is not ours to make.
 
-              ⟶ Reported as an empty cell with those four keys named, so the next session does not
-                re-derive the search.
+              Rendered as TEXT with `aria-describedby`, not a `title`: message 60 §1 item 3 set that
+              pattern for exactly this situation, because a `title` on a disabled control is neither
+              visible without a pointer nor reliably announced.
             */}
+            {draftBlocked ? (
+              <p
+                id="rec-draft-blocked"
+                style={checkBlockedReasonStyle}
+                data-rec-blocked="rationale"
+              >
+                {t("errRecommendationRationaleTooShort")}
+              </p>
+            ) : null}
             <button
               type="button"
-              disabled={busy || !quotationId || rationale.trim().length < 10}
+              disabled={busy || draftBlocked}
+              aria-describedby={draftBlocked ? "rec-draft-blocked" : undefined}
               style={{ ...buttonStyle, width: "auto" }}
               onClick={() =>
                 void run(() =>
@@ -610,7 +752,16 @@ export function RecommendationSection({
                 maxLength={8000}
                 placeholder={t("recCoiDisclosurePlaceholder")}
                 onChange={(e) => setDisclosureText(e.target.value)}
+                aria-invalid={Boolean(fieldErrorsByName.disclosureText)}
+                aria-describedby={
+                  fieldErrorsByName.disclosureText ? "rec-coi-error" : undefined
+                }
               />
+              {fieldErrorsByName.disclosureText ? (
+                <FieldError id="rec-coi-error">
+                  {fieldErrorsByName.disclosureText}
+                </FieldError>
+              ) : null}
               <button
                 type="button"
                 disabled={busy || disclosureText.trim().length < 20}

@@ -24,6 +24,7 @@ import { ENUMS } from './translations/enums';
 import { INSURERS } from './translations/insurers';
 import { EMAIL } from './translations/email';
 import { PERMISSIONS } from './translations/permissions';
+import { ERRORS } from './translations/errors';
 import { PERMISSION_CATALOGUE } from '../../e2e/fixtures/role-permissions';
 
 describe('translate', () => {
@@ -87,6 +88,7 @@ describe('the merged dictionary', () => {
     'insurers.ts': INSURERS,
     'email.ts': EMAIL,
     'permissions.ts': PERMISSIONS,
+    'errors.ts': ERRORS,
   };
 
   // Without this, the map above silently under-covers the moment someone adds

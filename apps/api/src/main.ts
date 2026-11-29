@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { securityHeaders } from './common/security-headers.middleware';
+import { validationExceptionFactory } from './common/validation-failures';
 
 /**
  * Route the two things that would otherwise bypass pino — stray `console.*`
@@ -94,6 +95,15 @@ async function bootstrap() {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
+      /*
+       * OWNER DECISION 172 — the refusal carries a rule CODE per field, so the web can show her
+       * Arabic sentence instead of the pipe's English naming one of our own columns.
+       *
+       * ⚠️ `test/utils/test-app.ts` mirrors this pipe deliberately and must carry the factory too.
+       * `validation-pipe-parity.spec.ts` is the guard: without it every api e2e would assert a body
+       * no browser ever receives, which is a whole class of green that means nothing.
+       */
+      exceptionFactory: validationExceptionFactory,
     }),
   );
   // credentials: true is required for the refresh-token cookie to round-trip

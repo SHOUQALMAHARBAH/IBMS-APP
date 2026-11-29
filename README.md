@@ -213,6 +213,23 @@ already give).
   English interleaved with interpolations was the last category — **32 sites across
   17 files**, invisible to a bare-JSX-text scan because the text node itself contains
   `{`. All are wired; the app now has **no English left outside the dictionaries**.
+* **A validation failure travels as a RULE CODE, and the web owns the words** — owner
+  decision 172, 2026-11-29. ⚠️ The claim above was always about LITERALS in the web
+  source, and it was true; what it could not cover is text the SERVER sends. Measured:
+  `err.message` was rendered at **290 sites across 142 files**, so a mistyped premium
+  printed `premium must be a decimal string with at most 3 decimal places` — the
+  ValidationPipe naming one of our own columns, in English, on an Arabic-first screen.
+  `apps/api/src/common/validation-failures.ts` is the pipe's `exceptionFactory`: it sends
+  `code: 'VALIDATION_FAILED'` and `fields: [{ field, rule, params }]`, where `rule` is the
+  **decorator's own constraint name** and `params` its arguments read from
+  `getMetadataStorage()`. `apps/web/lib/i18n/field-error.ts` is the one map from a rule to
+  one of her 34 sentences in `translations/errors.ts`, with `{الخانة}` filled by **that
+  screen's own label for that field**. ⛔ Nothing reads `err.message`, because matching on
+  prose makes a sentence a wire format; ⛔ `message` stays an array, because three things
+  discriminate on its shape. `npm run check:error-sentences` fails if a rule in use has
+  neither a sentence nor a written reason. **Three screens are wired end to end** — the
+  quotation form, the claim notification and the opportunity's recommendation section;
+  the rest still render their own fallbacks, which is a per-screen label map each.
 * **Count-dependent copy goes through `tPlural()`, never a ternary.**
   `count === 1 ? '' : 's'` cannot express Arabic: `Intl.PluralRules('ar')` selects
   between **six** categories (zero / one / two / few / many / other) where English

@@ -1,11 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { notifyClaim } from '../../lib/claim/claim-api';
-import { ApiError } from '../../lib/auth/api-client';
+/*
+ * ⛔ `ApiError` IS NO LONGER IMPORTED HERE, AND THAT IS THE POINT — OWNER DECISION 172.
+ *
+ * This file used to hold `err instanceof ApiError ? err.message : t('claimCreateError')`, which is
+ * the idiom that puts the server's English on an Arabic screen. `fieldErrors` and `refusalSentence`
+ * discriminate the error themselves, by CODE, so no screen needs to reach for `err.message` again —
+ * and a screen that cannot name the type cannot render its message by accident.
+ */
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { quoteFieldStyle } from '../quotation/quotation.styles';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { fieldErrors, refusalSentence } from '../../lib/i18n/field-error';
+import { FieldError, todayForDateInput } from '../ui/Field';
 
 /**
  * RECORD A CLAIM NOTIFICATION — one implementation, two mount points.
@@ -61,6 +70,28 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
 
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  /*
+   * OWNER DECISION 172, her answer «أ» to question 1: the error goes UNDER THE FIELD that is wrong.
+   * Keyed by the field path the server reports, which is DOTTED for the nested third-party group.
+   */
+  const [fieldErrorsByName, setFieldErrorsByName] = useState<Record<string, string>>({});
+
+  /*
+   * «{الخانة}» IS THIS FORM'S OWN WORD FOR THE FIELD — her ruling in as many words. ⛔ Not a central
+   * glossary and ⛔ never the DTO property name humanised; a path with no entry here falls to a
+   * sentence that names no field, so this map can never produce an English column name.
+   */
+  const fieldLabels = useMemo(
+    () => ({
+      lossDate: t('claimLossDueDateLabel'),
+      causeOfLoss: t('claimCauseOfLossLabel'),
+      lossLocation: t('claimLocationLabel'),
+      estimatedLoss: t('claimEstimatedLossLabel'),
+      'thirdParty.fullName': t('claimThirdPartyName'),
+      'thirdParty.contactDetails': t('claimThirdPartyContact'),
+    }),
+    [t],
+  );
 
   const [lossDate, setLossDate] = useState('');
   const [causeOfLoss, setCauseOfLoss] = useState('');
@@ -74,6 +105,7 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
   async function submit() {
     setBusy(true);
     setFormError(null);
+    setFieldErrorsByName({});
     try {
       await notifyClaim({
         policyId: policy.id,
@@ -100,8 +132,20 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
       setTpSubrogation(false);
       await onDone();
     } catch (err) {
+      /*
+       * OWNER DECISION 172 — her sentences, under the fields, never the server's English.
+       *
+       * This read `err instanceof ApiError ? err.message : t('claimCreateError')`. A future loss
+       * date therefore printed «lossDate cannot be in the future — it is a record of something that
+       * already happened» on an Arabic screen: our own column name, in English, from a 422 whose
+       * prose was hand-written for a developer.
+       */
+      const perField = fieldErrors(err, t, fieldLabels);
+      setFieldErrorsByName(perField);
       setFormError(
-        err instanceof ApiError ? err.message : t('claimCreateError'),
+        Object.keys(perField).length > 0
+          ? null
+          : (refusalSentence(err, t) ?? t('claimCreateError')),
       );
     } finally {
       setBusy(false);
@@ -131,7 +175,13 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
               type="date"
               value={lossDate}
               onChange={(ev) => setLossDate(ev.target.value)}
+              max={todayForDateInput()}
+              aria-invalid={Boolean(fieldErrorsByName['lossDate'])}
+              aria-describedby={fieldErrorsByName['lossDate'] ? 'claim-loss-date-error' : undefined}
             />
+            {fieldErrorsByName['lossDate'] ? (
+              <FieldError id="claim-loss-date-error">{fieldErrorsByName['lossDate']}</FieldError>
+            ) : null}
           </div>
           <div style={quoteFieldStyle}>
             <label htmlFor="claim-cause">{t('claimCauseOfLossLabel')}</label>
@@ -141,7 +191,12 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
               dir="auto"
               value={causeOfLoss}
               onChange={(ev) => setCauseOfLoss(ev.target.value)}
+              aria-invalid={Boolean(fieldErrorsByName['causeOfLoss'])}
+              aria-describedby={fieldErrorsByName['causeOfLoss'] ? 'claim-cause-error' : undefined}
             />
+            {fieldErrorsByName['causeOfLoss'] ? (
+              <FieldError id="claim-cause-error">{fieldErrorsByName['causeOfLoss']}</FieldError>
+            ) : null}
           </div>
           <div style={quoteFieldStyle}>
             <label htmlFor="claim-location">{t('claimLocationLabel')}</label>
@@ -151,7 +206,12 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
               dir="auto"
               value={lossLocation}
               onChange={(ev) => setLossLocation(ev.target.value)}
+              aria-invalid={Boolean(fieldErrorsByName['lossLocation'])}
+              aria-describedby={fieldErrorsByName['lossLocation'] ? 'claim-location-error' : undefined}
             />
+            {fieldErrorsByName['lossLocation'] ? (
+              <FieldError id="claim-location-error">{fieldErrorsByName['lossLocation']}</FieldError>
+            ) : null}
           </div>
           <div style={quoteFieldStyle}>
             <label htmlFor="claim-estimate">
@@ -163,7 +223,12 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
               placeholder="20000.000"
               value={estimatedLoss}
               onChange={(ev) => setEstimatedLoss(ev.target.value)}
+              aria-invalid={Boolean(fieldErrorsByName['estimatedLoss'])}
+              aria-describedby={fieldErrorsByName['estimatedLoss'] ? 'claim-estimate-error' : undefined}
             />
+            {fieldErrorsByName['estimatedLoss'] ? (
+              <FieldError id="claim-estimate-error">{fieldErrorsByName['estimatedLoss']}</FieldError>
+            ) : null}
           </div>
           <label style={{ display: 'flex', gap: '0.5rem', margin: '0.5rem 0' }}>
             <input
@@ -185,7 +250,12 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
                   dir="auto"
                   value={tpName}
                   onChange={(ev) => setTpName(ev.target.value)}
+                  aria-invalid={Boolean(fieldErrorsByName['thirdParty.fullName'])}
+                  aria-describedby={fieldErrorsByName['thirdParty.fullName'] ? 'claim-tp-name-error' : undefined}
                 />
+                {fieldErrorsByName['thirdParty.fullName'] ? (
+                  <FieldError id="claim-tp-name-error">{fieldErrorsByName['thirdParty.fullName']}</FieldError>
+                ) : null}
               </div>
               <div style={quoteFieldStyle}>
                 <label htmlFor="claim-tp-contact">
@@ -196,7 +266,12 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
                   maxLength={500}
                   value={tpContact}
                   onChange={(ev) => setTpContact(ev.target.value)}
+                  aria-invalid={Boolean(fieldErrorsByName['thirdParty.contactDetails'])}
+                  aria-describedby={fieldErrorsByName['thirdParty.contactDetails'] ? 'claim-tp-contact-error' : undefined}
                 />
+                {fieldErrorsByName['thirdParty.contactDetails'] ? (
+                  <FieldError id="claim-tp-contact-error">{fieldErrorsByName['thirdParty.contactDetails']}</FieldError>
+                ) : null}
               </div>
               <label
                 style={{ display: 'flex', gap: '0.5rem', margin: '0.5rem 0' }}

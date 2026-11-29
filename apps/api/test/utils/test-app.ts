@@ -5,6 +5,7 @@ import type { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
 import { rawPrisma } from '../tenant-prisma';
 import { securityHeaders } from '../../src/common/security-headers.middleware';
+import { validationExceptionFactory } from '../../src/common/validation-failures';
 
 /**
  * Mirrors src/main.ts's bootstrap (cookie parsing + global ValidationPipe) —
@@ -174,6 +175,9 @@ export async function createTestApp(
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
+      // OWNER DECISION 172. Mirrors `main.ts` — see the note there, and
+      // `src/common/validation-pipe-parity.spec.ts`, which fails if the two drift apart.
+      exceptionFactory: validationExceptionFactory,
     }),
   );
   await app.init();
