@@ -227,13 +227,31 @@ already give).
   screen's own label for that field**. ⛔ Nothing reads `err.message`, because matching on
   prose makes a sentence a wire format; ⛔ `message` stays an array, because three things
   discriminate on its shape. `npm run check:error-sentences` fails if a rule in use has
-  neither a sentence nor a written reason — **and, since message 62, if the count of sites
-  still rendering the server's own text rises.** ⚠️ **AND THE 290 ABOVE IS A RAW GREP.**
+  neither a sentence nor a written reason — **and, since message 62, if any site renders
+  the server's own text at all.** ⚠️ **AND THE 290 ABOVE IS A RAW GREP:**
   `scripts/measurements/raw-server-text.py` masks comments and string bodies before
   counting, because `field-error.ts` and `api-client.ts` carry comments that QUOTE the
-  idiom being removed; the figure that can actually reach a reader is **281 sites across
-  123 screens**, and that is the number the gate ratchets down. Re-run it rather than
-  recalling either.
+  idiom being removed. The figure that could actually reach a reader was **281 across 123
+  screens**, and **message 62 took it to ZERO on 2026-11-29** — no screen renders the
+  api's prose. Six
+  `.message` reads are DECLARED EXEMPT with an asserted COUNT each: the wire boundary
+  itself, a password-reset SUCCESS body, and the System/Security Administrator's own
+  `diagnostics.view` detail. ⛔ A new site in an exempt file is NOT exempt by
+  inheritance — the count is what makes that fail by name.
+* **A screen never discriminates on the api's PROSE either.** `/settings/email`
+  recognised «this deployment has no OAuth application» by `message.includes(...)`, so
+  rewording that sentence for clarity would have silently stopped the screen recognising
+  its own case. The api sends `code: 'EMAIL_OAUTH_APP_NOT_CONFIGURED'` now, and
+  `apps/web/test/email-gap-code.test.ts` reads BOTH workspaces and compares — ⛔ `apps/web`
+  does not depend on `apps/api` and must not start, so a copied literal pinned by a test
+  is the most the two can share.
+* ⚠️ **AND WHAT THE api's OWN REASON SAID IS LOST, WHICH IS REPORTED RATHER THAN HIDDEN.**
+  «art. 3/a» on a refused office registration, which column an import mapping was
+  missing, «OFAC is unreachable» (the PROVIDER is down rather than this system), and the
+  password pair — «used recently» and «current password is incorrect» — now read alike.
+  Her thirty-four contain no sentence for any of them, so #32 is what her own ruling
+  prescribes. ⟶ The repair is error CODES on the DOMAIN refusals, the way the email gap
+  above got one: a build per refusal, and which ones are worth one is the owner's call.
 * **The line above a form, the marking and the focus** — owner decision 176 ruling 2,
   2026-11-29. When **two or more** fields are wrong the form shows
   «بعض الخانات تحتاج تصحيحاً.» above itself, each wrong field keeps its own sentence
