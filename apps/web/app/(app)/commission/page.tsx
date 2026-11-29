@@ -32,6 +32,7 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 
 function pct(v: string): string {
@@ -83,9 +84,7 @@ export default function CommissionRatesPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'crateRefusalAct', 'commission-rate.manage')
-          : err instanceof ApiError
-            ? err.message
-            : t('crateLoadError'),
+          : actionErrorText(err, t, 'crateLoadError'),
       );
     }
   }, [t]);
@@ -120,9 +119,7 @@ export default function CommissionRatesPage() {
       await load();
     } catch (err) {
       setFormError(
-        err instanceof ApiError
-          ? err.message
-          : t('crateOpenError'),
+        actionErrorText(err, t, 'crateOpenError'),
       );
     } finally {
       setBusy(false);

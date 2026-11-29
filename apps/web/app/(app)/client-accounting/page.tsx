@@ -26,6 +26,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate, formatMoney, formatNumber } from '../../../lib/i18n/format';
 import type { Language, TranslationKey } from '../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /**
  * THE OLDEST OUTSTANDING INVOICE, IN THE SIBLING SCREEN'S OWN TREATMENT.
@@ -77,9 +78,7 @@ export default function ClientAccountingPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'caRefusalAct', 'client-accounting.read')
-          : err instanceof ApiError
-            ? err.message
-            : t('caLoadError'),
+          : actionErrorText(err, t, 'caLoadError'),
       );
     }
   }, [t]);
