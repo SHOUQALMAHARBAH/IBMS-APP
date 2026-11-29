@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { CombinedDutyOnRecord } from '../../../components/ui/CombinedDutyOnRecord';
+import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -154,14 +155,26 @@ export default function DataSharingApprovalsPage() {
               minLength={20}
             />
           </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('dsaVendorIdLabel')}
-            <input
-              aria-label={t('dsaVendorIdLabel')}
-              value={vendorId}
-              onChange={(e) => setVendorId(e.target.value)}
-            />
-          </label>
+          {/*
+            MESSAGE 60 §2 — THE LAST TYPED ENTITY IDENTIFIER IN THE PRODUCT.
+            This asked for a vendor's uuid, and the only way to get one was to open `/vendors`, open
+            the vendor and copy it out of an address bar — which FOUR of the five roles that may
+            request a data share cannot do, because `vendor.read` is not among their codes. Owner
+            decision 170 widens the ROUTE (`vendor.read` OR `data-sharing.request`) rather than
+            granting anybody a code, and the field now displays a NAME and hands back the id.
+
+            The label drops the identifier word from `dsaVendorIdLabel`, which is no longer what is
+            being asked for. ⚠️ The ARABIC drops its FIRST word («معرّف المورّد» -> «المورّد») and
+            the ENGLISH drops ' ID' from the MIDDLE ('Vendor ID (optional)' -> 'Vendor (optional)'),
+            because the English identifier word is not the first and dropping the first would keep
+            the ID and lose which thing — message 59's recorded rule, applied rather than re-derived.
+          */}
+          <EntitySearch
+            kind="vendor"
+            value={vendorId}
+            onChange={setVendorId}
+            label={t('dsaVendorLabel')}
+          />
           <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
             {t('dsaClassificationLabel')}
             <select

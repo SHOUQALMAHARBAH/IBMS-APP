@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
 import { PolicyCheckingBlock } from './PolicyCheckingBlock';
+import { PolicyCheckResult } from './PolicyCheckResult';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import {
   acknowledgePolicyReceipt,
@@ -661,11 +662,17 @@ export function PolicySection({
                   ? t('policyQcDiscrepancyBlocked')
                   : t('policyQcVerified')}
               </p>
-              {policy.checking.discrepancyDetail ? (
-                <p style={{ margin: '0.3rem 0', fontSize: '0.9rem', whiteSpace: 'pre-wrap' }}>
-                  {policy.checking.discrepancyDetail}
-                </p>
-              ) : null}
+              {/*
+                MESSAGE 60 §1 ITEM 2 — the result, line by line, off the server's own per-item
+                payload. `discrepancyDetail` is GONE from this screen: it is a semicolon-joined
+                ENGLISH prose blob assembled for the professional-indemnity risk register, and it
+                was printed verbatim on an Arabic screen. The record keeps it; the reader gets the
+                table it was assembled from.
+              */}
+              <PolicyCheckResult
+                checklist={policy.checking.checklist}
+                testId="policy-check-result"
+              />
               {policy.checking.discrepancyLoggedAsPiRiskEvent ? (
                 <p style={{ margin: '0.3rem 0', fontSize: '0.85rem', opacity: 0.75 }}>{t('policyPiRiskEventLogged')}</p>
               ) : null}

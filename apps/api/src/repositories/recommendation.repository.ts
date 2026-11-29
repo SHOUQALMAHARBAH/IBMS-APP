@@ -148,6 +148,45 @@ export class RecommendationRepository {
   }
 
   /**
+   * The AGREED coverage figures for an opportunity — the accepted quotation's `limits`, and nothing
+   * else — for the policy quality check's form to prefill (message 60 §1).
+   *
+   * ## Why this is its own method and not `findByOpportunityId`
+   *
+   * That method carries `RECOMMENDATION_INCLUDE`: the insurer identity, the line's catalogue rows,
+   * the conflict-of-interest disclosure, the combined-duty act. Every one of its callers is deciding
+   * something about the recommendation itself. This caller wants one JSON column to prefill a form
+   * with, and is reached on EVERY detail read of a policy — the `findByIdWithNames` precedent
+   * (message 53 §1): a read that answers a different question gets its own narrow query rather than
+   * making four existing callers pay for a join none of them uses.
+   *
+   * ## Why `sentToClientAt` is in the filter and not only `discardedAt`
+   *
+   * A drafted recommendation is the broker's working opinion; the client agreed to the one that was
+   * SENT. Prefilling a quality check from an unsent draft would seed the agreed column with figures
+   * nobody outside the office has seen — and this form's whole purpose is to compare what the client
+   * agreed against what the insurer issued. `PolicyService.place` refuses to place a policy at all
+   * until `sentToClientAt` is set, so on any policy that can reach a check the filter costs nothing;
+   * it is here so that it cannot start costing something later.
+   *
+   * Returns null where there is no such recommendation. ⛔ NOT an empty object: "no agreed figures on
+   * record" and "an agreement that listed no limits" are different states, and the form says so.
+   */
+  async findAcceptedCoverageForOpportunity(
+    opportunityId: string,
+  ): Promise<{ limits: Prisma.JsonValue } | null> {
+    const row = await this.prisma.client.recommendation.findFirst({
+      where: {
+        opportunityId,
+        discardedAt: null,
+        sentToClientAt: { not: null },
+      },
+      select: { recommendedQuotation: { select: { limits: true } } },
+    });
+    return row ? { limits: row.recommendedQuotation.limits } : null;
+  }
+
+  /**
    * Every recommendation for an opportunity, discarded ones included, newest first.
    *
    * The reason discarded rows are kept rather than deleted: this is the history of what was recommended and

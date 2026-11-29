@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { expectNone } from "./support/anchored";
 
 const ME_BASE = {
   id: "user-1",
@@ -20,7 +21,21 @@ async function mockAuth(page: Page, roles: string[]) {
     route.fulfill({ status: 200, json: { accessToken: "fake-access-token" } }),
   );
   await page.route("**/auth/me", (route) =>
-    route.fulfill({ status: 200, json: { ...ME_BASE, roles, permissions: permissionsForRoles(roles) } }),
+    route.fulfill({
+      status: 200,
+      json: {
+        ...ME_BASE,
+        roles,
+        // DECISION 157 — the home page greets a person by their role's NAME, so `/auth/me` carries
+        // the display names. Required of every spec that can reach the app shell, and message 60
+        // §2's vendor tests assert the shell's own navigation. `home-shell-fixtures.test.ts` is the
+        // guard, and it refused this spec by name the moment those tests landed — rightly: without
+        // it the shell renders «This page couldn't load», which reads as a broken screen rather
+        // than a stale mock. ⛔ The FIXTURE is what was wrong, never the screen.
+        roleNames: roles.map((r) => ({ ar: r, en: r })),
+        permissions: permissionsForRoles(roles),
+      },
+    }),
   );
 }
 
@@ -174,4 +189,156 @@ test("prints Approved and declares nothing when two people decided it", async ({
   // decision. Asserting silence alone would pass on a cell that had stopped printing anything.
   await expect(page.getByText("Approved")).toBeVisible();
   await expect(page.getByTestId("combined-duty-sharing-dsa-3")).toHaveCount(0);
+});
+
+/*
+ * ── MESSAGE 60 §2 — THE VENDOR PICKER ──────────────────────────────────────────────────────────
+ *
+ * «معرّف المورّد» was the LAST typed entity identifier in the product. The only way to fill it was
+ * to open `/vendors`, open the vendor and copy a uuid out of an address bar — which FOUR of the five
+ * roles that may request a data share cannot do, because `vendor.read` is not among their codes.
+ *
+ * Owner decision 170 widens the ROUTE (`vendor.read` OR `data-sharing.request`) rather than granting
+ * anybody a code; `apps/api/src/modules/rbac/route-role-reach.spec.ts` pins the admitted nine by
+ * name, in the seeded grid and in a real new office.
+ */
+
+/** Two similarly-named counterparties, which is what makes the TYPE load-bearing in the list. */
+const VENDOR_MATCHES = [
+  { id: "ven-1", name: "Aramex Jordan", vendorType: "printing_archiving" },
+  { id: "ven-2", name: "Aramco Risk Advisers", vendorType: "loss_adjuster" },
+];
+
+async function mockVendorSearch(page: Page, onTerm?: (term: string) => void) {
+  await page.route("http://localhost:4000/vendors/search**", (route) => {
+    onTerm?.(new URL(route.request().url()).searchParams.get("q") ?? "");
+    return route.fulfill({ status: 200, json: VENDOR_MATCHES });
+  });
+}
+
+test("a data-sharing request names its vendor by picking it, and sends the id", async ({
+  page,
+}) => {
+  /*
+   * SALES_RELATIONSHIP_OFFICER on purpose, and it is the whole point of §2: measured on the seeded
+   * grid this role holds `data-sharing.request` and NOT `vendor.read`, so before decision 170 it was
+   * refused the vendor register at the gate while this field asked it for a uuid out of that
+   * register.
+   */
+  await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
+  const posted: Record<string, unknown>[] = [];
+  let searchedFor: string | null = null;
+  await page.route("http://localhost:4000/data-sharing-approvals**", (route) => {
+    if (route.request().method() === "POST") {
+      posted.push(route.request().postDataJSON() as Record<string, unknown>);
+      return route.fulfill({ status: 201, json: ROWS[0] });
+    }
+    return route.fulfill({ status: 200, json: ROWS });
+  });
+  await mockVendorSearch(page, (term) => {
+    searchedFor = term;
+  });
+
+  await page.goto("/data-sharing-approvals");
+
+  // The field asks for the VENDOR now, not its identifier — the Arabic drops its first word and the
+  // English drops ' ID' from the middle (message 59's recorded rule, applied rather than re-derived).
+  await expect(page.getByText("Vendor (optional)")).toBeVisible();
+
+  const field = page.locator('[data-entity-search-term="vendor"]');
+  const list = page.locator('[data-entity-search-list="vendor"]');
+
+  await field.fill("Aram");
+  // The floor is two characters (`PICKER_MIN_CHARS.vendor`), so four sends a request.
+  await expect.poll(() => searchedFor).toBe("Aram");
+  await expect(list).toBeVisible();
+
+  // BOTH matches are offered WITH THEIR TYPE, which is what tells two similarly-named
+  // counterparties apart — a printer from a loss adjuster. The type is translated at RENDER through
+  // `ENUM_LABEL.VendorType`, so these are the English words rather than the stored machine values.
+  await expect(list).toContainText("Aramex Jordan");
+  await expect(list).toContainText("Aramco Risk Advisers");
+  await expect(list).toContainText("Printing / archiving");
+  await expect(list).toContainText("Loss adjuster");
+  // ⛔ AND THE RISK TIER IS NOWHERE IN THE LIST. Decision 170 ruling 3 bounds this result to what
+  // the picker displays, and four of the nine roles that reach the route cannot read the register.
+  await expect(list).not.toContainText("low");
+
+  await page.locator('[data-entity-search-option="ven-1"]').click();
+  await expect(field).toHaveValue("Aramex Jordan");
+
+  await page
+    .getByRole("textbox", { name: "Data sharing description" })
+    .fill("Policy schedules sent to the archiving vendor for storage.");
+  await page.getByRole("button", { name: "Request share" }).click();
+
+  await expect.poll(() => posted.length).toBe(1);
+  // THE ID REACHES THE WIRE and the officer never saw it. That is the whole of the change: the field
+  // displays a name and hands back the identifier.
+  expect(posted[0]).toMatchObject({ vendorId: "ven-1" });
+});
+
+test("a role holding the data-sharing code and NOT vendor.read can still find a vendor", async ({
+  page,
+}) => {
+  /*
+   * The same reachability claim as the test above, stated with a NEGATIVE about the register beside
+   * it so the two cannot both be satisfied by a screen that ignores permissions: this role must NOT
+   * be offered the vendors screen in the navigation, and must still be offered the picker here.
+   *
+   * CLAIMS_OFFICER — measured on the seeded grid: holds `data-sharing.request`, not `vendor.read`.
+   */
+  await mockAuth(page, ["CLAIMS_OFFICER"]);
+  await page.route("http://localhost:4000/data-sharing-approvals**", (route) =>
+    route.fulfill({ status: 200, json: ROWS }),
+  );
+  await mockVendorSearch(page);
+
+  await page.goto("/data-sharing-approvals");
+
+  const field = page.locator('[data-entity-search-term="vendor"]');
+  await expect(field).toBeVisible();
+  await field.fill("Aram");
+  await expect(
+    page.locator('[data-entity-search-list="vendor"]'),
+  ).toContainText("Aramex Jordan");
+
+  // AND THE VENDOR REGISTER ITSELF IS NOT OFFERED TO THEM. Anchored on the picker that IS present,
+  // so a page that failed to load cannot satisfy the absence.
+  const primary = page.getByRole("navigation", { name: "Primary" });
+  await expectNone(primary.locator('a[href="/vendors"]'), field);
+});
+
+test("the vendor field is optional — a request can still be made without one", async ({
+  page,
+}) => {
+  /*
+   * `dsaVendorLabel` keeps the owner's «(اختياري)» / '(optional)', and the page's own
+   * `vendorId: vendorId.trim() || undefined` means an untouched field sends NOTHING rather than an
+   * empty string. A share may be with a one-off third party that is not on the register — which is
+   * exactly what the seeded row in this file describes.
+   */
+  await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
+  const posted: Record<string, unknown>[] = [];
+  await page.route("http://localhost:4000/data-sharing-approvals**", (route) => {
+    if (route.request().method() === "POST") {
+      posted.push(route.request().postDataJSON() as Record<string, unknown>);
+      return route.fulfill({ status: 201, json: ROWS[0] });
+    }
+    return route.fulfill({ status: 200, json: ROWS });
+  });
+  await mockVendorSearch(page);
+
+  await page.goto("/data-sharing-approvals");
+  await page
+    .getByRole("textbox", { name: "Data sharing description" })
+    .fill("One-off loss adjuster, not on the vendor register.");
+  await page.getByRole("button", { name: "Request share" }).click();
+
+  await expect.poll(() => posted.length).toBe(1);
+  expect(posted[0]).toMatchObject({
+    description: "One-off loss adjuster, not on the vendor register.",
+  });
+  // ABSENT, not empty: an empty string would be stored as a vendor id nobody can resolve.
+  expect(posted[0]).not.toHaveProperty("vendorId");
 });

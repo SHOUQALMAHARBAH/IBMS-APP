@@ -100,7 +100,18 @@ HAND_VERIFIED_CORRECT = {
 # customer's name by ruling 3 (`claim-search-narrowness.inventory.spec.ts`), which matters here more
 # than on any other picker because a Claim row carries the loss narrative and, on a medical line,
 # medical detail. The DOWN direction demanded this by name on the commit that earned it.
-TYPED_IDENTIFIER_BUDGET = 11
+# 11 -> 10 on 2026-11-29: OWNER DECISION 170 again, applied in message 60 §2.
+# `/data-sharing-approvals`' «معرّف المورّد» — the LAST typed entity identifier in the product — is
+# `EntitySearch kind="vendor"` now, served by a NEW `GET /vendors/search` whose gate is `vendor.read`
+# plus the screen's own `data-sharing.request` (ruling 1). That second code is why the route had to be
+# new rather than borrowed: measured on the seeded grid, FOUR of the five roles that may request a
+# data share — CLAIMS_OFFICER, FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER and
+# SALES_RELATIONSHIP_OFFICER — do not hold `vendor.read`, so a gate built from the register's own read
+# code would have offered the picker and refused it. The result is bounded to the name and the type by
+# ruling 3 (`vendor-search-narrowness.inventory.spec.ts`), which keeps the office's own `riskTier`
+# assessment of a counterparty out of a chooser four of those roles reach without reading the
+# register. The DOWN direction demanded this by name on the commit that earned it.
+TYPED_IDENTIFIER_BUDGET = 10
 #
 # 2 -> 0 on 2026-10-23, owner decision 41, and it is now a FLAT BAN with no switch to throw.
 #

@@ -22,6 +22,46 @@ export interface VendorFilter {
 }
 
 /**
+ * WHAT A VENDOR PICKER MAY MATCH ON — the data-sharing chooser behind `GET /vendors/search`.
+ *
+ * ## A PURE FUNCTION, and that is the point rather than a tidiness
+ *
+ * Inlined inside the `findMany` below, this clause would be reachable only through a real Prisma
+ * client, which means only through an api e2e — and an api e2e does not run on the authoring machine
+ * (recorded: the db-test credentials fail here). Extracted, every branch is provable locally by
+ * `vendor-search-where.spec.ts`. The same move `buildClaimSearchWhere` and `buildInvoiceListWhere`
+ * made, for the same reason.
+ *
+ * ## It matches a SUBSET of what the picker displays
+ *
+ * The picker shows the vendor's NAME and its TYPE. It matches on the name alone, deliberately:
+ * `vendorType` is a stored machine value (`it_cloud`, `marketing_call_centre`) that the SCREEN maps
+ * to a word, so matching it would answer a term nobody typed in the language they typed it in — and
+ * the type is there to tell two vendors of similar name apart, not to be searched. That is the claim
+ * picker's own rule one entity over: match on a subset of what you show, never on more.
+ *
+ * ## ⛔ THERE IS NO OWNER FILTER, AND THAT IS THE SCHEMA RATHER THAN A DECISION
+ *
+ * `Vendor` carries `organizationId` and NO `ownerUserId` — a vendor is a counterparty of the OFFICE,
+ * not of an employee, so there is no per-user book to scope to. Tenant isolation is
+ * `tenantScopeExtension`'s, exactly as it is for every other read in this repository. ⚠️ So unlike
+ * the claim, customer and policy pickers there is no second predicate here to get wrong, and
+ * nothing that could hand a gated caller an empty list.
+ */
+export interface VendorSearchFilter {
+  /** Matched against the vendor's name — the field displayed. */
+  term: string;
+}
+
+export function buildVendorSearchWhere(
+  filter: VendorSearchFilter,
+): Prisma.VendorWhereInput {
+  return {
+    name: { contains: filter.term, mode: 'insensitive' },
+  };
+}
+
+/**
  * Process 67 (backlog Part C #67, Domain H) built the foundational `Vendor`
  * CRUD; Process 71 (backlog Part C #71) extends the SAME repository with
  * risk tiering, the annual-review reschedule, and the two termination
@@ -37,6 +77,36 @@ export class VendorRepository {
 
   findById(id: string): Promise<Vendor | null> {
     return this.prisma.client.vendor.findUnique({ where: { id } });
+  }
+
+  /**
+   * THE DATA-SHARING VENDOR PICKER's source — `GET /vendors/search`, owner decision 170.
+   *
+   * THREE COLUMNS, and the SELECT is the enforcement rather than the service's projection. A
+   * `Vendor` row carries `riskTier` — the office's own risk assessment of a counterparty — plus
+   * `annualReviewDueAt`, `accessRevokedAt` and `terminationDataReturnConfirmedAt`. Decision 170
+   * ruling 3 bounds a widened route to what the picker displays, so nothing else is read from the
+   * database at all: `vendor-search-narrowness.inventory.spec.ts` fails if a column is added here,
+   * which a request test could not catch (a new column can be selected and simply be null in the
+   * fixture).
+   *
+   * ⛔ NOT `findMany`, which returns the whole `Vendor` row. That method exists for the vendor
+   *   register at `/vendors`, whose readers hold `vendor.read`; this route admits four roles that do
+   *   not, and it is a chooser rather than a register.
+   *
+   * `orderBy` is TOTAL — `name` is not unique, so it cannot carry one alone, and an unstable
+   * secondary order puts a row on two pages or none (message 48 §3).
+   */
+  searchForPicker(
+    filter: VendorSearchFilter,
+    take: number,
+  ): Promise<{ id: string; name: string; vendorType: string }[]> {
+    return this.prisma.client.vendor.findMany({
+      where: buildVendorSearchWhere(filter),
+      select: { id: true, name: true, vendorType: true },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      take,
+    });
   }
 
   findMany(filter: VendorFilter): Promise<Vendor[]> {

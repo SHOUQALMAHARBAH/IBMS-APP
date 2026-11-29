@@ -63,8 +63,32 @@ function policy(over: Partial<Record<string, unknown>> = {}) {
     currency: 'JOD',
     placedByUserId: 'user-2',
     issuedByUserId: 'user-2',
-    schedules: [],
+    /*
+     * MESSAGE 60 §1 — AN OPEN SCHEDULE WITH THE KEYS REAL ROWS ACTUALLY CARRY.
+     *
+     * `schedules: []` here used to be harmless, because the check form took four free-text boxes
+     * and did not read the schedule at all. It now derives its ROWS from the open schedule, so an
+     * empty one is a form with nothing to fill — and the keys below are the ones measured on the
+     * owner's own database (owner decision 158 table ي), not invented: `لكل حادث`,
+     * `الإجمالي السنوي`, `الإجمالي`. A coverage key is DATA an employee typed, so it renders as
+     * stored in both languages (decision 49) and is deliberately Arabic in this English spec.
+     */
+    schedules: [
+      {
+        id: 'sch-1',
+        effectiveFrom: '2026-01-01T00:00:00.000Z',
+        effectiveTo: null,
+        limits: { 'لكل حادث': '63484.000', 'الإجمالي السنوي': '126968.000' },
+        sumsInsured: { الإجمالي: '63484.000' },
+        namedPerils: [],
+        extensions: [],
+        sourceEndorsementId: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    ],
     documents: [],
+    /** Null on every real dev row — `Quotation.limits` is NULL on 225 of 225. */
+    acceptedCoverage: null,
     checking: null,
     delivery: null,
     issuanceComplete: true,
@@ -283,16 +307,33 @@ test('a Policy Checking Officer records the QC check from the policy screen', as
   await page.goto('/policies/pol-1');
   await expect(page.getByRole('button', { name: 'Run check' })).toBeVisible();
 
-  await page
-    .getByLabel('Requested named perils (comma-separated)')
-    .fill('fire, flood');
+  /*
+   * 🔴 CORRECTED, NOT DELETED — message 60 §1. This test used to fill a single box labelled
+   * «Requested named perils (comma-separated)» with `'fire, flood'`. Both halves of that are gone:
+   * the label no longer promises a separator because nothing parses one, and `fire`/`flood` are
+   * English perils that no issued schedule carries — the shipped defaults that produced 8
+   * key-name mismatches on 4 of 4 real policies.
+   *
+   * What it asserts instead is the thing that defect made impossible: the rows ARE the keys the
+   * policy carries, so the figures reach the server under names that can actually meet their
+   * counterparts.
+   */
+  await page.getByLabel('لكل حادث').fill('63484.000');
+  await page.getByLabel('الإجمالي السنوي').fill('126968.000');
+  await page.getByLabel('الإجمالي', { exact: true }).fill('63484.000');
+
   await page.getByRole('button', { name: 'Run check' }).click();
 
   await expect.poll(() => checkBody).not.toBeNull();
   // The endpoint takes the requested coverage as one nested object, not four
   // loose fields — assert the shape the api actually receives.
   expect(checkBody).toMatchObject({
-    requestedCoverage: { namedPerils: ['fire', 'flood'] },
+    requestedCoverage: {
+      limits: { 'لكل حادث': '63484.000', 'الإجمالي السنوي': '126968.000' },
+      sumsInsured: { الإجمالي: '63484.000' },
+      namedPerils: [],
+      extensions: [],
+    },
   });
 });
 
@@ -401,4 +442,213 @@ test('the notify form is absent for a role that may read a policy but not raise 
     page.getByLabel('Cause of loss'),
     page.getByText('Rawabi Trading Co.'),
   );
+});
+
+/*
+ * ── MESSAGE 60 §1 — THE RESULT, LINE BY LINE ───────────────────────────────────────────────────
+ *
+ * The screen said the whole check in one word and the only detail beside it was
+ * `discrepancyDetail`, an English prose blob assembled on the server for the professional-indemnity
+ * risk register. `/policies/[id]` — the screen a Policy Checking Officer can actually reach —
+ * rendered NO result at all, so the one reader of the form was the one reader who could never see
+ * its answer.
+ *
+ * The per-item verdict has reached the wire since Process 20 shipped. These tests read it.
+ */
+
+/** A stored checklist with ONE differing row and the rest matching — the message's own case. */
+function checklistWithOneMismatch() {
+  return {
+    limits: [
+      // AGREED 63484.000, ISSUED 60000.000 — the one real figure difference.
+      { key: 'لكل حادث', requested: '63484.000', issued: '60000.000', match: false },
+      { key: 'الإجمالي السنوي', requested: '126968.000', issued: '126968.000', match: true },
+    ],
+    sumsInsured: [
+      { key: 'الإجمالي', requested: '63484.000', issued: '63484.000', match: true },
+    ],
+    namedPerils: { requested: [], issued: [], missing: [], extra: [], match: true },
+    extensions: { requested: [], issued: [], missing: [], extra: [], match: true },
+  };
+}
+
+/** The `checking` block as the wire sends it, with whatever checklist a test wants on it. */
+function checkingBlock(over: Record<string, unknown> = {}) {
+  return {
+    placedByUserId: 'user-2',
+    checkedByUserId: 'user-1',
+    checkedByName: 'Policy Checking Officer',
+    checkedAt: '2026-09-17T00:00:00.000Z',
+    discrepancyFound: true,
+    discrepancyDetail: 'limits.لكل حادث: requested 63484.000, issued 60000.000',
+    discrepancyLoggedAsPiRiskEvent: true,
+    complianceOverrideByUserId: null,
+    checklist: checklistWithOneMismatch(),
+    combinedDutyAct: null,
+    createdAt: '2026-09-17T00:00:00.000Z',
+    ...over,
+  };
+}
+
+test('the check result marks the one differing item and leaves the matching ones unmarked', async ({
+  page,
+}) => {
+  await mockAuth(page, ['POLICY_CHECKING_OFFICER']);
+  await page.route('http://localhost:4000/policies/pol-1', (route) =>
+    route.fulfill({
+      status: 200,
+      json: policy({ status: 'DISCREPANCY', checking: checkingBlock() }),
+    }),
+  );
+
+  await page.goto('/policies/pol-1');
+
+  const result = page.getByTestId('policy-check-result');
+  await expect(result).toBeVisible();
+
+  // THE DIFFERING ROW carries both figures and is marked.
+  const differing = result.locator('[data-check-item="لكل حادث"]');
+  await expect(differing).toContainText('63484.000');
+  await expect(differing).toContainText('60000.000');
+  await expect(differing.locator('[data-check-differs="true"]')).toBeVisible();
+
+  // AND THE MATCHING ROWS ARE NOT MARKED. Presence first, then the absence anchored on it —
+  // a bare `toHaveCount(0)` here would be satisfied by a page that failed to load.
+  const matching = result.locator('[data-check-item="الإجمالي السنوي"]');
+  await expect(matching).toContainText('126968.000');
+  await expectNone(matching.locator('[data-check-differs="true"]'), matching);
+
+  // EXACTLY ONE row is marked across the whole result — so "one differs, the others match" is
+  // asserted as a count and not only per row.
+  await expect(result.locator('[data-check-differs="true"]')).toHaveCount(1);
+});
+
+test('the result rows come from the server per-item payload, not from the English prose blob', async ({
+  page,
+}) => {
+  await mockAuth(page, ['POLICY_CHECKING_OFFICER']);
+  /*
+   * The blob names `buildings` and the checklist names `لكل حادث`, so the two disagree about what
+   * the check found. The api derives both from ONE comparison, so this state is unreachable
+   * through it — which is exactly the point: a screen that ever re-derived the verdict, or fell
+   * back to the prose, is what this test would catch.
+   */
+  await page.route('http://localhost:4000/policies/pol-1', (route) =>
+    route.fulfill({
+      status: 200,
+      json: policy({
+        status: 'DISCREPANCY',
+        checking: checkingBlock({
+          discrepancyDetail: 'limits.buildings: requested 5000000.000, issued (none)',
+        }),
+      }),
+    }),
+  );
+
+  await page.goto('/policies/pol-1');
+  const result = page.getByTestId('policy-check-result');
+  await expect(result).toBeVisible();
+
+  // The item names come off the checklist.
+  await expect(result.locator('[data-check-item="لكل حادث"]')).toBeVisible();
+  // ⛔ AND THE PROSE BLOB IS NOT ON THE SCREEN. It is an English sentence assembled for the risk
+  // register, and it was printed verbatim on an Arabic screen. Anchored on the result that replaced
+  // it, so a blank page cannot satisfy this.
+  await expectNone(
+    page.getByText('limits.buildings: requested 5000000.000'),
+    result.locator('[data-check-item="لكل حادث"]'),
+  );
+});
+
+test('the check button says why it is disabled while a row has no figure', async ({
+  page,
+}) => {
+  await mockAuth(page, ['POLICY_CHECKING_OFFICER']);
+  await page.route('http://localhost:4000/policies/pol-1', (route) =>
+    route.fulfill({ status: 200, json: policy({ status: 'ISSUED' }) }),
+  );
+  await page.goto('/policies/pol-1');
+
+  // Three rows derived from the schedule, all empty — so the control is inert AND says so. It used
+  // to go inert on a JSON parse failure with nothing to read at all.
+  const run = page.getByRole('button', { name: 'Run check' });
+  await expect(run).toBeDisabled();
+  await expect(page.locator('[data-check-blocked="blank-row"]')).toBeVisible();
+  await expect(
+    page.getByText('Enter the Requested Coverage').first(),
+  ).toBeVisible();
+
+  // Filling every row clears it, and the reason goes with it.
+  await page.getByLabel('لكل حادث').fill('63484.000');
+  await page.getByLabel('الإجمالي السنوي').fill('126968.000');
+  await page.getByLabel('الإجمالي', { exact: true }).fill('63484.000');
+  await expect(run).toBeEnabled();
+  await expectNone(page.locator('[data-check-blocked]'), run);
+});
+
+test('an agreed limit on the accepted quotation arrives prefilled, and the issued figure never does', async ({
+  page,
+}) => {
+  await mockAuth(page, ['POLICY_CHECKING_OFFICER']);
+  await page.route('http://localhost:4000/policies/pol-1', (route) =>
+    route.fulfill({
+      status: 200,
+      json: policy({
+        status: 'ISSUED',
+        acceptedCoverage: { limits: { 'لكل حادث': '63484.000' } },
+      }),
+    }),
+  );
+  await page.goto('/policies/pol-1');
+
+  // The quoted figure is in its row.
+  await expect(page.getByLabel('لكل حادث')).toHaveValue('63484.000');
+
+  /*
+   * ⛔ AND THE ISSUED FIGURES ARE NOWHERE IN THE FORM. The open schedule carries
+   * `الإجمالي السنوي: 126968.000`, and that row must be EMPTY: a form that shows what the policy
+   * says while asking what was agreed is a four-eyes control anybody satisfies by copying the cell
+   * beside them, and Process 20 exists because the issuing officer's transcription needs an
+   * independent second reading.
+   */
+  await expect(page.getByLabel('الإجمالي السنوي')).toHaveValue('');
+  await expect(page.getByLabel('الإجمالي', { exact: true })).toHaveValue('');
+});
+
+test('a peril is added one input at a time, so no separator is parsed', async ({
+  page,
+}) => {
+  await mockAuth(page, ['POLICY_CHECKING_OFFICER']);
+  let checkBody: Record<string, unknown> | null = null;
+  await page.route('http://localhost:4000/policies/pol-1', (route) =>
+    route.fulfill({ status: 200, json: policy({ status: 'ISSUED' }) }),
+  );
+  await page.route('http://localhost:4000/policies/pol-1/checking', (route) => {
+    checkBody = route.request().postDataJSON() as Record<string, unknown>;
+    return route.fulfill({ status: 201, json: {} });
+  });
+
+  await page.goto('/policies/pol-1');
+  await page.getByLabel('لكل حادث').fill('63484.000');
+  await page.getByLabel('الإجمالي السنوي').fill('126968.000');
+  await page.getByLabel('الإجمالي', { exact: true }).fill('63484.000');
+
+  // namedPerils starts EMPTY — there is no source to prefill it from, and the issued list would
+  // make the check pass by construction.
+  const perils = page.locator('[data-check-form-group="namedPerils"]');
+  await expect(perils).toBeVisible();
+  await perils.getByRole('button', { name: 'Add' }).click();
+
+  /*
+   * ONE value, written with the ARABIC comma U+060C. The old form split on an ASCII comma only, so
+   * this arrived as one peril literally named "حريق، سرقة" — the owner's own reported defect. Now
+   * nothing splits anything, so the text survives as the single item it is.
+   */
+  await perils.getByRole('textbox').first().fill('حريق، سرقة');
+  await page.getByRole('button', { name: 'Run check' }).click();
+
+  await expect.poll(() => checkBody).not.toBeNull();
+  expect(checkBody).toMatchObject({
+    requestedCoverage: { namedPerils: ['حريق، سرقة'] },
+  });
 });

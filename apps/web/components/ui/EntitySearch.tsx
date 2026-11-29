@@ -23,6 +23,7 @@ import {
   searchInsurers,
   searchPolicies,
   searchUsers,
+  searchVendors,
 } from '../../lib/pickers/picker-api';
 
 /**
@@ -176,7 +177,25 @@ export type EntityKind =
   | 'user'
   | 'branch'
   | 'document'
-  | 'claim';
+  | 'claim'
+  | 'vendor';
+
+/**
+ * `ENUM_LABEL.VendorType`, WIDENED TO A FREE-STRING LOOKUP — and the widening is the honest shape
+ * rather than a convenience.
+ *
+ * `Vendor.vendorType` is a `String` column in `schema.prisma`, not an enum, so the seven values the
+ * map covers are a convention and not a guarantee. Indexing the narrow map with a wire value is a
+ * compile error for exactly that reason — the compiler caught this the first time it was written —
+ * and casting the VALUE to silence it would have produced `undefined` at runtime and rendered a
+ * BLANK detail line, which reads as a data fault rather than as a type nobody has a word for.
+ *
+ * So the lookup is explicitly partial and the call site falls back to the STORED value, which is
+ * decision 49: a value with no label renders as stored. The `Receipt.method` treatment
+ * (message 51 §3), for the same reason one entity over.
+ */
+const VENDOR_TYPE_LABEL_KEY: Record<string, TranslationKey | undefined> =
+  ENUM_LABEL.VendorType;
 
 export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
   /**
@@ -473,6 +492,63 @@ export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
           { date: r.lossDate },
         ],
       }));
+    },
+  },
+
+  /**
+   * `GET /vendors/search` — OWNER DECISION 170, so `/data-sharing-approvals` can name the vendor a
+   * data share is requested with instead of asking for its uuid. It was the LAST typed entity
+   * identifier in the product.
+   *
+   * ## The clearest non-no-op widening of the eight pickers
+   *
+   * Its gate is `vendor.read` PLUS the screen's own `data-sharing.request`, and measured on the
+   * seeded grid that admits FOUR roles `vendor.read` alone refuses: CLAIMS_OFFICER,
+   * FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER and SALES_RELATIONSHIP_OFFICER. Those
+   * are four of the five roles whose job includes requesting a data share — so they could not open
+   * `/vendors` to find the id the field was asking them for.
+   *
+   * `minChars: 2`, matching the server's `PICKER_MIN_CHARS.vendor`. An office's vendor register is
+   * tens of counterparties — smaller than its staff list — so three would refuse a short company
+   * name for no gain.
+   *
+   * ## The detail line is the TYPE, and nothing else
+   *
+   * It is what tells two counterparties of similar name apart — a loss adjuster from an IT supplier.
+   * ⛔ And it carries nothing beside it: decision 170 ruling 3 bounds this result to what is
+   * displayed, and a `Vendor` row holds `riskTier`, the office's own risk assessment of a company,
+   * which four of this route's nine roles have no business reading off a chooser.
+   *
+   * ⚠️ A LOOKUP WITH A FALLBACK, not a total map: `Vendor.vendorType` is a free `String` in the
+   *   schema rather than an enum, so a value outside the seven renders AS STORED (decision 49) and
+   *   never as a blank — the `Receipt.method` treatment, for the same reason.
+   *
+   * ⚠️ AND THE PLACEHOLDER IS THE VENDOR SCREEN'S OWN, SHORTENED ON PURPOSE. `venSearchPlaceholder`
+   *   promises «الاسم، بالعربية أو الإنجليزية» — a name in Arabic OR English — because that screen's
+   *   list search runs `VendorRepository.searchIds`, a bilingual full-text query with
+   *   transliteration expansion. This picker matches `name` with a plain `contains`, so it would NOT
+   *   find «أحمد» for "Ahmad"; promising that it would is the half that is dropped. The same reason
+   *   the claim picker takes only the first segment of the claims queue's placeholder.
+   */
+  vendor: {
+    searchLabel: 'commonSearch',
+    placeholder: 'entitySearchVendorPlaceholder',
+    noMatches: 'entitySearchVendorNoMatches',
+    error: 'entitySearchVendorError',
+    minChars: 2,
+    async search(term) {
+      const rows = await searchVendors(term);
+      return rows.map((r) => {
+        const labelKey = VENDOR_TYPE_LABEL_KEY[r.vendorType];
+        return {
+          id: r.id,
+          name: r.name,
+          // The type is a KEY where one exists (translated at render, so switching language cannot
+          // re-pin the line to whatever was active when the keystroke went out) and the STORED
+          // value otherwise, which is decision 49 rather than a blank cell.
+          detail: [labelKey ? { key: labelKey } : r.vendorType],
+        };
+      });
     },
   },
 

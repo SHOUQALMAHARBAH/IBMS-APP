@@ -310,6 +310,65 @@ export const CLAIM_SEARCH_CODES = [
 ] as const;
 
 /**
+ * `GET /vendors/search` — the DATA-SHARING vendor on `/data-sharing-approvals`, which was the LAST
+ * typed entity identifier left in the product.
+ *
+ * Measured in message 57 §4 and re-measured here: of the four fields that message named, three were
+ * already `EntitySearch` (`/documents` twice, `/insurer-performance` once) and the audit trail's
+ * three are each a different kind of gap that must not be closed. This was the one remaining field
+ * with no picker — and it had no route, no code list and no `vendor` `EntityKind` to point at.
+ *
+ * ## `data-sharing.request` IS HERE BY DECISION 170, AND IT IS THE CLEAREST NON-NO-OP YET
+ *
+ * `/data-sharing-approvals` asks for the vendor a data share is requested WITH, and the request form
+ * is gated on `data-sharing.request`. Measured on the seeded grid, `vendor.read` alone refuses FOUR
+ * of that code's five holders:
+ *
+ *   | role                        | `vendor.read` | `data-sharing.request` | reached before? |
+ *   |-----------------------------|---------------|------------------------|-----------------|
+ *   | COMPLIANCE_OFFICER          | yes           | yes                    | yes             |
+ *   | CLAIMS_OFFICER              | **no**        | yes                    | **NO**          |
+ *   | FINANCE_COLLECTIONS_OFFICER | **no**        | yes                    | **NO**          |
+ *   | PLACEMENT_TECHNICAL_OFFICER | **no**        | yes                    | **NO**          |
+ *   | SALES_RELATIONSHIP_OFFICER  | **no**        | yes                    | **NO**          |
+ *
+ * So four of the five roles whose job includes requesting a data share could not find the vendor they
+ * were requesting it with — «مش انه يكون اله بس صلاحية و بعدها تطلعله فاضية» applied to a field that
+ * instead asked them for a uuid. Admitted set before: BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER,
+ * DATA_PROTECTION_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR (five). After: those
+ * five plus CLAIMS_OFFICER, FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER and
+ * SALES_RELATIONSHIP_OFFICER (nine). `route-role-reach.spec.ts` computes both sets off the seeded
+ * grid and pins them BY NAME.
+ *
+ * ⛔ A ROUTE WIDENING, NEVER A GRANT (ruling 2). No role receives a code and decision 131 is
+ *   untouched: the OFFICE still decides who holds `data-sharing.request`.
+ *
+ * ⚠️ AND `data-sharing.approve` IS DELIBERATELY NOT HERE. Its one holder is the
+ *   DATA_PROTECTION_OFFICER, who already arrives on `vendor.read` — so adding it would widen the
+ *   admitted set by nobody, in either the seeded grid or a real new office, and a code in a gate list
+ *   that can never decide anything is a line a later reader has to re-derive. The approver reaches
+ *   the picker; they reach it on the register's own read code.
+ *
+ * ⚠️ IN A REAL NEW OFFICE this route admits exactly ONE role either way — the office-administrator
+ *   role decision 131 ships holds `vendor.read` and NOT `data-sharing.request`. So the widening is
+ *   invisible there, which is correct: an office that has not yet defined a role for data sharing has
+ *   nobody to be stuck.
+ *
+ * ## RULING 3: WHAT THE ROUTE MAY RETURN
+ *
+ * A `Vendor` row carries `riskTier` — the office's own risk assessment of a counterparty, assigned
+ * before any data is shared — plus `annualReviewDueAt`, `accessRevokedAt` and
+ * `terminationDataReturnConfirmedAt`. None of those is what tells two vendors apart, and the risk
+ * tier is an internal judgement about a company rather than a label on it. Ruling 3 bounds a widened
+ * route to what the picker DISPLAYS, which is the NAME and the TYPE: `VendorPickerResult` has exactly
+ * three fields and `vendor-search-narrowness.inventory.spec.ts` fails if a fourth arrives.
+ */
+export const VENDOR_SEARCH_CODES = [
+  'vendor.read',
+  'data-sharing.request',
+] as const;
+
+/**
  * The floors, per picker, because the floor is a judgement about how much of THAT set one keystroke may
  * return and not a constant to be shared.
  *
@@ -338,6 +397,13 @@ export const PICKER_MIN_CHARS = {
   branch: 1,
   document: 3,
   claim: 3,
+  /*
+   * VENDOR is TWO. An office's vendor register is tens of counterparties — smaller than its staff
+   * list and far smaller than its customer book — so three characters would refuse a short company
+   * name for no gain, and one would make the field a browse of the whole register (the owner's own
+   * condition 1). Two is the employee floor, for a set of the same order.
+   */
+  vendor: 2,
 } as const;
 
 /**
@@ -366,4 +432,8 @@ export const PICKER_MAX_RESULTS = {
   branch: 25,
   document: 25,
   claim: 25,
+  /* Twenty-five for a vendor, a backstop rather than the control: a register of tens of rows cannot
+   * return more than itself, and the number exists to stop a two-character term returning all of it
+   * as a list nobody reads. */
+  vendor: 25,
 } as const;
