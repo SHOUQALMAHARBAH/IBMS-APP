@@ -29,6 +29,7 @@ import { LEAD_STATUS_LABEL_KEY } from '../../../lib/lead/lead-status';
 import { OPPORTUNITY_STATUS_LABEL_KEY } from '../../../lib/opportunity/opportunity-status';
 import { INVOICE_STATUS_LABEL_KEY } from '../../../lib/finance/invoice-status';
 import type { TranslationKey } from '../../../lib/i18n/translations';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
 const statRow: CSSProperties = {
@@ -128,9 +129,7 @@ export default function KpiDashboardPage() {
         setLoadError(
           err instanceof ApiError && err.status === 403
             ? permissionRefusal(t, 'kpiRefusalAct', 'kpi-dashboard.view')
-            : err instanceof ApiError
-              ? err.message
-              : t('kpiLoadError'),
+            : actionErrorText(err, t, 'kpiLoadError'),
         );
       }
     })();

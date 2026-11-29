@@ -22,7 +22,6 @@
  */
 
 import { useEffect, useState } from 'react';
-import { ApiError } from '../../lib/auth/api-client';
 import { hasPermission } from '../../lib/auth/permissions';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -39,6 +38,7 @@ import {
   listInsuranceLines,
   type InsuranceLine,
 } from '../../lib/insurer/insurance-line-api';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 const STATUSES: CbjApprovalStatus[] = ['CURRENT', 'SUSPENDED', 'CANCELLED'];
 
@@ -102,7 +102,7 @@ export function CbjApprovalPanel({
       onChanged();
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : t('cbjApprovalGenericError'),
+        actionErrorText(err, t, 'cbjApprovalGenericError'),
       );
     } finally {
       setBusy(false);

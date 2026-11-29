@@ -32,6 +32,8 @@ import { ConsentCaptureWidget } from '../../../../components/pdpl/ConsentCapture
 import { PrivacyNoticeDisplay } from '../../../../components/pdpl/PrivacyNoticeDisplay';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
+import { refusalSentence } from '../../../../lib/i18n/field-error';
 
 
 export default function CrossSellOpportunityDetailPage() {
@@ -57,9 +59,7 @@ export default function CrossSellOpportunityDetailPage() {
       setLoadError(
         err instanceof ApiError && (err.status === 403 || err.status === 404)
           ? t('xsdNotFound')
-          : err instanceof ApiError
-            ? err.message
-            : t('xsdLoadError'),
+          : actionErrorText(err, t, 'xsdLoadError'),
       );
     }
   }, [params.id, t]);
@@ -85,7 +85,11 @@ export default function CrossSellOpportunityDetailPage() {
       setOpportunity(await fn());
       setDismissing(false);
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : fallback);
+      /*
+       * OWNER DECISION 172. `fallback` is a RESOLVED STRING (each caller passes its own sentence), so
+       * `actionErrorText` cannot take it — it wants a `TranslationKey`. Same ordering.
+       */
+      setActionError(refusalSentence(err, t) ?? fallback);
     } finally {
       setBusy(false);
     }

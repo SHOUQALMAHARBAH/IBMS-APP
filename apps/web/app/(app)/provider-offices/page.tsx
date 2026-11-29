@@ -22,6 +22,7 @@ import {
   invitePermissionFor,
   type InvitableOrganizationType,
 } from '../../../lib/provider/administrator-invitation-api';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /**
  * MODULE 0 ITEM (j) — THE PROVIDER DASHBOARD.
@@ -257,9 +258,7 @@ export default function ProviderOfficesPage() {
         await load();
       } catch (err) {
         setInviteError(
-          err instanceof ApiError
-            ? err.message
-            : t('providerOfficesInviteFailed'),
+          actionErrorText(err, t, 'providerOfficesInviteFailed'),
         );
       } finally {
         setSending(false);

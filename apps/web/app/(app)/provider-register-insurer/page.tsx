@@ -2,7 +2,6 @@
 
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../../lib/auth/auth-context';
-import { ApiError } from '../../../lib/auth/api-client';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
@@ -26,6 +25,7 @@ import {
   loadIndependently,
   namedFailures,
 } from '../../../lib/load-independently';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /**
  * MODULE 0-ب ITEM (e) — REGISTERING AN INSURANCE COMPANY, sectioned by the dictionary's own groups.
@@ -278,7 +278,7 @@ export default function RegisterInsuranceCompanyPage() {
       // generic message would make a duplicate establishment number indistinguishable from an API
       // integration missing its endpoint, and the two need different people to fix them.
       setSubmitError(
-        error instanceof ApiError ? error.message : t('regOfficeLoadError'),
+        actionErrorText(error, t, 'regOfficeLoadError'),
       );
     } finally {
       setSubmitting(false);

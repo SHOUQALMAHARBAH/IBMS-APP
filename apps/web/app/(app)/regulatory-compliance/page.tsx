@@ -49,6 +49,7 @@ import type { TranslationKey } from '../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { Button } from '../../../components/ui/Button';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /**
  * The six derived states, as a TOTAL map over the union.
@@ -272,9 +273,7 @@ export default function RegulatoryCompliancePage() {
       setLicenseLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'rcRefusalAct', 'license.manage')
-          : err instanceof ApiError
-            ? err.message
-            : t('rcLicenseLoadError'),
+          : actionErrorText(err, t, 'rcLicenseLoadError'),
       );
     }
   }, [t]);
@@ -310,9 +309,7 @@ export default function RegulatoryCompliancePage() {
               'rcCalendarRefusalAct',
               'compliance-calendar.manage',
             )
-          : err instanceof ApiError
-            ? err.message
-            : t('rcCalendarLoadError'),
+          : actionErrorText(err, t, 'rcCalendarLoadError'),
       );
     }
   }, [t]);
@@ -360,7 +357,7 @@ export default function RegulatoryCompliancePage() {
       await loadItems();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('rcActionError'),
+        actionErrorText(err, t, 'rcActionError'),
       );
     } finally {
       setBusy(false);

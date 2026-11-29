@@ -28,6 +28,7 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 
 export default function WatchlistSyncPage() {
@@ -51,9 +52,7 @@ export default function WatchlistSyncPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'wsRefusalAct', 'sanctions-pep.screen')
-          : err instanceof ApiError
-            ? err.message
-            : t('wsLoadError'),
+          : actionErrorText(err, t, 'wsLoadError'),
       );
     }
   }, [t]);
@@ -76,7 +75,7 @@ export default function WatchlistSyncPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('wsActionError'),
+        actionErrorText(err, t, 'wsActionError'),
       );
     } finally {
       setBusy(false);

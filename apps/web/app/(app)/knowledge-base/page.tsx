@@ -27,6 +27,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const cell: CSSProperties = {
   padding: '0.35rem 0.75rem',
@@ -69,9 +70,7 @@ export default function KnowledgeBasePage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'kbRefusalAct', 'kb.publish')
-          : err instanceof ApiError
-            ? err.message
-            : t('kbLoadError'),
+          : actionErrorText(err, t, 'kbLoadError'),
       );
     }
   }, [t]);
@@ -100,7 +99,7 @@ export default function KnowledgeBasePage() {
       setBodyAr('');
       await load();
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : t('kbPublishError'));
+      setFormError(actionErrorText(err, t, 'kbPublishError'));
     }
   }
 
@@ -120,7 +119,7 @@ export default function KnowledgeBasePage() {
       setEditingId(null);
       await load();
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : t('kbUpdateError'));
+      setFormError(actionErrorText(err, t, 'kbUpdateError'));
     }
   }
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { currentPrivacyNotice, type PrivacyNotice } from '../../lib/pdpl/privacy-notice-api';
-import { ApiError } from '../../lib/auth/api-client';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 // Notices (backlog Part D §5.1) — "bilingual, version-controlled text
 // displayed at every touchpoint." Mounted alongside ConsentCaptureWidget at
@@ -30,7 +30,7 @@ export function PrivacyNoticeDisplay({ touchpoint, canRead }: Props) {
     } catch (err) {
       setNotice(null);
       setError(
-        err instanceof ApiError ? err.message : t('pnLoadError'),
+        actionErrorText(err, t, 'pnLoadError'),
       );
     }
   }, [touchpoint, t]);

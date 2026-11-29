@@ -27,6 +27,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { insurerDisplayName, lineDisplayName } from '../../../lib/i18n/names';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /**
  * One row, shared by all three branches, so a scoped card and a book-wide card cannot drift into
@@ -105,9 +106,7 @@ function RfqsForParent({
           ? permissionRefusal(t, 'rfqListRefusalAct', 'rfq.read')
           : err instanceof ApiError && err.status === 404
             ? t('rfqListParentNotFound')
-            : err instanceof ApiError
-              ? err.message
-              : t('rfqListLoadError'),
+            : actionErrorText(err, t, 'rfqListLoadError'),
       );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -171,9 +170,7 @@ function AllRfqs() {
         setLoadError(
           err instanceof ApiError && err.status === 403
             ? permissionRefusal(t, 'rfqListRefusalAct', 'rfq.read')
-            : err instanceof ApiError
-              ? err.message
-              : t('rfqListLoadError'),
+            : actionErrorText(err, t, 'rfqListLoadError'),
         );
       }
     },

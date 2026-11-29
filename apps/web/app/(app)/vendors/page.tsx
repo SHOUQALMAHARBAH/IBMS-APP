@@ -27,6 +27,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const cell: CSSProperties = {
   padding: '0.35rem 0.75rem',
@@ -70,9 +71,7 @@ export default function VendorsPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'venRefusalAct', 'vendor.read')
-          : err instanceof ApiError
-            ? err.message
-            : t('venLoadError'),
+          : actionErrorText(err, t, 'venLoadError'),
       );
     }
   }, [t]);
@@ -98,7 +97,7 @@ export default function VendorsPage() {
       setVendorType('other');
       await load(searchTerm);
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : t('venCreateError'));
+      setFormError(actionErrorText(err, t, 'venCreateError'));
     }
   }
 
@@ -114,7 +113,7 @@ export default function VendorsPage() {
       setEditingId(null);
       await load(searchTerm);
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : t('venUpdateError'));
+      setFormError(actionErrorText(err, t, 'venUpdateError'));
     }
   }
 

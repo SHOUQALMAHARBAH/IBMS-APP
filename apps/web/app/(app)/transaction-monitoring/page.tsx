@@ -64,9 +64,7 @@ export default function TransactionMonitoringPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'tmRefusalAct', 'aml.monitor')
-          : err instanceof ApiError
-            ? err.message
-            : t('tmLoadError'),
+          : actionErrorText(err, t, 'tmLoadError'),
       );
     }
   }, [t]);

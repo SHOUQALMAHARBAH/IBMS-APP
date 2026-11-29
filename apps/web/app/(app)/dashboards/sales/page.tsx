@@ -23,6 +23,7 @@ import {
 } from '../../../../lib/i18n/format';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../../components/ui/EntitySearch';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
 const statStyle: CSSProperties = { fontSize: '1.4rem', fontWeight: 600 };
@@ -73,9 +74,7 @@ export default function SalesDashboardPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'dsalRefusalAct', 'dashboard.sales.view')
-          : err instanceof ApiError
-            ? err.message
-            : t('dsalLoadError'),
+          : actionErrorText(err, t, 'dsalLoadError'),
       );
     }
   }, [

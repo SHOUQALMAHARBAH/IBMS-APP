@@ -18,7 +18,6 @@ import {
   listInsuranceLines,
   type InsuranceLine,
 } from '../../../../lib/insurer/insurance-line-api';
-import { ApiError } from '../../../../lib/auth/api-client';
 import {
   ErrorState,
   PageHeader,
@@ -33,6 +32,7 @@ import { hasPermission } from '../../../../lib/auth/permissions';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { legalDisplayName } from '../../../../lib/i18n/names';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 const STRUCTURES: readonly InsurerStructure[] = [
   'CONVENTIONAL',
@@ -159,7 +159,7 @@ export default function RegisterInsurerPage() {
       // refused ("already registered from the catalogue" vs "already registered locally under a
       // name that matches"), and a generic "could not save" would throw away the only sentence
       // that tells the administrator what to do next.
-      setFormError(err instanceof ApiError ? err.message : t('insNewError'));
+      setFormError(actionErrorText(err, t, 'insNewError'));
     } finally {
       setBusy(false);
     }

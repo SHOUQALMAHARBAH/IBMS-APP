@@ -69,9 +69,7 @@ export default function InternalAuditFindingsPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusalAnyOf(t, 'iafRefusalAct', ['internal-audit.record', 'internal-audit.close'])
-          : err instanceof ApiError
-            ? err.message
-            : t('iafLoadError'),
+          : actionErrorText(err, t, 'iafLoadError'),
       );
     }
   }, [t]);

@@ -67,11 +67,19 @@ ROOTS = ("app", "components", "lib")
 # QUOTE the idiom being removed, plus the quoted mentions inside strings. 281 is the figure after
 # comments and string bodies are masked — which is the population that can actually reach a reader.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
-BUDGET = 232
+BUDGET = 0
 
-# A `.message` read that is NOT the server's error prose reaching a reader. Each entry names the
-# exact path and the reason; `check_exemptions_are_live` fails if a path stops existing, so an entry
-# cannot outlive the file it was written for and quietly silence some later file of the same name.
+# A `.message` read that is NOT the server's error prose reaching a reader.
+#
+# Each entry is `path -> (how many sites, why)`. 🔴 THE COUNT IS THE HALF THAT MATTERS: without it an
+# exemption silences the whole FILE forever, so the next author to add an `err.message` render to an
+# exempt screen would be invisible to this gate — which is exactly the shape of hole the gate exists
+# to close. ⟶ The count is asserted in BOTH directions, so a new site in an exempt file fails by name
+# and a converted one demands the figure be tightened.
+#
+# And a path that stops existing fails too, so an entry cannot outlive the file it was written for
+# and quietly silence some later file that takes the name.
+#
 # ⛔ `lib/i18n/action-error.ts` IS DELIBERATELY ABSENT FROM THIS LIST. It used to be the one helper
 # that returned `err.message` on purpose — its own header recorded the debt and said closing it
 # needed error codes on the wire. Message 61 shipped the codes, so message 62 rewrote its body to
@@ -79,15 +87,27 @@ BUDGET = 232
 # hidden the very debt it was written to keep visible.
 EXEMPT = {
     os.path.join("lib", "auth", "api-client.ts"): (
+        3,
         "THE WIRE BOUNDARY ITSELF. This is where the response body is parsed and `ApiError.message` "
         "is constructed — `body.message` is the api's field, not a rendered string. Something has to "
-        "read the wire; the rule is that nothing downstream of here renders what it built."
+        "read the wire; the rule is that nothing downstream of here renders what it built.",
     ),
     os.path.join("app", "(auth)", "forgot-password", "page.tsx"): (
+        2,
         "`res.message` is a SUCCESS body, not an error — the api's 200 confirmation for a password "
         "reset request. ⚠️ REPORTED rather than converted: decision 172 rules on «رسالة خطأ», and "
         "replacing a success sentence is a decision she has not been asked for. It is listed in the "
-        "report so the next session sees it."
+        "report so the next session sees it.",
+    ),
+    os.path.join("app", "(app)", "settings", "email", "page.tsx"): (
+        1,
+        "ONE SITE, AND IT IS RULED. `gapDetail` shows the api's own English to a reader holding "
+        "`diagnostics.view` and to nobody else — the frontend directive's reservation of "
+        "implementation detail to the System/Security Administrator. ⛔ So it is not converted: that "
+        "sentence names the environment variables an operator must set, and her thirty-four "
+        "sentences are addressed to a broker rather than to whoever deploys the system. ⚠️ The OTHER "
+        "two sites in this file WERE converted — the action error, and the PROSE MATCH that decided "
+        "whether this was a deployment gap at all, which now reads a code off the wire.",
     ),
 }
 
@@ -211,6 +231,7 @@ def screen_of(rel: str) -> str:
 def census():
     found: dict[str, list[tuple[str, int, str]]] = {}
     exempted: list[tuple[str, int, str]] = []
+    per_exempt_file: dict[str, int] = {}
     scanned = 0
     for rel, path in sources():
         scanned += 1
@@ -222,10 +243,11 @@ def census():
                 raw = body.split("\n")[n - 1].strip()
                 if rel in EXEMPT:
                     exempted.append((rel, n, raw))
+                    per_exempt_file[rel] = per_exempt_file.get(rel, 0) + 1
                 else:
                     found.setdefault(screen_of(rel), []).append((rel, n, raw))
                 del match
-    return found, exempted, scanned
+    return found, exempted, scanned, per_exempt_file
 
 
 # Both directions of the stripper, and the shapes this gate must and must not see. Module level so
@@ -261,11 +283,19 @@ def self_test() -> list[str]:
     return failures
 
 
-def check_exemptions_are_live() -> list[str]:
+def check_exemptions_are_live(per_file: dict[str, int]) -> list[str]:
     out = []
-    for rel in EXEMPT:
+    for rel, (expected, _reason) in EXEMPT.items():
         if not os.path.exists(os.path.join(WEB, rel)):
             out.append("  STALE EXEMPTION: %s does not exist — delete the entry or fix the path" % rel)
+            continue
+        actual = per_file.get(rel, 0)
+        if actual != expected:
+            out.append(
+                "  🔴 EXEMPT FILE MOVED: %s has %d site(s), its entry declares %d.\n"
+                "     A NEW site in an exempt file is NOT exempt by inheritance — read it, convert it "
+                "if it renders, and only then change the figure." % (rel.replace("\\", "/"), actual, expected)
+            )
     return out
 
 
@@ -280,13 +310,13 @@ def main() -> int:
         return 1
     print("  self-test   %d cases, all pass (comments, strings, template interpolation, URL safety)" % len(SELF_TEST_CASES))
 
-    stale = check_exemptions_are_live()
+    found, exempted, scanned, per_exempt_file = census()
+    total = sum(len(v) for v in found.values())
+
+    stale = check_exemptions_are_live(per_exempt_file)
     if stale:
         print("\n".join(stale))
         return 1
-
-    found, exempted, scanned = census()
-    total = sum(len(v) for v in found.values())
 
     print("  scanned     %d non-test sources under apps/web/{%s}" % (scanned, ",".join(ROOTS)))
     print()
@@ -303,6 +333,10 @@ def main() -> int:
     print("  DECLARED EXEMPT — a `.message` read that is not error prose on a screen (%d):" % len(exempted))
     for rel, n, raw in exempted:
         print("    %s:%d" % (rel.replace("\\", "/"), n))
+    print()
+    print("  and each exempt file is at its declared count, so a NEW site there would fail:")
+    for rel, (expected, _reason) in sorted(EXEMPT.items()):
+        print("    %-46s %d" % (rel.replace("\\", "/"), expected))
     print()
 
     if total > BUDGET:

@@ -21,6 +21,7 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import { AdminAccessRecord } from '../../../components/access-recertification/AdminAccessRecord';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 // Roles the seeded permission grid grants `access-recertification.cycle.start`
 // to (packages/db/prisma/seed-data/permissions.ts) — a client-side hint only,
@@ -44,9 +45,7 @@ export default function AccessRecertificationPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'acrRefusalAct', 'access-recertification.review')
-          : err instanceof ApiError
-            ? err.message
-            : t('acrLoadError'),
+          : actionErrorText(err, t, 'acrLoadError'),
       );
     }
   }, [t]);

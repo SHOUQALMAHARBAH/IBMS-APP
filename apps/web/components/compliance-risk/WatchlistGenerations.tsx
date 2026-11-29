@@ -8,11 +8,11 @@ import {
   rollbackWatchlistDataset,
   type WatchlistDatasetVersion,
 } from '../../lib/compliance-risk/watchlist-sync-api';
-import { ApiError } from '../../lib/auth/api-client';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { errorStyle } from '../auth/auth-form.styles';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 /*
  * THE GENERATIONS OF EACH SANCTIONS LIST, AND RESTORING AN EARLIER ONE.
@@ -74,7 +74,7 @@ export function WatchlistGenerations() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError ? err.message : t('wsGenerationsLoadError'),
+        actionErrorText(err, t, 'wsGenerationsLoadError'),
       );
     }
   }, [t]);
@@ -99,7 +99,7 @@ export function WatchlistGenerations() {
         // The server's own sentence: it distinguishes "not superseded" from
         // "no records left", and those are different operator problems.
         setActionError(
-          err instanceof ApiError ? err.message : t('wsRestoreError'),
+          actionErrorText(err, t, 'wsRestoreError'),
         );
       } finally {
         setBusy(false);

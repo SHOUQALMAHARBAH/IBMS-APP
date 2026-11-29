@@ -28,7 +28,6 @@
  */
 
 import { useState } from 'react';
-import { ApiError } from '../../lib/auth/api-client';
 import { hasPermission } from '../../lib/auth/permissions';
 import { useAuth } from '../../lib/auth/auth-context';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
@@ -40,6 +39,7 @@ import {
   type SlaSourceType,
 } from '../../lib/sla/sla-policy-api';
 import { reducedCapability } from '../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 const DURATION_UNITS: SlaDurationUnit[] = [
   'MINUTES',
@@ -133,7 +133,7 @@ export function NewSlaPolicyForm({ onCreated }: { onCreated: () => void }) {
       setSourceSection('');
       onCreated();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('slapCreateFailed'));
+      setError(actionErrorText(err, t, 'slapCreateFailed'));
     } finally {
       setBusy(false);
     }

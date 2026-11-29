@@ -36,6 +36,7 @@ import type { TranslationKey } from '../../../../lib/i18n/translations';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { lineDisplayName } from '../../../../lib/i18n/names';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 
 const OPPORTUNITY_STATUS_LABEL_KEY: Record<OpportunityStatus, TranslationKey> = {
@@ -98,9 +99,7 @@ export default function OpportunityDetailPage() {
       setLoadError(
         err instanceof ApiError && (err.status === 403 || err.status === 404)
           ? t('oppDetailNotFound')
-          : err instanceof ApiError
-            ? err.message
-            : t('oppDetailLoadError'),
+          : actionErrorText(err, t, 'oppDetailLoadError'),
       );
     }
   }, [params.id, t]);

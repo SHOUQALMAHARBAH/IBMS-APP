@@ -25,6 +25,7 @@ import { EntitySearch } from '../../../../components/ui/EntitySearch';
 import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
 import { KYC_STATUS_LABEL_KEY } from '../../../../lib/kyc/kyc-status-labels';
 import type { TranslationKey } from '../../../../lib/i18n/translations';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
 const statStyle: CSSProperties = { fontSize: '1.4rem', fontWeight: 600 };
@@ -104,9 +105,7 @@ export default function ComplianceDashboardPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'dcmpRefusalAct', 'dashboard.compliance.view')
-          : err instanceof ApiError
-            ? err.message
-            : t('dcmpLoadError'),
+          : actionErrorText(err, t, 'dcmpLoadError'),
       );
     }
   }, [branchId, t]);

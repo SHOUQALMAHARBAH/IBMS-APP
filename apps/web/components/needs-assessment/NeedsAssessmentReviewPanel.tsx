@@ -15,9 +15,9 @@ import {
   reviewNeedsAssessment,
   type NeedsAssessment,
 } from '../../lib/needs-assessment/needs-assessment-api';
-import { ApiError } from '../../lib/auth/api-client';
 import { buttonStyle, errorStyle, inputStyle, labelStyle } from '../auth/auth-form.styles';
 import { reviewActionsStyle, reviewPanelStyle } from './needs-assessment.styles';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 interface NeedsAssessmentReviewPanelProps {
   assessment: NeedsAssessment;
@@ -57,9 +57,7 @@ export function NeedsAssessmentReviewPanel({
       setReason('');
     } catch (err) {
       setError(
-        err instanceof ApiError
-          ? err.message
-          : t('nadActionError'),
+        actionErrorText(err, t, 'nadActionError'),
       );
     } finally {
       setBusy(null);

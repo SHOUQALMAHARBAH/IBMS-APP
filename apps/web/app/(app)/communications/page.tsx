@@ -30,6 +30,7 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const CHANNEL_LABEL_KEY: Record<string, TranslationKey> = {
   EMAIL: 'commChannelEmail',
@@ -70,9 +71,7 @@ export default function CommunicationsPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'commRefusalAct', 'communication.send')
-          : err instanceof ApiError
-            ? err.message
-            : t('commLoadError'),
+          : actionErrorText(err, t, 'commLoadError'),
       );
     }
   }, [t]);
@@ -98,7 +97,7 @@ export default function CommunicationsPage() {
       setConsent(await getMarketingConsentStatus(customerId.trim()));
     } catch (err) {
       setConsentError(
-        err instanceof ApiError ? err.message : t('commConsentCheckFailed'),
+        actionErrorText(err, t, 'commConsentCheckFailed'),
       );
     }
   }
@@ -120,7 +119,7 @@ export default function CommunicationsPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('commSendError'),
+        actionErrorText(err, t, 'commSendError'),
       );
     } finally {
       setBusy(false);

@@ -25,6 +25,7 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const ROLES = [
   'ropa.manage',
@@ -65,9 +66,7 @@ export default function RopaEntriesPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'ropaRefusalAct', 'ropa.manage')
-          : err instanceof ApiError
-            ? err.message
-            : t('ropaLoadError'),
+          : actionErrorText(err, t, 'ropaLoadError'),
       );
     }
   }, [t]);
@@ -90,7 +89,7 @@ export default function RopaEntriesPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('ropaActionError'),
+        actionErrorText(err, t, 'ropaActionError'),
       );
     } finally {
       setBusy(false);
@@ -125,7 +124,7 @@ export default function RopaEntriesPage() {
       setExportedCount(summary.entryCount);
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('ropaExportError'),
+        actionErrorText(err, t, 'ropaExportError'),
       );
     } finally {
       setBusy(false);

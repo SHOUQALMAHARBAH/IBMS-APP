@@ -27,6 +27,7 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const ROLES = [
   'privacy-notice.publish',
@@ -57,9 +58,7 @@ export default function PrivacyNoticesPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'pnRefusalAct', 'privacy-notice.read')
-          : err instanceof ApiError
-            ? err.message
-            : t('pnLoadError'),
+          : actionErrorText(err, t, 'pnLoadError'),
       );
     }
   }, [t]);
@@ -82,7 +81,7 @@ export default function PrivacyNoticesPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('pnActionError'),
+        actionErrorText(err, t, 'pnActionError'),
       );
     } finally {
       setBusy(false);

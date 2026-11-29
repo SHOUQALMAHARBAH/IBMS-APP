@@ -34,6 +34,8 @@ import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatDateTime } from '../../../../lib/i18n/format';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
+import { refusalSentence } from '../../../../lib/i18n/field-error';
 
 
 export default function UpSellRecommendationDetailPage() {
@@ -58,9 +60,7 @@ export default function UpSellRecommendationDetailPage() {
       setLoadError(
         err instanceof ApiError && (err.status === 403 || err.status === 404)
           ? t('upsdNotFound')
-          : err instanceof ApiError
-            ? err.message
-            : t('upsdLoadError'),
+          : actionErrorText(err, t, 'upsdLoadError'),
       );
     }
   }, [params.id, t]);
@@ -86,7 +86,11 @@ export default function UpSellRecommendationDetailPage() {
       setRecommendation(await fn());
       setDismissing(false);
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : fallback);
+      /*
+       * OWNER DECISION 172. `fallback` is a RESOLVED STRING (each caller passes its own sentence), so
+       * `actionErrorText` cannot take it — it wants a `TranslationKey`. Same ordering.
+       */
+      setActionError(refusalSentence(err, t) ?? fallback);
     } finally {
       setBusy(false);
     }

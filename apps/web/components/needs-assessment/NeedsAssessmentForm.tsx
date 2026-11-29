@@ -9,10 +9,10 @@ import {
   type NeedsAssessment,
   type NeedsAssessmentQuestion,
 } from '../../lib/needs-assessment/needs-assessment-api';
-import { ApiError } from '../../lib/auth/api-client';
 import { buttonStyle, errorStyle, inputStyle, labelStyle } from '../auth/auth-form.styles';
 import { sectionStyle } from '../lead/lead.styles';
 import { questionPromptStyle, questionRowStyle } from './needs-assessment.styles';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 type Answers = Record<string, boolean | number>;
 
@@ -60,9 +60,7 @@ export function NeedsAssessmentForm({
         );
       } catch (err) {
         setError(
-          err instanceof ApiError
-            ? err.message
-            : t('nadQuestionnaireLoadError'),
+          actionErrorText(err, t, 'nadQuestionnaireLoadError'),
         );
       }
     })();
@@ -87,9 +85,7 @@ export function NeedsAssessmentForm({
       onSaved(saved);
     } catch (err) {
       setError(
-        err instanceof ApiError
-          ? err.message
-          : t('nadSaveError'),
+        actionErrorText(err, t, 'nadSaveError'),
       );
     } finally {
       setIsSubmitting(false);

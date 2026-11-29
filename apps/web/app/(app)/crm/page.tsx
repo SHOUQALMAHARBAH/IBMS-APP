@@ -37,6 +37,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDateTime } from '../../../lib/i18n/format';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal, reducedCapability } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 // Client-side hint only — the API enforces `interaction.log` on write
 // regardless. Matches the seeded grant list for that permission (a superset
@@ -103,9 +104,19 @@ function TimelineList({ view }: { view: Customer360View }) {
   );
 }
 
+/**
+ * The screen's own refusal, already worded.
+ *
+ * ⚠️ THE FIELD IS `sentence` AND NOT `message`, WHICH IS A RENAME OWNER DECISION 172 EARNED. It held
+ * one of HER sentences all along — `permissionRefusal`, `crmCustomerNotFound` or `actionErrorText`
+ * — but a field called `message` read off an error-shaped object is indistinguishable at a glance
+ * from the api's own prose, and `scripts/measurements/raw-server-text.py` counted it as exactly
+ * that. ⟶ Renamed rather than exempted: an exemption would have hidden any FUTURE site in this file,
+ * and the old name was the thing that was unclear.
+ */
 interface ViewError {
   status: number | null;
-  message: string;
+  sentence: string;
 }
 
 function CrmForCustomer({ customerId }: { customerId: string }) {
@@ -132,14 +143,12 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
       const status = err instanceof ApiError ? err.status : null;
       setViewError({
         status,
-        message:
+        sentence:
           status === 403
             ? permissionRefusal(t, 'crmRefusalAct', 'customer.360-view.read')
             : status === 404
               ? t('crmCustomerNotFound')
-              : err instanceof ApiError
-                ? err.message
-                : t('crmLoadError'),
+              : actionErrorText(err, t, 'crmLoadError'),
       });
     }
   }, [customerId, t]);
@@ -179,9 +188,7 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
       setLogError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'crmLogRefusalAct', 'interaction.log')
-          : err instanceof ApiError
-            ? err.message
-            : t('crmLogError'),
+          : actionErrorText(err, t, 'crmLogError'),
       );
     } finally {
       setSubmitting(false);
@@ -194,7 +201,7 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
   if (viewError && viewError.status !== 403) {
     return (
       <p role="alert" style={errorStyle}>
-        {viewError.message}
+        {viewError.sentence}
       </p>
     );
   }
@@ -295,7 +302,7 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
         </div>
       ) : viewError?.status === 403 ? (
         <p role="alert" style={errorStyle}>
-          {viewError.message}
+          {viewError.sentence}
         </p>
       ) : null}
 

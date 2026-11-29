@@ -10,10 +10,10 @@ import {
   type UpdateInsurerInput,
 } from '../../lib/insurer/insurer-api';
 import type { InsuranceLine } from '../../lib/insurer/insurance-line-api';
-import { ApiError } from '../../lib/auth/api-client';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { sectionStyle } from '../lead/lead.styles';
 import { editActionsStyle, editIntroStyle } from './insurer.styles';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 /**
  * CORRECTING AN INSURER RECORD — the first and only caller of `updateInsurer`.
@@ -189,7 +189,7 @@ export function InsurerEditPanel({
       try {
         onSaved(await updateInsurer(insurer.id, payload));
       } catch (err) {
-        setError(err instanceof ApiError ? err.message : t('insNewError'));
+        setError(actionErrorText(err, t, 'insNewError'));
       } finally {
         setSaving(false);
       }

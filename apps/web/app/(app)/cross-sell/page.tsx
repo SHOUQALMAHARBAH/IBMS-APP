@@ -34,6 +34,8 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate } from '../../../lib/i18n/format';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
+import { refusalSentence } from '../../../lib/i18n/field-error';
 
 function OpportunityRow({
   opportunity,
@@ -59,7 +61,11 @@ function OpportunityRow({
     try {
       onChanged(await fn());
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : fallback);
+      /*
+       * OWNER DECISION 172. `fallback` is a RESOLVED STRING (each caller passes its own sentence), so
+       * `actionErrorText` cannot take it — it wants a `TranslationKey`. Same ordering.
+       */
+      setError(refusalSentence(err, t) ?? fallback);
     } finally {
       setBusy(false);
     }
@@ -184,9 +190,7 @@ function CrossSellForCustomer({ customerId }: { customerId: string }) {
           ? permissionRefusal(t, 'xsRefusalAct', 'cross-sell.read')
           : err instanceof ApiError && err.status === 404
             ? t('xsCustomerNotFound')
-            : err instanceof ApiError
-              ? err.message
-              : t('xsLoadError'),
+            : actionErrorText(err, t, 'xsLoadError'),
       );
     }
   }, [customerId, t]);
@@ -208,9 +212,7 @@ function CrossSellForCustomer({ customerId }: { customerId: string }) {
       setScanError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'xsDetectRefusalAct', 'cross-sell.detect')
-          : err instanceof ApiError
-            ? err.message
-            : t('xsScanError'),
+          : actionErrorText(err, t, 'xsScanError'),
       );
     } finally {
       setScanning(false);

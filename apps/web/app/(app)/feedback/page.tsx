@@ -28,6 +28,7 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /** Feedback context values are plain lowercase strings, not a Prisma enum. */
 const CONTEXT_LABEL_KEY: Record<string, TranslationKey> = {
@@ -62,9 +63,7 @@ export default function FeedbackPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'fbRefusalAct', 'feedback.log')
-          : err instanceof ApiError
-            ? err.message
-            : t('fbLoadError'),
+          : actionErrorText(err, t, 'fbLoadError'),
       );
     }
   }, [t]);
@@ -96,7 +95,7 @@ export default function FeedbackPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('fbSubmitError'),
+        actionErrorText(err, t, 'fbSubmitError'),
       );
     } finally {
       setBusy(false);

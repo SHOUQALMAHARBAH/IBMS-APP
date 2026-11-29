@@ -35,6 +35,8 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate, formatMoney } from '../../../lib/i18n/format';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
+import { refusalSentence } from '../../../lib/i18n/field-error';
 
 function RecommendationRow({
   recommendation,
@@ -60,7 +62,11 @@ function RecommendationRow({
     try {
       onChanged(await fn());
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : fallback);
+      /*
+       * OWNER DECISION 172. `fallback` is a RESOLVED STRING (each caller passes its own sentence), so
+       * `actionErrorText` cannot take it — it wants a `TranslationKey`. Same ordering.
+       */
+      setError(refusalSentence(err, t) ?? fallback);
     } finally {
       setBusy(false);
     }
@@ -205,9 +211,7 @@ function UpSellForCustomer({ customerId }: { customerId: string }) {
           ? permissionRefusal(t, 'upsRefusalAct', 'up-sell.read')
           : err instanceof ApiError && err.status === 404
             ? t('upsCustomerNotFound')
-            : err instanceof ApiError
-              ? err.message
-              : t('upsLoadError'),
+            : actionErrorText(err, t, 'upsLoadError'),
       );
     }
   }, [customerId, t]);
@@ -228,9 +232,7 @@ function UpSellForCustomer({ customerId }: { customerId: string }) {
       setScanError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'upsDetectRefusalAct', 'up-sell.detect')
-          : err instanceof ApiError
-            ? err.message
-            : t('upsScanError'),
+          : actionErrorText(err, t, 'upsScanError'),
       );
     } finally {
       setScanning(false);

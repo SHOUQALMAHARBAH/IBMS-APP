@@ -28,6 +28,7 @@ import {
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /**
  * One row, shared by both branches, so a customer-scoped card and a book-wide card cannot drift
@@ -83,9 +84,7 @@ function ProgramsForCustomer({ customerId }: { customerId: string }) {
           ? permissionRefusal(t, 'iprogRefusalAct', 'program.read')
           : err instanceof ApiError && err.status === 404
             ? t('iprogCustomerNotFound')
-            : err instanceof ApiError
-              ? err.message
-              : t('iprogLoadError'),
+            : actionErrorText(err, t, 'iprogLoadError'),
       );
     }
   }, [customerId, t]);
@@ -147,9 +146,7 @@ function AllPrograms() {
         setLoadError(
           err instanceof ApiError && err.status === 403
             ? permissionRefusal(t, 'iprogRefusalAct', 'program.read')
-            : err instanceof ApiError
-              ? err.message
-              : t('iprogLoadError'),
+            : actionErrorText(err, t, 'iprogLoadError'),
         );
       }
     },

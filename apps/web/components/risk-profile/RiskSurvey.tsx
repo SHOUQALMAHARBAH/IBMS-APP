@@ -29,6 +29,7 @@ import {
   summaryGridStyle,
   summaryPanelStyle,
 } from './risk-profile.styles';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 // Module scope has no translator, so this maps to label KEYS and each
 // consumer resolves them.
@@ -82,9 +83,7 @@ export function RiskSurvey({
       setLoadError(
         err instanceof ApiError && (err.status === 403 || err.status === 404)
           ? t('rsNotFound')
-          : err instanceof ApiError
-            ? err.message
-            : t('rsLoadError'),
+          : actionErrorText(err, t, 'rsLoadError'),
       );
     }
   }, [riskProfileId, onLoaded, t]);
@@ -129,9 +128,7 @@ export function RiskSurvey({
       await load();
     } catch (err) {
       setFormError(
-        err instanceof ApiError
-          ? err.message
-          : t('rsAddError'),
+        actionErrorText(err, t, 'rsAddError'),
       );
     } finally {
       setSaving(false);
@@ -145,9 +142,7 @@ export function RiskSurvey({
       await load();
     } catch (err) {
       setFormError(
-        err instanceof ApiError
-          ? err.message
-          : t('rsRemoveError'),
+        actionErrorText(err, t, 'rsRemoveError'),
       );
     }
   }

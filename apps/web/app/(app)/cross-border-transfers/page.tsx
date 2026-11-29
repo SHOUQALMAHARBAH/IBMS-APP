@@ -26,6 +26,7 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const ROLES = [
   'cross-border-transfer.approve',
@@ -57,9 +58,7 @@ export default function CrossBorderTransfersPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'cbtRefusalAct', 'cross-border-transfer.approve')
-          : err instanceof ApiError
-            ? err.message
-            : t('cbtLoadError'),
+          : actionErrorText(err, t, 'cbtLoadError'),
       );
     }
   }, [t]);
@@ -82,7 +81,7 @@ export default function CrossBorderTransfersPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('cbtActionError'),
+        actionErrorText(err, t, 'cbtActionError'),
       );
     } finally {
       setBusy(false);

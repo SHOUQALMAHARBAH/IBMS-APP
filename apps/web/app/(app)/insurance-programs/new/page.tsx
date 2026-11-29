@@ -24,6 +24,7 @@ import {
   coverageTagListStyle,
   coverageTagStyle,
 } from '../../../../components/needs-assessment/needs-assessment.styles';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 function AssembleFlow() {
   const { t } = useLanguage();
@@ -45,9 +46,7 @@ function AssembleFlow() {
       setLoadError(
         err instanceof ApiError && (err.status === 403 || err.status === 404)
           ? t('iprognNotFound')
-          : err instanceof ApiError
-            ? err.message
-            : t('iprognLoadError'),
+          : actionErrorText(err, t, 'iprognLoadError'),
       );
     }
   }, [needsAssessmentId, t]);
@@ -66,9 +65,7 @@ function AssembleFlow() {
       router.push(`/insurance-programs/${program.id}`);
     } catch (err) {
       setAssembleError(
-        err instanceof ApiError
-          ? err.message
-          : t('iprognAssembleError'),
+        actionErrorText(err, t, 'iprognAssembleError'),
       );
       setBusy(false);
     }

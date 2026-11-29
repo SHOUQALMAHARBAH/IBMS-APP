@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { ApiError } from '../../lib/auth/api-client';
 import {
   DISCARD_REASON_MIN_LENGTH,
   discardRecord,
@@ -12,6 +11,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { rfqBadgeStyle } from '../rfq/rfq.styles';
 import { formatDateTime } from '../../lib/i18n/format';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 /**
  * WITHDRAW A RECORD RAISED IN ERROR — one control for all four entities.
@@ -64,7 +64,7 @@ export function DiscardControl({
       setReason('');
       await onDiscarded();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('discardActionError'));
+      setError(actionErrorText(err, t, 'discardActionError'));
     } finally {
       setBusy(false);
     }

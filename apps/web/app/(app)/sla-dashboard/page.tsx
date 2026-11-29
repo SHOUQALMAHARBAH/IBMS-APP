@@ -34,6 +34,7 @@ import { ApiError } from '../../../lib/auth/api-client';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { permissionRefusal, reducedCapability } from '../../../lib/i18n/permission-refusal';
 import { slaEntityLabel } from '../../../lib/audit-trail/record-entity-types';
+import { refusalSentence } from '../../../lib/i18n/field-error';
 
 const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
 
@@ -105,9 +106,8 @@ export default function SlaDashboardPage() {
     (err: unknown, fallback: string) =>
       err instanceof ApiError && err.status === 403
         ? permissionRefusal(tr, 'slaDashRefusalAct', 'sla-dashboard.view')
-        : err instanceof ApiError
-          ? err.message
-          : fallback,
+        // OWNER DECISION 172 — `fallback` is a resolved string, so `refusalSentence` directly.
+        : (refusalSentence(err, tr) ?? fallback),
     [tr],
   );
 

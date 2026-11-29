@@ -67,9 +67,7 @@ export default function ConsentPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'consRefusalAct', 'consent.manage')
-          : err instanceof ApiError
-            ? err.message
-            : t('consLoadError'),
+          : actionErrorText(err, t, 'consLoadError'),
       );
     }
   }, [t]);

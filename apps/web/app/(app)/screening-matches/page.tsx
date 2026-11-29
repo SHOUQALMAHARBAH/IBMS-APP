@@ -31,6 +31,7 @@ import { pageStackStyle } from "../../../components/lead/lead.styles";
 import { useLanguage } from "../../../lib/i18n/language-context";
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from "../../../lib/i18n/action-error";
 
 const STATUSES: ScreeningMatchStatus[] = ["pending", "confirmed", "cleared"];
 /** Mirrors the DTO's own floor, so the button disables instead of the server
@@ -67,9 +68,7 @@ export default function ScreeningMatchesPage() {
         setLoadError(
           err instanceof ApiError && err.status === 403
             ? permissionRefusal(t, 'smRefusalAct', 'sanctions-pep.screen')
-            : err instanceof ApiError
-              ? err.message
-              : t('smCouldNotLoadTheMatch'),
+            : actionErrorText(err, t, 'smCouldNotLoadTheMatch'),
         );
       }
     },
@@ -127,9 +126,7 @@ export default function ScreeningMatchesPage() {
       await load(status);
     } catch (err) {
       setActionError(
-        err instanceof ApiError
-          ? err.message
-          : t('smRecordingThatDecisionFailedTry'),
+        actionErrorText(err, t, 'smRecordingThatDecisionFailedTry'),
       );
     } finally {
       setBusy(false);

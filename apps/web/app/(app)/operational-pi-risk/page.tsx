@@ -40,6 +40,7 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const RISK_REGISTER_ROLE = [
   'risk-register.manage',
@@ -92,9 +93,7 @@ export default function OperationalPiRiskPage() {
       setRisksError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'opRefusalAct', 'risk-register.manage')
-          : err instanceof ApiError
-            ? err.message
-            : t('opRegisterLoadError'),
+          : actionErrorText(err, t, 'opRegisterLoadError'),
       );
     }
   }, [t]);
@@ -108,9 +107,7 @@ export default function OperationalPiRiskPage() {
       setPoliciesError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'opPiRefusalAct', 'pi-policy.manage')
-          : err instanceof ApiError
-            ? err.message
-            : t('opPiLoadError'),
+          : actionErrorText(err, t, 'opPiLoadError'),
       );
     }
   }, [t]);
@@ -124,9 +121,7 @@ export default function OperationalPiRiskPage() {
       setEventsError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'opPiRefusalAct', 'pi-policy.manage')
-          : err instanceof ApiError
-            ? err.message
-            : t('opEventsLoadError'),
+          : actionErrorText(err, t, 'opEventsLoadError'),
       );
     }
   }, [t]);
@@ -152,7 +147,7 @@ export default function OperationalPiRiskPage() {
       await loadPolicies();
       await loadEvents();
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : t('opActionError'));
+      setActionError(actionErrorText(err, t, 'opActionError'));
     } finally {
       setBusy(false);
     }

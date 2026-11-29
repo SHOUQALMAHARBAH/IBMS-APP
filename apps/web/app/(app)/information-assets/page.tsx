@@ -30,6 +30,7 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const cell: CSSProperties = {
   padding: '0.35rem 0.75rem',
@@ -70,9 +71,7 @@ export default function InformationAssetsPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'iassetRefusalAct', 'information-asset.manage')
-          : err instanceof ApiError
-            ? err.message
-            : t('iassetLoadError'),
+          : actionErrorText(err, t, 'iassetLoadError'),
       );
     }
   }, [t]);
@@ -94,7 +93,7 @@ export default function InformationAssetsPage() {
       await load();
     } catch (err) {
       setFormError(
-        err instanceof ApiError ? err.message : t('iassetCreateError'),
+        actionErrorText(err, t, 'iassetCreateError'),
       );
     }
   }
@@ -111,7 +110,7 @@ export default function InformationAssetsPage() {
       setEditingId(null);
       await load();
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : t('iassetUpdateError'));
+      setFormError(actionErrorText(err, t, 'iassetUpdateError'));
     }
   }
 
