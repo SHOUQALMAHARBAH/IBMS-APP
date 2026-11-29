@@ -91,7 +91,7 @@
     "measure:control-permission-fit": "python scripts/measurements/control-permission-fit.py",
     "check:unreachable-routes": "python scripts/measurements/unreachable-routes.py --check",
     "check:unreachable-routes-by-verb": "python scripts/measurements/unreachable-routes-by-verb.py --check",
-    "check:screen-pass": "npm run check:labels && npm run check:token-contrast && npm run check:inline-styles && npm run check:opacity-muting && npm run check:literal-colours && npm run check:rendered-identifiers && npm run check:typed-identifiers && npm run check:four-states && npm run check:load-error-way-forward && npm run check:dead-helpers && npm run check:unreachable-routes && npm run check:unreachable-routes-by-verb && npm run check:bilingual-names && npm run check:date-formatting && npm run check:process-prefix && npm run check:eastern-digits && npm run check:role-act-word && npm run check:error-sentences",
+    "check:screen-pass": "npm run check:labels && npm run check:token-contrast && npm run check:inline-styles && npm run check:opacity-muting && npm run check:literal-colours && npm run check:rendered-identifiers && npm run check:typed-identifiers && npm run check:four-states && npm run check:load-error-way-forward && npm run check:dead-helpers && npm run check:unreachable-routes && npm run check:unreachable-routes-by-verb && npm run check:bilingual-names && npm run check:date-formatting && npm run check:process-prefix && npm run check:eastern-digits && npm run check:role-act-word",
     "measure:screen-route-fit": "python scripts/measurements/screen-route-permission-fit.py",
     "check:hook-registration": "python scripts/measurements/hook-registration.py --check",
     "check:decision-index": "python scripts/measurements/decision-index-fit.py --self-test && python scripts/measurements/decision-index-fit.py --check",
@@ -101,7 +101,7 @@
     "check:unguarded-routes": "python scripts/measurements/unguarded-routes.py",
     "check:rls-proof-shape": "python scripts/measurements/rls-proof-shape.py --self-test && python scripts/measurements/rls-proof-shape.py --check",
     "check:permission-migrations": "python scripts/measurements/permission-migration-shape.py --self-test && python scripts/measurements/permission-migration-shape.py",
-    "check:guards": "npm run check:hook-registration && npm run check:declaration-floor && npm run check:legal-numbers && npm run check:unguarded-routes && npm run check:rls-proof-shape && npm run check:permission-migrations"
+    "check:guards": "npm run check:error-sentences && npm run check:hook-registration && npm run check:declaration-floor && npm run check:legal-numbers && npm run check:unguarded-routes && npm run check:rls-proof-shape && npm run check:permission-migrations"
   },
   "devDependencies": {
     "turbo": "2.10.11"

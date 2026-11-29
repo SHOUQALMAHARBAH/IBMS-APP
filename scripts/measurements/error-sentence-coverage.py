@@ -13,6 +13,25 @@ own figures were already four apart from the tree when she sent them.
 counts from `apps/api/src`, and the rule-to-sentence map from `apps/web/lib/i18n/field-error.ts`.
 A rule with no row in that map prints as an EMPTY CELL rather than silently defaulting.
 
+🔴 AND IT IS IN `check:guards`, NOT `check:screen-pass`, BECAUSE CI DOES NOT RUN THAT BUNDLE
+--------------------------------------------------------------------------------------------
+Measured 2026-11-29 against `.github/workflows/ci.yml`: CI runs **nine** `check:*` steps —
+`css-properties`, `token-contrast`, `inline-styles`, `opacity-muting`, `literal-colours`,
+`dead-helpers`, `maker-checker-pairs`, and the two BUNDLES `check:guards` and `check:docs`.
+**`check:screen-pass` is not one of them.** Of its seventeen constituent gates CI reaches only
+five, each named individually.
+
+⚠️ AND SIX RECORDED NOTES SAY OTHERWISE — «in `check:screen-pass` and so in CI», written when
+`check:eastern-digits` and `check:role-act-word` were added among others. The first half is true
+and the second half has never been. So those gates run on a developer's machine and nowhere else,
+and a branch can be merged with any of them red.
+
+⟶ This gate is joined to `check:guards` so it actually runs where it matters. ⛔ That is a
+WORKAROUND and not the fix: `check:guards`' CI step is named "Every brain guard is present,
+registered where the code lives, and executable", which this is not. The fix is one step in
+`ci.yml` running `check:screen-pass`, and ⛔ nothing under `.github/` is committed by an
+engineering batch — so it is REPORTED for the owner rather than taken.
+
 WHAT IT COUNTS, AND WHY LINE-START
 -----------------------------------
 `^\\s*@Name(` only. A decorator application always sits at the start of its own line in this
