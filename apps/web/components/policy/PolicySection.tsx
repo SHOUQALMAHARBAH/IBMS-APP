@@ -24,7 +24,6 @@ import {
   type PolicyDocumentInput,
 } from '../../lib/policy/policy-api';
 import type { OpportunityWithContext } from '../../lib/opportunity/opportunity-api';
-import { ApiError } from '../../lib/auth/api-client';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { rfqBadgeStyle } from '../rfq/rfq.styles';
 import { quoteChainCardStyle, quoteFieldStyle } from '../quotation/quotation.styles';
@@ -36,6 +35,7 @@ import { insurerDisplayName, lineDisplayName } from '../../lib/i18n/names';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/i18n/format';
 import type { TranslationKey } from '../../lib/i18n/translations';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 /** `DELIVERY_METHOD_OPTIONS` carries an English `label` alongside each value;
  *  the select rendered it directly. The value is the contract with the API, the
@@ -206,9 +206,7 @@ export function PolicySection({
     } catch (err) {
       setPolicy(null);
       setLoadError(
-        err instanceof ApiError
-          ? err.message
-          : t('policyLoadError'),
+        actionErrorText(err, t, 'policyLoadError'),
       );
     }
   }, [opportunity.id, t]);
@@ -238,9 +236,7 @@ export function PolicySection({
       URL.revokeObjectURL(url);
     } catch (err) {
       setFormError(
-        err instanceof ApiError
-          ? err.message
-          : t('policyScheduleDownloadError'),
+        actionErrorText(err, t, 'policyScheduleDownloadError'),
       );
     }
   }
@@ -263,9 +259,7 @@ export function PolicySection({
       URL.revokeObjectURL(url);
     } catch (err) {
       setFormError(
-        err instanceof ApiError
-          ? err.message
-          : t('policyCertificateDownloadError'),
+        actionErrorText(err, t, 'policyCertificateDownloadError'),
       );
     }
   }
@@ -278,9 +272,7 @@ export function PolicySection({
       await load();
     } catch (err) {
       setFormError(
-        err instanceof ApiError
-          ? err.message
-          : t('policyActionError'),
+        actionErrorText(err, t, 'policyActionError'),
       );
     } finally {
       setBusy(false);

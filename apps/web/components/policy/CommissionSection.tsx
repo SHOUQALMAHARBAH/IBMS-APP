@@ -27,6 +27,7 @@ import {
 import { useLanguage } from '../../lib/i18n/language-context';
 import { formatMoney } from '../../lib/i18n/format';
 import type { TranslationKey } from '../../lib/i18n/translations';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 /**
  * TOTAL over the three statuses that exist, and NO new Arabic was written for it.
@@ -130,9 +131,7 @@ export function CommissionSection({
         return;
       }
       setError(
-        err instanceof ApiError
-          ? err.message
-          : t('commissionLoadError'),
+        actionErrorText(err, t, 'commissionLoadError'),
       );
     }
   }, [opportunityId, t]);
@@ -153,7 +152,7 @@ export function CommissionSection({
       await load();
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : t('commissionCreateError'),
+        actionErrorText(err, t, 'commissionCreateError'),
       );
     } finally {
       setBusy(false);

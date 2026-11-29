@@ -23,6 +23,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 // header for why the extraction was safe.
 import { ClaimCard } from '../claim/ClaimCard';
 import { NotifyClaimForm } from '../claim/NotifyClaimForm';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 interface Props {
   opportunityId: string;
@@ -160,7 +161,7 @@ export function ClaimSection({
               .then(() => load())
               .catch((err) =>
                 setFormError(
-                  err instanceof ApiError ? err.message : t('claimSweepError'),
+                  actionErrorText(err, t, 'claimSweepError'),
                 ),
               )
               .finally(() => setBusy(false));
