@@ -10,13 +10,15 @@ import {
 } from 'react';
 import { CONTROL } from './Field';
 import { useLanguage } from '../../lib/i18n/language-context';
-import type { TranslationKey } from '../../lib/i18n/translations';
+import { formatDate } from '../../lib/i18n/format';
+import type { Language, TranslationKey } from '../../lib/i18n/translations';
 import { searchCustomers } from '../../lib/customer/customer-api';
 import { listAuditActors } from '../../lib/audit-trail/audit-trail-api';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { searchEmployees } from '../../lib/supporting-operations/employee-api';
 import {
   searchBranches,
+  searchClaims,
   searchDocuments,
   searchInsurers,
   searchPolicies,
@@ -85,8 +87,27 @@ import {
  *
  * Translating at RENDER instead makes the option data language-free, so switching language re-renders
  * the line correctly without re-fetching and without discarding a selection already made.
+ *
+ * ## `{ date }` — A THIRD VARIANT, AND IT EXISTS FOR THE SAME MEASURED REASON
+ *
+ * A date is not language-free either: `formatDate` renders through the reader's own locale (decision
+ * 156 ruling 1 — every date on a screen goes through it, and `components/ui/` is inside that gate's
+ * scope). So an ISO string passed as a LITERAL would print `2026-09-05` on an Arabic screen, and a
+ * date formatted inside a source's `search()` would be pinned to whatever language was in force when
+ * the keystroke went out — exactly what the two variants above were built to avoid.
+ *
+ * ⟶ So the source carries the ISO value and the RENDER formats it. It was added for the claim
+ *   picker, where it is load-bearing rather than decoration: measured on the dev database, 0 of 22
+ *   live claims carry a `claimNumber`, so a row's whole visible text was the unnumbered marker plus
+ *   the customer's name — and one customer there has TWO live claims, which rendered as two
+ *   IDENTICAL options. Choosing between them is a coin toss whose cost is a complaint filed against
+ *   the wrong loss. Re-run `scripts/measurements/claim-picker-population.ts` rather than trusting
+ *   this paragraph.
  */
-export type DetailPart = string | { key: TranslationKey };
+export type DetailPart =
+  | string
+  | { key: TranslationKey }
+  | { date: string };
 
 /**
  * An option's NAME, in one or both languages.
@@ -154,7 +175,8 @@ export type EntityKind =
   | 'policy'
   | 'user'
   | 'branch'
-  | 'document';
+  | 'document'
+  | 'claim';
 
 export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
   /**
@@ -406,6 +428,54 @@ export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
     },
   },
 
+  /**
+   * `GET /claims/search` — OWNER DECISION 170, so `/complaints` can name the claim a complaint
+   * disputes instead of asking for its uuid.
+   *
+   * The owner's example is the whole reason: «Laila logs a complaint about a delayed claim and must
+   * assign it to Samer.» Naming that claim meant opening the claims queue and copying an id out of
+   * an address bar.
+   *
+   * `minChars: 3`, matching the server's `PICKER_MIN_CHARS.claim` — and NOT because the set is large.
+   * A claims book is a small fraction of a policy book. It is three because MEMBERSHIP is itself the
+   * disclosure: a row says "this customer has made a claim", and two of the roles this route admits
+   * reach it on `complaint.log` rather than on any claim read code.
+   *
+   * The detail line carries the CUSTOMER's name, which is also what makes a search by customer
+   * explicable — the row came back for a reason the reader can see. ⛔ And it carries nothing else:
+   * decision 170 ruling 3 bounds this result to what is displayed, and a `Claim` row holds the loss
+   * narrative, the adjuster's findings and, on a medical line, medical detail. A claim with NO number
+   * yet is a real state (notified, not registered), and `entitySearchClaimUnnumbered` says so rather
+   * than leaving a blank that reads as a data fault.
+   */
+  claim: {
+    searchLabel: 'entitySearchClaimLabel',
+    placeholder: 'entitySearchClaimPlaceholder',
+    noMatches: 'entitySearchClaimNoMatches',
+    error: 'entitySearchClaimError',
+    minChars: 3,
+    async search(term) {
+      const rows = await searchClaims(term);
+      return rows.map((r) => ({
+        id: r.id,
+        name: r.claimNumber ?? '',
+        // The unnumbered state is a KEY (translated at render), the customer name is literal text off
+        // the record — the split `DetailPart` exists for, so switching language cannot re-pin the
+        // line to whatever was active when the keystroke went out.
+        detail: [
+          ...(r.claimNumber
+            ? []
+            : [{ key: 'entitySearchClaimUnnumbered' as const }]),
+          r.customerLegalName,
+          // THE LOSS DATE, and it is what makes this picker able to do its job at all — see the
+          // `{ date }` note on `DetailPart`. Without it two unnumbered claims on one customer
+          // render as two identical options.
+          { date: r.lossDate },
+        ],
+      }));
+    },
+  },
+
   auditActor: {
     searchLabel: 'entitySearchActorLabel',
     placeholder: 'entitySearchActorPlaceholder',
@@ -468,6 +538,36 @@ const chosenStyle: CSSProperties = {
   gap: 'var(--space-2)',
   flexWrap: 'wrap',
 };
+
+/**
+ * ONE PIECE OF AN OPTION'S DISAMBIGUATION LINE, resolved in the READER's own language.
+ *
+ * A named function rather than a nested ternary, and the reason is not only legibility: the first
+ * version put the `{ date }` branch's explanation in a trailing `//` comment between `?` and its
+ * consequent, and `hardcoded-ui-english.py` read the comment text as rendered UI copy.
+ *
+ * ⚠️ THAT IS A REAL BLIND SPOT IN THAT SCANNER, REPORTED RATHER THAN WIDENED HERE. `mask_comments`
+ *   blanks JSX and BLOCK comments, and a `//` comment is skipped only when it STARTS its line
+ *   (`CODE_PREFIX`) — so a trailing `//` anywhere after code is examined as copy. Adding a `//` mask
+ *   is a change to a gate CI runs and carries the recorded hazard of eating the `//` inside an
+ *   `https://` URL, so it is a ruling rather than a build. What is fixed here is the odd formatting,
+ *   which no other comment in this file uses.
+ *
+ * ⛔ A DATE GOES THROUGH `formatDate`, never `.slice(0, 10)` and never `toLocaleDateString` — decision
+ *   156 ruling 1, and `components/ui/` is inside `check:date-formatting`'s own scope, so the gate
+ *   would refuse either. And it is formatted HERE rather than in a source's `search()`, because that
+ *   runs on keystrokes: a date resolved at fetch time is pinned to whatever language was active when
+ *   the request went out, which is the measured defect `DetailPart` exists to prevent.
+ */
+function renderDetailPart(
+  part: DetailPart,
+  t: (key: TranslationKey) => string,
+  language: Language,
+): string {
+  if (typeof part === 'string') return part;
+  if ('date' in part) return formatDate(part.date, language);
+  return t(part.key);
+}
 
 /** How long after the last keystroke the search runs. */
 const DEBOUNCE_MS = 250;
@@ -825,7 +925,7 @@ export function EntitySearch({
               // Translated HERE, so the reader's current language decides — not the language in force
               // when the request went out.
               const detail = (option.detail ?? [])
-                .map((part) => (typeof part === 'string' ? part : t(part.key)))
+                .map((part) => renderDetailPart(part, t, language))
                 .join(' · ');
               return (
                 <li

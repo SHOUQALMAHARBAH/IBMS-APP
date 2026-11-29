@@ -129,3 +129,46 @@ export interface DocumentPickerResult {
 export function searchDocuments(term: string): Promise<DocumentPickerResult[]> {
   return apiGet(`/documents/search?q=${encodeURIComponent(term)}`);
 }
+
+/**
+ * `GET /claims/search` — the disputed-claim chooser on `/complaints`, OWNER DECISION 170.
+ *
+ * ## The one picker whose gate widening is NOT a no-op
+ *
+ * Its gate is the claim read codes PLUS `complaint.log` (ruling 1), and measured on the seeded grid
+ * that admits two roles the claim codes alone refuse: COMPLIANCE_OFFICER and
+ * FINANCE_COLLECTIONS_OFFICER, both of which log complaints about delayed claims and hold NEITHER
+ * `claim.read` nor `claim.all-owners.read`. The exact set, before and after, is pinned by name in
+ * `apps/api/src/modules/rbac/route-role-reach.spec.ts`.
+ *
+ * ## TWO FIELDS AND AN ID, and ruling 3 is why
+ *
+ * A `Claim` carries the loss narrative, the adjuster's findings, the settlement figures and a third
+ * party's encrypted contact details — and on a medical line the loss description IS medical detail.
+ * Ruling 3 bounds a widened route to what the picker DISPLAYS, so this route reads nothing else from
+ * the database at all: `claim-search-narrowness.inventory.spec.ts` fails on a fourth field AND on a
+ * column added to the query, which a request test could not catch.
+ *
+ * `claimNumber` is NULLABLE and that is a real state: a claim is NOTIFIED before it is registered,
+ * and the number arrives with registration. Such a row is findable by its customer's name, and the
+ * picker says so rather than rendering a blank that reads like a data fault — the same treatment
+ * `PolicyPickerResult` above gives an unissued policy.
+ */
+export interface ClaimPickerResult {
+  id: string;
+  claimNumber: string | null;
+  /**
+   * An ISO instant, formatted at RENDER through `formatDate` (decision 156 ruling 1) and never here
+   * — a date formatted at fetch time is pinned to whatever language was active when the keystroke
+   * went out, which is the measured defect `DetailPart` exists to prevent.
+   *
+   * It is what tells two claims apart: measured on dev, 0 of 22 live claims carry a `claimNumber`,
+   * and one customer has two — so number-plus-name rendered two identical options.
+   */
+  lossDate: string;
+  customerLegalName: string;
+}
+
+export function searchClaims(term: string): Promise<ClaimPickerResult[]> {
+  return apiGet(`/claims/search?q=${encodeURIComponent(term)}`);
+}

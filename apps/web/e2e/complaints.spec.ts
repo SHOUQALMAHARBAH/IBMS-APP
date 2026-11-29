@@ -39,6 +39,9 @@ const COMPLAINTS = [
     status: "ESCALATED",
     isClosed: false,
     responsibleEmployeeUserId: "u-claims",
+    // The api resolves this through `displayNamesForUserIds` (decision 48) and the row renders it.
+    // A fixture without it would render the em dash and the assignee column would be untested here.
+    responsibleEmployeeName: "Maher Al-Mashiya",
     resolution: null,
     resolvedByUserId: null,
     closureApprovedByUserId: null,
@@ -407,4 +410,373 @@ test("a validation complaint naming one of our columns never reaches the screen"
   // phrasing. A reword of either must still not reach her.
   await expect(alert).not.toContainText("customerId");
   await expect(alert).not.toContainText("must be a UUID");
+});
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ * OWNER DECISION 170 — ASSIGN BY PICKING A PERSON, ONE CONTROL PER ACTION, THE CLAIM BY SEARCH.
+ *
+ * Her example, in full: «Laila logs a complaint about a delayed claim and must assign it to Samer.»
+ * Before this batch that sentence could not be carried out on this screen. ONE free-text box per row
+ * served FOUR routes — its own placeholder said so, «معرّف المُسنَد إليه / الإجراء / الحل / السبب» —
+ * so the box that took Samer's uuid was the box that took the resolution, and the disputed claim was
+ * a typed internal id.
+ *
+ * ## WHY THESE TESTS RENDER THE CONTROLS RATHER THAN READING THE DICTIONARY
+ *
+ * 🔴 Message 58 §1's own sharpest finding: A DICTIONARY PIN CANNOT SEE A CALL SITE. Nothing rendered
+ * `/invoices`' refusal in that batch, so swapping the page back to the wrong key left all fifteen
+ * unit tests green — «a plant that fails to bite reads exactly like a guard that works».
+ * `decision-170.strings.test.ts` pins the WORDS and greps the screen's source; these drive the
+ * screen.
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ */
+
+/** A complaint at LOGGED with nobody assigned — the state the assign control exists for. */
+const UNASSIGNED = {
+  ...COMPLAINTS[0],
+  id: "c-20",
+  status: "LOGGED",
+  isClosed: false,
+  responsibleEmployeeUserId: null,
+  // DELIBERATELY NULL, so the em-dash branch of the assignee cell is exercised by a real render
+  // rather than only by the type. A fixture that always carried a name would leave "nobody assigned
+  // yet" untested, which is the commonest state a complaints register is read in.
+  responsibleEmployeeName: null,
+  resolution: null,
+  resolvedByUserId: null,
+  closureApprovedByUserId: null,
+  closureCombinedDutyAct: null,
+  closedAt: null,
+  escalations: [],
+  actions: [],
+};
+
+async function mockUserSearch(page: Page) {
+  await page.route("http://localhost:4000/admin/users/search**", (route) =>
+    route.fulfill({
+      status: 200,
+      json: [{ id: "u-samer", name: "Samer Al-Khatib" }],
+    }),
+  );
+}
+
+async function mockClaimSearch(page: Page) {
+  await page.route("http://localhost:4000/claims/search**", (route) =>
+    route.fulfill({
+      status: 200,
+      json: [
+        {
+          id: "claim-77",
+          claimNumber: "CLM-2026-0077",
+          lossDate: "2026-03-15T00:00:00.000Z",
+          customerLegalName: "Al-Yarmouk Trading Company",
+        },
+      ],
+    }),
+  );
+}
+
+test("assigns a complaint by picking a person, and the row then names them", async ({
+  page,
+}) => {
+  /*
+   * THE OWNER'S OWN SENTENCE, end to end. The assertion that matters is the LAST one: the register
+   * NAMES the person afterwards. Before this batch the screen could assign a complaint and then show
+   * nothing at all — there was no assignee column, so «must assign it to Samer» had no observable
+   * outcome on the one surface a regulator reads.
+   */
+  await mockAuth(page, ["BRANCH_DEPARTMENT_MANAGER"]);
+  await mockUserSearch(page);
+
+  const posted: { url: string; body: unknown }[] = [];
+  let assigned = false;
+  await page.route("http://localhost:4000/complaints**", (route) => {
+    const req = route.request();
+    if (req.method() === "POST") {
+      posted.push({ url: req.url(), body: req.postDataJSON() });
+      assigned = true;
+      return route.fulfill({ status: 201, json: {} });
+    }
+    // The reload after a successful action returns the row as the server would have it — ASSIGNED,
+    // with the NAME resolved. That is the api's own behaviour (`displayNamesForUserIds`), and
+    // asserting the name off this reload is asserting the screen renders what the api sends.
+    return route.fulfill({
+      status: 200,
+      json: [
+        assigned
+          ? {
+              ...UNASSIGNED,
+              status: "ASSIGNED",
+              responsibleEmployeeUserId: "u-samer",
+              responsibleEmployeeName: "Samer Al-Khatib",
+            }
+          : UNASSIGNED,
+      ],
+    });
+  });
+
+  await page.goto("/complaints");
+
+  // NOBODY ASSIGNED YET — the em dash, and it is asserted BEFORE the act so the name appearing
+  // afterwards is a change rather than a fixture.
+  const assigneeCell = page.locator("[data-complaint-assignee='c-20']");
+  await expect(assigneeCell).toHaveText("—");
+
+  // The row's own user picker. Scoped to the ROW rather than the page: `EntitySearch` keys its
+  // data attributes on the KIND, so one selector per kind would match every row that has one.
+  const row = page.getByRole("row").filter({ hasText: "Al-Yarmouk" });
+  const field = row.locator('[data-entity-search-term="user"]');
+  await field.fill("Sam");
+  await expect(row.locator('[data-entity-search-list="user"]')).toBeVisible();
+  await field.press("Enter");
+  // THE NAME IS IN THE BOX, never the id — the picker's whole contract.
+  await expect(field).toHaveValue("Samer Al-Khatib");
+
+  await row.getByRole("button", { name: "Assign" }).click();
+
+  // THE ID REACHED THE SERVER.
+  await expect.poll(() => posted.length).toBe(1);
+  expect(posted[0]?.url).toContain("/complaints/c-20/assign");
+  expect(posted[0]?.body).toMatchObject({
+    responsibleEmployeeUserId: "u-samer",
+  });
+
+  // AND THE REGISTER NAMES THEM. This is the half that did not exist before.
+  await expect(assigneeCell).toHaveText("Samer Al-Khatib");
+  // ⛔ AND NEVER THE ID, asserted as a pair — the name alone passes against a cell rendering both.
+  await expect(page.locator("main")).not.toContainText("u-samer");
+});
+
+test("each action has its own input, and the one-box-for-four-routes control is gone", async ({
+  page,
+}) => {
+  /*
+   * THE DEFECT, ASSERTED AS AN ABSENCE AND A PRESENCE TOGETHER.
+   *
+   * The absence alone would pass against a screen that lost the controls entirely; the presence
+   * alone would pass against a screen that kept the shared box beside the new labels.
+   */
+  await mockAuth(page, ["BRANCH_DEPARTMENT_MANAGER"]);
+  await mockComplaints(page, {
+    complaints: [{ ...UNASSIGNED, id: "c-21", status: "IN_PROGRESS" }],
+  });
+
+  await page.goto("/complaints");
+  const main = page.locator("main");
+
+  // IN_PROGRESS offers three acts, and each now names its own box.
+  await expect(main.getByLabel("Action", { exact: true })).toBeVisible();
+  await expect(main.getByLabel("Resolution", { exact: true })).toBeVisible();
+  await expect(main.getByLabel("Reason", { exact: true })).toBeVisible();
+
+  // ⛔ AND THE FOUR-PURPOSE PLACEHOLDER IS NOT ON THE SCREEN.
+  await expect(main).not.toContainText("assignee id / action / resolution");
+  await expect(
+    page.getByPlaceholder("assignee id / action / resolution / reason"),
+  ).toHaveCount(0);
+});
+
+test("each action control is shown only to a holder of its own permission code", async ({
+  page,
+}) => {
+  /*
+   * MEASURED, NOT ASSUMED: SALES_RELATIONSHIP_OFFICER holds `complaint.log` and NEITHER
+   * `complaint.escalate` NOR `complaint.close` — checked against `fixtures/role-permissions.ts`,
+   * which is generated from the SEEDED DATABASE rather than from the grid's source.
+   *
+   * So this role is the one that can tell the three codes apart, and the pairing is what makes the
+   * test honest: the controls their code DOES open must be present, or "absent" would be satisfied
+   * by a screen that rendered no controls at all.
+   */
+  await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
+  await mockComplaints(page, {
+    complaints: [{ ...UNASSIGNED, id: "c-22", status: "IN_PROGRESS" }],
+  });
+
+  await page.goto("/complaints");
+  const main = page.locator("main");
+
+  // `complaint.log` — present.
+  await expect(main.getByRole("button", { name: "Add action" })).toBeVisible();
+  await expect(main.getByRole("button", { name: "Resolve" })).toBeVisible();
+  // `complaint.escalate` and `complaint.close` — absent, and ANCHORED inside `main` rather than
+  // asserted page-wide, which is what `check:absence` requires of an absence claim.
+  await expect(main.getByRole("button", { name: "Escalate" })).toHaveCount(0);
+  await expect(main.getByRole("button", { name: "Close" })).toHaveCount(0);
+  // AND THE ESCALATION REASON FIELD GOES WITH ITS BUTTON — a field for an act the reader cannot
+  // perform is the control-that-can-only-403 shape.
+  await expect(main.getByLabel("Reason", { exact: true })).toHaveCount(0);
+});
+
+test("a manager holding complaint.escalate sees the escalate control the Sales officer does not", async ({
+  page,
+}) => {
+  /*
+   * THE NON-VACUITY HALF of the test above, as its own case. Without it, "Escalate is absent for
+   * Sales" would also pass against a screen on which Escalate is absent for EVERYBODY — which is
+   * exactly what a mis-keyed permission constant produced on this screen once before (the
+   * `LOG_PERMISSIONS` comment at the top of the page records it: role NAMES compared against
+   * permission CODES, so the log form was hidden from everyone and `tsc` could not see it).
+   */
+  await mockAuth(page, ["BRANCH_DEPARTMENT_MANAGER"]);
+  await mockComplaints(page, {
+    complaints: [{ ...UNASSIGNED, id: "c-23", status: "IN_PROGRESS" }],
+  });
+
+  await page.goto("/complaints");
+  await expect(
+    page.locator("main").getByRole("button", { name: "Escalate" }),
+  ).toBeVisible();
+  await expect(
+    page.locator("main").getByLabel("Reason", { exact: true }),
+  ).toBeVisible();
+});
+
+test("the disputed claim is picked by number — including as COMPLIANCE_OFFICER", async ({
+  page,
+}) => {
+  /*
+   * 🔴 THE ROLE IS THE POINT OF THIS TEST — OWNER DECISION 170, and the case that makes it more than
+   * a tidy-up.
+   *
+   * COMPLIANCE_OFFICER holds `complaint.log` and NEITHER `claim.read` NOR `claim.all-owners.read`
+   * (measured against `fixtures/role-permissions.ts`). So `GET /claims/search` built from the claim
+   * read codes alone would have refused this role — on the screen whose whole purpose for them is
+   * logging a complaint about a delayed claim.
+   *
+   * ⚠️ AND WHAT THIS TEST CANNOT PROVE is the SERVER's half: the search is mocked here, so a gate
+   *   that refused Compliance would still pass. That half is `picker-search-gates.e2e-spec.ts`,
+   *   through real HTTP, plus the role sets pinned by name in `route-role-reach.spec.ts`. What this
+   *   proves is the other half nothing else can: that the screen offers the chooser at all.
+   */
+  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
+  await mockClaimSearch(page);
+  await mockCustomerSearch(page);
+
+  const posted: unknown[] = [];
+  await page.route("http://localhost:4000/complaints", (route) => {
+    if (route.request().method() !== "POST") {
+      return route.fulfill({ status: 200, json: [UNASSIGNED] });
+    }
+    posted.push(route.request().postDataJSON());
+    return route.fulfill({ status: 201, json: UNASSIGNED });
+  });
+  await page.route("http://localhost:4000/complaints?**", (route) =>
+    route.fulfill({ status: 200, json: [UNASSIGNED] }),
+  );
+
+  await page.goto("/complaints");
+
+  /*
+   * THE PAIR, IN THIS ORDER — and the order is what `e2e-anchored-reads.test.ts` demanded.
+   *
+   * The PRESENCE comes first and is the anchor: the picker's own label is on the screen, which proves
+   * the page rendered and that this reader may log a complaint at all. Only then is the absence
+   * meaningful — the typed field's label opened with «معرّف» ('Disputed claim ID') where the picker's
+   * says 'Disputed claim', so the absence is what catches a screen that kept BOTH controls.
+   *
+   * Asserted the other way round, the absence alone would have been satisfied by a blank page, by a
+   * 403, and by a screen on which the log form is hidden from this role — three outcomes that are
+   * nothing like the one being claimed.
+   */
+  await expect(page.getByLabel("Disputed claim (optional)")).toBeVisible();
+  await expect(page.getByLabel("Disputed claim ID (optional)")).toHaveCount(0);
+
+  const customer = page.locator('[data-entity-search-term="customer"]');
+  await customer.fill("Yar");
+  await expect(
+    page.locator('[data-entity-search-list="customer"]'),
+  ).toBeVisible();
+  await customer.press("Enter");
+
+  await page
+    .getByRole("textbox", { name: "Issue", exact: true })
+    .fill("The insurer has not settled this claim for three weeks.");
+
+  // THE CLAIM, BY ITS NUMBER. Three characters is the floor this picker declares
+  // (`PICKER_MIN_CHARS.claim`), matching the server's.
+  const claimField = page.locator('[data-entity-search-term="claim"]');
+  await claimField.fill("CLM");
+  await expect(page.locator('[data-entity-search-list="claim"]')).toBeVisible();
+  // The option carries the loss date beside the customer, which is what tells two claims apart when
+  // no number has been issued — measured: 0 of 22 live dev claims carry one.
+  await expect(
+    page.locator('[data-entity-search-option="claim-77"]'),
+  ).toContainText("Al-Yarmouk Trading Company");
+  await claimField.press("Enter");
+  await expect(claimField).toHaveValue("CLM-2026-0077");
+
+  await page.getByRole("button", { name: "Log complaint" }).click();
+
+  await expect.poll(() => posted.length).toBe(1);
+  expect(posted[0]).toMatchObject({ claimId: "claim-77" });
+});
+
+test("a custom office role holding complaint.log ALONE gets both pickers", async ({
+  page,
+}) => {
+  /*
+   * 🔴 A CONSTRUCTED PERMISSION SET, AND IT SAYS SO OUT LOUD — owner decision 170.
+   *
+   * ⚠️ NO SEEDED ROLE CAN PRODUCE THIS STATE. Measured against `fixtures/role-permissions.ts`: all
+   *   five seeded holders of `complaint.log` hold a good deal else, so a fixture built from a role
+   *   name cannot test the case the widening actually exists for. Decision 131 is what makes the case
+   *   ordinary rather than contrived — a new office starts with the office-administrator role ALONE
+   *   and defines the rest itself, so "Complaints Officer" holding one code is what an office writes
+   *   on its first afternoon.
+   *
+   * This is the shape message 47 §8 records for exactly this problem: when a test needs a permission
+   * set the seed cannot produce, CONSTRUCT it and name the reason. ⛔ It is not a grant — nothing in
+   * the seed changes, and the route side of the same claim is asserted in
+   * `src/modules/rbac/route-role-reach.spec.ts`, which notices when either code list drops it.
+   *
+   * ⚠️ AND WHAT THIS CANNOT PROVE is that the SERVER admits such a role: both searches are mocked, so
+   *   a route that refused them would still pass here. This proves the screen OFFERS the controls to
+   *   a reader holding nothing but `complaint.log`.
+   */
+  await page.route("**/auth/refresh", (route) =>
+    route.fulfill({ status: 200, json: { accessToken: "fake-access-token" } }),
+  );
+  await page.route("**/auth/me", (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        ...ME_BASE,
+        roles: ["COMPLAINTS_OFFICER"],
+        permissions: ["complaint.log"],
+      },
+    }),
+  );
+  await mockUserSearch(page);
+  await mockClaimSearch(page);
+  await mockComplaints(page, { complaints: [UNASSIGNED] });
+
+  await page.goto("/complaints");
+
+  // THE LOG FORM IS THEIRS — `complaint.log` is what gates it, so this is the anchor that proves the
+  // screen rendered for this reader before anything else is claimed about it.
+  await expect(
+    page.getByRole("button", { name: "Log complaint" }),
+  ).toBeVisible();
+
+  // THE DISPUTED-CLAIM CHOOSER. This is the control decision 170 ruling 1 is about: its route is
+  // gated on the claim read codes PLUS this one, and a role holding only `complaint.log` reaches it.
+  const claimField = page.locator('[data-entity-search-term="claim"]');
+  await claimField.fill("CLM");
+  await expect(page.locator('[data-entity-search-list="claim"]')).toBeVisible();
+
+  // AND THE ASSIGN CHOOSER, on the row. Same ruling, the other route.
+  const row = page.getByRole("row").filter({ hasText: "Al-Yarmouk" });
+  const userField = row.locator('[data-entity-search-term="user"]');
+  await userField.fill("Sam");
+  await expect(row.locator('[data-entity-search-list="user"]')).toBeVisible();
+  await userField.press("Enter");
+  await expect(userField).toHaveValue("Samer Al-Khatib");
+
+  // ⛔ AND THE TWO ACTS THIS ROLE DOES NOT HOLD ARE STILL WITHHELD — the pair that stops this test
+  // reading as "a screen that shows everything to everybody".
+  const main = page.locator("main");
+  await expect(main.getByRole("button", { name: "Escalate" })).toHaveCount(0);
+  await expect(main.getByRole("button", { name: "Close" })).toHaveCount(0);
 });

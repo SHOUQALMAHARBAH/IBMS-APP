@@ -40,6 +40,7 @@ interface ComplaintBody {
   status: string;
   isClosed: boolean;
   responsibleEmployeeUserId: string | null;
+  responsibleEmployeeName: string | null;
   resolution: string | null;
   resolvedByUserId: string | null;
   closureApprovedByUserId: string | null;
@@ -279,6 +280,26 @@ describe('Complaints Management (e2e) — backlog Part C #42', () => {
     expect((assigned.body as ComplaintBody).responsibleEmployeeUserId).toBe(
       handler.userId,
     );
+    /*
+     * THE NAME IS ON THE WIRE — decision 48, and asserted HERE because this is the only place it
+     * can be. The screen renders `responsibleEmployeeName` where it used to render nothing, and a
+     * Playwright fixture supplies that field itself: a mock asserting it proves only that the
+     * fixture was written. So the claim "the api sends the assignee's name" is made against the
+     * real response body, which is the discipline `customerName` on this same interface already
+     * records.
+     *
+     * ⛔ NOT compared against a hard-coded string: the display name is resolved through
+     *   `UserRepository.displayNamesForUserIds`, which prefers the linked HR record's name over
+     *   `User.fullName` (decision 48), so the value depends on how this fixture's handler was
+     *   created. What must hold is that a NAME arrives rather than a uuid — so it is asserted
+     *   non-empty AND asserted not to be the id, which is the failure a `?? userId` fallback would
+     *   produce.
+     */
+    const assignedName = (assigned.body as ComplaintBody)
+      .responsibleEmployeeName;
+    expect(typeof assignedName).toBe('string');
+    expect(assignedName?.length ?? 0).toBeGreaterThan(0);
+    expect(assignedName).not.toBe(handler.userId);
 
     // start -> IN_PROGRESS (idempotent)
     await request(app.getHttpServer())

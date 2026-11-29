@@ -68,11 +68,55 @@ const COMPANY_GRANTS = join(
   'insurance-company-administrator-grants.ts',
 );
 
-function walk(dir: string, out: string[] = []): string[] {
+function walk(
+  dir: string,
+  out: string[] = [],
+  suffix = '.controller.ts',
+): string[] {
   for (const entry of readdirSync(dir)) {
     const p = join(dir, entry);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (entry.endsWith('.controller.ts')) out.push(p);
+    if (statSync(p).isDirectory()) walk(p, out, suffix);
+    else if (entry.endsWith(suffix)) out.push(p);
+  }
+  return out;
+}
+
+/**
+ * Every exported `const NAME = [ 'a.code', ... ] as const` in the api source, by name.
+ *
+ * 🔴 WHY THIS EXISTS — THE PARSER WAS BLIND TO AN ENTIRE FAMILY OF ROUTES, AND IT IS THE FAMILY
+ *    OWNER DECISION 170 IS ABOUT.
+ *
+ * `@RequirePermissions` is read off the controller as source text, and the first version matched
+ * QUOTED LITERALS inside the decorator and nothing else. But the six (now eight) picker search
+ * routes are all declared as a SPREAD — `@RequirePermissions(...POLICY_SEARCH_CODES)` — because the
+ * code list is one home in `common/picker-search.config.ts`. A spread carries no quoted literal, so
+ * this parser resolved ZERO codes for every one of them, and a `DECIDED` row naming such a route
+ * would compare an empty reach set against the decided one.
+ *
+ * It did not fail silently in a way anybody would notice, because no `DECIDED` row named a picker
+ * route — this spec and the picker config grew up separately. It surfaced the moment decision 170's
+ * two rows were added: `GET /claims/search names no permission at all, so this row proves nothing`,
+ * which is the non-vacuity guard on line below doing exactly its job.
+ *
+ * ⟶ So a spread is RESOLVED now, against the real declaration, and the eight picker routes become
+ *   visible to this guard rather than reading as ungated. ⛔ The lists themselves are not copied here
+ *   for the same reason the grid is not: a copy is a second home and the copy is what drifts.
+ */
+function codeArrays(): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const file of walk(API_SRC, [], '.ts')) {
+    const src = readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    for (const m of src.matchAll(
+      /export const ([A-Z][A-Z_0-9]*)\s*(?::[^=]*)?=\s*\[([^\]]*)\]\s*as const/g,
+    )) {
+      const codes = [
+        ...m[2].matchAll(/'([a-z][a-z0-9.-]*\.[a-z0-9.-]+)'/g),
+      ].map((x) => x[1]);
+      if (codes.length > 0) out.set(m[1], codes);
+    }
   }
   return out;
 }
@@ -80,6 +124,7 @@ function walk(dir: string, out: string[] = []): string[] {
 /** (VERB /path) -> the codes its `@RequirePermissions` names, read from the controller. */
 function routeCodes(): Map<string, string[]> {
   const out = new Map<string, string[]>();
+  const arrays = codeArrays();
   const token =
     /@RequirePermissions\(([^)]*)\)|@(Get|Post|Patch|Put|Delete)\(\s*(?:'([^']*)')?\s*\)/g;
   for (const file of walk(API_SRC)) {
@@ -90,7 +135,13 @@ function routeCodes(): Map<string, string[]> {
     token.lastIndex = 0;
     while ((m = token.exec(src)) !== null) {
       if (m[1] !== undefined) {
-        pending = [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]);
+        const literals = [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]);
+        // A SPREAD of a named list, resolved against its declaration. Both forms are collected
+        // rather than one or the other, so `@RequirePermissions('a.b', ...LIST)` is read whole.
+        const spread = [...m[1].matchAll(/\.\.\.([A-Z][A-Z_0-9]*)/g)].flatMap(
+          (x) => arrays.get(x[1]) ?? [],
+        );
+        pending = [...new Set([...literals, ...spread])];
         continue;
       }
       const path = [prefix, m[3] ?? ''].filter(Boolean).join('/');
@@ -262,6 +313,56 @@ const DECIDED: {
     ],
   },
   {
+    route: 'GET /claims/search',
+    why:
+      'OWNER DECISION 170, 2026-11-28 — and this is the row that shows 170 is not a tidy-up. ' +
+      '`/complaints` is gated on `complaint.log` and names the claim a complaint disputes; the ' +
+      'claim READ codes alone refuse two of its five holders, COMPLIANCE_OFFICER and ' +
+      'FINANCE_COLLECTIONS_OFFICER, which are both roles that log complaints about delayed claims ' +
+      'for a living. Admitted set BEFORE the widening was four (BRANCH_DEPARTMENT_MANAGER, ' +
+      'CLAIMS_OFFICER, EXECUTIVE_MANAGEMENT, SALES_RELATIONSHIP_OFFICER); adding `complaint.log` ' +
+      'takes it to the six below. A ROUTE widening and never a grant (ruling 2) — no role received ' +
+      'a code. What keeps it safe is ruling 3: the result is the claim number and the customer name, ' +
+      'three fields, pinned by `claim-search-narrowness.inventory.spec.ts`.',
+    roles: [
+      'BRANCH_DEPARTMENT_MANAGER',
+      'CLAIMS_OFFICER',
+      'COMPLIANCE_OFFICER',
+      'EXECUTIVE_MANAGEMENT',
+      'FINANCE_COLLECTIONS_OFFICER',
+      'SALES_RELATIONSHIP_OFFICER',
+    ],
+  },
+  {
+    route: 'GET /admin/users/search',
+    why:
+      'OWNER DECISION 170, 2026-11-28 — the same decision as the row above and the OPPOSITE ' +
+      'measurement, which is why both rows are here. `/complaints` assigns a complaint to the ' +
+      "person who will handle it (the owner's own example: «Laila … must assign it to Samer»), so " +
+      '`complaint.log` belongs in `USER_SEARCH_CODES` by ruling 1 — and on the seeded grid it ' +
+      'WIDENS THE ROUTE TO NOBODY: all five of its holders already reach this route, each by a ' +
+      'different code (manager via `dashboard.sales.view`, claims via `consent.manage`, compliance ' +
+      'via three, finance via `payment-channel.read`, sales via two). The set below is therefore ' +
+      'IDENTICAL before and after, and that is the assertion worth having: it is what would fail if ' +
+      'somebody ever reasoned from "the screen was refused at the gate" here, which is false. The ' +
+      'gap it really closes is a CUSTOM office role holding `complaint.log` alone, which decision ' +
+      '131 makes the ordinary case and which no seeded row can express.',
+    roles: [
+      'BRANCH_DEPARTMENT_MANAGER',
+      'CLAIMS_OFFICER',
+      'COMPLIANCE_OFFICER',
+      'DATA_PROTECTION_OFFICER',
+      'EXECUTIVE_MANAGEMENT',
+      'FINANCE_COLLECTIONS_OFFICER',
+      'INSURANCE_COMPANY_ADMINISTRATOR',
+      'OFFICE_ADMINISTRATOR',
+      'PLACEMENT_TECHNICAL_OFFICER',
+      'PLATFORM_OPERATOR',
+      'SALES_RELATIONSHIP_OFFICER',
+      'SYSTEM_SECURITY_ADMINISTRATOR',
+    ],
+  },
+  {
     route: 'GET /rfqs/:id/communications',
     why:
       'Owner, 2026-10-19, door four — THE SAME gate as the RFQ itself, deliberately. A reader who ' +
@@ -308,6 +409,88 @@ describe('a widened route is specified by the exact role set that reaches it', (
      * grants file's header before changing the number.
      */
     expect(roles.get('INSURANCE_COMPANY_ADMINISTRATOR')?.size).toBe(8);
+  });
+
+  it('a CUSTOM office role holding `complaint.log` ALONE reaches both pickers /complaints needs', () => {
+    /*
+     * 🔴 THE ASSERTION THE SEEDED GRID CANNOT MAKE — OWNER DECISION 170, and the only thing that
+     * bites when `complaint.log` is taken out of `USER_SEARCH_CODES`.
+     *
+     * Measured: adding that code to the USER list widens the route to NOBODY on the seeded grid, because
+     * all five of its holders already arrive by some other code. So the `GET /admin/users/search` row
+     * above is IDENTICAL before and after the widening, and removing the code again would leave it
+     * GREEN — a plant that fails to bite, which reads exactly like a guard that works.
+     *
+     * The gap the widening really closes is a role holding `complaint.log` and NOTHING ELSE. Decision
+     * 131 makes that the ordinary case rather than a contrivance: a new office starts with the
+     * office-administrator role alone and DEFINES the rest itself, so "Complaints Officer" with one
+     * code is what an office writes on its first afternoon. No seeded row can express it — every
+     * seeded holder of the code holds more — which is why this is asserted against the route's own
+     * CODE LIST instead of against the grid.
+     *
+     * ⛔ It is NOT a grant. No role receives a code here; the set is constructed in this test and says
+     *   so (ruling 2).
+     */
+    const customRole = new Set(['complaint.log']);
+    for (const route of ['GET /admin/users/search', 'GET /claims/search']) {
+      const codes = routes.get(route);
+      expect(codes, `${route} is not a route in any controller`).toBeDefined();
+      expect(
+        codes!.some((c) => customRole.has(c)),
+        `${route} refuses a role holding \`complaint.log\` alone. /complaints is gated on that code ` +
+          'and needs this picker to do its job, so decision 170 ruling 1 puts the code in the route ' +
+          'any-of. On the SEEDED grid removing it changes nothing — this is the assertion that ' +
+          'notices.',
+      ).toBe(true);
+    }
+
+    /*
+     * AND THE OPPOSITE DIRECTION, so this does not become "every route admits everybody". A role
+     * holding `complaint.log` alone must NOT reach a picker whose screens it has no business on.
+     */
+    for (const route of [
+      'GET /employees/search',
+      'GET /documents/search',
+      'GET /insurers/search',
+    ]) {
+      expect(
+        routes.get(route)!.some((c) => customRole.has(c)),
+        `${route} admits a role holding \`complaint.log\` alone. Decision 170 opens the pickers a ` +
+          'SCREEN needs, not every picker in the product.',
+      ).toBe(false);
+    }
+  });
+
+  it('resolves a SPREAD of a named code list, which is how every picker route is declared', () => {
+    /*
+     * THE MECHANISM, PINNED RATHER THAN INCIDENTALLY EXERCISED.
+     *
+     * The two decision-170 rows above would fail loudly if spread resolution broke — that is how the
+     * blindness was found in the first place. But they would fail for a reason that reads like a
+     * wrong role set rather than like a parser fault, so the parser is asserted on its own.
+     *
+     * All EIGHT picker routes are checked, not only the two this decision touched: every one is
+     * declared `@RequirePermissions(...X_SEARCH_CODES)`, and before this parser understood a spread
+     * each of them resolved to zero codes and therefore read as reachable by nobody.
+     */
+    for (const route of [
+      'GET /customers/search',
+      'GET /employees/search',
+      'GET /insurers/search',
+      'GET /policies/search',
+      'GET /admin/users/search',
+      'GET /admin/branches/search',
+      'GET /documents/search',
+      'GET /claims/search',
+    ]) {
+      expect(
+        routes.get(route)?.length ?? 0,
+        `${route} resolved to no permission codes. Every picker route is declared as a SPREAD of a ` +
+          'named list in `common/picker-search.config.ts`, so a parser that reads only quoted ' +
+          'literals inside the decorator sees an ungated route — which is what this spec did until ' +
+          'decision 170 added a row naming one.',
+      ).toBeGreaterThan(0);
+    }
   });
 
   describe.each(DECIDED)('$route', ({ route, roles: decided }) => {

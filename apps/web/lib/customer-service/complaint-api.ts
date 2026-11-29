@@ -53,6 +53,20 @@ export interface Complaint {
   status: string;
   isClosed: boolean;
   responsibleEmployeeUserId: string | null;
+  /**
+   * WHO IS HANDLING IT, BY NAME — decision 48, resolved by the api through
+   * `UserRepository.displayNamesForUserIds` and never `User.fullName`.
+   *
+   * The owner's example is this field: «Laila logs a complaint about a delayed claim and must assign
+   * it to Samer.» The assign control typed Samer's uuid into a free-text box and the register then
+   * rendered nothing back, so a list a regulator reads could not say who was answering the customer.
+   *
+   * `null` is a real state — a complaint at LOGGED has nobody assigned — and the screen renders the
+   * house em dash for it. Hand-copied over HTTP where TypeScript cannot check it against the api's
+   * own view, so it is asserted on the RESPONSE BODY in an api e2e and not only in a Playwright mock
+   * that supplies it itself, exactly as `customerName` above records.
+   */
+  responsibleEmployeeName: string | null;
   resolution: string | null;
   resolvedByUserId: string | null;
   closureApprovedByUserId: string | null;

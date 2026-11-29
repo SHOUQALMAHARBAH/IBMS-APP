@@ -24,6 +24,49 @@ export const COMPLAINTS = {
     complaintsCategoryLabel: 'التصنيف (اختياري)',
     complaintsCategoryAria: 'التصنيف',
     complaintsClaimIdLabel: 'معرّف المطالبة محل النزاع (اختياري)',
+    /*
+     * ONE LABEL PER ACTION (owner decision 170 / message 59 §1) — ⛔ NOT ONE NEW ARABIC WORD.
+     *
+     * The screen used to carry ONE free-text box per row whose placeholder was the whole of the
+     * problem: «معرّف المُسنَد إليه / الإجراء / الحل / السبب» — four different things asked for in one
+     * control, so the assignee's uuid, the action note, the resolution and the escalation reason all
+     * went into the same field. Each action has its own input now, carrying only what its route takes.
+     *
+     * Every label below is SLICED from that placeholder's own segments, and
+     * `decision-170.strings.test.ts` re-slices and compares at test time. ⛔ `complaintsTextPlaceholder`
+     * and `complaintsTextAria` are therefore KEPT although NOTHING RENDERS THEM — the same judgement
+     * `oppListCustomerLabel` carries: the Arabic is the owner's, and here it is also the provenance of
+     * four shipped labels. Deleting it would force the test to hold a retyped copy, which is a second
+     * home for her words.
+     *
+     * ⚠️ THE ASSIGNEE LABEL DROPS «معرّف», and that is the one judgement here. The segment reads
+     *   «معرّف المُسنَد إليه» — *the assignee's identifier* — and the control is a NAME
+     *   picker now, so keeping the word would label a name chooser as an id field, which is the whole
+     *   defect being fixed. It is the same removal `complaintsClaimPickerLabel` below makes, and the
+     *   message instructed it there by name.
+     */
+    complaintsAssigneeLabel: 'المُسنَد إليه',
+    /* The COLUMN that shows who is handling it. Its own key with the same text as the field label
+       above (decision 157 ruling 2) — a column header and a form label are two sites, and a reword of
+       one must not move the other. */
+    complaintsColAssignee: 'المُسنَد إليه',
+    complaintsActionLabel: 'الإجراء',
+    complaintsResolutionLabel: 'الحل',
+    complaintsEscalationReasonLabel: 'السبب',
+    /*
+     * The disputed-claim PICKER's label — `complaintsClaimIdLabel` with the identifier word removed,
+     * which the message instructed in those words for the Arabic.
+     *
+     * ⚠️ AND THE ENGLISH HALF IS NOT «without its first word». Arabic puts «معرّف» first, so removing
+     *   the first word is exactly right there; the English reads 'Disputed claim ID (optional)', whose
+     *   first word is the DISAMBIGUATOR and whose identifier word sits in the middle. Dropping ' ID'
+     *   is the same removal, which is what both halves actually need. Reported rather than applied
+     *   literally.
+     *
+     * ⛔ `complaintsClaimIdLabel` is KEPT for the same reason as the placeholder above: it is what
+     *   this slice is pinned against.
+     */
+    complaintsClaimPickerLabel: 'المطالبة محل النزاع (اختياري)',
     complaintsLogButton: 'تسجيل الشكوى',
     complaintsSavingButton: 'جارٍ الحفظ…',
 
@@ -78,6 +121,12 @@ export const COMPLAINTS = {
     complaintsCategoryLabel: 'Category (optional)',
     complaintsCategoryAria: 'Category',
     complaintsClaimIdLabel: 'Disputed claim ID (optional)',
+    complaintsAssigneeLabel: 'Assignee',
+    complaintsColAssignee: 'Assignee',
+    complaintsActionLabel: 'Action',
+    complaintsResolutionLabel: 'Resolution',
+    complaintsEscalationReasonLabel: 'Reason',
+    complaintsClaimPickerLabel: 'Disputed claim (optional)',
     complaintsLogButton: 'Log complaint',
     complaintsSavingButton: 'Saving…',
 

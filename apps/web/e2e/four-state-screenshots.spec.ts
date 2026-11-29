@@ -275,6 +275,9 @@ const COMPLAINTS = [
     status: "ESCALATED",
     isClosed: false,
     responsibleEmployeeUserId: "u-claims",
+    // The POPULATED screenshot must show the screen as it really is, and the assignee column is
+    // part of it now.
+    responsibleEmployeeName: "Maher Al-Mashiya",
     resolution: null,
     resolvedByUserId: null,
     closureApprovedByUserId: null,
