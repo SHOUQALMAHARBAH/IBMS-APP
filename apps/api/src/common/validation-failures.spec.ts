@@ -132,11 +132,21 @@ function allWrong(): Probe {
   return probe;
 }
 
-function failuresFor(instance: object): Map<string, { rule: string; params?: readonly (string | number)[] }> {
-  const errors = validateSync(instance, { whitelist: true, forbidNonWhitelisted: true });
+function failuresFor(
+  instance: object,
+): Map<string, { rule: string; params?: readonly (string | number)[] }> {
+  const errors = validateSync(instance, {
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  });
   const failures = fieldFailures(errors);
-  expect(failures.length, 'the probe produced no failures — every assertion below would be vacuous').toBeGreaterThan(0);
-  return new Map(failures.map((f) => [f.field, { rule: f.rule, params: f.params }]));
+  expect(
+    failures.length,
+    'the probe produced no failures — every assertion below would be vacuous',
+  ).toBeGreaterThan(0);
+  return new Map(
+    failures.map((f) => [f.field, { rule: f.rule, params: f.params }]),
+  );
 }
 
 describe('the rule code is the decorator name, pinned against the real library', () => {
@@ -162,7 +172,7 @@ describe('the rule code is the decorator name, pinned against the real library',
     expect(byField.get(field)?.rule).toBe(rule);
   });
 
-  it('🔴 AND `premium` IS `isMoneyString`, NOT `matches` — the owner\'s own worked example', () => {
+  it("🔴 AND `premium` IS `isMoneyString`, NOT `matches` — the owner's own worked example", () => {
     /*
      * «ألف» in the premium field is her example, and sentence #10 is the sentence it must reach.
      * Before `IsMoneyString` this failure arrived as `matches`, indistinguishable from a
@@ -212,7 +222,10 @@ describe('the figures come from the decorator call, with nothing parsed out of a
   it('⛔ AND A RULE WITH NO FIGURE CARRIES NO `params` KEY AT ALL', () => {
     // Not `[]`. "This rule takes no arguments" and "an argument that happened to be missing" are
     // different facts, and a screen that saw `[]` would have to guess which it was looking at.
-    expect(byField.get('customerId')).toEqual({ rule: 'isUuid', params: undefined });
+    expect(byField.get('customerId')).toEqual({
+      rule: 'isUuid',
+      params: undefined,
+    });
     expect(byField.get('email')?.params).toBeUndefined();
   });
 
@@ -260,17 +273,27 @@ describe('the field path, and the shapes a screen has to survive', () => {
 
     for (const [file, name] of roots) {
       const source = readFileSync(join(__dirname, file), 'utf8');
-      expect(source, `${file} no longer registers \`${name}\``).toContain(`name: '${name}'`);
+      expect(source, `${file} no longer registers \`${name}\``).toContain(
+        `name: '${name}'`,
+      );
     }
   });
 
   it('an undeclared property becomes `unknownProperty` and never names itself', () => {
     const probe = new Probe();
     Object.assign(probe, { smuggled: 'x' });
-    const errors = validateSync(probe, { whitelist: true, forbidNonWhitelisted: true });
-    const smuggled = fieldFailures(errors).find((f) => f.rule === UNKNOWN_PROPERTY_RULE);
+    const errors = validateSync(probe, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    const smuggled = fieldFailures(errors).find(
+      (f) => f.rule === UNKNOWN_PROPERTY_RULE,
+    );
 
-    expect(smuggled, 'forbidNonWhitelisted produced no unknown-property failure').toBeDefined();
+    expect(
+      smuggled,
+      'forbidNonWhitelisted produced no unknown-property failure',
+    ).toBeDefined();
     /*
      * The field NAME is still carried — the web needs it to look up a label and will find none —
      * but the RULE is normalised away from `whitelistValidation`, whose English is «property
@@ -291,7 +314,10 @@ describe('the field path, and the shapes a screen has to survive', () => {
     instance.code = 'ab';
 
     const failures = fieldFailures(validateSync(instance));
-    const rules = failures.filter((f) => f.field === 'code').map((f) => f.rule).sort();
+    const rules = failures
+      .filter((f) => f.field === 'code')
+      .map((f) => f.rule)
+      .sort();
     // ⛔ Not de-duplicated by field: "too short" and "not digits" send a reader to different places.
     expect(rules).toEqual(['matches', 'minLength']);
   });
@@ -318,7 +344,9 @@ describe('the body the pipe answers with', () => {
      * un-withhold the English on every screen not yet wired. ⟶ `fields` is ADDITIVE.
      */
     expect(Array.isArray(body.message)).toBe(true);
-    expect((body.message as unknown[]).every((m) => typeof m === 'string')).toBe(true);
+    expect(
+      (body.message as unknown[]).every((m) => typeof m === 'string'),
+    ).toBe(true);
     expect((body.message as string[]).length).toBeGreaterThan(0);
   });
 
@@ -338,9 +366,13 @@ describe('the body the pipe answers with', () => {
     const fields = body.fields as Record<string, unknown>[];
     for (const entry of fields) {
       expect(Object.keys(entry).sort()).toEqual(
-        entry.params === undefined ? ['field', 'rule'] : ['field', 'params', 'rule'],
+        entry.params === undefined
+          ? ['field', 'rule']
+          : ['field', 'params', 'rule'],
       );
-      expect(JSON.stringify(entry)).not.toMatch(/must be|should not|longer than|shorter than/);
+      expect(JSON.stringify(entry)).not.toMatch(
+        /must be|should not|longer than|shorter than/,
+      );
     }
   });
 });
@@ -359,7 +391,7 @@ describe('the body the pipe answers with', () => {
  * adoption is checkable at all.
  */
 describe('the real DTOs reach her sentences — adoption, not machinery', () => {
-  it('🔴 `QuotationTermsDto.premium` IS `isMoneyString` — the owner\'s own worked example', () => {
+  it("🔴 `QuotationTermsDto.premium` IS `isMoneyString` — the owner's own worked example", () => {
     const dto = new QuotationTermsDto();
     // «ألف» — her example, verbatim.
     dto.premium = 'ألف';
@@ -383,7 +415,10 @@ describe('the real DTOs reach her sentences — adoption, not machinery', () => 
     dto.liabilityLimit = 'أكثر';
 
     const byField = new Map(
-      fieldFailures(validateSync(dto, { whitelist: true })).map((f) => [f.field, f.rule]),
+      fieldFailures(validateSync(dto, { whitelist: true })).map((f) => [
+        f.field,
+        f.rule,
+      ]),
     );
     expect(byField.get('deductible')).toBe('isMoneyString');
     expect(byField.get('liabilityLimit')).toBe('isMoneyString');
@@ -416,7 +451,9 @@ describe('the real DTOs reach her sentences — adoption, not machinery', () => 
       dto.estimatedLoss = '18500.000';
 
       const failures = fieldFailures(validateSync(dto, { whitelist: true }));
-      expect(failures.find((f) => f.field === 'lossDate')?.rule).toBe('isNotFutureDate');
+      expect(failures.find((f) => f.field === 'lossDate')?.rule).toBe(
+        'isNotFutureDate',
+      );
 
       // And a PAST loss date passes, so the rule did not break the ordinary case.
       dto.lossDate = '2026-06-01';
@@ -427,7 +464,7 @@ describe('the real DTOs reach her sentences — adoption, not machinery', () => 
     }
   });
 
-  it('`RecordAdjusterProgressDto`\'s two stamps carry it too — «the survey» is named in her ruling', () => {
+  it("`RecordAdjusterProgressDto`'s two stamps carry it too — «the survey» is named in her ruling", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-29T12:00:00.000Z'));
     try {
@@ -436,7 +473,10 @@ describe('the real DTOs reach her sentences — adoption, not machinery', () => 
       dto.investigationCompletedAt = '2027-06-02';
 
       const byField = new Map(
-        fieldFailures(validateSync(dto, { whitelist: true })).map((f) => [f.field, f.rule]),
+        fieldFailures(validateSync(dto, { whitelist: true })).map((f) => [
+          f.field,
+          f.rule,
+        ]),
       );
       expect(byField.get('surveyCompletedAt')).toBe('isNotFutureDate');
       expect(byField.get('investigationCompletedAt')).toBe('isNotFutureDate');

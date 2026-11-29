@@ -88,18 +88,61 @@ export interface ValidationFailureBody {
 export const VALIDATION_FAILED = 'VALIDATION_FAILED';
 
 /**
+ * A DTO class, as `ValidationError.target.constructor` hands it over.
+ *
+ * ⛔ NOT the bare `Function` type: `@typescript-eslint/no-unsafe-function-type` refuses it, and it
+ * is right to — `Function` accepts any callable and says nothing about what may be read off it.
+ * Only `name` is read, and `getTargetValidationMetadatas` takes the class itself.
+ */
+type MetadataTarget = (new (...args: never[]) => unknown) & { name: string };
+
+/**
+ * The ONE metadata row shape this file depends on.
+ *
+ * ⚠️ DECLARED RATHER THAN INFERRED, because `getTargetValidationMetadatas` is typed to return
+ * `any[]` — so every field read off a row is an `@typescript-eslint/no-unsafe-member-access` error,
+ * and silencing those with a cast would hide exactly the three properties a class-validator upgrade
+ * could rename. Writing the shape out is the assertion: these three names are the contract, and
+ * `validation-failures.spec.ts` proves each of them against the real library.
+ *
+ * `name` is the constraint name (`minLength`), NOT the decorator's exported name (`MinLength`) —
+ * the custom validators register camelCase and the spec pins each one.
+ */
+interface ValidationMetadataRow {
+  propertyName?: string;
+  name?: string;
+  constraints?: unknown;
+}
+
+/**
  * The decorator arguments for one `(property, rule)` pair, read off class-validator's own metadata.
  *
  * Returns `undefined` rather than `[]` when the decorator took no arguments, so "no figures" and
  * "a figure that happens to be absent" stay different facts on the wire.
  */
-function argsFor(target: unknown, property: string, rule: string): readonly (string | number)[] | undefined {
-  const constructor = (target as { constructor?: Function } | undefined)?.constructor;
+function argsFor(
+  target: unknown,
+  property: string,
+  rule: string,
+): readonly (string | number)[] | undefined {
+  const constructor = (target as { constructor?: MetadataTarget } | undefined)
+    ?.constructor;
   if (typeof constructor !== 'function') return undefined;
 
-  let rows;
+  let rows: readonly ValidationMetadataRow[];
   try {
-    rows = getMetadataStorage().getTargetValidationMetadatas(constructor, constructor.name, false, false);
+    /*
+     * ⛔ NO `as` CAST HERE. The library types this `any[]`, which is assignable to the declared row
+     * type on its own — so a cast is `@typescript-eslint/no-unnecessary-type-assertion`, and it is
+     * right: the ANNOTATION on `rows` is what makes every read below type-checked, and a cast would
+     * merely restate it while looking like it were doing the work.
+     */
+    rows = getMetadataStorage().getTargetValidationMetadatas(
+      constructor,
+      constructor.name,
+      false,
+      false,
+    );
   } catch {
     /*
      * A metadata read must never turn a 400 into a 500. The figures are a nicety — her sentences
@@ -118,7 +161,8 @@ function argsFor(target: unknown, property: string, rule: string): readonly (str
     // carries a RegExp; neither belongs on a wire a screen reads, and her sentences for both (#9,
     // #17) take no figure.
     const scalars = args.filter(
-      (arg): arg is string | number => typeof arg === 'number' || typeof arg === 'string',
+      (arg): arg is string | number =>
+        typeof arg === 'number' || typeof arg === 'string',
     );
     return scalars.length > 0 ? scalars : undefined;
   }
@@ -133,7 +177,10 @@ function argsFor(target: unknown, property: string, rule: string): readonly (str
  * later batch can decide whether to show more. ⛔ Nothing is de-duplicated by field: two rules are
  * two facts.
  */
-export function fieldFailures(errors: readonly ValidationError[], prefix = ''): FieldFailure[] {
+export function fieldFailures(
+  errors: readonly ValidationError[],
+  prefix = '',
+): FieldFailure[] {
   const out: FieldFailure[] = [];
 
   for (const error of errors) {
@@ -141,9 +188,17 @@ export function fieldFailures(errors: readonly ValidationError[], prefix = ''): 
 
     for (const rule of Object.keys(error.constraints ?? {})) {
       // `whitelistValidation` is `forbidNonWhitelisted`'s own constraint name.
-      const normalised = rule === 'whitelistValidation' ? UNKNOWN_PROPERTY_RULE : rule;
-      const params = normalised === UNKNOWN_PROPERTY_RULE ? undefined : argsFor(error.target, error.property, rule);
-      out.push(params ? { field, rule: normalised, params } : { field, rule: normalised });
+      const normalised =
+        rule === 'whitelistValidation' ? UNKNOWN_PROPERTY_RULE : rule;
+      const params =
+        normalised === UNKNOWN_PROPERTY_RULE
+          ? undefined
+          : argsFor(error.target, error.property, rule);
+      out.push(
+        params
+          ? { field, rule: normalised, params }
+          : { field, rule: normalised },
+      );
     }
 
     if (error.children && error.children.length > 0) {
@@ -159,7 +214,8 @@ function englishMessages(errors: readonly ValidationError[]): string[] {
   const out: string[] = [];
   for (const error of errors) {
     out.push(...Object.values(error.constraints ?? {}));
-    if (error.children && error.children.length > 0) out.push(...englishMessages(error.children));
+    if (error.children && error.children.length > 0)
+      out.push(...englishMessages(error.children));
   }
   return out;
 }
@@ -172,7 +228,9 @@ function englishMessages(errors: readonly ValidationError[]): string[] {
  * is the guard — a factory on one and not the other means every api e2e asserts a body no browser
  * ever receives.
  */
-export function validationExceptionFactory(errors: ValidationError[]): BadRequestException {
+export function validationExceptionFactory(
+  errors: ValidationError[],
+): BadRequestException {
   const body: ValidationFailureBody = {
     statusCode: 400,
     message: englishMessages(errors),

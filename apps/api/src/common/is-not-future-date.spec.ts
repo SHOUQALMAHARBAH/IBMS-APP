@@ -78,16 +78,21 @@ describe('the DTO rule and the service agree, which is the point of it', () => {
       '2026-11-30T00:00:00.000Z',
     ];
     for (const value of values) {
-      expect(refuses(value), `the DTO and the service disagree about ${value}`).toBe(
-        serviceRefuses(value),
-      );
+      expect(
+        refuses(value),
+        `the DTO and the service disagree about ${value}`,
+      ).toBe(serviceRefuses(value));
     }
   });
 
-  it('shares the service\'s tolerance constant rather than restating a number', () => {
+  it("shares the service's tolerance constant rather than restating a number", () => {
     // Inside the skew window: both admit it. One millisecond past: both refuse.
-    const inside = new Date(Date.now() + HISTORICAL_INSTANT_FUTURE_SKEW_MS - 1).toISOString();
-    const outside = new Date(Date.now() + HISTORICAL_INSTANT_FUTURE_SKEW_MS + 1).toISOString();
+    const inside = new Date(
+      Date.now() + HISTORICAL_INSTANT_FUTURE_SKEW_MS - 1,
+    ).toISOString();
+    const outside = new Date(
+      Date.now() + HISTORICAL_INSTANT_FUTURE_SKEW_MS + 1,
+    ).toISOString();
 
     expect(refuses(inside)).toBe(false);
     expect(serviceRefuses(inside)).toBe(false);
@@ -124,14 +129,16 @@ describe('what it refuses and what it leaves alone', () => {
     expect(refuses('1986-01-22')).toBe(false);
   });
 
-  it('⛔ DOES NOT REFUSE A MALFORMED VALUE — that is the shape rule\'s sentence, not this one', () => {
+  it("⛔ DOES NOT REFUSE A MALFORMED VALUE — that is the shape rule's sentence, not this one", () => {
     /*
      * Her #19 («أدخل تاريخاً صحيحاً») and #20 («سجلّ لما وقع فعلاً») are different sentences and send
      * a reader to different places. One wrong entry must not produce two complaints, so this rule
      * passes anything it cannot parse and the shape rule refuses it.
      */
     for (const value of ['yesterday', '', 'not-a-date', '2026-13-01']) {
-      expect(refuses(value), `${value} should be left to the shape rule`).toBe(false);
+      expect(refuses(value), `${value} should be left to the shape rule`).toBe(
+        false,
+      );
     }
 
     // And proven in the pair: a malformed OPTIONAL value fails on the shape rule ALONE.

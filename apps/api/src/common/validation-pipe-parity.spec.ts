@@ -35,15 +35,24 @@ import { describe, expect, it } from 'vitest';
 const API_SRC = join(__dirname, '..');
 const API_ROOT = join(API_SRC, '..');
 
-function readPipeOptions(path: string, label: string): { raw: string; options: string[] } {
+function readPipeOptions(
+  path: string,
+  label: string,
+): { raw: string; options: string[] } {
   const source = readFileSync(path, 'utf8');
   const start = source.indexOf('new ValidationPipe({');
-  expect(start, `${label} declares no ValidationPipe — this guard would be vacuous`).toBeGreaterThan(-1);
+  expect(
+    start,
+    `${label} declares no ValidationPipe — this guard would be vacuous`,
+  ).toBeGreaterThan(-1);
 
   // The options object ends at the first `})` that closes it. Nested braces do not occur in either
   // block today; a nested object would show up as a missing closing brace and fail loudly below.
   const end = source.indexOf('}),', start);
-  expect(end, `${label}'s ValidationPipe block is not closed where expected`).toBeGreaterThan(start);
+  expect(
+    end,
+    `${label}'s ValidationPipe block is not closed where expected`,
+  ).toBeGreaterThan(start);
 
   const raw = source.slice(start, end);
 
@@ -55,16 +64,34 @@ function readPipeOptions(path: string, label: string): { raw: string; options: s
    */
   const withoutComments = raw
     .replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\n]/g, ' '))
-    .replace(/(^|[^:])\/\/[^\n]*/g, (match, lead) => lead + ' '.repeat(Math.max(0, match.length - lead.length)));
+    /*
+     * ⚠️ BOTH CALLBACK PARAMETERS ARE ANNOTATED. `String.prototype.replace` types its replacer as
+     * `(substring: string, ...args: any[])`, so an un-annotated capture group is an `any` and every
+     * read off it is an `@typescript-eslint/no-unsafe-member-access` error. The rule is right: the
+     * group is only a `string` because the pattern says so, and writing it down is the assertion.
+     */
+    .replace(
+      /(^|[^:])\/\/[^\n]*/g,
+      (match: string, lead: string) =>
+        lead + ' '.repeat(Math.max(0, match.length - lead.length)),
+    );
 
-  const options = [...withoutComments.matchAll(/^\s*([A-Za-z][A-Za-z0-9]*):/gm)].map((m) => m[1]).sort();
-  expect(options.length, `${label}: no options parsed out of the pipe block`).toBeGreaterThan(0);
+  const options = [...withoutComments.matchAll(/^\s*([A-Za-z][A-Za-z0-9]*):/gm)]
+    .map((m) => m[1])
+    .sort();
+  expect(
+    options.length,
+    `${label}: no options parsed out of the pipe block`,
+  ).toBeGreaterThan(0);
   return { raw, options };
 }
 
 describe('the two ValidationPipe registrations do not diverge', () => {
   const bootstrap = readPipeOptions(join(API_SRC, 'main.ts'), 'main.ts');
-  const testApp = readPipeOptions(join(API_ROOT, 'test', 'utils', 'test-app.ts'), 'test-app.ts');
+  const testApp = readPipeOptions(
+    join(API_ROOT, 'test', 'utils', 'test-app.ts'),
+    'test-app.ts',
+  );
 
   it('configures the SAME option names in both places', () => {
     expect(testApp.options).toEqual(bootstrap.options);
@@ -92,7 +119,11 @@ describe('the two ValidationPipe registrations do not diverge', () => {
 
   it('names the same factory function in both, not merely some factory', () => {
     // Two different factories would satisfy every assertion above and produce two different bodies.
-    expect(bootstrap.raw).toContain('exceptionFactory: validationExceptionFactory');
-    expect(testApp.raw).toContain('exceptionFactory: validationExceptionFactory');
+    expect(bootstrap.raw).toContain(
+      'exceptionFactory: validationExceptionFactory',
+    );
+    expect(testApp.raw).toContain(
+      'exceptionFactory: validationExceptionFactory',
+    );
   });
 });
