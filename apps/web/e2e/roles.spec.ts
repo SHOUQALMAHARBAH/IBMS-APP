@@ -4,6 +4,7 @@ import { permissionsForRoles } from './fixtures/role-permissions';
 import {
   anchoredAttributes,
   anchoredCount,
+  expectAbsentWithin,
   expectNone,
 } from './support/anchored';
 
@@ -545,8 +546,21 @@ test('a permission save that would remove the last administrator shows her sente
    * reported with it.
    */
   await expect(page.getByText('Something went wrong — try again.')).toBeVisible();
-  // ⛔ AND THE api's OWN WORDS ARE NOWHERE.
-  await expect(page.getByText('last role whose holders have it')).toHaveCount(0);
+  /*
+   * ⛔ SCOPED, BECAUSE A PAGE-WIDE TEXT ABSENCE CAN MATCH AN ELEMENT THE TEST IS NOT ABOUT.
+   * `check:absence` refused the first version of this line — 44 page-wide `getByText` absences
+   * against a budget of 42 — and it was right: both of the two I added were the api's own prose
+   * asserted absent from the WHOLE PAGE, where what is being claimed is that it is absent from the
+   * BANNER. `expectAbsentWithin` takes a Locator, so the compiler refuses a page-wide root, and it
+   * asserts the scope VISIBLE first — which is the half that matters, because `toHaveCount(0)`
+   * passes on its first poll against a page that has not rendered yet.
+   *
+   * ⚠️ AND IT SURFACED IN CI RATHER THAN HERE, because I ran that gate BEFORE writing these
+   * corrections. A gate run before the last edit has checked the tree before the last edit.
+   */
+  await expectAbsentWithin(page.locator('main'), (scope) =>
+    scope.getByText('last role whose holders have it'),
+  );
   // And the save is NOT reported as having succeeded.
   await expect(page.getByText('Permissions saved.')).toHaveCount(0);
 });

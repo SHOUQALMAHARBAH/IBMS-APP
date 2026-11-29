@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { expectAbsentWithin } from "./support/anchored";
 
 /*
  * The two password flows: the mandatory first change (pre-auth) and the
@@ -315,7 +316,20 @@ test("a wrong current password shows her sentence and keeps the form", async ({ 
    * reuse refusal are now the SAME sentence, which is a real loss and is reported rather than hidden.
    */
   await expect(page.getByText("Something went wrong — try again.")).toBeVisible();
-  // ⛔ AND THE api's OWN WORDS ARE NOWHERE.
-  await expect(page.getByText("Current password is incorrect")).toHaveCount(0);
+  /*
+   * ⛔ SCOPED, BECAUSE A PAGE-WIDE TEXT ABSENCE CAN MATCH AN ELEMENT THE TEST IS NOT ABOUT.
+   * `check:absence` refused the first version of this line — 44 page-wide `getByText` absences
+   * against a budget of 42 — and it was right: both of the two I added were the api's own prose
+   * asserted absent from the WHOLE PAGE, where what is being claimed is that it is absent from the
+   * BANNER. `expectAbsentWithin` takes a Locator, so the compiler refuses a page-wide root, and it
+   * asserts the scope VISIBLE first — which is the half that matters, because `toHaveCount(0)`
+   * passes on its first poll against a page that has not rendered yet.
+   *
+   * ⚠️ AND IT SURFACED IN CI RATHER THAN HERE, because I ran that gate BEFORE writing these
+   * corrections. A gate run before the last edit has checked the tree before the last edit.
+   */
+  await expectAbsentWithin(page.locator("main"), (scope) =>
+    scope.getByText("Current password is incorrect"),
+  );
   await expect(page.getByLabel("Current password")).toBeVisible();
 });
