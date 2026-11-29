@@ -10,7 +10,6 @@ import {
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { hasPermission } from '../../lib/auth/permissions';
-import { ApiError } from '../../lib/auth/api-client';
 import {
   declareConflictOfInterest,
   listConflictOfInterestDisclosures,
@@ -24,6 +23,7 @@ import {
   successStyle,
 } from '../auth/auth-form.styles';
 import { formatDateTime } from '../../lib/i18n/format';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 /*
  * THE CONFLICT-OF-INTEREST DISCLOSURE REGISTER — decision 36.
@@ -83,7 +83,7 @@ export function ConflictOfInterestRegister() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError ? err.message : t('coiRegLoadError'),
+        actionErrorText(err, t, 'coiRegLoadError'),
       );
     }
   }, [canRead, t]);
@@ -112,7 +112,7 @@ export function ConflictOfInterestRegister() {
       await load();
     } catch (err) {
       setFormError(
-        err instanceof ApiError ? err.message : t('coiRegSaveError'),
+        actionErrorText(err, t, 'coiRegSaveError'),
       );
     } finally {
       setBusy(false);

@@ -35,6 +35,8 @@ import {
   Tiles,
   Tr,
 } from '../../../components/ui';
+import { actionErrorText } from '../../../lib/i18n/action-error';
+import { useFieldErrors } from '../../../lib/i18n/use-field-errors';
 
 /*
  * WHERE CLIENT MONEY IS SENT — the design pass's plain-list screen.
@@ -112,9 +114,7 @@ export default function PaymentChannelsPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'pcRefusalAct', 'payment-channel.read')
-          : err instanceof ApiError
-            ? err.message
-            : t('pcLoadError'),
+          : actionErrorText(err, t, 'pcLoadError'),
       );
     }
   }, [t]);
@@ -135,10 +135,35 @@ export default function PaymentChannelsPage() {
     return { active, disabled: (rows ?? []).length - active };
   }, [rows]);
 
+  /*
+   * OWNER DECISION 172 — her sentences, UNDER the field. And 176 ruling 2 — the line above.
+   *
+   * ⛔ «{الخانة}» is each control's own printed label. `accountLast4` is the one worth naming: the
+   * api validates it as four digits, and before this a reader who typed five saw
+   * `accountLast4 must match /^[0-9]{4}$/` — a regular expression over a box on a finance screen.
+   *
+   * ⚠️ AND `customerId` AND `insurerId` SHARE ONE CONTROL. The form sends whichever the owner type
+   * selects, so BOTH map to that picker's own label and only one can ever be refused at a time.
+   * Mapping only one would leave the other falling to a sentence that names no field — true, and
+   * less useful than the label the reader is looking at.
+   *
+   * ⛔ AND THE DISABLE ACTION IS NOT WIRED THROUGH THIS. It sends a path parameter and a reason and
+   * has no form of its own, so there is no box for «{الخانة}» to name; it keeps `actionErrorText`.
+   */
+  const addErrors = useFieldErrors({
+    customerId: t('pcCustomerIdLabel'),
+    insurerId: t('pcInsurerIdLabel'),
+    channelType: t('pcChannelTypeLabel'),
+    label: t('pcLabelLabel'),
+    bankName: t('pcBankNameLabel'),
+    accountLast4: t('pcAccountLabel'),
+  });
+
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();
     setBusy(true);
     setFormError(null);
+    addErrors.clear();
     try {
       await createPaymentChannel({
         ownerType,
@@ -156,7 +181,7 @@ export default function PaymentChannelsPage() {
       setAccountLast4('');
       await load();
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : t('pcAddError'));
+      addErrors.capture(err, 'pcAddError');
     } finally {
       setBusy(false);
     }
@@ -169,7 +194,7 @@ export default function PaymentChannelsPage() {
       await disablePaymentChannel(id);
       await load();
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : t('pcDisableError'));
+      setFormError(actionErrorText(err, t, 'pcDisableError'));
     } finally {
       setBusy(false);
     }
@@ -267,7 +292,7 @@ export default function PaymentChannelsPage() {
                 required
               />
             )}
-            <Field label={t('pcChannelTypeLabel')}>
+            <Field label={t('pcChannelTypeLabel')} error={addErrors.fieldError('channelType')}>
               {(p) => (
                 <Select
                   {...p}
@@ -282,7 +307,7 @@ export default function PaymentChannelsPage() {
                 </Select>
               )}
             </Field>
-            <Field label={t('pcLabelLabel')} required>
+            <Field label={t('pcLabelLabel')} required error={addErrors.fieldError('label')}>
               {(p) => (
                 <TextInput
                   {...p}
@@ -293,7 +318,7 @@ export default function PaymentChannelsPage() {
                 />
               )}
             </Field>
-            <Field label={t('pcBankNameLabel')}>
+            <Field label={t('pcBankNameLabel')} error={addErrors.fieldError('bankName')}>
               {(p) => (
                 <TextInput {...p} value={bankName} onChange={(e) => setBankName(e.target.value)} />
               )}
@@ -314,7 +339,7 @@ export default function PaymentChannelsPage() {
               `aria-label` on a control that already has a visible label is a second answer to what
               the control is called, and the copy nobody proof-reads is the one that drifts.
             */}
-            <Field label={t('pcAccountLabel')}>
+            <Field label={t('pcAccountLabel')} error={addErrors.fieldError('accountLast4')}>
               {(p) => (
                 <TextInput
                   {...p}
@@ -332,7 +357,14 @@ export default function PaymentChannelsPage() {
         </Card>
       ) : null}
 
-      {formError ? <ErrorState title={formError} /> : null}
+      {/*
+        OWNER DECISION 176 RULING 2 — the line above the form when two or more fields are wrong, a
+        business refusal where the server named no field, and nothing where exactly one is wrong.
+        `formError` comes FIRST because the DISABLE action sets it and carries no fields at all.
+      */}
+      {formError ?? addErrors.banner ? (
+        <ErrorState title={(formError ?? addErrors.banner) as string} />
+      ) : null}
 
       {loadError ? (
         <ErrorState title={loadError} />

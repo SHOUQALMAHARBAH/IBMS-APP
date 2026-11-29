@@ -50,6 +50,16 @@ interface TokenExchangeResult {
  * because it is the only place a refresh token exists in plaintext — for the
  * few lines between receiving it and encrypting it.
  */
+/**
+ * The stable name for «this deployment has no OAuth application for that provider».
+ *
+ * OWNER DECISION 172's rule, one layer out from the validation pipe: a screen discriminates on a
+ * CODE, never on prose. ⛔ Exported so the web's own constant can be pinned to it rather than
+ * retyped — the two live in different workspaces, so a shared literal is the most they can share,
+ * and a test asserting they agree is what keeps them from drifting.
+ */
+export const EMAIL_OAUTH_APP_NOT_CONFIGURED = 'EMAIL_OAUTH_APP_NOT_CONFIGURED';
+
 @Injectable()
 export class OrganizationEmailIntegrationService {
   private readonly logger = new Logger(
@@ -76,12 +86,29 @@ export class OrganizationEmailIntegrationService {
         ? this.config.microsoft365
         : this.config.googleWorkspace;
     if (!app) {
-      // A deployment-side gap, so it is stated as one. The administrator cannot
-      // fix this from the UI and should not be told to try.
-      throw new UnprocessableEntityException(
-        `No OAuth application is configured on this deployment for ${provider}. ` +
+      /*
+       * A deployment-side gap, so it is stated as one. The administrator cannot fix this from the
+       * UI and should not be told to try.
+       *
+       * 🔴 AND IT CARRIES A CODE NOW — OWNER DECISION 172, message 62.
+       *
+       * The web screen used to recognise this refusal by `error.message.includes('No OAuth
+       * application is configured')`, which makes a SENTENCE a wire format: reword the prose below
+       * for clarity and the screen silently stops recognising its own case, falling back to a
+       * generic action error. That is exactly the failure `field-error.ts` refuses to allow for
+       * validation failures, and it was live here on the one screen whose whole subject is a
+       * deployment gap.
+       *
+       * ⛔ The message itself is NOT changed: it names the environment variables an operator has to
+       * set, and `settings/email` shows it to a System/Security Administrator alone by the frontend
+       * directive's own reservation of implementation detail. The code is ADDITIVE.
+       */
+      throw new UnprocessableEntityException({
+        code: EMAIL_OAUTH_APP_NOT_CONFIGURED,
+        message:
+          `No OAuth application is configured on this deployment for ${provider}. ` +
           `Set the EMAIL_${provider === 'MICROSOFT365' ? 'MS' : 'GOOGLE'}_CLIENT_ID / _CLIENT_SECRET / _REDIRECT_URI environment variables.`,
-      );
+      });
     }
     return app;
   }

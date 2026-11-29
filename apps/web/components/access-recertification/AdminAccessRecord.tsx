@@ -30,7 +30,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CombinedDutyOnRecord } from "../ui/CombinedDutyOnRecord";
-import { ApiError } from "../../lib/auth/api-client";
 import { useLanguage } from "../../lib/i18n/language-context";
 import { errorStyle } from "../auth/auth-form.styles";
 import {
@@ -41,6 +40,7 @@ import {
   type RecertificationItem,
 } from "../../lib/access-recertification/access-recertification-api";
 import type { TranslationKey } from "../../lib/i18n/translations";
+import { actionErrorText } from "../../lib/i18n/action-error";
 
 /**
  * A TOTAL map, not a concatenated key.
@@ -77,7 +77,7 @@ export function AdminAccessRecord() {
       } catch (error) {
         if (live)
           setLoadError(
-            error instanceof ApiError ? error.message : t("acrAdminLoadFailed"),
+            actionErrorText(error, t, "acrAdminLoadFailed"),
           );
       }
     })();
@@ -94,7 +94,7 @@ export function AdminAccessRecord() {
       } catch (error) {
         setItems(null);
         setLoadError(
-          error instanceof ApiError ? error.message : t("acrAdminLoadFailed"),
+          actionErrorText(error, t, "acrAdminLoadFailed"),
         );
       }
     },

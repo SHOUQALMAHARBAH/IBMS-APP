@@ -2,13 +2,13 @@
 
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import { getSecurityConfig, type SecurityConfig } from '../../lib/auth/auth-api';
-import { ApiError } from '../../lib/auth/api-client';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { errorStyle } from '../auth/auth-form.styles';
 import type { PluralKey } from '../../lib/i18n/plurals';
 import type { TranslationKey } from '../../lib/i18n/translations';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 /*
  * THE OFFICE'S OWN SESSION AND LOCKOUT POLICY — OWNER DECISION 47, THE READ HALF.
@@ -147,7 +147,7 @@ export function OfficeSecurityConfiguration() {
       setLoadError(null);
     } catch (err) {
       setConfig(null);
-      setLoadError(err instanceof ApiError ? err.message : t('secCfgLoadError'));
+      setLoadError(actionErrorText(err, t, 'secCfgLoadError'));
     }
   }, [t]);
 

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { ApiError } from '../../lib/auth/api-client';
 import {
   getDpoDesignation,
   isCombinedDeclarationRequired,
@@ -16,6 +15,7 @@ import {
   successStyle,
 } from '../auth/auth-form.styles';
 import { formatDateTime } from '../../lib/i18n/format';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 /**
  * MODULE 0-ب — WHO HOLDS THE DPO ASSIGNMENT, AND THE ACKNOWLEDGEMENT WHEN THAT IS THE MANAGER.
@@ -71,7 +71,7 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
     } catch (err) {
       setView(null);
       setLoadError(
-        err instanceof ApiError ? err.message : t('dpoAssignLoadError'),
+        actionErrorText(err, t, 'dpoAssignLoadError'),
       );
     }
   }, [t]);
@@ -123,7 +123,7 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
       // permitted — a generic failure here would read as a refusal of the thing it explicitly allows.
       if (isCombinedDeclarationRequired(err)) setServerAsked(true);
       setFormError(
-        err instanceof ApiError ? err.message : t('dpoAssignSaveError'),
+        actionErrorText(err, t, 'dpoAssignSaveError'),
       );
     } finally {
       setBusy(false);

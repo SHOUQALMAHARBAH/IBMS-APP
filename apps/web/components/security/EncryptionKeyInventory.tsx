@@ -5,11 +5,11 @@ import {
   listEncryptionKeys,
   type EncryptionKeyMetadata,
 } from '../../lib/security/encryption-key-api';
-import { ApiError } from '../../lib/auth/api-client';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { errorStyle } from '../auth/auth-form.styles';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 /*
  * THE PII FIELD-ENCRYPTION KEY INVENTORY.
@@ -59,7 +59,7 @@ export function EncryptionKeyInventory() {
       setLoadError(null);
     } catch (err) {
       setRows(null);
-      setLoadError(err instanceof ApiError ? err.message : t('secKeysLoadError'));
+      setLoadError(actionErrorText(err, t, 'secKeysLoadError'));
     }
   }, [t]);
 

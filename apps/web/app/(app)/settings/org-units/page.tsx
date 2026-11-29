@@ -40,6 +40,7 @@ import {
   orgUnitRowStyle,
 } from '../../../../components/admin/admin.styles';
 import { permissionRefusalAnyOf } from '../../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 /**
  * Departments and branches — the smallest thing that makes the person form honest.
@@ -140,11 +141,17 @@ export default function OrgUnitsPage() {
     setBranches(canReadBranch ? ((values.branches as OrgUnit[]) ?? null) : []);
     const first = failures[0]?.error;
     setLoadError(
+      /*
+       * OWNER DECISION 172 — the api's own message no longer joins this sentence.
+       *
+       * It read «{commonListsMissing} {which lists} — {the first failure's English}». The screen's
+       * own half already names WHICH lists failed, which is the actionable part; what is dropped is
+       * the first failure's English prose. ⚠️ So the `ApiError` branch and the plain branch now
+       * produce the same text, and the branch is gone rather than left as two identical arms.
+       */
       failures.length === 0
         ? null
-        : first instanceof ApiError
-          ? `${t('commonListsMissing')} ${namedFailures(failures)} — ${first.message}`
-          : `${t('commonListsMissing')} ${namedFailures(failures)}`,
+        : `${t('commonListsMissing')} ${namedFailures(failures)}`,
     );
   }, [canReadDept, canReadBranch, t]);
 
@@ -171,7 +178,7 @@ export default function OrgUnitsPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('orgUnitLoadError'),
+        actionErrorText(err, t, 'orgUnitLoadError'),
       );
     } finally {
       setBusy(false);
