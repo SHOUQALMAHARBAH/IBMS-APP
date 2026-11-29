@@ -86,6 +86,11 @@ interface Opts {
   policyStatus?: string;
   existingPolicy?: unknown;
   decision?: unknown; // undefined -> ACCEPT; null -> none
+  /**
+   * MESSAGE 60 §1 — what `findAcceptedCoverageForOpportunity` answers. `undefined` -> null, which
+   * is the state the dev database is in on every row; an object -> that agreed coverage.
+   */
+  acceptedCoverage?: { limits: unknown } | null;
   scheduleOpen?: boolean;
   transitionRejects?: boolean;
   artifactsReject?: boolean;
@@ -289,8 +294,22 @@ function makeDeps(opts: Opts = {}) {
       },
     },
   });
+  /*
+   * MESSAGE 60 §1 — the AGREED coverage the policy quality check's form prefills from.
+   *
+   * `null` by default, which is the state 225 of 225 quotations on the dev database are in:
+   * `Quotation.limits` is accepted by the capture DTO and never filled by the seed. A mock that
+   * returned figures by default would make every test in this file exercise a branch almost no
+   * real row reaches.
+   */
+  const findAcceptedCoverageForOpportunity = vi
+    .fn()
+    .mockResolvedValue(
+      opts.acceptedCoverage === undefined ? null : opts.acceptedCoverage,
+    );
   const recommendations = {
     findByOpportunityId: findRecommendationByOpportunityId,
+    findAcceptedCoverageForOpportunity,
   } as unknown as RecommendationRepository;
 
   const findClientDecisionByOpportunityId = vi
@@ -447,6 +466,7 @@ function makeDeps(opts: Opts = {}) {
       attachDocuments,
       findOpportunityById,
       findRecommendationByOpportunityId,
+      findAcceptedCoverageForOpportunity,
       findClientDecisionByOpportunityId,
       findCustomerById,
       findLicenseTerms,
@@ -1161,6 +1181,81 @@ describe('PolicyService', () => {
       await expect(service.get('pol-1', sales())).rejects.toThrow(
         NotFoundException,
       );
+    });
+  });
+
+  /*
+   * MESSAGE 60 §1 — THE DETAIL READ CARRIES THE COVERAGE THE CLIENT AGREED TO.
+   *
+   * The policy quality check's form prefills its `limits` rows from the accepted quotation, and it
+   * cannot fetch them itself: `GET /recommendations` is gated on `recommendation.read`, held by four
+   * roles, and POLICY_CHECKING_OFFICER — the one role whose entire job is this check — is not among
+   * them. So the figures travel WITH the policy. Owner decision 170's shape.
+   */
+  describe('getDetail — the agreed coverage travels with the policy', () => {
+    it('sends the accepted quotation limits, read for THIS policy opportunity', async () => {
+      const { service, mocks } = makeDeps({
+        acceptedCoverage: { limits: { 'لكل حادث': '63484.000' } },
+      });
+
+      const view = await service.getDetail('pol-1', placement());
+
+      expect(view.acceptedCoverage).toEqual({
+        limits: { 'لكل حادث': '63484.000' },
+      });
+      expect(mocks.findAcceptedCoverageForOpportunity).toHaveBeenCalledWith(
+        'opp-1',
+      );
+    });
+
+    it('sends null where no agreed figures are on record — the state 225 of 225 dev quotations are in', async () => {
+      // ⛔ NOT an empty object. "No agreed figures on record" and "an agreement that listed no
+      // limits" are different states and the form distinguishes them.
+      const { service } = makeDeps();
+      expect(
+        (await service.getDetail('pol-1', placement())).acceptedCoverage,
+      ).toBeNull();
+    });
+
+    it('still carries everything the plain view carries — it ADDS a field and replaces nothing', async () => {
+      const { service } = makeDeps();
+      const plain = await service.get('pol-1', placement());
+      const detail = await service.getDetail('pol-1', placement());
+
+      /*
+       * THE KEY SET, not the values — and the first version of this test compared the values and
+       * failed, which is why the distinction is written down.
+       *
+       * `policyRow()` stamps `createdAt: new Date()` on every call, so two independent reads of the
+       * same fixture differ by a millisecond and a deep comparison reports a payload change that is
+       * really a clock tick. The CLAIM being made here is structural anyway: a detail read that
+       * quietly reshaped or dropped a field would break every screen reading the policy, and
+       * `GET /policies/:id` is the only read `/policies/[id]` makes.
+       */
+      expect(Object.keys(detail).sort()).toEqual(
+        [...Object.keys(plain), 'acceptedCoverage'].sort(),
+      );
+
+      // And the identity fields really are the same record, which is what makes the key comparison
+      // above a comparison of two views of ONE policy rather than of two unrelated objects.
+      expect(detail.id).toBe(plain.id);
+      expect(detail.opportunityId).toBe(plain.opportunityId);
+      expect(detail.status).toBe(plain.status);
+      expect(detail.checking).toEqual(plain.checking);
+    });
+
+    it('⛔ enforces visibility BEFORE reading the agreed figures', async () => {
+      /*
+       * The order matters: the agreed coverage is a policy's own commercial terms, so a caller who
+       * cannot see the policy must not reach them. `loadVisible` runs first and throws, and the
+       * assertion is that the recommendation read never happened — not merely that the call
+       * rejected, which it would even if the figures had been fetched first and thrown away.
+       */
+      const { service, mocks } = makeDeps({ customerOwner: 'someone-else' });
+      await expect(service.getDetail('pol-1', sales())).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mocks.findAcceptedCoverageForOpportunity).not.toHaveBeenCalled();
     });
   });
 });

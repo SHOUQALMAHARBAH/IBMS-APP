@@ -172,3 +172,44 @@ export interface ClaimPickerResult {
 export function searchClaims(term: string): Promise<ClaimPickerResult[]> {
   return apiGet(`/claims/search?q=${encodeURIComponent(term)}`);
 }
+
+/**
+ * `GET /vendors/search` — the vendor chooser on `/data-sharing-approvals`, OWNER DECISION 170.
+ *
+ * ## The LAST typed entity identifier in the product
+ *
+ * «معرّف المورّد» asked for a uuid. Message 57 §4 measured the four fields it was asked about and
+ * found three already had pickers; this one had no route, no `VENDOR_SEARCH_CODES` and no `vendor`
+ * member of `EntityKind` to point at.
+ *
+ * ## The clearest non-no-op widening of the eight
+ *
+ * Its gate is `vendor.read` PLUS the screen's own `data-sharing.request` (ruling 1), and measured on
+ * the seeded grid that admits FOUR roles `vendor.read` alone refuses: CLAIMS_OFFICER,
+ * FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER and SALES_RELATIONSHIP_OFFICER — four of
+ * the five roles whose job includes requesting a data share. The exact set, before and after, is
+ * pinned by name in `apps/api/src/modules/rbac/route-role-reach.spec.ts`.
+ *
+ * ## TWO FIELDS AND AN ID, and ruling 3 is why
+ *
+ * A `Vendor` carries `riskTier` — the office's own risk assessment of a counterparty — plus the
+ * annual-review date and the two termination fields. Ruling 3 bounds a widened route to what the
+ * picker DISPLAYS, so this route reads nothing else from the database at all:
+ * `vendor-search-narrowness.inventory.spec.ts` fails on a fourth field AND on a column added to the
+ * query, which a request test could not catch.
+ */
+export interface VendorPickerResult {
+  id: string;
+  name: string;
+  /**
+   * The STORED machine value (`it_cloud`, `loss_adjuster`, …), mapped to a word at RENDER through
+   * `ENUM_LABEL.VendorType` — never here. A label resolved at fetch time is pinned to whatever
+   * language was active when the keystroke went out, which is the measured defect `DetailPart`
+   * exists to prevent.
+   */
+  vendorType: string;
+}
+
+export function searchVendors(term: string): Promise<VendorPickerResult[]> {
+  return apiGet(`/vendors/search?q=${encodeURIComponent(term)}`);
+}

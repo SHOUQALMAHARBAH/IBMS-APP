@@ -55,6 +55,13 @@ ENTITIES: dict[str, list[str]] = {
     # (see `common/picker-search.config.ts`), every `complaint.log` holder reaches the claim route, so
     # this entry reports `ok` and the join becomes visible instead of being defended by tests alone.
     "claim": ["claimId"],
+    # OWNER DECISION 170, applied in message 60 §2. `/data-sharing-approvals` is the only screen that
+    # names a vendor by id (measured: one `page.tsx` under `app/(app)` contains `vendorId`), and it
+    # was the LAST typed entity identifier in the product. Kept here for the same reason the claim
+    # row is: `vendor.read` plus the screen's own `data-sharing.request` means every requester
+    # reaches the route, so this entry reports `ok` and the join becomes visible rather than being
+    # defended by tests alone.
+    "vendor": ["vendorId"],
 }
 
 PERMISSION_PATTERNS = [

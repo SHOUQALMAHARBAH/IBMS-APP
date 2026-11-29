@@ -334,6 +334,36 @@ const DECIDED: {
     ],
   },
   {
+    route: 'GET /vendors/search',
+    why:
+      'OWNER DECISION 170, applied in message 60 §2 — the CLEAREST non-no-op of the nine picker ' +
+      'routes. `/data-sharing-approvals` asks which vendor a data share is requested WITH and the ' +
+      'request form is gated on `data-sharing.request`; measured on the seeded grid, `vendor.read` ' +
+      'alone refuses FOUR of that code five holders — CLAIMS_OFFICER, FINANCE_COLLECTIONS_OFFICER, ' +
+      'PLACEMENT_TECHNICAL_OFFICER and SALES_RELATIONSHIP_OFFICER — so four of the five roles whose ' +
+      'job includes requesting a data share could not open the register the field was asking them ' +
+      'to copy an id out of. Admitted set BEFORE the widening was five ' +
+      '(BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER, ' +
+      'OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR); adding `data-sharing.request` takes it ' +
+      'to the nine below. A ROUTE widening and never a grant (ruling 2) — no role received a code, ' +
+      'and decision 131 is untouched. `data-sharing.approve` is deliberately NOT in the list: its ' +
+      'one holder (DATA_PROTECTION_OFFICER) already arrives on `vendor.read`, so it could never ' +
+      'decide anything. What keeps it safe is ruling 3: the result is the name and the type, three ' +
+      'fields, pinned by `vendor-search-narrowness.inventory.spec.ts` — and NOT `riskTier`, the ' +
+      'office own risk assessment of a counterparty.',
+    roles: [
+      'BRANCH_DEPARTMENT_MANAGER',
+      'CLAIMS_OFFICER',
+      'COMPLIANCE_OFFICER',
+      'DATA_PROTECTION_OFFICER',
+      'FINANCE_COLLECTIONS_OFFICER',
+      'OFFICE_ADMINISTRATOR',
+      'PLACEMENT_TECHNICAL_OFFICER',
+      'SALES_RELATIONSHIP_OFFICER',
+      'SYSTEM_SECURITY_ADMINISTRATOR',
+    ],
+  },
+  {
     route: 'GET /admin/users/search',
     why:
       'OWNER DECISION 170, 2026-11-28 — the same decision as the row above and the OPPOSITE ' +
@@ -461,6 +491,71 @@ describe('a widened route is specified by the exact role set that reaches it', (
     }
   });
 
+  it('a CUSTOM office role holding `data-sharing.request` ALONE reaches the vendor picker', () => {
+    /*
+     * 🔴 THE NEW-OFFICE HALF OF DECISION 170, FOR THE VENDOR ROUTE — message 60 §2.
+     *
+     * Decision 131: a new office starts with the OFFICE_ADMINISTRATOR role and nothing else, and
+     * defines the rest itself. So the ordinary shape of a real office is a role carrying exactly the
+     * codes one job needs — here, a data-sharing requester who was never given the vendor register's
+     * read code, because reading the register is not their job. On the seeded grid four such roles
+     * already exist (CLAIMS_OFFICER, FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER,
+     * SALES_RELATIONSHIP_OFFICER), and this asserts the SINGLE-code case they generalise.
+     */
+    const customRole = new Set(['data-sharing.request']);
+    const codes = routes.get('GET /vendors/search');
+    expect(
+      codes,
+      'GET /vendors/search is not a route in any controller',
+    ).toBeDefined();
+    expect(
+      codes!.some((c) => customRole.has(c)),
+      'GET /vendors/search refuses a role holding `data-sharing.request` alone. ' +
+        '/data-sharing-approvals is gated on that code and needs this picker to name the vendor a ' +
+        'share is requested with, so decision 170 ruling 1 puts the code in the route any-of.',
+    ).toBe(true);
+
+    /*
+     * AND THE OPPOSITE DIRECTION, so this does not become "every route admits everybody".
+     */
+    for (const route of [
+      'GET /employees/search',
+      'GET /claims/search',
+      'GET /admin/branches/search',
+    ]) {
+      expect(
+        routes.get(route)!.some((c) => customRole.has(c)),
+        `${route} admits a role holding \`data-sharing.request\` alone. Decision 170 opens the ` +
+          'pickers a SCREEN needs, not every picker in the product.',
+      ).toBe(false);
+    }
+  });
+
+  it('a REAL NEW OFFICE reaches the vendor picker on the register own read code', () => {
+    /*
+     * The other end of decision 131: the ONE role a brand-new office is given. It holds
+     * `vendor.read` and NOT `data-sharing.request`, so it reaches this route by the register's own
+     * code and the widening is invisible there — which is correct rather than a gap: an office that
+     * has not yet defined a data-sharing role has nobody to be stuck.
+     *
+     * ⚠️ Pinned in BOTH directions, because the second half is the one that would quietly change:
+     * if the office-administrator role were ever given `data-sharing.request`, this route would stop
+     * being the clean illustration of "a route widening reaches nobody in a new office" and the
+     * comment in `picker-search.config.ts` would be wrong.
+     */
+    const officeAdmin = roles.get('OFFICE_ADMINISTRATOR');
+    expect(
+      officeAdmin,
+      'OFFICE_ADMINISTRATOR is not a seeded role',
+    ).toBeDefined();
+    expect(officeAdmin!.has('vendor.read')).toBe(true);
+    expect(
+      officeAdmin!.has('data-sharing.request'),
+      'OFFICE_ADMINISTRATOR now holds `data-sharing.request`. The vendor route is documented in ' +
+        '`picker-search.config.ts` as invisible in a real new office on that basis; update both.',
+    ).toBe(false);
+  });
+
   it('resolves a SPREAD of a named code list, which is how every picker route is declared', () => {
     /*
      * THE MECHANISM, PINNED RATHER THAN INCIDENTALLY EXERCISED.
@@ -469,7 +564,7 @@ describe('a widened route is specified by the exact role set that reaches it', (
      * blindness was found in the first place. But they would fail for a reason that reads like a
      * wrong role set rather than like a parser fault, so the parser is asserted on its own.
      *
-     * All EIGHT picker routes are checked, not only the two this decision touched: every one is
+     * All NINE picker routes are checked, not only the ones a decision touched: every one is
      * declared `@RequirePermissions(...X_SEARCH_CODES)`, and before this parser understood a spread
      * each of them resolved to zero codes and therefore read as reachable by nobody.
      */
@@ -482,6 +577,7 @@ describe('a widened route is specified by the exact role set that reaches it', (
       'GET /admin/branches/search',
       'GET /documents/search',
       'GET /claims/search',
+      'GET /vendors/search',
     ]) {
       expect(
         routes.get(route)?.length ?? 0,

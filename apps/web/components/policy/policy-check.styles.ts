@@ -1,0 +1,70 @@
+import type { CSSProperties } from 'react';
+
+/*
+ * The policy quality check's form and result — message 60 §1.
+ *
+ * A `.styles.ts` file rather than objects written at the call site, because `check:inline-styles`
+ * holds a SCREEN_BUDGET that MAY ONLY FALL (1050 as of decision 170) and a new table would
+ * otherwise push it up. Same move `/complaints` made when its five objects went to
+ * `complaints.styles.ts`.
+ */
+
+/** The whole block: the form and, where a check has run, its result. */
+export const checkBlockStyle: CSSProperties = {
+  marginTop: '0.8rem',
+  maxWidth: '44rem',
+};
+
+/** One of the four coverage dimensions, with its heading and its rows. */
+export const checkGroupStyle: CSSProperties = {
+  marginTop: '0.7rem',
+};
+
+export const checkGroupHeadingStyle: CSSProperties = {
+  fontWeight: 600,
+  fontSize: 'var(--text-sm)',
+  margin: '0 0 0.25rem',
+};
+
+/** One editable row: the item's name, its figure, and the remove control. */
+export const checkRowStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '0.4rem',
+  marginBottom: '0.3rem',
+};
+
+/**
+ * The item's name — the STORED key, which is Arabic in the demo data and an office's own word
+ * elsewhere. A fixed inline-size so the figure inputs line up into a column the eye can scan;
+ * `overflowWrap` because an office may type a long term and the row must not push the block wide.
+ */
+export const checkRowKeyStyle: CSSProperties = {
+  inlineSize: '12rem',
+  flex: 'none',
+  fontSize: 'var(--text-sm)',
+  overflowWrap: 'anywhere',
+};
+
+export const checkRowValueStyle: CSSProperties = {
+  flex: '1 1 auto',
+  minInlineSize: '6rem',
+};
+
+/** Says what the agreed coverage left unsaid, and why the check cannot run yet. */
+export const checkBlockedReasonStyle: CSSProperties = {
+  margin: '0.4rem 0 0',
+  fontSize: 'var(--text-sm)',
+  color: 'var(--ink-secondary)',
+};
+
+/** A row whose two sides disagree — the line a reader of the result is looking for. */
+export const checkResultDiffCellStyle: CSSProperties = {
+  color: 'var(--danger-ink)',
+  fontWeight: 600,
+};
+
+/** The absence marker in a result cell: this side said nothing about this item. */
+export const checkResultNoneStyle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+};

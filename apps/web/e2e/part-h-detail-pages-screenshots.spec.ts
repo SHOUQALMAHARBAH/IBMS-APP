@@ -73,6 +73,22 @@ const POLICY_FIXTURE = {
       commission: '1,500.00 JOD',
     },
   },
+  /*
+   * MESSAGE 60 §1 — `schedules` AND `checking` ADDED, because the wire always carries them.
+   *
+   * ⛔ THE FIXTURE WAS WRONG, NOT THE SCREEN. `PolicyView.schedules` is `PolicyScheduleView[]` and
+   * is never absent; this hand-written partial simply omitted it, and nothing read it until the
+   * policy check's form started deriving its rows from the open schedule. A `?? []` in the
+   * component would have hidden a wire shape the api is asserted to send — the message-47 §33
+   * ruling, applied the same way the five invoice-envelope fixtures were.
+   *
+   * EMPTY arrays rather than invented coverage: this policy is `DELIVERED`, which is past the
+   * checking gate, so the form does not render for it and a seeded schedule would be decoration.
+   */
+  schedules: [],
+  documents: [],
+  checking: null,
+  acceptedCoverage: null,
   createdAt: '2026-02-15T09:00:00.000Z',
   updatedAt: '2026-02-25T16:20:00.000Z',
 };

@@ -244,6 +244,9 @@ export const COMMON = {
      *     أخرى.» — tells the reader to try another STATUS, and a picker has no status control.
      */
     entitySearchClaimLabel: 'بحث',
+    entitySearchVendorPlaceholder: 'الاسم',
+    entitySearchVendorNoMatches: 'لا يوجد مورّد يطابق بحثك.',
+    entitySearchVendorError: 'تعذّر تحميل المورّدين — حاول مرة أخرى.',
     entitySearchClaimPlaceholder: 'رقم المطالبة',
     entitySearchClaimNoMatches: 'لا توجد مطالبة تطابق هذا البحث.',
     entitySearchClaimError: 'تعذر تحميل المطالبات — حاول مرة أخرى.',
@@ -515,6 +518,9 @@ export const COMMON = {
     entitySearchDocumentNoMatches: 'No document matches what you entered.',
     entitySearchDocumentError: 'The document search could not run. Try again.',
     entitySearchClaimLabel: 'Search',
+    entitySearchVendorPlaceholder: 'Name',
+    entitySearchVendorNoMatches: 'No vendors match your search.',
+    entitySearchVendorError: 'Could not load vendors — try again.',
     entitySearchClaimPlaceholder: 'Claim number',
     entitySearchClaimNoMatches: 'No claim matches this search.',
     entitySearchClaimError: 'Could not load claims — try again.',

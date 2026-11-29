@@ -2561,13 +2561,15 @@ test("a Policy Checking Officer runs the QC check and sees a discrepancy block D
   ).toBeVisible();
   await expect(page.getByText("Quality-control check")).toBeVisible();
 
-  // requested buildings limit higher than the issued 5,000,000 -> discrepancy
-  await page
-    .getByLabel("Requested limits (JSON)")
-    .fill('{ "buildings": "8000000.000" }');
-  await page
-    .getByLabel("Requested sums insured (JSON)")
-    .fill('{ "total": "5000000.000" }');
+  /*
+   * 🔴 CORRECTED, NOT DELETED — message 60 §1. This used to type two raw JSON objects into two
+   * textareas. The form is a table now and its rows ARE the keys the open schedule carries, so the
+   * labels are `buildings` and `total` — the stored keys themselves, which is what makes a
+   * key-name mismatch unreachable. Requested 8,000,000 against the issued 5,000,000 is still the
+   * discrepancy this test is about, and it is now a FIGURE difference rather than a typing accident.
+   */
+  await page.getByLabel("buildings", { exact: true }).fill("8000000.000");
+  await page.getByLabel("total", { exact: true }).fill("5000000.000");
   await page.getByRole("button", { name: "Run check" }).click();
 
   await expect
@@ -2606,13 +2608,10 @@ test("records policy delivery and the client receipt acknowledgement", async ({
     page.getByRole("heading", { name: "Policy", exact: true }),
   ).toBeVisible();
 
-  // clean QC check -> VERIFIED, which reveals the "Record delivery" form
-  await page
-    .getByLabel("Requested limits (JSON)")
-    .fill('{ "buildings": "5000000.000" }');
-  await page
-    .getByLabel("Requested sums insured (JSON)")
-    .fill('{ "total": "5000000.000" }');
+  // clean QC check -> VERIFIED, which reveals the "Record delivery" form.
+  // CORRECTED with the discrepancy test above: the rows are the schedule's own keys now.
+  await page.getByLabel("buildings", { exact: true }).fill("5000000.000");
+  await page.getByLabel("total", { exact: true }).fill("5000000.000");
   await page.getByRole("button", { name: "Run check" }).click();
 
   await expect(

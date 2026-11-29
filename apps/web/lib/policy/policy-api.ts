@@ -71,6 +71,43 @@ export interface PolicySchedule {
   createdAt: string;
 }
 
+/**
+ * One `limits` / `sumsInsured` item compared across the two sides, exactly as
+ * `policy-checking.config.ts#FieldComparison` sends it. An item present on only one side carries
+ * `null` for the other and `match: false`.
+ */
+export interface CoverageFieldComparison {
+  key: string;
+  requested: string | null;
+  issued: string | null;
+  match: boolean;
+}
+
+/** A `namedPerils` / `extensions` set comparison — `policy-checking.config.ts#ListComparison`. */
+export interface CoverageListComparison {
+  requested: string[];
+  issued: string[];
+  missing: string[];
+  extra: string[];
+  match: boolean;
+}
+
+/**
+ * The server's line-by-line verdict, stored on `PolicyChecking.checklistResult` and sent back on
+ * the policy.
+ *
+ * DECLARED HERE rather than left as `unknown` because message 60 §1 renders it: the screen showed
+ * the whole check as one «يوجد اختلاف» and the only detail was `discrepancyDetail`, an English
+ * prose blob assembled on the server. The per-item result has reached the wire since Process 20
+ * shipped — nothing on a screen read it.
+ */
+export interface CoverageChecklist {
+  limits: CoverageFieldComparison[];
+  sumsInsured: CoverageFieldComparison[];
+  namedPerils: CoverageListComparison;
+  extensions: CoverageListComparison;
+}
+
 export interface PolicyChecking {
   placedByUserId: string;
   checkedByUserId: string | null;
@@ -149,6 +186,31 @@ export interface Policy {
    * list; a surface that showed one without this block would read as a live record.
    */
   discard: DiscardBlock | null;
+}
+
+/**
+ * The coverage the client AGREED to, as the accepted quotation recorded it. Sent by
+ * `GET /policies/:id` only.
+ *
+ * ONE field, because `Quotation` carries one of the four dimensions the check compares —
+ * `sumsInsured`, `namedPerils` and `extensions` are columns on `PolicySchedule` and on no other
+ * model in the database. `limits` is `unknown` because the column is `Json?`; it is narrowed in
+ * `policy-check-form.ts`, once, rather than asserted at each call site.
+ */
+export interface AcceptedCoverage {
+  limits: unknown;
+}
+
+/**
+ * A policy as the DETAIL read returns it.
+ *
+ * DERIVED from `Policy`, never re-declared beside it — the discipline `/policies/[id]`'s own header
+ * already states, and which this type now makes available instead of leaving each page to intersect
+ * its own guess. That page's hand-written `recommendation` field is exactly what the discipline was
+ * meant to prevent: it has never been sent by any route.
+ */
+export interface PolicyDetail extends Policy {
+  acceptedCoverage: AcceptedCoverage | null;
 }
 
 export interface RequestedCoverageInput {

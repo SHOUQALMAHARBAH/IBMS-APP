@@ -45,7 +45,13 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # converted. 130 before, and the arithmetic predicted 122 - two of the eight sites I removed were
 # inside COMMENTS, which this script strips and the `grep -c` I counted with does not. A ratchet,
 # never a target: it may only FALL.
-BUDGET = 108
+# 108 -> 107 on 2026-11-29: MESSAGE 60 §1. The policy quality check's form carried its guidance
+# note in `style={{ opacity: 0.7, ... }}`, and the rebuilt table puts that sentence in
+# `checkBlockedReasonStyle` with `color: var(--ink-secondary)` instead. Opacity is the wrong tool
+# for muting a sentence a reader has to be able to read: axe measures the BLENDED colour, so an
+# opacity-muted line can fail contrast while its declared token passes, which is the whole reason
+# this class is counted. The DOWN direction demanded this by name on the commit that earned it.
+BUDGET = 107
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

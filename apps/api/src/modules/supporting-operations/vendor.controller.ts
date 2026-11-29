@@ -12,6 +12,8 @@ import { VendorService } from './vendor.service';
 import { CreateVendorDto } from './dto/create-vendor.dto';
 import { UpdateVendorDto } from './dto/update-vendor.dto';
 import { ListVendorsQueryDto } from './dto/list-vendors-query.dto';
+import { SearchVendorsDto } from './dto/search-vendors.dto';
+import { VENDOR_SEARCH_CODES } from '../../common/picker-search.config';
 import { SetVendorRiskTierDto } from './dto/set-vendor-risk-tier.dto';
 import { TerminateVendorDto } from './dto/terminate-vendor.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
@@ -40,6 +42,35 @@ export class VendorController {
   @Get()
   list(@Query() query: ListVendorsQueryDto) {
     return this.vendors.list(query);
+  }
+
+  /**
+   * THE DATA-SHARING VENDOR PICKER's source — the chooser behind `/data-sharing-approvals`'
+   * «معرّف المورّد», which was the LAST typed entity identifier left in the product.
+   *
+   * Gated on ANY OF `VENDOR_SEARCH_CODES`, which is `vendor.read` PLUS the screen's own
+   * `data-sharing.request` — **OWNER DECISION 170 ruling 1**, and here the widening is the clearest
+   * non-no-op yet: FOUR of the five roles that may request a data share (CLAIMS_OFFICER,
+   * FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER) do not
+   * hold `vendor.read`, so this register was closed to them while the field asked them for a uuid.
+   * `PermissionsGuard` ORs its codes, so the spread is exactly "any one of these is enough".
+   *
+   * ⛔ A ROUTE widening and NEVER a grant (ruling 2) — no role received a code, and
+   *   `vendor-search-roles.spec.ts` asserts the admitted set BY NAME, before and after, in the
+   *   seeded grid AND in a real new office.
+   *
+   * DECLARED BEFORE THE `:id` ROUTES BELOW so `search` is never parsed as a vendor id. With
+   * `@Get(':id')` first, `GET /vendors/search` would reach `get('search')` and answer 404 on
+   * `vendor.read` — refusing the four roles this route exists for with a message about a vendor that
+   * does not exist.
+   */
+  @RequirePermissions(...VENDOR_SEARCH_CODES)
+  @Get('search')
+  searchForPicker(
+    @Query() query: SearchVendorsDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.vendors.searchForPicker(query, user);
   }
 
   @RequirePermissions('vendor.read')

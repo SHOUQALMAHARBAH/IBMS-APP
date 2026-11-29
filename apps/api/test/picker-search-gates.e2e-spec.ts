@@ -21,6 +21,13 @@ import { createTestApp } from './utils/test-app';
  *      are gated on codes held by BRANCH_DEPARTMENT_MANAGER and EXECUTIVE_MANAGEMENT.
  *   2. THE DPO COULD NOT FIND A CUSTOMER. `GET /customers/search` was gated on `customer.read`, which
  *      the DATA_PROTECTION_OFFICER does not hold — and `/dsr` is their screen.
+ *   4. FOUR OF THE FIVE ROLES THAT MAY REQUEST A DATA SHARE COULD NOT FIND THE VENDOR IT IS
+ *      REQUESTED WITH — message 60 §2, and the clearest non-no-op of the nine picker routes.
+ *      `/data-sharing-approvals` is gated on `data-sharing.request`, and CLAIMS_OFFICER,
+ *      FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER and SALES_RELATIONSHIP_OFFICER all
+ *      hold it and NOT `vendor.read` — so the register the field asked them to copy a uuid out of
+ *      was closed to them. Admitted set 5 → 9; the result is bounded to the name and the type by
+ *      ruling 3, and ⛔ never `riskTier`, the office's own risk assessment of a counterparty.
  *   3. A COMPLIANCE OFFICER COULD NOT FIND THE CLAIM A COMPLAINT DISPUTES — the first case tested
  *      here under the rule as a RATIFIED standing one (**OWNER DECISION 170**, 28 November 2026)
  *      rather than as a defect found after shipping. `/complaints` is gated on `complaint.log`, and
@@ -379,6 +386,145 @@ describe('Picker search gates (e2e) — any of the using screens permissions', (
       .query({ q: '   ' })
       .set(bearer(compliance.accessToken))
       .expect(400);
+  });
+
+  it('A SALES OFFICER CAN NOW FIND THE VENDOR A DATA SHARE IS REQUESTED WITH — message 60 §2', async () => {
+    const app = await boot();
+    /*
+     * SALES_RELATIONSHIP_OFFICER holds `data-sharing.request` and NOT `vendor.read`, and
+     * `/data-sharing-approvals` is a screen they work. This was the LAST typed entity identifier in
+     * the product: the field asked for a vendor's uuid, and the only place to get one is the vendor
+     * register, which this role cannot open.
+     *
+     * Measured off the seeded grid and pinned by name in `src/modules/rbac/route-role-reach.spec.ts`:
+     * `vendor.read` alone refuses FOUR of the five `data-sharing.request` holders, so the admitted
+     * set goes 5 → 9. ⛔ A ROUTE widening and never a grant (decision 170 ruling 2).
+     */
+    const sales = await makeUser(
+      'picker-vendor-sales',
+      'SALES_RELATIONSHIP_OFFICER',
+    );
+
+    const marker = `PickerVendor${runId()}`;
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `${marker} Archiving LLC`,
+        vendorType: 'printing_archiving',
+        // SET ON PURPOSE, so the exact-key-set assertion below has something REAL to refuse rather
+        // than a null that would pass either way. This is the office's own risk assessment of a
+        // counterparty, and four of the nine roles that reach this route cannot read the register
+        // it lives in.
+        riskTier: 'high',
+        annualReviewDueAt: new Date('2027-01-31T00:00:00.000Z'),
+      },
+      select: { id: true },
+    });
+
+    let rows: Record<string, unknown>[];
+    try {
+      const found = await request(app.getHttpServer())
+        .get('/vendors/search')
+        .query({ q: marker })
+        .set(bearer(sales.accessToken))
+        .expect(200);
+      rows = found.body as Record<string, unknown>[];
+    } finally {
+      // Removed BY ID. db-test is CUMULATIVE, so a row left behind is a row every later run of
+      // every other spec has to be correct in spite of.
+      await prisma.vendor.delete({ where: { id: vendor.id } });
+    }
+
+    expect(
+      rows.map((r) => r.id),
+      'the Sales officer searched for a vendor that exists, by its own name, and got nothing back ' +
+        '— a 200 proves only that the ROUTE admitted them',
+    ).toContain(vendor.id);
+
+    const row = rows.find((r) => r.id === vendor.id);
+    if (!row)
+      throw new Error(
+        'the vendor this test just created was not found by its own unique marker — the shape ' +
+          'assertions below would be vacuous',
+      );
+    /*
+     * AN EXACT KEY SET — decision 170 ruling 3, and the only assertion that catches the real risk.
+     *
+     * A disclosure leak on this route arrives as an ADDITION, and every `not.toHaveProperty` keeps
+     * passing while a new field appears beside it. Here the field that must not arrive is
+     * `riskTier`: the office's own judgement about a counterparty, assigned before any data is
+     * shared, read by somebody who holds no vendor read code at all.
+     */
+    expect(Object.keys(row).sort()).toEqual(['id', 'name', 'vendorType']);
+    for (const withheld of [
+      'riskTier',
+      'annualReviewDueAt',
+      'accessRevokedAt',
+      'terminationDataReturnConfirmedAt',
+      'createdAt',
+      'organizationId',
+    ]) {
+      expect(row).not.toHaveProperty(withheld);
+    }
+
+    // THE OTHER THREE NEWLY ADMITTED ROLES, separately. One 200 does not establish four, and they
+    // arrive through the same code for different reasons — a claim shared with a loss adjuster, a
+    // debt shared with a collections agent, a placement shared with a reinsurer.
+    for (const [label, role] of [
+      ['picker-vendor-claims', 'CLAIMS_OFFICER'],
+      ['picker-vendor-fin', 'FINANCE_COLLECTIONS_OFFICER'],
+      ['picker-vendor-plc', 'PLACEMENT_TECHNICAL_OFFICER'],
+    ] as const) {
+      const actor = await makeUser(label, role);
+      await request(app.getHttpServer())
+        .get('/vendors/search')
+        .query({ q: 'abc' })
+        .set(bearer(actor.accessToken))
+        .expect(200);
+    }
+
+    // AND THE ROLE THE REGISTER'S OWN READ CODE ALREADY ADMITTED still does, so the widening did
+    // not displace it. COMPLIANCE_OFFICER is the one role holding BOTH codes.
+    const compliance = await makeUser(
+      'picker-vendor-comp',
+      'COMPLIANCE_OFFICER',
+    );
+    await request(app.getHttpServer())
+      .get('/vendors/search')
+      .query({ q: 'abc' })
+      .set(bearer(compliance.accessToken))
+      .expect(200);
+
+    // STILL REFUSED. Without this the test would pass on a route with no gate at all.
+    const auditor = await makeUser('picker-auditor-vendor', 'EXTERNAL_AUDITOR');
+    await request(app.getHttpServer())
+      .get('/vendors/search')
+      .query({ q: 'abc' })
+      .set(bearer(auditor.accessToken))
+      .expect(403);
+
+    // THE FLOOR. Two characters for a vendor; one is refused — and so is a whitespace-only term,
+    // which is the trap the DTO decorator ORDER exists to close.
+    await request(app.getHttpServer())
+      .get('/vendors/search')
+      .query({ q: 'a' })
+      .set(bearer(sales.accessToken))
+      .expect(400);
+    await request(app.getHttpServer())
+      .get('/vendors/search')
+      .query({ q: '  ' })
+      .set(bearer(sales.accessToken))
+      .expect(400);
+
+    // ⛔ AND `search` IS NOT PARSED AS A VENDOR ID. With `@Get(':id')` declared first this route
+    // would reach `get('search')` and answer 404 on `vendor.read` — refusing the four roles it
+    // exists for, with a message about a vendor that does not exist. The 200 above is the proof for
+    // a holder of the new code; this is the proof that the ROUTE ORDER, not the gate, is what makes
+    // it so.
+    await request(app.getHttpServer())
+      .get('/vendors/search')
+      .query({ q: marker })
+      .set(bearer(compliance.accessToken))
+      .expect(200);
   });
 
   it('THE DPO CAN NOW FIND A CUSTOMER — their own screen', async () => {

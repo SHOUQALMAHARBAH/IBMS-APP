@@ -80,10 +80,13 @@ export class PolicyController {
     return this.policies.list(query, user);
   }
 
+  // `getDetail`, not `get`: the detail read carries the coverage the client AGREED to, which the
+  // policy quality check's form prefills from (message 60 §1). Deliberately not on the paginated
+  // list, where it would be one extra query per row — see `PolicyDetailView`'s own docblock.
   @RequirePermissions('policy.read')
   @Get(':id')
   get(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
-    return this.policies.get(id, user);
+    return this.policies.getDetail(id, user);
   }
 
   // Part F item #7 — bilingual policy-schedule-summary PDF. Generated on

@@ -61,7 +61,16 @@ SITE = re.compile(r"style=\{\{")
 # screen's objects were hoisted into `app/(app)/complaints/complaints.styles.ts` rather than
 # leaving them inline and adding more beside them. The screen's own count is now ZERO. The DOWN
 # direction demanded this by name on the commit that earned it.
-SCREEN_BUDGET = 1050
+# 1050 -> 1045 on 2026-11-29: MESSAGE 60. Two unrelated falls in one batch, both structural rather
+# than a sweep. §1 rebuilt the policy quality check's form as a table and put its seven objects in
+# `components/policy/policy-check.styles.ts` rather than writing them at the call site — the
+# `complaints.styles.ts` move one batch earlier, for the same reason: a ratchet that may only fall
+# must not be pushed up by a screen that grew a table. And §2 replaced
+# `/data-sharing-approvals`' typed vendor field — the LAST typed entity identifier in the product —
+# with `EntitySearch kind="vendor"`, which took its hand-written `<label style={{…}}>` flex-column
+# wrapper with it (decision 170). The DOWN direction demanded this by name on the commit that
+# earned it.
+SCREEN_BUDGET = 1045
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

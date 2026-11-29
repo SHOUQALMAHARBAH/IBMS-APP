@@ -137,6 +137,22 @@ const PICKERS = {
       complaints: ['complaint.log'],
     },
   },
+  /*
+   * OWNER DECISION 170, applied in message 60 §2 — the vendor on `/data-sharing-approvals`.
+   *
+   * ONE SCREEN, and it carried the LAST typed entity identifier in the product. The route's gate is
+   * `vendor.read` PLUS the screen's own `data-sharing.request`, which is what makes this report `ok`
+   * rather than stuck for four roles: CLAIMS_OFFICER, FINANCE_COLLECTIONS_OFFICER,
+   * PLACEMENT_TECHNICAL_OFFICER and SALES_RELATIONSHIP_OFFICER may request a data share and do NOT
+   * hold `vendor.read`, so on the register's own read code alone they would be refused the picker on
+   * the one screen it exists for.
+   */
+  vendor: {
+    route: routeCodes('VENDOR_SEARCH_CODES'),
+    screens: {
+      'data-sharing-approvals': ['data-sharing.request'],
+    },
+  },
   branch: {
     route: routeCodes('BRANCH_SEARCH_CODES'),
     screens: {

@@ -182,6 +182,46 @@ export interface PolicyView {
   discard: DiscardView | null;
 }
 
+/**
+ * The coverage the client AGREED to, as the accepted quotation recorded it — the policy quality
+ * check's prefill source (message 60 §1).
+ *
+ * ONE field, because `Quotation` carries one of the four dimensions the check compares. Measured
+ * over `schema.prisma`: `sumsInsured`, `namedPerils` and `extensions` are columns on
+ * `PolicySchedule` and on NO other model, so there is nothing anywhere to prefill them from. The
+ * form says so rather than leaving three empty columns that read like a loading failure, and
+ * `scripts/measurements/policy-check-form-population.ts` fails loudly the day a column is added.
+ *
+ * ⚠️ `limits` is NULL on 225 of 225 quotations on the dev database — the capture DTO accepts it and
+ * the demo seed never fills it. So this prefills nothing on today's data and does prefill for an
+ * office that records quoted limits. Both halves are measured on every run of that script; neither
+ * is a reason to drop the field, and the first is a reason not to claim the prefill is doing work.
+ */
+export interface AcceptedCoverageView {
+  limits: Prisma.JsonValue;
+}
+
+/**
+ * A policy as the DETAIL read returns it: everything {@link PolicyView} carries, plus the agreed
+ * coverage figures.
+ *
+ * ⛔ A SEPARATE TYPE, and `toView` is untouched. `PolicyView` is produced by `presentMany` for the
+ * book-wide paginated list, and `acceptedCoverage` needs a query per policy — so putting it on the
+ * shared view would make every page of the policy list run one extra query a row to serve a form
+ * that is not on that screen. The `deriveInvoiceView` ruling (message 57 §1) and
+ * `findByIdWithNames` (message 53 §1) are the same decision twice; this is the third.
+ *
+ * ⚠️ `/policies/[id]` already DECLARED a `recommendation` field of its own, under a comment saying
+ * "this detail read returns it and the list read does not". Measured: `GET /policies/:id` has never
+ * returned any such field, so that page's whole "Commercial Terms" block has been dead since it was
+ * written — an interface that merely LACKS a field is not a type error, and one that declares a
+ * field the server never sends is not either. Reported in the batch report; not repaired here,
+ * because what to show on that screen is a decision and this is a form's prefill.
+ */
+export type PolicyDetailView = PolicyView & {
+  acceptedCoverage: AcceptedCoverageView | null;
+};
+
 const P2002 = 'P2002';
 function isUniqueViolation(err: unknown): boolean {
   return (
@@ -999,6 +1039,37 @@ export class PolicyService {
 
   async get(id: string, actor: AuthenticatedUser): Promise<PolicyView> {
     return this.present(await this.loadVisible(id, actor));
+  }
+
+  /**
+   * One policy, with the coverage the client agreed to — what `GET /policies/:id` answers.
+   *
+   * The extra read is ONE query on a single-row endpoint, and it is here rather than on the list
+   * because the list is paginated and this would be a query a row. The visibility rule is
+   * `loadVisible`'s, unchanged: the agreed figures are read only after the caller has been proven
+   * entitled to the policy they belong to, and they are that policy's own commercial terms rather
+   * than a route into the recommendation record — ⛔ no rationale, no conflict-of-interest
+   * disclosure, no competing quotation, which is what `findAcceptedCoverageForOpportunity`'s narrow
+   * `select` enforces structurally instead of by discipline.
+   *
+   * ⛔ The permission is `policy.read` and is NOT widened. `recommendation.read` is held by four
+   * roles and POLICY_CHECKING_OFFICER — the one role whose entire job is this check — is not among
+   * them, which is exactly why the figures travel WITH the policy instead of the screen fetching
+   * them: a second call would 403 for the only reader who needs it. Owner decision 170's shape, and
+   * its ruling 3 is why the field carries the figures the form displays and nothing beside them.
+   */
+  async getDetail(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<PolicyDetailView> {
+    const policy = await this.loadVisible(id, actor);
+    const [view, accepted] = await Promise.all([
+      this.present(policy),
+      this.recommendations.findAcceptedCoverageForOpportunity(
+        policy.opportunityId,
+      ),
+    ]);
+    return { ...view, acceptedCoverage: accepted };
   }
   /**
    * DISCARD — this policy was raised in error and never took effect.

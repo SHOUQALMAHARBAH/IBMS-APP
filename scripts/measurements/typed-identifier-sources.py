@@ -121,9 +121,18 @@ NEEDS_A_ROUTE = {
     #:   number alone, and it is not: it matches the claim number AND the customer's legal name, and
     #:   DISPLAYS the loss date beside them, which is the third field that old note predicted would
     #:   be needed. The one thing the note got wrong was treating "hard" as "not yet".
-    'vendorId': 'Vendor. The third party a data-sharing approval is for — the record that makes '
-                'sending personal data to them lawful at all. A vendor has a name, so this is '
-                'the most ordinary of the six.',
+    #: ✅ `vendorId` RETIRED on 2026-11-29 (message 60 §2) — ITS MEASUREMENT KEPT, which is the
+    #:   `claimId` precedent one batch earlier. The row read: "Vendor. The third party a data-sharing
+    #:   approval is for — the record that makes sending personal data to them lawful at all. A vendor
+    #:   has a name, so this is the most ordinary of the six."
+    #:
+    #:   It was right on every count, and it was right about the remedy too: `GET /vendors/search`
+    #:   matches the NAME and nothing else, because the name is what a vendor has. What the note could
+    #:   not say is the thing that made the route non-trivial — the GATE. Measured on the seeded grid,
+    #:   four of the five roles that may request a data share do not hold `vendor.read`, so "the most
+    #:   ordinary of the six" was also the one where the register's own read code would have handed
+    #:   the picker to a reader and then refused it. Decision 170 ruling 1 is what settles that, and
+    #:   `route-role-reach.spec.ts` pins the admitted nine by name.
     'eventPiPolicyId': 'ProfessionalIndemnityPolicy — a DIFFERENT model from `Policy`. The '
                        'existing `policy` source would search the wrong table and answer '
                        'nothing for every term, which is why this map is derived and not '

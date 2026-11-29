@@ -7,6 +7,8 @@ import {
 } from '@nestjs/common';
 import type { Vendor } from '@ibms/db';
 import { VendorRepository } from '../../repositories/vendor.repository';
+import type { AuthenticatedUser } from '../auth/auth.types';
+import { PICKER_MAX_RESULTS } from '../../common/picker-search.config';
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import { SlaTimerService } from '../sla/sla-timer.service';
@@ -20,9 +22,30 @@ import {
 import type { CreateVendorDto } from './dto/create-vendor.dto';
 import type { UpdateVendorDto } from './dto/update-vendor.dto';
 import type { ListVendorsQueryDto } from './dto/list-vendors-query.dto';
+import type { SearchVendorsDto } from './dto/search-vendors.dto';
 import type { SetVendorRiskTierDto } from './dto/set-vendor-risk-tier.dto';
 import type { TerminateVendorDto } from './dto/terminate-vendor.dto';
 import { DataProcessingAgreementRepository } from '../../repositories/data-processing-agreement.repository';
+
+/**
+ * WHAT THE VENDOR PICKER RETURNS — three fields, and the count is the enforcement.
+ *
+ * Decision 170 ruling 3 bounds a widened route to what the picker DISPLAYS, which is the vendor's
+ * name and its type. ⛔ NOT `riskTier`: that is the office's own risk assessment of a counterparty,
+ * assigned before any data is shared, and it is an internal judgement rather than a label that tells
+ * two vendors apart. ⛔ And not `annualReviewDueAt`, `accessRevokedAt` or
+ * `terminationDataReturnConfirmedAt`, for the same reason.
+ *
+ * `vendor-search-narrowness.inventory.spec.ts` fails on a FOURTH field, which a request test could
+ * not catch — a new field can be added and simply be null in whatever fixture the test builds.
+ */
+export interface VendorPickerResult {
+  id: string;
+  name: string;
+  /** The stored machine value (`it_cloud`, `loss_adjuster`, …). The SCREEN maps it to a word; the
+   *  api does not, because the word is a translation and translations live in one place. */
+  vendorType: string;
+}
 
 /** Process 67 built the foundational `Vendor` CRUD; Process 71 (backlog
  * Part C #71, Domain H) extends it with risk tiering, the annual-review
@@ -70,6 +93,64 @@ export class VendorService {
     const vendor = await this.vendors.findById(id);
     if (!vendor) throw new NotFoundException('Vendor not found');
     return vendor;
+  }
+
+  /**
+   * THE DATA-SHARING VENDOR PICKER — `GET /vendors/search`, owner decision 170.
+   *
+   * `/data-sharing-approvals` asks which vendor a data share is requested WITH, and that field asked
+   * for a uuid — the last typed entity identifier in the product.
+   *
+   * ## AUDITED, and the reason is NOT the one the other pickers give
+   *
+   * The customer, policy, employee and claim searches are audited because their results NAME PEOPLE,
+   * and the insurer and branch pickers are not audited for the mirror reason. A vendor is a COMPANY,
+   * so by that rule alone this would join the second group. It is audited because of what the SCREEN
+   * is: a register of who this office shares personal data with, read by a regulator. Who went
+   * looking for a processor, and which processors came back, is part of that story.
+   *
+   * ⛔ `isSensitiveDataAccess` is therefore LEFT FALSE (the default). Setting it would file this read
+   *   beside the national-ID reveals and the customer 360 views in every report that counts them, and
+   *   a company name is not personal data. An audit row that overstates what it recorded is worse
+   *   than none, because the figure it inflates is the one somebody uses to find real exposure.
+   *
+   * ## ⛔ NO OWNER SCOPE, AND NOTHING TO GET WRONG
+   *
+   * `Vendor` has no `ownerUserId` — a vendor is a counterparty of the OFFICE — so unlike the claim
+   * picker there is no second predicate that could admit a caller at the gate and then hand them an
+   * empty list. Tenant isolation is `tenantScopeExtension`'s, as for every other read here.
+   */
+  async searchForPicker(
+    dto: SearchVendorsDto,
+    actor: AuthenticatedUser,
+  ): Promise<VendorPickerResult[]> {
+    const rows = await this.vendors.searchForPicker(
+      { term: dto.q },
+      PICKER_MAX_RESULTS.vendor,
+    );
+
+    await this.audit.record({
+      userId: actor.id,
+      action: 'READ',
+      entityType: 'VendorSearch',
+      // The actor, not a vendor: this row is about a person SEARCHING and there is no single vendor
+      // it happened to. Same shape as the customer, policy, employee and claim searches.
+      entityId: actor.id,
+      afterValue: {
+        term: dto.q,
+        matchedVendorIds: rows.map((r) => r.id),
+        matchCount: rows.length,
+        // A silently cut list reads as a complete answer — "the office has only these three
+        // processors" when there are forty.
+        truncated: rows.length === PICKER_MAX_RESULTS.vendor,
+      },
+    });
+
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      vendorType: r.vendorType,
+    }));
   }
 
   async update(

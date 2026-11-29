@@ -5,11 +5,12 @@ import {
 } from '../../../../components/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { PolicyCheckingBlock } from '../../../../components/policy/PolicyCheckingBlock';
+import { PolicyCheckResult } from '../../../../components/policy/PolicyCheckResult';
 import { NotifyClaimForm } from '../../../../components/claim/NotifyClaimForm';
 import { hasAnyPermission } from '../../../../lib/auth/permissions';
 import type {
-  Policy,
   PolicyChecking,
+  PolicyDetail as SharedPolicyDetail,
   PolicyStatus,
 } from '../../../../lib/policy/policy-api';
 import { useParams, useRouter } from 'next/navigation';
@@ -47,7 +48,22 @@ import { insurerDisplayName } from '../../../../lib/i18n/names';
  * `recommendation` is intersected because it is genuinely absent from `Policy` — this detail read returns
  * it and the list read does not. That is the only field this page may declare for itself.
  */
-type PolicyDetail = Policy & {
+/*
+ * 🔴 MEASURED, MESSAGE 60 §1 — `recommendation` HAS NEVER BEEN SENT BY ANY ROUTE, so the
+ * "Commercial Terms" block below has been dead since it was written.
+ *
+ * `PolicyView` (api `policy.service.ts`) lists 28 fields and `recommendation` is not among them;
+ * `PolicyService.present`/`toView` never sets one; and this page's only read is
+ * `GET /policies/:id`. The header above says this is "the only field this page may declare for
+ * itself" — and declaring a field the server does not send is not a type error either, which is
+ * the SAME blindness the header was written about, one direction over.
+ *
+ * ⛔ NOT REPAIRED HERE. What a policy screen should say about the accepted quotation's commercial
+ * terms is a decision about a screen, and this batch's §1 is a form's prefill; removing a section
+ * an owner has not been shown would be deciding it. Reported in the batch report instead, with the
+ * block left exactly as it stands.
+ */
+type PolicyDetail = SharedPolicyDetail & {
   recommendation?: {
     id: string;
     recommendedQuotation?: {
@@ -358,8 +374,23 @@ export default function PolicyDetailPage() {
           actually reach: their three permissions do not include
           `opportunity.read`, so the copy of this block on /opportunities/[id]
           was unreachable for the one role whose job it is. */}
+      {/*
+        MESSAGE 60 §1 ITEM 2 — THE RESULT, ON THE SCREEN THAT OFFERS THE CHECK.
+        This page mounted the form and rendered NO result at all: a Policy Checking Officer could
+        record a check here and then had to reach `/opportunities/[id]` to see what it found — a
+        screen their role cannot open, needing `opportunity.read`. So the one reader of this form
+        was the one reader who could never see its answer.
+      */}
+      {policy.checking ? (
+        <PolicyCheckResult
+          checklist={policy.checking.checklist}
+          testId="policy-check-result"
+        />
+      ) : null}
+
       <PolicyCheckingBlock
         policy={policy}
+        acceptedCoverage={policy.acceptedCoverage}
         canCheck={hasAnyPermission(user, ['policy.check'])}
         onChecked={load}
       />
