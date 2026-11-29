@@ -5,6 +5,7 @@ import type { CSSProperties, InputHTMLAttributes, ReactNode, SelectHTMLAttribute
 
 import { formatDate } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { fieldErrorStyle } from './field.styles';
 
 /*
  * Form field primitives.
@@ -92,6 +93,59 @@ export function DateEcho({ value }: { value: string }) {
   );
 }
 
+/**
+ * One field's error, under that field — OWNER DECISION 172, her answer «أ» to question 1.
+ *
+ * `Field` below already renders an error for the call sites that use it. ⚠️ MEASURED: only 3 of its
+ * 26 call sites pass one, and the forms on the demo path are hand-rolled `<label>` + `<input>`
+ * pairs rather than `Field` children. Converting those forms to `Field` is a refactor of their
+ * markup; carrying her sentence to the reader is not. ⟶ This is the same `<p>` `Field` renders,
+ * extractable so a raw form gets the identical appearance and the identical wiring.
+ *
+ * ## THE WIRING IS THE POINT, NOT THE `<p>`
+ *
+ * `id` is what the input's `aria-describedby` points at, and the caller must set `aria-invalid` on
+ * the input too. Rendering the text NEXT TO a control without that association gives a sighted
+ * reader a sentence a screen-reader user never hears — `Field`'s own header says so, and the
+ * directive's «name the exact field and the exact problem» only holds if the association is real.
+ *
+ * `role="alert"` so a sentence appearing after a submit is ANNOUNCED. ⛔ Not `aria-live="polite"`:
+ * a refusal is the reason the reader's action did not happen, and waiting for a pause to mention it
+ * is how somebody presses the button a second time.
+ */
+export function FieldError({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <p
+      id={id}
+      role="alert"
+      data-field-error={id}
+      style={fieldErrorStyle}
+    >
+      {children}
+    </p>
+  );
+}
+
+/**
+ * Today, in the `YYYY-MM-DD` form `<input type="date" max>` takes — OWNER DECISION 172 §2 item 4.
+ *
+ * Her ruling: past-event dates (the loss, the survey, and every date that records something that
+ * happened) get `max=today` on the client and the same rule on the server. This is the client half.
+ *
+ * ⚠️ BUILT FROM THE LOCAL CALENDAR, NEVER `toISOString().slice(0, 10)`. That slice is the UTC day,
+ * and for the three hours after midnight in Amman it is still YESTERDAY — so a `max` built that way
+ * would grey out the reader's own today in the picker, on exactly the night shift most likely to be
+ * notifying a loss. The same off-by-one `DateEcho` above exists to prevent, one direction over.
+ *
+ * ⛔ AND IT IS NOT THE RULE. `max` is enforced by the BROWSER: it greys out the days and refuses the
+ * picker, and it is bypassed by any request that does not come from the form. `@IsNotFutureDate` on
+ * the api is the half that holds. Both, because the picker is where a reader finds out.
+ */
+export function todayForDateInput(now: Date = new Date()): string {
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 export function Field({
   label,
   hint,
@@ -134,7 +188,7 @@ export function Field({
       {children({ id, 'aria-invalid': Boolean(error), 'aria-describedby': describedBy })}
       {hint && hintId ? <Hint id={hintId}>{hint}</Hint> : null}
       {error ? (
-        <p id={errorId} style={{ fontSize: 'var(--text-xs)', color: 'var(--danger-ink)' }}>
+        <p id={errorId} style={fieldErrorStyle}>
           {error}
         </p>
       ) : null}

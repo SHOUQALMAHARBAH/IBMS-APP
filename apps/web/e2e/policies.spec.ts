@@ -720,3 +720,140 @@ test('a peril is added one input at a time, so no separator is parsed', async ({
     requestedCoverage: { namedPerils: ['حريق، سرقة'] },
   });
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ * OWNER DECISION 172 — THE SERVER'S ENGLISH NEVER REACHES THE READER, AND HER SENTENCE DOES.
+ *
+ * Her worked example is a premium; this screen's is a loss date, and it is the stronger case because
+ * the api already refused a future loss and refused it in prose: `parseHistoricalInstant` throws
+ * «lossDate cannot be in the future — it is a record of something that already happened». That
+ * sentence was written for a developer and printed at a broker.
+ *
+ * ## WHY THESE TESTS RENDER THE SCREEN RATHER THAN READING THE DICTIONARY
+ *
+ * `decision-172.strings.test.ts` proves the sentences are hers and `field-error.test.ts` proves the
+ * map cannot produce a column name. Neither can see a CALL SITE — message 58's recorded lesson,
+ * where reverting a page left 15/15 green because nothing rendered the refusal. So these mock the
+ * refusal the server really sends and read what the screen shows.
+ */
+test('a refused loss date shows the owner\'s sentence under that field, not the server\'s English', async ({
+  page,
+}) => {
+  await mockAuth(page, ['CLAIMS_OFFICER'], 'AR');
+  await page.route('http://localhost:4000/policies/pol-1', (route) =>
+    route.fulfill({ status: 200, json: policy({ status: 'ACTIVE' }) }),
+  );
+  /*
+   * The body `validationExceptionFactory` builds. `message` is still the English array — three
+   * things depend on that shape and none of them is a reader — and `fields` is the half the screen
+   * reads.
+   */
+  await page.route('http://localhost:4000/claims', (route) =>
+    route.fulfill({
+      status: 400,
+      json: {
+        statusCode: 400,
+        message: [
+          'lossDate records something that already happened, so it cannot be a future date',
+        ],
+        error: 'Bad Request',
+        code: 'VALIDATION_FAILED',
+        fields: [{ field: 'lossDate', rule: 'isNotFutureDate' }],
+      },
+    }),
+  );
+
+  await page.goto('/policies/pol-1');
+
+  await page.getByLabel('تاريخ تقديم الخسارة').fill('2027-06-01');
+  await page.getByLabel('سبب الخسارة').fill('حريق في المستودع');
+  await page.getByLabel('الخسارة التقديرية').fill('18500.000');
+  await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();
+
+  // HER SENTENCE #20, byte for byte, and it is UNDER the field that is wrong.
+  const underField = page.locator('[data-field-error="claim-loss-date-error"]');
+  await expect(underField).toHaveText(
+    'هذا التاريخ سجلّ لما وقع فعلاً، فلا يمكن أن يكون في المستقبل.',
+  );
+
+  /*
+   * AND THE WIRING IS REAL, NOT MERELY ADJACENT. `Field`'s own header records why this matters: a
+   * sentence placed beside a control without the association gives a sighted reader something a
+   * screen-reader user never hears.
+   */
+  const input = page.locator('#claim-loss-date');
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
+  await expect(input).toHaveAttribute('aria-describedby', 'claim-loss-date-error');
+
+  /*
+   * ⛔ AND NOTHING ON THE SCREEN CARRIES THE SERVER'S WORDS OR OUR COLUMN NAME. Anchored on the
+   * sentence above, which is a positive assertion from the same render — a bare absence here would
+   * be satisfied by a page that never loaded.
+   */
+  await expectNone(page.getByText('lossDate', { exact: false }), underField);
+  await expectNone(page.getByText('cannot be in the future', { exact: false }), underField);
+});
+
+test('the loss date input refuses tomorrow in the picker — her §2 item 4 client half', async ({
+  page,
+}) => {
+  await mockAuth(page, ['CLAIMS_OFFICER']);
+  await page.route('http://localhost:4000/policies/pol-1', (route) =>
+    route.fulfill({ status: 200, json: policy({ status: 'ACTIVE' }) }),
+  );
+  await page.goto('/policies/pol-1');
+
+  /*
+   * `max` is TODAY, built from the BROWSER's local day — ⛔ never `toISOString().slice(0, 10)`,
+   * which is the UTC day and is YESTERDAY for the three hours after midnight in Amman.
+   *
+   * The assertion reads the attribute and compares it against the local day computed HERE rather
+   * than against a hard-coded date: a literal would pass or fail on which day the suite runs, which
+   * is the class of defect message 50 §22 recorded for `formatDate` assertions.
+   */
+  const input = page.locator('#claim-loss-date');
+  const max = await input.getAttribute('max');
+  const today = await page.evaluate(() => {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  });
+  expect(max).toBe(today);
+
+  // And it is a real constraint rather than a decoration: the control reports itself invalid.
+  await input.fill('2099-01-01');
+  expect(await input.evaluate((el: HTMLInputElement) => el.validity.rangeOverflow)).toBe(true);
+});
+
+test('an unmapped refusal shows her generic sentence and NO code', async ({ page }) => {
+  await mockAuth(page, ['CLAIMS_OFFICER'], 'AR');
+  await page.route('http://localhost:4000/policies/pol-1', (route) =>
+    route.fulfill({ status: 200, json: policy({ status: 'ACTIVE' }) }),
+  );
+  // A 500 with a stack-shaped message and an interpolated uuid — the worst case on the wire.
+  await page.route('http://localhost:4000/claims', (route) =>
+    route.fulfill({
+      status: 500,
+      json: {
+        statusCode: 500,
+        message:
+          'PrismaClientKnownRequestError: Foreign key constraint failed on Claim_policyId_fkey (pol-11111111-1111-4111-8111-111111111111)',
+        error: 'Internal Server Error',
+      },
+    }),
+  );
+
+  await page.goto('/policies/pol-1');
+  await page.getByLabel('تاريخ تقديم الخسارة').fill('2026-06-01');
+  await page.getByLabel('سبب الخسارة').fill('حريق في المستودع');
+  await page.getByLabel('الخسارة التقديرية').fill('18500.000');
+  await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();
+
+  // HER #32 — and she chose the option WITHOUT a reference number, so no digit run either.
+  const alert = page.locator('main').getByRole('alert');
+  await expect(alert).toHaveText('حدث خطأ ما — حاول مرة أخرى.');
+  await expectNone(page.getByText('Prisma', { exact: false }), alert);
+  await expectNone(page.getByText('policyId', { exact: false }), alert);
+  await expectNone(page.getByText('11111111', { exact: false }), alert);
+});

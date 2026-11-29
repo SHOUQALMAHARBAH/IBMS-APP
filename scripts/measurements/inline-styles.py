@@ -70,7 +70,12 @@ SITE = re.compile(r"style=\{\{")
 # with `EntitySearch kind="vendor"`, which took its hand-written `<label style={{…}}>` flex-column
 # wrapper with it (decision 170). The DOWN direction demanded this by name on the commit that
 # earned it.
-SCREEN_BUDGET = 1045
+# 1045 -> 1043 on 2026-11-29: MESSAGE 61. Owner decision 174 ruling 3 removed `/policies/[id]`'s
+# «Commercial Terms» block, which had rendered nothing since it was written — it was guarded on a
+# `policy.recommendation` that `PolicyView` has never carried. Its two `style={{…}}` objects went
+# with it. ⛔ NOT a sweep and ⛔ nothing was hoisted: a dead section's styles fall out when the
+# section does. The DOWN direction demanded this by name on the commit that earned it.
+SCREEN_BUDGET = 1043
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
@@ -110,7 +115,14 @@ SCREEN_BUDGET = 1045
 # ONE site: the echoed line itself. `Hint`, added in the same commit, is NOT a rise — it is
 # `Field`'s own hint paragraph extracted so that the nine screens that do not go through `Field`
 # have one appearance and one `aria-describedby` wiring rather than nine hand-rolled ones.
-UI_BUDGET = 127
+# 127 -> 126 on 2026-11-29: MESSAGE 61, and it is a FALL earned by a rise being refused. Owner
+# decision 172 needed `FieldError` — `Field`'s own error paragraph extracted, for the same reason
+# `Hint` was: the hand-rolled `<label>` + `<input>` forms on the demo path carry her Arabic
+# sentences now, and converting them to `Field` children is a markup refactor while carrying the
+# sentence is not. Its first version wrote the style object at the call site and this gate caught it
+# immediately, 127 -> 128. ⟶ The declaration moved to `components/ui/field.styles.ts` and BOTH
+# users now read it, so one appearance has one home and the count fell instead of rising.
+UI_BUDGET = 126
 
 UI_DIR = pathlib.Path("apps/web/components/ui")
 

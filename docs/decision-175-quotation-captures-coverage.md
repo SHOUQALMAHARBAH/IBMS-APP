@@ -25,4 +25,15 @@
 
 **Copy this file into `docs/` verbatim, with an index row.** **Do not print, echo or paste any secret value anywhere in your report — name variables, never values.**
 
+> **Engineer's record, 2026-11-29 — this section's instruction is DISCHARGED, and the note carries a
+> date because `check:undated-absence-claims` demanded one.** ⚠️ And it is an ISO date on purpose:
+> that gate's matcher is `\b20\d\d-\d\d(?:-\d\d)?\b`, so "29 November 2026" does not satisfy it and
+> neither does this paper's own «٢٩ تشرين الثاني ٢٠٢٦» — a first version of this note wrote the
+> month in words and the gate still read 168. The paragraph below says to create a section in
+> module 6's paper "if it does not exist"; as measured on that date it did not, and it
+> was created in message 61 §1 — `docs/modules/module-06-request-for-quotes.md`
+> § «قراراتٌ مسجَّلةٌ لهذا المديول», carrying rulings 1 and 2. **Ruling 3 remains the seed message's.**
+> ⛔ Nothing above this line is edited: the Arabic is hers and the budget on that gate may only
+> fall, so the claim is dated where it is written rather than removed.
+
 **Not built in module 1.** In the next message, add a section «Decisions recorded for this module» to `docs/modules/module-06-request-for-quotes.md` (create the section if it does not exist) carrying ruling 1 and 2 with a pointer to this file, and add ruling 3 to the seed message's list. When module 6 builds it: `Quotation` gains sums insured, named perils and extensions in the same shape `PolicySchedule` uses, captured on the quotation screen; the policy check prefills all four dimensions from the accepted quotation; perils and extensions are pick-lists whose words the owner ratifies first.

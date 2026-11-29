@@ -1,0 +1,383 @@
+import { ApiError } from '../auth/api-client';
+import type { TranslationKey } from './translations';
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ * OWNER DECISION 172 — THE ONE MAP FROM A REFUSAL TO ONE OF HER THIRTY-FOUR SENTENCES.
+ *
+ * «كل رسالة خطأ في النظام تصير جملة عربية من الجمل الأربع والثلاثين أدناه، تحت الخانة الغلط نفسها،
+ * والخطأ الذي لا جملة له يأخذ «حدث خطأ ما — حاول مرة أخرى.» بلا أي رمز للموظف.»
+ *
+ * ## WHY IT IS ONE PLACE
+ *
+ * Measured: `err.message` is rendered at 288 sites across 146 files, and `instanceof ApiError`
+ * appears 327 times in `app/` alone. Fixing that one site at a time is 288 chances to half-convert
+ * a screen, and a screen with some Arabic sentences and some English validator text is worse than
+ * one with none — the reader cannot tell which they are looking at. ⟶ The map lives here, a screen
+ * passes its own field labels, and every screen that adopts it is fixed completely.
+ *
+ * ## ⛔ NOTHING HERE READS A MESSAGE
+ *
+ * The server sends `code: 'VALIDATION_FAILED'` and a `fields` array of `{ field, rule, params }`.
+ * This file keys on `rule`. ⛔ It never matches on `err.message`, because matching on prose makes a
+ * sentence a wire format — `api-client.ts`'s own comment says so, and that is the rule that keeps a
+ * reworded English message from silently changing which Arabic sentence a reader sees.
+ *
+ * ## AND A RULE WITH NO SENTENCE OF ITS OWN TAKES #4, NOT #32
+ *
+ * Her #4 IS the field-level catch-all, in her own words: «قيمة بشكل غلط ما إلها جملة خاصّة» — a
+ * value in a wrong shape that has no sentence of its own. So an unmapped FIELD rule renders «قيمة
+ * {الخانة} غير صحيحة.», which is true and useful and names the field.
+ *
+ * #32 is for something else: her question 2 asks about «خطأ ما إله جملة بالقائمة (شي ما توقّعناه)»
+ * — an error we did not anticipate at all, which is a refusal with no field to attach to. ⟶ The two
+ * fallbacks are different because the two situations are, and conflating them would answer "which
+ * box is wrong?" with "something went wrong".
+ */
+
+/** One field the server refused, exactly as `fields` carries it. ⛔ No prose. */
+export interface WireFieldFailure {
+  field: string;
+  rule: string;
+  params?: readonly (string | number)[];
+}
+
+/** The code `validation-failures.ts` puts on a pipe refusal. */
+export const VALIDATION_FAILED = 'VALIDATION_FAILED';
+
+/**
+ * The field's own Arabic label on the screen showing the error, keyed by the DTO property name.
+ *
+ * Her ruling: «`{الخانة}` filled by that field's own Arabic label on that screen.» So a screen
+ * builds `{ premium: t('policyPremiumLabel') }` from the words it already printed over its inputs,
+ * and ⛔ there is no central glossary of field names — two screens may legitimately call one column
+ * different things, and the word a reader needs is the one in front of them.
+ */
+export type FieldLabels = Readonly<Record<string, string>>;
+
+/**
+ * A sentence with the places its figures go, so a rule's arity is declared once rather than
+ * inferred at each use.
+ *
+ * `params` names which of the decorator's arguments fill «{العدد}» / «{الأدنى}» / «{الأعلى}», in
+ * the order the server sends them. An empty list means the sentence takes no figure.
+ */
+interface Sentence {
+  key: TranslationKey;
+  /**
+   * Which of her tokens this sentence spells, and which wire argument fills each.
+   *
+   * 🔴 `from` IS EXPLICIT RATHER THAN POSITIONAL, AND A DEFECT IS WHY. The first version of this
+   * interface was `params: Token[]` and filled them from `wire.params[index]` in order — which is
+   * right only while a sentence's tokens and the decorator's arguments line up one for one. They do
+   * not: `@Length(1, 200)` renders #6, whose token is «{العدد}» and whose figure is the argument at
+   * index ONE. That version therefore looked up the token `الأعلى` against a sentence spelling
+   * `العدد`, found nothing, and rendered «لا تزيد على {العدد} حرفاً» with the braces showing — at a
+   * broker. Caught by this file's own brace sweep over every rule × every arity.
+   */
+  params?: readonly { token: 'العدد' | 'الأدنى' | 'الأعلى'; from: number }[];
+  /** True when the sentence contains «{الخانة}» and therefore needs the field's label. */
+  needsLabel: boolean;
+}
+
+/** Decision 172 #4 — the field-level catch-all, and the fallback for any rule not named below. */
+const INVALID_VALUE: Sentence = { key: 'errInvalidValue', needsLabel: true };
+
+/**
+ * rule → sentence. The rule is a class-validator constraint NAME, pinned on the api side by
+ * `validation-failures.spec.ts` against the real library.
+ *
+ * ⚠️ THE NAMES ARE camelCase AND THAT INCLUDES THE CUSTOM ONES. `@IsCalendarDate` registers
+ * `isCalendarDate`; a key differing only in its first letter falls silently to #4, which is a real
+ * Arabic sentence and therefore looks like success. The api spec asserts each registered name.
+ */
+const BY_RULE: Readonly<Record<string, Sentence>> = {
+  /* #3 — required. */
+  isDefined: { key: 'errRequired', needsLabel: true },
+  isNotEmpty: { key: 'errRequired', needsLabel: true },
+
+  /* #5 / #6 / #7 — text length. `isLength` chooses between them on its arity, below. */
+  minLength: { key: 'errTooShort', params: [{ token: 'العدد', from: 0 }], needsLabel: true },
+  maxLength: { key: 'errTooLong', params: [{ token: 'العدد', from: 0 }], needsLabel: true },
+  isLength: { key: 'errLengthBetween', params: [{ token: 'الأدنى', from: 0 }, { token: 'الأعلى', from: 1 }], needsLabel: true },
+
+  /* #8 — an internal id is always a list choice on a screen; never typed (decision 170). */
+  isUuid: { key: 'errChooseFromList', needsLabel: true },
+
+  /* #9 — outside the allowed set. */
+  isIn: { key: 'errValueNotAvailable', needsLabel: true },
+  isEnum: { key: 'errValueNotAvailable', needsLabel: true },
+
+  /* #10 — money. Reachable only because `IsMoneyString` gives it a rule name of its own. */
+  isMoneyString: { key: 'errMoneyShape', needsLabel: true },
+
+  /* #11 / #12 / #13 — numbers. */
+  isInt: { key: 'errWholeNumber', needsLabel: true },
+  min: { key: 'errBelowMinimum', params: [{ token: 'الأدنى', from: 0 }], needsLabel: true },
+  max: { key: 'errAboveMaximum', params: [{ token: 'الأعلى', from: 0 }], needsLabel: true },
+
+  /* #15 — a letter where digits belong. */
+  isNumber: { key: 'errDigitsOnly', needsLabel: false },
+  isNumberString: { key: 'errDigitsOnly', needsLabel: false },
+
+  /* #17 — a format with no sentence of its own: telephone, national ID, IBAN. */
+  matches: { key: 'errFormat', needsLabel: true },
+  isNationality: { key: 'errFormat', needsLabel: true },
+
+  /* #18 — email. */
+  isEmail: { key: 'errEmail', needsLabel: false },
+
+  /* #19 — dates. All three date rules take the one shape sentence. */
+  isIso8601: { key: 'errDate', needsLabel: false },
+  isDateString: { key: 'errDate', needsLabel: false },
+  isCalendarDate: { key: 'errDate', needsLabel: false },
+
+  /* #20 — a past-event date given in the future. The api names this rule explicitly. */
+  isNotFutureDate: { key: 'errPastEventDate', needsLabel: false },
+
+  /* #23 / #24 — how many were chosen. */
+  arrayMinSize: { key: 'errChooseAtLeastOne', needsLabel: false },
+  arrayNotEmpty: { key: 'errChooseAtLeastOne', needsLabel: false },
+  arrayMaxSize: { key: 'errChooseAtMost', params: [{ token: 'العدد', from: 0 }], needsLabel: false },
+
+  /* #25 — a link. */
+  isUrl: { key: 'errUrl', needsLabel: false },
+};
+
+/**
+ * The rules this map deliberately does NOT name, each with the reason, so the fallback to #4 is a
+ * decision rather than an oversight.
+ *
+ * ⛔ This list is not an exemption mechanism — every entry here still renders one of her sentences.
+ * It exists so `decision-172.strings.test.ts` can assert the set of unmapped rules is exactly this
+ * and not growing silently, which is the only way a rule added to a DTO without a sentence becomes
+ * visible to the next reader.
+ */
+export const RULES_WITHOUT_THEIR_OWN_SENTENCE: Readonly<Record<string, string>> = {
+  isString:
+    'A type failure, not a shape failure. A reader typing into a text box cannot produce it — it ' +
+    'needs a screen sending a number where a string belongs, which is a programming fault. #4.',
+  isBoolean:
+    'A type failure. A checkbox sends a boolean or nothing, so reaching this needs a screen ' +
+    'sending a string where a flag belongs — a programming fault, not a reader mistake. #4.',
+  isObject:
+    'A type failure on a nested group of fields. There is no single input for a reader to have ' +
+    'got wrong, and the group\'s own fields report themselves separately. #4.',
+  isArray:
+    'A type failure on a multi-select. The control sends a list or nothing; a non-list means the ' +
+    'screen built the body wrongly, which no sentence of hers is addressed to. #4.',
+  isBooleanString:
+    'A query-string flag, two uses, both on reads a screen builds itself. A reader never types ' +
+    'one, so there is no box for «{الخانة}» to name. #4.',
+  equals:
+    'Two uses, both confirmations of a fixed value the screen supplies. A reader who could get it ' +
+    'wrong would be told «قيمة {الخانة} غير صحيحة.», which is exactly right.',
+  arrayUnique:
+    'The same thing chosen twice. Her table has no sentence for it and #4 names the field, which ' +
+    'is what a reader needs in order to look at their own selection.',
+  isNotCbjApproval:
+    'The guard refusing a CBJ approval recorded as free text. Its English is a PARAGRAPH telling ' +
+    'an engineer where the fact belongs, and no sentence of hers covers it. ⚠️ REPORTED as an ' +
+    'empty cell rather than papered over: #4 names the field and says no more, which is honest.',
+  customerTypeFieldCoherence:
+    'A CLASS-level constraint: individual-only fields sent on a corporate form. It belongs to no ' +
+    'single field, so there is no «{الخانة}» to fill. ⚠️ An empty cell — and the screens prevent ' +
+    'it by showing one form or the other.',
+  assetFieldCoherence:
+    'A CLASS-level constraint: a vehicle asset carrying a declared value, or a non-vehicle one ' +
+    'carrying a fleet count. As with the customer form it belongs to no single field, so there is ' +
+    'no «{الخانة}» to fill. ⚠️ An empty cell, and the screen prevents it by branching its inputs.',
+  unknownProperty:
+    'A property no DTO declares — the screen sending a key the route does not take. ⛔ Never names ' +
+    'the property: «property foo should not exist» is the class of text this decision removes.',
+};
+
+/** Her #16 and #14 have no rule that produces them yet — recorded so the gap is a stated one. */
+export const SENTENCES_WITH_NO_RULE_YET: Readonly<Record<string, string>> = {
+  errExactDigits:
+    '#16, an exact digit count. Every fixed-length number in the api is a `@Matches` with its own ' +
+    'pattern, so it arrives as `matches` and takes #17. Reaching #16 needs a named rule per field ' +
+    'length, which is a build and not a map entry.',
+  errNumberBetween:
+    '#14, a number between two bounds. `@Min(0)` and `@Max(100)` on one field are two separate ' +
+    'rules and fail one at a time, so a reader is told the bound they crossed (#12 or #13) rather ' +
+    'than both. ⚠️ A stated judgement: #14 would need the two rules merged on the api side.',
+  errEndBeforeStart:
+    '#21, an end date before its start. A cross-field rule; the api expresses these as domain ' +
+    'refusals rather than DTO constraints, so it arrives as a 422 with its own code.',
+  errDateOfBirth:
+    '#22. `@IsDateOfBirth` composes `@Matches` and `isCalendarDate`, so it arrives as one of those ' +
+    'and takes #19. Reaching #22 needs the composite to register its own name.',
+  errDuplicate:
+    '#30, already recorded. A uniqueness violation is a 409 from the database, not a pipe refusal; ' +
+    'it is wired through `refusalSentence` below rather than through the field map.',
+};
+
+/**
+ * `@Length(min, max)` is three sentences depending on how many bounds it was given.
+ *
+ * ⚠️ AND THE LIBRARY'S MESSAGE CANNOT TELL THEM APART. `isLength` reports «must be longer than or
+ * equal to 3 characters» whichever bound was violated, so only the decorator's ARGS distinguish
+ * «{الخانة} بين {الأدنى} و{الأعلى} حرفاً» from «{الخانة} {العدد} أحرف على الأقل».
+ *
+ * ⚠️ AND `@Length(1, 200)` IS THE COMMON SHAPE IN THIS api — a minimum of 1, which is "not empty"
+ * wearing a length rule. A reader who submits an empty box should be told it is REQUIRED (#3), not
+ * that it must be «بين 1 و200 حرفاً», which reads as arithmetic about a box they left alone.
+ */
+function lengthSentence(params: readonly (string | number)[] | undefined): Sentence {
+  if (!params || params.length === 0) return INVALID_VALUE;
+  const [min] = params;
+  if (params.length === 1) {
+    return { key: 'errTooShort', params: [{ token: 'العدد', from: 0 }], needsLabel: true };
+  }
+  if (min === 1) {
+    /*
+     * The minimum carries no information a reader can act on; the maximum does. ⚠️ AND THE FIGURE
+     * IS THE ARGUMENT AT INDEX ONE while the sentence's token is «{العدد}» — the exact mismatch
+     * that made the positional version of `Sentence.params` render literal braces.
+     */
+    return { key: 'errTooLong', params: [{ token: 'العدد', from: 1 }], needsLabel: true };
+  }
+  return {
+    key: 'errLengthBetween',
+    params: [{ token: 'الأدنى', from: 0 }, { token: 'الأعلى', from: 1 }],
+    needsLabel: true,
+  };
+}
+
+/** The sentence one failure takes, before any word is looked up. */
+function sentenceFor(failure: WireFieldFailure): Sentence {
+  if (failure.rule === 'isLength') return lengthSentence(failure.params);
+  return BY_RULE[failure.rule] ?? INVALID_VALUE;
+}
+
+type Translate = (key: TranslationKey, params?: Record<string, string | number>) => string;
+
+/**
+ * Render one failure as her sentence.
+ *
+ * `labels` is the screen's own map. A field with no label there takes a sentence needing none —
+ * because «قيمة customerId غير صحيحة.» would put a column name on the screen, which is the one
+ * thing decision 172 forbids outright.
+ */
+function render(failure: WireFieldFailure, t: Translate, labels: FieldLabels): string {
+  const sentence = sentenceFor(failure);
+  const label = labels[failure.field];
+
+  if (sentence.needsLabel && !label) {
+    /*
+     * ⛔ NO FALLBACK TO THE FIELD NAME, AND NO HUMANISED VERSION OF IT EITHER. Turning
+     * `requestedPremium` into "Requested Premium" is still our column, in English, on an Arabic
+     * screen — the defect one step prettier. ⟶ Her #15 is the sentence that names no field
+     * («هذه الخانة تقبل أرقاماً فقط.») but it is about digits specifically; the honest general
+     * answer is the generic refusal, because the field is already MARKED on the screen and the
+     * reader can see which box it is.
+     */
+    return t('authGenericError');
+  }
+
+  const params: Record<string, string | number> = {};
+  if (label) params['الخانة'] = label;
+  for (const { token, from } of sentence.params ?? []) {
+    const value = failure.params?.[from];
+    if (value === undefined) {
+      // A sentence whose figure did not arrive would render «{العدد}» literally. #4 instead.
+      return t(INVALID_VALUE.key, label ? { 'الخانة': label } : undefined);
+    }
+    params[token] = value;
+  }
+
+  return t(sentence.key, Object.keys(params).length > 0 ? params : undefined);
+}
+
+/**
+ * Every field the server refused, as her sentences, keyed by field name for rendering under inputs.
+ *
+ * Returns an EMPTY object when the error is not a pipe refusal, so a caller can ask one question —
+ * "are there field errors?" — without first discriminating the error kind.
+ *
+ * ⚠️ The FIRST rule per field wins when two failed. Two sentences under one box is noise, and the
+ * server sends them in the order class-validator reports, which is the order the decorators are
+ * declared — so the field's own author decided which complaint comes first.
+ */
+export function fieldErrors(err: unknown, t: Translate, labels: FieldLabels): Record<string, string> {
+  if (!(err instanceof ApiError) || err.code !== VALIDATION_FAILED) return {};
+
+  const wire = (err.details as { fields?: unknown } | undefined)?.fields;
+  if (!Array.isArray(wire)) return {};
+
+  const out: Record<string, string> = {};
+  for (const entry of wire) {
+    if (typeof entry !== 'object' || entry === null) continue;
+    const { field, rule, params } = entry as Partial<WireFieldFailure>;
+    if (typeof field !== 'string' || typeof rule !== 'string') continue;
+    if (field in out) continue;
+    out[field] = render({ field, rule, params }, t, labels);
+  }
+  return out;
+}
+
+/** How many fields a refusal named, which is what her "more than one field" line would key on. */
+export function fieldErrorCount(err: unknown, t: Translate, labels: FieldLabels): number {
+  return Object.keys(fieldErrors(err, t, labels)).length;
+}
+
+/**
+ * The BUSINESS refusals — her sentences #28 to #35 — keyed on the status and code the api sends.
+ *
+ * ⛔ Separate from the field map on purpose: a field refusal is "that box is wrong" and belongs
+ * under the box, and these are "this cannot be done" and belong where the action was. Her own table
+ * splits them into sections ب and ج for the same reason.
+ */
+export function refusalSentence(err: unknown, t: Translate): string | null {
+  if (err instanceof TypeError || (err instanceof Error && err.name === 'TypeError')) {
+    // #33 — `fetch` rejects with a TypeError when the network or the host is unreachable. It is
+    // not an ApiError at all, so nothing downstream of `api-client.ts` would otherwise see it.
+    return t('errNetwork');
+  }
+
+  if (!(err instanceof ApiError)) return null;
+
+  switch (err.code) {
+    // #34 — the three coded 401s `auth.exceptions.ts` defines.
+    case 'SESSION_REVOKED':
+    case 'SESSION_IDLE_TIMEOUT':
+    case 'ACCESS_WINDOW_EXPIRED':
+      return t('errSessionExpired');
+    default:
+      break;
+  }
+
+  switch (err.status) {
+    case 401:
+      return t('errSessionExpired');
+    case 404:
+      return t('errRecordGone');
+    case 409:
+      /*
+       * #29 — somebody else edited the same record.
+       *
+       * ⚠️ A 409 IS ALSO HOW THIS api REFUSES A DUPLICATE (#30), and the two are not distinguishable
+       * from the status alone. #29 is chosen because it is the one that tells the reader what to DO
+       * — refresh and try again — and because #30 needs «{الخانة}», which a 409 carries no field
+       * for. ⚠️ A STATED JUDGEMENT, and the fix is an error code on the api's conflict refusals,
+       * which is a build rather than a map entry.
+       */
+      return t('errChangedMeanwhile');
+    case 0:
+      return t('errNetwork');
+    default:
+      /*
+       * ⛔ EVERYTHING ELSE IS #32 — «حدث خطأ ما — حاول مرة أخرى.», her answer to question 2 («أ»).
+       *
+       * ⛔ NO REFERENCE NUMBER. She was offered one («الجملة العامة ومعها رقم مرجع قصير») and chose
+       * the option without it, consistent with her standing rule that no internal identifier
+       * appears on a screen. The detail is in the api's own log, where the engineer already is.
+       *
+       * ⛔ AND 403 IS NOT HANDLED HERE. Her #26 is the shipping `permissionRefusal` template, which
+       * needs the ACT in Arabic — a fact only the calling screen knows. A generic 403 sentence here
+       * would be a worse answer that every screen would quietly accept.
+       */
+      return t('authGenericError');
+  }
+}

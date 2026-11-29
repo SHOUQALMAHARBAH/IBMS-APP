@@ -12,6 +12,7 @@ import {
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { MONEY_STRING, trimIfString } from '../../../common/dto.util';
+import { IsNotFutureDate } from '../../../common/is-not-future-date.validator';
 
 /** Process 23 — the third party involved in the loss. Supplied only when
  * `isThirdPartyInvolved` is true; every field is optional (their details may
@@ -51,9 +52,22 @@ export class NotifyClaimDto {
   @IsUUID()
   policyId!: string;
 
-  /** When the loss occurred. A bare date or an offset-bearing datetime; must
-   * not be in the future (a record of something that already happened). */
+  /**
+   * When the loss occurred. A bare date or an offset-bearing datetime; must
+   * not be in the future (a record of something that already happened).
+   *
+   * ⚠️ AND THAT SECOND CLAUSE WAS PROSE UNTIL OWNER DECISION 172 §2 item 4. The rule was real —
+   * `claim.service.ts` runs `parseHistoricalInstant(dto.lossDate, 'lossDate')` and has refused a
+   * future loss since Part C — but it refused with a 422 carrying hand-written English and no rule
+   * code, so the screen printed *«lossDate cannot be in the future — it is a record of something
+   * that already happened»* at a broker. `@IsNotFutureDate` makes the same refusal a 400 with the
+   * rule `isNotFutureDate`, which the web maps to her sentence #20.
+   *
+   * ⛔ THE SERVICE CALL STAYS. It is the backstop for any path without this DTO, and both share
+   * `HISTORICAL_INSTANT_FUTURE_SKEW_MS` so they cannot disagree about which instants are future.
+   */
   @IsISO8601()
+  @IsNotFutureDate()
   lossDate!: string;
 
   /** What happened. Required — a notification with no stated cause is not

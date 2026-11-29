@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   captureQuotation,
   listQuotationsForRfq,
@@ -9,9 +9,17 @@ import {
   type QuotationTermsInput,
   type QuotationVersion,
 } from '../../lib/quotation/quotation-api';
-import { ApiError } from '../../lib/auth/api-client';
+/*
+ * ⛔ `ApiError` IS NO LONGER IMPORTED, AND THAT IS THE POINT — OWNER DECISION 172.
+ *
+ * Every catch in this file used to hold `err instanceof ApiError ? err.message : t('…')`, which is
+ * the idiom that puts the server's English on an Arabic screen. `fieldErrors` and `refusalSentence`
+ * discriminate the error themselves, by CODE — so a screen that cannot name the type cannot render
+ * its message by accident.
+ */
 import { useLanguage } from '../../lib/i18n/language-context';
-import { Hint } from '../ui/Field';
+import { fieldErrors, refusalSentence } from '../../lib/i18n/field-error';
+import { FieldError, Hint } from '../ui/Field';
 import { formatDateTime, formatMoney } from '../../lib/i18n/format';
 import type { RfqInsurerSubmission } from '../../lib/rfq/rfq-api';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
@@ -146,18 +154,53 @@ export function QuotationsSection({
   const [captureInsurerId, setCaptureInsurerId] = useState<string>('');
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
+  /*
+   * OWNER DECISION 172, her answer «أ» to question 1: the error goes UNDER THE FIELD that is wrong.
+   *
+   * Separate state from `formError` because the two are different facts and show in different
+   * places: `formError` is "this action was refused" and belongs where the button is, and this is
+   * "that box is wrong" and belongs under the box. Keyed by the DTO property name the server sends.
+   */
+  const [fieldErrorsByName, setFieldErrorsByName] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+
+  /*
+   * «{الخانة}» IS THIS SCREEN'S OWN WORD FOR THE FIELD — her ruling in as many words.
+   *
+   * ⛔ Not a central glossary and ⛔ not the DTO property name humanised. Every entry here is the
+   * key this form already prints over that input, so a reader is told about the box they are
+   * looking at in the word they are looking at. A property with no entry falls to a sentence that
+   * names no field, which `field-error.ts` handles — so this map is allowed to be incomplete and
+   * can never produce an English column name.
+   */
+  const fieldLabels = useMemo(
+    () => ({
+      premium: t('quotePremiumLabel'),
+      currency: t('quoteCurrencyLabel'),
+      deductible: t('quoteDeductibleLabel'),
+      liabilityLimit: t('quoteLiabilityLimitLabel'),
+      biPeriodMonths: t('quoteBiPeriodLabel'),
+      commissionRatePercent: t('quoteCommissionRateLabel'),
+      exclusions: t('quoteExclusionsLabel'),
+      conditions: t('quoteConditionsLabel'),
+      negotiationNotes: t('quoteNegotiationNotesLabel'),
+    }),
+    [t],
+  );
 
   const load = useCallback(async () => {
     try {
       setChains(await listQuotationsForRfq(rfqId));
       setLoadError(null);
     } catch (err) {
-      setLoadError(
-        err instanceof ApiError
-          ? err.message
-          : t('quoteLoadError'),
-      );
+      /*
+       * OWNER DECISION 172 — ⛔ NO SCREEN IS LEFT HALF-MAPPED, which message 61 §2 states outright:
+       * a screen with some of her sentences and some of the server's English is worse than one with
+       * none, because a reader cannot tell which to trust. This is a LOAD failure rather than a
+       * field one, so it takes `refusalSentence` (#28 to #34) and keeps the screen's own fallback
+       * for anything that is not an `ApiError` at all.
+       */
+      setLoadError(refusalSentence(err, t) ?? t('quoteLoadError'));
     }
   }, [rfqId, t]);
 
@@ -176,12 +219,14 @@ export function QuotationsSection({
     setForm(EMPTY_FORM);
     setCaptureInsurerId('');
     setFormError(null);
+    setFieldErrorsByName({});
   }
 
   function startRevise(chain: QuotationChain) {
     setMode({ reviseId: chain.current.id });
     setForm(formFor(chain.current));
     setFormError(null);
+    setFieldErrorsByName({});
   }
 
   async function submit() {
@@ -191,6 +236,7 @@ export function QuotationsSection({
     }
     setBusy(true);
     setFormError(null);
+    setFieldErrorsByName({});
     try {
       if (mode === 'capture') {
         if (!captureInsurerId) {
@@ -213,10 +259,33 @@ export function QuotationsSection({
       startCapture();
       await load();
     } catch (err) {
+      /*
+       * OWNER DECISION 172 — her sentences, under the fields, and never the server's English.
+       *
+       * This read `err instanceof ApiError ? err.message : t('quoteSaveError')`, so a mistyped
+       * premium put `premium must be a decimal string with at most 3 decimal places (fils
+       * precision), e.g. "125000.500"` on an Arabic screen. That is the owner's own worked example
+       * of what this decision removes.
+       *
+       * The two halves are answered separately: `fieldErrors` returns her sentence per wrong box,
+       * and `refusalSentence` answers the ones that are not about a box at all (#28 to #34). ⛔ And
+       * `err.message` is not reachable from either — the map keys on a rule CODE, so no reworded
+       * English can change which sentence a reader sees.
+       */
+      const perField = fieldErrors(err, t, fieldLabels);
+      setFieldErrorsByName(perField);
       setFormError(
-        err instanceof ApiError
-          ? err.message
-          : t('quoteSaveError'),
+        Object.keys(perField).length > 0
+          ? /*
+             * ⚠️ NO LINE ABOVE THE FORM, AND THAT IS A REPORTED EMPTY CELL. Her answer «أ» adds a
+             * summary line when more than one field is wrong — «في خانات تحتاج تصحيح» — but that
+             * phrase appears inside her QUESTION rather than in the ratified sentence table, and
+             * composing it would be making a sentence out of a description of one. ⟶ Every wrong
+             * field carries its own sentence and there is no summary; `fieldErrorCount` is ready
+             * for the day she gives the words.
+             */
+            null
+          : (refusalSentence(err, t) ?? t('quoteSaveError')),
       );
     } finally {
       setBusy(false);
@@ -496,7 +565,12 @@ export function QuotationsSection({
                 inputMode="decimal"
                 placeholder="125000.500"
                 onChange={(e) => set('premium', e.target.value)}
+                aria-describedby={fieldErrorsByName.premium ? 'quote-premium-error' : undefined}
+                aria-invalid={Boolean(fieldErrorsByName.premium)}
               />
+              {fieldErrorsByName.premium ? (
+                <FieldError id="quote-premium-error">{fieldErrorsByName.premium}</FieldError>
+              ) : null}
             </div>
             <div style={quoteFieldStyle}>
               <label htmlFor="quote-currency">{t('quoteCurrencyLabel')}</label>
@@ -505,7 +579,12 @@ export function QuotationsSection({
                 value={form.currency}
                 maxLength={3}
                 onChange={(e) => set('currency', e.target.value.toUpperCase())}
+                aria-describedby={fieldErrorsByName.currency ? 'quote-currency-error' : undefined}
+                aria-invalid={Boolean(fieldErrorsByName.currency)}
               />
+              {fieldErrorsByName.currency ? (
+                <FieldError id="quote-currency-error">{fieldErrorsByName.currency}</FieldError>
+              ) : null}
             </div>
             <div style={quoteFieldStyle}>
               <label htmlFor="quote-deductible">{t('quoteDeductibleLabel')}</label>
@@ -514,7 +593,12 @@ export function QuotationsSection({
                 value={form.deductible}
                 inputMode="decimal"
                 onChange={(e) => set('deductible', e.target.value)}
+                aria-describedby={fieldErrorsByName.deductible ? 'quote-deductible-error' : undefined}
+                aria-invalid={Boolean(fieldErrorsByName.deductible)}
               />
+              {fieldErrorsByName.deductible ? (
+                <FieldError id="quote-deductible-error">{fieldErrorsByName.deductible}</FieldError>
+              ) : null}
             </div>
             <div style={quoteFieldStyle}>
               <label htmlFor="quote-liability">{t('quoteLiabilityLimitLabel')}</label>
@@ -523,7 +607,12 @@ export function QuotationsSection({
                 value={form.liabilityLimit}
                 inputMode="decimal"
                 onChange={(e) => set('liabilityLimit', e.target.value)}
+                aria-describedby={fieldErrorsByName.liabilityLimit ? 'quote-liability-error' : undefined}
+                aria-invalid={Boolean(fieldErrorsByName.liabilityLimit)}
               />
+              {fieldErrorsByName.liabilityLimit ? (
+                <FieldError id="quote-liability-error">{fieldErrorsByName.liabilityLimit}</FieldError>
+              ) : null}
             </div>
             <div style={quoteFieldStyle}>
               <label htmlFor="quote-bi">{t('quoteBiPeriodLabel')}</label>
@@ -532,7 +621,12 @@ export function QuotationsSection({
                 value={form.biPeriodMonths}
                 inputMode="numeric"
                 onChange={(e) => set('biPeriodMonths', e.target.value)}
+                aria-describedby={fieldErrorsByName.biPeriodMonths ? 'quote-bi-error' : undefined}
+                aria-invalid={Boolean(fieldErrorsByName.biPeriodMonths)}
               />
+              {fieldErrorsByName.biPeriodMonths ? (
+                <FieldError id="quote-bi-error">{fieldErrorsByName.biPeriodMonths}</FieldError>
+              ) : null}
             </div>
             <div style={quoteFieldStyle}>
               <label htmlFor="quote-commission">{t('quoteCommissionRateLabel')}</label>
@@ -540,9 +634,13 @@ export function QuotationsSection({
                 id="quote-commission"
                 value={form.commissionRatePercent}
                 inputMode="decimal"
-                aria-describedby="quote-commission-hint"
+                aria-describedby={`quote-commission-hint${fieldErrorsByName.commissionRatePercent ? ' quote-commission-error' : ''}`}
                 onChange={(e) => set('commissionRatePercent', e.target.value)}
+                aria-invalid={Boolean(fieldErrorsByName.commissionRatePercent)}
               />
+              {fieldErrorsByName.commissionRatePercent ? (
+                <FieldError id="quote-commission-error">{fieldErrorsByName.commissionRatePercent}</FieldError>
+              ) : null}
               {/*
                 THE FIELD STAYS OPTIONAL AND THE WARNING IS WHY — owner decision, 2026-11-04.
 
@@ -576,7 +674,12 @@ export function QuotationsSection({
               rows={2}
               maxLength={4000}
               onChange={(e) => set('exclusions', e.target.value)}
+              aria-describedby={fieldErrorsByName.exclusions ? 'quote-exclusions-error' : undefined}
+              aria-invalid={Boolean(fieldErrorsByName.exclusions)}
             />
+            {fieldErrorsByName.exclusions ? (
+              <FieldError id="quote-exclusions-error">{fieldErrorsByName.exclusions}</FieldError>
+            ) : null}
           </div>
           <div style={quoteFieldStyle}>
             <label htmlFor="quote-conditions">{t('quoteConditionsLabel')}</label>
@@ -586,7 +689,12 @@ export function QuotationsSection({
               rows={2}
               maxLength={4000}
               onChange={(e) => set('conditions', e.target.value)}
+              aria-describedby={fieldErrorsByName.conditions ? 'quote-conditions-error' : undefined}
+              aria-invalid={Boolean(fieldErrorsByName.conditions)}
             />
+            {fieldErrorsByName.conditions ? (
+              <FieldError id="quote-conditions-error">{fieldErrorsByName.conditions}</FieldError>
+            ) : null}
           </div>
           {mode === 'capture' ? null : (
             <div style={quoteFieldStyle}>
@@ -600,7 +708,12 @@ export function QuotationsSection({
                 maxLength={4000}
                 placeholder={t('rfqNegotiationNotesPlaceholder')}
                 onChange={(e) => set('negotiationNotes', e.target.value)}
+                aria-describedby={fieldErrorsByName.negotiationNotes ? 'quote-negotiation-notes-error' : undefined}
+                aria-invalid={Boolean(fieldErrorsByName.negotiationNotes)}
               />
+              {fieldErrorsByName.negotiationNotes ? (
+                <FieldError id="quote-negotiation-notes-error">{fieldErrorsByName.negotiationNotes}</FieldError>
+              ) : null}
             </div>
           )}
 
