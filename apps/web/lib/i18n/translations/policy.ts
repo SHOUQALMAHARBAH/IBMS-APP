@@ -132,7 +132,19 @@ export const POLICY = {
     claimIntro: 'إشعار المطالبة → التسجيل → التوثيق → التقييم → المتابعة → التسوية → الإغلاق.',
     claimLoadError: 'تعذر تحميل المطالبات — حاول مرة أخرى.',
     claimNotifyButton: 'إشعار بمطالبة',
-    claimLossDueDateLabel: 'تاريخ تقديم الخسارة',
+    /*
+     * OWNER DECISION 176 RULING 1 — «تاريخ وقوع الخسارة».
+     *
+     * This read «تاريخ تقديم الخسارة», the date the loss was SUBMITTED, over an input whose value is
+     * the day it HAPPENED: the full walk found it, and `IsNotFutureDate` guards this very field on the
+     * api side with the words «it is a record of something that already happened». A label naming the
+     * wrong event is worse than a missing one, because the reader fills it confidently.
+     *
+     * ⚠️ AND THE KEY NAME IS NOW A MISNOMER, REPORTED RATHER THAN RENAMED. `…DueDateLabel` describes a
+     * deadline and this is an occurrence date; renaming a key is not a ruled change (the
+     * `usrSelfServiceSignupCreatesAn` precedent, message 50).
+     */
+    claimLossDueDateLabel: 'تاريخ وقوع الخسارة',
     claimCauseOfLossLabel: 'سبب الخسارة',
     claimNotifyingButton: 'جارٍ الإشعار…',
     claimCreateError: 'تعذر إنشاء المطالبة — حاول مرة أخرى.',
@@ -497,7 +509,8 @@ export const POLICY = {
     claimIntro: 'Notify claim → register → document → assess → follow up → settle → close.',
     claimLoadError: 'Could not load claims — try again.',
     claimNotifyButton: 'Notify a claim',
-    claimLossDueDateLabel: 'Loss date',
+    // OWNER DECISION 176 RULING 1 — its engineer note gives this half too: "Date of loss".
+    claimLossDueDateLabel: 'Date of loss',
     claimCauseOfLossLabel: 'Cause of loss',
     claimNotifyingButton: 'Notifying…',
     claimCreateError: 'Could not create the claim — try again.',

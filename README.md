@@ -227,9 +227,25 @@ already give).
   screen's own label for that field**. ⛔ Nothing reads `err.message`, because matching on
   prose makes a sentence a wire format; ⛔ `message` stays an array, because three things
   discriminate on its shape. `npm run check:error-sentences` fails if a rule in use has
-  neither a sentence nor a written reason. **Three screens are wired end to end** — the
-  quotation form, the claim notification and the opportunity's recommendation section;
-  the rest still render their own fallbacks, which is a per-screen label map each.
+  neither a sentence nor a written reason — **and, since message 62, if the count of sites
+  still rendering the server's own text rises.** ⚠️ **AND THE 290 ABOVE IS A RAW GREP.**
+  `scripts/measurements/raw-server-text.py` masks comments and string bodies before
+  counting, because `field-error.ts` and `api-client.ts` carry comments that QUOTE the
+  idiom being removed; the figure that can actually reach a reader is **281 sites across
+  123 screens**, and that is the number the gate ratchets down. Re-run it rather than
+  recalling either.
+* **The line above a form, the marking and the focus** — owner decision 176 ruling 2,
+  2026-11-29. When **two or more** fields are wrong the form shows
+  «بعض الخانات تحتاج تصحيحاً.» above itself, each wrong field keeps its own sentence
+  underneath, every wrong control carries `aria-invalid` plus an `aria-describedby` to
+  that sentence, and focus moves to the **first** wrong field in document order. ⛔ The
+  line never replaces the per-field sentences — her own clarification — and ⛔ the marking
+  is not colour alone: `fieldErrorStyle` carries an inline-start BAR, a shape.
+  `apps/web/lib/i18n/use-field-errors.ts` is the one home for all four facts, so a form
+  cannot ship three of them; `fieldSummaryLine` counts the map that was RENDERED rather
+  than recomputing it, which is a stated departure from that ruling's engineer note.
+  ⛔ A form uses that hook; `actionErrorText` is for an act with no fields of its own,
+  and its body now delegates to `refusalSentence` rather than returning `err.message`.
 * **Count-dependent copy goes through `tPlural()`, never a ternary.**
   `count === 1 ? '' : 's'` cannot express Arabic: `Intl.PluralRules('ar')` selects
   between **six** categories (zero / one / two / few / many / other) where English

@@ -13,7 +13,8 @@ import { notifyClaim } from '../../lib/claim/claim-api';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { quoteFieldStyle } from '../quotation/quotation.styles';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { fieldErrors, refusalSentence } from '../../lib/i18n/field-error';
+import { fieldErrors, fieldSummaryLine, refusalSentence } from '../../lib/i18n/field-error';
+import { useFocusFirstFieldError } from '../../lib/i18n/use-field-errors';
 import { FieldError, todayForDateInput } from '../ui/Field';
 
 /**
@@ -75,6 +76,8 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
    * Keyed by the field path the server reports, which is DOTTED for the nested third-party group.
    */
   const [fieldErrorsByName, setFieldErrorsByName] = useState<Record<string, string>>({});
+  /* OWNER DECISION 176 RULING 2 — focus moves to the first wrong field after a refusal. */
+  useFocusFirstFieldError(fieldErrorsByName);
 
   /*
    * «{الخانة}» IS THIS FORM'S OWN WORD FOR THE FIELD — her ruling in as many words. ⛔ Not a central
@@ -144,7 +147,11 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
       setFieldErrorsByName(perField);
       setFormError(
         Object.keys(perField).length > 0
-          ? null
+          ? /*
+             * OWNER DECISION 176 RULING 2 — «بعض الخانات تحتاج تصحيحاً.», above the form, and ONLY
+             * when two or more fields are wrong; with one, the sentence under it already names it.
+             */
+            fieldSummaryLine(perField, t)
           : (refusalSentence(err, t) ?? t('claimCreateError')),
       );
     } finally {

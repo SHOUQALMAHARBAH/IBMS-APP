@@ -317,7 +317,21 @@ export function fieldErrors(err: unknown, t: Translate, labels: FieldLabels): Re
   return out;
 }
 
-/** How many fields a refusal named, which is what her "more than one field" line would key on. */
+/**
+ * How many fields a refusal named.
+ *
+ * ⚠️ AND DECISION 176's LINE IS **NOT** KEYED ON THIS, WHICH IS A STATED DEPARTURE FROM ITS OWN
+ * ENGINEER NOTE. That note says the summary line is «wired through `fieldErrorCount`» — and doing
+ * so would mean calling `fieldErrors` TWICE per refusal: once for the map the reader sees under the
+ * boxes, once again here to count it. Two derivations of one fact, and the labels are rebuilt from
+ * `t` between them, so a language change mid-submit could have the line disagree with the fields it
+ * is counting. ⟶ `fieldSummaryLine` takes the MAP THAT WAS RENDERED, so the count cannot disagree
+ * with what is on the screen.
+ *
+ * ⛔ Kept rather than deleted, with no caller today: it is the name her ruling uses, and it is the
+ * right entry point for a caller that holds only the error and no map. A reader following her note
+ * to this function finds the reason it is not the one wired.
+ */
 export function fieldErrorCount(err: unknown, t: Translate, labels: FieldLabels): number {
   return Object.keys(fieldErrors(err, t, labels)).length;
 }
@@ -380,4 +394,62 @@ export function refusalSentence(err: unknown, t: Translate): string | null {
        */
       return t('authGenericError');
   }
+}
+
+/**
+ * The line ABOVE the form when more than one field is wrong — OWNER DECISION 176 RULING 2.
+ *
+ * «بعض الخانات تحتاج تصحيحاً.», ratified 29 November 2026 after message 61 reported it as an empty
+ * cell rather than composing it out of her question's own words.
+ *
+ * ## ⛔ TWO OR MORE, NEVER ONE
+ *
+ * Her ruling's own condition is «حين تخطئ أكثر من خانة». With one wrong field the sentence under it
+ * already names it, and a summary saying «some fields» above a single marked field is both vaguer
+ * than the sentence beneath it and arithmetically wrong about its own subject.
+ *
+ * ## ⛔ AND IT IS NOT A REPLACEMENT FOR THE PER-FIELD SENTENCES
+ *
+ * Her clarification the same evening, 20:45: «بس بكون مُعلَم على الخانات الغلط مش بس يخلي المستخدم
+ * يحتار وين الغلط صح؟» — yes. So this returns a line to render BESIDE the marked fields, and
+ * `useFieldErrors` is what guarantees the two always ship together: nothing can render this line
+ * without also rendering the map it was counted from.
+ */
+export function fieldSummaryLine(
+  perField: Record<string, string>,
+  t: Translate,
+): string | null {
+  return Object.keys(perField).length >= 2 ? t('errSomeFieldsNeedCorrecting') : null;
+}
+
+/**
+ * Move focus to the first wrong field and scroll it into view — OWNER DECISION 176 RULING 2.
+ *
+ * ## IT ASKS THE DOM, RATHER THAN TAKING A LIST FROM THE SCREEN
+ *
+ * «أول خانة غلط» means first on the SCREEN, and `querySelector` returns the first match in document
+ * order — which is that, by construction. ⟶ So no screen maintains an ordered list of its own field
+ * names, and no screen can get that list out of step with the order it actually renders its inputs
+ * in. A hand-maintained order is a second source of truth for something the markup already states.
+ *
+ * ⛔ AND IT KEYS ON `aria-invalid`, WHICH IS THE ATTRIBUTE THE RULING ALREADY REQUIRES. React
+ * serialises `aria-invalid={false}` as the string `"false"`, so `[aria-invalid="true"]` matches only
+ * the wrong controls — and a screen that forgot the attribute gets no focus move, which is visible
+ * in its own e2e rather than silent.
+ *
+ * `preventScroll` then an explicit `scrollIntoView`: focus alone scrolls the control to the nearest
+ * edge, which on a long form puts it against the top of the viewport with its own label above the
+ * fold. `block: 'center'` keeps the label and the sentence together — the same reason message 51 §2
+ * ruled that the art. 15/d section is MOVED rather than scrolled to.
+ */
+export function focusFirstInvalidField(scope?: ParentNode | null): boolean {
+  const root = scope ?? (typeof document === 'undefined' ? null : document);
+  if (!root) return false;
+  const first = root.querySelector<HTMLElement>('[aria-invalid="true"]');
+  if (!first) return false;
+  first.focus({ preventScroll: true });
+  if (typeof first.scrollIntoView === 'function') {
+    first.scrollIntoView({ block: 'center' });
+  }
+  return true;
 }

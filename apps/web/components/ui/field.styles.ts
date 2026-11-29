@@ -20,4 +20,21 @@ import type { CSSProperties } from 'react';
 export const fieldErrorStyle: CSSProperties = {
   fontSize: 'var(--text-xs)',
   color: 'var(--danger-ink)',
+  /*
+   * OWNER DECISION 176 RULING 2 — «مُعلَم على الخانات الغلط», and NOT BY COLOUR ALONE.
+   *
+   * Her clarification requires the wrong field to be MARKED, and the two markings that existed were
+   * both colour: this sentence's `--danger-ink` and the control's `--danger-border`. A reader who
+   * cannot distinguish those sees an unremarkable paragraph under an unremarkable box.
+   *
+   * ⟶ A BAR on the inline-start edge is a SHAPE, so the marking survives any colour vision and any
+   * monochrome print. `marginInlineStart` is deliberately absent: the bar hugs the control's own
+   * edge, and `padding` is what separates it from the words. ⛔ `Inline` rather than `Left`, because
+   * this ships on an Arabic-first screen and a left bar would sit on the wrong side in RTL.
+   *
+   * ⛔ And no word is added. The non-colour cue is geometry; inventing «خطأ:» as a prefix would be
+   * composing Arabic she did not give, on top of thirty-four sentences she did.
+   */
+  borderInlineStart: '2px solid var(--danger-border)',
+  paddingInlineStart: 'var(--space-2)',
 };

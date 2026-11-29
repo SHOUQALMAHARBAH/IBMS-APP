@@ -1741,7 +1741,7 @@ async function driveClaimToVerdict(
     insurerRef: string;
   },
 ) {
-  await page.getByLabel("Loss date").fill("2026-11-15");
+  await page.getByLabel("Date of loss").fill("2026-11-15");
   await page
     .getByLabel("Cause of loss")
     .fill("Storm ripped the roof sheeting.");
@@ -2948,7 +2948,7 @@ test("notifies a claim against an issued policy", async ({ page }) => {
     page.getByRole("heading", { name: "Claims", exact: true }),
   ).toBeVisible();
 
-  await page.getByLabel("Loss date").fill("2026-11-15");
+  await page.getByLabel("Date of loss").fill("2026-11-15");
   await page
     .getByLabel("Cause of loss")
     .fill("Storm damage to the warehouse roof.");
@@ -3032,7 +3032,7 @@ test("registers a NOTIFIED claim with the insurer and assigns the adjuster", asy
   ).toBeVisible();
 
   // notify first
-  await page.getByLabel("Loss date").fill("2026-11-15");
+  await page.getByLabel("Date of loss").fill("2026-11-15");
   await page
     .getByLabel("Cause of loss")
     .fill("Burst riser main flooded unit 4.");
@@ -3079,7 +3079,7 @@ test("files claim documentation and tracks the mandatory checklist", async ({
   ).toBeVisible();
 
   // notify + register
-  await page.getByLabel("Loss date").fill("2026-11-15");
+  await page.getByLabel("Date of loss").fill("2026-11-15");
   await page
     .getByLabel("Cause of loss")
     .fill("Storm ripped the roof sheeting.");
@@ -3140,7 +3140,7 @@ test("tracks the adjuster survey, submits for assessment once the checklist is c
   ).toBeVisible();
 
   // notify + register
-  await page.getByLabel("Loss date").fill("2026-11-15");
+  await page.getByLabel("Date of loss").fill("2026-11-15");
   await page
     .getByLabel("Cause of loss")
     .fill("Storm ripped the roof sheeting.");
@@ -3210,7 +3210,7 @@ test("raises an insurer non-response follow-up alert via the sweep and resolves 
   ).toBeVisible();
 
   // notify + register — the claim is now REGISTERED, awaiting the insurer.
-  await page.getByLabel("Loss date").fill("2026-11-15");
+  await page.getByLabel("Date of loss").fill("2026-11-15");
   await page.getByLabel("Cause of loss").fill("Roof torn off in a gale.");
   await page.getByLabel("Estimated loss").fill("14000.000");
   await page.getByRole("button", { name: "Notify claim" }).click();
