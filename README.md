@@ -250,15 +250,31 @@ already give).
   data. Decision 172 has no sentence for those reasons and decision 179 does not rule them,
   so they stay an EMPTY CELL.
 
-  **And what falls through to «حدث خطأ ما» is now counted, by owner decision 178.**
-  `scripts/measurements/domain-refusals.py` is the inventory: **940 4xx refusals carry a
-  reason across 916 api sources, in 704 distinct groups, and 455 of them in 413 groups reach
-  a reader as her #32** — 400, 403 and 422 all fall to `refusalSentence`'s `default` branch,
-  while 401 and 404 have sentences and a 409 gets #29, which is right for a concurrent edit
-  and wrong for a duplicate. ⚠️ **386 of those 413 groups are a SINGLE site and the hundred
-  largest cover only 31%**, so the answer sheet ruling 3 asks for is long and flat rather
-  than short. ⛔ **MEASURE ONLY — nothing is built from it until she ratifies the sentences**,
-  and the JSON is written only with `--json <path>` rather than committed, because a derived
+  **And what falls through to «حدث خطأ ما» is counted, by owner decision 178 — and it is a
+  GATE now rather than a measurement, by owner decision 180.**
+  `scripts/measurements/domain-refusals.py --check` is the inventory and the ratchet:
+  **461 refusals in the three statuses with no sentence, 26 carrying a code, and 435 in 393
+  groups still reaching a reader as her #32** — 400, 403 and 422 all fall to
+  `refusalSentence`'s `default` branch, while 401 and 404 have sentences and a 409 gets #29,
+  which is right for a concurrent edit and wrong for a duplicate. ⚠️ **390 of the 418 groups
+  are a SINGLE site and the hundred largest cover only 31%** — which is the measurement the
+  owner read before WITHDRAWING decision 178's answer sheet: **decision 180 ruling 1 hands the
+  refusal sentences to the engineer, per site, and ruling 4 records every one in
+  `docs/arabic-written-by-engineer.md`.** The uncoded figure **MAY ONLY FALL**, and the gate
+  also checks the api and web code lists against each other in BOTH directions and that the
+  register is in place.
+
+  🔴 **AND THE REPORT CALLED A REPAIRED SITE LOST, WHICH IS THIS GATE'S OWN LESSON ONE LAYER
+  UP.** It printed «172: NOT COVERED — the reason is LOST» on every uncovered STATUS, including
+  on a group that now carries a code AND a sentence: that line is true of decision 172's
+  thirty-four FIELD sentences and says nothing about decision 180's per-site map, so 26
+  repaired groups were described as lost. A second line now names the mechanism that covers
+  each group. ⚠️ The matcher had already made the same mistake once — it looked for
+  `{ code: 'X' }` while `refusal()` puts the code FIRST, so every converted site scored as
+  uncoded while the gate reported green. **A gate that cannot see the repair reports the repair
+  as the regression**, and the REPORT is the harder place to notice it, because nothing fails.
+
+  ⛔ And the JSON is written only with `--json <path>` rather than committed, because a derived
   artifact that goes stale is the one somebody reads instead of re-running.
 * **A screen never discriminates on the api's PROSE either.** `/settings/email`
   recognised «this deployment has no OAuth application» by `message.includes(...)`, so

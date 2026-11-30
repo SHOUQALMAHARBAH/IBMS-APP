@@ -516,6 +516,21 @@ def main():
             entries[0]['status'], ('NOT COVERED', FALLS_TO_GENERIC)
         )
         print('    172: %s — %s' % (verdict, which))
+        # 🔴 AND THE 180 MAP IS A SECOND, DIFFERENT QUESTION — SAID OUT LOUD, BECAUSE THE LINE
+        # ABOVE READ AS A FALSE STATEMENT ON A REPAIRED SITE.
+        #
+        # «172: NOT COVERED — the reason is LOST» is true of decision 172's THIRTY-FOUR field
+        # sentences and says nothing about decision 180's per-site map. A group that now carries a
+        # code AND a sentence printed that line unchanged, so the report called a repaired site
+        # lost — the «a gate that cannot see the repair reports the repair as the regression»
+        # shape, one layer up in the REPORT rather than in the matcher.
+        if codes:
+            print(
+                '    180: COVERED by code — the web renders its own sentence, keyed on %s'
+                % ', '.join(codes)
+            )
+        else:
+            print('    180: not coded yet — one `refusal(...)` wrap and one sentence')
         for e in entries[:6]:
             print('      %s:%d' % (e['file'], e['line']))
             print('        when: %s' % e['condition'][:160])
