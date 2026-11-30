@@ -29,13 +29,13 @@ describe('MAKER_CHECKER_REGISTRY', () => {
      * THE SET, not the count — converted 2026-10-13 under the standing rule that wherever a number
      * stands in for a set of named values, the substitution passes.
      *
-     * `toHaveLength(15)` is satisfied by any fifteen entries, including fifteen where one pair's
+     * `toHaveLength(17)` would be satisfied by any seventeen entries, including fifteen where one pair's
      * constraint was swapped for another table's. That matters more here than almost anywhere:
      * this registry is what `CHECKER_PERMISSIONS` now derives from, and it is what
      * `duty-segregation-schema.e2e-spec.ts` compares against `pg_constraint`. A silently wrong
      * entry would propagate into both.
      *
-     * ALL SIXTEEN carry a constraint name — measured, zero nulls — so every registered pair has a
+     * ALL SEVENTEEN carry a constraint name — measured, zero nulls — so every registered pair has a
      * database backstop and not one is enforced in application code alone. That is worth pinning
      * as much as the names themselves: a future pair added with `dbCheckConstraint: null` would be
      * a maker/checker rule the database does not refuse, and it would fail here rather than slip in.
@@ -72,6 +72,9 @@ describe('MAKER_CHECKER_REGISTRY', () => {
          * the schema guard that compares this list against `pg_constraint` both ways.
          */
         'RetentionScheduleItem_maker_checker_distinct',
+        // OWNER DECISION 167/6 — the seventeenth pair: a false-positive clearance of a sanctions
+        // match. Added deliberately, which is what this assertion's own note asks for.
+        'ScreeningMatch_maker_checker_distinct',
         'Settlement_maker_checker_distinct',
       ].sort(),
     );

@@ -62,6 +62,26 @@ export const COMPLIANCE_SCREENING = {
     smCaseNoReviewers:
       'لا يوجد مستخدم نشط يملك صلاحية «فحص العقوبات» غيرك، فلا أحد يمكن الإسناد إليه.',
     smComplianceOfficerOnly: 'مسؤول الالتزام فقط',
+    /*
+     * OWNER DECISION 167/6 + 180 — THE TWO-PERSON FALSE-POSITIVE CLEARANCE.
+     *
+     * ⛔ `smClearFalsePositive` «مطابقة خاطئة» IS NOT TOUCHED. It is the officer's act either way:
+     * what changes is whether theirs is the first half or the second, and the sentences below say
+     * which. Changing a ratified word to carry a state would be the wrong repair twice over.
+     *
+     * ✍️ WRITTEN BY THE ENGINEER under decision 180 ruling 1, recorded in
+     * `docs/arabic-written-by-engineer.md`. They say WHAT HAPPENED and WHAT THE BROKER DOES NEXT,
+     * which is her own test for one.
+     */
+    smClearanceYoursRecorded:
+      'سُجِّل رأيك بأنها مطابقة خاطئة، ومعه سببه. يعتمدها شخص ثانٍ من حَمَلة الصلاحية ' +
+      'فيُغلق الملف.',
+    smClearanceProposedByColleague:
+      'سجّل زميل أنها مطابقة خاطئة. اقرأ سببه، فإن وافقته سجّلها أنت فيُغلق الملف.',
+    smClearanceWaitingForASecondPerson:
+      'بانتظار شخص ثانٍ. لا يعتمد المطابقة الخاطئة من سجّلها، لأن مكتبك فاصل بين المهام.',
+    smClearanceProposalBasis: 'سبب من سجّلها',
+    smClearanceWithdrawMine: 'سحب ما سجّلته',
     smReviewReasonAria: 'سبب المراجعة لـ {name}',
     slapRefusalAct: 'عرض سياسات مستويات الخدمة',
     slapCouldNotLoadSlaPolicies: 'تعذّر تحميل سياسات مستوى الخدمة — حاول مرة أخرى.',
@@ -402,6 +422,17 @@ export const COMPLIANCE_SCREENING = {
     smCaseNoReviewers:
       'No active user other than you holds sanctions-pep.screen, so there is nobody to assign to.',
     smComplianceOfficerOnly: 'Compliance Officer only',
+    smClearanceYoursRecorded:
+      'Your view that this is a false positive is recorded, with your reason. A second holder ' +
+      'of the permission records it and the case closes.',
+    smClearanceProposedByColleague:
+      'A colleague recorded this as a false positive. Read their reason; if you agree, record ' +
+      'it yourself and the case closes.',
+    smClearanceWaitingForASecondPerson:
+      'Waiting for a second person. Whoever recorded a false positive cannot be the one who ' +
+      'confirms it, because your office separates duties.',
+    smClearanceProposalBasis: 'Their reason',
+    smClearanceWithdrawMine: 'Withdraw what I recorded',
     smReviewReasonAria: 'Review reason for {name}',
     slapRefusalAct: 'view the service level policies',
     slapCouldNotLoadSlaPolicies: 'Could not load SLA policies — try again.',

@@ -466,9 +466,29 @@ describe('Sanctions & PEP Screening / Watchlist Sync (e2e) — backlog Part C #4
       .send({ decision: 'sideways', reviewReason: 'A perfectly good reason.' })
       .expect(400);
 
+    /*
+     * 🔴 OWNER DECISION 167/6 — the clearance is two halves now, and this test pinned the old
+     * one-person rule. Corrected rather than deleted: the two 400s above are UNCHANGED (the
+     * validation pipe runs before the service, so a short reason and an unknown decision are
+     * still refused first), and what this test is about — that a recorded decision is final — is
+     * unchanged too.
+     */
+    const secondOfficer = await makeUser(
+      app,
+      'watchlist-clear-second',
+      'COMPLIANCE_OFFICER',
+    );
+    await request(app.getHttpServer())
+      .post(`/screening/matches/${matchId}/propose-clearance`)
+      .set(bearer(compliance.accessToken))
+      .send({
+        reason:
+          'Different date of birth and nationality; not the listed individual.',
+      })
+      .expect(201);
     const reviewed = await request(app.getHttpServer())
       .post(`/screening/matches/${matchId}/review`)
-      .set(bearer(compliance.accessToken))
+      .set(bearer(secondOfficer.accessToken))
       .send({
         decision: 'cleared',
         reviewReason:

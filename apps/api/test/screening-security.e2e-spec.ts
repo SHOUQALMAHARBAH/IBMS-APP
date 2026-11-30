@@ -416,9 +416,25 @@ describe('Part B §34 — leakage', () => {
       .set(bearer(officer.accessToken))
       .send({ note: `Working note mentioning ${subject} explicitly.` })
       .expect(201);
+    /*
+     * 🔴 OWNER DECISION 167/6 — two halves. Corrected rather than deleted, and this test gets
+     * STRONGER for it: the proposal carries its own free-text basis, which is a SECOND PII capture
+     * point on this path, and the assertions below now prove neither reason reaches the audit row.
+     */
+    const secondOfficer = await makeUser(
+      application,
+      'sec-redaction-second',
+      'COMPLIANCE_OFFICER',
+    );
+    const proposalBasis = `Passport for ${subject} shows a different birthplace.`;
+    await request(application.getHttpServer())
+      .post(`/screening/matches/${matchId}/propose-clearance`)
+      .set(bearer(officer.accessToken))
+      .send({ reason: proposalBasis })
+      .expect(201);
     await request(application.getHttpServer())
       .post(`/screening/matches/${matchId}/review`)
-      .set(bearer(officer.accessToken))
+      .set(bearer(secondOfficer.accessToken))
       .send({ decision: 'cleared', reviewReason: reason })
       .expect(201);
 
@@ -431,6 +447,10 @@ describe('Part B §34 — leakage', () => {
     const serialized = JSON.stringify(audit);
     expect(serialized).not.toContain(subject);
     expect(serialized).not.toContain(reason);
+    // OWNER DECISION 167/6 — and neither does the PROPOSER's basis, which is the new free-text
+    // field on this path and would otherwise be an unredacted PII capture point nobody checked.
+    expect(serialized).not.toContain(proposalBasis);
+    expect(serialized).not.toContain('different birthplace');
 
     // But the substance IS retained where it belongs.
     const row = await prisma.screeningMatch.findUniqueOrThrow({

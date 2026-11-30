@@ -21,6 +21,7 @@
  *   | DataSubjectRequest        | closed by a second DPO officer  | dsr.close                       |
  *   | IncidentReport            | seniorManagementCoSignUserId    | incident.classification.co-sign |
  *   | AccessRecertificationItem | reviewerUserId                  | access-recertification.review   |
+ *   | ScreeningMatch            | reviewedByUserId (a clearance)  | sanctions-pep.screen            |
  *
  * ## Why this is permissions now and not role names
  *
@@ -92,6 +93,25 @@ export const CHECKER_PERMISSIONS: readonly string[] = [
    * purpose of this list.
    */
   'retention-schedule.confirm',
+  /*
+   * OWNER DECISION 167/6 — the checker half of the SEVENTEENTH pair, added IN THE SAME CHANGE as
+   * the pair itself, for the reason the entry above states.
+   *
+   * 🔴 AND THIS ONE IS THE CASE THE LIST WAS LEAST READY FOR: both halves of the clearance pair are
+   * `sanctions-pep.screen`, because every route on `screening.controller.ts` is gated on it and
+   * there is no second sanctions code in the catalogue to split it with. Minting one would land it
+   * with NO ROLES (decision 131) and nobody in any office could clear a match.
+   *
+   * ⚠️ SO THE DETECTIVE SIGNAL CANNOT FIRE FOR THIS PAIR, AND THAT IS SAID HERE RATHER THAN LEFT
+   * TO BE DISCOVERED. This list exists to report a role granted BOTH halves; where the two halves
+   * are one code, every holder trivially has both and a signal would fire on every compliance
+   * officer in every office — which is noise, not detection. What DOES protect this pair is the
+   * database CHECK plus `/settings/roles`'s dual-control table, which tells an office whether it
+   * has a SECOND holder. The code is listed anyway so the derived count in
+   * `checker-roles.config.spec.ts` stays a real relationship to the registry rather than a number
+   * with an exception carved out of it.
+   */
+  'sanctions-pep.screen',
 ];
 
 /** One role being granted, with what it actually grants. The caller resolves the

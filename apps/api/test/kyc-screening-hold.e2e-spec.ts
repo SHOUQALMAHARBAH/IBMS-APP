@@ -577,9 +577,28 @@ describe('Part B §17 — a screening that did not happen holds the workflow', (
       .post(`/screening/matches/${match.id}/start-review`)
       .set(bearer(compliance.accessToken))
       .expect(201);
+    /*
+     * 🔴 OWNER DECISION 167/6 — the clearance is two halves, so a SECOND holder of
+     * `sanctions-pep.screen` records what the first proposed. This test pinned the old one-person
+     * rule; corrected rather than deleted, because what it is ABOUT — that a cleared match lifts
+     * the hold and the file can then be approved — is unchanged and is the reason it exists.
+     */
+    const secondCompliance = await makeUser(
+      application,
+      'hold-clear-second',
+      'COMPLIANCE_OFFICER',
+    );
+    await request(application.getHttpServer())
+      .post(`/screening/matches/${match.id}/propose-clearance`)
+      .set(bearer(compliance.accessToken))
+      .send({
+        reason:
+          'Different date of birth and nationality; not the listed person.',
+      })
+      .expect(201);
     await request(application.getHttpServer())
       .post(`/screening/matches/${match.id}/review`)
-      .set(bearer(compliance.accessToken))
+      .set(bearer(secondCompliance.accessToken))
       .send({
         decision: 'cleared',
         reviewReason:

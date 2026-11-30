@@ -978,6 +978,10 @@ model User {
   licenseRenewalDeclarations        LicenseRenewalDeclaration[]
   rfqArticle15DExemptions           RfqArticle15DExemption[]
   permissionDismissals              OfficePermissionDismissal[]
+  /// OWNER DECISION 167/6 — the MAKER of a false-positive clearance: who proposed that a name
+  /// matching a sanctions list is not that person. `onDelete: Restrict`, like every other
+  /// maker/checker actor column, so a compliance decision cannot be orphaned by a user deletion.
+  screeningClearancesProposed       ScreeningMatch[]                  @relation("ScreeningMatchClearanceProposedBy")
 
   @@unique([organizationId, email])
   @@index([email])
@@ -4861,6 +4865,29 @@ model ScreeningMatch {
   closedAt          DateTime?
   closedByUserId    String?
 
+  /// OWNER DECISION 167/6 (27 Nov 2026) — THE SEVENTEENTH MAKER/CHECKER PAIR, and it covers the
+  /// CLEARANCE alone.
+  ///
+  /// «"مطابقة خاطئة" في العقوبات تتبع إعداد الفصل بين المهام: مفصول ⟵ شخص ثانٍ؛ مدموج ⟵ الشخص
+  /// نفسه بسبب». A CONFIRMED match is the conservative outcome and stays single-actor; a CLEARED
+  /// one is what lets a possibly sanctioned party through, so it is the half her ruling names.
+  ///
+  /// The maker had to be ADDED rather than found: a match is raised by the `watchlist-sync` BATCH,
+  /// so no human proposed anything and `reviewedByUserId` was the only actor on the row. These
+  /// three are the proposal; `reviewedByUserId` is the checker that records it.
+  ///
+  /// `clearanceProposalReason` is SEPARATE from `reviewReason` on purpose — one justification
+  /// serving both halves is a four-eyes control satisfied by copying the cell beside you.
+  clearanceProposedByUserId String?
+  clearanceProposedBy       User?            @relation("ScreeningMatchClearanceProposedBy", fields: [clearanceProposedByUserId], references: [id], onDelete: Restrict)
+  clearanceProposedAt       DateTime?
+  clearanceProposalReason   String?
+  /// Part 4 — set only when this pair's two halves were performed by ONE person in an office that
+  /// has declared COMBINED mode. `ScreeningMatch_maker_checker_distinct` is what makes it the only
+  /// way to do that, and the act carries the reason, the actor and the hat they wore.
+  combinedDutyActId         String?
+  combinedDutyAct           CombinedDutyAct? @relation("ScreeningClearanceCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
+
   notes ScreeningCaseNote[]
 
   detectedAt       DateTime  @default(now())
@@ -4889,6 +4916,9 @@ model ScreeningMatch {
   /// accompanies the declaration. It showed as a DROP in `migrate diff`, so the next
   /// generated migration would have removed a real index. IMPROVEMENTS.md § 1.30.
   @@index([screeningRequestId])
+  /// OWNER DECISION 167/6 — the escape column's index, added by
+  /// `20261229100000_screening_clearance_maker_checker` alongside the column.
+  @@index([combinedDutyActId])
 }
 
 /// Part B §16 — a note on a screening case.
@@ -8016,6 +8046,8 @@ model CombinedDutyAct {
   incidentReportClassifications IncidentReport[]            @relation("IncidentReportClassificationCombinedDuty")
   needsAssessmentApprovals      NeedsAssessment[]           @relation("NeedsAssessmentApproverCombinedDuty")
   needsAssessmentReviews        NeedsAssessment[]           @relation("NeedsAssessmentReviewerCombinedDuty")
+  /// OWNER DECISION 167/6 — the seventeenth pair: a false-positive clearance of a sanctions match.
+  screeningClearances           ScreeningMatch[]            @relation("ScreeningClearanceCombinedDuty")
 
   @@index([organizationId, actedAt(sort: Desc)])
   @@index([entity, entityId])

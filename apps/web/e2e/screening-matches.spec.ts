@@ -73,6 +73,15 @@ function matchRow(over: Record<string, unknown> = {}) {
     reviewedByUserId: null,
     reviewedAt: null,
     reviewReason: null,
+    /* OWNER DECISION 167/6 — the two halves of a false-positive clearance.
+     *
+     * DEFAULTED TO NO PROPOSAL, because that is the state every match reaches the queue in: a
+     * batch raised it and no human has recorded anything. The tests that need the second half
+     * override these three, which is also what makes the override visible in the test that
+     * depends on it. */
+    clearanceProposedByUserId: null,
+    clearanceProposedAt: null,
+    clearanceProposalReason: null,
     listSource: "OFAC_SDN (SDGT)",
     listEntryName: "AHMAD AL HASHIMI",
     listEntryRemarks: null,
@@ -232,11 +241,73 @@ test("shows a pending fuzzy match and refuses a decision without a written reaso
   await capture(page, "populated");
 });
 
-test("records a decision and sends the written reason to the API", async ({
+/*
+ * 🔴 OWNER DECISION 167/6 — THIS TEST ASSERTED THE OLD ONE-PRESS CLEARANCE, AND IT IS SPLIT RATHER
+ * THAN DELETED.
+ *
+ * Its old body pressed «Clear (false positive)» on a match nobody had recorded anything on and
+ * asserted a POST to `/review` carrying `decision: 'cleared'`. That is now the SECOND half, and a
+ * first press sends the FIRST one — so the single assertion has become two, one per half, and
+ * between them they pin that the screen sends the half that is actually missing.
+ *
+ * ⛔ AND NEITHER ASSERTS WHICH HALVES ARE ALLOWED. Whether one person may do both is the office's
+ * declared duty-segregation mode, which lives on the api in exactly one place; a Playwright mock
+ * asserting it would be asserting its own fixture.
+ */
+test("a first press records the officer's own half, not the decision", async ({
   page,
 }) => {
   await mockAuth(page, ["COMPLIANCE_OFFICER"]);
   await mockQueue(page, [matchRow()]);
+
+  let proposed: Record<string, unknown> | null = null;
+  let reviewed: Record<string, unknown> | null = null;
+  await page.route(
+    "**/screening/matches/sm-1/propose-clearance",
+    async (route) => {
+      proposed = route.request().postDataJSON() as Record<string, unknown>;
+      await route.fulfill({
+        status: 201,
+        json: matchRow({
+          clearanceProposedByUserId: "user-1",
+          clearanceProposedAt: "2026-11-30T10:00:00.000Z",
+          clearanceProposalReason: String(proposed.reason),
+        }),
+      });
+    },
+  );
+  await page.route("**/screening/matches/sm-1/review", async (route) => {
+    reviewed = route.request().postDataJSON() as Record<string, unknown>;
+    await route.fulfill({ status: 201, json: matchRow() });
+  });
+
+  await page.goto("/screening-matches");
+  await page
+    .getByLabel("Review reason for Ahmad Khalid Yousef Al Hashimi")
+    .fill(
+      "Different date of birth and nationality; not the listed individual.",
+    );
+  await page.getByRole("button", { name: "Clear (false positive)" }).click();
+
+  await expect.poll(() => proposed).not.toBeNull();
+  expect(String(proposed!.reason)).toContain("Different date of birth");
+  // ⛔ The DECISION route is not called. Without this the test would pass on a screen that called
+  // both, which is the one failure mode a "did it POST?" assertion cannot see.
+  expect(reviewed).toBeNull();
+});
+
+test("a second person's press records the decision and sends the written reason", async ({
+  page,
+}) => {
+  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
+  // Recorded by SOMEBODY ELSE — `mockAuth` signs in as `user-1`, so this is the second half.
+  await mockQueue(page, [
+    matchRow({
+      clearanceProposedByUserId: "user-2",
+      clearanceProposedAt: "2026-11-30T10:00:00.000Z",
+      clearanceProposalReason: "Passport shows a different birthplace.",
+    }),
+  ]);
 
   let posted: Record<string, unknown> | null = null;
   await page.route("**/screening/matches/sm-1/review", async (route) => {
@@ -248,16 +319,54 @@ test("records a decision and sends the written reason to the API", async ({
   });
 
   await page.goto("/screening-matches");
+  // The colleague's own basis is ON THE ROW, because a second person asked to agree with a
+  // conclusion has to be able to read it. Presence first, so the absence below is anchored.
+  await expect(page.getByTestId("clearance-state-sm-1")).toContainText(
+    "A colleague recorded this as a false positive",
+  );
+  await expect(page.getByTestId("clearance-basis-sm-1")).toContainText(
+    "Passport shows a different birthplace",
+  );
+  // ⛔ And the withdraw control is NOT theirs to press — only the recorder gets it.
+  await expect(page.getByTestId("clearance-withdraw-sm-1")).toHaveCount(0);
+
   await page
     .getByLabel("Review reason for Ahmad Khalid Yousef Al Hashimi")
-    .fill(
-      "Different date of birth and nationality; not the listed individual.",
-    );
+    .fill("Agreed; the identifiers differ on three fields.");
   await page.getByRole("button", { name: "Clear (false positive)" }).click();
 
   await expect.poll(() => posted).not.toBeNull();
   expect(posted!.decision).toBe("cleared");
-  expect(String(posted!.reviewReason)).toContain("Different date of birth");
+  expect(String(posted!.reviewReason)).toContain("identifiers differ");
+});
+
+test("the recorder sees that it is waiting, and can withdraw their own half", async ({
+  page,
+}) => {
+  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
+  await mockQueue(page, [
+    matchRow({
+      clearanceProposedByUserId: "user-1",
+      clearanceProposedAt: "2026-11-30T10:00:00.000Z",
+      clearanceProposalReason: "Passport shows a different birthplace.",
+    }),
+  ]);
+
+  let withdrew = false;
+  await page.route(
+    "**/screening/matches/sm-1/withdraw-clearance-proposal",
+    async (route) => {
+      withdrew = true;
+      await route.fulfill({ status: 201, json: matchRow() });
+    },
+  );
+
+  await page.goto("/screening-matches");
+  await expect(page.getByTestId("clearance-state-sm-1")).toContainText(
+    "Waiting for a second person",
+  );
+  await page.getByTestId("clearance-withdraw-sm-1").click();
+  await expect.poll(() => withdrew).toBe(true);
 });
 
 /*

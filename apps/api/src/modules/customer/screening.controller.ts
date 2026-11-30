@@ -12,6 +12,7 @@ import {
 import { ScreeningOverviewQueryDto } from './dto/screening-overview-query.dto';
 import {
   ListScreeningMatchesDto,
+  ProposeClearanceDto,
   ReviewScreeningMatchDto,
 } from './dto/review-screening-match.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
@@ -91,6 +92,43 @@ export class ScreeningController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.matches.decide(id, dto.decision, dto.reviewReason, user);
+  }
+
+  /**
+   * OWNER DECISION 167/6 — propose that this match is a false positive, so a SECOND holder of this
+   * permission can record it.
+   *
+   * ⛔ The SAME permission as `review`, deliberately, and this is the measured answer rather than a
+   * shortcut: every route on this controller is gated on `sanctions-pep.screen` and there is no
+   * second code in the catalogue to split it with. Minting one would land it with NO ROLES
+   * (decision 131), which would leave nobody in any office able to clear a match. So the second
+   * person is a second HOLDER of this code, and an office with one compliance officer sees exactly
+   * that on `/settings/roles`'s dual-control table.
+   */
+  @RequirePermissions('sanctions-pep.screen')
+  @Post('matches/:id/propose-clearance')
+  proposeClearance(
+    @Param('id') id: string,
+    @Body() dto: ProposeClearanceDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.matches.proposeClearance(id, dto.reason, user);
+  }
+
+  /**
+   * OWNER DECISION 167/6 — withdraw your OWN false-positive proposal.
+   *
+   * Exists because the proposer may not be the checker: in a two-person office the wrong person
+   * proposing a clearance would otherwise strand the match for good. Only the proposer may
+   * withdraw, enforced in the repository's `where` as well as in the service.
+   */
+  @RequirePermissions('sanctions-pep.screen')
+  @Post('matches/:id/withdraw-clearance-proposal')
+  withdrawClearanceProposal(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.matches.withdrawClearanceProposal(id, user);
   }
 
   /**

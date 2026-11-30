@@ -7,6 +7,18 @@ import {
 } from '@nestjs/common';
 import { canDecide } from './screening-case.config';
 import {
+  combinedDutyActView,
+  type CombinedDutyActView,
+} from '../../common/duty-segregation.view';
+import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
+import {
+  clearanceReadiness,
+  SANCTIONS_CLEARANCE_NEEDS_PROPOSAL,
+  SANCTIONS_CLEARANCE_NOT_YOUR_PROPOSAL,
+  SANCTIONS_CLEARANCE_PROPOSAL_EXISTS,
+  SCREENING_CLEARANCE_CONSTRAINT,
+} from './screening-clearance.config';
+import {
   ScreeningMatchRepository,
   type ScreeningMatchWithContext,
 } from '../../repositories/screening-match.repository';
@@ -59,6 +71,22 @@ export interface ScreeningMatchView {
   escalatedToUserId: string | null;
   escalatedAt: string | null;
   escalationReason: string | null;
+
+  /* OWNER DECISION 167/6 — THE SEVENTEENTH MAKER/CHECKER PAIR: the false-positive clearance.
+   *
+   * `clearanceProposedByUserId` is the MAKER and `reviewedByUserId` the CHECKER, so the screen can
+   * show which stage a pending match is at: nobody has proposed anything, or somebody has and a
+   * second holder of `sanctions-pep.screen` has to record it.
+   *
+   * `clearanceProposalReason` is the PROPOSER's basis and is separate from `reviewReason`, which is
+   * the person recording it. One field serving both would be a four-eyes control satisfied by
+   * copying the cell beside you. */
+  clearanceProposedByUserId: string | null;
+  clearanceProposedAt: string | null;
+  clearanceProposalReason: string | null;
+  /** Set only where a COMBINED office declared that one person did both halves — the act carries
+   *  the reason, the actor and the roles that granted the checker code. */
+  combinedDutyAct: CombinedDutyActView | null;
 }
 
 /**
@@ -90,6 +118,7 @@ export class ScreeningMatchService {
     private readonly kycRecords: KycRecordRepository,
     private readonly sla: SlaTimerService,
     private readonly audit: AuditService,
+    private readonly dutySegregation: DutySegregationService,
   ) {}
 
   async list(
@@ -131,6 +160,141 @@ export class ScreeningMatchService {
     return { pending, watchlistReady };
   }
 
+  /**
+   * OWNER DECISION 167/6 — THE MAKER'S HALF: propose that this match is a false positive.
+   *
+   * ## WHY A SEPARATE ROUTE RATHER THAN THE FIRST PRESS OF «CLEAR»
+   *
+   * Making the existing button propose on its first press and clear on its second would be one
+   * control doing two different things depending on state nobody can see, and the second press
+   * would be the dangerous one. Two acts, two routes, two recorded reasons — the shape every other
+   * one of the sixteen pairs already has.
+   *
+   * ## THE CASE MUST BE PICKED UP FIRST, FOR THE SAME REASON THE DECISION MUST
+   *
+   * Part B §16 refuses a decision from OPEN, because deciding a case nobody picked up is the
+   * rubber-stamp the queue exists to prevent. A PROPOSAL is a decision in everything but name — it
+   * is the half the second person is asked to agree with — so it takes the same precondition.
+   */
+  async proposeClearance(
+    id: string,
+    reason: string,
+    actor: AuthenticatedUser,
+  ): Promise<ScreeningMatchView> {
+    const existing = await this.matches.findById(id);
+    if (!existing) {
+      throw new NotFoundException(`Screening match ${id} not found.`);
+    }
+    if (existing.status !== 'pending') {
+      throw new ConflictException(
+        `Screening match ${id} was already ${existing.status} on ${existing.reviewedAt?.toISOString() ?? 'an earlier date'}. A recorded review decision is not overwritten — re-screen the customer if the position has changed.`,
+      );
+    }
+    if (!canDecide(existing.caseStatus)) {
+      throw new UnprocessableEntityException(
+        `Screening case ${id} is ${existing.caseStatus}. Assign it and start the review before proposing a false positive — a proposal on a case nobody picked up is not a review.`,
+      );
+    }
+    if (existing.clearanceProposedByUserId !== null) {
+      throw new ConflictException({
+        code: SANCTIONS_CLEARANCE_PROPOSAL_EXISTS,
+        message:
+          `Screening match ${id} already carries a false-positive proposal. A second person records ` +
+          `it, or whoever proposed it withdraws theirs first.`,
+      });
+    }
+
+    const updated = await this.matches.recordClearanceProposal({
+      id,
+      clearanceProposedByUserId: actor.id,
+      clearanceProposalReason: reason,
+      clearanceProposedAt: new Date(),
+    });
+    if (!updated) {
+      // 0 rows — somebody proposed or decided it between our read and our write.
+      throw new ConflictException(
+        `Screening match ${id} was changed concurrently by another user.`,
+      );
+    }
+
+    /*
+     * The BASIS is not copied into the audit row, for the reason `decide` states one screen down:
+     * this is the free-text field where a reviewer writes "our client is not the <name> on the SDN
+     * list", so it is a PII capture point by construction. The audit row records THAT a basis was
+     * given and points at the entity holding it.
+     */
+    await this.safeAudit({
+      userId: actor.id,
+      action: 'UPDATE',
+      entityType: 'ScreeningMatch',
+      entityId: id,
+      beforeValue: { clearanceProposedByUserId: null },
+      afterValue: {
+        clearanceProposedByUserId: actor.id,
+        clearanceProposalReasonRecorded: true,
+        clearanceProposalReasonLength: reason.length,
+      },
+    });
+
+    const refreshed = await this.matches.findById(id);
+    return toView(refreshed ?? existing);
+  }
+
+  /**
+   * OWNER DECISION 167/6 — withdraw your own false-positive proposal.
+   *
+   * ## WHY THIS EXISTS AT ALL, WHICH IS THE PART THAT IS EASY TO MISS
+   *
+   * The proposer cannot be the checker. So in an office with two holders of `sanctions-pep.screen`,
+   * the WRONG one proposing a clearance leaves the match unclearable by anybody: the proposer is
+   * barred, and the only other person would have to be the proposer too. Without a withdrawal that
+   * match is stranded until the office declares COMBINED mode, which is a far larger thing to do
+   * for a typo.
+   *
+   * ⛔ Only the proposer may withdraw, enforced in the `where` and not only here — a second person
+   * taking someone else's proposal away and replacing it with their own would be the self-clearance
+   * this pair exists to stop, performed in two steps.
+   */
+  async withdrawClearanceProposal(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<ScreeningMatchView> {
+    const existing = await this.matches.findById(id);
+    if (!existing) {
+      throw new NotFoundException(`Screening match ${id} not found.`);
+    }
+    if (existing.clearanceProposedByUserId !== actor.id) {
+      throw new UnprocessableEntityException({
+        code: SANCTIONS_CLEARANCE_NOT_YOUR_PROPOSAL,
+        message:
+          `Screening match ${id} does not carry a false-positive proposal of yours. Only whoever ` +
+          `proposed it may withdraw it.`,
+      });
+    }
+
+    const updated = await this.matches.withdrawClearanceProposal({
+      id,
+      proposedByUserId: actor.id,
+    });
+    if (!updated) {
+      throw new ConflictException(
+        `Screening match ${id} was changed concurrently by another user.`,
+      );
+    }
+
+    await this.safeAudit({
+      userId: actor.id,
+      action: 'UPDATE',
+      entityType: 'ScreeningMatch',
+      entityId: id,
+      beforeValue: { clearanceProposedByUserId: actor.id },
+      afterValue: { clearanceProposedByUserId: null, withdrawn: true },
+    });
+
+    const refreshed = await this.matches.findById(id);
+    return toView(refreshed ?? existing);
+  }
+
   /** `cleared` = a false positive, the subject is not the sanctioned party.
    * `confirmed` = a true match; the customer stays escalated and Compliance
    * takes it forward outside this system (a filing decision is not automated
@@ -161,12 +325,50 @@ export class ScreeningMatchService {
       );
     }
 
+    /*
+     * OWNER DECISION 167/6 — THE CLEARANCE IS THE CHECKER'S HALF OF A PAIR.
+     *
+     * ⛔ The CONFIRMATION is not: her words name «مطابقة خاطئة» alone, and a confirmed match is the
+     * conservative outcome. So `combinedDutyActId` stays null on that branch and the CHECK is
+     * vacuous for it, because `clearanceProposedByUserId` was never written.
+     */
+    let combinedDutyActId: string | null = null;
+    if (decision === 'cleared') {
+      const readiness = clearanceReadiness(existing, actor.id);
+      if (readiness.needsProposalFirst) {
+        throw new UnprocessableEntityException({
+          code: SANCTIONS_CLEARANCE_NEEDS_PROPOSAL,
+          message:
+            `Screening match ${id} has no recorded false-positive proposal. Clearing a sanctions ` +
+            `match is a two-person operation: one holder of sanctions-pep.screen proposes it with ` +
+            `the basis, and a second records it. Propose it first.`,
+        });
+      }
+      /*
+       * `resolve` returns null the moment the two ids differ, with NO database read — so a
+       * SEGREGATED office with two compliance officers pays nothing for this mode existing. Only
+       * where the proposer IS the actor does it read the office's declared mode, and only in
+       * COMBINED mode does it write an act. In SEGREGATED mode it throws `assertDifferentActors`'
+       * own refusal, which names the checker permission and where to see who holds it.
+       */
+      combinedDutyActId = await this.dutySegregation.resolve({
+        constraint: SCREENING_CLEARANCE_CONSTRAINT,
+        makerId: existing.clearanceProposedByUserId as string,
+        checkerId: actor.id,
+        entityId: id,
+        context: 'ScreeningMatch.clear',
+        actorUserId: actor.id,
+        reason: reviewReason,
+      });
+    }
+
     const updated = await this.matches.recordDecision({
       id,
       status: decision,
       reviewedByUserId: actor.id,
       reviewReason,
       reviewedAt: new Date(),
+      combinedDutyActId,
     });
     if (!updated) {
       // 0 rows — another reviewer decided it between our read and our write.
@@ -284,6 +486,10 @@ function toView(row: ScreeningMatchWithContext): ScreeningMatchView {
     reviewedByUserId: row.reviewedByUserId,
     reviewedAt: row.reviewedAt?.toISOString() ?? null,
     reviewReason: row.reviewReason,
+    clearanceProposedByUserId: row.clearanceProposedByUserId,
+    clearanceProposedAt: row.clearanceProposedAt?.toISOString() ?? null,
+    clearanceProposalReason: row.clearanceProposalReason,
+    combinedDutyAct: combinedDutyActView(row.combinedDutyAct),
     // Read from the SNAPSHOT, never the relation. Generation retention deletes an
     // entry as soon as the subject drops off the source list, and the FK is
     // `SET NULL`, so a confirmed match rendered from the relation would decay

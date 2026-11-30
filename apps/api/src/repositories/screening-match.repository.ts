@@ -23,6 +23,16 @@ const SCREENING_MATCH_INCLUDE = {
       customer: { select: { id: true, legalName: true, status: true } },
     },
   },
+  /*
+   * OWNER DECISION 167/6 — the declared combined act, so the record SHOWS that one person did
+   * both halves rather than only the self-approval report knowing.
+   *
+   * `check:maker-checker-pairs` is what demanded this: with the act written and not projected it
+   * named this pair under «WRITING ONLY — the record reads as an ordinary two-person approval»,
+   * which is the whole defect Part 4 exists to prevent. The act is on the record screen because
+   * that is where a reader looking at THIS clearance is.
+   */
+  combinedDutyAct: true,
 } as const;
 
 export type ScreeningMatchWithContext = Prisma.ScreeningMatchGetPayload<{
@@ -195,6 +205,13 @@ export class ScreeningMatchRepository {
     reviewedByUserId: string;
     reviewReason: string;
     reviewedAt: Date;
+    /**
+     * OWNER DECISION 167/6 — the escape column. `null` for every ordinary two-person clearance and
+     * for every confirmation; an act id only where a COMBINED office declared that one person did
+     * both halves. `ScreeningMatch_maker_checker_distinct` refuses the write without it, so this is
+     * not a convention a caller can forget.
+     */
+    combinedDutyActId: string | null;
   }): Promise<ScreeningMatch | null> {
     const { count } = await this.prisma.client.screeningMatch.updateMany({
       where: { id: input.id, status: 'pending' },
@@ -203,6 +220,7 @@ export class ScreeningMatchRepository {
         reviewedByUserId: input.reviewedByUserId,
         reviewReason: input.reviewReason,
         reviewedAt: input.reviewedAt,
+        combinedDutyActId: input.combinedDutyActId,
         // Part B §16 — a decision CLOSES the case, in the same write. Two
         // database CHECKs make the pair inseparable: a CLOSED case must carry
         // a decision and a written reason, and a decided match must be CLOSED.
@@ -212,6 +230,71 @@ export class ScreeningMatchRepository {
         caseStatus: 'CLOSED',
         closedAt: input.reviewedAt,
         closedByUserId: input.reviewedByUserId,
+      },
+    });
+    if (count === 0) return null;
+    return this.prisma.client.screeningMatch.findUniqueOrThrow({
+      where: { id: input.id },
+    });
+  }
+
+  /**
+   * OWNER DECISION 167/6 — record the MAKER's half of a false-positive clearance.
+   *
+   * Status-conditional on `pending` AND on there being no proposal yet, for the same reason
+   * `recordDecision` is: two compliance officers opening the same queue item is ordinary, and the
+   * loser must get a clean 0-row conflict rather than silently replacing the winner's basis. The
+   * `clearanceProposedByUserId: null` clause is what makes "propose" idempotent-safe — a second
+   * press cannot overwrite the first person's reason and so cannot quietly make the proposer the
+   * same person as the checker.
+   */
+  async recordClearanceProposal(input: {
+    id: string;
+    clearanceProposedByUserId: string;
+    clearanceProposalReason: string;
+    clearanceProposedAt: Date;
+  }): Promise<ScreeningMatch | null> {
+    const { count } = await this.prisma.client.screeningMatch.updateMany({
+      where: {
+        id: input.id,
+        status: 'pending',
+        clearanceProposedByUserId: null,
+      },
+      data: {
+        clearanceProposedByUserId: input.clearanceProposedByUserId,
+        clearanceProposalReason: input.clearanceProposalReason,
+        clearanceProposedAt: input.clearanceProposedAt,
+      },
+    });
+    if (count === 0) return null;
+    return this.prisma.client.screeningMatch.findUniqueOrThrow({
+      where: { id: input.id },
+    });
+  }
+
+  /**
+   * OWNER DECISION 167/6 — withdraw a proposal that was made in error.
+   *
+   * Without this a mistyped basis would strand the match: the proposer cannot be the checker, so
+   * the WRONG person proposing it means nobody in a two-person office can clear it. All three
+   * columns go together, because `ScreeningMatch_clearance_proposal_is_whole` refuses a partial
+   * one — and the withdrawal is audited by the caller, so the attempt survives even though the
+   * columns do not.
+   */
+  async withdrawClearanceProposal(input: {
+    id: string;
+    proposedByUserId: string;
+  }): Promise<ScreeningMatch | null> {
+    const { count } = await this.prisma.client.screeningMatch.updateMany({
+      where: {
+        id: input.id,
+        status: 'pending',
+        clearanceProposedByUserId: input.proposedByUserId,
+      },
+      data: {
+        clearanceProposedByUserId: null,
+        clearanceProposalReason: null,
+        clearanceProposedAt: null,
       },
     });
     if (count === 0) return null;

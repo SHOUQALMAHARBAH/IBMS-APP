@@ -20,12 +20,18 @@ import { lookupOptional } from './translations';
  * the row count from `maker-checker-pairs.config.ts`, so the next pair added fails a test rather
  * than a reader»*.
  *
- * ## ⚠️ WHY THIS CANNOT COMPUTE THE WORD
+ * ## ⚠️ WHY THIS CANNOT COMPUTE THE WORD — AND WHAT HAPPENED THE DAY IT WENT RED
  *
  * The count is written as an Arabic NUMBER WORD, not digits, and a number word is hers. So this
- * cannot derive «سبع عشرة» for a seventeenth pair and must not try — composing one would be
- * inventing Arabic, which decision 125 forbids. What it CAN do is fail: the day the registry
- * gains a row, this test goes red naming both figures, and the new word is asked for.
+ * cannot derive the next one and must not try — composing one would be inventing Arabic. What it
+ * CAN do is fail, and it did: OWNER DECISION 167/6 made the false-positive clearance of a
+ * sanctions match the SEVENTEENTH pair, this test went red naming both figures, message 63
+ * REPORTED the gap rather than building past it, and decision 180 ruling 5 answered with the word.
+ *
+ * ⚠️ AND DECISION 180 AMENDED THE RULE THAT MADE THIS NECESSARY — the engineer now writes
+ * REFUSAL and ERROR sentences himself. ⛔ A COUNT WORD IS NEITHER. It is ordinary screen copy in a
+ * sentence the owner ratified whole (decision 157), so it stayed hers, and this file still refuses
+ * to compute one.
  *
  * ## ⚠️ AND THE TWO NEEDS-ASSESSMENT ROWS WERE A KNOWN DEFECT SHE ACCEPTED — SHE HAS NOW RULED IT
  *
@@ -50,7 +56,18 @@ const REGISTRY = join(
   'common',
   'maker-checker-pairs.config.ts',
 );
-const PAPER = join(REPO, 'docs', 'decision-157-answer-sheet-4.md');
+/*
+ * 🔴 THE PAPER MOVED, AND THE REASON IS THE WHOLE POINT OF THIS FILE.
+ *
+ * It read decision 157's table د, which ratified «ستّ عشرة عملية» for sixteen pairs. Decision
+ * 180 ruling 5 ratifies the seventeenth's word, so THAT is the paper the sentence must now agree
+ * with. Leaving the old one would have made this test green against a figure she has superseded.
+ */
+const PAPER = join(
+  REPO,
+  'docs',
+  'decision-180-engineer-writes-arabic-big-batches.md',
+);
 
 /** The number of pairs the api registers, parsed from the file that declares them. */
 function registeredPairCount(): number {
@@ -67,36 +84,62 @@ function registeredPairCount(): number {
   return [...body.matchAll(/^\s{4}entityType: '/gm)].length;
 }
 
-/** The word decision 157 table د ratified for the sentence. */
-function ratifiedCountWord(): string {
+/**
+ * The phrase decision 180 ruling 5 ratified for the sentence, SLICED from its own row.
+ *
+ * ⚠️ ANCHORED ON THE RULING NUMBER AND ON HER GUILLEMETS, never on a position. That row quotes
+ * TWO spans — the count phrase and «وضع علامة أُرسل», which is ١٦٧/١١'s button — so the
+ * count is identified by CONTAINING «عملية» rather than by being the first of them. Decision
+ * 169's lesson: a row's span list grows, and an index silently re-points.
+ */
+function ratifiedCountPhrase(): string {
   const body = readFileSync(PAPER, 'utf8');
-  const at = body.indexOf('### د');
-  expect(at, 'table د not found in decision 157').toBeGreaterThanOrEqual(0);
-  const ends = [body.indexOf('\n### ', at + 1), body.indexOf('\n## ', at + 1)]
-    .filter((x) => x > 0)
-    .sort((a, b) => a - b);
-  const section = ends.length > 0 ? body.slice(at, ends[0]) : body.slice(at);
-  const rows = [...section.matchAll(/^\|([^\n]*)\|\s*$/gm)]
-    .map((m) => m[1].split('|').map((c) => c.trim()))
-    .filter((c) => c.length === 4 && c[0].includes('dutySegIntro'));
-  expect(rows, 'table د must carry one dutySegIntro row').toHaveLength(1);
-  return rows[0][3];
+  const rows = body
+    .split('\n')
+    .filter((line) => line.startsWith('| ٥ |'));
+  expect(rows, 'decision 180 must carry exactly one ruling 5 row').toHaveLength(
+    1,
+  );
+  const spans = [...rows[0].matchAll(/\u00ab([^\u00bb]*)\u00bb/g)].map(
+    (m) => m[1],
+  );
+  // Non-vacuity: a reflow that dropped the guillemets would otherwise leave this returning
+  // undefined, and `toContain(undefined)` is not the failure anybody would read correctly.
+  expect(
+    spans.length,
+    'ruling 5 quotes no span in guillemets any more',
+  ).toBeGreaterThan(0);
+  const counts = spans.filter((x) => x.includes('عملية'));
+  expect(
+    counts,
+    'ruling 5 must quote exactly one span naming «عملية» — the count phrase',
+  ).toHaveLength(1);
+  return counts[0];
 }
 
 describe('owner decision 157 ruling 11 — the sentence counts the table', () => {
-  it('the registry holds exactly the sixteen pairs her word names', () => {
+  it('the registry holds exactly the seventeen pairs her word names', () => {
     expect(
       registeredPairCount(),
-      'MAKER_CHECKER_REGISTRY has changed size. `dutySegIntro` says «ستّ عشرة عملية» in ' +
-        'words, and a number word is the owner\'s to give — it cannot be computed here. Ask ' +
-        'her for the new word (decision 157 ruling 11), then move this figure with it.',
-    ).toBe(16);
+      'MAKER_CHECKER_REGISTRY has changed size. `dutySegIntro` states the count in WORDS, and a ' +
+        'number word is the owner\'s to give — it cannot be computed here. Ask her for the new ' +
+        'word (decision 157 ruling 11; decision 180 ruling 5 is the last one she gave), then ' +
+        'move this figure with it.',
+    ).toBe(17);
   });
 
-  it('and the shipping sentence carries that word', () => {
+  it('and the shipping sentence carries that phrase', () => {
     const sentence = lookupOptional('AR', 'dutySegIntro');
     expect(sentence).toBeTruthy();
-    expect(sentence).toContain(ratifiedCountWord());
+    expect(sentence).toContain(ratifiedCountPhrase());
+  });
+
+  it('⛔ and it no longer carries the SUPERSEDED word, which presence alone cannot catch', () => {
+    // «سبع عشرة» and «ستّ عشرة» are different strings, so a sentence that somehow carried
+    // both would satisfy the test above. Pinned in the NOT-PRESENT direction.
+    const sentence = lookupOptional('AR', 'dutySegIntro');
+    expect(sentence).not.toContain('ستّ عشرة');
+    expect(sentence).not.toContain('خمس عشرة');
   });
 
   it('the parse is not vacuous — it finds rows, and comments are not rows', () => {
