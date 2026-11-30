@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useCallback, useEffect, useState } from "react";
 import { ENUM_LABEL } from "../../../../lib/i18n/enum-labels";
+import type { TranslationKey } from "../../../../lib/i18n/translations";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "../../../../lib/auth/auth-context";
 import {
@@ -22,6 +23,7 @@ import {
   terminateVendor,
   RISK_TIERS,
   type DataProcessingAgreement,
+  type DataShareNotReadyReason,
   type DataShareReadiness,
   type RiskTier,
   type Vendor,
@@ -46,6 +48,23 @@ import { actionErrorText } from "../../../../lib/i18n/action-error";
 import { refusalSentence } from "../../../../lib/i18n/field-error";
 
 const sectionStyle: CSSProperties = { margin: "1.75rem 0" };
+
+/**
+ * OWNER DECISION 178/180 — one engineer-written Arabic sentence per readiness reason.
+ *
+ * `Record<DataShareNotReadyReason, TranslationKey>` and NOT a partial map: the union is closed, so
+ * a reason added on the api without a sentence here fails to compile. Decision 148's rule — a
+ * partial map over a closed union renders a BLANK CELL, which on a readiness screen reads as
+ * «ready for no stated reason».
+ */
+const DATA_SHARE_REASON_LABEL_KEY: Record<
+  DataShareNotReadyReason,
+  TranslationKey
+> = {
+  RISK_TIER_NOT_ASSIGNED: 'vendReasonRiskTierNotAssigned',
+  NO_SIGNED_DPA: 'vendReasonNoSignedDpa',
+  DPO_HAS_NOT_APPROVED: 'vendReasonDpoHasNotApproved',
+};
 
 export default function VendorDetailPage() {
   const { t } = useLanguage();
@@ -321,14 +340,25 @@ export default function VendorDetailPage() {
               {t("vendCheckReadinessButton")}
             </button>
             {readiness ? (
-              <p>
-                {readiness.ready ? (
-                  t("vendReady")
-                ) : (
-                  t("vendNotReadyWithReasons", {
-                    reasons: readiness.reasons.join(" "),
-                  })
-                )}
+              <p data-testid="vendor-readiness">
+                {readiness.ready
+                  ? t("vendReady")
+                  : /*
+                     * 🔴 OWNER DECISION 178/180 — THE REASONS READ IN ARABIC NOW.
+                     *
+                     * This interpolated `readiness.reasons.join(" ")` — the api's own ENGLISH —
+                     * into an Arabic frame. ⚠️ And `check:error-sentences` read ZERO for it,
+                     * because that census hunts `.message` reads and these ride a 200 BODY: the
+                     * budget of zero was true of `.message` and not of the product.
+                     *
+                     * ⛔ The MAP is total over a closed union, so an api reason with no sentence
+                     * is a compile error rather than a blank line (decision 148).
+                     */
+                    t("vendNotReadyWithReasons", {
+                      reasons: readiness.reasons
+                        .map((code) => t(DATA_SHARE_REASON_LABEL_KEY[code]))
+                        .join(" "),
+                    })}
               </p>
             ) : null}
           </section>

@@ -1196,6 +1196,26 @@ SECOND records it, or a COMBINED office does both with a declared act.
 - ⚠️ **A proposal can be WITHDRAWN, by its own author alone.** Without that, the wrong officer
   recording a false positive in a two-person office strands the match for good.
 
+🔴 **AND `check:error-sentences`' ZERO WAS TRUE OF `.message` AND NOT OF THE PRODUCT — measured
+2026-11-30.** `raw-server-text.py` counts `.message` reads and its budget is zero, so decision 172
+read as finished. It was not: `/vendors/[id]` rendered `readiness.reasons.join(" ")` — the api's own
+ENGLISH sentences — inside `vendNotReadyWithReasons: 'غير جاهز: {reasons}'`, and that census saw
+nothing, because those reasons ride a **200 body**.
+
+⟶ `scripts/measurements/server-prose-in-body.py` is the other half, wired into
+`check:error-sentences`. It censuses every place a screen JOINS a server-sent array into visible
+text and requires each to be declared **VOCABULARY** (codes, catalogue names, the office's own
+words) or **PROSE** (sentences the server composed). 25 sites; the broker-facing PROSE budget is
+**1** and may only fall.
+
+- ⛔ **The kind is DECLARED, not detected.** «Contains a space» fails on
+  `record.licensedCategories`, which joins «تأمين الحريق والأخطار الإضافية»; «ends in a full stop»
+  would have passed `health.thresholdProblems`.
+- ⚠️ **The one broker-facing survivor is `KycQueue`'s `hold.configurationProblems`** — sentences
+  naming environment variables, on the queue a KYC officer works all day. NOT translated: her
+  sentences are a broker's and these are a deployer's, so what that officer should be told when
+  the hold policy is misconfigured is a **ruling**, not a build.
+
 🔴 **AND THE ARABIC FOR A REFUSAL IS THE ENGINEER'S NOW — OWNER DECISION 180, 2026-11-30.** The
 standing rule against inventing an Arabic word is amended for **refusal and error sentences and
 the small labels attached to them**, and decision 178's answer sheet is withdrawn. Every sentence

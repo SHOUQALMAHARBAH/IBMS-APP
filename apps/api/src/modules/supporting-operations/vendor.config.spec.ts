@@ -78,7 +78,7 @@ describe('computeDataShareReadiness', () => {
   it('is not ready with no risk tier assigned', () => {
     const result = computeDataShareReadiness('v1', null, null);
     expect(result.ready).toBe(false);
-    expect(result.reasons).toEqual(['Risk tier has not been assigned yet.']);
+    expect(result.reasons).toEqual(['RISK_TIER_NOT_ASSIGNED']);
   });
 
   // CORRECTED (167/14). Was: `it('is ready for Low tier regardless of DPA')`, asserting
@@ -87,9 +87,7 @@ describe('computeDataShareReadiness', () => {
   it('is not ready for Low tier with no DPA — the tier buys no exemption', () => {
     const result = computeDataShareReadiness('v1', 'low', null);
     expect(result.ready).toBe(false);
-    expect(result.reasons).toEqual([
-      'No signed Data Processing Agreement is on file.',
-    ]);
+    expect(result.reasons).toEqual(['NO_SIGNED_DPA']);
   });
 
   it('is not ready for Medium tier with no DPA at all', () => {
@@ -116,9 +114,7 @@ describe('computeDataShareReadiness', () => {
       dpoApprovedByUserId: null,
     });
     expect(result.ready).toBe(false);
-    expect(result.reasons).toEqual([
-      'The data protection officer has not approved the Data Processing Agreement.',
-    ]);
+    expect(result.reasons).toEqual(['DPO_HAS_NOT_APPROVED']);
   });
 
   it('is not ready for High tier with a signed but unapproved DPA', () => {
@@ -130,7 +126,7 @@ describe('computeDataShareReadiness', () => {
     expect(result.ready).toBe(false);
     // CORRECTED: was `/DPO approval/`, matching the old 'High-tier vendors require DPO
     // approval…' sentence. That sentence named a tier, which is now false of the rule.
-    expect(result.reasons[0]).toMatch(/data protection officer/);
+    expect(result.reasons[0]).toBe('DPO_HAS_NOT_APPROVED');
   });
 
   it('is ready for High tier once DPO-approved', () => {
@@ -151,7 +147,7 @@ describe('computeDataShareReadiness', () => {
       dpoApprovedByUserId: null,
     });
     expect(result.reasons).toHaveLength(1);
-    expect(result.reasons[0]).toMatch(/No signed Data Processing Agreement/);
+    expect(result.reasons[0]).toBe('NO_SIGNED_DPA');
   });
 
   it('says nothing about a tier in any reason — the rule is tier-independent', () => {

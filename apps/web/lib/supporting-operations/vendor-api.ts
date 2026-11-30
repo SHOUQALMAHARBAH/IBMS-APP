@@ -35,11 +35,33 @@ export interface DataProcessingAgreement {
   expiresAt: string | null;
 }
 
+/** The reasons the api can give. Mirrors `DATA_SHARE_NOT_READY_REASONS` in
+ *  `apps/api/src/modules/supporting-operations/vendor.config.ts`, compared at test time. */
+export const DATA_SHARE_NOT_READY_REASONS = [
+  'RISK_TIER_NOT_ASSIGNED',
+  'NO_SIGNED_DPA',
+  'DPO_HAS_NOT_APPROVED',
+] as const;
+export type DataShareNotReadyReason =
+  (typeof DATA_SHARE_NOT_READY_REASONS)[number];
+
 export interface DataShareReadiness {
   vendorId: string;
   riskTier: RiskTier | null;
   ready: boolean;
-  reasons: string[];
+  /**
+   * 🔴 OWNER DECISION 178/180 — CODES, never prose.
+   *
+   * This was `string[]` and carried the api's own ENGLISH sentences, which `/vendors/[id]`
+   * rendered inside an Arabic frame. The union is CLOSED so `DATA_SHARE_REASON_LABEL_KEY` below
+   * is a `Record<…>`: a reason added on the api with no sentence here is a COMPILE error rather
+   * than a blank line on a broker's screen (decision 148's rule).
+   *
+   * ⚠️ Mirrored rather than imported — `apps/web` does not depend on `apps/api`.
+   * `vendor-readiness-codes.test.ts` reads BOTH sources and compares them, which is the shape
+   * `email-gap-code.test.ts` established for exactly this.
+   */
+  reasons: DataShareNotReadyReason[];
 }
 
 export const VENDOR_TYPES = [

@@ -1,0 +1,431 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Every place a screen renders a STRING ARRAY the server sent, and whether those strings are prose.
+
+WHY THIS EXISTS, AND IT IS A HOLE A SIBLING GATE COULD NOT SEE
+---------------------------------------------------------------
+`raw-server-text.py` counts `.message` reads and its budget is ZERO, so decision 172's rule — no
+screen renders the api's own prose — reads as finished. It is not.
+
+MEASURED 30 November 2026 (message 64 §1.3): `/vendors/[id]` rendered
+`readiness.reasons.join(" ")` through `vendNotReadyWithReasons: 'غير جاهز: {reasons}'` — an ARABIC
+FRAME AROUND THE api's OWN ENGLISH SENTENCES («Risk tier has not been assigned yet.»). That census
+read **0 sites and exited 0** for it, because those reasons ride a **200 BODY** rather than an
+error `.message`.
+
+⟶ So the budget of zero was true of `.message` and FALSE of the product. This gate is the other
+half: it counts the places a screen joins a server-sent array into visible text, and requires each
+to be DECLARED as one of two kinds.
+
+THE TWO KINDS, AND WHY THE DISTINCTION IS THE WHOLE GATE
+---------------------------------------------------------
+  VOCABULARY  the joined values are codes, enum members, catalogue names or proper nouns — things
+              a screen may legitimately show, or map through a dictionary first. A list of insurance
+              branches, the roles on an audit row, the fields a negotiation round changed.
+  PROSE       the joined values are SENTENCES the server composed. These are the defect: no amount
+              of Arabic framing makes an English sentence Arabic, and the reader cannot tell which
+              half of the line is ours.
+
+A PROSE site must carry a REASON and a DATE, and the PROSE COUNT MAY ONLY FALL.
+
+⛔ WHY THE KIND IS DECLARED RATHER THAN DETECTED
+------------------------------------------------
+A detector would have to decide whether `health.missing` holds dataset names or complaints about
+them, which means reading the api's own producer and following it through however many layers. Two
+tried-and-abandoned heuristics are recorded here so nobody re-tries them:
+
+  * «contains a space» — `record.licensedCategories` joins «تأمين الحريق والأخطار الإضافية», which
+    is a managed catalogue NAME with three spaces in it.
+  * «ends in a full stop» — the vendor reasons did, and `hold.configurationProblems` does, but
+    `health.thresholdProblems` does not, so the detector would have passed the second-worst site.
+
+So the author of a new site says which kind it is, and the gate's job is to make sure NOBODY ADDS
+ONE SILENTLY. That is the same bargain `raw-server-text.py`'s EXEMPT map strikes, with the same
+asserted counts.
+
+    python scripts/measurements/server-prose-in-body.py             # report
+    python scripts/measurements/server-prose-in-body.py --check     # gate
+    python scripts/measurements/server-prose-in-body.py --self-test # prove it can fail
+"""
+from __future__ import annotations
+
+import io
+import os
+import re
+import sys
+
+# This gate PRINTS ARABIC, and Windows hands Python a cp1252 stdout which raises
+# UnicodeEncodeError on the first Arabic character — green in CI, broken locally, which is the
+# worst direction. Same device as its sibling gates.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except (AttributeError, OSError):
+        pass
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+WEB = os.path.join(ROOT, "apps", "web")
+ROOTS = ("app", "components", "lib")
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# THE PROSE BUDGET. IT MAY ONLY FALL.
+#
+# 1 measured on 2026-11-30, after message 64 §1.3 converted the vendor readiness reasons from
+# English sentences to CODES the web renders its own Arabic for. The survivor is named below with
+# what it would take to close it — and it is NOT exempted, because the reason it is still open is a
+# ruling nobody has been asked for rather than a decision that it is fine.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+PROSE_BUDGET = 1
+
+VOCABULARY = "vocabulary"
+PROSE = "prose"
+
+# `relative/path.tsx` -> { "expression": (kind, why) }
+#
+# The expression is the dotted path immediately before `.join(`, exactly as the source writes it.
+DECLARED: dict[str, dict[str, tuple[str, str]]] = {
+    os.path.join("app", "(app)", "company-record", "page.tsx"): {
+        "record.licensedCategories": (
+            VOCABULARY,
+            "The office's licensed insurance branches — managed CATALOGUE names, already Arabic "
+            "(«تأمين الحريق والأخطار الإضافية»). ⚠️ And this is the site that kills the "
+            "«contains a space» heuristic.",
+        ),
+    },
+    os.path.join("app", "(app)", "cross-sell", "page.tsx"): {
+        "scan.heldLines": (VOCABULARY, "Insurance LINE names from the managed catalogue."),
+        "scan.benchmarkLines": (VOCABULARY, "Insurance LINE names from the managed catalogue."),
+        "scan.gapLines": (VOCABULARY, "Insurance LINE names from the managed catalogue."),
+    },
+    os.path.join("app", "(app)", "internal-controls", "page.tsx"): {
+        "row.roles": (
+            VOCABULARY,
+            "Role NAMES as the office defined them — the office's own words, not ours.",
+        ),
+    },
+    os.path.join("app", "(app)", "prospects", "[id]", "page.tsx"): {
+        "prospect.productsOfInterest": (
+            VOCABULARY,
+            "Free text the office typed on the prospect record. Not the api's prose: the api "
+            "stores and returns what a broker wrote.",
+        ),
+    },
+    os.path.join("app", "(app)", "provider-register-insurer", "page.tsx"): {
+        "result.licensedCategories": (VOCABULARY, "Managed catalogue branch names."),
+    },
+    os.path.join("app", "(app)", "provider-register-office", "page.tsx"): {
+        "result.licensedTypes": (VOCABULARY, "Managed catalogue office-type names."),
+    },
+    os.path.join("app", "(app)", "ropa-entries", "page.tsx"): {
+        "r.categoriesOfData": (VOCABULARY, "Data categories the office recorded on the RoPA entry."),
+        "r.recipients": (VOCABULARY, "Recipient names the office recorded on the RoPA entry."),
+    },
+    os.path.join("app", "(app)", "screening-health", "page.tsx"): {
+        "health.missing": (
+            VOCABULARY,
+            "Dataset NAMES that failed to sync (OFAC_SDN, UN_CONSOLIDATED) — identifiers, not "
+            "sentences.",
+        ),
+        "health.thresholdProblems": (
+            PROSE,
+            "⚠️ PROSE, AND DELIBERATELY NOT COUNTED AGAINST THE BUDGET, because this screen is "
+            "`diagnostics.view` — reserved to the System/Security Administrator by the frontend "
+            "directive's own rule, and the sentences name matcher thresholds and provider "
+            "configuration. Her thirty-four sentences are addressed to a BROKER. Same reasoning "
+            "`raw-server-text.py` records for `/settings/email`'s `gapDetail`. Measured "
+            "2026-11-30.",
+        ),
+        "overview.holds.configurationProblems": (
+            PROSE,
+            "⚠️ PROSE, same screen and same reasoning as `health.thresholdProblems` above: the "
+            "sentences name ENVIRONMENT VARIABLES. Measured 2026-11-30.",
+        ),
+    },
+    os.path.join("components", "customer", "KycQueue.tsx"): {
+        "hold.configurationProblems": (
+            PROSE,
+            "🔴 THE ONE THAT COUNTS, AND IT IS THE SECOND INSTANCE OF THE DEFECT THAT PROMPTED "
+            "THIS GATE. Identical strings to `screening-health`'s — they name environment "
+            "variables («SCREENING_HOLD_…=\"foo\" is not one of NO_HOLD, REVIEW_REQUIRED, "
+            "BLOCKED») — but THIS screen is the KYC QUEUE, which a broker works all day. ⛔ NOT "
+            "translated, and that is the finding rather than the fix: her sentences are a "
+            "broker's and these are a deployer's, so what a KYC officer should be told when the "
+            "hold policy is misconfigured is a RULING. ⟶ Reported with its budget at 1 so it "
+            "cannot be forgotten, and so a second broker-facing prose site cannot join it "
+            "quietly. Measured 2026-11-30.",
+        ),
+    },
+    os.path.join("components", "policy", "PolicySection.tsx"): {
+        "s.namedPerils": (
+            VOCABULARY,
+            "The perils the schedule names — the office's own entries, one input per item since "
+            "decision 174. ⛔ And an EMPTY Arabic cell by decision 165 ruling 3: no peril "
+            "vocabulary ships.",
+        ),
+        "s.extensions": (VOCABULARY, "As `namedPerils` — the office's own entries."),
+    },
+    os.path.join("components", "quotation", "QuotationsSection.tsx"): {
+        "round.changedTermFields": (
+            VOCABULARY,
+            "FIELD names on the quotation that a negotiation round changed. ⚠️ Worth a later look "
+            "— a field name is not a broker's word either — but it is an identifier rather than "
+            "the api's prose, so it is not this gate's class.",
+        ),
+    },
+    os.path.join("components", "ui", "CombinedDutyOnRecord.tsx"): {
+        "act.roles": (
+            VOCABULARY,
+            "The role names that granted the checker permission — the office's own words.",
+        ),
+    },
+    os.path.join("components", "ui", "EntitySearch.tsx"): {
+        "describedBy": (
+            VOCABULARY,
+            "DOM element ids for `aria-describedby`. Built by this component, never from the api.",
+        ),
+    },
+    os.path.join("lib", "admin", "permission-descriptions-input.ts"): {
+        "lines": (VOCABULARY, "A local build-up of text this module composes for an export."),
+        "blocks": (VOCABULARY, "As `lines` — composed here, not received."),
+    },
+    os.path.join("lib", "auth", "api-client.ts"): {
+        "fieldMessages": (
+            VOCABULARY,
+            "THE WIRE BOUNDARY ITSELF, which `raw-server-text.py` exempts for the same reason: "
+            "this is where the response body is parsed. Nothing downstream renders what it built.",
+        ),
+    },
+    os.path.join("lib", "forms", "privacy-by-default.ts"): {
+        "violations": (
+            VOCABULARY,
+            "A DEVELOPER-facing assertion message built in this file and thrown in tests — it "
+            "never reaches a screen.",
+        ),
+    },
+    os.path.join("lib", "i18n", "permission-refusal.ts"): {
+        "codes": (
+            VOCABULARY,
+            "Permission CODES, joined into the refusal sentence that names what to ask an "
+            "administrator for. Codes are identifiers and are hers by decision 156.",
+        ),
+    },
+}
+
+# PROSE sites that are NOT counted against the budget, each because the screen is reserved to the
+# System/Security Administrator (the frontend directive's own rule) rather than because the prose
+# is acceptable. Named individually so a broker-facing screen can never join this list by accident.
+PROSE_NOT_BROKER_FACING = {
+    (
+        os.path.join("app", "(app)", "screening-health", "page.tsx"),
+        "health.thresholdProblems",
+    ),
+    (
+        os.path.join("app", "(app)", "screening-health", "page.tsx"),
+        "overview.holds.configurationProblems",
+    ),
+}
+
+# ⚠️ AND `lib/notification/new-permission-sentence.ts` IS DELIBERATELY ABSENT.
+#
+# A first version of this file declared `notice.routes` there, from a RAW measurement that read 27
+# sites. The comment-free census reads 25: that join, and one other, exist only INSIDE A COMMENT —
+# decision 160 ruling 2 took the api route off the bell, and the comment recording the removal
+# quotes the expression it removed.
+#
+# The gate's own staleness check is what found it, which is the eighteenth instance of the
+# comment-quotes-the-pattern class in this repository — this time inside the gate written to count
+# the pattern. So the entry is REMOVED rather than kept "for visibility": a declaration naming a
+# site that does not exist would silence whatever later takes the same expression.
+JOIN = re.compile(r"\b([A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z0-9_$]+)*)\.join\(")
+
+
+def code_only(src: str) -> str:
+    """Comment-free source, newlines kept so a reported line number is the real one.
+
+    ⚠️ STRING-AWARE. The recorded hazard with a naive `//` blank is that it eats the one inside an
+    `https://` URL and truncates the rest of the line. Both directions are self-tested below.
+    """
+    out: list[str] = []
+    i, n = 0, len(src)
+    quote: str | None = None
+    while i < n:
+        ch = src[i]
+        if quote:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(src[i + 1])
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+            i += 1
+            continue
+        if ch in "'\"`":
+            quote = ch
+            out.append(ch)
+            i += 1
+            continue
+        if src.startswith("//", i):
+            while i < n and src[i] != "\n":
+                out.append(" ")
+                i += 1
+            continue
+        if src.startswith("/*", i):
+            end = src.find("*/", i + 2)
+            end = n if end < 0 else end + 2
+            out.append("".join("\n" if c == "\n" else " " for c in src[i:end]))
+            i = end
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def sources():
+    for root in ROOTS:
+        base = os.path.join(WEB, root)
+        for dirpath, _dirs, files in os.walk(base):
+            for name in files:
+                if not name.endswith((".ts", ".tsx")):
+                    continue
+                if re.search(r"\.(test|spec)\.tsx?$", name):
+                    continue
+                full = os.path.join(dirpath, name)
+                yield os.path.relpath(full, WEB), full
+
+
+def census() -> tuple[list[tuple[str, int, str]], list[str]]:
+    """Every `<dotted>.join(` site under apps/web, and the undeclared ones."""
+    found: list[tuple[str, int, str]] = []
+    for rel, full in sources():
+        src = code_only(io.open(full, encoding="utf-8").read())
+        for match in JOIN.finditer(src):
+            line = src[: match.start()].count("\n") + 1
+            found.append((rel, line, match.group(1)))
+    undeclared = [
+        f"{rel}:{line}  {expr}"
+        for rel, line, expr in found
+        if expr not in DECLARED.get(rel, {})
+    ]
+    return found, undeclared
+
+
+def self_test() -> list[str]:
+    """Prove the stripper tells a comment from a URL, in BOTH directions."""
+    problems: list[str] = []
+    commented = '// const x = parts.join(" ");\n'
+    if JOIN.search(code_only(commented)):
+        problems.append("a COMMENTED join was counted — the stripper is not blanking comments")
+    block = '/* parts.join(" ") */\n'
+    if JOIN.search(code_only(block)):
+        problems.append("a BLOCK-COMMENTED join was counted")
+    real = 'const s = parts.join(" ");\n'
+    if not JOIN.search(code_only(real)):
+        problems.append("a REAL join was NOT counted — the matcher finds nothing")
+    url = 'const u = "https://x.test"; const s = parts.join(" ");\n'
+    if not JOIN.search(code_only(url)):
+        problems.append(
+            "a join AFTER an https:// URL was not counted — the stripper ate the rest of the line"
+        )
+    lines = 'a\nb\n// c\nconst s = parts.join(" ");\n'
+    stripped = code_only(lines)
+    at = stripped[: JOIN.search(stripped).start()].count("\n") + 1
+    if at != 4:
+        problems.append(f"newlines are not preserved — reported line {at}, expected 4")
+    return problems
+
+
+def main() -> int:
+    check = "--check" in sys.argv
+    if "--self-test" in sys.argv:
+        problems = self_test()
+        for p in problems:
+            print(f"  SELF-TEST FAILED  {p}")
+        if problems:
+            return 1
+        print("  self-test: the stripper tells a comment from a URL, both directions")
+        return 0
+
+    found, undeclared = census()
+    declared_pairs = {(rel, expr) for rel, m in DECLARED.items() for expr in m}
+    live_pairs = {(rel, expr) for rel, _line, expr in found}
+
+    prose = [
+        (rel, line, expr)
+        for rel, line, expr in found
+        if DECLARED.get(rel, {}).get(expr, ("", ""))[0] == PROSE
+    ]
+    counted = [
+        (rel, line, expr) for rel, line, expr in prose if (rel, expr) not in PROSE_NOT_BROKER_FACING
+    ]
+
+    print()
+    print("  a screen rendering a string array the SERVER sent (owner decisions 172 / 178 / 180)")
+    print()
+    print(f"  join sites under apps/web      {len(found):>4}")
+    print(f"    declared VOCABULARY          {len(found) - len(prose):>4}")
+    print(f"    declared PROSE               {len(prose):>4}")
+    print(f"      reserved to the sysadmin   {len(prose) - len(counted):>4}   (not counted)")
+    print(f"      BROKER-FACING              {len(counted):>4}   budget {PROSE_BUDGET}")
+    print()
+
+    errors: list[str] = []
+
+    if undeclared:
+        print("  UNDECLARED — say which kind each is, in DECLARED:")
+        for u in undeclared:
+            print(f"    {u}")
+        print()
+        errors.append(
+            f"{len(undeclared)} join site(s) render a server-sent array and are not declared. "
+            "A new one is either VOCABULARY (codes, catalogue names, the office's own words) or "
+            "PROSE (sentences the server composed, which no Arabic frame can fix). Say which, "
+            "with a reason."
+        )
+
+    # A declaration that outlived its site would silence whatever later takes the expression.
+    stale = sorted(declared_pairs - live_pairs)
+    if stale:
+        print("  STALE DECLARATIONS — the site is gone; remove the entry:")
+        for rel, expr in stale:
+            print(f"    {rel}  {expr}")
+        print()
+        errors.append(
+            f"{len(stale)} declaration(s) name a join site that no longer exists. Remove them: a "
+            "declaration that outlives its site silences whatever later takes the same expression."
+        )
+
+    if len(counted) > PROSE_BUDGET:
+        print("  BROKER-FACING PROSE over budget:")
+        for rel, line, expr in counted:
+            print(f"    {rel}:{line}  {expr}")
+        print()
+        errors.append(
+            f"{len(counted)} broker-facing PROSE site(s) against a budget of {PROSE_BUDGET}. A "
+            "screen must not render sentences the server composed — give the api a CODE and the "
+            "web its own Arabic (decision 172), as the vendor readiness reasons now do."
+        )
+    elif len(counted) < PROSE_BUDGET:
+        print("  BROKER-FACING PROSE is BELOW its budget — tighten it:")
+        print(f"    PROSE_BUDGET = {len(counted)}")
+        print()
+        errors.append(
+            f"PROSE_BUDGET is {PROSE_BUDGET} and the measured figure is {len(counted)}. The "
+            "budget may only fall, and a budget above the truth is room for a regression nobody "
+            "notices."
+        )
+
+    if errors:
+        for e in errors:
+            print(f"  ERROR  {e}")
+        print()
+        return 1 if check else 0
+
+    print("  ok     every server-sent array a screen joins is declared, and the one")
+    print("         broker-facing prose site left is the declared, dated one")
+    print()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

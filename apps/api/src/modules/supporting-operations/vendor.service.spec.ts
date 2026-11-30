@@ -377,9 +377,7 @@ describe('VendorService.dataShareReadiness', () => {
     });
     const result = await service.dataShareReadiness('vendor-1');
     expect(result.ready).toBe(false);
-    expect(result.reasons).toEqual([
-      'No signed Data Processing Agreement is on file.',
-    ]);
+    expect(result.reasons).toEqual(['NO_SIGNED_DPA']);
   });
 
   it('is not ready for Medium tier with no signed DPA', async () => {
