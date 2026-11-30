@@ -71,13 +71,51 @@ export const DIRECTORY_IDENTIFIERS = [
 export type DirectoryIdentifier = (typeof DIRECTORY_IDENTIFIERS)[number];
 
 /**
- * The identifiers that can decide a match by themselves — every one but the name.
+ * 🔴 THE IDENTIFIERS THAT CAN DECIDE A MATCH BY THEMSELVES — AND IT IS NOT "EVERY ONE BUT THE
+ * NAME". CI STEP 27 IS WHAT TAUGHT ME THAT, AND IT WAS RIGHT.
  *
- * DERIVED from the list above rather than written out again, so a seventh identifier is
- * strong by default and whoever adds a second weak one has to say so here.
+ * The first version read `DIRECTORY_IDENTIFIERS.filter((id) => id !== 'name')` — any non-name
+ * identifier conclusive on its own. That produced **19 failures across two api e2e specs**, every
+ * one of them this shape:
+ *
+ *     agreeingIdentifiers: ["phone", "email"]   expected 409 to be 201
+ *
+ * Two GENUINELY DIFFERENT companies — different legal names, different establishment numbers,
+ * different commercial registers, different licence numbers — sharing a switchboard number and a
+ * contact mailbox, which registration fixtures do and which real corporate groups do too. The
+ * matcher called them one company and refused the second registration.
+ *
+ * ⟶ A PHONE NUMBER AND A MAILBOX ARE NOT IDENTITY. They are contact details: one company changes
+ * them, and two companies can share them. The three legal references are different in kind —
+ * each is unique in a REGISTRY by definition, which is what makes it able to answer "is this the
+ * same legal person?" on its own:
+ *
+ *   CONCLUSIVE      nationalEstablishmentNo   one establishment, one number (already a UNIQUE)
+ *                   commercialRegistrationNo  registry-unique
+ *                   licenseNumber             regulator-issued
+ *   CORROBORATING   phone, email              evidence, never proof
+ *
+ * ⛔ AND «الاسم وحده لا يكفي» IS STILL HONOURED, because the name alone still decides nothing:
+ * what the corroborating pair can do is turn an agreeing NAME into a match, which is the case her
+ * ruling is actually about — the same company typed twice, whose contact details naturally agree.
+ *
+ * ⚠️ HER RULING DOES NOT TIER THEM, so this is a STATED JUDGEMENT. She lists six identifiers and
+ * says the name alone is not enough; she does not say a shared phone number proves a company. The
+ * alternative — keeping all five conclusive — refuses a real second company for sharing a
+ * switchboard, which is a worse failure than missing a duplicate, because a refused registration
+ * has no way forward while a missed duplicate is caught by the three legal references anyway.
  */
-export const DECIDING_IDENTIFIERS: readonly DirectoryIdentifier[] =
-  DIRECTORY_IDENTIFIERS.filter((id) => id !== 'name');
+export const CONCLUSIVE_IDENTIFIERS: readonly DirectoryIdentifier[] = [
+  'nationalEstablishmentNo',
+  'commercialRegistrationNo',
+  'licenseNumber',
+];
+
+/** Evidence, never proof. Only ever decisive BESIDE an agreeing name. */
+export const CORROBORATING_IDENTIFIERS: readonly DirectoryIdentifier[] = [
+  'phone',
+  'email',
+];
 
 /** What a registration supplies, and what a directory candidate holds. Same shape both sides. */
 export interface DirectoryIdentity {
@@ -98,12 +136,24 @@ export interface DirectoryMatchVerdict {
   /** Did the name agree, by either half, after folding? Reported even when it cannot decide. */
   nameAgrees: boolean;
   /**
-   * TRUE only when an identifier OTHER than the name agrees.
+   * Which of the three LEGAL references agreed — the subset of `agreeing` that can decide alone.
    *
-   * This is «الاسم وحده لا يكفي» made structural. It is not a comment and not a threshold a
-   * caller can tune: a verdict carrying `['name']` and nothing else is `isMatch: false`, so
-   * the one sentence her ruling guards against — a second copy created because two different
-   * companies share a name — cannot be produced by a caller that forgot a rule.
+   * Reported rather than derived by the caller, because the refusal names it: an operator told
+   * «the licence number agrees» checks one record, where «this is a duplicate» leaves them
+   * guessing which of six values to look at.
+   */
+  conclusive: DirectoryIdentifier[];
+  /**
+   * TRUE when a CONCLUSIVE identifier agrees, or when the NAME agrees and a contact detail
+   * corroborates it.
+   *
+   * This is «الاسم وحده لا يكفي» made structural — a verdict carrying `['name']` and nothing
+   * else is `isMatch: false`, so the failure her ruling guards against cannot be produced by a
+   * caller who forgot a rule.
+   *
+   * ⚠️ AND IT IS NOT "ANY NON-NAME IDENTIFIER", which is what it said first and what CI step 27
+   * refuted with 19 failures: two different companies sharing a switchboard and a mailbox were
+   * called one company. See `CONCLUSIVE_IDENTIFIERS`.
    */
   isMatch: boolean;
 }
@@ -304,10 +354,21 @@ export function matchDirectoryCandidate(
     agreeing.push('email');
   }
 
+  // One CONCLUSIVE legal reference is enough on its own. Contact details are not — they only
+  // decide BESIDE an agreeing name. See `CONCLUSIVE_IDENTIFIERS` for the 19 e2e failures that
+  // established the difference.
+  const conclusive = agreeing.filter((id) =>
+    CONCLUSIVE_IDENTIFIERS.includes(id),
+  );
+  const corroborating = agreeing.filter((id) =>
+    CORROBORATING_IDENTIFIERS.includes(id),
+  );
+
   return {
     agreeing,
     nameAgrees,
-    isMatch: agreeing.some((id) => id !== 'name'),
+    conclusive,
+    isMatch: conclusive.length > 0 || (nameAgrees && corroborating.length > 0),
   };
 }
 

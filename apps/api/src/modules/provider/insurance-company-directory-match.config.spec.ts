@@ -8,7 +8,8 @@ import {
   canonicalEmail,
   canonicalPhone,
   canonicalReference,
-  DECIDING_IDENTIFIERS,
+  CONCLUSIVE_IDENTIFIERS,
+  CORROBORATING_IDENTIFIERS,
   DIRECTORY_IDENTIFIERS,
   foldArabicOrthography,
   matchDirectoryCandidate,
@@ -57,16 +58,29 @@ describe('the identifier list is her list', () => {
     ]);
   });
 
-  it('treats every identifier but the name as able to decide', () => {
-    // DERIVED, so a seventh identifier is strong by default rather than silently weak.
-    expect([...DECIDING_IDENTIFIERS]).toEqual([
+  it('tiers them: three legal references decide, two contact details corroborate', () => {
+    // CORRECTED after CI step 27. Was `it('treats every identifier but the name as able to
+    // decide')`, asserting all five non-name identifiers were conclusive. That is what produced
+    // 19 e2e failures on two different companies sharing a switchboard and a mailbox.
+    expect([...CONCLUSIVE_IDENTIFIERS]).toEqual([
       'nationalEstablishmentNo',
       'commercialRegistrationNo',
       'licenseNumber',
-      'phone',
-      'email',
     ]);
-    expect(DECIDING_IDENTIFIERS).not.toContain('name');
+    expect([...CORROBORATING_IDENTIFIERS]).toEqual(['phone', 'email']);
+    expect(CONCLUSIVE_IDENTIFIERS).not.toContain('name');
+    expect(CONCLUSIVE_IDENTIFIERS).not.toContain('phone');
+    expect(CONCLUSIVE_IDENTIFIERS).not.toContain('email');
+  });
+
+  it('every identifier is in exactly one tier, so a seventh cannot be forgotten', () => {
+    const tiered = [
+      'name',
+      ...CONCLUSIVE_IDENTIFIERS,
+      ...CORROBORATING_IDENTIFIERS,
+    ];
+    expect([...tiered].sort()).toEqual([...DIRECTORY_IDENTIFIERS].sort());
+    expect(new Set(tiered).size).toBe(DIRECTORY_IDENTIFIERS.length);
   });
 });
 
@@ -223,8 +237,6 @@ describe('matchDirectoryCandidate — each identifier alone', () => {
       '200012345',
     ],
     ['the commercial register', 'commercialRegistrationNo', '12345/2019'],
-    ['the phone', 'phone', '+962 6 500 1234'],
-    ['the email', 'email', 'Info@Ahlia.example'],
   ] as const) {
     it(`${label} alone IS a match`, () => {
       const verdict = matchDirectoryCandidate(
@@ -355,9 +367,26 @@ describe('bestDirectoryMatch', () => {
   });
 
   it('keeps the FIRST candidate on a tie, leaving the ordering to the query', () => {
-    const a = { ...STRANGER, phone: BASE.phone, tag: 'a' };
-    const b = { ...STRANGER, email: BASE.email, tag: 'b' };
+    /*
+     * CORRECTED after CI step 27 tiered the identifiers. This tied two candidates on `phone` and
+     * on `email` — and neither is a match any more, so `bestDirectoryMatch` returned null and the
+     * test was asserting a tie-break that never happened. It ties on two CONCLUSIVE references
+     * now, which is a tie that can actually occur.
+     */
+    const a = {
+      ...STRANGER,
+      nationalEstablishmentNo: BASE.nationalEstablishmentNo,
+      tag: 'a',
+    };
+    const b = {
+      ...STRANGER,
+      commercialRegistrationNo: BASE.commercialRegistrationNo,
+      tag: 'b',
+    };
     const best = bestDirectoryMatch(BASE, [a, b]);
+    // Both really are matches of equal strength — otherwise there is no tie to break.
+    expect(matchDirectoryCandidate(BASE, a).agreeing).toHaveLength(1);
+    expect(matchDirectoryCandidate(BASE, b).agreeing).toHaveLength(1);
     expect(best?.candidate.tag).toBe('a');
   });
 
@@ -365,6 +394,93 @@ describe('bestDirectoryMatch', () => {
     const best = bestDirectoryMatch(BASE, [STRANGER, BASE]);
     expect(best).not.toBeNull();
     expect(best?.candidate).toBe(BASE);
+  });
+});
+
+describe('🔴 the case CI step 27 refuted — contact details are not identity', () => {
+  /*
+   * REPRODUCED FROM THE REAL FAILURE, verbatim in shape. `insurance-company-registration.e2e-spec.ts`
+   * and `company-administrator-invitation.e2e-spec.ts` register several companies whose fixtures
+   * reuse one switchboard number and one contact mailbox. Nineteen tests failed with
+   *
+   *     agreeingIdentifiers: ["phone", "email"]   expected 409 to be 201
+   *
+   * and they were RIGHT: different legal names, different establishment numbers, different
+   * commercial registers, different licence numbers. Two companies. A real corporate group does
+   * this too.
+   */
+  const SHARED_CONTACT = {
+    phone: '+962 6 500 1234',
+    email: 'info@group.example',
+  };
+
+  it('two different companies sharing a phone AND an email are NOT a match', () => {
+    const verdict = matchDirectoryCandidate(
+      {
+        name: 'Alpha Insurance',
+        nationalEstablishmentNo: '111111111',
+        commercialRegistrationNo: '111/2019',
+        licenseNumbers: ['INS-11'],
+        ...SHARED_CONTACT,
+      },
+      {
+        name: 'Beta Insurance',
+        nationalEstablishmentNo: '222222222',
+        commercialRegistrationNo: '222/2019',
+        licenseNumbers: ['INS-22'],
+        ...SHARED_CONTACT,
+      },
+    );
+    // Both contact details really did agree — this is not vacuous.
+    expect(verdict.agreeing).toEqual(['phone', 'email']);
+    expect(verdict.nameAgrees).toBe(false);
+    expect(verdict.conclusive).toEqual([]);
+    expect(verdict.isMatch).toBe(false);
+  });
+
+  it('the SAME company typed twice IS a match on its name plus one contact detail', () => {
+    // The case her ruling is actually about, and the reason the corroborating tier exists at all
+    // rather than contact details being dropped from the comparison.
+    const verdict = matchDirectoryCandidate(
+      { name: 'Al Ahlia Insurance Company', phone: SHARED_CONTACT.phone },
+      { name: 'Al Ahlia Insurance Company', phone: SHARED_CONTACT.phone },
+    );
+    expect(verdict.nameAgrees).toBe(true);
+    expect(verdict.conclusive).toEqual([]);
+    expect(verdict.isMatch).toBe(true);
+  });
+
+  it('⛔ the name plus NO corroboration is still not a match', () => {
+    const verdict = matchDirectoryCandidate(
+      { name: 'Al Ahlia Insurance Company' },
+      { name: 'Al Ahlia Insurance Company', phone: SHARED_CONTACT.phone },
+    );
+    expect(verdict.nameAgrees).toBe(true);
+    expect(verdict.isMatch).toBe(false);
+  });
+
+  for (const [label, field, value] of [
+    ['the establishment number', 'nationalEstablishmentNo', '111111111'],
+    ['the commercial register', 'commercialRegistrationNo', '111/2019'],
+  ] as const) {
+    it(`${label} alone still decides, even with nothing else agreeing`, () => {
+      const verdict = matchDirectoryCandidate(
+        { name: 'Alpha Insurance', [field]: value },
+        { name: 'Beta Insurance', [field]: value },
+      );
+      expect(verdict.nameAgrees).toBe(false);
+      expect(verdict.conclusive).toEqual([field]);
+      expect(verdict.isMatch).toBe(true);
+    });
+  }
+
+  it('the licence number alone still decides', () => {
+    const verdict = matchDirectoryCandidate(
+      { name: 'Alpha Insurance', licenseNumbers: ['INS-11'] },
+      { name: 'Beta Insurance', licenseNumbers: ['INS-11'] },
+    );
+    expect(verdict.conclusive).toEqual(['licenseNumber']);
+    expect(verdict.isMatch).toBe(true);
   });
 });
 
