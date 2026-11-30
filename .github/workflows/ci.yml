@@ -383,6 +383,19 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run check:docs
 
+      - name: Every screen gate runs — labels, tokens, dates, digits, identifiers, four states
+        if: ${{ !cancelled() }}
+        run: npm run check:screen-pass
+
+      - name: The five screen gates no bundle covers
+        if: ${{ !cancelled() }}
+        run: |
+          npm run check:absence
+          npm run check:loaders
+          npm run check:raw-values
+          npm run check:screen-route-fit
+          npm run check:seed-sweeps
+
       - name: Database schema (prisma validate)
         if: ${{ !cancelled() }}
         run: npm run db:validate
