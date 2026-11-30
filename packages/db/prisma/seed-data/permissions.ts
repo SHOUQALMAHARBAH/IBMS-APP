@@ -955,11 +955,50 @@ const finance: PermissionSeed[] = [
     roles: [FINANCE],
   },
   {
+    /*
+     * 🔴 OWNER DECISION 167/7 (27 Nov 2026) — «"فتح نافذة نسبة العمولة" تُشال من الدور الجاهز
+     * للالتزام؛ الالتزام يرى النسب ولا يغيّرها، والمكتب يمنحها إن أراد. ⛔ الحساب لا يُمَسّ».
+     *
+     * COMPLIANCE is removed. It held this code and it was the ONLY commission-rate code it held,
+     * measured across all 229 rows.
+     *
+     * ## 🔴 AND THAT MEANS COMPLIANCE CANNOT SEE THE RATES EITHER, WHICH IS REPORTED NOT HIDDEN
+     *
+     * This ONE code gated both the write (`POST /commission/agreements`) and the READ
+     * (`GET /commission/agreements`). Her ruling's second clause is «الالتزام يرى النسب» — so
+     * `commission-rate.read` is split out below, and the read routes take it alongside the manage
+     * code so no current reader loses anything.
+     *
+     * ⛔ BUT IT LANDS WITH NO ROLES, by the standing rule (decision 131) and by this message's own
+     * instruction that no role is granted a code except the two the owner named. ⟶ So until an
+     * office grants it, Compliance sees no rates — and whether that is what she meant turns on one
+     * word: if «والمكتب يمنحها إن أراد» refers to the READ, the ungranted state IS her ruling; if
+     * it refers only to the manage code, then `commission-rate.read` wants `roles: [COMPLIANCE,
+     * MANAGER]` and that is ONE LINE here, hers to authorise.
+     */
     code: "commission-rate.manage",
     module: "finance",
     description:
       "Alter a commission rate agreement/table (Finance may never do this without approval)",
-    roles: [COMPLIANCE, MANAGER],
+    roles: [MANAGER],
+  },
+  {
+    /*
+     * 🔴 OWNER DECISION 167/7 — READING the governed rate table, split from altering it.
+     *
+     * Her ruling separates seeing from changing, and one code could not express that: it gated
+     * `POST /commission/agreements` and `GET /commission/agreements` alike, so removing it from a
+     * role took away both halves at once.
+     *
+     * ⛔ NO ROLES. See the note on `commission-rate.manage` above for the one word this turns on.
+     * ⛔ And nothing about the COMPUTATION is touched — her ruling says so, and this code gates
+     * two GET routes.
+     */
+    code: "commission-rate.read",
+    module: "finance",
+    description:
+      "Read the governed commission rate agreements/table (read-only; altering one is a separate permission)",
+    roles: [],
   },
   {
     code: "commission-override.raise",
@@ -1835,6 +1874,33 @@ const pdpl: PermissionSeed[] = [
      * an office's separation of duties for it. A one-person office is covered by the declared merged
      * state, with the hat recorded per step.
      */
+    code: "retention-schedule.read",
+    module: "pdpl",
+    description:
+      "Read the office's retention schedule — each record category, its period and its legal basis (read-only)",
+    /*
+     * 🔴 OWNER DECISION 167/9 (27 Nov 2026) — «الدور الجاهز للمدير يأخذ قراءة جدول الاحتفاظ.»
+     *
+     * ⚠️ AND THIS IS THE OWNER'S EXPLICIT, SINGLE EXCEPTION TO A STANDING RULE, IN HER OWN WORDS:
+     * «استثناء صريح بقرار الإدارة من القاعدة الدائمة "لا يُمنح دور رمز صلاحية لتعمل شاشة"، لهذه
+     * الحالة وحدها، ولا يُقاس عليه».
+     *
+     * ⛔ SO NOTHING IS REASONED FROM IT. It is one role and one code because she said so, and the
+     * next time a screen needs a grant the answer is still no.
+     *
+     * ## WHY A NEW CODE RATHER THAN GIVING THE MANAGER AN EXISTING ONE
+     *
+     * `GET /retention-schedule` was gated on `retention-schedule.update` OR
+     * `retention-schedule.confirm` — a READ behind two WRITE codes. Granting the manager either
+     * would have let them SET or CONFIRM a retention period, which is the maker/checker pair the
+     * sixteenth constraint was built for. A read code is what her ruling actually asks for.
+     *
+     * ⚠️ AND IT IS ADDED TO THE GET's ANY-OF LIST rather than replacing it, so no current reader
+     * loses the screen.
+     */
+    roles: [MANAGER],
+  },
+  {
     code: "retention-schedule.update",
     module: "pdpl",
     description:

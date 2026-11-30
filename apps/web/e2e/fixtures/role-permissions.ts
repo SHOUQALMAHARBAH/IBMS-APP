@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 519 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 520 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -88,6 +88,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'renewal.manage',
     'renewal.read',
     'retention-case.manage',
+    'retention-schedule.read',
     'retention.dispose.nominate',
     'rfq.read',
     'risk-profile.read',
@@ -578,7 +579,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 234 codes across 12 modules at generation time.
+ * this rather than a hand-written sample: 236 codes across 12 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -700,6 +701,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'commission-override.approve', module: 'finance', description: "Approve a manual commission override (separately logged from the raiser)", scope: 'OFFICE' },
   { code: 'commission-override.raise', module: 'finance', description: "Raise a manual commission override with a mandatory reason", scope: 'OFFICE' },
   { code: 'commission-rate.manage', module: 'finance', description: "Alter a commission rate agreement/table (Finance may never do this without approval)", scope: 'OFFICE' },
+  { code: 'commission-rate.read', module: 'finance', description: "Read the governed commission rate agreements/table (read-only; altering one is a separate permission)", scope: 'OFFICE' },
   { code: 'commission.calculate', module: 'finance', description: "Apply the governed commission rate from the agreement table", scope: 'OFFICE' },
   { code: 'commission.reconcile', module: 'finance', description: "Reconcile a commission ledger entry against the insurer statement and mark it paid", scope: 'OFFICE' },
   { code: 'financial-report.view', module: 'finance', description: "View financial reporting/dashboards", scope: 'OFFICE' },
@@ -791,6 +793,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'privacy-notice.publish', module: 'pdpl', description: "Publish a version-controlled bilingual privacy notice", scope: 'OFFICE' },
   { code: 'privacy-notice.read', module: 'pdpl', description: "Read the privacy notice applicable to a touchpoint (read-only; publishing is a separate permission)", scope: 'OFFICE' },
   { code: 'retention-schedule.confirm', module: 'pdpl', description: "Confirm a retention period as Legal Counsel, stamping the date AND the actor. The CHECKER half: refused for whoever set the period, unless the office has declared merged duties — in which case the declaration is recorded against the row", scope: 'OFFICE' },
+  { code: 'retention-schedule.read', module: 'pdpl', description: "Read the office's retention schedule — each record category, its period and its legal basis (read-only)", scope: 'OFFICE' },
   { code: 'retention-schedule.update', module: 'pdpl', description: "Set a record category's retention period and its legal basis. The MAKER half of a maker/checker pair: whoever sets a period cannot also confirm it as Legal Counsel unless the office has declared merged duties, in which case the act is recorded", scope: 'OFFICE' },
   { code: 'retention.archive.retrieve', module: 'pdpl', description: "Read a record that is in the BLOCKED retention phase — past the period its category was given, kept only to satisfy a statutory minimum, and otherwise out of every ongoing report and sweep. Retrieval is permitted on these bases and no others: a judicial request; an official audit by the Central Bank of Jordan; a request from the Anti-Money Laundering and Counter-Terrorist Financing Unit; or another legitimate reason that none of those covers, written out in the box. Each retrieval is recorded in an append-only register with the basis, who asked and for what, which cannot afterwards be edited or deleted. Holding this does NOT permit retrieval for the office's own purposes — that is the processing the block exists to prevent", scope: 'OFFICE' },
   { code: 'retention.dispose.approve', module: 'pdpl', description: "Give final DPO approval on a disposal batch (checker side of dual control)", scope: 'OFFICE' },

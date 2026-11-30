@@ -9,7 +9,9 @@ import { familyOf, verbOf } from './permission-matrix';
 import {
   FAMILY_VERB_SEPARATOR,
   PERMISSION_FAMILY_NAMES,
+  PERMISSION_FAMILY_NAMES_AWAITING_RATIFICATION,
   PERMISSION_NAMES,
+  PERMISSION_NAMES_AWAITING_RATIFICATION,
   familyDisplayName,
   permissionDisplayName,
   permissionNameAr,
@@ -182,7 +184,9 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
   it('covers every catalogue code, by its own name or by its family', () => {
     const uncovered = CODES.filter(
       (code) =>
-        !PERMISSION_NAMES[code] && !PERMISSION_FAMILY_NAMES[familyOf(code)],
+        !PERMISSION_NAMES[code] &&
+        !PERMISSION_NAMES_AWAITING_RATIFICATION[code] &&
+        !PERMISSION_FAMILY_NAMES[familyOf(code)],
     );
     expect(
       uncovered,
@@ -190,17 +194,128 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
     ).toEqual([]);
 
     // and no name exists for a code the catalogue does not have
-    const orphans = Object.keys(PERMISSION_NAMES).filter(
-      (code) => !CODES.includes(code),
-    );
+    const orphans = [
+      ...Object.keys(PERMISSION_NAMES),
+      ...Object.keys(PERMISSION_NAMES_AWAITING_RATIFICATION),
+    ].filter((code) => !CODES.includes(code));
     expect(
       orphans,
       'a name for a code that does not exist is a stale row',
     ).toEqual([]);
 
-    // 175 of the 234 carry their own name; the other 59 are family rows
+    /*
+     * 175 of the 236 carry one of HER names; 2 carry an engineer-written one awaiting her
+     * ruling; the other 59 are family rows.
+     *
+     * ⚠ THE DENOMINATOR MOVED 234 → 236 with owner decisions 167/7 and 167/9, and the two
+     * new codes are the two awaiting rows — asserted BY NAME in the block below rather than
+     * left as a figure that happens to add up.
+     */
     expect(CODES.filter((c) => PERMISSION_NAMES[c])).toHaveLength(175);
-    expect(CODES.filter((c) => !PERMISSION_NAMES[c])).toHaveLength(59);
+    expect(
+      CODES.filter((c) => PERMISSION_NAMES_AWAITING_RATIFICATION[c]),
+    ).toHaveLength(2);
+    expect(
+      CODES.filter(
+        (c) =>
+          !PERMISSION_NAMES[c] && !PERMISSION_NAMES_AWAITING_RATIFICATION[c],
+      ),
+    ).toHaveLength(59);
+  });
+});
+
+/**
+ * THE NAMES THE ENGINEER WROTE — DECLARED, COUNTED, AND KEPT OUT OF HERS.
+ *
+ * `PERMISSION_NAMES` is proven byte-for-byte against her papers above. This map is the other half
+ * of that proof: it says, out loud and with an exact count, which shipped names are NOT hers.
+ * Without the count a later session could add a third and the suite would stay green, which is the
+ * hole a per-file exemption always opens (message 62's own lesson).
+ */
+describe('the two names awaiting her ruling', () => {
+  it('holds EXACTLY the two FAMILIES those same rulings reshaped', () => {
+    expect(
+      Object.keys(PERMISSION_FAMILY_NAMES_AWAITING_RATIFICATION).sort(),
+    ).toEqual(['commission-rate', 'retention-schedule']);
+    // and hers is untouched: still exactly annex 144 §٢'s twenty-one.
+    expect(Object.keys(PERMISSION_FAMILY_NAMES)).toHaveLength(21);
+    for (const family of Object.keys(
+      PERMISSION_FAMILY_NAMES_AWAITING_RATIFICATION,
+    )) {
+      expect(PERMISSION_FAMILY_NAMES[family]).toBeUndefined();
+    }
+  });
+
+  it('and each family name is SLICED from a ratified row of its own family', () => {
+    /*
+     * The provenance claim, CHECKED rather than asserted in a comment: each engineer-written
+     * family heading is a substring of one of HER names for a code in that family. A reworded
+     * ratified row breaks this, which is the right outcome — the heading would no longer be her
+     * words.
+     */
+    for (const [family, heading] of Object.entries(
+      PERMISSION_FAMILY_NAMES_AWAITING_RATIFICATION,
+    )) {
+      const ratifiedInFamily = Object.entries(PERMISSION_NAMES)
+        .filter(([code]) => familyOf(code) === family)
+        .map(([, name]) => name);
+      // Non-vacuity: the family HAS a ratified row to slice from.
+      expect(
+        ratifiedInFamily.length,
+        `«${family}» has no ratified name to slice a heading from`,
+      ).toBeGreaterThan(0);
+      expect(
+        ratifiedInFamily.some((name) => name.includes(heading)),
+        `«${heading}» is not a substring of any ratified name in «${family}»`,
+      ).toBe(true);
+    }
+  });
+
+  it('holds EXACTLY the two codes owner decisions 167/7 and 167/9 minted', () => {
+    expect(Object.keys(PERMISSION_NAMES_AWAITING_RATIFICATION).sort()).toEqual([
+      'commission-rate.read',
+      'retention-schedule.read',
+    ]);
+  });
+
+  it('and NONE of them is in her map, which is what keeps that map honest', () => {
+    for (const code of Object.keys(PERMISSION_NAMES_AWAITING_RATIFICATION)) {
+      expect(
+        PERMISSION_NAMES[code],
+        `«${code}» is in BOTH maps — if she has ruled on it, delete the awaiting row.`,
+      ).toBeUndefined();
+    }
+  });
+
+  it('and HER map wins if she ever rules on one of them', () => {
+    // The ordering inside `permissionNameAr`, asserted rather than left to reading order.
+    const ratified = Object.keys(PERMISSION_NAMES)[0];
+    expect(permissionNameAr(ratified)).toBe(PERMISSION_NAMES[ratified]);
+    for (const [code, name] of Object.entries(
+      PERMISSION_NAMES_AWAITING_RATIFICATION,
+    )) {
+      expect(permissionNameAr(code)).toBe(name);
+    }
+  });
+
+  it('and each one is recorded in the engineer-written Arabic register', () => {
+    /*
+     * Decision 180 ruling 4 — every sentence the engineer wrote is listed in one file. These are
+     * NOT refusal sentences, so ruling 1 does not authorise them and ruling 3 arguably keeps them
+     * out; the register is where that is said plainly, and this assertion is what stops one being
+     * written and never surfaced to her.
+     */
+    const register = readFileSync(
+      join(REPO, 'docs', 'arabic-written-by-engineer.md'),
+      'utf8',
+    );
+    for (const [code, name] of Object.entries({
+      ...PERMISSION_NAMES_AWAITING_RATIFICATION,
+      ...PERMISSION_FAMILY_NAMES_AWAITING_RATIFICATION,
+    })) {
+      expect(register, `«${code}» is not in the register`).toContain(code);
+      expect(register).toContain(name);
+    }
   });
 });
 

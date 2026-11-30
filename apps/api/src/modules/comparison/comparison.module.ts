@@ -11,6 +11,7 @@ import { OpportunityModule } from '../opportunity/opportunity.module';
 import { CustomerModule } from '../customer/customer.module';
 import { DocumentGenerationModule } from '../document-generation/document-generation.module';
 
+import { OrganizationRepository } from '../../repositories/organization.repository';
 /** Process 14 — Quote Comparison (backlog Part C #14, Domain B).
  *
  * WorkflowTransitionService comes from the @Global() WorkflowModule (the
@@ -44,6 +45,9 @@ import { DocumentGenerationModule } from '../document-generation/document-genera
     ComparisonService,
     QuotationComparisonDocumentService,
     ComparisonRepository,
+    // OWNER DECISION 167/4 — the document service reads the office's «print the commission rate»
+    // setting. A repository, which is what this codebase shares across modules.
+    OrganizationRepository,
   ],
 })
 export class ComparisonModule {}

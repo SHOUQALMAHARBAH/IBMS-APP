@@ -10,6 +10,7 @@ import { QuotationModule } from '../quotation/quotation.module';
 import { CustomerModule } from '../customer/customer.module';
 import { DocumentGenerationModule } from '../document-generation/document-generation.module';
 
+import { OrganizationRepository } from '../../repositories/organization.repository';
 /** Process 16 — Broker Recommendation (backlog Part C #16, Domain B).
  *
  * WorkflowTransitionService comes from the @Global() WorkflowModule (the
@@ -39,6 +40,9 @@ import { DocumentGenerationModule } from '../document-generation/document-genera
     RecommendationService,
     RecommendationReportDocumentService,
     RecommendationRepository,
+    // OWNER DECISION 167/4 — the report service reads the office's «print the commission rate»
+    // setting. A repository, which is what this codebase shares across modules.
+    OrganizationRepository,
   ],
   // ClientDecisionModule (backlog Part C #17) reads the sent Recommendation
   // as the precondition for capturing a client decision.

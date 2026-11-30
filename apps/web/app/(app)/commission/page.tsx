@@ -31,7 +31,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
-import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
 
@@ -83,7 +83,13 @@ export default function CommissionRatesPage() {
       setRows(null);
       setLoadError(
         err instanceof ApiError && err.status === 403
-          ? permissionRefusal(t, 'crateRefusalAct', 'commission-rate.manage')
+          ? // OWNER DECISION 167/7 — EITHER code opens this table, so the refusal must say so:
+            // naming the manage code alone would tell a reader to ask for the right to CHANGE a
+            // rate when the right to READ one is what they need.
+            permissionRefusalAnyOf(t, 'crateRefusalAct', [
+              'commission-rate.read',
+              'commission-rate.manage',
+            ])
           : actionErrorText(err, t, 'crateLoadError'),
       );
     }

@@ -49,14 +49,23 @@ export class CommissionController {
     return this.agreements.create(dto, user);
   }
 
-  @RequirePermissions('commission-rate.manage')
+  /*
+   * OWNER DECISION 167/7 — READING the rate table takes either code.
+   *
+   * ⛔ `commission-rate.read` is ADDED to the any-of list rather than replacing the manage code,
+   * so nobody who can read the table today loses it. A read gated on the WRITE code alone is what
+   * made «compliance sees the rates and does not change them» unexpressible.
+   */
+  @RequirePermissions('commission-rate.manage', 'commission-rate.read')
   @Get('agreements')
   listAgreements(@Query() query: ListCommissionAgreementsQueryDto) {
     return this.agreements.list(query);
   }
 
   /** The insurer id + name list for the "add agreement" form. */
-  @RequirePermissions('commission-rate.manage')
+  // OWNER DECISION 167/7 — the picker that fills the «add agreement» form. Same pair as the
+  // list above: it is a READ, and a reader who can see the table can see the names in it.
+  @RequirePermissions('commission-rate.manage', 'commission-rate.read')
   @Get('insurers')
   listInsurers() {
     return this.agreements.listInsurers();

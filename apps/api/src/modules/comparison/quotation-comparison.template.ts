@@ -103,6 +103,19 @@ const COLUMN_HEADERS: Record<'en' | 'ar', string[]> = {
   ],
 };
 
+/**
+ * OWNER DECISION 167/4 — the index of the commission column, in both header arrays.
+ *
+ * ⚠️ DERIVED FROM THE HEADER rather than written as a number. The two arrays are parallel and a
+ * literal `5` would be right until somebody inserted a column, at which point the document would
+ * drop the WRONG cell — silently, on a paper a customer receives. `quotation-comparison.template.spec.ts`
+ * asserts both arrays agree on it.
+ */
+const COMMISSION_COLUMN = {
+  en: COLUMN_HEADERS.en.indexOf('Commission %'),
+  ar: COLUMN_HEADERS.ar.indexOf('نسبة العمولة'),
+};
+
 function scoreCell(value: { toString(): string } | null): string {
   return value === null ? '—' : escapeHtml(value.toString());
 }
@@ -113,7 +126,11 @@ function supersededTag(lang: 'en' | 'ar'): string {
     : ' <span style="opacity:0.6;font-size:0.8em">(superseded)</span>';
 }
 
-function renderRow(row: QuotationComparisonRow, lang: 'en' | 'ar'): string {
+function renderRow(
+  row: QuotationComparisonRow,
+  lang: 'en' | 'ar',
+  showCommission: boolean,
+): string {
   // THE INSURER IN THE READER'S LANGUAGE — decision 153 §U2, applied to this document.
   const insurer = preferLanguage(row.insurerName, row.insurerNameAr, lang);
   const cells = [
@@ -132,7 +149,15 @@ function renderRow(row: QuotationComparisonRow, lang: 'en' | 'ar'): string {
   // insurerName's own cell is already escaped/tag-wrapped above — every
   // OTHER cell is escaped by its own formatter/scoreCell/commissionCell,
   // so no cell here re-escapes an already-safe value.
-  return `<tr>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
+  //
+  // OWNER DECISION 167/4 — the commission cell is REMOVED rather than blanked when the office has
+  // turned it off. A «—» in a column headed «نسبة العمولة» tells a customer there is no
+  // commission, which is a different and false statement; and the header goes with it, so the
+  // table has no column the office chose not to fill.
+  const printed = showCommission
+    ? cells
+    : cells.filter((_, i) => i !== COMMISSION_COLUMN[lang]);
+  return `<tr>${printed.map((c) => `<td>${c}</td>`).join('')}</tr>`;
 }
 
 /**
@@ -197,10 +222,16 @@ function flaggedList(
 function renderSection(
   data: QuotationComparisonData,
   lang: 'en' | 'ar',
+  showCommission: boolean,
 ): string {
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   const title = lang === 'ar' ? 'مقارنة عروض التأمين' : 'Quotation Comparison';
-  const headers = COLUMN_HEADERS[lang];
+  // OWNER DECISION 167/4 — the HEADER goes with the cell, so the table has no column the office
+  // chose not to fill. Sliced by the derived index rather than by a literal, for the reason
+  // `COMMISSION_COLUMN`'s own note gives.
+  const headers = showCommission
+    ? COLUMN_HEADERS[lang]
+    : COLUMN_HEADERS[lang].filter((_, i) => i !== COMMISSION_COLUMN[lang]);
   const body = lang === 'ar' ? data.bodyAr : data.bodyEn;
 
   const metaRows: [string, string][] =
@@ -246,7 +277,7 @@ function renderSection(
         .join('')}
       <table>
         <tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr>
-        ${data.rows.map((r) => renderRow(r, lang)).join('')}
+        ${data.rows.map((r) => renderRow(r, lang, showCommission)).join('')}
       </table>
       ${
         data.missingInsurers.length > 0
@@ -265,11 +296,24 @@ function renderSection(
 export function buildQuotationComparisonHtml(
   data: QuotationComparisonData,
   language: DocumentLanguage,
+  /**
+   * OWNER DECISION 167/4 — the office's own setting.
+   *
+   * ⚠️ A REQUIRED argument rather than an optional one with a default. A default here would mean a
+   * renderer that forgot it silently printed the rate for an office that had turned it off — which
+   * is a customer-facing document saying something the office decided it should not.
+   */
+  options: { showCommissionOnCustomerPaper: boolean },
 ): string {
+  // OWNER DECISION 167/4 — the office's setting, passed through BOTH language halves. A DUAL
+  // document whose Arabic half printed the rate and whose English half did not would be one paper
+  // contradicting itself, which is why the flag reaches `renderSection` rather than being read
+  // somewhere inside it.
+  const showCommission = options.showCommissionOnCustomerPaper;
   const sections =
     language === 'DUAL'
-      ? `${renderSection(data, 'ar')}<div class="page-break"></div>${renderSection(data, 'en')}`
-      : renderSection(data, language === 'AR' ? 'ar' : 'en');
+      ? `${renderSection(data, 'ar', showCommission)}<div class="page-break"></div>${renderSection(data, 'en', showCommission)}`
+      : renderSection(data, language === 'AR' ? 'ar' : 'en', showCommission);
 
   return `<!doctype html>
 <html>

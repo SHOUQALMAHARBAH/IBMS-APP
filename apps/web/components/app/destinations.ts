@@ -294,8 +294,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
      * Narrowed to the code the SCREEN enforces, never widened to match the link: the directive's
      * rule is that a control a role cannot use does not exist on their screen, and widening the
      * screen would have granted the rate table to every reader of the financial report.
+     *
+     * ⚠️ WIDENED AGAIN 2026-11-30 (owner decision 167/7), and the narrowing above still holds: the
+     * second code is the one the ROUTE now accepts for the two GET routes, so this is still «the
+     * code the screen enforces» — there are two of them. The screen's own `canManage` already
+     * gated the form separately, so a read-code holder sees the table and no «add» form.
      */
-    permissions: ['commission-rate.manage'],
+    permissions: ['commission-rate.manage', 'commission-rate.read'],
       },
       {
         href: '/payment-channels',
@@ -454,6 +459,10 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
           // The umbrella split (module 0 close, decision 3). BOTH listed: a destination gate is
           // satisfied by ANY of its codes, so a confirm-only holder must still be able to reach
           // the screen — a gate nobody can satisfy makes a destination unreachable (§ 1.62).
+          // 🔴 OWNER DECISION 167/9 — the manager's ready-made role holds the READ code and
+          // nothing else on this screen, so without this line the link they were given does not
+          // appear and the grant does nothing.
+          'retention-schedule.read',
           'retention-schedule.update',
           'retention-schedule.confirm',
           'legal-hold.manage',

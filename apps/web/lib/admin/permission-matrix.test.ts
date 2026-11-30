@@ -214,9 +214,29 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
      * OFFICE-scoped, both: a value this office declared is the office's, and the figures the
      * instrument states are read by every office rather than being a platform capability.
      */
-    expect(PERMISSION_CATALOGUE.length).toBe(234);
-    expect(crud.length).toBe(21);
-    expect(crud.flatMap(codesOfRow).length).toBe(59);
+    // 234 → 236 on 2026-11-30: owner decisions 167/7 and 167/9 each split a READ out of a write.
+    expect(PERMISSION_CATALOGUE.length).toBe(236);
+    /*
+     * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
+     *
+     * Owner decisions 167/7 and 167/9 each split a READ out of a write. `commission-rate` had one
+     * CRUD-verb member (`manage`) and `retention-schedule` had one (`update`); each gained a
+     * `read`, crossed `MIN_CRUD_CODES`, and became a five-state ROW instead of a list of toggles.
+     *
+     * ⚠️ THAT IS THE MATRIX BEING DERIVED RATHER THAN DECLARED — nothing here chose it, and it is
+     * worth keeping as a worked example: a ruling about who may SEE something reshapes the roles
+     * screen, because the screen's shape is a function of the codes.
+     *
+     * +4 codes rather than +2: each family brings BOTH its CRUD members into the row
+     * (`commission-rate` read+manage, `retention-schedule` read+update). ⛔ `retention-schedule.confirm`
+     * is not among them — `confirm` is not a CRUD verb and stays a toggle, which is right: confirming
+     * a retention period is the checker half of a maker/checker pair, not a sub-state of reading one.
+     *
+     * ⚠️ And both new rows needed a FAMILY NAME, which neither family had — see
+     * `PERMISSION_FAMILY_NAMES_AWAITING_RATIFICATION`.
+     */
+    expect(crud.length).toBe(23);
+    expect(crud.flatMap(codesOfRow).length).toBe(63);
     // 160, not 161: `provider.office-state.read` is PLATFORM-scoped since item (j)'s gap closure
     // and the matrix no longer offers it — so the toggle list loses exactly the one code it added.
     /*
@@ -241,7 +261,14 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
      */
     // 169 -> 170 on 2026-11-16: OWNER DECISION 128's `license-renewal.declare` is a single
     // code, not a CRUD family, so it renders as a toggle like the other 169.
-    expect(toggles.length).toBe(170);
+    expect(toggles.length).toBe(
+      /*
+       * 170 → 168: `commission-rate.manage` and `retention-schedule.update` were toggles and are
+       * now members of their families' new five-state rows. The two NEW codes are in those rows
+       * too, so the toggle list loses two and gains none.
+       */
+      168,
+    );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(
       PERMISSION_CATALOGUE.filter((p) => p.scope !== 'PLATFORM').length,

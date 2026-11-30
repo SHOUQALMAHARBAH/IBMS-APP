@@ -6,6 +6,8 @@ import type { DocumentLanguage } from '../document-generation/document-html.util
 import { buildQuotationComparisonHtml } from './quotation-comparison.template';
 import type { AuthenticatedUser } from '../auth/auth.types';
 
+import { OrganizationRepository } from '../../repositories/organization.repository';
+import { commissionIsPrintedForCustomer } from '../document-generation/commission-on-customer-paper.config';
 const QUOTATION_COMPARISON_TEMPLATE_TYPE = 'quotation_comparison';
 
 /** Built-in fallback boilerplate — used whenever no `quotation_comparison`
@@ -35,6 +37,8 @@ export class QuotationComparisonDocumentService {
     private readonly comparisons: ComparisonService,
     private readonly templates: DocumentTemplateRepository,
     private readonly pdfRenderer: PdfRendererService,
+    /** OWNER DECISION 167/4 — the office's own «print the commission rate» setting. */
+    private readonly organizations: OrganizationRepository,
   ) {}
 
   async generate(
@@ -58,6 +62,15 @@ export class QuotationComparisonDocumentService {
 
     const language: DocumentLanguage =
       requestedLanguage ?? customer.languagePreference;
+
+    /*
+     * OWNER DECISION 167/4 — the OFFICE's setting, read from the ACTOR's office.
+     *
+     * ⚠️ `actor.organizationId` rather than anything on the comparison: this is the office whose
+     * paper is going out, and `tenantScopeExtension` has already guaranteed the comparison belongs
+     * to it. Reading it off the record would be a second answer to «whose paper is this».
+     */
+    const office = await this.organizations.findById(actor.organizationId);
 
     const html = buildQuotationComparisonHtml(
       {
@@ -92,6 +105,17 @@ export class QuotationComparisonDocumentService {
         bodyAr: template?.bodyAr ?? FALLBACK_BODY_AR,
       },
       language,
+      {
+        /*
+         * ⛔ A MISSING OFFICE PRINTS NOTHING, which is the conservative direction and the
+         * opposite of the column's default. The default is `true` because an office that has not
+         * decided keeps the paper it had; but an office row that could not be READ is a state
+         * nobody intended, and printing a commission rate on a customer's copy on the strength of
+         * a failed lookup is the error that cannot be taken back.
+         */
+        showCommissionOnCustomerPaper:
+          office !== null && commissionIsPrintedForCustomer(office),
+      },
     );
 
     const buffer = await this.pdfRenderer.renderHtmlToPdf(html);

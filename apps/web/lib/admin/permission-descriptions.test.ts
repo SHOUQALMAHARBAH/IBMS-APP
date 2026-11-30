@@ -136,6 +136,17 @@ const OWNER_REVIEWED_COUNT = 234;
  */
 const AWAITING_OWNER_REVIEW: string[] = [
   /*
+   * 🔴 TWO ADDED 2026-11-30 — owner decisions 167/7 and 167/9 minted two codes, and the engineer
+   * wrote both lines. The balance below is what makes that visible: 234 reviewed + 2 awaiting =
+   * 236 codes. ⛔ `OWNER_REVIEWED_COUNT` is NOT raised to cover them, which would credit her with
+   * two lines she has never read — the exact claim this file exists to stop.
+   *
+   * Both are also in `docs/arabic-written-by-engineer.md` (decision 180 ruling 4), with the words
+   * each was modelled on.
+   */
+  'commission-rate.read',
+  'retention-schedule.read',
+  /*
    * EMPTY SINCE 2026-11-10, AND THAT IS AN APPROVAL RATHER THAN A CLEARED LIST.
    *
    * The owner read all seven and approved them AS WRITTEN (message 34 §3.5):

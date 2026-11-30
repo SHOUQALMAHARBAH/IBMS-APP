@@ -129,6 +129,11 @@ export const PERMISSIONS = {
     'perm:commission-override.approve': 'يعتمد تعديلاً يدوياً على عمولة. ولا يجوز أن يكون هو من طلبه — والطلب والاعتماد يُسجَّلان منفصلين',
     'perm:commission-override.raise': 'يطلب تعديلاً يدوياً على عمولة، بسبب مكتوب إلزامي. الطلب فقط؛ الاعتماد صلاحية أخرى',
     'perm:commission-rate.manage': 'يعدّل اتفاقية نسب العمولة نفسها أو جدولها. هذا تعديل على مصدر الأرقام لا على رقم — ولهذا لا تُمنح للمالية بلا اعتماد',
+    // OWNER DECISION 167/7 — written by the engineer, listed in `docs/arabic-written-by-engineer.md`
+    // and in `AWAITING_OWNER_REVIEW`. It names what the code withholds, because the office manager
+    // granting it is choosing between two rows that differ by one word.
+    'perm:commission-rate.read':
+      'يرى جدول نسب العمولة المعتمَد: أيّ نسبة لأيّ شركة تأمين وأيّ نوع تأمين، ومن متى. ولا يفتح نافذة ولا يغيّر نسبة — من أراد التعديل فله صلاحية أخرى',
     'perm:commission-reversal.create': 'لا يفعل شيئاً اليوم — ارتجاع العمولة يُسجَّل مع الاسترداد نفسه في العملية الواحدة، تحت «ينفّذ تعديل الوثيقة المؤكَّد». منحُها أو سحبها لا يغيّر شيئاً',
     'perm:commission.calculate': 'يطبّق نسبة العمولة من الجدول المعتمَد على معاملة. تطبيق لا تقدير — والنسبة تأتي من الاتفاقية لا من رأي المستخدم',
     'perm:commission.reconcile': 'يطابق قيد عمولة مع كشف شركة التأمين ويعلّمه مقبوضاً. الخطوة التي تجعل العمولة مالاً وصل فعلاً',
@@ -321,6 +326,9 @@ export const PERMISSIONS = {
     'perm:renewal.manage': 'يشغّل مسح التجديدات القادمة، ويحرّك حالة التجديد، ويضبط متى يُعاد طرح الوثيقة على السوق',
     'perm:renewal.read': 'يقرأ حالات التجديد ومهلها ومعدّل الخسارة عليها',
     'perm:retention-case.manage': 'يدير حالة محافظة على عميل فُتحت لأن وثيقته قاربت الانتهاء أو خمد تعامله',
+    // OWNER DECISION 167/9 — written by the engineer; see the note on `commission-rate.read`.
+    'perm:retention-schedule.read':
+      'يرى جدول مدد الاحتفاظ: كلُّ فئةِ سجلاتٍ ومدّتُها وسندُها القانوني، ومن أكّدها. ولا يحدّد مدّةً ولا يؤكّدها — فذانِك نصفا زوجِ فصلِ المهام ولهما صلاحيّتاهما',
     'perm:retention-schedule.update':
       'يحدّد حاملُها مدّةَ الاحتفاظ لفئةِ سجلاتٍ وسندَها القانوني. وهو النصفُ الأوّلُ من زوجِ فصلِ المهام: من يحدّد المدّة لا يستطيع تأكيدَها بوصفه المستشارَ القانوني، إلّا إذا أعلن المكتبُ دمجَ المهام فيُسجَّل الفعل. ومن يملكها يحدّد متى يصير إتلافُ بيانات الناس مشروعاً — لأضيق عدد.',
     'perm:retention.archive.retrieve':
@@ -402,6 +410,8 @@ export const PERMISSIONS = {
     'perm:commission-override.approve': 'Approve a manual commission override (separately logged from the raiser)',
     'perm:commission-override.raise': 'Raise a manual commission override with a mandatory reason',
     'perm:commission-rate.manage': 'Alter a commission rate agreement/table (Finance may never do this without approval)',
+    'perm:commission-rate.read':
+      'Read the governed commission-rate table: which rate applies to which insurer and insurance line, and from when. Opens no window and changes no rate — altering one is a separate permission',
     'perm:commission-reversal.create': 'NOT YET ENFORCED — a commission reversal is recorded in the same transaction as its refund, under endorsement.apply. Granting or withdrawing this changes nothing today',
     'perm:commission.calculate': 'Apply the governed commission rate from the agreement table',
     'perm:commission.reconcile': 'Reconcile a commission ledger entry against the insurer statement and mark it paid',
@@ -577,6 +587,8 @@ export const PERMISSIONS = {
     'perm:renewal.manage': 'Run the renewal lead-time sweep, walk a renewal case through RenewalStatus, and set its re-marketing triggers',
     'perm:renewal.read': 'List/read renewal cases, their lead-time window and loss ratio',
     'perm:retention-case.manage': 'Manage a retention case opened on renewal inactivity/lapse risk',
+    'perm:retention-schedule.read':
+      "Read the office's retention schedule: each record category, its period, its legal basis and who confirmed it. Sets no period and confirms none — those are the two halves of a maker/checker pair and each has its own permission",
     'perm:retention-schedule.update':
       "Set a record category's retention period and its legal basis. The MAKER half of a maker/checker pair: whoever sets a period cannot also confirm it as Legal Counsel unless the office has declared merged duties, in which case the act is recorded",
     'perm:retention.archive.retrieve':

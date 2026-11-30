@@ -609,6 +609,22 @@ model Organization {
   officeInsurerFormTemplates          OfficeInsurerFormTemplate[]
   officeInsurerFormFields             OfficeInsurerFormField[]
   insurerOfferedLines                 InsurerOfferedLine[]
+  /// 🔴 OWNER DECISION 167/4 (27 Nov 2026) — «إعداد للمكتب "إظهار نسبة العمولة على ورق العميل"
+  /// (نعم/لا). ما يُطبَع فقط؛ ⛔ الحساب لا يُمَسّ».
+  ///
+  /// TWO generated documents print the figure, and both are papers a CUSTOMER receives: the
+  /// quotation comparison's «نسبة العمولة» column, and the recommendation report's row of the same
+  /// name. ⛔ NOTHING ELSE reads this — the ledger, the dashboards, `/insurer-accounting` and the
+  /// officer's own quotation screens keep the figure, because her words are «ما يُطبَع فقط» and an
+  /// office hiding the rate from a customer is not asking to stop seeing its own commission.
+  ///
+  /// ⛔ AND NO COMPUTATION READS IT. Her ruling says so twice; `commission-on-customer-paper.spec.ts`
+  /// asserts it by name against the commission module's own source.
+  ///
+  /// DEFAULT TRUE, which is conservative rather than a preference: every document generated before
+  /// this column existed printed the figure, so `false` would have changed what every office's
+  /// customer paper says on the day a migration ran.
+  showCommissionOnCustomerPaper       Boolean                           @default(true)
   /// Part 4 — SEGREGATED (the default, and what every office read at migration time) or COMBINED. The
   /// trigger on `CombinedDutyAct` is the only place this is read by the database.
   dutySegregationMode                 DutySegregationMode               @default(SEGREGATED)

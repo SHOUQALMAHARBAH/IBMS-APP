@@ -280,6 +280,88 @@ export const VERB_LABEL: Record<
   manage: 'roleVerbManage',
 };
 
+/**
+ * 🔴 NAMES THE ENGINEER WROTE, FOR CODES HER PAPERS HAVE NO ROW FOR — AND A SEPARATE MAP BECAUSE
+ * THEY ARE NOT HERS.
+ *
+ * ## Why these are not in `PERMISSION_NAMES`
+ *
+ * That map is decision 127: 175 rows, every one RE-SLICED from her own papers at test time and
+ * compared byte for byte. Putting a sentence of mine in it would make that proof a lie about one
+ * row while still passing for the other 174 — the worst of both, because the file's whole claim is
+ * «every name that ships is ratified».
+ *
+ * ## And why they ship at all rather than being left blank
+ *
+ * `permissionNameAr`'s last fallback is the CODE, which on the roles screen puts a Latin
+ * identifier in an Arabic column — decision 160 ruling 2's own defect, one level over. A code is a
+ * true answer and a poor one, and these two codes were minted by rulings that give a role a
+ * screen: the reader she is granting it TO is the one who would meet the Latin.
+ *
+ * ⚠️ SO EACH ROW IS A REQUEST, NOT A DECISION. Both are on her answer sheet in
+ * `docs/arabic-written-by-engineer.md`; when she rules on one, it moves into `PERMISSION_NAMES`
+ * and out of here, and `permission-names.test.ts` asserts this map holds EXACTLY these two so a
+ * third cannot arrive quietly.
+ *
+ * ⛔ And decision 180 ruling 1 does NOT cover these. It gives the engineer refusal and error
+ * sentences; a permission name is a ratified table row (127, 144 §٣, 145, 146), which ruling 3
+ * keeps out. That is precisely why they are declared here instead of simply written.
+ */
+/**
+ * FAMILY names the engineer wrote — the same arrangement as the single names below, one level up.
+ *
+ * ## Why two codes forced two FAMILY names
+ *
+ * `buildMatrix` makes a five-state row out of any family with TWO or more CRUD-verb members.
+ * `commission-rate` had one (`manage`) and `retention-schedule` had one (`update`); owner decisions
+ * 167/7 and 167/9 gave each of them a `read`, so both families crossed that threshold and became
+ * matrix ROWS — and a row's heading comes from `familyDisplayName`, whose fallback is the raw
+ * family string. «commission-rate» in an Arabic column is decision 160 ruling 2's own defect.
+ *
+ * ⚠️ SO THIS IS A CONSEQUENCE OF HER TWO RULINGS RATHER THAN A CHOICE, and it is worth saying
+ * plainly: splitting a read out of a write can reshape the roles screen, because the screen's shape
+ * is DERIVED from the catalogue. Nothing was hard-coded into a new shape.
+ *
+ * ⛔ And annex 144 §٢'s twenty-one families are untouched — `PERMISSION_FAMILY_NAMES` still holds
+ * exactly hers, proven byte-for-byte, and `permission-names.test.ts` asserts this map holds exactly
+ * these two.
+ */
+export const PERMISSION_FAMILY_NAMES_AWAITING_RATIFICATION: Readonly<
+  Record<string, string>
+> = {
+  /*
+   * Both are SLICED from a ratified row of the same family rather than composed, which is the
+   * nearest thing to her own words available: «اتفاقية نسب العمولة» is the opening noun phrase of
+   * `commission-rate.manage`'s ratified name, and «جدول مدد الاحتفاظ» is the whole of the noun
+   * phrase inside `retention-schedule.update`'s. Both slices are asserted at test time.
+   */
+  'commission-rate': 'اتفاقية نسب العمولة',
+  'retention-schedule': 'جدول مدد الاحتفاظ',
+};
+
+export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
+  Record<string, string>
+> = {
+  /*
+   * OWNER DECISION 167/7 — the reading half of the commission-rate window.
+   *
+   * Modelled on `commission-rate.manage`'s ratified row beside it: the same noun phrase «اتفاقية
+   * نسب العمولة», the verb «يرى» taken from her own ruling («الالتزام يرى النسب»), and «ولا
+   * يعدّلها» to say what it withholds — because a reader comparing the two rows on the matrix has
+   * to be able to tell them apart.
+   */
+  'commission-rate.read': 'يرى اتفاقية نسب العمولة وجدولها ولا يعدّلها',
+  /*
+   * OWNER DECISION 167/9 — the reading half of the retention schedule, and the code her one
+   * explicit exception grants.
+   *
+   * «جدول مدد الاحتفاظ» is taken byte-for-byte from `retention-schedule.update`'s ratified row, so
+   * the three rows of that family read as one family; «يرى … ولا يعدّله» matches the commission
+   * pair's wording above for the same split, so the matrix says the same thing the same way twice.
+   */
+  'retention-schedule.read': 'يرى جدول مدد الاحتفاظ ولا يعدّله',
+};
+
 /** The separator between a family name and its verb, as annex 144 §٢'s heading writes it. */
 export const FAMILY_VERB_SEPARATOR = ' · ';
 
@@ -298,6 +380,13 @@ export const FAMILY_VERB_SEPARATOR = ' · ';
 export function permissionNameAr(code: string): string {
   const own = PERMISSION_NAMES[code];
   if (own) return own;
+  /*
+   * ⚠️ HERS FIRST, ALWAYS. A ratified row wins over an engineer-written one for the same code, so
+   * the day she rules on one of these the product follows her the moment the row lands — and a
+   * stale entry left behind here can never shadow it.
+   */
+  const awaiting = PERMISSION_NAMES_AWAITING_RATIFICATION[code];
+  if (awaiting) return awaiting;
   const family = PERMISSION_FAMILY_NAMES[familyOf(code)];
   if (!family) return code;
   const verbKey = VERB_LABEL[verbOf(code)];
@@ -329,7 +418,12 @@ export function permissionDisplayName(
  */
 export function familyDisplayName(family: string, language: Language): string {
   if (language !== 'AR') return family;
-  return PERMISSION_FAMILY_NAMES[family] ?? family;
+  // Hers first, always — see the note on `permissionNameAr`.
+  return (
+    PERMISSION_FAMILY_NAMES[family] ??
+    PERMISSION_FAMILY_NAMES_AWAITING_RATIFICATION[family] ??
+    family
+  );
 }
 
 /** Every code whose name a search should match — used so an Arabic query finds an Arabic row. */

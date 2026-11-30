@@ -34,13 +34,30 @@ export class RetentionScheduleController {
     return this.schedule.create(dto, user.id);
   }
 
-  @RequirePermissions('retention-schedule.update', 'retention-schedule.confirm')
+  /*
+   * 🔴 OWNER DECISION 167/9 — the manager's ready-made role reads this schedule.
+   *
+   * `retention-schedule.read` is ADDED to the any-of list; the two WRITE codes stay, so nobody who
+   * can read the screen today loses it. ⛔ And a READ code rather than granting the manager either
+   * write code, which would have let them SET or CONFIRM a retention period — the maker/checker
+   * pair migration `20261128100000` was built for.
+   */
+  @RequirePermissions(
+    'retention-schedule.read',
+    'retention-schedule.update',
+    'retention-schedule.confirm',
+  )
   @Get()
   list() {
     return this.schedule.list();
   }
 
-  @RequirePermissions('retention-schedule.update', 'retention-schedule.confirm')
+  // OWNER DECISION 167/9 — one row of the schedule, same reasoning as the list above.
+  @RequirePermissions(
+    'retention-schedule.read',
+    'retention-schedule.update',
+    'retention-schedule.confirm',
+  )
   @Get(':id')
   get(@Param('id') id: string) {
     return this.schedule.get(id);
