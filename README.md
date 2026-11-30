@@ -238,6 +238,28 @@ already give).
   itself, a password-reset SUCCESS body, and the System/Security Administrator's own
   `diagnostics.view` detail. ⛔ A new site in an exempt file is NOT exempt by
   inheritance — the count is what makes that fail by name.
+
+  🔴 **AND ITS ZERO IS TRUE OF `.message` AND NOT OF THE PRODUCT — measured 2026-11-30.**
+  That census hunts reads of an error's `message`. It cannot see the api's own English
+  arriving on a **200 body**: `/vendors/[id]` renders `readiness.reasons.join(" ")` through
+  `vendNotReadyWithReasons: 'غير جاهز: {reasons}'`, an Arabic frame around sentences
+  `computeDataShareReadiness` writes in English — and the gate reports **0 sites and exits
+  0** over it. ⛔ The gate is NOT widened here: a 200-body census is a different population
+  and declaring it is a ruling rather than a build. What is recorded is that «zero» answers
+  the `.message` question, so a screen can still show the server's prose if it arrives as
+  data. Decision 172 has no sentence for those reasons and decision 179 does not rule them,
+  so they stay an EMPTY CELL.
+
+  **And what falls through to «حدث خطأ ما» is now counted, by owner decision 178.**
+  `scripts/measurements/domain-refusals.py` is the inventory: **940 4xx refusals carry a
+  reason across 916 api sources, in 704 distinct groups, and 455 of them in 413 groups reach
+  a reader as her #32** — 400, 403 and 422 all fall to `refusalSentence`'s `default` branch,
+  while 401 and 404 have sentences and a 409 gets #29, which is right for a concurrent edit
+  and wrong for a duplicate. ⚠️ **386 of those 413 groups are a SINGLE site and the hundred
+  largest cover only 31%**, so the answer sheet ruling 3 asks for is long and flat rather
+  than short. ⛔ **MEASURE ONLY — nothing is built from it until she ratifies the sentences**,
+  and the JSON is written only with `--json <path>` rather than committed, because a derived
+  artifact that goes stale is the one somebody reads instead of re-running.
 * **A screen never discriminates on the api's PROSE either.** `/settings/email`
   recognised «this deployment has no OAuth application» by `message.includes(...)`, so
   rewording that sentence for clarity would have silently stopped the screen recognising
