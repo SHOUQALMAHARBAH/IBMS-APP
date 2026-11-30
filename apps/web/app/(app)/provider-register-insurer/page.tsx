@@ -26,6 +26,22 @@ import {
   namedFailures,
 } from '../../../lib/load-independently';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { ApiError } from '../../../lib/auth/api-client';
+
+/**
+ * 🔴 OWNER DECISION 167/3 + 179 ROW 2 — THE COMPANY IS ALREADY IN THE DIRECTORY.
+ *
+ * The api answers a 409 carrying this code when `bestDirectoryMatch` finds the company already
+ * registered on any of her six identifiers. The screen renders HER sentence for it.
+ *
+ * ⛔ KEYED ON THE CODE, NEVER ON THE MESSAGE. `/settings/email` shipped the prose-matching
+ * version of this once (`error.message.includes(...)`), which makes a SENTENCE a wire format — so
+ * rewording the api's operator detail would silently stop the screen recognising its own case.
+ * `insurance-company-directory-code.test.ts` pins this spelling against the api's, because
+ * `apps/web` does not depend on `apps/api` and a shared constant is not available to import.
+ */
+const INSURANCE_COMPANY_ALREADY_IN_DIRECTORY =
+  'INSURANCE_COMPANY_ALREADY_IN_DIRECTORY';
 
 /**
  * MODULE 0-ب ITEM (e) — REGISTERING AN INSURANCE COMPANY, sectioned by the dictionary's own groups.
@@ -274,12 +290,26 @@ export default function RegisterInsuranceCompanyPage() {
       setForm(EMPTY);
       setSelectedLines([]);
     } catch (error) {
-      // THE SERVER'S OWN SENTENCE. Six distinct refusals reach here and each names what to do — a
-      // generic message would make a duplicate establishment number indistinguishable from an API
-      // integration missing its endpoint, and the two need different people to fix them.
-      setSubmitError(
-        actionErrorText(error, t, 'regOfficeLoadError'),
-      );
+      /*
+       * ⚠️ THIS COMMENT USED TO SAY «THE SERVER'S OWN SENTENCE. Six distinct refusals reach here
+       * and each names what to do». That was TRUE WHEN WRITTEN and is false now: message 62 made
+       * `actionErrorText` delegate to `refusalSentence`, so what reaches a reader is one of the
+       * owner's thirty-four Arabic sentences and the api's English is withheld. Kept as history
+       * rather than deleted, because it records why the six refusals were written to be specific.
+       *
+       * ⟶ AND THAT IS WHY THIS BRANCH EXISTS. With the English withheld, a company already in
+       * the directory and an API integration missing its endpoint both arrived as the same generic
+       * refusal — the loss decision 178 is about. Her 179 row 2 sentence is the first of those
+       * refusals to get its own words, reached by a STABLE CODE.
+       */
+      if (
+        error instanceof ApiError &&
+        error.code === INSURANCE_COMPANY_ALREADY_IN_DIRECTORY
+      ) {
+        setSubmitError(t('regInsAlreadyInDirectory'));
+      } else {
+        setSubmitError(actionErrorText(error, t, 'regOfficeLoadError'));
+      }
     } finally {
       setSubmitting(false);
     }

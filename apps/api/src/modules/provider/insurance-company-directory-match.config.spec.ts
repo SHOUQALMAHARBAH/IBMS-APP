@@ -1,0 +1,435 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+import {
+  bestDirectoryMatch,
+  canonicalCompanyName,
+  canonicalEmail,
+  canonicalPhone,
+  canonicalReference,
+  DECIDING_IDENTIFIERS,
+  DIRECTORY_IDENTIFIERS,
+  foldArabicOrthography,
+  matchDirectoryCandidate,
+  type DirectoryIdentity,
+} from './insurance-company-directory-match.config';
+
+/**
+ * 🔴 OWNER DECISION 167/3 — the matcher that runs before an insurance company is registered.
+ *
+ * Her ruling names six identifiers and one rule about them: «الاسم وحده لا يكفي». This file
+ * covers each identifier on its own, each spelling variant she named, the name-alone case
+ * that must NOT be a match, and the blank-versus-blank case that must not be one either.
+ */
+
+/** A complete identity, so each test can vary exactly one field and nothing else drifts. */
+const BASE: DirectoryIdentity = {
+  name: 'Al Ahlia Insurance Company',
+  nameAr: 'الشركة الأهلية للتأمين',
+  nationalEstablishmentNo: '200012345',
+  commercialRegistrationNo: '12345/2019',
+  licenseNumbers: ['INS-77'],
+  phone: '+962 6 500 1234',
+  email: 'Info@Ahlia.example',
+};
+
+/** Shares nothing with BASE — the starting point for "only this one field agrees" tests. */
+const STRANGER: DirectoryIdentity = {
+  name: 'Zarqa Takaful',
+  nameAr: 'الزرقاء للتكافل',
+  nationalEstablishmentNo: '999888777',
+  commercialRegistrationNo: '54321/2001',
+  licenseNumbers: ['INS-02'],
+  phone: '+962 6 400 0000',
+  email: 'hello@zarqa.example',
+};
+
+describe('the identifier list is her list', () => {
+  it('names all six, in her order', () => {
+    expect([...DIRECTORY_IDENTIFIERS]).toEqual([
+      'name',
+      'nationalEstablishmentNo',
+      'commercialRegistrationNo',
+      'licenseNumber',
+      'phone',
+      'email',
+    ]);
+  });
+
+  it('treats every identifier but the name as able to decide', () => {
+    // DERIVED, so a seventh identifier is strong by default rather than silently weak.
+    expect([...DECIDING_IDENTIFIERS]).toEqual([
+      'nationalEstablishmentNo',
+      'commercialRegistrationNo',
+      'licenseNumber',
+      'phone',
+      'email',
+    ]);
+    expect(DECIDING_IDENTIFIERS).not.toContain('name');
+  });
+});
+
+describe('foldArabicOrthography — the two classes she named', () => {
+  it('folds ة to ه', () => {
+    expect(foldArabicOrthography('الأهلية')).toBe(
+      foldArabicOrthography('الأهليه'),
+    );
+  });
+
+  it('folds أ and إ to ا', () => {
+    expect(foldArabicOrthography('الأهلية')).toBe(
+      foldArabicOrthography('الاهلية'),
+    );
+    expect(foldArabicOrthography('إسكان')).toBe(foldArabicOrthography('اسكان'));
+  });
+
+  it('folds آ and ٱ to ا as members of the same class (stated judgement)', () => {
+    expect(foldArabicOrthography('آمنة')).toBe(foldArabicOrthography('امنة'));
+    expect(foldArabicOrthography('ٱلتأمين')).toBe(
+      foldArabicOrthography('التأمين'),
+    );
+  });
+
+  it('removes tashkeel and tatweel, which are marks rather than variants', () => {
+    expect(foldArabicOrthography('التَّأمين')).toBe(
+      foldArabicOrthography('التأمين'),
+    );
+    expect(foldArabicOrthography('التـــأمين')).toBe(
+      foldArabicOrthography('التأمين'),
+    );
+  });
+
+  it('⛔ does NOT fold ى to ي — she named two classes, and this is a third', () => {
+    // Pinned in the NOT-FOLDED direction so the omission stays visible. If she rules on it,
+    // this is the line that fails and asks for the change — not a reader noticing months later.
+    expect(foldArabicOrthography('الكبرى')).not.toBe(
+      foldArabicOrthography('الكبري'),
+    );
+  });
+
+  it('leaves a Latin name alone', () => {
+    expect(foldArabicOrthography('Al Ahlia')).toBe('Al Ahlia');
+  });
+});
+
+describe('canonicalCompanyName', () => {
+  it('collapses case, punctuation and whitespace', () => {
+    expect(canonicalCompanyName('  Al-Ahlia   Insurance Co. ')).toBe(
+      'al ahlia insurance co',
+    );
+  });
+
+  it('⛔ keeps word order — two companies are not one because their names are anagrams', () => {
+    expect(canonicalCompanyName('الشرق للتأمين')).not.toBe(
+      canonicalCompanyName('للتأمين الشرق'),
+    );
+  });
+
+  it('is empty for a name with no usable characters', () => {
+    expect(canonicalCompanyName('   ---   ')).toBe('');
+  });
+});
+
+describe('canonicalReference', () => {
+  it('ignores every separator a form permits', () => {
+    expect(canonicalReference('12345/2019')).toBe('123452019');
+    expect(canonicalReference('12345-2019')).toBe('123452019');
+    expect(canonicalReference('12345 2019')).toBe('123452019');
+  });
+
+  it('maps Arabic-Indic digits to ASCII', () => {
+    expect(canonicalReference('٠١٢٣٤٥')).toBe('012345');
+  });
+
+  it('maps extended Arabic-Indic digits to ASCII', () => {
+    expect(canonicalReference('۰۱۲۳۴۵')).toBe('012345');
+  });
+
+  it('is empty for a reference with no digits', () => {
+    expect(canonicalReference('n/a')).toBe('');
+  });
+});
+
+describe('canonicalPhone', () => {
+  it('treats +962 6 500 1234 and 06 500 1234 as the same subscriber', () => {
+    expect(canonicalPhone('+962 6 500 1234')).toBe(
+      canonicalPhone('06 500 1234'),
+    );
+  });
+
+  it('treats the 00-prefixed international form the same way', () => {
+    expect(canonicalPhone('00962 6 500 1234')).toBe(
+      canonicalPhone('06 500 1234'),
+    );
+  });
+
+  it('aligns a mobile in both forms too (a nine-digit NSN, not eight)', () => {
+    // The case that proves the rule is not a fixed window: landline NSNs are 8 digits and
+    // mobile 9, so one `slice(-n)` cannot serve both.
+    expect(canonicalPhone('+962 79 123 4567')).toBe(
+      canonicalPhone('079 123 4567'),
+    );
+  });
+
+  it('keeps a short number whole rather than slicing it', () => {
+    expect(canonicalPhone('12345')).toBe('12345');
+  });
+
+  it('⛔ does not strip a local number that merely begins 962', () => {
+    // Nine digits or fewer is an NSN already, so the leading 962 is subscriber digits.
+    expect(canonicalPhone('962123456')).toBe('962123456');
+  });
+
+  it('⛔ two different subscribers do not collide', () => {
+    expect(canonicalPhone('+962 6 500 1234')).not.toBe(
+      canonicalPhone('+962 6 500 4321'),
+    );
+  });
+});
+
+describe('canonicalEmail', () => {
+  it('case-folds the whole address', () => {
+    expect(canonicalEmail(' Info@Ahlia.example ')).toBe('info@ahlia.example');
+  });
+});
+
+describe('matchDirectoryCandidate — each identifier alone', () => {
+  it('🔴 the NAME alone is NOT a match (her rule, made structural)', () => {
+    const verdict = matchDirectoryCandidate(
+      { ...STRANGER, name: BASE.name, nameAr: BASE.nameAr },
+      BASE,
+    );
+    expect(verdict.nameAgrees).toBe(true);
+    expect(verdict.agreeing).toEqual(['name']);
+    // The whole point: the name agreed, and it is still not the same company.
+    expect(verdict.isMatch).toBe(false);
+  });
+
+  it('the name alone is not a match even through a folded spelling variant', () => {
+    const verdict = matchDirectoryCandidate(
+      { ...STRANGER, name: null, nameAr: 'الشركة الاهليه للتامين' },
+      { ...BASE, nameAr: 'الشركة الأهلية للتأمين' },
+    );
+    // ⚠️ «للتأمين» vs «للتامين» differ by a hamza on the alef, which IS her أ/ا class.
+    expect(verdict.nameAgrees).toBe(true);
+    expect(verdict.isMatch).toBe(false);
+  });
+
+  for (const [label, field, value] of [
+    ['the national establishment number', 'nationalEstablishmentNo', '200012345'],
+    ['the commercial register', 'commercialRegistrationNo', '12345/2019'],
+    ['the phone', 'phone', '+962 6 500 1234'],
+    ['the email', 'email', 'Info@Ahlia.example'],
+  ] as const) {
+    it(`${label} alone IS a match`, () => {
+      const verdict = matchDirectoryCandidate(
+        { ...STRANGER, [field]: value },
+        BASE,
+      );
+      expect(verdict.isMatch).toBe(true);
+      expect(verdict.nameAgrees).toBe(false);
+      expect(verdict.agreeing).toEqual([
+        field === 'nationalEstablishmentNo'
+          ? 'nationalEstablishmentNo'
+          : field === 'commercialRegistrationNo'
+            ? 'commercialRegistrationNo'
+            : field,
+      ]);
+    });
+  }
+
+  it('the licence number alone IS a match', () => {
+    const verdict = matchDirectoryCandidate(
+      { ...STRANGER, licenseNumbers: ['INS-77'] },
+      BASE,
+    );
+    expect(verdict.isMatch).toBe(true);
+    expect(verdict.agreeing).toEqual(['licenseNumber']);
+  });
+
+  it('matches on ANY shared licence term, not only the first', () => {
+    const verdict = matchDirectoryCandidate(
+      { ...STRANGER, licenseNumbers: ['INS-99', 'INS-77'] },
+      { ...BASE, licenseNumbers: ['INS-77', 'INS-12'] },
+    );
+    expect(verdict.agreeing).toEqual(['licenseNumber']);
+  });
+
+  it('matches a reference written with a different separator', () => {
+    const verdict = matchDirectoryCandidate(
+      { ...STRANGER, commercialRegistrationNo: '12345-2019' },
+      BASE,
+    );
+    expect(verdict.isMatch).toBe(true);
+  });
+});
+
+describe('matchDirectoryCandidate — what must not match', () => {
+  it('two strangers do not match on anything', () => {
+    const verdict = matchDirectoryCandidate(STRANGER, BASE);
+    expect(verdict.agreeing).toEqual([]);
+    expect(verdict.isMatch).toBe(false);
+    expect(verdict.nameAgrees).toBe(false);
+  });
+
+  it('⛔ a blank never agrees with a blank, on any identifier', () => {
+    const empty: DirectoryIdentity = {
+      name: null,
+      nameAr: null,
+      nationalEstablishmentNo: null,
+      commercialRegistrationNo: null,
+      licenseNumbers: [],
+      phone: null,
+      email: null,
+    };
+    const verdict = matchDirectoryCandidate(empty, { ...empty });
+    expect(verdict.agreeing).toEqual([]);
+    expect(verdict.isMatch).toBe(false);
+  });
+
+  it('⛔ a reference with no digits does not agree with another one like it', () => {
+    // Both canonicalise to '', which must not read as agreement.
+    const verdict = matchDirectoryCandidate(
+      { ...STRANGER, commercialRegistrationNo: 'n/a' },
+      { ...BASE, commercialRegistrationNo: 'N/A' },
+    );
+    expect(verdict.agreeing).toEqual([]);
+  });
+
+  it('⛔ an unusable name does not agree with another unusable name', () => {
+    const verdict = matchDirectoryCandidate(
+      { name: '--', nameAr: null },
+      { name: '**', nameAr: null },
+    );
+    expect(verdict.nameAgrees).toBe(false);
+    expect(verdict.isMatch).toBe(false);
+  });
+});
+
+describe('matchDirectoryCandidate — the name plus another identifier', () => {
+  it('reports both, and is a match', () => {
+    const verdict = matchDirectoryCandidate(
+      { ...STRANGER, name: BASE.name, phone: BASE.phone },
+      BASE,
+    );
+    expect(verdict.agreeing).toEqual(['name', 'phone']);
+    expect(verdict.isMatch).toBe(true);
+  });
+
+  it('cross-compares the Latin and Arabic name fields', () => {
+    // An office typing the Arabic name into `legalName` is ordinary, not an error.
+    const verdict = matchDirectoryCandidate(
+      { name: 'الشركة الأهلية للتأمين', phone: BASE.phone },
+      BASE,
+    );
+    expect(verdict.nameAgrees).toBe(true);
+  });
+});
+
+describe('bestDirectoryMatch', () => {
+  it('is null when nothing matches', () => {
+    expect(bestDirectoryMatch(STRANGER, [BASE])).toBeNull();
+  });
+
+  it('is null when only the name matches, however many candidates share it', () => {
+    const sameName = { ...STRANGER, name: BASE.name };
+    expect(bestDirectoryMatch(sameName, [BASE, { ...BASE }])).toBeNull();
+  });
+
+  it('prefers the candidate agreeing on more identifiers', () => {
+    const weak = { ...STRANGER, phone: BASE.phone };
+    const strong = {
+      ...STRANGER,
+      nationalEstablishmentNo: BASE.nationalEstablishmentNo,
+      email: BASE.email,
+      name: BASE.name,
+    };
+    const best = bestDirectoryMatch(BASE, [weak, strong]);
+    expect(best?.candidate).toBe(strong);
+    expect(best?.verdict.agreeing.length).toBe(3);
+  });
+
+  it('keeps the FIRST candidate on a tie, leaving the ordering to the query', () => {
+    const a = { ...STRANGER, phone: BASE.phone, tag: 'a' };
+    const b = { ...STRANGER, email: BASE.email, tag: 'b' };
+    const best = bestDirectoryMatch(BASE, [a, b]);
+    expect(best?.candidate.tag).toBe('a');
+  });
+
+  it('is non-vacuous — it really does find a match when one exists', () => {
+    const best = bestDirectoryMatch(BASE, [STRANGER, BASE]);
+    expect(best).not.toBeNull();
+    expect(best?.candidate).toBe(BASE);
+  });
+});
+
+/**
+ * 🔴 THE CALL SITE, GUARDED HERE BECAUSE ONLY AN api e2e REACHES IT AND THAT CANNOT RUN ON THIS HOST.
+ *
+ * Everything above tests the matcher. None of it can tell whether anything CALLS the matcher — so
+ * deleting one line from `insurance-company-registration.service.ts` would leave 42 tests and the
+ * cross-workspace code test all green, which is message 58's recorded shape: «a dictionary pin
+ * cannot see a call site», and its twin, «a plant that fails to bite reads exactly like a guard
+ * that works».
+ *
+ * `insurance-company-registration.e2e-spec.ts` is where the real refusal is proven, and the api e2e
+ * dies here on the recorded db-test credential failure — so CI step 27 owns that half. This reads
+ * SOURCE instead, so the call site is pinned on this machine and in CI step 8.
+ *
+ * ⚠️ COMMENT-FREE, because the service's own new comment NAMES the function it calls — the
+ * comment-quotes-the-pattern class this repository has now hit seventeen times, and the reason
+ * `email-gap-code.test.ts` and `transaction-form.spec.ts` both strip comments before matching.
+ */
+describe('the registration service actually calls the matcher', () => {
+  const SERVICE = join(
+    __dirname,
+    'insurance-company-registration.service.ts',
+  );
+  const source = readFileSync(SERVICE, 'utf8');
+  // Block and line comments blanked, newlines KEPT so a reported offset stays meaningful.
+  const code = source
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
+
+  it('⛔ AND THE STRIPPER LEFT REAL CODE BEHIND — otherwise every assertion below is vacuous', () => {
+    expect(code).toContain('async registerInsuranceCompany(');
+    expect(code).toContain('tx.organization.create(');
+  });
+
+  it('imports the matcher', () => {
+    expect(code).toMatch(
+      /import \{ bestDirectoryMatch \} from '\.\/insurance-company-directory-match\.config'/,
+    );
+  });
+
+  it('calls the directory check on the registration path', () => {
+    expect(code).toMatch(/await this\.assertNotAlreadyInTheDirectory\(tx, dto\)/);
+    expect(code).toMatch(/bestDirectoryMatch\(/);
+  });
+
+  it('🔴 runs it BEFORE the organization is written, which is the whole point', () => {
+    // A duplicate detected after the insert is a duplicate that exists.
+    const check = code.indexOf('this.assertNotAlreadyInTheDirectory(tx, dto)');
+    const create = code.indexOf('tx.organization.create(');
+    expect(check).toBeGreaterThan(-1);
+    expect(create).toBeGreaterThan(-1);
+    expect(check).toBeLessThan(create);
+  });
+
+  it('runs it before the three unique checks, so the better sentence wins', () => {
+    // Both can answer for the establishment number; whichever runs first owns that case.
+    const directory = code.indexOf('this.assertNotAlreadyInTheDirectory(tx, dto)');
+    const uniques = code.indexOf('this.assertIdentifiersAreFree(tx, dto)');
+    /*
+     * ⚠️ BOTH FOUND FIRST, AND THE PLANT IS WHAT TAUGHT ME TO WRITE IT THIS WAY. The first
+     * version asserted only `uniques > -1` and then `directory < uniques` — and with the call
+     * site DELETED, `indexOf` returns -1, so `-1 < 42` passed and this test reported a correct
+     * ordering for a call that no longer existed. An ordering claim about two things is no
+     * assertion until both are known to be there.
+     */
+    expect(directory, 'the directory check').toBeGreaterThan(-1);
+    expect(uniques, 'the unique checks').toBeGreaterThan(-1);
+    expect(directory).toBeLessThan(uniques);
+  });
+});

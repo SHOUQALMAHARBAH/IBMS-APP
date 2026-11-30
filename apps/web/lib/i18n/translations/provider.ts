@@ -55,6 +55,8 @@ export const PROVIDER = {
     regInsSuccessLines: 'عدد الفروع المرخَّص بها: {count}',
     regInsSuccessCategories: 'أنواع التأمين المرخَّص بها: {types}',
     regInsRegisterAnother: 'تسجيل شركة أخرى',
+    regInsAlreadyInDirectory:
+      'هذه الشركة مسجّلة في الدليل. رُبطت بسجلّها الموجود بدل إنشاء نسخة ثانية.',
     regOfficeSectionPack: 'وثائق التسجيل (المادة 10/أ)',
     regOfficePremisesTenureFileName: 'اسم ملف عقد الإيجار أو سند الملكية',
     regOfficePremisesTenureStorageRef: 'موضع حفظ عقد الإيجار أو سند الملكية',
@@ -212,6 +214,8 @@ export const PROVIDER = {
     regInsSuccessLines: 'Licensed lines: {count}',
     regInsSuccessCategories: 'Licensed insurance types: {types}',
     regInsRegisterAnother: 'Register another company',
+    regInsAlreadyInDirectory:
+      'This company is already registered in the directory. It was linked to its existing record instead of creating a second copy.',
     regOfficeSectionPack: 'Registration documents (art. 10/a)',
     regOfficePremisesTenureFileName: 'Lease or title deed file name',
     regOfficePremisesTenureStorageRef: 'Where the lease or title deed is filed',
