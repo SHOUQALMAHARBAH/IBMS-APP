@@ -301,7 +301,10 @@ describe('Internal Controls — self-approval audit (e2e) — backlog Part C #56
      * permission holder. So 17 registry entries scan as 18.
      */
     expect(body.pairsScanned).toBe(18);
-    expect(body.byPair).toHaveLength(17);
+    // ⚠️ AND `byPair` IS THE SAME 18. I moved only the first figure, reasoning that `byPair`
+    // listed the REGISTRY; it lists what was SCANNED, which is the registry plus the issuer pair
+    // — so the two are the same number by construction and always were.
+    expect(body.byPair).toHaveLength(18);
     expect(typeof body.generatedAt).toBe('string');
     // DisposalBatch/DataSharingApproval/DataProcessingAgreement all gained a
     // real writer this session (M06/M07/M08) — none of the registry's pairs

@@ -509,10 +509,36 @@ describe('Commission Calculation (e2e) — backlog Part C #35', () => {
     // the insurer helper list includes our insurer
     const insurers = await request(app.getHttpServer())
       .get('/commission/insurers')
-      .set(bearer(comp.accessToken))
+      .set(bearer(mgr.accessToken))
       .expect(200);
     expect(
       (insurers.body as { id: string }[]).some((i) => i.id === insurerId),
     ).toBe(true);
+
+    /*
+     * 🔴 OWNER DECISION 167/7 — AND THE CONSEQUENCE IS ASSERTED HERE RATHER THAN LEFT IN A REPORT.
+     *
+     * Her ruling has two clauses: «"فتح نافذة نسبة العمولة" تُشال من الدور الجاهز للالتزام» —
+     * which is built — and «الالتزام يرى النسب ولا يغيّرها», which is NOT true of a seeded office
+     * yet. ONE code gated the POST and both GETs, so the removal took away the reading too;
+     * `commission-rate.read` is split out and, by the standing no-grant rule, lands with NO roles.
+     *
+     * ⟶ So a COMPLIANCE OFFICER is refused the rate table until an office grants that code, and
+     * whether that is what she meant turns on one word: if «والمكتب يمنحها إن أراد» refers to the
+     * READ, this refusal IS her ruling; if it refers only to the manage code, the seed row wants
+     * `roles: [COMPLIANCE, MANAGER]` and this assertion flips.
+     *
+     * ⛔ EITHER WAY IT IS ASSERTED. A consequence this size, recorded only in a commit message, is
+     * one nobody meets again until a broker does — and both directions of this test fail loudly
+     * the day she rules.
+     */
+    await request(app.getHttpServer())
+      .get('/commission/insurers')
+      .set(bearer(comp.accessToken))
+      .expect(403);
+    await request(app.getHttpServer())
+      .get(`/commission/agreements?insurerId=${insurerId}`)
+      .set(bearer(comp.accessToken))
+      .expect(403);
   });
 });

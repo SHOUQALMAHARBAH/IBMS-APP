@@ -164,6 +164,19 @@ async function resetOffice(managerName: string | null): Promise<void> {
       dpoManagerCombinedAcknowledgedAt: null,
       dpoManagerCombinedAcknowledgedByUserId: null,
       dpoManagerCombinedAcknowledgedPerson: null,
+      /*
+       * 🔴 OWNER DECISION 167/2 — THE FIFTH COLUMN, AND THE CHECK IS WHAT FOUND THIS.
+       *
+       * Her ruling's last three words «واكتب السبب» made `dpoManagerCombinedReason` part of the
+       * all-or-none CHECK: it is FIVE COLUMNS OR NONE. This helper cleared four and left the
+       * fifth, so the very first `update` of the run was refused by
+       * `Organization_dpo_manager_combined_declaration_complete` — and the whole FILE failed
+       * before a test ran, which is the constraint working rather than a defect.
+       *
+       * ⚠️ A helper named «back to how a never-asked office reads» that leaves one column set is
+       * exactly the half-state the CHECK exists to make impossible.
+       */
+      dpoManagerCombinedReason: null,
     },
   });
 }

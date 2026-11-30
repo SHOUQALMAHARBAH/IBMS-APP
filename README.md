@@ -264,6 +264,12 @@ already give).
   also checks the api and web code lists against each other in BOTH directions and that the
   register is in place.
 
+  ⚠️ **AND `scripts/from-empty.sh` PINS THE CATALOGUE TOTAL, THE PLATFORM-SCOPED COUNT AND THE
+  MAKER/CHECKER CONSTRAINT COUNT — three figures one batch can move together.** It is the fifth
+  place the total is fixed and the only one the others cannot see, because it counts what a
+  database reaches FROM NOTHING. ⛔ Moving only the pin CI printed is how a second red run happens:
+  on 2026-11-30 three rulings minted one code each, and the three pins failed across two runs.
+
   🔴 **AND THE REPORT CALLED A REPAIRED SITE LOST, WHICH IS THIS GATE'S OWN LESSON ONE LAYER
   UP.** It printed «172: NOT COVERED — the reason is LOST» on every uncovered STATUS, including
   on a group that now carries a code AND a sentence: that line is true of decision 172's

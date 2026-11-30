@@ -201,9 +201,29 @@ say "asserting the structure"
 # counts what a database reaches FROM NOTHING. `db:divergence` cannot answer that question by
 # construction, and the four in-repo pins all read the catalogue source rather than a seeded
 # database. It is also the one that caught this change.
-check "permission codes seeded" 234 \
+#
+# 🔴 AND 234 -> 237 ON 2026-11-30, BY THREE OWNER RULINGS MINTING ONE CODE EACH — AND THIS PIN'S
+# OWN SENTENCE ABOVE IS WHY IT IS THE ONE THAT CAUGHT IT: it counts what a database reaches FROM
+# NOTHING, which no in-repo pin can answer.
+#
+#   `commission-rate.read`               167/7 — «الالتزام يرى النسب ولا يغيّرها» was
+#                                        unexpressible while ONE code gated the POST and both
+#                                        GETs of `/commission/agreements`. ⛔ Granted to NO role.
+#   `retention-schedule.read`            167/9 — the manager's ready-made role reads the schedule.
+#                                        ⚠️ The ONE code this batch grants, and the owner's
+#                                        explicit single exception: «لهذه الحالة وحدها، ولا يُقاس
+#                                        عليه».
+#   `provider.organization.deactivate`   168 + 180 ruling 7 — «تعطيل» / «إعادة تفعيل» for an
+#                                        office or an insurance company, held by the
+#                                        PLATFORM-OPERATOR role and by no office role.
+check "permission codes seeded" 237 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
-check "PLATFORM-scoped codes" 5 \
+# 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
+# PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
+# platform, which is as far outside as the two registration codes beside it. ⛔ So the office role
+# builder never offers it, and the `roles: []` narrowing in the seed grid applies to it exactly as
+# to its five siblings.
+check "PLATFORM-scoped codes" 6 \
   "$(psql_scratch $'SELECT count(*) FROM "Permission" WHERE scope = \'PLATFORM\'')"
 check "exactly one PROVIDER organization" 1 \
   "$(psql_scratch $'SELECT count(*) FROM "Organization" WHERE type = \'PROVIDER\'')"
