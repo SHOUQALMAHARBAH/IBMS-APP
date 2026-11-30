@@ -7,16 +7,23 @@ import { apiGet, apiPost } from '../auth/api-client';
 import type { Paginated } from '../api/paginated';
 
 export type RfqInsurerStatus =
+  /** OWNER DECISION 167/11 — the FIRST state. A shortlisted insurer has not been written to yet;
+   *  the officer marks each one sent by hand, and `sentAt` is NULL until they do. */
+  | 'READY_TO_SEND'
   | 'SENT'
   | 'VIEWED'
   | 'QUOTED'
   | 'DECLINED'
   | 'NO_RESPONSE';
 
-/** The response statuses a caller may move a submission *to* (SENT is the
- * initial state, never a target). Keep in sync with
- * `RFQ_INSURER_TARGET_STATUSES` in
- * apps/api/src/modules/rfq/dto/transition-rfq-insurer.dto.ts. */
+/** The response statuses a caller may move a submission *to* on the generic transition route.
+ * Keep in sync with `RFQ_INSURER_TARGET_STATUSES` in
+ * apps/api/src/modules/rfq/dto/transition-rfq-insurer.dto.ts.
+ *
+ * ⚠️ CORRECTED. This said «SENT is the initial state, never a target», true until OWNER DECISION
+ * 167/11: `READY_TO_SEND` is the initial state and SENT is reached by `markRfqInsurerSent` below,
+ * which stamps the send time. ⛔ SENT stays OUT of this list — reaching it here would produce a
+ * row that reads sent with no send time. */
 export const RFQ_INSURER_TARGET_STATUSES: readonly RfqInsurerStatus[] = [
   'VIEWED',
   'QUOTED',
@@ -36,7 +43,8 @@ export interface RfqInsurerSubmission {
   rfqId: string;
   insurerId: string;
   status: RfqInsurerStatus;
-  sentAt: string;
+  /** OWNER DECISION 167/11 — NULL until the officer marks this company sent. */
+  sentAt: string | null;
   respondedAt: string | null;
   followUpAlertSentAt: string | null;
   insurer: SelectableInsurer;
@@ -347,6 +355,19 @@ export function addRfqInsurers(
   insurerIds: string[],
 ): Promise<Rfq> {
   return apiPost(`/rfqs/${rfqId}/insurers`, { insurerIds });
+}
+
+/**
+ * OWNER DECISION 167/11 — «وضع علامة أُرسل», ONE COMPANY AT A TIME (decision 180 ruling 5).
+ *
+ * ⛔ No body: the target status is fixed and the send time is NOW, stamped by the server. A time
+ * the caller could choose would let an officer back-date a send, and that is the one instant the
+ * follow-up clock and the insurer-performance figure both read.
+ */
+export function markRfqInsurerSent(
+  submissionId: string,
+): Promise<RfqInsurerSubmission> {
+  return apiPost(`/rfq-insurers/${submissionId}/mark-sent`, {});
 }
 
 export function transitionRfqInsurer(

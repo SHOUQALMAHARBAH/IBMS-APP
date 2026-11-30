@@ -2888,6 +2888,44 @@ async function runFullPipeline(
   );
   if (!rfq) return undefined;
 
+  /*
+   * 🔴 OWNER DECISION 167/11 — EVERY SHORTLISTED COMPANY IS MARKED SENT, ONE AT A TIME.
+   *
+   * A new `RFQInsurer` row is «جاهز للإرسال» now, and nothing downstream may treat it as sent:
+   * `POST /quotations` REFUSES a quote against an unsent row (`QUOTE_NEEDS_A_SENT_REQUEST`), so
+   * without this every demo chain would stop at the quotation step. Which is the correct
+   * behaviour and exactly why the seed has to do what an officer does.
+   *
+   * ⛔ PER COMPANY, not per request, because that is the grain her ruling and decision 180's
+   * ruling 5 both name — and because the send time it stamps is what the follow-up clock, the
+   * insurer response time and the performance report all read. One call stamping four companies
+   * with one instant would seed three wrong times.
+   *
+   * ⚠️ AND NOT ON THE HALTED STAGE. `rfqIssuedAwaitingEvidence` is a request that was accepted and
+   * is waiting on a document; marking it sent would move it past the state the stage exists to
+   * demonstrate. It is the one chain that deliberately leaves rows «جاهز للإرسال», which also
+   * makes the demo show both states rather than only one.
+   */
+  if (!haltingAtRfq) {
+    const issued = await attempt(tally, 'rfqShortlist', () =>
+      getAs<{ insurerSubmissions: { id: string; insurerId: string }[] }>(
+        app,
+        actors.placement.token,
+        `/rfqs/${rfq.id}`,
+      ),
+    );
+    for (const submission of issued?.insurerSubmissions ?? []) {
+      await attempt(tally, 'rfqMarkSent', () =>
+        postAs(
+          app,
+          actors.placement.token,
+          `/rfq-insurers/${submission.id}/mark-sent`,
+          {},
+        ),
+      );
+    }
+  }
+
   if (haltingAtRfq) {
     /*
      * The message the presenter attaches. INBOUND, from THIS customer, by an approved means —

@@ -1161,6 +1161,49 @@ issued certificate is stored as a file with a `Document` row carrying the renewa
 until a storage service exists **the bytes live in the database itself** — which makes it a new
 capability rather than a column. Not built; it ships with decision 128, whole or not at all.
 
+🔴 **A SHORTLISTED INSURER IS NOT A SENT REQUEST — OWNER DECISION 167/11, 2026-11-30.**
+`RFQInsurer.status` starts `READY_TO_SEND` («جاهز للإرسال») and `sentAt` is **NULL** until an
+officer presses «وضع علامة أُرسل» for **that company** (`POST /rfq-insurers/:id/mark-sent`).
+Before this, shortlisting an insurer recorded the request as SENT to them at that second, so every
+figure built on «sent» — the follow-up clock, the insurer response time, the performance report —
+started at the moment of SHORTLISTING.
+
+Three things somebody touching this has to know:
+
+- ⛔ **`sentAt` is nullable and `RFQInsurer_sent_carries_its_time` makes the pairing structural**:
+  `READY_TO_SEND` ⟺ no send time, every other status ⟺ a send time. A direct insert naming a
+  status must name the time — thirteen api e2e fixtures did not, and the column DEFAULT that used
+  to cover them is gone.
+- ⛔ **SENT is not a target of `POST /rfq-insurers/:id/transition`.** Reaching it there would
+  produce the status with no send time, which is the one state the constraint exists to refuse.
+- ⛔ **A quote cannot be captured against an unsent row** (`QUOTE_NEEDS_A_SENT_REQUEST`), and the
+  capture does NOT auto-mark the request sent: that would record a send which may never have
+  happened. ⚠️ Art. 15/d still counts the **shortlist**, not the marked-sent set — the minimum is
+  about how many companies the request GOES to, decided at creation.
+
+🔴 **AND CLEARING A SANCTIONS MATCH AS A FALSE POSITIVE TAKES TWO PEOPLE — OWNER DECISION 167/6,
+2026-11-30.** It is the **seventeenth** maker/checker pair: one holder of `sanctions-pep.screen`
+records «مطابقة خاطئة» with the basis (`POST /screening/matches/:id/propose-clearance`) and a
+SECOND records it, or a COMBINED office does both with a declared act.
+
+- ⛔ **The CLEARANCE only.** A CONFIRMED match keeps the customer escalated and is the
+  conservative outcome; requiring two people for it would leave a one-officer office unable to
+  record a real hit.
+- ⚠️ **Both halves are `sanctions-pep.screen`** — there is no second sanctions code, and minting
+  one would land it with no roles (decision 131), leaving nobody able to clear a match. The
+  consequence is recorded at `checker-roles.config.ts`: the DETECTIVE signal cannot fire for this
+  pair, and `/settings/roles`'s dual-control table is what tells an office it is one person short.
+- ⚠️ **A proposal can be WITHDRAWN, by its own author alone.** Without that, the wrong officer
+  recording a false positive in a two-person office strands the match for good.
+
+🔴 **AND THE ARABIC FOR A REFUSAL IS THE ENGINEER'S NOW — OWNER DECISION 180, 2026-11-30.** The
+standing rule against inventing an Arabic word is amended for **refusal and error sentences and
+the small labels attached to them**, and decision 178's answer sheet is withdrawn. Every sentence
+written under it is recorded in
+[`docs/arabic-written-by-engineer.md`](docs/arabic-written-by-engineer.md) — site, cause, sentence
+— for the owner's final walk. ⛔ The amendment stops there: legal article text, decided terms,
+customer-facing printed paper and anything already ratified stay hers.
+
 🔴 **AND `POST /auth/signup` IS CLOSED IN PRODUCTION — OWNER DECISION 140, 2026-11-15.** It was
 `@Public()` and protected only by arithmetic: `soleOrganizationIdOrThrow` refuses while the
 platform holds *more than one* brokerage office, and dev holds four. **On the one-office platform

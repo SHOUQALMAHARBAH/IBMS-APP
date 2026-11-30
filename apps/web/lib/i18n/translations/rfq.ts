@@ -196,6 +196,18 @@ export const RFQ = {
     oppStatusClosedLost: 'مغلقة (خسارة)',
 
     // Enum labels — RfqInsurerStatus
+    /*
+     * OWNER DECISION 167/11 — «جاهز للإرسال» is HER OWN WORD, in her ruling's own text, and
+     * «وضع علامة أُرسل» is DECISION 179 ROW ١'s. ⛔ Neither is engineer Arabic and neither is
+     * recorded in `docs/arabic-written-by-engineer.md`: decision 180's amendment covers refusal
+     * and error sentences, and a state name and a button are neither.
+     *
+     * Both are SLICED at test time by `rfq-ready-to-send-words.test.ts` from the papers
+     * themselves, so a reflow of either row fails by name rather than leaving a retyped copy of
+     * her Arabic sitting here.
+     */
+    rfqInsurerStatusReadyToSend: 'جاهز للإرسال',
+    rfqInsurerMarkSent: 'وضع علامة أُرسل',
     rfqInsurerStatusSent: 'أُرسل',
     rfqInsurerStatusViewed: 'اطُّلع عليه',
     rfqInsurerStatusQuoted: 'قدَّم عرضاً',
@@ -614,6 +626,8 @@ export const RFQ = {
     oppStatusClosedLost: 'Closed lost',
 
     // Enum labels — RfqInsurerStatus
+    rfqInsurerStatusReadyToSend: 'Ready to send',
+    rfqInsurerMarkSent: 'Mark as sent',
     rfqInsurerStatusSent: 'Sent',
     rfqInsurerStatusViewed: 'Viewed',
     rfqInsurerStatusQuoted: 'Quoted',

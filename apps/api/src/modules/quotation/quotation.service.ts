@@ -101,12 +101,27 @@ function isUniqueViolation(err: unknown): boolean {
 
 /** RFQInsurer statuses a captured quote can legally advance *from* to
  * QUOTED (per WORKFLOW_TRANSITIONS.RFQInsurer). DECLINED is terminal and
- * blocked earlier; QUOTED means a current quotation already exists (409). */
+ * blocked earlier; QUOTED means a current quotation already exists (409).
+ *
+ * ⛔ AND `READY_TO_SEND` IS NOT IN IT, which is right and is NOT the whole answer — see
+ * `QUOTE_NEEDS_A_SENT_REQUEST` below. OWNER DECISION 167/11 added that state, and
+ * `advanceInsurerToQuoted` merely SKIPS a status it cannot advance from: so a quote captured on an
+ * unsent row would have been stored, silently, against a company nobody had written to, leaving
+ * the row reading «جاهز للإرسال» with a premium beside it. The refusal is in `capture`. */
 const QUOTABLE_FROM: readonly RfqInsurerStatus[] = [
   'SENT',
   'VIEWED',
   'NO_RESPONSE',
 ];
+
+/**
+ * OWNER DECISION 167/11 + 178/180 — a quote cannot arrive from a company the request never
+ * reached.
+ *
+ * The CODE travels; the Arabic sentence is in the web dictionary (decision 172), so rewording the
+ * message below cannot change which sentence a reader sees.
+ */
+export const QUOTE_NEEDS_A_SENT_REQUEST = 'QUOTE_NEEDS_A_SENT_REQUEST';
 
 /**
  * Process 13 — Quotation Management (backlog Part C #13, Domain B).
@@ -359,6 +374,30 @@ export class QuotationService {
       throw new UnprocessableEntityException(
         `Insurer ${dto.insurerId} is not on RFQ ${dto.rfqId}'s shortlist — add it to the shortlist before capturing a quote.`,
       );
+    }
+    /*
+     * 🔴 OWNER DECISION 167/11 — A QUOTE IS AN ANSWER, SO THERE HAS TO HAVE BEEN A QUESTION.
+     *
+     * Before her ruling a shortlisted insurer was recorded as SENT the instant it was shortlisted,
+     * so this case could not arise. Now a row starts READY_TO_SEND, and without this check the
+     * capture would succeed: `advanceInsurerToQuoted` SKIPS a status it cannot advance from rather
+     * than failing, so the quotation would be stored and the row would stay «جاهز للإرسال» — a
+     * premium from a company nobody had written to, which is the claim this state exists to stop
+     * the system making.
+     *
+     * ⛔ Refused rather than auto-marking the request sent. Marking it sent is a statement about
+     * what the OFFICE did, and inferring it from an incoming quote would record a send that may
+     * never have happened — on the one field the follow-up clock and the insurer-performance
+     * figure both read.
+     */
+    if (submission.status === 'READY_TO_SEND') {
+      throw new UnprocessableEntityException({
+        code: QUOTE_NEEDS_A_SENT_REQUEST,
+        message:
+          `Insurer ${dto.insurerId} is still READY_TO_SEND on RFQ ${dto.rfqId} — the request has ` +
+          `not been marked sent to them, so there is nothing for them to have quoted against. ` +
+          `Mark it sent first.`,
+      });
     }
     if (submission.status === 'DECLINED') {
       throw new UnprocessableEntityException(

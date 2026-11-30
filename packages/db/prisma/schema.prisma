@@ -2650,6 +2650,15 @@ model RFQ {
 }
 
 enum RfqInsurerStatus {
+  /// OWNER DECISION 167/11 (27 Nov 2026) — «حالة طلب العرض الأولى "جاهز للإرسال"، والموظف
+  /// يحوّلها "أُرسل" بيده؛ الإرسال الفعلي بالبريد مع مديوله».
+  ///
+  /// Shortlisting an insurer used to record the request as SENT to them at that second, with a
+  /// `sentAt` of `now()`. Nothing had been sent — email delivery is a later module and the officer
+  /// is who actually puts the request in front of the company — so every figure built on «sent»
+  /// started its clock at the moment of SHORTLISTING, and the follow-up sweep could alert on a
+  /// request that had never left the office.
+  READY_TO_SEND
   SENT
   VIEWED
   QUOTED
@@ -2669,8 +2678,15 @@ model RFQInsurer {
   rfq                 RFQ              @relation(fields: [rfqId], references: [id])
   insurerId           String
   insurer             Insurer          @relation(fields: [insurerId], references: [id])
-  status              RfqInsurerStatus @default(SENT)
-  sentAt              DateTime         @default(now())
+  status              RfqInsurerStatus @default(READY_TO_SEND)
+  /// OWNER DECISION 167/11 — NULL until the officer marks it sent.
+  ///
+  /// Nullable because a READY row has no honest send time: `now()` is the shortlisting instant
+  /// (the defect) and a sentinel date is a lie a report reads as a fact. ⛔ EVERY READER THAT TIMES
+  /// A SEND MUST BE ABLE TO SAY «NOT YET» — `insurer-performance.repository.ts` excludes a NULL by
+  /// its `gte`/`lt` window, and the follow-up sweep by selecting SENT/VIEWED only. Both are
+  /// asserted in `rfq-insurer-ready.config.spec.ts` rather than left to be inferred.
+  sentAt              DateTime?
   respondedAt         DateTime?
   followUpAlertSentAt DateTime?
 
@@ -2681,6 +2697,9 @@ model RFQInsurer {
   // The nightly follow-up sweep (backlog Part C #11) filters on status.
   @@index([status])
   @@index([organizationId])
+  /// OWNER DECISION 167/11 — «this RFQ's rows I have not sent yet», which the detail screen asks
+  /// on every read. Not a replacement for `@@index([status])`, which the book-wide sweep uses.
+  @@index([rfqId, status])
 }
 
 /// Process 13 — insurer quotation (backlog Part C #13). Versioned, NEVER

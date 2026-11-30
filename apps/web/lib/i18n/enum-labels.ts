@@ -584,6 +584,12 @@ export const ENUM_LABEL = {
     lapse_risk: 'retReasonLapseRisk',
   } satisfies Labels<string>,
   RfqInsurerStatus: {
+    // OWNER DECISION 167/11 — «جاهز للإرسال», her own word. ⚠️ `satisfies Labels<string>` does NOT
+    // demand totality the way a `Record<Union, …>` does, so this map did not fail to compile: the
+    // COMPARISON screen's `ENUM_LABEL.RfqInsurerStatus[ins.status]` index did, by TS7053. That is
+    // worth noting rather than fixing quietly — this file's own shape cannot catch a missing
+    // member, and what caught it was a call site that happened to index with the whole union.
+    READY_TO_SEND: 'rfqInsurerStatusReadyToSend',
     SENT: 'rfqInsurerStatusSent',
     VIEWED: 'rfqInsurerStatusViewed',
     QUOTED: 'rfqInsurerStatusQuoted',

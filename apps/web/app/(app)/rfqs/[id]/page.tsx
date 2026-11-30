@@ -15,6 +15,7 @@ import {
   listRfqCommunications,
   listSelectableInsurers,
   logRfqCommunication,
+  markRfqInsurerSent,
   transitionRfqInsurer,
   RFQ_INSURER_TARGET_STATUSES,
   type CommunicationDirection,
@@ -64,6 +65,9 @@ const COMM_CHANNELS = [
 const COMM_DIRECTIONS: CommunicationDirection[] = ['INBOUND', 'OUTBOUND'];
 
 const RFQ_INSURER_STATUS_LABEL_KEY: Record<RfqInsurerStatus, TranslationKey> = {
+  // OWNER DECISION 167/11 — «جاهز للإرسال», her own word. The union is CLOSED and the map is
+  // `Record<...>`, so a missing member is a compile error rather than a blank cell (decision 148).
+  READY_TO_SEND: 'rfqInsurerStatusReadyToSend',
   SENT: 'rfqInsurerStatusSent',
   VIEWED: 'rfqInsurerStatusViewed',
   QUOTED: 'rfqInsurerStatusQuoted',
@@ -165,6 +169,27 @@ export default function RfqDetailPage() {
       setRowError(
         actionErrorText(err, t, 'rfqUpdateStatusError'),
       );
+    } finally {
+      setBusyRow(null);
+    }
+  }
+
+  /**
+   * OWNER DECISION 167/11 — «وضع علامة أُرسل», for ONE company.
+   *
+   * ⛔ A separate action from `changeStatus`, which records what an INSURER did. This records what
+   * the OFFICE did and stamps the send time, and the api keeps them apart for the same reason: a
+   * row reaching SENT with no send time is the state the follow-up sweep would pick up with no
+   * clock to run.
+   */
+  async function markSent(submissionId: string): Promise<void> {
+    setBusyRow(submissionId);
+    setRowError(null);
+    try {
+      await markRfqInsurerSent(submissionId);
+      await load();
+    } catch (err) {
+      setRowError(actionErrorText(err, t, 'rfqUpdateStatusError'));
     } finally {
       setBusyRow(null);
     }
@@ -369,6 +394,27 @@ export default function RfqDetailPage() {
                     </Td>
                     {isPlacement ? (
                       <Td>
+                        {/*
+                          🔴 OWNER DECISION 167/11 — WHAT THIS CELL OFFERS DEPENDS ON WHETHER THIS
+                          COMPANY HAS BEEN WRITTEN TO.
+
+                          A row that has not been sent cannot be VIEWED, QUOTED, DECLINED or
+                          NO_RESPONSE — every one of those is a statement about a company that was
+                          asked, and `WORKFLOW_TRANSITIONS.RFQInsurer` has exactly one edge out of
+                          READY_TO_SEND. So offering the status picker there would be offering four
+                          choices the server refuses, which the frontend directive's own rule
+                          forbids: a control a reader cannot use does not exist on their screen.
+                        */}
+                        {submission.status === 'READY_TO_SEND' ? (
+                          <button
+                            type="button"
+                            data-testid={`rfq-mark-sent-${submission.id}`}
+                            disabled={busyRow === submission.id}
+                            onClick={() => void markSent(submission.id)}
+                          >
+                            {t('rfqInsurerMarkSent')}
+                          </button>
+                        ) : (
                         <select
                           aria-label={t('rfqSetStatusAria', { name: insurerDisplayName(submission.insurer, language) })}
                           disabled={busyRow === submission.id}
@@ -385,6 +431,7 @@ export default function RfqDetailPage() {
                             </option>
                           ))}
                         </select>
+                        )}
                       </Td>
                     ) : null}
                   </Tr>

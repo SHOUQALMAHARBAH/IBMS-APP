@@ -163,7 +163,16 @@ async function buildOpportunity(
       `Rec E2E ${tag} ins ${i} ${Math.random().toString(36).slice(2, 6)}`,
     );
     await prisma.rFQInsurer.create({
-      data: { rfqId: rfq.id, insurerId: insurer.id, status: 'SENT' },
+      data: {
+      rfqId: rfq.id,
+      insurerId: insurer.id,
+      status: 'SENT',
+      // OWNER DECISION 167/11 — a SENT row carries its send time, and
+      // `RFQInsurer_sent_carries_its_time` refuses it otherwise. `sentAt` used to come from a
+      // column DEFAULT; that default is gone, because the application stamps it when an officer
+      // marks the request sent. A fixture naming the status has to name the time too.
+      sentAt: new Date(),
+    },
     });
     insurerIds.push(insurer.id);
   }
