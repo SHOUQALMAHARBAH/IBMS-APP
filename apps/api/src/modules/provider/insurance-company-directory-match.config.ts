@@ -108,8 +108,24 @@ export interface DirectoryMatchVerdict {
   isMatch: boolean;
 }
 
-/** Tashkeel, tatweel and the zero-width marks that survive a copy-paste out of a PDF. */
-const ARABIC_MARKS = /[ؐ-ًؚ-ٰٟۖ-ۭـ​-‏]/g;
+/**
+ * Tashkeel, tatweel and the zero-width marks that survive a copy-paste out of a PDF.
+ *
+ * WRITTEN AS ESCAPES, NOT LITERALS, AND `no-irregular-whitespace` WAS RIGHT TO REFUSE THE
+ * FIRST VERSION. It pasted the characters themselves, which put U+200B..U+200F -- zero-width
+ * space, the two joiners and the two directional marks -- INVISIBLY into this line. A reader
+ * could not see what the class held, and an editor trimming "trailing whitespace" could change
+ * what the matcher folds without anyone noticing a diff.
+ *
+ *   0610-061A  Arabic signs above the line
+ *   064B-065F  tashkeel, fathatan through the low marks
+ *   0670       superscript alef
+ *   06D6-06ED  Quranic annotation marks
+ *   0640       tatweel, the kashida stretch
+ *   200B-200F  zero-width space, ZWNJ, ZWJ, LRM, RLM
+ */
+const ARABIC_MARKS =
+  /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F]/g;
 
 /**
  * Fold one string to the form two spellings of the same name share.
@@ -154,12 +170,8 @@ export function canonicalCompanyName(value: string): string {
 export function canonicalReference(value: string): string {
   return value
     .normalize('NFKC')
-    .replace(/[٠-٩]/g, (d) =>
-      String(d.charCodeAt(0) - 0x0660),
-    )
-    .replace(/[۰-۹]/g, (d) =>
-      String(d.charCodeAt(0) - 0x06f0),
-    )
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
     .replace(/\D+/g, '');
 }
 
@@ -315,7 +327,10 @@ export function bestDirectoryMatch<T extends DirectoryIdentity>(
   for (const candidate of candidates) {
     const verdict = matchDirectoryCandidate(registration, candidate);
     if (!verdict.isMatch) continue;
-    if (best === null || verdict.agreeing.length > best.verdict.agreeing.length) {
+    if (
+      best === null ||
+      verdict.agreeing.length > best.verdict.agreeing.length
+    ) {
       best = { candidate, verdict };
     }
   }

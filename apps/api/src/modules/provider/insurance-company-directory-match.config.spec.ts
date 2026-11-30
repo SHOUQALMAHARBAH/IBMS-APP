@@ -217,7 +217,11 @@ describe('matchDirectoryCandidate — each identifier alone', () => {
   });
 
   for (const [label, field, value] of [
-    ['the national establishment number', 'nationalEstablishmentNo', '200012345'],
+    [
+      'the national establishment number',
+      'nationalEstablishmentNo',
+      '200012345',
+    ],
     ['the commercial register', 'commercialRegistrationNo', '12345/2019'],
     ['the phone', 'phone', '+962 6 500 1234'],
     ['the email', 'email', 'Info@Ahlia.example'],
@@ -382,10 +386,7 @@ describe('bestDirectoryMatch', () => {
  * `email-gap-code.test.ts` and `transaction-form.spec.ts` both strip comments before matching.
  */
 describe('the registration service actually calls the matcher', () => {
-  const SERVICE = join(
-    __dirname,
-    'insurance-company-registration.service.ts',
-  );
+  const SERVICE = join(__dirname, 'insurance-company-registration.service.ts');
   const source = readFileSync(SERVICE, 'utf8');
   // Block and line comments blanked, newlines KEPT so a reported offset stays meaningful.
   const code = source
@@ -404,7 +405,9 @@ describe('the registration service actually calls the matcher', () => {
   });
 
   it('calls the directory check on the registration path', () => {
-    expect(code).toMatch(/await this\.assertNotAlreadyInTheDirectory\(tx, dto\)/);
+    expect(code).toMatch(
+      /await this\.assertNotAlreadyInTheDirectory\(tx, dto\)/,
+    );
     expect(code).toMatch(/bestDirectoryMatch\(/);
   });
 
@@ -419,7 +422,9 @@ describe('the registration service actually calls the matcher', () => {
 
   it('runs it before the three unique checks, so the better sentence wins', () => {
     // Both can answer for the establishment number; whichever runs first owns that case.
-    const directory = code.indexOf('this.assertNotAlreadyInTheDirectory(tx, dto)');
+    const directory = code.indexOf(
+      'this.assertNotAlreadyInTheDirectory(tx, dto)',
+    );
     const uniques = code.indexOf('this.assertIdentifiersAreFree(tx, dto)');
     /*
      * ⚠️ BOTH FOUND FIRST, AND THE PLANT IS WHAT TAUGHT ME TO WRITE IT THIS WAY. The first

@@ -553,7 +553,20 @@ describe('Procurement / Vendor Management (e2e) — backlog Part C #67 / #71', (
     expect(list.find((d) => d.id === dpa.id)).toBeTruthy();
   });
 
-  it('#71 — Low tier is data-share ready with no DPA at all', async () => {
+  /*
+   * CORRECTED — 🔴 OWNER DECISION 167/14. Was:
+   * `it('#71 — Low tier is data-share ready with no DPA at all')`, asserting
+   * `readiness.ready === true` on the wire. True of the api then, and this is the THIRD place
+   * that behaviour was pinned (the other two being `vendor.config.spec.ts` and
+   * `vendor.service.spec.ts`).
+   *
+   * ⚠️ AND THIS ONE COULD ONLY HAVE BEEN FOUND BY `git grep`, NOT BY RUNNING ANYTHING. The api
+   * e2e cannot run on this host — the recorded db-test credential failure — so CI step 27 is
+   * where it would have gone red, after the branch looked green locally. Message 57's rule
+   * applied over `apps/api/test` as well as `apps/web/e2e`, which is the half that was skipped
+   * the time it cost a red run.
+   */
+  it('#71 — Low tier is NOT data-share ready with no DPA (167/14)', async () => {
     const app = await boot();
     const manager = await makeUser(
       app,
@@ -582,7 +595,12 @@ describe('Procurement / Vendor Management (e2e) — backlog Part C #67 / #71', (
         .set(bearer(manager.accessToken))
         .expect(200)
     ).body as ReadinessBody;
-    expect(readiness.ready).toBe(true);
+    expect(readiness.ready).toBe(false);
+    // The REASON on the wire too, so a sentence reworded in the service fails here rather than
+    // leaving a screen matching on prose that no longer exists.
+    expect(readiness.reasons).toEqual([
+      'No signed Data Processing Agreement is on file.',
+    ]);
   });
 
   it('#71 — walks termination -> access revocation, guarding order and double-execution', async () => {

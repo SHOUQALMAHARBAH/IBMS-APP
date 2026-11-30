@@ -359,14 +359,27 @@ describe('VendorService.dataShareReadiness', () => {
     expect(result.reasons.length).toBeGreaterThan(0);
   });
 
-  it('is ready for Low tier with no DPA', async () => {
+  /*
+   * CORRECTED — 🔴 OWNER DECISION 167/14. Was: `it('is ready for Low tier with no DPA')`,
+   * asserting `ready: true`. True of the code then, and the clearest statement through the
+   * SERVICE of what the ruling removes.
+   *
+   * ⚠️ AND THIS IS THE ONE I MISSED. Four sibling tests in `vendor.config.spec.ts` were found by
+   * grepping for `computeDataShareReadiness`; this one calls `service.dataShareReadiness(...)`
+   * and never names the pure function, so the grep could not see it. The whole api suite is what
+   * caught it — a search for a function's name does not find its callers one layer out.
+   */
+  it('is NOT ready for Low tier with no DPA — the tier buys no exemption', async () => {
     const { service } = makeService({
       repo: {
         findById: vi.fn().mockResolvedValue(baseVendor({ riskTier: 'low' })),
       },
     });
     const result = await service.dataShareReadiness('vendor-1');
-    expect(result.ready).toBe(true);
+    expect(result.ready).toBe(false);
+    expect(result.reasons).toEqual([
+      'No signed Data Processing Agreement is on file.',
+    ]);
   });
 
   it('is not ready for Medium tier with no signed DPA', async () => {
