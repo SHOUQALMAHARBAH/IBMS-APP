@@ -16,7 +16,6 @@ import {
   searchEmployees,
   type EmployeeSearchResult,
 } from '../../../../lib/supporting-operations/employee-api';
-import { ApiError } from '../../../../lib/auth/api-client';
 import {
   ErrorState,
   PageHeader,
@@ -25,6 +24,7 @@ import {
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 /*
  * FIND A NAMED EMPLOYEE, REVEAL THEIR NATIONAL ID — IMPROVEMENTS § 1.83.
@@ -117,7 +117,7 @@ export default function EmployeeRevealPage() {
       } catch (err) {
         setResults(null);
         setSearchError(
-          err instanceof ApiError ? err.message : t('empRevealSearchError'),
+          actionErrorText(err, t, 'empRevealSearchError'),
         );
       } finally {
         setSearching(false);
@@ -136,7 +136,7 @@ export default function EmployeeRevealPage() {
       setReason('');
     } catch (err) {
       setRevealError(
-        err instanceof ApiError ? err.message : t('empRevealFailed'),
+        actionErrorText(err, t, 'empRevealFailed'),
       );
     } finally {
       setBusy(false);

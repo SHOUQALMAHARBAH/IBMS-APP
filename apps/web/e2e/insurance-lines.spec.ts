@@ -198,7 +198,7 @@ test("a standard line cannot be corrected here, and the row says why", async ({
   );
 });
 
-test("surfaces the server's collision refusal rather than a generic failure", async ({
+test("a collision shows her #29, and never the server's English", async ({
   page,
 }) => {
   // "Collides with a standard line" and "this office already added it" are different
@@ -211,8 +211,18 @@ test("surfaces the server's collision refusal rather than a generic failure", as
   await page.getByTestId("line-name-ar").fill("تأمين المركبات الشامل");
   await page.getByTestId("line-add").click();
 
+  /*
+   * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THE SERVER'S OWN ENGLISH («already a
+   * standard insurance line»). The refusal is a 409, so it now takes her #29.
+   *
+   * ⚠️ AND #29 IS A STATED JUDGEMENT THAT THE MAP ITSELF RECORDS. A 409 is both «somebody else
+   * edited this» (#29) and «that is a duplicate» (#30), and nothing on the wire tells them apart —
+   * so `refusalSentence` chooses #29 because it is the one that says what to DO. Here the truth is
+   * #30, and the sentence a reader gets is #29. ⚠️ REPORTED: the fix is an error code on the api's
+   * conflict refusals, which `field-error.ts` already names as a build rather than a map entry.
+   */
   await expect(page.getByTestId("line-admin-error")).toContainText(
-    "already a standard insurance line",
+    "Someone else edited this record",
   );
 });
 

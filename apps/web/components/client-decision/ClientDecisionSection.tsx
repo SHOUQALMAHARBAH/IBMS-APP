@@ -15,7 +15,6 @@ import {
   type OpportunityStatus,
   type OpportunityWithContext,
 } from '../../lib/opportunity/opportunity-api';
-import { ApiError } from '../../lib/auth/api-client';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { formatDateTime } from '../../lib/i18n/format';
 import type { TranslationKey } from '../../lib/i18n/translations';
@@ -23,6 +22,7 @@ import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { rfqBadgeStyle } from '../rfq/rfq.styles';
 import { quoteChainCardStyle, quoteFieldStyle } from '../quotation/quotation.styles';
 import { OPPORTUNITY_STATUS_LABEL_KEY } from '../../lib/opportunity/opportunity-status';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 interface Props {
   opportunity: OpportunityWithContext;
@@ -87,9 +87,7 @@ export function ClientDecisionSection({
     } catch (err) {
       setDecision(null);
       setLoadError(
-        err instanceof ApiError
-          ? err.message
-          : t('cdLoadError'),
+        actionErrorText(err, t, 'cdLoadError'),
       );
     }
   }, [opportunity.id, t]);
@@ -119,9 +117,7 @@ export function ClientDecisionSection({
       onOpportunityChanged();
     } catch (err) {
       setFormError(
-        err instanceof ApiError
-          ? err.message
-          : t('cdRecordError'),
+        actionErrorText(err, t, 'cdRecordError'),
       );
     } finally {
       setBusy(false);

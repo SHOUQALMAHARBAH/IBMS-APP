@@ -26,6 +26,7 @@ import {
 } from '../../../../components/auth/auth-form.styles';
 import { formatDateTime } from '../../../../lib/i18n/format';
 import { DpoAssignmentSection } from '../../../../components/admin/DpoAssignmentSection';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 /**
  * Does this office separate the two halves of an approval?
@@ -84,9 +85,7 @@ export default function DutySegregationPage() {
               'duty-segregation.mode.declare',
               'internal-controls.view',
             ])
-          : err instanceof ApiError
-            ? err.message
-            : t('dutyModeLoadError'),
+          : actionErrorText(err, t, 'dutyModeLoadError'),
       );
     }
   }, [t]);
@@ -119,7 +118,7 @@ export default function DutySegregationPage() {
       setSaved(true);
     } catch (err) {
       setFormError(
-        err instanceof ApiError ? err.message : t('dutyModeSaveError'),
+        actionErrorText(err, t, 'dutyModeSaveError'),
       );
     } finally {
       setBusy(false);

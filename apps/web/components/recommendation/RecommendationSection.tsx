@@ -37,7 +37,8 @@ import {
   needsCombinedDutyDeclaration,
 } from "../ui/CombinedDutyReasonField";
 import { useLanguage } from "../../lib/i18n/language-context";
-import { fieldErrors, refusalSentence } from "../../lib/i18n/field-error";
+import { fieldErrors, fieldSummaryLine, refusalSentence } from "../../lib/i18n/field-error";
+import { useFocusFirstFieldError } from "../../lib/i18n/use-field-errors";
 import { FieldError } from "../ui/Field";
 /*
  * ⚠️ A POLICY-CHECK STYLE IN A RECOMMENDATION COMPONENT, DELIBERATELY AND WITH A LIMIT.
@@ -172,6 +173,8 @@ export function RecommendationSection({
    * Keyed by the field path the server reports, DOTTED for the nested `rationaleFactors` group.
    */
   const [fieldErrorsByName, setFieldErrorsByName] = useState<Record<string, string>>({});
+  /* OWNER DECISION 176 RULING 2 — focus moves to the first wrong field after a refusal. */
+  useFocusFirstFieldError(fieldErrorsByName);
   const [factors, setFactors] = useState<RationaleFactors>(EMPTY_FACTORS);
   const [thresholdInput, setThresholdInput] = useState("");
   const [disclosureText, setDisclosureText] = useState("");
@@ -283,7 +286,11 @@ export function RecommendationSection({
       setFieldErrorsByName(perField);
       setFormError(
         Object.keys(perField).length > 0
-          ? null
+          ? /*
+             * OWNER DECISION 176 RULING 2 — «بعض الخانات تحتاج تصحيحاً.», above the form, and ONLY
+             * when two or more fields are wrong; with one, the sentence under it already names it.
+             */
+            fieldSummaryLine(perField, t)
           : (refusalSentence(err, t) ?? t("recActionError")),
       );
     } finally {

@@ -429,7 +429,7 @@ test.describe('registering a brokerage office', () => {
     await expect(page.getByTestId('registered-office')).toContainText('OFF-1');
   });
 
-  test("renders the SERVER'S refusal, not a generic one", async ({ page }) => {
+  test("renders her sentence - and the art. 3/a citation is lost with it", async ({ page }) => {
     /*
      * Four different refusals reach this screen and each names what to do about it. Replacing them
      * with "could not register" would make a duplicate establishment number indistinguishable from
@@ -451,9 +451,23 @@ test.describe('registering a brokerage office', () => {
     await fillValidForm(page);
     await page.getByRole('button', { name: 'Register office' }).click();
 
-    await expect(page.getByTestId('submit-error')).toContainText('art. 3/a');
+    /*
+     * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THE SERVER'S OWN ENGLISH, and it cited a
+     * LEGAL ARTICLE: «art. 3/a». ⚠️ That is the sharpest loss on this screen and it is reported —
+     * a registration refused under a named article is a refusal whose reason a reader must be able
+     * to look up, and her #32 carries none of it. The repair is a code on that refusal.
+     */
+    await expect(page.getByTestId('submit-error')).toContainText('Something went wrong');
+    await expect(page.getByTestId('submit-error')).not.toContainText('art. 3/a');
+    /*
+     * 🔴 CORRECTED BY OWNER DECISION 172 — the api's own English, on the same screen and for the
+     * same reason as the article citation above.
+     */
     await expect(page.getByTestId('submit-error')).toContainText(
-      'choose branches within a single type',
+      'Something went wrong',
+    );
+    await expect(page.getByTestId('submit-error')).not.toContainText(
+      'single type',
     );
   });
 

@@ -44,6 +44,7 @@ import {
   namedFailures,
 } from '../../../lib/load-independently';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 
 function Figure({ label, value }: { label: string; value: string }) {
@@ -166,9 +167,7 @@ function RiskProfilesForCustomer({ customerId }: { customerId: string }) {
       await load();
     } catch (err) {
       setCreateError(
-        err instanceof ApiError
-          ? err.message
-          : t('rpAddSiteError'),
+        actionErrorText(err, t, 'rpAddSiteError'),
       );
     } finally {
       setCreating(false);

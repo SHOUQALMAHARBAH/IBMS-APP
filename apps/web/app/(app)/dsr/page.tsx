@@ -46,6 +46,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { DsrClockControl } from '../../../components/pdpl/DsrClockControl';
 import { CombinedDutyOnRecord } from '../../../components/ui/CombinedDutyOnRecord';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const LOG_ROLES = [
   'dsr.log',
@@ -92,9 +93,7 @@ export default function DsrPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'dsrRefusalAct', 'dsr.log')
-          : err instanceof ApiError
-            ? err.message
-            : t('dsrLoadError'),
+          : actionErrorText(err, t, 'dsrLoadError'),
       );
     }
   }, [t]);
@@ -117,7 +116,7 @@ export default function DsrPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('dsrActionError'),
+        actionErrorText(err, t, 'dsrActionError'),
       );
     } finally {
       setBusy(false);

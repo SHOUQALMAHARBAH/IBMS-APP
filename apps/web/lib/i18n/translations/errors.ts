@@ -145,22 +145,31 @@ export const ERRORS = {
     /* ── The line above a form when more than one field is wrong ──────────────────────────────── */
 
     /*
-     * ⚠️ AN EMPTY ARABIC CELL, REPORTED AND NOT FILLED.
+     * ⚠️ THIS WAS AN EMPTY CELL UNTIL OWNER DECISION 176 RULING 2, AND THE PARAGRAPH IT REPLACES IS
+     * KEPT BELOW AS HISTORY — because it is the evidence that refusing to compose was right.
      *
-     * Her answer to question 1 was «أ»: the error goes under the field that is wrong, «ولو في أكثر
-     * من خانة غلط، سطر فوق النموذج «في خانات تحتاج تصحيح»». That phrase appears inside her QUESTION
-     * rather than in the ratified sentence table — it is how she described the behaviour, not a row
-     * she gave — and the thirty-four numbered sentences contain nothing for it.
+     * Message 61 declined to build this line and said why: her answer to question 1 was «أ» — the
+     * error goes under the field that is wrong, «ولو في أكثر من خانة غلط، سطر فوق النموذج «في خانات
+     * تحتاج تصحيح»» — and that phrase appeared inside her QUESTION rather than in the ratified
+     * table. Composing it would have been making a sentence out of a description of one, which is
+     * decision 125's rule. The nearest shipping candidate, `commonListsMissing`, is about lists
+     * that failed to LOAD.
      *
-     * ⛔ SO NO KEY IS BUILT FOR IT. Composing «في خانات تحتاج تصحيح» out of her question text would
-     * be making a sentence out of a description of one, which is decision 125's rule; and the
-     * nearest shipping candidate, `commonListsMissing`, is about lists that failed to LOAD.
+     * 🔴 AND THE RATIFIED SENTENCE IS NOT THE ONE THAT WOULD HAVE BEEN ASSEMBLED, IN THREE WAYS.
+     * Hers is «بعض الخانات تحتاج تصحيحاً.» — it opens with «بعض», which her question did not; it
+     * carries the tanween on «تصحيحاً», where her question wrote «تصحيح»; and it ends with a FULL
+     * STOP, which her question had none of. ⟶ A guess at «في خانات تحتاج تصحيح» would have been
+     * wrong three times over, in a sentence a broker reads above every form in the product. The
+     * same shape as decision 164 closing decision 163 ruling 5.
      *
-     * ⟶ What ships instead is the BEHAVIOUR without the summary line: every wrong field is marked
-     * and carries its own sentence, so a reader with three bad fields sees three sentences in three
-     * places. That is strictly what her ruling's first half requires. The summary line is one
-     * sentence of hers away and `field-error.ts` has the count ready for it.
+     * ⛔ AND THE LINE NEVER STANDS ALONE — her own clarification, 20:45: «بس بكون مُعلَم على الخانات
+     * الغلط مش بس يخلي المستخدم يحتار وين الغلط صح؟». So it is rendered only ALONGSIDE the marked
+     * fields and their own sentences, and the screen moves focus to the first wrong field. A summary
+     * that replaced the per-field sentences would leave a reader hunting, which is the defect she
+     * named. `fieldSummaryLine` in `field-error.ts` is the one place that decides it is shown.
      */
+    /** Decision 176 ruling 2 — above the form, when TWO OR MORE fields are wrong. */
+    errSomeFieldsNeedCorrecting: 'بعض الخانات تحتاج تصحيحاً.',
   },
 
   EN: {
@@ -198,5 +207,7 @@ export const ERRORS = {
     errNoMarketingConsent: 'There is no marketing consent on record for this customer.',
     errRecommendationRationaleTooShort:
       'Write the recommendation rationale, at least 10 characters, to enable the button.',
+    // Decision 176 ruling 2 — its engineer note gives this half: "Some fields need correcting."
+    errSomeFieldsNeedCorrecting: 'Some fields need correcting.',
   },
 } as const;

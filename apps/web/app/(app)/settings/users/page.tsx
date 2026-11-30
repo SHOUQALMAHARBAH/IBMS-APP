@@ -38,6 +38,7 @@ import {
   loadIndependently,
   namedFailures,
 } from '../../../../lib/load-independently';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 /** The keys `ENUM_LABEL.RoleName` actually has — the eleven seeded names. A role
  *  an office defines is deliberately NOT one of these. */
@@ -171,9 +172,7 @@ export default function UserAdminPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'usrRefusalAct', 'user.manage')
-          : err instanceof ApiError
-            ? err.message
-            : t('usrCouldNotLoadUsersTry'),
+          : actionErrorText(err, t, 'usrCouldNotLoadUsersTry'),
       );
     }
   }, [t]);
@@ -244,9 +243,7 @@ export default function UserAdminPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError
-          ? err.message
-          : t('usrThatActionFailedTryAgain'),
+        actionErrorText(err, t, 'usrThatActionFailedTryAgain'),
       );
     } finally {
       setBusy(false);

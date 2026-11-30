@@ -34,6 +34,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { formatDate, formatMoney } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /**
  * The claims queue.
@@ -123,9 +124,7 @@ export default function ClaimsQueuePage() {
         setLoadError(
           err instanceof ApiError && err.status === 403
             ? permissionRefusal(t, 'claimsQueueRefusalAct', 'claim.read')
-            : err instanceof ApiError
-              ? err.message
-              : t('claimsQueueLoadError'),
+            : actionErrorText(err, t, 'claimsQueueLoadError'),
         );
       }
     },

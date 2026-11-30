@@ -28,7 +28,6 @@
  */
 
 import { useState } from 'react';
-import { ApiError } from '../../lib/auth/api-client';
 import { hasPermission } from '../../lib/auth/permissions';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -37,6 +36,7 @@ import {
   updateEmployee,
   type EmployeeDetail,
 } from '../../lib/supporting-operations/employee-api';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 /** `YYYY-MM-DD`, or '' when the record carries nothing. */
 function dayOf(iso: string | null): string {
@@ -112,7 +112,7 @@ export function CorrectEmployeeRecord({
       setOpen(false);
       onCorrected();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('empdCorrectFailed'));
+      setError(actionErrorText(err, t, 'empdCorrectFailed'));
     } finally {
       setBusy(false);
     }

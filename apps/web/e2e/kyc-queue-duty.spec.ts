@@ -204,7 +204,7 @@ test("states what running the screening did, and says so while it is running", a
   await expect(page.getByTestId("kyc-queue-kyc-3-pending")).toHaveCount(0);
 });
 
-test("a refused screening is announced in the row, not swallowed", async ({
+test("a refused screening is announced in the row as her sentence, not swallowed", async ({
   page,
 }) => {
   await mockAuth(page, ["COMPLIANCE_OFFICER"]);
@@ -238,7 +238,19 @@ test("a refused screening is announced in the row, not swallowed", async ({
   await page.getByRole("button", { name: "Run screening" }).click();
 
   const failed = page.getByTestId("kyc-queue-kyc-3-error");
-  await expect(failed).toContainText("The watchlist has never been synced.");
+  /*
+   * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THE SERVER'S OWN ENGLISH, and it was TRUE of
+   * the code it named. The api has no message i18n, so that sentence reached an Arabic-first screen
+   * in English; the screen shows one of her thirty-four now.
+   *
+   * ⚠️ AND THE LOSS IS REAL AND REPORTED: the old sentence said something a reader could act on and
+   * #32 does not. Closing that needs an error CODE on this refusal, the way the email deployment
+   * gap got one in this batch — a build per refusal, and a decision about which are worth one.
+   *
+   * ⛔ Both directions: her sentence asserted present, the api's prose asserted ABSENT.
+   */
+  await expect(failed).toContainText("Something went wrong");
+  await expect(failed).not.toContainText("watchlist has never been synced");
   await expect(failed).toHaveAttribute("role", "alert");
   await expect(page.getByTestId("kyc-queue-kyc-3-outcome")).toHaveCount(0);
 });

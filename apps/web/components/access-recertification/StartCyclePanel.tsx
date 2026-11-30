@@ -5,7 +5,6 @@ import { useLanguage } from "../../lib/i18n/language-context";
 import { startRecertificationCycle } from "../../lib/access-recertification/access-recertification-api";
 import { useAuth } from "../../lib/auth/auth-context";
 import { CombinedDutyReasonField } from "../ui/CombinedDutyReasonField";
-import { ApiError } from "../../lib/auth/api-client";
 import {
   buttonStyle,
   errorStyle,
@@ -18,6 +17,7 @@ import {
   formRowStyle,
   sectionStyle,
 } from "./access-recertification.styles";
+import { actionErrorText } from "../../lib/i18n/action-error";
 
 interface StartCyclePanelProps {
   onCycleStarted: () => void;
@@ -63,7 +63,7 @@ export function StartCyclePanel({ onCycleStarted }: StartCyclePanelProps) {
       setDutyReason("");
       onCycleStarted();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t("acrStartCycleError"));
+      setError(actionErrorText(err, t, "acrStartCycleError"));
     } finally {
       setIsSubmitting(false);
     }

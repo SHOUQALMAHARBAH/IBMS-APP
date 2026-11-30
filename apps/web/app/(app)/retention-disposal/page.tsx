@@ -72,6 +72,7 @@ import {
   namedFailures,
 } from '../../../lib/load-independently';
 import { permissionRefusalAllOf } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const SCHEDULE_ROLES = [
   // MODULE 0 CLOSE, DECISION 3 — the umbrella split. The screen needs EITHER half to be useful:
@@ -433,7 +434,7 @@ export default function RetentionDisposalPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('rdActionError'),
+        actionErrorText(err, t, 'rdActionError'),
       );
     } finally {
       setBusy(false);
@@ -508,7 +509,7 @@ export default function RetentionDisposalPage() {
         setNoFloorAcknowledged(false);
       } else {
         setActionError(
-          err instanceof ApiError ? err.message : t('rdActionError'),
+          actionErrorText(err, t, 'rdActionError'),
         );
       }
     } finally {

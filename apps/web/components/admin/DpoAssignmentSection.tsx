@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { ApiError } from '../../lib/auth/api-client';
 import {
   getDpoDesignation,
   isCombinedDeclarationRequired,
@@ -16,6 +15,7 @@ import {
   successStyle,
 } from '../auth/auth-form.styles';
 import { formatDateTime } from '../../lib/i18n/format';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 /**
  * MODULE 0-ب — WHO HOLDS THE DPO ASSIGNMENT, AND THE ACKNOWLEDGEMENT WHEN THAT IS THE MANAGER.
@@ -71,7 +71,7 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
     } catch (err) {
       setView(null);
       setLoadError(
-        err instanceof ApiError ? err.message : t('dpoAssignLoadError'),
+        actionErrorText(err, t, 'dpoAssignLoadError'),
       );
     }
   }, [t]);
@@ -119,12 +119,32 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
       setServerAsked(false);
       setSaved(true);
     } catch (err) {
-      // THE SERVER ASKED. Reveal the notice and keep its own sentence, which says the arrangement is
-      // permitted — a generic failure here would read as a refusal of the thing it explicitly allows.
-      if (isCombinedDeclarationRequired(err)) setServerAsked(true);
-      setFormError(
-        err instanceof ApiError ? err.message : t('dpoAssignSaveError'),
-      );
+      /*
+       * THE SERVER ASKED. Reveal the notice — and ⛔ SAY NOTHING ELSE.
+       *
+       * 🔴 THE COMMENT HERE USED TO READ «Reveal the notice and keep its own sentence, which says
+       * the arrangement is permitted — a generic failure here would read as a refusal of the thing
+       * it explicitly allows.» Both halves were right, and owner decision 172 takes the first away:
+       * the api's sentence is English on an Arabic screen, so it cannot be kept. ⟶ Which leaves the
+       * second half as a live warning rather than a settled point — her #32 «حدث خطأ ما — حاول مرة
+       * أخرى.» over a control that is about to tell the reader the arrangement IS permitted is
+       * exactly the contradiction that comment predicted.
+       *
+       * ⟶ So the banner is CLEARED rather than worded. `serverAsked` renders
+       * `dpoAssignNotice` + `dpoAssignAcknowledge` directly below — her own ratified Arabic, pinned
+       * by hash in `dpo-designation-notice.test.ts` — and that says everything there is to say. ⛔ No
+       * new word was invented and nothing was composed: a sentence was REMOVED, which is the one
+       * repair that needs none.
+       *
+       * ⚠️ And this is NOT a refusal being swallowed: the notice is the louder half, it names the
+       * arrangement, and the save really did not happen until the reader acknowledges it.
+       */
+      if (isCombinedDeclarationRequired(err)) {
+        setServerAsked(true);
+        setFormError(null);
+      } else {
+        setFormError(actionErrorText(err, t, 'dpoAssignSaveError'));
+      }
     } finally {
       setBusy(false);
     }

@@ -28,6 +28,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { WorkflowHistoryLink } from '../../../components/ui/WorkflowHistoryLink';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 
 export default function RenewalCasesPage() {
@@ -52,9 +53,7 @@ export default function RenewalCasesPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'renRefusalAct', 'renewal.read')
-          : err instanceof ApiError
-            ? err.message
-            : t('renCouldNotLoadRenewalCases'),
+          : actionErrorText(err, t, 'renCouldNotLoadRenewalCases'),
       );
     }
   }, [t]);
@@ -77,9 +76,7 @@ export default function RenewalCasesPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError
-          ? err.message
-          : t('renThatActionFailedTryAgain'),
+        actionErrorText(err, t, 'renThatActionFailedTryAgain'),
       );
     } finally {
       setBusy(false);

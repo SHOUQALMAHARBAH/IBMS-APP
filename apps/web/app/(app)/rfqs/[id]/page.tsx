@@ -45,6 +45,7 @@ import { hasPermission } from '../../../../lib/auth/permissions';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { Article15DRecord } from '../../../../components/rfq/Article15DRecord';
 import { insurerDisplayName, lineDisplayName } from '../../../../lib/i18n/names';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 
 // The medium of a broker<->insurer exchange. The API accepts the full
@@ -126,9 +127,7 @@ export default function RfqDetailPage() {
       setLoadError(
         err instanceof ApiError && (err.status === 403 || err.status === 404)
           ? t('rfqDetailNotFound')
-          : err instanceof ApiError
-            ? err.message
-            : t('rfqDetailLoadError'),
+          : actionErrorText(err, t, 'rfqDetailLoadError'),
       );
     }
   }, [params.id, t]);
@@ -139,9 +138,7 @@ export default function RfqDetailPage() {
       setCommsError(null);
     } catch (err) {
       setCommsError(
-        err instanceof ApiError
-          ? err.message
-          : t('rfqDetailCommsLoadError'),
+        actionErrorText(err, t, 'rfqDetailCommsLoadError'),
       );
     }
   }, [params.id, t]);
@@ -166,9 +163,7 @@ export default function RfqDetailPage() {
       await load();
     } catch (err) {
       setRowError(
-        err instanceof ApiError
-          ? err.message
-          : t('rfqUpdateStatusError'),
+        actionErrorText(err, t, 'rfqUpdateStatusError'),
       );
     } finally {
       setBusyRow(null);
@@ -183,9 +178,7 @@ export default function RfqDetailPage() {
       setInsurers(await listSelectableInsurers());
     } catch (err) {
       setAddError(
-        err instanceof ApiError
-          ? err.message
-          : t('rfqAddInsurersLoadError'),
+        actionErrorText(err, t, 'rfqAddInsurersLoadError'),
       );
     }
   }
@@ -201,9 +194,7 @@ export default function RfqDetailPage() {
       await load();
     } catch (err) {
       setAddError(
-        err instanceof ApiError
-          ? err.message
-          : t('rfqAddInsurersError'),
+        actionErrorText(err, t, 'rfqAddInsurersError'),
       );
     } finally {
       setAddBusy(false);
@@ -228,9 +219,7 @@ export default function RfqDetailPage() {
       await loadComms();
     } catch (err) {
       setCommError(
-        err instanceof ApiError
-          ? err.message
-          : t('rfqLogExchangeError'),
+        actionErrorText(err, t, 'rfqLogExchangeError'),
       );
     } finally {
       setCommBusy(false);

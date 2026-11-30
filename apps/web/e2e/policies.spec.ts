@@ -399,7 +399,7 @@ test('a Claims Officer records a claim notification from the policy screen', asy
 
   await page.goto('/policies/pol-1');
 
-  await page.getByLabel('Loss date').fill('2026-06-01');
+  await page.getByLabel('Date of loss').fill('2026-06-01');
   await page.getByLabel('Cause of loss').fill('Warehouse fire in the east bay');
   await page.getByLabel('Estimated loss').fill('18500.000');
   await page.getByRole('button', { name: 'Notify claim' }).click();
@@ -766,7 +766,7 @@ test('a refused loss date shows the owner\'s sentence under that field, not the 
 
   await page.goto('/policies/pol-1');
 
-  await page.getByLabel('تاريخ تقديم الخسارة').fill('2027-06-01');
+  await page.getByLabel('تاريخ وقوع الخسارة').fill('2027-06-01');
   await page.getByLabel('سبب الخسارة').fill('حريق في المستودع');
   await page.getByLabel('الخسارة التقديرية').fill('18500.000');
   await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();
@@ -845,7 +845,7 @@ test('an unmapped refusal shows her generic sentence and NO code', async ({ page
   );
 
   await page.goto('/policies/pol-1');
-  await page.getByLabel('تاريخ تقديم الخسارة').fill('2026-06-01');
+  await page.getByLabel('تاريخ وقوع الخسارة').fill('2026-06-01');
   await page.getByLabel('سبب الخسارة').fill('حريق في المستودع');
   await page.getByLabel('الخسارة التقديرية').fill('18500.000');
   await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();
@@ -856,4 +856,120 @@ test('an unmapped refusal shows her generic sentence and NO code', async ({ page
   await expectNone(page.getByText('Prisma', { exact: false }), alert);
   await expectNone(page.getByText('policyId', { exact: false }), alert);
   await expectNone(page.getByText('11111111', { exact: false }), alert);
+});
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ * OWNER DECISION 176 RULING 2 — TWO WRONG FIELDS: THE LINE, BOTH MARKED, FOCUS ON THE FIRST.
+ *
+ * Her clarification is the whole test: «بس بكون مُعلَم على الخانات الغلط مش بس يخلي المستخدم يحتار
+ * وين الغلط صح؟». So a summary line that REPLACED the per-field sentences would satisfy the ruling's
+ * first half and defeat its purpose — this asserts all four things in one render.
+ *
+ * ⚠️ AND THE ONE-FIELD DIRECTION IS ASSERTED TOO, in the test after. Her ruling's own condition is
+ * «حين تخطئ أكثر من خانة»; a line above a single marked box is vaguer than the sentence beneath it.
+ */
+test('decision 176 — two wrong fields show the line, both sentences, and focus moves to the first', async ({
+  page,
+}) => {
+  await mockAuth(page, ['CLAIMS_OFFICER'], 'AR');
+  await page.route('http://localhost:4000/policies/pol-1', (route) =>
+    route.fulfill({ status: 200, json: policy({ status: 'ACTIVE' }) }),
+  );
+  await page.route('http://localhost:4000/claims', (route) =>
+    route.fulfill({
+      status: 400,
+      json: {
+        statusCode: 400,
+        // Still the English array: three things depend on that shape and none is a reader.
+        message: [
+          'lossDate records something that already happened, so it cannot be a future date',
+          'estimatedLoss must be a decimal string with at most 3 decimal places',
+        ],
+        error: 'Bad Request',
+        code: 'VALIDATION_FAILED',
+        fields: [
+          { field: 'lossDate', rule: 'isNotFutureDate' },
+          { field: 'estimatedLoss', rule: 'isMoneyString' },
+        ],
+      },
+    }),
+  );
+
+  await page.goto('/policies/pol-1');
+  await page.getByLabel('تاريخ وقوع الخسارة').fill('2027-06-01');
+  await page.getByLabel('سبب الخسارة').fill('حريق في المستودع');
+  await page.getByLabel('الخسارة التقديرية').fill('ألف');
+  await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();
+
+  // 1 — HER LINE, above the form, byte for byte.
+  await expect(page.getByText('بعض الخانات تحتاج تصحيحاً.')).toBeVisible();
+
+  // 2 — AND BOTH FIELDS STILL CARRY THEIR OWN SENTENCES. The line does not stand in for them.
+  const dateError = page.locator('[data-field-error="claim-loss-date-error"]');
+  const moneyError = page.locator('[data-field-error="claim-estimate-error"]');
+  await expect(dateError).toHaveText(
+    'هذا التاريخ سجلّ لما وقع فعلاً، فلا يمكن أن يكون في المستقبل.',
+  );
+  await expect(moneyError).toHaveText(
+    'الخسارة التقديرية مبلغ بالأرقام، وبثلاث خانات عشرية على الأكثر (مثل 1100.500).',
+  );
+
+  // 3 — AND BOTH CONTROLS ARE MARKED, with the association real rather than merely adjacent.
+  await expect(page.locator('#claim-loss-date')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#claim-estimate')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#claim-estimate')).toHaveAttribute(
+    'aria-describedby',
+    'claim-estimate-error',
+  );
+  // ⛔ AND A FIELD THE SERVER DID NOT NAME IS NOT MARKED — otherwise «مُعلَم» means nothing.
+  await expect(page.locator('#claim-cause')).toHaveAttribute('aria-invalid', 'false');
+
+  // 4 — AND FOCUS IS ON THE FIRST WRONG FIELD, which is the loss date in document order.
+  await expect(page.locator('#claim-loss-date')).toBeFocused();
+
+  /*
+   * ⛔ AND NEITHER SERVER SENTENCE NOR EITHER COLUMN NAME IS ANYWHERE ON THE SCREEN. Anchored on
+   * the two sentences above — a bare absence would be satisfied by a page that never rendered.
+   */
+  await expectNone(page.getByText('estimatedLoss', { exact: false }), moneyError);
+  await expectNone(page.getByText('decimal string', { exact: false }), moneyError);
+  await expectNone(page.getByText('lossDate', { exact: false }), dateError);
+});
+
+test('decision 176 — ONE wrong field shows its own sentence and NO line above the form', async ({
+  page,
+}) => {
+  await mockAuth(page, ['CLAIMS_OFFICER'], 'AR');
+  await page.route('http://localhost:4000/policies/pol-1', (route) =>
+    route.fulfill({ status: 200, json: policy({ status: 'ACTIVE' }) }),
+  );
+  await page.route('http://localhost:4000/claims', (route) =>
+    route.fulfill({
+      status: 400,
+      json: {
+        statusCode: 400,
+        message: ['estimatedLoss must be a decimal string with at most 3 decimal places'],
+        error: 'Bad Request',
+        code: 'VALIDATION_FAILED',
+        fields: [{ field: 'estimatedLoss', rule: 'isMoneyString' }],
+      },
+    }),
+  );
+
+  await page.goto('/policies/pol-1');
+  await page.getByLabel('تاريخ وقوع الخسارة').fill('2026-06-01');
+  await page.getByLabel('سبب الخسارة').fill('حريق في المستودع');
+  await page.getByLabel('الخسارة التقديرية').fill('ألف');
+  await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();
+
+  // The field's own sentence IS there — the positive anchor the absence below depends on.
+  const moneyError = page.locator('[data-field-error="claim-estimate-error"]');
+  await expect(moneyError).toHaveText(
+    'الخسارة التقديرية مبلغ بالأرقام، وبثلاث خانات عشرية على الأكثر (مثل 1100.500).',
+  );
+  await expect(page.locator('#claim-estimate')).toBeFocused();
+
+  // ⛔ AND HER LINE IS ABSENT, because her ruling's condition is «أكثر من خانة».
+  await expectNone(page.getByText('بعض الخانات تحتاج تصحيحاً.'), moneyError);
 });

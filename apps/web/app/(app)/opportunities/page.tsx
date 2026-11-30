@@ -31,6 +31,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate } from '../../../lib/i18n/format';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const OPPORTUNITY_STATUS_LABEL_KEY: Record<OpportunityStatus, TranslationKey> = {
   NEEDS_CONFIRMED: 'oppStatusNeedsConfirmed',
@@ -107,9 +108,7 @@ function OpportunitiesForCustomer({ customerId }: { customerId: string }) {
           ? permissionRefusal(t, 'oppListRefusalAct', 'opportunity.read')
           : err instanceof ApiError && err.status === 404
             ? t('oppCustomerNotFound')
-            : err instanceof ApiError
-              ? err.message
-              : t('oppListLoadError'),
+            : actionErrorText(err, t, 'oppListLoadError'),
       );
     }
   }, [customerId, t]);
@@ -174,9 +173,7 @@ function AllOpportunities() {
         setLoadError(
           err instanceof ApiError && err.status === 403
             ? permissionRefusal(t, 'oppListRefusalAct', 'opportunity.read')
-            : err instanceof ApiError
-              ? err.message
-              : t('oppListLoadError'),
+            : actionErrorText(err, t, 'oppListLoadError'),
         );
       }
     },

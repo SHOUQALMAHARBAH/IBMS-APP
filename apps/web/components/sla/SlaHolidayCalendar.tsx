@@ -13,12 +13,12 @@ import {
   type HolidayYearView,
   type SlaCalendarType,
 } from '../../lib/sla/sla-holiday-api';
-import { ApiError } from '../../lib/auth/api-client';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { errorStyle } from '../auth/auth-form.styles';
 import { reducedCapability } from '../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 /*
  * THE NON-WORKING-DAY CALENDAR, ONE YEAR AT A TIME.
@@ -100,7 +100,7 @@ export function SlaHolidayCalendar() {
       } catch (err) {
         setView(null);
         setLoadError(
-          err instanceof ApiError ? err.message : t('slapHolidayLoadError'),
+          actionErrorText(err, t, 'slapHolidayLoadError'),
         );
       }
     },
@@ -122,9 +122,19 @@ export function SlaHolidayCalendar() {
         await work();
         await load(year);
       } catch (err) {
-        // The API's own sentence when it has one: a duplicate date comes back as a 409
-        // naming the day, which is more useful than a generic failure.
-        setActionError(err instanceof ApiError ? err.message : t(fallbackKey));
+        /*
+         * 🔴 THE COMMENT HERE USED TO SAY THE OPPOSITE, AND IS KEPT AS HISTORY: «The API's own
+         * sentence when it has one: a duplicate date comes back as a 409 naming the day, which is
+         * more useful than a generic failure.» True of what it described, and owner decision 172
+         * rules it out — the api has no message i18n, so «more useful» was more useful IN ENGLISH
+         * on an Arabic screen.
+         *
+         * ⚠️ AND THE LOSS IS REAL AND REPORTED: a 409 here takes her #29 «عدّل شخص آخر هذا السجل…»,
+         * which does not name the duplicated day. `refusalSentence` already records that a 409 is
+         * both her #29 and her #30 and that telling them apart needs an error CODE on the api's
+         * conflict refusals — a build, not a map entry.
+         */
+        setActionError(actionErrorText(err, t, fallbackKey));
       } finally {
         setBusy(false);
       }

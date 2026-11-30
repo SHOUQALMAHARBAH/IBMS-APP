@@ -37,6 +37,7 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const REQUEST_ROLES = [
   'data-sharing.request',
@@ -77,9 +78,7 @@ export default function DataSharingApprovalsPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusalAnyOf(t, 'dsaRefusalAct', ['data-sharing.request', 'data-sharing.approve'])
-          : err instanceof ApiError
-            ? err.message
-            : t('dsaLoadError'),
+          : actionErrorText(err, t, 'dsaLoadError'),
       );
     }
   }, [t]);
@@ -102,7 +101,7 @@ export default function DataSharingApprovalsPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('dsaActionError'),
+        actionErrorText(err, t, 'dsaActionError'),
       );
     } finally {
       setBusy(false);

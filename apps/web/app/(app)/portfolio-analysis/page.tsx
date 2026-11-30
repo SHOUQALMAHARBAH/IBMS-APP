@@ -24,6 +24,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
 
@@ -79,9 +80,7 @@ export default function PortfolioAnalysisPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'paRefusalAct', 'portfolio-analysis.view')
-          : err instanceof ApiError
-            ? err.message
-            : t('paLoadError'),
+          : actionErrorText(err, t, 'paLoadError'),
       );
     }
   }, [t]);

@@ -5,7 +5,6 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { isMustChangePassword, login, verifyMfaChallenge } from '../../../lib/auth/auth-api';
-import { ApiError } from '../../../lib/auth/api-client';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { AuthFrame, BrandPitch, Button, IconField } from '../../../components/ui';
 import {
@@ -15,6 +14,7 @@ import {
   errorStyle,
   helperLinkStyle,
 } from '../../../components/auth/auth-form.styles';
+import { authErrorText } from '../../../lib/i18n/action-error';
 
 /*
  * THE SIGN-IN SCREEN — the first thing a client sees, and the first screen of the design batch.
@@ -66,7 +66,7 @@ export default function LoginPage() {
         router.push('/');
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('authGenericError'));
+      setError(authErrorText(err, t, 'authGenericError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -83,7 +83,7 @@ export default function LoginPage() {
     try {
       await verifyMfaChallenge({ mfaChallengeToken, code });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('authInvalidCode'));
+      setError(authErrorText(err, t, 'authInvalidCode'));
       setIsSubmitting(false);
       return;
     }

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
-import { anchoredCount, expectAbsentWithin } from "./support/anchored";
+import { anchoredCount, expectAbsentWithin, expectNone } from "./support/anchored";
 import {
   expectLayoutOnlyControl,
   useTheme,
@@ -1741,7 +1741,7 @@ async function driveClaimToVerdict(
     insurerRef: string;
   },
 ) {
-  await page.getByLabel("Loss date").fill("2026-11-15");
+  await page.getByLabel("Date of loss").fill("2026-11-15");
   await page
     .getByLabel("Cause of loss")
     .fill("Storm ripped the roof sheeting.");
@@ -2948,7 +2948,7 @@ test("notifies a claim against an issued policy", async ({ page }) => {
     page.getByRole("heading", { name: "Claims", exact: true }),
   ).toBeVisible();
 
-  await page.getByLabel("Loss date").fill("2026-11-15");
+  await page.getByLabel("Date of loss").fill("2026-11-15");
   await page
     .getByLabel("Cause of loss")
     .fill("Storm damage to the warehouse roof.");
@@ -3032,7 +3032,7 @@ test("registers a NOTIFIED claim with the insurer and assigns the adjuster", asy
   ).toBeVisible();
 
   // notify first
-  await page.getByLabel("Loss date").fill("2026-11-15");
+  await page.getByLabel("Date of loss").fill("2026-11-15");
   await page
     .getByLabel("Cause of loss")
     .fill("Burst riser main flooded unit 4.");
@@ -3079,7 +3079,7 @@ test("files claim documentation and tracks the mandatory checklist", async ({
   ).toBeVisible();
 
   // notify + register
-  await page.getByLabel("Loss date").fill("2026-11-15");
+  await page.getByLabel("Date of loss").fill("2026-11-15");
   await page
     .getByLabel("Cause of loss")
     .fill("Storm ripped the roof sheeting.");
@@ -3140,7 +3140,7 @@ test("tracks the adjuster survey, submits for assessment once the checklist is c
   ).toBeVisible();
 
   // notify + register
-  await page.getByLabel("Loss date").fill("2026-11-15");
+  await page.getByLabel("Date of loss").fill("2026-11-15");
   await page
     .getByLabel("Cause of loss")
     .fill("Storm ripped the roof sheeting.");
@@ -3210,7 +3210,7 @@ test("raises an insurer non-response follow-up alert via the sweep and resolves 
   ).toBeVisible();
 
   // notify + register — the claim is now REGISTERED, awaiting the insurer.
-  await page.getByLabel("Loss date").fill("2026-11-15");
+  await page.getByLabel("Date of loss").fill("2026-11-15");
   await page.getByLabel("Cause of loss").fill("Roof torn off in a gale.");
   await page.getByLabel("Estimated loss").fill("14000.000");
   await page.getByRole("button", { name: "Notify claim" }).click();
@@ -4359,4 +4359,127 @@ test("decision 163 ruling 1 — the opportunity card names its customer once", a
   expect(
     await anchoredCount(card.getByText("Acme Trading"), card),
   ).toBe(1);
+});
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ * OWNER DECISIONS 172 AND 176 ON THE ENDORSEMENT FORM — message 62 §2's third priority group.
+ *
+ * Before this, a premium adjustment written with four decimal places printed
+ * `premiumAmount must be a decimal string with at most 3 decimal places (fils precision)` on an
+ * Arabic screen: our own column name, in English, with a parenthetical for a developer.
+ *
+ * ⚠️ THE ROUTE IS RE-REGISTERED AFTER `mockRfqApi`, so it takes precedence for the POST while the
+ * helper still serves every other call the opportunity page makes. Same device as
+ * `customers.spec.ts`'s refusal test, which says so in as many words.
+ */
+test("decision 172 — a refused endorsement field shows her sentence under that field", async ({
+  page,
+}) => {
+  await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"], "AR");
+  await mockRfqApi(page, {
+    opportunityStatus: "PLACEMENT",
+    seedActivePolicy: true,
+  });
+  await page.route(/\/policies\/[^/]+\/endorsements$/, (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    return route.fulfill({
+      status: 400,
+      json: {
+        statusCode: 400,
+        // Still the English array — three things depend on that shape and none is a reader.
+        message: [
+          "premiumAmount must be a decimal string with at most 3 decimal places (fils precision)",
+        ],
+        error: "Bad Request",
+        code: "VALIDATION_FAILED",
+        fields: [{ field: "premiumAmount", rule: "isMoneyString" }],
+      },
+    });
+  });
+
+  await page.goto("/opportunities/opp-1");
+  await page.getByLabel("النوع", { exact: true }).selectOption("POSITIVE");
+  await page
+    .getByLabel("التغيير", { exact: true })
+    .selectOption("sum_insured_increase");
+  await page.getByLabel("مبلغ القسط (بدون إشارة)").fill("2500.5000");
+  await page.getByLabel("ساري من").fill("2026-12-01");
+  await page.getByRole("button", { name: "طلب ملحق" }).click();
+
+  // HER #10 — the owner's own worked example — byte for byte, UNDER the field that is wrong.
+  const underField = page.locator('[data-field-error="end-premium-error"]');
+  await expect(underField).toHaveText(
+    "مبلغ القسط (بدون إشارة) مبلغ بالأرقام، وبثلاث خانات عشرية على الأكثر (مثل 1100.500).",
+  );
+
+  // AND THE WIRING IS REAL, NOT MERELY ADJACENT.
+  await expect(page.locator("#end-premium")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#end-premium")).toHaveAttribute(
+    "aria-describedby",
+    "end-premium-error",
+  );
+
+  // ⛔ AND NEITHER OUR COLUMN NAME NOR THE DEVELOPER'S PARENTHETICAL IS ON THE SCREEN.
+  await expectNone(page.getByText("premiumAmount", { exact: false }), underField);
+  await expectNone(page.getByText("fils precision", { exact: false }), underField);
+});
+
+test("decision 176 — two refused endorsement fields: the line, both sentences, focus on the first", async ({
+  page,
+}) => {
+  await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"], "AR");
+  await mockRfqApi(page, {
+    opportunityStatus: "PLACEMENT",
+    seedActivePolicy: true,
+  });
+  await page.route(/\/policies\/[^/]+\/endorsements$/, (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    return route.fulfill({
+      status: 400,
+      json: {
+        statusCode: 400,
+        message: [
+          "premiumAmount must be a decimal string with at most 3 decimal places",
+          "effectiveFrom must be a valid ISO 8601 date string",
+        ],
+        error: "Bad Request",
+        code: "VALIDATION_FAILED",
+        fields: [
+          { field: "premiumAmount", rule: "isMoneyString" },
+          { field: "effectiveFrom", rule: "isCalendarDate" },
+        ],
+      },
+    });
+  });
+
+  await page.goto("/opportunities/opp-1");
+  await page.getByLabel("النوع", { exact: true }).selectOption("POSITIVE");
+  await page
+    .getByLabel("التغيير", { exact: true })
+    .selectOption("sum_insured_increase");
+  await page.getByLabel("مبلغ القسط (بدون إشارة)").fill("2500.5000");
+  await page.getByLabel("ساري من").fill("2026-12-01");
+  await page.getByRole("button", { name: "طلب ملحق" }).click();
+
+  // 1 — HER LINE, above the form.
+  await expect(page.getByText("بعض الخانات تحتاج تصحيحاً.")).toBeVisible();
+
+  // 2 — AND BOTH FIELDS KEEP THEIR OWN SENTENCES; #19 names no field, which is her own wording.
+  const money = page.locator('[data-field-error="end-premium-error"]');
+  const date = page.locator('[data-field-error="end-effective-error"]');
+  await expect(money).toHaveText(
+    "مبلغ القسط (بدون إشارة) مبلغ بالأرقام، وبثلاث خانات عشرية على الأكثر (مثل 1100.500).",
+  );
+  await expect(date).toHaveText("أدخل تاريخاً صحيحاً بشكل يوم/شهر/سنة.");
+
+  // 3 — AND BOTH ARE MARKED, while the field the server did not name is NOT.
+  await expect(page.locator("#end-premium")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#end-effective")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#end-change-type")).toHaveAttribute("aria-invalid", "false");
+
+  // 4 — AND FOCUS IS ON THE FIRST WRONG FIELD IN DOCUMENT ORDER, the premium.
+  await expect(page.locator("#end-premium")).toBeFocused();
+
+  await expectNone(page.getByText("ISO 8601", { exact: false }), date);
 });

@@ -23,6 +23,7 @@ import {
   permissionRefusalAnyOf,
   reducedCapability,
 } from '../../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 // Roles the seeded permission grid grants `kyc.approve` to — the queue is
 // COMPLIANCE_OFFICER-only; the backend independently enforces this
@@ -48,9 +49,7 @@ export default function KycQueuePage() {
               'kyc.capture',
               'kyc.approve',
             ])
-          : err instanceof ApiError
-            ? err.message
-            : t('commonTryAgain'),
+          : actionErrorText(err, t, 'commonTryAgain'),
       );
     }
   }, [t]);

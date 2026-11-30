@@ -40,6 +40,7 @@ import {
 } from '../../../../lib/i18n/format';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../../components/ui/EntitySearch';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 function LossRatioTable({
   title,
@@ -129,9 +130,7 @@ export default function ClaimsDashboardPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'dclmRefusalAct', 'dashboard.claims.view')
-          : err instanceof ApiError
-            ? err.message
-            : t('dclmLoadError'),
+          : actionErrorText(err, t, 'dclmLoadError'),
       );
     }
   }, [branchId, insuranceLine, insurerId, asOf, t]);

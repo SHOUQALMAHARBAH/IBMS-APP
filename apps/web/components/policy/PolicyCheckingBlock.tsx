@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react';
 import { checkPolicy, type AcceptedCoverage, type Policy } from '../../lib/policy/policy-api';
-import { ApiError } from '../../lib/auth/api-client';
 import { errorStyle } from '../auth/auth-form.styles';
 import { Button, TextInput } from '../ui';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -23,6 +22,7 @@ import {
   checkRowStyle,
   checkRowValueStyle,
 } from './policy-check.styles';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 /*
  * Process 20 — the independent policy check, extracted so the officer who
@@ -293,7 +293,7 @@ export function PolicyCheckingBlock({
           checkPolicy(policy.id, toRequestedCoverage(form))
             .then(() => Promise.resolve(onChecked()))
             .catch((err: unknown) => {
-              setError(err instanceof ApiError ? err.message : t('policyCheckError'));
+              setError(actionErrorText(err, t, 'policyCheckError'));
             })
             .finally(() => setBusy(false));
         }}

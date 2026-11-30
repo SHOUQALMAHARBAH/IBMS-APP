@@ -25,6 +25,7 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { formatMoney } from '../../../lib/i18n/format';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
 
@@ -100,9 +101,7 @@ export default function ProfitabilityAnalysisPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'praRefusalAct', 'profitability-analysis.view')
-          : err instanceof ApiError
-            ? err.message
-            : t('praLoadError'),
+          : actionErrorText(err, t, 'praLoadError'),
       );
     }
   }, [t]);

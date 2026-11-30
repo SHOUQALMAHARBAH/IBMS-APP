@@ -62,6 +62,7 @@ import {
 } from '../../../../lib/email/email-integration-api';
 import type { TranslationKey } from '../../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 /**
  * TOTAL maps, not concatenated keys — § 1.45. A missing label would otherwise render its own key on
@@ -82,11 +83,33 @@ const OUTCOME_LABEL = {
 const PROVIDERS: EmailProviderKind[] = ['MICROSOFT365', 'GOOGLE_WORKSPACE'];
 
 /** The deployment-gap refusal, which names environment variables. */
+/**
+ * The api's own name for this refusal, copied rather than imported.
+ *
+ * ⛔ `apps/web` does not depend on `apps/api`, so the literal is the most the two can share — the
+ * same constraint the document templates live under, where a word copied from the web dictionary is
+ * PINNED to it by a test. `email-gap-code.test.ts` reads both files and compares.
+ */
+const EMAIL_OAUTH_APP_NOT_CONFIGURED = 'EMAIL_OAUTH_APP_NOT_CONFIGURED';
+
 function isDeploymentGap(error: unknown): boolean {
+  /*
+   * 🔴 IT READS THE CODE NOW, NOT THE PROSE — OWNER DECISION 172, message 62.
+   *
+   * This was `error.message.includes('No OAuth application is configured')`, which makes a SENTENCE
+   * a wire format: rewording the api's message for clarity would silently stop this screen
+   * recognising its own case, and the reader would get a generic action error on the one screen
+   * whose whole subject is a deployment gap. The api now sends
+   * `code: 'EMAIL_OAUTH_APP_NOT_CONFIGURED'`, and `email-gap-code.test.ts` pins the two spellings
+   * together across the workspace boundary.
+   *
+   * ⛔ The 422 is still checked, so a future refusal reusing the code at another status cannot
+   * quietly take this branch.
+   */
   return (
     error instanceof ApiError &&
     error.status === 422 &&
-    error.message.includes('No OAuth application is configured')
+    error.code === EMAIL_OAUTH_APP_NOT_CONFIGURED
   );
 }
 
@@ -137,7 +160,7 @@ export default function EmailIntegrationPage() {
         return;
       }
       setLoadError(
-        error instanceof ApiError ? error.message : t('emailLoadFailed'),
+        actionErrorText(error, t, 'emailLoadFailed'),
       );
     }
   }, [router, t]);
@@ -164,7 +187,8 @@ export default function EmailIntegrationPage() {
     }
     setGapDetail(null);
     setActionError(
-      error instanceof ApiError ? error.message : t(fallback),
+      // OWNER DECISION 172 — `fallback` is already a `TranslationKey`, so it passes straight through.
+      actionErrorText(error, t, fallback),
     );
   }
 

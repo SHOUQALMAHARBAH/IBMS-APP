@@ -33,6 +33,7 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { refusalSentence } from '../../../lib/i18n/field-error';
 
 /**
  * Every action, ordered as the label map declares them rather than alphabetically.
@@ -81,12 +82,21 @@ function messageFor(
   err: unknown,
   noPermission: string,
   fallback: string,
+  /*
+   * ⚠️ `t` IS A PARAMETER because this helper is module-level and `useLanguage` is a hook. Threading
+   * it in is what lets a plain function answer in her words; the alternative — moving the helper
+   * inside a component — would put it out of reach of the three callers that are not in one.
+   */
+  t: Parameters<typeof refusalSentence>[1],
 ): string {
   return err instanceof ApiError && err.status === 403
     ? noPermission
-    : err instanceof ApiError
-      ? err.message
-      : fallback;
+    /*
+     * OWNER DECISION 172. `fallback` is a RESOLVED STRING rather than a key, so this cannot go
+     * through `actionErrorText`, which takes a `TranslationKey`. ⟶ `refusalSentence` directly with
+     * the caller's own sentence as the last resort, which is the identical ordering.
+     */
+    : (refusalSentence(err, t) ?? fallback);
 }
 
 function AuditLogTable({ rows }: { rows: AuditLogEntry[] }) {
@@ -310,6 +320,7 @@ function AuditTrailScreen() {
           err,
           permissionRefusal(t, 'atAuditLogRefusalAct', 'audit-log.read'),
           t('atLogLoadError'),
+          t,
         ),
       );
     } finally {
@@ -330,6 +341,7 @@ function AuditTrailScreen() {
           err,
           permissionRefusal(t, 'atWorkflowRefusalAct', 'workflow-history.read'),
           t('atWorkflowLoadError'),
+          t,
         ),
       );
     } finally {
@@ -350,6 +362,7 @@ function AuditTrailScreen() {
           err,
           permissionRefusal(t, 'atDocumentRefusalAct', 'document-history.read'),
           t('atDocumentLoadError'),
+          t,
         ),
       );
     } finally {

@@ -126,7 +126,7 @@ test("lists one entry per company, with public contact details and its lines", a
   );
 });
 
-test("a refused line code renders as a REFUSAL, not as an empty result", async ({
+test("a refused line renders as a REFUSAL, not an empty result - without the code", async ({
   page,
 }) => {
   await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
@@ -160,7 +160,18 @@ test("a refused line code renders as a REFUSAL, not as an empty result", async (
   // The API's own sentence, naming the code, plus what to do about it.
   const err = page.locator("[data-line-error]");
   await expect(err).toBeVisible();
-  await expect(err).toContainText("TRAVEL");
+  /*
+   * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THAT THE REJECTED LINE CODE WAS ON SCREEN.
+   * The screen built «{the api's English} {our own sentence}», and the api's half named the code.
+   * ⟶ Only the screen's own half is rendered now, and it is the half that says what to do.
+   *
+   * ⚠️ AND WHAT IS LOST IS WHICH CODE WAS REJECTED, which is reported rather than papered over: the
+   * control is a LIST, so a reader did not type the code and cannot act on seeing it.
+   *
+   * ⛔ Both directions, and the assertion below is the one this test exists for — a refusal rather
+   * than an empty result — which is untouched and still passes.
+   */
+  await expect(err).not.toContainText("TRAVEL");
   await expect(err).toContainText("NOT an empty result");
 
   // And critically: NOT the empty state. `[]` would read as "nobody writes travel cover", which is

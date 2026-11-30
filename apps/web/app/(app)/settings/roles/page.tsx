@@ -65,6 +65,7 @@ import {
   type InsuranceLine,
 } from '../../../../lib/insurer/insurance-line-api';
 import { grantsWithNoNavRoute } from '../../../../lib/admin/grant-reachability';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 /** Worst first: the row that says nobody can complete an operation is why the list exists. */
 const STATUS_ORDER: Record<DutySegregationReadiness['status'], number> = {
@@ -234,9 +235,7 @@ export default function RoleAdminPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'roleRefusalAct', 'role.read')
-          : err instanceof ApiError
-            ? err.message
-            : t('roleCouldNotLoad'),
+          : actionErrorText(err, t, 'roleCouldNotLoad'),
       );
     }
   }, [t]);
@@ -261,7 +260,7 @@ export default function RoleAdminPage() {
         await load();
       } catch (err) {
         setActionError(
-          err instanceof ApiError ? err.message : t('roleCouldNotLoad'),
+          actionErrorText(err, t, 'roleCouldNotLoad'),
         );
       } finally {
         setBusy(false);
@@ -363,7 +362,7 @@ export default function RoleAdminPage() {
          * error: a refusal from the server shows the server's own message.
          */
         setActionError(
-          err instanceof ApiError ? err.message : t('roleCouldNotLoad'),
+          actionErrorText(err, t, 'roleCouldNotLoad'),
         );
       }
     },
@@ -407,7 +406,7 @@ export default function RoleAdminPage() {
       setHardwareToken(role.requiresHardwareToken);
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('roleCouldNotLoad'),
+        actionErrorText(err, t, 'roleCouldNotLoad'),
       );
     }
   }
@@ -478,7 +477,7 @@ export default function RoleAdminPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('roleCouldNotLoad'),
+        actionErrorText(err, t, 'roleCouldNotLoad'),
       );
     } finally {
       setBusy(false);
@@ -495,7 +494,7 @@ export default function RoleAdminPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('roleCouldNotLoad'),
+        actionErrorText(err, t, 'roleCouldNotLoad'),
       );
     } finally {
       setBusy(false);
@@ -515,7 +514,7 @@ export default function RoleAdminPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('roleCouldNotLoad'),
+        actionErrorText(err, t, 'roleCouldNotLoad'),
       );
     } finally {
       setBusy(false);
@@ -556,7 +555,7 @@ export default function RoleAdminPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('roleCouldNotLoad'),
+        actionErrorText(err, t, 'roleCouldNotLoad'),
       );
     } finally {
       setBusy(false);
@@ -593,9 +592,15 @@ export default function RoleAdminPage() {
       setStepUpCode('');
     } catch (err) {
       setActionError(
-        err instanceof ApiError && err.status !== 401
-          ? err.message
-          : t('roleStepUpFailed'),
+        /*
+         * OWNER DECISION 172, and ⛔ THE 401 BRANCH IS PRESERVED DELIBERATELY. A 401 here is the
+         * step-up itself being refused — a wrong authenticator code — not a session that ended, so
+         * `refusalSentence`'s #34 «انتهت جلستك. ادخل مرة أخرى.» would tell the reader to sign in
+         * again when they are already signed in and simply mistyped six digits.
+         */
+        err instanceof ApiError && err.status === 401
+          ? t('roleStepUpFailed')
+          : actionErrorText(err, t, 'roleStepUpFailed'),
       );
     } finally {
       setBusy(false);
@@ -616,7 +621,7 @@ export default function RoleAdminPage() {
       // user administration is refused by the API under an advisory lock, and its
       // message explains what to do instead.
       setActionError(
-        err instanceof ApiError ? err.message : t('roleCouldNotLoad'),
+        actionErrorText(err, t, 'roleCouldNotLoad'),
       );
     } finally {
       setBusy(false);

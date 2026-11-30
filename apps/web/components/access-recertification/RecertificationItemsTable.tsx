@@ -7,7 +7,6 @@ import {
   type RecertificationDecisionResult,
   type RecertificationItem,
 } from "../../lib/access-recertification/access-recertification-api";
-import { ApiError } from "../../lib/auth/api-client";
 import { errorStyle } from "../auth/auth-form.styles";
 import {
   adminBadgeStyle,
@@ -28,6 +27,7 @@ import {
   combinedDutyTooShort,
   needsCombinedDutyDeclaration,
 } from "../ui/CombinedDutyReasonField";
+import { actionErrorText } from "../../lib/i18n/action-error";
 
 const DECISION_LABEL: Record<RecertificationDecision, string> = {
   confirmed: "Confirmed",
@@ -94,7 +94,7 @@ export function RecertificationItemsTable({
       onItemDecided(updated);
     } catch (err) {
       const message =
-        err instanceof ApiError ? err.message : t("acrDecisionError");
+        actionErrorText(err, t, "acrDecisionError");
       setDecideErrors((prev) => ({ ...prev, [item.id]: message }));
     } finally {
       setDecidingItemId(null);

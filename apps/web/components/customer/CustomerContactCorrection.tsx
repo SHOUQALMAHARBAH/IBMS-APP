@@ -7,12 +7,12 @@ import {
   type CustomerContactCorrection as CorrectionInput,
 } from '../../lib/customer/customer-api';
 import { Button, Card } from '../ui';
-import { ApiError } from '../../lib/auth/api-client';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { errorStyle } from '../auth/auth-form.styles';
 import { permissionRefusal } from '../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 /*
  * CORRECTING A CUSTOMER'S CONTACT DETAILS — the web caller `PATCH /customers/:id`
@@ -99,7 +99,7 @@ export function CustomerContactCorrection({
       setOpen(false);
       await onCorrected();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('customerCorrectError'));
+      setError(actionErrorText(err, t, 'customerCorrectError'));
     } finally {
       setBusy(false);
     }

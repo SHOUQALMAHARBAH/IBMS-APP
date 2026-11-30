@@ -16,6 +16,7 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /*
  * ⛔ OWNER DECISION 166 — THIS SCREEN'S REDESIGN IS RULED AND IS NOT BUILT YET, AND THAT IS A
@@ -61,9 +62,7 @@ export default function LeadsPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'leadsRefusalAct', 'lead.list.read')
-          : err instanceof ApiError
-            ? err.message
-            : t('commonTryAgain'),
+          : actionErrorText(err, t, 'commonTryAgain'),
       );
     }
   }, [t]);

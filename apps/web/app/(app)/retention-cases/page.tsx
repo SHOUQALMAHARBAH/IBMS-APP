@@ -30,6 +30,7 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const REASON_LABEL_KEY: Record<string, TranslationKey> = {
   renewal_inactivity: 'retReasonRenewalInactivity',
@@ -65,9 +66,7 @@ export default function RetentionCasesPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'retRefusalAct', 'retention-case.manage')
-          : err instanceof ApiError
-            ? err.message
-            : t('retLoadError'),
+          : actionErrorText(err, t, 'retLoadError'),
       );
     }
   }, [t]);
@@ -90,7 +89,7 @@ export default function RetentionCasesPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('retActionError'),
+        actionErrorText(err, t, 'retActionError'),
       );
     } finally {
       setBusy(false);

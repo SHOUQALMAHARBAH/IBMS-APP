@@ -45,6 +45,7 @@ import {
   namedFailures,
 } from '../../../../lib/load-independently';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 /** One declaration for the two branches of §P2's control — see `check:screen-pass`. */
 const programButtonStyle = { ...buttonStyle, marginTop: '1.5rem' };
@@ -100,9 +101,7 @@ export default function NeedsAssessmentDetailPage() {
       setLoadError(
         err instanceof ApiError && (err.status === 403 || err.status === 404)
           ? t('nadNotFound')
-          : err instanceof ApiError
-            ? err.message
-            : t('nadLoadError'),
+          : actionErrorText(err, t, 'nadLoadError'),
       );
       return;
     }
@@ -157,7 +156,7 @@ export default function NeedsAssessmentDetailPage() {
       setAssessment(await submitNeedsAssessment(assessment.id));
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('nadSubmitError'),
+        actionErrorText(err, t, 'nadSubmitError'),
       );
     } finally {
       setSubmitting(false);

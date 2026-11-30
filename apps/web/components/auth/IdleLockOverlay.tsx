@@ -5,7 +5,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { useRouter } from 'next/navigation';
 import { useIdleTimer } from '../../lib/auth/use-idle-timer';
 import { logout, stepUp, type MeResponse } from '../../lib/auth/auth-api';
-import { ApiError } from '../../lib/auth/api-client';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 interface IdleLockOverlayProps {
   user: MeResponse;
@@ -49,7 +49,7 @@ export function IdleLockOverlay({ user, onLockedOut }: IdleLockOverlayProps) {
       setCode('');
       unlock();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('authUnlockError'));
+      setError(actionErrorText(err, t, 'authUnlockError'));
     } finally {
       setIsSubmitting(false);
     }

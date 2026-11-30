@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { forceChangePassword } from '../../../lib/auth/auth-api';
-import { ApiError } from '../../../lib/auth/api-client';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
   PasswordRequirements,
@@ -20,6 +19,7 @@ import {
   labelStyle,
 } from '../../../components/auth/auth-form.styles';
 import { AuthFrame } from '../../../components/ui';
+import { authErrorText } from '../../../lib/i18n/action-error';
 
 /*
  * Part II §4.3.1 — the mandatory first password change.
@@ -78,7 +78,7 @@ function ChangePasswordForm() {
       // REUSE is reported (the last five hashes live only on the server, so
       // nothing on this page can know about them) and where any policy rule
       // the client-side list cannot express would surface.
-      setError(err instanceof ApiError ? err.message : t('authGenericError'));
+      setError(authErrorText(err, t, 'authGenericError'));
     } finally {
       setIsSubmitting(false);
     }

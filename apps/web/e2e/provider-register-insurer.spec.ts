@@ -242,7 +242,7 @@ test.describe('registering an insurance company', () => {
     await expect(page.getByTestId('licensed-lines')).toContainText('2');
   });
 
-  test("renders the SERVER'S refusal, not a generic one", async ({ page }) => {
+  test("renders her sentence - and the SERVER'S own reason is lost with it", async ({ page }) => {
     await page.route(
       'http://localhost:4000/provider/insurance-companies',
       (route) =>
@@ -260,7 +260,16 @@ test.describe('registering an insurance company', () => {
     await page.locator('[data-field="integrationMethod"]').selectOption('API');
     await page.getByRole('button', { name: 'Register company' }).click();
 
+    /*
+     * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THE SERVER'S OWN ENGLISH («needs its endpoint»).
+     * True of the code it named; the api has no message i18n, so it reached an Arabic-first screen
+     * in English. ⚠️ The loss is real and reported: closing it needs an error CODE on this refusal.
+     * ⛔ Both directions — her sentence present, the api's prose ABSENT.
+     */
     await expect(page.getByTestId('submit-error')).toContainText(
+      'Something went wrong',
+    );
+    await expect(page.getByTestId('submit-error')).not.toContainText(
       'needs its endpoint',
     );
     // DECISION 90 on the screen too: whatever reaches the reader, it is not a constraint.

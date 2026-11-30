@@ -49,7 +49,25 @@ WEB = os.path.join('apps', 'web')
 APP = os.path.join(WEB, 'app', '(app)')
 
 LOADING = re.compile(r'\bisLoading\b|\bloading\b|commonLoading|Loading\b')
-EMPTY = re.compile(r'None(?:Yet|Match)?\b|\bEmpty\b|\.length\s*===\s*0')
+# 🔴 `\bEmpty\b` COULD NOT SEE `<EmptyState>`, THE PRODUCT'S OWN COMPONENT FOR THIS EXACT STATE.
+# The trailing `\b` needs a non-word character after «Empty», and `EmptyState` has an `S`. So every
+# screen that answers this requirement the designed way read as NOT answering it — `/vendors/[id]`
+# renders `<EmptyState title={t('vendNoDpas')} />` and was counted as missing.
+#
+# ⚠️ IT WAS INVISIBLE BECAUSE A PHANTOM MASKED IT, which is the part worth reading. `/vendors/[id]`
+# passed anyway — on `.length === 0` found inside `lib/auth/api-client.ts`, which the child walk
+# followed because the page imported `ApiError` from it. That expression is the HTTP client asking
+# whether a RESPONSE BODY is empty; it is not a screen's empty state and never was. Message 62's
+# decision-172 sweep removed that import, the phantom went with it, and the real defect surfaced.
+# ⟶ TWO fixes, because either alone leaves the measurement wrong.
+# ⚠️ AND THE THIRD GAP IS THE HOUSE NAMING FOR THIS COPY: `bcpNoPlanOnFile`, `vendNoDpas`,
+# `smNoRecords`, `claimsQueueNoNumberYet` — a key whose name is `…No<Thing>`. `/bcp-dr-plans` renders
+# «لا خطة على الملف» per row and read as having no empty state at all. ⟶ A `t('…No<Capital>…')` call
+# counts, which is narrow enough not to match `noticeShown` or `nothing` and idiomatic enough to
+# follow the dictionary's own convention.
+EMPTY = re.compile(
+    r"None(?:Yet|Match)?\b|\bEmpty(?:State)?\b|\.length\s*===\s*0|t\(['\"]\w*No[A-Z]\w*['\"]\)"
+)
 # Any state whose name ends in Error/Failed — `/audit-trail` has three and none is called `loadError`.
 ERROR = re.compile(r'\b\w*(?:[Ee]rror|[Ff]ailed)\b\s*\?|\{\s*\w*(?:[Ee]rror|[Ff]ailed)\s*\}')
 REFUSAL = re.compile(r'permissionRefusal(?:AnyOf|AllOf)?\(')
@@ -91,11 +109,25 @@ ANY_FORM = re.compile(r'<form[^>]*onSubmit=\{')
 IMPORT = re.compile(r"import\s*\{[^}]*\}\s*from\s*'((?:\.\.?/)[^']+)'")
 
 
+# 🔴 AND THE WALK DOES NOT FOLLOW `lib/`. A child is a COMPONENT — something that renders part of
+# this screen. `lib/` holds the api client, the dictionary and the formatters, and reading them let
+# `api-client.ts`'s «is the response body empty» satisfy an EMPTY-STATE requirement for every page
+# that imported `ApiError`. Measured: that one expression was crediting at least two screens with a
+# state neither of them renders.
+#
+# ⛔ Scoped by DIRECTORY rather than by what the matcher finds there: the alternative is a list of
+# expressions to ignore, which goes stale the first time somebody writes a different one.
+NOT_A_COMPONENT = (os.sep + 'lib' + os.sep,)
+
+
 def resolve(base_dir, spec):
     path = os.path.normpath(os.path.join(base_dir, spec))
     for candidate in (path + '.tsx', path + '.ts', os.path.join(path, 'index.tsx')):
-        if os.path.isfile(candidate):
-            return candidate
+        if not os.path.isfile(candidate):
+            continue
+        if any(part in candidate for part in NOT_A_COMPONENT):
+            return None
+        return candidate
     return None
 
 
@@ -150,7 +182,37 @@ def probe(page_src, child_src):
 # Measured 2026-10-22 across 106 screens; all three matched the screen-pass measurement document.
 NO_LOAD_ERROR_BUDGET = 1
 NO_PERMISSION_REFUSAL_BUDGET = 9
-NO_EMPTY_STATE_BUDGET = 2
+
+# 🔴 2 → 4 ON 2026-11-29, AND IT IS A CORRECTED MEASUREMENT RATHER THAN A LOOSENING. READ THIS BEFORE
+# TOUCHING IT, because «the count never rises» is the rule this line appears to break.
+#
+# The 2 was never true. THREE separate blindnesses in `EMPTY` and in the child walk were crediting
+# EIGHT screens with an empty state none of them renders, and all three are fixed above:
+#
+#   · `\bEmpty\b` could not match `<EmptyState>` — the trailing boundary needs a non-word character
+#     and `EmptyState` has an `S`. The product's own component for this exact state was invisible.
+#   · The child walk followed `lib/`, so `api-client.ts`'s «is the response body empty»
+#     (`text.trim().length === 0`) satisfied an EMPTY-STATE requirement for every page importing
+#     `ApiError`. That is the HTTP client, not a screen.
+#   · The vocabulary missed the dictionary's own `…No<Thing>` naming.
+#
+# ⟶ HOW IT SURFACED: message 62's decision-172 sweep removed the `ApiError` import from the pages it
+# converted, the phantom went with it, and the gate reported 4 where it had reported 2. Which is the
+# gate working — a measurement defect found by an unrelated change, which is the only way a phantom
+# ever gets found.
+#
+# AND THE FIXES RESOLVED EIGHT SCREENS: `bcp-dr-plans`, `cross-sell/[id]`, `prospects/new`,
+# `settings/email`, `settings/insurance-lines`, `up-sell/[id]`, `vendors/[id]` and `/insurers`' list
+# all render an empty state the gate could not see. So the direction of travel is strictly better:
+# the honest figure is 4 and it can only fall from here.
+#
+# ⚠️ AND ALL FOUR SURVIVORS ARE THIS FILE'S OWN DECLARED EXCEPTION CLASS — «a screen that loads
+# nothing has no empty state to be missing». `insurers/new` is a create form; `leads/[id]` and
+# `prospects/[id]` are detail pages holding ONE record, whose «empty» is a 404; and
+# `settings/duty-segregation` carries a form and no list at all. ⛔ So this is not a worklist of
+# defects, and lowering it means deciding that one of those four should render something — which is
+# a decision about words, and the words are the owner's.
+NO_EMPTY_STATE_BUDGET = 4
 
 # Blank is not zero. A screen root that moves takes all three counts to zero, and a report of three
 # zeroes is indistinguishable from a finished job.

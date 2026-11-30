@@ -60,6 +60,7 @@ import { pageStackStyle } from "../../../components/lead/lead.styles";
 import { hasAnyPermission } from "../../../lib/auth/permissions";
 import { useLanguage } from "../../../lib/i18n/language-context";
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from "../../../lib/i18n/action-error";
 
 const REPORT_ROLES = ["incident.report"];
 const CONTAIN_ROLES = ["incident.contain"];
@@ -201,9 +202,7 @@ export default function IncidentsPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'incRefusalAct', 'incident.report')
-          : err instanceof ApiError
-            ? err.message
-            : t("incLoadError"),
+          : actionErrorText(err, t, "incLoadError"),
       );
     }
   }, [t]);
@@ -246,7 +245,7 @@ export default function IncidentsPage() {
       }
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t("incActionError"),
+        actionErrorText(err, t, "incActionError"),
       );
     } finally {
       setBusy(false);

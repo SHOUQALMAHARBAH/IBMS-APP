@@ -21,6 +21,8 @@ import { useLanguage } from "../../lib/i18n/language-context";
 import { InvoiceCollectionControls } from '../finance/InvoiceCollectionControls';
 import { formatDate, formatMoney } from "../../lib/i18n/format";
 import { INVOICE_STATUS_LABEL_KEY } from '../../lib/finance/invoice-status';
+import { actionErrorText } from "../../lib/i18n/action-error";
+import { refusalSentence } from "../../lib/i18n/field-error";
 
 interface Props {
   opportunityId: string;
@@ -91,7 +93,7 @@ export function FinanceSection({
         setInvoices([]);
         return;
       }
-      setError(err instanceof Error ? err.message : t("financeLoadError"));
+      setError(actionErrorText(err, t, "financeLoadError"));
     }
   }, [opportunityId, t]);
 
@@ -122,9 +124,7 @@ export function FinanceSection({
       URL.revokeObjectURL(url);
     } catch (err) {
       setError(
-        err instanceof ApiError
-          ? err.message
-          : t('polFinInvoiceError'),
+        actionErrorText(err, t, 'polFinInvoiceError'),
       );
     }
   }
@@ -136,7 +136,13 @@ export function FinanceSection({
       await step();
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : failMsg);
+      /*
+       * OWNER DECISION 172. `failMsg` is a RESOLVED STRING rather than a key — the three collection
+       * controls each pass their own already-translated sentence — so this cannot go through
+       * `actionErrorText`, which takes a `TranslationKey`. ⟶ `refusalSentence` directly, with the
+       * caller's sentence as the last resort, which is the identical ordering.
+       */
+      setError(refusalSentence(err, t) ?? failMsg);
     } finally {
       setBusy(false);
     }

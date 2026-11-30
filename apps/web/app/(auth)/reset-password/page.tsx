@@ -5,7 +5,6 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { resetPassword } from '../../../lib/auth/auth-api';
-import { ApiError } from '../../../lib/auth/api-client';
 import {
   buttonStyle,
   errorStyle,
@@ -15,6 +14,7 @@ import {
   successStyle,
 } from '../../../components/auth/auth-form.styles';
 import { AuthFrame } from '../../../components/ui';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 function ResetPasswordForm() {
   const { t } = useLanguage();
@@ -36,7 +36,7 @@ function ResetPasswordForm() {
       setDone(true);
       setTimeout(() => router.push('/login'), 1500);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('authGenericError'));
+      setError(actionErrorText(err, t, 'authGenericError'));
     } finally {
       setIsSubmitting(false);
     }

@@ -25,6 +25,7 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const statRow: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', margin: '1rem 0' };
 const formStyle: CSSProperties = { margin: '1rem 0', display: 'grid', gap: 'var(--space-2)', maxWidth: '26rem' };
@@ -82,9 +83,7 @@ export default function EmployeePerformancePage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'epRefusalAct', 'employee-performance.view')
-          : err instanceof ApiError
-            ? err.message
-            : t('epLoadError'),
+          : actionErrorText(err, t, 'epLoadError'),
       );
     } finally {
       setHasLookedUp(true);
@@ -111,7 +110,7 @@ export default function EmployeePerformancePage() {
       setHistory(await listEmployeePerformance({ employeeId }));
     } catch (err) {
       setComputeError(
-        err instanceof ApiError ? err.message : t('epComputeError'),
+        actionErrorText(err, t, 'epComputeError'),
       );
     }
   }

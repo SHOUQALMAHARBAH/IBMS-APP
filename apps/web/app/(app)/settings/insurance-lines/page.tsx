@@ -14,7 +14,6 @@ import {
   updateInsuranceLine,
   type InsuranceLine,
 } from '../../../../lib/insurer/insurance-line-api';
-import { ApiError } from '../../../../lib/auth/api-client';
 import {
   Card,
   ErrorState,
@@ -27,6 +26,7 @@ import {
 } from '../../../../components/ui';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 /*
  * THE OFFICE'S OWN ADDITIONS TO THE INSURANCE-LINE VOCABULARY.
@@ -91,7 +91,7 @@ export default function InsuranceLinesPage() {
     } catch (err) {
       setRows(null);
       setLoadError(
-        err instanceof ApiError ? err.message : t('lineAdminLoadError'),
+        actionErrorText(err, t, 'lineAdminLoadError'),
       );
     }
   }, [t]);
@@ -117,7 +117,7 @@ export default function InsuranceLinesPage() {
       // The server's own sentence when it has one: a collision with a standard line
       // and a collision with this office's own addition are different problems.
       setActionError(
-        err instanceof ApiError ? err.message : t('lineAdminAddError'),
+        actionErrorText(err, t, 'lineAdminAddError'),
       );
     } finally {
       setBusy(false);
@@ -135,7 +135,7 @@ export default function InsuranceLinesPage() {
         await load();
       } catch (err) {
         setActionError(
-          err instanceof ApiError ? err.message : t('lineAdminSaveError'),
+          actionErrorText(err, t, 'lineAdminSaveError'),
         );
       } finally {
         setBusy(false);

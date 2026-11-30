@@ -27,6 +27,7 @@ import {
 import { hasPermission } from '../../../lib/auth/permissions';
 import { SlaHolidayCalendar } from '../../../components/sla/SlaHolidayCalendar';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from "../../../lib/i18n/action-error";
 
 const STATUSES: (SlaPolicyStatus | "ALL")[] = [
   "ALL",
@@ -79,9 +80,7 @@ export default function SlaPoliciesPage() {
         setLoadError(
           err instanceof ApiError && err.status === 403
             ? permissionRefusal(t, 'slapRefusalAct', 'sla.policy.read')
-            : err instanceof ApiError
-              ? err.message
-              : t('slapCouldNotLoadSlaPolicies'),
+            : actionErrorText(err, t, 'slapCouldNotLoadSlaPolicies'),
         );
       }
     },
@@ -106,9 +105,7 @@ export default function SlaPoliciesPage() {
       await load(status);
     } catch (err) {
       setActionError(
-        err instanceof ApiError
-          ? err.message
-          : t('slapThatActionFailedTryAgain'),
+        actionErrorText(err, t, 'slapThatActionFailedTryAgain'),
       );
     } finally {
       setBusy(false);

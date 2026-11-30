@@ -17,7 +17,6 @@ import {
   type MfaEnrollResponse,
   type TrustedDevice,
 } from '../../../../lib/auth/auth-api';
-import { ApiError } from '../../../../lib/auth/api-client';
 import {
   buttonDisabledStyle,
   buttonStyle,
@@ -33,6 +32,7 @@ import {
 } from '../../../../components/auth/PasswordRequirements';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatDateTime } from '../../../../lib/i18n/format';
+import { actionErrorText, authErrorText } from '../../../../lib/i18n/action-error';
 
 export default function SecuritySettingsPage() {
   const router = useRouter();
@@ -99,7 +99,14 @@ export default function SecuritySettingsPage() {
       .catch((err: unknown) => {
         if (cancelled) return;
         setDeviceError(
-          err instanceof ApiError ? err.message : t('authGenericError'),
+          /*
+           * ⛔ `actionErrorText` AND NOT `authErrorText` HERE, which is the distinction worth
+           * reading. This is an authenticated READ of the trusted-device list, so a 401 really is
+           * the session having ended and her #34 «انتهت جلستك. ادخل مرة أخرى.» is the right
+           * sentence. Only the two CREDENTIAL checks on this screen — the authenticator code and
+           * the current password — mean something else by a 401.
+           */
+          actionErrorText(err, t, 'authGenericError'),
         );
         // null would render the loading state forever; an empty list beside
         // the error line says "we tried, and could not".
@@ -122,7 +129,8 @@ export default function SecuritySettingsPage() {
     try {
       setEnrollment(await enrollTotp());
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('secEnrollError'));
+      // ⛔ An authenticated act: a 401 is the session, not a credential. See the read above.
+      setError(actionErrorText(err, t, 'secEnrollError'));
     } finally {
       setIsBusy(false);
     }
@@ -142,7 +150,7 @@ export default function SecuritySettingsPage() {
         code,
       });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('secInvalidCode'));
+      setError(authErrorText(err, t, 'secInvalidCode'));
       setIsBusy(false);
       return;
     }
@@ -185,7 +193,7 @@ export default function SecuritySettingsPage() {
     } catch (err) {
       // The server's own wording: a wrong current password, or a reuse of one
       // of the last five, which only the server can know.
-      setPwError(err instanceof ApiError ? err.message : t('authGenericError'));
+      setPwError(authErrorText(err, t, 'authGenericError'));
     } finally {
       setIsChangingPassword(false);
     }
@@ -202,7 +210,8 @@ export default function SecuritySettingsPage() {
       setDevices(await listTrustedDevices());
     } catch (err) {
       setDeviceError(
-        err instanceof ApiError ? err.message : t('authGenericError'),
+        // ⛔ An authenticated act: a 401 is the session, not a credential.
+        actionErrorText(err, t, 'authGenericError'),
       );
     } finally {
       setRevoking(null);

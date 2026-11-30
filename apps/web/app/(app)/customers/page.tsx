@@ -18,6 +18,7 @@ import type { TranslationKey } from '../../../lib/i18n/translations';
 import type { CustomerStatus, CustomerType } from '../../../lib/customer/customer-api';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const TYPE_LABEL_KEY: Record<CustomerType, TranslationKey> = {
   INDIVIDUAL: 'customerTypeIndividual',
@@ -69,9 +70,7 @@ export default function CustomersPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'customersRefusalAct', 'customer.read')
-          : err instanceof ApiError
-            ? err.message
-            : t('commonTryAgain'),
+          : actionErrorText(err, t, 'commonTryAgain'),
       );
     }
   }, [t]);

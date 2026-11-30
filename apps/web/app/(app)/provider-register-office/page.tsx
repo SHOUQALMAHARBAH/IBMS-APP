@@ -2,7 +2,6 @@
 
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../../lib/auth/auth-context';
-import { ApiError } from '../../../lib/auth/api-client';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
@@ -26,6 +25,7 @@ import {
   type ReferenceRow,
   type RegisteredOffice,
 } from '../../../lib/provider/office-registration-api';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /**
  * MODULE 0-ب ITEM (d) — THE REGISTRATION SCREEN, SECTIONED BY THE DICTIONARY'S OWN GROUPS.
@@ -314,7 +314,7 @@ export default function RegisterBrokerageOfficePage() {
       // names what to do about it — a screen that replaced them with "could not register" would make
       // a duplicate establishment number indistinguishable from an art. 3/a breach.
       setSubmitError(
-        error instanceof ApiError ? error.message : t('regOfficeLoadError'),
+        actionErrorText(error, t, 'regOfficeLoadError'),
       );
     } finally {
       setSubmitting(false);

@@ -29,6 +29,7 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { formatDate } from '../../../lib/i18n/format';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const cell: CSSProperties = {
   padding: '0.35rem 0.75rem',
@@ -74,9 +75,7 @@ export default function BcpDrPlansPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'bcpRefusalAct', 'bcp-dr.manage')
-          : err instanceof ApiError
-            ? err.message
-            : t('bcpLoadError'),
+          : actionErrorText(err, t, 'bcpLoadError'),
       );
     }
   }, [t]);
@@ -101,7 +100,7 @@ export default function BcpDrPlansPage() {
       setRpoHours('');
       await load();
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : t('bcpCreateError'));
+      setActionError(actionErrorText(err, t, 'bcpCreateError'));
     }
   }
 
@@ -117,7 +116,7 @@ export default function BcpDrPlansPage() {
       setTestingId(null);
       await load();
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : t('bcpRecordTestError'));
+      setActionError(actionErrorText(err, t, 'bcpRecordTestError'));
     }
   }
 

@@ -18,7 +18,8 @@ import {
  * its message by accident.
  */
 import { useLanguage } from '../../lib/i18n/language-context';
-import { fieldErrors, refusalSentence } from '../../lib/i18n/field-error';
+import { fieldErrors, fieldSummaryLine, refusalSentence } from '../../lib/i18n/field-error';
+import { useFocusFirstFieldError } from '../../lib/i18n/use-field-errors';
 import { FieldError, Hint } from '../ui/Field';
 import { formatDateTime, formatMoney } from '../../lib/i18n/format';
 import type { RfqInsurerSubmission } from '../../lib/rfq/rfq-api';
@@ -162,6 +163,8 @@ export function QuotationsSection({
    * "that box is wrong" and belongs under the box. Keyed by the DTO property name the server sends.
    */
   const [fieldErrorsByName, setFieldErrorsByName] = useState<Record<string, string>>({});
+  /* OWNER DECISION 176 RULING 2 — focus moves to the first wrong field after a refusal. */
+  useFocusFirstFieldError(fieldErrorsByName);
   const [busy, setBusy] = useState(false);
 
   /*
@@ -277,14 +280,17 @@ export function QuotationsSection({
       setFormError(
         Object.keys(perField).length > 0
           ? /*
-             * ⚠️ NO LINE ABOVE THE FORM, AND THAT IS A REPORTED EMPTY CELL. Her answer «أ» adds a
-             * summary line when more than one field is wrong — «في خانات تحتاج تصحيح» — but that
-             * phrase appears inside her QUESTION rather than in the ratified sentence table, and
-             * composing it would be making a sentence out of a description of one. ⟶ Every wrong
-             * field carries its own sentence and there is no summary; `fieldErrorCount` is ready
-             * for the day she gives the words.
+             * OWNER DECISION 176 RULING 2 — «بعض الخانات تحتاج تصحيحاً.», above the form, and ONLY
+             * when two or more fields are wrong. With one wrong field the sentence under it already
+             * names it, and a summary saying «some fields» over a single marked box is vaguer than
+             * the sentence beneath it.
+             *
+             * ⚠️ THIS WAS A REPORTED EMPTY CELL, AND REFUSING TO COMPOSE IT WAS RIGHT. Message 61
+             * declined «في خانات تحتاج تصحيح» — the phrase from her QUESTION rather than from the
+             * ratified table — and her sentence differs from it three times over: it opens with
+             * «بعض», it carries the tanween on «تصحيحاً», and it ends with a full stop.
              */
-            null
+            fieldSummaryLine(perField, t)
           : (refusalSentence(err, t) ?? t('quoteSaveError')),
       );
     } finally {

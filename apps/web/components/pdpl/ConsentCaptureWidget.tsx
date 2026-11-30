@@ -14,6 +14,7 @@ import {
 import { ApiError } from '../../lib/auth/api-client';
 import { hasPermission } from '../../lib/auth/permissions';
 import { permissionRefusal } from '../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 // Part D §5.1 — the shared, reusable consent-capture control mounted at each
 // of the backlog's named touchpoints that already has an existing customer-
@@ -69,9 +70,7 @@ export function ConsentCaptureWidget({
       setError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'consWidgetRefusalAct', 'consent.manage')
-          : err instanceof ApiError
-            ? err.message
-            : t('consStatusLoadError'),
+          : actionErrorText(err, t, 'consStatusLoadError'),
       );
     }
   }, [customerId, insuredPersonId, purpose, t]);
@@ -97,7 +96,7 @@ export function ConsentCaptureWidget({
       await load();
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : t('consCaptureFailed'),
+        actionErrorText(err, t, 'consCaptureFailed'),
       );
     } finally {
       setBusy(false);
@@ -114,7 +113,7 @@ export function ConsentCaptureWidget({
       await load();
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : t('consWithdrawError'),
+        actionErrorText(err, t, 'consWithdrawError'),
       );
     } finally {
       setBusy(false);

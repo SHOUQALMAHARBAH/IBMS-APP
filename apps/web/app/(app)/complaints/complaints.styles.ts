@@ -59,3 +59,20 @@ export const actionBlockStyle: CSSProperties = {
   flexDirection: 'column',
   gap: 'var(--space-2)',
 };
+
+/**
+ * THE LINE ABOVE THE LOG FORM — OWNER DECISION 176 RULING 2.
+ *
+ * ⚠️ DECLARED HERE RATHER THAN AT THE CALL SITE, AND `check:inline-styles` IS WHY. Written inline it
+ * took SCREEN_BUDGET from 1043 to 1044, and that budget may only FALL — so the gate refused the
+ * commit and named this file as the destination. The seventeenth batch running that it has caught
+ * its own author.
+ *
+ * ⛔ `--danger-ink` and not a literal: `check:literal-colours` refuses one, and the token is what
+ * carries a value meeting contrast in BOTH themes. `margin: 0` because the form is a grid and the
+ * gap belongs to the container.
+ */
+export const logFormBannerStyle: CSSProperties = {
+  color: 'var(--danger-ink)',
+  margin: 0,
+};

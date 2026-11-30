@@ -300,7 +300,7 @@ test("a screening hit is reported as work, and says the rows WERE imported", asy
   await expect(screening).toContainText("sanctions review queue");
 });
 
-test("renders the API's own refusal rather than a generic failure", async ({ page }) => {
+test("a refused mapping shows her sentence, and never our column name", async ({ page }) => {
   await mockAuth(page, ["OFFICE_ADMINISTRATOR"]);
   // THE REGISTER LOADS ON MOUNT, so every test that reaches this screen has to mock it — otherwise
   // its load error renders a SECOND `role="alert"` in `main` and the refusal test below becomes a
@@ -321,9 +321,21 @@ test("renders the API's own refusal rather than a generic failure", async ({ pag
 
   // The server knows which column it could not find; a generic "could not import" would send the
   // reader back to the file instead of to the mapping.
+  /*
+   * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THE SERVER'S OWN ENGLISH, and that sentence
+   * NAMED ONE OF OUR COLUMNS: «must name a column for "legalName"». It was true of the code it
+   * named and would have passed forever, and it is the clearest case in this batch of a test
+   * pinning the exact defect — a column name, in English, on an Arabic-first screen.
+   *
+   * ⚠️ AND THE LOSS IS REAL AND REPORTED: that sentence told the reader WHICH column their mapping
+   * was missing. Her #32 does not. Closing it properly needs an error CODE carrying the column, the
+   * way the email deployment gap got one in this batch.
+   */
   await expect(page.locator("main").getByRole("alert")).toContainText(
-    'must name a column for "legalName"',
+    "Something went wrong",
   );
+  // ⛔ AND OUR COLUMN NAME IS NOWHERE — the direction that matters, anchored on the line above.
+  await expect(page.locator("main").getByRole("alert")).not.toContainText("legalName");
 });
 
 test("a role without customer.bulk-import is refused the screen by name", async ({

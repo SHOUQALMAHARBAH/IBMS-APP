@@ -34,6 +34,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionMayBeMissing, permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
+import { refusalSentence } from '../../../lib/i18n/field-error';
 
 const cell: CSSProperties = {
   padding: '0.35rem 0.75rem',
@@ -112,9 +113,7 @@ export default function DocumentsPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'docRefusalAct', 'document.read')
-          : err instanceof ApiError
-            ? err.message
-            : t('docLoadError'),
+          : actionErrorText(err, t, 'docLoadError'),
       );
     }
   }, [t]);
@@ -172,9 +171,14 @@ export default function DocumentsPage() {
       await load(policyId);
     } catch (err) {
       setActionError(
-        err instanceof ApiError
-          ? err.message
-          : permissionMayBeMissing(t, 'docUnlockAct', 'document.delete-override'),
+        /*
+         * OWNER DECISION 172. The fallback is a CALL returning a resolved sentence, so this takes
+         * `refusalSentence` directly. ⚠️ And the ordering is unchanged: a 403 still reaches
+         * `permissionMayBeMissing` — `refusalSentence` deliberately answers nothing for a 403,
+         * because her #26 needs the ACT in Arabic and only the calling screen knows it.
+         */
+        refusalSentence(err, t) ??
+          permissionMayBeMissing(t, 'docUnlockAct', 'document.delete-override'),
       );
     }
   }
@@ -201,9 +205,7 @@ export default function DocumentsPage() {
       setSummaryError(
         err instanceof ApiError && err.status === 404
           ? t('docPolicyNotFound')
-          : err instanceof ApiError
-            ? err.message
-            : t('docComputeError'),
+          : actionErrorText(err, t, 'docComputeError'),
       );
     } finally {
       setSummaryBusy(false);

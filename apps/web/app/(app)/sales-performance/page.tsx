@@ -23,6 +23,7 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const statRow: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', margin: '1rem 0' };
 const formStyle: CSSProperties = { margin: '1rem 0', display: 'grid', gap: 'var(--space-2)', maxWidth: '26rem' };
@@ -85,9 +86,7 @@ export default function SalesPerformancePage() {
         setLoadError(
           err instanceof ApiError && err.status === 403
             ? permissionRefusal(t, 'spRefusalAct', 'dashboard.sales.view')
-            : err instanceof ApiError
-              ? err.message
-              : t('spLoadError'),
+            : actionErrorText(err, t, 'spLoadError'),
         );
       } finally {
         setHasLookedUp(true);
@@ -141,7 +140,7 @@ export default function SalesPerformancePage() {
         periodLabel: periodLabel || undefined,
       });
     } catch (err) {
-      setTargetError(err instanceof ApiError ? err.message : t('spSaveTargetError'));
+      setTargetError(actionErrorText(err, t, 'spSaveTargetError'));
     }
   }
 

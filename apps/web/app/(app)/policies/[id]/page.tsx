@@ -30,6 +30,7 @@ import {
   profileGridStyle,
 } from '../../../../components/prospect/prospect.styles';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 /**
  * DERIVED from the API client's own `Policy`, not re-declared beside it.
@@ -90,9 +91,7 @@ export default function PolicyDetailPage() {
       setLoadError(
         err instanceof ApiError && err.status === 404
           ? t('poldNotFound')
-          : err instanceof ApiError
-            ? err.message
-            : t('poldPleaseTryAgain'),
+          : actionErrorText(err, t, 'poldPleaseTryAgain'),
       );
     } finally {
       setIsLoading2(false);

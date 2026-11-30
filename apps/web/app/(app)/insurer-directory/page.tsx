@@ -31,6 +31,7 @@ import {
 } from '../../../components/insurer/insurer.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /**
  * The cross-office insurer directory.
@@ -93,10 +94,21 @@ export default function InsurerDirectoryPage() {
       } catch (err) {
         setEntries(null);
         if (err instanceof ApiError && err.status === 422) {
-          // The one refusal that must not look like "no results". The API's own message names the
-          // code it rejected; ours adds what to do, because a person seeing this picked from a list
-          // and needs to know the list is the answer.
-          setLineError(`${err.message} ${t('insDirUnknownLine')}`);
+          /*
+           * The one refusal that must not look like "no results".
+           *
+           * 🔴 AND THE SENTENCE BEFORE THIS ONE WAS FALSE AFTER OWNER DECISION 172, SO IT IS
+           * CORRECTED AND KEPT: «The API's own message names the code it rejected; ours adds what
+           * to do, because a person seeing this picked from a list and needs to know the list is
+           * the answer.» The first half was true and is now forbidden — the api's message is
+           * English naming our own column, which is what this decision removes.
+           *
+           * ⟶ The screen's own half is all that is rendered, and it is the half that says what to
+           * do. ⚠️ What is lost is WHICH code was rejected, and that is reported rather than
+           * papered over: a reader who picked from a list does not need the token, and a reader
+           * who typed one cannot, because the control is a list.
+           */
+          setLineError(t('insDirUnknownLine'));
           setLoadError(null);
           return;
         }
@@ -106,9 +118,7 @@ export default function InsurerDirectoryPage() {
             ? t('insMfaRequired')
             : err instanceof ApiError && err.status === 403
               ? permissionRefusal(t, 'insDirRefusalAct', 'insurer.directory.read')
-            : err instanceof ApiError
-              ? err.message
-              : t('insDirLoadError'),
+            : actionErrorText(err, t, 'insDirLoadError'),
         );
       }
     },

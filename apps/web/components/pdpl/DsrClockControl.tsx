@@ -8,11 +8,11 @@ import {
   resumeDsrSla,
   type DataSubjectRequest,
 } from '../../lib/pdpl/dsr-api';
-import { ApiError } from '../../lib/auth/api-client';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { errorStyle } from '../auth/auth-form.styles';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 /*
  * STOPPING ONE REQUEST'S STATUTORY CLOCK, FROM THE REQUEST.
@@ -71,7 +71,7 @@ export function DsrClockControl({
     try {
       setClock((await getDsr(requestId)).slaClock ?? null);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('dsrClockLoadError'));
+      setError(actionErrorText(err, t, 'dsrClockLoadError'));
     } finally {
       setBusy(false);
     }
@@ -88,7 +88,7 @@ export function DsrClockControl({
       } catch (err) {
         // The server's own sentence when it has one — "no running clock to pause" and
         // "this request is closed" are different problems.
-        setError(err instanceof ApiError ? err.message : t('dsrClockActionError'));
+        setError(actionErrorText(err, t, 'dsrClockActionError'));
       } finally {
         setBusy(false);
       }

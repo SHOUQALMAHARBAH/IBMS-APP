@@ -29,6 +29,7 @@ import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const ROLES = [
   'dpia.review',
@@ -80,9 +81,7 @@ export default function DpiaScreeningsPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'dpiaRefusalAct', 'dpia.review')
-          : err instanceof ApiError
-            ? err.message
-            : t('dpiaLoadError'),
+          : actionErrorText(err, t, 'dpiaLoadError'),
       );
     }
   }, [t]);
@@ -105,7 +104,7 @@ export default function DpiaScreeningsPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('dpiaActionError'),
+        actionErrorText(err, t, 'dpiaActionError'),
       );
     } finally {
       setBusy(false);

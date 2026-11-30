@@ -34,6 +34,7 @@ import {
   type InvoiceListRow,
 } from '../../../lib/finance/invoice-api';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 
 
@@ -90,9 +91,7 @@ export default function BankReconciliationPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'brRefusalAct', 'reconciliation-exception.investigate')
-          : err instanceof ApiError
-            ? err.message
-            : t('brLoadError'),
+          : actionErrorText(err, t, 'brLoadError'),
       );
     }
   }, [t]);
@@ -173,7 +172,7 @@ export default function BankReconciliationPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('brDetectError'),
+        actionErrorText(err, t, 'brDetectError'),
       );
     } finally {
       setBusy(false);
@@ -188,7 +187,7 @@ export default function BankReconciliationPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('brActionError'),
+        actionErrorText(err, t, 'brActionError'),
       );
     } finally {
       setBusy(false);

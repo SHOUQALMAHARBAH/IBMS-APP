@@ -42,6 +42,8 @@ import {
 import { pageStackStyle } from "../../../../components/lead/lead.styles";
 import { useLanguage } from "../../../../lib/i18n/language-context";
 import { permissionMayBeMissing, permissionRefusal } from '../../../../lib/i18n/permission-refusal';
+import { actionErrorText } from "../../../../lib/i18n/action-error";
+import { refusalSentence } from "../../../../lib/i18n/field-error";
 
 const sectionStyle: CSSProperties = { margin: "1.75rem 0" };
 
@@ -126,9 +128,7 @@ export default function VendorDetailPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'vendRefusalAct', 'vendor.read')
-          : err instanceof ApiError
-            ? err.message
-            : t("vendLoadError"),
+          : actionErrorText(err, t, "vendLoadError"),
       );
     }
   }, [vendorId, t]);
@@ -155,7 +155,7 @@ export default function VendorDetailPage() {
       setVendor(await setVendorRiskTier(vendorId, riskTier));
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t("vendTierError"),
+        actionErrorText(err, t, "vendTierError"),
       );
     }
   }
@@ -166,7 +166,7 @@ export default function VendorDetailPage() {
       setVendor(await recordVendorAnnualReview(vendorId));
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t("vendReviewError"),
+        actionErrorText(err, t, "vendReviewError"),
       );
     }
   }
@@ -177,7 +177,7 @@ export default function VendorDetailPage() {
       setVendor(await terminateVendor(vendorId, dataReturnAttested));
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t("vendTerminateError"),
+        actionErrorText(err, t, "vendTerminateError"),
       );
     }
   }
@@ -188,7 +188,7 @@ export default function VendorDetailPage() {
       setVendor(await revokeVendorAccess(vendorId));
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t("vendRevokeError"),
+        actionErrorText(err, t, "vendRevokeError"),
       );
     }
   }
@@ -199,7 +199,7 @@ export default function VendorDetailPage() {
       setReadiness(await getVendorDataShareReadiness(vendorId));
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t("vendReadinessError"),
+        actionErrorText(err, t, "vendReadinessError"),
       );
     }
   }
@@ -211,7 +211,7 @@ export default function VendorDetailPage() {
       await loadDpas();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t("vendDpaCreateError"),
+        actionErrorText(err, t, "vendDpaCreateError"),
       );
     }
   }
@@ -223,7 +223,7 @@ export default function VendorDetailPage() {
       await loadDpas();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t("vendDpaSignError"),
+        actionErrorText(err, t, "vendDpaSignError"),
       );
     }
   }
@@ -235,7 +235,9 @@ export default function VendorDetailPage() {
       await loadDpas();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : permissionMayBeMissing(t, 'vendDpaApproveAct', 'dpa.approve'),
+        // OWNER DECISION 172 — a resolved sentence as the fallback, so `refusalSentence` directly.
+        refusalSentence(err, t) ??
+          permissionMayBeMissing(t, 'vendDpaApproveAct', 'dpa.approve'),
       );
     }
   }

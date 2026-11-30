@@ -42,6 +42,7 @@ import { useLanguage } from '../../../../lib/i18n/language-context';
 import type { TranslationKey } from '../../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { insurerDisplayName } from '../../../../lib/i18n/names';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 /**
  * One insurer, and the act of stopping or resuming work with them.
@@ -165,7 +166,7 @@ export default function InsurerDetailPage() {
       setConfirming(null);
       setImpact(null);
     } catch (err) {
-      setStatusError(err instanceof ApiError ? err.message : t('insStatusError'));
+      setStatusError(actionErrorText(err, t, 'insStatusError'));
     } finally {
       setBusy(false);
     }
@@ -344,9 +345,7 @@ export default function InsurerDetailPage() {
                       setInsurer(await clearFinancialStrengthRating(id));
                     } catch (err) {
                       setRatingError(
-                        err instanceof ApiError
-                          ? err.message
-                          : t('insListLoadError'),
+                        actionErrorText(err, t, 'insListLoadError'),
                       );
                     } finally {
                       setBusy(false);

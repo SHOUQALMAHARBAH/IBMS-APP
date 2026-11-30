@@ -199,7 +199,7 @@ test.describe("the self-approval report", () => {
     );
   });
 
-  test("the report failing does not blank the scan, and says so in its own words", async ({
+  test("the report failing does not blank the scan, and says so in HER words", async ({
     page,
   }) => {
     await mockReport(page, { declaredStatus: 500 });
@@ -208,7 +208,16 @@ test.describe("the self-approval report", () => {
     // Its own error, in the API's words — and the section that still works is still there. Two questions,
     // two answers: a reviewer needs whichever half is available.
     const section = page.getByTestId("declared-acts");
+    /*
+     * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THE SERVER'S OWN ENGLISH («could not be produced»).
+     * True of the code it named; the api has no message i18n, so it reached an Arabic-first screen
+     * in English. ⚠️ The loss is real and reported: closing it needs an error CODE on this refusal.
+     * ⛔ Both directions — her sentence present, the api's prose ABSENT.
+     */
     await expect(section.getByRole("alert")).toContainText(
+      "Something went wrong",
+    );
+    await expect(section.getByRole("alert")).not.toContainText(
       "could not be produced",
     );
     await expect(page.getByText("Pairs scanned")).toBeVisible();

@@ -64,7 +64,13 @@ export class ApiError extends Error {
  * validator text may surface as UI copy. It also only ever appears when the WEB sent something
  * invalid, so for a broker it is never actionable: the honest line is the screen's own.
  *
- * Use `actionErrorText` rather than reading this directly at a call site.
+ * ⚠️ AND IT HAS NO CALL SITE TODAY — OWNER DECISION 172, message 62. `actionErrorText` was its one
+ * caller and now delegates to `refusalSentence`, which discriminates on the error CODE instead, so
+ * nothing needs to ask this question in order to withhold the text. It is KEPT rather than deleted
+ * because the LIVE half of the same fact is the `Array.isArray` parse below, which three comments
+ * in this file explain by naming this predicate — deleting it would leave those pointing at
+ * nothing. ⛔ A screen must not start calling it: a screen that can see the field messages is a
+ * screen one edit away from rendering them.
  */
 export function isFieldValidationError(err: unknown): boolean {
   return err instanceof ApiError && (err.fieldMessages?.length ?? 0) > 0;

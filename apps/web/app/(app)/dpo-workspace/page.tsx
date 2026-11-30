@@ -22,6 +22,7 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const ROLES = ['dpo-workspace.view'];
 
@@ -45,9 +46,7 @@ export default function DpoWorkspacePage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'dpowRefusalAct', 'dpo-workspace.view')
-          : err instanceof ApiError
-            ? err.message
-            : t('dpowLoadError'),
+          : actionErrorText(err, t, 'dpowLoadError'),
       );
     }
   }, [t]);

@@ -5,7 +5,6 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import Link from 'next/link';
 import { redirect, useRouter } from 'next/navigation';
 import { signup } from '../../../lib/auth/auth-api';
-import { ApiError } from '../../../lib/auth/api-client';
 import {
   buttonStyle,
   errorStyle,
@@ -14,6 +13,7 @@ import {
   labelStyle,
 } from '../../../components/auth/auth-form.styles';
 import { AuthFrame } from '../../../components/ui';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /**
  * ROW 66 — THE ROUTE IS CLOSED AND THE CODE STAYS. Owner decision, 2026-11-07.
@@ -88,7 +88,7 @@ export default function SignupPage() {
       await signup({ fullName, email, password });
       router.push('/login');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('authGenericError'));
+      setError(actionErrorText(err, t, 'authGenericError'));
     } finally {
       setIsSubmitting(false);
     }

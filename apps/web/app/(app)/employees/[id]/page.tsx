@@ -51,6 +51,7 @@ import {
 } from '../../../../lib/load-independently';
 import { CbjApprovalPanel } from '../../../../components/supporting-operations/CbjApprovalPanel';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
 const formStyle: CSSProperties = {
@@ -127,9 +128,7 @@ export default function EmployeeDetailPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'empdRefusalAct', 'employee.read')
-          : err instanceof ApiError
-            ? err.message
-            : t('empdLoadError'),
+          : actionErrorText(err, t, 'empdLoadError'),
       );
     }
   }, [employeeId, t]);
@@ -208,7 +207,7 @@ export default function EmployeeDetailPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('empdLoginError'),
+        actionErrorText(err, t, 'empdLoginError'),
       );
     } finally {
       setBusy(false);
@@ -223,7 +222,7 @@ export default function EmployeeDetailPage() {
       setRevealedValue(result.value);
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('empdRevealError'),
+        actionErrorText(err, t, 'empdRevealError'),
       );
     }
   }
@@ -241,7 +240,7 @@ export default function EmployeeDetailPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('empdRecordTrainingError'),
+        actionErrorText(err, t, 'empdRecordTrainingError'),
       );
     }
   }
@@ -253,7 +252,7 @@ export default function EmployeeDetailPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('empdCompleteTrainingError'),
+        actionErrorText(err, t, 'empdCompleteTrainingError'),
       );
     }
   }
@@ -265,7 +264,7 @@ export default function EmployeeDetailPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('empdTerminateError'),
+        actionErrorText(err, t, 'empdTerminateError'),
       );
     }
   }
@@ -283,7 +282,7 @@ export default function EmployeeDetailPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('empdChecklistUpdateError'),
+        actionErrorText(err, t, 'empdChecklistUpdateError'),
       );
     }
   }
@@ -295,7 +294,7 @@ export default function EmployeeDetailPage() {
       await load();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : t('empdChecklistCompleteError'),
+        actionErrorText(err, t, 'empdChecklistCompleteError'),
       );
     }
   }

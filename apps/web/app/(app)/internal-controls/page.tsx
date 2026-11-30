@@ -32,6 +32,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDateTime, formatNumber } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { makerCheckerEntityLabel } from '../../../lib/audit-trail/record-entity-types';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /*
  * WHAT WAS HERE, AND WHY IT IS GONE.
@@ -118,7 +119,7 @@ export default function InternalControlsPage() {
     } catch (err) {
       setDeclared(null);
       setDeclaredError(
-        err instanceof ApiError ? err.message : t('icDeclaredLoadError'),
+        actionErrorText(err, t, 'icDeclaredLoadError'),
       );
     }
   }, [t]);
@@ -132,9 +133,7 @@ export default function InternalControlsPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'icRefusalAct', 'internal-controls.view')
-          : err instanceof ApiError
-            ? err.message
-            : t('icRunError'),
+          : actionErrorText(err, t, 'icRunError'),
       );
     }
   }, [t]);

@@ -31,6 +31,7 @@ import { FigurePeriod } from '../../../../components/ui';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../../components/ui/EntitySearch';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 export default function PolicyDashboardPage() {
   const { language, t, tPlural } = useLanguage();
@@ -73,9 +74,7 @@ export default function PolicyDashboardPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'dpolRefusalAct', 'dashboard.policy.view')
-          : err instanceof ApiError
-            ? err.message
-            : t('dpolLoadError'),
+          : actionErrorText(err, t, 'dpolLoadError'),
       );
     }
   }, [

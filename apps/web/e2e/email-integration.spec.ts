@@ -229,6 +229,19 @@ test("states the deployment gap in the reader's own terms, without the variable 
       route.fulfill({
         status: 422,
         json: {
+          /*
+           * 🔴 THE CODE IS WHAT THE SCREEN READS NOW — OWNER DECISION 172, message 62.
+           *
+           * These fixtures were WRONG, not the screen: `isDeploymentGap` recognised this refusal by
+           * a PROSE MATCH on the api's message, which makes a sentence a wire format. The api sends
+           * a code now and the screen matches on it, so a mock without the code mocks a refusal the
+           * api no longer sends — the message-47 §33 class, where five fixtures mocking a stale wire
+           * shape crashed a screen.
+           *
+           * ⛔ The message STAYS: it names the environment variables, and a test below asserts a
+           * System/Security Administrator still sees them.
+           */
+          code: "EMAIL_OAUTH_APP_NOT_CONFIGURED",
           message:
             "No OAuth application is configured on this deployment for MICROSOFT365. Set the EMAIL_MS_CLIENT_ID / _CLIENT_SECRET / _REDIRECT_URI environment variables.",
         },
@@ -259,6 +272,8 @@ test("shows the variable names to a System/Security Administrator, who can act o
       route.fulfill({
         status: 422,
         json: {
+          // The code the api sends and `isDeploymentGap` reads — see the first fixture's note.
+          code: "EMAIL_OAUTH_APP_NOT_CONFIGURED",
           message:
             "No OAuth application is configured on this deployment for MICROSOFT365. Set the EMAIL_MS_CLIENT_ID / _CLIENT_SECRET / _REDIRECT_URI environment variables.",
         },
@@ -420,6 +435,8 @@ test("a differently NAMED role holding diagnostics.view sees the raw detail", as
       route.fulfill({
         status: 422,
         json: {
+          // The code the api sends and `isDeploymentGap` reads — see the first fixture's note.
+          code: "EMAIL_OAUTH_APP_NOT_CONFIGURED",
           message:
             "No OAuth application is configured on this deployment for MICROSOFT365. Set the EMAIL_MS_CLIENT_ID / _CLIENT_SECRET / _REDIRECT_URI environment variables.",
         },
@@ -450,6 +467,8 @@ test("the same role WITHOUT diagnostics.view is refused the detail, and still to
       route.fulfill({
         status: 422,
         json: {
+          // The code the api sends and `isDeploymentGap` reads — see the first fixture's note.
+          code: "EMAIL_OAUTH_APP_NOT_CONFIGURED",
           message:
             "No OAuth application is configured on this deployment for MICROSOFT365. Set the EMAIL_MS_CLIENT_ID / _CLIENT_SECRET / _REDIRECT_URI environment variables.",
         },

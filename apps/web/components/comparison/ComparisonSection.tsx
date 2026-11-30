@@ -22,6 +22,7 @@ import {
 } from './comparison.styles';
 import { DeactivatedInsurerBadge } from '../insurer/DeactivatedInsurerBadge';
 import { insurerDisplayName } from '../../lib/i18n/names';
+import { actionErrorText } from '../../lib/i18n/action-error';
 
 interface Props {
   rfqId: string;
@@ -71,9 +72,7 @@ export function ComparisonSection({ rfqId, canBuildComparison }: Props) {
         setMatrix(null);
       } else {
         setLoadError(
-          err instanceof ApiError
-            ? err.message
-            : t('comparisonLoadError'),
+          actionErrorText(err, t, 'comparisonLoadError'),
         );
       }
     } finally {
@@ -105,9 +104,7 @@ export function ComparisonSection({ rfqId, canBuildComparison }: Props) {
       await load();
     } catch (err) {
       setBuildError(
-        err instanceof ApiError
-          ? err.message
-          : t('comparisonBuildError'),
+        actionErrorText(err, t, 'comparisonBuildError'),
       );
     } finally {
       setBusy(false);
@@ -130,9 +127,7 @@ export function ComparisonSection({ rfqId, canBuildComparison }: Props) {
       URL.revokeObjectURL(url);
     } catch (err) {
       setBuildError(
-        err instanceof ApiError
-          ? err.message
-          : t('comparisonDownloadError'),
+        actionErrorText(err, t, 'comparisonDownloadError'),
       );
     }
   }

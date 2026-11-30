@@ -27,6 +27,7 @@ import { groupLabelDisplayName } from '../../../lib/i18n/names';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import { formatLossRatio, formatMoney } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 // Module scope has no translator, so this maps to label KEYS and the
 // component resolves them — same shape as the DPIA screening questions.
@@ -56,9 +57,7 @@ export default function ClaimsAnalyticsPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'claRefusalAct', 'claims-analytics.view')
-          : err instanceof ApiError
-            ? err.message
-            : t('claLoadError'),
+          : actionErrorText(err, t, 'claLoadError'),
       );
     }
   }, [t]);

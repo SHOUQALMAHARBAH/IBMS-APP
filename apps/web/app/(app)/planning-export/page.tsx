@@ -24,6 +24,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
 const formStyle: CSSProperties = {
@@ -94,9 +95,7 @@ export default function PlanningExportPage() {
       setError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'pexRefusalAct', 'planning-export.generate')
-          : err instanceof ApiError
-            ? err.message
-            : t('pexExportError'),
+          : actionErrorText(err, t, 'pexExportError'),
       );
     } finally {
       setIsGenerating(false);

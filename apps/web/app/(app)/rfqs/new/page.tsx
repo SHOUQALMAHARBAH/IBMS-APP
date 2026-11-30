@@ -45,6 +45,8 @@ import {
   loadIndependently,
   namedFailures,
 } from '../../../../lib/load-independently';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
+import { refusalSentence } from '../../../../lib/i18n/field-error';
 
 function NewRfqForm({ opportunityId }: { opportunityId: string }) {
   const router = useRouter();
@@ -165,9 +167,7 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
         setLoadError(
           err instanceof ApiError && err.status === 403
             ? permissionRefusal(t, 'rfqNewRefusalAct', 'rfq.create')
-            : err instanceof ApiError
-              ? err.message
-              : t('rfqNewInsurerListLoadError'),
+            : actionErrorText(err, t, 'rfqNewInsurerListLoadError'),
         );
       }
     })();
@@ -216,8 +216,13 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
    *
    * ⛔ Read off the refusal's stable CODE and its `opportunityStatus` field, never its prose.
    * This screen holds only `?opportunityId=` and never fetches the record, so the refusal is the
-   * only thing that can tell it the stage. An unknown stage falls back to the server's own
-   * message rather than printing a raw enum token at a reader.
+   * only thing that can tell it the stage.
+   *
+   * ⚠️ AND THE SENTENCE THAT FOLLOWED THIS WAS CORRECTED BY OWNER DECISION 172, AND IS KEPT AS
+   * HISTORY: «An unknown stage falls back to the server's own message rather than printing a raw
+   * enum token at a reader.» Both halves were right about the enum token and wrong about the
+   * remedy — the server's message is English naming our own column. ⟶ An unknown stage now takes
+   * `refusalSentence`, so a reader gets one of her sentences and still never sees the token.
    */
   function refusalText(err: unknown): string {
     if (!(err instanceof ApiError)) return t('rfqNewCreateError');
@@ -231,7 +236,8 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
         return t('rfqOpportunityStatusRefusal', { status: t(key) });
       }
     }
-    return err.message;
+    // OWNER DECISION 172 — her sentences, and ⛔ never the raw enum token either way.
+    return refusalSentence(err, t) ?? t('rfqNewCreateError');
   }
 
   if (loadError) {

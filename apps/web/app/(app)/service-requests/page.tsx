@@ -82,9 +82,7 @@ export default function ServiceRequestsPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'srRefusalAct', 'service-request.manage')
-          : err instanceof ApiError
-            ? err.message
-            : t('srLoadError'),
+          : actionErrorText(err, t, 'srLoadError'),
       );
     }
   }, [t]);

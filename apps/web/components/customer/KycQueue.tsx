@@ -15,7 +15,6 @@ import {
   type KycStatus,
   type ScreeningHoldView,
 } from "../../lib/kyc/kyc-api";
-import { ApiError } from "../../lib/auth/api-client";
 import { ActionStatus } from '../ui';
 import { useAuth } from '../../lib/auth/auth-context';
 import {
@@ -28,6 +27,7 @@ import type { TranslationKey } from "../../lib/i18n/translations";
 import { errorStyle } from "../auth/auth-form.styles";
 import { smallButtonStyle } from "../lead/lead.styles";
 import { badgeStyle, queueCellStyle, queueTableStyle } from "./customer.styles";
+import { actionErrorText } from "../../lib/i18n/action-error";
 
 interface KycQueueProps {
   items: KycQueueRecord[];
@@ -140,7 +140,7 @@ export function KycQueue({ items, onItemChanged }: KycQueueProps) {
       await loadHolds();
     } catch (err) {
       const message =
-        err instanceof ApiError ? err.message : t("kycQueueActionFailed");
+        actionErrorText(err, t, "kycQueueActionFailed");
       setErrors((prev) => ({ ...prev, [id]: message }));
     } finally {
       setBusyId(null);

@@ -27,6 +27,7 @@ import { pageStackStyle, sectionStyle } from '../../../../components/lead/lead.s
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 // Client-side hint only — the backend enforces needs-assessment.create /
 // risk-profile.create on POST regardless (same convention as
@@ -65,9 +66,7 @@ function NewNeedsAssessmentFlow() {
       setLoadError(
         err instanceof ApiError && (err.status === 403 || err.status === 404)
           ? t('nanCustomerNotFound')
-          : err instanceof ApiError
-            ? err.message
-            : t('nanLoadError'),
+          : actionErrorText(err, t, 'nanLoadError'),
       );
     }
   }, [customerId, t]);
@@ -95,9 +94,7 @@ function NewNeedsAssessmentFlow() {
       setPriorClaims('');
     } catch (err) {
       setProfileError(
-        err instanceof ApiError
-          ? err.message
-          : t('nanCreateError'),
+        actionErrorText(err, t, 'nanCreateError'),
       );
     } finally {
       setCreatingProfile(false);

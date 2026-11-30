@@ -16,12 +16,27 @@ const ME_BASE = {
   stepUpFresh: true,
 };
 
-async function mockAuth(page: Page, roles: string[]) {
+/*
+ * ⚠️ IT TAKES THE LANGUAGE NOW. Every test in this file ran in English, which cannot see an Arabic
+ * sentence at all — and owner decision 172's sentences ARE the Arabic halves; the English ones are
+ * the engineer's. Message 61 hit the same thing on `policies.spec.ts` and recorded it: an assertion
+ * about her words, made on the English half, is a true assertion about the wrong half.
+ *
+ * The parameter DEFAULTS to "EN", so the twelve existing tests are untouched.
+ */
+async function mockAuth(
+  page: Page,
+  roles: string[],
+  languagePreference: "AR" | "EN" = "EN",
+) {
   await page.route("**/auth/refresh", (route) =>
     route.fulfill({ status: 200, json: { accessToken: "fake-access-token" } }),
   );
   await page.route("**/auth/me", (route) =>
-    route.fulfill({ status: 200, json: { ...ME_BASE, roles, permissions: permissionsForRoles(roles) } }),
+    route.fulfill({
+      status: 200,
+      json: { ...ME_BASE, languagePreference, roles, permissions: permissionsForRoles(roles) },
+    }),
   );
 }
 
@@ -206,4 +221,112 @@ test("the intake form's fields are reachable via keyboard", async ({ page }) => 
   await expect(fullNameInput).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Source")).toBeFocused();
+});
+
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ * OWNER DECISIONS 172 AND 176 ON THE LEAD INTAKE FORM.
+ *
+ * Before this, `POST /leads` refusing a mistyped telephone printed
+ * `contactPhone must match /^[+0-9()\s-]{7,20}$/ regular expression` on an Arabic screen.
+ *
+ * These RENDER the screen rather than reading the dictionary: `decision-172.strings.test.ts` proves
+ * the sentences are hers and `field-error.test.ts` proves the map cannot produce a column name, and
+ * neither can see a CALL SITE — message 58's recorded lesson.
+ */
+test("decision 172 — a refused lead field shows her sentence under that field", async ({ page }) => {
+  await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"], "AR");
+  await page.route("http://localhost:4000/leads**", (route) => {
+    if (route.request().method() !== "POST") {
+      return route.fulfill({ status: 200, json: LEADS });
+    }
+    return route.fulfill({
+      status: 400,
+      json: {
+        statusCode: 400,
+        // Still the English array — three things depend on that shape and none is a reader.
+        message: ["contactPhone must match /^[+0-9()\\s-]{7,20}$/ regular expression"],
+        error: "Bad Request",
+        code: "VALIDATION_FAILED",
+        fields: [{ field: "contactPhone", rule: "matches" }],
+      },
+    });
+  });
+
+  await page.goto("/leads");
+  await page.getByLabel("الاسم الكامل").fill("أحمد الزعبي");
+  await page.getByLabel("رقم الهاتف (اختياري)").fill("12");
+  await page.getByRole("button", { name: "إضافة عميل محتمل" }).click();
+
+  // HER #17, byte for byte, UNDER the field, with «{الخانة}» filled from this form's own label.
+  const underField = page.locator('[data-field-error="lead-phone-error"]');
+  await expect(underField).toHaveText("صيغة رقم الهاتف (اختياري) غير صحيحة.");
+
+  // AND THE WIRING IS REAL, NOT MERELY ADJACENT.
+  await expect(page.locator("#lead-phone")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#lead-phone")).toHaveAttribute(
+    "aria-describedby",
+    "lead-phone-error",
+  );
+
+  // ⛔ AND NEITHER OUR COLUMN NAME NOR THE REGULAR EXPRESSION IS ON THE SCREEN.
+  await expectNone(page.getByText("contactPhone", { exact: false }), underField);
+  await expectNone(page.getByText("regular expression", { exact: false }), underField);
+});
+
+test("decision 176 — two refused lead fields: the line, both sentences, focus on the first", async ({
+  page,
+}) => {
+  await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"], "AR");
+  await page.route("http://localhost:4000/leads**", (route) => {
+    if (route.request().method() !== "POST") {
+      return route.fulfill({ status: 200, json: LEADS });
+    }
+    return route.fulfill({
+      status: 400,
+      json: {
+        statusCode: 400,
+        message: [
+          "fullName must be longer than or equal to 3 characters",
+          "contactPhone must match /^[+0-9()\\s-]{7,20}$/ regular expression",
+        ],
+        error: "Bad Request",
+        code: "VALIDATION_FAILED",
+        /*
+         * ⚠️ TWO PLAIN TEXT INPUTS, AND NOT THE EMAIL. `#lead-email` is `type="email"`, so Chromium's
+         * own constraint validation refuses an invalid address and nothing is POSTed — the page then
+         * shows no error at all, which reads exactly like the screen failing to render her sentence.
+         */
+        fields: [
+          { field: "fullName", rule: "minLength", params: [3] },
+          { field: "contactPhone", rule: "matches" },
+        ],
+      },
+    });
+  });
+
+  await page.goto("/leads");
+  await page.getByLabel("الاسم الكامل").fill("أ");
+  await page.getByLabel("رقم الهاتف (اختياري)").fill("12");
+  await page.getByRole("button", { name: "إضافة عميل محتمل" }).click();
+
+  // 1 — HER LINE, above the form.
+  await expect(page.getByText("بعض الخانات تحتاج تصحيحاً.")).toBeVisible();
+
+  // 2 — AND BOTH FIELDS KEEP THEIR OWN SENTENCES, each naming its own box, and #5 carrying its FIGURE.
+  const nameError = page.locator('[data-field-error="lead-full-name-error"]');
+  const phoneError = page.locator('[data-field-error="lead-phone-error"]');
+  await expect(nameError).toHaveText("الاسم الكامل 3 أحرف على الأقل.");
+  await expect(phoneError).toHaveText("صيغة رقم الهاتف (اختياري) غير صحيحة.");
+
+  // 3 — AND BOTH ARE MARKED, while a field the server did not name is NOT.
+  await expect(page.locator("#lead-full-name")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#lead-phone")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#lead-source")).toHaveAttribute("aria-invalid", "false");
+
+  // 4 — AND FOCUS IS ON THE FIRST WRONG FIELD IN DOCUMENT ORDER, which is the full name.
+  await expect(page.locator("#lead-full-name")).toBeFocused();
+
+  await expectNone(page.getByText("must be longer than", { exact: false }), nameError);
 });

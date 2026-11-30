@@ -36,6 +36,8 @@ import {
 } from '../../../../components/insurance-program/insurance-program.styles';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { lineDisplayName } from '../../../../lib/i18n/names';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
+import { refusalSentence } from '../../../../lib/i18n/field-error';
 
 export default function InsuranceProgramDetailPage() {
   const { language, t } = useLanguage();
@@ -58,9 +60,7 @@ export default function InsuranceProgramDetailPage() {
       setLoadError(
         err instanceof ApiError && (err.status === 403 || err.status === 404)
           ? t('iprogdNotFound')
-          : err instanceof ApiError
-            ? err.message
-            : t('iprogdLoadError'),
+          : actionErrorText(err, t, 'iprogdLoadError'),
       );
     }
   }, [params.id, t]);
@@ -86,7 +86,11 @@ export default function InsuranceProgramDetailPage() {
     try {
       setProgram(await action(program.id));
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : failMessage);
+      /*
+       * OWNER DECISION 172. `failMessage` is a RESOLVED STRING, one per action, so this takes
+       * `refusalSentence` directly rather than `actionErrorText`, which wants a key.
+       */
+      setActionError(refusalSentence(err, t) ?? failMessage);
     } finally {
       setBusy(false);
     }
@@ -108,7 +112,7 @@ export default function InsuranceProgramDetailPage() {
         return;
       }
       setActionError(
-        err instanceof ApiError ? err.message : t('iprogdToMarketError'),
+        actionErrorText(err, t, 'iprogdToMarketError'),
       );
       setBusy(false);
     }

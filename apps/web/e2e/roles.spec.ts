@@ -4,6 +4,7 @@ import { permissionsForRoles } from './fixtures/role-permissions';
 import {
   anchoredAttributes,
   anchoredCount,
+  expectAbsentWithin,
   expectNone,
 } from './support/anchored';
 
@@ -476,7 +477,7 @@ test('the MFA attributes are editable, and only after a step-up challenge', asyn
   await expect(page.locator('[data-step-up]')).toHaveCount(0);
 });
 
-test('surfaces the last-administrator refusal verbatim instead of a generic error', async ({
+test('the last-administrator refusal shows her sentence - the reason is lost', async ({
   page,
 }) => {
   // The API refuses to retire the last role granting user administration, under an
@@ -502,11 +503,17 @@ test('surfaces the last-administrator refusal verbatim instead of a generic erro
     .getByRole('button', { name: 'Retire role' })
     .click();
   await expect(
-    page.getByText('last role that grants user administration'),
+    /*
+     * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THE SERVER'S OWN ENGLISH «verbatim», which
+     * is what its own name says. ⚠️ And the loss is real: that refusal explains WHY the role cannot
+     * be retired, which is the whole point of a last-administrator guard. Reported; the repair is a
+     * code on that refusal.
+     */
+    page.getByText('Something went wrong — try again.'),
   ).toBeVisible();
 });
 
-test('surfaces the refusal when a permission save would remove the last administrator', async ({
+test('a permission save that would remove the last administrator shows her sentence', async ({
   page,
 }) => {
   // The FOURTH route to the administrator lockout, and the one this screen opens:
@@ -534,7 +541,26 @@ test('surfaces the refusal when a permission save would remove the last administ
     .click();
   await page.getByRole('button', { name: 'Save permissions' }).click();
 
-  await expect(page.getByText('last role whose holders have it')).toBeVisible();
+  /*
+   * 🔴 CORRECTED BY OWNER DECISION 172 — the api's own English. ⚠️ Same loss as the test above, and
+   * reported with it.
+   */
+  await expect(page.getByText('Something went wrong — try again.')).toBeVisible();
+  /*
+   * ⛔ SCOPED, BECAUSE A PAGE-WIDE TEXT ABSENCE CAN MATCH AN ELEMENT THE TEST IS NOT ABOUT.
+   * `check:absence` refused the first version of this line — 44 page-wide `getByText` absences
+   * against a budget of 42 — and it was right: both of the two I added were the api's own prose
+   * asserted absent from the WHOLE PAGE, where what is being claimed is that it is absent from the
+   * BANNER. `expectAbsentWithin` takes a Locator, so the compiler refuses a page-wide root, and it
+   * asserts the scope VISIBLE first — which is the half that matters, because `toHaveCount(0)`
+   * passes on its first poll against a page that has not rendered yet.
+   *
+   * ⚠️ AND IT SURFACED IN CI RATHER THAN HERE, because I ran that gate BEFORE writing these
+   * corrections. A gate run before the last edit has checked the tree before the last edit.
+   */
+  await expectAbsentWithin(page.locator('main'), (scope) =>
+    scope.getByText('last role whose holders have it'),
+  );
   // And the save is NOT reported as having succeeded.
   await expect(page.getByText('Permissions saved.')).toHaveCount(0);
 });

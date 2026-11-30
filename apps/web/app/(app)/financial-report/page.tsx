@@ -26,6 +26,7 @@ import { groupLabelDisplayName, insurerDisplayName } from '../../../lib/i18n/nam
 import { formatMoney } from '../../../lib/i18n/format';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 
 function Figure({ label, value }: { label: string; value: string }) {
@@ -67,9 +68,7 @@ export default function FinancialReportPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'frRefusalAct', 'financial-report.view')
-          : err instanceof ApiError
-            ? err.message
-            : t('frLoadError'),
+          : actionErrorText(err, t, 'frLoadError'),
       );
     }
   }, [t]);

@@ -39,6 +39,7 @@ import {
   namedFailures,
 } from '../../../lib/load-independently';
 import { permissionRefusal, reducedCapability } from '../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const formStyle: CSSProperties = { margin: '1rem 0', display: 'grid', gap: 'var(--space-2)', maxWidth: '26rem' };
 const labelStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' };
@@ -140,9 +141,7 @@ export default function EmployeesPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'empRefusalAct', 'employee.read')
-          : err instanceof ApiError
-            ? err.message
-            : t('empLoadError'),
+          : actionErrorText(err, t, 'empLoadError'),
       );
     }
   }, [t]);
@@ -269,7 +268,7 @@ export default function EmployeesPage() {
       resetForm();
       await load();
     } catch (err) {
-      setCreateError(err instanceof ApiError ? err.message : t('empCreateError'));
+      setCreateError(actionErrorText(err, t, 'empCreateError'));
     } finally {
       setBusy(false);
     }
