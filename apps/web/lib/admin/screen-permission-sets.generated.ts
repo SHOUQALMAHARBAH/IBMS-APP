@@ -461,6 +461,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navProviderOffices',
     codes: [
       'provider.office-state.read',
+      'provider.organization.deactivate',
     ],
   },
   '/provider-register-insurer': {

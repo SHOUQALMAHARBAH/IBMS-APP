@@ -215,7 +215,7 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
      * instrument states are read by every office rather than being a platform capability.
      */
     // 234 → 236 on 2026-11-30: owner decisions 167/7 and 167/9 each split a READ out of a write.
-    expect(PERMISSION_CATALOGUE.length).toBe(236);
+    expect(PERMISSION_CATALOGUE.length).toBe(237);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -266,6 +266,17 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * 170 → 168: `commission-rate.manage` and `retention-schedule.update` were toggles and are
        * now members of their families' new five-state rows. The two NEW codes are in those rows
        * too, so the toggle list loses two and gains none.
+       *
+       * ⚠️ AND STILL 168 AFTER A 237th CODE — the PLATFORM filter being observable rather than an
+       * oversight, exactly as this file already records for the 227th. Owner decision 168's
+       * `provider.organization.deactivate` is PLATFORM-scoped (decision 180 ruling 7 gives it to
+       * the platform operator and to no office role), and the office role builder never offers a
+       * PLATFORM code — module 0 item (j). So it moves `PERMISSION_CATALOGUE.length` and moves
+       * nothing here.
+       *
+       * ⚠️ I tried 169 first, on the reasoning that `familyOf` gives it `provider.organization`,
+       * a one-member family, so it would be a TOGGLE rather than a third CRUD row. That part is
+       * true and it is beside the point: it never reaches either bucket.
        */
       168,
     );

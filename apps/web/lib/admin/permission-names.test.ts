@@ -212,9 +212,10 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
      * left as a figure that happens to add up.
      */
     expect(CODES.filter((c) => PERMISSION_NAMES[c])).toHaveLength(175);
+    // 2 → 3 with owner decision 168's `provider.organization.deactivate`.
     expect(
       CODES.filter((c) => PERMISSION_NAMES_AWAITING_RATIFICATION[c]),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
     expect(
       CODES.filter(
         (c) =>
@@ -271,9 +272,10 @@ describe('the two names awaiting her ruling', () => {
     }
   });
 
-  it('holds EXACTLY the two codes owner decisions 167/7 and 167/9 minted', () => {
+  it('holds EXACTLY the three codes owner decisions 167/7, 167/9 and 168 minted', () => {
     expect(Object.keys(PERMISSION_NAMES_AWAITING_RATIFICATION).sort()).toEqual([
       'commission-rate.read',
+      'provider.organization.deactivate',
       'retention-schedule.read',
     ]);
   });

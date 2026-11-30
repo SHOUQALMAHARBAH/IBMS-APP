@@ -360,6 +360,15 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
    * pair's wording above for the same split, so the matrix says the same thing the same way twice.
    */
   'retention-schedule.read': 'يرى جدول مدد الاحتفاظ ولا يعدّله',
+  /*
+   * OWNER DECISION 168 — the platform operator's deactivate / reactivate pair.
+   *
+   * Her own two words, «تعطيل» and «إعادة تفعيل», joined to what they act on. ⚠️ The JOIN is the
+   * engineer's, which is why this is here rather than in her map: the words are hers and the
+   * sentence is not.
+   */
+  'provider.organization.deactivate':
+    'يعطّل مكتب وساطة أو شركة تأمين على المنصّة ويعيد تفعيلها — بلا حذف',
 };
 
 /** The separator between a family name and its verb, as annex 144 §٢'s heading writes it. */

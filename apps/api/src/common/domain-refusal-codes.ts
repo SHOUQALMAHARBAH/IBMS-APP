@@ -125,6 +125,23 @@ export const DOMAIN_REFUSAL_CODES = [
   /** OWNER DECISION 167/2 — §2.1's. */
   'DPO_MANAGER_COMBINED_DECLARATION_REQUIRED',
   'DPO_MANAGER_COMBINED_REASON_REQUIRED',
+  /*
+   * OWNER DECISION 168 — «تعطيل» / «إعادة تفعيل» for an office or an insurance company.
+   *
+   * FIVE codes for one pair of routes, and each names a different thing that went wrong: the id
+   * is not an organization at all; the id is an organization of the OTHER kind; the act would
+   * change nothing, in each direction; and the caller is not the provider. ⚠️ Separate rather
+   * than one `PROVIDER_ORGANIZATION_REFUSED`, because the remedy differs in every case — decision
+   * 180 ruling 1's own instruction that a refusal says what happened and what to do next.
+   *
+   * ⛔ The short-reason case is NOT here: that is a DTO validation failure and travels as decision
+   * 172's `VALIDATION_FAILED` with its field and rule, which is the mechanism that already exists.
+   */
+  'PROVIDER_ORGANIZATION_NOT_FOUND',
+  'PROVIDER_ORGANIZATION_WRONG_TYPE',
+  'PROVIDER_ORGANIZATION_ALREADY_DEACTIVATED',
+  'PROVIDER_ORGANIZATION_ALREADY_ACTIVE',
+  'PROVIDER_ONLY_ACT',
 ] as const;
 
 export type DomainRefusalCode = (typeof DOMAIN_REFUSAL_CODES)[number];

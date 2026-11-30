@@ -85,6 +85,9 @@ function buildService(
     session?: UserSession | null;
     user?: User | null;
     config?: SecurityConfig;
+    // OWNER DECISION 168 — the tenant's own standing.
+    organizationId?: string;
+    organizationStatus?: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
   } = {},
 ) {
   const sessions = {
@@ -128,6 +131,19 @@ function buildService(
   // would hide whether it actually does.
   const orgContext = new OrgContextService();
 
+  /*
+   * OWNER DECISION 168 — the organization's standing, read on every authenticated request.
+   *
+   * ⚠️ ACTIVE by default so every existing test keeps measuring what it was written to measure;
+   * the deactivated case passes `organizationStatus` and is its own describe block below.
+   */
+  const organizations = {
+    findById: vi.fn().mockResolvedValue({
+      id: opts.organizationId ?? 'org-1',
+      status: opts.organizationStatus ?? 'ACTIVE',
+    }),
+  };
+
   const service = new SessionService(
     sessions as never,
     users as never,
@@ -135,9 +151,11 @@ function buildService(
     audit as never,
     orgContext,
     permissions as never,
+    organizations as never,
   );
   return {
     service,
+    organizations,
     sessions,
     users,
     securityConfig,

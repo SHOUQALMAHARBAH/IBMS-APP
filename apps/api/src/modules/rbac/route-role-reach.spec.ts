@@ -427,8 +427,16 @@ describe('a widened route is specified by the exact role set that reaches it', (
      *
      * It is a PIN rather than a floor on purpose: a fourteenth code reaching the provider is a
      * capability decision and must fail here until somebody records it.
+     *
+     * 🔴 AND IT DID, ON 2026-11-30 — THE GUARD WORKING EXACTLY AS ITS OWN SENTENCE PREDICTED.
+     * `provider.organization.deactivate` is the fourteenth: owner decision 168 gives the platform
+     * operator «تعطيل» and «إعادة تفعيل» for an office and an insurance company, and decision 180
+     * ruling 7 names THIS role as the holder. So the capability decision exists and is cited, and
+     * the figure moves with it rather than the pin being relaxed to a floor.
+     *
+     * ⛔ Still a pin. A FIFTEENTH must fail here too.
      */
-    expect(roles.get('PLATFORM_OPERATOR')?.size).toBe(13);
+    expect(roles.get('PLATFORM_OPERATOR')?.size).toBe(14);
     /*
      * EIGHT SINCE OWNER DECISION 11, 2026-10-17 — re-stated deliberately, not relaxed.
      *

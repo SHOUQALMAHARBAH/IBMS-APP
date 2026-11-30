@@ -104,7 +104,7 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
    * of annex 144 §٢'s 21 family rows, so each needs a name of its own. Those are the two names the
    * engineer wrote and she has not ruled on, declared in `PERMISSION_NAMES_AWAITING_RATIFICATION`.
    */
-  it('splits the catalogue the way her table does: 158 contained, 78 not', () => {
+  it('splits the catalogue the way her table does: 158 contained, 79 not', () => {
     let contained = 0;
     let named = 0;
     for (const entry of PERMISSION_CATALOGUE) {
@@ -114,8 +114,8 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
       else named += 1;
     }
     expect(contained).toBe(158);
-    expect(named).toBe(78);
-    expect(contained + named).toBe(236);
+    expect(named).toBe(79);
+    expect(contained + named).toBe(237);
   });
 
   /*
@@ -171,8 +171,8 @@ describe('owner decision 160 ruling 2 — no route in the Arabic sentence', () =
    * office has not decided on yet, and «the one I checked reads well» is not a property of the
    * screen.
    */
-  it('no Arabic sentence for any of the 236 codes carries a route or its own code', () => {
-    expect(PERMISSION_CATALOGUE.length).toBe(236);
+  it('no Arabic sentence for any of the 237 codes carries a route or its own code', () => {
+    expect(PERMISSION_CATALOGUE.length).toBe(237);
     const latinWord = /[A-Za-z]{2,}/;
     const offenders: string[] = [];
     for (const entry of PERMISSION_CATALOGUE) {

@@ -298,6 +298,10 @@ export const PERMISSIONS = {
       'يُنشئ حاملُها أوّلَ حسابٍ داخل شركةِ تأمينٍ سجّلها المزوّد، ويمنحه دورَ إدارةِ تلك الشركة. يتجاوز حدودَ المستأجر كما يفعل نظيرُه الخاصُّ بمكاتب الوساطة، ويُرفَض بعد أن يصبح للشركة أيُّ حساب. ومديرُ الشركة الذي يُنشئه يحمل ستَّ صلاحياتٍ لإدارةِ نفسه فقط ولا شيء غيرها، فالشركةُ تقرأ سجلَّها لدينا ولا تملك في هذا النظام قدرةً أخرى. ويُنشَأ المديرُ المدعوُّ بلا كلمةِ مرورٍ صالحة، ويدخل بطلبِ إعادةِ تعيينِ كلمةِ المرور.',
     'perm:provider.office-state.read':
       'يرى حاملُها حالةَ مكاتب الوساطة المسجَّلة وما سُجِّل عليها من حالات وتواريخها. ويرى معها أرقاماً مجمَّعةً عن كلِّ مكتب: عددَ المستخدمين والنشطِ منهم، وعددَ أنواع التأمين المرخَّصة التي لا يكتب فيها أعمالاً، وتاريخَ آخرِ استخدامٍ للنظام. لا يُغيّر حالةَ أيِّ مكتب، ولا يصل إلى عملاءِ المكتب ولا وثائقِه ولا أقساطِه ولا عمولاتِه ولا أيِّ بياناتٍ شخصية.',
+    // OWNER DECISION 168 — written by the engineer; listed in the register and in
+    // `AWAITING_OWNER_REVIEW`.
+    'perm:provider.organization.deactivate':
+      'يعطّل مكتب وساطة أو شركة تأمين على المنصّة، ويعيد تفعيلها. ⛔ لا حذف: السجل وتاريخه يبقيان، والسبب يُكتب ويُحفظ مع من نفّذ ومتى. ومن تُعطَّل جهته لا يستطيع الدخول، ومن كان داخلاً يخرج عند أول طلب',
     'perm:provider.office.register':
       'يُنشئ حاملُها سجلَّ مكتبِ وساطةٍ جديدٍ ببياناته ومستنداته. لا تُعطيه هذه الصلاحيةُ دخولاً إلى المكتب ولا إدارةَ مستخدميه.',
     'perm:provider.insurer.register':
@@ -559,7 +563,9 @@ export const PERMISSIONS = {
       "Create the FIRST user account inside an insurance company the provider has registered, and grant it that company's administrator role. Like the brokerage-office invite it crosses a tenancy boundary and is refused once the company has any account. The company administrator it creates holds SIX self-administration codes and nothing more — a company reads its own registry record and has no other capability in this product. The invited administrator is created with NO usable password and signs in by requesting a password reset",
     'perm:provider.office-state.read':
       'Opens the platform-wide view of every brokerage office: its licence number and expiry, whether that licence still lets it place business, how many of its licensed branches carry no business at all, how many people it has, and when it was last used. This crosses office boundaries — the holder sees other offices, not only their own — so grant it only to whoever operates the platform. It shows no customers, no policies, no premiums or commission, and nothing about any individual person',
-    'perm:provider.office.register':
+'perm:provider.organization.deactivate':
+      'Deactivate a brokerage office or an insurance company on the platform, or reactivate one. No deletion: the record and its history stay, the reason is written down and kept with who did it and when. Nobody of a deactivated organization can sign in, and anyone already signed in is refused on their next request',
+        'perm:provider.office.register':
       'Registers a new brokerage office on the platform: its legal identity, its licence term and certificate, the branches it is licensed for, its professional indemnity cover, its banking details and its first administrator role. This CREATES A TENANT — every office registered this way is a separate, isolated set of records that no other office can reach — and it is the only route in this product that can do it. Grant it only to whoever operates the platform',
     'perm:provider.insurer.register':
       "Registers an insurance company on the platform: its legal identity, its licence number and certificate, the lines its licence permits it to underwrite, its published quotation and claims channels, its integration method and its banking details. This CREATES A TENANT. It does not touch any brokerage office's own record of that company — an office links its record itself, through its own permission. Grant it only to whoever operates the platform",

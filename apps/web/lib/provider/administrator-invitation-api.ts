@@ -129,3 +129,42 @@ export function invitePermissionFor(
       return 'provider.insurance-company.administrator.invite';
   }
 }
+
+/**
+ * 🔴 OWNER DECISION 168 — «تعطيل» AND «إعادة تفعيل», FOR AN OFFICE OR AN INSURANCE COMPANY.
+ *
+ * ONE function for four routes, for the same reason `inviteOrganizationAdministrator` above is one
+ * for two: the act is one act, and what differs is the path. The TYPE decides which family of
+ * routes, the act decides which verb, and the server checks the type again against the route it
+ * received — so a bug here cannot take a company off the platform through the office path.
+ *
+ * ⛔ NO DELETE FUNCTION, AND THERE WILL NOT BE ONE. Her ruling is «لا حذف».
+ */
+export async function setOrganizationStanding(
+  organizationType: InvitableOrganizationType,
+  organizationId: string,
+  act: 'deactivate' | 'reactivate',
+  reason: string,
+): Promise<{ id: string; status: string }> {
+  const base =
+    organizationType === 'BROKERAGE_OFFICE'
+      ? 'brokerage-offices'
+      : 'insurance-companies';
+  return apiPost<{ id: string; status: string }>(
+    `/provider/${base}/${organizationId}/${act}`,
+    { reason },
+  );
+}
+
+/**
+ * OWNER DECISION 168 / DECISION 129 SECTION 5 — the ten-character floor on the written reason.
+ *
+ * ⚠️ MIRRORED, and `organization-standing.test.ts` compares it to the api's own constant at test
+ * time. `apps/web` does not depend on `apps/api`, so a value the browser needs from
+ * `organization-standing.config.ts` has to be restated — what makes that safe is the test, not
+ * the comment.
+ *
+ * It exists here so the SUBMIT can be disabled before the request goes out: the refusal a reader
+ * meets is then the one they can act on, rather than a 400 about a length.
+ */
+export const ORGANIZATION_STANDING_REASON_MIN_LENGTH = 10;

@@ -998,6 +998,8 @@ const finance: PermissionSeed[] = [
     module: "finance",
     description:
       "Read the governed commission rate agreements/table (read-only; altering one is a separate permission)",
+    // OWNER DECISION 131 — the day it ships, so every office administrator is told it exists.
+    introducedAt: "2026-11-30",
     roles: [],
   },
   {
@@ -1878,6 +1880,8 @@ const pdpl: PermissionSeed[] = [
     module: "pdpl",
     description:
       "Read the office's retention schedule — each record category, its period and its legal basis (read-only)",
+    // OWNER DECISION 131 — the day it ships, so every office administrator is told it exists.
+    introducedAt: "2026-11-30",
     /*
      * 🔴 OWNER DECISION 167/9 (27 Nov 2026) — «الدور الجاهز للمدير يأخذ قراءة جدول الاحتفاظ.»
      *
@@ -2243,6 +2247,33 @@ const admin: PermissionSeed[] = [
      * script, neither reachable over HTTP, and the signup refusal says in its own message that a
      * second office cannot be onboarded through the application. This is the route that changes it.
      */
+    code: "provider.organization.deactivate",
+    module: "provider",
+    description:
+      "Deactivate a brokerage office or an insurance company on the platform, or reactivate one. No deletion: the record and its history stay, a written reason is required, and both acts are audited",
+    // OWNER DECISION 131 — the day it ships, so every office administrator is told it exists.
+    introducedAt: "2026-11-30",
+    scope: "PLATFORM",
+    /*
+     * 🔴 OWNER DECISION 168, AND DECISION 180 RULING 7 FOR WHO HOLDS IT.
+     *
+     * «المشغّل يعطّل مكتباً أو شركة تأمين ويعيد تفعيلها؛ لا حذف، بسبب مكتوب، ومُدوَّن.»
+     *
+     * ⛔ NO OFFICE ROLE HOLDS IT, and no office role ever should: this is the third route in the
+     * product that writes into ANOTHER TENANT, and `OrganizationStandingService` checks the
+     * caller's organization TYPE as a second lock — so a code granted inside an office by mistake
+     * still cannot reach another office's row.
+     *
+     * ⚠️ `roles: []` HERE AND GRANTED IN `seed.ts`'s PLATFORM_OPERATOR BLOCK. This array seeds the
+     * eleven legacy roles of the DEFAULT brokerage office; the provider's own role is built
+     * separately, which is where a PLATFORM code belongs.
+     *
+     * ⚠️ AND ONE CODE FOR BOTH DIRECTIONS. An operator who may take an office off the platform and
+     * not put it back is one mistake away from a record nobody can repair.
+     */
+    roles: [],
+  },
+  {
     code: "provider.office.register",
     module: "admin",
     scope: "PLATFORM",

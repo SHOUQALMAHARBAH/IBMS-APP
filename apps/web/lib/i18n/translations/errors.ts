@@ -215,6 +215,19 @@ export const ERRORS = {
       'يلزم {المطلوب} قبل هذا الإجراء.',
     drQuoteNeedsASentRequest:
       'لم يُوضَع على الطلب علامة «أُرسل» لهذه الشركة، فلا شيء قدّمت عرضاً عليه. ضع العلامة أولاً.',
+    /*
+     * OWNER DECISION 168 — خمس جمل كتبها المهندس بموجب القرار ١٨٠ بند ١، ومسجّلة في
+     * `docs/arabic-written-by-engineer.md`. كل واحدة تقول ما حدث وما العمل، لأنّ العلاج يختلف في
+     * كل حالة — ولهذا هي خمسة رموز لا رمزاً واحداً.
+     */
+    drProviderOrgNotFound:
+      'لا توجد جهة بهذا المعرّف على المنصّة. راجع المعرّف من قائمة المكاتب أو شركات التأمين.',
+    drProviderOrgWrongType:
+      'هذا المعرّف لجهة من نوع آخر. تعطيل مكتب الوساطة له شاشته، وتعطيل شركة التأمين له شاشتها.',
+    drProviderOrgAlreadyOff: 'هذه الجهة معطَّلة أصلاً. لا شيء يُسجَّل مرة ثانية.',
+    drProviderOrgAlreadyOn: 'هذه الجهة مفعَّلة أصلاً. لا شيء يُسجَّل مرة ثانية.',
+    drProviderOperatorOnly:
+      'تعطيل جهة أو إعادة تفعيلها من عمل مشغّل المنصّة وحده، ولا يملكه أي مكتب.',
     drRegistrationBranchNotLicensed:
       '«{الفرع}» ليس من فروع ترخيص هذا المكتب. اختر من فروعه المرخَّصة.',
     drRegistrationIdentifierTaken:
@@ -317,6 +330,19 @@ export const ERRORS = {
     drQuoteNeedsASentRequest:
       'The request has not been marked sent to this company, so there is nothing for them to have ' +
       'quoted against. Mark it sent first.',
+    drProviderOrgNotFound:
+      'No organization with that id is on the platform. Check the id against the list of offices ' +
+      'or insurance companies.',
+    drProviderOrgWrongType:
+      'That id belongs to a different kind of organization. A brokerage office is deactivated ' +
+      'from its own screen, and an insurance company from its own.',
+    drProviderOrgAlreadyOff:
+      'That organization is already deactivated. Nothing is recorded a second time.',
+    drProviderOrgAlreadyOn:
+      'That organization is already active. Nothing is recorded a second time.',
+    drProviderOperatorOnly:
+      'Deactivating an organization or reactivating one is the platform operator’s act alone, and ' +
+      'no office holds it.',
     drRegistrationBranchNotLicensed:
       '“{الفرع}” is not one of this office’s licensed branches. Choose from the branches it is ' +
       'licensed for.',

@@ -66,6 +66,13 @@ export const DOMAIN_REFUSAL_CODES = [
   'QUOTE_NEEDS_A_SENT_REQUEST',
   'DPO_MANAGER_COMBINED_DECLARATION_REQUIRED',
   'DPO_MANAGER_COMBINED_REASON_REQUIRED',
+  // OWNER DECISION 168 — mirrored from `apps/api/src/common/domain-refusal-codes.ts`, where the
+  // five are explained; `domain-refusal-codes.test.ts` compares the two lists at test time.
+  'PROVIDER_ORGANIZATION_NOT_FOUND',
+  'PROVIDER_ORGANIZATION_WRONG_TYPE',
+  'PROVIDER_ORGANIZATION_ALREADY_DEACTIVATED',
+  'PROVIDER_ORGANIZATION_ALREADY_ACTIVE',
+  'PROVIDER_ONLY_ACT',
 ] as const;
 
 export type DomainRefusalCode = (typeof DOMAIN_REFUSAL_CODES)[number];
@@ -119,6 +126,18 @@ export const DOMAIN_REFUSAL_SENTENCE: Record<DomainRefusalCode, TranslationKey> 
     QUOTE_NEEDS_A_SENT_REQUEST: 'drQuoteNeedsASentRequest',
     DPO_MANAGER_COMBINED_DECLARATION_REQUIRED: 'dpoAssignAcknowledge',
     DPO_MANAGER_COMBINED_REASON_REQUIRED: 'dpoAssignReasonRequired',
+    // OWNER DECISION 168 — the platform operator's deactivate / reactivate pair.
+    PROVIDER_ORGANIZATION_NOT_FOUND: 'drProviderOrgNotFound',
+    PROVIDER_ORGANIZATION_WRONG_TYPE: 'drProviderOrgWrongType',
+    PROVIDER_ORGANIZATION_ALREADY_DEACTIVATED: 'drProviderOrgAlreadyOff',
+    PROVIDER_ORGANIZATION_ALREADY_ACTIVE: 'drProviderOrgAlreadyOn',
+    /*
+     * ⚠️ `drProviderOperatorOnly`, NOT `drProviderOnlyAct`. A key ending in `Act` is read by
+     * `screen-copy.test.ts` as a permission-refusal ACT PHRASE — the «عرض الفواتير» family — and
+     * it refused the first spelling by name: «an act key is declared and no screen uses it».
+     * A naming convention another guard depends on is a convention, not a preference.
+     */
+    PROVIDER_ONLY_ACT: 'drProviderOperatorOnly',
   };
 
 /**

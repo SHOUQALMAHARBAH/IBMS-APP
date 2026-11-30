@@ -134,6 +134,14 @@ enum AuditAction {
   // underlying business entity (not "SlaTimer" itself); afterValue carries
   // { slaTimerId, workflowName, escalatedTo, dueAt }.
   SLA_ESCALATED
+  /// 🔴 Owner decision 168 — the platform operator takes an office or an insurance company off the
+  /// platform, or puts it back. entityType "Organization"; beforeValue/afterValue carry the status
+  /// on each side and afterValue carries the operator's written reason.
+  /// ⛔ NOT an UPDATE, for the reason `DISCARD` above is not one: a deactivation recorded as an
+  /// update is indistinguishable from a change of name in a filtered list, and «when did this
+  /// office leave, and why» is the one question a reader of this trail asks.
+  DEACTIVATE
+  REACTIVATE
 }
 
 /// Part 10.1 — how a user authenticates. SSO is a reserved integration point

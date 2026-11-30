@@ -191,6 +191,22 @@ KNOWN_MISSING: dict[int, str] = {
     # ⟶ So the citation is declared, the gate stays green, and this entry goes STALE the day
     #   `docs/decision-171-*.md` lands — which is the only thing that makes a declaration list
     #   something other than a place to hide.
+    #
+    # AND DECISION 168 IS THE SECOND, ON THE SAME DAY AND FOR THE SAME REASON.
+    #
+    # Its content reached this repository inside the owner's own work order (message 64 §5):
+    # «تعطيل» and «إعادة تفعيل» for an office and an insurance company, for the platform operator;
+    # no deletion, a written reason, audited; the guard built FIRST so a deactivated office cannot
+    # be entered and an open session is refused on its next request; the new code held by the
+    # platform-operator role (decision 180 ruling 7) and by no office role. All of it is built.
+    #
+    # ⛔ The PAPER is not written here, for the reason 171's entry gives: a decision file carries
+    # her verbatim text, and a summary written under her name is the one thing this register must
+    # never contain.
+    168: (
+        "the platform operator's «تعطيل» / «إعادة تفعيل» for an office or an insurance company "
+        "-- built from message 64 §5; the paper is owed and this declaration fails the day it lands"
+    ),
     171: (
         "the roles screen's «give the whole screen» control -- built from message 64 §4.5; "
         "the paper is owed and this declaration fails the day it lands"

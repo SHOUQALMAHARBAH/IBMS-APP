@@ -579,7 +579,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 236 codes across 12 modules at generation time.
+ * this rather than a hand-written sample: 237 codes across 13 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -800,6 +800,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'retention.dispose.nominate', module: 'pdpl', description: "Nominate a disposal batch (maker side of dual control)", scope: 'OFFICE' },
   { code: 'retention.extend', module: 'pdpl', description: "Extend the retention of specific records past the period set for their category, on one of exactly three bases — a named legislative provision, a live legal hold or dispute, or the customer's explicit consent. Free text may accompany a basis; it may not BE one. Every extension is recorded in the register with which records, which basis, who, when and until when, so it can be justified from one place. Extending WITHOUT legislative cover and WITHOUT the customer's consent carries real liability under the PDPL, which is why the basis is a closed list rather than a field", scope: 'OFFICE' },
   { code: 'ropa.manage', module: 'pdpl', description: "Maintain the Records of Processing Activities register", scope: 'OFFICE' },
+  { code: 'provider.organization.deactivate', module: 'provider', description: "Deactivate a brokerage office or an insurance company on the platform, or reactivate one. No deletion: the record and its history stay, a written reason is required, and both acts are audited", scope: 'PLATFORM' },
   { code: 'sla.holiday.create', module: 'sla', description: "Add a public holiday to the business-day calendar every SLA deadline is counted against", scope: 'OFFICE' },
   { code: 'sla.policy.create', module: 'sla', description: "Create an SLA policy — its duration, calendar and escalation stages", scope: 'OFFICE' },
   { code: 'sla.policy.deactivate', module: 'sla', description: "Switch an SLA policy off so it stops applying, and switch a dormant one back on", scope: 'OFFICE' },

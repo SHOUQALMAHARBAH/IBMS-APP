@@ -190,6 +190,26 @@ describe('decision 131 — what the notification says a code controls', () => {
     const CONTROLLERS: readonly (readonly [string, readonly string[]])[] = [
       ['legal-values', ['compliance-risk', 'legal-value.controller.ts']],
       ['broker-license', ['compliance-risk', 'broker-license.controller.ts']],
+      // 2026-11-30 — the three codes owner decisions 167/7, 167/9 and 168 minted. The spec
+      // refused each of them BY NAME until its controller was listed here, which is the guard
+      // doing exactly what its message says: a declared route proven by nothing is a guess.
+      ['commission', ['commission', 'commission.controller.ts']],
+      ['retention-schedule', ['pdpl', 'retention-schedule.controller.ts']],
+      /*
+       * 🔴 TWO PREFIXES IN ONE FILE, which is why the entry names a LIST. `provider.controller.ts`
+       * declares `ProviderOfficeRegistrationController` on `provider/brokerage-offices` and
+       * `ProviderInsurerRegistrationController` on `provider/insurance-companies`, and owner
+       * decision 168's four routes are split across both.
+       *
+       * The first version of this loop read `@Controller('…')` ONCE per file and attributed every
+       * route in it to that prefix — so the four company routes would have been reported under
+       * the office path, and this spec would have called four correct declarations wrong. It
+       * segments by class now.
+       */
+      [
+        'provider/brokerage-offices,provider/insurance-companies',
+        ['provider', 'provider.controller.ts'],
+      ],
     ];
 
     const pairs: { code: string; route: string }[] = [];
@@ -198,21 +218,32 @@ describe('decision 131 — what the notification says a code controls', () => {
         join(API_SRC, 'modules', ...relative),
         'utf8',
       );
-      const prefix = /@Controller\('([^']+)'\)/.exec(controllers)?.[1];
+      /*
+       * One SEGMENT per `@Controller(…)` in the file, so a route is attributed to the class it is
+       * actually in. A file with one class yields one segment and behaves exactly as before.
+       */
+      const starts = [...controllers.matchAll(/@Controller\('([^']+)'\)/g)];
       expect(
-        prefix,
+        starts.map((m) => m[1]).join(','),
         `the controller prefix moved on ${relative.join('/')}`,
       ).toBe(expectedPrefix);
 
-      // `@RequirePermissions('x')` followed by `@Get('y')` / `@Post()` — the pairs, in order.
-      for (const m of controllers.matchAll(
-        /@RequirePermissions\('([^']+)'\)\s*\n\s*@(Get|Post|Put|Patch|Delete)\(([^)]*)\)/g,
-      )) {
-        const path = m[3].replace(/'/g, '').trim();
-        pairs.push({
-          code: m[1],
-          route: `${m[2].toUpperCase()} /${prefix}${path ? `/${path}` : ''}`,
-        });
+      for (let i = 0; i < starts.length; i += 1) {
+        const prefix = starts[i][1];
+        const from = starts[i].index ?? 0;
+        const to = i + 1 < starts.length ? (starts[i + 1].index ?? 0) : undefined;
+        const segment = controllers.slice(from, to);
+
+        // `@RequirePermissions(…)` followed by `@Get('y')` / `@Post()` — the pairs, in order.
+        for (const m of segment.matchAll(
+          /@RequirePermissions\(([^)]*)\)\s*@(Get|Post|Put|Patch|Delete)\(([^)]*)\)/g,
+        )) {
+          const path = m[3].replace(/'/g, '').trim();
+          const route = `${m[2].toUpperCase()} /${prefix}${path ? `/${path}` : ''}`;
+          for (const code of [...m[1].matchAll(/'([^']+)'/g)].map((c) => c[1])) {
+            pairs.push({ code, route });
+          }
+        }
       }
     }
     expect(

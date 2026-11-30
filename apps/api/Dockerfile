@@ -1,7 +1,7 @@
 # Build from the monorepo root: docker build -f apps/api/Dockerfile .
 # Uses `turbo prune` so the image only contains what apps/api actually needs.
 
-FROM node:20.19.0-alpine AS base
+FROM node:22.23.5-alpine AS base
 RUN apk add --no-cache libc6-compat openssl
 
 FROM base AS builder
@@ -23,7 +23,7 @@ RUN npx turbo run build --filter=api...
 # running this stage, not assumed from playwright-core's own docs alone.
 # The builder/installer stages above stay Alpine (they only compile
 # TypeScript, never launch a browser); only the runtime needs glibc.
-FROM node:20.19.0-slim AS runner
+FROM node:22.23.5-slim AS runner
 WORKDIR /app
 RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nestjs

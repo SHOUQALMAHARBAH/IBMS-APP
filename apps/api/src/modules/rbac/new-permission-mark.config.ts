@@ -133,6 +133,60 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       screen: '/regulatory-compliance',
       routes: ['POST /broker-license/renewal-declaration'],
     },
+    /*
+     * 🔴 OWNER DECISION 167/7 — the READING half of the commission-rate window, split out so
+     * «الالتزام يرى النسب ولا يغيّرها» could be expressed at all.
+     *
+     * It has a screen, and the screen was already there: `/commission` renders the table for
+     * anybody the ROUTE admits and gates its «add» form separately on the manage code. So an
+     * administrator granting this is granting a read of a screen that already exists.
+     */
+    'commission-rate.read': {
+      screen: '/commission',
+      routes: ['GET /commission/agreements', 'GET /commission/insurers'],
+    },
+    /*
+     * 🔴 OWNER DECISION 167/9 — reading the retention schedule, and the one code this batch
+     * GRANTS to a role (the manager's ready-made one), by her explicit single exception.
+     *
+     * ⚠️ Marked «جديدة» anyway. The mark is about a code being NEW, not about it being
+     * ungranted: an administrator opening the matrix after this ships should see that a row
+     * appeared, whoever already holds it.
+     */
+    'retention-schedule.read': {
+      screen: '/retention-disposal',
+      routes: ['GET /retention-schedule', 'GET /retention-schedule/:id'],
+    },
+    /*
+     * 🔴 OWNER DECISION 168 — «تعطيل» / «إعادة تفعيل» for an office or an insurance company,
+     * held by the PLATFORM-OPERATOR role alone (decision 180 ruling 7).
+     *
+     * ⚠️ AND NO OFFICE ADMINISTRATOR WILL EVER SEE THIS NOTICE, which is right and is worth
+     * saying: the code is PLATFORM-scoped, so the office role builder does not offer it and the
+     * mark cannot appear in any office. The entry exists because the map must cover every
+     * markable code in BOTH directions — the spec compares the two sets — and because the
+     * provider's own administrator is an administrator too.
+     */
+    'provider.organization.deactivate': {
+      /*
+       * ⛔ NO SCREEN, AND THAT IS THE TRUTHFUL ANSWER RATHER THAN A GAP. The controls live on
+       * `/provider-offices`, but that destination is gated on `provider.office-state.read` and
+       * NOT on this code — so holding this alone opens nothing. Naming the screen would tell an
+       * administrator that granting this gives somebody a page, and it does not.
+       *
+       * ⚠️ And it must NOT be added to the destination's gate to make the screen name true: a
+       * holder of this code alone would then reach a page whose table they cannot load, which is
+       * «تطلعله فاضية» — the defect decision 170 exists to stop. The platform operator holds
+       * both codes, which is why the control is reachable in practice.
+       */
+      screen: null,
+      routes: [
+        'POST /provider/brokerage-offices/:officeId/deactivate',
+        'POST /provider/brokerage-offices/:officeId/reactivate',
+        'POST /provider/insurance-companies/:companyId/deactivate',
+        'POST /provider/insurance-companies/:companyId/reactivate',
+      ],
+    },
   };
 
 /** The item the bell carries for one marked code. The api returns KEYS and never a sentence —

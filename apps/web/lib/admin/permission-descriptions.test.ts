@@ -146,6 +146,8 @@ const AWAITING_OWNER_REVIEW: string[] = [
    */
   'commission-rate.read',
   'retention-schedule.read',
+  // And a THIRD on the same day — owner decision 168's deactivation code.
+  'provider.organization.deactivate',
   /*
    * EMPTY SINCE 2026-11-10, AND THAT IS AN APPROVAL RATHER THAN A CLEARED LIST.
    *

@@ -182,6 +182,18 @@ export const COMPLIANCE_RISK = {
     providerOfficesNoAccountYet: 'لا يوجد حساب — لا يستطيع أحد الدخول',
     providerOfficesInviteOpen: 'دعوة المسؤول الأول',
     providerOfficesInviteCancel: 'إلغاء الدعوة',
+    /*
+     * 🔴 OWNER DECISION 168 — HER TWO WORDS, verbatim from the ruling: «تعطيل» and «إعادة تفعيل».
+     *
+     * ⛔ The REASON field reuses `commonReasonLabel` «السبب:» and the submit reuses `commonSave`,
+     * so nothing else here is a new word. The heading below is the ONE thing written for this, and
+     * it is her two words joined to the object they act on, which is the shape every sibling
+     * heading on this screen already has.
+     */
+    providerOfficesDeactivate: 'تعطيل',
+    providerOfficesReactivate: 'إعادة تفعيل',
+    providerOfficesStandingReasonHint:
+      'اكتب لماذا. يُحفظ السبب في السجل مع من نفّذ ومتى، ولا يُحذف.',
     providerOfficesInviteHeading: 'دعوة المسؤول الأول لهذه المنظمة',
     providerOfficesInviteEmailLabel: 'البريد الإلكتروني للعمل (يصبح هوية الدخول)',
     providerOfficesInviteNameLabel: 'الاسم الكامل كما يظهر على الحساب',
@@ -869,6 +881,11 @@ export const COMPLIANCE_RISK = {
     providerOfficesNoAccountYet: 'no account — nobody can sign in',
     providerOfficesInviteOpen: 'Invite the first administrator',
     providerOfficesInviteCancel: 'Cancel invitation',
+    // OWNER DECISION 168 — the English halves, which her paper does not rule.
+    providerOfficesDeactivate: 'Deactivate',
+    providerOfficesReactivate: 'Reactivate',
+    providerOfficesStandingReasonHint:
+      'Say why. The reason is kept on the record with who did it and when, and is never deleted.',
     providerOfficesInviteHeading: 'Invite this organization its first administrator',
     providerOfficesInviteEmailLabel: 'Work email (becomes the sign-in identity)',
     providerOfficesInviteNameLabel: 'Full name, as it should appear on the account',
