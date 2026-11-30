@@ -382,6 +382,22 @@ export function refusalSentence(err: unknown, t: Translate): string | null {
       return t('errNetwork');
     default:
       /*
+       * 🔴 OWNER DECISION 178 — THIS BRANCH IS WHERE THE api's REASON IS LOST, AND IT IS COUNTED.
+       *
+       * `scripts/measurements/domain-refusals.py` is the inventory her ruling 2 asks for. Measured
+       * 30 November 2026: **940 4xx refusals carry a reason, in 704 distinct groups — and 455 of
+       * them, in 413 groups, arrive here** and read «حدث خطأ ما». A broker who typed the wrong
+       * current password, chose a password he had used before, or uploaded a customer file missing
+       * a column meets the same six words for three different mistakes.
+       *
+       * ⚠️ AND THE CONCENTRATION IS THE FINDING: 386 of those 413 groups are a SINGLE site, and
+       * the hundred largest cover only 31% of the refusals. So ruling 3's answer sheet is a long
+       * flat list rather than a short one, and that is worth knowing before she starts writing.
+       *
+       * ⛔ NOTHING IS BUILT FROM IT YET. Ruling 3: she ratifies a sentence per group first;
+       * ruling 4 then gives each refusal a stable code and its sentence in this same map. Re-run
+       * the script rather than recalling these figures.
+       *
        * ⛔ EVERYTHING ELSE IS #32 — «حدث خطأ ما — حاول مرة أخرى.», her answer to question 2 («أ»).
        *
        * ⛔ NO REFERENCE NUMBER. She was offered one («الجملة العامة ومعها رقم مرجع قصير») and chose
