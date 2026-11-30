@@ -124,6 +124,56 @@ describe('DataSharingApprovalService.create', () => {
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
   });
 
+  /**
+   * 🔴 OWNER DECISION 167/14 — A VENDOR CANNOT BE CHOSEN FOR A DATA SHARE UNTIL THE DATA
+   * PROTECTION OFFICER HAS APPROVED, AND THE PAIR IS WHAT MAKES THAT AN ASSERTION.
+   *
+   * The refusal alone proves nothing: a vendor nobody can ever choose satisfies it just as
+   * well as one gated on the approval. So the second half drives the SAME vendor through
+   * with the approval recorded and requires the request to be created.
+   *
+   * ⛔ On the LOW tier deliberately — the tier that was ready with nothing on file before the
+   * ruling, and therefore the one where a reverted rule still reads green on `medium`.
+   */
+  it('422s a Low-tier vendor whose DPA is signed but not DPO-approved', async () => {
+    const { service, dpas } = makeService({
+      vendors: {
+        findById: vi.fn().mockResolvedValue({ id: 'v-1', riskTier: 'low' }),
+      },
+      dpas: {
+        findActiveByVendorId: vi.fn().mockResolvedValue({
+          id: 'dpa-1',
+          signedAt: new Date('2026-11-01T00:00:00.000Z'),
+          dpoApprovedByUserId: null,
+        }),
+      },
+    });
+    await expect(
+      service.create({ ...baseDto, vendorId: 'v-1' }, 'u-req'),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    // The readiness check really ran — not short-circuited somewhere earlier.
+    expect(dpas.findActiveByVendorId).toHaveBeenCalledWith('v-1');
+  });
+
+  it('creates the request for that same Low-tier vendor once the DPO has approved', async () => {
+    const { service, repo } = makeService({
+      vendors: {
+        findById: vi.fn().mockResolvedValue({ id: 'v-1', riskTier: 'low' }),
+      },
+      dpas: {
+        findActiveByVendorId: vi.fn().mockResolvedValue({
+          id: 'dpa-1',
+          signedAt: new Date('2026-11-01T00:00:00.000Z'),
+          dpoApprovedByUserId: 'dpo-1',
+        }),
+      },
+    });
+    await service.create({ ...baseDto, vendorId: 'v-1' }, 'u-req');
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({ vendorId: 'v-1' }),
+    );
+  });
+
   it('skips the vendor-readiness check for a regulatory channel even when the vendor is not ready', async () => {
     const { service, repo, dpas } = makeService({
       vendors: {

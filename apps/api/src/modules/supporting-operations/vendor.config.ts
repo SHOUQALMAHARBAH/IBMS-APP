@@ -90,17 +90,55 @@ export const VENDOR_ANNUAL_REVIEW_SLA_WORKFLOW = 'vendor_annual_review';
 export const VENDOR_TERMINATION_ACCESS_REVOCATION_SLA_WORKFLOW =
   'vendor_termination_access_revocation';
 
-/** Medium and High tier both require a DPA on file before the first data
- * share (Part 7.5 / M07); Low tier does not. */
+/**
+ * Medium and High tier both require a DPA on file before the first data
+ * share (Part 7.5 / M07); Low tier does not.
+ *
+ * ⚠️ STILL TIER-DEPENDENT, AND IT IS NO LONGER WHAT GATES A DATA SHARE.
+ * `computeDataShareReadiness` stopped calling this when owner decision 167/14
+ * made the requirement tier-independent (see below). It is kept because it has
+ * a SECOND, unrelated caller — `vendor.service.ts` reads it to decide whether
+ * setting a tier must also open an annual-review deadline — so its meaning is
+ * the annual-review one now, and widening it would move a cadence nobody ruled
+ * on.
+ */
 export function dpaRequiredForTier(tier: RiskTier): boolean {
   return tier === 'medium' || tier === 'high';
 }
 
-/** Only High tier additionally requires DPO approval on that DPA before
- * the first data share. */
-export function dpoApprovalRequiredForTier(tier: RiskTier): boolean {
-  return tier === 'high';
-}
+/**
+ * 🔴 OWNER DECISION 167/14 — A VENDOR IS «جاهز لمشاركة البيانات» ONLY AFTER THE DATA
+ * PROTECTION OFFICER HAS APPROVED, AND THAT IS NOT A PROPERTY OF ITS RISK TIER.
+ *
+ * This used to be `dpoApprovalRequiredForTier(tier) => tier === 'high'`, nested inside
+ * the `dpaRequiredForTier(tier)` branch. Measured before the change, that left two of
+ * the three tiers ready with nobody from the privacy function having looked:
+ *
+ *   low     ready with NO DPA and NO approval      <-- `dpaRequiredForTier` false
+ *   medium  ready with a signed DPA, NO approval   <-- `dpoApprovalRequiredForTier` false
+ *   high    ready only once DPO-approved
+ *
+ * Her ruling is unqualified — «المورّد جاهز لمشاركة البيانات فقط بعد اعتماد مسؤول حماية
+ * البيانات» — so the tier argument fell away entirely rather than gaining two more values.
+ * A predicate whose every input returns the same answer is not a predicate, which is why
+ * the old function is GONE rather than rewritten to `return true`.
+ *
+ * ⚠️ AND IT CARRIES A STATED CONSEQUENCE, BECAUSE THE APPROVAL HAS ONLY ONE HOME.
+ * `dpoApprovedByUserId` is a column on `DataProcessingAgreement` and there is nowhere
+ * else in the schema to record a DPO's approval of a vendor. So requiring the approval
+ * necessarily requires a DPA to carry it — for a LOW tier too, which previously needed
+ * none. That is a widening beyond the literal words of the ruling and it is deliberate:
+ * the alternative is "require the approval only where a DPA happens to exist", which
+ * leaves a low-tier vendor with no DPA ready with no approval and contradicts the ruling
+ * outright.
+ *
+ * It is narrower than it sounds. This function gates ONE thing — a data share
+ * (`data-sharing-approval.service.ts` turns `ready: false` into a 422) — so a vendor
+ * nobody sends personal data to is never measured against it. A vendor somebody DOES
+ * send personal data to is a processor, and a processor with no agreement and no sign-off
+ * is the case M07 exists for.
+ */
+export const DPO_APPROVAL_REQUIRED_FOR_EVERY_TIER = true;
 
 /**
  * ITEM 4(a) — THE DPA REGISTER NAMES THE TWO PEOPLE, through decision 48's resolver.
@@ -165,19 +203,15 @@ export function computeDataShareReadiness(
     return { vendorId, riskTier: tier, ready: false, reasons };
   }
 
-  if (dpaRequiredForTier(tier)) {
-    if (!activeDpa || !activeDpa.signedAt) {
-      reasons.push(
-        'No signed Data Processing Agreement is on file for this tier.',
-      );
-    } else if (
-      dpoApprovalRequiredForTier(tier) &&
-      !activeDpa.dpoApprovedByUserId
-    ) {
-      reasons.push(
-        'High-tier vendors require DPO approval on the Data Processing Agreement before the first data share.',
-      );
-    }
+  // 🔴 OWNER DECISION 167/14 — no tier branch. See
+  // `DPO_APPROVAL_REQUIRED_FOR_EVERY_TIER` above for the measurement this replaced and
+  // for why requiring the approval also requires the agreement that carries it.
+  if (!activeDpa || !activeDpa.signedAt) {
+    reasons.push('No signed Data Processing Agreement is on file.');
+  } else if (!activeDpa.dpoApprovedByUserId) {
+    reasons.push(
+      'The data protection officer has not approved the Data Processing Agreement.',
+    );
   }
 
   return { vendorId, riskTier: tier, ready: reasons.length === 0, reasons };
