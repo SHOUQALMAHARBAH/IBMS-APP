@@ -36,6 +36,7 @@ export const LEGACY_IMPORT_FIELDS = [
 
 export type LegacyImportField = (typeof LEGACY_IMPORT_FIELDS)[number];
 
+import { refusal } from '../../common/domain-refusal-codes';
 /** `legalName` is the only one without which a row is not a customer at all —
  * and it is also the only field the sanctions screen can work from, so a row
  * missing it could not be screened even if it were written. */
@@ -110,7 +111,11 @@ export function parseCsv(text: string): string[][] {
   // not a second, stricter one.
   if (input.length > LEGACY_IMPORT_MAX_BYTES) {
     throw new UnprocessableEntityException(
-      `The uploaded file is too large to read; the limit is ${LEGACY_IMPORT_MAX_BYTES} bytes. Split it and import in parts.`,
+      refusal(
+        'IMPORT_FILE_TOO_LARGE',
+        `The uploaded file is too large to read; the limit is ${LEGACY_IMPORT_MAX_BYTES} bytes. Split it and import in parts.`,
+        { الأعلى: LEGACY_IMPORT_MAX_BYTES },
+      ),
     );
   }
 
@@ -179,12 +184,19 @@ export function mapRows(
 
   if (body.length === 0) {
     throw new UnprocessableEntityException(
-      'The uploaded file has a header but no data rows.',
+      refusal(
+        'IMPORT_FILE_HAS_NO_DATA_ROWS',
+        'The uploaded file has a header but no data rows.',
+      ),
     );
   }
   if (body.length > LEGACY_IMPORT_MAX_ROWS) {
     throw new UnprocessableEntityException(
-      `The uploaded file has ${body.length} data rows; the limit is ${LEGACY_IMPORT_MAX_ROWS}. Split it and import in parts.`,
+      refusal(
+        'IMPORT_FILE_TOO_MANY_ROWS',
+        `The uploaded file has ${body.length} data rows; the limit is ${LEGACY_IMPORT_MAX_ROWS}. Split it and import in parts.`,
+        { العدد: body.length, الأعلى: LEGACY_IMPORT_MAX_ROWS },
+      ),
     );
   }
 
@@ -196,7 +208,22 @@ export function mapRows(
     const index = header.indexOf(heading.trim());
     if (index === -1) {
       throw new UnprocessableEntityException(
-        `The mapping points "${field}" at a column named "${heading}", which is not in the file. Its columns are: ${header.join(', ')}.`,
+        refusal(
+          'IMPORT_MAPPING_COLUMN_NOT_IN_FILE',
+          `The mapping points "${field}" at a column named "${heading}", which is not in the file. Its columns are: ${header.join(', ')}.`,
+          /*
+           * ⚠️ THE FILE'S OWN COLUMN HEADINGS GO IN THE SLOT, which is the one judgement here. They
+           * are the OFFICE'S OWN WORDS from the file they just uploaded — not our vocabulary and
+           * not an identifier — and they are the only thing that lets a reader see what they
+           * mis-typed. `field` is a DTO field name, so the slot carries the heading they wrote
+           * rather than our name for it.
+           */
+          {
+            الخانة: field,
+            العمود: heading,
+            الأعمدة: header.join(', '),
+          },
+        ),
       );
     }
     columnIndex.set(field, index);
@@ -205,7 +232,11 @@ export function mapRows(
   for (const required of LEGACY_IMPORT_REQUIRED_FIELDS) {
     if (!columnIndex.has(required)) {
       throw new UnprocessableEntityException(
-        `The mapping must name a column for "${required}".`,
+        refusal(
+          'IMPORT_MAPPING_MISSING_COLUMN',
+          `The mapping must name a column for "${required}".`,
+          { الخانة: required },
+        ),
       );
     }
   }

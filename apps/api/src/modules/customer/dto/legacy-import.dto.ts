@@ -3,6 +3,7 @@ import { IsObject } from 'class-validator';
 import { UnprocessableEntityException } from '@nestjs/common';
 import { LEGACY_IMPORT_FIELDS } from '../legacy-import.config';
 
+import { refusal } from '../../../common/domain-refusal-codes';
 /**
  * Part III §7.1 — the per-office column mapping, sent alongside the file.
  *
@@ -19,7 +20,10 @@ export class LegacyImportDto {
       parsed = JSON.parse(value);
     } catch {
       throw new UnprocessableEntityException(
-        'mapping must be a JSON object of { field: "your column heading" }.',
+        refusal(
+          'IMPORT_MAPPING_NOT_AN_OBJECT',
+          'mapping must be a JSON object of { field: "your column heading" }.',
+        ),
       );
     }
     if (
@@ -28,7 +32,10 @@ export class LegacyImportDto {
       Array.isArray(parsed)
     ) {
       throw new UnprocessableEntityException(
-        'mapping must be a JSON OBJECT of { field: "your column heading" }.',
+        refusal(
+          'IMPORT_MAPPING_NOT_AN_OBJECT',
+          'mapping must be a JSON OBJECT of { field: "your column heading" }.',
+        ),
       );
     }
     const entries = Object.entries(parsed as Record<string, unknown>);
@@ -38,12 +45,20 @@ export class LegacyImportDto {
       // and report success — the office would find out when someone looked.
       if (!(LEGACY_IMPORT_FIELDS as readonly string[]).includes(field)) {
         throw new UnprocessableEntityException(
-          `mapping names an unknown field "${field}". Supported: ${LEGACY_IMPORT_FIELDS.join(', ')}.`,
+          refusal(
+            'NOT_ONE_OF_YOURS',
+            `mapping names an unknown field "${field}". Supported: ${LEGACY_IMPORT_FIELDS.join(', ')}.`,
+            { الخانة: field, النطاق: LEGACY_IMPORT_FIELDS.join('، ') },
+          ),
         );
       }
       if (typeof heading !== 'string' || heading.trim() === '') {
         throw new UnprocessableEntityException(
-          `mapping for "${field}" must be a non-empty column heading.`,
+          refusal(
+            'IMPORT_MAPPING_VALUE_EMPTY',
+            `mapping for "${field}" must be a non-empty column heading.`,
+            { الخانة: field },
+          ),
         );
       }
     }

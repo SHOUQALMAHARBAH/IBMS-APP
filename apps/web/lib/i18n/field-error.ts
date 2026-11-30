@@ -1,4 +1,8 @@
 import { ApiError } from '../auth/api-client';
+import {
+  DOMAIN_REFUSAL_SENTENCE,
+  isDomainRefusalCode,
+} from './domain-refusal';
 import type { TranslationKey } from './translations';
 
 /*
@@ -343,6 +347,29 @@ export function fieldErrorCount(err: unknown, t: Translate, labels: FieldLabels)
  * under the box, and these are "this cannot be done" and belong where the action was. Her own table
  * splits them into sections ب and ج for the same reason.
  */
+/**
+ * The `params` an api refusal carried, as the translator's slot values.
+ *
+ * ⚠️ READ DEFENSIVELY AND ON PURPOSE, which is the one place in this file that is. Everything else
+ * here reads a shape the api is ASSERTED to send; `params` is OPTIONAL by design — most refusals
+ * have no slot — so an absent object is the ordinary case rather than a wire-shape defect. ⛔ A
+ * `?? {}` anywhere else in this file would be hiding something.
+ */
+function domainRefusalParams(err: ApiError): Record<string, string | number> {
+  // ⚠️ `details`, not `body`. `ApiError` carries the whole refusal body under that name — its own
+  // comment says so, and a first version of this read `err.body` and compiled, because the cast
+  // made the wrong field a valid guess. The compiler cannot catch a field name on a cast.
+  const params: unknown = err.details?.params;
+  if (params === null || typeof params !== 'object') return {};
+  const out: Record<string, string | number> = {};
+  for (const [key, value] of Object.entries(params as object)) {
+    if (typeof value === 'string' || typeof value === 'number') {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
 export function refusalSentence(err: unknown, t: Translate): string | null {
   if (err instanceof TypeError || (err instanceof Error && err.name === 'TypeError')) {
     // #33 — `fetch` rejects with a TypeError when the network or the host is unreachable. It is
@@ -351,6 +378,27 @@ export function refusalSentence(err: unknown, t: Translate): string | null {
   }
 
   if (!(err instanceof ApiError)) return null;
+
+  /*
+   * 🔴 OWNER DECISIONS 178 AND 180 — A CODED DOMAIN REFUSAL HAS ITS OWN SENTENCE, AND IT IS
+   * CONSULTED BEFORE ANY STATUS BRANCH.
+   *
+   * Measured 30 November 2026: 460 refusals in 417 groups reached a reader as «حدث خطأ ما». Each
+   * one the api now codes gets the sentence the engineer wrote for it
+   * (`lib/i18n/domain-refusal.ts`), with this site's own parameters in the slots.
+   *
+   * ⛔ BEFORE the status switch, deliberately. A coded 422 is more specific than «this cannot be
+   * done» and a coded 409 is more specific than «somebody else edited it» — and the 409 branch
+   * below records, in its own words, that it is a STATED JUDGEMENT it would rather not make. A
+   * code is exactly what lets it stop guessing.
+   *
+   * ⛔ AND THE PARAMS ARE PASSED THROUGH UNTOUCHED. A slot the api did not fill renders as its own
+   * token, which is visible and reportable; a screen that silently dropped the slot would read as
+   * a complete sentence missing its only specific fact.
+   */
+  if (isDomainRefusalCode(err.code)) {
+    return t(DOMAIN_REFUSAL_SENTENCE[err.code], domainRefusalParams(err));
+  }
 
   switch (err.code) {
     // #34 — the three coded 401s `auth.exceptions.ts` defines.

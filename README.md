@@ -1233,6 +1233,26 @@ consent** — so it fires on every active file in the demo, which is the warning
 being noisy. The flag is a BOOLEAN on the customer's own payload, because `GET /consent-records` is
 `consent.manage`'s and four holders of `customer.360-view.read` do not have it.
 
+🔴 **A DOMAIN REFUSAL TRAVELS AS A CODE AND ARRIVES AS AN ARABIC SENTENCE — OWNER DECISIONS 178
+AND 180, 2026-11-30. AND THE COUNT IS NOT YET ZERO.**
+
+`apps/api/src/common/domain-refusal-codes.ts` declares the codes and a `refusal(code, message,
+params)` helper (so `tsc` refuses an undeclared code at the throw); `apps/web/lib/i18n/domain-refusal.ts`
+maps each to the sentence the engineer wrote for it. ⛔ The code travels and the sentence never
+does — nothing on a screen may discriminate on the api's prose.
+
+**Measured 2026-11-30, and `npm run check:error-sentences` prints it on every run: 460 refusals sit
+in the three statuses decision 172 has no sentence for; 25 carry a code; 435 in 393 groups do
+not,** and reach a broker as «حدث خطأ ما». The budget may only fall.
+
+- ⚠️ **The mechanism is complete; the remainder is 393 sentences.** Every conversion is now a
+  one-line `refusal(...)` wrap plus a sentence for that site.
+- ⚠️ **A parametrised sentence is not a generic one** — that is decision 172's own device. A family
+  shares a sentence only where the SLOT carries the specific fact; where it cannot, the site gets
+  its own code (all seven legacy-import refusals do).
+- ⛔ **Six refusals carried a code before this** and have their own screen treatment; the gate
+  counts them as coded and does not demand them in the two lists.
+
 🔴 **AND THE ARABIC FOR A REFUSAL IS THE ENGINEER'S NOW — OWNER DECISION 180, 2026-11-30.** The
 standing rule against inventing an Arabic word is amended for **refusal and error sentences and
 the small labels attached to them**, and decision 178's answer sheet is withdrawn. Every sentence

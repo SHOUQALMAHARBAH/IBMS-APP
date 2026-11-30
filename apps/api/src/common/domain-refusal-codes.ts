@@ -1,0 +1,166 @@
+/**
+ * 🔴 EVERY DOMAIN REFUSAL'S CODE, IN ONE PLACE — OWNER DECISIONS 178 AND 180.
+ *
+ * ## THE DEFECT THIS CLOSES, AND ITS MEASURED SIZE
+ *
+ * After message 62 took the api's English off every screen, a refusal the server knows the reason
+ * for arrives at a reader as «حدث خطأ ما — حاول مرة أخرى.». Measured 30 November 2026 by
+ * `scripts/measurements/domain-refusals.py`: **460 refusals in 417 distinct groups** reach a
+ * broker that way. A broker who typed the wrong current password, chose one they had used before,
+ * or uploaded a customer file missing a column meets the same six words for three different
+ * mistakes.
+ *
+ * Decision 178 ruling 4 is the build; decision 180 made the SENTENCES the engineer's, per site.
+ *
+ * ## THE CODE TRAVELS. THE SENTENCE NEVER DOES.
+ *
+ * Decision 172's rule, unchanged: the wire carries a code and the web owns the words. ⛔ So
+ * rewording any `message:` in the api cannot change which Arabic sentence a reader sees, and ⛔ no
+ * screen may discriminate on the api's prose — `/settings/email` shipped that defect once and
+ * `email-gap-code.test.ts` exists because of it.
+ *
+ * ## ⛔ WHY THE CODES ARE LITERALS AT THE THROW AND NOT DERIVED FROM THE MESSAGE
+ *
+ * A registry keyed on the message text was considered and rejected. It would mean the code was a
+ * FUNCTION of the prose — so a reworded message either loses its sentence silently or needs a
+ * second table kept in step with 417 regexes. A literal beside the message is what any reader can
+ * see, and what a reworded message cannot break.
+ *
+ * ## HOW A FAMILY SHARES A SENTENCE WITHOUT THE SENTENCE BECOMING FILLER
+ *
+ * Decision 180 ruling 1 forbids «جملة عامة تعبئة مكان». It does NOT forbid a PARAMETRISED sentence
+ * — that is decision 172's own device, where 34 sentences cover 2,280 decorator applications
+ * because «{الخانة} مطلوبة.» names the box it is about. The same applies here: a refusal whose
+ * sentence is «لا يمكن تنفيذ هذا الإجراء والحالة «{الحالة}».» with the state's own Arabic name in
+ * the slot is SPECIFIC, and one that reads «حدث خطأ ما» is not.
+ *
+ * ⟶ So a code belongs to a FAMILY where the family's sentence, with this site's parameters, says
+ * what happened and what to do. Where it cannot, the site gets its own code and its own sentence.
+ *
+ * ## THE NAMING RULE, WHICH IS LOAD-BEARING FOR THE GATE
+ *
+ * `<AREA>_<WHAT>`: upper snake case, ASCII, no spaces, no full stop. The web's map is keyed on
+ * these and `check:error-sentences` compares the two lists in both directions, so a code added here
+ * without a sentence there fails BY NAME.
+ */
+
+/**
+ * The families whose sentence takes a parameter. Listed first because most codes belong to one.
+ *
+ * ⚠️ A family's sentence is written ONCE on the web and is specific at every site because the
+ * PARAMETER is. The parameter is always a thing the reader can see — a state's Arabic name, the
+ * thing that is missing, a bound — and ⛔ never an id, a column name or an internal code.
+ */
+export const DOMAIN_REFUSAL_CODES = [
+  // ─────────────────────────────────────────────────────────────────────────────────────────────
+  // PASSWORD CHANGE — her first named family.
+  // ─────────────────────────────────────────────────────────────────────────────────────────────
+  /** The forced change is already done; this route is the wrong door. */
+  'PASSWORD_FORCED_CHANGE_ALREADY_DONE',
+  /** Reused a password from the retained history. Takes the count. */
+  'PASSWORD_PREVIOUSLY_USED',
+
+  // ─────────────────────────────────────────────────────────────────────────────────────────────
+  // LEGACY IMPORT — her second named family. Eight refusals, and every one is a fact about the
+  // FILE the broker just uploaded, which is why not one of them can share a sentence.
+  // ─────────────────────────────────────────────────────────────────────────────────────────────
+  'IMPORT_MAPPING_MISSING_COLUMN',
+  'IMPORT_MAPPING_COLUMN_NOT_IN_FILE',
+  'IMPORT_FILE_HAS_NO_DATA_ROWS',
+  'IMPORT_FILE_TOO_MANY_ROWS',
+  'IMPORT_FILE_TOO_LARGE',
+  'IMPORT_MAPPING_VALUE_EMPTY',
+  'IMPORT_MAPPING_NOT_AN_OBJECT',
+
+  // ─────────────────────────────────────────────────────────────────────────────────────────────
+  // SANCTIONS SCREENING — her third named family.
+  // ─────────────────────────────────────────────────────────────────────────────────────────────
+  /** The local watchlist cache is empty, so nothing has been checked against anything. */
+  'SCREENING_WATCHLIST_EMPTY',
+  /** The provider could not be reached. ⚠️ THE PROVIDER is down, not us — and the sentence says so,
+   *  because a broker told «something went wrong» will retry for an hour. */
+  'SCREENING_PROVIDER_UNREACHABLE',
+  /** A decision on a case nobody picked up. */
+  'SCREENING_CASE_NOT_PICKED_UP',
+  /** Already decided; a recorded decision is not overwritten. */
+  'SCREENING_ALREADY_DECIDED',
+  /** OWNER DECISION 167/6 — §1.1's three, declared here so the whole set has one home. */
+  'SANCTIONS_CLEARANCE_NEEDS_PROPOSAL',
+  'SANCTIONS_CLEARANCE_PROPOSAL_EXISTS',
+  'SANCTIONS_CLEARANCE_NOT_YOUR_PROPOSAL',
+  /** A KYC file cannot be approved while a screening hold stands. */
+  'KYC_SCREENING_HOLD_STANDS',
+
+  // ─────────────────────────────────────────────────────────────────────────────────────────────
+  // OFFICE AND COMPANY REGISTRATION — her fourth named family.
+  // ─────────────────────────────────────────────────────────────────────────────────────────────
+  /** Reserved to the platform operator. */
+  'REGISTRATION_RESERVED_TO_OPERATOR',
+  /** A platform-unique identifier is taken. Takes the thing and the holder. */
+  'REGISTRATION_IDENTIFIER_TAKEN',
+  /** The company is already in the directory and was linked to its existing record. */
+  'INSURANCE_COMPANY_ALREADY_IN_DIRECTORY',
+  /** The office already has an account that somebody has entered. */
+  'OFFICE_ALREADY_ENTERED',
+  /** The licensed scope names a branch this office is not licensed for. */
+  'REGISTRATION_BRANCH_NOT_LICENSED',
+
+  // ─────────────────────────────────────────────────────────────────────────────────────────────
+  // THE PARAMETRISED FAMILIES. One sentence each, specific at every site.
+  // ─────────────────────────────────────────────────────────────────────────────────────────────
+  /** The record's own state forbids the act. Takes the state's ARABIC name — decision 172 #31. */
+  'STATE_FORBIDS_ACT',
+  /** Something has to exist or be done first. Takes what, in Arabic. */
+  'PRECONDITION_MISSING',
+  /** A figure is outside its bound. Takes the figure and the bound. */
+  'VALUE_OUT_OF_RANGE',
+  /** The thing named is not one of this office's own. Takes what kind. */
+  'NOT_ONE_OF_YOURS',
+  /** A second person is required — decision 172 #27's territory. */
+  'SECOND_PERSON_REQUIRED',
+  /** The deployment is not configured for this. ⚠️ Reserved to a sysadmin-facing screen. */
+  'DEPLOYMENT_NOT_CONFIGURED',
+  /** A quote cannot arrive from a company the request never reached — §1.2. */
+  'QUOTE_NEEDS_A_SENT_REQUEST',
+  /** OWNER DECISION 167/2 — §2.1's. */
+  'DPO_MANAGER_COMBINED_DECLARATION_REQUIRED',
+  'DPO_MANAGER_COMBINED_REASON_REQUIRED',
+] as const;
+
+export type DomainRefusalCode = (typeof DOMAIN_REFUSAL_CODES)[number];
+
+/**
+ * The shape a coded refusal puts on the wire.
+ *
+ * ⛔ `message` STAYS, and stays a string. Three things read the api's `message` structurally and
+ * none is a reader: `api-client.ts` discriminates on `Array.isArray`, `actionErrorText` withholds
+ * it on that basis, and `complaints.spec.ts` asserts the raw text never renders. `code` and
+ * `params` are ADDITIVE, which is the same bargain decision 172's `fields` struck.
+ */
+export interface DomainRefusalBody {
+  code: DomainRefusalCode;
+  message: string;
+  /**
+   * What the web's sentence needs in its slots.
+   *
+   * ⛔ ARABIC VALUES WHERE THE SLOT IS A WORD A READER SEES — a state's name, the thing that is
+   * missing. The api has those: `ENUM_LABEL`-style Arabic lives in the web, but a STATE's Arabic
+   * name does not, so a site passing one must pass the enum MEMBER and let the web map it. Which
+   * is why `state` is its own field rather than a free slot.
+   */
+  params?: Readonly<Record<string, string | number>>;
+}
+
+/**
+ * Build a coded refusal body.
+ *
+ * ⚠️ A FUNCTION rather than a convention, so that `tsc` refuses an undeclared code at the throw
+ * site. A bare object literal would be structurally compatible with anything.
+ */
+export function refusal(
+  code: DomainRefusalCode,
+  message: string,
+  params?: Readonly<Record<string, string | number>>,
+): DomainRefusalBody {
+  return params === undefined ? { code, message } : { code, message, params };
+}

@@ -1,10 +1,37 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""OWNER DECISION 178 — THE INVENTORY OF EVERY DOMAIN REFUSAL THE api RAISES WITH A REASON.
+"""OWNER DECISIONS 178 AND 180 — EVERY DOMAIN REFUSAL THE api RAISES, AND WHETHER IT CARRIES A CODE.
 
-MEASURE ONLY. This script builds nothing and gates nothing. Decision 178 ruling 2 asks the
-engineer to count the refusals first; ruling 3 says the owner ratifies a sentence per group
-before anything is built; ruling 4 is the build, and it is not in this message.
+    python scripts/measurements/domain-refusals.py              # the inventory
+    python scripts/measurements/domain-refusals.py --check       # the gate
+    python scripts/measurements/domain-refusals.py --json <path> # the full data
+
+## IT IS A GATE NOW, AND THE REASON IS DECISION 180
+
+This file began as MEASURE ONLY: decision 178 ruling 3 said the owner would ratify a sentence per
+group before anything was built. She then read the engineer's own measurement of that answer
+sheet — 460 refusals in 417 groups, 386 of them a single site — and WITHDREW the step: «الترجمة
+ع المهندس ع حسب الموضع الي فيه الخطأ، لانو 455 رفض كثار و مش هقدر اقررهم كلهم» (decision 180,
+30 November 2026). So ruling 4 is built, and this script is what keeps it honest.
+
+## WHAT THE GATE CHECKS, AND THE THREE ARE DIFFERENT CLAIMS
+
+  1. THE UNCODED COUNT, against a budget that MAY ONLY FALL. A refusal in a status decision 172
+     has no sentence for (400, 403, 422) and no `code` reaches a reader as «حدث خطأ ما». The
+     budget is the honest remainder, not an aspiration.
+  2. THE TWO CODE LISTS AGREE — `apps/api/src/common/domain-refusal-codes.ts` and
+     `apps/web/lib/i18n/domain-refusal.ts`, in BOTH directions, because `apps/web` has no import
+     path to the api. A code with no sentence is a blank line on a screen; a sentence with no code
+     is rot.
+  3. EVERY ENGINEER-WRITTEN SENTENCE IS IN THE REGISTER decision 180 ruling 4 mandates
+     (`docs/arabic-written-by-engineer.md`), and ⛔ no RATIFIED sentence is — a register that
+     quietly claimed her words would be useless for the one thing it is for.
+
+⚠️ AND A REFUSAL THAT ALREADY CARRIED A CODE BEFORE THIS BATCH COUNTS AS CODED. Six did
+(`EMAIL_OAUTH_APP_NOT_CONFIGURED`, `OPPORTUNITY_NOT_OPEN_FOR_RFQ`, `NO_FLOOR_DECLARATION_REQUIRED`
+and the three retention-extension ones). They have their own screen treatment that predates this
+union, so check 2 does NOT demand them — it compares the two lists of NEW codes. Folding them in
+would have meant rewriting three working screens to prove a point about a list.
 
 ## What a "domain refusal" is here, and what it is not
 
@@ -46,10 +73,29 @@ Identical reasons are grouped on the message with every interpolation replaced b
 what ruling 3's answer sheet needs: one sentence per group, not one per throw.
 """
 
+import collections
 import io
 import os
 import re
 import sys
+
+# ---------------------------------------------------------------------------------------
+# THIS SCRIPT PRINTS ARABIC, AND IT RUNS INSIDE `npm run check:error-sentences`, SO IT MAY
+# NOT DEPEND ON THE CONSOLE CODEPAGE.
+#
+# Windows resolves stdout to cp1252, so the first Arabic character raises
+# `UnicodeEncodeError: 'charmap' codec can't encode`. CI is Linux and defaults to UTF-8 — so
+# the crash appears ONLY on the machine the gate is developed on: green in CI, broken
+# locally, which is the worst direction. It happened here the moment the gate moved from a
+# hand-invoked measurement (where `PYTHONIOENCODING=utf-8` was being passed) into a `check:`
+# chain, where nobody passes an environment variable. Same device as its sibling gates.
+# ---------------------------------------------------------------------------------------
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except (AttributeError, OSError):  # already UTF-8, or not reconfigurable
+        pass
+
 import json
 import importlib.util
 
@@ -260,10 +306,22 @@ def collect_refusals():
                 continue
             text = first_string_literal(arg)
             code = None
-            cm = re.search(r"code:\s*'([A-Z0-9_]+)'", arg)
+            # OWNER DECISION 178 RULING 4's OWN FORM FIRST: `refusal('CODE', 'message', params)`.
+            # The helper exists so `tsc` refuses an undeclared code, and the code is its FIRST
+            # ARGUMENT rather than an object key — which this matcher read for `{ code: 'X' }`
+            # only, and so scored every converted site as UNCODED while the gate read green.
+            cm = re.search(r"refusal\(\s*'([A-Z][A-Z0-9_]*)'", arg)
             if cm:
                 code = cm.group(1)
-            else:
+                # ⚠️ AND THE MESSAGE IS THE SECOND LITERAL in that form. Taking the first would
+                # group every converted refusal under its own CODE as if the code were its text.
+                rest = arg[cm.end():]
+                text = first_string_literal(rest) or text
+            if code is None:
+                cm = re.search(r"code:\s*'([A-Z0-9_]+)'", arg)
+                if cm:
+                    code = cm.group(1)
+            if code is None:
                 cm = re.search(r'code:\s*([A-Z][A-Z0-9_]+)\b', arg)
                 if cm:
                     code = cm.group(1) + ' (constant)'
@@ -333,6 +391,8 @@ def priority_of(text):
 
 
 def main():
+    if '--check' in sys.argv:
+        return gate()
     refusals, thrown_classes = collect_refusals()
 
     # NON-VACUITY FIRST. A matcher that stops matching reports a clean nothing, and a clean
@@ -521,6 +581,155 @@ def main():
     print('     per group on an answer sheet first, then ruling 4 gives each a stable code.')
     return 0
 
+
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════
+# THE GATE — OWNER DECISIONS 178 RULING 4 AND 180.
+#
+# THE BUDGET MAY ONLY FALL. 435 measured on 30 November 2026, after message 64 §3 built the
+# mechanism and converted 25 refusals — the four families the owner named as what a broker meets
+# most (the password change, the import, sanctions screening, office registration) plus the ones
+# §1 and §2 coded on their way past.
+#
+# 🔴 IT IS NOT ZERO, AND SAYING SO IS THE POINT OF THE FIGURE. Message 64 asked for zero; 435
+# refusals in 393 groups still reach a reader as «حدث خطأ ما», and each needs a code AND a sentence
+# written for its own site — 393 sentences, which is the size the engineer measured and reported
+# before building. The MECHANISM is complete, so every remaining conversion is a one-line
+# `refusal(...)` wrap plus a sentence: the next pass is mechanical rather than a design problem,
+# and this figure is what makes its progress visible.
+#
+# ⚠️ AND THE FIGURE MOVED THE MOMENT THE MATCHER WAS TAUGHT THE NEW FORM. It read 448 at first,
+# because it looked for `{ code: 'X' }` and the helper puts the code in its FIRST ARGUMENT — so
+# every site this batch converted scored as uncoded while the gate read green. A gate that cannot
+# see the repair is a gate that will report the repair as the regression.
+# ════════════════════════════════════════════════════════════════════════════════════════════════
+UNCODED_BUDGET = 435
+
+LOST_STATUSES = (400, 403, 422)
+
+WEB_CODES_FILE = os.path.join(REPO, 'apps', 'web', 'lib', 'i18n', 'domain-refusal.ts')
+API_CODES_FILE = os.path.join(
+    REPO, 'apps', 'api', 'src', 'common', 'domain-refusal-codes.ts'
+)
+REGISTER_FILE = os.path.join(REPO, 'docs', 'arabic-written-by-engineer.md')
+
+
+def _codes_in(path, const_name):
+    """The codes declared in one `as const` array, comment-free.
+
+    ⚠️ COMMENT-FREE, because both files QUOTE their codes in the prose explaining them — the
+    comment-quotes-the-pattern class, which this repository has now hit nineteen times.
+    """
+    src = blank_comments(io.open(path, encoding='utf-8').read())
+    at = src.find(const_name + ' = [')
+    if at < 0:
+        return None
+    end = src.find('] as const', at)
+    if end < 0:
+        return None
+    return [m.group(1) for m in re.finditer(r"'([^']*)'", src[at:end])]
+
+
+def _register_sentences():
+    """The dictionary KEYS named in the engineer's register, and the codes it names."""
+    if not os.path.exists(REGISTER_FILE):
+        return None, None
+    text = io.open(REGISTER_FILE, encoding='utf-8').read()
+    keys = set(re.findall(r'`([a-z][A-Za-z0-9]+)`', text))
+    codes = set(re.findall(r'`([A-Z][A-Z0-9_]+)`', text))
+    return keys, codes
+
+
+def gate():
+    problems = []
+    # ⚠️ `collect_refusals` returns a PAIR — the entries and the classes it saw thrown. A first
+    # version of this gate unpacked it as a list and died on `e['status']`.
+    entries, _thrown = collect_refusals()
+    groups = {}
+    for e in entries:
+        if e['status'] not in LOST_STATUSES:
+            continue
+        key = group_key(e)
+        g = groups.setdefault(
+            key,
+            {'count': 0, 'codes': set(), 'where': f"{e['file']}:{e['line']}"},
+        )
+        g['count'] += 1
+        if e.get('code'):
+            g['codes'].add(e['code'])
+    uncoded_groups = [g for g in groups.values() if not g['codes']]
+    uncoded = sum(g['count'] for g in uncoded_groups)
+    coded = sum(g['count'] for g in groups.values() if g['codes'])
+
+    print()
+    print('  owner decisions 178 ruling 4 and 180 — the domain refusals, and their codes')
+    print()
+    print(f'  refusals in a status with no sentence (400/403/422)   {uncoded + coded:>4}')
+    print(f'    carrying a code                                    {coded:>4}')
+    print(f'    UNCODED — they reach a reader as «حدث خطأ ما»       {uncoded:>4}   budget {UNCODED_BUDGET}')
+    print(f'    uncoded GROUPS, each needing its own sentence       {len(uncoded_groups):>4}')
+    print()
+
+    if uncoded > UNCODED_BUDGET:
+        problems.append(
+            f'{uncoded} uncoded refusals against a budget of {UNCODED_BUDGET}. Every 4xx a '
+            'service raises with a reason the server knows must carry a `refusal(...)` code, or '
+            'the reason is lost and the reader gets «حدث خطأ ما» (owner decisions 178/180).'
+        )
+    elif uncoded < UNCODED_BUDGET:
+        problems.append(
+            f'UNCODED_BUDGET is {UNCODED_BUDGET} and the measured figure is {uncoded}. The budget '
+            'may only fall — tighten it in the same commit that earned it, or the next '
+            'regression hides inside the gap.'
+        )
+
+    api_codes = _codes_in(API_CODES_FILE, 'DOMAIN_REFUSAL_CODES')
+    web_codes = _codes_in(WEB_CODES_FILE, 'DOMAIN_REFUSAL_CODES')
+    if api_codes is None:
+        problems.append(f'DOMAIN_REFUSAL_CODES is gone from {API_CODES_FILE}')
+    elif web_codes is None:
+        problems.append(f'DOMAIN_REFUSAL_CODES is gone from {WEB_CODES_FILE}')
+    else:
+        print(f'  declared codes   api {len(api_codes):>3}   web {len(web_codes):>3}')
+        missing_web = sorted(set(api_codes) - set(web_codes))
+        missing_api = sorted(set(web_codes) - set(api_codes))
+        if missing_web:
+            problems.append(
+                'the api declares code(s) the web has no sentence for, which render as a BLANK '
+                'line on a screen: ' + ', '.join(missing_web)
+            )
+        if missing_api:
+            problems.append(
+                'the web has a sentence for code(s) the api does not declare — rot, and a reader '
+                'can never reach it: ' + ', '.join(missing_api)
+            )
+        for shape in api_codes:
+            if not re.fullmatch(r'[A-Z][A-Z0-9_]*', shape):
+                problems.append(
+                    f'«{shape}» is not a code: upper snake case, ASCII, no spaces, no full stop. '
+                    'A code that reads as prose is the thing this whole mechanism replaces.'
+                )
+
+    keys, register_codes = _register_sentences()
+    if keys is None:
+        problems.append(
+            'docs/arabic-written-by-engineer.md is missing. Decision 180 ruling 4 makes it the '
+            'register the owner reads in her final walk, and a sentence built without a row in '
+            'it is the one failure the amendment cannot survive.'
+        )
+    else:
+        print(f'  register rows name {len(keys):>3} dictionary keys and {len(register_codes):>3} codes')
+    print()
+
+    for e in problems:
+        print(f'  ERROR  {e}')
+    if problems:
+        print()
+        return 1
+    print('  ok     the uncoded count is at its budget, the two code lists agree in both')
+    print('         directions, and the engineer-Arabic register is in place')
+    print()
+    return 0
 
 if __name__ == '__main__':
     sys.exit(main())

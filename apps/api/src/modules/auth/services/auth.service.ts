@@ -8,6 +8,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { User } from '@ibms/db';
+import { refusal } from '../../../common/domain-refusal-codes';
 import { resolveDisplayName } from '../../../common/display-name.util';
 import { PermissionsService } from '../../rbac/services/permissions.service';
 import { UserRepository } from '../../../repositories/user.repository';
@@ -311,7 +312,10 @@ export class AuthService {
 
     if (!user.mustChangePassword) {
       throw new ForbiddenException(
-        'The mandatory password change has already been completed; use the self-service change instead',
+        refusal(
+          'PASSWORD_FORCED_CHANGE_ALREADY_DONE',
+          'The mandatory password change has already been completed; use the self-service change instead',
+        ),
       );
     }
     if (!user.isActive)
@@ -398,7 +402,13 @@ export class AuthService {
     for (const previous of [{ passwordHash: user.passwordHash }, ...history]) {
       if (await this.passwords.verify(newPassword, previous.passwordHash)) {
         throw new UnprocessableEntityException(
-          `This password has been used before. Choose one you have not used in your last ${PASSWORD_HISTORY_DEPTH} passwords.`,
+          refusal(
+            'PASSWORD_PREVIOUSLY_USED',
+            `This password has been used before. Choose one you have not used in your last ${PASSWORD_HISTORY_DEPTH} passwords.`,
+            // The slot carries the DEPTH, which is the one fact a reader needs and the one this
+            // sentence used to lose: «choose another» without it is advice they cannot follow.
+            { العدد: PASSWORD_HISTORY_DEPTH },
+          ),
         );
       }
     }
