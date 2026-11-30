@@ -394,9 +394,13 @@ export function refusalSentence(err: unknown, t: Translate): string | null {
        * the hundred largest cover only 31% of the refusals. So ruling 3's answer sheet is a long
        * flat list rather than a short one, and that is worth knowing before she starts writing.
        *
-       * ⛔ NOTHING IS BUILT FROM IT YET. Ruling 3: she ratifies a sentence per group first;
-       * ruling 4 then gives each refusal a stable code and its sentence in this same map. Re-run
-       * the script rather than recalling these figures.
+       * 🔴 OWNER DECISION 180 (30 November 2026) AMENDED 178's RULING 3: there is NO answer sheet
+       * for these. «الترجمة ع المهندس ع حسب الموضع الي فيه الخطأ، لانو 455 رفض كثار و مش هقدر
+       * اقررهم كلهم» — the ENGINEER writes each sentence, per site, from what the refusal actually
+       * is, and records every one in `docs/arabic-written-by-engineer.md` for her final walk. So
+       * 178's ruling 4 is built WITHOUT waiting: `domainRefusalSentence` below is that map, and
+       * `scripts/measurements/domain-refusals.py --gate` holds the count of refusals still reaching
+       * this branch at its declared budget. Re-run the script rather than recalling these figures.
        *
        * ⛔ EVERYTHING ELSE IS #32 — «حدث خطأ ما — حاول مرة أخرى.», her answer to question 2 («أ»).
        *
