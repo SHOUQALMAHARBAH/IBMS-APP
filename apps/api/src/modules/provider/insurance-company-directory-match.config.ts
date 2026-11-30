@@ -144,8 +144,15 @@ export interface DirectoryMatchVerdict {
    */
   conclusive: DirectoryIdentifier[];
   /**
+   * Which CONCLUSIVE references are present on BOTH sides and DISAGREE.
+   *
+   * Non-empty is positive evidence of two different legal persons, and it VETOES a match that
+   * rests only on the name and a contact detail. A blank refutes nothing.
+   */
+  refuting: DirectoryIdentifier[];
+  /**
    * TRUE when a CONCLUSIVE identifier agrees, or when the NAME agrees and a contact detail
-   * corroborates it.
+   * corroborates it with nothing in the registry refuting it.
    *
    * This is «الاسم وحده لا يكفي» made structural — a verdict carrying `['name']` and nothing
    * else is `isMatch: false`, so the failure her ruling guards against cannot be produced by a
@@ -374,9 +381,6 @@ export function matchDirectoryCandidate(
     agreeing.push('email');
   }
 
-  // One CONCLUSIVE legal reference is enough on its own. Contact details are not — they only
-  // decide BESIDE an agreeing name. See `CONCLUSIVE_IDENTIFIERS` for the 19 e2e failures that
-  // established the difference.
   const conclusive = agreeing.filter((id) =>
     CONCLUSIVE_IDENTIFIERS.includes(id),
   );
@@ -384,11 +388,62 @@ export function matchDirectoryCandidate(
     CORROBORATING_IDENTIFIERS.includes(id),
   );
 
+  /*
+   * 🔴 A CONCLUSIVE IDENTIFIER CAN REFUTE A MATCH, NOT ONLY CONFIRM ONE — AND CI STEP 27
+   * TAUGHT ME THAT TOO, ON A SECOND RUN.
+   *
+   * The tiered rule still failed 7 tests in `insurance-company-registration.e2e-spec.ts`, and its
+   * fixture says why: `validCompany()` holds the legal NAME, the PHONE and the EMAIL constant
+   * across every registration and varies only the establishment number, the register and the
+   * licence. So the name agreed, both contacts agreed, and the matcher called them one company.
+   *
+   * ⟶ But all THREE registry references DISAGREED, and that is not an absence of evidence — it is
+   * evidence of ABSENCE. A national establishment number IS the legal identity of an
+   * establishment; two rows that both carry one and carry DIFFERENT ones are different legal
+   * persons, whatever their letterhead and their switchboard say.
+   *
+   * So the registry decides, and the name and contact details only speak when it is silent:
+   *
+   *   a conclusive identifier AGREES          -> the same company, whatever else differs
+   *   a conclusive identifier REFUTES         -> different companies, whatever else agrees
+   *   no conclusive identifier is comparable  -> the name plus a corroborating detail decides
+   *
+   * ⚠️ AGREEMENT BEATS REFUTATION, deliberately. A company holds several licence terms over time
+   * and may be re-registered in a new commercial register, so one reference agreeing while another
+   * differs is the ordinary history of ONE company — which is why `licenseNumbers` is already an
+   * any-shared-number test.
+   *
+   * ⚠️ AND THE COST IS NAMED: the same company typed twice with ALL THREE references wrong is
+   * missed. One typo is still caught by the other two. At all-three-wrong there is no registry
+   * evidence of sameness at all, and refusing on a shared name and a shared switchboard is what
+   * refused seven legitimate registrations.
+   */
+  const refuting = CONCLUSIVE_IDENTIFIERS.filter((id) => {
+    if (agreeing.includes(id)) return false;
+    if (id === 'licenseNumber') {
+      // Both sides hold at least one licence number and share none.
+      return ourLicences.length > 0 && theirLicences.size > 0;
+    }
+    const pick = (identity: DirectoryIdentity) =>
+      canonicalReference(
+        (id === 'nationalEstablishmentNo'
+          ? identity.nationalEstablishmentNo
+          : identity.commercialRegistrationNo) ?? '',
+      );
+    const ours = pick(registration);
+    const theirs = pick(candidate);
+    // BOTH present and different. A blank refutes nothing, exactly as it agrees with nothing.
+    return ours.length > 0 && theirs.length > 0 && ours !== theirs;
+  });
+
   return {
     agreeing,
     nameAgrees,
     conclusive,
-    isMatch: conclusive.length > 0 || (nameAgrees && corroborating.length > 0),
+    refuting: [...refuting],
+    isMatch:
+      conclusive.length > 0 ||
+      (refuting.length === 0 && nameAgrees && corroborating.length > 0),
   };
 }
 

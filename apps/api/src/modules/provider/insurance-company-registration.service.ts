@@ -114,8 +114,22 @@ export class InsuranceCompanyRegistrationService {
 
     const result = await this.orgContext.runAs(organizationId, () =>
       this.prisma.client.$transaction(async (tx) => {
-        await this.assertNotAlreadyInTheDirectory(tx, dto);
+        /*
+         * 🔴 ORDER REVERSED AFTER CI STEP 27, AND THE OLD ORDER WAS MY MISTAKE.
+         *
+         * The directory check ran FIRST, on the reasoning that «this company is already
+         * registered» is more useful than «that number is taken». It is not: decision 90's
+         * sentence for a duplicate establishment number already NAMES the number AND the existing
+         * company AND what to do, and `insurance-company-registration.e2e-spec.ts` asserts the
+         * message CONTAINS the number. Running mine first replaced a better, ratified sentence
+         * with a worse one and broke that assertion.
+         *
+         * ⟶ The three platform uniques speak for the cases they own; the directory check fills
+         * the gap they leave — the commercial register, the licence number, the name and the
+         * contact details, none of which is a unique index.
+         */
         await this.assertIdentifiersAreFree(tx, dto);
+        await this.assertNotAlreadyInTheDirectory(tx, dto);
 
         const lines = await tx.insuranceLine.findMany({
           where: { id: { in: dto.licensedLineIds } },
@@ -412,11 +426,11 @@ export class InsuranceCompanyRegistrationService {
    * The indexes stay the backstop for the race a read cannot close; these exist so a person meets a
    * sentence naming the field rather than a 500 carrying a constraint name.
    *
-   * ⚠️ RUNS AFTER `assertNotAlreadyInTheDirectory`, and the order matters: the establishment
+   * ⚠️ RUNS BEFORE `assertNotAlreadyInTheDirectory`, and the order matters: the establishment
    * number is BOTH a unique index here and one of decision 167/3's six identifiers, so whichever
-   * runs first owns the sentence for that case. The directory check runs first deliberately —
-   * «this company is already registered» is the more useful thing to be told than «that number is
-   * taken», and it is the one that names the existing record.
+   * runs first owns the sentence for that case. THIS one owns it — its sentence names the number,
+   * the existing company and the remedy, where the directory refusal names only which identifiers
+   * agreed. The first version had this backwards and CI step 27 caught it.
    */
   private async assertIdentifiersAreFree(
     tx: TenantTransactionClient,

@@ -355,13 +355,32 @@ describe('matchDirectoryCandidate — what must not match', () => {
 });
 
 describe('matchDirectoryCandidate — the name plus another identifier', () => {
-  it('reports both, and is a match', () => {
+  it('reports both, and is a match while the registry is silent', () => {
+    /*
+     * CORRECTED after CI step 27's second run. This spread `STRANGER`, which carries its own
+     * establishment number, register and licence — all three DIFFERING from `BASE`. Under the
+     * refutation rule that is three refutations against one name and one phone, and correctly
+     * NOT a match. The case the corroborating tier exists for is the one where the registry says
+     * nothing: a company known only by its name and a phone number.
+     */
+    const verdict = matchDirectoryCandidate(
+      { name: BASE.name, phone: BASE.phone },
+      BASE,
+    );
+    expect(verdict.agreeing).toEqual(['name', 'phone']);
+    expect(verdict.refuting).toEqual([]);
+    expect(verdict.isMatch).toBe(true);
+  });
+
+  it('⛔ and the SAME pair is refused once the registry disagrees', () => {
+    // The other direction of the correction above, so the refutation cannot be lost again.
     const verdict = matchDirectoryCandidate(
       { ...STRANGER, name: BASE.name, phone: BASE.phone },
       BASE,
     );
     expect(verdict.agreeing).toEqual(['name', 'phone']);
-    expect(verdict.isMatch).toBe(true);
+    expect(verdict.refuting.length).toBeGreaterThan(0);
+    expect(verdict.isMatch).toBe(false);
   });
 
   it('cross-compares the Latin and Arabic name fields', () => {
@@ -515,6 +534,98 @@ describe('🔴 the case CI step 27 refuted — contact details are not identity'
   });
 });
 
+describe('🔴 a conclusive reference REFUTES — the case CI step 27 refuted twice', () => {
+  /*
+   * `insurance-company-registration.e2e-spec.ts`'s `validCompany()` holds the legal NAME, the
+   * PHONE and the EMAIL constant across every registration and varies only the three registry
+   * references. Seven tests failed on the tiered rule because the name and both contacts agreed.
+   * They were right: all three registry references DISAGREED, which is evidence of ABSENCE.
+   */
+  const FIXTURE_SHAPE = {
+    name: 'Test Insurance Company',
+    nameAr: 'شركة تأمين للاختبار',
+    phone: '+962790000001',
+    email: 'company-RUN@example.test',
+  };
+
+  it('two registrations of that fixture shape are NOT a match', () => {
+    const verdict = matchDirectoryCandidate(
+      {
+        ...FIXTURE_SHAPE,
+        nationalEstablishmentNo: 'INAT1',
+        commercialRegistrationNo: 'ICR1',
+        licenseNumbers: ['CBJ-INS1'],
+      },
+      {
+        ...FIXTURE_SHAPE,
+        nationalEstablishmentNo: 'INAT2',
+        commercialRegistrationNo: 'ICR2',
+        licenseNumbers: ['CBJ-INS2'],
+      },
+    );
+    // Non-vacuous: the name AND both contact details really did agree.
+    expect(verdict.nameAgrees).toBe(true);
+    expect(verdict.agreeing).toEqual(['name', 'phone', 'email']);
+    // And all three registry references refute it.
+    expect(verdict.refuting).toEqual([
+      'nationalEstablishmentNo',
+      'commercialRegistrationNo',
+      'licenseNumber',
+    ]);
+    expect(verdict.isMatch).toBe(false);
+  });
+
+  it('ONE refuting reference is enough to veto a name-plus-contact match', () => {
+    const verdict = matchDirectoryCandidate(
+      { ...FIXTURE_SHAPE, nationalEstablishmentNo: 'INAT1' },
+      { ...FIXTURE_SHAPE, nationalEstablishmentNo: 'INAT2' },
+    );
+    expect(verdict.nameAgrees).toBe(true);
+    expect(verdict.refuting).toEqual(['nationalEstablishmentNo']);
+    expect(verdict.isMatch).toBe(false);
+  });
+
+  it('⚠️ AGREEMENT BEATS REFUTATION — one company with a new register entry', () => {
+    // A company re-registered in a new commercial register, or holding a later licence term, is
+    // still one company. `licenseNumbers` is already an any-shared-number test for that reason.
+    const verdict = matchDirectoryCandidate(
+      {
+        ...FIXTURE_SHAPE,
+        nationalEstablishmentNo: 'INAT1',
+        commercialRegistrationNo: 'ICR-OLD-1',
+      },
+      {
+        ...FIXTURE_SHAPE,
+        nationalEstablishmentNo: 'INAT1',
+        commercialRegistrationNo: 'ICR-NEW-2',
+      },
+    );
+    expect(verdict.conclusive).toEqual(['nationalEstablishmentNo']);
+    expect(verdict.refuting).toEqual(['commercialRegistrationNo']);
+    expect(verdict.isMatch).toBe(true);
+  });
+
+  it('⛔ A BLANK REFUTES NOTHING, exactly as it agrees with nothing', () => {
+    const verdict = matchDirectoryCandidate(
+      { ...FIXTURE_SHAPE, nationalEstablishmentNo: 'INAT1' },
+      { ...FIXTURE_SHAPE },
+    );
+    expect(verdict.refuting).toEqual([]);
+    // Nothing in the registry speaks, so the name plus a contact detail decides.
+    expect(verdict.isMatch).toBe(true);
+  });
+
+  it('a refuting reference does NOT veto a conclusive AGREEMENT on another', () => {
+    const verdict = matchDirectoryCandidate(
+      { name: 'Alpha', licenseNumbers: ['L1'], commercialRegistrationNo: 'R1' },
+      { name: 'Beta', licenseNumbers: ['L1'], commercialRegistrationNo: 'R2' },
+    );
+    expect(verdict.conclusive).toEqual(['licenseNumber']);
+    expect(verdict.refuting).toEqual(['commercialRegistrationNo']);
+    expect(verdict.isMatch).toBe(true);
+  });
+});
+
 /**
  * 🔴 THE CALL SITE, GUARDED HERE BECAUSE ONLY AN api e2e REACHES IT AND THAT CANNOT RUN ON THIS HOST.
  *
@@ -567,21 +678,19 @@ describe('the registration service actually calls the matcher', () => {
     expect(check).toBeLessThan(create);
   });
 
-  it('runs it before the three unique checks, so the better sentence wins', () => {
-    // Both can answer for the establishment number; whichever runs first owns that case.
+  it('runs it AFTER the three unique checks, so the better sentence wins', () => {
+    /*
+     * CORRECTED after CI step 27. This asserted the DIRECTORY check ran first, which was my
+     * original order and my mistake: decision 90's sentence for a duplicate establishment number
+     * names the number, the existing company and the remedy, and the e2e asserts the message
+     * CONTAINS the number. Running mine first replaced a ratified sentence with a worse one.
+     */
     const directory = code.indexOf(
       'this.assertNotAlreadyInTheDirectory(tx, dto)',
     );
     const uniques = code.indexOf('this.assertIdentifiersAreFree(tx, dto)');
-    /*
-     * ⚠️ BOTH FOUND FIRST, AND THE PLANT IS WHAT TAUGHT ME TO WRITE IT THIS WAY. The first
-     * version asserted only `uniques > -1` and then `directory < uniques` — and with the call
-     * site DELETED, `indexOf` returns -1, so `-1 < 42` passed and this test reported a correct
-     * ordering for a call that no longer existed. An ordering claim about two things is no
-     * assertion until both are known to be there.
-     */
     expect(directory, 'the directory check').toBeGreaterThan(-1);
     expect(uniques, 'the unique checks').toBeGreaterThan(-1);
-    expect(directory).toBeLessThan(uniques);
+    expect(uniques).toBeLessThan(directory);
   });
 });
