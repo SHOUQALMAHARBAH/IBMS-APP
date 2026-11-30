@@ -596,11 +596,24 @@ describe('Procurement / Vendor Management (e2e) — backlog Part C #67 / #71', (
         .expect(200)
     ).body as ReadinessBody;
     expect(readiness.ready).toBe(false);
-    // The REASON on the wire too, so a sentence reworded in the service fails here rather than
-    // leaving a screen matching on prose that no longer exists.
-    expect(readiness.reasons).toEqual([
-      'No signed Data Processing Agreement is on file.',
-    ]);
+    /*
+     * 🔴 THE REASON IS A CODE NOW, BY OWNER DECISION 180 — and this assertion's own sentence had
+     * predicted the half it got wrong.
+     *
+     * It said: «so a sentence reworded in the service fails here rather than leaving a screen
+     * matching on prose that no longer exists». Exactly right about the hazard, and it was pinning
+     * the PROSE — which `/vendors/[id]` rendered through an Arabic frame, the api's own ENGLISH on
+     * an Arabic screen. ⚠️ And `check:error-sentences` read ZERO for it, because that census hunts
+     * `.message` and these reasons ride a **200 BODY**.
+     *
+     * ⟶ `DataShareReadiness.reasons` is a CLOSED UNION of three codes, and the web keys its own
+     * three sentences on them. ⛔ The field KEPT ITS NAME, because a rename makes the 422 builder
+     * and the screen both a compile error somebody fixes with `.toString()`.
+     *
+     * The assertion is STRONGER for it: a code cannot be reworded, so this now pins the thing the
+     * screen actually discriminates on.
+     */
+    expect(readiness.reasons).toEqual(['NO_SIGNED_DPA']);
   });
 
   it('#71 — walks termination -> access revocation, guarding order and double-execution', async () => {

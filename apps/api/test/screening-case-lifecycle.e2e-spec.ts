@@ -189,13 +189,30 @@ describe('Part B §16 — MATCH -> ASSIGN -> UNDER_REVIEW -> FALSE_POSITIVE -> C
       .post(`/screening/matches/${id}/propose-clearance`)
       .set(bearer(officer.accessToken))
       .send({
-        reason: 'Different date of birth and nationality; not the listed person.',
+        reason:
+          'Different date of birth and nationality; not the listed person.',
       })
       .expect(201);
 
-    // ⛔ AND THE SAME PERSON CANNOT RECORD IT. The database CHECK is the backstop; this is the
-    // refusal a reader actually meets, and it is asserted BY STATUS so the test cannot pass on
-    // the 404 or the 409 beside it.
+    /*
+     * ⛔ AND THE SAME PERSON CANNOT RECORD IT. The database CHECK is the backstop; this is the
+     * refusal a reader actually meets, and it is asserted BY STATUS so the test cannot pass on
+     * the 404 or the 409 beside it.
+     *
+     * 🔴 403, NOT 422 — AND CI IS THE ONLY THING THAT COULD HAVE TOLD ME. I wrote 422 here,
+     * reasoning from the two refusals I had just BUILT (`SANCTIONS_CLEARANCE_NEEDS_PROPOSAL` and
+     * `SANCTIONS_CLEARANCE_NOT_YOUR_PROPOSAL`, both 422). The self-clearance refusal is neither:
+     * in a SEGREGATED office `DutySegregationService.resolve` reaches
+     * `assertDifferentActors`, which has thrown a **ForbiddenException** at all 19 of its call
+     * sites since long before this pair existed. The api e2e cannot run on the authoring host, so
+     * this came back as `expected 422, got 403` from CI step 29.
+     *
+     * ⚠️ AND IT CARRIES NO REFUSAL CODE, which is reported rather than papered over: that helper
+     * throws a plain-string 403, so this one reaches a reader through `refusalSentence`'s 403
+     * branch instead of the sentence §1 wrote for the clearance pair. ⛔ Giving it a code is a
+     * change to a helper 19 call sites share and is not made here — decision 180's uncoded budget
+     * may only fall, and this is one of the 435.
+     */
     await request(application.getHttpServer())
       .post(`/screening/matches/${id}/review`)
       .set(bearer(officer.accessToken))
@@ -204,7 +221,7 @@ describe('Part B §16 — MATCH -> ASSIGN -> UNDER_REVIEW -> FALSE_POSITIVE -> C
         reviewReason:
           'Different date of birth and nationality; not the listed person.',
       })
-      .expect(422);
+      .expect(403);
 
     // SECOND HALF -> CLOSED
     await request(application.getHttpServer())

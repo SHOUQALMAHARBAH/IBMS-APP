@@ -421,6 +421,24 @@ describe('every office has a route to user administration', () => {
          */
         'provider.insurance-company.administrator.invite',
         /*
+         * 🔴 OWNER DECISION 168, HELD BY THIS ROLE AND BY NOTHING ELSE (decision 180 ruling 7) —
+         * AND THIS PIN CAUGHT IT IN CI, BY NAME, FOR THE THIRD TIME IN ITS LIFE.
+         *
+         * «المشغّل يعطّل مكتباً أو شركة تأمين ويعيد تفعيلها؛ لا حذف، بسبب مكتوب، ومُدوَّن.»
+         *
+         * ⚠️ A TENANT-REACHING CODE, like the two invitation codes above it and unlike the mailbox
+         * pair below: `OrganizationStandingService` writes into another organization's row. ⛔ So
+         * the service checks the caller's TYPE as a second lock — the grant alone is not what makes
+         * this safe, and `Organization` is not tenant-scoped, so nothing below the service is
+         * watching that row either.
+         *
+         * ⛔ AND NO BROKERAGE ROLE HOLDS IT. The shape assertion below does not cover it — the
+         * prefix list has no `provider.` in it, deliberately, because every code in this list
+         * starts that way — so this entry and the `roles: []` narrowing in the seed grid are the
+         * two things that keep it the operator's.
+         */
+        'provider.organization.deactivate',
+        /*
          * DECISION 25, BATCH 5 — THE PROVIDER'S OWN MAILBOX, and this pin caught the change by name
          * exactly as it caught item (f)'s omission.
          *

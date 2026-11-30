@@ -1776,7 +1776,10 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     );
     const chk = await makeUser(app, 'inv40-chk', 'POLICY_CHECKING_OFFICER');
     const fin = await makeUser(app, 'inv40-fin', 'FINANCE_COLLECTIONS_OFFICER');
-    const comp = await makeUser(app, 'inv40-comp', 'COMPLIANCE_OFFICER');
+    /*
+     * ⚠️ NO COMPLIANCE OFFICER ANY MORE. `inv40-comp` existed for ONE call — opening the governed
+     * rate window — and owner decision 167/7 moved `commission-rate.manage` to the manager.
+     */
     const { policyId } = await activePolicy(
       app,
       plc.accessToken,
@@ -1807,10 +1810,23 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .send({ amount: '115350.000', reference: 'E2E-REF-1508' })
       .expect(201);
 
-    // a governed commission rate for the pair, then Finance calculates + settles
+    /*
+     * a governed commission rate for the pair, then Finance calculates + settles
+     *
+     * 🔴 OWNER DECISION 167/7 — THE ACTOR CHANGED. This opened the window as the COMPLIANCE
+     * OFFICER, which was right until «"فتح نافذة نسبة العمولة" تُشال من الدور الجاهز للالتزام»:
+     * `commission-rate.manage` is `[MANAGER]` now, so Compliance answers 403 here. ⛔ The
+     * assertion is NOT loosened to accept the 403 — the roll-up this test is about would then be
+     * measuring a commission of zero.
+     */
+    const rateMgr = await makeUser(
+      app,
+      'inv40-rate-mgr',
+      'BRANCH_DEPARTMENT_MANAGER',
+    );
     await request(app.getHttpServer())
       .post('/commission/agreements')
-      .set(bearer(comp.accessToken))
+      .set(bearer(rateMgr.accessToken))
       .send({
         insurerId: policy.insurerId,
         insuranceLine: policy.insuranceLine,

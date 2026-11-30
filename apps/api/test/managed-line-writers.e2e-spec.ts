@@ -196,9 +196,18 @@ beforeAll(async () => {
     'PLACEMENT_TECHNICAL_OFFICER',
     'SALES_RELATIONSHIP_OFFICER',
   );
-  // `commission-rate.manage` is Compliance / Manager — Finance may APPLY the governed rate but
-  // never alter the table. Using the wrong role here would 403 and look like a writer bug.
-  rateManager = await makeUser(`lw-rate-${tag}`, 'COMPLIANCE_OFFICER');
+  /*
+   * 🔴 OWNER DECISION 167/7 — `commission-rate.manage` IS THE MANAGER'S ALONE NOW.
+   *
+   * This read «Compliance / Manager» and used a COMPLIANCE_OFFICER, which was true until her
+   * ruling: «"فتح نافذة نسبة العمولة" تُشال من الدور الجاهز للالتزام؛ الالتزام يرى النسب ولا
+   * يغيّرها». Finance may still APPLY the governed rate and never alter the table — that half is
+   * unchanged — and the old comment's warning now reads the other way round: using COMPLIANCE
+   * here 403s and looks like a writer bug.
+   *
+   * ⚠️ The NAME `rateManager` was already right and is kept.
+   */
+  rateManager = await makeUser(`lw-rate-${tag}`, 'BRANCH_DEPARTMENT_MANAGER');
 
   const motor = await rawPrisma.insuranceLine.findFirstOrThrow({
     where: { code: 'MOTOR_COMPREHENSIVE' },

@@ -278,11 +278,25 @@ check "the provider English name" "GO Global" \
   "$(psql_scratch $'SELECT "legalName" FROM "Organization" WHERE type = \'PROVIDER\'')"
 check "the provider Arabic name" "جو جلوبال" \
   "$(psql_scratch $'SELECT "legalNameAr" FROM "Organization" WHERE type = \'PROVIDER\'')"
-# THE SIXTEENTH MAKER/CHECKER PAIR (module 0 close, decision 3). Pinned here because a pair is a
-# DATABASE fact: the registry, the readiness signal and the schema guard all derive from it, and a
-# migration that silently failed to add the constraint would leave two split codes enforcing
-# nothing — separation in appearance only.
-check "maker/checker CHECK constraints" 16 \
+# THE SEVENTEENTH MAKER/CHECKER PAIR. Pinned here because a pair is a DATABASE fact: the registry,
+# the readiness signal and the schema guard all derive from it, and a migration that silently
+# failed to add the constraint would leave two split codes enforcing nothing — separation in
+# appearance only.
+#
+# 16 -> 17 ON 2026-11-30, BY OWNER DECISION 167/6, AND THE PIN IS WHAT ASKED FOR THIS REASON.
+# «مطابقة خاطئة» follows the office's duty-segregation setting, so clearing a sanctions match as a
+# false positive takes two people — `ScreeningMatch_maker_checker_distinct`, migration
+# `20261229100000`.
+#
+# 🔴 AND THE MAKER HAD TO BE BUILT, WHICH IS WHY THE PAIR WAS MISSING RATHER THAN BROKEN: a match
+# is raised by the `watchlist-sync` BATCH, so `reviewedByUserId` was the row's only actor. The
+# migration adds the PROPOSAL — actor, date and the proposer's own basis, SEPARATE from
+# `reviewReason`, because one justification serving both halves is a four-eyes control satisfied by
+# copying the cell beside you.
+#
+# ⛔ THE CLEARANCE ALONE, which is her wording. A CONFIRMED match is the conservative outcome, and
+# requiring two people for it would leave a one-officer office unable to record a REAL hit.
+check "maker/checker CHECK constraints" 17 \
   "$(psql_scratch "SELECT count(*) FROM pg_constraint WHERE conname LIKE '%maker%checker%'")"
 check "zero RegulatoryAction rows — no migration invents a regulator's act" 0 \
   "$(psql_scratch 'SELECT count(*) FROM "RegulatoryAction"')"

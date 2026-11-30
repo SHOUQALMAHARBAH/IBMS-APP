@@ -103,6 +103,26 @@ describe('buildQuotationComparisonHtml', () => {
     expect(html.indexOf('dir="rtl"')).toBeLessThan(html.indexOf('dir="ltr"'));
   });
 
+  /*
+   * 🔴 OWNER DECISION 167/4, THE OTHER DIRECTION — AND IT EXISTS BECAUSE `HIDES` WAS DECLARED AND
+   * NEVER USED, WHICH CI STEP 7 REFUSED BY NAME.
+   *
+   * ⛔ The constant was NOT deleted to satisfy the lint. An unused `HIDES` beside a used `PRINTS`
+   * is a test suite that only ever exercises the printing half of a setting whose whole purpose is
+   * the other half — so the honest repair is the missing assertion, not the missing declaration.
+   *
+   * ⚠️ BOTH HALVES OF A DUAL DOCUMENT, because that is the shape a single flag could get wrong:
+   * the Arabic and English sections build their rows separately.
+   */
+  it('⛔ and an office that turned it off gets neither column, in BOTH halves', () => {
+    const html = buildQuotationComparisonHtml(BASE_DATA, 'DUAL', HIDES);
+    expect(html).not.toContain('نسبة العمولة');
+    expect(html).not.toContain('Commission %');
+    // Non-vacuity: the document still rendered, and still carries its other columns.
+    expect(html).toContain('شركة التأمين');
+    expect(html).toContain('Insurer');
+  });
+
   it('formats money with the JOD currency prefix and 3dp', () => {
     const html = buildQuotationComparisonHtml(BASE_DATA, 'EN', PRINTS);
     expect(html).toContain('JOD 1,250.500');

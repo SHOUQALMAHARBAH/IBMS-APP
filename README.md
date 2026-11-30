@@ -445,7 +445,9 @@ lands, per `meta/context/policy-lifecycle.md` and `meta/context/claims-lifecycle
 
 ## Prerequisites
 
-- Node `22.23.5` (`nvm use`, or match `.nvmrc`)
+- Node `22.23.5` (`nvm use`, or match `.nvmrc`) — raised from `20.19.0` on 2026-11-30;
+  `.nvmrc` is the single switch every workflow reads, so nothing under `.github/` names a
+  version
 - Docker (for Postgres locally, and for building the app images)
 
 ## Getting started

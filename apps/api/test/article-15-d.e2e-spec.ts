@@ -113,6 +113,32 @@ async function seedRole(name: string, codes: string[]): Promise<string> {
   return role.id;
 }
 
+/**
+ * 🔴 OWNER DECISION 167/11 — «وضع علامة أُرسل», PER COMPANY, BEFORE A QUOTE CAN LAND.
+ *
+ * `RFQInsurer` is created `READY_TO_SEND` with `sentAt` NULL, and a quote is an ANSWER — so there
+ * has to have been a QUESTION. `POST /quotations` refuses one against a company nobody wrote to.
+ *
+ * ⚠️ The submission id is read from the DATABASE rather than from the RFQ's response body, because
+ * `POST /rfqs` returns the RFQ and not its shortlist — and ⛔ the status is NOT written directly:
+ * the route is what stamps the time, and a direct update would leave a row the follow-up sweep
+ * selects on STATUS with no clock to run.
+ */
+async function markSent(
+  token: string,
+  rfqId: string,
+  insurerId: string,
+): Promise<void> {
+  const submission = await prisma.rFQInsurer.findFirstOrThrow({
+    where: { rfqId, insurerId },
+    select: { id: true },
+  });
+  await request(app!.getHttpServer())
+    .post(`/rfq-insurers/${submission.id}/mark-sent`)
+    .set(bearer(token))
+    .expect(201);
+}
+
 async function makeUser(
   label: string,
   roleId: string,
@@ -244,6 +270,16 @@ beforeAll(async () => {
     'rfq.create',
     'rfq.read',
     'insurer.read',
+    /*
+     * 🔴 OWNER DECISION 167/11 — «وضع علامة أُرسل» CARRIES `rfq.insurer.update`, AND THE ROUTE
+     * WOULD ANSWER 403 WITHOUT IT, exactly as the two notes below record for their own routes.
+     *
+     * A quote request now starts «جاهز للإرسال» with `sentAt` NULL, and `POST /quotations`
+     * refuses a quote against a company nobody wrote to (`QUOTE_NEEDS_A_SENT_REQUEST`). So every
+     * fixture that shortlists and then quotes has to mark the send in between — which is the
+     * ruling working, and is why `markSent` exists below.
+     */
+    'rfq.insurer.update',
     'quotation.capture',
     // `POST /quotations/:id/revise` carries `quotation.negotiate`, not `quotation.capture` --
     // the COMPILER cannot see that and the route answered 403 until it was measured.
@@ -1139,6 +1175,8 @@ describe('OWNER DECISION 130 — a quote above the ceiling warns and does not re
       .expect(201);
     const rfqId = (created.body as RfqBody).id;
 
+    // OWNER DECISION 167/11 — the request has to have been SENT before a quote can answer it.
+    await markSent(officer.accessToken, rfqId, insurer);
     const quoted = await request(app!.getHttpServer())
       .post('/quotations')
       .set(bearer(officer.accessToken))
@@ -1207,6 +1245,8 @@ describe('OWNER DECISION 130 — a quote above the ceiling warns and does not re
     const rfqId = (created.body as RfqBody).id;
 
     // The opening quote is WITHIN the ceiling: nothing is raised.
+    // OWNER DECISION 167/11 — the request has to have been SENT before a quote can answer it.
+    await markSent(officer.accessToken, rfqId, insurer);
     const opening = await request(app!.getHttpServer())
       .post('/quotations')
       .set(bearer(officer.accessToken))
@@ -1265,6 +1305,8 @@ describe('OWNER DECISION 130 — a quote above the ceiling warns and does not re
       })
       .expect(201);
     const rfqId = (created.body as RfqBody).id;
+    // OWNER DECISION 167/11 — the request has to have been SENT before a quote can answer it.
+    await markSent(officer.accessToken, rfqId, insurer);
     await request(app!.getHttpServer())
       .post('/quotations')
       .set(bearer(officer.accessToken))

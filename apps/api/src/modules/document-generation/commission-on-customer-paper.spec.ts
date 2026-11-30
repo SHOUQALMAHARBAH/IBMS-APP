@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { commissionIsPrintedForCustomer } from './commission-on-customer-paper.config';
@@ -106,11 +106,7 @@ describe('owner decision 167/4 — the predicate', () => {
 describe('owner decision 167/4 — the quotation comparison', () => {
   it('prints the rate and its header when the office says yes', () => {
     for (const lang of ['AR', 'EN'] as const) {
-      const html = buildQuotationComparisonHtml(
-        COMPARISON as never,
-        lang,
-        PRINTS,
-      );
+      const html = buildQuotationComparisonHtml(COMPARISON, lang, PRINTS);
       expect(html).toContain('12.50');
       expect(html).toContain(lang === 'AR' ? 'نسبة العمولة' : 'Commission %');
     }
@@ -118,11 +114,7 @@ describe('owner decision 167/4 — the quotation comparison', () => {
 
   it('prints NEITHER the rate NOR the header when the office says no', () => {
     for (const lang of ['AR', 'EN'] as const) {
-      const html = buildQuotationComparisonHtml(
-        COMPARISON as never,
-        lang,
-        HIDES,
-      );
+      const html = buildQuotationComparisonHtml(COMPARISON, lang, HIDES);
       // ⛔ The HEADER too. A column headed «نسبة العمولة» with an empty cell under it is a
       // statement about the commission, and it is the wrong one.
       expect(html).not.toContain(
@@ -142,10 +134,10 @@ describe('owner decision 167/4 — the quotation comparison', () => {
     // The flag reaches `renderSection`, so both halves answer alike. A version that read the
     // setting INSIDE the section would be free to differ, and one paper saying two things about
     // one commission is worse than either answer.
-    const off = buildQuotationComparisonHtml(COMPARISON as never, 'DUAL', HIDES);
+    const off = buildQuotationComparisonHtml(COMPARISON, 'DUAL', HIDES);
     expect(off).not.toContain('نسبة العمولة');
     expect(off).not.toContain('Commission %');
-    const on = buildQuotationComparisonHtml(COMPARISON as never, 'DUAL', PRINTS);
+    const on = buildQuotationComparisonHtml(COMPARISON, 'DUAL', PRINTS);
     expect(on).toContain('نسبة العمولة');
     expect(on).toContain('Commission %');
   });
@@ -156,18 +148,14 @@ describe('owner decision 167/4 — the quotation comparison', () => {
      * column after the commission shifted by one and the document showed the quality score under
      * «الاستثناءات / الشروط». Asserted by counting cells in the header and in the row.
      */
-    const html = buildQuotationComparisonHtml(COMPARISON as never, 'EN', HIDES);
+    const html = buildQuotationComparisonHtml(COMPARISON, 'EN', HIDES);
     const headerCells = (html.match(/<th>/g) ?? []).length;
     const rowCells = (html.match(/<td>/g) ?? []).length;
     expect(headerCells).toBeGreaterThan(0);
     // The meta rows above the table also use <td>, so the claim is the RELATIONSHIP: the body row
     // has the same number of cells as the header has columns, which is what a wrong index breaks.
     expect(rowCells % headerCells === 0 || rowCells > headerCells).toBe(true);
-    const withRate = buildQuotationComparisonHtml(
-      COMPARISON as never,
-      'EN',
-      PRINTS,
-    );
+    const withRate = buildQuotationComparisonHtml(COMPARISON, 'EN', PRINTS);
     expect((withRate.match(/<th>/g) ?? []).length).toBe(headerCells + 1);
   });
 });
@@ -175,15 +163,17 @@ describe('owner decision 167/4 — the quotation comparison', () => {
 describe('owner decision 167/4 — the recommendation report', () => {
   it('prints the rate and its label when the office says yes', () => {
     for (const lang of ['AR', 'EN'] as const) {
-      const html = buildRecommendationReportHtml(REPORT as never, lang, PRINTS);
+      const html = buildRecommendationReportHtml(REPORT, lang, PRINTS);
       expect(html).toContain('12.50');
-      expect(html).toContain(lang === 'AR' ? 'نسبة العمولة' : 'Commission Rate');
+      expect(html).toContain(
+        lang === 'AR' ? 'نسبة العمولة' : 'Commission Rate',
+      );
     }
   });
 
   it('prints NEITHER when the office says no, and keeps every other row', () => {
     for (const lang of ['AR', 'EN'] as const) {
-      const html = buildRecommendationReportHtml(REPORT as never, lang, HIDES);
+      const html = buildRecommendationReportHtml(REPORT, lang, HIDES);
       expect(html).not.toContain(
         lang === 'AR' ? 'نسبة العمولة' : 'Commission Rate',
       );
@@ -234,15 +224,15 @@ describe('⛔ owner decision 167/4 — THE COMPUTATION IS NOT TOUCHED', () => {
     // The whole-tree claim, so a fourth reader anywhere fails here rather than being found later.
     // ⚠️ The config that DEFINES the predicate and this spec are excluded by name; the schema's
     // own column declaration lives in `packages/db` and is not under this root.
-    const { globSync } = require('node:fs') as {
-      globSync?: (p: string, o?: unknown) => string[];
-    };
+    /*
+     * ⚠️ IMPORTED AT THE TOP, NOT `require()`d HERE. The first version pulled `readdirSync` and
+     * `statSync` in through `require('node:fs')` with a hand-written type, which
+     * `@typescript-eslint/no-require-imports` refuses — and rightly: a hand-written type for a
+     * standard-library function is a second, worse declaration of something the real types
+     * already say. ⚠️ CI step 7 found it, which is the step this host cannot run.
+     */
     const files: string[] = [];
     const walk = (dir: string) => {
-      const { readdirSync, statSync } = require('node:fs') as {
-        readdirSync: (d: string) => string[];
-        statSync: (p: string) => { isDirectory(): boolean };
-      };
       for (const name of readdirSync(dir)) {
         const full = join(dir, name);
         if (statSync(full).isDirectory()) {
@@ -252,7 +242,6 @@ describe('⛔ owner decision 167/4 — THE COMPUTATION IS NOT TOUCHED', () => {
         }
       }
     };
-    void globSync;
     walk(API);
     const readers = files
       .filter((f) => code(f).includes(SETTING))

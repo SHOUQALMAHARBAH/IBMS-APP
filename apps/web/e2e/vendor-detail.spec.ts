@@ -58,12 +58,17 @@ test("shows the vendor profile, risk tier, and readiness check", async ({
           vendorId: "vendor-1",
           riskTier: "high",
           ready: false,
-          // 🔴 OWNER DECISION 167/14. Was "…is on file for this tier." — the api stopped saying
-          // "for this tier" when the requirement stopped being tier-dependent, so this fixture
-          // was carrying a sentence nothing sends. The test asserts only "Not ready" and so
-          // stayed green either way; a fixture that lies about the wire is the message-54 class,
-          // and it is corrected rather than left because the next reader believes it.
-          reasons: ["No signed Data Processing Agreement is on file."],
+          /*
+           * 🔴 OWNER DECISION 167/14, THEN 180. Was "…is on file for this tier." — the api stopped
+           * saying "for this tier" when the requirement stopped being tier-dependent — and then
+           * stopped sending PROSE at all: `DataShareReadiness.reasons` is a CLOSED UNION of three
+           * CODES now, and the web keys its own three sentences on them.
+           *
+           * ⚠️ A fixture that lies about the wire is the message-54 class, and this one lied
+           * TWICE: the test asserts only "Not ready" and stayed green through both changes. It is
+           * corrected rather than left because the next reader believes it.
+           */
+          reasons: ["NO_SIGNED_DPA"],
         },
       }),
   );

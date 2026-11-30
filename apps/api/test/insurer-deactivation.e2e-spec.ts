@@ -570,6 +570,16 @@ describe('capturing a quotation is NOT blocked — and that is deliberate', () =
       .expect(201);
     const rfqId = (created.body as { id: string }).id;
 
+    /*
+     * 🔴 OWNER DECISION 167/11 — «الرفق خرج» NOW MEANS THE SEND WAS MARKED.
+     *
+     * The comment below says «AFTER the RFQ went out», and until this ruling a shortlist WAS a
+     * send: `status` defaulted to `SENT` and `sentAt` to `now()`. It does not any more, so the
+     * fixture has to do what an officer does — and that makes the comment true rather than
+     * aspirational.
+     */
+    await markSent(officer.accessToken, rfqId, insurer.id);
+
     // Deactivated AFTER the RFQ went out — the quote is already in flight.
     await prisma.insurer.update({
       where: { id: insurer.id },
@@ -589,6 +599,31 @@ describe('capturing a quotation is NOT blocked — and that is deliberate', () =
       .expect(201);
   }, 300_000);
 });
+
+/**
+ * 🔴 OWNER DECISION 167/11 — «وضع علامة أُرسل», PER COMPANY.
+ *
+ * `RFQInsurer` is created `READY_TO_SEND` with `sentAt` NULL, so two things in this spec changed:
+ * a quote cannot answer a request nobody sent (`QUOTE_NEEDS_A_SENT_REQUEST`), and a shortlisted
+ * row does not count as an outstanding matter with the insurer.
+ *
+ * ⛔ The status is NOT written directly — the route is what stamps the time, and a direct update
+ * would leave a row the follow-up sweep selects on STATUS with no clock to run.
+ */
+async function markSent(
+  token: string,
+  rfqId: string,
+  insurerId: string,
+): Promise<void> {
+  const submission = await prisma.rFQInsurer.findFirstOrThrow({
+    where: { rfqId, insurerId },
+    select: { id: true },
+  });
+  await request(app!.getHttpServer())
+    .post(`/rfq-insurers/${submission.id}/mark-sent`)
+    .set(bearer(token))
+    .expect(201);
+}
 
 describe('deactivating is an ACT, with a reason and a record of what was outstanding', () => {
   it('flips the flag, answers with live counts, and writes ONE audited UPDATE carrying them', async () => {
@@ -618,6 +653,27 @@ describe('deactivating is an ACT, with a reason and a record of what was outstan
         article15D: { exemption: 'DEFINED_BENEFIT_CONTRACT' },
       })
       .expect(201);
+
+    /*
+     * 🔴 OWNER DECISION 167/11 — AND THE SEND IS MARKED, OR THE COUNT IS HONESTLY ZERO.
+     *
+     * `pendingRfqSubmissions` counts `status in ['SENT', 'VIEWED']`. A shortlisted-but-unsent row
+     * is NOT an outstanding matter with the insurer — which is right, and is the same reasoning
+     * that keeps a READY row out of the follow-up sweep and the performance window. ⟶ So the
+     * fixture marks the send, and the comment above («an RFQ sent to this insurer and not yet
+     * answered») becomes a description of what the fixture actually does.
+     *
+     * ⚠️ WORTH SAYING PLAINLY: this test exists because «four counts all zero would pass against
+     * four hard-coded zeros», and the ruling moved one of them to zero for a real reason. Marking
+     * the send keeps the test measuring what it was written for instead of lowering the figure.
+     */
+    const rfqId = (
+      await prisma.rFQ.findFirstOrThrow({
+        where: { opportunityId },
+        select: { id: true },
+      })
+    ).id;
+    await markSent(admin.accessToken, rfqId, insurer.id);
 
     // And the three obligations that live further down the chain, as fixture rows:
     // what is under test is the COUNT, not the policy lifecycle that produces one.

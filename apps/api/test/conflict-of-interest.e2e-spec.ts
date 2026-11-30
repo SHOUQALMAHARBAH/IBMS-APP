@@ -220,7 +220,13 @@ describe('1a — the DPO assignment, and the declaration when one person holds b
     /*
      * THE WIRE SHAPE, asserted as an EXACT KEY SET.
      *
-     * The screen reads these eight fields through a hand-copied interface that TypeScript cannot
+     * 🔴 NINE FIELDS SINCE 2026-11-30, BY OWNER DECISION 167/2. Her ruling's last three words —
+     * «واكتب السبب» — add `reason`: the office manager MAY be the DPO, and the arrangement is
+     * permitted with a yellow warning AND a written reason. ⚠️ And this exact-set assertion is
+     * what found it, which is the shape it exists for: a FIELD ADDED to a cross-screen payload
+     * fails here rather than arriving unnoticed.
+     *
+     * The screen reads these fields through a hand-copied interface that TypeScript cannot
      * check, so a field removed server-side reads as `undefined` and throws during render with
      * nothing failing at compile time — the import-panel defect. And an exact set rather than eight
      * `toHaveProperty` calls, because a LEAK ARRIVES AS AN ADDITION and every `toHaveProperty` keeps
@@ -236,6 +242,9 @@ describe('1a — the DPO assignment, and the declaration when one person holds b
       'declarationRequired',
       'generalManagerName',
       'noticeShown',
+      // 🔴 OWNER DECISION 167/2 — «واكتب السبب». NULL on a designation that differs from the
+      // manager, which is the state this test is in; the combined case asserts its content.
+      'reason',
     ]);
   });
 

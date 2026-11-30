@@ -77,6 +77,27 @@ describe('buildRecommendationReportHtml', () => {
   });
 
   /*
+   * 🔴 OWNER DECISION 167/4, THE OTHER DIRECTION — AND IT EXISTS BECAUSE `HIDES` WAS DECLARED AND
+   * NEVER USED, WHICH CI STEP 7 REFUSED BY NAME.
+   *
+   * ⛔ The constant was NOT deleted to satisfy the lint. An unused `HIDES` beside a used `PRINTS`
+   * is a suite that only ever exercises the printing half of a setting whose whole purpose is the
+   * other half — so the honest repair is the missing assertion, not the missing declaration. The
+   * file's own header already said `HIDES` «is the other direction», which was aspirational.
+   *
+   * ⚠️ BOTH HALVES OF A DUAL DOCUMENT, because the two language sections build their rows
+   * separately and a single flag could reach one and not the other.
+   */
+  it('⛔ and an office that turned it off gets neither row, in BOTH halves', () => {
+    const html = buildRecommendationReportHtml(BASE_DATA, 'DUAL', HIDES);
+    expect(html).not.toContain('نسبة العمولة');
+    expect(html).not.toContain('Commission Rate');
+    // Non-vacuity: both sections still rendered.
+    expect(html).toContain('dir="rtl"');
+    expect(html).toContain('dir="ltr"');
+  });
+
+  /*
    * 🔴 REVERSED BY OWNER DECISION 155 RULING 3, and kept rather than deleted.
    *
    * This asserted the opposite — that the internal id is printed «so a client can cite

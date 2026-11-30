@@ -303,10 +303,21 @@ describe('Commission Calculation (e2e) — backlog Part C #35', () => {
       })
       .expect(403);
 
-    // Compliance opens a governed window covering the policy's inception
+    // The MANAGER opens a governed window covering the policy's inception
+    /*
+     * 🔴 OWNER DECISION 167/7 — THE ACTOR CHANGED, AND THE TEST IS CORRECTED RATHER THAN RELAXED.
+     *
+     * This opened the governed window as the COMPLIANCE OFFICER, which was right until her
+     * ruling: «"فتح نافذة نسبة العمولة" تُشال من الدور الجاهز للالتزام؛ الالتزام يرى النسب ولا
+     * يغيّرها». `commission-rate.manage` is `[MANAGER]` now, so Compliance answers 403 here —
+     * which is the ruling working, not a regression.
+     *
+     * ⛔ The assertion was NOT loosened to accept a 403. A rate window still has to be openable
+     * by somebody, or every test downstream of one would be measuring an empty table.
+     */
     const ag = await request(app.getHttpServer())
       .post('/commission/agreements')
-      .set(bearer(comp.accessToken))
+      .set(bearer(mgr.accessToken))
       .send({
         insurerId,
         insuranceLine: 'Property All Risks',
