@@ -259,6 +259,29 @@ describe('Third Parties & Data Sharing (e2e) — backlog Part D §5.1, Process #
       },
     });
 
+    /*
+     * 🔴 OWNER DECISION 167/14 — THIS VENDOR HAS TO BE MADE READY NOW, AND IT USED NOT TO BE.
+     *
+     * A `low`-tier vendor with nothing on file WAS ready, so this fixture created one and the
+     * test's name was true. Her ruling makes readiness conditional on the data protection
+     * officer's approval for EVERY tier, so «a ready vendor» now means a vendor with a SIGNED,
+     * DPO-APPROVED agreement — and the fixture states what it is rather than the test being
+     * renamed to match a weaker setup.
+     *
+     * ⛔ `assessedByUserId` MUST DIFFER from `dpoApprovedByUserId`: the pair carries a database
+     * CHECK (`DataProcessingAgreement_maker_checker_distinct`), so one person for both would be
+     * refused by the database rather than by this test.
+     */
+    await prisma.dataProcessingAgreement.create({
+      data: {
+        vendorId: vendor.id,
+        signedAt: new Date('2026-01-01T00:00:00.000Z'),
+        expiresAt: new Date('2099-01-01T00:00:00.000Z'),
+        assessedByUserId: sales.userId,
+        dpoApprovedByUserId: dpo.userId,
+      },
+    });
+
     const created = (
       await request(app.getHttpServer())
         .post('/data-sharing-approvals')

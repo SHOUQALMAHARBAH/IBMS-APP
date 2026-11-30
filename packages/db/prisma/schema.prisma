@@ -5709,7 +5709,10 @@ model DataProcessingAgreement {
   // vendor and prepared the agreement — MUST differ from dpoApprovedByUserId
   // (app- and DB-enforced).
   assessedByUserId    String?
-  dpoApprovedByUserId String? // required for High tier
+  // OWNER DECISION 167/14 (30 Nov 2026): required before a DATA SHARE for EVERY tier, not
+  // only High. This said "required for High tier" and that was true until her ruling;
+  // `computeDataShareReadiness` is the one place the rule lives.
+  dpoApprovedByUserId String?
   expiresAt           DateTime?
   /// Part 4 — set only when this pair's two halves were performed by ONE person in an office that
   /// has declared COMBINED mode. The `DataProcessingAgreement_maker_checker_distinct` family of CHECK constraints

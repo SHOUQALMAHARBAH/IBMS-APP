@@ -10,12 +10,25 @@ import { PrismaService } from '../../prisma/prisma.service';
 import type { TenantTransactionClient } from '../../prisma/tenant-scope.extension';
 import { OrgContextService } from '../../common/org-context/org-context.service';
 import { AuditService } from '../audit/audit.service';
+import { bestDirectoryMatch } from './insurance-company-directory-match.config';
 import { EncryptionService } from '../security/encryption.service';
 import type { RegisterInsuranceCompanyDto } from './dto/register-insurance-company.dto';
 import {
   INSURANCE_COMPANY_ADMINISTRATOR_GRANTS,
   INSURANCE_COMPANY_ADMINISTRATOR_ROLE_NAME,
 } from './insurance-company-administrator-grants';
+
+/**
+ * 🔴 OWNER DECISION 167/3 — THE CODE THE SCREEN DISCRIMINATES ON.
+ *
+ * A STABLE CODE rather than prose, because `/provider-register-insurer` renders the owner's
+ * decision 179 row 2 sentence for this case and must not match on the English below. Declared
+ * as a named constant so `apps/web/test/insurance-company-directory-code.test.ts` can read both
+ * spellings at test time — `apps/web` does not depend on `apps/api`, so a copied literal is the
+ * most the two workspaces can share.
+ */
+export const INSURANCE_COMPANY_ALREADY_IN_DIRECTORY =
+  'INSURANCE_COMPANY_ALREADY_IN_DIRECTORY';
 
 /**
  * MODULE 0-ب ITEM (e) — REGISTERING AN INSURANCE COMPANY.
@@ -101,7 +114,22 @@ export class InsuranceCompanyRegistrationService {
 
     const result = await this.orgContext.runAs(organizationId, () =>
       this.prisma.client.$transaction(async (tx) => {
+        /*
+         * 🔴 ORDER REVERSED AFTER CI STEP 27, AND THE OLD ORDER WAS MY MISTAKE.
+         *
+         * The directory check ran FIRST, on the reasoning that «this company is already
+         * registered» is more useful than «that number is taken». It is not: decision 90's
+         * sentence for a duplicate establishment number already NAMES the number AND the existing
+         * company AND what to do, and `insurance-company-registration.e2e-spec.ts` asserts the
+         * message CONTAINS the number. Running mine first replaced a better, ratified sentence
+         * with a worse one and broke that assertion.
+         *
+         * ⟶ The three platform uniques speak for the cases they own; the directory check fills
+         * the gap they leave — the commercial register, the licence number, the name and the
+         * contact details, none of which is a unique index.
+         */
         await this.assertIdentifiersAreFree(tx, dto);
+        await this.assertNotAlreadyInTheDirectory(tx, dto);
 
         const lines = await tx.insuranceLine.findMany({
           where: { id: { in: dto.licensedLineIds } },
@@ -305,10 +333,104 @@ export class InsuranceCompanyRegistrationService {
   }
 
   /**
+   * 🔴 OWNER DECISION 167/3 — MATCH THE DIRECTORY ON EVERY IDENTIFIER BEFORE REGISTERING, AND
+   * THE NAME ALONE IS NOT ENOUGH. The sentence a reader sees is owner decision 179 row 2.
+   *
+   * ## WHY THIS IS NOT THE THREE UNIQUE CHECKS BELOW
+   *
+   * `assertIdentifiersAreFree` reads three UNIQUE indexes — establishment number, code,
+   * subdomain — and each answers one exact-equality question. Measured, that leaves the
+   * commercial register, the licence number, the phone, the email and the NAME with no check
+   * at all: a company already on the platform, re-registered with one digit different in its
+   * establishment number, passed every one of them and became a second copy of a real
+   * insurance company. That is the divergent-duplicate failure `InsurerMaster.legalName`'s own
+   * schema comment calls «the exact failure §5 exists to prevent», one table over.
+   *
+   * ## ⚠️ WHY IT READS THE COMPANIES RATHER THAN QUERYING FOR THEM
+   *
+   * The obvious shape is a targeted `OR` over the six columns. It cannot work HERE, and the
+   * reason is the ruling itself: the comparison is made on CANONICAL forms — «الأهلية» folded
+   * against «الاهليه», `12345/2019` against `12345-2019` — and a SQL equality on the raw column
+   * misses precisely the variants she is ruling about. A canonical column per identifier would
+   * fix that and is a migration; until there is one, the honest implementation reads the
+   * candidates and decides in TypeScript, where the folding lives.
+   *
+   * It is bounded rather than cheap-by-accident: one row per real insurance company, and
+   * Jordan's licensed market is a two-digit number. Six columns are selected, not a row.
+   * Revisit with a canonical index if that population ever stops being small — the same note
+   * `findOpenSubmissionsForFollowUp` carries for the same reason.
+   *
+   * ⛔ NOT A WIDENING OF ANY GATE. This runs inside the route the provider already holds; it
+   * reads companies the provider operator may already list, and it grants nobody anything.
+   */
+  private async assertNotAlreadyInTheDirectory(
+    tx: TenantTransactionClient,
+    dto: RegisterInsuranceCompanyDto,
+  ): Promise<void> {
+    const candidates = await tx.organization.findMany({
+      where: { type: 'INSURANCE_COMPANY' },
+      select: {
+        id: true,
+        legalName: true,
+        legalNameAr: true,
+        nationalEstablishmentNo: true,
+        commercialRegistrationNo: true,
+        insurerLicenseNumber: true,
+        phone: true,
+        email: true,
+      },
+    });
+
+    const match = bestDirectoryMatch(
+      {
+        name: dto.legalName,
+        nameAr: dto.legalNameAr,
+        nationalEstablishmentNo: dto.nationalEstablishmentNo,
+        commercialRegistrationNo: dto.commercialRegistrationNo,
+        licenseNumbers: [dto.insurerLicenseNumber],
+        phone: dto.phone,
+        email: dto.email,
+      },
+      candidates.map((c) => ({
+        ...c,
+        name: c.legalName,
+        licenseNumbers: c.insurerLicenseNumber ? [c.insurerLicenseNumber] : [],
+      })),
+    );
+    if (!match) return;
+
+    /*
+     * A STABLE CODE, because the screen says this in Arabic.
+     *
+     * `INSURANCE_COMPANY_ALREADY_IN_DIRECTORY` is what the web discriminates on —
+     * `/settings/email`'s lesson from message 62, where a screen matched on the api's PROSE and
+     * a reword would have silently stopped it recognising its own case. The English below is
+     * the operator's detail, not the reader's sentence.
+     *
+     * The agreeing identifiers are named because the next step depends on them: an operator
+     * told «the licence number and the email agree» can check one record, where «this is a
+     * duplicate» leaves them guessing which of six values to look at.
+     */
+    throw new ConflictException({
+      code: INSURANCE_COMPANY_ALREADY_IN_DIRECTORY,
+      existingOrganizationId: match.candidate.id,
+      existingLegalName: match.candidate.legalName,
+      agreeingIdentifiers: match.verdict.agreeing,
+      message: `"${match.candidate.legalName}" is already registered on this platform; it agrees with this registration on ${match.verdict.agreeing.join(', ')}. One real company is one organization here — link this office's record to the existing company rather than registering a second copy of it.`,
+    });
+  }
+
+  /**
    * DECISION 90 — the three platform-wide uniques, turned into sentences BEFORE the write.
    *
    * The indexes stay the backstop for the race a read cannot close; these exist so a person meets a
    * sentence naming the field rather than a 500 carrying a constraint name.
+   *
+   * ⚠️ RUNS BEFORE `assertNotAlreadyInTheDirectory`, and the order matters: the establishment
+   * number is BOTH a unique index here and one of decision 167/3's six identifiers, so whichever
+   * runs first owns the sentence for that case. THIS one owns it — its sentence names the number,
+   * the existing company and the remedy, where the directory refusal names only which identifiers
+   * agreed. The first version had this backwards and CI step 27 caught it.
    */
   private async assertIdentifiersAreFree(
     tx: TenantTransactionClient,

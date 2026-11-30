@@ -58,9 +58,12 @@ test("shows the vendor profile, risk tier, and readiness check", async ({
           vendorId: "vendor-1",
           riskTier: "high",
           ready: false,
-          reasons: [
-            "No signed Data Processing Agreement is on file for this tier.",
-          ],
+          // 🔴 OWNER DECISION 167/14. Was "…is on file for this tier." — the api stopped saying
+          // "for this tier" when the requirement stopped being tier-dependent, so this fixture
+          // was carrying a sentence nothing sends. The test asserts only "Not ready" and so
+          // stayed green either way; a fixture that lies about the wire is the message-54 class,
+          // and it is corrected rather than left because the next reader believes it.
+          reasons: ["No signed Data Processing Agreement is on file."],
         },
       }),
   );
