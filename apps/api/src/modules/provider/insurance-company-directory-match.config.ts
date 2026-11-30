@@ -209,20 +209,40 @@ export function canonicalCompanyName(value: string): string {
 }
 
 /**
- * Compare a reference by its digits alone.
+ * Compare a reference with its separators removed — NOT by its digits alone.
  *
  * An establishment number, a commercial register entry and a licence number are written with
  * every kind of separator a form permits — `12345/2019`, `12345-2019`, `12345 2019` — and a
  * match that depended on the punctuation would miss the same company typed by two people.
  * Arabic-Indic digits are mapped to ASCII, because a register copied from an Arabic document
  * carries ٠١٢٣ and the same number typed on a Latin keyboard does not.
+ *
+ * ⚠️ LETTERS ARE KEPT, AND THE FIRST VERSION STRIPPED THEM — a latent false positive found by
+ * reading the fixture that CI had just failed on. `replace(/\D+/g, '')` collapses every
+ * non-digit, so two references differing ONLY in a letter prefix became the same string:
+ *
+ *     NE1733     CR1733      -> 1733         both       COLLIDED
+ *     IL-2019/1  NE-2019/1   -> 20191        both       COLLIDED
+ *
+ * A reference carrying a letter prefix is ordinary — the e2e fixtures mint exactly that shape,
+ * and some registries issue it — so two different companies would have been called one. Keeping
+ * the alphanumerics and dropping only the separators answers the original question (punctuation
+ * must not matter) without inventing an agreement.
+ *
+ * ⛔ AND A REFERENCE WITH NO DIGIT AT ALL IS UNUSABLE RATHER THAN ITS OWN LETTERS. Keeping
+ * letters reopened the blank-equals-blank hole in disguise: `n/a` and `N/A` would both fold to
+ * `NA` and AGREE, making the first two companies with an unfilled register field into the same
+ * company. A real reference contains a digit, so one that does not is treated exactly as an
+ * empty value is — and `matchDirectoryCandidate` already refuses to compare two empties.
  */
 export function canonicalReference(value: string): string {
-  return value
+  const folded = value
     .normalize('NFKC')
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/\D+/g, '');
+    .toUpperCase()
+    .replace(/[^0-9A-Z؀-ۿ]+/g, '');
+  return /[0-9]/.test(folded) ? folded : '';
 }
 
 /** Jordan. Named rather than inline: this is the one place the matcher knows a country. */

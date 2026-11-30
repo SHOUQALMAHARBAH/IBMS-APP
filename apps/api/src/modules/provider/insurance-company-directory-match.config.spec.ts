@@ -163,6 +163,37 @@ describe('canonicalReference', () => {
   it('is empty for a reference with no digits', () => {
     expect(canonicalReference('n/a')).toBe('');
   });
+
+  it('⛔ KEEPS LETTERS — two references differing only by a prefix must not collide', () => {
+    /*
+     * A latent false positive found by reading the fixture CI had just failed on. The first
+     * version stripped every non-digit, so `NE1733` and `CR1733` both became `1733` and two
+     * different companies compared equal. The e2e fixtures mint exactly this shape
+     * (`unique('NE')`, `unique('CR')`, `unique('IL')`), and some registries issue it.
+     */
+    expect(canonicalReference('NE1733')).not.toBe(canonicalReference('CR1733'));
+    expect(canonicalReference('IL-2019/1')).not.toBe(
+      canonicalReference('NE-2019/1'),
+    );
+  });
+
+  it('still ignores the separators around those letters', () => {
+    expect(canonicalReference('NE-1733/2019')).toBe(
+      canonicalReference('NE 1733 2019'),
+    );
+  });
+
+  it('case-folds, so one typist’s lower case is not a different company', () => {
+    expect(canonicalReference('ne1733')).toBe(canonicalReference('NE1733'));
+  });
+
+  it('⛔ a reference of LETTERS ONLY is unusable, so two placeholders do not agree', () => {
+    // Keeping letters reopened blank-equals-blank in disguise: `n/a` and `N/A` would both fold
+    // to `NA` and agree. A real reference contains a digit.
+    expect(canonicalReference('N/A')).toBe('');
+    expect(canonicalReference('NONE')).toBe('');
+    expect(canonicalReference('TBD')).toBe('');
+  });
 });
 
 describe('canonicalPhone', () => {
