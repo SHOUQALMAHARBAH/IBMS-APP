@@ -59,7 +59,7 @@ export function ScreenGrants({
   onChange: (next: Set<string>) => void;
   disabled?: boolean;
 }) {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const screens = useMemo(() => screensWithCodes(), []);
 
@@ -73,12 +73,18 @@ export function ScreenGrants({
    */
   const twoPeopleLine = useMemo(() => {
     const intro = t('dutySegIntro');
-    const colon = intro.indexOf(language === 'AR' ? ':' : ':');
+    /*
+     * ⚠️ ONE COLON, NOT A LANGUAGE-DEPENDENT ONE. A first version wrote
+     * `language === 'AR' ? ':' : ':'` — a ternary whose two branches are the SAME character,
+     * which compiles, works, and tells a reader that Arabic uses a different colon. It does not:
+     * Unicode has no separate Arabic colon, and both halves of `dutySegIntro` use U+003A.
+     */
+    const colon = intro.indexOf(':');
     if (colon === -1) return intro;
     const rest = intro.slice(colon + 1).trimStart();
     const stop = rest.indexOf('.');
     return stop === -1 ? rest : rest.slice(0, stop + 1);
-  }, [t, language]);
+  }, [t]);
 
   return (
     <div>

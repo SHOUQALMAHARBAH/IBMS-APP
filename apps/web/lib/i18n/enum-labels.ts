@@ -94,6 +94,13 @@ export const ENUM_LABEL = {
     MFA_FAILED: 'auditActionMfaFailed',
     STEP_UP_VERIFIED: 'auditActionStepUpVerified',
     ACCESS_WINDOW_EXPIRED: 'auditActionAccessWindowExpired',
+    /*
+     * OWNER DECISION 168 — and the COMPILER is what demanded these two, which is decision 148's
+     * rule working: a partial map over a closed union renders a BLANK CELL, so the union being
+     * total is a type error rather than an empty column in the audit trail.
+     */
+    DEACTIVATE: 'auditActionDeactivate',
+    REACTIVATE: 'auditActionReactivate',
   } satisfies Labels<string>,
   // `BrokerLicenseStatus` IS GONE from here, with its column. It mapped `active | lapsed` — the
   // two-value marker that was the third of three answers to "is this office licensed". The office

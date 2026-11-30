@@ -231,7 +231,8 @@ describe('decision 131 — what the notification says a code controls', () => {
       for (let i = 0; i < starts.length; i += 1) {
         const prefix = starts[i][1];
         const from = starts[i].index ?? 0;
-        const to = i + 1 < starts.length ? (starts[i + 1].index ?? 0) : undefined;
+        const to =
+          i + 1 < starts.length ? (starts[i + 1].index ?? 0) : undefined;
         const segment = controllers.slice(from, to);
 
         // `@RequirePermissions(…)` followed by `@Get('y')` / `@Post()` — the pairs, in order.
@@ -240,7 +241,9 @@ describe('decision 131 — what the notification says a code controls', () => {
         )) {
           const path = m[3].replace(/'/g, '').trim();
           const route = `${m[2].toUpperCase()} /${prefix}${path ? `/${path}` : ''}`;
-          for (const code of [...m[1].matchAll(/'([^']+)'/g)].map((c) => c[1])) {
+          for (const code of [...m[1].matchAll(/'([^']+)'/g)].map(
+            (c) => c[1],
+          )) {
             pairs.push({ code, route });
           }
         }

@@ -103,9 +103,7 @@ describe('owner decision 167/7 — the commission-rate window', () => {
      * decision. The split is asserted below so this narrowing cannot hide a route that quietly
      * moved onto a rate code.
      */
-    const rateRoutes = gets.filter((g) =>
-      g.codes.includes('commission-rate.'),
-    );
+    const rateRoutes = gets.filter((g) => g.codes.includes('commission-rate.'));
     expect(rateRoutes.map((g) => g.route).sort()).toEqual([
       'agreements',
       'insurers',
@@ -115,9 +113,9 @@ describe('owner decision 167/7 — the commission-rate window', () => {
       expect(g.codes).toContain("'commission-rate.manage'");
     }
     // And the ledger read is on its own code, which is what makes the filter above honest.
-    expect(
-      gets.find((g) => g.route === 'entries')?.codes,
-    ).toContain("'financial-report.view'");
+    expect(gets.find((g) => g.route === 'entries')?.codes).toContain(
+      "'financial-report.view'",
+    );
   });
 
   it('⛔ and the POST still takes the MANAGE code alone', () => {

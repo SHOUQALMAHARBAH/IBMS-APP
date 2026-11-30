@@ -150,9 +150,20 @@ test("a user without the permission sees a friendly message", async ({ page }) =
   await mockCommission(page, { status: 403 });
 
   await page.goto("/commission");
-  await expect(
-    page.getByText("(commission-rate.manage)", { exact: false }),
-  ).toBeVisible();
+  /*
+   * 🔴 OWNER DECISION 167/7 — CORRECTED, NOT DELETED, AND IN BOTH DIRECTIONS.
+   *
+   * This read `toBeVisible()` on `(commission-rate.manage)` alone, which was true until the
+   * ruling split a READ code out of the write one. Naming the manage code by itself now tells a
+   * refused reader to ask for the right to CHANGE a rate when the right to READ one is what they
+   * need — so the screen uses `permissionRefusalAnyOf` and the sentence names both.
+   *
+   * ⛔ The READ code is asserted FIRST, because that is the half the correction is about: a
+   * sentence that listed only the manage code would still satisfy a `toContainText` on it.
+   */
+  const refusal = page.getByText("commission-rate.read", { exact: false });
+  await expect(refusal).toBeVisible();
+  await expect(refusal).toContainText("commission-rate.manage");
 });
 
 test("commission rates screen has no serious/critical accessibility violations @a11y", async ({

@@ -67,7 +67,10 @@ describe('the predicate', () => {
   it('and the ten-character floor is the one number, not a second copy', () => {
     expect(ORGANIZATION_STANDING_REASON_MIN_LENGTH).toBe(10);
     const dto = stripComments(
-      readFileSync(join(__dirname, 'dto', 'organization-standing.dto.ts'), 'utf8'),
+      readFileSync(
+        join(__dirname, 'dto', 'organization-standing.dto.ts'),
+        'utf8',
+      ),
     );
     // The DTO must READ the constant rather than write 10 — the same shape the combined-duty
     // declaration and the screening clearance use.
@@ -99,7 +102,9 @@ describe('🔴 the guard, which is the half her ruling depends on', () => {
       ),
     );
     const passwordCheck = src.indexOf('const passwordOk = await');
-    const orgCheck = src.indexOf('assertOrganizationMayBeEntered(user.organizationId)');
+    const orgCheck = src.indexOf(
+      'assertOrganizationMayBeEntered(user.organizationId)',
+    );
     // Both present — an ordering assertion is no assertion until both sides are known present,
     // because `indexOf` returns −1 and −1 is less than everything.
     expect(passwordCheck).toBeGreaterThan(-1);
