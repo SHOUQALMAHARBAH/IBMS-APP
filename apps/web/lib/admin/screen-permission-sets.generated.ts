@@ -1,0 +1,669 @@
+/*
+ * GENERATED — DO NOT HAND-EDIT. Regenerate with:
+ *
+ *     npm run gen:screen-permissions
+ *
+ * OWNER DECISION 171 — what «أعطِ الشاشة كاملة» ticks, per screen.
+ *
+ * Each entry is the UNION of a screen's sidebar gate and every permission literal its own page —
+ * and any detail or «new» route beneath it — asks about. The generator's header says why that
+ * union is the right set and why this cannot be derived in the browser.
+ *
+ * ⛔ THIS IS NOT A SUBSCRIPTION. The control ticks these boxes at the moment it is pressed and
+ * nothing is stored, so a code added to a screen later lands with no roles (decision 131) rather
+ * than joining every role that took the screen before it existed.
+ *
+ * `npm run check:screen-permissions` fails if this file is stale, which is the guard her ruling
+ * asks for: a page that starts asking about a code missing from here turns the gate red by name.
+ */
+import type { TranslationKey } from '../i18n/translations';
+
+export interface ScreenPermissionSet {
+  /** The screen's own label on the sidebar, so the control can name it in the reader's language. */
+  readonly labelKey: TranslationKey | null;
+  /** Every code the screen needs to work whole. Sorted, so a diff is readable. */
+  readonly codes: readonly string[];
+}
+
+export const SCREEN_PERMISSION_SETS: Readonly<
+  Record<string, ScreenPermissionSet>
+> = {
+  '/': {
+    labelKey: 'navHome',
+    codes: [],
+  },
+  '/access-recertification': {
+    labelKey: 'navAccessRecertification',
+    codes: [
+      'access-recertification.cycle.start',
+      'access-recertification.review',
+    ],
+  },
+  '/audit-trail': {
+    labelKey: 'navAuditTrail',
+    codes: [
+      'audit-log.read',
+      'document.read',
+    ],
+  },
+  '/bank-reconciliation': {
+    labelKey: 'navBankReconciliation',
+    codes: [
+      'reconciliation-exception.investigate',
+    ],
+  },
+  '/bcp-dr-plans': {
+    labelKey: 'navBcpDrPlans',
+    codes: [
+      'bcp-dr.manage',
+    ],
+  },
+  '/claims': {
+    labelKey: 'navClaims',
+    codes: [
+      'claim.assess',
+      'claim.close',
+      'claim.discard',
+      'claim.document',
+      'claim.followup.manage',
+      'claim.read',
+      'claim.register',
+      'claim.settle.approve',
+      'claim.settle.second-approve',
+    ],
+  },
+  '/claims-analytics': {
+    labelKey: 'navClaimsAnalytics',
+    codes: [
+      'claims-analytics.view',
+    ],
+  },
+  '/client-accounting': {
+    labelKey: 'navClientAccounting',
+    codes: [
+      'client-accounting.read',
+    ],
+  },
+  '/commission': {
+    labelKey: 'navCommissionRates',
+    codes: [
+      'commission-rate.manage',
+      'commission-rate.read',
+    ],
+  },
+  '/communications': {
+    labelKey: 'navCommunications',
+    codes: [
+      'communication.send',
+    ],
+  },
+  '/company-record': {
+    labelKey: 'navCompanyRecord',
+    codes: [],
+  },
+  '/complaints': {
+    labelKey: 'navComplaints',
+    codes: [
+      'complaint.log',
+    ],
+  },
+  '/consent': {
+    labelKey: 'navConsent',
+    codes: [
+      'consent.manage',
+    ],
+  },
+  '/crm': {
+    labelKey: 'navCrm',
+    codes: [
+      'customer.360-view.read',
+      'interaction.log',
+    ],
+  },
+  '/cross-border-transfers': {
+    labelKey: 'navCrossBorderTransfer',
+    codes: [
+      'cross-border-transfer.approve',
+    ],
+  },
+  '/cross-sell': {
+    labelKey: 'navCrossSell',
+    codes: [
+      'cross-sell.convert',
+      'cross-sell.detect',
+      'cross-sell.read',
+      'privacy-notice.read',
+    ],
+  },
+  '/customers': {
+    labelKey: 'navCustomers',
+    codes: [
+      'cross-sell.read',
+      'customer.360-view.read',
+      'customer.create',
+      'customer.national-id.reveal',
+      'customer.read',
+      'kyc.approve',
+      'kyc.capture',
+      'needs-assessment.create',
+      'opportunity.read',
+      'privacy-notice.read',
+      'program.read',
+      'risk-profile.create',
+    ],
+  },
+  '/customers/kyc-queue': {
+    labelKey: 'navKycQueue',
+    codes: [
+      'kyc.approve',
+      'kyc.capture',
+    ],
+  },
+  '/dashboards/claims': {
+    labelKey: 'navClaimsDashboard',
+    codes: [
+      'dashboard.claims.view',
+    ],
+  },
+  '/dashboards/compliance': {
+    labelKey: 'navComplianceDashboard',
+    codes: [
+      'dashboard.compliance.view',
+    ],
+  },
+  '/dashboards/executive': {
+    labelKey: 'navExecutiveDashboard',
+    codes: [
+      'dashboard.executive.view',
+    ],
+  },
+  '/dashboards/financial': {
+    labelKey: 'navFinancialDashboard',
+    codes: [
+      'dashboard.financial.view',
+    ],
+  },
+  '/dashboards/insurer-employee-performance': {
+    labelKey: 'navInsurerEmployeePerformanceDashboard',
+    codes: [
+      'employee-performance.view',
+      'insurer-performance.view',
+    ],
+  },
+  '/dashboards/policy': {
+    labelKey: 'navPolicyDashboard',
+    codes: [
+      'dashboard.policy.view',
+    ],
+  },
+  '/dashboards/sales': {
+    labelKey: 'navSalesDashboard',
+    codes: [
+      'dashboard.sales.view',
+    ],
+  },
+  '/data-sharing-approvals': {
+    labelKey: 'navDataSharing',
+    codes: [
+      'data-sharing.approve',
+      'data-sharing.request',
+    ],
+  },
+  '/documents': {
+    labelKey: 'navDocuments',
+    codes: [
+      'document.delete-override',
+      'document.read',
+    ],
+  },
+  '/dpia-screenings': {
+    labelKey: 'navDpiaScreening',
+    codes: [
+      'dpia.review',
+    ],
+  },
+  '/dpo-workspace': {
+    labelKey: 'navDpoWorkspace',
+    codes: [
+      'dpo-workspace.view',
+    ],
+  },
+  '/dsr': {
+    labelKey: 'navDsr',
+    codes: [
+      'dsr.close',
+      'dsr.handle',
+      'dsr.log',
+    ],
+  },
+  '/employee-performance': {
+    labelKey: 'navEmployeePerformance',
+    codes: [
+      'employee-performance.view',
+    ],
+  },
+  '/employees': {
+    labelKey: 'navEmployees',
+    codes: [
+      'branch.read',
+      'department.read',
+      'employee.national-id.reveal',
+      'employee.read',
+      'user.manage',
+    ],
+  },
+  '/employees/reveal': {
+    labelKey: 'navEmployeeReveal',
+    codes: [
+      'employee.national-id.reveal',
+    ],
+  },
+  '/feedback': {
+    labelKey: 'navFeedback',
+    codes: [
+      'feedback.log',
+    ],
+  },
+  '/financial-report': {
+    labelKey: 'navFinancialReport',
+    codes: [
+      'financial-report.view',
+    ],
+  },
+  '/incidents': {
+    labelKey: 'navIncidentManagement',
+    codes: [
+      'incident.report',
+    ],
+  },
+  '/information-assets': {
+    labelKey: 'navInformationAssets',
+    codes: [
+      'information-asset.manage',
+    ],
+  },
+  '/insurance-programs': {
+    labelKey: 'navInsurancePrograms',
+    codes: [
+      'program.assemble',
+      'program.read',
+    ],
+  },
+  '/insurer-accounting': {
+    labelKey: 'navInsurerAccounting',
+    codes: [
+      'insurer-accounting.read',
+    ],
+  },
+  '/insurer-directory': {
+    labelKey: 'navInsurerDirectory',
+    codes: [
+      'insurer.directory.read',
+    ],
+  },
+  '/insurer-performance': {
+    labelKey: 'navInsurerPerformance',
+    codes: [
+      'insurer-performance.view',
+    ],
+  },
+  '/insurers': {
+    labelKey: 'navInsurers',
+    codes: [
+      'insurer.create',
+      'insurer.deactivate',
+      'insurer.read',
+      'insurer.update',
+    ],
+  },
+  '/internal-audit-findings': {
+    labelKey: 'navInternalAuditFindings',
+    codes: [
+      'internal-audit.close',
+      'internal-audit.record',
+    ],
+  },
+  '/internal-controls': {
+    labelKey: 'navInternalControls',
+    codes: [
+      'internal-controls.view',
+    ],
+  },
+  '/invoices': {
+    labelKey: 'navInvoices',
+    codes: [
+      'client-accounting.read',
+      'receipt.record',
+      'remittance.record',
+    ],
+  },
+  '/knowledge-base': {
+    labelKey: 'navKnowledgeBase',
+    codes: [
+      'kb.publish',
+    ],
+  },
+  '/kpi-dashboard': {
+    labelKey: 'navKpiDashboard',
+    codes: [
+      'kpi-dashboard.view',
+    ],
+  },
+  '/leads': {
+    labelKey: 'navLeads',
+    codes: [
+      'lead.create',
+      'lead.list.read',
+    ],
+  },
+  '/needs-assessments': {
+    labelKey: 'navNeedsAssessments',
+    codes: [
+      'needs-assessment.approve',
+      'needs-assessment.create',
+      'needs-assessment.read',
+      'privacy-notice.read',
+      'program.assemble',
+    ],
+  },
+  '/operational-pi-risk': {
+    labelKey: 'navOperationalPiRisk',
+    codes: [
+      'pi-policy.manage',
+      'risk-register.manage',
+    ],
+  },
+  '/opportunities': {
+    labelKey: 'navOpportunitiesMarket',
+    codes: [
+      'claim.assess',
+      'claim.close',
+      'claim.discard',
+      'claim.document',
+      'claim.followup.manage',
+      'claim.notify',
+      'claim.register',
+      'claim.settle.approve',
+      'claim.settle.second-approve',
+      'client-decision.capture',
+      'commission-override.approve',
+      'commission.calculate',
+      'conflict-of-interest.disclose',
+      'endorsement.create',
+      'endorsement.discard',
+      'invoice.create',
+      'opportunity.read',
+      'opportunity.set-target-threshold',
+      'policy.check',
+      'policy.create',
+      'policy.deliver',
+      'policy.discard',
+      'quotation.capture',
+      'receipt.record',
+      'recommendation.approve',
+      'recommendation.discard',
+      'recommendation.draft',
+      'recommendation.send',
+      'refund.approve',
+      'refund.disburse',
+      'remittance.record',
+    ],
+  },
+  '/payment-channels': {
+    labelKey: 'navPaymentChannels',
+    codes: [
+      'payment-channel.create',
+      'payment-channel.deactivate',
+      'payment-channel.read',
+    ],
+  },
+  '/planning-export': {
+    labelKey: 'navPlanningExport',
+    codes: [
+      'planning-export.generate',
+    ],
+  },
+  '/policies': {
+    labelKey: 'navPolicies',
+    codes: [
+      'claim.notify',
+      'policy.check',
+      'policy.read',
+    ],
+  },
+  '/portfolio-analysis': {
+    labelKey: 'navPortfolioAnalysis',
+    codes: [
+      'portfolio-analysis.view',
+    ],
+  },
+  '/privacy-notices': {
+    labelKey: 'navNotices',
+    codes: [
+      'privacy-notice.publish',
+      'privacy-notice.read',
+    ],
+  },
+  '/profitability-analysis': {
+    labelKey: 'navProfitabilityAnalysis',
+    codes: [
+      'profitability-analysis.view',
+    ],
+  },
+  '/prospects': {
+    labelKey: 'navProspects',
+    codes: [
+      'prospect.capture',
+      'prospect.read',
+    ],
+  },
+  '/provider-offices': {
+    labelKey: 'navProviderOffices',
+    codes: [
+      'provider.office-state.read',
+    ],
+  },
+  '/provider-register-insurer': {
+    labelKey: 'navProviderRegisterInsurer',
+    codes: [
+      'provider.insurer.register',
+    ],
+  },
+  '/provider-register-office': {
+    labelKey: 'navProviderRegisterOffice',
+    codes: [
+      'provider.office.register',
+    ],
+  },
+  '/regulatory-compliance': {
+    labelKey: 'navRegulatoryCompliance',
+    codes: [
+      'compliance-calendar.manage',
+      'document.read',
+      'license-renewal.declare',
+      'license.manage',
+    ],
+  },
+  '/renewal-cases': {
+    labelKey: 'navRenewalCases',
+    codes: [
+      'renewal.manage',
+      'renewal.read',
+    ],
+  },
+  '/retention-cases': {
+    labelKey: 'navRetention',
+    codes: [
+      'retention-case.manage',
+    ],
+  },
+  '/retention-disposal': {
+    labelKey: 'navRetentionDisposal',
+    codes: [
+      'legal-hold.manage',
+      'retention-schedule.confirm',
+      'retention-schedule.read',
+      'retention-schedule.update',
+      'retention.archive.retrieve',
+      'retention.dispose.approve',
+      'retention.dispose.nominate',
+      'retention.extend',
+    ],
+  },
+  '/rfqs': {
+    labelKey: 'navRfqs',
+    codes: [
+      'comparison.build',
+      'privacy-notice.read',
+      'quotation.capture',
+      'quotation.negotiate',
+      'rfq.communication.log',
+      'rfq.create',
+      'rfq.insurer.update',
+      'rfq.read',
+    ],
+  },
+  '/risk-profiles': {
+    labelKey: 'navRiskSurveys',
+    codes: [
+      'risk-profile.create',
+      'risk-profile.read',
+      'risk-profile.update',
+    ],
+  },
+  '/ropa-entries': {
+    labelKey: 'navRopa',
+    codes: [
+      'ropa.manage',
+    ],
+  },
+  '/sales-performance': {
+    labelKey: 'navSalesPerformance',
+    codes: [
+      'dashboard.sales.view',
+      'sales-target.manage',
+    ],
+  },
+  '/screening-health': {
+    labelKey: 'navScreeningHealth',
+    codes: [
+      'sanctions-pep.screen',
+    ],
+  },
+  '/screening-matches': {
+    labelKey: 'navScreeningMatches',
+    codes: [
+      'sanctions-pep.screen',
+    ],
+  },
+  '/service-requests': {
+    labelKey: 'navCustomerRequests',
+    codes: [
+      'service-request.manage',
+    ],
+  },
+  '/settings/customer-import': {
+    labelKey: 'navCustomerImport',
+    codes: [
+      'customer.bulk-import',
+    ],
+  },
+  '/settings/duty-segregation': {
+    labelKey: 'navDutySegregation',
+    codes: [
+      'duty-segregation.mode.declare',
+      'internal-controls.view',
+    ],
+  },
+  '/settings/email': {
+    labelKey: 'navEmailIntegration',
+    codes: [
+      'diagnostics.view',
+      'email.integration.manage',
+      'email.integration.read',
+    ],
+  },
+  '/settings/insurance-lines': {
+    labelKey: 'navInsuranceLines',
+    codes: [
+      'insurance-line.create',
+      'insurance-line.update',
+    ],
+  },
+  '/settings/org-units': {
+    labelKey: 'navOrgUnits',
+    codes: [
+      'branch.create',
+      'branch.deactivate',
+      'branch.read',
+      'branch.update',
+      'department.create',
+      'department.deactivate',
+      'department.read',
+      'department.update',
+    ],
+  },
+  '/settings/roles': {
+    labelKey: 'navRoleAdmin',
+    codes: [
+      'permission.read',
+      'role.create',
+      'role.deactivate',
+      'role.read',
+      'role.update',
+    ],
+  },
+  '/settings/security': {
+    labelKey: 'navSecurity',
+    codes: [],
+  },
+  '/settings/users': {
+    labelKey: 'navUserAdmin',
+    codes: [
+      'role.read',
+      'user.manage',
+    ],
+  },
+  '/sla-dashboard': {
+    labelKey: 'navSlaDashboard',
+    codes: [
+      'sla-dashboard.view',
+      'sla.timer.pause',
+    ],
+  },
+  '/sla-policies': {
+    labelKey: 'navSlaPolicies',
+    codes: [
+      'sla.policy.deactivate',
+      'sla.policy.read',
+      'sla.policy.update',
+    ],
+  },
+  '/transaction-monitoring': {
+    labelKey: 'navAmlMonitoring',
+    codes: [
+      'aml.monitor',
+    ],
+  },
+  '/up-sell': {
+    labelKey: 'navUpSell',
+    codes: [
+      'privacy-notice.read',
+      'up-sell.convert',
+      'up-sell.detect',
+      'up-sell.read',
+    ],
+  },
+  '/vendors': {
+    labelKey: 'navVendors',
+    codes: [
+      'vendor.read',
+    ],
+  },
+  '/watchlist-sync': {
+    labelKey: 'navWatchlistSync',
+    codes: [
+      'sanctions-pep.screen',
+    ],
+  },
+};

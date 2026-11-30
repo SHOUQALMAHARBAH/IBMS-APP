@@ -1,6 +1,7 @@
 "use client";
 
 import { errorStyle } from '../../../components/auth/auth-form.styles';
+import { clearanceProposalLineStyle } from './screening-matches.styles';
 import {
   ErrorState,
   Table,
@@ -371,7 +372,7 @@ export default function ScreeningMatchesPage() {
                           */}
                         {r.clearanceProposedByUserId !== null && (
                           <div
-                            style={{ color: 'var(--ink-secondary)' }}
+                            style={clearanceProposalLineStyle}
                             data-testid={`clearance-state-${r.id}`}
                           >
                             <p>

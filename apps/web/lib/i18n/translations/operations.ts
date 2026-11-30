@@ -757,6 +757,15 @@ export const OPERATIONS = {
     roleMatrixSaving: 'جارٍ الحفظ…',
     roleMatrixSaved: 'تم حفظ الصلاحيات.',
     roleMatrixSelectedCount: 'المحدَّد: {count} من {total}',
+    /*
+     * 🔴 OWNER DECISION 171 — HER OWN PHRASE, verbatim from the ruling that asks for this control.
+     *
+     * ⛔ The REMOVAL beside it has no word of hers, so it takes `rcScopeRemove` — «إزالة», a whole
+     * shipped word for exactly this act — rather than a composed «أزِل الشاشة كاملة». And the
+     * three states take `roleMatrixSelectedCount` above, which already says «x of y» on this very
+     * screen, rather than three state words nobody has ratified.
+     */
+    roleScreenGrantAll: 'أعطِ الشاشة كاملة',
     roleMatrixClose: 'إغلاق',
     roleSegregationWarning:
       'تنبيه: هذا الدور يجمع تصنيف الحوادث والتوقيع المزدوج عليه. سيُحفظ كما هو — وما زال النظام يمنع الشخص نفسه من التوقيع على تصنيفه — لكن استقلال الدورين يصبح خياراً اتخذته أنت.',
@@ -1458,6 +1467,8 @@ export const OPERATIONS = {
     roleMatrixSaving: 'Saving…',
     roleMatrixSaved: 'Permissions saved.',
     roleMatrixSelectedCount: 'Selected: {count} of {total}',
+    // OWNER DECISION 171 — the English half, which her paper does not rule.
+    roleScreenGrantAll: 'Give the whole screen',
     roleMatrixClose: 'Close',
     roleSegregationWarning:
       'Heads up: this role both classifies an incident and co-signs that classification. It will save as-is — and the system still refuses a co-sign by whoever recorded the classification — but keeping the two on one role is now a choice you have made.',

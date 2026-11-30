@@ -667,7 +667,10 @@ export function RecommendationSection({
           </p>
 
           {rec.blockedFromSend.length > 0 ? (
-            <ul style={{ color: "var(--danger-ink)", margin: "0.4rem 0" }}>
+            <ul
+              data-rec-blocked-list
+              style={{ color: "var(--danger-ink)", margin: "0.4rem 0" }}
+            >
               {/*
                 🔴 OWNER DECISION 178/180 — THE REASONS READ IN ARABIC NOW.
                 This rendered `{b}` — the api's own ENGLISH sentence, one per bullet. ⚠️ And BOTH

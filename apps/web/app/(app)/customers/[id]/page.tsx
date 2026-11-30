@@ -32,6 +32,7 @@ import {
 } from '../../../../components/prospect/prospect.styles';
 import {
   cardIntroStyle,
+  customerConsentWarningStyle,
   repeatableRowStyle,
 } from '../../../../components/customer/customer.styles';
 import { ConsentCaptureWidget } from '../../../../components/pdpl/ConsentCaptureWidget';
@@ -363,15 +364,7 @@ export default function CustomerProfilePage() {
             <p
               data-testid="customer-no-onboarding-consent"
               role="alert"
-              style={{
-                margin: 0,
-                padding: '0.7rem 0.9rem',
-                background: 'var(--warning-bg)',
-                color: 'var(--warning-ink)',
-                border: '1px solid var(--warning-border)',
-                borderInlineStart: '4px solid var(--warning-ink)',
-                borderRadius: '0.4rem',
-              }}
+              style={customerConsentWarningStyle}
             >
               {t('customerNoOnboardingConsentWarning')}
             </p>

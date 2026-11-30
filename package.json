@@ -25,6 +25,8 @@
     "db:backup:drill": "bash scripts/backup-restore-drill.sh",
     "db:checksums": "npm run checksums --workspace=@ibms/db",
     "db:divergence": "npm run divergence --workspace=@ibms/db",
+    "gen:screen-permissions": "node scripts/generate-screen-permission-sets.mjs",
+    "check:screen-permissions": "node scripts/generate-screen-permission-sets.mjs --check",
     "db:fixture:permissions": "dotenv -e .env -- node scripts/generate-role-permissions-fixture.mjs",
     "db:fixture:permissions:check": "dotenv -e .env -- node scripts/generate-role-permissions-fixture.mjs --check",
     "db:format": "npm run format --workspace=@ibms/db",

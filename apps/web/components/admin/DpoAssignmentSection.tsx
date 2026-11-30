@@ -3,6 +3,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
+  dpoCombinedWarningStyle,
+  dpoReasonFieldStyle,
+  dpoReasonHintStyle,
+  dpoReasonInputStyle,
+  dpoReasonOnRecordStyle,
+} from './admin.styles';
+import {
   COMBINED_DECLARATION_REASON_MIN_LENGTH,
   getDpoDesignation,
   isCombinedDeclarationRequired,
@@ -232,12 +239,7 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
       {settled && (view?.reason ?? '') !== '' ? (
         <p
           data-testid="dpo-assign-reason-on-record"
-          style={{
-            color: 'var(--ink-secondary)',
-            fontSize: '0.9rem',
-            margin: '0.3rem 0',
-            maxWidth: '44rem',
-          }}
+          style={dpoReasonOnRecordStyle}
         >
           <strong>{t('dpoAssignReasonOnRecord')}</strong>{' '}
           <bdi>{view?.reason}</bdi>
@@ -287,17 +289,7 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
                * bar is a SHAPE. A reader who cannot see the yellow loses nothing.
                */
               role="alert"
-              style={{
-                marginTop: '1rem',
-                padding: '0.7rem 0.9rem',
-                background: 'var(--warning-bg)',
-                color: 'var(--warning-ink)',
-                border: '1px solid var(--warning-border)',
-                borderInlineStart: '4px solid var(--warning-ink)',
-                borderRadius: '0.4rem',
-                maxWidth: '44rem',
-                margin: '1rem 0 0',
-              }}
+              style={dpoCombinedWarningStyle}
             >
               {t('dpoAssignCombinedWarning')}
             </p>
@@ -333,7 +325,7 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
           ) : null}
 
           {asking ? (
-            <div style={{ margin: '0.8rem 0' }}>
+            <div style={dpoReasonFieldStyle}>
               <label htmlFor="dpo-assign-reason" style={labelStyle}>
                 {t('dpoAssignReasonLabel')}
               </label>
@@ -343,14 +335,10 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
                 rows={3}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                style={{ width: '100%' }}
+                style={dpoReasonInputStyle}
               />
               <p
-                style={{
-                  color: 'var(--ink-secondary)',
-                  fontSize: '0.8rem',
-                  margin: '0.25rem 0',
-                }}
+                style={dpoReasonHintStyle}
               >
                 {t('dpoAssignReasonHint', {
                   min: COMBINED_DECLARATION_REASON_MIN_LENGTH,

@@ -2505,8 +2505,18 @@ test("drafts a broker recommendation and clears the approval + conflict-of-inter
       exact: false,
     }),
   ).toBeVisible();
-  await expect(page.getByText("APPROVAL_REQUIRED")).toHaveCount(0);
-  await expect(page.getByText("COI_DISCLOSURE_REQUIRED")).toHaveCount(0);
+  /*
+   * ⚠️ SCOPED TO THE LIST, not asked of the page. A page-wide text absence can match an element
+   * the test is not about, which is why `check:absence` ratchets them — and it refused these two
+   * at 44 against a budget of 42. `expectAbsentWithin` asserts the scope VISIBLE first, so a list
+   * that has not rendered cannot satisfy the absence.
+   */
+  await expectAbsentWithin(page.locator("[data-rec-blocked-list]"), (scope) =>
+    scope.getByText("APPROVAL_REQUIRED"),
+  );
+  await expectAbsentWithin(page.locator("[data-rec-blocked-list]"), (scope) =>
+    scope.getByText("COI_DISCLOSURE_REQUIRED"),
+  );
   await expect(
     page.getByRole("button", { name: "Send to client" }),
   ).toHaveCount(0);

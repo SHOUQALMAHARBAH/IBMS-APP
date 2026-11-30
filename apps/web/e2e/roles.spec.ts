@@ -1641,3 +1641,98 @@ test('THE FINAL WALK §ب-١ — the Arabic matrix renders a name as text, not i
      string plus its verb label, so `claim.read` never appears as a dotted code anywhere. */
   await expect(enMatrix).toContainText('claim.register');
 });
+
+/**
+ * 🔴 OWNER DECISION 171 — «أعطِ الشاشة كاملة», ON THE SCREEN.
+ *
+ * The unit tests prove the rules over a code set; these prove the control EXISTS, is reachable,
+ * carries her words, and is absent where it must be. A pin on a pure function cannot see a call
+ * site — message 58's lesson, which cost a whole batch of green runs.
+ */
+test.describe('@screens the per-screen grant control', () => {
+  test('carries her phrase, lists screens, and grants one whole', async ({
+    page,
+  }) => {
+    await mockAuth(page, ['OFFICE_ADMINISTRATOR'], 'AR');
+    await mockRoles(page);
+    await page.goto('/settings/roles');
+
+    const toggle = page.getByTestId('screen-grants-toggle');
+    // Presence first, which anchors the absence asserted below.
+    await expect(toggle.first()).toBeVisible();
+    await expect(toggle.first()).toHaveText('أعطِ الشاشة كاملة');
+
+    // The list is CLOSED until it is asked for — 86 screens unfolded over a permission matrix is
+    // not a screen anybody can read.
+    await expectNone(page.getByTestId('screen-grants-list'), toggle.first());
+
+    await page
+      .locator('[data-role="CLAIMS_TRIAGE_DESK"]')
+      .getByRole('button', { name: 'الصلاحيات' })
+      .click();
+    const panelToggle = page.getByTestId('screen-grants-toggle').last();
+    await panelToggle.click();
+    const list = page.getByTestId('screen-grants-list').last();
+    await expect(list).toBeVisible();
+
+    const row = list.locator('[data-screen-grant="/invoices"]');
+    await expect(row).toHaveAttribute('data-screen-grant-state', 'none');
+    await row.getByTestId('screen-grant-/invoices').click();
+    await expect(row).toHaveAttribute('data-screen-grant-state', 'all');
+
+    // And taking it away puts it back, which is the pair her ruling asks for.
+    await row.getByTestId('screen-revoke-/invoices').click();
+    await expect(row).toHaveAttribute('data-screen-grant-state', 'none');
+  });
+
+  test('🔴 a screen holding both halves of a pair says two people are still needed', async ({
+    page,
+  }) => {
+    await mockAuth(page, ['OFFICE_ADMINISTRATOR'], 'AR');
+    await mockRoles(page);
+    await page.goto('/settings/roles');
+    await page
+      .locator('[data-role="CLAIMS_TRIAGE_DESK"]')
+      .getByRole('button', { name: 'الصلاحيات' })
+      .click();
+    await page.getByTestId('screen-grants-toggle').last().click();
+    const list = page.getByTestId('screen-grants-list').last();
+
+    /*
+     * `/retention-disposal` carries BOTH halves of two pairs — set/confirm a period, and
+     * nominate/approve a disposal. The line is `dutySegIntro`'s own clause, sliced at render.
+     */
+    const withPair = list.locator('[data-screen-grant-duty="/retention-disposal"]');
+    await expect(withPair).toHaveCount(1);
+    await expect(withPair).toContainText(
+      'من يسجّل الإجراء لا يمكن أن يكون من يعتمده.',
+    );
+
+    // ⛔ And a screen with no pair carries no line — anchored on a row that IS present, so a
+    // blank list cannot satisfy this.
+    const noPair = list.locator('[data-screen-grant="/insurers"]');
+    await expect(noPair).toHaveCount(1);
+    await expectAbsentWithin(noPair, (scope) =>
+      scope.locator('[data-screen-grant-duty]'),
+    );
+  });
+
+  test('⛔ a system role gets the list read-only, never a grant button that works', async ({
+    page,
+  }) => {
+    await mockAuth(page, ['OFFICE_ADMINISTRATOR'], 'AR');
+    await mockRoles(page);
+    await page.goto('/settings/roles');
+    await page
+      .locator('[data-role="OFFICE_ADMINISTRATOR"]')
+      .getByRole('button', { name: 'الصلاحيات' })
+      .click();
+    await page.getByTestId('screen-grants-toggle').last().click();
+    const list = page.getByTestId('screen-grants-list').last();
+    const row = list.locator('[data-screen-grant="/invoices"]');
+    // Both controls disabled, exactly as the matrix beside them is: a system role's permissions
+    // are read-only and the route refuses the write.
+    await expect(row.getByTestId('screen-grant-/invoices')).toBeDisabled();
+    await expect(row.getByTestId('screen-revoke-/invoices')).toBeDisabled();
+  });
+});

@@ -25,6 +25,7 @@ import { hasPermission } from '../../../../lib/auth/permissions';
 import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
 import { ApiError } from '../../../../lib/auth/api-client';
 import { PermissionMatrix } from '../../../../components/admin/PermissionMatrix';
+import { ScreenGrants } from '../../../../components/admin/ScreenGrants';
 import { permissionDisplayName } from '../../../../lib/admin/permission-names';
 import { dutyRowName } from '../../../../lib/admin/duty-segregation-rows';
 import {
@@ -728,11 +729,16 @@ export default function RoleAdminPage() {
               <legend>{t('roleCreatePermissionsHeading')}</legend>
               <p>{t('roleCreatePermissionsIntro')}</p>
               {catalogue.length > 0 ? (
-                <PermissionMatrix
-                  catalogue={catalogue}
-                  selected={newCodes}
-                  onChange={setNewCodes}
-                />
+                <>
+                  {/* OWNER DECISION 171 — above the matrix, because granting by SCREEN is the
+                      coarse decision and the matrix is where it is then adjusted. */}
+                  <ScreenGrants selected={newCodes} onChange={setNewCodes} />
+                  <PermissionMatrix
+                    catalogue={catalogue}
+                    selected={newCodes}
+                    onChange={setNewCodes}
+                  />
+                </>
               ) : (
                 <p role="status">{t('roleMatrixNeedsCatalogue')}</p>
               )}
@@ -902,6 +908,16 @@ export default function RoleAdminPage() {
               hour, and that hour produced two matrices on one page with the same `data-code` hooks —
               which broke three pre-existing tests with a strict-mode ambiguity and would have let
               the two drift. One matrix, used twice. */}
+          {/* OWNER DECISION 171 — the same component the creation form uses, for the same reason
+              the matrix is: two implementations of one control is two controls that drift.
+              `disabled` follows the matrix exactly — a system role's permissions are read-only,
+              and a «give the whole screen» button on one would offer an edit the route refuses. */}
+          <ScreenGrants
+            selected={selected}
+            onChange={setSelected}
+            disabled={editing.isSystem}
+          />
+
           <PermissionMatrix
             catalogue={catalogue}
             selected={selected}

@@ -72,3 +72,28 @@ export const queueCellStyle: CSSProperties = {
  * raise the number.
  */
 export const cardIntroStyle: CSSProperties = { color: 'var(--ink-secondary)' };
+
+/**
+ * 🔴 OWNER DECISION 167/8 — «يحذّر ولا يمنع»: the yellow warning over an ACTIVE customer file that
+ * carries no onboarding consent.
+ *
+ * ⛔ DECLARED HERE RATHER THAN INLINE, because `check:inline-styles` counts an inline object and
+ * its budget may only fall.
+ *
+ * ⛔ NOT COLOUR ALONE (decision 176 ruling 2): the `borderInlineStart` bar is a SHAPE, so the
+ * warning survives a reader who cannot see the yellow. ⛔ And `Inline`, never `Left`.
+ *
+ * ⚠️ IT IS DELIBERATELY THE SAME SHAPE as the DPO combined-duty warning in `admin.styles.ts`
+ * rather than a shared constant: the two live in different component trees, and a reader of
+ * either file should be able to see what it paints without following an import out of its module.
+ * They are a PAIR and each names the other.
+ */
+export const customerConsentWarningStyle: CSSProperties = {
+  margin: 0,
+  padding: '0.7rem 0.9rem',
+  background: 'var(--warning-bg)',
+  color: 'var(--warning-ink)',
+  border: '1px solid var(--warning-border)',
+  borderInlineStart: '4px solid var(--warning-ink)',
+  borderRadius: '0.4rem',
+};
