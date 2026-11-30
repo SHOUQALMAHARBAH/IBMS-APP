@@ -60,6 +60,23 @@ export const NOTIFICATION_KINDS = [
   'kyc_awaiting_decision',
   /** OWNER DECISION 131: a permission arrived and this office has not decided on it. */
   'new_permission',
+  /*
+   * 🔴 OWNER DECISION 167/10 — THE THREE THE WALK FOUND MISSING.
+   *
+   * «تنبيهات: المطالبات بكل مطالبة جديدة · مدقّقة الوثائق بكل وثيقة صادرة · الاكتتاب حين تقف
+   * توصيته بانتظار إفصاح، بآلية الإشعارات الموجودة» — through the EXISTING mechanism, which is
+   * what these three lines are: a kind, a permission, an href and a count. No new delivery
+   * channel, no stored notification, nothing scheduled.
+   *
+   * ⛔ AND «TO HOLDERS OF THE RELEVANT CODE IN THAT OFFICE ONLY» IS NOT A NEW RULE EITHER — it is
+   * what `BOOK_WIDE_SOURCES` already does: the bell filters on the reader's granted codes, and
+   * every count runs through `tenantScopeExtension`, so «in that office» is the tenant scope the
+   * whole api has. Stated here because her ruling says it, and a reader should not have to
+   * re-derive that it was already true.
+   */
+  'claim_new',
+  'policy_awaiting_check',
+  'recommendation_awaiting_disclosure',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -118,6 +135,61 @@ export const BOOK_WIDE_SOURCES: {
     permission: 'kyc.approve',
     href: '/customers/kyc-queue',
     severity: 'action',
+  },
+  {
+    /*
+     * OWNER DECISION 167/10 — THE CLAIMS OFFICER ON EVERY NEW CLAIM.
+     *
+     * `claim.register` and NOT `claim.read`: her ruling is that the claims officer is told, and
+     * the person who must ACT on a newly notified claim is the one who can register it. Six roles
+     * hold a claim READ code and would all be told about work that is not theirs — the same
+     * reasoning `kyc_awaiting_decision` records one entry up, which chose `kyc.approve` over
+     * `kyc.capture` for exactly this.
+     *
+     * ⚠️ AND 167/5 IS WHY THE CODE IS NOT THE LOGGING ONE. «الإبلاغ عن مطالبة» becomes a
+     * permission the office grants to whoever it likes — so the person who REPORTS a claim may be
+     * anybody, and the notification must still reach the officer who works it.
+     */
+    kind: 'claim_new',
+    permission: 'claim.register',
+    href: '/claims',
+    severity: 'action',
+  },
+  {
+    /*
+     * OWNER DECISION 167/10 — THE POLICY CHECKER ON EVERY ISSUED POLICY AWAITING ITS CHECK.
+     *
+     * `policy.check`, which POLICY_CHECKING_OFFICER holds alone — so this is the one source whose
+     * audience is exactly one seeded role.
+     *
+     * ⚠️ AND THE href IS `/policies` RATHER THAN A CHECKING QUEUE, because there is no checking
+     * queue screen: message 60 established that `/policies/[id]` is the one screen a policy
+     * checking officer can reach, and `/policies` is the list that leads there. ⛔ Inventing a
+     * route here would put a dead link in a bell.
+     */
+    kind: 'policy_awaiting_check',
+    permission: 'policy.check',
+    href: '/policies',
+    severity: 'action',
+  },
+  {
+    /*
+     * OWNER DECISION 167/10 — THE UNDERWRITER WHEN A RECOMMENDATION STOPS FOR A DISCLOSURE.
+     *
+     * ⚠️ `conflict-of-interest.disclose` AND NOT a placement code, which is the judgement here.
+     * Her ruling says «الاكتتاب حين تقف توصيته بانتظار إفصاح» — when THEIR recommendation stops.
+     * What unsticks it is the disclosure, and only the person with the conflict can record one
+     * (`recommendation.service.ts`: «`conflict-of-interest.disclose` is a self-disclosure»). A
+     * notification to whoever drafted it would name work they cannot do.
+     *
+     * ⛔ `warning`, not `action`, and that is the honest severity: a recommendation waiting on a
+     * disclosure is not late, it is incomplete, and the bell's `action` items are things with a
+     * deadline behind them.
+     */
+    kind: 'recommendation_awaiting_disclosure',
+    permission: 'conflict-of-interest.disclose',
+    href: '/opportunities',
+    severity: 'warning',
   },
 ];
 

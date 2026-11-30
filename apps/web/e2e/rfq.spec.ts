@@ -564,17 +564,16 @@ async function mockRfqApi(
       (recommendation?.approvalRequired as boolean) &&
       recommendation?.approvedByUserId == null
     ) {
-      blocked.push(
-        "Senior-officer approval is required (recommended premium exceeds the Opportunity target threshold).",
-      );
+      // OWNER DECISION 178/180 — the api sends CODES now and the web renders its own Arabic.
+      // A fixture still pushing the English sentence would make the screen print it, so this
+      // fixture is where a mock would have hidden the repair.
+      blocked.push("APPROVAL_REQUIRED");
     }
     if (
       (recommendation?.conflictOfInterestFlagged as boolean) &&
       recommendation?.conflictOfInterestDisclosure == null
     ) {
-      blocked.push(
-        "A conflict-of-interest disclosure is required before this recommendation can be sent.",
-      );
+      blocked.push("COI_DISCLOSURE_REQUIRED");
     }
     return blocked;
   };
@@ -2483,15 +2482,31 @@ test("drafts a broker recommendation and clears the approval + conflict-of-inter
   await page.getByRole("button", { name: "Draft recommendation" }).click();
 
   await expect.poll(() => drafted?.rationale).toContain("balance of coverage");
-  // Both gates block the send.
+  /*
+   * Both gates block the send.
+   *
+   * 🔴 OWNER DECISION 178/180 — THESE WERE THE api's OWN ENGLISH SENTENCES and are the web's own
+   * now. Corrected rather than deleted, and the assertion got stronger in passing: it names the
+   * thing a reader must be told («whoever holds it», «themselves») rather than a phrase the api
+   * happened to use, so a sentence that said only what was missing would fail.
+   *
+   * ⛔ AND THE CODE MUST NOT BE VISIBLE. A map that fell back to printing `b` would satisfy a
+   * presence check for neither sentence and would show `APPROVAL_REQUIRED` on the screen, so the
+   * absence is asserted beside the presence.
+   */
   await expect(
-    page.getByText("Senior-officer approval is required", { exact: false }),
+    page.getByText("senior officer's approval", { exact: false }),
   ).toBeVisible();
   await expect(
-    page.getByText("A conflict-of-interest disclosure is required", {
+    page.getByText("Ask whoever holds it", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("conflict-of-interest disclosure before it can be sent", {
       exact: false,
     }),
   ).toBeVisible();
+  await expect(page.getByText("APPROVAL_REQUIRED")).toHaveCount(0);
+  await expect(page.getByText("COI_DISCLOSURE_REQUIRED")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Send to client" }),
   ).toHaveCount(0);

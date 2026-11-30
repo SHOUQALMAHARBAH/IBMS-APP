@@ -2,15 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  RATIONALE_FACTOR_FIELDS,
   approveRecommendation,
   discloseConflictOfInterest,
   downloadRecommendationDocument,
   draftRecommendation,
   listRecommendationsForOpportunity,
   sendRecommendation,
-  RATIONALE_FACTOR_FIELDS,
   type RationaleFactors,
   type Recommendation,
+  type RecommendationSendBlocker,
 } from "../../lib/recommendation/recommendation-api";
 import {
   listQuotationsForOpportunity,
@@ -137,6 +138,22 @@ const EMPTY_FACTORS: RationaleFactors = {
   claimsService: "",
   deductible: "",
   policyConditions: "",
+};
+
+/**
+ * OWNER DECISION 178/180 — one engineer-written Arabic sentence per send blocker.
+ *
+ * `Record<RecommendationSendBlocker, TranslationKey>` and NOT a partial map: the union is closed,
+ * so a blocker added on the api without a sentence here fails to compile. Decision 148's rule — a
+ * partial map over a closed union renders a BLANK bullet, which on a list of reasons something
+ * cannot be sent reads as a reason nobody will ever satisfy.
+ */
+const RECOMMENDATION_BLOCKER_LABEL_KEY: Record<
+  RecommendationSendBlocker,
+  TranslationKey
+> = {
+  APPROVAL_REQUIRED: "recBlockedApprovalRequired",
+  COI_DISCLOSURE_REQUIRED: "recBlockedCoiDisclosureRequired",
 };
 
 export function RecommendationSection({
@@ -651,8 +668,17 @@ export function RecommendationSection({
 
           {rec.blockedFromSend.length > 0 ? (
             <ul style={{ color: "var(--danger-ink)", margin: "0.4rem 0" }}>
+              {/*
+                🔴 OWNER DECISION 178/180 — THE REASONS READ IN ARABIC NOW.
+                This rendered `{b}` — the api's own ENGLISH sentence, one per bullet. ⚠️ And BOTH
+                prose censuses missed it: `raw-server-text.py` because these ride a 200 BODY, and
+                `server-prose-in-body.py`'s first version because a `.map(` into `<li>` is not a
+                `.join(`. That gate counts both shapes now.
+                ⛔ The MAP is total over a closed union, so a third blocker added on the api with no
+                sentence here is a compile error rather than a blank bullet (decision 148).
+              */}
               {rec.blockedFromSend.map((b) => (
-                <li key={b}>{b}</li>
+                <li key={b}>{t(RECOMMENDATION_BLOCKER_LABEL_KEY[b])}</li>
               ))}
             </ul>
           ) : null}

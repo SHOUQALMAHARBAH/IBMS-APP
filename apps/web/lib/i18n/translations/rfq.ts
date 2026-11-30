@@ -398,6 +398,23 @@ export const RFQ = {
 
     // RecommendationSection.tsx
     recSectionHeading: 'توصية الوسيط',
+    /*
+     * ✍️ WRITTEN BY THE ENGINEER under decision 180 ruling 1 — the two reasons a recommendation
+     * cannot be sent yet. Recorded in `docs/arabic-written-by-engineer.md`.
+     *
+     * These were the api's own ENGLISH sentences, one per bullet on the screen an underwriter sends
+     * from. Each now says WHAT IS MISSING and WHO SUPPLIES IT, because the underwriter reading this
+     * is often not the person who can clear it: the approval is a senior officer's and the
+     * disclosure is the discloser's own.
+     *
+     * ⛔ «موافقة» AND «إفصاح تضارب المصالح» are DECIDED TERMS used as they are (ruling 3) — the
+     * second is the name of the register at `/settings/security` and of the act on this very
+     * screen, and a synonym would make one thing read as two.
+     */
+    recBlockedApprovalRequired:
+      'يحتاج إلى موافقة مسؤول أعلى، لأن قسط العرض الموصى به يتجاوز الحدّ المستهدف للفرصة. اطلب الموافقة من صاحبها.',
+    recBlockedCoiDisclosureRequired:
+      'يحتاج إلى إفصاح تضارب المصالح قبل إرساله. يسجّله من عليه التضارب بنفسه من هذه الشاشة.',
     recSectionIntro:
       'مبرر موثّق على كل العوامل الستة. فوق حد القسط المستهدف للفرصة التجارية تلزم ' +
       'موافقة موظف أول؛ واختيار عمولة أعلى بشكل جوهري مقارنةً بعرض مماثل يستلزم إفصاح ' +
@@ -769,6 +786,10 @@ export const RFQ = {
 
     // RecommendationSection.tsx
     recSectionHeading: 'Broker recommendation',
+    recBlockedApprovalRequired:
+      "Needs a senior officer's approval, because the recommended premium exceeds the opportunity's target threshold. Ask whoever holds it.",
+    recBlockedCoiDisclosureRequired:
+      'Needs the conflict-of-interest disclosure before it can be sent. Whoever has the conflict records it themselves, from this screen.',
     recSectionIntro:
       "Documented rationale on all six factors. Above the Opportunity's " +
       'target premium threshold it needs senior-officer approval; a ' +

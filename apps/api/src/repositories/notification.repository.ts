@@ -107,4 +107,51 @@ export class NotificationRepository {
       where: { ownerUserId: userId, status: 'PENDING_KYC' },
     });
   }
+
+  /**
+   * OWNER DECISION 167/10 — claims NOTIFIED and not yet registered.
+   *
+   * `NOTIFIED` alone, which is the whole point: it is the state a claim is in between somebody
+   * reporting it and the claims officer taking it on. ⛔ Every later status is work already picked
+   * up, and counting those would make this item never reach zero.
+   */
+  countNewClaims(): Promise<number> {
+    return this.prisma.client.claim.count({ where: { status: 'NOTIFIED' } });
+  }
+
+  /**
+   * OWNER DECISION 167/10 — issued policies whose quality check has not been recorded.
+   *
+   * ⚠️ TWO STATUSES, and the second is the one a careless version drops. `ISSUED` is a policy
+   * nobody has opened the check on; `CHECKING_IN_PROGRESS` is one where `recordIssuance` has moved
+   * it but no `PolicyChecking` row carries a verdict yet. Both are awaiting the checker, and
+   * `WORKFLOW_TRANSITIONS.Policy` reaches `DISCREPANCY`/`VERIFIED` only through a recorded check.
+   *
+   * ⛔ `DISCREPANCY` is NOT counted: that policy has been checked and the discrepancy is somebody
+   * else's work (it files a professional-indemnity risk event and blocks delivery structurally —
+   * message 60). A bell item a reader cannot clear is the noise that teaches them to ignore it.
+   */
+  countPoliciesAwaitingCheck(): Promise<number> {
+    return this.prisma.client.policy.count({
+      where: { status: { in: ['ISSUED', 'CHECKING_IN_PROGRESS'] } },
+    });
+  }
+
+  /**
+   * OWNER DECISION 167/10 — recommendations stopped for a conflict-of-interest disclosure.
+   *
+   * The same three conditions `blockedFromSend` applies, in the database rather than in TypeScript:
+   * flagged, no disclosure, not yet sent. ⚠️ The `sentToClientAt` clause is what keeps this from
+   * counting history — a recommendation that went out is not waiting on anything, whatever its
+   * flag says.
+   */
+  countRecommendationsAwaitingDisclosure(): Promise<number> {
+    return this.prisma.client.recommendation.count({
+      where: {
+        conflictOfInterestFlagged: true,
+        conflictOfInterestDisclosure: null,
+        sentToClientAt: null,
+      },
+    });
+  }
 }

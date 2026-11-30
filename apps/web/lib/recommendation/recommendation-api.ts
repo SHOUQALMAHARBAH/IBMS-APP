@@ -7,6 +7,16 @@ import type { CombinedDutyActOnRecord } from "../../components/ui/CombinedDutyOn
 import { apiFetchBlob, apiGet, apiPost } from "../auth/api-client";
 import type { DiscardBlock } from "../discard/discard-api";
 
+/** OWNER DECISION 178/180 — why a recommendation cannot be sent yet. Mirrors
+ *  `RECOMMENDATION_SEND_BLOCKERS` in
+ *  `apps/api/src/modules/recommendation/recommendation.service.ts`. */
+export const RECOMMENDATION_SEND_BLOCKERS = [
+  'APPROVAL_REQUIRED',
+  'COI_DISCLOSURE_REQUIRED',
+] as const;
+export type RecommendationSendBlocker =
+  (typeof RECOMMENDATION_SEND_BLOCKERS)[number];
+
 export interface RecommendationInsurer {
   id: string;
   name: string;
@@ -88,7 +98,18 @@ export interface Recommendation {
   sentByUserId: string | null;
   draftedByUserId: string;
   createdAt: string;
-  blockedFromSend: string[];
+  /**
+   * 🔴 OWNER DECISION 178/180 — CODES, never prose.
+   *
+   * These were ENGLISH SENTENCES the api composed, rendered one per bullet on the screen an
+   * underwriter sends a recommendation from. ⚠️ Both of this repository's prose censuses missed
+   * them: `raw-server-text.py` because they ride a 200 BODY, and `server-prose-in-body.py`'s
+   * first version because they are rendered by a `.map(` into `<li>` rather than a `.join(`.
+   *
+   * ⚠️ Mirrored rather than imported — `apps/web` does not depend on `apps/api` — and compared
+   * at test time by `recommendation-blocker-codes.test.ts`.
+   */
+  blockedFromSend: RecommendationSendBlocker[];
   /**
    * Set once this record was withdrawn as raised in error — null on every live one. The record STAYS in every
    * list; a surface that showed one without this block would read as a live record.

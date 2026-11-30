@@ -37,6 +37,13 @@ const LABEL_KEY: Record<NotificationKind, TranslationKey> = {
   customer_pending_kyc: 'notifCustomerPendingKyc',
   kyc_awaiting_decision: 'notifKycAwaitingDecision',
   new_permission: 'notifNewPermission',
+  // OWNER DECISION 167/10. This is a total `Record<NotificationKind, TranslationKey>`, so the
+  // COMPILER demanded these three the moment the union grew — which is the mechanism
+  // `notification-kinds-parity.spec.ts` exists to back up one level out, where the union is
+  // hand-copied and the compiler cannot see the api at all.
+  claim_new: 'notifClaimNew',
+  policy_awaiting_check: 'notifPolicyAwaitingCheck',
+  recommendation_awaiting_disclosure: 'notifRecommendationAwaitingDisclosure',
 };
 
 const triggerStyle: CSSProperties = {

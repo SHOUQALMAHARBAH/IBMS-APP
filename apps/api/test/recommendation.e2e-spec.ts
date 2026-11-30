@@ -49,6 +49,7 @@ interface RecommendationBody {
   coiCommissionDiffPercent: string | null;
   approvedByUserId: string | null;
   sentToClientAt: string | null;
+  /** OWNER DECISION 178/180 — CODES, never prose. */
   blockedFromSend: string[];
   conflictOfInterestDisclosure: { id: string } | null;
 }
@@ -315,8 +316,15 @@ describe('Broker Recommendation (e2e) — backlog Part C #16', () => {
     expect(
       (approved.body as RecommendationBody).approvedByUserId,
     ).not.toBeNull();
+    /*
+     * 🔴 OWNER DECISION 178/180 — THIS ASSERTED THE api's OWN ENGLISH SENTENCE ON THE WIRE, which
+     * the screen then rendered one bullet per line to an underwriter. Corrected to the CODE; what
+     * the test is ABOUT — that approving clears one blocker and leaves the other — is unchanged,
+     * and the code is a STRONGER assertion besides, because a reworded sentence used to be
+     * indistinguishable from a changed rule.
+     */
     expect((approved.body as RecommendationBody).blockedFromSend).toEqual([
-      'A conflict-of-interest disclosure is required before this recommendation can be sent.',
+      'COI_DISCLOSURE_REQUIRED',
     ]);
 
     // 6. Still blocked — COI disclosure outstanding.
@@ -508,7 +516,7 @@ describe('Broker Recommendation (e2e) — backlog Part C #16', () => {
   // Part F item #7 — bilingual recommendation-report PDF. Proves the
   // document endpoint inherits BOTH the existing visibility rule AND a
   // NEW, deliberate, user-confirmed business-state gate: it must 422
-  // with the exact same blockedFromSend messages send() uses while a
+  // with the exact same blockedFromSend CODES send() uses while a
   // required approval or COI disclosure is still outstanding — a
   // recommendation "retained as professional-indemnity evidence" must
   // never leave the system as a document before it has actually cleared

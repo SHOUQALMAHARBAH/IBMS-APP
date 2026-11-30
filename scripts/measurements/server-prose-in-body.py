@@ -43,6 +43,29 @@ So the author of a new site says which kind it is, and the gate's job is to make
 ONE SILENTLY. That is the same bargain `raw-server-text.py`'s EXEMPT map strikes, with the same
 asserted counts.
 
+## 🔴 AND IT COUNTS TWO SHAPES, BECAUSE THE FIRST VERSION MISSED A BROKER-FACING SITE
+
+A `.join(` census was what this file started as, and within the hour it was shown to be half a
+gate: `RecommendationSection.tsx` renders `rec.blockedFromSend.map((b) => <li>{b}</li>)` — the
+api's own English sentences, one per bullet, on the screen an underwriter sends a recommendation
+from. ⛔ No `.join(` anywhere near it.
+
+⟶ So the census is both: a dotted path followed by `.join(`, AND a dotted path followed by `.map(`
+whose callback renders THE ELEMENT ITSELF as text (`(b) => … {b}`). The second shape is deliberately
+narrow: a `.map(` whose callback reads FIELDS of its element is iterating rows, not printing
+strings, and there are hundreds of those.
+
+⚠️ The narrowness is a real limit and it is stated rather than hidden: a screen that pulled each
+string into a variable first, or rendered it through a component, would not be counted. What this
+gate buys is that the two shapes anybody actually writes cannot be added silently.
+
+✅ AND THAT SITE IS GONE FROM THE CENSUS, WHICH IS THE GATE WORKING RATHER THAN A HOLE.
+`rec.blockedFromSend` carries CODES now (`RecommendationSendBlocker`) and the screen renders
+`{t(LABEL_KEY[b])}` — so the callback no longer prints its element and the matcher correctly stops
+seeing it. ⛔ It has NO declaration for the same reason the staleness check exists: a declaration
+naming a site that does not exist silences whatever later takes the same expression. The finding
+lives here, in prose, which is where a reader looks.
+
     python scripts/measurements/server-prose-in-body.py             # report
     python scripts/measurements/server-prose-in-body.py --check     # gate
     python scripts/measurements/server-prose-in-body.py --self-test # prove it can fail
@@ -139,6 +162,26 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             PROSE,
             "⚠️ PROSE, same screen and same reasoning as `health.thresholdProblems` above: the "
             "sentences name ENVIRONMENT VARIABLES. Measured 2026-11-30.",
+        ),
+    },
+    os.path.join("app", "(app)", "insurance-programs", "new", "page.tsx"): {
+        "assessment.recommendedCoverageLines": (
+            VOCABULARY,
+            "The recommended coverage LINE values. ⚠️ They are the needs-assessment's own "
+            "vocabulary rather than the catalogue's — 7 of the 13 differ from `nameEn` "
+            "deliberately, and the owner CANCELLED the rename — so they are identifiers, not "
+            "sentences. Their Arabic names arrive separately on "
+            "`recommendedCoverageLineNamesAr` (message 54).",
+        ),
+    },
+    os.path.join("components", "app", "Breadcrumb.tsx"): {
+        "group.items": (
+            VOCABULARY,
+            "⚠️ NOT SERVER DATA AT ALL — `DESTINATION_GROUPS` is a local navigation config, and "
+            "the callback builds `{ group, item }` objects rather than printing a string. Declared "
+            "rather than excluded by a cleverer matcher: an exclusion rule for 'local arrays' "
+            "would need to know where every array came from, and a one-line declaration is "
+            "cheaper and does not go quietly wrong.",
         ),
     },
     os.path.join("components", "customer", "KycQueue.tsx"): {
@@ -238,6 +281,20 @@ PROSE_NOT_BROKER_FACING = {
 # site that does not exist would silence whatever later takes the same expression.
 JOIN = re.compile(r"\b([A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z0-9_$]+)*)\.join\(")
 
+# The SECOND shape: `<dotted>.map((x) => … {x} …)` — a list of strings printed one per element.
+# ⛔ Narrow on purpose: a callback that reads FIELDS of its element is iterating rows.
+MAP = re.compile(
+    r"\b([A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z0-9_$]+)+)\.map\("
+    r"\s*\(?\s*([A-Za-z_$][A-Za-z0-9_$]*)\s*\)?\s*=>",
+    re.S,
+)
+MAP_WINDOW = 320
+# ⚠️ A REACT `key=` IS NEVER VISIBLE TEXT, and it was the matcher's first false positive:
+# `{item.subjectRoles.map((role) => <span key={role}>{role.replaceAll("_", " ")}</span>)}` renders a
+# role name THROUGH a transform and was counted only because of its key. Blanked before the
+# element-is-printed test, in both the census and the self-test.
+KEY_ATTR = re.compile(r"key=\{[^}]*\}")
+
 
 def code_only(src: str) -> str:
     """Comment-free source, newlines kept so a reported line number is the real one.
@@ -302,6 +359,15 @@ def census() -> tuple[list[tuple[str, int, str]], list[str]]:
         for match in JOIN.finditer(src):
             line = src[: match.start()].count("\n") + 1
             found.append((rel, line, match.group(1)))
+        for match in MAP.finditer(src):
+            expr, param = match.group(1), match.group(2)
+            tail = KEY_ATTR.sub(" ", src[match.end() : match.end() + MAP_WINDOW])
+            # The callback has to print the ELEMENT ITSELF. `{row.name}` is a row being read;
+            # `{b}` is a string being printed, and only the second is this gate's class.
+            if not re.search(r"\{\s*" + re.escape(param) + r"\s*\}", tail):
+                continue
+            line = src[: match.start()].count("\n") + 1
+            found.append((rel, line, expr))
     undeclared = [
         f"{rel}:{line}  {expr}"
         for rel, line, expr in found
@@ -327,6 +393,29 @@ def self_test() -> list[str]:
         problems.append(
             "a join AFTER an https:// URL was not counted — the stripper ate the rest of the line"
         )
+    # THE SECOND SHAPE, both directions — the one a `.join(`-only census missed.
+    # ⚠️ A DOTTED PATH. `MAP` requires at least one dot, because a bare local name is a list
+    # the component built rather than one the server sent — and this probe's first version used
+    # `items.map(...)` with no dot and failed, which is the matcher's contract being checked
+    # rather than a bug in it.
+    printed = 'rec.items.map((b) => <li key={b}>{b}</li>)' + chr(10)
+    if not MAP.search(code_only(printed)):
+        problems.append("a `.map((b) => {b})` over a dotted path was not matched at all")
+    else:
+        m = MAP.search(code_only(printed))
+        tail = KEY_ATTR.sub(" ", code_only(printed)[m.end() : m.end() + MAP_WINDOW])
+        if not re.search(r"\{\s*" + re.escape(m.group(2)) + r"\s*\}", tail):
+            problems.append("a `.map((b) => {b})` matched but its element was not seen as PRINTED")
+    rows = 'rec.items.map((row) => <li key={row.id}>{row.name}</li>)' + chr(10)
+    m2 = MAP.search(code_only(rows))
+    if m2 is not None:
+        tail2 = KEY_ATTR.sub(" ", code_only(rows)[m2.end() : m2.end() + MAP_WINDOW])
+        if re.search(r"\{\s*" + re.escape(m2.group(2)) + r"\s*\}", tail2):
+            problems.append(
+                "a `.map((row) => {row.name})` was counted — a callback reading FIELDS is "
+                "iterating ROWS, and counting those would bury the class this gate is for"
+            )
+
     lines = 'a\nb\n// c\nconst s = parts.join(" ");\n'
     stripped = code_only(lines)
     at = stripped[: JOIN.search(stripped).start()].count("\n") + 1

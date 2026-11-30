@@ -49,6 +49,20 @@ import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { LicenseGateService } from '../compliance-risk/license-gate.service';
 
+/**
+ * OWNER DECISION 178/180 — why a recommendation cannot be sent yet, as CODES.
+ *
+ * ⛔ A CLOSED UNION so the web's label map is a `Record<…>`: a third blocker added here with no
+ * sentence there is a COMPILE error rather than a blank bullet on an underwriter's screen
+ * (decision 148's rule). `recommendation-blocker-codes.test.ts` reads both sources.
+ */
+export const RECOMMENDATION_SEND_BLOCKERS = [
+  'APPROVAL_REQUIRED',
+  'COI_DISCLOSURE_REQUIRED',
+] as const;
+export type RecommendationSendBlocker =
+  (typeof RECOMMENDATION_SEND_BLOCKERS)[number];
+
 /** The recommendation as the API returns it. `blockedFromSend` lists the
  * gates that still stand between the current state and `send` — empty means
  * "ready to send". */
@@ -97,7 +111,7 @@ export interface RecommendationView {
   sentByUserId: string | null;
   draftedByUserId: string;
   createdAt: Date;
-  blockedFromSend: string[];
+  blockedFromSend: RecommendationSendBlocker[];
   /**
    * Set once this record was withdrawn as raised in error — null on every live one. Carries the actor, the
    * timestamp and the mandatory reason, because a record that vanished and a record marked withdrawn tell a
@@ -403,21 +417,30 @@ export class RecommendationService {
   private computeBlocked(
     rec: RecommendationWithContext,
     gates: { approvalRequired: boolean; conflictOfInterestFlagged: boolean },
-  ): string[] {
+  ): RecommendationSendBlocker[] {
     if (rec.sentToClientAt) return [];
-    const blocked: string[] = [];
+    /*
+     * 🔴 CODES, NEVER PROSE — OWNER DECISION 178/180, 30 November 2026.
+     *
+     * These two were ENGLISH SENTENCES, and `RecommendationSection.tsx` rendered them one per
+     * bullet: «Senior-officer approval is required…» on the screen an underwriter sends a
+     * recommendation from. ⚠️ AND BOTH OF THIS REPOSITORY'S CENSUSES MISSED IT — `raw-server-text.py`
+     * because they ride a 200 BODY rather than a `.message`, and the first version of
+     * `server-prose-in-body.py` because they are rendered by a `.map(` into `<li>` rather than by a
+     * `.join(`. That gate counts both shapes now, and this is the repair.
+     *
+     * ⛔ The web owns the words (decision 172), so rewording anything here cannot change which
+     * Arabic sentence a reader sees.
+     */
+    const blocked: RecommendationSendBlocker[] = [];
     if (gates.approvalRequired && rec.approvedAt === null) {
-      blocked.push(
-        'Senior-officer approval is required (recommended premium exceeds the Opportunity target threshold).',
-      );
+      blocked.push('APPROVAL_REQUIRED');
     }
     if (
       gates.conflictOfInterestFlagged &&
       rec.conflictOfInterestDisclosure === null
     ) {
-      blocked.push(
-        'A conflict-of-interest disclosure is required before this recommendation can be sent.',
-      );
+      blocked.push('COI_DISCLOSURE_REQUIRED');
     }
     return blocked;
   }

@@ -21,7 +21,25 @@ export interface DpoDesignationView {
   acknowledgedByUserId: string | null;
   acknowledgedByName: string | null;
   noticeShown: string | null;
+  /** OWNER DECISION 167/2 — the written reason on record, if any. */
+  reason: string | null;
 }
+
+/**
+ * OWNER DECISION 167/2 — the floor on the written reason, MIRRORED from
+ * `COMBINED_DECLARATION_REASON_MIN_LENGTH` in
+ * `apps/api/src/modules/duty-segregation/dpo-designation.config.ts`.
+ *
+ * ⚠️ MIRRORED, because `apps/web` does not depend on `apps/api`, and COMPARED at test time by
+ * `dpo-combined-warning.test.ts` — a mirror with nothing checking it is a second source of truth
+ * that goes stale silently. A screen more lenient than the service shows an enabled button and
+ * then a refusal; a screen stricter than it refuses what the server would accept.
+ */
+export const COMBINED_DECLARATION_REASON_MIN_LENGTH = 10;
+
+/** OWNER DECISION 167/2 — the save was refused because the written reason is missing or too short. */
+export const DPO_MANAGER_COMBINED_REASON_REQUIRED =
+  'DPO_MANAGER_COMBINED_REASON_REQUIRED';
 
 export const DPO_MANAGER_COMBINED_DECLARATION_REQUIRED =
   'DPO_MANAGER_COMBINED_DECLARATION_REQUIRED';
@@ -54,8 +72,9 @@ export function getDpoDesignation(): Promise<DpoDesignationView> {
 
 export function recordDpoDesignation(input: {
   dataProtectionOfficerName: string;
-  /** Sent only when the office is acknowledging; omitted entirely otherwise. */
-  declaration?: { noticeShown: string; acknowledged: true };
+  /** Sent only when the office is acknowledging; omitted entirely otherwise.
+   *  `reason` is OWNER DECISION 167/2's «وسبب يُسجَّل» — required with the tick, never without it. */
+  declaration?: { noticeShown: string; acknowledged: true; reason: string };
 }): Promise<DpoDesignationView> {
   return apiPatch<DpoDesignationView>('/duty-segregation/dpo-designation', {
     dataProtectionOfficerName: input.dataProtectionOfficerName,

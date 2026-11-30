@@ -345,7 +345,7 @@ model Organization {
   /// departure from the legal adviser's own written answer is recorded in
   /// `docs/deferred-register.md` rather than left for a reader to infer that we think it compliant.
   ///
-  /// ALL FOUR OR NONE, by CHECK. `dpoManagerCombinedNoticeShown` is THE SENTENCE THE OFFICE WAS
+  /// ALL FIVE OR NONE, by CHECK. `dpoManagerCombinedNoticeShown` is THE SENTENCE THE OFFICE WAS
   /// SHOWN, carried from the client verbatim — decision 28's rule, because re-deriving it at submit
   /// answers a different question from the one the record exists for.
   ///
@@ -354,8 +354,21 @@ model Organization {
   /// acknowledgement for person A would silence the notice for person B for ever — the
   /// `noFloorAcknowledgedMonths` precedent.
   ///
-  /// NO WRITTEN REASON, deliberately lighter than decision 28: the reason here is the same every
-  /// time ("I am one person"), so a reason box would be answered identically and become wallpaper.
+  /// 🔴 CORRECTED 30 November 2026 — OWNER DECISION 167/2, with decision 179 row ٣'s own words.
+  ///
+  /// This said: «NO WRITTEN REASON, deliberately lighter than decision 28: the reason here is the
+  /// same every time ("I am one person"), so a reason box would be answered identically and become
+  /// wallpaper.» That was the engineer's reasoning and it was a good argument.
+  ///
+  /// Her ratified sentence ends «**واكتب السبب**» — write the reason — and 167/2 reads «مسموح
+  /// بتنبيه أصفر **وسبب يُسجَّل**». Hers decides, and her reasoning is visible in it: an
+  /// acknowledgement records that somebody READ a notice and cannot record WHY this office is in
+  /// this position. «I am one person» and «our officer resigned and the manager is covering» are
+  /// different facts about the same arrangement, and the second is the one an adviser would want.
+  ///
+  /// ⟶ `dpoManagerCombinedReason` joined the all-or-none rule, so it is FIVE OR NONE now
+  /// (`20261229140000`), with a 10-character floor in the not-blank CHECK. Measured before it
+  /// landed: 0 offices had declared, so nothing was back-filled and nothing is exempt.
   ///
   /// PLAIN ID for the actor, like `createdByUserId` and `dpoAlternateApproverUserId` above — a
   /// second `Organization`<->`User` relation would force every other relation in this file to be
@@ -364,6 +377,7 @@ model Organization {
   dpoManagerCombinedAcknowledgedAt       DateTime?
   dpoManagerCombinedAcknowledgedByUserId String?
   dpoManagerCombinedAcknowledgedPerson   String?
+  dpoManagerCombinedReason               String?
 
   /// THE BANK GUARANTEE HAS NO BASIS IN INSTRUCTIONS NO. 9 OF 2026 — verified by reading arts. 3,
   /// 4, 10, 11, 13, 15 and 18. The field dictionary marked these "conditionally mandatory"; its v2

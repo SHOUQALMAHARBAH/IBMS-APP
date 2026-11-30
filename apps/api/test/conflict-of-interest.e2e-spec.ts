@@ -283,6 +283,10 @@ describe('1a — the DPO assignment, and the declaration when one person holds b
         combinedAssignmentDeclaration: {
           noticeShown: NOTICE,
           acknowledged: true,
+          // OWNER DECISION 167/2 — «وسبب يُسجَّل». The declaration is refused without a written
+          // reason of at least ten characters now; this test pinned the two-part shape, and what
+          // it is ABOUT (asked once, per person) is unchanged.
+          reason: 'This office has nobody else in it today.',
         },
       })
       .expect(200);

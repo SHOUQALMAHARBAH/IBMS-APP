@@ -1216,6 +1216,23 @@ words) or **PROSE** (sentences the server composed). 25 sites; the broker-facing
   sentences are a broker's and these are a deployer's, so what that officer should be told when
   the hold policy is misconfigured is a **ruling**, not a build.
 
+🔴 **AND THE OFFICE MANAGER MAY BE THE DATA PROTECTION OFFICER, WITH A WARNING AND A WRITTEN
+REASON — OWNER DECISION 167/2, 2026-11-30.** The system warns in yellow, records an
+acknowledgement AND a reason, and refuses nothing. ⚠️ The last three words of her ratified sentence
+(«واكتب السبب») reverse a judgement this schema had recorded — that a reason box here would be
+answered «I am one person» every time and become wallpaper. `dpoManagerCombinedReason` joins the
+all-or-none CHECK, so a declaration is **five columns or none**. ⛔ The legal adviser's own written
+answer still says the combination is impermissible, and that departure stays recorded in
+`dpo-designation.config.ts` and `docs/deferred-register.md` — nobody should read this system as
+compliant on the point.
+
+🔴 **AND AN ACTIVE CUSTOMER WITH NO ONBOARDING CONSENT IS WARNED ABOUT ON THEIR FILE — OWNER
+DECISION 167/8, 2026-11-30.** Yellow, above the consent control, and ⛔ it blocks nothing.
+⚠️ Measured on dev the day it shipped: **697 active customers, 0 with a granted `KYC_AML`
+consent** — so it fires on every active file in the demo, which is the warning working rather than
+being noisy. The flag is a BOOLEAN on the customer's own payload, because `GET /consent-records` is
+`consent.manage`'s and four holders of `customer.360-view.read` do not have it.
+
 🔴 **AND THE ARABIC FOR A REFUSAL IS THE ENGINEER'S NOW — OWNER DECISION 180, 2026-11-30.** The
 standing rule against inventing an Arabic word is amended for **refusal and error sentences and
 the small labels attached to them**, and decision 178's answer sheet is withdrawn. Every sentence

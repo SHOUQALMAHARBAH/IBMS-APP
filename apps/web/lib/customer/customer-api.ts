@@ -34,6 +34,16 @@ export interface Customer {
    *  COMMON CASE: the provider's `Country` table holds one row, so most codes have no Arabic
    *  name and the screen shows the code it stored. See the api's `CountryRepository`. */
   nationalityNameAr: string | null;
+  /**
+   * OWNER DECISION 167/8 — whether a granted, un-withdrawn ONBOARDING consent (`KYC_AML`) is on
+   * record. The file shows a yellow WARNING when an ACTIVE customer has none, and ⛔ warns
+   * rather than blocking: that is her standing answer wherever the legal reading is in doubt.
+   *
+   * ⛔ A BOOLEAN and never the records — `GET /consent-records` is `consent.manage`'s, which four
+   * holders of `customer.360-view.read` do not have, so a screen fetching them itself would show
+   * the warning to some readers and silently not to others.
+   */
+  hasOnboardingConsent: boolean;
   registrationNumber: string | null;
   taxRegistrationNumber: string | null;
   registeredAddress: string | null;

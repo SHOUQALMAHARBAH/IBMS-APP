@@ -56,7 +56,16 @@ function makeDeps() {
     .fn()
     .mockImplementation((input) => Promise.resolve({ id: 'doc-1', ...input }));
   const findDocumentsByCustomerId = vi.fn().mockResolvedValue([]);
+  /*
+   * OWNER DECISION 167/8 — the onboarding-consent flag.
+   *
+   * DEFAULTED TO FALSE, which is the honest default and also the measured one: dev holds 697 ACTIVE
+   * customers and 0 with a granted KYC_AML consent, so «no onboarding consent» is the state every
+   * real customer file is in today. The tests that are about the FLAG override it.
+   */
+  const hasOnboardingConsent = vi.fn().mockResolvedValue(false);
   const customers = {
+    hasOnboardingConsent,
     create,
     findById,
     findMany,
@@ -159,6 +168,7 @@ function makeDeps() {
       findCanonicalCollision,
       createDocument,
       findDocumentsByCustomerId,
+      hasOnboardingConsent,
       findProspectById,
       record,
       recordWarning,
@@ -293,6 +303,68 @@ describe('CustomerService', () => {
       expect(customer).not.toHaveProperty('contactPhoneEnc');
       expect(customer).not.toHaveProperty('contactEmailEnc');
       expect(mocks.decrypt).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('owner decision 167/8 — the onboarding-consent flag', () => {
+    const OWNED = {
+      id: 'cust-1',
+      ownerUserId: 'sales-1',
+      customerType: 'INDIVIDUAL',
+      status: 'ACTIVE',
+      nationality: 'JO',
+    };
+
+    it('travels on the customer the file reads, and is FALSE when none is on record', async () => {
+      const { service, mocks } = makeDeps();
+      mocks.findById.mockResolvedValue(OWNED);
+      mocks.hasOnboardingConsent.mockResolvedValue(false);
+
+      const view = await service.get('cust-1', makeUser({ id: 'sales-1' }));
+
+      expect(view.hasOnboardingConsent).toBe(false);
+      // Asked about THIS customer, not about something else that happens to be false.
+      expect(mocks.hasOnboardingConsent).toHaveBeenCalledWith('cust-1');
+    });
+
+    it('and TRUE when one is — the direction a constant would not satisfy', async () => {
+      const { service, mocks } = makeDeps();
+      mocks.findById.mockResolvedValue(OWNED);
+      mocks.hasOnboardingConsent.mockResolvedValue(true);
+
+      const view = await service.get('cust-1', makeUser({ id: 'sales-1' }));
+
+      expect(view.hasOnboardingConsent).toBe(true);
+    });
+
+    it('⛔ and it reaches `create()`s response too, because `toMasked` is the one builder', async () => {
+      /*
+       * The reason the resolve lives at the top of `toMasked` rather than inside `get()`. A flag on
+       * one response and not the other is the state that method's own comment exists about: the
+       * officer who has just created a customer lands on the file, and a missing field would make
+       * the warning absent on exactly that visit.
+       */
+      const { service, mocks } = makeDeps();
+      mocks.hasOnboardingConsent.mockResolvedValue(false);
+
+      const created = await service.create(INDIVIDUAL_DTO, makeUser());
+
+      expect(created).toHaveProperty('hasOnboardingConsent', false);
+    });
+
+    it('⛔ and it is a BOOLEAN, not the consent records', async () => {
+      // `GET /consent-records` is `consent.manage`'s, and four holders of `customer.360-view.read`
+      // do not have it. Putting the rows here would widen what those four read about a customer's
+      // consents, on a field added for a warning.
+      const { service, mocks } = makeDeps();
+      mocks.findById.mockResolvedValue(OWNED);
+      mocks.hasOnboardingConsent.mockResolvedValue(true);
+
+      const view = await service.get('cust-1', makeUser({ id: 'sales-1' }));
+
+      expect(typeof view.hasOnboardingConsent).toBe('boolean');
+      expect(view).not.toHaveProperty('consentRecords');
+      expect(view).not.toHaveProperty('consents');
     });
   });
 

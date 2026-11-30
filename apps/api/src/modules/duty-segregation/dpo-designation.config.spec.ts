@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { UnprocessableEntityException } from '@nestjs/common';
 import {
+  COMBINED_DECLARATION_REASON_MIN_LENGTH,
   combinedAssignmentPerson,
   combinedDeclarationRequired,
   resolveCombinedDeclaration,
@@ -235,19 +236,154 @@ describe('resolveCombinedDeclaration', () => {
     expect(body.person).not.toBe('');
   });
 
-  it('returns the trimmed sentence and the person it was about', () => {
+  it('returns the trimmed sentence, the person it was about, and the reason', () => {
+    /*
+     * ⚠️ THIS TEST USED TO PASS NO `reason`, which is the old rule landing. OWNER DECISION 167/2
+     * requires one, so the declaration now carries three parts rather than two; what the test
+     * asserts about TRIMMING and about the person is unchanged, because the ruling added a part
+     * and changed nothing about the two that existed.
+     */
     const stored = resolveCombinedDeclaration(combined, {
       noticeShown: '  the sentence the office was shown  ',
       acknowledged: true,
+      reason: '  the office has nobody else in it  ',
     });
     expect(stored).not.toBeNull();
     expect(stored?.noticeShown).toBe('the sentence the office was shown');
+    expect(stored?.reason).toBe('the office has nobody else in it');
     expect(stored?.person).toBe(
       combinedAssignmentPerson({
         generalManagerName: MANAGER,
         dataProtectionOfficerName: MANAGER,
       }),
     );
+  });
+});
+
+/**
+ * 🔴 OWNER DECISION 167/2 — «وسبب يُسجَّل», AND IT REVERSES THIS FILE'S OWN RECORDED JUDGEMENT.
+ *
+ * `dpo-designation.config.ts` argued that a reason box here would be answered «I am one person»
+ * every time and become wallpaper. Her ruling is that the reason is recorded, and her ratified
+ * sentence (decision 179 row ٣) ends «واكتب السبب».
+ *
+ * ⛔ AND THE ARRANGEMENT IS STILL NEVER REFUSED, which is what these tests are mostly about: both
+ * refusals below are about a MISSING PART of the declaration, and each carries its OWN code so the
+ * screen can say which part is missing. One code for both would make its sentence wrong half the
+ * time it appeared.
+ */
+describe('owner decision 167/2 — the written reason', () => {
+  // Its own fixture: the `combined` above is scoped to the describe that declares it, and reaching
+  // across block scope for a shared mutable object is how two suites start depending on each
+  // other's order.
+  const combined = {
+    generalManagerName: MANAGER,
+    dataProtectionOfficerName: MANAGER,
+    acknowledgedPerson: null,
+  };
+
+  it('refuses a ticked declaration with NO reason, naming the reason', () => {
+    let thrown: unknown = null;
+    try {
+      resolveCombinedDeclaration(combined, {
+        noticeShown: 'the sentence the office was shown',
+        acknowledged: true,
+      });
+    } catch (err) {
+      thrown = err;
+    }
+    expect(thrown).toBeInstanceOf(UnprocessableEntityException);
+    // ⚠️ THE CODE, not the prose. And a DIFFERENT code from the acknowledgement's — asserted
+    // explicitly, because the whole point of two codes is that the screen says which is missing.
+    expect(
+      (thrown as UnprocessableEntityException).getResponse(),
+    ).toMatchObject({ code: 'DPO_MANAGER_COMBINED_REASON_REQUIRED' });
+    expect(
+      (thrown as UnprocessableEntityException).getResponse(),
+    ).not.toMatchObject({ code: 'DPO_MANAGER_COMBINED_DECLARATION_REQUIRED' });
+  });
+
+  it('refuses a reason shorter than the floor', () => {
+    expect(() =>
+      resolveCombinedDeclaration(combined, {
+        noticeShown: 'the sentence the office was shown',
+        acknowledged: true,
+        reason: 'one',
+      }),
+    ).toThrow(UnprocessableEntityException);
+  });
+
+  it('refuses a reason of whitespace, which «not empty» alone would accept', () => {
+    // The degenerate case a length check on the RAW string would pass. The database refuses it too
+    // (`length(btrim(...)) >= 10`), and the two agreeing is the point of the shared constant.
+    expect(() =>
+      resolveCombinedDeclaration(combined, {
+        noticeShown: 'the sentence the office was shown',
+        acknowledged: true,
+        reason: '              ',
+      }),
+    ).toThrow(UnprocessableEntityException);
+  });
+
+  it('⛔ and the ACKNOWLEDGEMENT is still checked FIRST, which is the order a reader meets them', () => {
+    // Untick the box AND leave the reason empty: the refusal must be about the acknowledgement,
+    // because the notice is what the tick is about and asking why before saying what is backwards.
+    let thrown: unknown = null;
+    try {
+      resolveCombinedDeclaration(combined, {
+        noticeShown: 'the sentence the office was shown',
+        acknowledged: false,
+      });
+    } catch (err) {
+      thrown = err;
+    }
+    expect(
+      (thrown as UnprocessableEntityException).getResponse(),
+    ).toMatchObject({ code: 'DPO_MANAGER_COMBINED_DECLARATION_REQUIRED' });
+  });
+
+  it('⛔ and NOTHING is required when the two assignments name different people', () => {
+    // The direction that proves the rule is not over-applied: a reason box on an office whose DPO
+    // is a second person would be a question about a position it is not in.
+    expect(
+      resolveCombinedDeclaration(
+        {
+          generalManagerName: MANAGER,
+          dataProtectionOfficerName: 'Somebody Else Entirely',
+          acknowledgedPerson: null,
+        },
+        undefined,
+      ),
+    ).toBeNull();
+  });
+
+  it('the floor has ONE home — the database CHECK enforces the same number', () => {
+    const sql = readFileSync(
+      join(
+        __dirname,
+        '..',
+        '..',
+        '..',
+        '..',
+        '..',
+        'packages',
+        'db',
+        'prisma',
+        'migrations',
+        '20261229140000_dpo_manager_combined_reason',
+        'migration.sql',
+      ),
+      'utf8',
+    );
+    const m = sql.match(
+      /length\(btrim\("dpoManagerCombinedReason"\)\)\s*>=\s*(\d+)/,
+    );
+    expect(
+      m,
+      'the migration no longer puts a length floor on dpoManagerCombinedReason — ' +
+        'COMBINED_DECLARATION_REASON_MIN_LENGTH has nothing to agree with',
+    ).toBeTruthy();
+    expect(Number(m![1])).toBe(COMBINED_DECLARATION_REASON_MIN_LENGTH);
   });
 });
 

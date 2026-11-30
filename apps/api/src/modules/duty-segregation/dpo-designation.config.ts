@@ -34,11 +34,29 @@ import { canonicalNameKey } from '../../common/company-name.util';
  * That is decision 28's shape (the no-floor retention declaration, where the period is accepted and
  * the declaration is required), minus the written reason.
  *
- * ## NO WRITTEN REASON, DELIBERATELY LIGHTER THAN DECISION 28
+ * ## 🔴 A WRITTEN REASON IS REQUIRED — CORRECTED 30 NOVEMBER 2026, OWNER DECISION 167/2
  *
- * The reason here is the same every time — *I am one person* — so a reason box would be answered
- * identically and become the wallpaper the owner's own rule exists to prevent. An acknowledgement,
- * and nothing else.
+ * THIS SECTION USED TO READ: «NO WRITTEN REASON, DELIBERATELY LIGHTER THAN DECISION 28. The reason
+ * here is the same every time — *I am one person* — so a reason box would be answered identically
+ * and become the wallpaper the owner's own rule exists to prevent. An acknowledgement, and nothing
+ * else.»
+ *
+ * It is kept because it was the engineer's reasoning and it was a good argument. The owner's ruling
+ * 167/2 is «مسموح بتنبيه أصفر **وسبب يُسجَّل**» — a yellow warning and a reason that is RECORDED —
+ * and decision 179 row ٣'s ratified sentence ends «**واكتب السبب**». Hers decides.
+ *
+ * ⚠️ AND HER REASONING IS VISIBLE IN THE RULING RATHER THAN ASSUMED. The acknowledgement records
+ * that somebody READ a notice; it cannot record WHY this office is in this position. «I am one
+ * person» and «our officer resigned last month and the manager is covering until we hire» are
+ * different facts about the same arrangement, and the second is the one an adviser reading the
+ * register would want. The prediction that the box becomes wallpaper may still prove right — but
+ * an identical answer every time is itself a fact the register can show, where no answer at all
+ * shows nothing.
+ *
+ * ⟶ The reason joins the all-or-none rule in the database, so it is FIVE COLUMNS OR NONE
+ * (`20261229140000`), with a 10-character floor. ⛔ The ARRANGEMENT is still never refused: the
+ * refusal below is about the missing acknowledgement AND the missing reason, and its own words say
+ * the arrangement is permitted.
  *
  * ## WHAT IS NOT DECLARED ON, AND THE ABSENCE IS ASSERTED
  *
@@ -124,18 +142,42 @@ export interface CombinedDeclarationInput extends DesignationPair {
   acknowledgedPerson: string | null;
 }
 
-/** What the office hand-ticked, and the sentence it was shown. */
+/** What the office hand-ticked, the sentence it was shown, and WHY (owner decision 167/2). */
 export interface CombinedDeclaration {
   /** THE SENTENCE SHOWN, carried from the client verbatim — decision 28's rule. */
   noticeShown: string;
   acknowledged: boolean;
+  /**
+   * OWNER DECISION 167/2 — «وسبب يُسجَّل». Why this office has both functions on one person.
+   *
+   * ⚠️ OPTIONAL ON THE WIRE and REQUIRED BY THE REFUSAL below, which is deliberate: a required
+   * field on the DTO would answer with decision 172's generic field sentence under a box, and what
+   * a reader needs here is the notice that says the arrangement is permitted and then the box. The
+   * refusal names the reason explicitly.
+   */
+  reason?: string;
 }
 
 /** What the caller must store, or null when no declaration is owed. */
 export interface CombinedDeclarationToStore {
   noticeShown: string;
   person: string;
+  reason: string;
 }
+
+/**
+ * The floor on the written reason.
+ *
+ * ⚠️ ONE HOME, and the database CHECK reads the same number: a DTO or a service more lenient than
+ * the constraint behind it does not soften the refusal — it moves it to a 500 with no code and no
+ * sentence (decision 172's own `IsNotFutureDate` lesson). `dpo-designation.config.spec.ts` compares
+ * this constant to the migration's predicate.
+ */
+export const COMBINED_DECLARATION_REASON_MIN_LENGTH = 10;
+
+/** OWNER DECISION 167/2 — the reason is missing or too short to be one. */
+export const DPO_MANAGER_COMBINED_REASON_REQUIRED =
+  'DPO_MANAGER_COMBINED_REASON_REQUIRED';
 
 export const DPO_MANAGER_COMBINED_DECLARATION_REQUIRED =
   'DPO_MANAGER_COMBINED_DECLARATION_REQUIRED';
@@ -183,6 +225,7 @@ export function resolveCombinedDeclaration(
   if (person === null) return null;
 
   const notice = declaration?.noticeShown?.trim() ?? '';
+  const reason = declaration?.reason?.trim() ?? '';
 
   if (!declaration || !declaration.acknowledged || notice === '') {
     throw new UnprocessableEntityException({
@@ -197,7 +240,32 @@ export function resolveCombinedDeclaration(
     });
   }
 
+  /*
+   * OWNER DECISION 167/2 — AND THE REASON, as its own refusal.
+   *
+   * ⛔ A SEPARATE CODE from the acknowledgement's, deliberately: the two are different things to
+   * be missing, and a reader who ticked the box and left the reason empty needs to be told about
+   * the reason rather than told again to tick a box they already ticked. One code for both would
+   * make the screen's sentence wrong half the time it appeared.
+   *
+   * ⚠️ AND IT IS CHECKED AFTER the acknowledgement, which is the order a reader meets them in: the
+   * notice is what the tick is about, so being asked for a reason before reading the notice would
+   * be asking why before saying what.
+   */
+  if (reason.length < COMBINED_DECLARATION_REASON_MIN_LENGTH) {
+    throw new UnprocessableEntityException({
+      code: DPO_MANAGER_COMBINED_REASON_REQUIRED,
+      message:
+        'The office-manager assignment and the data-protection-officer assignment name the same ' +
+        'person, and that is permitted. What is required with it is a written reason of at least ' +
+        `${COMBINED_DECLARATION_REASON_MIN_LENGTH} characters saying why this office has both on ` +
+        'one person — the acknowledgement records that the notice was read, and only the reason ' +
+        'records the position the office is in.',
+      person,
+    });
+  }
+
   // TRIMMED, because the stored sentence IS the record and leading whitespace is not part of what
-  // anybody read.
-  return { noticeShown: notice, person };
+  // anybody read. The reason is trimmed for the same reason, and the database refuses a blank one.
+  return { noticeShown: notice, person, reason };
 }
