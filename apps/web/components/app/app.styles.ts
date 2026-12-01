@@ -485,3 +485,211 @@ export const homeGroupHeadingStyle: CSSProperties = {
   color: 'var(--ink-secondary)',
   margin: '0 0 0.6rem',
 };
+
+/* ==========================================================================================
+ * THE COLLAPSIBLE RAIL AND ITS ANIMATED GROUPS — owner message 65 §3, decision 183 ruling 5.
+ *
+ * Matched against `docs/design-system/components/Sidebar/preview.html` and the `.ws-rail-*`
+ * rules in `bundle.css`.
+ *
+ * ## 🔴 WHY THE GROUPS STOPPED BEING `<details>`, AND WHAT THAT COST
+ *
+ * `navGroupSummaryStyle`'s own comment above argued FOR `<details>`, and the argument was good:
+ * the browser draws the disclosure marker, *«and it points the correct way under `dir="rtl"` with
+ * no work from us, which a hand-rolled chevron would not»*.
+ *
+ * ⛔ BUT A `<details>` GROUP CANNOT BE ANIMATED. Its content is `display: none` while closed, and
+ * no transition runs on `display`. Message 65 §3 asks for the groups to open in about 320ms, and
+ * the design system's own `.ws-rail-items` does it with `grid-template-rows: 0fr -> 1fr` — which
+ * needs the content to be IN the layout the whole time.
+ *
+ * ⟶ So it is a button plus a region now, which is the standard disclosure pattern:
+ *   `aria-expanded` on the control, `aria-controls` pointing at the region, and the region
+ *   labelled by the control. That is not a downgrade in semantics — it is the same semantics
+ *   written out instead of inferred.
+ *
+ * ⚠️ AND THE COST THE OLD COMMENT NAMED IS REAL AND IS PAID IN JS, NOT CSS. The chevron's closed
+ * rotation has to point toward the inline-start edge, and that is the opposite sign in Arabic.
+ * There is no direction-aware `rotate()`, so `AppNav` reads the active language — which it
+ * already has — and passes the sign. ⛔ A `[dir="rtl"]` selector in `globals.css` would have
+ * worked too and would have put one component's chevron into the global stylesheet.
+ * ========================================================================================== */
+
+/** The rail when the reader has collapsed it: icons only, no words. */
+export const sidebarCollapsedStyle: CSSProperties = {
+  ...sidebarStyle,
+  flex: `0 0 var(--sidebar-width-collapsed)`,
+  width: 'var(--sidebar-width-collapsed)',
+  // Nothing may bleed out of the narrow column while the labels fade.
+  overflowX: 'hidden',
+};
+
+/**
+ * The width transition, applied to both states.
+ *
+ * ⚠️ SEPARATE FROM THE TWO STYLE OBJECTS so the same declaration cannot drift between them. It
+ * transitions `flex-basis` AND `width`, because the rail sets both — a transition on one of a
+ * pair that always move together animates half the change and reads as a jump.
+ */
+export const railWidthTransition: CSSProperties = {
+  transition: 'flex-basis var(--transition-open), width var(--transition-open)',
+};
+
+/** A group's heading, now a real control. Keeps `navGroupLabelStyle`'s typography exactly. */
+export const navGroupButtonStyle: CSSProperties = {
+  ...navGroupLabelStyle,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 'var(--space-2)',
+  width: '100%',
+  background: 'none',
+  border: 0,
+  font: 'inherit',
+  // `navGroupLabelStyle` carries the size, weight, tracking and colour; `font: inherit` above
+  // would otherwise throw all four away, which is the one hazard of the `font` shorthand.
+  fontSize: 'var(--text-xs)',
+  fontWeight: 'var(--weight-semibold)' as CSSProperties['fontWeight'],
+  letterSpacing: '0.06em',
+  color: 'var(--nav-ink-muted)',
+  textTransform: 'uppercase',
+  textAlign: 'start',
+  cursor: 'pointer',
+  // A group header is not a text selection target.
+  userSelect: 'none',
+  transition: 'opacity var(--transition-base)',
+};
+
+/**
+ * The animated region holding a group's links.
+ *
+ * `grid-template-rows: 0fr` collapses the row to nothing while the child stays in the layout, so
+ * the transition to `1fr` has two real values to move between. ⛔ `height: 0 -> auto` does not
+ * animate at all, and a `max-height` guess is a number that is wrong for every group but one.
+ */
+export const navGroupRegionStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateRows: '0fr',
+  /*
+   * 🔴 `visibility` IS NOT DECORATION HERE, AND THE WHOLE SUITE FOUND THAT OUT.
+   *
+   * `grid-template-rows: 0fr` plus `overflow: hidden` CLIPS the links — it does not hide them.
+   * The parent's row has no height; each child keeps its own, and the clipping only stops them
+   * PAINTING. So a closed group's links were still `visible` to the browser, and nine existing
+   * sidebar tests failed on `toBeHidden()` with «14 × locator resolved to <a href="/leads">».
+   *
+   * ⚠️ AND THOSE TESTS WERE RIGHT ABOUT SOMETHING REAL, not merely about `<details>`. A link that
+   * is clipped but visible is a link a screen reader reads out and a find-in-page lands on. The
+   * old `<details>` gave `display: none` for free and nobody had to think about it.
+   *
+   * ⟶ `visibility` is in the transition list on purpose. It is a DISCRETE property: going to
+   *   `visible` applies at once, so the group's content is there for the whole opening slide;
+   *   going to `hidden` waits out the duration, so the closing slide is not an instant blank.
+   *   One declaration gets both directions right, which a `setTimeout` would not.
+   */
+  visibility: 'hidden',
+  transition: 'grid-template-rows var(--transition-open), visibility var(--transition-open)',
+};
+
+export const navGroupRegionOpenStyle: CSSProperties = {
+  ...navGroupRegionStyle,
+  gridTemplateRows: '1fr',
+  visibility: 'visible',
+};
+
+/** The inner wrapper. `overflow: hidden` is what makes a `0fr` row actually hide its content. */
+export const navGroupRegionInnerStyle: CSSProperties = {
+  overflow: 'hidden',
+  paddingInlineStart: 'var(--space-3)',
+};
+
+/** The collapse control, pinned to the foot of the rail like the design system's own. */
+export const railToggleStyle: CSSProperties = {
+  marginBlockStart: 'auto',
+  alignSelf: 'flex-start',
+  border: 0,
+  background: 'var(--nav-item-hover)',
+  color: 'var(--nav-ink)',
+  borderRadius: 'var(--radius-md)',
+  inlineSize: '2.25rem',
+  blockSize: '2.25rem',
+  display: 'grid',
+  placeItems: 'center',
+  cursor: 'pointer',
+  flex: 'none',
+};
+
+/**
+ * A label that fades out when the rail collapses.
+ *
+ * ⚠️ `opacity` HERE IS NOT THE MUTING DEFECT `check:opacity-muting` REFUSES. That one takes a
+ * colour token and multiplies it, leaving text at an unmeasured contrast a reader still has to
+ * read. This goes to ZERO and takes `pointer-events` and `visibility` with it: the text is GONE,
+ * not dimmed, and nothing is left for anybody to squint at.
+ */
+export const navLabelHiddenStyle: CSSProperties = {
+  opacity: 0,
+  pointerEvents: 'none',
+  // Removed from the accessibility tree too — an icon-only rail must not announce fifty words a
+  // sighted reader cannot see. The accessible name comes from each link's `aria-label` instead.
+  visibility: 'hidden',
+  transition: 'opacity var(--transition-base)',
+};
+
+/** The same label while the rail is open. Declared so the transition exists in both directions. */
+export const navLabelShownStyle: CSSProperties = {
+  transition: 'opacity var(--transition-base)',
+};
+
+/**
+ * THE OFFICE NAME IN THE TOP BAR — owner message 65 §3.
+ *
+ * It sits after the breadcrumb and before the trailing group, so the bar reads *where you are*
+ * then *whose office this is* then *your controls*. `marginInlineStart: auto` is deliberately NOT
+ * here: that would push it against the trailing group, and the breadcrumb already has
+ * `minWidth: 0` with `overflow: hidden`, so the office name is what stops a long crumb trail
+ * running into the bell.
+ */
+export const navbarOfficeStyle: CSSProperties = {
+  color: 'var(--nav-ink)',
+  fontSize: 'var(--text-sm)',
+  fontWeight: 'var(--weight-semibold)' as CSSProperties['fontWeight'],
+  whiteSpace: 'nowrap',
+  flex: 'none',
+  paddingInline: 'var(--space-3)',
+  // A hairline between «where you are» and «whose office», so the two do not read as one phrase.
+  borderInlineStart: '1px solid var(--nav-divider)',
+};
+
+/**
+ * The rail element itself, in whichever state it is in, with its width transition.
+ *
+ * ⚠️ A FUNCTION RATHER THAN A SPREAD AT THE CALL SITE, and `inline-styles.py` is why: it counts
+ * `style={{ … }}` in a `.tsx` and deliberately does not read a `*.styles.ts`, so composing here
+ * is what keeps the rail out of a budget that may only fall. The three objects §3 first wrote
+ * inline took SCREEN_BUDGET 1042 -> 1045 and this is where they went instead.
+ */
+export function railStyle(collapsed: boolean): CSSProperties {
+  return { ...(collapsed ? sidebarCollapsedStyle : sidebarStyle), ...railWidthTransition };
+}
+
+/**
+ * A chevron's rotation.
+ *
+ * `Icon`'s `chevron` points toward the inline-end in LTR (`m9 18 6-6-6-6`), so:
+ *   · a GROUP heading is 90deg when open — pointing down at its items — in both directions, and
+ *     `closedDeg` when shut, which has to be the opposite sign in Arabic;
+ *   · the RAIL toggle points at the edge the rail will move toward, which is `closedDeg` when it
+ *     is already collapsed and the other way round when it is open.
+ *
+ * ⚠️ THE SIGN COMES FROM THE CALLER, which has the language. There is no direction-aware
+ * `rotate()` in CSS, and a `[dir="rtl"]` rule in `globals.css` would put one component's chevron
+ * into the global stylesheet. `navGroupSummaryStyle`'s own comment above records that the
+ * browser's `<details>` marker did this for free — this is the work that replaced it.
+ */
+export function chevronStyle(deg: number, slow = false): CSSProperties {
+  return {
+    transform: `rotate(${deg}deg)`,
+    transition: `transform ${slow ? 'var(--transition-open)' : 'var(--transition-base)'}`,
+  };
+}

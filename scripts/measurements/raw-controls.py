@@ -107,6 +107,38 @@ UI_SITES: dict[str, str] = {
     ),
 }
 
+# ---------------------------------------------------------------------------------------
+# THE SHELL'S OWN NAVIGATION CHROME, WHICH `Button` HAS NO VARIANT FOR.
+#
+# MEASURED, not asserted: `Button`'s four variants are all defined for a CONTENT surface --
+# `brand-600`, `surface-card`, `danger-bg`, and ghost's `ink-brand` text. The rail is painted on
+# `nav-bg` with `nav-ink`, and there is no fifth variant. A `Button variant="secondary"` there
+# paints a WHITE CARD on navy.
+#
+# ⟶ So the two controls message 65 §3 added to the rail -- a group heading and the collapse
+#   toggle -- genuinely cannot be the primitive, and the honest answer is a declared category
+#   rather than a raised SCREEN budget. This gate's own failure message offers «say why in the
+#   commit and lower nothing», and this is where the why goes so a reader finds it next to the
+#   number rather than in a commit log.
+#
+# ⛔ IT IS ONE FILE, NAMED, AND COUNTED EXACTLY -- not a `components/app/` skip. Everything else
+# in that directory (`AppNavbar`, `NotificationBell`, `ThemeToggle`) carries raw buttons that
+# stay in the SCREEN figure, because converting them is real work somebody should still have to
+# do. Checked in BOTH directions, like `UI_SITES`.
+#
+# ⚠️ AND THE REAL FIX IS A FIFTH VARIANT, which is a design decision rather than a build: the
+# design system's `Button` README does not define one for the rail, and inventing `variant="nav"`
+# here would put a look in the product that `docs/design-system/` does not contain.
+# ---------------------------------------------------------------------------------------
+CHROME_SITES: dict[str, str] = {
+    "apps/web/components/app/AppNav.tsx": (
+        "the rail's own two controls (message 65 §3): a group heading, which is micro-type on a "
+        "transparent ground with a chevron on the end, and the collapse toggle, a 2.25rem square "
+        "on `nav-item-hover`. Neither shape exists in `Button`'s four content-surface variants."
+    ),
+}
+CHROME_BUDGET = 2
+
 # A floor, so an emptied matcher cannot report a clean sweep.
 FILE_FLOOR = 60
 
@@ -127,7 +159,7 @@ def _inline_style_budgets() -> tuple[int, int] | None:
     return (int(mod.SCREEN_BUDGET), int(mod.UI_BUDGET))
 
 
-def measure(roots=ROOTS) -> tuple[dict[str, int], int, int]:
+def measure(roots=ROOTS) -> tuple[dict[str, int], int, int, int]:
     counts: dict[str, int] = {}
     for root in roots:
         if not root.is_dir():
@@ -137,11 +169,12 @@ def measure(roots=ROOTS) -> tuple[dict[str, int], int, int]:
             if n:
                 counts[path.as_posix()] = n
     ui = sum(n for p, n in counts.items() if p.startswith(UI_DIR.as_posix()))
-    return counts, sum(counts.values()) - ui, ui
+    chrome = sum(n for p, n in counts.items() if p in CHROME_SITES)
+    return counts, sum(counts.values()) - ui - chrome, ui, chrome
 
 
 def main() -> int:
-    counts, screen_total, ui_total = measure()
+    counts, screen_total, ui_total, chrome_total = measure()
     files = len(counts)
 
     if files < FILE_FLOOR:
@@ -155,6 +188,7 @@ def main() -> int:
     print()
     print("SCREEN <button> (improvisation) %5d   budget %d" % (screen_total, SCREEN_BUDGET))
     print("UI <button> (the primitive set) %5d   budget %d (exact)" % (ui_total, UI_BUDGET))
+    print("CHROME <button> (the navy rail)  %5d   budget %d (exact)" % (chrome_total, CHROME_BUDGET))
     print("files carrying at least one     %5d" % files)
 
     budgets = _inline_style_budgets()
@@ -184,6 +218,20 @@ def main() -> int:
             f"{screen_total} in this same commit -- a ratchet that is not tightened is a "
             f"budget for a regression nobody will notice."
         )
+
+    if chrome_total != CHROME_BUDGET:
+        errors.append(
+            f"CHROME_BUDGET is exact and reads {chrome_total} against {CHROME_BUDGET}. A rise is "
+            f"a third control on the rail, which needs the same argument the two declared ones "
+            f"have; a fall means one of them became the primitive, which would mean `Button` "
+            f"gained a variant for the navy ground and the declaration above is stale."
+        )
+    for path in sorted(CHROME_SITES):
+        if counts.get(path, 0) == 0:
+            errors.append(
+                f"{path} is declared as navigation chrome and renders no raw <button> -- the "
+                f"declaration is stale. Remove it."
+            )
 
     actual_ui = {p for p in counts if p.startswith(UI_DIR.as_posix())}
     for p in sorted(actual_ui - set(UI_SITES)):
@@ -231,7 +279,7 @@ def _self_test() -> int:
                 p = base / rel
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_text(body, encoding="utf-8")
-            counts, screen, ui = measure(roots=(base,))
+            counts, screen, ui, _chrome = measure(roots=(base,))
         got = f"screen={screen} ui={ui} files={len(counts)}"
         if expect == got:
             passed += 1
@@ -285,7 +333,7 @@ def _self_test() -> int:
             base = pathlib.Path(tmp)
             (base / "a.tsx").write_text(tree or "<div/>", encoding="utf-8")
             SCREEN_BUDGET = budget
-            counts, screen, _ = measure(roots=(base,))
+            counts, screen, _ui, _chrome = measure(roots=(base,))
             bad = screen != budget
         SCREEN_BUDGET = keep
         if bad == want:

@@ -25,8 +25,19 @@ import {
   subscribeNavGroups,
 } from './nav-open-groups';
 import {
-  navGroupItemsStyle,
-  navGroupSummaryStyle,
+  getRailCollapsedServerSnapshot,
+  getRailCollapsedSnapshot,
+  setRailCollapsed,
+  subscribeRailCollapsed,
+} from './nav-rail-collapsed';
+import {
+  navGroupButtonStyle,
+  navGroupRegionInnerStyle,
+  navGroupRegionOpenStyle,
+  navGroupRegionStyle,
+  chevronStyle,
+  navLabelHiddenStyle,
+  navLabelShownStyle,
   navLinkActiveStyle,
   navLinkStyle,
   navSearchInputStyle,
@@ -34,6 +45,8 @@ import {
   navSearchWrapStyle,
   brandStyle,
   navLinkLabelStyle,
+  railStyle,
+  railToggleStyle,
   sidebarFooterStyle,
   sidebarStyle,
 } from './app.styles';
@@ -131,13 +144,6 @@ export function AppNav() {
   const { user } = useAuth();
   const { t, tPlural, language } = useLanguage();
 
-  /* The office's own name, resolved at render by the reader's language — see the note at the
-   * brand lockup below. */
-  const organizationName =
-    language === 'AR'
-      ? (user?.organizationName?.ar ?? null)
-      : (user?.organizationName?.en ?? null);
-
   const canSee = (item: Destination) => canReach(user, item);
 
   const permitted = DESTINATION_GROUPS.map((group) => ({
@@ -188,6 +194,15 @@ export function AppNav() {
    * applies until the user has actually toggled something.
    */
   const decisions = useSyncExternalStore(subscribeNavGroups, getNavGroupSnapshot, getNavGroupServerSnapshot);
+  /*
+   * IS THE RAIL COLLAPSED (owner message 65 §3). Same mechanism, separate store — see
+   * `./nav-rail-collapsed.ts` for why the boolean does not live inside the group record.
+   */
+  const collapsed = useSyncExternalStore(
+    subscribeRailCollapsed,
+    getRailCollapsedSnapshot,
+    getRailCollapsedServerSnapshot,
+  );
 
   const [query, setQuery] = useState('');
   // Folded, so whitespace-only is not a search — see lib/i18n/fold.ts for why
@@ -217,42 +232,86 @@ export function AppNav() {
   function renderLink(item: Destination, groupIcon?: IconName) {
     const isActive = item.href === activeHref;
     const icon = item.icon ?? groupIcon;
+    const label = t(item.labelKey);
     return (
       <Link
         key={item.href}
         href={item.href}
         aria-current={isActive ? 'page' : undefined}
+        /*
+         * ⚠️ THE LINK CARRIES ITS NAME WHEN THE RAIL IS COLLAPSED, AND THAT IS THE HALF A
+         * «hide the labels» CHANGE GETS WRONG.
+         *
+         * `navLabelHiddenStyle` takes the words out of the accessibility tree as well as off the
+         * screen — deliberately, because an icon-only rail must not announce fifty words nobody
+         * can see. So without this `aria-label` a collapsed rail would be sixty links whose
+         * accessible name is the empty string, and the icon inside is already `aria-hidden`.
+         *
+         * ⛔ And it is set ONLY while collapsed: an `aria-label` that duplicates visible text is
+         * a second name for the same thing, and the two drift.
+         */
+        aria-label={collapsed ? label : undefined}
+        title={collapsed ? label : undefined}
         style={isActive ? navLinkActiveStyle : navLinkStyle}
       >
         {icon ? <Icon name={icon} size={16} /> : null}
-        <span style={navLinkLabelStyle}>{t(item.labelKey)}</span>
+        <span
+          style={
+            collapsed
+              ? { ...navLinkLabelStyle, ...navLabelHiddenStyle }
+              : { ...navLinkLabelStyle, ...navLabelShownStyle }
+          }
+        >
+          {label}
+        </span>
       </Link>
     );
   }
 
+  /*
+   * THE CHEVRON'S CLOSED ROTATION, WHICH IS THE OPPOSITE SIGN IN ARABIC.
+   *
+   * `Icon`'s `chevron` is drawn pointing toward the inline-end in LTR (`m9 18 6-6-6-6`). Open is
+   * 90deg — pointing DOWN at the items — in both directions. Closed must point toward the edge the
+   * items will unfold FROM, which is the right edge in Arabic and the left in English.
+   *
+   * ⚠️ IT IS DECIDED HERE RATHER THAN IN CSS, and the old `<summary>` comment is why this is worth
+   * a note: it argued that the browser's own disclosure marker *«points the correct way under
+   * `dir="rtl"` with no work from us, which a hand-rolled chevron would not»*. That was true and
+   * this is the work. ⛔ A `[dir="rtl"]` rule in `globals.css` would also have worked and would
+   * have put one component's chevron into the global stylesheet.
+   */
+  const closedChevronDeg = language === 'AR' ? 180 : 0;
+
   return (
-    <nav aria-label={t('navPrimaryAria')} style={sidebarStyle} data-app-rail>
+    <nav
+      aria-label={t('navPrimaryAria')}
+      style={railStyle(collapsed)}
+      data-app-rail
+      data-rail-collapsed={collapsed ? 'true' : 'false'}
+    >
       {/*
         THE BRAND, where the owner named it: *"where the shell names the application (the sidebar
-        header, the login screen, the browser tab title)"*. The office's own name is its SUBTITLE
-        rather than a second line in the top bar — one lockup, the arrangement the approved
-        reference screen uses, and the organization reads as who you are signed in as rather than
-        as somewhere to go.
+        header, the login screen, the browser tab title)"*. That half is unchanged.
 
-        Resolved at RENDER by the reader's language, the same way the department is and for the
-        same reason: the server sends both forms and the caller is the one that knows which script
-        it is drawing. Picking server-side pins the language to whatever `me()` was fetched under.
+        🔴 THE OFFICE'S NAME HAS MOVED TO THE TOP BAR — owner message 65 §3: *«the top bar carries
+        the office name (already on the wire), the user, the bell and the language»*.
 
-        NOTHING renders for the subtitle when the field is absent. An organization name is the one
-        string here a person reads as authoritative, so a placeholder would have the system assert
-        something untrue about her employer.
+        It was this lockup's SUBTITLE, under a note here saying it sat there *«rather than a second
+        line in the top bar»*. ⚠️ That sentence was the ENGINEER's choice, not hers — what she had
+        named was the sidebar header as where the shell names the APPLICATION — and §3 decides the
+        part that was open.
+
+        ⟶ AND THE COLLAPSE IS WHY IT IS THE RIGHT WAY ROUND. §3 also makes this rail collapse to
+          icons, and a collapsed rail fades its words out: the office name would have disappeared
+          exactly when the rail got narrow, which is the one string here a person reads as
+          authoritative about who they are signed in to. In the top bar it is always there.
+
+        ⛔ And it is not in BOTH places. One fact under two labels is what decision 153 ruling 1
+        removed from the opportunity card, and a second copy here would drift the same way.
       */}
       <Link href="/" style={brandStyle}>
-        <BrandLockup
-          subtitle={
-            organizationName ? <bdi data-organization-name>{organizationName}</bdi> : undefined
-          }
-        />
+        <BrandLockup />
       </Link>
 
       <div style={navSearchWrapStyle}>
@@ -276,27 +335,98 @@ export function AppNav() {
 
       {renderLink(HOME)}
 
-      {shownGroups.map((group) => (
-        <details
-          key={group.labelKey}
-          /* A query overrides collapse entirely: a match is never hidden
-             behind a closed group. Not an accordion — opening one group does
-             not close another, because a manager genuinely works across
-             Clients and Finance in one sitting. */
-          open={searching || (decisions[group.labelKey] ?? group.labelKey === activeGroupKey)}
-          onToggle={(e) => {
-            // While searching, `open` is driven by the query, and the toggle
-            // events that come from it are not user intent — recording them
-            // would overwrite the user's real preferences with search state.
-            if (!searching) setNavGroupOpen(group.labelKey, e.currentTarget.open);
-          }}
-        >
-          <summary style={navGroupSummaryStyle}>{t(group.labelKey)}</summary>
-          <div style={navGroupItemsStyle}>
-            {group.items.map((item) => renderLink(item, group.icon))}
+      {/*
+        🔴 A BUTTON AND A REGION, NOT `<details>` — owner message 65 §3 asks for the groups to
+        OPEN rather than appear, and a `<details>` cannot animate: its content is `display: none`
+        while closed and no transition runs on `display`. `app.styles.ts` carries the full account
+        beside `navGroupRegionStyle`, including what the change cost.
+
+        Everything else about the behaviour is unchanged and deliberately so:
+          · a query overrides collapse entirely, so a match is never hidden behind a closed group;
+          · it is NOT an accordion — opening one group does not close another, because a manager
+            genuinely works across Clients and Finance in one sitting;
+          · a group with no recorded decision defaults to open when the current route is inside it.
+      */}
+      {shownGroups.map((group) => {
+        const open = searching || (decisions[group.labelKey] ?? group.labelKey === activeGroupKey);
+        const regionId = `nav-group-${group.labelKey}`;
+        const groupLabel = t(group.labelKey);
+        return (
+          <div key={group.labelKey} data-nav-group={group.labelKey}>
+            <button
+              type="button"
+              /*
+               * THE DISCLOSURE PATTERN, WRITTEN OUT. `<details>` inferred all three of these;
+               * a button has to say them.
+               */
+              aria-expanded={open}
+              aria-controls={regionId}
+              /*
+               * ⛔ NO `aria-label`, AND THE SUITE IS WHY.
+               *
+               * The first version named this control «{group} — show or hide its items». That is
+               * redundant with `aria-expanded`, which is the attribute whose whole job is to say
+               * open-or-closed — and it BROKE A TEST TWO SCREENS AWAY: `getByLabel` matches by
+               * SUBSTRING, so `getByLabel('To')` on the audit trail's date field resolved to
+               * three elements, because «Cus-TO-mer service» contains it. Eleven group buttons
+               * and eleven regions suddenly answered to any short label query in the product.
+               *
+               * ⟶ The accessible name is the group's own visible text, which is exactly what
+               *   `<summary>` gave it, and `aria-expanded` + `aria-controls` carry the rest.
+               */
+              /*
+               * ⛔ A PRESS WHILE SEARCHING RECORDS NOTHING. `open` is driven by the query then,
+               * and a toggle that came from the query is not user intent — recording it would
+               * overwrite the reader's real preferences with search state. The old `onToggle`
+               * had the same guard and for the same reason.
+               */
+              onClick={() => {
+                if (!searching) setNavGroupOpen(group.labelKey, !open);
+              }}
+              disabled={searching}
+              style={
+                collapsed
+                  ? { ...navGroupButtonStyle, ...navLabelHiddenStyle }
+                  : navGroupButtonStyle
+              }
+              data-nav-group-toggle={group.labelKey}
+            >
+              <span>{groupLabel}</span>
+              <Icon
+                name="chevron"
+                size={14}
+                style={chevronStyle(open ? 90 : closedChevronDeg)}
+              />
+            </button>
+            <div
+              id={regionId}
+              /*
+               * ⛔ NO `role="group"` AND NO NAME. A named region here is a second place the group's
+               * own word lives, and it answered `getByLabel` queries the same way the button did.
+               * The disclosure pattern is complete without it: the button says `aria-expanded`
+               * and points at this element with `aria-controls`.
+               */
+              style={open ? navGroupRegionOpenStyle : navGroupRegionStyle}
+              data-nav-group-region={group.labelKey}
+              data-open={open ? 'true' : 'false'}
+            >
+              {/*
+                ⚠️ THE INNER WRAPPER IS WHAT MAKES `0fr` HIDE ANYTHING. A grid row of `0fr` gives
+                its child no height, and without `overflow: hidden` on something the child still
+                paints outside it.
+
+                ⛔ AND THE LINKS STAY IN THE DOM WHILE THE GROUP IS CLOSED, which is the price of
+                the animation and is stated: Tab would walk them. `inert` on the wrapper is what
+                stops that — one attribute, and it takes the subtree out of the tab order and the
+                accessibility tree together.
+              */}
+              <div style={navGroupRegionInnerStyle} inert={!open ? true : undefined}>
+                {group.items.map((item) => renderLink(item, group.icon))}
+              </div>
+            </div>
           </div>
-        </details>
-      ))}
+        );
+      })}
 
       {/*
         Identity and sign-out moved to the navbar's profile menu, which now
@@ -310,6 +440,35 @@ export function AppNav() {
         one route that can strand a user is a feature rather than a duplicate.
       */}
       <div style={sidebarFooterStyle}>{renderLink(SECURITY, 'lock')}</div>
+
+      {/*
+        THE COLLAPSE CONTROL (owner message 65 §3), at the foot of the rail where the design
+        system's own `.ws-rail-toggle` sits.
+
+        ⚠️ ITS NAME CHANGES WITH ITS STATE. Two dictionary keys rather than one, because the
+        accessible name has to say what pressing it WILL do — a single «collapse» label would
+        announce the wrong act half the time.
+
+        ⛔ It carries no `aria-expanded`: that attribute describes a control that reveals its OWN
+        related content, and this one changes the width of the thing it is inside. The two names
+        are the state.
+      */}
+      <button
+        type="button"
+        onClick={() => setRailCollapsed(!collapsed)}
+        aria-label={t(collapsed ? 'navExpandRail' : 'navCollapseRail')}
+        title={t(collapsed ? 'navExpandRail' : 'navCollapseRail')}
+        style={railToggleStyle}
+        data-rail-toggle
+      >
+        <Icon
+          name="chevron"
+          size={16}
+          /* Points at the edge the rail will move toward. Mirrors with the language, the same
+             sign the group chevrons use. */
+          style={chevronStyle(collapsed ? closedChevronDeg : closedChevronDeg + 180, true)}
+        />
+      </button>
     </nav>
   );
 }
