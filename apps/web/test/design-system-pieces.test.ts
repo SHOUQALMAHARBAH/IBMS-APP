@@ -114,13 +114,57 @@ describe('PeriodPicker — the month arithmetic', () => {
   });
 
   it('⛔ builds the strings from the LOCAL calendar, never from an ISO slice', () => {
-    // The defect this guards: `toISOString().slice(0, 10)` is the UTC day. At 01:00 on the first
-    // of the month in Amman that is still the PREVIOUS month, so «this month» would hand back
-    // last month's range under a label saying «هذا الشهر».
-    const justAfterLocalMidnight = new Date(2026, 5, 1, 1, 0, 0);
-    expect(monthRange(0, justAfterLocalMidnight).from).toBe('2026-06-01');
+    /*
+     * The defect this guards: `toISOString().slice(0, 10)` is the UTC day. At 01:00 on the first
+     * of the month in Amman that is still the PREVIOUS month, so «this month» would hand back
+     * last month's range under a label saying «هذا الشهر».
+     *
+     * 🔴 AND THE CONTRAST HALF OF THIS TEST ASSUMED THE RUNNER WAS EAST OF UTC, WHICH CI IS NOT.
+     *
+     * It read `expect(instant.toISOString().slice(0, 10)).not.toBe('2026-06-01')` against a fixed
+     * 01:00 local on the 1st. That instant's UTC day differs from its local day only east of
+     * Greenwich: the authoring machine is Asia/Amman (−180) and the assertion held; a GitHub
+     * runner is UTC, where the two are the same string by definition — so CI failed with
+     * «expected '2026-06-01' not to be '2026-06-01'», a test about timezones broken by one.
+     *
+     * ⟶ The instant is now chosen FROM THE RUNNER'S OWN OFFSET so the two days differ in either
+     *   hemisphere: just after local midnight on the first (east), or just before local midnight
+     *   on the last (west). Both are inside June locally, so the POSITIVE assertion is one
+     *   string in every zone.
+     */
+    const eastOfUtc = new Date(2026, 5, 1, 0, 30).getTimezoneOffset() < 0;
+    const instant = eastOfUtc
+      ? new Date(2026, 5, 1, 0, 30)
+      : new Date(2026, 5, 30, 23, 30);
+
+    // The real claim, and it holds in every zone: the local calendar says June either way.
+    expect(monthRange(0, instant).from).toBe('2026-06-01');
+    expect(monthRange(0, instant).to).toBe('2026-06-30');
+
+    const utcDay = instant.toISOString().slice(0, 10);
+    if (instant.getTimezoneOffset() === 0) {
+      /*
+       * ⚠️ REPORTED, NOT SKIPPED. In UTC itself the ISO slice and the local calendar agree by
+       * definition, so there is no contrast to draw and the wrong implementation would pass this
+       * file — which is worth saying out loud rather than hiding behind a green line. The two
+       * assertions above still run, and `check:date-formatting` is what forbids the slice by
+       * source inspection, in every zone.
+       */
+      // eslint-disable-next-line no-console
+      console.warn(
+        '[design-system-pieces] this runner is UTC, where the UTC day and the local day are the ' +
+          'same string — the contrast assertion below cannot be drawn here. The positive ' +
+          'assertions above ran; the source-level ban is `check:date-formatting`.',
+      );
+      // What «they agree» means, asserted rather than asserted-of-a-guessed-date: the UTC day
+      // equals this instant's own LOCAL day, built from local fields.
+      const localDay = `${instant.getFullYear()}-${String(instant.getMonth() + 1).padStart(2, '0')}-${String(instant.getDate()).padStart(2, '0')}`;
+      expect(utcDay).toBe(localDay);
+      return;
+    }
     // The same instant's UTC day, for contrast — this is the value the wrong implementation uses.
-    expect(justAfterLocalMidnight.toISOString().slice(0, 10)).not.toBe('2026-06-01');
+    expect(utcDay).not.toBe('2026-06-01');
+    expect(utcDay.slice(0, 7)).not.toBe('2026-06');
   });
 
   it('pads single-digit months and days, so the strings sort', () => {
