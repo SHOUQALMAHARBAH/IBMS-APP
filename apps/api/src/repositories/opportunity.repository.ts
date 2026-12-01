@@ -23,12 +23,22 @@ export interface ListOpportunitiesFilter {
   search?: string;
 }
 
+/*
+ * ⚠️ `ownerUserId` JOINS THE CUSTOMER SELECT — owner decision 183 ruling 2 puts the responsible
+ * employee in a COLUMN on the opportunities list, and 183 ruling 1 says it is the CUSTOMER's
+ * owner because `Opportunity` has no owner column and ⛔ none is added.
+ *
+ * ⚠️ AND IT IS THE ID HERE AND THE NAME ON THE WIRE. `Customer.ownerUserId` is a BARE column
+ * rather than a relation (the schema's own comment: «`ownerUserId`/`branchId` are bare»), so the
+ * name cannot be `include`d — the SERVICE resolves a page of ids through
+ * `displayNamesForUserIds`, which is one query for the whole page rather than one per row.
+ */
 const OPPORTUNITY_LIST_INCLUDE = {
-  customer: { select: { id: true, legalName: true } },
+  customer: { select: { id: true, legalName: true, ownerUserId: true } },
 } as const;
 
 export type OpportunityWithCustomer = Opportunity & {
-  customer: { id: string; legalName: string };
+  customer: { id: string; legalName: string; ownerUserId: string };
 };
 
 /*
@@ -51,7 +61,8 @@ export type OpportunityWithCustomer = Opportunity & {
  * reported rather than decided.
  */
 const OPPORTUNITY_DETAIL_INCLUDE = {
-  customer: { select: { id: true, legalName: true } },
+  /* `ownerUserId` for the same reason the list carries it — decision 183 rulings 1 and 2. */
+  customer: { select: { id: true, legalName: true, ownerUserId: true } },
   insuranceProgram: {
     select: { id: true, riskProfile: { select: { siteLabel: true } } },
   },

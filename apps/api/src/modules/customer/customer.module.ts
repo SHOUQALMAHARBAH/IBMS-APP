@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { CustomerController } from './customer.controller';
 import { CustomerService } from './customer.service';
+import { RecordFileService } from './record-file.service';
+import { RecordFileRepository } from '../../repositories/record-file.repository';
 import { KycController } from './kyc.controller';
 import { KycService } from './kyc.service';
 import { ScreeningController } from './screening.controller';
@@ -53,6 +55,10 @@ import { ProspectModule } from '../prospect/prospect.module';
   ],
   providers: [
     CustomerService,
+    /* Owner decisions 182/183 — the record-file read. Exported below so `OpportunityModule` can
+       reuse it rather than growing a second copy of the journey and the tab gating. */
+    RecordFileService,
+    RecordFileRepository,
     KycService,
     ScreeningService,
     LegacyImportService,
@@ -84,6 +90,9 @@ import { ProspectModule } from '../prospect/prospect.module';
   // visibility on Risk Profiles / Needs Assessments hung off it — reuses
   // this repository rather than duplicating a near-identical one (same
   // rationale as ProspectModule exporting ProspectRepository).
-  exports: [CustomerRepository],
+  /* `RecordFileService` is exported for `OpportunityModule` (owner decision 182): the journey,
+     the tab gating and the next-step rule are ONE implementation, and a second copy on the
+     opportunity side would drift the first time a stage moved. */
+  exports: [CustomerRepository, RecordFileService],
 })
 export class CustomerModule {}

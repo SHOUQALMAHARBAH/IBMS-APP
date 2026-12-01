@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CustomerService } from './customer.service';
+import { RecordFileService } from './record-file.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerContactDto } from './dto/update-customer-contact.dto';
 import { CorrectCustomerIdentifiersDto } from './dto/correct-customer-identifiers.dto';
@@ -34,7 +35,11 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 @ApiTags('customers')
 @Controller('customers')
 export class CustomerController {
-  constructor(private readonly customers: CustomerService) {}
+  constructor(
+    private readonly customers: CustomerService,
+    /* Owner decisions 182/183 — the record-file read behind the counted tabs and the journey. */
+    private readonly recordFiles: RecordFileService,
+  ) {}
 
   @RequirePermissions('customer.create')
   @Post()
@@ -191,6 +196,26 @@ export class CustomerController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.customers.updateContactDetails(id, dto, user);
+  }
+
+  /**
+   * `GET /customers/:id/file` — owner decisions 182 and 183.
+   *
+   * The counted tabs, the journey bar, the ONE next step, and the responsible employee's NAME.
+   *
+   * ⚠️ DECLARED BEFORE `@Get(':id')`, which is this controller's own established ordering rule —
+   * `search` and `duplicate-name-check` carry the same note. A route declared after it would have
+   * `file` parsed as a customer id.
+   *
+   * ⛔ GATED ON THE SCREEN'S OWN CODE AND NO NEW ONE. `customer.360-view.read` is what
+   * `@Get(':id')` below asks for, so this read opens exactly when the file it decorates does —
+   * and each TAB inside is gated again, on the permission guarding the screen ITS records live
+   * on, which is owner message 65 §5's standing rule.
+   */
+  @RequirePermissions('customer.360-view.read')
+  @Get(':id/file')
+  file(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.recordFiles.forCustomer(user, id);
   }
 
   @RequirePermissions('customer.360-view.read')

@@ -602,6 +602,34 @@ up to date; `homeNoDestinations` is for one whose role grants nothing and who th
 screens at all. The api cannot tell them apart — all four of its layers can be empty for a reader
 with read-only screens — so the destination catalogue answers the second question.
 
+## A record's file
+
+`GET /customers/:id/file` and `GET /opportunities/:id/file` (owner decisions 182 and 183) carry a
+record's counted TABS, its JOURNEY bar, the ONE «الخطوة التالية», and «الموظف المسؤول» by NAME.
+Each is gated on the SCREEN'S OWN permission, with every TAB gated again inside
+`record-file.service.ts` on the code guarding the screen its records live on — so a file can never
+show somebody a list they could not have opened directly. ⛔ **No permission code was minted.**
+
+Four things to know before changing it:
+
+1. **A journey stage answers for ITSELF.** A journey can SKIP a stage — a customer with an
+   opportunity and no needs assessment is ordinary — so «done if it is earlier than the current
+   one» would paint the gap green. `current` is the FIRST stage with nothing in it, and exactly
+   one stage is ever current.
+2. **It returns counts, never rows.** The records come from the sections already on each screen,
+   each of which does its own gated read and writes its own audit row.
+3. **⚠️ A zero tab IS shown**, which is the opposite of the home screen's rule. There an empty
+   source is omitted because «0 things to do» is noise; on a file the count is the information a
+   reader opened it to learn. What disappears is the tab they lack the code for.
+4. **«الموظف المسؤول» is the existing `Customer.ownerUserId`** (decision 183 ruling 1), by NAME
+   and never an id. ⚠️ It is a BARE column rather than a relation, so a list resolves a page of
+   ids through `displayNamesForUserIds` — one query per page, never one per row. ⛔ No owner column
+   is added to `Opportunity`, and ⛔ no transfer-of-owner action is built.
+
+⚠️ **And the owner FILTER renders only for a holder of `customer.all-owners.read`** — not for
+tidiness: without it the api already forces the filter to the caller's own id, so the control would
+return the reader's own customers whoever they picked. A wrong answer rather than a refusal.
+
 ## `ibms-brain` submodule
 
 `ibms-brain/` is a git submodule, pinned to a specific commit of

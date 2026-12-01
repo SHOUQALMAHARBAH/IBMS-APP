@@ -52,6 +52,13 @@ export interface Customer {
   status: CustomerStatus;
   classification: string;
   ownerUserId: string;
+  /**
+   * The responsible employee, BY NAME — owner decision 183 ruling 2, a COLUMN on the list.
+   *
+   * ⚠️ BESIDE the id rather than instead of it: the owner FILTER posts `ownerUserId` back, and
+   * the COLUMN renders the name. `check:rendered-identifiers` is the gate that keeps them apart.
+   */
+  ownerName: string | null;
   createdAt: string;
   updatedAt: string;
   nationalId: string | null;

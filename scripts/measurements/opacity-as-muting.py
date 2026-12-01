@@ -59,7 +59,11 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # ⟶ 106 -> 105 the same day (message 65 §4): the home screen's greeting carried
 #   `style={{ opacity: 0.8 }}` on the «signed in as» line — a muted SENTENCE, which is the exact
 #   class this gate is about, and it went with the three-layer rewrite.
-BUDGET = 105
+# ⟶ 105 -> 104 the same day (message 65 §5): `/opportunities/[id]`'s STATUS line carried
+#   `style={{ opacity: 0.8 }}`. The status is one of the «two most important facts» owner decision
+#   182 ruling 4 asks a record's head to carry, so muting it was wrong on its own terms as well as
+#   on this gate's — `oppStatusLineStyle` takes `--ink-secondary`, a token that passes contrast.
+BUDGET = 104
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

@@ -31,6 +31,19 @@ import { FinanceSection } from '../../../../components/policy/FinanceSection';
 import { CommissionSection } from '../../../../components/policy/CommissionSection';
 import { ConsentCaptureWidget } from '../../../../components/pdpl/ConsentCaptureWidget';
 import { useLanguage } from '../../../../lib/i18n/language-context';
+import {
+  getOpportunityFile,
+  type FileTabKind,
+  type JourneyStage,
+  type RecordFile,
+} from '../../../../lib/record-file/record-file-api';
+import {
+  CountedTabs,
+  JourneyBar,
+  NextStepButton,
+  ResponsibleEmployee,
+} from '../../../../components/record/RecordFileFrame';
+import { oppStatusLineStyle } from '../../../../components/record/record-file.styles';
 import { formatDate } from '../../../../lib/i18n/format';
 import type { TranslationKey } from '../../../../lib/i18n/translations';
 import { hasPermission } from '../../../../lib/auth/permissions';
@@ -81,6 +94,13 @@ export default function OpportunityDetailPage() {
   const { user, isLoading } = useAuth();
   const { language, t, tPlural } = useLanguage();
 
+  /*
+   * THE FILE — owner decisions 182 and 183. Its own state and its own effect, so a failure
+   * here cannot replace the opportunity's own detail with an error: the frame is an ADDITION
+   * to a screen that worked without it.
+   */
+  const [file, setFile] = useState<RecordFile | null>(null);
+  const [activeTab, setActiveTab] = useState<FileTabKind | null>(null);
   const [opportunity, setOpportunity] = useState<OpportunityWithDetailContext | null>(
     null,
   );
@@ -107,6 +127,25 @@ export default function OpportunityDetailPage() {
       );
     }
   }, [params.id, t]);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const next = await getOpportunityFile(params.id);
+        if (cancelled) return;
+        setFile(next);
+        // The first tab THIS reader holds — the api's order, filtered by their codes.
+        setActiveTab((current) => current ?? next.tabs[0]?.kind ?? null);
+      } catch {
+        // ⛔ Swallowed: see the state's own note. The frame does not render; the detail does.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, params.id]);
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -220,9 +259,46 @@ export default function OpportunityDetailPage() {
           <p style={{ margin: '0 0 1rem' }}>
             <WorkflowHistoryLink entityType='Opportunity' entityId={opportunity.id} />
           </p>
-          <p style={{ opacity: 0.8 }}>
+          {/*
+            ⚠️ `opacity: 0.8` IS GONE FROM THIS LINE. It is the status — the second of the «two most
+            important facts» owner decision 182 ruling 4 asks a head to carry — and muting it is
+            the opacity-as-information defect `check:opacity-muting` ratchets. `--ink-secondary`
+            is the token for a secondary line and it passes contrast; 0.8 of `--ink-primary` is a
+            colour this product never declared.
+          */}
+          <p style={oppStatusLineStyle}>
             {t('oppDetailStatusLine', { status: t(OPPORTUNITY_STATUS_LABEL_KEY[opportunity.status]) })}
           </p>
+
+          {/*
+            THE RECORD FILE'S FRAME — owner decisions 182 and 183.
+
+            ⚠️ AND THE CUSTOMER IS A LINK BACK, which is 182 ruling 4's own «(link back at the
+            top)». ⛔ Plain text when the reader cannot open it (ruling 6): the journey's own
+            `customer` step carries a null href in that case and `Stepper` renders it as a
+            `<span>`, so there is no second place this decision is made.
+          */}
+          {file ? (
+            <>
+              <ResponsibleEmployee name={file.ownerName} />
+              <JourneyBar journey={file.journey} />
+              <NextStepButton
+                stage={file.nextStep}
+                onStart={(stage: JourneyStage) => {
+                  const start: Record<JourneyStage, string> = {
+                    customer: `/customers/${opportunity.customerId}`,
+                    needs_assessment: '/needs-assessments',
+                    opportunity: `/opportunities/${opportunity.id}`,
+                    rfq: `/rfqs/new?opportunityId=${opportunity.id}`,
+                    quotations: `/quotations?opportunityId=${opportunity.id}`,
+                    comparison: `/comparisons?opportunityId=${opportunity.id}`,
+                  };
+                  router.push(start[stage]);
+                }}
+              />
+              <CountedTabs tabs={file.tabs} active={activeTab} onSelect={setActiveTab} />
+            </>
+          ) : null}
           {opportunity.context.insuranceProgramId ? (
             <div style={cardMetaStyle}>
               {t('oppDetailFromProgramPrefix')}{' '}
