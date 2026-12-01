@@ -1,0 +1,79 @@
+// The home screen. Talks to apps/api's home module (home.controller.ts): GET /home.
+//
+// OWNER DECISIONS 182 AND 183. The payload carries stable `kind`s, numbers and hrefs — ⛔ never a
+// sentence, never a customer name, never a record. Wording is this app's job
+// (`app/(app)/page.tsx`), which is what lets one response serve both languages; and the absence
+// of record detail is the same deliberate privacy choice `notification-api.ts` records, for the
+// same reason: reading a claim or a screening match is an `isSensitiveDataAccess` audit event on
+// the api, so a surface that renders on every sign-in must not pull rows.
+//
+// ⚠️ EVERY LAYER CAN BE EMPTY, and that is the ordinary state rather than an error. Decision 131
+// starts a new office with `OFFICE_ADMINISTRATOR` and nothing else, so a reader whose office has
+// granted their role nothing gets four empty arrays and the screen's own empty state speaks.
+
+import { apiGet } from '../auth/api-client';
+import type { NotificationItem } from '../notification/notification-api';
+
+export const HOME_WORK_KINDS = [
+  'my_rfq_awaiting_insurer',
+  'my_quotation_awaiting_comparison',
+  'my_needs_assessment_draft',
+  'my_customer_missing_consent',
+] as const;
+
+export type HomeWorkKind = (typeof HOME_WORK_KINDS)[number];
+
+export interface HomeWorkRow {
+  kind: HomeWorkKind;
+  count: number;
+  href: string;
+  /** Working-day age and its threshold, for the limit bar. ⛔ Both or neither. */
+  elapsed?: number;
+  limit?: number;
+  severity: 'action' | 'warning';
+}
+
+export const HOME_FIGURE_KINDS = [
+  'open_opportunities',
+  'rfqs_awaiting_reply',
+  'active_customers',
+] as const;
+
+export type HomeFigureKind = (typeof HOME_FIGURE_KINDS)[number];
+
+export interface HomeFigure {
+  kind: HomeFigureKind;
+  value: number;
+  /**
+   * `mine` = under the customers this reader owns; `office` = the whole book.
+   *
+   * ⚠️ THE SCREEN MUST SAY WHICH. The same tile with the same number means two different things,
+   * and a figure without its scope is the bare-number defect owner decision 58 exists to remove.
+   */
+  scope: 'mine' | 'office';
+  href: string;
+  previous?: number;
+}
+
+export const HOME_CREATE_KINDS = [
+  'lead',
+  'customer',
+  'needs_assessment',
+  'rfq',
+  'claim',
+  'complaint',
+] as const;
+
+export type HomeCreateKind = (typeof HOME_CREATE_KINDS)[number];
+
+export interface HomeResponse {
+  work: HomeWorkRow[];
+  figures: HomeFigure[];
+  create: HomeCreateKind[];
+  /** The notification bell's own book-wide items, so the home screen does not re-derive them. */
+  bookWide: NotificationItem[];
+}
+
+export function getHome(): Promise<HomeResponse> {
+  return apiGet<HomeResponse>('/home');
+}

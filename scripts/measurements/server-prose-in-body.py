@@ -107,6 +107,24 @@ PROSE = "prose"
 #
 # The expression is the dotted path immediately before `.join(`, exactly as the source writes it.
 DECLARED: dict[str, dict[str, tuple[str, str]]] = {
+    os.path.join("app", "(app)", "page.tsx"): {
+        "home.figures": (
+            VOCABULARY,
+            "Owner decision 182 — the home screen's figures. Each element is a stable `kind` "
+            "(`open_opportunities`, …) plus a NUMBER and an href, and the kind is mapped through "
+            "`FIGURE_LABEL` into the dictionary before anything renders. ⛔ Not one sentence "
+            "crosses the wire: `home-api.ts`'s header states the rule and the api's own "
+            "`home.config.ts` carries it («⛔ Never a sentence — decision 172»).",
+        ),
+        "home.create": (
+            VOCABULARY,
+            "The same shape for «ابدأ جديد»: a list of stable kinds (`lead`, `customer`, …) "
+            "mapped through `CREATE_LABEL`. ⚠️ AND BOTH MAPS ARE TOTAL `Record`s over a closed "
+            "union, so a kind the api adds without a word here is a COMPILE ERROR rather than a "
+            "CODE rendered to a broker — which is the defect this gate exists to catch, closed "
+            "by the compiler rather than by a reviewer.",
+        ),
+    },
     os.path.join("app", "(app)", "company-record", "page.tsx"): {
         "record.licensedCategories": (
             VOCABULARY,

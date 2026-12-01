@@ -56,7 +56,10 @@ ROOTS = ("apps/web/app", "apps/web/components")
 #   change to an existing part («One intentional change: disabled buttons are no longer faded
 #   with opacity»), and the reason this ratchet exists, stated from the other side: multiplying a
 #   label that already passed contrast by 0.55 makes it fail.
-BUDGET = 106
+# ⟶ 106 -> 105 the same day (message 65 §4): the home screen's greeting carried
+#   `style={{ opacity: 0.8 }}` on the «signed in as» line — a muted SENTENCE, which is the exact
+#   class this gate is about, and it went with the three-layer rewrite.
+BUDGET = 105
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

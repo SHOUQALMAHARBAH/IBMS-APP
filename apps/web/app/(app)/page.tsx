@@ -1,49 +1,102 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { pageStackStyle } from '../../components/lead/lead.styles';
 import { useRouter } from 'next/navigation';
+
+import { pageStackStyle } from '../../components/lead/lead.styles';
 import { useAuth } from '../../lib/auth/auth-context';
-import {
-  homeCardBlurbStyle,
-  homeCardStyle,
-  homeGridStyle,
-  homeGroupHeadingStyle,
-} from '../../components/app/app.styles';
-import { canReach, DESTINATION_GROUPS, SECURITY } from '../../components/app/destinations';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { canReach, DESTINATION_GROUPS } from '../../components/app/destinations';
+import {
+  getHome,
+  type HomeCreateKind,
+  type HomeFigure,
+  type HomeFigureKind,
+  type HomeResponse,
+  type HomeWorkKind,
+} from '../../lib/home/home-api';
+import { actionErrorText } from '../../lib/i18n/action-error';
+import { NOTIFICATION_LABEL_KEY } from '../../lib/notification/notification-api';
+import {
+  Button,
+  ErrorState,
+  KpiTile,
+  SkeletonList,
+  WorkQueue,
+  type QueueRow,
+} from '../../components/ui';
+import {
+  homeCreateRowStyle,
+  homeGroupHeadingStyle,
+  homeKpiRowStyle,
+  homeSectionStyle,
+} from '../../components/app/app.styles';
 import type { TranslationKey } from '../../lib/i18n/translations';
 
 /**
- * The launcher shows what THIS user can actually open, taken from the one destination catalogue and
- * filtered by the one visibility rule (`components/app/destinations.ts`).
+ * «شغلي اليوم» · the figures · «ابدأ جديد» — OWNER DECISIONS 182 AND 183.
  *
- * It used to be a hard-coded list of six cards with NO permission check. Measured on the office
- * administrator: four of the six answered 403 for her — leads, prospects, customers, the KYC queue —
- * and the three screens she could actually use (roles, users, employees) had no card at all. She
- * concluded the role-management screen did not exist. It does, and it works; nothing pointed at it,
- * and the first screen after login pointed at four things she could not do.
+ * ## 🔴 WHAT THIS REPLACED, AND WHY SHE ASKED FOR IT
  *
- * Grouped in the catalogue's declaration order rather than the sidebar's per-role order: the
- * sidebar's hoisting exists to put a role's daily screen at the top of a long rail, and a launcher
- * that reorders itself per role makes the two surfaces disagree about where things are. If that
- * turns out to matter, move `navOrderFor` into the shared module and use it in both — do not grow a
- * second ordering here.
+ * A grid of cards naming the screens this user may open — which is what decision 182 was about:
+ * *«الداش بوردز هما نسخة عن السايد بار رسمي وهذا مش اشي حلو أبدا»*. The rail already lists every
+ * screen, so a launcher that lists them again is the rail twice, with no number on it and nothing
+ * waiting.
+ *
+ * ⚠️ AND THE OLD PAGE WAS NOT A MISTAKE WHEN IT WAS WRITTEN. Its own header records what it fixed:
+ * a hard-coded six cards with NO permission check, four of which answered 403 for the office
+ * administrator while the three screens she could use had no card at all. The permission filter
+ * it introduced is the thing this page keeps; the CARDS are what 182 removes.
+ *
+ * ## THE THREE LAYERS, AND THE RULE OVER ALL OF THEM
+ *
+ * 182 ruling 1: *«ما لا يملكه لا يظهر أبداً، لا رمادي ولا مقفول»* — what the reader cannot use is
+ * NOT RENDERED. That is already true by construction here: the api filters every source on the
+ * permission guarding its own screen (`home.config.ts`), so this page renders what it is given
+ * and has no permission logic of its own.
+ *
+ * ⟶ THAT IS DELIBERATE AND IT IS THE DIFFERENCE FROM THE OLD PAGE, which held the filter itself
+ *   through `canReach`. A filter in two places is two places to get it wrong, and the api is the
+ *   half that also has to decide what to COUNT.
+ *
+ * ## ⛔ AND A TILE IS NOT A SUBSCRIPTION TO A FIGURE
+ *
+ * Each `KpiTile` opens the list behind it (182 ruling 1: «كل رقم يفتح القائمة التي خلفه») and the
+ * list enforces its own permission and writes its own audit row. The tile itself carries a COUNT
+ * and no record — `home-api.ts` records why: reading a claim or a screening match is an
+ * `isSensitiveDataAccess` event, and a surface that renders on every sign-in must not pull rows.
  */
-const BLURBS: Partial<Record<string, TranslationKey>> = {
-  '/leads': 'homeLeadsBlurb',
-  '/prospects': 'homeProspectsBlurb',
-  '/customers': 'homeCustomersBlurb',
-  '/customers/kyc-queue': 'homeKycQueueBlurb',
-  '/access-recertification': 'homeAccessRecertBlurb',
-  '/settings/security': 'homeSecurityBlurb',
-  // The three an administrator holds and had no card for.
-  '/settings/roles': 'homeRolesBlurb',
-  '/settings/users': 'homeUsersBlurb',
-  '/employees': 'homeEmployeesBlurb',
-  '/settings/org-units': 'homeOrgUnitsBlurb',
-  '/settings/insurance-lines': 'homeInsuranceLinesBlurb',
+
+const WORK_LABEL: Record<HomeWorkKind, TranslationKey> = {
+  my_rfq_awaiting_insurer: 'homeWorkRfqAwaitingInsurer',
+  my_quotation_awaiting_comparison: 'homeWorkQuotationAwaitingComparison',
+  my_needs_assessment_draft: 'homeWorkNeedsAssessmentDraft',
+  my_customer_missing_consent: 'homeWorkCustomerMissingConsent',
+};
+
+const FIGURE_LABEL: Record<HomeFigureKind, TranslationKey> = {
+  open_opportunities: 'homeFigureOpenOpportunities',
+  rfqs_awaiting_reply: 'homeFigureRfqsAwaitingReply',
+  active_customers: 'homeFigureActiveCustomers',
+};
+
+const CREATE_LABEL: Record<HomeCreateKind, TranslationKey> = {
+  lead: 'homeCreateLead',
+  customer: 'homeCreateCustomer',
+  needs_assessment: 'homeCreateNeedsAssessment',
+  rfq: 'homeCreateRfq',
+  claim: 'homeCreateClaim',
+  complaint: 'homeCreateComplaint',
+};
+
+const CREATE_HREF: Record<HomeCreateKind, string> = {
+  lead: '/leads',
+  customer: '/customers',
+  needs_assessment: '/needs-assessments',
+  rfq: '/rfqs/new',
+  claim: '/claims',
+  complaint: '/complaints',
 };
 
 export default function HomePage() {
@@ -51,52 +104,103 @@ export default function HomePage() {
   const { user, isLoading } = useAuth();
   const { language, t } = useLanguage();
 
+  const [home, setHome] = useState<HomeResponse | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
-  }, [isLoading, user, router, t]);
+  }, [isLoading, user, router]);
+
+  const load = useCallback(async () => {
+    setLoadError(null);
+    try {
+      setHome(await getHome());
+    } catch (err) {
+      setLoadError(actionErrorText(err, t, 'homeWorkLoadError'));
+    }
+  }, [t]);
+
+  useEffect(() => {
+    if (isLoading || !user) return;
+    /*
+     * ⚠️ AN ASYNC IIFE, NOT A BARE `void load()`. `react-hooks/set-state-in-effect` fails a
+     * setState reached straight from an effect body, and every sibling screen here wraps the call
+     * so the setState is a CALLBACK — message 57 §21's lesson, found by CI's own lint step.
+     */
+    void (async () => {
+      await load();
+    })();
+  }, [isLoading, user, load]);
 
   if (isLoading || !user) return null;
 
-  // Every group the user can see, carrying only the destinations they can open. `SECURITY` is
-  // appended because it is ungated and belongs to no group — the same treatment the sidebar gives
-  // it, and the reason a user owing MFA enrolment always has somewhere to go.
-  const moduleGroups = DESTINATION_GROUPS.map((group) => ({
-    labelKey: group.labelKey,
-    items: group.items.filter((d) => canReach(user, d)),
-  })).filter((group) => group.items.length > 0);
+  /*
+   * Can this reader reach ANY screen at all? `SECURITY` is excluded deliberately: it is ungated
+   * on purpose (it is where a person enrols in MFA), so counting it would make this answer `true`
+   * for everybody and the sentence below unreachable — which is the shape the old launcher's own
+   * comment records paying for: *«keying the empty state on the full list made it unreachable,
+   * which is what the zero-permission test caught»*.
+   */
+  const reachesNothing = !DESTINATION_GROUPS.some((group) =>
+    group.items.some((d) => canReach(user, d)),
+  );
 
-  // The account group is appended unconditionally, because `SECURITY` is ungated on purpose: a user
-  // who owes MFA enrolment, or whose role grants nothing at all, must still have somewhere to go.
-  // So "nothing to show" is a question about the MODULE groups — keying the empty state on the full
-  // list made it unreachable, which is what the zero-permission test caught.
-  const groups = [
-    ...moduleGroups,
-    { labelKey: 'navGroupAccount' as const, items: [SECURITY] },
+  /*
+   * «شغلي اليوم» — the reader's own rows, plus the bell's book-wide ones.
+   *
+   * ⚠️ BOTH IN ONE QUEUE, which is the owner's own framing: «ما ينتظر هذا الشخص». A licence
+   * warning and an unanswered RFQ are both things waiting on them, and splitting them into two
+   * lists would make the reader ask which list to read first.
+   *
+   * ⛔ THE BELL'S ROWS CARRY NO LIMIT BAR. They have no threshold on the wire, and
+   * `WorkQueue` draws no bar without one — which is the rule rather than an omission: a bar with
+   * an invented denominator reads as «80% of the way to something» when there is no something.
+   */
+  const rows: QueueRow[] = [
+    ...(home?.work ?? []).map((w) => ({
+      id: w.kind,
+      what: t(WORK_LABEL[w.kind]),
+      about: String(w.count),
+      href: w.href,
+      elapsed: w.elapsed,
+      limit: w.limit,
+      tone: w.severity === 'warning' ? ('warning' as const) : ('normal' as const),
+    })),
+    /*
+     * ⚠️ THE BELL'S OWN WORDS, THROUGH THE ONE MAP BOTH SURFACES READ.
+     *
+     * 🔴 The first version of this printed `String(n.kind)`, which is a CODE on a screen — the
+     * thing the design system's content rules forbid in as many words («Never show an internal
+     * id or a permission code»). `NOTIFICATION_LABEL_KEY` lived privately inside
+     * `NotificationBell.tsx`; it is in `notification-api.ts` now so both readers share it, and
+     * it is a TOTAL `Record`, so a kind the api adds without a word is a COMPILE ERROR here
+     * rather than a code rendered to a broker.
+     */
+    ...(home?.bookWide ?? [])
+      .filter((n) => n.kind in NOTIFICATION_LABEL_KEY)
+      .map((n) => ({
+        id: `bell-${n.kind}`,
+        what: t(NOTIFICATION_LABEL_KEY[n.kind]),
+        about: String(n.count),
+        href: n.href,
+        tone: n.severity === 'warning' ? ('warning' as const) : ('normal' as const),
+      })),
   ];
 
   return (
     <main style={pageStackStyle}>
       <h1>{t('homeWelcome', { name: user.fullName })}</h1>
-      <p style={{ opacity: 0.8 }}>
+      <p>
         {t('homeSignedInAs', {
           roles:
             user.roleNames.length > 0
               ? /*
-                 * DECISION 157 («ما لا يحتاج قراراً») — a role by its NAME, never its code.
-                 *
-                 * This read `user.roles` and fell back to the raw machine name whenever
-                 * `ENUM_LABEL.RoleName` had no key. That map holds ELEVEN roles and has no key
-                 * for `OFFICE_ADMINISTRATOR`, nor for any role an office defines for itself —
-                 * so the one administrator every office has was greeted by their own role code,
-                 * and so was every custom role. There is no fallback here because there is
-                 * nothing to fall back to: `Role.nameAr` and `Role.nameEn` are both NOT NULL.
+                 * DECISION 157 («ما لا يحتاج قراراً») — a role by its NAME, never its code. There
+                 * is no fallback because there is nothing to fall back to: `Role.nameAr` and
+                 * `Role.nameEn` are both NOT NULL. And the Arabic comma, which this dictionary
+                 * already joins lists with: a LATIN comma in a right-to-left line sits on the
+                 * wrong side of the word it follows (the final walk §ب-١١).
                  */
-                /* 🔴 THE FINAL WALK §ب-١١ — «تسجيل الدخول باسم مدير المكتب, …».
-                   Two Arabic role names joined with a LATIN comma, which in a right-to-left
-                   line sits on the wrong side of the word it follows. «، » is the Arabic comma
-                   this dictionary already joins lists with (`permissionRefusalAnyOf` and
-                   `permissionRefusalAllOf` both use it) — ⛔ not a new word, and the English
-                   half keeps the Latin comma it is right to have. */
                 user.roleNames
                   .map((r) => (language === 'AR' ? r.ar : r.en))
                   .join(language === 'AR' ? '، ' : ', ')
@@ -104,27 +208,120 @@ export default function HomePage() {
         })}
       </p>
 
-      {moduleGroups.length === 0 ? (
-        // Reachable in one real state: an account with a role that grants nothing, which the Role
-        // screen can now produce deliberately. Saying so beats an empty page that looks broken.
-        <p role="status">{t('homeNoDestinations')}</p>
+      {/*
+        ⚠️ TWO DIFFERENT EMPTY STATES, BECAUSE THEY ARE TWO DIFFERENT TRUE THINGS.
+        
+        «لا شيء ينتظرك الآن.» is for a reader who is up to date. A reader whose role grants NOTHING
+        has no screens at all — the Role screen can produce that deliberately and decision 131
+        makes it a real starting state — and telling THEM «nothing is waiting on you» would be
+        true and misleading: it implies there is work to be up to date with.
+        
+        ⟶ `homeNoDestinations` («No screen is available…») is kept and stays reachable for exactly
+          that case. ⛔ The api cannot answer it: all four of its layers can be empty for a reader
+          who can still OPEN read-only screens, so the question «can this person reach anything at
+          all» is the destination catalogue's, which is where the old launcher asked it too.
+      */}
+      {reachesNothing ? (
+        <p role="status" data-home-no-destinations>
+          {t('homeNoDestinations')}
+        </p>
       ) : null}
-      {groups.map((group) => (
-          <section key={group.labelKey} style={{ marginTop: '1.75rem' }}>
-            <h2 style={homeGroupHeadingStyle}>{t(group.labelKey)}</h2>
-            <div style={homeGridStyle}>
-              {group.items.map((d) => {
-                const blurb = BLURBS[d.href];
-                return (
-                  <Link key={d.href} href={d.href} style={homeCardStyle} data-home-card={d.href}>
-                    <strong>{t(d.labelKey)}</strong>
-                    {blurb ? <span style={homeCardBlurbStyle}>{t(blurb)}</span> : null}
-                  </Link>
-                );
-              })}
-            </div>
+
+      {/* ---- 1. «شغلي اليوم» ------------------------------------------------------------ */}
+      <section style={homeSectionStyle} data-home-work>
+        <h2 style={homeGroupHeadingStyle}>{t('commonMyWorkToday')}</h2>
+        {loadError ? (
+          /* The load-error state, with a way forward — `check:load-error-way-forward`'s rule. */
+          <ErrorState
+            title={loadError}
+            action={
+              /* The WAY FORWARD — `check:load-error-way-forward`'s rule: a load error that
+                 offers nothing to do is a dead end. */
+              <Button variant="secondary" size="sm" onClick={() => void load()}>
+                {t('commonTryAgain')}
+              </Button>
+            }
+            data-home-work-error
+          />
+        ) : home === null ? (
+          <SkeletonList rows={3} label={t('commonLoading')} />
+        ) : rows.length === 0 ? (
+          /*
+           * ⚠️ «لا شيء ينتظرك الآن.» AND NOT «لا توجد سجلات». The records exist; what does not
+           * exist is anything waiting. A reader whose office has granted their role nothing
+           * (decision 131's ordinary starting state) lands here, and so does a reader who is
+           * simply up to date — and both are told the same true thing.
+           */
+          <p role="status" data-home-no-work>
+            {t('homeNoWork')}
+          </p>
+        ) : (
+          <WorkQueue
+            rows={rows}
+            label={t('commonMyWorkToday')}
+            limitLabel={t('commonFollowUpLimit')}
+            data-home-queue="true"
+          />
+        )}
+      </section>
+
+      {/* ---- 2. the figures ------------------------------------------------------------- */}
+      {home && home.figures.length > 0 ? (
+        <section style={homeSectionStyle} data-home-figures>
+          <h2 style={homeGroupHeadingStyle}>{t('homeFiguresHeading')}</h2>
+          <div style={homeKpiRowStyle}>
+            {home.figures.map((figure) => (
+              <HomeKpi key={figure.kind} figure={figure} />
+            ))}
+          </div>
         </section>
-      ))}
+      ) : null}
+
+      {/* ---- 3. «ابدأ جديد» ------------------------------------------------------------- */}
+      {home && home.create.length > 0 ? (
+        <section style={homeSectionStyle} data-home-create>
+          <h2 style={homeGroupHeadingStyle}>{t('commonStartNew')}</h2>
+          <div style={homeCreateRowStyle}>
+            {home.create.map((kind) => (
+              <Link key={kind} href={CREATE_HREF[kind]} data-home-create-action={kind}>
+                {t(CREATE_LABEL[kind])}
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </main>
+  );
+}
+
+/**
+ * One figure, as the design system's `KpiTile`.
+ *
+ * ⚠️ ITS SCOPE IS PART OF THE LABEL, NOT A FOOTNOTE. The same tile with the same number means
+ * «my eleven opportunities» or «the office's eleven», and owner decision 182 ruling 3 makes which
+ * one a permission question. A figure without its scope is the bare-number defect decision 58
+ * exists to remove — and `Tile`'s own header already states the rule: a figure carries its own
+ * denominator or its own period.
+ */
+function HomeKpi({ figure }: { figure: HomeFigure }) {
+  const { t } = useLanguage();
+  /* ⛔ `router.push`, NOT `window.location.assign`: a full page load would re-fetch
+     `/auth/me`, the dictionaries and the shell to move inside the app. */
+  const router = useRouter();
+  return (
+    <KpiTile
+      label={t(FIGURE_LABEL[figure.kind])}
+      value={String(figure.value)}
+      unit={t(figure.scope === 'office' ? 'homeScopeOffice' : 'homeScopeMine')}
+      /*
+       * 182 ruling 1: «كل رقم يفتح القائمة التي خلفه». ⛔ A plain `router.push` rather than a
+       * link because `KpiTile` renders the whole tile as the control — see its header for why it
+       * is a button when it opens something and a `div` when it does not.
+       */
+      onOpen={() => router.push(figure.href)}
+      openLabel={t(FIGURE_LABEL[figure.kind])}
+      data-home-figure={figure.kind}
+      data-home-figure-scope={figure.scope}
+    />
   );
 }

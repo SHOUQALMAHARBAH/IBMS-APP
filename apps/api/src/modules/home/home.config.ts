@@ -1,0 +1,219 @@
+import type { AuthenticatedUser } from '../auth/auth.types';
+
+/**
+ * WHAT THE HOME SCREEN IS ALLOWED TO TELL EACH READER — owner decisions 182 and 183.
+ *
+ * 182 ruling 1: the home screen becomes «شغلي اليوم» (what is waiting on this person), then the
+ * figures they may read, then what they may create — and *«ما لا يملكه لا يظهر أبداً، لا رمادي
+ * ولا مقفول»*: what they cannot use is NOT RENDERED, not greyed and not locked.
+ *
+ * 183 ruling 3 replaces 182 ruling 2 on what «mine» means: *«شغلي اليوم = ما يخصّ عملائي»* — the
+ * records under the customers, leads and prospects I OWN, not the records I created.
+ *
+ * ## THE ROUTE IS UNGATED AND THE CONTENT IS GATED, WHICH IS `notification.config.ts`'s RULE
+ *
+ * A home screen that 403s is not a home screen. So `GET /home` needs no permission and every
+ * SOURCE below names the permission that guards its own screen — **you are only shown work you
+ * could already open**. A reader without that code simply does not get that source.
+ *
+ * ⛔ AND NO PERMISSION CODE IS MINTED. Owner message 65 §5's standing rule for §4-§5: *«No new
+ * permission code anywhere. Every new read is guarded by the permission the record's own screen
+ * already needs.»* Every string below is a code that exists and gates a shipped screen.
+ *
+ * ## ⛔ AND THE BOOK-WIDE HALF IS NOT REBUILT HERE
+ *
+ * §4's examples include a licence warning for compliance and the new-permission mark for an
+ * office administrator. Both are already in the NOTIFICATION BELL, already gated on the same
+ * rule, already tenant-scoped and already tested. ⟶ `HomeService` asks `NotificationService` for
+ * them rather than growing a second copy of six queries — which would be two homes for one fact
+ * and would drift the first time somebody changed a threshold.
+ *
+ * ⟶ So what is declared here is only the part the bell cannot answer: the bell is BOOK-WIDE by
+ *   design (*«you are only notified about work you could already open»* says nothing about
+ *   ownership), and «شغلي» is the opposite question.
+ */
+
+/** A row in «شغلي اليوم». */
+export interface HomeWorkRow {
+  /** Stable key the web maps to a sentence and an icon. ⛔ Never a sentence — decision 172. */
+  kind: HomeWorkKind;
+  /** How many of this kind are waiting. An empty source is OMITTED, never reported as zero. */
+  count: number;
+  /** Where the reader goes to act on it. A real screen that exists today. */
+  href: string;
+  /**
+   * The oldest one's age in working days, and the threshold it is measured against — so the web
+   * can draw `WorkQueue`'s limit bar.
+   *
+   * ⛔ BOTH OR NEITHER. A bar with an invented denominator reads as «80% of the way to
+   * something» when there is no something, which is why `WorkQueue` draws none without a limit.
+   */
+  elapsed?: number;
+  limit?: number;
+  severity: 'action' | 'warning';
+}
+
+export const HOME_WORK_KINDS = [
+  /** An RFQ of mine with an insurer that has not replied, past its follow-up threshold. */
+  'my_rfq_awaiting_insurer',
+  /** A quotation of mine received and not yet compared. */
+  'my_quotation_awaiting_comparison',
+  /** A needs assessment of mine still in draft. */
+  'my_needs_assessment_draft',
+  /** An ACTIVE customer of mine with no granted onboarding consent (owner decision 167/8). */
+  'my_customer_missing_consent',
+] as const;
+
+export type HomeWorkKind = (typeof HOME_WORK_KINDS)[number];
+
+/**
+ * The four mine-scoped sources, each gated on the permission that guards its own screen.
+ *
+ * ⚠️ `permission` IS AN ANY-OF, not a single code, and the reason is decision 170: whoever holds
+ * a screen's permission gets what that screen needs. A quotation is reachable from two screens
+ * with two codes, and a reader holding either may be shown the row.
+ */
+export const HOME_WORK_SOURCES: {
+  kind: HomeWorkKind;
+  permission: readonly string[];
+  href: string;
+  severity: HomeWorkRow['severity'];
+}[] = [
+  {
+    kind: 'my_rfq_awaiting_insurer',
+    // `rfq.read` is what `GET /rfqs` asks for, which is the screen this row opens.
+    permission: ['rfq.read'],
+    href: '/rfqs',
+    severity: 'warning',
+  },
+  {
+    kind: 'my_quotation_awaiting_comparison',
+    /*
+     * ⚠️ TWO CODES, AND THAT IS NOT LAZINESS. The row says «a quotation is waiting to be
+     * compared», and the two things a reader might do about it live on two screens:
+     * `/quotations` (`quotation.read`) and the comparison itself (`comparison.read`). Either
+     * holder can act, so either is shown it.
+     */
+    permission: ['quotation.read', 'comparison.read'],
+    href: '/quotations',
+    severity: 'action',
+  },
+  {
+    kind: 'my_needs_assessment_draft',
+    permission: ['needs-assessment.read'],
+    href: '/needs-assessments',
+    severity: 'action',
+  },
+  {
+    kind: 'my_customer_missing_consent',
+    /*
+     * ⚠️ `customer.360-view.read` AND NOT `consent.manage`. Owner decision 167/8's warning
+     * travels WITH the customer for exactly this reason, measured in message 64 §2.4:
+     * `GET /consent-records` is `consent.manage`'s, which four holders of the customer file do
+     * not have — so keying this row on the consent code would show the warning to some readers
+     * of a customer file and silently not to others.
+     */
+    permission: ['customer.360-view.read'],
+    href: '/customers',
+    severity: 'warning',
+  },
+];
+
+/**
+ * A figure on the home screen, and the list it opens.
+ *
+ * ## ⛔ THE OFFICE-WIDE ONES ARE BEHIND THE DASHBOARD CODES AND NOTHING ELSE
+ *
+ * Owner decision 182 ruling 3: *«أرقام المكتب كله تظهر فقط لمن يملك صلاحية اللوحة الموجودة …
+ * لا صلاحية جديدة»*. So an office-wide figure is gated on the EXISTING dashboard permission
+ * (`dashboard.sales.view`, `dashboard.compliance.view`, …) and a reader without it gets their
+ * OWN figures only — which is the same count over the same query with the ownership filter left
+ * on.
+ *
+ * ⟶ That is why `scope` is a property of the ROW rather than of the endpoint: one query, two
+ *   audiences, and the difference is one `where` clause rather than two code paths that can
+ *   disagree about what they are counting.
+ */
+export interface HomeFigure {
+  kind: HomeFigureKind;
+  value: number;
+  /** `mine` = under the customers this reader owns. `office` = the whole book. */
+  scope: 'mine' | 'office';
+  href: string;
+  /** The same figure one period earlier, for the delta chip. Absent when there is no history. */
+  previous?: number;
+}
+
+export const HOME_FIGURE_KINDS = [
+  'open_opportunities',
+  'rfqs_awaiting_reply',
+  'active_customers',
+] as const;
+
+export type HomeFigureKind = (typeof HOME_FIGURE_KINDS)[number];
+
+export const HOME_FIGURE_SOURCES: {
+  kind: HomeFigureKind;
+  /** Reading the figure at all. */
+  permission: readonly string[];
+  /** Holding ANY of these widens the same figure from «mine» to «the office». */
+  officeWide: readonly string[];
+  href: string;
+}[] = [
+  {
+    kind: 'open_opportunities',
+    permission: ['opportunity.read'],
+    officeWide: ['dashboard.sales.view'],
+    href: '/opportunities',
+  },
+  {
+    kind: 'rfqs_awaiting_reply',
+    permission: ['rfq.read'],
+    officeWide: ['dashboard.sales.view'],
+    href: '/rfqs',
+  },
+  {
+    kind: 'active_customers',
+    permission: ['customer.read'],
+    officeWide: ['dashboard.sales.view'],
+    href: '/customers',
+  },
+];
+
+/**
+ * «ابدأ جديد» — what this reader may create.
+ *
+ * ⛔ DERIVED FROM THE PERMISSION, NEVER FROM A ROLE NAME. `OFFICE_ADMINISTRATOR` is a per-office
+ * row whose grants that office decides (decision 131), so a role-keyed list would be wrong in
+ * every office that has edited it — and `Role.name` is not an identity at all
+ * (`docs/office-scoped-rbac.md` constraint 1).
+ */
+export const HOME_CREATE_ACTIONS: {
+  kind: string;
+  permission: readonly string[];
+  href: string;
+}[] = [
+  { kind: 'lead', permission: ['lead.create'], href: '/leads' },
+  { kind: 'customer', permission: ['customer.create'], href: '/customers' },
+  { kind: 'needs_assessment', permission: ['needs-assessment.create'], href: '/needs-assessments' },
+  { kind: 'rfq', permission: ['rfq.create'], href: '/rfqs/new' },
+  { kind: 'claim', permission: ['claim.register'], href: '/claims' },
+  { kind: 'complaint', permission: ['complaint.log'], href: '/complaints' },
+];
+
+/** Does this reader hold any of the codes a source names? */
+export function holdsAny(granted: ReadonlySet<string>, codes: readonly string[]): boolean {
+  return codes.some((code) => granted.has(code));
+}
+
+/**
+ * The reader's own id, for the ownership filter.
+ *
+ * A one-line helper so the service never reaches for a role, a name or an email to decide what
+ * «mine» means. ⚠️ `AuthenticatedUser.id` is the USER id, which is what `Customer.ownerUserId`
+ * holds — not the Employee id, which is a different table and a recorded trap (message 61's
+ * employee-performance work resolves Employee → User precisely because they differ).
+ */
+export function ownerIdOf(user: AuthenticatedUser): string {
+  return user.id;
+}

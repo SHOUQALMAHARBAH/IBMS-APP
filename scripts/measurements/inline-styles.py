@@ -78,7 +78,9 @@ SITE = re.compile(r"style=\{\{")
 # ⟶ 1043 -> 1042 on 2026-12-01 (message 65 §2): seven one-click irreversible acts became
 #   `ConfirmButton`, and `settings/users`' revoke carried an inline `marginInlineStart` that went
 #   with it. A ratchet tightened by a conversion rather than by a sweep.
-SCREEN_BUDGET = 1042
+# ⟶ 1042 -> 1040 the same day (message 65 §4): the home screen's three layers replaced a grid of
+#   cards, and its two remaining inline objects went into `app.styles.ts` with the rest.
+SCREEN_BUDGET = 1040
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

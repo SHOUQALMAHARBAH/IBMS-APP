@@ -48,7 +48,6 @@ import {
   railStyle,
   railToggleStyle,
   sidebarFooterStyle,
-  sidebarStyle,
 } from './app.styles';
 
 /*

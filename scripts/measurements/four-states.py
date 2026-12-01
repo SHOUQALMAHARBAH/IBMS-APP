@@ -180,7 +180,16 @@ def probe(page_src, child_src):
 # missing.
 #
 # Measured 2026-10-22 across 106 screens; all three matched the screen-pass measurement document.
-NO_LOAD_ERROR_BUDGET = 1
+# ⟶ 1 -> 0 on 2026-12-01 (message 65 §4), AND THE ONE THAT REMAINED WAS THE HOME SCREEN.
+#
+#   It had no load-error branch because it fetched NOTHING: it was a grid of links built from the
+#   destination catalogue, which is already in memory. Owner decision 182 gave it a real read
+#   (`GET /home`), and a real read needs all four states — so the last member of this class went
+#   away by the screen gaining work rather than by anybody sweeping it.
+#
+#   ZERO IS THE RIGHT FLOOR AND IT HOLDS: every screen that loads something now says so when the
+#   load fails, with a way forward.
+NO_LOAD_ERROR_BUDGET = 0
 NO_PERMISSION_REFUSAL_BUDGET = 9
 
 # 🔴 2 → 4 ON 2026-11-29, AND IT IS A CORRECTED MEASUREMENT RATHER THAN A LOOSENING. READ THIS BEFORE

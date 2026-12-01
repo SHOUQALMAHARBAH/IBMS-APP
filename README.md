@@ -576,6 +576,32 @@ also copy the relevant lines into `apps/web/.env.local` if you're not using
 docker compose up --build
 ```
 
+## The home screen
+
+`GET /home` (owner decisions 182 and 183) is the one read behind «شغلي اليوم», the figures and
+«ابدأ جديد». **It is deliberately ungated at the route and gated SOURCE BY SOURCE** — the same
+shape and the same reason as `GET /notifications`: a home screen that 403s for most roles is not a
+home screen, so `apps/api/src/modules/home/home.config.ts` names the permission guarding each
+source's own screen and `HomeService` filters on them BEFORE any query runs. ⛔ **No permission
+code was minted for it**; every code that config names gates a shipped screen today, and the route
+is DECLARED in `scripts/measurements/unguarded-routes.py` (the figure there is 15 now, not 14).
+
+Three things to know before changing it:
+
+1. **«Mine» is `Customer.ownerUserId`** (decision 183 ruling 1), reached through each record's own
+   chain — there is no owner column on `Opportunity` and none is added. It is the **User** id,
+   which is what that column holds; the Employee id is a different row and would match nothing.
+2. **An office-wide figure is the same query with the ownership filter off**, behind the EXISTING
+   dashboard permission (decision 182 ruling 3: «لا صلاحية جديدة»). One query, two audiences — so
+   they cannot disagree about what is being counted.
+3. **It returns counts, never rows.** Reading a claim or a screening match is an
+   `isSensitiveDataAccess` audit event, and this surface renders on every sign-in.
+
+⚠️ **And there are TWO empty states, deliberately.** «لا شيء ينتظرك الآن.» is for a reader who is
+up to date; `homeNoDestinations` is for one whose role grants nothing and who therefore has no
+screens at all. The api cannot tell them apart — all four of its layers can be empty for a reader
+with read-only screens — so the destination catalogue answers the second question.
+
 ## `ibms-brain` submodule
 
 `ibms-brain/` is a git submodule, pinned to a specific commit of

@@ -470,6 +470,44 @@ export const OPERATIONS = {
     homeNoDestinations:
       'لا توجد شاشة متاحة لحسابك حالياً — لم تُسند إليك أي صلاحية بعد. راجع مسؤول النظام في مكتبك.',
     homeWelcome: 'مرحباً، {name}',
+
+    /*
+     * ---- THE HOME SCREEN'S THREE LAYERS — owner decisions 182 و183 ----------------------
+     *
+     * الحكم ١ من القرار ١٨٢: «شغلي اليوم» ثم الأرقام ثم «ابدأ جديد». والعناوين الثلاثة
+     * كلماتها من ورقتها نفسها (`commonMyWorkToday` و`commonStartNew` في `common.ts`)،
+     * والعنوان الأوسط والسطور أدناه كتبها المهندس بموجب القرار ١٨٠ بند ١ ومسجَّلة في
+     * `docs/arabic-written-by-engineer.md`.
+     *
+     * ⚠️ وكل سطر عبارةٌ اسمية تسمّي الشغل لا الفعل — وهذا مقيس لا مختار: العدد يجلس
+     * بجانبه، وصيغةُ الأمر تُقرأ أمراً بعده رقم. نفس شكل أسطر الجرس فوقها.
+     */
+    homeFiguresHeading: 'الأرقام',
+    /* الأربعة التي تخصّ عملائي. {count} يجلس بجانب كل واحدة. */
+    homeWorkRfqAwaitingInsurer: 'طلبات عروض لم تردّ عليها الشركة',
+    homeWorkQuotationAwaitingComparison: 'عروض بانتظار المقارنة',
+    homeWorkNeedsAssessmentDraft: 'تقييمات احتياج ما زالت مسوّدة',
+    homeWorkCustomerMissingConsent: 'عملاء نشطون بلا موافقة مسجّلة',
+    /* الأرقام الثلاثة. */
+    homeFigureOpenOpportunities: 'فرص مفتوحة',
+    homeFigureRfqsAwaitingReply: 'طلبات عروض بانتظار ردّ',
+    homeFigureActiveCustomers: 'عملاء نشطون',
+    /*
+     * ⚠️ نطاق الرقم، ويظهر دائماً. الرقم نفسه يعني شيئين مختلفين: عملائي أنا، أو كل
+     * المكتب — ورقمٌ بلا نطاقه هو الرقمُ المجرّد الذي وُجد القرار ٥٨ ليزيله.
+     */
+    homeScopeMine: 'عملائي',
+    homeScopeOffice: 'المكتب كله',
+    /* «ابدأ جديد» — ستة أفعال، كلٌّ يظهر لمن يملك إنشاءه. */
+    homeCreateLead: 'عميل محتمل',
+    homeCreateCustomer: 'عميل',
+    homeCreateNeedsAssessment: 'تقييم احتياج',
+    homeCreateRfq: 'طلب عروض أسعار',
+    homeCreateClaim: 'مطالبة',
+    homeCreateComplaint: 'شكوى',
+    /* لا شغل مستنٍّ. ⚠️ وليست «لا توجد سجلات»: السجلات موجودة، وما ليس موجوداً هو ما ينتظر. */
+    homeNoWork: 'لا شيء ينتظرك الآن.',
+    homeWorkLoadError: 'تعذّر تحميل شغلك — حاول مرة أخرى.',
     homeSignedInAs: 'نظام إدارة وساطة التأمين. تسجيل الدخول باسم {roles}.',
     homeNoRole: 'لم يتم تعيين دور',
     usrLoading: 'جارٍ التحميل…',
@@ -1202,6 +1240,26 @@ export const OPERATIONS = {
     homeNoDestinations:
       'No screen is available to your account yet — no permissions have been granted to it. Ask your office administrator.',
     homeWelcome: 'Welcome, {name}',
+
+    /* ---- the home screen's three layers (owner decisions 182/183) ---- */
+    homeFiguresHeading: 'Figures',
+    homeWorkRfqAwaitingInsurer: 'Quote requests the insurer has not answered',
+    homeWorkQuotationAwaitingComparison: 'Quotations awaiting comparison',
+    homeWorkNeedsAssessmentDraft: 'Needs assessments still in draft',
+    homeWorkCustomerMissingConsent: 'Active customers with no consent on file',
+    homeFigureOpenOpportunities: 'Open opportunities',
+    homeFigureRfqsAwaitingReply: 'Quote requests awaiting a reply',
+    homeFigureActiveCustomers: 'Active customers',
+    homeScopeMine: 'my customers',
+    homeScopeOffice: 'the whole office',
+    homeCreateLead: 'Lead',
+    homeCreateCustomer: 'Customer',
+    homeCreateNeedsAssessment: 'Needs assessment',
+    homeCreateRfq: 'Quote request',
+    homeCreateClaim: 'Claim',
+    homeCreateComplaint: 'Complaint',
+    homeNoWork: 'Nothing is waiting on you right now.',
+    homeWorkLoadError: 'Your work could not be loaded — try again.',
     homeSignedInAs:
       'Insurance Brokerage Management System. Signed in as {roles}.',
     homeNoRole: 'no role assigned',

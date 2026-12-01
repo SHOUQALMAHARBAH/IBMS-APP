@@ -693,3 +693,40 @@ export function chevronStyle(deg: number, slow = false): CSSProperties {
     transition: `transform ${slow ? 'var(--transition-open)' : 'var(--transition-base)'}`,
   };
 }
+
+/* ==========================================================================================
+ * THE HOME SCREEN'S THREE LAYERS — owner decisions 182 and 183.
+ *
+ * `homeCardStyle` / `homeGridStyle` above are the OLD launcher's and are kept, because the
+ * destination catalogue still renders cards on no screen — ⚠️ measured: they are read by nothing
+ * after this change, and `check:dead-helpers` is what will say so. They are left for that gate to
+ * report rather than removed in the same commit that removes their only caller, so the removal is
+ * a decision somebody takes on purpose.
+ * ========================================================================================== */
+
+/** One of the three layers. */
+export const homeSectionStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-3)',
+  marginBlockStart: 'var(--space-5)',
+};
+
+/**
+ * The figures.
+ *
+ * ⚠️ `auto-fit` WITH A FLOOR rather than a fixed column count, the same reasoning `Tiles` records:
+ * a reader who may read one figure must not get a row with two holes in it where the two they
+ * cannot read would have been.
+ */
+export const homeKpiRowStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(14rem, 1fr))',
+  gap: 'var(--space-3)',
+};
+
+/** «ابدأ جديد» — a row of ordinary links, wrapping on a narrow screen. */
+export const homeCreateRowStyle: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 'var(--space-3)',
+};
