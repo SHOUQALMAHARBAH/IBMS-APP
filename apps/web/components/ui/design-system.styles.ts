@@ -23,7 +23,7 @@ import type { CSSProperties } from 'react';
  *
  * ## ⛔ NOT ONE LITERAL COLOUR, SIZE, RADIUS OR SHADOW
  *
- * Every value below is a `var(--token)`. The design system's adoption rule is absolute — *«No
+ * Every value below reads a declared token. The design system's adoption rule is absolute — *«No
  * inline colour, size, radius or shadow in a screen. A value that is not a token is not
  * allowed»* — and `check:literal-colours` is what enforces it. The two exceptions are DECLARED
  * where they appear: the dialog and panel scrims are a translucent BLACK, which is a scrim rather

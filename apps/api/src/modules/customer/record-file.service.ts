@@ -9,7 +9,6 @@ import {
   buildJourney,
   CUSTOMER_FILE_TABS,
   JOURNEY_CREATE_PERMISSION,
-  JOURNEY_STAGES,
   nextStep,
   OPPORTUNITY_FILE_TABS,
   type FileTab,
@@ -17,7 +16,10 @@ import {
   type JourneyStep,
 } from './customer-file.config';
 
-function holdsAny(granted: ReadonlySet<string>, codes: readonly string[]): boolean {
+function holdsAny(
+  granted: ReadonlySet<string>,
+  codes: readonly string[],
+): boolean {
   return codes.some((code) => granted.has(code));
 }
 
@@ -66,7 +68,10 @@ export class RecordFileService {
     private readonly permissions: PermissionsService,
   ) {}
 
-  async forCustomer(user: AuthenticatedUser, customerId: string): Promise<RecordFile> {
+  async forCustomer(
+    user: AuthenticatedUser,
+    customerId: string,
+  ): Promise<RecordFile> {
     const customer = await this.customers.findById(customerId);
     /*
      * ⚠️ 404 RATHER THAN AN EMPTY FILE. The read is tenant-scoped, so a customer in another
@@ -101,7 +106,8 @@ export class RecordFileService {
     ]);
     // ⚠️ The comparison is per OPPORTUNITY; on a customer's file «has a comparison» means any of
     // their opportunities has one, which is what a reader of this screen is asking.
-    const comparisons = quotations > 0 ? await this.anyComparisonFor(customerId) : 0;
+    const comparisons =
+      quotations > 0 ? await this.anyComparisonFor(customerId) : 0;
 
     const present = {
       // The file exists, so the customer stage happened. See `buildJourney`'s own note.
@@ -127,7 +133,10 @@ export class RecordFileService {
     };
   }
 
-  async forOpportunity(user: AuthenticatedUser, opportunityId: string): Promise<RecordFile> {
+  async forOpportunity(
+    user: AuthenticatedUser,
+    opportunityId: string,
+  ): Promise<RecordFile> {
     const ownerUserId = await this.repo.ownerOfOpportunity(opportunityId);
     if (ownerUserId === null) throw new NotFoundException();
 
@@ -211,7 +220,9 @@ export class RecordFileService {
       case 'needs_assessment':
         return `/needs-assessments?${q}`;
       case 'opportunity':
-        return opportunityId ? `/opportunities/${opportunityId}` : `/opportunities?${q}`;
+        return opportunityId
+          ? `/opportunities/${opportunityId}`
+          : `/opportunities?${q}`;
       case 'rfq':
         return `/rfqs?${q}`;
       case 'quotations':

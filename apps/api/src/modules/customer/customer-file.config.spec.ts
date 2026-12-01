@@ -29,7 +29,19 @@ import {
  */
 
 const SEED = readFileSync(
-  join(__dirname, '..', '..', '..', '..', '..', 'packages', 'db', 'prisma', 'seed-data', 'permissions.ts'),
+  join(
+    __dirname,
+    '..',
+    '..',
+    '..',
+    '..',
+    '..',
+    'packages',
+    'db',
+    'prisma',
+    'seed-data',
+    'permissions.ts',
+  ),
   'utf8',
 );
 
@@ -58,7 +70,10 @@ describe('every code a record file names is a code the seed declares', () => {
      */
     for (const tab of [...CUSTOMER_FILE_TABS, ...OPPORTUNITY_FILE_TABS]) {
       for (const code of tab.permission) {
-        expect(DECLARED.has(code), `${tab.kind} names an undeclared code: ${code}`).toBe(true);
+        expect(
+          DECLARED.has(code),
+          `${tab.kind} names an undeclared code: ${code}`,
+        ).toBe(true);
       }
     }
   });
@@ -66,14 +81,20 @@ describe('every code a record file names is a code the seed declares', () => {
   it('and every next-step create permission exists', () => {
     for (const [stage, codes] of Object.entries(JOURNEY_CREATE_PERMISSION)) {
       for (const code of codes) {
-        expect(DECLARED.has(code), `${stage} names an undeclared code: ${code}`).toBe(true);
+        expect(
+          DECLARED.has(code),
+          `${stage} names an undeclared code: ${code}`,
+        ).toBe(true);
       }
     }
   });
 
   it('⛔ and no tab is left ungated — an empty list would reach every reader', () => {
     for (const tab of [...CUSTOMER_FILE_TABS, ...OPPORTUNITY_FILE_TABS]) {
-      expect(tab.permission.length, `${tab.kind} names no permission`).toBeGreaterThan(0);
+      expect(
+        tab.permission.length,
+        `${tab.kind} names no permission`,
+      ).toBeGreaterThan(0);
     }
   });
 
@@ -135,10 +156,9 @@ describe('the journey — a stage answers for ITSELF', () => {
   });
 
   it('a complete journey has no current stage at all', () => {
-    const all = Object.fromEntries(JOURNEY_STAGES.map((s) => [s, true])) as Record<
-      JourneyStage,
-      boolean
-    >;
+    const all = Object.fromEntries(
+      JOURNEY_STAGES.map((s) => [s, true]),
+    ) as Record<JourneyStage, boolean>;
     const journey = buildJourney(all, hrefAll);
     expect(journey.every((s) => s.state === 'done')).toBe(true);
     expect(journey.some((s) => s.state === 'current')).toBe(false);
@@ -200,10 +220,9 @@ describe('the ONE next step — owner decision 182 ruling 5', () => {
   });
 
   it('⛔ and NULL when the journey is complete — nothing to do is not a button', () => {
-    const all = Object.fromEntries(JOURNEY_STAGES.map((s) => [s, true])) as Record<
-      JourneyStage,
-      boolean
-    >;
+    const all = Object.fromEntries(
+      JOURNEY_STAGES.map((s) => [s, true]),
+    ) as Record<JourneyStage, boolean>;
     expect(nextStep(buildJourney(all, hrefAll), () => true)).toBeNull();
   });
 

@@ -100,7 +100,12 @@ describe('GET /home — owner decisions 182 and 183', () => {
     const body = res.body as Record<string, unknown>;
     // The EXACT key set, which is the shape that catches a field ADDED to this payload without an
     // argument — a pile of `toHaveProperty` calls cannot.
-    expect(Object.keys(body).sort()).toEqual(['bookWide', 'create', 'figures', 'work']);
+    expect(Object.keys(body).sort()).toEqual([
+      'bookWide',
+      'create',
+      'figures',
+      'work',
+    ]);
     expect(Array.isArray(body.work)).toBe(true);
     expect(Array.isArray(body.figures)).toBe(true);
     expect(Array.isArray(body.create)).toBe(true);
@@ -137,7 +142,7 @@ describe('GET /home — owner decisions 182 and 183', () => {
 
     type Figure = { kind: string; value: number; scope: string };
     const figuresOf = (res: { body: unknown }) =>
-      ((res.body as { figures: Figure[] }).figures ?? []);
+      (res.body as { figures: Figure[] }).figures ?? [];
 
     /*
      * NON-VACUITY FIRST, and it is a REPORT rather than a failure: a role that holds none of the
@@ -147,9 +152,8 @@ describe('GET /home — owner decisions 182 and 183', () => {
     const a = figuresOf(resA);
     const b = figuresOf(resB);
     if (a.length === 0 && b.length === 0) {
-      // eslint-disable-next-line no-console
       console.warn(
-        '[home.e2e] neither office\'s seeded role holds a figure code, so the cross-office ' +
+        "[home.e2e] neither office's seeded role holds a figure code, so the cross-office " +
           'comparison below is vacuous. The ISOLATION assertion that follows is not.',
       );
     }
@@ -171,7 +175,9 @@ describe('GET /home — owner decisions 182 and 183', () => {
       const own = await rawPrisma.customer.count({
         where: { organizationId: officeA.organizationId, status: 'ACTIVE' },
       });
-      const everywhere = await rawPrisma.customer.count({ where: { status: 'ACTIVE' } });
+      const everywhere = await rawPrisma.customer.count({
+        where: { status: 'ACTIVE' },
+      });
       expect(
         aFigure.value,
         'the figure counts more than this office has — the read escaped its tenant scope',
@@ -183,7 +189,6 @@ describe('GET /home — owner decisions 182 and 183', () => {
        * because it is a property of the test DATABASE and not of the code.
        */
       if (own === everywhere) {
-        // eslint-disable-next-line no-console
         console.warn(
           '[home.e2e] every ACTIVE customer in db-test belongs to office A, so the <= assertion ' +
             'above cannot distinguish a scoped read from an unscoped one. The isolation claim is ' +
@@ -218,7 +223,7 @@ describe('GET /home — owner decisions 182 and 183', () => {
         ).toContain(key);
       }
       // ⛔ And a row with a limit has an age, and one without has neither. Both or neither.
-      expect(('limit' in row) === ('elapsed' in row)).toBe(true);
+      expect('limit' in row === 'elapsed' in row).toBe(true);
     }
   });
 });

@@ -85,9 +85,8 @@ describe('a record file is scoped to its own office', () => {
     await app?.close();
   });
 
-  it('🔴 another office\'s customer is a 404, not an empty file', async () => {
+  it("🔴 another office's customer is a 404, not an empty file", async () => {
     if (!foreignCustomerId) {
-      // eslint-disable-next-line no-console
       console.warn(
         '[record-file.e2e] the second office holds no customer, so this isolation case cannot ' +
           'run. REPORTED rather than passed: a green line here would claim a check nobody made.',
@@ -106,9 +105,8 @@ describe('a record file is scoped to its own office', () => {
       .expect(404);
   });
 
-  it('a file in the reader\'s own office answers with its four parts', async () => {
+  it("a file in the reader's own office answers with its four parts", async () => {
     if (!customerId) {
-      // eslint-disable-next-line no-console
       console.warn(
         '[record-file.e2e] the first office holds no customer; the shape assertion cannot run.',
       );
@@ -127,7 +125,6 @@ describe('a record file is scoped to its own office', () => {
      */
     expect([200, 404]).toContain(res.status);
     if (res.status === 404) {
-      // eslint-disable-next-line no-console
       console.warn(
         '[record-file.e2e] the sampled customer is owned by another employee and this role holds ' +
           'no all-owners code, so the shape assertions below did not run. The 404 itself is the ' +
@@ -138,10 +135,19 @@ describe('a record file is scoped to its own office', () => {
 
     const body = res.body as Record<string, unknown>;
     // The EXACT key set — the shape that catches a field ADDED without an argument.
-    expect(Object.keys(body).sort()).toEqual(['journey', 'nextStep', 'ownerName', 'tabs']);
+    expect(Object.keys(body).sort()).toEqual([
+      'journey',
+      'nextStep',
+      'ownerName',
+      'tabs',
+    ]);
 
     /* The journey is always her six stages, in her order (decision 182 ruling 4). */
-    const journey = body.journey as { stage: string; state: string; href: string | null }[];
+    const journey = body.journey as {
+      stage: string;
+      state: string;
+      href: string | null;
+    }[];
     expect(journey.map((s) => s.stage)).toEqual([
       'customer',
       'needs_assessment',
@@ -151,7 +157,9 @@ describe('a record file is scoped to its own office', () => {
       'comparison',
     ]);
     // ⛔ At most ONE current stage, or the bar has two «you are here» marks.
-    expect(journey.filter((s) => s.state === 'current').length).toBeLessThanOrEqual(1);
+    expect(
+      journey.filter((s) => s.state === 'current').length,
+    ).toBeLessThanOrEqual(1);
 
     /*
      * ⛔ AND NO TAB CARRIES A ROW. `record-file.repository.ts`'s rule: reading a claim or a
@@ -164,17 +172,16 @@ describe('a record file is scoped to its own office', () => {
     }
   });
 
-  it('🔴 every tab count is bounded by this office\'s own population', async () => {
+  it("🔴 every tab count is bounded by this office's own population", async () => {
     if (!customerId || !otherOrgId) return;
     const res = await request(app.getHttpServer())
       .get(`/customers/${customerId}/file`)
       .set(...bearerHeader(reader.accessToken));
     if (res.status !== 200) return;
 
-    const tabs = res.body.tabs as { kind: string; count: number }[];
+    const tabs = (res.body as { tabs: { kind: string; count: number }[] }).tabs;
     const opportunities = tabs.find((t) => t.kind === 'opportunities');
     if (!opportunities) {
-      // eslint-disable-next-line no-console
       console.warn(
         '[record-file.e2e] this role holds no `opportunity.read`, so the opportunities tab is ' +
           'absent — which is the GATING working, and means the count comparison below is not run.',
@@ -201,7 +208,6 @@ describe('a record file is scoped to its own office', () => {
       where: { organizationId: otherOrgId },
     });
     if (foreign === 0) {
-      // eslint-disable-next-line no-console
       console.warn(
         '[record-file.e2e] the second office holds no opportunities, so an unscoped read would ' +
           'have produced the same figure. The isolation claim here is carried by the RLS suite.',
@@ -211,17 +217,18 @@ describe('a record file is scoped to its own office', () => {
 
   it('⛔ and an opportunity file refuses a caller with no session', async () => {
     // Ungated is not public; `GET /opportunities/:id/file` carries `opportunity.read` anyway.
-    await request(app.getHttpServer()).get('/opportunities/does-not-exist/file').expect(401);
+    await request(app.getHttpServer())
+      .get('/opportunities/does-not-exist/file')
+      .expect(401);
   });
 
-  it('⛔ and another office\'s opportunity is a 404', async () => {
+  it("⛔ and another office's opportunity is a 404", async () => {
     if (!otherOrgId) return;
     const foreign = await rawPrisma.opportunity.findFirst({
       where: { organizationId: otherOrgId },
       select: { id: true },
     });
     if (!foreign) {
-      // eslint-disable-next-line no-console
       console.warn(
         '[record-file.e2e] the second office holds no opportunity, so this case cannot run.',
       );

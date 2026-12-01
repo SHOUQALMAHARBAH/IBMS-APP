@@ -157,7 +157,10 @@ function makeDeps() {
        * Map is the honest default: every row's `ownerName` is then null, which is the real state
        * for a deactivated owner.
        */
-      { displayNamesForUserIds: async () => new Map<string, string>() } as unknown as UserRepository,
+      {
+        displayNamesForUserIds: () =>
+          Promise.resolve(new Map<string, string>()),
+      } as unknown as UserRepository,
       kycRecords,
       screening,
       countries,

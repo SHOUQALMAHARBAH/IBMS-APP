@@ -433,9 +433,33 @@ describe('Quotation negotiation & immutability (e2e) — backlog Part C #15', ()
       .get(`/quotations?rfqId=${rfqId}`)
       .set(bearer(placementToken))
       .expect(200);
-    const [chain] = list.body as ChainBody[];
-    const supersededId = chain.versions.find((v) => !v.isCurrentVersion)?.id;
-    expect(supersededId).toBeDefined();
+    /*
+     * 🔴 BY ITS INSURER, NEVER BY POSITION — and the position is why `main` went red on
+     * `3f23908b` with every PR run before it green.
+     *
+     * This read was `const [chain] = list.body`, which assumed the RFQ carried exactly one
+     * chain. It carried one until message 64 §1.2 added the «جاهز للإرسال» test above, which
+     * shortlists a SECOND insurer on the same `rfqId` and captures a ONE-VERSION quote for it.
+     * From then on this list had two members in an order nobody specifies, and `[0]` was a
+     * coin toss between the revised chain and a chain with no superseded version at all — so
+     * the failure reads «expected undefined to be defined» and names nothing about the rule
+     * under test.
+     *
+     * ⚠️ It is the recorded db-test lesson one level over: never a figure or a row taken from
+     *   a population this file does not fully control. The chain is addressed by the
+     *   `insurerId` the revisions were performed against.
+     */
+    const chains = list.body as ChainBody[];
+    const chain = chains.find((c) => c.insurerId === insurerId);
+    expect(
+      chain,
+      "the revised chain is absent from its own RFQ's list — the assertions below would be vacuous",
+    ).toBeDefined();
+    const supersededId = chain!.versions.find((v) => !v.isCurrentVersion)?.id;
+    expect(
+      supersededId,
+      'the revised chain carries no superseded version, so there is nothing to refuse a revision of',
+    ).toBeDefined();
 
     await request(app.getHttpServer())
       .post(`/quotations/${supersededId}/revise`)

@@ -105,7 +105,9 @@ export interface OpportunityDetailView extends Opportunity {
  * wire for a reason: the owner FILTER posts the id back, and the COLUMN renders the name.
  * `check:rendered-identifiers` is the gate that keeps the two apart.
  */
-export type OpportunityListRow = OpportunityWithCustomer & { ownerName: string | null };
+export type OpportunityListRow = OpportunityWithCustomer & {
+  ownerName: string | null;
+};
 
 @Injectable()
 export class OpportunityService {

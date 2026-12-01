@@ -883,9 +883,17 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
   to { transform: scaleX(1); }
 }
 
-/* A path drawing itself in: the sparkline. `--len` is set per instance to the path length. */
+/*
+ * A path drawing itself in: the sparkline. `--len` is set PER INSTANCE to the path length, on the
+ * element's own style attribute, so no global declaration of it exists or should.
+ *
+ * The fallback is 0 and is load-bearing: `check:css-properties` is right that a bare reference to
+ * an undeclared property drops the whole declaration, and a dropped `stroke-dashoffset` here
+ * would leave the line invisible for the length of the animation. `0` means fully drawn, so a
+ * path that reaches this keyframe without a length renders complete rather than blank.
+ */
 @keyframes ws-draw {
-  from { stroke-dashoffset: var(--len); }
+  from { stroke-dashoffset: var(--len, 0); }
   to { stroke-dashoffset: 0; }
 }
 

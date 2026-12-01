@@ -43,7 +43,9 @@ function actor(roleIds = ['role-1']): AuthenticatedUser {
 function repo() {
   return {
     countMyUnansweredInsurers: vi.fn().mockResolvedValue(3),
-    oldestUnansweredSentAt: vi.fn().mockResolvedValue(new Date(Date.now() - 4 * 86_400_000)),
+    oldestUnansweredSentAt: vi
+      .fn()
+      .mockResolvedValue(new Date(Date.now() - 4 * 86_400_000)),
     thresholdForOldestUnanswered: vi.fn().mockResolvedValue(9),
     countMyQuotationsAwaitingComparison: vi.fn().mockResolvedValue(2),
     countMyDraftNeedsAssessments: vi.fn().mockResolvedValue(0),
@@ -55,7 +57,9 @@ function repo() {
 }
 
 function build(granted: string[], over = repo()) {
-  const notifications = { list: vi.fn().mockResolvedValue({ items: [{ kind: 'x' }], total: 1 }) };
+  const notifications = {
+    list: vi.fn().mockResolvedValue({ items: [{ kind: 'x' }], total: 1 }),
+  };
   const service = new HomeService(
     over as never,
     { getCodesForRoles: vi.fn().mockResolvedValue(new Set(granted)) } as never,
@@ -99,9 +103,10 @@ describe('home — a source reaches only a holder of its own code', () => {
     for (const code of ['quotation.read', 'comparison.read']) {
       const { service } = build([code]);
       const out = await service.forUser(actor());
-      expect(out.work.map((w) => w.kind), `${code} should bring the row`).toEqual([
-        'my_quotation_awaiting_comparison',
-      ]);
+      expect(
+        out.work.map((w) => w.kind),
+        `${code} should bring the row`,
+      ).toEqual(['my_quotation_awaiting_comparison']);
     }
   });
 
@@ -121,7 +126,9 @@ describe('home — a source reaches only a holder of its own code', () => {
      * and silently not to others — which is why the boolean travels WITH the customer there and
      * why the row is keyed this way here.
      */
-    const source = HOME_WORK_SOURCES.find((s) => s.kind === 'my_customer_missing_consent');
+    const source = HOME_WORK_SOURCES.find(
+      (s) => s.kind === 'my_customer_missing_consent',
+    );
     expect(source?.permission).toEqual(['customer.360-view.read']);
     expect(source?.permission).not.toContain('consent.manage');
   });
@@ -132,7 +139,12 @@ describe('home — an office-wide figure is behind the EXISTING dashboard code',
     const { service, repo: r } = build(['opportunity.read']);
     const out = await service.forUser(actor());
     expect(out.figures).toEqual([
-      { kind: 'open_opportunities', value: 11, scope: 'mine', href: '/opportunities' },
+      {
+        kind: 'open_opportunities',
+        value: 11,
+        scope: 'mine',
+        href: '/opportunities',
+      },
     ]);
     /*
      * 🔴 THE ASSERTION THAT MATTERS: the repository was called WITH the reader's id. A call with
@@ -143,7 +155,10 @@ describe('home — an office-wide figure is behind the EXISTING dashboard code',
   });
 
   it('WITH it, the same figure widens to the office — and `null` is how', async () => {
-    const { service, repo: r } = build(['opportunity.read', 'dashboard.sales.view']);
+    const { service, repo: r } = build([
+      'opportunity.read',
+      'dashboard.sales.view',
+    ]);
     const out = await service.forUser(actor());
     expect(out.figures[0]?.scope).toBe('office');
     expect(r.countOpenOpportunities).toHaveBeenCalledWith(null);
@@ -231,8 +246,8 @@ describe('home — «mine» and the ordering', () => {
   });
 });
 
-describe('home — the book-wide half is the bell\'s', () => {
-  it('passes the bell\'s own items through rather than re-deriving them', async () => {
+describe("home — the book-wide half is the bell's", () => {
+  it("passes the bell's own items through rather than re-deriving them", async () => {
     const { service, notifications } = build([]);
     const out = await service.forUser(actor());
     expect(notifications.list).toHaveBeenCalledTimes(1);
@@ -260,8 +275,15 @@ describe('home — the config itself', () => {
     // A source with an empty code list would reach EVERY reader, which is the one way this
     // design fails silently: `holdsAny(granted, [])` is false, so the guard is the empty array
     // being refused here rather than at run time.
-    for (const s of [...HOME_WORK_SOURCES, ...HOME_FIGURE_SOURCES, ...HOME_CREATE_ACTIONS]) {
-      expect(s.permission.length, `${JSON.stringify(s)} names no permission`).toBeGreaterThan(0);
+    for (const s of [
+      ...HOME_WORK_SOURCES,
+      ...HOME_FIGURE_SOURCES,
+      ...HOME_CREATE_ACTIONS,
+    ]) {
+      expect(
+        s.permission.length,
+        `${JSON.stringify(s)} names no permission`,
+      ).toBeGreaterThan(0);
     }
   });
 
@@ -272,7 +294,11 @@ describe('home — the config itself', () => {
   });
 
   it('every href is an absolute app path', () => {
-    for (const s of [...HOME_WORK_SOURCES, ...HOME_FIGURE_SOURCES, ...HOME_CREATE_ACTIONS]) {
+    for (const s of [
+      ...HOME_WORK_SOURCES,
+      ...HOME_FIGURE_SOURCES,
+      ...HOME_CREATE_ACTIONS,
+    ]) {
       expect(s.href).toMatch(/^\//);
     }
   });

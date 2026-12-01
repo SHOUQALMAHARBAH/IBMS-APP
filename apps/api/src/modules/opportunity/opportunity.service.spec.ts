@@ -154,8 +154,9 @@ function makeDeps() {
        * stub returning undefined would throw inside `list()` and read as a product defect.
        */
       {
-        displayNamesForUserIds: async () => new Map<string, string>(),
-        displayNameForUserId: async () => null,
+        displayNamesForUserIds: () =>
+          Promise.resolve(new Map<string, string>()),
+        displayNameForUserId: () => Promise.resolve(null),
       } as unknown as UserRepository,
     ),
     mocks: {

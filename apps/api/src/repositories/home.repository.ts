@@ -53,7 +53,10 @@ import { WORKFLOW_TRANSITIONS } from '../modules/workflow/workflow-transitions.c
  * ⚠️ MEASURED when this was written: `PLACEMENT` and `CLOSED_LOST`, both with `[]`.
  */
 export const OPPORTUNITY_TERMINAL_STATUSES = (
-  Object.entries(WORKFLOW_TRANSITIONS.Opportunity) as [OpportunityStatus, readonly string[]][]
+  Object.entries(WORKFLOW_TRANSITIONS.Opportunity) as [
+    OpportunityStatus,
+    readonly string[],
+  ][]
 )
   .filter(([, next]) => next.length === 0)
   .map(([status]) => status);
@@ -96,7 +99,9 @@ export class HomeRepository {
    * bar slightly more accurate, and would make the figure disagree with itself if the two
    * calculations ever drifted.
    */
-  async oldestUnansweredSentAt(ownerUserId: string | null): Promise<Date | null> {
+  async oldestUnansweredSentAt(
+    ownerUserId: string | null,
+  ): Promise<Date | null> {
     const row = await this.prisma.client.rFQInsurer.findFirst({
       where: {
         status: { in: ['SENT', 'VIEWED'] },
@@ -115,7 +120,9 @@ export class HomeRepository {
   }
 
   /** The RFQ follow-up threshold in force for the oldest unanswered one, for the limit bar. */
-  async thresholdForOldestUnanswered(ownerUserId: string | null): Promise<number | null> {
+  async thresholdForOldestUnanswered(
+    ownerUserId: string | null,
+  ): Promise<number | null> {
     const row = await this.prisma.client.rFQInsurer.findFirst({
       where: {
         status: { in: ['SENT', 'VIEWED'] },
@@ -139,13 +146,17 @@ export class HomeRepository {
    * no matrix — ⛔ and `isCurrentVersion` is what stops a superseded version being counted as a
    * second thing waiting.
    */
-  countMyQuotationsAwaitingComparison(ownerUserId: string | null): Promise<number> {
+  countMyQuotationsAwaitingComparison(
+    ownerUserId: string | null,
+  ): Promise<number> {
     return this.prisma.client.quotation.count({
       where: {
         isCurrentVersion: true,
         rfq: {
           comparisonMatrix: { is: null },
-          ...(ownerUserId ? { opportunity: { customer: { ownerUserId } } } : {}),
+          ...(ownerUserId
+            ? { opportunity: { customer: { ownerUserId } } }
+            : {}),
         },
       },
     });
@@ -173,7 +184,9 @@ export class HomeRepository {
    * consent — all 82 consent rows are MARKETING (81) and UNDERWRITING (1). So this fires on
    * every active file in the demo, which is it working.
    */
-  countMyActiveCustomersMissingConsent(ownerUserId: string | null): Promise<number> {
+  countMyActiveCustomersMissingConsent(
+    ownerUserId: string | null,
+  ): Promise<number> {
     return this.prisma.client.customer.count({
       where: {
         status: 'ACTIVE',

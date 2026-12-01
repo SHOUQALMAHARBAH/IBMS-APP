@@ -63,16 +63,21 @@ export class HomeService {
     return {
       work,
       figures,
-      create: HOME_CREATE_ACTIONS.filter((a) => holdsAny(granted, a.permission)).map(
-        (a) => a.kind,
-      ),
+      create: HOME_CREATE_ACTIONS.filter((a) =>
+        holdsAny(granted, a.permission),
+      ).map((a) => a.kind),
       bookWide: bell.items,
     };
   }
 
   /** «شغلي اليوم» — the four mine-scoped sources, each only for a holder of its own code. */
-  private async work(granted: ReadonlySet<string>, me: string): Promise<HomeWorkRow[]> {
-    const allowed = HOME_WORK_SOURCES.filter((s) => holdsAny(granted, s.permission));
+  private async work(
+    granted: ReadonlySet<string>,
+    me: string,
+  ): Promise<HomeWorkRow[]> {
+    const allowed = HOME_WORK_SOURCES.filter((s) =>
+      holdsAny(granted, s.permission),
+    );
     const rows: HomeWorkRow[] = [];
 
     for (const source of allowed) {
@@ -145,8 +150,13 @@ export class HomeService {
    * filter LEFT ON — one query, two audiences, and the difference is a `where` clause rather
    * than two code paths that can disagree about what they are counting.
    */
-  private async figures(granted: ReadonlySet<string>, me: string): Promise<HomeFigure[]> {
-    const allowed = HOME_FIGURE_SOURCES.filter((s) => holdsAny(granted, s.permission));
+  private async figures(
+    granted: ReadonlySet<string>,
+    me: string,
+  ): Promise<HomeFigure[]> {
+    const allowed = HOME_FIGURE_SOURCES.filter((s) =>
+      holdsAny(granted, s.permission),
+    );
     return Promise.all(
       allowed.map(async (source) => {
         const officeWide = holdsAny(granted, source.officeWide);
@@ -163,7 +173,10 @@ export class HomeService {
     );
   }
 
-  private figureFor(kind: HomeFigure['kind'], owner: string | null): Promise<number> {
+  private figureFor(
+    kind: HomeFigure['kind'],
+    owner: string | null,
+  ): Promise<number> {
     switch (kind) {
       case 'open_opportunities':
         return this.repo.countOpenOpportunities(owner);

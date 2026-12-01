@@ -195,14 +195,21 @@ export const HOME_CREATE_ACTIONS: {
 }[] = [
   { kind: 'lead', permission: ['lead.create'], href: '/leads' },
   { kind: 'customer', permission: ['customer.create'], href: '/customers' },
-  { kind: 'needs_assessment', permission: ['needs-assessment.create'], href: '/needs-assessments' },
+  {
+    kind: 'needs_assessment',
+    permission: ['needs-assessment.create'],
+    href: '/needs-assessments',
+  },
   { kind: 'rfq', permission: ['rfq.create'], href: '/rfqs/new' },
   { kind: 'claim', permission: ['claim.register'], href: '/claims' },
   { kind: 'complaint', permission: ['complaint.log'], href: '/complaints' },
 ];
 
 /** Does this reader hold any of the codes a source names? */
-export function holdsAny(granted: ReadonlySet<string>, codes: readonly string[]): boolean {
+export function holdsAny(
+  granted: ReadonlySet<string>,
+  codes: readonly string[],
+): boolean {
   return codes.some((code) => granted.has(code));
 }
 

@@ -109,7 +109,9 @@ export class RecordFileRepository {
    * owner) — but the programme in between carries the exact link, so the long way round was
    * both slower AND a different, looser question.
    */
-  async countNeedsAssessmentsForOpportunity(opportunityId: string): Promise<number> {
+  async countNeedsAssessmentsForOpportunity(
+    opportunityId: string,
+  ): Promise<number> {
     /*
      * ⚠️ WALKED FROM THE OPPORTUNITY, NOT FROM THE ASSESSMENT — and the compiler is what settled
      * it. `NeedsAssessment` has NO reverse relation to `InsuranceProgram`: the link is one-way

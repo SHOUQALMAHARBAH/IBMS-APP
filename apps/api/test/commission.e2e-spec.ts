@@ -542,9 +542,7 @@ describe('Commission Calculation (e2e) — backlog Part C #35', () => {
      */
     expect(compAgreements.body as AgreementBody[]).toHaveLength(2);
     expect(
-      (compAgreements.body as AgreementBody[])
-        .map((r) => r.ratePercent)
-        .sort(),
+      (compAgreements.body as AgreementBody[]).map((r) => r.ratePercent).sort(),
     ).toEqual(['10.00', '15.00']);
 
     /*

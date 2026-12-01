@@ -25,7 +25,8 @@ import path from "node:path";
  *
  * ## Why the compiler does not already cover the first direction
  *
- * `LABEL_KEY` in `NotificationBell.tsx` is a total `Record<NotificationKind, TranslationKey>`, so
+ * `NOTIFICATION_LABEL_KEY` — in `notification-api.ts` since owner message 65 §4, and in
+ * `NotificationBell.tsx` before it — is a total `Record<NotificationKind, TranslationKey>`, so
  * adding a kind to the WEB's union without a label is a type error. That is real and it is not this
  * guard: it fires only once somebody has already copied the kind across. The gap is the copy itself,
  * and no type can see it. Same shape as `audit-action-parity.spec.ts`, which is this file's precedent
@@ -60,14 +61,15 @@ const WEB_LIST = path.join(
   "notification-api.ts",
 );
 
-const BELL = path.join(
-  REPO,
-  "apps",
-  "web",
-  "components",
-  "app",
-  "NotificationBell.tsx",
-);
+/**
+ * The two screens that WORD a notification. Neither declares a label map of its own any more —
+ * which is what the last two tests in this file assert, because a fourth copy is how the drift this
+ * guard exists for comes back.
+ */
+const READERS = [
+  path.join(REPO, "apps", "web", "components", "app", "NotificationBell.tsx"),
+  path.join(REPO, "apps", "web", "app", "(app)", "page.tsx"),
+];
 
 /**
  * Reads a `export const NOTIFICATION_KINDS = [...] as const;` array as text.
@@ -99,16 +101,25 @@ function kindsIn(file: string, label: string): string[] {
   return [...source.slice(start, end).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]!);
 }
 
-/** The keys of `LABEL_KEY` in the bell — the third copy, and the one a reader actually sees. */
+/**
+ * The keys of `NOTIFICATION_LABEL_KEY` — the third copy, and the one a reader actually sees.
+ *
+ * ⚠️ IT MOVED, AND THIS GUARD CAUGHT THE MOVE RATHER THAN THE DRIFT. Until owner message 65 §4 the
+ * map was `const LABEL_KEY` declared privately inside `NotificationBell.tsx`, and the comment above
+ * still said so. The home screen then needed to word the same kinds — it had been rendering
+ * `String(n.kind)`, a code on a screen — so the map was promoted into `notification-api.ts` beside
+ * the union it is total over, and this function read `-1` and failed BY NAME. Kept as history,
+ * because a guard that reports a rename as a rename is the behaviour being relied on.
+ */
 function labelledKinds(): string[] {
-  expect(fs.existsSync(BELL), `${BELL} does not exist`).toBe(true);
-  const source = fs.readFileSync(BELL, "utf8");
+  expect(fs.existsSync(WEB_LIST), `${WEB_LIST} does not exist`).toBe(true);
+  const source = fs.readFileSync(WEB_LIST, "utf8");
   const start = source.indexOf(
-    "const LABEL_KEY: Record<NotificationKind, TranslationKey> = {",
+    "export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = {",
   );
   expect(
     start,
-    "NotificationBell's LABEL_KEY has been renamed or is no longer a plain object literal",
+    "NOTIFICATION_LABEL_KEY has been renamed or is no longer a plain object literal",
   ).toBeGreaterThan(-1);
   const end = source.indexOf("};", start);
   expect(end, "LABEL_KEY is not closed by \"};\"").toBeGreaterThan(start);
@@ -141,19 +152,47 @@ describe("NOTIFICATION_KINDS — the api's list and the web's copy agree", () =>
     expect(web.filter((k) => !api.includes(k))).toEqual([]);
   });
 
-  it("every kind the api sends has a LABEL_KEY in the bell", () => {
-    // Separate from the list check, and not redundant with the compiler: `LABEL_KEY` is total over the
+  it("every kind the api sends has a label in NOTIFICATION_LABEL_KEY", () => {
+    // Separate from the list check, and not redundant with the compiler: the map is total over the
     // WEB's union, so it is complete with respect to a copy that may itself be short. This asserts it
     // against the API's list, which is what the reader's screen actually receives.
     expect(api.filter((k) => !labelled.includes(k))).toEqual([]);
   });
 
-  it("the bell labels nothing the api cannot send", () => {
+  it("the map labels nothing the api cannot send", () => {
     expect(labelled.filter((k) => !api.includes(k))).toEqual([]);
   });
 
   it("has no duplicates in either list", () => {
     expect(new Set(api).size).toBe(api.length);
     expect(new Set(web).size).toBe(web.length);
+  });
+
+  /*
+   * ⛔ AND NO READER KEEPS A LABEL MAP OF ITS OWN — the two below are what make the three
+   * assertions above mean something about the product rather than about one file.
+   *
+   * There were two copies of this list before owner message 65 §4 and the parity guard above was
+   * written for exactly that. The repair promoted the map beside the union; the hazard it creates is
+   * a FOURTH copy — a screen that needs one more kind worded and declares `const LABEL_KEY = {…}`
+   * locally rather than widening the shared map. That copy would satisfy every test above, because
+   * every test above reads the shared map.
+   */
+  it.each(READERS)("⛔ %s declares no label map of its own", (reader) => {
+    expect(fs.existsSync(reader), `${reader} does not exist`).toBe(true);
+    const source = fs.readFileSync(reader, "utf8");
+    // Comment-free, so this file's own warning about the pattern is not read as the pattern —
+    // the recorded comment-quotes-the-pattern class.
+    const code = source
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/(^|[^:])\/\/[^\n]*/g, (_m, p: string) => p);
+    expect(/(const|let)\s+LABEL_KEY\s*[:=]/.test(code)).toBe(false);
+  });
+
+  it.each(READERS)("and %s words a kind through the shared map", (reader) => {
+    const source = fs.readFileSync(reader, "utf8");
+    // Non-vacuity for the test above: a screen that stopped rendering notifications altogether
+    // would pass it by declaring nothing, and would also have lost the words.
+    expect(source).toContain("NOTIFICATION_LABEL_KEY");
   });
 });

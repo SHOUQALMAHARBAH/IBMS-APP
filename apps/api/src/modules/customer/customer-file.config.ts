@@ -84,7 +84,11 @@ export const CUSTOMER_FILE_TABS: {
     permission: ['needs-assessment.read'],
     href: (id) => `/needs-assessments?customerId=${id}`,
   },
-  { kind: 'rfqs', permission: ['rfq.read'], href: (id) => `/rfqs?customerId=${id}` },
+  {
+    kind: 'rfqs',
+    permission: ['rfq.read'],
+    href: (id) => `/rfqs?customerId=${id}`,
+  },
   {
     kind: 'quotations',
     permission: ['quotation.read'],
@@ -131,7 +135,11 @@ export const OPPORTUNITY_FILE_TABS: {
     permission: ['needs-assessment.read'],
     href: () => '/needs-assessments',
   },
-  { kind: 'rfqs', permission: ['rfq.read'], href: (id) => `/rfqs?opportunityId=${id}` },
+  {
+    kind: 'rfqs',
+    permission: ['rfq.read'],
+    href: (id) => `/rfqs?opportunityId=${id}`,
+  },
   {
     kind: 'quotations',
     permission: ['quotation.read'],
@@ -142,7 +150,11 @@ export const OPPORTUNITY_FILE_TABS: {
     permission: ['comparison.read'],
     href: (id) => `/comparisons?opportunityId=${id}`,
   },
-  { kind: 'activity', permission: ['opportunity.read'], href: (id) => `/opportunities/${id}` },
+  {
+    kind: 'activity',
+    permission: ['opportunity.read'],
+    href: (id) => `/opportunities/${id}`,
+  },
 ];
 
 /* ---------------------------------------------------------------------------------------
@@ -217,7 +229,10 @@ export function nextStep(
 }
 
 /** The permission that CREATES each stage, for the next-step button. ⛔ Existing codes only. */
-export const JOURNEY_CREATE_PERMISSION: Record<JourneyStage, readonly string[]> = {
+export const JOURNEY_CREATE_PERMISSION: Record<
+  JourneyStage,
+  readonly string[]
+> = {
   customer: ['customer.create'],
   needs_assessment: ['needs-assessment.create'],
   opportunity: ['opportunity.create'],
