@@ -7,7 +7,11 @@ import { createTestApp } from './utils/test-app';
 import { createUserInOrganization, bearerHeader } from './utils/provider-user';
 // ⚠️ `../tenant-prisma`, which is where it lives — `test-app.ts` imports it rather than
 // re-exporting it, and the compiler said so by name.
-import { rawPrisma } from './tenant-prisma';
+import {
+  TEST_ORGANIZATION_ID,
+  ensureOfficeAdministratorFor,
+  rawPrisma,
+} from './tenant-prisma';
 
 /**
  * `GET /home` — owner decisions 182 and 183, owner message 65 §4.
@@ -41,26 +45,43 @@ describe('GET /home — owner decisions 182 and 183', () => {
     app = await createTestApp();
 
     /*
-     * TWO OFFICES, each with a role that holds the codes this endpoint's sources name. ⚠️ Read off
-     * the seeded catalogue rather than invented: a role granted a code that does not exist would
-     * make every source withhold and every assertion below pass for the wrong reason.
+     * TWO OFFICES — AND THE SECOND ONE IS BUILT HERE, which the first version of this spec got
+     * wrong in a way CI step 29 named.
+     *
+     * 🔴 It SAMPLED the two oldest `BROKERAGE_OFFICE` rows and threw when it found fewer than
+     * two, saying «reporting green would be worse than failing». The refusal was right and the
+     * premise was wrong: **db-test holds ONE brokerage office**, so the spec failed on its own
+     * guard rather than on the product. ⟶ Standing one up is this repository's house pattern
+     * (`tenant-isolation.e2e-spec.ts`), and it is the only honest one: a cross-office test that
+     * needs the database to already have two tenants reports whatever the fixture happens to
+     * contain.
+     *
+     * ⚠️ Office A is the SEEDED default office, because its twelve roles carry real grants — a
+     * fresh office gets `OFFICE_ADMINISTRATOR` alone (decision 131), and a reader holding no
+     * figure code makes every assertion about a tile pass for the wrong reason.
      */
-    const orgs = await rawPrisma.organization.findMany({
-      where: { type: 'BROKERAGE_OFFICE' },
-      orderBy: { createdAt: 'asc' },
-      take: 2,
-      select: { id: true },
+    const suffix = `${Date.now()}`;
+    const orgBId = `home-office-b-${suffix}`;
+    await rawPrisma.organization.create({
+      data: {
+        id: orgBId,
+        legalName: `Home Office B ${suffix}`,
+        legalNameAr: 'مكتب الرئيسية ب',
+        subdomain: `home-office-b-${suffix}`,
+        // `OrganizationType` carries NO default: neither kind is a safe fallback for the other.
+        type: 'BROKERAGE_OFFICE',
+        // Required by the `Organization_broker_kind_matches_type` CHECK; the DATABASE is what
+        // refuses its absence, because a nullable column is optional in Prisma's CreateInput.
+        brokerKind: 'CORPORATE',
+      },
     });
-    if (orgs.length < 2) {
-      throw new Error(
-        'db-test holds fewer than two brokerage offices — this spec cannot prove isolation ' +
-          'against a single-tenant population, and reporting green would be worse than failing',
-      );
-    }
+    // Every office needs a route to user administration, and this is what gives office B a role
+    // whose grants are the CATALOGUE's rather than another office's.
+    await ensureOfficeAdministratorFor(orgBId);
 
-    const roleFor = async (organizationId: string) => {
+    const roleFor = async (organizationId: string, name?: string) => {
       const role = await rawPrisma.role.findFirst({
-        where: { organizationId, status: 'ACTIVE' },
+        where: { organizationId, status: 'ACTIVE', ...(name ? { name } : {}) },
         select: { id: true },
       });
       if (!role) throw new Error(`office ${organizationId} has no active role`);
@@ -68,13 +89,13 @@ describe('GET /home — owner decisions 182 and 183', () => {
     };
 
     officeA = await createUserInOrganization(app, {
-      organizationId: orgs[0].id,
-      roleId: await roleFor(orgs[0].id),
+      organizationId: TEST_ORGANIZATION_ID,
+      roleId: await roleFor(TEST_ORGANIZATION_ID, 'SALES_RELATIONSHIP_OFFICER'),
       label: 'home-a',
     });
     officeB = await createUserInOrganization(app, {
-      organizationId: orgs[1].id,
-      roleId: await roleFor(orgs[1].id),
+      organizationId: orgBId,
+      roleId: await roleFor(orgBId),
       label: 'home-b',
     });
   });
