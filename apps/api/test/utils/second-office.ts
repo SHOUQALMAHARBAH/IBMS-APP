@@ -97,6 +97,26 @@ export async function removeSecondOffice(id: string): Promise<void> {
   await rawPrisma.userRoleAssignment.deleteMany({
     where: { organizationId: id },
   });
+  /*
+   * 🔴 THE AUTH ARTEFACTS, AND THIS IS THE SECOND THING CI HAD TO TEACH THIS FILE.
+   *
+   * `rawPrisma.user.deleteMany()` failed with «update or delete on table "User" violates RESTRICT
+   * setting of foreign key», and **35 spec files** then reported the two-Organization message
+   * again, because the office could not come down. ⚠️ `tenant-isolation.e2e-spec.ts` never met
+   * this: it writes office B's users RAW and never signs them in, so there was nothing to pin
+   * them. A spec that needs a TOKEN for the second office — `home.e2e-spec.ts` does, to prove the
+   * read is tenant-scoped — goes through `createUserInOrganization`, which logs in AND enrols
+   * MFA, and every one of those writes a row that holds its user in place.
+   *
+   * ⛔ Scoped by `organizationId`, not by a user-id list: all four carry the column, so a row
+   *   written by a path this helper does not know about is still swept.
+   */
+  await rawPrisma.userSession.deleteMany({ where: { organizationId: id } });
+  await rawPrisma.mfaCredential.deleteMany({ where: { organizationId: id } });
+  await rawPrisma.trustedDevice.deleteMany({ where: { organizationId: id } });
+  await rawPrisma.passwordHistoryEntry.deleteMany({
+    where: { organizationId: id },
+  });
   await rawPrisma.user.deleteMany({ where: { organizationId: id } });
   /*
    * Roles are office-scoped, and `Role.organizationId` is ON DELETE RESTRICT — leave them and the
@@ -106,6 +126,29 @@ export async function removeSecondOffice(id: string): Promise<void> {
   await rawPrisma.rolePermission.deleteMany({ where: { organizationId: id } });
   await rawPrisma.role.deleteMany({ where: { organizationId: id } });
   await rawPrisma.organization.deleteMany({ where: { id } });
+
+  /*
+   * ⛔ AND IT PROVES THE OFFICE IS GONE, WHICH IS WHAT TURNS A CASCADE INTO ONE FAILURE.
+   *
+   * Every way this teardown can fall short ends the same way: the Organization survives, and the
+   * NEXT spec file — and the twelve after it — report «2 Organizations exist in the database
+   * "ibms_test"» with nothing pointing back here. Measured twice on this branch: 154 tests the
+   * first time, 35 the second.
+   *
+   * ⟶ So the post-condition is asserted at the end of the sweep rather than assumed, and the
+   *   message names the office and the shape of the cause. ⚠️ A `deleteMany` that matches nothing
+   *   is SILENT, so «I called delete» is not evidence that anything was deleted.
+   */
+  const survivor = await rawPrisma.organization.count({ where: { id } });
+  if (survivor !== 0) {
+    throw new Error(
+      `second office ${id} is still in db-test after its teardown — something in it holds a ` +
+        'foreign key this sweep does not clear (the RESTRICT relations on User are the usual ' +
+        'cause: a session, an MFA credential, a trusted device, a password-history entry, or an ' +
+        'audit row). Left standing it breaks every later spec that provisions a user, so this ' +
+        'fails HERE instead.',
+    );
+  }
 }
 
 /**
