@@ -59,10 +59,53 @@ export interface RecordFile {
   nextStep: JourneyStage | null;
 }
 
+/**
+ * 🔴 A 200 OF THE WRONG SHAPE IS NOT AN ERROR, AND THE SCREEN CRASHED ON ONE.
+ *
+ * CI step 25 (the a11y gate, which runs `--grep @a11y` and therefore in a different order from
+ * the full suite) failed on `/opportunities/opp-1` with the heading simply ABSENT. The cause:
+ * `rfq.spec.ts`'s fixture routes `http://localhost:4000/opportunities**`, and
+ * `/opportunities/opp-1/file` matches that glob while NOT matching its `\/opp-1(\?|$)` detail
+ * branch — so the file read was answered with the paginated LIST page. `journey` and `tabs` were
+ * then `undefined`, `JourneyBar` mapped over nothing, and the whole page threw during render:
+ * **a blank screen, where the one thing §5 promised was that the profile still renders when the
+ * file read fails.**
+ *
+ * ⚠️ `apiGet<RecordFile>` is a CAST, not a check — the generic is erased, so a body of any shape
+ *   arrives typed as this interface and the first property access is where it fails. That is the
+ *   same lesson as §5's own Playwright finding, one layer in: the fixture was wrong, and the
+ *   screen had no business trusting it.
+ *
+ * ⟶ So the shape is CHECKED, and a payload that is not a record file is treated exactly like a
+ *   failed read: the caller's `catch` runs, `file` stays null, and the profile renders without a
+ *   frame. ⛔ It does NOT coerce or fill in defaults — a frame built from half a payload would
+ *   state things about the record that nobody sent.
+ */
+function assertRecordFile(body: RecordFile): RecordFile {
+  const ok =
+    body !== null &&
+    typeof body === 'object' &&
+    Array.isArray(body.journey) &&
+    Array.isArray(body.tabs) &&
+    (body.ownerName === null || typeof body.ownerName === 'string') &&
+    (body.nextStep === null ||
+      (JOURNEY_STAGES as readonly string[]).includes(body.nextStep));
+  if (!ok) {
+    throw new Error(
+      'the record-file read answered with a body that is not a record file',
+    );
+  }
+  return body;
+}
+
 export function getCustomerFile(customerId: string): Promise<RecordFile> {
-  return apiGet<RecordFile>(`/customers/${customerId}/file`);
+  return apiGet<RecordFile>(`/customers/${customerId}/file`).then(
+    assertRecordFile,
+  );
 }
 
 export function getOpportunityFile(opportunityId: string): Promise<RecordFile> {
-  return apiGet<RecordFile>(`/opportunities/${opportunityId}/file`);
+  return apiGet<RecordFile>(`/opportunities/${opportunityId}/file`).then(
+    assertRecordFile,
+  );
 }

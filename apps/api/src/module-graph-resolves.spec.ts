@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { AppModule } from './app.module';
 import { PrismaService } from './prisma/prisma.service';
+import { KeyRegistryService } from './modules/security/key-registry.service';
 import { CustomerController } from './modules/customer/customer.controller';
 import { OpportunityController } from './modules/opportunity/opportunity.controller';
 import { RecordFileService } from './modules/customer/record-file.service';
@@ -34,8 +35,20 @@ import { RecordFileService } from './modules/customer/record-file.service';
  * in the UNIT suite, where it runs in seconds, on every laptop, and in CI step 8 — **twenty
  * minutes before step 29 would say the same thing less clearly.**
  *
- * ⚠️ `PrismaService` is overridden with a bare object for the same reason: a real one is
- *   constructed even by `compile()`, and its constructor reads `DATABASE_URL`.
+ * ⚠️ TWO PROVIDERS ARE OVERRIDDEN, AND BOTH FOR ONE REASON: THEY READ THE ENVIRONMENT IN A
+ *   CONSTRUCTOR, which `compile()` runs. `PrismaService` reads `DATABASE_URL`; `KeyRegistryService`
+ *   THROWS without `PII_ENCRYPTION_KEYS`.
+ *
+ * 🔴 AND THE SECOND ONE IS HERE BECAUSE CI CAUGHT THIS FILE BEING THE DEFECT IT WAS WRITTEN
+ *   ABOUT. The first version overrode only Prisma and passed on the authoring machine — because
+ *   `AppModule` imports `ConfigModule.forRoot`, which loads `.env`, and a developer HAS one
+ *   (`CLAUDE.md` says to copy it). CI's unit step has none, so step 8 failed with
+ *   «PII_ENCRYPTION_KEYS and PII_ENCRYPTION_ACTIVE_KEY_ID must be set»: **a guard against
+ *   laptop-only green that was itself laptop-only green.**
+ *
+ * ⚠️ So those two constructors are NOT exercised here, which is stated rather than implied.
+ *   Everything else in the graph is. ⛔ And no key or connection string is written into this file:
+ *   a spec that carried test key material would be a worse answer than an override.
  *
  * ## ⛔ What this does NOT prove
  *
@@ -53,6 +66,9 @@ describe('the application module graph', () => {
        */
       .overrideProvider(PrismaService)
       .useValue({ $connect: () => undefined, $disconnect: () => undefined })
+      /* Reads `PII_ENCRYPTION_KEYS` in its constructor and THROWS without it. */
+      .overrideProvider(KeyRegistryService)
+      .useValue({})
       .compile();
 
     expect(moduleRef).toBeDefined();
@@ -69,6 +85,8 @@ describe('the application module graph', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
       .useValue({ $connect: () => undefined, $disconnect: () => undefined })
+      .overrideProvider(KeyRegistryService)
+      .useValue({})
       .compile();
 
     expect(
