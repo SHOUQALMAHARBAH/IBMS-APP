@@ -22,6 +22,26 @@ export { Skeleton, SkeletonList } from './Skeleton';
 export { Table, Td, Th, Tr } from './Table';
 export { Toast, TOAST_DISMISS_MS } from './Toast';
 
+/* --- the design-system batch (owner decision 183 ruling 5) -------------------------------- */
+export { VISUALLY_HIDDEN } from './a11y.styles';
+export { ConfirmButton, ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
+export { DateField, type DateFieldProps } from './DateField';
+export { FormCell, FormGrid, FormSection, type FormSpan } from './FormGrid';
+export { deltaPercent, KpiTile, sparkPaths, type KpiTileProps, type SparkPoint } from './KpiTile';
+export {
+  monthRange,
+  PeriodPicker,
+  type PeriodChoice,
+  type PeriodPickerProps,
+  type PeriodRange,
+} from './PeriodPicker';
+export { normalizeForSearch, PickList, type PickListProps, type PickOption } from './PickList';
+export { SessionExpiryWarning, type SessionExpiryWarningProps } from './SessionExpiryWarning';
+export { SidePanel, type SidePanelProps } from './SidePanel';
+export { Spinner, type SpinnerProps } from './Spinner';
+export { Stepper, type Step, type StepperProps, type StepState } from './Stepper';
+export { sortByUrgency, WorkQueue, type QueueRow, type QueueTone, type WorkQueueProps } from './WorkQueue';
+
 /* --- the design batch's composition layer ------------------------------------------------- */
 export { AuthFrame } from './AuthFrame';
 export { BrandLockup, BrandMark } from './BrandMark';

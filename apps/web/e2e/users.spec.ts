@@ -3,7 +3,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { anchoredAttributes, anchoredCount, anchoredTexts } from "./support/anchored";
 import {
-  expectLayoutOnlyControl,
+  confirmThrough,
+  expectBaseShapedPrimitive,
   useTheme,
   type BaseTheme,
 } from "./fixtures/base-style";
@@ -336,6 +337,13 @@ test("revokes by the role's id, so a rename between requests cannot mislabel it"
   await page.goto("/settings/users");
   const row = page.locator("tr", { hasText: "nadia@ibms.test" });
   await row.getByRole("button", { name: "Revoke" }).click();
+  /*
+   * ⚠️ A SECOND PRESS SINCE 2026-12-01. Message 65 §2 put a confirm dialog in front of this act:
+   * taking a role off somebody changes what they can do on their next request and the grid gives
+   * no way back. The ASSERTION below is untouched — it still proves the request carries the
+   * role's ID rather than its name, which is what this test is about.
+   */
+  await confirmThrough(page, "user-role-revoke", "Revoke");
 
   await expect.poll(() => revoked).not.toBeNull();
   expect(revoked).toEqual({ roleId: ROLE_CATALOGUE[1].id });
@@ -450,8 +458,22 @@ for (const theme of ["light", "dark"] as BaseTheme[]) {
     await expect(
       page.getByRole("heading", { name: "Users" }),
     ).toBeVisible();
+    /*
+     * ⚠️ `expectBaseShapedPrimitive`, NOT `expectLayoutOnlyControl`, SINCE 2026-12-01.
+     *
+     * This control is the `Button` primitive now (message 65 §2 put a confirm dialog in front of
+     * the revoke, which was a one-click act). The old probe asserted the control's inline style
+     * names NONE of `background` / `color` / `border` — which is how `globals.css`'s base rule
+     * decides whether to apply — and `Button` writes all three by design.
+     *
+     * ⛔ THE DECISION IS UNCHANGED AND SO IS THE PIXEL. Measured: `Button`'s `secondary` variant
+     * and the base rule are the same declarations, because the rule was derived from the variant.
+     * The new probe asserts the PAINTED colour still equals `--surface-card` in both themes, and
+     * asserts the inline look words ARE present — so a wrong variant fails here rather than
+     * silently repainting the control.
+     */
     // One row carries a held role, so one revoke control exists; `.first()` names which.
-    await expectLayoutOnlyControl(
+    await expectBaseShapedPrimitive(
       page.getByRole("button", { name: "Revoke" }).first(),
       theme,
       "/settings/users role-revoke button",

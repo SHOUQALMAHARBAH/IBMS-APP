@@ -35,6 +35,7 @@ import {
 } from '../../../../components/auth/auth-form.styles';
 import {
   Card,
+  ConfirmButton,
   ErrorState,
   PageHeader,
   SkeletonList,
@@ -399,10 +400,27 @@ export default function EmployeeDetailPage() {
               </form>
             ) : null}
 
+            {/*
+              * OWNER MESSAGE 65 §2 — AN IRREVERSIBLE ACT ASKS FIRST.
+              *
+              * This was a bare `<button onClick={onTerminate}>`: one press ended somebody's
+              * employment, revoked their system access and killed their sessions, with nothing
+              * in between. ⚠️ The screen HAS a reason field — which is why a reason-based
+              * matcher over this file reads «covered» — but it belongs to the de-provisioning
+              * checklist further down, not to this control.
+              */}
             {!employee.terminationDate ? (
-              <button type="button" onClick={onTerminate}>
-                {t('empdTerminateButton')}
-              </button>
+              <ConfirmButton
+                variant="secondary"
+                onConfirm={onTerminate}
+                triggerLabel={t('empdTerminateButton')}
+                confirmLabel={t('empdTerminateButton')}
+                cancelLabel={t('commonCancel')}
+                heading={t('commonConfirmHeading')}
+                body={t('empdTerminateButton')}
+                irreversibleNote={t('commonIrreversible')}
+                testId="employee-terminate"
+              />
             ) : null}
           </section>
 

@@ -8,6 +8,7 @@
 // choice on the api side, not an oversight.
 
 import { apiGet } from '../auth/api-client';
+import type { TranslationKey } from '../i18n/translations';
 
 export const NOTIFICATION_KINDS = [
   'sla_overdue',
@@ -71,3 +72,35 @@ export interface NotificationFeed {
 export function listNotifications(): Promise<NotificationFeed> {
   return apiGet('/notifications');
 }
+
+/**
+ * A notification kind's word, in one place.
+ *
+ * ⚠️ MOVED HERE FROM `NotificationBell.tsx` ON 2026-12-01, because the home screen
+ * (owner decision 182) now renders the same book-wide items in its own work queue. A second copy
+ * of the map would have been two homes for one fact — and the FIRST version of that home screen
+ * printed `String(kind)` instead, which is a CODE on a screen: the thing the design system's
+ * content rules forbid in as many words («Never show an internal id or a permission code»).
+ *
+ * ⛔ AND IT IS A TOTAL `Record`, DELIBERATELY. That is what made owner decision 167/10's three
+ * new kinds a COMPILE ERROR the moment the union grew, rather than three silent blanks — and it
+ * is now what makes a kind added to the api without a word here fail the build for BOTH readers
+ * at once.
+ */
+export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = {
+  sla_overdue: 'notifSlaOverdue',
+  claim_followup: 'notifClaimFollowup',
+  aml_alert: 'notifAmlAlert',
+  screening_match: 'notifScreeningMatch',
+  service_request_assigned: 'notifServiceRequestAssigned',
+  customer_pending_kyc: 'notifCustomerPendingKyc',
+  kyc_awaiting_decision: 'notifKycAwaitingDecision',
+  new_permission: 'notifNewPermission',
+  // OWNER DECISION 167/10. This is a total `Record<NotificationKind, TranslationKey>`, so the
+  // COMPILER demanded these three the moment the union grew — which is the mechanism
+  // `notification-kinds-parity.spec.ts` exists to back up one level out, where the union is
+  // hand-copied and the compiler cannot see the api at all.
+  claim_new: 'notifClaimNew',
+  policy_awaiting_check: 'notifPolicyAwaitingCheck',
+  recommendation_awaiting_disclosure: 'notifRecommendationAwaitingDisclosure',
+};

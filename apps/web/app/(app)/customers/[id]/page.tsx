@@ -48,6 +48,18 @@ import { onboardingConsentWarningApplies } from '../../../../lib/customer/onboar
 import { PrivacyNoticeDisplay } from '../../../../components/pdpl/PrivacyNoticeDisplay';
 import { formatDate } from '../../../../lib/i18n/format';
 import { useLanguage } from '../../../../lib/i18n/language-context';
+import {
+  getCustomerFile,
+  type FileTabKind,
+  type JourneyStage,
+  type RecordFile,
+} from '../../../../lib/record-file/record-file-api';
+import {
+  CountedTabs,
+  JourneyBar,
+  NextStepButton,
+  ResponsibleEmployee,
+} from '../../../../components/record/RecordFileFrame';
 import type { TranslationKey } from '../../../../lib/i18n/translations';
 import type { CustomerStatus, CustomerType } from '../../../../lib/customer/customer-api';
 import { hasPermission } from '../../../../lib/auth/permissions';
@@ -150,6 +162,17 @@ export default function CustomerProfilePage() {
   const [revealTarget, setRevealTarget] = useState<RevealableField | null>(null);
   const [revealError, setRevealError] = useState<string | null>(null);
   const [kyc, setKyc] = useState<KycQueueRecord | null>(null);
+  /*
+   * THE FILE — owner decisions 182 and 183: the responsible employee's name, the journey, the
+   * counted tabs and the ONE next step.
+   *
+   * ⚠️ ITS OWN STATE AND ITS OWN EFFECT rather than folded into `load()`, which is the rule
+   * this screen's KYC read already records: that read is gated on `customer.360-view.read` and
+   * this one on the same code, but a failure in EITHER must not close the whole screen. Folded
+   * in, one 500 from the file read would take the customer's own profile down with it.
+   */
+  const [file, setFile] = useState<RecordFile | null>(null);
+  const [activeTab, setActiveTab] = useState<FileTabKind | null>(null);
   // The same codes `GET /kyc-records` requires — `PermissionsGuard` ORs them, so either is enough.
   const canReadKyc =
     hasPermission(user, 'kyc.capture') || hasPermission(user, 'kyc.approve');
@@ -182,6 +205,35 @@ export default function CustomerProfilePage() {
       await load();
     })();
   }, [user, load, t]);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const next = await getCustomerFile(params.id);
+        if (cancelled) return;
+        setFile(next);
+        /*
+         * ⚠️ THE FIRST TAB THE READER HOLDS, not a hard-coded one. `CUSTOMER_FILE_TABS`'s order is
+         * the api's, and the first entry a given reader gets depends on their codes — so a
+         * hard-coded `'opportunities'` would select a tab that is not there for a reader without
+         * `opportunity.read`, and the file would open on nothing.
+         */
+        setActiveTab((current) => current ?? next.tabs[0]?.kind ?? null);
+      } catch {
+        /*
+         * ⛔ SWALLOWED, AND THAT IS THE SAME JUDGEMENT THE KYC EFFECT BELOW MAKES. The frame is an
+         * ADDITION to a screen that worked without it; a failure here must not replace the
+         * customer's own profile with an error. The frame simply does not render, and the
+         * sections below it are unaffected — which is what `/settings/org-units` established.
+         */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, params.id]);
 
   // DEFECT 1 of `docs/kyc-path.md`. Its OWN effect rather than folded into `load()`: that read is gated
   // on `customer.360-view.read` and this one on the KYC codes, so a reader holding the first and not the
@@ -368,6 +420,41 @@ export default function CustomerProfilePage() {
             >
               {t('customerNoOnboardingConsentWarning')}
             </p>
+          ) : null}
+
+          {/*
+            THE RECORD FILE'S FRAME — owner decisions 182 and 183.
+
+            ⚠️ ABOVE the consent widget and BELOW the heading, which is where 182 ruling 4 puts it:
+            «رأس (الاسم، الحالة، أهم معلومتين) · شريط الرحلة … · تبويبات». The consent capture is a
+            CONTROL on this record rather than part of its identity, so it stays where it was.
+          */}
+          {file ? (
+            <>
+              <ResponsibleEmployee name={file.ownerName} />
+              <JourneyBar journey={file.journey} />
+              <NextStepButton
+                stage={file.nextStep}
+                onStart={(stage: JourneyStage) => {
+                  /*
+                   * ⚠️ THE NEXT STEP OPENS THE SCREEN THAT CREATES IT, with this customer
+                   * pre-selected. ⛔ It does not CREATE anything: owner message 65 §5 asks for a
+                   * button derived from the journey, and a one-press create on a record's file
+                   * would be a write with no form behind it.
+                   */
+                  const start: Record<JourneyStage, string> = {
+                    customer: `/customers/${customer.id}`,
+                    needs_assessment: `/needs-assessments/new?customerId=${customer.id}`,
+                    opportunity: `/opportunities?customerId=${customer.id}`,
+                    rfq: `/rfqs/new?customerId=${customer.id}`,
+                    quotations: `/quotations?customerId=${customer.id}`,
+                    comparison: `/comparisons?customerId=${customer.id}`,
+                  };
+                  router.push(start[stage]);
+                }}
+              />
+              <CountedTabs tabs={file.tabs} active={activeTab} onSelect={setActiveTab} />
+            </>
           ) : null}
 
           <ConsentCaptureWidget
@@ -585,7 +672,18 @@ export default function CustomerProfilePage() {
           </Card>
 
           <Card title={t('customerNeedsAssessmentHeading')}>
-            <p style={cardIntroStyle}>{t('customerNeedsAssessmentIntro')}</p>
+            {/*
+              ⛔ THE INTRO PARAGRAPH IS GONE — owner message 65 §5: *«The cards' intro paragraphs
+              that only described another screen go; ratified headings stay.»*
+
+              This card was a sentence plus a button to a filtered list somewhere else, and the
+              COUNTED TAB above now carries what the sentence was standing in for. ⚠️ The key stays
+              in the dictionary unrendered, which is the `oppListCustomerLabel` precedent: her
+              Arabic is not deleted because a layout changed, and a test that pins a sliced span
+              would otherwise hold a retyped copy of it.
+
+              ⚠️ AND THE HEADING STAYS, which is the other half of her sentence.
+            */}
             {canStartNeedsAssessment ? (
               <Button
                 onClick={() =>
@@ -651,7 +749,18 @@ export default function CustomerProfilePage() {
             granted anything to make this appear.
           */}
           <Card title={t('oppListHeading')}>
-            <p style={cardIntroStyle}>{t('oppListIntro')}</p>
+            {/*
+              ⛔ THE INTRO PARAGRAPH IS GONE — owner message 65 §5: *«The cards' intro paragraphs
+              that only described another screen go; ratified headings stay.»*
+
+              This card was a sentence plus a button to a filtered list somewhere else, and the
+              COUNTED TAB above now carries what the sentence was standing in for. ⚠️ The key stays
+              in the dictionary unrendered, which is the `oppListCustomerLabel` precedent: her
+              Arabic is not deleted because a layout changed, and a test that pins a sliced span
+              would otherwise hold a retyped copy of it.
+
+              ⚠️ AND THE HEADING STAYS, which is the other half of her sentence.
+            */}
             {canOpenOpportunities ? (
               <Button
                 onClick={() =>

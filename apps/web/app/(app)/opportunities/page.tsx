@@ -73,6 +73,16 @@ function OpportunityCard({ opportunity }: { opportunity: OpportunityListRow }) {
           the Arabic in it is hers; its two siblings `rfqListCustomerLabel` and
           `iprogListCustomerLabel` are still read by their own cards, whose headings name a line
           and a status rather than the customer, so those three cards are unchanged. */}
+      {/*
+        «الموظف المسؤول» — owner decision 183 ruling 2, as a meta row on the card (this list is
+        cards rather than a table). ⛔ Absent when the owner's user row is gone; never an id.
+      */}
+      {opportunity.ownerName ? (
+        <div style={cardMetaStyle} data-opportunity-owner={opportunity.ownerName}>
+          {`${t('commonResponsibleEmployee')}: `}
+          <bdi>{opportunity.ownerName}</bdi>
+        </div>
+      ) : null}
       <div style={listCardHeaderRowStyle}>
         <strong>
           {t('oppCardHeading', {

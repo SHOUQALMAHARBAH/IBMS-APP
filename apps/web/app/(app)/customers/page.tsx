@@ -16,6 +16,7 @@ import { listGridStyle } from '../../../components/prospect/prospect.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import type { CustomerStatus, CustomerType } from '../../../lib/customer/customer-api';
+import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
@@ -52,12 +53,28 @@ export default function CustomersPage() {
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(0);
+  /*
+   * THE OWNER FILTER — owner decision 183 ruling 2: *«التصفية بالموظف المسؤول تظهر فقط لمن يرى
+   * عملاء غيره أصلاً»*.
+   *
+   * ⚠️ GATED ON THE EXISTING ALL-OWNERS CODE, AND THE REASON IS NOT TIDINESS. Without
+   * `customer.all-owners.read` the api ALREADY forces `ownerUserId` to the caller's own id
+   * (`customer.service.ts`: `ownerUserId: canViewAllOwners ? query.ownerUserId : actor.id`), so
+   * the control would be a filter that silently does nothing — a reader would pick a colleague
+   * and get their own customers back. ⛔ That is the empty-beneath-its-own-gate shape decision
+   * 170 is about, in its quietest form: not a refusal, a wrong answer.
+   */
+  const [ownerFilter, setOwnerFilter] = useState('');
+  const canFilterByOwner = hasPermission(user, 'customer.all-owners.read');
 
-  const loadCustomers = useCallback(async (term: string, nextPage = 0) => {
+  const loadCustomers = useCallback(
+    async (term: string, nextPage = 0, owner = '') => {
     try {
       const result = await listCustomers({
         ...(term ? { search: term } : {}),
         ...(nextPage ? { page: nextPage } : {}),
+        /* ⛔ Only when the reader may actually use it — see the state's own note. */
+        ...(owner ? { ownerUserId: owner } : {}),
       });
       setCustomers(result.items);
       setTotal(result.total);
@@ -73,7 +90,9 @@ export default function CustomersPage() {
           : actionErrorText(err, t, 'commonTryAgain'),
       );
     }
-  }, [t]);
+  },
+    [t],
+  );
 
   function onSearchSubmit(e: FormEvent) {
     e.preventDefault();
@@ -87,9 +106,9 @@ export default function CustomersPage() {
   useEffect(() => {
     if (!user) return;
     void (async () => {
-      await loadCustomers(searchTerm);
+      await loadCustomers(searchTerm, 0, ownerFilter);
     })();
-  }, [user, searchTerm, loadCustomers, t]);
+  }, [user, searchTerm, loadCustomers, t, ownerFilter]);
 
   if (isLoading || !user) return null;
 
@@ -108,6 +127,27 @@ export default function CustomersPage() {
         <button type="button" onClick={() => router.push('/customers/new')} style={{ cursor: 'pointer' }}>
           {t('customersOnboardButton')}
         </button>
+      ) : null}
+
+      {/*
+        «التصفية بالموظف المسؤول» — owner decision 183 ruling 2, and ⛔ ONLY for a holder of the
+        existing all-owners code. Without it the api already forces the filter to the caller's own
+        id, so this control would be one that silently returns the reader's own customers whoever
+        they picked — a wrong answer rather than a refusal, which is the quietest form of decision
+        170's empty-beneath-its-own-gate defect.
+
+        ⚠️ `EntitySearch kind="user"`, NOT a typed id. `check:typed-identifiers` ratchets that
+        class to zero, and `/admin/users/search` is already the house picker for a person.
+      */}
+      {canFilterByOwner ? (
+        <div style={{ margin: '0.75rem 0' }} data-customer-owner-filter>
+          <EntitySearch
+            kind="user"
+            value={ownerFilter}
+            onChange={setOwnerFilter}
+            label={t('commonResponsibleEmployee')}
+          />
+        </div>
       ) : null}
 
       <form onSubmit={onSearchSubmit} style={{ margin: '0.75rem 0' }}>
@@ -147,6 +187,22 @@ export default function CustomersPage() {
                   <div style={cardMetaStyle}>
                     {t('customerStatusLabel', { status: t(STATUS_LABEL_KEY[customer.status]) })}
                   </div>
+                  {/*
+                    «الموظف المسؤول» — owner decision 183 ruling 2: it appears as a COLUMN on the
+                    customers list. This list is CARDS rather than a table, so the column is a
+                    meta row, which is where the type and the status already sit.
+
+                    ⛔ NOTHING RENDERS WHEN THE NAME IS ABSENT, which is a real state: a `User`
+                    can be deactivated while the customers they signed up keep their
+                    `ownerUserId`. An id would be noise — and `check:rendered-identifiers` is the
+                    gate that keeps one off a screen.
+                  */}
+                  {customer.ownerName ? (
+                    <div style={cardMetaStyle} data-customer-owner={customer.ownerName}>
+                      {`${t('commonResponsibleEmployee')}: `}
+                      <bdi>{customer.ownerName}</bdi>
+                    </div>
+                  ) : null}
                 </>
               );
               // A ROW IS ONLY A CONTROL IF ITS DESTINATION OPENS.
@@ -197,7 +253,7 @@ export default function CustomersPage() {
         page={page}
         pageSize={pageSize}
         total={total}
-        onPageChange={(next) => void loadCustomers(searchTerm, next)}
+        onPageChange={(next) => void loadCustomers(searchTerm, next, ownerFilter)}
       />
     </main>
   );

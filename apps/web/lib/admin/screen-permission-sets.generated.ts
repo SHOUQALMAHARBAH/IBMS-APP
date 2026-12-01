@@ -140,6 +140,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'cross-sell.read',
       'customer.360-view.read',
+      'customer.all-owners.read',
       'customer.create',
       'customer.national-id.reveal',
       'customer.read',

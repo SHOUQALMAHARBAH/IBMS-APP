@@ -20,6 +20,7 @@ import {
   type CustomerFilter,
 } from '../../repositories/customer.repository';
 import { ProspectRepository } from '../../repositories/prospect.repository';
+import { UserRepository } from '../../repositories/user.repository';
 
 import { AuditService } from '../audit/audit.service';
 import { EncryptionService } from '../security/encryption.service';
@@ -150,6 +151,12 @@ export class CustomerService {
     private readonly encryption: EncryptionService,
     private readonly reveal: SensitiveFieldRevealService,
     private readonly duplicateWarnings: DuplicateNameWarningRepository,
+    /*
+     * Owner decision 183 ruling 2 — the responsible employee's NAME on the list. A REPOSITORY, so
+     * the house rule («share the repository, never the service») holds, and `UserRepository` is
+     * already exported by `AuthModule`, which this module imports.
+     */
+    private readonly users: UserRepository,
     /**
      * Both added for `correctIdentifiers`, and both are WITHIN THIS MODULE — `ScreeningService` lives
      * in `modules/customer/` beside this file. This codebase shares repositories across modules and
@@ -609,6 +616,21 @@ export class CustomerService {
       this.customers.findMany(filter, window),
       this.customers.countMany(filter),
     ]);
+    /*
+     * THE RESPONSIBLE EMPLOYEE'S NAME — owner decision 183 ruling 2: *«يظهر باسمه (لا برمز) … و
+     * عموداً في قائمتَي العملاء والفرص»*.
+     *
+     * ⚠️ ONE QUERY FOR THE WHOLE PAGE, through the mechanism that already exists
+     * (`displayNamesForUserIds`). A per-row lookup would be a query per row — the
+     * `deriveInvoiceView` ruling this repository has now made three times.
+     *
+     * ⚠️ AND `Customer.ownerUserId` IS A BARE COLUMN, not a relation — measured against the
+     * schema, which is why this is a second read rather than an `include`. The schema's own
+     * comment says so («`ownerUserId`/`branchId` are bare»).
+     */
+    const ownerNames = await this.users.displayNamesForUserIds(
+      customers.map((c) => c.ownerUserId),
+    );
     // Explicit allow-list, not destructure-and-strip — same reasoning as
     // toMasked() above: what's returned is spelled out, not inferred from
     // what was removed.
@@ -639,6 +661,16 @@ export class CustomerService {
       source: customer.source,
       classification: customer.classification,
       ownerUserId: customer.ownerUserId,
+      /*
+       * ⛔ BESIDE the id rather than instead of it, and that is deliberate: the owner FILTER
+       * posts `ownerUserId` back, so the list still needs it on the wire. What changed is that
+       * the COLUMN renders the name — `check:rendered-identifiers` is the gate that keeps the
+       * two apart, and its budget is why the id is never what a reader sees.
+       *
+       * `null` when the owner's user row is gone, which is a real state: a `User` can be
+       * deactivated while the customers they signed up keep their `ownerUserId`.
+       */
+      ownerName: ownerNames.get(customer.ownerUserId) ?? null,
       createdAt: customer.createdAt,
       updatedAt: customer.updatedAt,
     }));

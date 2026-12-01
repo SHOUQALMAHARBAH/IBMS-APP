@@ -82,11 +82,31 @@ describe('owner decision 167/7 — the commission-rate window', () => {
     expect(code(SEED)).toContain('code: "commission-rate.read"');
   });
 
-  it('⛔ and the read code is granted to NOBODY — the standing rule, not an oversight', () => {
-    // Its own test with its own name, because this is the half a reader will question: her
-    // ruling's second clause says Compliance sees the rates, and they will not until an office
-    // grants this. Reported in the batch report; ⛔ not quietly granted here.
-    expect(rolesOf('commission-rate.read')).toEqual([]);
+  it('✅ and COMPLIANCE holds the read code — decision 181 ruling 1, answering the one open word', () => {
+    /*
+     * 🔴 THIS TEST ASSERTED THE OPPOSITE UNTIL 2026-12-01, AND IT WAS RIGHT TO.
+     *
+     * It read `toEqual([])` under the title «⛔ and the read code is granted to NOBODY — the
+     * standing rule, not an oversight», and its own comment said why: *«her ruling's second clause
+     * says Compliance sees the rates, and they will not until an office grants this. Reported in
+     * the batch report; ⛔ not quietly granted here»*.
+     *
+     * That report is what produced decision 181. Her ruling 1: «دور الالتزام الجاهز يحمل
+     * `commission-rate.read` ولا يحمل `commission-rate.manage`» — so 167/7's «الالتزام يرى النسب
+     * ولا يغيّرها» is expressible AND expressed, and the refusal this test pinned is gone.
+     *
+     * ⛔ COMPLIANCE ALONE, asserted as an exact set rather than a `toContain`. Message 64's own
+     * note predicted `[COMPLIANCE, MANAGER]`; 181 names one role, and MANAGER reaches both GET
+     * routes on the manage code already (asserted below), so a second grant would have no word
+     * behind it and 181 says «لا قياس عليه».
+     */
+    expect(rolesOf('commission-rate.read')).toEqual(['COMPLIANCE']);
+  });
+
+  it('⛔ and COMPLIANCE still does not hold the code that ALTERS a rate — both halves of her ruling', () => {
+    // The direction that makes the grant above a SPLIT rather than a restoration. 167/7 removed
+    // the manage code from Compliance; 181 gives back the reading and nothing else.
+    expect(rolesOf('commission-rate.manage')).not.toContain('COMPLIANCE');
   });
 
   it('and BOTH GET routes take either code, so no current reader lost the table', () => {

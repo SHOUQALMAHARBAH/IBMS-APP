@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { confirmThrough } from "./fixtures/base-style";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { expectAbsentWithin } from "./support/anchored";
@@ -287,6 +288,15 @@ test("revoking a device re-reads the list from the server", async ({ page }) => 
   await page.reload();
 
   await page.getByRole("button", { name: "Revoke trust for Office laptop" }).click();
+  /*
+   * ⚠️ A SECOND PRESS SINCE 2026-12-01 — message 65 §2 put a confirm dialog in front of this:
+   * revoking makes that machine step up again and nothing puts the trust back. ⚠️ And the
+   * per-device `aria-label` this test finds the control by is DELIBERATELY KEPT on the trigger —
+   * five identical «Revoke»s is what it was written to prevent.
+   */
+  // ⚠️ `secRevokeDevice` is 'Revoke' in English — READ off the dictionary, not guessed. The
+  // trigger's long `aria-label` is `secRevokeDeviceAria`, which is a different key.
+  await confirmThrough(page, "trusted-device-revoke", "Revoke");
   // Re-read, not spliced: the server decides what is still live.
   await expect(page.getByText("Office laptop")).toHaveCount(0);
   await expect(page.getByText("Unnamed device")).toBeVisible();

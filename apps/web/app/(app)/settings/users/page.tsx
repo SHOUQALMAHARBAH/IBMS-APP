@@ -22,6 +22,7 @@ import Link from 'next/link';
 import { errorStyle } from '../../../../components/auth/auth-form.styles';
 import {
   Card,
+  ConfirmButton,
   ErrorState,
   PageHeader,
   SkeletonList,
@@ -499,16 +500,22 @@ export default function UserAdminPage() {
                             >
                               {roleLabelForHeld(held)}
                               {isAdmin ? (
-                                <button
-                                  type="button"
+                                /* OWNER MESSAGE 65 §2 — taking a role off somebody changes
+                                   what they can do on their next request, and the grid gives no
+                                   way back except granting it again. */
+                                <ConfirmButton
+                                  variant="secondary"
+                                  size="sm"
                                   disabled={busy}
-                                  style={{ marginInlineStart: '0.4rem' }}
-                                  onClick={() =>
-                                    void run(() => revokeRole(u.id, held.id))
-                                  }
-                                >
-                                  {t('usrRevoke')}
-                                </button>
+                                  onConfirm={() => run(() => revokeRole(u.id, held.id))}
+                                  triggerLabel={t('usrRevoke')}
+                                  confirmLabel={t('usrRevoke')}
+                                  cancelLabel={t('commonCancel')}
+                                  heading={t('commonConfirmHeading')}
+                                  body={roleLabelForHeld(held)}
+                                  irreversibleNote={t('commonIrreversible')}
+                                  testId="user-role-revoke"
+                                />
                               ) : null}
                             </span>
                           ))

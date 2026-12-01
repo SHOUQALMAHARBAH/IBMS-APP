@@ -16,6 +16,7 @@ import { pageWindow, wholeSet, type Paginated } from '../../common/pagination';
 import { InsuranceProgramRepository } from '../../repositories/insurance-program.repository';
 import { RiskProfileRepository } from '../../repositories/risk-profile.repository';
 import { CustomerRepository } from '../../repositories/customer.repository';
+import { UserRepository } from '../../repositories/user.repository';
 import { AuditService } from '../audit/audit.service';
 import { canReadAllCustomerFileOwners } from '../../common/rbac-visibility.util';
 import { quantizeMoney } from '../../common/money.util';
@@ -57,6 +58,14 @@ export interface OpportunityDetailContext extends OpportunityContext {
    *  renders, so the two screens name one programme the same way. Null exactly when
    *  `insuranceProgramId` is null (a renewal opportunity has no programme). */
   insuranceProgramName: string | null;
+  /**
+   * The responsible employee's NAME — owner decision 183 rulings 1 and 2.
+   *
+   * ⛔ It is the CUSTOMER's owner: an opportunity has no owner column and ⛔ none is added
+   * («كل ما للعميل … يتبع مسؤوله»). `null` when that user's row is gone, which is a real state —
+   * a `User` can be deactivated while the customers they signed up keep their `ownerUserId`.
+   */
+  ownerName: string | null;
 }
 
 export interface OpportunityDetailView extends Opportunity {
@@ -89,6 +98,17 @@ export interface OpportunityDetailView extends Opportunity {
  * Placement/Manager/Executive (`customer-file.all-owners.read`) work the
  * whole book. Same pattern as InsuranceProgramService.
  */
+/**
+ * A list row: the opportunity, its customer, and the responsible employee's NAME.
+ *
+ * ⚠️ `ownerName` SITS BESIDE `customer.ownerUserId` RATHER THAN REPLACING IT, and both are on the
+ * wire for a reason: the owner FILTER posts the id back, and the COLUMN renders the name.
+ * `check:rendered-identifiers` is the gate that keeps the two apart.
+ */
+export type OpportunityListRow = OpportunityWithCustomer & {
+  ownerName: string | null;
+};
+
 @Injectable()
 export class OpportunityService {
   private readonly logger = new Logger(OpportunityService.name);
@@ -99,6 +119,9 @@ export class OpportunityService {
     private readonly riskProfiles: RiskProfileRepository,
     private readonly customers: CustomerRepository,
     private readonly audit: AuditService,
+    /* Owner decision 183 ruling 2 — the responsible employee's NAME. A REPOSITORY, so the
+       house rule («share the repository, never the service») holds. */
+    private readonly users: UserRepository,
   ) {}
 
   private canReachAnyCustomer(actor: AuthenticatedUser): boolean {
@@ -278,11 +301,13 @@ export class OpportunityService {
   async list(
     query: ListOpportunitiesQueryDto,
     actor: AuthenticatedUser,
-  ): Promise<Paginated<OpportunityWithCustomer>> {
+  ): Promise<Paginated<OpportunityListRow>> {
     if (query.customerId) {
       await this.assertCustomerVisible(query.customerId, actor);
       return wholeSet(
-        await this.opportunities.findManyByCustomerId(query.customerId),
+        await this.withOwnerNames(
+          await this.opportunities.findManyByCustomerId(query.customerId),
+        ),
       );
     }
 
@@ -295,7 +320,37 @@ export class OpportunityService {
       this.opportunities.findManyForActor(filter, window),
       this.opportunities.countForActor(filter),
     ]);
-    return { items: rows, total, page: window.page, pageSize: window.pageSize };
+    return {
+      items: await this.withOwnerNames(rows),
+      total,
+      page: window.page,
+      pageSize: window.pageSize,
+    };
+  }
+
+  /**
+   * The responsible employee's NAME on every row — owner decision 183 ruling 2.
+   *
+   * ⚠️ ONE QUERY FOR THE WHOLE PAGE. `Customer.ownerUserId` is a bare column rather than a
+   * relation, so the name cannot be joined; `displayNamesForUserIds` takes the page's ids at once.
+   * ⛔ A per-row `displayNameForUserId` would be a query per row — the `deriveInvoiceView` ruling
+   * this repository has now made three times.
+   *
+   * ⛔ AND THE OWNER IS THE CUSTOMER'S (183 ruling 1). There is no owner on `Opportunity` and none
+   * is added: «كل ما للعميل … يتبع مسؤوله».
+   */
+  private async withOwnerNames(
+    rows: readonly OpportunityWithCustomer[],
+  ): Promise<OpportunityListRow[]> {
+    const names = await this.users.displayNamesForUserIds(
+      rows.map((r) => r.customer.ownerUserId),
+    );
+    return rows.map((row) => ({
+      ...row,
+      /* `null` when the owner's user row is gone — a real state, since a `User` can be
+         deactivated while the customers they signed up keep their `ownerUserId`. */
+      ownerName: names.get(row.customer.ownerUserId) ?? null,
+    }));
   }
 
   async get(
@@ -322,6 +377,9 @@ export class OpportunityService {
         insuranceProgramId: opportunity.insuranceProgramId,
         customerId: opportunity.customerId,
         customerLegalName: customer.legalName,
+        /* The responsible employee, BY NAME — owner decision 183 ruling 2, on the head of the
+           opportunity's own file. ⛔ Never the id: `check:rendered-identifiers` is the gate. */
+        ownerName: await this.users.displayNameForUserId(customer.ownerUserId),
         insuranceProgramName: insuranceProgram?.riskProfile.siteLabel ?? null,
       },
     };

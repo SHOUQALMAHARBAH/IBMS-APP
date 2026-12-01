@@ -140,6 +140,58 @@ export const COMMON = {
     commonListDepartments: 'قائمة الأقسام',
     commonListBranches: 'قائمة الفروع',
     commonListRoles: 'قائمة الأدوار',
+
+    /*
+     * ---- THE DESIGN-SYSTEM BATCH'S OWN WORDS (message 65 §2-§5) --------------------------
+     *
+     * EVERY ONE OF THESE IS EITHER HERS, SLICED, OR ENGINEER-WRITTEN AND REGISTERED. Owner
+     * decision 180 ruling 1 lets the engineer write a small label; ruling 4 requires every one he
+     * writes to be in `docs/arabic-written-by-engineer.md`. The provenance is on each line.
+     */
+
+    /* ---- HERS, SLICED FROM A DECISION PAPER ---- */
+    // «شغلي اليوم» and «ابدأ جديد» are decision 182's own ruling 1, in her table.
+    commonMyWorkToday: 'شغلي اليوم',
+    commonStartNew: 'ابدأ جديد',
+    // «الخطوة التالية» is decision 182 ruling 5.
+    commonNextStep: 'الخطوة التالية',
+    // «الموظف المسؤول» is decision 183 ruling 4 — her own word, from the picture she approved.
+    commonResponsibleEmployee: 'الموظف المسؤول',
+
+    /* ---- HERS, SLICED FROM A SHIPPING STRING ---- */
+    // «هذا الشهر» ← `kpiCommissionThisMonth` «عمولة هذا الشهر (دينار أردني)».
+    commonThisMonth: 'هذا الشهر',
+    // «مخصّص» ← `slapCustom`, entire.
+    commonCustomPeriod: 'مخصّص',
+    // «من تاريخ» / «إلى تاريخ» ← `atFromLabel` / `atToLabel`, entire.
+    commonPeriodFrom: 'من تاريخ',
+    commonPeriodTo: 'إلى تاريخ',
+    // «حد المتابعة» ← `rfqNewThresholdLabel` «حد المتابعة (أيام عمل)», first segment.
+    commonFollowUpLimit: 'حد المتابعة',
+
+    /* ---- ENGINEER-WRITTEN (decision 180 ruling 1), each in the register ---- */
+    // The period picker's middle option. «هذا الشهر» is hers and this is its pair; there is no
+    // shipping string for it anywhere, measured.
+    commonLastMonth: 'الشهر الماضي',
+    // A filtered list that matched nothing. ⚠️ NOT `smNoRecords` «لا توجد سجلات.»: that says the
+    // records do not exist, and here they do — the search is hiding them.
+    commonNoMatches: 'لا شيء يطابق ما كتبت.',
+    // The confirm dialog. The heading names the act; this is the line under it.
+    commonConfirmHeading: 'تأكيد',
+    commonIrreversible: 'لا يمكن التراجع عن هذا الإجراء.',
+    // The three stage states, announced to a screen reader beside each node.
+    commonStageDone: 'تمّت',
+    commonStageCurrent: 'الحالية',
+    commonStageTodo: 'لم تبدأ',
+    // The delta chip's direction, announced beside the arrow.
+    commonRose: 'ارتفع',
+    commonFell: 'انخفض',
+    // The session-expiry warning. ⚠️ `errSessionExpired` «انتهت جلستك. ادخل مرة أخرى.» is for
+    // AFTER it ended; these are for before, which is a different thing to say.
+    commonSessionEndingHeading: 'جلستك قاربت على الانتهاء',
+    commonSessionEndingBody: 'ستنتهي جلستك بعد {minutes} دقيقة. اضغط «ابقَ في النظام» لمتابعة عملك.',
+    commonSessionEndingHard: 'ستنتهي جلستك بعد {minutes} دقيقة وتحتاج الدخول مرة أخرى. احفظ ما تعمل عليه الآن.',
+    commonStaySignedIn: 'ابقَ في النظام',
     // THE REFUSAL SENTENCE — the one place all 91 permission refusals are worded.
     // `{act}` is the screen's own act, in the language of the WORK rather than of the permission. The
     // grantor is named BY FUNCTION, never by role name: an office defines its own role names, so
@@ -488,6 +540,32 @@ export const COMMON = {
     commonListDepartments: 'the departments list',
     commonListBranches: 'the branches list',
     commonListRoles: 'the roles list',
+
+    /* ---- the design-system batch (message 65 §2-§5) ---- */
+    commonMyWorkToday: 'My work today',
+    commonStartNew: 'Start new',
+    commonNextStep: 'Next step',
+    commonResponsibleEmployee: 'Responsible employee',
+    commonThisMonth: 'This month',
+    commonCustomPeriod: 'Custom',
+    commonPeriodFrom: 'From',
+    commonPeriodTo: 'To',
+    commonFollowUpLimit: 'follow-up limit',
+    commonLastMonth: 'Last month',
+    commonNoMatches: 'Nothing matches what you typed.',
+    commonConfirmHeading: 'Confirm',
+    commonIrreversible: 'This action cannot be undone.',
+    commonStageDone: 'done',
+    commonStageCurrent: 'current',
+    commonStageTodo: 'not started',
+    commonRose: 'rose',
+    commonFell: 'fell',
+    commonSessionEndingHeading: 'Your session is about to end',
+    commonSessionEndingBody:
+      'Your session ends in {minutes} minutes. Press "Stay signed in" to carry on working.',
+    commonSessionEndingHard:
+      'Your session ends in {minutes} minutes and you will need to sign in again. Save what you are working on now.',
+    commonStaySignedIn: 'Stay signed in',
     permissionRefusal:
       'You do not hold permission to {act} — ask whoever manages permissions in your office. ({code})',
     permissionRefusalAnyOf:

@@ -173,45 +173,23 @@ PHANTOMS: dict[int, tuple[frozenset[str], str]] = {
 #
 # THE FLOOR ITSELF DID NOT MOVE and nothing in that account changed: ten characters everywhere,
 # her answer verbatim in decision 129 section 5, which is still its one home.
-KNOWN_MISSING: dict[int, str] = {
-    # AND IT REFILLED A THIRD TIME ON 2026-11-30, WITH DECISION 171.
-    #
-    # Its content reached this repository inside the owner's own work order (message 64 §4.5) and
-    # is built from that: «أعطِ الشاشة كاملة» on the roles screen with its removal, per screen,
-    # over a screen -> codes map DERIVED from the code, with a guard that fails if a page's code is
-    # missing from it; maker/checker pairs still needing two people at run time with a line under
-    # the control saying so; and a code added later landing green rather than joining roles that
-    # took the screen earlier. All four are built and tested.
-    #
-    # ⛔ WHAT IS NOT BUILT IS THE PAPER, and it is not written here. A decision file carries HER
-    # verbatim text, and all this session has is the work order's description of the ruling plus
-    # the one phrase it quotes. Writing the rest from a summary would put words in the register
-    # under her name — which is the single thing the register exists to prevent.
-    #
-    # ⟶ So the citation is declared, the gate stays green, and this entry goes STALE the day
-    #   `docs/decision-171-*.md` lands — which is the only thing that makes a declaration list
-    #   something other than a place to hide.
-    #
-    # AND DECISION 168 IS THE SECOND, ON THE SAME DAY AND FOR THE SAME REASON.
-    #
-    # Its content reached this repository inside the owner's own work order (message 64 §5):
-    # «تعطيل» and «إعادة تفعيل» for an office and an insurance company, for the platform operator;
-    # no deletion, a written reason, audited; the guard built FIRST so a deactivated office cannot
-    # be entered and an open session is refused on its next request; the new code held by the
-    # platform-operator role (decision 180 ruling 7) and by no office role. All of it is built.
-    #
-    # ⛔ The PAPER is not written here, for the reason 171's entry gives: a decision file carries
-    # her verbatim text, and a summary written under her name is the one thing this register must
-    # never contain.
-    168: (
-        "the platform operator's «تعطيل» / «إعادة تفعيل» for an office or an insurance company "
-        "-- built from message 64 §5; the paper is owed and this declaration fails the day it lands"
-    ),
-    171: (
-        "the roles screen's «give the whole screen» control -- built from message 64 §4.5; "
-        "the paper is owed and this declaration fails the day it lands"
-    ),
-}
+# ⟶ CLOSED 2026-12-01, AND BOTH ENTRIES DIED THE WAY THEY SAID THEY WOULD. The owner wrote
+#   both owed papers and they landed in message 65 §1:
+#   `docs/decision-168-office-deactivation.md` and `docs/decision-171-grant-whole-screen.md`.
+#   Each entry above had stated its own death condition in its own words -- *«this entry goes
+#   STALE the day `docs/decision-171-*.md` lands -- which is the only thing that makes a
+#   declaration list something other than a place to hide»* -- and that is exactly what
+#   happened: the file appeared, this gate said so by name, and the declaration came out.
+#
+#   THAT IS THE THIRD TIME (decision 33's chain, then 87 and 82, now 168 and 171) and it is
+#   the only evidence that matters about a list like this one. A declared gap that nobody can
+#   forget is a different object from a gap nobody wrote down, and the difference is visible
+#   only at the moment the gap closes. Both papers now carry HER verbatim text, which is what
+#   the entries refused to write from a summary -- so the refusal cost two weeks of a declared
+#   hole and bought a register that still contains only her words.
+#
+# EMPTY AGAIN, DELIBERATELY. The mechanism is the point, not the contents.
+KNOWN_MISSING: dict[int, str] = {}
 
 # ---------------------------------------------------------------------------------------
 # A DECISION THAT IS NEVER CITED ON ITS OWN DECLARES ITS OWN COUNTING METHOD.

@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { CustomerController } from './customer.controller';
 import { CustomerService } from './customer.service';
+import { RecordFileService } from './record-file.service';
+import { RecordFileRepository } from '../../repositories/record-file.repository';
 import { KycController } from './kyc.controller';
 import { KycService } from './kyc.service';
 import { ScreeningController } from './screening.controller';
@@ -25,6 +27,7 @@ import { AuditModule } from '../audit/audit.module';
 import { AuthModule } from '../auth/auth.module';
 import { SecurityModule } from '../security/security.module';
 import { ProspectModule } from '../prospect/prospect.module';
+import { PermissionsModule } from '../rbac/permissions.module';
 
 // WorkflowTransitionService and SlaTimerService come from the @Global()
 // WorkflowModule/SlaModule (each imported once in AppModule) — no explicit
@@ -44,6 +47,27 @@ import { ProspectModule } from '../prospect/prospect.module';
     // Validates a Customer's optional prospectId link (mirrors
     // ProspectModule's own leadId validation against LeadModule).
     ProspectModule,
+    /*
+     * 🔴 `RecordFileService` RESOLVES THE READER'S CODES, AND THIS IMPORT IS WHAT MAKES IT BOOT.
+     *
+     * It was missing, and CI step 29 is what said so: «Nest can't resolve dependencies of the
+     * RecordFileService (RecordFileRepository, CustomerRepository, UserRepository, ?)». ⚠️ The
+     * whole api failed to construct, so ~60 e2e FILES fell over at `createTestApp()` and each
+     * then reported `Cannot read properties of undefined (reading 'close')` from its own
+     * `afterAll` — a sweep that names a teardown and not the cause.
+     *
+     * ⛔ Nothing local could see it: a DI graph is resolved at RUNTIME, `tsc` is happy, and the
+     *   service's own unit tests construct it by hand with four stubs. `AuthModule` is imported
+     *   above and exports `UserRepository` and NOT `PermissionsService` — the same
+     *   non-transitivity that §5 already recorded one module over, in the direction nobody
+     *   checked.
+     *
+     * ⟶ `PermissionsModule` rather than `RbacModule`, for the reason that module's own header
+     *   gives: `RbacModule` imports `AuthModule`, so the dependency would be circular, and a
+     *   duplicated provider is worse than a cycle because `PermissionsService` holds a
+     *   60-second cache that a second instance would miss `invalidateCache()` on.
+     */
+    PermissionsModule,
   ],
   controllers: [
     CustomerController,
@@ -53,6 +77,10 @@ import { ProspectModule } from '../prospect/prospect.module';
   ],
   providers: [
     CustomerService,
+    /* Owner decisions 182/183 — the record-file read. Exported below so `OpportunityModule` can
+       reuse it rather than growing a second copy of the journey and the tab gating. */
+    RecordFileService,
+    RecordFileRepository,
     KycService,
     ScreeningService,
     LegacyImportService,
@@ -84,6 +112,9 @@ import { ProspectModule } from '../prospect/prospect.module';
   // visibility on Risk Profiles / Needs Assessments hung off it — reuses
   // this repository rather than duplicating a near-identical one (same
   // rationale as ProspectModule exporting ProspectRepository).
-  exports: [CustomerRepository],
+  /* `RecordFileService` is exported for `OpportunityModule` (owner decision 182): the journey,
+     the tab gating and the next-step rule are ONE implementation, and a second copy on the
+     opportunity side would drift the first time a stage moved. */
+  exports: [CustomerRepository, RecordFileService],
 })
 export class CustomerModule {}

@@ -44,6 +44,7 @@ import { hasPermission } from '../../../../lib/auth/permissions';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import {
+  ConfirmButton,
   ErrorState,
   PageHeader,
 } from '../../../../components/ui';
@@ -418,14 +419,21 @@ export default function EmailIntegrationPage() {
               >
                 {t('emailTestButton')}
               </button>
-              <button
-                type="button"
-                onClick={() => void runRevoke()}
+              {/* OWNER MESSAGE 65 §2 — revoking the mailbox connection drops the office's
+                  OAuth grant. Re-connecting means walking the consent screen again with the
+                  provider, which is not something this screen can undo. */}
+              <ConfirmButton
+                variant="secondary"
+                onConfirm={() => runRevoke()}
                 disabled={busy}
-                data-testid="email-revoke"
-              >
-                {t('emailRevokeButton')}
-              </button>
+                triggerLabel={t('emailRevokeButton')}
+                confirmLabel={t('emailRevokeButton')}
+                cancelLabel={t('commonCancel')}
+                heading={t('commonConfirmHeading')}
+                body={t('emailRevokeButton')}
+                irreversibleNote={t('commonIrreversible')}
+                testId="email-revoke"
+              />
             </div>
           ) : authUrl === null ? (
             <form

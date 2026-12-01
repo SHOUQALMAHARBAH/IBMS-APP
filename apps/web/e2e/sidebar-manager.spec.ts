@@ -93,7 +93,10 @@ test("expanding a group is remembered on the next page load", async ({ page }) =
   await page.goto("/customers");
 
   const sidebar = nav(page);
-  await sidebar.locator("summary", { hasText: "Finance" }).click();
+  // ⚠️ `[data-nav-group-toggle]` SINCE 2026-12-01 — message 65 §3 made the group heading a
+  // button and the group a region, because a `<details>` cannot animate (its content is
+  // `display: none` while closed). ⛔ The assertion itself is unchanged.
+  await sidebar.locator("[data-nav-group-toggle]", { hasText: "Finance" }).click();
   await expect(sidebar.getByRole("link", { name: "Client accounting" })).toBeVisible();
   await expectDecisionStored(page, "navGroupFinance", true);
 
@@ -115,7 +118,7 @@ test("collapsing a group is remembered too — the default does not win it back"
   // Closing the group the current route lives in is allowed: the stored
   // decision beats the active-route default, or the user could never collapse
   // the section they are working in.
-  await sidebar.locator("summary", { hasText: "Clients" }).click();
+  await sidebar.locator("[data-nav-group-toggle]", { hasText: "Clients" }).click();
   await expect(customers).toBeHidden();
   await expectDecisionStored(page, "navGroupClients", false);
 
@@ -161,7 +164,7 @@ test("the Manager's group order puts the book of business above administration",
   const sidebar = nav(page);
   // Lower-cased because the group headings are uppercased in CSS and
   // `innerText` reports the rendered text, not the source string.
-  const headings = await anchoredTexts(sidebar.locator("summary"));
+  const headings = await anchoredTexts(sidebar.locator("[data-nav-group-toggle]"));
   const order = headings.map((h) => h.trim().toLowerCase());
 
   // Not a full-sequence assertion — that would break on any future group — but

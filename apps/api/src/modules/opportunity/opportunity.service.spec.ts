@@ -10,6 +10,7 @@ import type { OpportunityRepository } from '../../repositories/opportunity.repos
 import type { InsuranceProgramRepository } from '../../repositories/insurance-program.repository';
 import type { RiskProfileRepository } from '../../repositories/risk-profile.repository';
 import type { CustomerRepository } from '../../repositories/customer.repository';
+import type { UserRepository } from '../../repositories/user.repository';
 import type { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { withDerivedPermissions } from '../../../test/fixtures/authenticated-user';
@@ -147,6 +148,16 @@ function makeDeps() {
       riskProfiles,
       customers,
       audit,
+      /*
+       * Owner decision 183 ruling 2 — the responsible employee's NAME.
+       * ⚠️ An empty Map, not undefined: `withOwnerNames` calls `.get()` on the result, and a
+       * stub returning undefined would throw inside `list()` and read as a product defect.
+       */
+      {
+        displayNamesForUserIds: () =>
+          Promise.resolve(new Map<string, string>()),
+        displayNameForUserId: () => Promise.resolve(null),
+      } as unknown as UserRepository,
     ),
     mocks: {
       createOpportunity,

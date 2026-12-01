@@ -207,6 +207,17 @@ DECLARED_RAW = {
         'FREE TEXT. `purpose String` on the RoPA entry — the processing purpose an '
         'officer wrote. NOT `ConsentRecord.purpose`, which is a Prisma ENUM and WAS '
         'a defect: same field name, two models, opposite answers.',
+    ('apps/web/app/(app)/page.tsx', 'n.kind'):
+        'NOT A RENDER AT ALL — it is a REACT KEY. The site is `id: `bell-${n.kind}`` '
+        'inside an object literal, and this matcher reads a `${x}` inside a template '
+        'literal the same way it reads a `{x}` in JSX, because the two are one '
+        'character apart. ⚠️ That blindness over-reports and can never under-report, '
+        'which is the safe direction for a gate, so it is DECLARED here rather than '
+        'loosened in the matcher: `<p>{`${n.kind}`}</p>` is a real render through a '
+        'template literal and must stay catchable. ⛔ The kind reaches the screen as '
+        'WORDS one line below, through `NOTIFICATION_LABEL_KEY` — the first version '
+        'of that row printed `String(n.kind)`, which is what the owner message-65 §4 '
+        'comment above it records.',
     ('apps/web/app/(app)/transaction-monitoring/page.tsx', 'r.patternType'):
         "DECISION 49's DECLARED FALLBACK, and it is rendered raw ON PURPOSE. The five "
         'declared patterns take their labels from '

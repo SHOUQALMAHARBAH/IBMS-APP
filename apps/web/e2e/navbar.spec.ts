@@ -221,11 +221,25 @@ test("the shell renders the signed-in organization's name, by language", async (
     ...ME,
     organizationName: { en: "GO Global", ar: "جو جلوبال" },
   });
-  // RE-POINTED: the organization's name went with the brand, into the rail's lockup as its
-  // subtitle, so the office is named ONCE rather than twice. The property — resolved at RENDER by
-  // the reader's language, never chosen by the server — is unchanged and is what the two
-  // assertions below still test.
-  const name = rail(page).locator("[data-organization-name]");
+  /*
+   * RE-POINTED TWICE, AND BOTH MOVES ARE RECORDED BECAUSE THE SECOND REVERSES THE FIRST.
+   *
+   * It first moved INTO the rail's lockup as the brand's subtitle, under a note here saying the
+   * office is then «named ONCE rather than twice». ⟶ It is in the TOP BAR now — owner message 65
+   * §3: *«the top bar carries the office name (already on the wire), the user, the bell and the
+   * language»* — and §3's own collapse is why that is the right way round: the rail collapses to
+   * icons and fades its words out, so the office name would have vanished exactly when the rail
+   * got narrow.
+   *
+   * ⛔ STILL NAMED ONCE. The count assertion below is what holds that — `toBeVisible` would pass
+   * with a copy left behind in the rail, which is the one-fact-two-homes defect decision 153
+   * ruling 1 removed from the opportunity card.
+   *
+   * The property itself — resolved at RENDER by the reader's language, never chosen by the
+   * server — is unchanged, and is what the assertions below still test.
+   */
+  await expect(page.locator("[data-organization-name]")).toHaveCount(1);
+  const name = navbar(page).locator("[data-organization-name]");
   await expect(name).toBeVisible();
   await expect(name).toHaveText("GO Global");
 
@@ -244,9 +258,15 @@ test("the shell renders NO organization name when the field is absent", async ({
   // that never mounted — and the absence is SCOPED to the navbar, never page-wide, which is the
   // rule decision 13 made unwritable.
   await openApp(page, ME);
-  const sidebar = rail(page);
-  await expect(sidebar).toBeVisible();
-  await expect(sidebar.locator("[data-organization-name]")).toHaveCount(0);
+  /*
+   * ⚠️ RE-POINTED TO THE TOP BAR (owner message 65 §3), WHERE THE FIELD NOW RENDERS — and that
+   * matters more than it looks. Left pointed at the RAIL this absence assertion would still have
+   * passed, and would have been proving that a thing which is never rendered there is not
+   * rendered there. A test that cannot fail is not an assertion.
+   */
+  const bar = navbar(page);
+  await expect(bar).toBeVisible();
+  await expect(bar.locator("[data-organization-name]")).toHaveCount(0);
   // NOT a placeholder: an organization name is the one string here a person reads as
   // authoritative, so inventing one would have the system assert something untrue about her
   // employer. ~80 spec mocks predate the field, which is why absent is a real state.

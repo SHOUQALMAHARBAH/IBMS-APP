@@ -496,6 +496,40 @@ async function mockRfqApi(
       opp.targetPremiumThreshold = b.targetPremiumThreshold;
       return route.fulfill({ status: 200, json: opp });
     }
+    /*
+     * 🔴 THE RECORD FILE — owner decisions 182/183, and it MUST come before the detail branch.
+     *
+     * `/opportunities/opp-1/file` matches this glob and does NOT match the `\/opp-1(\?|$)` test
+     * below, so before this branch existed the file read fell through to the LIST page at the
+     * bottom. A paginated list is a 200, so the screen's `catch` never ran; `journey` and `tabs`
+     * were `undefined` and the page threw during render — which CI step 25 reported as the
+     * HEADING being absent, twenty lines away from the cause.
+     *
+     * ⛔ The counts are zero and the journey stops at `customer`, deliberately: this fixture is
+     *   about the RFQ walk, and a file claiming records would make the tab numbers on this
+     *   screen disagree with the sections beneath them. `record-file.spec.ts` is where the
+     *   frame's own behaviour is proved.
+     */
+    if (/\/opportunities\/opp-1\/file(\?|$)/.test(url)) {
+      return route.fulfill({
+        status: 200,
+        json: {
+          ownerName: 'Lina Haddad',
+          tabs: [
+            { kind: 'rfqs', count: 1, href: '/rfqs?opportunityId=opp-1' },
+          ],
+          journey: [
+            { stage: 'customer', state: 'done', href: '/customers/cust-1' },
+            { stage: 'needs_assessment', state: 'current', href: null },
+            { stage: 'opportunity', state: 'done', href: null },
+            { stage: 'rfq', state: 'todo', href: null },
+            { stage: 'quotations', state: 'todo', href: null },
+            { stage: 'comparison', state: 'todo', href: null },
+          ],
+          nextStep: null,
+        },
+      });
+    }
     if (/\/opportunities\/opp-1(\?|$)/.test(url)) {
       return route.fulfill({ status: 200, json: opp });
     }

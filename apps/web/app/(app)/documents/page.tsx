@@ -20,6 +20,7 @@ import { ApiError } from '../../../lib/auth/api-client';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import {
   Card,
+  ConfirmButton,
   EmptyState,
   ErrorState,
   PageHeader,
@@ -341,9 +342,23 @@ export default function DocumentsPage() {
                           {t('docUnlockButton')}
                         </button>
                       ) : (
-                        <button type="button" onClick={() => onDelete(doc.id)}>
-                          {t('commonDelete')}
-                        </button>
+                        /* OWNER MESSAGE 65 §2 — deleting a document was one press with nothing
+                           between, on a screen whose version chain can hold the only copy of a
+                           signed schedule. ⚠️ The UNLOCK beside it is deliberately NOT wrapped:
+                           unlocking is reversible (the lock goes back on) and the delete it
+                           enables is the act that asks. */
+                        <ConfirmButton
+                          variant="secondary"
+                          size="sm"
+                          onConfirm={() => onDelete(doc.id)}
+                          triggerLabel={t('commonDelete')}
+                          confirmLabel={t('commonDelete')}
+                          cancelLabel={t('commonCancel')}
+                          heading={t('commonConfirmHeading')}
+                          body={doc.fileName}
+                          irreversibleNote={t('commonIrreversible')}
+                          testId="document-delete"
+                        />
                       )
                     ) : null}
                   </Td>

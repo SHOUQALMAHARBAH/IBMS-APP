@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { OpportunityService } from './opportunity.service';
+import { RecordFileService } from '../customer/record-file.service';
 import { CreateOpportunityDto } from './dto/create-opportunity.dto';
 import { ListOpportunitiesQueryDto } from './dto/list-opportunities-query.dto';
 import { SetTargetPremiumThresholdDto } from './dto/set-target-premium-threshold.dto';
@@ -24,7 +25,11 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 @ApiTags('opportunities')
 @Controller('opportunities')
 export class OpportunityController {
-  constructor(private readonly opportunities: OpportunityService) {}
+  constructor(
+    private readonly opportunities: OpportunityService,
+    /* Owner decisions 182/183 — shared with the customer file, never a second copy. */
+    private readonly recordFiles: RecordFileService,
+  ) {}
 
   @RequirePermissions('opportunity.create')
   @Post()
@@ -42,6 +47,25 @@ export class OpportunityController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.opportunities.list(query, user);
+  }
+
+  /**
+   * `GET /opportunities/:id/file` — owner decisions 182 and 183.
+   *
+   * The counted tabs, the journey bar, the ONE next step, and the responsible employee's NAME —
+   * which for an opportunity is its CUSTOMER's owner (decision 183 ruling 1: «كل ما للعميل …
+   * يتبع مسؤوله»), because ⛔ no owner column is added to `Opportunity`.
+   *
+   * ⚠️ DECLARED BEFORE `@Get(':id')`, or `file` is parsed as an opportunity id — the ordering rule
+   * `customer.controller.ts` records for its own two prefix routes.
+   *
+   * ⛔ ON THE SCREEN'S OWN CODE AND NO NEW ONE, with each tab gated again inside
+   * `record-file.service.ts`.
+   */
+  @RequirePermissions('opportunity.read')
+  @Get(':id/file')
+  file(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.recordFiles.forOpportunity(user, id);
   }
 
   @RequirePermissions('opportunity.read')

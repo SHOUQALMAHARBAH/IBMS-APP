@@ -8,6 +8,7 @@ import { DEFAULT_PAGE_SIZE } from '../../common/pagination';
 import { CustomerService } from './customer.service';
 import type { CustomerRepository } from '../../repositories/customer.repository';
 import type { ProspectRepository } from '../../repositories/prospect.repository';
+import type { UserRepository } from '../../repositories/user.repository';
 import type { AuditService } from '../audit/audit.service';
 import type { EncryptionService } from '../security/encryption.service';
 import type { SensitiveFieldRevealService } from '../security/sensitive-field-reveal.service';
@@ -149,6 +150,17 @@ function makeDeps() {
       encryption,
       reveal,
       duplicateWarnings,
+      /*
+       * Owner decision 183 ruling 2 — the responsible employee's NAME on the customer list.
+       * ⚠️ `displayNamesForUserIds` returns a MAP, and a stub returning undefined would make
+       * `ownerNames.get(...)` throw inside `list()` — which reads as a product defect. An empty
+       * Map is the honest default: every row's `ownerName` is then null, which is the real state
+       * for a deactivated owner.
+       */
+      {
+        displayNamesForUserIds: () =>
+          Promise.resolve(new Map<string, string>()),
+      } as unknown as UserRepository,
       kycRecords,
       screening,
       countries,

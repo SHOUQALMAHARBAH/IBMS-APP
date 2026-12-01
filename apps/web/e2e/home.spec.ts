@@ -58,7 +58,7 @@ test("home page greets the signed-in user and shows the primary nav", async ({ p
   await expect(leads).toHaveCount(1);
   await expect(leads).toBeHidden();
 
-  await nav.locator("summary", { hasText: "New business" }).click();
+  await nav.locator("[data-nav-group-toggle]", { hasText: "New business" }).click();
   await expect(leads).toBeVisible();
   await expect(nav.getByRole("link", { name: "Leads" })).toBeVisible();
 });

@@ -1,0 +1,42 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Cover</title>
+<style>
+html,body{margin:0;background:var(--surface-page)}
+.cv{position:relative;width:960px;height:288px;overflow:hidden;background:var(--surface-page)}
+.cv svg{position:absolute;inset:0}
+.navy{fill:var(--brand-800)} .blue{fill:var(--brand-600)} .tint{fill:var(--brand-100)} .amber{fill:var(--accent)}
+.arc-a{fill:none;stroke:var(--brand-600);stroke-width:16;stroke-linecap:round}
+.arc-b{fill:none;stroke:var(--brand-300);stroke-width:8;stroke-linecap:round}
+.arc-c{fill:none;stroke:var(--on-brand);stroke-width:4;stroke-linecap:round}
+.r-xl{rx:var(--radius-xl)}
+.name{position:absolute;left:22px;bottom:22px;max-width:440px;font-family:var(--font-sans);direction:rtl;text-align:left}
+.name h1{margin:0;font-size:104px;line-height:.95;font-weight:800;color:var(--brand-800)}
+.name p{margin:12px 0 0;font-size:14px;color:var(--ink-secondary)}
+</style></head>
+<body>
+<div class="cv">
+<svg viewBox="0 0 960 288" width="960" height="288" aria-hidden="true">
+<!--
+blocks: navy (brand-800) slab 336x288 bleeding top/right · blue (brand-600) 132x152 · tint (brand-100) 132x120 · amber (accent) disc r=22 — corners radius-xl
+arrangement: one tall slab with two satellites stacked on its inner side, the amber point sitting in the gap of the arcs
+pattern: literal motif — the logo's open arc (a circle with a gap where the amber point sits) repeated as three concentric arcs; chosen because the mark itself is an arc broken by one amber point
+steps/radii: offsets 22 (space-5) and 16 (space-4); arc strokes 16/8/4; radius-xl on blocks
+-->
+<rect class="tint r-xl" x="492" y="22" width="120" height="120"/>
+<rect class="blue r-xl" x="492" y="158" width="120" height="152"/>
+<rect class="navy" x="624" y="0" width="336" height="288"/>
+<g transform="translate(792 150)">
+ <circle class="arc-a" r="104" stroke-dasharray="560 94" transform="rotate(-60)"/>
+ <circle class="arc-b" r="72" stroke-dasharray="380 72" transform="rotate(-60)"/>
+ <circle class="arc-c" r="40" stroke-dasharray="200 52" transform="rotate(-60)"/>
+ <circle class="amber" cx="0" cy="-104" r="22"/>
+ <circle class="amber" cx="0" cy="0" r="12"/>
+</g>
+</svg>
+<div class="name"><h1>وسيط 360</h1><p>نظام عربي أولاً لمكاتب وساطة التأمين المرخّصة في الأردن.</p></div>
+</div>
+<script></script>
+</body>
+</html>

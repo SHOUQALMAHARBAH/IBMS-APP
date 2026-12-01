@@ -15,6 +15,12 @@ That report closed with the sentence this script exists to answer:
     "The number to watch is the 14, not the individual routes: a fifteenth unguarded route that is
      NOT self-service is the defect, and nothing counts them today."
 
+⟶ AND THE FIFTEENTH ARRIVED ON 2026-12-01: `GET /home` (owner decision 182 ruling 1). It IS
+self-service, by the same argument `GET /notifications` makes, and the sentence above is what made
+that a DECLARATION with a reason rather than a number nobody reconciled. The figure is 15 now; the
+paragraph is kept as written because the 14 is the measurement it was taken from, and a figure's
+unit includes the date it was taken.
+
 Nothing counted them. So a new handler written with no decorator at all — the easiest mistake in a
 NestJS controller, because it compiles, serves and looks finished — joined the fourteen in silence.
 
@@ -222,6 +228,19 @@ DECLARED_SELF_SERVICE: dict[str, str] = {
     "modules/company/company-record.controller.ts:ownRecord": "reads the caller's OWN organization's registry record — the controller's own comment records that there is no `:id`, so the route cannot be asked about another company at all",
     "modules/compliance-risk/conflict-of-interest.controller.ts:declare": "files the caller's OWN conflict-of-interest disclosure — OWNER DECISION 80, cited at `conflict-of-interest.controller.ts`: a code here would be a checkbox an office could uncheck, leaving the person who HAS the conflict as the one person unable to say so. The GET beside it IS gated",
     "modules/notification/notification.controller.ts:list": "lists the caller's OWN notifications — and the filtering is per SOURCE inside `notification.service.ts`, on the permission guarding each source's own screen, so every signed-in user gets an answer and what is in it depends on what they may already open",
+    # AND A FIFTEENTH ON 2026-12-01, which is the same route shape one surface over.
+    #
+    # ⚠️ THE FIGURE ABOVE MOVED 14 -> 15, AND THIS GATE'S OWN HEADER SAYS WHY THAT IS THE THING
+    # TO WATCH: *«a fifteenth unguarded route that is NOT self-service is the defect»*. This one
+    # IS self-service, by the same argument `GET /notifications` makes and for the same reason —
+    # and the argument is checkable rather than asserted: `home.config.ts` names a permission
+    # against EVERY source, `HomeService` filters on them before any query runs, and an office
+    # that has granted a role nothing gets `{ work: [], figures: [], create: [], bookWide: [] }`.
+    #
+    # ⛔ Gating the route instead would make the home screen 403 for the ordinary starting state
+    # decision 131 creates (a new office holds `OFFICE_ADMINISTRATOR` and nothing else), which is
+    # the one screen a person reaches before they can reach any other.
+    "modules/home/home.controller.ts:forUser": "the caller's OWN home screen (owner decision 182 ruling 1) — and the filtering is per SOURCE inside `home.service.ts`, on the permission guarding each source's own screen, exactly as `GET /notifications` does. ⛔ No permission code exists for it: owner message 65's standing rule for §4-§5 is that every new read is guarded by the permission the record's own screen already needs",
 }
 
 

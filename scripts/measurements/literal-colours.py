@@ -102,6 +102,20 @@ DECLARED = {
     # White at alpha on the one surface that stays dark in both themes. The site's own comment
     # already records the reason: there is no token for "a sixth of the surface above me".
     "apps/web/components/ui/BrandPitch.tsx|rgba(": 2,
+    # THE TWO SCRIMS — `ConfirmDialog`'s backdrop and `SidePanel`'s (message 65 §2). The same
+    # reason `IdleLockOverlay`'s is declared three entries up: a scrim darkens whatever is behind
+    # it, so it must NOT follow the theme — one that lightens in dark mode stops being a scrim.
+    #
+    # ⚠️ AND IT IS NOT THE `opacity`-AS-MUTING DEFECT EITHER, which `check:opacity-muting`
+    # refuses one gate over. That one takes a TOKEN and multiplies it, producing a colour this
+    # product never declared and axe measures the blend of. This is a translucent BLACK LAYER over
+    # a page, which is a different operation: nothing under it changes colour, it is covered.
+    #
+    # ⛔ And a `--scrim` token was NOT minted to make this pass. The design system's `tokens.json`
+    # has no such token, `check:design-tokens` fails on any property this file declares that the
+    # design system does not know about, and adding one to satisfy a gate is what the paragraph
+    # at the bottom of this script names as the thing never to do.
+    "apps/web/components/ui/design-system.styles.ts|rgba(": 2,
 }
 
 # Planted inputs that prove the matcher. Each is (source, how many colours it must find).

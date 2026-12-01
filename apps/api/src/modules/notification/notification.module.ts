@@ -22,5 +22,15 @@ import { PermissionsModule } from '../rbac/permissions.module';
     NotificationRepository,
     OrganizationRepository,
   ],
+  /**
+   * ⚠️ EXPORTED FOR `HomeModule` (owner decision 182), AND THE SERVICE RATHER THAN THE
+   * REPOSITORY.
+   *
+   * The house rule is to share a REPOSITORY and never a service — but the thing the home screen
+   * needs from here is precisely the GATING, which lives in the service: *«you are only notified
+   * about work you could already open»*. Reaching past it to `NotificationRepository` would hand
+   * the home screen counts the bell itself would have withheld.
+   */
+  exports: [NotificationService],
 })
 export class NotificationModule {}

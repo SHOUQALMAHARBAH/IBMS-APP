@@ -68,7 +68,15 @@ export function createOpportunity(
  *  arrived from the sidebar has none in hand. The customer-scoped branch carries it too, so
  *  there is one row shape rather than one per branch. */
 export interface OpportunityListRow extends Opportunity {
-  customer: { id: string; legalName: string };
+  customer: { id: string; legalName: string; ownerUserId: string };
+  /**
+   * The responsible employee, BY NAME — owner decision 183 rulings 1 and 2.
+   *
+   * ⛔ It is the CUSTOMER's owner: an opportunity has no owner column and none is added. `null`
+   * when that user's row is gone, which is a real state — a `User` can be deactivated while the
+   * customers they signed up keep their `ownerUserId`.
+   */
+  ownerName: string | null;
 }
 
 /** One customer's opportunities. Unwrapped to an array so this function keeps the shape its

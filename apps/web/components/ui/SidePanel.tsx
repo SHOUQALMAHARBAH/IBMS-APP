@@ -1,0 +1,157 @@
+'use client';
+
+import { useCallback, useEffect, useId, useRef } from 'react';
+import type { ReactNode } from 'react';
+
+import { Button } from './Button';
+import type { DataAttributes } from './data-attributes';
+import {
+  panelScrim,
+  sidePanel,
+  sidePanelFooter,
+  sidePanelHead,
+  sidePanelHeading,
+  sidePanelInner,
+  sidePanelScroll,
+} from './design-system.styles';
+
+/*
+ * A LONG FORM, BESIDE THE LIST IT BELONGS TO. Owner message 65 §2; owner decision 166 ruling 5
+ * puts the leads intake form and the transitions log in side panels.
+ *
+ * ## WHY A PANEL AND NOT A SECOND SCREEN
+ *
+ * Decision 182 is about one thing: «مش ادخل سبعين شاشة». A form that takes over the page loses
+ * the reader's place in the list, their filter and their scroll position — which is the same
+ * reason `DetailPanel` opens a row's detail IN PLACE rather than navigating.
+ *
+ * ⛔ AND IT IS NOT `DetailPanel`. That one expands a row INSIDE the table, in flow, two columns
+ * wide, for READING. This one slides over the page edge for WRITING, and takes focus while it is
+ * open because a form that does not take focus is a form a keyboard reader cannot reach.
+ *
+ * ## IT IS THE RIGHT EDGE IN ARABIC AND THE LEFT IN ENGLISH, WITHOUT A DIRECTION PROP
+ *
+ * `inset-inline-end: 0` and a `translateX(100%)` off-screen start: the logical property mirrors
+ * itself, and the transform follows the writing direction because the browser flips the X axis
+ * in RTL. ⛔ A `right: 0` plus a per-language branch is what this replaces, and it is the shape
+ * that has already produced a mirrored-wrong layout here once.
+ *
+ * ## ⚠️ AND IT SHARES `ConfirmDialog`'s FOCUS RULES BUT NOT ITS DEFAULT
+ *
+ * Focus goes in and comes back, Tab is trapped, Escape closes. The difference: focus lands on the
+ * FIRST FIELD rather than on the cancel button, because the reader opened this to type. A dialog
+ * asks a question; a panel takes dictation.
+ */
+
+const FOCUSABLE =
+  'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
+
+export interface SidePanelProps extends DataAttributes {
+  open: boolean;
+  heading: string;
+  closeLabel: string;
+  onClose: () => void;
+  children: ReactNode;
+  /** Sticky actions at the foot, e.g. save and cancel. */
+  footer?: ReactNode;
+  testId?: string;
+}
+
+export function SidePanel({
+  open,
+  heading,
+  closeLabel,
+  onClose,
+  children,
+  footer,
+  testId = 'side-panel',
+  ...dataAttributes
+}: SidePanelProps) {
+  const headingId = useId();
+  const panel = useRef<HTMLDivElement | null>(null);
+  const returnTo = useRef<Element | null>(null);
+
+  const close = useCallback(() => onClose(), [onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    returnTo.current = document.activeElement;
+    /*
+     * FOCUS LANDS ON THE FIRST FIELD. ⚠️ `FOCUSABLE` lists the form controls BEFORE `button`
+     * deliberately, and `querySelector` returns the first match in DOCUMENT order rather than
+     * selector order — so this takes the first focusable node of any kind, which in a form panel
+     * is the first field. The ordering in the string documents intent; the DOM decides.
+     */
+    const first = panel.current?.querySelector<HTMLElement>(FOCUSABLE);
+    (first ?? panel.current)?.focus();
+    return () => {
+      const back = returnTo.current;
+      if (back instanceof HTMLElement) back.focus();
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const nodes = panel.current?.querySelectorAll<HTMLElement>(FOCUSABLE);
+      if (!nodes || nodes.length === 0) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open, close]);
+
+  if (!open) return null;
+
+  return (
+    <>
+      <div style={panelScrim} data-testid={`${testId}-scrim`} onMouseDown={close} />
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={headingId}
+        tabIndex={-1}
+        style={sidePanel}
+        data-testid={testId}
+        {...dataAttributes}
+      >
+        <div style={sidePanelHead}>
+          <h2
+            id={headingId}
+            style={sidePanelHeading}
+          >
+            {heading}
+          </h2>
+          <Button variant="ghost" size="sm" onClick={close} aria-label={closeLabel}>
+            {closeLabel}
+          </Button>
+        </div>
+        <div style={sidePanelInner}>
+          <div style={sidePanelScroll}>{children}</div>
+          {footer ? (
+            <div
+              style={sidePanelFooter}
+            >
+              {footer}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </>
+  );
+}

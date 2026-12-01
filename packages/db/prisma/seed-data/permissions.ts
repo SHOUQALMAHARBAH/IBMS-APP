@@ -990,9 +990,26 @@ const finance: PermissionSeed[] = [
      * `POST /commission/agreements` and `GET /commission/agreements` alike, so removing it from a
      * role took away both halves at once.
      *
-     * ⛔ NO ROLES. See the note on `commission-rate.manage` above for the one word this turns on.
      * ⛔ And nothing about the COMPUTATION is touched — her ruling says so, and this code gates
      * two GET routes.
+     *
+     * ## ✅ OWNER DECISION 181 RULING 1 (30 Nov 2026) — THE ONE WORD IS ANSWERED, AND IT IS THE READ
+     *
+     * The note above stated the fork and refused to pick a side: *«if «والمكتب يمنحها إن أراد»
+     * refers only to the manage code, then `commission-rate.read` wants `roles: [COMPLIANCE,
+     * MANAGER]` and that is ONE LINE here, hers to authorise»*. She authorised it — «دور الالتزام
+     * الجاهز يحمل `commission-rate.read` ولا يحمل `commission-rate.manage`» — so «الالتزام يرى
+     * النسب ولا يغيّرها» has an expression for the first time since 167/7 landed.
+     *
+     * ⛔ AND IT IS COMPLIANCE ALONE, NOT THE `[COMPLIANCE, MANAGER]` THAT NOTE PREDICTED. Decision
+     * 181 names one role. MANAGER needs nothing: both GET routes are an ANY-OF over
+     * ('commission-rate.manage', 'commission-rate.read') and MANAGER holds the manage code, so it
+     * has reached the rate window all along. Adding the read there would be a SECOND grant with no
+     * word behind it, and 181's own ruling says «لا قياس عليه».
+     *
+     * ⚠️ AND IT REACHES THE DEMO OFFICE ALONE, which her ruling states: the eleven legacy roles are
+     * seeded into `DEFAULT_ORGANIZATION_ID` only, so a real new office still starts with
+     * `OFFICE_ADMINISTRATOR` and decides this for itself (decision 131, untouched).
      */
     code: "commission-rate.read",
     module: "finance",
@@ -1000,7 +1017,7 @@ const finance: PermissionSeed[] = [
       "Read the governed commission rate agreements/table (read-only; altering one is a separate permission)",
     // OWNER DECISION 131 — the day it ships, so every office administrator is told it exists.
     introducedAt: "2026-11-30",
-    roles: [],
+    roles: [COMPLIANCE],
   },
   {
     code: "commission-override.raise",

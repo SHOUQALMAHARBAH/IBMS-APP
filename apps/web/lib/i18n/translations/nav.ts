@@ -10,6 +10,17 @@ export const NAV = {
     switchToEnglish: 'English',
     signOut: 'تسجيل الخروج',
     navPrimaryAria: 'التنقّل الرئيسي',
+    /*
+     * THE RAIL'S COLLAPSE CONTROL — owner message 65 §3. Engineer-written (decision 180 ruling 1)
+     * and registered in `docs/arabic-written-by-engineer.md`; measured first, no shipping string
+     * anywhere names folding a sidebar.
+     *
+     * ⚠️ TWO KEYS, NOT ONE. The control's accessible name has to say what pressing it WILL do,
+     * and that is the opposite sentence in each state. One key would make it announce «collapse»
+     * while it expands.
+     */
+    navCollapseRail: 'طيّ القائمة الجانبية',
+    navExpandRail: 'توسيع القائمة الجانبية',
     navbarAria: 'الحساب والإعدادات',
     themeLabel: 'المظهر',
     themeLight: 'فاتح',
@@ -187,6 +198,10 @@ export const NAV = {
     switchToEnglish: 'English',
     signOut: 'Sign out',
     navPrimaryAria: 'Primary',
+    /* The rail's collapse control (message 65 §3) — two keys, because the name must say what
+       pressing it will do and that is the opposite sentence in each state. */
+    navCollapseRail: 'Collapse the sidebar',
+    navExpandRail: 'Expand the sidebar',
     navbarAria: 'Account and settings',
     themeLabel: 'Theme',
     themeLight: 'Light',

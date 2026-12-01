@@ -5,11 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { formatNumber } from '../../lib/i18n/format';
 import {
+  NOTIFICATION_LABEL_KEY,
   listNotifications,
   type NotificationFeed,
-  type NotificationKind,
 } from '../../lib/notification/notification-api';
-import type { TranslationKey } from '../../lib/i18n/translations';
 import { newPermissionSentence } from '../../lib/notification/new-permission-sentence';
 
 /*
@@ -27,24 +26,6 @@ import { newPermissionSentence } from '../../lib/notification/new-permission-sen
  * us. The trigger keeps `aria-expanded` so a screen reader knows the panel
  * exists and whether it is open.
  */
-
-const LABEL_KEY: Record<NotificationKind, TranslationKey> = {
-  sla_overdue: 'notifSlaOverdue',
-  claim_followup: 'notifClaimFollowup',
-  aml_alert: 'notifAmlAlert',
-  screening_match: 'notifScreeningMatch',
-  service_request_assigned: 'notifServiceRequestAssigned',
-  customer_pending_kyc: 'notifCustomerPendingKyc',
-  kyc_awaiting_decision: 'notifKycAwaitingDecision',
-  new_permission: 'notifNewPermission',
-  // OWNER DECISION 167/10. This is a total `Record<NotificationKind, TranslationKey>`, so the
-  // COMPILER demanded these three the moment the union grew — which is the mechanism
-  // `notification-kinds-parity.spec.ts` exists to back up one level out, where the union is
-  // hand-copied and the compiler cannot see the api at all.
-  claim_new: 'notifClaimNew',
-  policy_awaiting_check: 'notifPolicyAwaitingCheck',
-  recommendation_awaiting_disclosure: 'notifRecommendationAwaitingDisclosure',
-};
 
 const triggerStyle: CSSProperties = {
   position: 'relative',
@@ -203,7 +184,7 @@ export function NotificationBell() {
                     router.push(item.href);
                   }}
                 >
-                  <span>{t(LABEL_KEY[item.kind])}</span>
+                  <span>{t(NOTIFICATION_LABEL_KEY[item.kind])}</span>
                   <span style={countStyle}>{formatNumber(item.count, language)}</span>
                 </button>
                 {/*

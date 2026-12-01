@@ -75,7 +75,12 @@ SITE = re.compile(r"style=\{\{")
 # `policy.recommendation` that `PolicyView` has never carried. Its two `style={{…}}` objects went
 # with it. ⛔ NOT a sweep and ⛔ nothing was hoisted: a dead section's styles fall out when the
 # section does. The DOWN direction demanded this by name on the commit that earned it.
-SCREEN_BUDGET = 1043
+# ⟶ 1043 -> 1042 on 2026-12-01 (message 65 §2): seven one-click irreversible acts became
+#   `ConfirmButton`, and `settings/users`' revoke carried an inline `marginInlineStart` that went
+#   with it. A ratchet tightened by a conversion rather than by a sweep.
+# ⟶ 1042 -> 1040 the same day (message 65 §4): the home screen's three layers replaced a grid of
+#   cards, and its two remaining inline objects went into `app.styles.ts` with the rest.
+SCREEN_BUDGET = 1040
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
@@ -122,7 +127,21 @@ SCREEN_BUDGET = 1043
 # sentence is not. Its first version wrote the style object at the call site and this gate caught it
 # immediately, 127 -> 128. ⟶ The declaration moved to `components/ui/field.styles.ts` and BOTH
 # users now read it, so one appearance has one home and the count fell instead of rising.
-UI_BUDGET = 126
+# ⟶ 126 -> 125 on 2026-12-01 (message 65 §2), AND THE DIRECTION IS THE POINT.
+#
+#   That batch added ELEVEN primitives to `components/ui/` carrying 53 inline sites between
+#   them, which would have taken this figure to 179 — and this gate's own text permits exactly
+#   that («Raise this ONLY for a new primitive, in the commit that adds it»).
+#
+#   ⛔ It was refused, because message 61 already paid for the lesson one object at a time:
+#   `FieldError` took it 127 -> 128, the declaration moved to `field.styles.ts`, and the figure
+#   came back to 126 — *a fall earned by a rise being refused*. So the whole batch's styling went
+#   into `design-system.styles.ts`, which this gate deliberately does not read.
+#
+#   AND IT FELL RATHER THAN HOLDING, by one, which nobody planned: moving the batch's styles out
+#   meant `VISUALLY_HIDDEN` got a home, and `Skeleton.tsx` had been carrying the ONLY copy of
+#   that block inline. Eleven new primitives, and the count went DOWN.
+UI_BUDGET = 125
 
 UI_DIR = pathlib.Path("apps/web/components/ui")
 

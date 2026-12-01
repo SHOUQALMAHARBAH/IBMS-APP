@@ -140,10 +140,46 @@ def dated(lines: list[str], i: int) -> bool:
     return False
 
 
+# ---------------------------------------------------------------------------------------
+# VERBATIM OWNER TEXT, WHICH IS NOT OURS TO DATE OR REWORD.
+#
+# `docs/decision-*.md` carries the owner's own papers, copied BYTE FOR BYTE — and
+# `check:decision-index` pins each paper's `## القرار بجملة` section to its index row, so a
+# single edited character in one fails that gate by name. There is therefore no version of
+# "add a measurement date beside the claim" that is available here.
+#
+# ⟶ So a matcher hit inside her text is declared, with the phrase and the reason. Each entry is
+#   checked in BOTH directions: an entry whose line no longer matches is reported STALE, so this
+#   list cannot outlive the sentence it excuses — the property `KNOWN_MISSING` in
+#   `decision-index-fit.py` has now demonstrated three times by closing on schedule.
+#
+# ⛔ AND THE BUDGET IS NOT RAISED INSTEAD. "MAY ONLY FALL" exists so a ceiling cannot absorb new
+# rot, and this is the opposite of rot: an unedited owner document whose own date is in its
+# title. Raising the figure would spend the ratchet on something that was never a finding.
+#
+# ⚠️ IT IS NOT A WHOLE-DIRECTORY EXEMPTION EITHER. Other decision papers DO contribute real
+# undated claims to the figure today (`decision-98-...` carries three), and those are engineer
+# measurement notes inside a paper rather than her ruling — exactly the class that rots. A
+# `docs/decision-*.md` skip would have silenced all of them to spare one false positive.
+# ---------------------------------------------------------------------------------------
+VERBATIM_OWNER_TEXT: dict[tuple[str, int], str] = {
+    ("docs/decision-171-grant-whole-screen.md", 32): (
+        "«report codes that belong to no screen» — her engineer note is INSTRUCTING a "
+        "measurement, not asserting that something is missing. `no screen` matches the phrase "
+        "and the claim class does not apply at all."
+    ),
+}
+
+
+STALE_DECLARATIONS: list[str] = []
+
+
 def scan() -> tuple[list[tuple[str, int, str, str]], int]:
     shapes = [(re.compile(p, re.I), name) for p, name in CLAIM_SHAPES]
     undated: list[tuple[str, int, str, str]] = []
     total = 0
+    seen_declared: set[tuple[str, int]] = set()
+    stale: list[str] = []
     for path in corpus():
         lines = path.read_text(encoding="utf-8").splitlines()
         for i, line in enumerate(lines):
@@ -153,12 +189,23 @@ def scan() -> tuple[list[tuple[str, int, str, str]], int]:
                 if hit:
                     if any(a <= hit.start() and hit.end() <= b for a, b in quoted):
                         break  # quoted, not claimed
+                    rel = str(path).replace("\\", "/")
+                    if (rel, i + 1) in VERBATIM_OWNER_TEXT:
+                        seen_declared.add((rel, i + 1))
+                        break  # her words, declared above
                     total += 1
                     if not dated(lines, i):
-                        undated.append(
-                            (str(path).replace("\\", "/"), i + 1, name, line.strip()[:120])
-                        )
+                        undated.append((rel, i + 1, name, line.strip()[:120]))
                     break
+
+    # THE OTHER DIRECTION: a declaration whose line no longer matches is stale.
+    for key, why in sorted(VERBATIM_OWNER_TEXT.items()):
+        if key not in seen_declared:
+            stale.append(
+                f"{key[0]}:{key[1]} is declared as verbatim owner text and no longer matches "
+                f"any claim shape -- remove the entry ({why[:60]}...)"
+            )
+    STALE_DECLARATIONS[:] = stale
     return undated, total
 
 
@@ -195,6 +242,12 @@ def main() -> int:
 
     if check:
         print()
+        # A STALE DECLARATION FAILS BEFORE THE FIGURE DOES. An excuse that outlives the
+        # sentence it excuses is the one way this list could become a place to hide.
+        if STALE_DECLARATIONS:
+            for line in STALE_DECLARATIONS:
+                print(f"FAIL: {line}")
+            return 1
         if len(undated) > BUDGET:
             print(f"FAIL: {len(undated)} undated absence claims against a budget of {BUDGET}.")
             print("An absence claim rots. Date it where it is written, or re-measure and correct it.")

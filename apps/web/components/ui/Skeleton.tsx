@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react';
 
+import { VISUALLY_HIDDEN } from './a11y.styles';
+
 /*
  * The LOADING state of the four every data screen must implement (frontend
  * directive §2). A skeleton stands in for the shape that is coming, so the
@@ -39,18 +41,11 @@ export function Skeleton({
 export function SkeletonList({ rows = 4, label }: { rows?: number; label: string }) {
   return (
     <div role="status" aria-live="polite" style={{ display: 'grid', gap: 'var(--space-3)' }}>
-      <span
-        style={{
-          position: 'absolute',
-          width: 1,
-          height: 1,
-          overflow: 'hidden',
-          clip: 'rect(0 0 0 0)',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {label}
-      </span>
+      {/* ⚠️ THE BLOCK THIS USED TO INLINE IS NOW `VISUALLY_HIDDEN` IN `a11y.styles.ts`, and it
+          moved because a second caller appeared (`KpiTile`'s delta direction). Its header
+          records what went wrong on the way: that caller first reached for `className="sr-only"`,
+          a class this project does not define, which renders the text in plain sight. */}
+      <span style={VISUALLY_HIDDEN}>{label}</span>
       {Array.from({ length: rows }, (_, i) => (
         <div
           key={i}

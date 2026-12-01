@@ -351,7 +351,13 @@ describe('permission grid — Part 5.1 "Cannot" constraints', () => {
     expect(granted).toContain("refund.raise");
     expect(granted).toContain("refund.approve");
     // "alter commission rate tables without approval" IS a role-level
-    // exclusion — commission-rate.manage goes to Compliance / Manager only.
+    // exclusion — commission-rate.manage goes to the Manager alone.
+    //
+    // ⚠️ THIS COMMENT SAID «Compliance / Manager only» AND WAS STALE FROM 2026-11-30. Owner
+    // decision 167/7 removed the manage code from Compliance that day; the assertion below was
+    // right throughout (it is about FINANCE), so nothing failed and the comment simply went on
+    // naming a grant that no longer existed. Decision 181 then gave Compliance the READ half, so
+    // a reader meeting this line today would have had two reasons to believe the wrong thing.
     expect(granted).not.toContain("commission-rate.manage");
     // Finance DOES reconcile the commission ledger against insurer statements
     // (Process 36) — applying/settling the governed figure, not altering it.

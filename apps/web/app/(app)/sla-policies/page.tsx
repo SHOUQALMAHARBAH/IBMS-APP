@@ -8,6 +8,7 @@ import { useAuth } from "../../../lib/auth/auth-context";
 import { ApiError } from "../../../lib/auth/api-client";
 import {
   Card,
+  ConfirmButton,
   ErrorState,
   Table,
   Td,
@@ -287,15 +288,19 @@ export default function SlaPoliciesPage() {
                           </button>
                           ) : null}
                           {!canDeactivate ? null : p.status === "ACTIVE" ? (
-                            <button
-                              type="button"
+                            <ConfirmButton
+                              variant="secondary"
+                              size="sm"
                               disabled={busy}
-                              onClick={() =>
-                                void run(() => deactivateSlaPolicy(p.id))
-                              }
-                            >
-                              {t('slapDeactivate')}
-                            </button>
+                              onConfirm={() => run(() => deactivateSlaPolicy(p.id))}
+                              triggerLabel={t('slapDeactivate')}
+                              confirmLabel={t('slapDeactivate')}
+                              cancelLabel={t('commonCancel')}
+                              heading={t('commonConfirmHeading')}
+                              body={p.policyName}
+                              irreversibleNote={t('commonIrreversible')}
+                              testId="sla-policy-deactivate"
+                            />
                           ) : (
                             <button
                               type="button"

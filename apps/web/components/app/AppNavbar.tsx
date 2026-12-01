@@ -17,6 +17,7 @@ import {
   profileMenuItemStyle,
   profileMenuStyle,
   profileNameStyle,
+  navbarOfficeStyle,
   profileSummaryStyle,
   navbarToggleActiveStyle,
   navbarToggleStyle,
@@ -76,6 +77,11 @@ export function AppNavbar() {
     language === 'AR'
       ? (user.department?.nameAr ?? user.department?.name ?? null)
       : (user.department?.name ?? null);
+  /* The office, by the same rule as the department one line up — see the note at its render. */
+  const organizationName =
+    language === 'AR'
+      ? (user.organizationName?.ar ?? null)
+      : (user.organizationName?.en ?? null);
 
   async function handleSignOut() {
     await logout();
@@ -86,6 +92,28 @@ export function AppNavbar() {
   return (
     <nav aria-label={t('navbarAria')} style={navbarStyle}>
       <Breadcrumb />
+
+      {/*
+        THE OFFICE YOU ARE SIGNED IN TO — owner message 65 §3, moved here from the rail's brand
+        lockup. `AppNav`'s own note records why.
+
+        Resolved at RENDER by the reader's language, the same way the department below is and for
+        the same reason: the server sends both forms and the caller is the one that knows which
+        script it is drawing. Picking server-side would pin it to whatever language `me()` was
+        fetched under.
+
+        ⛔ NOTHING RENDERS WHEN THE FIELD IS ABSENT. An organization name is the one string in this
+        bar a person reads as authoritative, so a placeholder would have the system assert
+        something untrue about their employer.
+
+        `<bdi>` because an Arabic office name beside a Latin breadcrumb is a bidi boundary, and
+        without it the punctuation between them reorders.
+      */}
+      {organizationName ? (
+        <bdi data-organization-name style={navbarOfficeStyle}>
+          {organizationName}
+        </bdi>
+      ) : null}
 
       <div style={trailingGroupStyle}>
         {/* Item 1b landed: the reserved slot is a real button with a badge,

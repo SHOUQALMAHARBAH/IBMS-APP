@@ -1,0 +1,111 @@
+// A record's file — owner decisions 182 and 183.
+// `GET /customers/:id/file` and `GET /opportunities/:id/file`.
+//
+// The payload carries stable `kind`s, COUNTS, hrefs and ONE name — ⛔ never a sentence and never a
+// record. The records themselves come from the sections already on each screen, every one of
+// which does its own gated read and writes its own audit row; a second, ungated path to the same
+// rows would be the hole owner decision 182 ruling 6 is about.
+//
+// ⚠️ AND `href: null` ON A JOURNEY STEP IS INFORMATION, not a missing value: it means THIS reader
+// cannot open that stage, and 182 ruling 6 renders it as plain text so they never press a control
+// and get refused.
+
+import { apiGet } from '../auth/api-client';
+
+export const JOURNEY_STAGES = [
+  'customer',
+  'needs_assessment',
+  'opportunity',
+  'rfq',
+  'quotations',
+  'comparison',
+] as const;
+
+export type JourneyStage = (typeof JOURNEY_STAGES)[number];
+export type JourneyState = 'done' | 'current' | 'todo';
+
+export interface JourneyStep {
+  stage: JourneyStage;
+  state: JourneyState;
+  href: string | null;
+}
+
+export const FILE_TAB_KINDS = [
+  'opportunities',
+  'needs_assessments',
+  'needs_assessment',
+  'rfqs',
+  'quotations',
+  'comparison',
+  'consents',
+  'documents',
+  'activity',
+] as const;
+
+export type FileTabKind = (typeof FILE_TAB_KINDS)[number];
+
+export interface FileTab {
+  kind: FileTabKind;
+  count: number;
+  href: string;
+}
+
+export interface RecordFile {
+  /** The responsible employee, BY NAME (decision 183 ruling 2). ⛔ Never an id. */
+  ownerName: string | null;
+  tabs: FileTab[];
+  journey: JourneyStep[];
+  /** The ONE primary act, or null when there is none or the reader lacks its code. */
+  nextStep: JourneyStage | null;
+}
+
+/**
+ * 🔴 A 200 OF THE WRONG SHAPE IS NOT AN ERROR, AND THE SCREEN CRASHED ON ONE.
+ *
+ * CI step 25 (the a11y gate, which runs `--grep @a11y` and therefore in a different order from
+ * the full suite) failed on `/opportunities/opp-1` with the heading simply ABSENT. The cause:
+ * `rfq.spec.ts`'s fixture routes `http://localhost:4000/opportunities**`, and
+ * `/opportunities/opp-1/file` matches that glob while NOT matching its `\/opp-1(\?|$)` detail
+ * branch — so the file read was answered with the paginated LIST page. `journey` and `tabs` were
+ * then `undefined`, `JourneyBar` mapped over nothing, and the whole page threw during render:
+ * **a blank screen, where the one thing §5 promised was that the profile still renders when the
+ * file read fails.**
+ *
+ * ⚠️ `apiGet<RecordFile>` is a CAST, not a check — the generic is erased, so a body of any shape
+ *   arrives typed as this interface and the first property access is where it fails. That is the
+ *   same lesson as §5's own Playwright finding, one layer in: the fixture was wrong, and the
+ *   screen had no business trusting it.
+ *
+ * ⟶ So the shape is CHECKED, and a payload that is not a record file is treated exactly like a
+ *   failed read: the caller's `catch` runs, `file` stays null, and the profile renders without a
+ *   frame. ⛔ It does NOT coerce or fill in defaults — a frame built from half a payload would
+ *   state things about the record that nobody sent.
+ */
+function assertRecordFile(body: RecordFile): RecordFile {
+  const ok =
+    body !== null &&
+    typeof body === 'object' &&
+    Array.isArray(body.journey) &&
+    Array.isArray(body.tabs) &&
+    (body.ownerName === null || typeof body.ownerName === 'string') &&
+    (body.nextStep === null ||
+      (JOURNEY_STAGES as readonly string[]).includes(body.nextStep));
+  if (!ok) {
+    throw new Error(
+      'the record-file read answered with a body that is not a record file',
+    );
+  }
+  return body;
+}
+
+export function getCustomerFile(customerId: string): Promise<RecordFile> {
+  return apiGet<RecordFile>(`/customers/${customerId}/file`).then(
+    assertRecordFile,
+  );
+}
+
+export function getOpportunityFile(opportunityId: string): Promise<RecordFile> {
+  return apiGet<RecordFile>(`/opportunities/${opportunityId}/file`).then(
+    assertRecordFile,
+  );
+}

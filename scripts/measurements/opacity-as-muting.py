@@ -51,7 +51,19 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # for muting a sentence a reader has to be able to read: axe measures the BLENDED colour, so an
 # opacity-muted line can fail contrast while its declared token passes, which is the whole reason
 # this class is counted. The DOWN direction demanded this by name on the commit that earned it.
-BUDGET = 107
+# ⟶ 107 -> 106 on 2026-12-01 (message 65 §2). `Button.tsx`'s disabled state was `opacity: 0.55`
+#   and is now `--surface-sunken` behind `--ink-muted` — which is the design system's ONE stated
+#   change to an existing part («One intentional change: disabled buttons are no longer faded
+#   with opacity»), and the reason this ratchet exists, stated from the other side: multiplying a
+#   label that already passed contrast by 0.55 makes it fail.
+# ⟶ 106 -> 105 the same day (message 65 §4): the home screen's greeting carried
+#   `style={{ opacity: 0.8 }}` on the «signed in as» line — a muted SENTENCE, which is the exact
+#   class this gate is about, and it went with the three-layer rewrite.
+# ⟶ 105 -> 104 the same day (message 65 §5): `/opportunities/[id]`'s STATUS line carried
+#   `style={{ opacity: 0.8 }}`. The status is one of the «two most important facts» owner decision
+#   182 ruling 4 asks a record's head to carry, so muting it was wrong on its own terms as well as
+#   on this gate's — `oppStatusLineStyle` takes `--ink-secondary`, a token that passes contrast.
+BUDGET = 104
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

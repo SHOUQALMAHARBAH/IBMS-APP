@@ -1,0 +1,732 @@
+import type { CSSProperties } from 'react';
+
+/*
+ * EVERY STYLE THE DESIGN-SYSTEM BATCH'S PRIMITIVES USE, IN ONE PLACE.
+ *
+ * ## WHY THIS FILE EXISTS, AND IT IS NOT A STYLE PREFERENCE
+ *
+ * `scripts/measurements/inline-styles.py` ratchets `style={{ … }}` sites and holds a SEPARATE,
+ * exact budget for `components/ui/` — because a style inside a primitive is where a style is
+ * supposed to be, and a style inside a screen is improvisation. The eleven primitives this batch
+ * added carried **53** inline sites between them, which would have taken UI_BUDGET 126 -> 179.
+ *
+ * The gate's own text permits that («Raise this ONLY for a new primitive, in the commit that adds
+ * it, with the reason beside the number»). ⛔ IT IS STILL THE WRONG ANSWER HERE, and message 61
+ * already paid for the lesson: `FieldError`'s one object took the budget 127 -> 128, the
+ * declaration moved to `field.styles.ts`, and the figure came back to 126 — *a fall earned by a
+ * rise being refused*. A `*.styles.ts` is deliberately NOT counted by that gate, precisely so
+ * this is the cheap path.
+ *
+ * ⟶ So the whole batch's styling lives here. A composed style (a base plus a state) is a small
+ *   FUNCTION rather than a spread at the call site, which is what keeps the `.tsx` free of
+ *   `style={{`.
+ *
+ * ## ⛔ NOT ONE LITERAL COLOUR, SIZE, RADIUS OR SHADOW
+ *
+ * Every value below reads a declared token. The design system's adoption rule is absolute — *«No
+ * inline colour, size, radius or shadow in a screen. A value that is not a token is not
+ * allowed»* — and `check:literal-colours` is what enforces it. The two exceptions are DECLARED
+ * where they appear: the dialog and panel scrims are a translucent BLACK, which is a scrim rather
+ * than a muted token, and a handful of sub-token pixel values (a 3px join, a 2px hairline) that
+ * the five-step spacing scale has no member for because they are strokes, not spacing.
+ */
+
+/* ---------------------------------------------------------------------------------------
+ * KpiTile
+ * ------------------------------------------------------------------------------------- */
+
+export const kpiCard: CSSProperties = {
+  position: 'relative',
+  display: 'grid',
+  gap: 'var(--space-2)',
+  background: 'var(--surface-card)',
+  border: '1px solid var(--border-default)',
+  borderRadius: 'var(--radius-xl)',
+  padding: 'var(--space-4)',
+  boxShadow: 'var(--shadow-sm)',
+  overflow: 'hidden',
+  minWidth: 0,
+};
+
+export const kpiLabel: CSSProperties = {
+  fontSize: 'var(--text-sm)',
+  color: 'var(--ink-secondary)',
+};
+
+export const kpiValue: CSSProperties = {
+  fontSize: 'var(--text-display)',
+  lineHeight: 1.1,
+  fontWeight: 'var(--weight-extrabold)' as CSSProperties['fontWeight'],
+  color: 'var(--ink-primary)',
+  fontVariantNumeric: 'tabular-nums',
+  // The design system's rule for money: «never broken across lines».
+  whiteSpace: 'nowrap',
+};
+
+export const kpiUnit: CSSProperties = {
+  fontSize: 'var(--text-base)',
+  fontWeight: 'var(--weight-medium)' as CSSProperties['fontWeight'],
+  color: 'var(--ink-secondary)',
+};
+
+export const kpiProvenance: CSSProperties = {
+  fontSize: 'var(--text-xs)',
+  color: 'var(--ink-muted)',
+  marginBlockStart: 'auto',
+};
+
+export const kpiSpark: CSSProperties = {
+  inlineSize: '100%',
+  blockSize: '3rem',
+  display: 'block',
+};
+
+const KPI_CHIP: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '2px',
+  fontSize: 'var(--text-xs)',
+  fontWeight: 'var(--weight-bold)' as CSSProperties['fontWeight'],
+  padding: '0 var(--space-2)',
+  borderRadius: 'var(--radius-full)',
+  fontVariantNumeric: 'tabular-nums',
+  justifySelf: 'start',
+};
+
+/** The delta chip. ⛔ The colour is the SECOND signal; the arrow beside it is the first. */
+export function kpiChip(rose: boolean): CSSProperties {
+  return {
+    ...KPI_CHIP,
+    background: rose ? 'var(--success-bg)' : 'var(--danger-bg)',
+    color: rose ? 'var(--success-ink)' : 'var(--danger-ink)',
+  };
+}
+
+/** The tile's shell. A tile that opens something lifts on hover; one that does not cannot. */
+export function kpiShell(
+  interactive: boolean,
+  hovered: boolean,
+  extra?: CSSProperties,
+): CSSProperties {
+  return {
+    ...kpiCard,
+    ...(interactive
+      ? {
+          cursor: 'pointer',
+          textAlign: 'start',
+          font: 'inherit',
+          color: 'inherit',
+          transition: 'box-shadow var(--transition-base), transform var(--transition-base)',
+          ...(hovered ? { boxShadow: 'var(--shadow-md)', transform: 'translateY(-2px)' } : null),
+        }
+      : null),
+    ...extra,
+  };
+}
+
+export function kpiSparkLine(len: number | null): CSSProperties | undefined {
+  return len ? { strokeDasharray: len, animation: 'ws-draw 900ms var(--ease-out) both' } : undefined;
+}
+
+/* ---------------------------------------------------------------------------------------
+ * Stepper
+ * ------------------------------------------------------------------------------------- */
+
+export type StepStateName = 'done' | 'current' | 'todo';
+
+const STEP_NODE: CSSProperties = {
+  position: 'relative',
+  inlineSize: '1.625rem',
+  blockSize: '1.625rem',
+  borderRadius: '50%',
+  border: '2px solid var(--border-strong)',
+  background: 'var(--surface-card)',
+  color: 'var(--ink-muted)',
+  display: 'grid',
+  placeItems: 'center',
+  fontSize: 'var(--text-xs)',
+  fontWeight: 'var(--weight-bold)' as CSSProperties['fontWeight'],
+  zIndex: 1,
+  flex: 'none',
+};
+
+const STEP_NODE_BY_STATE: Record<StepStateName, CSSProperties> = {
+  done: { background: 'var(--brand-600)', borderColor: 'var(--brand-600)', color: 'var(--on-brand)' },
+  current: {
+    borderColor: 'var(--brand-600)',
+    color: 'var(--brand-700)',
+    boxShadow: '0 0 0 5px var(--brand-100)',
+  },
+  todo: {},
+};
+
+export function stepNode(state: StepStateName): CSSProperties {
+  return { ...STEP_NODE, ...STEP_NODE_BY_STATE[state] };
+}
+
+export function stepLabel(reached: boolean): CSSProperties {
+  return {
+    fontSize: 'var(--text-xs)',
+    color: reached ? 'var(--ink-primary)' : 'var(--ink-muted)',
+    fontWeight: reached
+      ? ('var(--weight-medium)' as CSSProperties['fontWeight'])
+      : undefined,
+    textAlign: 'center',
+    // A stage word wraps rather than being clipped: «تقييم الاحتياج» is two words.
+    overflowWrap: 'anywhere',
+  };
+}
+
+/**
+ * The join from this step to the next.
+ *
+ * ⚠️ `inset-inline-start` AND A LOGICAL `transform-origin`. The design system's own CSS uses
+ * `transform-origin: right center`, which is correct in Arabic only; the pair below mirrors
+ * itself, so one rule is right in both directions.
+ */
+export function stepJoin(done: boolean): CSSProperties {
+  return {
+    position: 'absolute',
+    top: '0.8125rem',
+    insetInlineStart: '50%',
+    inlineSize: '100%',
+    blockSize: '3px',
+    background: done ? 'var(--brand-600)' : 'var(--track)',
+    zIndex: 0,
+    ...(done
+      ? { animation: 'ws-grow var(--transition-draw) both', transformOrigin: 'left center' }
+      : null),
+  };
+}
+
+/** The ONE looping animation in the system — the design system names it as the exception. */
+export const stepHub: CSSProperties = {
+  position: 'absolute',
+  inlineSize: '0.625rem',
+  blockSize: '0.625rem',
+  borderRadius: '50%',
+  background: 'var(--accent)',
+  animation: 'ws-pulse 2.4s ease-in-out infinite',
+};
+
+export const stepperList: CSSProperties = {
+  position: 'relative',
+  paddingBlockStart: 'var(--space-1)',
+  margin: 0,
+  padding: 0,
+  listStyle: 'none',
+};
+
+export const stepCell: CSSProperties = {
+  display: 'grid',
+  justifyItems: 'center',
+  gap: 'var(--space-2)',
+  textAlign: 'center',
+  position: 'relative',
+  minWidth: 0,
+};
+
+export const stepControl: CSSProperties = {
+  ...stepCell,
+  background: 'none',
+  border: 0,
+  font: 'inherit',
+  color: 'inherit',
+  cursor: 'pointer',
+  padding: 0,
+};
+
+export const stepLink: CSSProperties = { ...stepControl, textDecoration: 'none' };
+
+export const stepItem: CSSProperties = { display: 'grid', minWidth: 0 };
+
+export const stepCount: CSSProperties = { fontVariantNumeric: 'tabular-nums' };
+
+/* ---------------------------------------------------------------------------------------
+ * WorkQueue
+ * ------------------------------------------------------------------------------------- */
+
+export type QueueToneName = 'normal' | 'warning' | 'danger';
+
+const QUEUE_TONE: Record<QueueToneName, string> = {
+  normal: 'var(--chart-1)',
+  warning: 'var(--warning-ink)',
+  danger: 'var(--danger-ink)',
+};
+
+export const queueList: CSSProperties = {
+  display: 'grid',
+  margin: 0,
+  padding: 0,
+  listStyle: 'none',
+};
+
+export const queueItem: CSSProperties = { display: 'grid', minWidth: 0 };
+
+const QUEUE_ROW: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'auto 1fr auto',
+  gap: 'var(--space-3)',
+  alignItems: 'center',
+  padding: 'var(--space-3) var(--space-2)',
+  borderBlockEnd: '1px solid var(--border-subtle)',
+  borderRadius: 'var(--radius-md)',
+  textDecoration: 'none',
+  color: 'inherit',
+  font: 'inherit',
+  transition: 'background var(--transition-fast)',
+  minWidth: 0,
+};
+
+export function queueRow(isLast: boolean): CSSProperties {
+  return { ...QUEUE_ROW, ...(isLast ? { borderBlockEnd: 'none' } : null) };
+}
+
+export function queueDot(tone: QueueToneName): CSSProperties {
+  return {
+    inlineSize: '0.625rem',
+    blockSize: '0.625rem',
+    borderRadius: '50%',
+    background: QUEUE_TONE[tone],
+    boxShadow: '0 0 0 4px var(--surface-sunken)',
+    flex: 'none',
+  };
+}
+
+export const queueBody: CSSProperties = { minWidth: 0, display: 'grid', gap: '2px' };
+
+export const queueWhat: CSSProperties = {
+  fontWeight: 'var(--weight-medium)' as CSSProperties['fontWeight'],
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+};
+
+export const queueAbout: CSSProperties = {
+  fontSize: 'var(--text-xs)',
+  color: 'var(--ink-secondary)',
+};
+
+export const queueAge: CSSProperties = {
+  display: 'grid',
+  gap: '4px',
+  justifyItems: 'end',
+  fontSize: 'var(--text-xs)',
+  color: 'var(--ink-secondary)',
+  fontVariantNumeric: 'tabular-nums',
+};
+
+export const queueTrack: CSSProperties = {
+  display: 'block',
+  inlineSize: '5rem',
+  blockSize: '0.3125rem',
+  borderRadius: 'var(--radius-full)',
+  background: 'var(--track)',
+  overflow: 'hidden',
+};
+
+export function queueFill(pct: number, tone: QueueToneName): CSSProperties {
+  return {
+    display: 'block',
+    blockSize: '100%',
+    inlineSize: `${pct.toFixed(1)}%`,
+    // The bar fills from the START edge in both directions.
+    marginInlineStart: 'auto',
+    background: QUEUE_TONE[tone],
+    borderRadius: 'inherit',
+  };
+}
+
+/* ---------------------------------------------------------------------------------------
+ * ConfirmDialog and SidePanel
+ * ------------------------------------------------------------------------------------- */
+
+/*
+ * ⚠️ THE TWO SCRIMS ARE THE DECLARED LITERAL-COLOUR EXCEPTION IN THIS FILE.
+ *
+ * `rgba(16, 24, 36, …)` is a translucent BLACK over whatever the page is, which is not the same
+ * operation as muting a token with `opacity` — the thing `check:opacity-muting` refuses. There is
+ * no `--scrim` token, and inventing one would be a token change the design system did not make.
+ */
+export const dialogBackdrop: CSSProperties = {
+  position: 'fixed',
+  inset: 0,
+  background: 'rgba(16, 24, 36, 0.45)',
+  display: 'grid',
+  placeItems: 'center',
+  padding: 'var(--space-4)',
+  zIndex: 100,
+};
+
+export const dialogPanel: CSSProperties = {
+  background: 'var(--surface-card)',
+  color: 'var(--ink-primary)',
+  border: '1px solid var(--border-default)',
+  borderRadius: 'var(--radius-lg)',
+  boxShadow: 'var(--shadow-lg)',
+  padding: 'var(--space-5)',
+  maxWidth: 'min(32rem, 92vw)',
+  display: 'grid',
+  gap: 'var(--space-3)',
+  animation: 'ws-unfold var(--transition-open) both',
+  textAlign: 'start',
+};
+
+export const dialogHeading: CSSProperties = {
+  margin: 0,
+  fontSize: 'var(--text-lg)',
+  color: 'var(--brand-800)',
+  textWrap: 'balance' as CSSProperties['textWrap'],
+};
+
+export const dialogBody: CSSProperties = { display: 'grid', gap: 'var(--space-2)' };
+
+export const dialogBodyText: CSSProperties = {
+  fontSize: 'var(--text-base)',
+  color: 'var(--ink-primary)',
+};
+
+export const dialogIrreversible: CSSProperties = {
+  margin: 0,
+  fontSize: 'var(--text-sm)',
+  color: 'var(--warning-ink)',
+  background: 'var(--warning-bg)',
+  border: '1px solid var(--warning-border)',
+  borderRadius: 'var(--radius-md)',
+  padding: 'var(--space-2) var(--space-3)',
+};
+
+export const dialogActions: CSSProperties = {
+  display: 'flex',
+  gap: 'var(--space-2)',
+  justifyContent: 'flex-end',
+  flexWrap: 'wrap',
+};
+
+export const panelScrim: CSSProperties = {
+  position: 'fixed',
+  inset: 0,
+  background: 'rgba(16, 24, 36, 0.35)',
+  zIndex: 90,
+};
+
+export const sidePanel: CSSProperties = {
+  position: 'fixed',
+  insetBlock: 0,
+  insetInlineEnd: 0,
+  zIndex: 91,
+  inlineSize: 'min(34rem, 100vw)',
+  background: 'var(--surface-card)',
+  color: 'var(--ink-primary)',
+  borderInlineStart: '1px solid var(--border-default)',
+  boxShadow: 'var(--shadow-lg)',
+  display: 'grid',
+  gridTemplateRows: 'auto 1fr',
+  transition: 'transform var(--transition-open)',
+  textAlign: 'start',
+};
+
+export const sidePanelHead: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 'var(--space-3)',
+  padding: 'var(--space-4) var(--space-5)',
+  borderBlockEnd: '1px solid var(--border-subtle)',
+  background: 'var(--surface-sunken)',
+};
+
+export const sidePanelHeading: CSSProperties = {
+  margin: 0,
+  fontSize: 'var(--text-lg)',
+  color: 'var(--brand-800)',
+};
+
+export const sidePanelInner: CSSProperties = {
+  display: 'grid',
+  gridTemplateRows: '1fr auto',
+  minHeight: 0,
+};
+
+export const sidePanelScroll: CSSProperties = {
+  overflowY: 'auto',
+  padding: 'var(--space-5)',
+};
+
+export const sidePanelFooter: CSSProperties = {
+  display: 'flex',
+  gap: 'var(--space-2)',
+  justifyContent: 'flex-end',
+  padding: 'var(--space-4) var(--space-5)',
+  borderBlockStart: '1px solid var(--border-subtle)',
+  background: 'var(--surface-sunken)',
+  flexWrap: 'wrap',
+};
+
+/* ---------------------------------------------------------------------------------------
+ * Spinner
+ * ------------------------------------------------------------------------------------- */
+
+export const spinnerWrap: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 'var(--space-2)',
+};
+
+const SPINNER_SIZE = { sm: '0.875rem', md: '1.25rem' } as const;
+export type SpinnerSizeName = keyof typeof SPINNER_SIZE;
+
+export function spinnerCircle(size: SpinnerSizeName, delayMs: number): CSSProperties {
+  return {
+    inlineSize: SPINNER_SIZE[size],
+    blockSize: SPINNER_SIZE[size],
+    flex: 'none',
+    borderRadius: '50%',
+    border: '2px solid var(--track)',
+    // One quadrant in the brand colour is what makes the rotation visible.
+    borderTopColor: 'var(--brand-600)',
+    // ⚠️ `ws-delay-in` and NOT `ws-unfold`: that keyframe's FROM state is `opacity: 0.5`, so the
+    // spinner would sit half-visible for the whole delay. `globals.css` carries the account.
+    animation: `ws-spin 700ms linear infinite, ws-delay-in 1ms linear ${delayMs}ms both`,
+  };
+}
+
+/* ---------------------------------------------------------------------------------------
+ * PickList
+ * ------------------------------------------------------------------------------------- */
+
+export const pickBox: CSSProperties = {
+  border: '1px solid var(--border-default)',
+  borderRadius: 'var(--radius-md)',
+  background: 'var(--surface-card)',
+  display: 'grid',
+  overflow: 'hidden',
+};
+
+export const pickSearch: CSSProperties = {
+  font: 'inherit',
+  fontSize: 'var(--text-base)',
+  padding: 'var(--space-2) var(--space-3)',
+  border: 0,
+  borderBlockEnd: '1px solid var(--border-subtle)',
+  background: 'var(--surface-sunken)',
+  color: 'var(--ink-primary)',
+  width: '100%',
+};
+
+export function pickScroll(visibleRows: number): CSSProperties {
+  return { maxBlockSize: `calc(${visibleRows} * 2.5rem)`, overflowY: 'auto' };
+}
+
+const PICK_OPTION: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 'var(--space-3)',
+  padding: 'var(--space-2) var(--space-3)',
+  cursor: 'pointer',
+  font: 'inherit',
+  fontSize: 'var(--text-base)',
+  color: 'var(--ink-primary)',
+  background: 'transparent',
+  border: 0,
+  borderBlockEnd: '1px solid var(--border-subtle)',
+  textAlign: 'start',
+  width: '100%',
+};
+
+export function pickOption(isLast: boolean, chosen: boolean): CSSProperties {
+  return {
+    ...PICK_OPTION,
+    ...(isLast ? { borderBlockEnd: 'none' } : null),
+    ...(chosen
+      ? {
+          background: 'var(--brand-50)',
+          fontWeight: 'var(--weight-medium)' as CSSProperties['fontWeight'],
+        }
+      : null),
+  };
+}
+
+/** ⛔ THE TICK IS A SHAPE, NOT A COLOUR. The row tint is the convenience; the mark is the fact. */
+export function pickMark(multiple: boolean, chosen: boolean): CSSProperties {
+  return {
+    inlineSize: '1rem',
+    blockSize: '1rem',
+    flex: 'none',
+    display: 'grid',
+    placeItems: 'center',
+    borderRadius: multiple ? 'var(--radius-sm)' : '50%',
+    border: `2px solid ${chosen ? 'var(--brand-600)' : 'var(--border-strong)'}`,
+    background: chosen ? 'var(--brand-600)' : 'transparent',
+    color: 'var(--on-brand)',
+    fontSize: '0.625rem',
+    lineHeight: 1,
+  };
+}
+
+export const pickOptionBody: CSSProperties = { minWidth: 0, display: 'grid', gap: '1px' };
+
+export const pickDetail: CSSProperties = {
+  fontSize: 'var(--text-xs)',
+  color: 'var(--ink-secondary)',
+};
+
+export const pickEmpty: CSSProperties = {
+  margin: 0,
+  padding: 'var(--space-3)',
+  color: 'var(--ink-secondary)',
+  fontSize: 'var(--text-sm)',
+};
+
+export const pickSummary: CSSProperties = {
+  margin: 0,
+  padding: 'var(--space-2) var(--space-3)',
+  borderBlockStart: '1px solid var(--border-subtle)',
+  background: 'var(--surface-sunken)',
+  fontSize: 'var(--text-xs)',
+  color: 'var(--ink-secondary)',
+  fontVariantNumeric: 'tabular-nums',
+};
+
+/* ---------------------------------------------------------------------------------------
+ * FormGrid
+ * ------------------------------------------------------------------------------------- */
+
+export const formGrid: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
+  gap: 'var(--space-4)',
+  alignItems: 'start',
+};
+
+export function formCell(span: number): CSSProperties {
+  return { gridColumn: `span ${span}`, minWidth: 0 };
+}
+
+export const formSection: CSSProperties = {
+  gridColumn: 'span 12',
+  display: 'grid',
+  gap: 'var(--space-3)',
+};
+
+export const formSectionHead: CSSProperties = { display: 'grid', gap: 'var(--space-1)' };
+
+export const formSectionTitle: CSSProperties = {
+  margin: 0,
+  fontSize: 'var(--text-md)',
+  color: 'var(--brand-800)',
+};
+
+export const formSectionBlurb: CSSProperties = {
+  margin: 0,
+  fontSize: 'var(--text-sm)',
+  color: 'var(--ink-secondary)',
+};
+
+/* ---------------------------------------------------------------------------------------
+ * DateField and PeriodPicker
+ * ------------------------------------------------------------------------------------- */
+
+export const dateFieldWrap: CSSProperties = { display: 'grid', gap: 'var(--space-1)' };
+
+export const dateFieldLabel: CSSProperties = {
+  fontSize: 'var(--text-sm)',
+  color: 'var(--ink-secondary)',
+};
+
+export const dateFieldInput: CSSProperties = {
+  font: 'inherit',
+  fontSize: 'var(--text-base)',
+  padding: 'var(--space-2) var(--space-3)',
+  border: '1px solid var(--border-default)',
+  borderRadius: 'var(--radius-md)',
+  background: 'var(--surface-card)',
+  color: 'var(--ink-primary)',
+  width: '100%',
+  minHeight: '2.25rem',
+};
+
+export const dateFieldHint: CSSProperties = {
+  margin: 0,
+  fontSize: 'var(--text-xs)',
+  color: 'var(--ink-muted)',
+};
+
+export const periodGroup: CSSProperties = { display: 'grid', gap: 'var(--space-3)' };
+
+export const periodRow: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 'var(--space-2)',
+  alignItems: 'flex-end',
+};
+
+export const periodDateField: CSSProperties = { minInlineSize: '11rem' };
+
+/* ---------------------------------------------------------------------------------------
+ * SessionExpiryWarning
+ * ------------------------------------------------------------------------------------- */
+
+export const sessionWarning: CSSProperties = {
+  position: 'fixed',
+  insetInlineEnd: 'var(--space-5)',
+  insetBlockStart: 'var(--space-5)',
+  zIndex: 95,
+  maxWidth: 'min(26rem, 90vw)',
+  display: 'grid',
+  gap: 'var(--space-2)',
+  padding: 'var(--space-4)',
+  background: 'var(--surface-card)',
+  color: 'var(--ink-primary)',
+  border: '1px solid var(--warning-border)',
+  // ⚠️ A WARNING BORDER AND A CARD GROUND, not the warning fill: this sits over a working screen
+  // for minutes at a time, and a full amber panel at that size reads as an error.
+  borderInlineStartWidth: '4px',
+  borderRadius: 'var(--radius-lg)',
+  boxShadow: 'var(--shadow-lg)',
+  animation: 'ws-unfold var(--transition-open) both',
+  textAlign: 'start',
+};
+
+export const sessionWarningHeading: CSSProperties = {
+  fontSize: 'var(--text-md)',
+  color: 'var(--brand-800)',
+};
+
+export const sessionWarningBody: CSSProperties = { margin: 0, fontSize: 'var(--text-base)' };
+
+export const sessionWarningAction: CSSProperties = { justifySelf: 'start' };
+
+/* ---------------------------------------------------------------------------------------
+ * Button — the disabled treatment and the reason bubble
+ * ------------------------------------------------------------------------------------- */
+
+/** ⛔ NO `opacity`. The design system's one stated change to an existing part. */
+export const buttonInert: CSSProperties = {
+  background: 'var(--surface-sunken)',
+  borderColor: 'var(--border-default)',
+  color: 'var(--ink-muted)',
+};
+
+export const buttonReasonBubble: CSSProperties = {
+  position: 'absolute',
+  insetInlineStart: 0,
+  top: 'calc(100% + var(--space-1))',
+  zIndex: 40,
+  maxWidth: 'min(20rem, 70vw)',
+  padding: 'var(--space-2) var(--space-3)',
+  background: 'var(--surface-card)',
+  color: 'var(--ink-primary)',
+  border: '1px solid var(--border-default)',
+  borderRadius: 'var(--radius-md)',
+  boxShadow: 'var(--shadow-md)',
+  fontSize: 'var(--text-xs)',
+  fontWeight: 'var(--weight-regular)' as CSSProperties['fontWeight'],
+  whiteSpace: 'normal',
+  textAlign: 'start',
+  animation: 'ws-unfold var(--transition-open) both',
+};
+
+export function buttonReasonWrap(fullWidth: boolean): CSSProperties {
+  return { position: 'relative', display: fullWidth ? 'block' : 'inline-flex' };
+}
