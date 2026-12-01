@@ -516,29 +516,51 @@ describe('Commission Calculation (e2e) — backlog Part C #35', () => {
     ).toBe(true);
 
     /*
-     * 🔴 OWNER DECISION 167/7 — AND THE CONSEQUENCE IS ASSERTED HERE RATHER THAN LEFT IN A REPORT.
+     * ✅ OWNER DECISION 181 RULING 1 — «الالتزام يرى النسب ولا يغيّرها» IS TRUE ON THE WIRE NOW.
      *
-     * Her ruling has two clauses: «"فتح نافذة نسبة العمولة" تُشال من الدور الجاهز للالتزام» —
-     * which is built — and «الالتزام يرى النسب ولا يغيّرها», which is NOT true of a seeded office
-     * yet. ONE code gated the POST and both GETs, so the removal took away the reading too;
-     * `commission-rate.read` is split out and, by the standing no-grant rule, lands with NO roles.
+     * 🔴 THIS BLOCK ASSERTED TWO 403s UNTIL 2026-12-01, AND SAYING SO IS THE POINT. Its own note
+     * read: *«whether that is what she meant turns on one word … if it refers only to the manage
+     * code, the seed row wants `roles: [COMPLIANCE, MANAGER]` and this assertion flips»*, and
+     * *«both directions of this test fail loudly the day she rules»*. She ruled, and it did.
      *
-     * ⟶ So a COMPLIANCE OFFICER is refused the rate table until an office grants that code, and
-     * whether that is what she meant turns on one word: if «والمكتب يمنحها إن أراد» refers to the
-     * READ, this refusal IS her ruling; if it refers only to the manage code, the seed row wants
-     * `roles: [COMPLIANCE, MANAGER]` and this assertion flips.
-     *
-     * ⛔ EITHER WAY IT IS ASSERTED. A consequence this size, recorded only in a commit message, is
-     * one nobody meets again until a broker does — and both directions of this test fail loudly
-     * the day she rules.
+     * Decision 181 ruling 1 grants the ready-made compliance role `commission-rate.read` and NOT
+     * `commission-rate.manage`. So both GETs answer, and the one word her ruling turns on is
+     * settled in the direction the read clause asked for.
      */
     await request(app.getHttpServer())
       .get('/commission/insurers')
       .set(bearer(comp.accessToken))
-      .expect(403);
-    await request(app.getHttpServer())
+      .expect(200);
+    const compAgreements = await request(app.getHttpServer())
       .get(`/commission/agreements?insurerId=${insurerId}`)
       .set(bearer(comp.accessToken))
+      .expect(200);
+    /*
+     * ⚠️ AND THE BODY IS READ, NOT ONLY THE STATUS. «يرى النسب» is about seeing the figures: a 200
+     * carrying an empty list would satisfy a status-only assertion and would not be her ruling.
+     * The two rows the manager just read above are the two Compliance must now see.
+     */
+    expect(compAgreements.body as AgreementBody[]).toHaveLength(2);
+    expect(
+      (compAgreements.body as AgreementBody[])
+        .map((r) => r.ratePercent)
+        .sort(),
+    ).toEqual(['10.00', '15.00']);
+
+    /*
+     * ⛔ AND THE OTHER HALF OF HER SENTENCE — «ولا يغيّرها». The grant is a READ. A test that only
+     * proved the reading works would pass against a seed that had handed Compliance the manage
+     * code back, which is the ruling 167/7 removed.
+     */
+    await request(app.getHttpServer())
+      .post('/commission/agreements')
+      .set(bearer(comp.accessToken))
+      .send({
+        insurerId,
+        insuranceLine: 'Motor',
+        ratePercent: '12.00',
+        effectiveFrom: '2026-07-01T00:00:00.000Z',
+      })
       .expect(403);
   });
 });

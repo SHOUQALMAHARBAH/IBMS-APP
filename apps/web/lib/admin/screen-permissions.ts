@@ -12,9 +12,13 @@ import { MAKER_CHECKER_PAIR_CODES } from './maker-checker-pair-codes';
  * why a browser cannot derive the half that lives inside React components, and
  * `npm run check:screen-permissions` for the guard that keeps it true.
  *
- * ⚠️ DECISION 171 HAS NO PAPER IN `docs/` YET. Its content reached this repository inside the
- * owner's own work order and is built from that; the paper is owed and the citation is declared
- * in `decision-index-fit.py`'s `KNOWN_MISSING`, which goes red the day the file lands.
+ * ✅ DECISION 171's PAPER LANDED 2026-12-01 at `docs/decision-171-grant-whole-screen.md`, and
+ * this note is what it replaced. It read *«⚠️ DECISION 171 HAS NO PAPER IN `docs/` YET … the
+ * paper is owed and the citation is declared in `decision-index-fit.py`'s `KNOWN_MISSING`, which
+ * goes red the day the file lands»* — and that is exactly what happened: the file landed, the
+ * gate named the stale declaration, and `KNOWN_MISSING` is empty again. The paper carries HER
+ * verbatim text, including the sentence this control is built from, «حلو الحل اللي بالنص خلينا
+ * نعتمده هيك افضل بتضل منفصلة بس اذا بده المكتب يعطيه للموظف شاشة كاملة بيقدر».
  *
  * ## ⛔ THE THREE THINGS THIS DELIBERATELY IS NOT
  *
