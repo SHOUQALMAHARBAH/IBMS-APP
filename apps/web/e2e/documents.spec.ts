@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { confirmThrough } from "./fixtures/base-style";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { pickEntity } from "./support/pick-entity";
@@ -114,6 +115,12 @@ test("unlocks and deletes a document", async ({ page }) => {
   await page.getByRole("button", { name: "Unlock for deletion" }).click();
   await expect(page.getByRole("cell", { name: "Unlocked" })).toBeVisible();
   await page.getByRole("button", { name: "Delete" }).click();
+  /*
+   * ⚠️ A SECOND PRESS SINCE 2026-12-01 — message 65 §2 put a confirm dialog in front of the
+   * delete. The assertions below are untouched: the DELETE still has to reach the wire and the
+   * row still has to go, which is what this test proves.
+   */
+  await confirmThrough(page, "document-delete", "Delete");
   await expect(page.getByText("No documents recorded for this policy.")).toBeVisible();
 });
 

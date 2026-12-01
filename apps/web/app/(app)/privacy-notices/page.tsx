@@ -14,6 +14,7 @@ import {
 import { ApiError } from '../../../lib/auth/api-client';
 import {
   Card,
+  ConfirmButton,
   EmptyState,
   ErrorState,
   PageHeader,
@@ -88,8 +89,12 @@ export default function PrivacyNoticesPage() {
     }
   }
 
-  async function submit(ev: React.FormEvent) {
-    ev.preventDefault();
+  /*
+   * ⚠️ NO `FormEvent` ANY MORE. It existed only to `preventDefault()` a native submit, and the
+   * control that calls this is a button inside a dialog now — there is no submit to prevent. A
+   * parameter kept «just in case» would be a parameter the next caller has to invent a value for.
+   */
+  async function submit() {
     await run(async () => {
       await createPrivacyNotice({ touchpoint, textEn: textEn.trim(), textAr: textAr.trim() });
       setTextEn('');
@@ -115,7 +120,9 @@ export default function PrivacyNoticesPage() {
 
       {canManage ? (
         <form
-          onSubmit={(ev) => void submit(ev)}
+          /* ⛔ NO SUBMIT HANDLER. Enter inside a field must not publish a notice: the dialog
+             is the only way through, and `ConfirmButton` is a plain button. */
+          onSubmit={(event) => event.preventDefault()}
           style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.75rem 0' }}
         >
           <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
@@ -155,9 +162,33 @@ export default function PrivacyNoticesPage() {
               style={{ minWidth: '20rem' }}
             />
           </label>
-          <button type="submit" disabled={busy}>
-            {busy ? t('pnPublishingButton') : t('pnPublishButton')}
-          </button>
+          {/*
+            * OWNER MESSAGE 65 §2 — PUBLISHING A PRIVACY NOTICE ASKS FIRST, AND IT IS THE ACT THE
+            * MESSAGE NAMES BY NAME.
+            *
+            * ⚠️ MEASURED: there is no «publish» route on this screen at all. `createPrivacyNotice`
+            * IS the publish — the row it writes carries a `publishedAt` and the permission behind
+            * it is `privacy-notice.publish` — so a matcher looking for a publishing verb finds
+            * nothing here, and the act is a plain form submit.
+            *
+            * ⛔ IT IS NO LONGER `type="submit"`. A submit button is reachable by Enter from inside
+            * any field in the form, so a reader tabbing through a notice's Arabic text could
+            * publish it to every customer with one keystroke and no dialog at all. The dialog is
+            * only a dialog if nothing can get past it.
+            */}
+          <ConfirmButton
+            variant="primary"
+            tone="primary"
+            disabled={busy}
+            onConfirm={() => submit()}
+            triggerLabel={busy ? t('pnPublishingButton') : t('pnPublishButton')}
+            confirmLabel={t('pnPublishButton')}
+            cancelLabel={t('commonCancel')}
+            heading={t('commonConfirmHeading')}
+            body={t('pnPublishButton')}
+            irreversibleNote={t('commonIrreversible')}
+            testId="privacy-notice-publish"
+          />
         </form>
       ) : null}
 

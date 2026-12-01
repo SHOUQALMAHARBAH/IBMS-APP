@@ -169,3 +169,85 @@ export async function expectLayoutOnlyControl(
     ).not.toBe(CHROMIUM_NATIVE_DARK_FIELD);
   }
 }
+
+/**
+ * A control that is the `Button` PRIMITIVE and still paints the base shape.
+ *
+ * ## 🔴 WHY THIS EXISTS BESIDE `expectLayoutOnlyControl` RATHER THAN REPLACING IT
+ *
+ * Decision 161 ruling 2 and decision 163 §1 are about a control not having a BESPOKE look. The
+ * mechanism that enforced it was the stylesheet rule in `globals.css`, which applies to a bare
+ * element and steps aside the moment an inline style names `background`, `color` or `border` —
+ * so `expectLayoutOnlyControl` asserts that no such word appears.
+ *
+ * `Button` writes exactly those three words inline, by design. So when message 65 §2 converted
+ * seven one-click controls to the primitive, that probe failed on all of them — correctly, under
+ * its own mechanism, and WRONGLY about the thing the decision is for: a `Button` is the system's
+ * shape rather than a control's own.
+ *
+ * ⟶ MEASURED, and it is why this is safe: `Button`'s `secondary` variant and the base rule in
+ *   `globals.css` are the SAME DECLARATIONS — `surface-card`, `1px solid border-default`,
+ *   `radius-md`, `space-2 space-3`, `text-base`, `ink-primary`. The base rule was derived from
+ *   the variant. So the conversion changes which layer supplies the look and changes NOTHING a
+ *   reader can see, which this helper asserts at the PIXEL rather than taking on trust.
+ *
+ * ⛔ IT DOES NOT SKIP THE LOOK CHECK — it inverts it. A `Button` MUST carry those words inline
+ * (or it is not the primitive), and the painted result must still equal the base shape (or the
+ * wrong variant was passed). The first version of this conversion passed `tone="danger"` with no
+ * `variant`, which painted `danger-bg` on seven screens nobody asked to change; this is the
+ * assertion that would have caught it.
+ */
+export async function expectBaseShapedPrimitive(
+  target: Locator,
+  theme: BaseTheme,
+  what: string,
+): Promise<void> {
+  await expect(target, `${what}: not on the screen`).toBeVisible();
+
+  const probe = await target.evaluate((el) => ({
+    style: el.getAttribute('style') ?? '',
+    bg: getComputedStyle(el).backgroundColor,
+    radius: getComputedStyle(el).borderTopLeftRadius,
+    borderWidth: getComputedStyle(el).borderTopWidth,
+  }));
+
+  // It really is the primitive: `Button` writes its own look, so these words MUST be there.
+  for (const word of LOOK_WORDS) {
+    expect(
+      probe.style.toLowerCase().includes(word),
+      `${what}: the Button primitive writes \`${word}\` inline — this probe is pointed at a ` +
+        'bare control, which belongs in `expectLayoutOnlyControl` instead',
+    ).toBe(true);
+  }
+
+  // And the shape it paints is the base one, which is the half that matters to the decision.
+  expect(probe.bg, `${what}: computed background in ${theme}`).toBe(
+    BASE_TOKEN[theme].surfaceCard,
+  );
+  expect(probe.radius, `${what}: radius in ${theme}`).not.toBe('0px');
+  expect(probe.borderWidth, `${what}: border width in ${theme}`).toBe('1px');
+
+  const painted = await paintedColour(target);
+  expect(painted, `${what}: PAINTED colour in ${theme}`).toBe(
+    BASE_TOKEN[theme].surfaceCard,
+  );
+}
+
+/**
+ * Press through a `ConfirmDialog` — owner message 65 §2 put one in front of every one-click
+ * irreversible act, so a test that used to click once now clicks twice.
+ *
+ * ⚠️ IT ASSERTS THE DIALOG IS THERE BEFORE CONFIRMING. Without that, a dialog that failed to
+ * open would make this helper click nothing and the test would fail later, somewhere else, on a
+ * missing side effect — which reads like the ACT being broken rather than the dialog.
+ */
+export async function confirmThrough(
+  page: Page,
+  testId: string,
+  confirmName: string | RegExp,
+): Promise<void> {
+  const dialog = page.getByTestId(testId);
+  await expect(dialog, `the ${testId} dialog did not open`).toBeVisible();
+  await dialog.getByRole('button', { name: confirmName }).click();
+  await expect(dialog, `the ${testId} dialog stayed open after confirming`).toBeHidden();
+}

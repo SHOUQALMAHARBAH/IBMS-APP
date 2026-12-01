@@ -51,7 +51,12 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # for muting a sentence a reader has to be able to read: axe measures the BLENDED colour, so an
 # opacity-muted line can fail contrast while its declared token passes, which is the whole reason
 # this class is counted. The DOWN direction demanded this by name on the commit that earned it.
-BUDGET = 107
+# ⟶ 107 -> 106 on 2026-12-01 (message 65 §2). `Button.tsx`'s disabled state was `opacity: 0.55`
+#   and is now `--surface-sunken` behind `--ink-muted` — which is the design system's ONE stated
+#   change to an existing part («One intentional change: disabled buttons are no longer faded
+#   with opacity»), and the reason this ratchet exists, stated from the other side: multiplying a
+#   label that already passed contrast by 0.55 makes it fail.
+BUDGET = 106
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

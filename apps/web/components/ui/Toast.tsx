@@ -61,11 +61,31 @@ import { ActionStatus } from './ActionStatus';
  * message early.
  */
 
-/** How long it stays. Long enough to read a short sentence twice, short enough not to sit over
- *  the next act. ⚠️ `prefers-reduced-motion` is irrelevant here — there is no motion to reduce;
- *  it appears and disappears without a transition, deliberately, because an animation on a
- *  confirmation is the thing a screen reader user gets nothing from and a slow machine janks. */
-export const TOAST_DISMISS_MS = 5000;
+/*
+ * How long it stays.
+ *
+ * ## ⚠️ 5000 -> 4000, AND THE MOTION ARGUMENT BESIDE IT IS REVERSED — OWNER DECISION 183 RULING 5
+ *
+ * This read 5000 under a note saying *«`prefers-reduced-motion` is irrelevant here — there is no
+ * motion to reduce; it appears and disappears without a transition, DELIBERATELY, because an
+ * animation on a confirmation is the thing a screen reader user gets nothing from and a slow
+ * machine janks»*.
+ *
+ * The design system's `Toast` says *«Slides in from above with a light spring (320ms), stays 4
+ * seconds, never steals focus»*, and 183 ruling 5 makes the source the authority on the look.
+ *
+ * ⟶ Both halves change, and the old objection is ANSWERED rather than overruled:
+ *
+ *   * The screen-reader half was already handled and the note missed it — the sentence is
+ *     announced through `ActionStatus`'s `role="status"`, which fires on the TEXT arriving and
+ *     has nothing to do with whether the box slid. A reader on a screen reader gets exactly what
+ *     they got before.
+ *   * The slow-machine half is handled by the thing that makes every animation in this product
+ *     safe: `globals.css`'s GLOBAL `prefers-reduced-motion` block, which collapses this to
+ *     0.01ms. So the reader who would be hurt by it is the reader who already asked not to have
+ *     it.
+ */
+export const TOAST_DISMISS_MS = 4000;
 
 const WRAPPER: CSSProperties = {
   position: 'fixed',
@@ -80,21 +100,36 @@ const WRAPPER: CSSProperties = {
   gap: 'var(--space-2)',
   maxWidth: 'min(90vw, 28rem)',
   padding: 'var(--space-2) var(--space-4)',
-  // Her «شكلها متناسق مع الشاشة» — the design tokens, and the SUCCESS trio specifically, which
-  // already carries a light and a dark value (`globals.css`). ⛔ No literal green.
-  background: 'var(--success-bg)',
-  color: 'var(--success-ink)',
-  border: '1px solid var(--success-border)',
-  borderRadius: 'var(--radius-md)',
-  boxShadow: 'var(--shadow-md)',
+  /*
+   * ⚠️ A CARD GROUND WITH A GREEN CHECK, NOT A GREEN PANEL — AND THAT IS CLOSER TO HER OWN WORDS.
+   *
+   * This was `--success-bg` / `--success-ink` throughout. The design system's `.ws-toast` is
+   * `--surface-card` + `--border-default` + `--shadow-lg`, with the CHECK ICON alone in
+   * `--success-ink`.
+   *
+   * Decision 164 is the owner's own ruling on this toast and it says «بتطلع زي بوب أب صغيرة
+   * شكلها متناسق مع الشاشة و فيها صح أخضر» — a small pop-up *consistent with the screen* with *a
+   * green check IN it*. A wholly green panel is not «متناسق مع الشاشة» and its green is not «فيها
+   * صح أخضر»; the design system's version is both halves of her sentence rather than one.
+   */
+  background: 'var(--surface-card)',
+  color: 'var(--ink-primary)',
+  border: '1px solid var(--border-default)',
+  borderRadius: 'var(--radius-lg)',
+  boxShadow: 'var(--shadow-lg)',
+  // The slide from above, on the spring curve. Instant under `prefers-reduced-motion`.
+  animation: 'ws-toast-in var(--transition-open) var(--ease-spring) both',
 };
 
 const TEXT: CSSProperties = {
   // ⛔ Overrides `ActionStatus`'s own top margin and muted colour: inside a toast there is nothing
-  // above to space from, and the colour is the success ink the wrapper sets.
+  // above to space from, and the colour is the primary ink the wrapper sets.
   margin: 0,
   color: 'inherit',
 };
+
+/* The one green thing on the toast — her «فيها صح أخضر». */
+const CHECK: CSSProperties = { color: 'var(--success-ink)' };
 
 /** Every `components/ui` primitive forwards these — `test/data-attributes.test.ts` is the guard,
  *  and its own message says why: a hook put on one that does not forward «type-checks and goes
@@ -162,7 +197,7 @@ export function Toast({
           carries meaning alone». Its props are `name`, `size` and `style` and nothing else, so
           passing `aria-hidden` here would not even compile, and a `flexShrink` would restate
           what it already sets. The sentence beside it is what gets announced. */}
-      <Icon name="check" />
+      <Icon name="check" style={CHECK} />
       {/* The announcement itself, through the component that owns `role="status"`. `outcome` is
           the correct slot: this is what the act DID. */}
       <ActionStatus outcome={message} testId={testId} style={TEXT} />

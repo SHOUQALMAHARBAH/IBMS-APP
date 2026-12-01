@@ -1,0 +1,24 @@
+<!-- @dsCard group="الإدخال" height=330 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Field</title>
+<style>html,body{margin:0;background:var(--surface-page)} .pv{padding:16px}</style></head>
+<body>
+<div class="ws pv" dir="rtl" lang="ar">
+<div class="ws-grid" style="max-width:720px">
+ <label class="ws-field span-6"><span class="ws-label">فرع التأمين</span>
+  <select class="ws-select"><option>اختر فرع تأمين…</option><option selected>تأمين جميع أخطار الممتلكات</option></select></label>
+ <label class="ws-field span-6"><span class="ws-label">حد المتابعة (أيام عمل)</span>
+  <input class="ws-input ws-num" value="5" inputmode="numeric">
+  <span class="ws-hint">يُصدر الفحص الليلي تنبيه متابعة لأي مؤمِّن لم يستجب خلال هذا العدد من أيام العمل الأردنية.</span></label>
+ <div class="ws-field span-12"><span class="ws-label">القائمة المختصرة لشركات التأمين</span>
+  <div class="ws-grid">
+   <label class="ws-check span-4"><input type="checkbox" checked>شركة النخيل للتأمين</label>
+   <label class="ws-check span-4"><input type="checkbox" checked>شركة الواحة للتأمين</label>
+   <label class="ws-check span-4"><input type="checkbox">شركة السنديان للتأمين</label>
+  </div></div>
+ <div class="ws-notice span-12" role="status"><strong>أُرسِل الطلب لأقل من ثلاث شركات تأمين. ما سبب الإعفاء؟</strong></div>
+</div></div>
+<script></script>
+</body>
+</html>

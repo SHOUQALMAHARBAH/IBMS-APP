@@ -30,6 +30,7 @@ import {
   PasswordRequirements,
   meetsPasswordPolicy,
 } from '../../../../components/auth/PasswordRequirements';
+import { ConfirmButton } from '../../../../components/ui';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatDateTime } from '../../../../lib/i18n/format';
 import { actionErrorText, authErrorText } from '../../../../lib/i18n/action-error';
@@ -428,22 +429,29 @@ export default function SecuritySettingsPage() {
                     {formatDateTime(d.expiresAt, language)}
                   </span>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => void handleRevokeDevice(d.id)}
+                {/* OWNER MESSAGE 65 §2 — revoking a device makes that machine step up
+                    again on its next sign-in, and nothing puts the trust back. ⚠️ The
+                    per-device `aria-label` is KEPT and passed through: five identical
+                    «Revoke»s is what it was written to prevent, and a dialog does not
+                    replace it — the dialog's own body names the device too. */}
+                <ConfirmButton
+                  variant="secondary"
+                  size="sm"
                   disabled={revoking === d.id}
-                  /* Named per device, so a screen-reader user hears WHICH
-                     device a button drops rather than five identical
-                     "Revoke"s. */
+                  onConfirm={() => handleRevokeDevice(d.id)}
+                  triggerLabel={
+                    revoking === d.id ? t('secRevokingDevice') : t('secRevokeDevice')
+                  }
+                  confirmLabel={t('secRevokeDevice')}
+                  cancelLabel={t('commonCancel')}
+                  heading={t('commonConfirmHeading')}
+                  body={d.label ?? t('secUnnamedDevice')}
+                  irreversibleNote={t('commonIrreversible')}
+                  testId="trusted-device-revoke"
                   aria-label={t('secRevokeDeviceAria', {
                     device: d.label ?? t('secUnnamedDevice'),
                   })}
-                  style={revoking === d.id ? buttonDisabledStyle : buttonStyle}
-                >
-                  {revoking === d.id
-                    ? t('secRevokingDevice')
-                    : t('secRevokeDevice')}
-                </button>
+                />
               </li>
             ))}
           </ul>

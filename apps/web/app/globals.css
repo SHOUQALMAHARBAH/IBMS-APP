@@ -214,6 +214,34 @@
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
+  /*
+   * OWNER DECISION 183 RULING 5 — the design system's own two additions to this scale, and the
+   * only two values in `tokens.json` that this file did not already carry.
+   *
+   * MEASURED: `scripts/measurements/design-token-fit.py` compares every token in
+   * `docs/design-system/tokens.json` against this file. 115 of 119 values are EQUAL byte for
+   * byte, which is what the design system's README claims («ألوان المنتج وخطّه ومسافاته كما هي
+   * في الكود اليوم»), and the four that were not are reported rather than guessed at:
+   *
+   *   * `display-figure` 2.25rem / 800 — THE ONLY GENUINELY ABSENT VALUES. The largest size here
+   *     was `--text-2xl` 1.75rem and the heaviest weight `--weight-bold` 700, so a hero figure
+   *     had nothing to read. Both are declared ADDITIONS in the design system's own
+   *     «Intentional additions» list, which is why they are added rather than reported.
+   *   * `font-sans` / `font-mono` — a NAMING difference, not a value one. See the type-faces
+   *     block below: this product names the family `--font-waseet` (next/font sets it) and its
+   *     fallback stack is a SUPERSET of the design system's. ⛔ NOT renamed — the design system's
+   *     own rule is to report a difference rather than change a token silently, and `font-waseet`
+   *     is read at `body` where a rename is a wide change with no design reason behind it.
+   *
+   * The reverse direction is reported too: 20 properties here are not named in `tokens.json`,
+   * and NOT ONE is a conflict. Thirteen are this scale — the design system expresses the same
+   * sizes as NAMED STYLES rather than variables, and every one matches exactly (`h1` 1.75rem =
+   * `--text-2xl`, `h2` 1.375 = `--text-xl`, `h3` 1.125 = `--text-lg`, `h4`/`text-md` 1 =
+   * `--text-md`, and 1.25/1.5 are `--leading-tight`/`--leading-normal`). The rest is plumbing it
+   * does not name (`--focus-ring`, `--background`, `--foreground`, `--leading-relaxed`).
+   */
+  --weight-extrabold: 800;
+  --text-display: 2.25rem;
 
   /* --- radii ----------------------------------------------------------- */
   --radius-sm: 0.25rem;
@@ -229,6 +257,12 @@
 
   /* --- layout ---------------------------------------------------------- */
   --sidebar-width: 15.5rem;
+  /*
+   * OWNER DECISION 183 RULING 5 — the collapsed rail, a declared ADDITION in the design system's
+   * own list. The rail collapses to icons only (§3), and the width it collapses TO is a token so
+   * the frame's grid and the rail itself cannot disagree about it.
+   */
+  --sidebar-width-collapsed: 4.5rem;
   --content-max: 78rem;
 
   /*
@@ -252,9 +286,35 @@
   --font-waseet: 'Tajawal';
   --font-mono: var(--font-geist-mono, ui-monospace, 'SFMono-Regular', Menlo, monospace);
 
-  /* --- motion ---------------------------------------------------------- */
+  /*
+   * --- motion -----------------------------------------------------------
+   *
+   * OWNER DECISION 183 RULING 5 — the design system names FOUR durations and this file carried
+   * the first two exactly (120ms for colour and border changes, 180ms for hover lifts). The
+   * other two had no token, so anything that opened or drew in had to hard-code its own timing,
+   * which is how four screens end up with four different ideas of «320ms».
+   *
+   * ONE RULE, from the system's own principles: **motion explains, once.** Things move to show
+   * where something came from or what changed — a rail group opens, a panel unfolds under the
+   * answer that caused it, a figure counts up the first time it appears. ⛔ Nothing loops except
+   * the current-step hub, and ⛔ everything is instant under `prefers-reduced-motion`, which the
+   * block at the end of this file enforces globally.
+   */
   --transition-fast: 120ms ease;
   --transition-base: 180ms ease;
+  /*
+   * The two curves are SEPARATE tokens as well as being baked into the two shorthands below,
+   * because `bundle.css` keeps them separate and a composition needs them apart: the toast is
+   * 320ms on the SPRING, while a rail group opening at the same 320ms is on the plain ease-out.
+   * One shorthand cannot express both, and inlining a cubic-bezier at a call site is exactly
+   * what `check:literal-colours` refuses one directory over.
+   */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
+  /* Things that OPEN, unfold or collapse: the rail, a rail group, a side panel, a toast. */
+  --transition-open: 320ms var(--ease-out);
+  /* A chart or a figure DRAWING IN on first view. Never on a re-render. */
+  --transition-draw: 640ms var(--ease-out);
 
   /* Back-compat: the stock starter exposed these two and some code still
      reads them. Keep them pointed at the real tokens rather than deleting
@@ -774,6 +834,23 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
   }
 }
 
+/*
+ * THE FORM GRID'S ONE RESPONSIVE RULE — `FormGrid` / `FormCell` (message 65 §2).
+ *
+ * A cell's span is per-field DATA and lives on the element as `grid-column: span n`. The
+ * COLLAPSE is not data: below the design system's own 720px breakpoint every field takes the
+ * whole width, because a 4-of-12 field on a phone is four characters wide.
+ *
+ * ⟶ One rule here covers every form in the product. Expressing it per form would mean a media
+ *   query inside an inline style, which is not expressible at all, or one stylesheet rule per
+ *   form, which is the same decision written as many times as there are forms.
+ */
+@media (max-width: 720px) {
+  [data-form-grid='true'] > [data-form-cell] {
+    grid-column: span 12 !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -782,6 +859,78 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/*
+ * --- the design system's own keyframes (owner decision 183 ruling 5) -------------------
+ *
+ * Copied from `docs/design-system/components/bundle.css`, which is the committed source, with
+ * the `ws-` prefix kept so a reader can find each one in the preview it came from.
+ *
+ * ⚠️ EVERY ONE OF THEM IS ALREADY INSTANT UNDER `prefers-reduced-motion`, because the block
+ * above this is global (`*`, `*::before`, `*::after`) rather than per-component. That is worth
+ * saying out loud: a new animation here needs no reduced-motion rule of its own, and adding one
+ * would be a second home for a decision the file already enforces once.
+ *
+ * ⛔ AND ONLY ONE OF THEM LOOPS. `ws-pulse` is the current-step hub, which the design system's
+ * principles name as the single exception («Nothing loops except the current-step hub»). A second
+ * `infinite` in this file is a defect, not a variation.
+ */
+
+/* A line or bar growing from its start edge: the stepper's completed joins. */
+@keyframes ws-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* A path drawing itself in: the sparkline. `--len` is set per instance to the path length. */
+@keyframes ws-draw {
+  from { stroke-dashoffset: var(--len); }
+  to { stroke-dashoffset: 0; }
+}
+
+/* The ONE loop in the system — the amber hub of the step a record is currently on. */
+@keyframes ws-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.7); opacity: 0.6; }
+}
+
+/* The toast arriving from above, on the spring curve. */
+@keyframes ws-toast-in {
+  from { transform: translateY(-12px); opacity: 0.4; }
+  to { transform: none; opacity: 1; }
+}
+
+/* A panel unfolding under the thing that caused it. */
+@keyframes ws-unfold {
+  from { transform: translateY(-6px); opacity: 0.5; }
+  to { transform: none; opacity: 1; }
+}
+
+/* The busy indicator. */
+@keyframes ws-spin {
+  to { transform: rotate(360deg); }
+}
+
+/*
+ * A ONE-SHOT REVEAL USED PURELY AS A DELAY, for `Spinner`.
+ *
+ * 🔴 `ws-unfold` WAS WRONG FOR THIS AND THE REASON IS WORTH KEEPING. The first version of
+ * `Spinner` supplied its «wait a moment before appearing» with `ws-unfold … <delay>ms both` —
+ * but that keyframe's FROM state is `opacity: 0.5`, and `animation-fill-mode: both` holds the
+ * FROM state during the delay. So the spinner sat at HALF OPACITY for its whole delay instead of
+ * being absent, which is the flash of noise the delay exists to prevent, at 50% brightness.
+ *
+ * ⟶ A delay needs a keyframe whose FROM is actually invisible. This is that keyframe and it has
+ *   no other use.
+ *
+ * ⚠️ AND UNDER `prefers-reduced-motion` THE GLOBAL BLOCK COLLAPSES THIS TO 0.01ms, which means a
+ * reader who asked for no motion sees the indicator IMMEDIATELY rather than never. That is the
+ * right way round: the delay is a courtesy, not information.
+ */
+@keyframes ws-delay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* Shared keyframe for the Skeleton primitive. */

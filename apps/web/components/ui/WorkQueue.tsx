@@ -1,0 +1,135 @@
+'use client';
+
+import type { CSSProperties } from 'react';
+
+import { VISUALLY_HIDDEN } from './a11y.styles';
+import type { DataAttributes } from './data-attributes';
+import {
+  queueAbout,
+  queueAge,
+  queueBody,
+  queueDot,
+  queueFill,
+  queueItem,
+  queueList,
+  queueRow,
+  queueTrack,
+  queueWhat,
+} from './design-system.styles';
+
+/*
+ * WHAT IS WAITING ON THIS PERSON. Owner decision 183 ruling 5; the design system's own
+ * `WorkQueue`, and the top layer of owner decision 182 ruling 1.
+ *
+ * Its README: *«what it is, the record it belongs to, and how close it is to its limit — a thin
+ * bar from 0 to the follow-up threshold (working days elapsed / «حد المتابعة»)»*, *«Use on every
+ * role's home instead of section cards. One click opens the record. Ordered by nearest to its
+ * limit.»*
+ *
+ * ## ⛔ IT DOES NOT SORT, AND THAT IS DELIBERATE
+ *
+ * «Ordered by nearest to its limit» is the CALLER's job, because the caller is the only thing
+ * that knows what «nearest» means across rows of different KINDS. An RFQ waiting 9 of 10 working
+ * days and a draft assessment with no limit at all are not comparable by any arithmetic this
+ * component could do, and a sort invented here would silently reorder a list the server had
+ * already ranked. `sortByUrgency` is exported for the common case and the caller applies it.
+ *
+ * ## ⛔ AND A ROW IS NOT RENDERED FOR SOMETHING THE READER CANNOT OPEN
+ *
+ * Owner decision 182 ruling 1: «ما لا يملكه لا يظهر أبداً، لا رمادي ولا مقفول». The caller
+ * filters by permission BEFORE building rows — this component has no permission knowledge and
+ * must not grow any, or the check ends up in two places and the screen's own gate stops being
+ * the authority.
+ *
+ * ## ⚠️ THE BAR IS A PROPORTION OF A REAL LIMIT, NEVER OF A GUESS
+ *
+ * `elapsed` and `limit` are both working-day counts the server computed. A row with no limit
+ * shows its age in words and NO bar: a bar with an invented denominator reads as «80% of the way
+ * to something» when there is no something.
+ */
+
+export type QueueTone = 'normal' | 'warning' | 'danger';
+
+export interface QueueRow {
+  /** Stable key, and the hook a test finds the row by. */
+  id: string;
+  /** What is waiting — the kind, from the dictionary. */
+  what: string;
+  /** Which record it is about: a customer name, a policy number. ⛔ Never an id. */
+  about: string;
+  /** Where it opens. ⛔ Required: a row that opens nothing is not work. */
+  href: string;
+  /** Working days elapsed, and the threshold it is measured against. */
+  elapsed?: number;
+  limit?: number;
+  /** The age in words, from the dictionary, e.g. «٩ أيام عمل». Shown beside the bar. */
+  ageLabel?: string;
+  tone?: QueueTone;
+}
+
+/**
+ * Nearest to its limit first; a row with no limit sorts last.
+ *
+ * Exported and pure so the ordering can be pinned without rendering. ⚠️ The tie-break is the
+ * row's own `id`, so two rows at the same fraction keep a STABLE order — without it the list
+ * reorders itself between renders, which is the under-specified-selection defect this repository
+ * has already paid for in a paginated query.
+ */
+export function sortByUrgency(rows: readonly QueueRow[]): QueueRow[] {
+  const fraction = (r: QueueRow): number =>
+    r.limit && r.limit > 0 && r.elapsed !== undefined ? r.elapsed / r.limit : -1;
+  return [...rows].sort((a, b) => {
+    const d = fraction(b) - fraction(a);
+    return d !== 0 ? d : a.id.localeCompare(b.id);
+  });
+}
+
+export interface WorkQueueProps extends DataAttributes {
+  rows: readonly QueueRow[];
+  /** Names the list, e.g. «شغلي اليوم». */
+  label: string;
+  /** Read out beside the bar, naming what the proportion is of, e.g. «من حد المتابعة». */
+  limitLabel?: string;
+  style?: CSSProperties;
+}
+
+export function WorkQueue({ rows, label, limitLabel, style, ...dataAttributes }: WorkQueueProps) {
+  return (
+    <ul aria-label={label} style={style ? { ...queueList, ...style } : queueList} {...dataAttributes}>
+      {rows.map((row, i) => {
+        const tone = row.tone ?? 'normal';
+        const hasBar = row.limit !== undefined && row.limit > 0 && row.elapsed !== undefined;
+        // Clamped: an overdue row is at the end of its bar, not past it.
+        const pct = hasBar
+          ? Math.min(100, Math.max(0, ((row.elapsed as number) / (row.limit as number)) * 100))
+          : 0;
+        return (
+          <li key={row.id} style={queueItem}>
+            <a href={row.href} data-queue-row={row.id} style={queueRow(i === rows.length - 1)}>
+              <span aria-hidden="true" style={queueDot(tone)} />
+              <span style={queueBody}>
+                <strong style={queueWhat}>{row.what}</strong>
+                <span style={queueAbout}>{row.about}</span>
+              </span>
+              <span style={queueAge}>
+                {row.ageLabel ? <span>{row.ageLabel}</span> : null}
+                {hasBar ? (
+                  <>
+                    <span aria-hidden="true" data-queue-bar={row.id} style={queueTrack}>
+                      <span style={queueFill(pct, tone)} />
+                    </span>
+                    {/* ⛔ THE BAR IS NOT THE ONLY STATEMENT OF THE FIGURE. A proportion drawn as
+                        a 5rem strip tells a screen-reader user nothing; the sentence does. */}
+                    <span style={VISUALLY_HIDDEN}>
+                      {`${row.elapsed} / ${row.limit}${limitLabel ? ` ${limitLabel}` : ''}`}
+                    </span>
+                  </>
+                ) : null}
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

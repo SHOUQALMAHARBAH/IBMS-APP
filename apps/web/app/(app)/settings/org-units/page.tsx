@@ -21,6 +21,7 @@ import {
   type OrgUnit,
 } from '../../../../lib/admin/user-admin-api';
 import {
+  ConfirmButton,
   ErrorState,
   PageHeader,
 } from '../../../../components/ui';
@@ -370,20 +371,28 @@ export default function OrgUnitsPage() {
               ) : null}
 
               {can.retire ? (
-                <button
-                  type="button"
+                /* OWNER MESSAGE 65 §2 — retiring a branch or a department takes it out of
+                   every picker in the office. ⚠️ `data-retire` is KEPT on the trigger: an e2e
+                   finds the control by it, and a dialog in front must not move the hook. */
+                <ConfirmButton
+                  variant="secondary"
+                  size="sm"
                   disabled={busy}
                   data-retire={u.id}
-                  onClick={() =>
-                    void run(async () => {
-                      if (kind === 'department')
-                        await deactivateDepartment(u.id);
+                  onConfirm={() =>
+                    run(async () => {
+                      if (kind === 'department') await deactivateDepartment(u.id);
                       else await deactivateBranch(u.id);
                     }, t('orgUnitRetired'))
                   }
-                >
-                  {t('orgUnitRetire')}
-                </button>
+                  triggerLabel={t('orgUnitRetire')}
+                  confirmLabel={t('orgUnitRetire')}
+                  cancelLabel={t('commonCancel')}
+                  heading={t('commonConfirmHeading')}
+                  body={u.name}
+                  irreversibleNote={t('commonIrreversible')}
+                  testId="org-unit-retire"
+                />
               ) : null}
             </div>
           );

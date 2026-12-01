@@ -1,0 +1,25 @@
+{
+ "v": 3,
+ "layout": "files",
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-23T17:56:00Z"
+ },
+ "title": "وسيط 360",
+ "namespace": "Waseet",
+ "libraries": [],
+ "sections": {},
+ "groups": [],
+ "assetGroups": {},
+ "blobs": {},
+ "docs": {
+  "readme": "project/README.md",
+  "sections": []
+ },
+ "lastChange": {
+  "by": "shouq Almaharbah",
+  "at": "2026-11-23T17:56:00Z",
+  "via": "Claude (Cowork)",
+  "note": "First system, built from ibms-app globals.css and components/ui at abf868fd, plus the owner's requested additions."
+ }
+}

@@ -1,0 +1,24 @@
+<!-- @dsCard group="الرسوم" height=210 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>KpiTile</title>
+<style>html,body{margin:0;background:var(--surface-page)} .pv{padding:16px}</style></head>
+<body>
+<div class="ws pv" dir="rtl" lang="ar">
+<div class="ws-grid">
+ <div class="span-4"><div class="ws-kpi"><div class="ws-row" style="justify-content:space-between"><span class="ws-kpi-label">وثائق سارية</span><span class="ws-delta up">▲ 8%</span></div><div class="ws-kpi-value"><span class="ws-num"><span data-count="63" data-dec="0"></span></span></div><svg class="ws-spark" viewBox="0 0 220 48" preserveAspectRatio="none"><polygon class="area" points="0,48 0.0,42.0 31.4,37.4 62.9,38.9 94.3,29.6 125.7,25.0 157.1,20.4 188.6,15.7 220.0,8.0 220,48"/><polyline class="line" style="--len:600" points="0.0,42.0 31.4,37.4 62.9,38.9 94.3,29.6 125.7,25.0 157.1,20.4 188.6,15.7 220.0,8.0"/><circle class="end" cx="220.0" cy="8.0" r="4"/></svg><span class="ws-muted">كما في 22/11/2026</span></div></div>
+ <div class="span-4"><div class="ws-kpi"><div class="ws-row" style="justify-content:space-between"><span class="ws-kpi-label">مطالبات مفتوحة</span><span class="ws-delta down">▼ 3</span></div><div class="ws-kpi-value"><span class="ws-num"><span data-count="24" data-dec="0"></span></span></div><svg class="ws-spark" viewBox="0 0 220 48" preserveAspectRatio="none"><polygon class="area" points="0,48 0.0,42.0 31.4,32.3 62.9,37.1 94.3,17.7 125.7,22.6 157.1,8.0 188.6,27.4 220.0,12.9 220,48"/><polyline class="line" style="--len:600" points="0.0,42.0 31.4,32.3 62.9,37.1 94.3,17.7 125.7,22.6 157.1,8.0 188.6,27.4 220.0,12.9"/><circle class="end" cx="220.0" cy="12.9" r="4"/></svg><span class="ws-muted">كما في 22/11/2026</span></div></div>
+ <div class="span-4"><div class="ws-kpi"><div class="ws-row" style="justify-content:space-between"><span class="ws-kpi-label">ذمم مدينة قائمة</span></div><div class="ws-kpi-value"><span class="ws-num"><small>JOD </small><span data-count="49207" data-dec="3"></span></span></div><svg class="ws-spark" viewBox="0 0 220 48" preserveAspectRatio="none"><polygon class="area" points="0,48 0.0,42.0 31.4,34.4 62.9,38.2 94.3,25.0 125.7,17.4 157.1,21.2 188.6,11.8 220.0,8.0 220,48"/><polyline class="line" style="--len:600" points="0.0,42.0 31.4,34.4 62.9,38.2 94.3,25.0 125.7,17.4 157.1,21.2 188.6,11.8 220.0,8.0"/><circle class="end" cx="220.0" cy="8.0" r="4"/></svg><span class="ws-muted">كما في 22/11/2026</span></div></div>
+</div></div>
+<script>
+document.querySelectorAll('[data-count]').forEach(function (el) {
+  var to = parseFloat(el.getAttribute('data-count')), dec = +(el.getAttribute('data-dec') || 0);
+  var fmt = function (v) { return v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); };
+  el.textContent = fmt(to);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var t0 = performance.now(), d = 700;
+  (function step(t) { var k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(step); else el.textContent = fmt(to); })(t0);
+});
+</script>
+</body>
+</html>
