@@ -5,11 +5,12 @@ import type { App } from 'supertest/types';
 
 import { createTestApp } from './utils/test-app';
 import { createUserInOrganization, bearerHeader } from './utils/provider-user';
+import { TEST_ORGANIZATION_ID, rawPrisma } from './tenant-prisma';
 import {
-  TEST_ORGANIZATION_ID,
-  ensureOfficeAdministratorFor,
-  rawPrisma,
-} from './tenant-prisma';
+  brokerageOfficeCount,
+  removeSecondOffice,
+  standUpSecondOffice,
+} from './utils/second-office';
 
 /**
  * `GET /customers/:id/file` AND `GET /opportunities/:id/file` — owner decisions 182 and 183,
@@ -43,8 +44,14 @@ import {
  *   `dbgenerated()`, which reads `app.current_org_id`; the owner connection sets no tenant
  *   context, so a row written without it lands nowhere useful.
  */
+/*
+ * ⚠️ A CONSTANT, NEVER TIMESTAMPED — `removeSecondOffice` in `beforeAll` is what sweeps a leftover
+ * from a crashed run, and it can only sweep an id it knows. A timestamped office is one nothing
+ * will ever clean up, which breaks `createTestApp` for every spec that follows.
+ */
+const ORG_B_ID = 'record-file-e2e-office-b';
+/* The ROWS may be unique per run: db-test is cumulative and `registrationNumber` is not. */
 const SUFFIX = `${Date.now()}`;
-const ORG_B_ID = `rf-office-b-${SUFFIX}`;
 
 describe('a record file is scoped to its own office', () => {
   let app: INestApplication<App>;
@@ -56,8 +63,22 @@ describe('a record file is scoped to its own office', () => {
   /** Office B's, which must never be reachable or counted. */
   let foreignCustomerId = '';
   let foreignOpportunityId = '';
+  /** Office A's planted chain, removed BY ID in `afterAll`. */
+  let plantedA: {
+    customerId: string;
+    riskProfileId: string;
+    programId: string;
+    opportunityId: string;
+  } | null = null;
 
   beforeAll(async () => {
+    /*
+     * ⚠️ THE SWEEP COMES FIRST, BEFORE `createTestApp()`. That call refuses to boot while two
+     * Organizations exist, so with the order the other way round the guard fires before this
+     * self-heal can run and a crashed previous run leaves the suite unable to recover.
+     */
+    await removeSecondOffice(ORG_B_ID);
+
     app = await createTestApp();
 
     /*
@@ -123,25 +144,22 @@ describe('a record file is scoped to its own office', () => {
       },
     });
     opportunityId = oppA.id;
+    plantedA = {
+      customerId: own.id,
+      riskProfileId: riskProfileA.id,
+      programId: programA.id,
+      opportunityId: oppA.id,
+    };
 
-    // --- Only NOW the second office. Standing up an Organization is a platform act, not
-    // --- something a tenant-scoped request can do.
-    await rawPrisma.organization.create({
-      data: {
-        id: ORG_B_ID,
-        legalName: `Record File Office B ${SUFFIX}`,
-        legalNameAr: 'مكتب ملف السجل ب',
-        subdomain: `rf-office-b-${SUFFIX}`,
-        // `OrganizationType` carries NO default: neither kind is a safe fallback for the other.
-        type: 'BROKERAGE_OFFICE',
-        // Required by the `Organization_broker_kind_matches_type` CHECK. A nullable column is
-        // optional in Prisma's CreateInput, so the DATABASE is what refuses its absence.
-        brokerKind: 'CORPORATE',
-      },
-    });
-    // Every office needs a route to user administration — a fixture office that skipped it would
-    // be modelling an office nobody could provision a user in.
-    await ensureOfficeAdministratorFor(ORG_B_ID);
+    /*
+     * --- ONLY NOW THE SECOND OFFICE, and it comes down again in `afterAll`.
+     *
+     * 🔴 db-test MUST HOLD EXACTLY ONE Organization: `createTestApp()` refuses to boot while two
+     * exist and signup refuses to guess which office an account belongs to. Leaving this one
+     * behind failed **154 tests across a dozen unrelated files** on CI's fourth reading of this
+     * branch. `second-office.ts` carries the protocol and the measurement.
+     */
+    await standUpSecondOffice(ORG_B_ID, 'Record File');
 
     const ownerB = await rawPrisma.user.create({
       data: {
@@ -192,7 +210,27 @@ describe('a record file is scoped to its own office', () => {
 
   afterAll(async () => {
     await app?.close();
-  });
+    /*
+     * ⛔ OFFICE B COMES DOWN, OR EVERY LATER SPEC FILE PAYS FOR IT. And office A's planted chain
+     * goes BY ID, never by a filter: office A is the DEFAULT organization and a sweep there would
+     * delete rows this spec did not write.
+     */
+    if (plantedA) {
+      await rawPrisma.opportunity.deleteMany({
+        where: { id: plantedA.opportunityId },
+      });
+      await rawPrisma.insuranceProgram.deleteMany({
+        where: { id: plantedA.programId },
+      });
+      await rawPrisma.riskProfile.deleteMany({
+        where: { id: plantedA.riskProfileId },
+      });
+      await rawPrisma.customer.deleteMany({
+        where: { id: plantedA.customerId },
+      });
+    }
+    await removeSecondOffice(ORG_B_ID);
+  }, 120_000);
 
   it('⚠️ non-vacuity: both offices really hold what this spec probes for', () => {
     /*
@@ -330,6 +368,19 @@ describe('a record file is scoped to its own office', () => {
      * the CUSTOMER'S owner walked through the chain. A null here would mean that walk broke.
      */
     expect(body.ownerName).toBeTruthy();
+  });
+
+  it('⚠️ and db-test holds exactly TWO offices while this file runs', async () => {
+    /*
+     * The contract, asserted INSIDE the file that bends it. db-test must hold exactly one
+     * Organization for `createTestApp` to boot and for signup to resolve an office; this spec
+     * stands up a second for the length of its own run and takes it down in `afterAll`.
+     *
+     * ⟶ Two here means the fixture is what this spec thinks it is. ⛔ THREE would mean an earlier
+     *   file leaked one, and the failure belongs to that file rather than to the next twelve that
+     *   cannot provision a user.
+     */
+    expect(await brokerageOfficeCount()).toBe(2);
   });
 
   it("⛔ and another office's opportunity is a 404", async () => {

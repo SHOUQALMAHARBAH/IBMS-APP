@@ -7,11 +7,18 @@ import { createTestApp } from './utils/test-app';
 import { createUserInOrganization, bearerHeader } from './utils/provider-user';
 // ⚠️ `../tenant-prisma`, which is where it lives — `test-app.ts` imports it rather than
 // re-exporting it, and the compiler said so by name.
+import { TEST_ORGANIZATION_ID, rawPrisma } from './tenant-prisma';
 import {
-  TEST_ORGANIZATION_ID,
-  ensureOfficeAdministratorFor,
-  rawPrisma,
-} from './tenant-prisma';
+  brokerageOfficeCount,
+  removeSecondOffice,
+  standUpSecondOffice,
+} from './utils/second-office';
+
+/*
+ * ⚠️ A CONSTANT, NEVER TIMESTAMPED — `removeSecondOffice` in `beforeAll` sweeps a leftover from a
+ * crashed run, and it can only sweep an id it knows.
+ */
+const ORG_B_ID = 'home-e2e-office-b';
 
 /**
  * `GET /home` — owner decisions 182 and 183, owner message 65 §4.
@@ -42,43 +49,34 @@ describe('GET /home — owner decisions 182 and 183', () => {
   let officeB: { accessToken: string; userId: string; organizationId: string };
 
   beforeAll(async () => {
+    /*
+     * ⚠️ THE SWEEP COMES FIRST, BEFORE `createTestApp()`, which refuses to boot while two
+     * Organizations exist — so with the order reversed the guard fires before this self-heal can
+     * run and the suite cannot recover from its own leftover.
+     */
+    await removeSecondOffice(ORG_B_ID);
+
     app = await createTestApp();
 
     /*
      * TWO OFFICES — AND THE SECOND ONE IS BUILT HERE, which the first version of this spec got
-     * wrong in a way CI step 29 named.
+     * wrong in a way CI step 29 named twice.
      *
-     * 🔴 It SAMPLED the two oldest `BROKERAGE_OFFICE` rows and threw when it found fewer than
-     * two, saying «reporting green would be worse than failing». The refusal was right and the
-     * premise was wrong: **db-test holds ONE brokerage office**, so the spec failed on its own
-     * guard rather than on the product. ⟶ Standing one up is this repository's house pattern
-     * (`tenant-isolation.e2e-spec.ts`), and it is the only honest one: a cross-office test that
-     * needs the database to already have two tenants reports whatever the fixture happens to
-     * contain.
+     * 🔴 FIRST IT SAMPLED the two oldest `BROKERAGE_OFFICE` rows and threw when it found fewer
+     * than two, saying «reporting green would be worse than failing». The refusal was right and
+     * the premise was wrong: **db-test holds ONE brokerage office**, so the spec failed on its own
+     * guard rather than on the product.
      *
-     * ⚠️ Office A is the SEEDED default office, because its twelve roles carry real grants — a
+     * 🔴 THEN IT STOOD ONE UP AND LEFT IT THERE, which failed **154 tests across a dozen
+     * unrelated files**: `createTestApp()` refuses to boot while two Organizations exist and
+     * signup refuses to guess which office an account belongs to. `second-office.ts` carries the
+     * protocol, and ⚠️ **the ORDER below is the half that matters** — every account is provisioned
+     * while exactly ONE Organization exists, and office B is stood up only afterwards.
+     *
+     * ⚠️ Office A is the SEEDED default office, because its twelve roles carry real grants: a
      * fresh office gets `OFFICE_ADMINISTRATOR` alone (decision 131), and a reader holding no
      * figure code makes every assertion about a tile pass for the wrong reason.
      */
-    const suffix = `${Date.now()}`;
-    const orgBId = `home-office-b-${suffix}`;
-    await rawPrisma.organization.create({
-      data: {
-        id: orgBId,
-        legalName: `Home Office B ${suffix}`,
-        legalNameAr: 'مكتب الرئيسية ب',
-        subdomain: `home-office-b-${suffix}`,
-        // `OrganizationType` carries NO default: neither kind is a safe fallback for the other.
-        type: 'BROKERAGE_OFFICE',
-        // Required by the `Organization_broker_kind_matches_type` CHECK; the DATABASE is what
-        // refuses its absence, because a nullable column is optional in Prisma's CreateInput.
-        brokerKind: 'CORPORATE',
-      },
-    });
-    // Every office needs a route to user administration, and this is what gives office B a role
-    // whose grants are the CATALOGUE's rather than another office's.
-    await ensureOfficeAdministratorFor(orgBId);
-
     const roleFor = async (organizationId: string, name?: string) => {
       const role = await rawPrisma.role.findFirst({
         where: { organizationId, status: 'ACTIVE', ...(name ? { name } : {}) },
@@ -93,15 +91,37 @@ describe('GET /home — owner decisions 182 and 183', () => {
       roleId: await roleFor(TEST_ORGANIZATION_ID, 'SALES_RELATIONSHIP_OFFICER'),
       label: 'home-a',
     });
+
+    // --- Only NOW the second office, and it comes down again in `afterAll`.
+    await standUpSecondOffice(ORG_B_ID, 'Home');
+
+    /*
+     * ⚠️ AND OFFICE B'S READER IS CREATED AFTER IT, which is safe where a SIGNUP would not be:
+     * `createUserInOrganization` writes the row directly and then calls `POST /auth/login`, and
+     * login resolves the office from the ACCOUNT rather than having to guess it.
+     */
     officeB = await createUserInOrganization(app, {
-      organizationId: orgBId,
-      roleId: await roleFor(orgBId),
+      organizationId: ORG_B_ID,
+      roleId: await roleFor(ORG_B_ID),
       label: 'home-b',
     });
   });
 
   afterAll(async () => {
     await app?.close();
+    // ⛔ Office B comes down, or every later spec file pays for it.
+    await removeSecondOffice(ORG_B_ID);
+  }, 120_000);
+
+  it('⚠️ and db-test holds exactly TWO offices while this file runs', async () => {
+    /*
+     * The contract, asserted INSIDE the file that bends it: db-test must hold exactly one
+     * Organization for `createTestApp` to boot and for signup to resolve an office, and this spec
+     * stands up a second for the length of its own run. ⛔ THREE would mean an earlier file leaked
+     * one, and the failure belongs to THAT file rather than to the next twelve that cannot
+     * provision a user.
+     */
+    expect(await brokerageOfficeCount()).toBe(2);
   });
 
   it('answers for any signed-in reader — the route is ungated on purpose', async () => {
