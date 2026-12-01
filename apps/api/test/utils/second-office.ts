@@ -65,98 +65,107 @@ export async function standUpSecondOffice(
 }
 
 /**
- * Remove it, children before the rows they point at.
+ * Remove it — every tenant-scoped row, then the Organization.
  *
  * ⚠️ A leftover child row's foreign key pins the Organization in place and defeats the self-heal
- *   entirely, so the order here is load-bearing rather than tidy. ⛔ Every delete is scoped by
+ *   entirely. The first three versions of this handled that by ORDERING the deletes and learned
+ *   the order from CI one table per twenty-minute run; this one suspends referential integrity for
+ *   the transaction instead, which makes order irrelevant. ⛔ Still scoped to one
  *   `organizationId`, never a table sweep.
  */
 export async function removeSecondOffice(id: string): Promise<void> {
-  /* The commercial chain, which is what a record-file or home spec plants. */
-  await rawPrisma.rFQ.deleteMany({ where: { organizationId: id } });
-  await rawPrisma.opportunity.deleteMany({ where: { organizationId: id } });
-  await rawPrisma.insuranceProgram.deleteMany({
-    where: { organizationId: id },
-  });
-  await rawPrisma.riskProfile.deleteMany({ where: { organizationId: id } });
-  await rawPrisma.customer.deleteMany({ where: { organizationId: id } });
-
   /*
-   * `AuditLogEntry` carries a Part 10.3 immutability trigger that rejects every DELETE, so any row
-   * written into this office would pin the Organization forever through its foreign key.
-   * `SET LOCAL session_replication_role = replica` suspends user triggers for this transaction
-   * only and reverts on COMMIT — the documented owner-role bypass the trigger's own migration
-   * comment names. It needs the OWNER connection: `ibms_app` is NOSUPERUSER and genuinely cannot
-   * do this, which is the point.
+   * 🔴 EVERY TABLE THAT CARRIES `organizationId`, DISCOVERED RATHER THAN LISTED — and the three
+   * CI rounds it took to get here are the argument for it.
+   *
+   * The hand-written version deleted the tables I could think of. Round 4 failed on
+   * `User`'s RESTRICT foreign keys; round 5 added the four auth artefacts I could name
+   * (`UserSession`, `MfaCredential`, `TrustedDevice`, `PasswordHistoryEntry`) and failed on
+   * **`RefreshToken_userId_fkey`**; and `RefreshToken` is one of **23** models carrying both
+   * `organizationId` and a `User` relation, several of which reference each other. ⚠️ **Each
+   * round costs a twenty-minute e2e job to learn ONE table name**, and the list would go stale
+   * the next time somebody adds a model.
+   *
+   * ⟶ So the sweep asks the DATABASE which tables are tenant-scoped, and deletes from all of
+   *   them. `information_schema` is the one source that cannot drift from the schema.
+   *
+   * ## WHY `session_replication_role = replica` COVERS THE ORDERING TOO
+   *
+   * In replica mode Postgres does not fire user triggers — which is what gets `AuditLogEntry`'s
+   * Part 10.3 immutability trigger out of the way — **and referential-integrity triggers are
+   * among them**, so foreign keys are not enforced inside this transaction. That makes the sweep
+   * ORDER-INDEPENDENT in a single pass, which is the whole reason the hand-written version kept
+   * needing another round: it was a topological sort maintained by failure.
+   *
+   * ⛔ It needs the OWNER connection: `ibms_app` is NOSUPERUSER and genuinely cannot do this,
+   *   which is the point of that role existing.
+   *
+   * ⚠️ AND IT IS SCOPED TO ONE `organizationId`, NEVER A TABLE SWEEP. The id is always a fixture
+   *   office this helper created; `Organization` itself carries `id` and not `organizationId`, so
+   *   it is untouched by the loop and removed explicitly below.
    */
   await rawPrisma.$transaction(async (tx) => {
     await tx.$executeRawUnsafe(`SET LOCAL session_replication_role = replica`);
-    await tx.$executeRaw`DELETE FROM "AuditLogEntry" WHERE "organizationId" = ${id}`;
+
+    const tables = await tx.$queryRawUnsafe<{ table_name: string }[]>(
+      `SELECT c.table_name
+         FROM information_schema.columns c
+         JOIN information_schema.tables t
+           ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+        WHERE c.table_schema = 'public'
+          AND c.column_name = 'organizationId'
+          AND t.table_type = 'BASE TABLE'`,
+    );
+    /*
+     * ⚠️ NON-VACUITY, INSIDE THE TEARDOWN. A query that returns nothing would make this function
+     * a no-op that reports success, and the office would be left standing with the two-Organization
+     * cascade following it — the exact failure this helper exists to prevent, arrived at by the
+     * quietest possible route.
+     */
+    if (tables.length < 50) {
+      throw new Error(
+        `second-office teardown read only ${tables.length} tenant-scoped tables from ` +
+          'information_schema, which cannot be right — refusing to report a clean sweep',
+      );
+    }
+
+    for (const { table_name } of tables) {
+      // The identifier comes from `information_schema`, not from a caller, and the VALUE is bound.
+      await tx.$executeRawUnsafe(
+        `DELETE FROM "${table_name}" WHERE "organizationId" = $1`,
+        id,
+      );
+    }
   });
 
-  await rawPrisma.userRoleAssignment.deleteMany({
-    where: { organizationId: id },
-  });
   /*
-   * 🔴 THE AUTH ARTEFACTS, AND THIS IS THE SECOND THING CI HAD TO TEACH THIS FILE.
-   *
-   * `rawPrisma.user.deleteMany()` failed with «update or delete on table "User" violates RESTRICT
-   * setting of foreign key», and **35 spec files** then reported the two-Organization message
-   * again, because the office could not come down. ⚠️ `tenant-isolation.e2e-spec.ts` never met
-   * this: it writes office B's users RAW and never signs them in, so there was nothing to pin
-   * them. A spec that needs a TOKEN for the second office — `home.e2e-spec.ts` does, to prove the
-   * read is tenant-scoped — goes through `createUserInOrganization`, which logs in AND enrols
-   * MFA, and every one of those writes a row that holds its user in place.
-   *
-   * ⛔ Scoped by `organizationId`, not by a user-id list: all four carry the column, so a row
-   *   written by a path this helper does not know about is still swept.
+   * Roles are office-scoped and `Role.organizationId` is ON DELETE RESTRICT, so they are already
+   * gone with the loop above. The Organization itself is addressed by `id` and is not in it.
    */
-  await rawPrisma.userSession.deleteMany({ where: { organizationId: id } });
-  await rawPrisma.mfaCredential.deleteMany({ where: { organizationId: id } });
-  await rawPrisma.trustedDevice.deleteMany({ where: { organizationId: id } });
-  await rawPrisma.passwordHistoryEntry.deleteMany({
-    where: { organizationId: id },
-  });
-  await rawPrisma.user.deleteMany({ where: { organizationId: id } });
-  /*
-   * Roles are office-scoped, and `Role.organizationId` is ON DELETE RESTRICT — leave them and the
-   * Organization delete below fails, which is exactly how a crashed run pins an office in place
-   * forever. Grants first, then the roles.
-   */
-  await rawPrisma.rolePermission.deleteMany({ where: { organizationId: id } });
-  await rawPrisma.role.deleteMany({ where: { organizationId: id } });
   await rawPrisma.organization.deleteMany({ where: { id } });
 
   /*
    * ⛔ AND IT PROVES THE OFFICE IS GONE, WHICH IS WHAT TURNS A CASCADE INTO ONE FAILURE.
    *
    * Every way this teardown can fall short ends the same way: the Organization survives, and the
-   * NEXT spec file — and the twelve after it — report «2 Organizations exist in the database
-   * "ibms_test"» with nothing pointing back here. Measured twice on this branch: 154 tests the
-   * first time, 35 the second.
+   * NEXT spec file — and the dozens after it — report «2 Organizations exist in the database
+   * "ibms_test"» with nothing pointing back here. Measured on this branch: 154 tests, then 35,
+   * then 35 again.
    *
-   * ⟶ So the post-condition is asserted at the end of the sweep rather than assumed, and the
-   *   message names the office and the shape of the cause. ⚠️ A `deleteMany` that matches nothing
-   *   is SILENT, so «I called delete» is not evidence that anything was deleted.
+   * ⚠️ A `deleteMany` that matches nothing is SILENT, so «I called delete» is not evidence that
+   *   anything was deleted.
    */
   const survivor = await rawPrisma.organization.count({ where: { id } });
   if (survivor !== 0) {
     throw new Error(
-      `second office ${id} is still in db-test after its teardown — something in it holds a ` +
-        'foreign key this sweep does not clear (the RESTRICT relations on User are the usual ' +
-        'cause: a session, an MFA credential, a trusted device, a password-history entry, or an ' +
-        'audit row). Left standing it breaks every later spec that provisions a user, so this ' +
-        'fails HERE instead.',
+      `second office ${id} is still in db-test after its teardown — something references it from ` +
+        'a table that does NOT carry an `organizationId` column, which this sweep cannot see. ' +
+        'Left standing it breaks every later spec that provisions a user, so this fails HERE ' +
+        'instead of in the next dozen files.',
     );
   }
 }
 
-/**
- * ⛔ AND THE DATABASE IS BACK TO ONE OFFICE, ASSERTED RATHER THAN ASSUMED.
- *
- * Called at the END of a spec's own run so the file that broke the contract is the file that says
- * so — instead of the next twelve spec files reporting a signup failure each.
- */
 export async function brokerageOfficeCount(): Promise<number> {
   return rawPrisma.organization.count({ where: { type: 'BROKERAGE_OFFICE' } });
 }
