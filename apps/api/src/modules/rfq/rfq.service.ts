@@ -189,6 +189,15 @@ export interface FollowUpScanResult {
    * responded concurrently (engine ConflictException / illegal-move 422) —
    * expected, not an error. */
   transitionSkipped: number;
+  /**
+   * OWNER DECISION 167/11 — candidates carrying NO send time, which have no clock to run.
+   *
+   * ⚠️ EXPECTED TO BE ZERO FOREVER, and reported rather than hidden for exactly that reason: the
+   * candidate query selects SENT/VIEWED, and a READY_TO_SEND row cannot be either. If this is
+   * ever non-zero the selection has been widened and the sweep is alerting on quote requests that
+   * never left the office — which is the defect her ruling removed.
+   */
+  notSentYet: number;
   /** Open submissions dropped because their `(rfqId, insurerId)` already has
    * a current `Quotation` (backlog Part C #13) — an insurer that quoted is
    * not "silent" even if its best-effort `RFQInsurer -> QUOTED` move failed
@@ -993,6 +1002,86 @@ export class RfqService {
     return rfqForWire(await this.mustFindRfq(rfqId));
   }
 
+  /**
+   * 🔴 OWNER DECISION 167/11 — «وضع علامة أُرسل», ONE INSURER AT A TIME.
+   *
+   * Her ruling: «حالة طلب العرض الأولى "جاهز للإرسال"، والموظف يحوّلها "أُرسل" بيده؛ الإرسال
+   * الفعلي بالبريد مع مديوله». And decision 180 ruling 5 settled the grain — «زرّ "وضع علامة
+   * أُرسل" **لكل شركة** داخل الطلب» — a button PER COMPANY inside the request.
+   *
+   * ## WHY PER INSURER AND NOT PER REQUEST
+   *
+   * An officer does not send one request to four companies in one act. They send it to each, by
+   * whatever means that company accepts, and finish at different times. A single «mark the request
+   * sent» control would stamp four companies with one time, three of them wrong — and the
+   * follow-up clock, the response-time figure and the insurer-performance report all read exactly
+   * that time. The per-company grain is what makes those figures true rather than approximate.
+   *
+   * ## ⛔ NOT THROUGH THE GENERIC TRANSITION ROUTE, DELIBERATELY
+   *
+   * `transitionInsurer` records what an INSURER did (viewed, quoted, declined, silent). This
+   * records what the OFFICE did, and it stamps `sentAt` — so it is its own act with its own
+   * audit row. Folding it into the generic route would mean `SENT` became a target status there,
+   * and a caller could then move a row to SENT without a send time, which is the state the
+   * nullable column exists to make impossible.
+   *
+   * ## THE ENGINE IS STILL THE GATE
+   *
+   * `WORKFLOW_TRANSITIONS.RFQInsurer` has exactly one edge out of READY_TO_SEND, so marking an
+   * already-sent row refuses through the engine's own illegal-move path rather than through a
+   * second check here.
+   */
+  async markInsurerSent(
+    submissionId: string,
+    actor: AuthenticatedUser,
+  ): Promise<RfqInsurerWithParents> {
+    const submission = await this.rfqs.findInsurerSubmissionById(submissionId);
+    if (!submission) {
+      throw new NotFoundException('RFQ submission not found');
+    }
+    try {
+      await this.assertCustomerVisible(
+        submission.rfq.opportunity.customerId,
+        actor,
+      );
+    } catch {
+      // The same conflation every read on this service uses: a submission in
+      // somebody else's book is indistinguishable from one that does not exist.
+      throw new NotFoundException('RFQ submission not found');
+    }
+
+    /*
+     * ⛔ THE SEND TIME IS STAMPED IN THE SAME WRITE AS THE STATUS.
+     *
+     * Two writes would leave a window in which a row reads SENT with no send time — and the
+     * follow-up sweep selects on STATUS, so it would pick that row up and have no clock to run.
+     * The engine's `data` passthrough is what makes the pair atomic, and it is the same mechanism
+     * `transitionInsurer` uses for `respondedAt`.
+     */
+    await this.workflow.transition({
+      entityType: 'RFQInsurer',
+      entityId: submissionId,
+      toStatus: 'SENT',
+      actorUserId: actor.id,
+      data: { sentAt: new Date() },
+    });
+
+    await this.safeAudit({
+      userId: actor.id,
+      action: 'UPDATE',
+      entityType: 'RFQInsurer',
+      entityId: submissionId,
+      beforeValue: { status: submission.status, sentAt: null },
+      afterValue: { status: 'SENT', sentAtRecorded: true },
+    });
+
+    const updated = await this.rfqs.findInsurerSubmissionById(submissionId);
+    if (!updated) {
+      throw new NotFoundException('RFQ submission not found');
+    }
+    return updated;
+  }
+
   async transitionInsurer(
     submissionId: string,
     dto: TransitionRfqInsurerDto,
@@ -1432,6 +1521,16 @@ export class RfqService {
 
     let due = 0;
     let alerted = 0;
+    /*
+     * OWNER DECISION 167/11 — A ROW THAT WAS NEVER SENT HAS NO CLOCK TO RUN.
+     *
+     * `findOpenSubmissionsForFollowUp` selects SENT/VIEWED only, so a READY_TO_SEND row cannot
+     * reach here today — but `sentAt` is nullable now and the COMPILER is what found this: it
+     * refused `isFollowUpDue(submission.sentAt, …)` by name. Counted rather than silently
+     * `continue`d, because if this figure is ever non-zero the selection has been widened and the
+     * sweep is looking at requests that never left the office.
+     */
+    let notSentYet = 0;
     let autoNoResponse = 0;
     let transitionSkipped = 0;
     let skippedQuoted = 0;
@@ -1440,6 +1539,10 @@ export class RfqService {
     for (const submission of candidates) {
       if (quotedKeys.has(`${submission.rfqId}::${submission.insurerId}`)) {
         skippedQuoted += 1;
+        continue;
+      }
+      if (submission.sentAt === null) {
+        notSentYet += 1;
         continue;
       }
       if (
@@ -1466,7 +1569,7 @@ export class RfqService {
               rfqId: submission.rfqId,
               insurerId: submission.insurerId,
               followUpThresholdDays: submission.rfq.followUpThresholdDays,
-              sentAt: submission.sentAt.toISOString(),
+              sentAt: submission.sentAt?.toISOString() ?? null,
             },
           });
         }
@@ -1507,6 +1610,7 @@ export class RfqService {
       autoNoResponse,
       transitionSkipped,
       skippedQuoted,
+      notSentYet,
       failed,
     };
   }

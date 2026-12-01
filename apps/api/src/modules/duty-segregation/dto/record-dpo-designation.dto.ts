@@ -23,10 +23,22 @@ import { trimIfString } from '../../../common/dto.util';
  *
  * ## NO `reason` FIELD, AND ITS ABSENCE IS THE DECISION
  *
- * `NoFloorDeclarationDto` beside this one carries a mandatory ten-character reason. This one
- * deliberately does not: the reason for a combined assignment is the same every time — *I am one
- * person* — so a reason box would be answered identically and become the wallpaper the owner's own
- * rule exists to prevent. An acknowledgement, and nothing else.
+ * 🔴 CORRECTED 30 NOVEMBER 2026 — THIS ONE CARRIES A REASON NOW TOO, BY OWNER DECISION 167/2.
+ *
+ * It used to read: «`NoFloorDeclarationDto` beside this one carries a mandatory ten-character
+ * reason. This one deliberately does not: the reason for a combined assignment is the same every
+ * time — *I am one person* — so a reason box would be answered identically and become the wallpaper
+ * the owner's own rule exists to prevent. An acknowledgement, and nothing else.»
+ *
+ * Her ruling is «مسموح بتنبيه أصفر **وسبب يُسجَّل**» and decision 179 row ٣'s sentence ends «**واكتب
+ * السبب**». So the two declarations are the same shape after all.
+ *
+ * ⚠️ AND THE REASON IS `@IsOptional()` HERE, which is the one judgement in this change. The
+ * requirement lives in `resolveCombinedDeclaration`, for the reason the class comment below gives
+ * about the declaration as a whole: a mandatory field here answers with decision 172's generic
+ * «{الخانة} مطلوبة.» under a box, and what a reader needs is the notice saying the arrangement is
+ * permitted, and then the box. The service's refusal names the reason explicitly and carries its
+ * own code.
  */
 export class CombinedAssignmentDeclarationDto {
   /**
@@ -45,6 +57,20 @@ export class CombinedAssignmentDeclarationDto {
       'The acknowledgement must be ticked. Nothing here refuses the arrangement — what is recorded is that somebody read the notice, and an unticked box records nobody having read it.',
   })
   acknowledged!: boolean;
+
+  /**
+   * OWNER DECISION 167/2 — «وسبب يُسجَّل».
+   *
+   * Bounded at the top like every other free-text reason in this api. ⚠️ NO `@MinLength` here: the
+   * floor is `COMBINED_DECLARATION_REASON_MIN_LENGTH` and it is enforced in the service, so the
+   * refusal carries a CODE the screen maps to its own Arabic rather than decision 172's generic
+   * field sentence. The database CHECK holds the same number.
+   */
+  @IsOptional()
+  @IsString()
+  @Transform(trimIfString)
+  @Length(0, 2000)
+  reason?: string;
 }
 
 /**

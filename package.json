@@ -4,7 +4,7 @@
   "private": true,
   "packageManager": "npm@10.8.0",
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=22.12.0"
   },
   "workspaces": [
     "apps/*",
@@ -25,6 +25,8 @@
     "db:backup:drill": "bash scripts/backup-restore-drill.sh",
     "db:checksums": "npm run checksums --workspace=@ibms/db",
     "db:divergence": "npm run divergence --workspace=@ibms/db",
+    "gen:screen-permissions": "node scripts/generate-screen-permission-sets.mjs",
+    "check:screen-permissions": "node scripts/generate-screen-permission-sets.mjs --check",
     "db:fixture:permissions": "dotenv -e .env -- node scripts/generate-role-permissions-fixture.mjs",
     "db:fixture:permissions:check": "dotenv -e .env -- node scripts/generate-role-permissions-fixture.mjs --check",
     "db:format": "npm run format --workspace=@ibms/db",
@@ -95,7 +97,7 @@
     "measure:screen-route-fit": "python scripts/measurements/screen-route-permission-fit.py",
     "check:hook-registration": "python scripts/measurements/hook-registration.py --check",
     "check:decision-index": "python scripts/measurements/decision-index-fit.py --self-test && python scripts/measurements/decision-index-fit.py --check",
-    "check:error-sentences": "python scripts/measurements/error-sentence-coverage.py && python scripts/measurements/raw-server-text.py",
+    "check:error-sentences": "python scripts/measurements/error-sentence-coverage.py && python scripts/measurements/raw-server-text.py && python scripts/measurements/server-prose-in-body.py --self-test && python scripts/measurements/server-prose-in-body.py --check && python scripts/measurements/domain-refusals.py --check",
     "check:declaration-floor": "python scripts/measurements/declaration-floor-fit.py --check",
     "check:legal-numbers": "python scripts/measurements/legal-numbers.py",
     "check:unguarded-routes": "python scripts/measurements/unguarded-routes.py",

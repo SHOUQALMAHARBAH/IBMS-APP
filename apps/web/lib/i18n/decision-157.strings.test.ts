@@ -256,28 +256,72 @@ describe('owner decision 157 — tables أ, ب and ج', () => {
   });
 });
 
+/**
+ * The count phrase DECISION 180 RULING 5 ratified, sliced from its own row.
+ *
+ * ⚠️ Identified by containing «عملية» rather than by position: that row quotes TWO spans, the
+ * other being «وضع علامة أُرسل» (١٦٧/١١'s button). Decision 169's lesson — a row's span list grows
+ * and an index silently re-points at the wrong one.
+ */
+function currentCountPhrase(): string {
+  const body = readFileSync(
+    join(REPO, 'docs', 'decision-180-engineer-writes-arabic-big-batches.md'),
+    'utf8',
+  );
+  const rows = body.split('\n').filter((line) => line.startsWith('| ٥ |'));
+  expect(rows, 'decision 180 must carry exactly one ruling 5 row').toHaveLength(
+    1,
+  );
+  const spans = [...rows[0].matchAll(/«([^»]*)»/g)].map((m) => m[1]);
+  expect(spans.length, 'ruling 5 quotes no span any more').toBeGreaterThan(0);
+  const counts = spans.filter((x) => x.includes('عملية'));
+  expect(counts, 'ruling 5 must quote exactly one count phrase').toHaveLength(1);
+  return counts[0];
+}
+
 describe('owner decision 157 table د — the dual-control sentence', () => {
-  it('carries «ستّ عشرة» and not one other word moved', () => {
+  /*
+   * 🔴 THE COUNT MOVED AGAIN, AND THIS TEST IS CORRECTED RATHER THAN DELETED.
+   *
+   * Decision 157 table د moved «خمس عشرة عملية» to «ستّ عشرة عملية». OWNER DECISION 167/6 then made
+   * the false-positive clearance of a sanctions match the SEVENTEENTH pair, and DECISION 180
+   * RULING 5 gave the word for it: «سبع عشرة عملية». So this test asserting «ستّ عشرة» is PRESENT
+   * would now be asserting a superseded figure — a test named for a ruling, pinning a number its
+   * own author has replaced.
+   *
+   * ⛔ WHAT IT IS FOR SURVIVES INTACT, AND IS STRONGER NOW. Her clause «ولا تتغيّر كلمة أخرى في
+   * الجملة» is the real subject, and the invariance below now reaches across BOTH changes: put
+   * decision 157's ORIGINAL span back in place of whatever ships today, and the result must be
+   * byte-for-byte the sentence she first ratified. That catches a reword smuggled in beside either
+   * number, which asserting the presence of a span never could.
+   */
+  it('carries decision 180 ruling 5 s word, and not one other word moved since 157', () => {
     const r = [...section(P157, SEC_D).matchAll(/^\|([^\n]*)\|\s*$/gm)]
       .map((m) => m[1].split('|').map((c) => c.trim()))
       .filter((c) => c.length === 4 && c[0].includes('dutySegIntro'));
     expect(r, 'table د must carry exactly one dutySegIntro row').toHaveLength(1);
-    const [, , was, now] = r[0];
+    const [, , original, supersededBy180] = r[0];
 
     const sentence = lookupOptional('AR', 'dutySegIntro');
-    expect(sentence).toContain(now);
-    expect(sentence).not.toContain(was);
+    expect(sentence).toBeTruthy();
+
+    // Both of decision 157's own spans are now history — pinned in the NOT-PRESENT direction,
+    // because a sentence that somehow carried two counts would satisfy any presence check.
+    expect(sentence).not.toContain(original);
+    expect(sentence).not.toContain(supersededBy180);
+
+    // The phrase that DOES ship is decision 180 ruling 5's, sliced from its own row rather than
+    // retyped. `duty-segregation-count.test.ts` is where that slice and the registry size are
+    // held together; here it is only the anchor for the invariance below.
+    const current = currentCountPhrase();
+    expect(sentence).toContain(current);
 
     /*
-     * «ولا تتغيّر كلمة أخرى في الجملة». Putting the old span back must reproduce what shipped
-     * before this batch — which is a stronger claim than "the new span is present", and the only
-     * one that catches a reword smuggled in beside the number.
-     *
-     * ⚠️ The two spans are the SAME LENGTH, so a length check proves nothing. This compares
-     * content.
+     * ⚠️ ALL THREE SPANS ARE THE SAME SHAPE, so a length check proves nothing. This compares
+     * content, and it reaches back to the FIRST ratified sentence rather than the previous one.
      */
-    expect(was).not.toBe(now);
-    expect(sentence?.split(now).join(was)).toBe(
+    expect(new Set([original, supersededBy180, current]).size).toBe(3);
+    expect(sentence?.split(current).join(original)).toBe(
       'خمس عشرة عملية في هذا النظام لا يمكن أن ينفّذها شخص واحد: من يسجّل الإجراء لا يمكن أن يكون من يعتمده. هذه قائمة بها، ومعها ما إذا كان مكتبك يملك شخصاً ثانياً لكل منها اليوم.',
     );
   });

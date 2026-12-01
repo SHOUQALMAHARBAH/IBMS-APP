@@ -3,6 +3,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
+  dpoCombinedWarningStyle,
+  dpoReasonFieldStyle,
+  dpoReasonHintStyle,
+  dpoReasonInputStyle,
+  dpoReasonOnRecordStyle,
+} from './admin.styles';
+import {
+  COMBINED_DECLARATION_REASON_MIN_LENGTH,
   getDpoDesignation,
   isCombinedDeclarationRequired,
   recordDpoDesignation,
@@ -56,6 +64,8 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
   const [view, setView] = useState<DpoDesignationView | null>(null);
   const [name, setName] = useState('');
   const [acknowledged, setAcknowledged] = useState(false);
+  // OWNER DECISION 167/2 — «وسبب يُسجَّل».
+  const [reason, setReason] = useState('');
   const [serverAsked, setServerAsked] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -98,8 +108,26 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
     !(view?.declarationRequired ?? false) &&
     view?.acknowledgedAt != null;
 
-  const notice = `${t('dpoAssignNotice')}\n\n${t('dpoAssignAcknowledge')}`;
-  const blocked = asking && !acknowledged;
+  /*
+   * OWNER DECISION 167/2 — THE WARNING JOINS THE STORED SENTENCE, and the order is the order a
+   * reader meets them in.
+   *
+   * `noticeShown` is THE SENTENCE THE OFFICE WAS SHOWN, carried verbatim (decision 28's rule), so
+   * when a line is added above the notice on screen the stored record has to carry it too —
+   * otherwise the register holds a sentence nobody was shown and omits the one they read first.
+   */
+  const notice = `${t('dpoAssignCombinedWarning')}\n\n${t('dpoAssignNotice')}\n\n${t('dpoAssignAcknowledge')}`;
+  /*
+   * OWNER DECISION 167/2 — «وسبب يُسجَّل». The save is blocked until BOTH are given.
+   *
+   * ⚠️ The floor is mirrored from the api rather than guessed, and `dpo-combined-warning.test.ts`
+   * compares the two. A screen more LENIENT than the service shows a reader an enabled button and
+   * then a refusal; a screen STRICTER than it refuses something the server would accept. Neither
+   * is a nicety — this is the control's own precondition.
+   */
+  const reasonIsLongEnough =
+    reason.trim().length >= COMBINED_DECLARATION_REASON_MIN_LENGTH;
+  const blocked = asking && (!acknowledged || !reasonIsLongEnough);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -109,13 +137,22 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
     try {
       const next = await recordDpoDesignation({
         dataProtectionOfficerName: typed,
-        ...(asking && acknowledged
-          ? { declaration: { noticeShown: notice, acknowledged: true } }
+        ...(asking && acknowledged && reasonIsLongEnough
+          ? {
+              declaration: {
+                noticeShown: notice,
+                acknowledged: true,
+                // OWNER DECISION 167/2 — TRIMMED, because the stored text IS the record and
+                // leading whitespace is not part of what anybody wrote.
+                reason: reason.trim(),
+              },
+            }
           : {}),
       });
       setView(next);
       setName(next.dataProtectionOfficerName ?? '');
       setAcknowledged(false);
+      setReason('');
       setServerAsked(false);
       setSaved(true);
     } catch (err) {
@@ -192,6 +229,23 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
         </p>
       ) : null}
 
+      {/*
+        OWNER DECISION 167/2 — THE REASON ON RECORD, shown to the office that wrote it.
+        ⚠️ The audit row deliberately records only THAT a reason exists (it is free text on a
+        compliance path). This is the office's own register of its own arrangement, read by the
+        holder of `duty-segregation.mode.declare` in that office — hiding it from them would make
+        the record unreadable to the only people it is for.
+      */}
+      {settled && (view?.reason ?? '') !== '' ? (
+        <p
+          data-testid="dpo-assign-reason-on-record"
+          style={dpoReasonOnRecordStyle}
+        >
+          <strong>{t('dpoAssignReasonOnRecord')}</strong>{' '}
+          <bdi>{view?.reason}</bdi>
+        </p>
+      ) : null}
+
       {canDeclare && view ? (
         <form
           onSubmit={(e) => void submit(e)}
@@ -216,6 +270,30 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
           >
             {t('dpoAssignNameHint')}
           </p>
+
+          {asking ? (
+            <p
+              data-testid="dpo-assign-combined-warning"
+              /*
+               * 🔴 OWNER DECISION 167/2 — «مسموح بتنبيه أصفر»: A YELLOW WARNING, and `role="alert"`
+               * rather than `status`.
+               *
+               * ⚠️ THAT IS A DEPARTURE FROM THE CALL THE NOTICE BELOW MAKES, and it is deliberate.
+               * The notice is the BASIS of a thing the system permits, so it is a `status`. This
+               * line is her ruling's own «تنبيه» — a warning, which is what she chose over a
+               * block — and a warning a screen-reader user is never told about is not a warning.
+               * The two are different claims and they carry different roles.
+               *
+               * ⛔ AND IT IS NOT COLOUR ALONE (decision 176 ruling 2's rule): the WORDS say the
+               * arrangement is permitted and that a reason is wanted, and the `borderInlineStart`
+               * bar is a SHAPE. A reader who cannot see the yellow loses nothing.
+               */
+              role="alert"
+              style={dpoCombinedWarningStyle}
+            >
+              {t('dpoAssignCombinedWarning')}
+            </p>
+          ) : null}
 
           {asking ? (
             <div
@@ -243,6 +321,29 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
               }}
             >
               {t('dpoAssignNotice')}
+            </div>
+          ) : null}
+
+          {asking ? (
+            <div style={dpoReasonFieldStyle}>
+              <label htmlFor="dpo-assign-reason" style={labelStyle}>
+                {t('dpoAssignReasonLabel')}
+              </label>
+              <textarea
+                id="dpo-assign-reason"
+                data-testid="dpo-assign-reason"
+                rows={3}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                style={dpoReasonInputStyle}
+              />
+              <p
+                style={dpoReasonHintStyle}
+              >
+                {t('dpoAssignReasonHint', {
+                  min: COMBINED_DECLARATION_REASON_MIN_LENGTH,
+                })}
+              </p>
             </div>
           ) : null}
 

@@ -29,6 +29,11 @@ function makeService(
     screening: 5,
     assigned: 1,
     pendingKyc: 6,
+    // OWNER DECISION 167/10 — the three the full walk found missing. Distinct values, so a test
+    // asserting a count cannot pass against the wrong source.
+    newClaims: 7,
+    policiesAwaitingCheck: 8,
+    recommendationsAwaitingDisclosure: 9,
     ...over.counts,
   };
   const repo = {
@@ -40,6 +45,13 @@ function makeService(
       .fn()
       .mockResolvedValue(counts.assigned),
     countOwnedCustomersPendingKyc: vi.fn().mockResolvedValue(counts.pendingKyc),
+    countNewClaims: vi.fn().mockResolvedValue(counts.newClaims),
+    countPoliciesAwaitingCheck: vi
+      .fn()
+      .mockResolvedValue(counts.policiesAwaitingCheck),
+    countRecommendationsAwaitingDisclosure: vi
+      .fn()
+      .mockResolvedValue(counts.recommendationsAwaitingDisclosure),
   };
   const permissions = {
     getCodesForRoles: vi.fn().mockResolvedValue(new Set(over.granted ?? [])),
@@ -174,6 +186,111 @@ describe('NotificationService.list', () => {
  * asks whether they hold `role.update` and, if so, what their office has not decided on. The set
  * of people who see this item IS the set of active holders, computed one reader at a time.
  */
+/**
+ * 🔴 OWNER DECISION 167/10 — THE THREE THE FULL WALK FOUND MISSING.
+ *
+ * «تنبيهات: المطالبات بكل مطالبة جديدة · مدقّقة الوثائق بكل وثيقة صادرة · الاكتتاب حين تقف توصيته
+ * بانتظار إفصاح، بآلية الإشعارات الموجودة».
+ *
+ * ## WHAT IS WORTH TESTING, AND IT IS NOT THAT A COUNT ARRIVES
+ *
+ * The mechanism was already built, so the only things that can be wrong are the three decisions
+ * this batch made: WHICH permission each is keyed on, that a reader holding none of them is told
+ * nothing, and that a zero is OMITTED rather than reported as «0 things to do».
+ *
+ * ⚠️ AND THE TWO OWN-DESK SOURCES ALWAYS APPEAR — they are scoped to the reader's own id and need
+ * no permission. So «nobody else» below means «no other BOOK-WIDE source», which is what the
+ * assertions say rather than asserting a bare length.
+ */
+describe('NotificationService.list — owner decision 167/10, the three new sources', () => {
+  const OWN_DESK = ['service_request_assigned', 'customer_pending_kyc'];
+
+  const CASES = [
+    {
+      kind: 'claim_new',
+      permission: 'claim.register',
+      count: 7,
+      href: '/claims',
+      severity: 'action',
+    },
+    {
+      kind: 'policy_awaiting_check',
+      permission: 'policy.check',
+      count: 8,
+      href: '/policies',
+      severity: 'action',
+    },
+    {
+      kind: 'recommendation_awaiting_disclosure',
+      permission: 'conflict-of-interest.disclose',
+      count: 9,
+      href: '/opportunities',
+      severity: 'warning',
+    },
+  ] as const;
+
+  for (const c of CASES) {
+    it(`${c.kind} reaches a holder of ${c.permission}, and no other book-wide source does`, async () => {
+      const { service } = makeService({ granted: [c.permission] });
+      const result = await service.list(user(['CLAIMS_OFFICER']));
+      const mine = result.items.filter((i) => i.kind === c.kind);
+      expect(mine).toHaveLength(1);
+      expect(mine[0].count).toBe(c.count);
+      expect(mine[0].href).toBe(c.href);
+      expect(mine[0].severity).toBe(c.severity);
+      /*
+       * ⛔ AND NOTHING ELSE BOOK-WIDE CAME WITH IT, which is the one mistake this batch could
+       * make: a source keyed on a permission its audience does not actually need would appear
+       * here. The own-desk pair is excluded by name rather than by a length, because they are
+       * scoped to the reader and not to a code.
+       */
+      expect(
+        kinds(result)
+          .filter((k) => !OWN_DESK.includes(k))
+          .sort(),
+      ).toEqual([c.kind]);
+    });
+  }
+
+  it('⛔ a reader holding NONE of the three is told nothing about them', async () => {
+    // The direction that proves the gating rather than the counts being non-zero.
+    const { service } = makeService({ granted: [] });
+    const result = await service.list(user(['SALES_RELATIONSHIP_OFFICER']));
+    for (const c of CASES) {
+      expect(kinds(result)).not.toContain(c.kind);
+    }
+  });
+
+  it('⛔ and a ZERO is omitted rather than reported as «0 things to do»', async () => {
+    const { service } = makeService({
+      granted: CASES.map((c) => c.permission),
+      counts: {
+        newClaims: 0,
+        policiesAwaitingCheck: 0,
+        recommendationsAwaitingDisclosure: 0,
+      },
+    });
+    const result = await service.list(user(['CLAIMS_OFFICER']));
+    for (const c of CASES) {
+      expect(kinds(result)).not.toContain(c.kind);
+    }
+  });
+
+  it('all three together for a reader who holds all three', async () => {
+    // Non-vacuity for the per-case tests: each asserts its kind is the only book-wide one, so
+    // without this nothing would prove the three can coexist.
+    const { service } = makeService({
+      granted: CASES.map((c) => c.permission),
+    });
+    const result = await service.list(user(['CLAIMS_OFFICER']));
+    expect(
+      kinds(result)
+        .filter((k) => !OWN_DESK.includes(k))
+        .sort(),
+    ).toEqual(CASES.map((c) => c.kind).sort());
+  });
+});
+
 describe('NotificationService.list — decision 131, a permission the office has not decided on', () => {
   it('reaches a holder of role.update and nobody else', async () => {
     /*

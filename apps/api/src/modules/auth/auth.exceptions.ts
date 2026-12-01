@@ -34,6 +34,29 @@ export class AccessWindowExpiredException extends CodedUnauthorizedException {
 }
 
 /**
+ * 🔴 OWNER DECISION 168 — the office or insurance company has been deactivated by the platform
+ * operator, so nobody of it may be in the system.
+ *
+ * A 401 rather than a 403, and the distinction is this file's own: a 403 means «authenticated, but
+ * blocked until you do X», and there is no X. The tenant has left the platform; the only true
+ * answer is that there is no session to be had.
+ *
+ * ⚠️ AND THE SESSION IS REVOKED BEFORE THIS IS THROWN on the `validateAndTouch` path, so an open
+ * session does not keep answering 401 while still being a live row somebody could resume. Login
+ * throws it without revoking anything, because there is nothing to revoke.
+ *
+ * The screen's Arabic is the web's, keyed on this code (decisions 172 and 180).
+ */
+export class OrganizationNotActiveException extends CodedUnauthorizedException {
+  constructor() {
+    super(
+      'ORGANIZATION_NOT_ACTIVE',
+      'This organization has been deactivated by the platform operator.',
+    );
+  }
+}
+
+/**
  * 403, not 401 — the caller IS authenticated, they're just not permitted to
  * reach this route until they complete a required step (step-up re-auth,
  * MFA enrollment). Kept distinct from CodedUnauthorizedException so a 401

@@ -36,7 +36,12 @@ const REASON = "This office has one licensed broker and reviews its own work.";
 /** MODULE 0-ب — the body the designation form posts. */
 interface RecordedDpo {
   dataProtectionOfficerName: string;
-  combinedAssignmentDeclaration?: { noticeShown: string; acknowledged: boolean };
+  combinedAssignmentDeclaration?: {
+    noticeShown: string;
+    acknowledged: boolean;
+    /** OWNER DECISION 167/2 — «وسبب يُسجَّل». */
+    reason?: string;
+  };
 }
 
 const MANAGER = "Mira Al-Qudah";
@@ -320,7 +325,24 @@ test.describe("the DPO assignment", () => {
     await expect(page.getByTestId("dpo-assign-acknowledge")).not.toBeChecked();
     await expect(save).toBeDisabled();
 
+    /*
+     * 🔴 OWNER DECISION 167/2 — TICKING ALONE NO LONGER ENABLES THE SAVE.
+     *
+     * Her ratified sentence ends «واكتب السبب», so the control needs both. This step is NEW and it
+     * is also the assertion: with the box ticked and the reason empty the button stays disabled,
+     * which is the direction that catches a screen offering a save the server would refuse.
+     */
     await page.getByTestId("dpo-assign-acknowledge").check();
+    await expect(save).toBeDisabled();
+
+    // ⚠️ Nine characters — one short of the floor — so the boundary is asserted rather than
+    // assumed from a long value that would pass either way.
+    await page.getByTestId("dpo-assign-reason").fill("one short");
+    await expect(save).toBeDisabled();
+
+    await page
+      .getByTestId("dpo-assign-reason")
+      .fill("This office has nobody else in it today.");
     await expect(save).toBeEnabled();
     await save.click();
 
@@ -334,6 +356,23 @@ test.describe("the DPO assignment", () => {
     expect(sent?.noticeShown).toContain(rendered.trim());
     // And the acknowledgement line travels with it: it is her fourth paragraph and part of the record.
     expect(sent?.noticeShown).toMatch(/Acknowledge that you have read the above/i);
+    /*
+     * OWNER DECISION 167/2 — AND THE WARNING TRAVELS TOO, AT THE FRONT.
+     *
+     * `noticeShown` is the sentence the office was SHOWN, verbatim (decision 28's rule), so a line
+     * added above the notice on screen has to reach the stored text. Asserted on the RENDERED
+     * element rather than against a retyped copy, which is the same reasoning the notice check
+     * above uses.
+     */
+    const warningShown =
+      (await page.getByTestId("dpo-assign-combined-warning").textContent()) ??
+      "";
+    expect(warningShown.trim().length).toBeGreaterThan(0);
+    expect(sent?.noticeShown).toContain(warningShown.trim());
+    // The reason the office wrote reaches the server as its own field, never folded into the
+    // sentence — the register has to be able to show them apart.
+    expect(sent?.reason).toBe("This office has nobody else in it today.");
+    expect(sent?.noticeShown).not.toContain("nobody else in it");
   });
 
   /*
@@ -377,12 +416,30 @@ test.describe("the DPO assignment", () => {
      * ⛔ Both directions: the notice is VISIBLE, and no generic failure is shown beside it.
      */
     await expect(page.getByTestId("dpo-assign-notice")).toBeVisible();
+    /*
+     * ⚠️ AND THE ABSENCE IS KEYED ON THE api's OWN WORDS, NOT ON A PHRASE IT SHARES.
+     *
+     * This read `not.toContainText("That is permitted")`, which was exactly right until owner
+     * decision 167/2: her ratified warning's English half is «The data protection officer is the
+     * office manager himself. That is permitted — write the reason.» — so the absence started
+     * being satisfied by HER sentence rather than by the api's, and would have passed even if the
+     * api's English came back.
+     *
+     * ⟶ Keyed on «this office may keep it», which only the api's message carries. The lesson is
+     * general: an absence assertion keyed on a phrase a LATER ratified sentence can legitimately
+     * contain stops measuring the thing it was written for, silently.
+     */
     await expect(page.getByTestId("dpo-assign")).not.toContainText(
-      "That is permitted",
+      "this office may keep it",
     );
     await expect(page.getByTestId("dpo-assign")).not.toContainText(
       "Something went wrong",
     );
+    // Presence, so the two absences above are anchored on a screen that really rendered: her own
+    // warning IS shown, and it is what the reader meets first.
+    await expect(
+      page.getByTestId("dpo-assign-combined-warning"),
+    ).toBeVisible();
   });
 
   test("a reviewer sees the assignment and is offered no form", async ({

@@ -61,6 +61,10 @@ export const ENUMS = {
     auditActionMfaFailed: 'فشل المصادقة الثنائية',
     auditActionStepUpVerified: 'تحقق إضافي ناجح',
     auditActionAccessWindowExpired: 'انتهاء نافذة الوصول',
+    // OWNER DECISION 168 — her own two words, «تعطيل» and «إعادة تفعيل», as the audit trail reads
+    // them. Written by the engineer only in the sense of being placed here; the words are hers.
+    auditActionDeactivate: 'تعطيل',
+    auditActionReactivate: 'إعادة تفعيل',
     // ClaimStatus
     claimStatusNotified: 'مُبلَّغ عنها',
     claimStatusRegistered: 'مسجّلة',
@@ -409,6 +413,8 @@ export const ENUMS = {
     auditActionMfaFailed: 'MFA failed',
     auditActionStepUpVerified: 'Step-up verified',
     auditActionAccessWindowExpired: 'Access window expired',
+    auditActionDeactivate: 'Deactivated',
+    auditActionReactivate: 'Reactivated',
     // ClaimStatus
     claimStatusNotified: 'Notified',
     claimStatusRegistered: 'Registered',

@@ -26,6 +26,16 @@ export interface ScreeningMatch {
   reviewedByUserId: string | null;
   reviewedAt: string | null;
   reviewReason: string | null;
+
+  /* OWNER DECISION 167/6 — clearing a match as a false positive takes two people in an office
+   * that separates duties, and one person WITH A DECLARED ACT in an office that does not.
+   *
+   * `clearanceProposedByUserId` is the first half. The screen reads it to tell the officer which
+   * half theirs is; it does NOT re-derive the rule — the api refuses, and the refusal is what the
+   * reader sees. */
+  clearanceProposedByUserId: string | null;
+  clearanceProposedAt: string | null;
+  clearanceProposalReason: string | null;
   listSource: string;
   listEntryName: string;
   listEntryRemarks: string | null;
@@ -108,6 +118,36 @@ export function reviewScreeningMatch(
     decision,
     reviewReason,
   });
+}
+
+/**
+ * OWNER DECISION 167/6 — record the FIRST half of a false-positive clearance.
+ *
+ * The officer's act is the same «مطابقة خاطئة» either way; which route the screen calls depends on
+ * whether anybody has recorded it yet. ⛔ The screen does NOT decide whether one person may do
+ * both halves — that is the office's declared mode, read in exactly one place on the api, and the
+ * refusal is what reaches the reader.
+ */
+export function proposeScreeningClearance(
+  id: string,
+  reason: string,
+): Promise<ScreeningMatch> {
+  return apiPost(
+    `/screening/matches/${encodeURIComponent(id)}/propose-clearance`,
+    { reason },
+  );
+}
+
+/** OWNER DECISION 167/6 — withdraw your OWN first half. Exists because the recorder cannot be the
+ *  confirmer: without it, the wrong person recording a false positive in a two-person office
+ *  leaves the match unclearable by anybody. */
+export function withdrawScreeningClearanceProposal(
+  id: string,
+): Promise<ScreeningMatch> {
+  return apiPost(
+    `/screening/matches/${encodeURIComponent(id)}/withdraw-clearance-proposal`,
+    {},
+  );
 }
 
 /*

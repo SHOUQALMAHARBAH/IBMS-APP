@@ -84,6 +84,21 @@ export const CUSTOMERS = {
     customerKycStageNone: 'لا يوجد ملف اعرف عميلك لهذا العميل بعد.',
     customerProfileFieldReveal: "كشف",
     customerConsentLabel: "موافقة التهيئة / اعرف عميلك",
+    /*
+     * OWNER DECISION 167/8, with DECISION 179 ROW ٤'s own words.
+     *
+     * ⛔ HERS, NOT ENGINEER ARABIC — re-SLICED from decision 179 at test time by
+     * `customer-consent-warning.test.ts`. Her source column reads «على نمط #٣٥ من ١٧٢», which
+     * is `errNoMarketingConsent` «لا توجد موافقة تسويق مسجّلة لهذا العميل.» — so the two are
+     * deliberately ALIKE and deliberately DIFFERENT: that one is about MARKETING consent and
+     * refuses a send, this one is about the ONBOARDING consent and refuses nothing.
+     *
+     * ⚠️ WHICH IS WHY THEY ARE TWO KEYS. `customer-consent-warning.test.ts` asserts the two
+     * strings are NOT equal, because a single key serving both would make one sentence answer two
+     * different questions — decision 157 ruling 2's lesson about a key that cannot move.
+     */
+    customerNoOnboardingConsentWarning:
+      'لا توجد موافقة مسجّلة لهذا العميل.',
     customerFieldNationalId: "الرقم الوطني",
     customerFieldContactPhone: "رقم الهاتف",
     customerFieldContactEmail: "البريد الإلكتروني",
@@ -358,6 +373,8 @@ export const CUSTOMERS = {
     customerKycStageNone: 'No KYC file has been opened for this customer yet.',
     customerProfileFieldReveal: "Reveal",
     customerConsentLabel: "Onboarding / KYC consent",
+    customerNoOnboardingConsentWarning:
+      'No consent is recorded for this customer.',
     customerFieldNationalId: "National ID",
     customerFieldContactPhone: "Contact phone",
     customerFieldContactEmail: "Contact email",

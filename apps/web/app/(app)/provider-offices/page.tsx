@@ -22,6 +22,10 @@ import {
   invitePermissionFor,
   type InvitableOrganizationType,
 } from '../../../lib/provider/administrator-invitation-api';
+import {
+  ORGANIZATION_STANDING_REASON_MIN_LENGTH,
+  setOrganizationStanding,
+} from '../../../lib/provider/administrator-invitation-api';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /**
@@ -140,6 +144,13 @@ export default function ProviderOfficesPage() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const canRead = !!user && hasPermission(user, 'provider.office-state.read');
+  /*
+   * 🔴 OWNER DECISION 168 + 180 RULING 7 — the platform-operator role holds this and no office
+   * role does. ⛔ So on every brokerage office's own screen this is false and the control does
+   * not exist, which is the directive's rule rather than a styling choice.
+   */
+  const canSetStanding =
+    !!user && hasPermission(user, 'provider.organization.deactivate');
 
   const [offices, setOffices] = useState<ProviderOfficeState[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -188,6 +199,47 @@ export default function ProviderOfficesPage() {
       );
     }
   }, [t]);
+
+  /*
+   * 🔴 OWNER DECISION 168 — «تعطيل» / «إعادة تفعيل», one row at a time.
+   *
+   * ⛔ THE HOUSE PATTERN, not a modal: there is no `ConfirmDialog` and no `window.confirm`
+   * anywhere in `apps/web` (measured, message 56 §2). A collapsed trigger opens a section with a
+   * REQUIRED reason, and THE FIELD IS THE CONFIRMATION — `insurers/[id]` is the template.
+   *
+   * ⚠️ ONE panel at a time, keyed on the organization id, for the same reason the invite form is:
+   * two open reason boxes are two chances to type into the wrong one.
+   */
+  const [standingFor, setStandingFor] = useState<{
+    organizationId: string;
+    subdomain: string;
+    organizationType: InvitableOrganizationType;
+    act: 'deactivate' | 'reactivate';
+  } | null>(null);
+  const [standingReason, setStandingReason] = useState('');
+  const [standingBusy, setStandingBusy] = useState(false);
+  const [standingError, setStandingError] = useState<string | null>(null);
+
+  const submitStanding = useCallback(async () => {
+    if (!standingFor) return;
+    setStandingBusy(true);
+    setStandingError(null);
+    try {
+      await setOrganizationStanding(
+        standingFor.organizationType,
+        standingFor.organizationId,
+        standingFor.act,
+        standingReason,
+      );
+      setStandingFor(null);
+      setStandingReason('');
+      await load();
+    } catch (err) {
+      setStandingError(actionErrorText(err, t, 'providerOfficesLoadError'));
+    } finally {
+      setStandingBusy(false);
+    }
+  }, [standingFor, standingReason, load, t]);
 
   const openInvite = useCallback((organization: ProviderOfficeState) => {
     setInviteFor(organization);
@@ -564,6 +616,44 @@ export default function ProviderOfficesPage() {
                       ) : null}
                     </>
                   )}
+                  {/*
+                    🔴 OWNER DECISION 168 — «تعطيل» / «إعادة تفعيل».
+                    ⛔ A control a reader cannot use does not exist on their screen, and ⛔ the row
+                    offers exactly ONE of the two: the act the organization's current status
+                    admits. Offering both would put a button there that can only ever be refused
+                    as a no-op.
+                  */}
+                  {canSetStanding ? (
+                    <>
+                      {' '}
+                      <button
+                        type="button"
+                        data-standing-open={office.subdomain}
+                        onClick={() =>
+                          standingFor?.organizationId === office.organizationId
+                            ? setStandingFor(null)
+                            : (setStandingReason(''),
+                              setStandingError(null),
+                              setStandingFor({
+                                organizationId: office.organizationId,
+                                subdomain: office.subdomain,
+                                organizationType:
+                                  office.organizationType as InvitableOrganizationType,
+                                act:
+                                  office.organizationStatus === 'ACTIVE'
+                                    ? 'deactivate'
+                                    : 'reactivate',
+                              }))
+                        }
+                      >
+                        {standingFor?.organizationId === office.organizationId
+                          ? t('providerOfficesInviteCancel')
+                          : office.organizationStatus === 'ACTIVE'
+                            ? t('providerOfficesDeactivate')
+                            : t('providerOfficesReactivate')}
+                      </button>
+                    </>
+                  ) : null}
                 </td>
               </tr>
               );
@@ -594,6 +684,45 @@ export default function ProviderOfficesPage() {
             <a href={devLink}>{t('providerOfficesInviteDevLinkLabel')}</a>
           </p>
         </div>
+      ) : null}
+
+      {/*
+        🔴 OWNER DECISION 168 — «بسبب مكتوب». THE FIELD IS THE CONFIRMATION.
+
+        ⛔ The submit is disabled until the reason meets the same ten-character floor the server
+        enforces, so the refusal a reader meets is the one they can act on rather than a 400 about
+        a length. ⚠️ And the floor is READ from the shared constant, not written here: one number,
+        stated once (decision 129 section 5).
+      */}
+      {standingFor ? (
+        <section data-standing-form={standingFor.subdomain} style={bannerStyle}>
+          <p>
+            <label htmlFor="standing-reason">{t('commonReasonLabel')}</label>
+          </p>
+          <textarea
+            id="standing-reason"
+            data-standing-reason=""
+            rows={3}
+            value={standingReason}
+            onChange={(e) => setStandingReason(e.target.value)}
+          />
+          <p>{t('providerOfficesStandingReasonHint')}</p>
+          {standingError ? <ErrorState title={standingError} /> : null}
+          <button
+            type="button"
+            data-standing-submit={standingFor.subdomain}
+            disabled={
+              standingBusy ||
+              standingReason.trim().length <
+                ORGANIZATION_STANDING_REASON_MIN_LENGTH
+            }
+            onClick={() => void submitStanding()}
+          >
+            {standingFor.act === 'deactivate'
+              ? t('providerOfficesDeactivate')
+              : t('providerOfficesReactivate')}
+          </button>
+        </section>
       ) : null}
 
       {inviteFor ? (

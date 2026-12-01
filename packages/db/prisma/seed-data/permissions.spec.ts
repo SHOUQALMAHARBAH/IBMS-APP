@@ -151,15 +151,31 @@ describe("permission grid — every code is independent and traceable", () => {
         "office whose createdAt precedes it, which is noise, and the mark only works while it " +
         "is rare.",
     ).toEqual([
+      /*
+       * 🔴 THREE MORE ON 2026-11-30, and the reason each is dated is the reason the mark exists.
+       *
+       * `commission-rate.read` (owner decision 167/7) and `provider.organization.deactivate`
+       * (decision 168 + 180 ruling 7) are granted to NO office role, so the «جديدة» mark and the
+       * live notification are the whole of how an administrator learns they are there.
+       *
+       * ⚠️ `retention-schedule.read` IS GRANTED — to the manager's ready-made role, the owner's
+       * one explicit exception (167/9) — and it is dated anyway. The mark is about a code being
+       * NEW, not about it being ungranted: an administrator looking at the matrix for the first
+       * time after this ships should see that a row appeared, whoever already holds it.
+       */
+      "commission-rate.read",
       "declared-act.article-15-d.declare",
       "legal-value.declare",
       "legal-value.read",
       "license-renewal.declare",
+      "provider.organization.deactivate",
+      "retention-schedule.read",
     ]);
 
     /*
      * AND THE OTHER DIRECTION, which is the half that catches the real mistake. 230 codes
-     * predate the mark. A new code shipped WITHOUT a date lands here and pushes this to 231.
+     * predate the mark — unmoved, because the three added on 2026-11-30 all carry one. A new
+     * code shipped WITHOUT a date lands here and pushes this to 231.
      */
     expect(
       undated.length,
@@ -197,6 +213,15 @@ describe("permission grid — every code is independent and traceable", () => {
         .sort(),
     ).toEqual(
       [
+        /*
+         * 🔴 OWNER DECISION 168 — takes an office or an insurance company OFF the platform, or
+         * puts it back. As far outside the granting office as the two registration codes below,
+         * and in the other direction.
+         *
+         * ⛔ Decision 180 ruling 7 gives it to the PLATFORM-OPERATOR role and to nothing else, so
+         * the `roles: []` narrowing above applies to it exactly as to its five siblings.
+         */
+        "provider.organization.deactivate",
         // Module 0 item (j) — reads the cross-office dashboard.
         "provider.office-state.read",
         // Module 0-ب item (d) — CREATES A TENANT, which is as far outside the granting office as an

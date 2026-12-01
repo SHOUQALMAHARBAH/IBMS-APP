@@ -174,7 +174,16 @@ async function issuedPolicy(
   });
   const insurer = await makeInsurer(`Commission E2E ${tag} ins ${rand}`);
   await prisma.rFQInsurer.create({
-    data: { rfqId: rfq.id, insurerId: insurer.id, status: 'SENT' },
+    data: {
+      rfqId: rfq.id,
+      insurerId: insurer.id,
+      status: 'SENT',
+      // OWNER DECISION 167/11 — a SENT row carries its send time, and
+      // `RFQInsurer_sent_carries_its_time` refuses it otherwise. `sentAt` used to come from a
+      // column DEFAULT; that default is gone, because the application stamps it when an officer
+      // marks the request sent. A fixture naming the status has to name the time too.
+      sentAt: new Date(),
+    },
   });
 
   const quote = await request(app.getHttpServer())
@@ -294,10 +303,21 @@ describe('Commission Calculation (e2e) — backlog Part C #35', () => {
       })
       .expect(403);
 
-    // Compliance opens a governed window covering the policy's inception
+    // The MANAGER opens a governed window covering the policy's inception
+    /*
+     * 🔴 OWNER DECISION 167/7 — THE ACTOR CHANGED, AND THE TEST IS CORRECTED RATHER THAN RELAXED.
+     *
+     * This opened the governed window as the COMPLIANCE OFFICER, which was right until her
+     * ruling: «"فتح نافذة نسبة العمولة" تُشال من الدور الجاهز للالتزام؛ الالتزام يرى النسب ولا
+     * يغيّرها». `commission-rate.manage` is `[MANAGER]` now, so Compliance answers 403 here —
+     * which is the ruling working, not a regression.
+     *
+     * ⛔ The assertion was NOT loosened to accept a 403. A rate window still has to be openable
+     * by somebody, or every test downstream of one would be measuring an empty table.
+     */
     const ag = await request(app.getHttpServer())
       .post('/commission/agreements')
-      .set(bearer(comp.accessToken))
+      .set(bearer(mgr.accessToken))
       .send({
         insurerId,
         insuranceLine: 'Property All Risks',
@@ -489,10 +509,36 @@ describe('Commission Calculation (e2e) — backlog Part C #35', () => {
     // the insurer helper list includes our insurer
     const insurers = await request(app.getHttpServer())
       .get('/commission/insurers')
-      .set(bearer(comp.accessToken))
+      .set(bearer(mgr.accessToken))
       .expect(200);
     expect(
       (insurers.body as { id: string }[]).some((i) => i.id === insurerId),
     ).toBe(true);
+
+    /*
+     * 🔴 OWNER DECISION 167/7 — AND THE CONSEQUENCE IS ASSERTED HERE RATHER THAN LEFT IN A REPORT.
+     *
+     * Her ruling has two clauses: «"فتح نافذة نسبة العمولة" تُشال من الدور الجاهز للالتزام» —
+     * which is built — and «الالتزام يرى النسب ولا يغيّرها», which is NOT true of a seeded office
+     * yet. ONE code gated the POST and both GETs, so the removal took away the reading too;
+     * `commission-rate.read` is split out and, by the standing no-grant rule, lands with NO roles.
+     *
+     * ⟶ So a COMPLIANCE OFFICER is refused the rate table until an office grants that code, and
+     * whether that is what she meant turns on one word: if «والمكتب يمنحها إن أراد» refers to the
+     * READ, this refusal IS her ruling; if it refers only to the manage code, the seed row wants
+     * `roles: [COMPLIANCE, MANAGER]` and this assertion flips.
+     *
+     * ⛔ EITHER WAY IT IS ASSERTED. A consequence this size, recorded only in a commit message, is
+     * one nobody meets again until a broker does — and both directions of this test fail loudly
+     * the day she rules.
+     */
+    await request(app.getHttpServer())
+      .get('/commission/insurers')
+      .set(bearer(comp.accessToken))
+      .expect(403);
+    await request(app.getHttpServer())
+      .get(`/commission/agreements?insurerId=${insurerId}`)
+      .set(bearer(comp.accessToken))
+      .expect(403);
   });
 });

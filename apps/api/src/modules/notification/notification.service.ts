@@ -160,6 +160,13 @@ export class NotificationService {
         return this.repo.countPendingScreeningMatches();
       case 'kyc_awaiting_decision':
         return this.repo.countKycRecordsAwaitingDecision();
+      // OWNER DECISION 167/10 — the three the walk found missing.
+      case 'claim_new':
+        return this.repo.countNewClaims();
+      case 'policy_awaiting_check':
+        return this.repo.countPoliciesAwaitingCheck();
+      case 'recommendation_awaiting_disclosure':
+        return this.repo.countRecommendationsAwaitingDisclosure();
       default:
         return Promise.resolve(0);
     }

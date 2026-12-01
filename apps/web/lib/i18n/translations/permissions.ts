@@ -129,6 +129,11 @@ export const PERMISSIONS = {
     'perm:commission-override.approve': 'يعتمد تعديلاً يدوياً على عمولة. ولا يجوز أن يكون هو من طلبه — والطلب والاعتماد يُسجَّلان منفصلين',
     'perm:commission-override.raise': 'يطلب تعديلاً يدوياً على عمولة، بسبب مكتوب إلزامي. الطلب فقط؛ الاعتماد صلاحية أخرى',
     'perm:commission-rate.manage': 'يعدّل اتفاقية نسب العمولة نفسها أو جدولها. هذا تعديل على مصدر الأرقام لا على رقم — ولهذا لا تُمنح للمالية بلا اعتماد',
+    // OWNER DECISION 167/7 — written by the engineer, listed in `docs/arabic-written-by-engineer.md`
+    // and in `AWAITING_OWNER_REVIEW`. It names what the code withholds, because the office manager
+    // granting it is choosing between two rows that differ by one word.
+    'perm:commission-rate.read':
+      'يرى جدول نسب العمولة المعتمَد: أيّ نسبة لأيّ شركة تأمين وأيّ نوع تأمين، ومن متى. ولا يفتح نافذة ولا يغيّر نسبة — من أراد التعديل فله صلاحية أخرى',
     'perm:commission-reversal.create': 'لا يفعل شيئاً اليوم — ارتجاع العمولة يُسجَّل مع الاسترداد نفسه في العملية الواحدة، تحت «ينفّذ تعديل الوثيقة المؤكَّد». منحُها أو سحبها لا يغيّر شيئاً',
     'perm:commission.calculate': 'يطبّق نسبة العمولة من الجدول المعتمَد على معاملة. تطبيق لا تقدير — والنسبة تأتي من الاتفاقية لا من رأي المستخدم',
     'perm:commission.reconcile': 'يطابق قيد عمولة مع كشف شركة التأمين ويعلّمه مقبوضاً. الخطوة التي تجعل العمولة مالاً وصل فعلاً',
@@ -293,6 +298,10 @@ export const PERMISSIONS = {
       'يُنشئ حاملُها أوّلَ حسابٍ داخل شركةِ تأمينٍ سجّلها المزوّد، ويمنحه دورَ إدارةِ تلك الشركة. يتجاوز حدودَ المستأجر كما يفعل نظيرُه الخاصُّ بمكاتب الوساطة، ويُرفَض بعد أن يصبح للشركة أيُّ حساب. ومديرُ الشركة الذي يُنشئه يحمل ستَّ صلاحياتٍ لإدارةِ نفسه فقط ولا شيء غيرها، فالشركةُ تقرأ سجلَّها لدينا ولا تملك في هذا النظام قدرةً أخرى. ويُنشَأ المديرُ المدعوُّ بلا كلمةِ مرورٍ صالحة، ويدخل بطلبِ إعادةِ تعيينِ كلمةِ المرور.',
     'perm:provider.office-state.read':
       'يرى حاملُها حالةَ مكاتب الوساطة المسجَّلة وما سُجِّل عليها من حالات وتواريخها. ويرى معها أرقاماً مجمَّعةً عن كلِّ مكتب: عددَ المستخدمين والنشطِ منهم، وعددَ أنواع التأمين المرخَّصة التي لا يكتب فيها أعمالاً، وتاريخَ آخرِ استخدامٍ للنظام. لا يُغيّر حالةَ أيِّ مكتب، ولا يصل إلى عملاءِ المكتب ولا وثائقِه ولا أقساطِه ولا عمولاتِه ولا أيِّ بياناتٍ شخصية.',
+    // OWNER DECISION 168 — written by the engineer; listed in the register and in
+    // `AWAITING_OWNER_REVIEW`.
+    'perm:provider.organization.deactivate':
+      'يعطّل مكتب وساطة أو شركة تأمين على المنصّة، ويعيد تفعيلها. ⛔ لا حذف: السجل وتاريخه يبقيان، والسبب يُكتب ويُحفظ مع من نفّذ ومتى. ومن تُعطَّل جهته لا يستطيع الدخول، ومن كان داخلاً يخرج عند أول طلب',
     'perm:provider.office.register':
       'يُنشئ حاملُها سجلَّ مكتبِ وساطةٍ جديدٍ ببياناته ومستنداته. لا تُعطيه هذه الصلاحيةُ دخولاً إلى المكتب ولا إدارةَ مستخدميه.',
     'perm:provider.insurer.register':
@@ -321,6 +330,9 @@ export const PERMISSIONS = {
     'perm:renewal.manage': 'يشغّل مسح التجديدات القادمة، ويحرّك حالة التجديد، ويضبط متى يُعاد طرح الوثيقة على السوق',
     'perm:renewal.read': 'يقرأ حالات التجديد ومهلها ومعدّل الخسارة عليها',
     'perm:retention-case.manage': 'يدير حالة محافظة على عميل فُتحت لأن وثيقته قاربت الانتهاء أو خمد تعامله',
+    // OWNER DECISION 167/9 — written by the engineer; see the note on `commission-rate.read`.
+    'perm:retention-schedule.read':
+      'يرى جدول مدد الاحتفاظ: كلُّ فئةِ سجلاتٍ ومدّتُها وسندُها القانوني، ومن أكّدها. ولا يحدّد مدّةً ولا يؤكّدها — فذانِك نصفا زوجِ فصلِ المهام ولهما صلاحيّتاهما',
     'perm:retention-schedule.update':
       'يحدّد حاملُها مدّةَ الاحتفاظ لفئةِ سجلاتٍ وسندَها القانوني. وهو النصفُ الأوّلُ من زوجِ فصلِ المهام: من يحدّد المدّة لا يستطيع تأكيدَها بوصفه المستشارَ القانوني، إلّا إذا أعلن المكتبُ دمجَ المهام فيُسجَّل الفعل. ومن يملكها يحدّد متى يصير إتلافُ بيانات الناس مشروعاً — لأضيق عدد.',
     'perm:retention.archive.retrieve':
@@ -402,6 +414,8 @@ export const PERMISSIONS = {
     'perm:commission-override.approve': 'Approve a manual commission override (separately logged from the raiser)',
     'perm:commission-override.raise': 'Raise a manual commission override with a mandatory reason',
     'perm:commission-rate.manage': 'Alter a commission rate agreement/table (Finance may never do this without approval)',
+    'perm:commission-rate.read':
+      'Read the governed commission-rate table: which rate applies to which insurer and insurance line, and from when. Opens no window and changes no rate — altering one is a separate permission',
     'perm:commission-reversal.create': 'NOT YET ENFORCED — a commission reversal is recorded in the same transaction as its refund, under endorsement.apply. Granting or withdrawing this changes nothing today',
     'perm:commission.calculate': 'Apply the governed commission rate from the agreement table',
     'perm:commission.reconcile': 'Reconcile a commission ledger entry against the insurer statement and mark it paid',
@@ -549,7 +563,9 @@ export const PERMISSIONS = {
       "Create the FIRST user account inside an insurance company the provider has registered, and grant it that company's administrator role. Like the brokerage-office invite it crosses a tenancy boundary and is refused once the company has any account. The company administrator it creates holds SIX self-administration codes and nothing more — a company reads its own registry record and has no other capability in this product. The invited administrator is created with NO usable password and signs in by requesting a password reset",
     'perm:provider.office-state.read':
       'Opens the platform-wide view of every brokerage office: its licence number and expiry, whether that licence still lets it place business, how many of its licensed branches carry no business at all, how many people it has, and when it was last used. This crosses office boundaries — the holder sees other offices, not only their own — so grant it only to whoever operates the platform. It shows no customers, no policies, no premiums or commission, and nothing about any individual person',
-    'perm:provider.office.register':
+'perm:provider.organization.deactivate':
+      'Deactivate a brokerage office or an insurance company on the platform, or reactivate one. No deletion: the record and its history stay, the reason is written down and kept with who did it and when. Nobody of a deactivated organization can sign in, and anyone already signed in is refused on their next request',
+        'perm:provider.office.register':
       'Registers a new brokerage office on the platform: its legal identity, its licence term and certificate, the branches it is licensed for, its professional indemnity cover, its banking details and its first administrator role. This CREATES A TENANT — every office registered this way is a separate, isolated set of records that no other office can reach — and it is the only route in this product that can do it. Grant it only to whoever operates the platform',
     'perm:provider.insurer.register':
       "Registers an insurance company on the platform: its legal identity, its licence number and certificate, the lines its licence permits it to underwrite, its published quotation and claims channels, its integration method and its banking details. This CREATES A TENANT. It does not touch any brokerage office's own record of that company — an office links its record itself, through its own permission. Grant it only to whoever operates the platform",
@@ -577,6 +593,8 @@ export const PERMISSIONS = {
     'perm:renewal.manage': 'Run the renewal lead-time sweep, walk a renewal case through RenewalStatus, and set its re-marketing triggers',
     'perm:renewal.read': 'List/read renewal cases, their lead-time window and loss ratio',
     'perm:retention-case.manage': 'Manage a retention case opened on renewal inactivity/lapse risk',
+    'perm:retention-schedule.read':
+      "Read the office's retention schedule: each record category, its period, its legal basis and who confirmed it. Sets no period and confirms none — those are the two halves of a maker/checker pair and each has its own permission",
     'perm:retention-schedule.update':
       "Set a record category's retention period and its legal basis. The MAKER half of a maker/checker pair: whoever sets a period cannot also confirm it as Legal Counsel unless the office has declared merged duties, in which case the act is recorded",
     'perm:retention.archive.retrieve':

@@ -173,10 +173,60 @@ describe('Part B §16 — MATCH -> ASSIGN -> UNDER_REVIEW -> FALSE_POSITIVE -> C
       .expect(201);
     expect((started.body as CaseBody).caseStatus).toBe('UNDER_REVIEW');
 
-    // FALSE POSITIVE -> CLOSED
+    /*
+     * 🔴 OWNER DECISION 167/6 — CLEARING A MATCH IS NOW TWO HALVES, AND THIS TEST PINNED THE OLD
+     * ONE-PERSON RULE. Corrected rather than deleted: what it asserts about the decision, the
+     * closure and the audit trail is unchanged, and this office is SEGREGATED (the schema default),
+     * so a SECOND holder of `sanctions-pep.screen` has to record what the first proposed.
+     */
+    // FALSE POSITIVE, FIRST HALF — the reviewer who worked the case records it.
+    const second = await makeUser(
+      application,
+      'case-lifecycle-second',
+      'COMPLIANCE_OFFICER',
+    );
+    await request(application.getHttpServer())
+      .post(`/screening/matches/${id}/propose-clearance`)
+      .set(bearer(officer.accessToken))
+      .send({
+        reason:
+          'Different date of birth and nationality; not the listed person.',
+      })
+      .expect(201);
+
+    /*
+     * ⛔ AND THE SAME PERSON CANNOT RECORD IT. The database CHECK is the backstop; this is the
+     * refusal a reader actually meets, and it is asserted BY STATUS so the test cannot pass on
+     * the 404 or the 409 beside it.
+     *
+     * 🔴 403, NOT 422 — AND CI IS THE ONLY THING THAT COULD HAVE TOLD ME. I wrote 422 here,
+     * reasoning from the two refusals I had just BUILT (`SANCTIONS_CLEARANCE_NEEDS_PROPOSAL` and
+     * `SANCTIONS_CLEARANCE_NOT_YOUR_PROPOSAL`, both 422). The self-clearance refusal is neither:
+     * in a SEGREGATED office `DutySegregationService.resolve` reaches
+     * `assertDifferentActors`, which has thrown a **ForbiddenException** at all 19 of its call
+     * sites since long before this pair existed. The api e2e cannot run on the authoring host, so
+     * this came back as `expected 422, got 403` from CI step 29.
+     *
+     * ⚠️ AND IT CARRIES NO REFUSAL CODE, which is reported rather than papered over: that helper
+     * throws a plain-string 403, so this one reaches a reader through `refusalSentence`'s 403
+     * branch instead of the sentence §1 wrote for the clearance pair. ⛔ Giving it a code is a
+     * change to a helper 19 call sites share and is not made here — decision 180's uncoded budget
+     * may only fall, and this is one of the 435.
+     */
     await request(application.getHttpServer())
       .post(`/screening/matches/${id}/review`)
       .set(bearer(officer.accessToken))
+      .send({
+        decision: 'cleared',
+        reviewReason:
+          'Different date of birth and nationality; not the listed person.',
+      })
+      .expect(403);
+
+    // SECOND HALF -> CLOSED
+    await request(application.getHttpServer())
+      .post(`/screening/matches/${id}/review`)
+      .set(bearer(second.accessToken))
       .send({
         decision: 'cleared',
         reviewReason:
@@ -338,6 +388,10 @@ describe('Part B §16 — invalid transitions are refused', () => {
         reviewReason: 'Attempting to decide without picking the case up.',
       })
       .expect(422);
+    // ⚠️ OWNER DECISION 167/6 ADDED A SECOND 422 TO THIS ROUTE (no proposal recorded), and the
+    // ORDER matters: the case-status check runs FIRST, so this still names OPEN. Asserted rather
+    // than assumed, because two refusals sharing a status is exactly how a test starts passing
+    // for the wrong reason.
     expect((res.body as { message: string }).message).toContain('OPEN');
 
     const row = await prisma.screeningMatch.findUniqueOrThrow({
@@ -380,9 +434,21 @@ describe('Part B §16 — invalid transitions are refused', () => {
       .post(`/screening/matches/${id}/start-review`)
       .set(bearer(officer.accessToken))
       .expect(201);
+    // OWNER DECISION 167/6 — two halves, so a second officer closes it. What this test is ABOUT
+    // (a closed case is terminal) is unchanged.
+    const secondTerminal = await makeUser(
+      application,
+      'case-terminal-second',
+      'COMPLIANCE_OFFICER',
+    );
+    await request(application.getHttpServer())
+      .post(`/screening/matches/${id}/propose-clearance`)
+      .set(bearer(officer.accessToken))
+      .send({ reason: 'Not the listed person; identifiers differ.' })
+      .expect(201);
     await request(application.getHttpServer())
       .post(`/screening/matches/${id}/review`)
-      .set(bearer(officer.accessToken))
+      .set(bearer(secondTerminal.accessToken))
       .send({
         decision: 'cleared',
         reviewReason: 'Not the listed person; identifiers differ.',

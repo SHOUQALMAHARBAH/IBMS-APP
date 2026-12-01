@@ -19,6 +19,13 @@ export const NOTIFICATION_KINDS = [
   'kyc_awaiting_decision',
   /** OWNER DECISION 131 — a permission arrived and this office has not decided on it. */
   'new_permission',
+  /* OWNER DECISION 167/10 — the three the full walk found missing: the claims officer on every new
+   * claim, the policy checker on every issued policy awaiting its check, and the underwriter when
+   * a recommendation stops for a disclosure. Through the EXISTING mechanism — a kind, a code, an
+   * href and a count. */
+  'claim_new',
+  'policy_awaiting_check',
+  'recommendation_awaiting_disclosure',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

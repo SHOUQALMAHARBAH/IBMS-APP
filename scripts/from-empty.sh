@@ -201,9 +201,29 @@ say "asserting the structure"
 # counts what a database reaches FROM NOTHING. `db:divergence` cannot answer that question by
 # construction, and the four in-repo pins all read the catalogue source rather than a seeded
 # database. It is also the one that caught this change.
-check "permission codes seeded" 234 \
+#
+# 🔴 AND 234 -> 237 ON 2026-11-30, BY THREE OWNER RULINGS MINTING ONE CODE EACH — AND THIS PIN'S
+# OWN SENTENCE ABOVE IS WHY IT IS THE ONE THAT CAUGHT IT: it counts what a database reaches FROM
+# NOTHING, which no in-repo pin can answer.
+#
+#   `commission-rate.read`               167/7 — «الالتزام يرى النسب ولا يغيّرها» was
+#                                        unexpressible while ONE code gated the POST and both
+#                                        GETs of `/commission/agreements`. ⛔ Granted to NO role.
+#   `retention-schedule.read`            167/9 — the manager's ready-made role reads the schedule.
+#                                        ⚠️ The ONE code this batch grants, and the owner's
+#                                        explicit single exception: «لهذه الحالة وحدها، ولا يُقاس
+#                                        عليه».
+#   `provider.organization.deactivate`   168 + 180 ruling 7 — «تعطيل» / «إعادة تفعيل» for an
+#                                        office or an insurance company, held by the
+#                                        PLATFORM-OPERATOR role and by no office role.
+check "permission codes seeded" 237 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
-check "PLATFORM-scoped codes" 5 \
+# 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
+# PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
+# platform, which is as far outside as the two registration codes beside it. ⛔ So the office role
+# builder never offers it, and the `roles: []` narrowing in the seed grid applies to it exactly as
+# to its five siblings.
+check "PLATFORM-scoped codes" 6 \
   "$(psql_scratch $'SELECT count(*) FROM "Permission" WHERE scope = \'PLATFORM\'')"
 check "exactly one PROVIDER organization" 1 \
   "$(psql_scratch $'SELECT count(*) FROM "Organization" WHERE type = \'PROVIDER\'')"
@@ -278,11 +298,25 @@ check "the provider English name" "GO Global" \
   "$(psql_scratch $'SELECT "legalName" FROM "Organization" WHERE type = \'PROVIDER\'')"
 check "the provider Arabic name" "جو جلوبال" \
   "$(psql_scratch $'SELECT "legalNameAr" FROM "Organization" WHERE type = \'PROVIDER\'')"
-# THE SIXTEENTH MAKER/CHECKER PAIR (module 0 close, decision 3). Pinned here because a pair is a
-# DATABASE fact: the registry, the readiness signal and the schema guard all derive from it, and a
-# migration that silently failed to add the constraint would leave two split codes enforcing
-# nothing — separation in appearance only.
-check "maker/checker CHECK constraints" 16 \
+# THE SEVENTEENTH MAKER/CHECKER PAIR. Pinned here because a pair is a DATABASE fact: the registry,
+# the readiness signal and the schema guard all derive from it, and a migration that silently
+# failed to add the constraint would leave two split codes enforcing nothing — separation in
+# appearance only.
+#
+# 16 -> 17 ON 2026-11-30, BY OWNER DECISION 167/6, AND THE PIN IS WHAT ASKED FOR THIS REASON.
+# «مطابقة خاطئة» follows the office's duty-segregation setting, so clearing a sanctions match as a
+# false positive takes two people — `ScreeningMatch_maker_checker_distinct`, migration
+# `20261229100000`.
+#
+# 🔴 AND THE MAKER HAD TO BE BUILT, WHICH IS WHY THE PAIR WAS MISSING RATHER THAN BROKEN: a match
+# is raised by the `watchlist-sync` BATCH, so `reviewedByUserId` was the row's only actor. The
+# migration adds the PROPOSAL — actor, date and the proposer's own basis, SEPARATE from
+# `reviewReason`, because one justification serving both halves is a four-eyes control satisfied by
+# copying the cell beside you.
+#
+# ⛔ THE CLEARANCE ALONE, which is her wording. A CONFIRMED match is the conservative outcome, and
+# requiring two people for it would leave a one-officer office unable to record a REAL hit.
+check "maker/checker CHECK constraints" 17 \
   "$(psql_scratch "SELECT count(*) FROM pg_constraint WHERE conname LIKE '%maker%checker%'")"
 check "zero RegulatoryAction rows — no migration invents a regulator's act" 0 \
   "$(psql_scratch 'SELECT count(*) FROM "RegulatoryAction"')"

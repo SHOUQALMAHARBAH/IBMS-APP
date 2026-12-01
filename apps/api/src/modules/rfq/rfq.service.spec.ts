@@ -484,6 +484,61 @@ describe('RfqService', () => {
     });
   });
 
+  describe('markInsurerSent — owner decision 167/11', () => {
+    it('moves ONE company to SENT and stamps the send time in the SAME write', async () => {
+      const { service, mocks } = makeDeps();
+      await service.markInsurerSent('sub-1', placement());
+
+      expect(mocks.transition).toHaveBeenCalledWith(
+        expect.objectContaining({
+          entityType: 'RFQInsurer',
+          entityId: 'sub-1',
+          toStatus: 'SENT',
+        }),
+      );
+      /*
+       * ⛔ ONE WRITE, NOT TWO. Two would leave a window in which the row reads SENT with no send
+       * time — and the follow-up sweep selects on STATUS, so it would pick that row up and have
+       * no clock to run. Asserted on the engine's `data` passthrough, which is the mechanism that
+       * makes the pair atomic.
+       */
+      const call = mocks.transition.mock.calls[0]?.[0] as {
+        data?: { sentAt?: unknown };
+      };
+      expect(call.data?.sentAt).toBeInstanceOf(Date);
+    });
+
+    it('audits the act, and records THAT a send time was stamped rather than the time', async () => {
+      const { service, mocks } = makeDeps();
+      await service.markInsurerSent('sub-1', placement());
+      // The shape this file already uses for an audit assertion — a typed read of the call
+      // argument rather than a nested `objectContaining`, which lints as an unsafe `any`.
+      const auditArg = mocks.record.mock.calls[0]?.[0] as {
+        action: string;
+        entityType: string;
+        entityId: string;
+        afterValue: { status: string; sentAtRecorded: boolean };
+      };
+      expect(auditArg.action).toBe('UPDATE');
+      expect(auditArg.entityType).toBe('RFQInsurer');
+      expect(auditArg.entityId).toBe('sub-1');
+      expect(auditArg.afterValue.status).toBe('SENT');
+      // ⛔ THAT a send time was stamped, never the time itself. The instant is on the row, which
+      // is where a reader and a report both read it; an audit row that carried it too would be a
+      // second copy of a figure the follow-up clock measures from.
+      expect(auditArg.afterValue.sentAtRecorded).toBe(true);
+    });
+
+    it('404s a submission that does not exist', async () => {
+      const { service, mocks } = makeDeps();
+      mocks.findInsurerSubmissionById.mockResolvedValue(null);
+      await expect(
+        service.markInsurerSent('nope', placement()),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mocks.transition).not.toHaveBeenCalled();
+    });
+  });
+
   describe('transitionInsurer', () => {
     it('stamps respondedAt for QUOTED and drives the workflow engine', async () => {
       const { service, mocks } = makeDeps();
@@ -618,6 +673,35 @@ describe('RfqService', () => {
       };
     }
 
+    /*
+     * 🔴 OWNER DECISION 167/11 — A CANDIDATE WITH NO SEND TIME HAS NO CLOCK TO RUN.
+     *
+     * `findOpenSubmissionsForFollowUp` selects SENT/VIEWED, so a READY_TO_SEND row cannot reach
+     * the sweep today and `notSentYet` is expected to be zero forever. This test constructs the
+     * state anyway, and that is deliberate: `sentAt` is nullable now, and the figure exists so
+     * that a future widening of that selection SHOWS rather than silently alerting on quote
+     * requests that never left the office.
+     *
+     * ⚠️ So this is the non-vacuity proof for a counter whose honest value is always 0 — without
+     * it, `notSentYet: 0` in the six shapes below would be satisfied by a branch that cannot run.
+     */
+    it('counts a candidate with NO send time and runs no clock on it', async () => {
+      const { service, mocks } = makeDeps();
+      mocks.findOpenSubmissionsForFollowUp.mockResolvedValue([
+        dueRow({ sentAt: null }),
+      ]);
+
+      const result = await service.runFollowUpScan('system-1');
+
+      expect(result.notSentYet).toBe(1);
+      expect(result.due).toBe(0);
+      expect(result.alerted).toBe(0);
+      // ⛔ Nothing was stamped and nothing was moved. A sweep that alerted here would be telling
+      // an officer an insurer had gone silent on a request nobody had sent them.
+      expect(mocks.stampFollowUpAlert).not.toHaveBeenCalled();
+      expect(mocks.transition).not.toHaveBeenCalled();
+    });
+
     it('stamps + audits + auto-advances an over-threshold open submission', async () => {
       const { service, mocks } = makeDeps();
       mocks.findOpenSubmissionsForFollowUp.mockResolvedValue([dueRow()]);
@@ -635,6 +719,7 @@ describe('RfqService', () => {
         autoNoResponse: 1,
         transitionSkipped: 0,
         skippedQuoted: 0,
+        notSentYet: 0,
         failed: 0,
       });
       expect(mocks.stampFollowUpAlert).toHaveBeenCalledWith(
@@ -697,6 +782,7 @@ describe('RfqService', () => {
         autoNoResponse: 1,
         transitionSkipped: 1,
         skippedQuoted: 0,
+        notSentYet: 0,
         failed: 0,
       });
     });
@@ -724,6 +810,7 @@ describe('RfqService', () => {
         autoNoResponse: 1,
         transitionSkipped: 0,
         skippedQuoted: 0,
+        notSentYet: 0,
         failed: 0,
       });
       expect(mocks.record).not.toHaveBeenCalled();
@@ -742,6 +829,7 @@ describe('RfqService', () => {
         autoNoResponse: 0,
         transitionSkipped: 0,
         skippedQuoted: 0,
+        notSentYet: 0,
         failed: 0,
       });
       expect(mocks.stampFollowUpAlert).not.toHaveBeenCalled();
@@ -765,6 +853,7 @@ describe('RfqService', () => {
         autoNoResponse: 1,
         transitionSkipped: 0,
         skippedQuoted: 0,
+        notSentYet: 0,
         failed: 1,
       });
     });
@@ -791,6 +880,7 @@ describe('RfqService', () => {
         autoNoResponse: 1,
         transitionSkipped: 0,
         skippedQuoted: 1,
+        notSentYet: 0,
         failed: 0,
       });
       // Only the silent ins-2 submission was touched.

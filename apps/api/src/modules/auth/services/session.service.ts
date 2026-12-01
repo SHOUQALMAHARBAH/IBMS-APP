@@ -9,9 +9,12 @@ import {
   AccessWindowExpiredException,
   SessionIdleTimeoutException,
   SessionRevokedException,
+  OrganizationNotActiveException,
 } from '../auth.exceptions';
 import type { AuthenticatedUser } from '../auth.types';
 
+import { OrganizationRepository } from '../../../repositories/organization.repository';
+import { organizationMayBeEntered } from '../../provider/organization-standing.config';
 /**
  * Part II §4.1.5 — the hard cap on one sign-in, regardless of activity ("e.g.
  * 12h" in the spec).
@@ -33,6 +36,8 @@ export class SessionService {
     private readonly audit: AuditService,
     private readonly orgContext: OrgContextService,
     private readonly permissions: PermissionsService,
+    // OWNER DECISION 168 — the organization's standing, read on every authenticated request.
+    private readonly organizations: OrganizationRepository,
   ) {}
 
   async create(params: {
@@ -91,6 +96,31 @@ export class SessionService {
     // known from here on — and the user lookup below is now scoped by it,
     // which means a token can never resolve a user in another Organization.
     this.orgContext.adopt(session.organizationId);
+
+    /*
+     * 🔴 OWNER DECISION 168 — AN OPEN SESSION IS REFUSED ON ITS NEXT REQUEST ONCE THE PLATFORM
+     * OPERATOR HAS DEACTIVATED THE OFFICE OR COMPANY.
+     *
+     * ⚠️ THIS IS THE HALF THAT IS EASY TO LEAVE OUT, AND IT IS THE ONE THAT MATTERS. A gate on
+     * `login` alone takes effect only for people who happen to be signed out; anybody working at
+     * the moment the deactivation lands keeps working for up to twelve hours — the absolute
+     * session ceiling — on a tenant that has left the platform.
+     *
+     * ⛔ AND THE SESSION IS REVOKED, not merely refused. A row left live is a row a resume path
+     * could accept, and the user list, the audit trail and `/settings/security` would all keep
+     * showing an active session for an office nobody may enter.
+     *
+     * The read is UNSCOPED for the same reason `findById(sessionId)` above is: it reads one row
+     * by the id just adopted, one column, to decide whether this request has a tenant at all.
+     */
+    const organization = await this.orgContext.runUnscoped(
+      'auth-bootstrap',
+      () => this.organizations.findById(session.organizationId),
+    );
+    if (!organization || !organizationMayBeEntered(organization.status)) {
+      await this.sessions.revoke(sessionId, 'admin_revoked');
+      throw new OrganizationNotActiveException();
+    }
 
     const user = await this.users.findById(userId);
     if (!user || !user.isActive) {

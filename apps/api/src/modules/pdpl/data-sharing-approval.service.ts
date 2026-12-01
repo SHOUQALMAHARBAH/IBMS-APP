@@ -75,6 +75,12 @@ export class DataSharingApprovalService {
         );
         if (!readiness.ready) {
           throw new UnprocessableEntityException(
+            // ⚠️ THE CODES, and that is deliberate on a 422 whose Arabic the web owns.
+            // `readiness.reasons` carries codes now (owner decision 178/180), so this message
+            // reads e.g. «NO_SIGNED_DPA» rather than a sentence. It is the api's own log and
+            // developer-facing text; what a BROKER sees is the screen's sentence for the same
+            // code. ⛔ Re-deriving English here would put a second home for the words one layer
+            // from the one that was just removed.
             `Vendor is not ready for a data share: ${readiness.reasons.join('; ')}`,
           );
         }

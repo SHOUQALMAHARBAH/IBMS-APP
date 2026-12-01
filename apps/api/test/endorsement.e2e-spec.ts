@@ -175,7 +175,16 @@ async function buildOpportunity(
   });
   const insurer = await makeInsurer(`Endorsement E2E ${tag} ins ${rand}`);
   await prisma.rFQInsurer.create({
-    data: { rfqId: rfq.id, insurerId: insurer.id, status: 'SENT' },
+    data: {
+      rfqId: rfq.id,
+      insurerId: insurer.id,
+      status: 'SENT',
+      // OWNER DECISION 167/11 — a SENT row carries its send time, and
+      // `RFQInsurer_sent_carries_its_time` refuses it otherwise. `sentAt` used to come from a
+      // column DEFAULT; that default is gone, because the application stamps it when an officer
+      // marks the request sent. A fixture naming the status has to name the time too.
+      sentAt: new Date(),
+    },
   });
   return {
     opportunityId: opportunity.id,
@@ -514,7 +523,12 @@ describe('Endorsement Management (e2e) — backlog Part C #22', () => {
       'SALES_RELATIONSHIP_OFFICER',
     );
     const chk = await makeUser(app, 'end-canc-chk', 'POLICY_CHECKING_OFFICER');
-    const comp = await makeUser(app, 'end-canc-comp', 'COMPLIANCE_OFFICER');
+    /*
+     * ⚠️ NO COMPLIANCE OFFICER ANY MORE. `end-canc-comp` existed for ONE call — opening the
+     * governed rate window — and owner decision 167/7 moved `commission-rate.manage` to the
+     * manager. An unused actor would be a role this test claims to need and does not, which the
+     * lint refused by name.
+     */
     const fin = await makeUser(
       app,
       'end-canc-fin',
@@ -536,9 +550,21 @@ describe('Endorsement Management (e2e) — backlog Part C #22', () => {
       where: { id: policyId },
       select: { insurerId: true, insuranceLine: true },
     });
+    /*
+     * 🔴 OWNER DECISION 167/7 — THE ACTOR CHANGED. This opened the rate window as the COMPLIANCE
+     * OFFICER, which was right until «"فتح نافذة نسبة العمولة" تُشال من الدور الجاهز للالتزام»:
+     * `commission-rate.manage` is `[MANAGER]` now, so Compliance answers 403 here. ⛔ The
+     * assertion is NOT loosened to accept the 403 — a rate window still has to be openable, or
+     * everything downstream measures an empty table.
+     */
+    const rateMgr = await makeUser(
+      app,
+      'end-canc-rate-mgr',
+      'BRANCH_DEPARTMENT_MANAGER',
+    );
     await request(app.getHttpServer())
       .post('/commission/agreements')
-      .set(bearer(comp.accessToken))
+      .set(bearer(rateMgr.accessToken))
       .send({
         insurerId: pol.insurerId,
         insuranceLine: pol.insuranceLine,

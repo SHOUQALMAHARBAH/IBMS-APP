@@ -131,6 +131,24 @@ export const NAV = {
     notifServiceRequestAssigned: 'طلبات خدمة مُسنَدة إليك',
     notifCustomerPendingKyc: 'عملاؤك بانتظار اعتماد اعرف عميلك',
     notifKycAwaitingDecision: 'ملفات اعرف عميلك بانتظار قرار',
+    /*
+     * ✍️ WRITTEN BY THE ENGINEER under decision 180 ruling 1 — the three bell lines OWNER
+     * DECISION 167/10 asks for. Recorded in `docs/arabic-written-by-engineer.md`.
+     *
+     * ⚠️ A BELL LINE NAMES THE WORK, NOT THE ACT. Every sibling above reads as a noun phrase
+     * («ملفات اعرف عميلك بانتظار قرار»), because the count sits beside it and an imperative
+     * would read as an instruction with a number after it. These three follow that shape — the
+     * SHAPE is the house pattern and the words are mine.
+     *
+     * ⛔ And the decided terms are used as they are (ruling 3): «مطالبة», «وثيقة» and
+     * «إفصاح تضارب المصالح» are what the rest of the product calls them.
+     */
+    notifClaimNew:
+      'مطالبات جديدة بانتظار التسجيل',
+    notifPolicyAwaitingCheck:
+      'وثائق صادرة بانتظار التدقيق',
+    notifRecommendationAwaitingDisclosure:
+      'توصيات واقفة بانتظار إفصاح تضارب المصالح',
     // OWNER DECISION 131, wording ratified in OWNER DECISION 133. Sliced from her own table
     // in docs/decision-133-strings-ratified.md; only her three bracketed SLOTS became
     // placeholders. `article-15-d.strings.spec.ts` re-slices and compares byte for byte.
@@ -287,6 +305,12 @@ export const NAV = {
     notifServiceRequestAssigned: 'Service requests assigned to you',
     notifCustomerPendingKyc: 'Your customers awaiting KYC approval',
     notifKycAwaitingDecision: 'KYC files awaiting a decision',
+    notifClaimNew:
+      'New claims awaiting registration',
+    notifPolicyAwaitingCheck:
+      'Issued policies awaiting their check',
+    notifRecommendationAwaitingDisclosure:
+      'Recommendations held for a conflict-of-interest disclosure',
     /*
      * OWNER DECISION 131's notification. The Arabic is hers (decision 133); this mirrors it.
      *

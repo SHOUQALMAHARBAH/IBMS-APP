@@ -165,7 +165,16 @@ async function buildOpportunity(
   });
   const insurer = await makeInsurer(`Internal Controls E2E ${tag} ins ${rand}`);
   await prisma.rFQInsurer.create({
-    data: { rfqId: rfq.id, insurerId: insurer.id, status: 'SENT' },
+    data: {
+      rfqId: rfq.id,
+      insurerId: insurer.id,
+      status: 'SENT',
+      // OWNER DECISION 167/11 — a SENT row carries its send time, and
+      // `RFQInsurer_sent_carries_its_time` refuses it otherwise. `sentAt` used to come from a
+      // column DEFAULT; that default is gone, because the application stamps it when an officer
+      // marks the request sent. A fixture naming the status has to name the time too.
+      sentAt: new Date(),
+    },
   });
   return {
     opportunityId: opportunity.id,
@@ -250,7 +259,13 @@ describe('Internal Controls — self-approval audit (e2e) — backlog Part C #56
     sharedApp = undefined;
   });
 
-  it('gates the report behind internal-controls.view and returns the full 16-pair registry shape', async () => {
+  /*
+   * 🔴 SEVENTEEN PAIRS SINCE 2026-11-30 (owner decision 167/6) — and the TITLE is corrected with
+   * the figure, because a name that contradicts its body is a false record where a reader looks
+   * first. «مطابقة خاطئة» follows the office's duty-segregation setting, so clearing a sanctions
+   * match as a false positive is the seventeenth pair.
+   */
+  it('gates the report behind internal-controls.view and returns the full 17-pair registry shape', async () => {
     const app = await boot();
     const auditor = await makeUser(app, 'ic-auditor', 'EXTERNAL_AUDITOR');
     const outsider = await makeUser(
@@ -279,8 +294,17 @@ describe('Internal Controls — self-approval audit (e2e) — backlog Part C #56
      * way: I ran the specs that TOUCH retention and not the specs that COUNT the registry. The
      * registry is a shared list, so adding to it reaches every spec that counts it.
      */
-    expect(body.pairsScanned).toBe(17);
-    expect(body.byPair).toHaveLength(17);
+    /*
+     * 🔴 17 -> 18 BY OWNER DECISION 167/6, and the arithmetic is worth stating because it is
+     * not the registry's own length: `pairResults` is `MAKER_CHECKER_REGISTRY` PLUS
+     * `scanPolicyCheckingIssuerPair()`, the pair whose maker is the ISSUING officer rather than a
+     * permission holder. So 17 registry entries scan as 18.
+     */
+    expect(body.pairsScanned).toBe(18);
+    // ⚠️ AND `byPair` IS THE SAME 18. I moved only the first figure, reasoning that `byPair`
+    // listed the REGISTRY; it lists what was SCANNED, which is the registry plus the issuer pair
+    // — so the two are the same number by construction and always were.
+    expect(body.byPair).toHaveLength(18);
     expect(typeof body.generatedAt).toBe('string');
     // DisposalBatch/DataSharingApproval/DataProcessingAgreement all gained a
     // real writer this session (M06/M07/M08) — none of the registry's pairs

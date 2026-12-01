@@ -160,7 +160,16 @@ describe('Quotation negotiation & immutability (e2e) — backlog Part C #15', ()
     });
     const insurer = await makeInsurer(`Negotiation Test Insurer ${suffix}`);
     await prisma.rFQInsurer.create({
-      data: { rfqId: rfq.id, insurerId: insurer.id, status: 'SENT' },
+      data: {
+        rfqId: rfq.id,
+        insurerId: insurer.id,
+        status: 'SENT',
+        // OWNER DECISION 167/11 — a SENT row carries its send time, and
+        // `RFQInsurer_sent_carries_its_time` refuses it otherwise. `sentAt` used to come from a
+        // column DEFAULT; that default is gone, because the application stamps it when an officer
+        // marks the request sent. A fixture naming the status has to name the time too.
+        sentAt: new Date(),
+      },
     });
     rfqId = rfq.id;
     insurerId = insurer.id;
@@ -169,6 +178,84 @@ describe('Quotation negotiation & immutability (e2e) — backlog Part C #15', ()
 
   afterAll(async () => {
     if (app) await app.close();
+  });
+
+  /*
+   * 🔴 OWNER DECISION 167/11 — «جاهز للإرسال» IS THE FIRST STATE, AND A QUOTE IS AN ANSWER.
+   *
+   * ## WHY THIS LIVES HERE AND ONLY HERE
+   *
+   * The refusal is in `QuotationService.capture`, and the only way to reach it is over HTTP with a
+   * real row in the real state — which this host cannot run (the recorded db-test credential
+   * failure), so CI step 29 is its authority. The unit side is covered by
+   * `rfq-insurer-ready.config.spec.ts`, which proves the transition table and the three readers;
+   * what it CANNOT prove is that the refusal fires and that marking the request sent lifts it.
+   *
+   * ## AND IT USES ITS OWN ROW, NOT THE SUITE'S
+   *
+   * The shared fixture above is deliberately SENT with a send time, because every other test in
+   * this file is about the quotation chain and not about this gate. A second row in the READY
+   * state is what lets this test assert both directions without making the other tests perform a
+   * send they are not about.
+   */
+  it('refuses a quote from a company the request was never marked sent to, then accepts it once it was', async () => {
+    const insurer = await makeInsurer(`Ready To Send Insurer ${Date.now()}`);
+    const submission = await prisma.rFQInsurer.create({
+      // ⛔ NO status and NO sentAt: the column DEFAULT is what this asserts. A fixture naming
+      // READY_TO_SEND explicitly would pass against a database whose default never moved.
+      data: { rfqId, insurerId: insurer.id },
+    });
+    expect(submission.status).toBe('READY_TO_SEND');
+    expect(submission.sentAt).toBeNull();
+
+    const refused = await request(app!.getHttpServer())
+      .post('/quotations')
+      .set(bearer(placementToken))
+      .send({ rfqId, insurerId: insurer.id, premium: '1000.000' })
+      .expect(422);
+    // ⚠️ THE CODE, not the prose. A screen recognising this by its English would silently stop
+    // recognising it the day the sentence is reworded — `/settings/email`'s own defect.
+    expect((refused.body as { code?: string }).code).toBe(
+      'QUOTE_NEEDS_A_SENT_REQUEST',
+    );
+    // ⛔ And nothing was stored. Without this the test would pass against a service that refused
+    // AFTER writing the quotation.
+    expect(
+      await prisma.quotation.count({
+        where: { rfqId, insurerId: insurer.id },
+      }),
+    ).toBe(0);
+
+    // «وضع علامة أُرسل» — one company, no body, and the server stamps the time.
+    const marked = await request(app!.getHttpServer())
+      .post(`/rfq-insurers/${submission.id}/mark-sent`)
+      .set(bearer(placementToken))
+      .expect(201);
+    expect((marked.body as { status: string }).status).toBe('SENT');
+    expect((marked.body as { sentAt: string | null }).sentAt).not.toBeNull();
+
+    // ⛔ AND IT CANNOT BE MARKED TWICE. `WORKFLOW_TRANSITIONS.RFQInsurer` has one edge out of
+    // READY_TO_SEND, so the second press is refused by the engine rather than re-stamping a send
+    // time that the follow-up clock has already started from.
+    await request(app!.getHttpServer())
+      .post(`/rfq-insurers/${submission.id}/mark-sent`)
+      .set(bearer(placementToken))
+      .expect(422);
+
+    // Now the quote lands, which is what makes the refusal above a gate rather than a wall.
+    await request(app!.getHttpServer())
+      .post('/quotations')
+      .set(bearer(placementToken))
+      .send({ rfqId, insurerId: insurer.id, premium: '1000.000' })
+      .expect(201);
+
+    const after = await prisma.rFQInsurer.findUniqueOrThrow({
+      where: { id: submission.id },
+    });
+    // The capture advances the row to QUOTED, and the send time it was given is UNTOUCHED — that
+    // instant is what the insurer-performance response figure measures from.
+    expect(after.status).toBe('QUOTED');
+    expect(after.sentAt).not.toBeNull();
   });
 
   it('captures an opening quote then records negotiation rounds as new immutable versions', async () => {

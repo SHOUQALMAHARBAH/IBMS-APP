@@ -52,7 +52,7 @@
 | ماذا | من أين | كيف تعرفين أنه نجح |
 |---|---|---|
 | **Docker Desktop** | `https://www.docker.com/products/docker-desktop/` — نزّلي نسخة Windows وثبّتيها، ثم **افتحيه ودعيه يعمل** | افتحي PowerShell واكتبي `docker ps`. النجاح: جدول فارغ برؤوس أعمدة. الفشل: `error during connect` — معناه أن Docker Desktop غير مفتوح، افتحيه وانتظري حتى تستقر الأيقونة |
-| **Node.js 20.19.0** | `https://nodejs.org/` — نزّلي نسخة **20.x LTS** لويندوز | `node --version` يجب أن يطبع `v20.` شيئاً. إن طبع `v22` أو `v18` فالنسخة خطأ: النظام مُثبَّت على العشرين |
+| **Node.js 22.23.5** | `https://nodejs.org/` — نزّلي نسخة **22.x LTS** لويندوز | `node --version` يجب أن يطبع `v22.` شيئاً. إن طبع `v20` أو `v24` فالنسخة خطأ: النظام مُثبَّت على اثنين وعشرين |
 
 > **بعد تثبيت أيٍّ منهما أغلقي نافذة PowerShell وافتحي واحدة جديدة.** النافذة القديمة لا ترى
 > البرامج التي ثُبِّتت بعد فتحها، فستقول لكِ `command not found` عن برنامج مثبَّت فعلاً. هذا أكثر
@@ -139,7 +139,7 @@ npm run db:seed
 يجب أن يكون على الجهاز:
 
 - **Docker Desktop** ويعمل (منه تعمل قاعدة البيانات).
-- **Node.js 20.19.0** (الإصدار مكتوب في ملف `.nvmrc`).
+- **Node.js 22.23.5** (الإصدار مكتوب في ملف `.nvmrc`).
 
 **وقبل كل شيء: تطبيق مصادقة على هاتفك.** هذا أول ما سيطلبه النظام منك، ولن تستطيعي استخدام
 أي شاشة قبل ربطه. نزّلي **Microsoft Authenticator** أو **Google Authenticator** (أو أي تطبيق
@@ -710,7 +710,7 @@ This section is for the first time on a new machine. If you have done it before,
 | What | Where | How you know it worked |
 |---|---|---|
 | **Docker Desktop** | `https://www.docker.com/products/docker-desktop/` — download the Windows version, install it, then **open it and leave it running** | Open PowerShell and type `docker ps`. Success: an empty table with column headings. Failure: `error during connect` — Docker Desktop is not open; open it and wait for its icon to settle |
-| **Node.js 20.19.0** | `https://nodejs.org/` — download the **20.x LTS** Windows installer | `node --version` must print something starting `v20.`. If it prints `v22` or `v18` it is the wrong one: this system is pinned to 20 |
+| **Node.js 22.23.5** | `https://nodejs.org/` — download the **22.x LTS** Windows installer | `node --version` must print something starting `v22.`. If it prints `v20` or `v24` it is the wrong one: this system is pinned to 22 |
 
 > **After installing either one, close the PowerShell window and open a new one.** An old window
 > cannot see a program installed after it opened, so it will tell you `command not found` about
@@ -769,7 +769,7 @@ After these five, go to §1. You will not need §0 again on this machine.
 
 ## 1. Before you start
 
-You need **Docker Desktop** running (it hosts the database) and **Node.js 20.19.0** (pinned
+You need **Docker Desktop** running (it hosts the database) and **Node.js 22.23.5** (pinned
 in `.nvmrc`). Open a PowerShell window in the project folder,
 `C:\Users\user\Downloads\ibms-app`.
 

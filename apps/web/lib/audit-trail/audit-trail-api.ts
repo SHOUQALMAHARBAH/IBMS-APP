@@ -23,6 +23,14 @@ export type AuditAction =
   // both directions. It is what found the two beyond `DISCARD`.
   | 'DISCARD'
   | 'SLA_ESCALATED'
+  /*
+   * OWNER DECISION 168 — the platform operator takes an office or an insurance company off the
+   * platform, or puts it back. ⛔ NOT an UPDATE, for the reason `DISCARD` is not one: a
+   * deactivation recorded as an update is indistinguishable from a change of name in a filtered
+   * list, and «when did this office leave, and why» is the question a reader of this trail asks.
+   */
+  | 'DEACTIVATE'
+  | 'REACTIVATE'
   | 'ENCRYPTION_KEY_USED'
   | 'APPROVE'
   | 'REJECT'

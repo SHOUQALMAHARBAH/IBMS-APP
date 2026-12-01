@@ -8,6 +8,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { User } from '@ibms/db';
+import { refusal } from '../../../common/domain-refusal-codes';
 import { resolveDisplayName } from '../../../common/display-name.util';
 import { PermissionsService } from '../../rbac/services/permissions.service';
 import { UserRepository } from '../../../repositories/user.repository';
@@ -50,6 +51,8 @@ import {
   SELF_SIGNUP_CLOSED_MESSAGE,
 } from '../self-signup.config';
 
+import { organizationMayBeEntered } from '../../provider/organization-standing.config';
+import { OrganizationNotActiveException } from '../auth.exceptions';
 /** Part II §4.3.1 — the purpose token that reaches the mandatory password
  * change and nothing else. */
 const ONBOARDING_PURPOSE = 'onboarding';
@@ -197,6 +200,22 @@ export class AuthService {
 
     if (!user.isActive)
       throw new ForbiddenException('This account is disabled');
+
+    /*
+     * 🔴 OWNER DECISION 168 — AN OFFICE OR COMPANY THE PLATFORM OPERATOR HAS DEACTIVATED
+     * CANNOT BE ENTERED.
+     *
+     * ⚠️ AFTER the password, deliberately. `OrgStatus` has said «blocks login» in
+     * `schema.prisma` since the multi-tenancy work and nothing read it; putting the read HERE
+     * rather than beside `adopt()` above is what stops the sign-in screen becoming a way to
+     * enumerate which offices have left the platform — a caller who has already proved the
+     * password learns nothing they did not know.
+     *
+     * ⛔ And it consults no role. An office administrator of a deactivated office is refused
+     * exactly as everybody else is: the status is a property of the TENANT.
+     */
+    await this.assertOrganizationMayBeEntered(user.organizationId);
+
     this.assertAccessWindowActive(user);
 
     // The password counts as proven from here, so the failed-attempt counter is
@@ -311,7 +330,10 @@ export class AuthService {
 
     if (!user.mustChangePassword) {
       throw new ForbiddenException(
-        'The mandatory password change has already been completed; use the self-service change instead',
+        refusal(
+          'PASSWORD_FORCED_CHANGE_ALREADY_DONE',
+          'The mandatory password change has already been completed; use the self-service change instead',
+        ),
       );
     }
     if (!user.isActive)
@@ -398,7 +420,13 @@ export class AuthService {
     for (const previous of [{ passwordHash: user.passwordHash }, ...history]) {
       if (await this.passwords.verify(newPassword, previous.passwordHash)) {
         throw new UnprocessableEntityException(
-          `This password has been used before. Choose one you have not used in your last ${PASSWORD_HISTORY_DEPTH} passwords.`,
+          refusal(
+            'PASSWORD_PREVIOUSLY_USED',
+            `This password has been used before. Choose one you have not used in your last ${PASSWORD_HISTORY_DEPTH} passwords.`,
+            // The slot carries the DEPTH, which is the one fact a reader needs and the one this
+            // sentence used to lose: «choose another» without it is advice they cannot follow.
+            { العدد: PASSWORD_HISTORY_DEPTH },
+          ),
         );
       }
     }
@@ -938,6 +966,29 @@ export class AuthService {
     // hardware-token requirement can never satisfy it today, so this is
     // surfaced to the frontend as a banner, never used to block login.
     return user.mfaEnabled && !security.requiresHardwareToken;
+  }
+
+  /**
+   * OWNER DECISION 168 — the organization's own standing, read from the row.
+   *
+   * ⚠️ UNSCOPED, and it has to be: this runs during sign-in bootstrap, where the tenant context
+   * is the thing being established. It reads ONE row by the id `adopt()` was just called with, and
+   * selects ONE column.
+   */
+  private async assertOrganizationMayBeEntered(
+    organizationId: string,
+  ): Promise<void> {
+    const org = await this.orgContext.runUnscoped('auth-bootstrap', () =>
+      this.organizations.findById(organizationId),
+    );
+    /*
+     * ⛔ A MISSING ROW IS REFUSED, not waved through. It cannot happen through a foreign key, and
+     * `org?.status` defaulting to «may enter» is the shape that turns an impossible state into an
+     * open door.
+     */
+    if (!org || !organizationMayBeEntered(org.status)) {
+      throw new OrganizationNotActiveException();
+    }
   }
 
   private assertAccessWindowActive(user: User): void {

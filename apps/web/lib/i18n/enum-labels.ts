@@ -94,6 +94,13 @@ export const ENUM_LABEL = {
     MFA_FAILED: 'auditActionMfaFailed',
     STEP_UP_VERIFIED: 'auditActionStepUpVerified',
     ACCESS_WINDOW_EXPIRED: 'auditActionAccessWindowExpired',
+    /*
+     * OWNER DECISION 168 — and the COMPILER is what demanded these two, which is decision 148's
+     * rule working: a partial map over a closed union renders a BLANK CELL, so the union being
+     * total is a type error rather than an empty column in the audit trail.
+     */
+    DEACTIVATE: 'auditActionDeactivate',
+    REACTIVATE: 'auditActionReactivate',
   } satisfies Labels<string>,
   // `BrokerLicenseStatus` IS GONE from here, with its column. It mapped `active | lapsed` — the
   // two-value marker that was the third of three answers to "is this office licensed". The office
@@ -584,6 +591,12 @@ export const ENUM_LABEL = {
     lapse_risk: 'retReasonLapseRisk',
   } satisfies Labels<string>,
   RfqInsurerStatus: {
+    // OWNER DECISION 167/11 — «جاهز للإرسال», her own word. ⚠️ `satisfies Labels<string>` does NOT
+    // demand totality the way a `Record<Union, …>` does, so this map did not fail to compile: the
+    // COMPARISON screen's `ENUM_LABEL.RfqInsurerStatus[ins.status]` index did, by TS7053. That is
+    // worth noting rather than fixing quietly — this file's own shape cannot catch a missing
+    // member, and what caught it was a call site that happened to index with the whole union.
+    READY_TO_SEND: 'rfqInsurerStatusReadyToSend',
     SENT: 'rfqInsurerStatusSent',
     VIEWED: 'rfqInsurerStatusViewed',
     QUOTED: 'rfqInsurerStatusQuoted',

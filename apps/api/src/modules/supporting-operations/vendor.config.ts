@@ -174,11 +174,41 @@ export interface ActiveDpaSummary {
   dpoApprovedByUserId: string | null;
 }
 
+/**
+ * 🔴 OWNER DECISION 178/180 — WHY THIS IS A CLOSED UNION OF CODES AND NOT A LIST OF SENTENCES.
+ *
+ * `reasons: string[]` held ENGLISH PROSE, and `/vendors/[id]` rendered it through
+ * `vendNotReadyWithReasons: 'غير جاهز: {reasons}'` — an Arabic frame around the api's own English,
+ * on a screen a broker reads. ⚠️ AND `check:error-sentences` READ ZERO FOR IT: that census hunts
+ * `.message` reads, and these ride a **200 BODY**, so decision 172's budget of zero was true of
+ * `.message` and not of the product. Message 63 reported it; this is the repair.
+ *
+ * ⛔ The CODE travels and the Arabic lives in the web dictionary (decision 172). A union rather
+ * than free strings, so adding a reason without a sentence is a COMPILE error on the web side
+ * rather than a sentence nobody wrote appearing on a screen.
+ */
+export const DATA_SHARE_NOT_READY_REASONS = [
+  'RISK_TIER_NOT_ASSIGNED',
+  'NO_SIGNED_DPA',
+  'DPO_HAS_NOT_APPROVED',
+] as const;
+export type DataShareNotReadyReason =
+  (typeof DATA_SHARE_NOT_READY_REASONS)[number];
+
 export interface DataShareReadiness {
   vendorId: string;
   riskTier: RiskTier | null;
   ready: boolean;
-  reasons: string[];
+  /**
+   * ⛔ CODES, never prose. See `DATA_SHARE_NOT_READY_REASONS`.
+   *
+   * ⚠️ The field KEPT ITS NAME deliberately. Renaming it to `reasonCodes` would have been a
+   * clearer field and a worse change: `data-sharing-approval.service.ts` builds its 422 message
+   * from it and the web screen renders it, and a rename makes both of those a compile error that
+   * somebody fixes by reaching for `.toString()`. The TYPE is what changed, and the type is what
+   * the compiler checks.
+   */
+  reasons: DataShareNotReadyReason[];
 }
 
 /** Pure: backlog #71's checkbox 1, "risk tiering ... before any data share
@@ -195,11 +225,11 @@ export function computeDataShareReadiness(
   riskTier: string | null,
   activeDpa: ActiveDpaSummary | null,
 ): DataShareReadiness {
-  const reasons: string[] = [];
+  const reasons: DataShareNotReadyReason[] = [];
   const tier = riskTier as RiskTier | null;
 
   if (!tier) {
-    reasons.push('Risk tier has not been assigned yet.');
+    reasons.push('RISK_TIER_NOT_ASSIGNED');
     return { vendorId, riskTier: tier, ready: false, reasons };
   }
 
@@ -207,11 +237,9 @@ export function computeDataShareReadiness(
   // `DPO_APPROVAL_REQUIRED_FOR_EVERY_TIER` above for the measurement this replaced and
   // for why requiring the approval also requires the agreement that carries it.
   if (!activeDpa || !activeDpa.signedAt) {
-    reasons.push('No signed Data Processing Agreement is on file.');
+    reasons.push('NO_SIGNED_DPA');
   } else if (!activeDpa.dpoApprovedByUserId) {
-    reasons.push(
-      'The data protection officer has not approved the Data Processing Agreement.',
-    );
+    reasons.push('DPO_HAS_NOT_APPROVED');
   }
 
   return { vendorId, riskTier: tier, ready: reasons.length === 0, reasons };

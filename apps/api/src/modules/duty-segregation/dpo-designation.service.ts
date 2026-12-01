@@ -34,6 +34,16 @@ export interface DpoDesignationView {
   acknowledgedByName: string | null;
   /** The sentence the office was shown, stored verbatim — never re-derived at read time. */
   noticeShown: string | null;
+  /**
+   * OWNER DECISION 167/2 — the written reason on record, if any.
+   *
+   * ⚠️ IT REACHES THE SCREEN, which is a deliberate choice and not an oversight. It is free text on
+   * a compliance path, so the audit row deliberately records only THAT it exists; but the screen
+   * that shows «أقرّ به {who} في {when}» is the office's own record of its own arrangement, read by
+   * the person who holds `duty-segregation.mode.declare` in that office. Hiding the office's own
+   * reason from the office would make the register unreadable to the only people it is for.
+   */
+  reason: string | null;
 }
 
 /**
@@ -97,6 +107,7 @@ export class DpoDesignationService {
       acknowledgedByUserId: office.dpoManagerCombinedAcknowledgedByUserId,
       acknowledgedByName,
       noticeShown: office.dpoManagerCombinedNoticeShown,
+      reason: office.dpoManagerCombinedReason,
     };
   }
 
@@ -145,7 +156,23 @@ export class DpoDesignationService {
       },
       afterValue: {
         dataProtectionOfficerName: name,
-        ...(toStore ? { combinedAssignmentNotice: toStore.noticeShown } : {}),
+        ...(toStore
+          ? {
+              combinedAssignmentNotice: toStore.noticeShown,
+              /*
+               * OWNER DECISION 167/2 — THAT a reason was written, and its length. ⛔ NEVER the
+               * reason itself.
+               *
+               * It is free text on a compliance path, so it is where somebody writes «our officer
+               * resigned after the incident in March» — a PII capture point by construction, and
+               * the same convention `refund.service.ts` and the screening clearance both state.
+               * The reason IS retained, on the `Organization` row, which is where the adviser and
+               * the regulator read it.
+               */
+              combinedAssignmentReasonRecorded: true,
+              combinedAssignmentReasonLength: toStore.reason.length,
+            }
+          : {}),
       },
     });
 

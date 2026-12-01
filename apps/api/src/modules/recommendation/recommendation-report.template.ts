@@ -89,6 +89,7 @@ const FACTOR_LABELS: { key: string; en: string; ar: string }[] = [
 function renderSection(
   data: RecommendationReportData,
   lang: 'en' | 'ar',
+  showCommission: boolean,
 ): string {
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   const title = lang === 'ar' ? 'تقرير التوصية' : 'Recommendation Report';
@@ -123,10 +124,23 @@ function renderSection(
             'فترة توقف الأعمال',
             formatDocumentBiPeriod(data.biPeriodMonths, 'ar'),
           ],
-          [
-            'نسبة العمولة',
-            formatDocumentPercent(data.commissionRatePercent, 'ar'),
-          ],
+          /*
+           * OWNER DECISION 167/4 — the row is REMOVED when the office has turned it off, rather
+           * than printed with a «—». A «—» in a row labelled «نسبة العمولة» tells a customer
+           * there is no commission, which is a different and false statement.
+           *
+           * ⚠️ `...(cond ? [row] : [])` rather than a filter after the fact: the two language
+           * halves build their rows separately, and a post-filter keyed on the LABEL would need
+           * to know both labels and would go wrong the day one is reworded.
+           */
+          ...(showCommission
+            ? [
+                [
+                  'نسبة العمولة',
+                  formatDocumentPercent(data.commissionRatePercent, 'ar'),
+                ] as [string, string],
+              ]
+            : []),
           [
             'الاستثناءات / الشروط',
             escapeHtml(
@@ -150,10 +164,15 @@ function renderSection(
             formatDocumentMoney(data.liabilityLimit, 'en', data.currency),
           ],
           ['BI Period', formatDocumentBiPeriod(data.biPeriodMonths, 'en')],
-          [
-            'Commission Rate',
-            formatDocumentPercent(data.commissionRatePercent, 'en'),
-          ],
+          // OWNER DECISION 167/4 — see the Arabic half.
+          ...(showCommission
+            ? [
+                [
+                  'Commission Rate',
+                  formatDocumentPercent(data.commissionRatePercent, 'en'),
+                ] as [string, string],
+              ]
+            : []),
           [
             'Exclusions / Conditions',
             escapeHtml(
@@ -209,11 +228,20 @@ function renderSection(
 export function buildRecommendationReportHtml(
   data: RecommendationReportData,
   language: DocumentLanguage,
+  /**
+   * OWNER DECISION 167/4 — the office's own setting.
+   *
+   * ⚠️ REQUIRED rather than defaulted, for the reason the comparison template's own note gives: a
+   * default means a renderer that forgot it prints the rate for an office that turned it off.
+   */
+  options: { showCommissionOnCustomerPaper: boolean },
 ): string {
+  // Passed through BOTH halves, so a DUAL document cannot contradict itself about one figure.
+  const showCommission = options.showCommissionOnCustomerPaper;
   const sections =
     language === 'DUAL'
-      ? `${renderSection(data, 'ar')}<div class="page-break"></div>${renderSection(data, 'en')}`
-      : renderSection(data, language === 'AR' ? 'ar' : 'en');
+      ? `${renderSection(data, 'ar', showCommission)}<div class="page-break"></div>${renderSection(data, 'en', showCommission)}`
+      : renderSection(data, language === 'AR' ? 'ar' : 'en', showCommission);
 
   return `<!doctype html>
 <html>

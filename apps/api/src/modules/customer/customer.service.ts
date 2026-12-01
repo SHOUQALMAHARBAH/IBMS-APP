@@ -118,6 +118,20 @@ export interface MaskedCustomer extends Omit<
    * stored, which is honest — no Arabic name is KNOWN for it. See `CountryRepository`.
    */
   nationalityNameAr: string | null;
+  /**
+   * 🔴 OWNER DECISION 167/8 — whether this customer has a granted, un-withdrawn ONBOARDING consent
+   * (`KYC_AML`). The file shows a yellow WARNING when an ACTIVE customer has none.
+   *
+   * ⛔ A BOOLEAN, never the consent records: `GET /consent-records` is `consent.manage`'s, and the
+   * customer file is `customer.360-view.read` — four of whose holders do not hold the first. A
+   * screen that fetched the consents itself would show the warning to some readers and silently
+   * not to others, which is worse than not showing it at all. It travels WITH the customer,
+   * decision 170's own shape.
+   *
+   * ⚠️ MEASURED ON DEV 30 NOVEMBER 2026: 697 ACTIVE customers, 0 with a granted KYC_AML consent.
+   * The warning fires on every active file in the demo, which is the warning working.
+   */
+  hasOnboardingConsent: boolean;
 }
 
 /** Process 3-4 (Customer Acquisition/Onboarding, Domain A). Every Customer
@@ -166,6 +180,12 @@ export class CustomerService {
     customer: Customer,
     actorUserId: string,
   ): Promise<MaskedCustomer> {
+    // OWNER DECISION 167/8 — one COUNT, resolved here so every builder of a `MaskedCustomer`
+    // carries it. `toMasked` is the ONE place this shape is built (create() and get() both go
+    // through it), which is what stops the flag reaching one response and not the other.
+    const hasOnboardingConsent = await this.customers.hasOnboardingConsent(
+      customer.id,
+    );
     const decrypted = await decryptEntityFields(
       this.encryption,
       'Customer',
@@ -231,6 +251,9 @@ export class CustomerService {
       nationalityNameAr: await this.countries.nameArForCode(
         customer.nationality,
       ),
+      // OWNER DECISION 167/8 — resolved once at the top of this method, so it reaches BOTH
+      // `create()`'s response and `get()`'s. See the field's own note on `MaskedCustomer`.
+      hasOnboardingConsent,
     };
   }
 

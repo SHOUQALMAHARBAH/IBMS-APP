@@ -81,6 +81,10 @@ BY_CALL_SITE = {
     # Two entries for ONE pair: this module has no view layer, so the controller projects — once for the
     # single-row handlers and once for the list. KYC is the other module shaped this way (§ 1.80).
     ('data-processing-agreement.controller.ts', 'row.combinedDutyAct'): 'DataProcessingAgreement_maker_checker_distinct',
+    # OWNER DECISION 167/6 -- the seventeenth pair. The act is projected on the MATCH view, which
+    # is what `/screening-matches` renders, because a reader looking at this clearance is looking
+    # at that row rather than at the self-approval report.
+    ('screening-match.service.ts', 'row.combinedDutyAct'): 'ScreeningMatch_maker_checker_distinct',
     ('complaint.config.ts', 'row.closureCombinedDutyAct'): 'Complaint_closure_maker_checker_distinct',
     (
         'incident.config.ts',

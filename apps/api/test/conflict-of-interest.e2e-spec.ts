@@ -164,6 +164,19 @@ async function resetOffice(managerName: string | null): Promise<void> {
       dpoManagerCombinedAcknowledgedAt: null,
       dpoManagerCombinedAcknowledgedByUserId: null,
       dpoManagerCombinedAcknowledgedPerson: null,
+      /*
+       * 🔴 OWNER DECISION 167/2 — THE FIFTH COLUMN, AND THE CHECK IS WHAT FOUND THIS.
+       *
+       * Her ruling's last three words «واكتب السبب» made `dpoManagerCombinedReason` part of the
+       * all-or-none CHECK: it is FIVE COLUMNS OR NONE. This helper cleared four and left the
+       * fifth, so the very first `update` of the run was refused by
+       * `Organization_dpo_manager_combined_declaration_complete` — and the whole FILE failed
+       * before a test ran, which is the constraint working rather than a defect.
+       *
+       * ⚠️ A helper named «back to how a never-asked office reads» that leaves one column set is
+       * exactly the half-state the CHECK exists to make impossible.
+       */
+      dpoManagerCombinedReason: null,
     },
   });
 }
@@ -220,7 +233,13 @@ describe('1a — the DPO assignment, and the declaration when one person holds b
     /*
      * THE WIRE SHAPE, asserted as an EXACT KEY SET.
      *
-     * The screen reads these eight fields through a hand-copied interface that TypeScript cannot
+     * 🔴 NINE FIELDS SINCE 2026-11-30, BY OWNER DECISION 167/2. Her ruling's last three words —
+     * «واكتب السبب» — add `reason`: the office manager MAY be the DPO, and the arrangement is
+     * permitted with a yellow warning AND a written reason. ⚠️ And this exact-set assertion is
+     * what found it, which is the shape it exists for: a FIELD ADDED to a cross-screen payload
+     * fails here rather than arriving unnoticed.
+     *
+     * The screen reads these fields through a hand-copied interface that TypeScript cannot
      * check, so a field removed server-side reads as `undefined` and throws during render with
      * nothing failing at compile time — the import-panel defect. And an exact set rather than eight
      * `toHaveProperty` calls, because a LEAK ARRIVES AS AN ADDITION and every `toHaveProperty` keeps
@@ -236,6 +255,9 @@ describe('1a — the DPO assignment, and the declaration when one person holds b
       'declarationRequired',
       'generalManagerName',
       'noticeShown',
+      // 🔴 OWNER DECISION 167/2 — «واكتب السبب». NULL on a designation that differs from the
+      // manager, which is the state this test is in; the combined case asserts its content.
+      'reason',
     ]);
   });
 
@@ -283,6 +305,10 @@ describe('1a — the DPO assignment, and the declaration when one person holds b
         combinedAssignmentDeclaration: {
           noticeShown: NOTICE,
           acknowledged: true,
+          // OWNER DECISION 167/2 — «وسبب يُسجَّل». The declaration is refused without a written
+          // reason of at least ten characters now; this test pinned the two-part shape, and what
+          // it is ABOUT (asked once, per person) is unchanged.
+          reason: 'This office has nobody else in it today.',
         },
       })
       .expect(200);

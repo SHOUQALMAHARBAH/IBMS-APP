@@ -347,6 +347,36 @@ export const COMMON = {
       'جارٍ التسجيل…',
     dpoAssignAcknowledge:
       'أقِرَّ بأنّك قرأتَ ما سبق.',
+    /*
+     * OWNER DECISION 167/2, with DECISION 179 ROW ٣'s own words.
+     *
+     * ⛔ THIS IS HERS, NOT ENGINEER ARABIC, and it is re-SLICED from decision 179 at test time by
+     * `dpo-combined-warning.test.ts`. `dpoAssignNotice`'s two long paragraphs are hers too (pinned
+     * by hash); this is the SHORT yellow line her ruling asks for — her own words for it are
+     * «تنبيه أصفر» — so a reader meets the one-line warning first and the full notice beneath
+     * it.
+     */
+    dpoAssignCombinedWarning:
+      'مسؤول حماية البيانات هو مدير المكتب نفسه. يُسمح بذلك، واكتب السبب.',
+    /*
+     * ✍️ WRITTEN BY THE ENGINEER under decision 180 ruling 1 — the two small labels her
+     * «واكتب السبب» needs, and the refusal when the box is empty. Recorded in
+     * `docs/arabic-written-by-engineer.md`.
+     *
+     * ⚠️ THE HINT SAYS WHAT MAKES A REASON USEFUL rather than repeating the instruction. She has
+     * already said «اكتب السبب» in the warning above, and a hint saying it again is the
+     * wallpaper the engineer's superseded argument predicted. What it adds is WHO READS IT.
+     */
+    dpoAssignReasonLabel:
+      'سبب وضع الوظيفتين على شخص واحد',
+    dpoAssignReasonHint:
+      '{min} أحرف على الأقل. اكتب حال مكتبك كما هو — أنّ ليس فيه أحد غيرك، أو أنّ من ' +
+      'كانت له الوظيفة استقال — فهذا ما يقرأه المستشار والجهة الرقابية لاحقاً.',
+    dpoAssignReasonRequired:
+      'الإسنادان على شخص واحد، وهذا مسموح. اكتب السبب ليُسجَّل معهما، فالإقرار ' +
+      'يُسجّل أنّ أحداً قرأ التنبيه، والسبب وحده يُسجّل حال المكتب.',
+    dpoAssignReasonOnRecord:
+      'السبب المسجّل:',
     dpoAssignAcknowledgedOn:
       'أقرّ به {who} في {when}',
     dpoAssignHeading:
@@ -600,6 +630,16 @@ export const COMMON = {
       'Recording…',
     dpoAssignAcknowledge:
       'Acknowledge that you have read the above.',
+    dpoAssignCombinedWarning:
+      'The data protection officer is the office manager himself. That is permitted — write the reason.',
+    dpoAssignReasonLabel:
+      'Why both functions are on one person',
+    dpoAssignReasonHint:
+      'At least {min} characters. Describe your office as it is — that there is nobody else in it, or that whoever held the function has left — because this is what an adviser and a regulator read later.',
+    dpoAssignReasonRequired:
+      'Both assignments name one person, and that is permitted. Write the reason so it is recorded with them: the acknowledgement records that somebody read the notice, and only the reason records the position the office is in.',
+    dpoAssignReasonOnRecord:
+      'Reason on record:',
     dpoAssignAcknowledgedOn:
       'Acknowledged by {who} on {when}',
     dpoAssignHeading:

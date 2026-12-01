@@ -92,6 +92,10 @@ function org(id: string, legalName = `Office ${id}`): Organization {
     dpoManagerCombinedAcknowledgedAt: null,
     dpoManagerCombinedAcknowledgedByUserId: null,
     dpoManagerCombinedAcknowledgedPerson: null,
+    // OWNER DECISION 167/2 — the fifth column of the combined-assignment declaration.
+    dpoManagerCombinedReason: null,
+    // OWNER DECISION 167/4 — the office's «print the commission rate» setting.
+    showCommissionOnCustomerPaper: true,
     // Part 4 — every office reads SEGREGATED unless it has declared otherwise, which is what the migration
     // left every existing one at. A fixture that omitted these would not compile, deliberately: the type is
     // the reminder that a new office-level setting has to be decided here rather than defaulted silently.

@@ -74,6 +74,17 @@ import {
 import { permissionRefusalAllOf } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
+/*
+ * ⚠️ THE WRITE CODES ONLY, AND DELIBERATELY SO AFTER OWNER DECISION 167/9.
+ *
+ * `retention-schedule.read` is NOT in this list. It opens the screen (the destination gate and the
+ * route's any-of both take it) and it fills the TABLE, which is what her ruling asks for — but this
+ * constant gates the «set a period» FORM and the three per-row controls, and a read code that
+ * reached them would make the grant she authorised a write grant.
+ *
+ * ⛔ So the manager sees the schedule and no control on it, which is the shape the standing rule
+ * wants even inside the one exception to it.
+ */
 const SCHEDULE_ROLES = [
   // MODULE 0 CLOSE, DECISION 3 — the umbrella split. The screen needs EITHER half to be useful:
   // the maker to set a period, the checker to confirm one. Listing both is what keeps a
@@ -408,7 +419,7 @@ export default function RetentionDisposalPage() {
         ? null
         : allRefused
           ? permissionRefusalAllOf(t, 'rdRefusalAct', [
-              'retention-schedule.update / retention-schedule.confirm',
+              'retention-schedule.read / retention-schedule.update / retention-schedule.confirm',
               'legal-hold.manage',
               'retention.dispose.nominate / retention.dispose.approve',
             ])

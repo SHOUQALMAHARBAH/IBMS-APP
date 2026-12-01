@@ -134,6 +134,14 @@ enum AuditAction {
   // underlying business entity (not "SlaTimer" itself); afterValue carries
   // { slaTimerId, workflowName, escalatedTo, dueAt }.
   SLA_ESCALATED
+  /// 🔴 Owner decision 168 — the platform operator takes an office or an insurance company off the
+  /// platform, or puts it back. entityType "Organization"; beforeValue/afterValue carry the status
+  /// on each side and afterValue carries the operator's written reason.
+  /// ⛔ NOT an UPDATE, for the reason `DISCARD` above is not one: a deactivation recorded as an
+  /// update is indistinguishable from a change of name in a filtered list, and «when did this
+  /// office leave, and why» is the one question a reader of this trail asks.
+  DEACTIVATE
+  REACTIVATE
 }
 
 /// Part 10.1 — how a user authenticates. SSO is a reserved integration point
@@ -345,7 +353,7 @@ model Organization {
   /// departure from the legal adviser's own written answer is recorded in
   /// `docs/deferred-register.md` rather than left for a reader to infer that we think it compliant.
   ///
-  /// ALL FOUR OR NONE, by CHECK. `dpoManagerCombinedNoticeShown` is THE SENTENCE THE OFFICE WAS
+  /// ALL FIVE OR NONE, by CHECK. `dpoManagerCombinedNoticeShown` is THE SENTENCE THE OFFICE WAS
   /// SHOWN, carried from the client verbatim — decision 28's rule, because re-deriving it at submit
   /// answers a different question from the one the record exists for.
   ///
@@ -354,8 +362,21 @@ model Organization {
   /// acknowledgement for person A would silence the notice for person B for ever — the
   /// `noFloorAcknowledgedMonths` precedent.
   ///
-  /// NO WRITTEN REASON, deliberately lighter than decision 28: the reason here is the same every
-  /// time ("I am one person"), so a reason box would be answered identically and become wallpaper.
+  /// 🔴 CORRECTED 30 November 2026 — OWNER DECISION 167/2, with decision 179 row ٣'s own words.
+  ///
+  /// This said: «NO WRITTEN REASON, deliberately lighter than decision 28: the reason here is the
+  /// same every time ("I am one person"), so a reason box would be answered identically and become
+  /// wallpaper.» That was the engineer's reasoning and it was a good argument.
+  ///
+  /// Her ratified sentence ends «**واكتب السبب**» — write the reason — and 167/2 reads «مسموح
+  /// بتنبيه أصفر **وسبب يُسجَّل**». Hers decides, and her reasoning is visible in it: an
+  /// acknowledgement records that somebody READ a notice and cannot record WHY this office is in
+  /// this position. «I am one person» and «our officer resigned and the manager is covering» are
+  /// different facts about the same arrangement, and the second is the one an adviser would want.
+  ///
+  /// ⟶ `dpoManagerCombinedReason` joined the all-or-none rule, so it is FIVE OR NONE now
+  /// (`20261229140000`), with a 10-character floor in the not-blank CHECK. Measured before it
+  /// landed: 0 offices had declared, so nothing was back-filled and nothing is exempt.
   ///
   /// PLAIN ID for the actor, like `createdByUserId` and `dpoAlternateApproverUserId` above — a
   /// second `Organization`<->`User` relation would force every other relation in this file to be
@@ -364,6 +385,7 @@ model Organization {
   dpoManagerCombinedAcknowledgedAt       DateTime?
   dpoManagerCombinedAcknowledgedByUserId String?
   dpoManagerCombinedAcknowledgedPerson   String?
+  dpoManagerCombinedReason               String?
 
   /// THE BANK GUARANTEE HAS NO BASIS IN INSTRUCTIONS NO. 9 OF 2026 — verified by reading arts. 3,
   /// 4, 10, 11, 13, 15 and 18. The field dictionary marked these "conditionally mandatory"; its v2
@@ -595,6 +617,22 @@ model Organization {
   officeInsurerFormTemplates          OfficeInsurerFormTemplate[]
   officeInsurerFormFields             OfficeInsurerFormField[]
   insurerOfferedLines                 InsurerOfferedLine[]
+  /// 🔴 OWNER DECISION 167/4 (27 Nov 2026) — «إعداد للمكتب "إظهار نسبة العمولة على ورق العميل"
+  /// (نعم/لا). ما يُطبَع فقط؛ ⛔ الحساب لا يُمَسّ».
+  ///
+  /// TWO generated documents print the figure, and both are papers a CUSTOMER receives: the
+  /// quotation comparison's «نسبة العمولة» column, and the recommendation report's row of the same
+  /// name. ⛔ NOTHING ELSE reads this — the ledger, the dashboards, `/insurer-accounting` and the
+  /// officer's own quotation screens keep the figure, because her words are «ما يُطبَع فقط» and an
+  /// office hiding the rate from a customer is not asking to stop seeing its own commission.
+  ///
+  /// ⛔ AND NO COMPUTATION READS IT. Her ruling says so twice; `commission-on-customer-paper.spec.ts`
+  /// asserts it by name against the commission module's own source.
+  ///
+  /// DEFAULT TRUE, which is conservative rather than a preference: every document generated before
+  /// this column existed printed the figure, so `false` would have changed what every office's
+  /// customer paper says on the day a migration ran.
+  showCommissionOnCustomerPaper       Boolean                           @default(true)
   /// Part 4 — SEGREGATED (the default, and what every office read at migration time) or COMBINED. The
   /// trigger on `CombinedDutyAct` is the only place this is read by the database.
   dutySegregationMode                 DutySegregationMode               @default(SEGREGATED)
@@ -978,6 +1016,10 @@ model User {
   licenseRenewalDeclarations        LicenseRenewalDeclaration[]
   rfqArticle15DExemptions           RfqArticle15DExemption[]
   permissionDismissals              OfficePermissionDismissal[]
+  /// OWNER DECISION 167/6 — the MAKER of a false-positive clearance: who proposed that a name
+  /// matching a sanctions list is not that person. `onDelete: Restrict`, like every other
+  /// maker/checker actor column, so a compliance decision cannot be orphaned by a user deletion.
+  screeningClearancesProposed       ScreeningMatch[]                  @relation("ScreeningMatchClearanceProposedBy")
 
   @@unique([organizationId, email])
   @@index([email])
@@ -2646,6 +2688,15 @@ model RFQ {
 }
 
 enum RfqInsurerStatus {
+  /// OWNER DECISION 167/11 (27 Nov 2026) — «حالة طلب العرض الأولى "جاهز للإرسال"، والموظف
+  /// يحوّلها "أُرسل" بيده؛ الإرسال الفعلي بالبريد مع مديوله».
+  ///
+  /// Shortlisting an insurer used to record the request as SENT to them at that second, with a
+  /// `sentAt` of `now()`. Nothing had been sent — email delivery is a later module and the officer
+  /// is who actually puts the request in front of the company — so every figure built on «sent»
+  /// started its clock at the moment of SHORTLISTING, and the follow-up sweep could alert on a
+  /// request that had never left the office.
+  READY_TO_SEND
   SENT
   VIEWED
   QUOTED
@@ -2665,8 +2716,15 @@ model RFQInsurer {
   rfq                 RFQ              @relation(fields: [rfqId], references: [id])
   insurerId           String
   insurer             Insurer          @relation(fields: [insurerId], references: [id])
-  status              RfqInsurerStatus @default(SENT)
-  sentAt              DateTime         @default(now())
+  status              RfqInsurerStatus @default(READY_TO_SEND)
+  /// OWNER DECISION 167/11 — NULL until the officer marks it sent.
+  ///
+  /// Nullable because a READY row has no honest send time: `now()` is the shortlisting instant
+  /// (the defect) and a sentinel date is a lie a report reads as a fact. ⛔ EVERY READER THAT TIMES
+  /// A SEND MUST BE ABLE TO SAY «NOT YET» — `insurer-performance.repository.ts` excludes a NULL by
+  /// its `gte`/`lt` window, and the follow-up sweep by selecting SENT/VIEWED only. Both are
+  /// asserted in `rfq-insurer-ready.config.spec.ts` rather than left to be inferred.
+  sentAt              DateTime?
   respondedAt         DateTime?
   followUpAlertSentAt DateTime?
 
@@ -2677,6 +2735,9 @@ model RFQInsurer {
   // The nightly follow-up sweep (backlog Part C #11) filters on status.
   @@index([status])
   @@index([organizationId])
+  /// OWNER DECISION 167/11 — «this RFQ's rows I have not sent yet», which the detail screen asks
+  /// on every read. Not a replacement for `@@index([status])`, which the book-wide sweep uses.
+  @@index([rfqId, status])
 }
 
 /// Process 13 — insurer quotation (backlog Part C #13). Versioned, NEVER
@@ -4861,6 +4922,29 @@ model ScreeningMatch {
   closedAt          DateTime?
   closedByUserId    String?
 
+  /// OWNER DECISION 167/6 (27 Nov 2026) — THE SEVENTEENTH MAKER/CHECKER PAIR, and it covers the
+  /// CLEARANCE alone.
+  ///
+  /// «"مطابقة خاطئة" في العقوبات تتبع إعداد الفصل بين المهام: مفصول ⟵ شخص ثانٍ؛ مدموج ⟵ الشخص
+  /// نفسه بسبب». A CONFIRMED match is the conservative outcome and stays single-actor; a CLEARED
+  /// one is what lets a possibly sanctioned party through, so it is the half her ruling names.
+  ///
+  /// The maker had to be ADDED rather than found: a match is raised by the `watchlist-sync` BATCH,
+  /// so no human proposed anything and `reviewedByUserId` was the only actor on the row. These
+  /// three are the proposal; `reviewedByUserId` is the checker that records it.
+  ///
+  /// `clearanceProposalReason` is SEPARATE from `reviewReason` on purpose — one justification
+  /// serving both halves is a four-eyes control satisfied by copying the cell beside you.
+  clearanceProposedByUserId String?
+  clearanceProposedBy       User?            @relation("ScreeningMatchClearanceProposedBy", fields: [clearanceProposedByUserId], references: [id], onDelete: Restrict)
+  clearanceProposedAt       DateTime?
+  clearanceProposalReason   String?
+  /// Part 4 — set only when this pair's two halves were performed by ONE person in an office that
+  /// has declared COMBINED mode. `ScreeningMatch_maker_checker_distinct` is what makes it the only
+  /// way to do that, and the act carries the reason, the actor and the hat they wore.
+  combinedDutyActId         String?
+  combinedDutyAct           CombinedDutyAct? @relation("ScreeningClearanceCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
+
   notes ScreeningCaseNote[]
 
   detectedAt       DateTime  @default(now())
@@ -4889,6 +4973,9 @@ model ScreeningMatch {
   /// accompanies the declaration. It showed as a DROP in `migrate diff`, so the next
   /// generated migration would have removed a real index. IMPROVEMENTS.md § 1.30.
   @@index([screeningRequestId])
+  /// OWNER DECISION 167/6 — the escape column's index, added by
+  /// `20261229100000_screening_clearance_maker_checker` alongside the column.
+  @@index([combinedDutyActId])
 }
 
 /// Part B §16 — a note on a screening case.
@@ -8016,6 +8103,8 @@ model CombinedDutyAct {
   incidentReportClassifications IncidentReport[]            @relation("IncidentReportClassificationCombinedDuty")
   needsAssessmentApprovals      NeedsAssessment[]           @relation("NeedsAssessmentApproverCombinedDuty")
   needsAssessmentReviews        NeedsAssessment[]           @relation("NeedsAssessmentReviewerCombinedDuty")
+  /// OWNER DECISION 167/6 — the seventeenth pair: a false-positive clearance of a sanctions match.
+  screeningClearances           ScreeningMatch[]            @relation("ScreeningClearanceCombinedDuty")
 
   @@index([organizationId, actedAt(sort: Desc)])
   @@index([entity, entityId])

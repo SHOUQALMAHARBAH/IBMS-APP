@@ -20,6 +20,17 @@ import {
  * The decision 153 §U2 test at the bottom of this file carries its own fixture, with a genuinely
  * Latin name and a DIFFERENT Arabic one, so it fails unless the pair is really being read.
  */
+/**
+ * OWNER DECISION 167/4 — the office setting, as every test in this file read the world BEFORE it
+ * existed: the commission rate IS printed.
+ *
+ * ⚠️ Named rather than inlined as `{ showCommissionOnCustomerPaper: true }` eighteen times, so the
+ * tests that are about something else say so — and so the two that ARE about the setting stand out
+ * by passing something different.
+ */
+const PRINTS = { showCommissionOnCustomerPaper: true } as const;
+const HIDES = { showCommissionOnCustomerPaper: false } as const;
+
 const ROW_A: QuotationComparisonRow = {
   insurerName: 'الاتحاد للتأمين',
   insurerNameAr: null,
@@ -68,7 +79,7 @@ const BASE_DATA: QuotationComparisonData = {
 
 describe('buildQuotationComparisonHtml', () => {
   it('renders an AR-only document with dir="rtl" and both insurers', () => {
-    const html = buildQuotationComparisonHtml(BASE_DATA, 'AR');
+    const html = buildQuotationComparisonHtml(BASE_DATA, 'AR', PRINTS);
     expect(html).toContain('dir="rtl"');
     expect(html).not.toContain('dir="ltr"');
     expect(html).toContain('الاتحاد للتأمين');
@@ -78,7 +89,7 @@ describe('buildQuotationComparisonHtml', () => {
   });
 
   it('renders an EN-only document with dir="ltr"', () => {
-    const html = buildQuotationComparisonHtml(BASE_DATA, 'EN');
+    const html = buildQuotationComparisonHtml(BASE_DATA, 'EN', PRINTS);
     expect(html).toContain('dir="ltr"');
     expect(html).not.toContain('dir="rtl"');
     expect(html).toContain('Never price alone.');
@@ -86,14 +97,34 @@ describe('buildQuotationComparisonHtml', () => {
   });
 
   it("DUAL renders both sections, Arabic first (this system's primary language)", () => {
-    const html = buildQuotationComparisonHtml(BASE_DATA, 'DUAL');
+    const html = buildQuotationComparisonHtml(BASE_DATA, 'DUAL', PRINTS);
     expect(html).toContain('dir="rtl"');
     expect(html).toContain('dir="ltr"');
     expect(html.indexOf('dir="rtl"')).toBeLessThan(html.indexOf('dir="ltr"'));
   });
 
+  /*
+   * 🔴 OWNER DECISION 167/4, THE OTHER DIRECTION — AND IT EXISTS BECAUSE `HIDES` WAS DECLARED AND
+   * NEVER USED, WHICH CI STEP 7 REFUSED BY NAME.
+   *
+   * ⛔ The constant was NOT deleted to satisfy the lint. An unused `HIDES` beside a used `PRINTS`
+   * is a test suite that only ever exercises the printing half of a setting whose whole purpose is
+   * the other half — so the honest repair is the missing assertion, not the missing declaration.
+   *
+   * ⚠️ BOTH HALVES OF A DUAL DOCUMENT, because that is the shape a single flag could get wrong:
+   * the Arabic and English sections build their rows separately.
+   */
+  it('⛔ and an office that turned it off gets neither column, in BOTH halves', () => {
+    const html = buildQuotationComparisonHtml(BASE_DATA, 'DUAL', HIDES);
+    expect(html).not.toContain('نسبة العمولة');
+    expect(html).not.toContain('Commission %');
+    // Non-vacuity: the document still rendered, and still carries its other columns.
+    expect(html).toContain('شركة التأمين');
+    expect(html).toContain('Insurer');
+  });
+
   it('formats money with the JOD currency prefix and 3dp', () => {
-    const html = buildQuotationComparisonHtml(BASE_DATA, 'EN');
+    const html = buildQuotationComparisonHtml(BASE_DATA, 'EN', PRINTS);
     expect(html).toContain('JOD 1,250.500');
   });
 
@@ -111,7 +142,7 @@ describe('buildQuotationComparisonHtml', () => {
    */
   it('⛔ prints NO internal reference, in either language (decision 155 ruling 3)', () => {
     for (const lang of ['EN', 'AR'] as const) {
-      const html = buildQuotationComparisonHtml(BASE_DATA, lang);
+      const html = buildQuotationComparisonHtml(BASE_DATA, lang, PRINTS);
       expect(html).not.toContain('cmp-123');
       expect(html).not.toContain('Reference');
       expect(html).not.toContain('رقم المرجع');
@@ -119,19 +150,19 @@ describe('buildQuotationComparisonHtml', () => {
   });
 
   it('marks a non-current-version quotation as superseded', () => {
-    const html = buildQuotationComparisonHtml(BASE_DATA, 'EN');
+    const html = buildQuotationComparisonHtml(BASE_DATA, 'EN', PRINTS);
     expect(html).toContain('superseded');
   });
 
   it('renders an em dash for every null field on a row, never "null" or "undefined"', () => {
-    const html = buildQuotationComparisonHtml(BASE_DATA, 'EN');
+    const html = buildQuotationComparisonHtml(BASE_DATA, 'EN', PRINTS);
     expect(html).not.toContain('null');
     expect(html).not.toContain('undefined');
     expect(html).toContain('—');
   });
 
   it('lists missing insurers with their status, and declined insurers separately', () => {
-    const html = buildQuotationComparisonHtml(BASE_DATA, 'EN');
+    const html = buildQuotationComparisonHtml(BASE_DATA, 'EN', PRINTS);
     expect(html).toContain('No quote to compare:');
     expect(html).toContain('Jordan Insurance Co. (PENDING)');
     expect(html).toContain('Declined:');
@@ -142,6 +173,7 @@ describe('buildQuotationComparisonHtml', () => {
     const html = buildQuotationComparisonHtml(
       { ...BASE_DATA, missingInsurers: [], declinedInsurers: [] },
       'EN',
+      PRINTS,
     );
     expect(html).not.toContain('No quote to compare:');
     expect(html).not.toContain('Declined:');
@@ -154,6 +186,7 @@ describe('buildQuotationComparisonHtml', () => {
         rows: [{ ...ROW_A, exclusions: '<script>alert(1)</script>' }],
       },
       'EN',
+      PRINTS,
     );
     expect(html).not.toContain('<script>alert(1)</script>');
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
@@ -166,6 +199,7 @@ describe('buildQuotationComparisonHtml', () => {
         rows: [{ ...ROW_A, insurerName: '<b>Evil</b> Insurance' }],
       },
       'EN',
+      PRINTS,
     );
     expect(html).not.toContain('<b>Evil</b> Insurance');
     expect(html).toContain('&lt;b&gt;Evil&lt;/b&gt; Insurance');
@@ -192,7 +226,7 @@ describe('buildQuotationComparisonHtml', () => {
       declinedInsurers: [],
     };
 
-    const ar = buildQuotationComparisonHtml(data, 'AR');
+    const ar = buildQuotationComparisonHtml(data, 'AR', PRINTS);
     // Decision 150 ruling 5 — the label the certificate already carries.
     expect(ar).toContain('فرع التأمين');
     expect(ar).not.toContain('خط التأمين');
@@ -218,7 +252,7 @@ describe('buildQuotationComparisonHtml', () => {
     expect(ar).toContain('تأمين جميع أخطار الممتلكات');
     expect(ar).not.toContain('Property All Risks');
 
-    const en = buildQuotationComparisonHtml(data, 'EN');
+    const en = buildQuotationComparisonHtml(data, 'EN', PRINTS);
     expect(en).toContain('Al-Ittihad Insurance');
     expect(en).not.toContain('الاتحاد للتأمين');
     // The one-way fallback: English requested never shows the Arabic name.
@@ -244,7 +278,7 @@ describe('buildQuotationComparisonHtml', () => {
       declinedInsurers: [],
     };
 
-    const ar = buildQuotationComparisonHtml(data, 'AR');
+    const ar = buildQuotationComparisonHtml(data, 'AR', PRINTS);
     expect(ar).toContain('فرع التأمين');
     expect(ar).toContain('Property All Risks');
   });
@@ -304,6 +338,7 @@ describe('decision 155 ruling 3 — the insurer response state in words', () => 
         missingInsurers: [{ name: 'Middle East Assurance', status }],
       },
       'AR',
+      PRINTS,
     );
     expect(html).toContain(`Middle East Assurance (${want})`);
   });
@@ -317,6 +352,7 @@ describe('decision 155 ruling 3 — the insurer response state in words', () => 
         ],
       },
       'AR',
+      PRINTS,
     );
     // The whole finding: «شركة الشرق الأوسط (NO_RESPONSE)» on a customer's document.
     expect(html).not.toContain('(NO_RESPONSE)');
@@ -333,14 +369,15 @@ describe('decision 155 ruling 3 — the insurer response state in words', () => 
         ],
       },
       'AR',
+      PRINTS,
     );
     expect(html).toContain('Middle East Assurance (WITHDRAWN)');
   });
 
   it('⛔ AND THE REFERENCE ROW IS GONE FROM BOTH HALVES (ruling 3)', () => {
     const html = [
-      buildQuotationComparisonHtml(BASE_DATA, 'AR'),
-      buildQuotationComparisonHtml(BASE_DATA, 'EN'),
+      buildQuotationComparisonHtml(BASE_DATA, 'AR', PRINTS),
+      buildQuotationComparisonHtml(BASE_DATA, 'EN', PRINTS),
     ].join('');
     expect(html).not.toContain('رقم المرجع');
     expect(html).not.toContain('>Reference<');

@@ -14,8 +14,8 @@
  *
  * Measured while planning Part 4:
  *
- *   this registry                16 pairs — matches the database exactly
- *   the database                 16 CHECK constraints across 15 tables
+ *   this registry                17 pairs — matches the database exactly
+ *   the database                 17 CHECK constraints across 16 tables
  *
  * THE PAIR COUNT AND THE TABLE COUNT DIFFER BY ONE ON PURPOSE: `NeedsAssessment` carries TWO
  * pairs (reviewer and approver) with two escape columns, because one shared column would let a
@@ -34,6 +34,11 @@
  * shorter lists are the ones that drifted. Nothing verified any of them against `pg_constraint` —
  * `test/maker-checker-pairs.e2e-spec.ts` now does, so a seventeenth constraint cannot be added without this
  * file moving.
+ *
+ * ⚠️ AND A SEVENTEENTH WAS ADDED, WHICH IS WHAT THAT SENTENCE PREDICTED. OWNER DECISION 167/6 made
+ * the false-positive clearance of a sanctions match a pair (migration `20261229100000`), and the
+ * figures above moved with it. The `across 15 tables` figure became 16 rather than 17 for the same
+ * reason it was 15 before: `NeedsAssessment` still carries two pairs.
  *
  * ## One pair carries a decision as well as a constraint
  *
@@ -373,10 +378,52 @@ export const MAKER_CHECKER_REGISTRY = [
     dormant: false,
     source: 'Process 55/M09',
   },
+  {
+    /*
+     * OWNER DECISION 167/6 — THE SEVENTEENTH PAIR: CLEARING A SANCTIONS MATCH AS A FALSE POSITIVE.
+     *
+     * «"مطابقة خاطئة" في العقوبات تتبع إعداد الفصل بين المهام: مفصول ⟵ شخص ثانٍ؛ مدموج ⟵ الشخص
+     * نفسه بسبب».
+     *
+     * ## THE CLEARANCE ALONE, AND THAT IS HER WORDING RATHER THAN A NARROWING
+     *
+     * A CONFIRMED match keeps the customer escalated and hands the file to Compliance — the
+     * conservative outcome, which one person reaching harms nobody. A CLEARED match is what lets a
+     * possibly sanctioned party through. Making both a pair would have read as thoroughness and put
+     * a second person in front of the decision that needs them least.
+     *
+     * ## THE MAKER HAD TO BE BUILT, WHICH IS WHY THIS PAIR WAS MISSING RATHER THAN BROKEN
+     *
+     * A match is raised by the `watchlist-sync` BATCH, so there was no human maker anywhere on the
+     * row and `reviewedByUserId` was the only actor. `20261229100000` adds the PROPOSAL — actor,
+     * date and the proposer's own basis — and the clearance is the checker's half.
+     *
+     * ## BOTH HALVES SHARE ONE PERMISSION, MEASURED, AND THAT IS THE HONEST ENTRY
+     *
+     * Every route on `screening.controller.ts` is gated on `sanctions-pep.screen` and there is no
+     * second code to split it with. ⛔ Minting one would land it with no roles (decision 131), which
+     * would mean NOBODY could clear a match — so the second person here is a second HOLDER of the
+     * same code, and an office with one compliance officer sees exactly that on
+     * `/settings/roles`'s dual-control table: either grant a second person the code, or declare
+     * COMBINED mode. That readiness signal is the point of the table, not a gap in this entry.
+     */
+    entityType: 'ScreeningMatch',
+    pairLabel: 'clearanceProposedByUserId / reviewedByUserId',
+    modelProperty: 'screeningMatch',
+    makerField: 'clearanceProposedByUserId',
+    checkerField: 'reviewedByUserId',
+    dbCheckConstraint: 'ScreeningMatch_maker_checker_distinct',
+    // `screening-match.service.ts#proposeClearance` -> `POST
+    // /screening/matches/:id/propose-clearance`. The same code as the checker's, measured above.
+    makerPermission: 'sanctions-pep.screen',
+    checkerPermission: 'sanctions-pep.screen',
+    dormant: false,
+    source: 'Process 49, OWNER DECISION 167/6',
+  },
 ] as const satisfies readonly MakerCheckerPair[];
 
 /**
- * The 16 constraint names, as a type.
+ * The 17 constraint names, as a type.
  *
  * `as const` above is what makes this possible, and it is the difference between a typo at a call site
  * being a compile error and being a refusal message that names a permission nobody holds. That was a real

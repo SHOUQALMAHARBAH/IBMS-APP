@@ -227,3 +227,53 @@ export const orgUnitRenameFieldsStyle: CSSProperties = {
   flex: '1 1 14rem',
   minWidth: 0,
 };
+
+/*
+ * OWNER DECISIONS 167/2 AND 179/3 — the DPO combined-duty declaration's five style objects.
+ *
+ * ⛔ DECLARED HERE RATHER THAN INLINE, because `check:inline-styles` counts an inline object and
+ * its budget may only FALL. These five took it 1043 → 1048 and the gate refused, rightly: the one
+ * place a new style object may be born is a `*.styles.ts`, which that gate deliberately does not
+ * count.
+ *
+ * ⛔ AND NO `opacity` IN ANY OF THEM — `check:opacity-muting`'s rule, because axe measures the
+ * BLENDED colour and a muted warning fails contrast while reading as muted to its author.
+ */
+
+/** The reason already on record, under the settled arrangement. */
+export const dpoReasonOnRecordStyle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+  fontSize: '0.9rem',
+  margin: '0.3rem 0',
+  maxWidth: '44rem',
+};
+
+/**
+ * The yellow warning the owner asked for in 167/2 — «يحذّر ولا يمنع».
+ *
+ * ⛔ NOT COLOUR ALONE (decision 176 ruling 2): the `borderInlineStart` bar is a SHAPE, so a reader
+ * who cannot see the yellow loses nothing. ⛔ And `Inline`, never `Left` — the screen is RTL.
+ */
+export const dpoCombinedWarningStyle: CSSProperties = {
+  padding: '0.7rem 0.9rem',
+  background: 'var(--warning-bg)',
+  color: 'var(--warning-ink)',
+  border: '1px solid var(--warning-border)',
+  borderInlineStart: '4px solid var(--warning-ink)',
+  borderRadius: '0.4rem',
+  maxWidth: '44rem',
+  margin: '1rem 0 0',
+};
+
+/** The reason field's wrapper. */
+export const dpoReasonFieldStyle: CSSProperties = { margin: '0.8rem 0' };
+
+/** The reason textarea. */
+export const dpoReasonInputStyle: CSSProperties = { width: '100%' };
+
+/** The «at least N characters» hint under it. */
+export const dpoReasonHintStyle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+  fontSize: '0.8rem',
+  margin: '0.25rem 0',
+};

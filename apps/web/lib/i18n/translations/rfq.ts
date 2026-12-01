@@ -196,6 +196,18 @@ export const RFQ = {
     oppStatusClosedLost: 'مغلقة (خسارة)',
 
     // Enum labels — RfqInsurerStatus
+    /*
+     * OWNER DECISION 167/11 — «جاهز للإرسال» is HER OWN WORD, in her ruling's own text, and
+     * «وضع علامة أُرسل» is DECISION 179 ROW ١'s. ⛔ Neither is engineer Arabic and neither is
+     * recorded in `docs/arabic-written-by-engineer.md`: decision 180's amendment covers refusal
+     * and error sentences, and a state name and a button are neither.
+     *
+     * Both are SLICED at test time by `rfq-ready-to-send-words.test.ts` from the papers
+     * themselves, so a reflow of either row fails by name rather than leaving a retyped copy of
+     * her Arabic sitting here.
+     */
+    rfqInsurerStatusReadyToSend: 'جاهز للإرسال',
+    rfqInsurerMarkSent: 'وضع علامة أُرسل',
     rfqInsurerStatusSent: 'أُرسل',
     rfqInsurerStatusViewed: 'اطُّلع عليه',
     rfqInsurerStatusQuoted: 'قدَّم عرضاً',
@@ -386,6 +398,23 @@ export const RFQ = {
 
     // RecommendationSection.tsx
     recSectionHeading: 'توصية الوسيط',
+    /*
+     * ✍️ WRITTEN BY THE ENGINEER under decision 180 ruling 1 — the two reasons a recommendation
+     * cannot be sent yet. Recorded in `docs/arabic-written-by-engineer.md`.
+     *
+     * These were the api's own ENGLISH sentences, one per bullet on the screen an underwriter sends
+     * from. Each now says WHAT IS MISSING and WHO SUPPLIES IT, because the underwriter reading this
+     * is often not the person who can clear it: the approval is a senior officer's and the
+     * disclosure is the discloser's own.
+     *
+     * ⛔ «موافقة» AND «إفصاح تضارب المصالح» are DECIDED TERMS used as they are (ruling 3) — the
+     * second is the name of the register at `/settings/security` and of the act on this very
+     * screen, and a synonym would make one thing read as two.
+     */
+    recBlockedApprovalRequired:
+      'يحتاج إلى موافقة مسؤول أعلى، لأن قسط العرض الموصى به يتجاوز الحدّ المستهدف للفرصة. اطلب الموافقة من صاحبها.',
+    recBlockedCoiDisclosureRequired:
+      'يحتاج إلى إفصاح تضارب المصالح قبل إرساله. يسجّله من عليه التضارب بنفسه من هذه الشاشة.',
     recSectionIntro:
       'مبرر موثّق على كل العوامل الستة. فوق حد القسط المستهدف للفرصة التجارية تلزم ' +
       'موافقة موظف أول؛ واختيار عمولة أعلى بشكل جوهري مقارنةً بعرض مماثل يستلزم إفصاح ' +
@@ -614,6 +643,8 @@ export const RFQ = {
     oppStatusClosedLost: 'Closed lost',
 
     // Enum labels — RfqInsurerStatus
+    rfqInsurerStatusReadyToSend: 'Ready to send',
+    rfqInsurerMarkSent: 'Mark as sent',
     rfqInsurerStatusSent: 'Sent',
     rfqInsurerStatusViewed: 'Viewed',
     rfqInsurerStatusQuoted: 'Quoted',
@@ -755,6 +786,10 @@ export const RFQ = {
 
     // RecommendationSection.tsx
     recSectionHeading: 'Broker recommendation',
+    recBlockedApprovalRequired:
+      "Needs a senior officer's approval, because the recommended premium exceeds the opportunity's target threshold. Ask whoever holds it.",
+    recBlockedCoiDisclosureRequired:
+      'Needs the conflict-of-interest disclosure before it can be sent. Whoever has the conflict records it themselves, from this screen.',
     recSectionIntro:
       "Documented rationale on all six factors. Above the Opportunity's " +
       'target premium threshold it needs senior-officer approval; a ' +

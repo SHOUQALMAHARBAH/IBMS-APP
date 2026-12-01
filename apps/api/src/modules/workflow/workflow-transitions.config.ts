@@ -153,6 +153,13 @@ export const WORKFLOW_TRANSITIONS: {
   // responder can still submit a quote or decline afterward, hence
   // NO_RESPONSE -> QUOTED/DECLINED.
   RFQInsurer: {
+    // OWNER DECISION 167/11 — «جاهز للإرسال» is the FIRST state and the officer moves it by hand.
+    //
+    // ⛔ ONE EDGE OUT, and that is the whole point: a row that has not been sent cannot be VIEWED,
+    // cannot have QUOTED, cannot have DECLINED and cannot be NO_RESPONSE — every one of those is a
+    // statement about a company that was asked. A table that let READY_TO_SEND reach them would
+    // let a quote be captured against a request nobody ever put in front of an insurer.
+    READY_TO_SEND: ['SENT'],
     SENT: ['VIEWED', 'QUOTED', 'DECLINED', 'NO_RESPONSE'],
     VIEWED: ['QUOTED', 'DECLINED', 'NO_RESPONSE'],
     NO_RESPONSE: ['QUOTED', 'DECLINED'],

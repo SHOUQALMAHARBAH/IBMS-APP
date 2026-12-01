@@ -177,7 +177,7 @@ export class OrganizationRepository {
   recordDpoDesignation(
     id: string,
     dataProtectionOfficerName: string | null,
-    declaration: { noticeShown: string; person: string } | null,
+    declaration: { noticeShown: string; person: string; reason: string } | null,
     acknowledgedByUserId: string,
   ): Promise<Organization> {
     return this.prisma.client.organization.update({
@@ -190,6 +190,11 @@ export class OrganizationRepository {
               dpoManagerCombinedAcknowledgedPerson: declaration.person,
               dpoManagerCombinedAcknowledgedAt: new Date(),
               dpoManagerCombinedAcknowledgedByUserId: acknowledgedByUserId,
+              // OWNER DECISION 167/2 — FIVE OR NONE, enforced by
+              // `Organization_dpo_manager_combined_declaration_complete`. Writing four of them
+              // would be refused by the database rather than silently storing a reasonless
+              // declaration, which is why the constraint is an IFF rather than a per-column rule.
+              dpoManagerCombinedReason: declaration.reason,
             }
           : {}),
       },

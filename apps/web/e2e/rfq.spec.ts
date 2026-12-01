@@ -250,6 +250,17 @@ async function mockRfqApi(
     insurerDeactivated?: boolean;
     onCreateRfq?: () => void;
     onTransition?: (status: string) => void;
+    /**
+     * OWNER DECISION 167/11 — serve the shortlisted company in the state her ruling introduced.
+     *
+     * Defaults to SENT, which is what every other test in this file is about; the two tests that
+     * exercise the mark-sent control pass READY_TO_SEND. ⛔ The `sentAt` follows from it rather
+     * than being a second option: a READY row with a send time is a state the api refuses
+     * (`RFQInsurer_sent_carries_its_time`), and a fixture able to produce one would let a screen
+     * test pass against data the server cannot send.
+     */
+    submissionStatus?: 'READY_TO_SEND' | 'SENT';
+    onMarkSent?: (submissionId: string) => void;
     onLogComm?: (body: { direction: string; body: string }) => void;
     onCaptureQuote?: (body: { insurerId: string; premium: string }) => void;
     onReviseQuote?: (body: {
@@ -553,17 +564,16 @@ async function mockRfqApi(
       (recommendation?.approvalRequired as boolean) &&
       recommendation?.approvedByUserId == null
     ) {
-      blocked.push(
-        "Senior-officer approval is required (recommended premium exceeds the Opportunity target threshold).",
-      );
+      // OWNER DECISION 178/180 — the api sends CODES now and the web renders its own Arabic.
+      // A fixture still pushing the English sentence would make the screen print it, so this
+      // fixture is where a mock would have hidden the repair.
+      blocked.push("APPROVAL_REQUIRED");
     }
     if (
       (recommendation?.conflictOfInterestFlagged as boolean) &&
       recommendation?.conflictOfInterestDisclosure == null
     ) {
-      blocked.push(
-        "A conflict-of-interest disclosure is required before this recommendation can be sent.",
-      );
+      blocked.push("COI_DISCLOSURE_REQUIRED");
     }
     return blocked;
   };
@@ -1649,7 +1659,27 @@ async function mockRfqApi(
       return route.fulfill({ status: 201, json: RFQ });
     }
     if (/\/rfqs\/rfq-1(\/|\?|$)/.test(url)) {
-      return route.fulfill({ status: 200, json: RFQ });
+      /*
+       * OWNER DECISION 167/11 — the submission is served in the state the test asked for.
+       *
+       * ⛔ `sentAt` FOLLOWS the status rather than being settable alongside it: a READY row with a
+       * send time is refused by `RFQInsurer_sent_carries_its_time`, so a fixture able to produce
+       * one would let a screen test pass against data the server cannot send.
+       */
+      const ready = opts.submissionStatus === 'READY_TO_SEND';
+      return route.fulfill({
+        status: 200,
+        json: ready
+          ? {
+              ...RFQ,
+              insurerSubmissions: RFQ.insurerSubmissions.map((sub) => ({
+                ...sub,
+                status: 'READY_TO_SEND',
+                sentAt: null,
+              })),
+            }
+          : RFQ,
+      });
     }
     // 🔴 OWNER DECISION 150 RULING 1 — a PAGE, and the row names its customer. Added here
     // rather than on `RFQ`, for the same reason as the opportunity list above.
@@ -1660,6 +1690,22 @@ async function mockRfqApi(
   });
 
   await page.route("http://localhost:4000/rfq-insurers/**", (route) => {
+    const url = route.request().url();
+    // OWNER DECISION 167/11 — «وضع علامة أُرسل» is its OWN route and takes no body, so it is
+    // matched on the PATH. Reading `toStatus` off an empty body would be `undefined`, and the
+    // transition mock would then report a status nobody asked for.
+    if (url.endsWith('/mark-sent')) {
+      const id = url.split('/').slice(-2)[0];
+      opts.onMarkSent?.(id);
+      return route.fulfill({
+        status: 201,
+        json: {
+          ...RFQ.insurerSubmissions[0],
+          status: 'SENT',
+          sentAt: '2026-03-02T00:00:00.000Z',
+        },
+      });
+    }
     const body = route.request().postDataJSON() as { toStatus: string };
     opts.onTransition?.(body.toStatus);
     return route.fulfill({
@@ -1920,6 +1966,54 @@ test("records an insurer response status from the RFQ detail screen", async ({
     .selectOption("QUOTED");
 
   await expect.poll(() => transitionedTo).toBe("QUOTED");
+});
+
+/*
+ * 🔴 OWNER DECISION 167/11 — «وضع علامة أُرسل», ONE COMPANY AT A TIME, AND THE CELL CHANGES SHAPE.
+ *
+ * ⛔ A ROW THAT HAS NOT BEEN SENT MUST NOT OFFER THE STATUS PICKER. `WORKFLOW_TRANSITIONS.RFQInsurer`
+ * has exactly one edge out of READY_TO_SEND, so the picker's four options are all refusals there —
+ * and the frontend directive's own rule is that a control a reader cannot use does not exist on
+ * their screen. The absence below is anchored on the button's PRESENCE, so a blank page cannot
+ * satisfy it.
+ */
+test("a shortlisted company that has not been written to offers «mark as sent», and NOT the status picker", async ({
+  page,
+}) => {
+  await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
+  let markedSent: string | null = null;
+  await mockRfqApi(page, {
+    submissionStatus: "READY_TO_SEND",
+    onMarkSent: (id) => {
+      markedSent = id;
+    },
+  });
+
+  await page.goto("/rfqs/rfq-1");
+  // Presence first — this is what anchors the absence beneath it.
+  const button = page.getByTestId("rfq-mark-sent-sub-1");
+  await expect(button).toBeVisible();
+  await expect(
+    page.getByLabel("Set status for Jordan Insurance Co"),
+  ).toHaveCount(0);
+
+  await button.click();
+  await expect.poll(() => markedSent).toBe("sub-1");
+});
+
+test("and once it has been sent, the status picker is back and the button is gone", async ({
+  page,
+}) => {
+  // The other direction, which is what makes the test above a statement about the STATE rather
+  // than about the screen having lost its picker.
+  await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
+  await mockRfqApi(page);
+
+  await page.goto("/rfqs/rfq-1");
+  await expect(
+    page.getByLabel("Set status for Jordan Insurance Co"),
+  ).toBeVisible();
+  await expect(page.getByTestId("rfq-mark-sent-sub-1")).toHaveCount(0);
 });
 
 test("🔴 §W3/§P4 — every submissions row names its insurer, in Arabic, on the table a reader sees", async ({
@@ -2388,15 +2482,41 @@ test("drafts a broker recommendation and clears the approval + conflict-of-inter
   await page.getByRole("button", { name: "Draft recommendation" }).click();
 
   await expect.poll(() => drafted?.rationale).toContain("balance of coverage");
-  // Both gates block the send.
+  /*
+   * Both gates block the send.
+   *
+   * 🔴 OWNER DECISION 178/180 — THESE WERE THE api's OWN ENGLISH SENTENCES and are the web's own
+   * now. Corrected rather than deleted, and the assertion got stronger in passing: it names the
+   * thing a reader must be told («whoever holds it», «themselves») rather than a phrase the api
+   * happened to use, so a sentence that said only what was missing would fail.
+   *
+   * ⛔ AND THE CODE MUST NOT BE VISIBLE. A map that fell back to printing `b` would satisfy a
+   * presence check for neither sentence and would show `APPROVAL_REQUIRED` on the screen, so the
+   * absence is asserted beside the presence.
+   */
   await expect(
-    page.getByText("Senior-officer approval is required", { exact: false }),
+    page.getByText("senior officer's approval", { exact: false }),
   ).toBeVisible();
   await expect(
-    page.getByText("A conflict-of-interest disclosure is required", {
+    page.getByText("Ask whoever holds it", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("conflict-of-interest disclosure before it can be sent", {
       exact: false,
     }),
   ).toBeVisible();
+  /*
+   * ⚠️ SCOPED TO THE LIST, not asked of the page. A page-wide text absence can match an element
+   * the test is not about, which is why `check:absence` ratchets them — and it refused these two
+   * at 44 against a budget of 42. `expectAbsentWithin` asserts the scope VISIBLE first, so a list
+   * that has not rendered cannot satisfy the absence.
+   */
+  await expectAbsentWithin(page.locator("[data-rec-blocked-list]"), (scope) =>
+    scope.getByText("APPROVAL_REQUIRED"),
+  );
+  await expectAbsentWithin(page.locator("[data-rec-blocked-list]"), (scope) =>
+    scope.getByText("COI_DISCLOSURE_REQUIRED"),
+  );
   await expect(
     page.getByRole("button", { name: "Send to client" }),
   ).toHaveCount(0);

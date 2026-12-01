@@ -32,9 +32,19 @@ import {
 } from '../../../../components/prospect/prospect.styles';
 import {
   cardIntroStyle,
+  customerConsentWarningStyle,
   repeatableRowStyle,
 } from '../../../../components/customer/customer.styles';
 import { ConsentCaptureWidget } from '../../../../components/pdpl/ConsentCaptureWidget';
+/*
+ * OWNER DECISION 167/8 — the PURE predicate, shared with the api rather than re-spelled here.
+ *
+ * ⛔ The screen does NOT re-derive «is this customer active and unconsented». The api owns the
+ * CONSENT half (the flag on the payload), and the two-line rule lives in one file that both
+ * workspaces read as source — `onboarding-consent.config.ts` — because a second copy of a
+ * warning's condition is a second answer to when it appears.
+ */
+import { onboardingConsentWarningApplies } from '../../../../lib/customer/onboarding-consent';
 import { PrivacyNoticeDisplay } from '../../../../components/pdpl/PrivacyNoticeDisplay';
 import { formatDate } from '../../../../lib/i18n/format';
 import { useLanguage } from '../../../../lib/i18n/language-context';
@@ -324,6 +334,39 @@ export default function CustomerProfilePage() {
                    whole complaint. */
                 t('customerKycStageNone')
               )}
+            </p>
+          ) : null}
+
+          {/*
+            🔴 OWNER DECISION 167/8 — AN ACTIVE CUSTOMER WITH NO ONBOARDING CONSENT, WARNED ON THE
+            FILE. «مسموح بتنبيه أصفر على الملف · للمستشار», and her sentence is decision 179 row ٤.
+
+            ⛔ IT WARNS AND BLOCKS NOTHING. Every control on this file stays exactly as it was: her
+            standing answer wherever the legal reading is in doubt is a yellow warning with the
+            question referred to the adviser, and a block would stop an office working a file it is
+            already contractually inside.
+
+            ⛔ AND IT IS PLACED ABOVE THE CONSENT CONTROL RATHER THAN AT THE TOP OF THE PAGE, which
+            is the one placement decision here: the thing to do about it is directly beneath it. A
+            banner at the head of the file would name a problem and leave the reader to find the
+            control, which on a file of fifteen rows is a scroll.
+
+            ⚠️ `role="alert"` and NOT colour alone (decision 176 ruling 2's rule) — the words say
+            what is missing, and the `borderInlineStart` bar is a SHAPE.
+
+            ⚠️ MEASURED ON DEV: 697 ACTIVE customers, 0 with a granted KYC_AML consent. This fires
+            on every active file in the demo, which is it working rather than it being noisy.
+          */}
+          {onboardingConsentWarningApplies({
+            status: customer.status,
+            hasOnboardingConsent: customer.hasOnboardingConsent,
+          }) ? (
+            <p
+              data-testid="customer-no-onboarding-consent"
+              role="alert"
+              style={customerConsentWarningStyle}
+            >
+              {t('customerNoOnboardingConsentWarning')}
             </p>
           ) : null}
 

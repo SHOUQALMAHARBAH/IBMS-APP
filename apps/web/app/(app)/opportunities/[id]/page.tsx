@@ -53,6 +53,10 @@ const OPPORTUNITY_STATUS_LABEL_KEY: Record<OpportunityStatus, TranslationKey> = 
 };
 
 const RFQ_INSURER_STATUS_LABEL_KEY: Record<RfqInsurerStatus, TranslationKey> = {
+  // OWNER DECISION 167/11 — «جاهز للإرسال». The union is CLOSED and this is a `Record<...>`, so
+  // the COMPILER demanded this member rather than a blank cell appearing on the screen
+  // (decision 148). Three maps asked, in three files, which is why the union being closed matters.
+  READY_TO_SEND: 'rfqInsurerStatusReadyToSend',
   SENT: 'rfqInsurerStatusSent',
   VIEWED: 'rfqInsurerStatusViewed',
   QUOTED: 'rfqInsurerStatusQuoted',

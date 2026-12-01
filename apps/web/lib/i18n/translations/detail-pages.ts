@@ -274,6 +274,28 @@ export const DETAIL_PAGES = {
     vendTermination: 'إنهاء التعاقد',
     vendReady: 'جاهز لمشاركة البيانات أو منح الوصول.',
     vendNotReadyWithReasons: 'غير جاهز: {reasons}',
+    /*
+     * 🔴 OWNER DECISION 178/180 — THE THREE REASONS A VENDOR IS NOT READY, IN ARABIC.
+     *
+     * `{reasons}` above used to be interpolated with the api's own ENGLISH: «Risk tier has not
+     * been assigned yet.» inside an Arabic frame, on a screen a broker reads. ⚠️ And
+     * `check:error-sentences` read ZERO for it, because that census hunts `.message` reads and
+     * these ride a 200 BODY.
+     *
+     * ✍️ WRITTEN BY THE ENGINEER under decision 180 ruling 1, recorded in
+     * `docs/arabic-written-by-engineer.md`. Each says what is missing AND who supplies it, because
+     * the reader of this screen is not always the person who can fix the thing named.
+     *
+     * ⛔ «تقييم المخاطر» AND «اتفاقية معالجة البيانات» AND «مسؤول حماية البيانات» are DECIDED
+     * TERMS used as they are (ruling 3) — they are the names of the register, the agreement and
+     * the role elsewhere in this product, and a synonym here would make one thing read as two.
+     */
+    vendReasonRiskTierNotAssigned:
+      'لم يُحدَّد تصنيف خطر هذا المورّد بعد. حدِّده أولاً، فالجاهزية تُقاس عليه.',
+    vendReasonNoSignedDpa:
+      'لا توجد اتفاقية معالجة بيانات موقّعة لهذا المورّد. أنشئها ووقّعها قبل أي مشاركة بيانات.',
+    vendReasonDpoHasNotApproved:
+      'اتفاقية معالجة البيانات موقّعة ولم يعتمدها مسؤول حماية البيانات بعد. الاعتماد شرطٌ لكل تصنيف خطر.',
     vendLoading: 'جارٍ التحميل…',
     vendLoadError: 'تعذّر تحميل بيانات هذا المورّد — حاول مرة أخرى.',
     vendTierError: 'تعذّر تحديد فئة المخاطر.',
@@ -807,6 +829,12 @@ export const DETAIL_PAGES = {
     vendTermination: 'Termination',
     vendReady: 'Ready for a data share or access grant.',
     vendNotReadyWithReasons: 'Not ready: {reasons}',
+    vendReasonRiskTierNotAssigned:
+      'This vendor has no risk tier yet. Set it first — readiness is measured against it.',
+    vendReasonNoSignedDpa:
+      'No signed Data Processing Agreement is on file for this vendor. Create and sign one before any data share.',
+    vendReasonDpoHasNotApproved:
+      'The Data Processing Agreement is signed but the data protection officer has not approved it yet. The approval is required for every risk tier.',
     vendLoading: 'Loading…',
     vendLoadError: 'Could not load this vendor — try again.',
     vendTierError: 'Could not set the risk tier.',

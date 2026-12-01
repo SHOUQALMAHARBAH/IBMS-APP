@@ -267,6 +267,22 @@ async function ensureProviderOrganization(): Promise<void> {
     // Item (f) — giving a registered office its FIRST account. Not a tenant-creating code: this one
     // writes INSIDE a tenant somebody else will run, which is why it is separate from the two above.
     "provider.office.administrator.invite",
+    /*
+     * 🔴 OWNER DECISION 168, HELD BY THIS ROLE AND BY NOTHING ELSE (decision 180 ruling 7).
+     *
+     * «المشغّل يعطّل مكتباً أو شركة تأمين ويعيد تفعيلها؛ لا حذف، بسبب مكتوب، ومُدوَّن.» Thirteen
+     * codes become FOURTEEN.
+     *
+     * ⛔ IT IS THE ONE NEW CODE THIS BATCH GRANTS TO ANYTHING, and the grant is hers by name. The
+     * standing rule is that a new code lands with no roles; her ruling 7 names the holder, so the
+     * holder is named here rather than inferred.
+     *
+     * ⚠️ AND IT IS A TENANT-REACHING CODE, like the two invitation codes above it and unlike the
+     * mailbox pair below: `OrganizationStandingService` writes into another organization's row.
+     * That is why the service checks the caller's TYPE as a second lock — the grant alone is not
+     * what makes this safe.
+     */
+    "provider.organization.deactivate",
     // Item (f), the company half — the same act for a registered insurance company. A SEPARATE code
     // rather than a reuse: a code named for an office that also reached a company would promise
     // other than it does, which is the defect class this module measured in two existing codes.

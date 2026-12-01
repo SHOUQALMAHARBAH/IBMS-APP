@@ -58,8 +58,9 @@ describe('owner decision 53: every record type on both screens has a word', () =
     expect(
       makerChecker.length,
       'No entityType parsed out of maker-checker-pairs.config.ts. That is this parser breaking, ' +
-        'not the pairs going away — there are sixteen pairs across fifteen entity types.',
-    ).toBe(15);
+        'not the pairs going away — there are seventeen pairs across sixteen entity types ' +
+        '(NeedsAssessment carries two).',
+    ).toBe(16);
     expect(
       sla.length,
       'No entityType parsed out of sla-registry.config.ts. Sixteen workflows are tracked.',

@@ -9,6 +9,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { subjectFingerprint } from './provider-screening.service';
 import { buildScreeningSubjects } from './screening-subjects.util';
+import { refusal } from '../../common/domain-refusal-codes';
 import {
   describeHold,
   evaluateScreeningHold,
@@ -204,14 +205,27 @@ export class ScreeningHoldService {
         `KYCRecord ${input.kycRecordId}: BLOCKED by screening hold; user ${input.actorUserId} attempted to proceed. ${describeHold(evaluation)}`,
       );
       throw new UnprocessableEntityException(
-        `This file is BLOCKED by a screening hold and cannot proceed. ${evaluation.reasons.map((r) => r.detail).join(' ')}`,
+        refusal(
+          'KYC_SCREENING_HOLD_STANDS',
+          `This file is BLOCKED by a screening hold and cannot proceed. ${evaluation.reasons.map((r) => r.detail).join(' ')}`,
+        ),
+        /*
+         * ⛔ AND THE `detail` SENTENCES ARE NOT PUT IN A SLOT. They are the api's own English
+         * about the matcher's conditions, and a slot carrying them would be the Arabic frame
+         * around English prose that `server-prose-in-body.py` exists to count. The reader is
+         * told what the hold IS and where to resolve it; the detail is on the screening queue,
+         * which is where the work is.
+         */
       );
     }
 
     const reason = input.releaseReason?.trim();
     if (!reason) {
       throw new BadRequestException(
-        `This file has a screening hold that must be accepted in writing before it can proceed. Re-send the request with a stated reason. ${evaluation.reasons.map((r) => r.detail).join(' ')}`,
+        refusal(
+          'KYC_SCREENING_HOLD_STANDS',
+          `This file has a screening hold that must be accepted in writing before it can proceed. Re-send the request with a stated reason. ${evaluation.reasons.map((r) => r.detail).join(' ')}`,
+        ),
       );
     }
 

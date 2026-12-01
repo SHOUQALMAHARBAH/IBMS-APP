@@ -337,8 +337,30 @@ describe('the authorised mailbox widening — the sets, by name', () => {
      * and is now in `CLAUDE.md`'s action column:
      *
      *     git grep -ln 'PERMISSION\|Permission' -- apps/api/test | xargs git grep -ln 'toBe(2[0-9][0-9])'
+     *
+     * 🔴 AND 234 -> 237 ON 2026-11-30, BY THREE OWNER RULINGS MINTING ONE CODE EACH — AND CI FOUND
+     * IT A THIRD TIME, IN THE SAME WAY BOTH PARAGRAPHS ABOVE DESCRIBE.
+     *
+     * The three, each a deliberate mint with its ruling beside it:
+     *
+     *   `commission-rate.read`               167/7 — «الالتزام يرى النسب ولا يغيّرها» was
+     *                                        unexpressible while ONE code gated the POST and both
+     *                                        GETs of `/commission/agreements`. ⛔ Granted to NO
+     *                                        role, by the standing rule.
+     *   `retention-schedule.read`            167/9 — the manager's ready-made role reads the
+     *                                        schedule. ⚠️ The ONE code this batch grants, and the
+     *                                        owner's explicit single exception: «لهذه الحالة
+     *                                        وحدها، ولا يُقاس عليه».
+     *   `provider.organization.deactivate`   168 + 180 ruling 7 — «تعطيل» / «إعادة تفعيل» for an
+     *                                        office or an insurance company, held by the
+     *                                        PLATFORM-OPERATOR role and by no office role.
+     *
+     * ⚠️ AND THE THIRD ONE MOVES THE PROVIDER'S OWN COUNT TOO, which the two paragraphs above both
+     * note is a DIFFERENT question — 13 -> 14, pinned in `office-administrator.e2e-spec.ts` and in
+     * `route-role-reach.spec.ts`, whose own sentence had predicted that a fourteenth code «is a
+     * capability decision and must fail here until somebody records it».
      */
-    expect(total).toBe(234);
+    expect(total).toBe(237);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {

@@ -170,6 +170,88 @@ export const ERRORS = {
      */
     /** Decision 176 ruling 2 — above the form, when TWO OR MORE fields are wrong. */
     errSomeFieldsNeedCorrecting: 'بعض الخانات تحتاج تصحيحاً.',
+    /*
+     * 🔴 THE DOMAIN-REFUSAL SENTENCES — OWNER DECISIONS 178 AND 180.
+     *
+     * ✍️ WRITTEN BY THE ENGINEER under decision 180 ruling 1, and every one is recorded in
+     * `docs/arabic-written-by-engineer.md`. Keyed on the CODE the api sends
+     * (`domain-refusal-codes.ts`), never on its prose.
+     *
+     * Each says WHAT HAPPENED and WHAT THE BROKER DOES NEXT, which is her own test for one. ⛔ Not
+     * a filler sentence, ⛔ no id, no column name, no internal code.
+     *
+     * ⚠️ THE SLOTS ARE ARABIC-NAMED, like hers in decision 172 — «{الخانة}», «{العدد}» — so
+     * one params object serves both languages and renaming a token would edit ratified text.
+     */
+    drDeploymentNotConfigured:
+      'هذه الميزة غير مهيّأة على هذا التركيب. أبلِغ من يدير النظام.',
+    drImportFileHasNoDataRows:
+      'الملف فيه سطر العناوين فقط ولا سطر بيانات واحد. أضف السطور ثم أعد الرفع.',
+    drImportFileTooLarge:
+      'حجم الملف أكبر مما يُقرأ، والحدّ {الأعلى} بايت. اقسمه واستورده على دفعات.',
+    drImportFileTooManyRows:
+      'الملف فيه {العدد} سطر بيانات، والحدّ {الأعلى}. اقسمه واستورده على دفعات.',
+    drImportMappingColumnNotInFile:
+      '«{الخانة}» مربوطة بعمود «{العمود}» وليس في الملف عمود بهذا الاسم. أعمدة الملف: {الأعمدة}.',
+    drImportMappingMissingColumn:
+      'لم تُحدَّد خانة الملف المقابلة لـ«{الخانة}». حدِّدها في جدول المطابقة ثم أعد الرفع.',
+    drImportMappingNotAnObject:
+      'جدول المطابقة يكون قائمة من «الخانة ← اسم العمود». أعد ضبطه من الشاشة بدل كتابته بيدك.',
+    drImportMappingValueEmpty:
+      '«{الخانة}» في جدول المطابقة بلا اسم عمود. اكتب اسم العمود كما هو في الملف.',
+    drKycScreeningHoldStands:
+      'على هذا الملف حجز من فحص العقوبات، ولا يُعتمَد قبل أن يُقبَل الحجز كتابةً. اذهب إلى مراجعة ' +
+      'مطابقات العقوبات أولاً.',
+    drNotOneOfYours:
+      '{الخانة} ليست من {النطاق} في مكتبك. اختر من القائمة.',
+    drOfficeAlreadyEntered:
+      'هذا المكتب فيه حساب دخله صاحبه فعلاً، فلا تُرسَل دعوة ثانية. اطلب من صاحبه استعادة كلمة ' +
+      'المرور إن نسيها.',
+    drPasswordForcedChangeAlreadyDone:
+      'كلمة المرور الإلزامية غُيِّرت من قبل. غيّرها من «الأمان» في إعداداتك متى أردت.',
+    drPasswordPreviouslyUsed:
+      'هذه الكلمة استُعملت من قبل. اختر كلمة لم تستعملها في آخر {العدد} كلمات.',
+    drPreconditionMissing:
+      'يلزم {المطلوب} قبل هذا الإجراء.',
+    drQuoteNeedsASentRequest:
+      'لم يُوضَع على الطلب علامة «أُرسل» لهذه الشركة، فلا شيء قدّمت عرضاً عليه. ضع العلامة أولاً.',
+    /*
+     * OWNER DECISION 168 — خمس جمل كتبها المهندس بموجب القرار ١٨٠ بند ١، ومسجّلة في
+     * `docs/arabic-written-by-engineer.md`. كل واحدة تقول ما حدث وما العمل، لأنّ العلاج يختلف في
+     * كل حالة — ولهذا هي خمسة رموز لا رمزاً واحداً.
+     */
+    drProviderOrgNotFound:
+      'لا توجد جهة بهذا المعرّف على المنصّة. راجع المعرّف من قائمة المكاتب أو شركات التأمين.',
+    drProviderOrgWrongType:
+      'هذا المعرّف لجهة من نوع آخر. تعطيل مكتب الوساطة له شاشته، وتعطيل شركة التأمين له شاشتها.',
+    drProviderOrgAlreadyOff: 'هذه الجهة معطَّلة أصلاً. لا شيء يُسجَّل مرة ثانية.',
+    drProviderOrgAlreadyOn: 'هذه الجهة مفعَّلة أصلاً. لا شيء يُسجَّل مرة ثانية.',
+    drProviderOperatorOnly:
+      'تعطيل جهة أو إعادة تفعيلها من عمل مشغّل المنصّة وحده، ولا يملكه أي مكتب.',
+    drRegistrationBranchNotLicensed:
+      '«{الفرع}» ليس من فروع ترخيص هذا المكتب. اختر من فروعه المرخَّصة.',
+    drRegistrationIdentifierTaken:
+      '{الخانة} مسجّلة على المنصّة لـ«{الجهة}». راجع الرقم، فإن كان صحيحاً فالجهة مسجّلة أصلاً.',
+    drRegistrationReservedToOperator:
+      'تسجيل مكتب أو شركة على المنصّة لمشغّل المنصّة وحده. اطلب ذلك منه.',
+    drSanctionsClearanceNeedsProposal:
+      'لم يسجّل أحدٌ بعد أنّها مطابقة خاطئة. اعتمادها عمل شخصين: واحد يسجّلها بسببها، وثانٍ يعتمدها.',
+    drSanctionsClearanceNotYourProposal:
+      'لا يسحب ما سُجِّل إلا من سجّله. إن كان السبب خطأً فاطلب من صاحبه سحبه.',
+    drSanctionsClearanceProposalExists:
+      'سُجِّلت «مطابقة خاطئة» في هذا الملف من قبل. يعتمدها شخص ثانٍ، أو يسحبها من سجّلها.',
+    drScreeningAlreadyDecided:
+      'سُجِّل قرار في هذا الملف من قبل، والقرار المسجّل لا يُستبدَل. إن تغيّر الوضع فأعد فحص العميل.',
+    drScreeningCaseNotPickedUp:
+      'أسنِد الملف وابدأ المراجعة قبل تسجيل القرار. قرارٌ على ملف لم يفتحه أحد ليس مراجعة.',
+    drScreeningProviderUnreachable:
+      'مزوّد الفحص لا يستجيب الآن. العيب عنده لا عندنا، فأعد المحاولة بعد قليل ولا تمرّر الملف على ' +
+      'أنّه بلا مطابقة.',
+    drScreeningWatchlistEmpty:
+      'قوائم العقوبات عند هذا المكتب فارغة، فلا شيء قُوبِل بشيء. شغّل مزامنة القوائم أولاً، ' +
+      'فالنتيجة الفارغة قبلها لا تعني أنّ الاسم سليم.',
+    drValueOutOfRange:
+      '{الخانة} {القيمة}، والحدّ {الحدّ}.',
   },
 
   EN: {
@@ -209,5 +291,88 @@ export const ERRORS = {
       'Write the recommendation rationale, at least 10 characters, to enable the button.',
     // Decision 176 ruling 2 — its engineer note gives this half: "Some fields need correcting."
     errSomeFieldsNeedCorrecting: 'Some fields need correcting.',
+    /* The English halves of the domain-refusal sentences — see the Arabic block. */
+    drDeploymentNotConfigured:
+      'This feature is not configured on this deployment. Tell whoever administers the system.',
+    drImportFileHasNoDataRows:
+      'The file has a header row and not one data row. Add the rows and upload again.',
+    drImportFileTooLarge:
+      'The file is too large to read; the limit is {الأعلى} bytes. Split it and import in parts.',
+    drImportFileTooManyRows:
+      'The file has {العدد} data rows; the limit is {الأعلى}. Split it and import in parts.',
+    drImportMappingColumnNotInFile:
+      '“{الخانة}” is mapped to a column named “{العمود}”, which is not in the file. The file’s ' +
+      'columns are: {الأعمدة}.',
+    drImportMappingMissingColumn:
+      'No file column is mapped to “{الخانة}”. Map it in the mapping table and upload again.',
+    drImportMappingNotAnObject:
+      'The mapping table is a list of field-to-column-name pairs. Set it from the screen rather ' +
+      'than typing it by hand.',
+    drImportMappingValueEmpty:
+      '“{الخانة}” has no column name in the mapping table. Type the column name exactly as it ' +
+      'appears in the file.',
+    drKycScreeningHoldStands:
+      'This file carries a screening hold, and it cannot be approved until the hold is accepted in ' +
+      'writing. Go to the sanctions match review first.',
+    drNotOneOfYours:
+      '{الخانة} is not one of your office’s {النطاق}. Choose from the list.',
+    drOfficeAlreadyEntered:
+      'This office already has an account somebody has signed into, so a second invitation is not ' +
+      'sent. Ask them to reset their password if they have forgotten it.',
+    drPasswordForcedChangeAlreadyDone:
+      'The mandatory password change is already done. Change your password from Security in your ' +
+      'settings whenever you like.',
+    drPasswordPreviouslyUsed:
+      'You have used this password before. Choose one you have not used in your last {العدد} ' +
+      'passwords.',
+    drPreconditionMissing:
+      '{المطلوب} is required before this action.',
+    drQuoteNeedsASentRequest:
+      'The request has not been marked sent to this company, so there is nothing for them to have ' +
+      'quoted against. Mark it sent first.',
+    drProviderOrgNotFound:
+      'No organization with that id is on the platform. Check the id against the list of offices ' +
+      'or insurance companies.',
+    drProviderOrgWrongType:
+      'That id belongs to a different kind of organization. A brokerage office is deactivated ' +
+      'from its own screen, and an insurance company from its own.',
+    drProviderOrgAlreadyOff:
+      'That organization is already deactivated. Nothing is recorded a second time.',
+    drProviderOrgAlreadyOn:
+      'That organization is already active. Nothing is recorded a second time.',
+    drProviderOperatorOnly:
+      'Deactivating an organization or reactivating one is the platform operator’s act alone, and ' +
+      'no office holds it.',
+    drRegistrationBranchNotLicensed:
+      '“{الفرع}” is not one of this office’s licensed branches. Choose from the branches it is ' +
+      'licensed for.',
+    drRegistrationIdentifierTaken:
+      '{الخانة} is already registered on this platform to “{الجهة}”. Check the number — if it is ' +
+      'right, that party is already registered.',
+    drRegistrationReservedToOperator:
+      'Registering an office or a company on this platform is the platform operator’s alone. Ask ' +
+      'them to do it.',
+    drSanctionsClearanceNeedsProposal:
+      'Nobody has recorded this as a false positive yet. Recording one takes two people: one ' +
+      'records it with the basis, and a second confirms it.',
+    drSanctionsClearanceNotYourProposal:
+      'Only whoever recorded it may withdraw it. If the basis is wrong, ask them to withdraw it.',
+    drSanctionsClearanceProposalExists:
+      'A false positive was already recorded on this case. A second person confirms it, or whoever ' +
+      'recorded it withdraws theirs.',
+    drScreeningAlreadyDecided:
+      'A decision was already recorded on this case, and a recorded decision is not overwritten. ' +
+      'If the position has changed, re-screen the customer.',
+    drScreeningCaseNotPickedUp:
+      'Assign the case and start the review before recording a decision. A decision on a case ' +
+      'nobody picked up is not a review.',
+    drScreeningProviderUnreachable:
+      'The screening provider is not responding. The fault is theirs rather than ours, so try ' +
+      'again shortly and do not pass the file as having no match.',
+    drScreeningWatchlistEmpty:
+      'This office’s sanctions lists are empty, so nothing has been compared with anything. Run ' +
+      'the list sync first — an empty result before that does not mean the name is clear.',
+    drValueOutOfRange:
+      '{الخانة} is {القيمة}, and the limit is {الحدّ}.',
   },
 } as const;

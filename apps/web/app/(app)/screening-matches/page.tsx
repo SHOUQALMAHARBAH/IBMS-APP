@@ -1,6 +1,7 @@
 "use client";
 
 import { errorStyle } from '../../../components/auth/auth-form.styles';
+import { clearanceProposalLineStyle } from './screening-matches.styles';
 import {
   ErrorState,
   Table,
@@ -17,7 +18,9 @@ import {
   getPendingMatchCount,
   listScreeningMatches,
   listScreeningReviewers,
+  proposeScreeningClearance,
   reviewScreeningMatch,
+  withdrawScreeningClearanceProposal,
   type ScreeningMatch,
   type ScreeningMatchStatus,
   type ScreeningReviewer,
@@ -44,6 +47,15 @@ export default function ScreeningMatchesPage() {
   const { user, isLoading } = useAuth();
   const { t } = useLanguage();
   const canReview = hasPermission(user, 'sanctions-pep.screen');
+  /*
+   * OWNER DECISION 167/6 — whose half is whose.
+   *
+   * Used ONLY to choose which sentence a row shows and whether the withdraw control exists. ⛔ It
+   * is NOT an authorization check: the api refuses a self-clearance, and a screen that decided it
+   * would disagree with the api the moment an office changed its duty-segregation setting while
+   * somebody had this page open.
+   */
+  const meId = user?.id ?? null;
 
   const [status, setStatus] = useState<ScreeningMatchStatus>("pending");
   const [rows, setRows] = useState<ScreeningMatch[] | null>(null);
@@ -113,6 +125,59 @@ export default function ScreeningMatchesPage() {
       }
     })();
   }, [user, t]);
+
+  /**
+   * OWNER DECISION 167/6 — «مطابقة خاطئة» is ONE act for the officer and TWO halves for the system.
+   *
+   * ⛔ The button's word does not change, and neither does what the officer means by pressing it.
+   * What the screen does is send the half that is actually missing: nobody has recorded this as a
+   * false positive yet, so record theirs; somebody has, so confirm it. A second control reading
+   * «record a proposal» would be asking a compliance officer to learn a word for a mechanism.
+   *
+   * ⚠️ AND THE CHOICE IS MADE ON THE ROW THE SERVER SENT, not on a boolean this screen keeps.
+   * Two officers on the same queue is ordinary; the loser of that race gets the api's own
+   * conflict refusal rather than a silently wrong call.
+   */
+  async function clearFalsePositive(row: ScreeningMatch): Promise<void> {
+    if (row.clearanceProposedByUserId === null) {
+      await runDecision(row.id, async () => {
+        await proposeScreeningClearance(row.id, reasons[row.id] ?? '');
+      });
+      return;
+    }
+    await runDecision(row.id, async () => {
+      await reviewScreeningMatch(row.id, 'cleared', reasons[row.id] ?? '');
+    });
+  }
+
+  /** OWNER DECISION 167/6 — take back what you recorded, so a typed-wrong basis does not strand
+   *  the match in an office whose other officer may not confirm their own colleague's entry. */
+  async function withdrawMine(id: string): Promise<void> {
+    await runDecision(id, async () => {
+      await withdrawScreeningClearanceProposal(id);
+    });
+  }
+
+  /** The shared shape of every decision control on this row: busy, clear the reason box, reload,
+   *  and render the api's own refusal rather than a generic one. */
+  async function runDecision(
+    id: string,
+    act: () => Promise<void>,
+  ): Promise<void> {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await act();
+      setReasons((r) => ({ ...r, [id]: '' }));
+      await load(status);
+    } catch (err) {
+      setActionError(
+        actionErrorText(err, t, 'smRecordingThatDecisionFailedTry'),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function decide(
     id: string,
@@ -295,6 +360,34 @@ export default function ScreeningMatchesPage() {
                           }
                           style={{ minWidth: "18rem" }}
                         />
+                        {/*
+                          * OWNER DECISION 167/6 — WHERE THIS CLEARANCE HAS GOT TO.
+                          *
+                          * ⛔ The screen states the position; it does NOT decide it. Whether one
+                          * person may do both halves is the office's declared duty-segregation
+                          * mode, read in exactly one place on the api, and the refusal is what a
+                          * reader sees. A screen that re-derived it would be a seventeenth copy
+                          * of a rule that must have exactly one answer — and would disagree with
+                          * the api the first time an office changed the setting mid-session.
+                          */}
+                        {r.clearanceProposedByUserId !== null && (
+                          <div
+                            style={clearanceProposalLineStyle}
+                            data-testid={`clearance-state-${r.id}`}
+                          >
+                            <p>
+                              {r.clearanceProposedByUserId === meId
+                                ? t('smClearanceWaitingForASecondPerson')
+                                : t('smClearanceProposedByColleague')}
+                            </p>
+                            {r.clearanceProposalReason !== null && (
+                              <p data-testid={`clearance-basis-${r.id}`}>
+                                {t('smClearanceProposalBasis')}:{' '}
+                                {r.clearanceProposalReason}
+                              </p>
+                            )}
+                          </div>
+                        )}
                         <div style={{ display: "flex", gap: 'var(--space-2)' }}>
                           <button
                             type="button"
@@ -303,10 +396,23 @@ export default function ScreeningMatchesPage() {
                               !caseCanBeDecided(r.caseStatus) ||
                               (reasons[r.id]?.trim().length ?? 0) < MIN_REASON
                             }
-                            onClick={() => void decide(r.id, "cleared")}
+                            onClick={() => void clearFalsePositive(r)}
                           >
                             {t('smClearFalsePositive')}
                           </button>
+                          {/* Only the person who recorded it may withdraw it, so only they are
+                            * offered the control — the frontend directive's rule that a control a
+                            * reader cannot use does not exist on their screen. */}
+                          {r.clearanceProposedByUserId === meId && (
+                            <button
+                              type="button"
+                              data-testid={`clearance-withdraw-${r.id}`}
+                              disabled={busy}
+                              onClick={() => void withdrawMine(r.id)}
+                            >
+                              {t('smClearanceWithdrawMine')}
+                            </button>
+                          )}
                           <button
                             type="button"
                             disabled={

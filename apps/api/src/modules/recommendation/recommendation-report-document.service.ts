@@ -7,6 +7,8 @@ import { buildRecommendationReportHtml } from './recommendation-report.template'
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { resolveInsurerNamePair } from '../../repositories/insurer-identity';
 
+import { OrganizationRepository } from '../../repositories/organization.repository';
+import { commissionIsPrintedForCustomer } from '../document-generation/commission-on-customer-paper.config';
 const RECOMMENDATION_REPORT_TEMPLATE_TYPE = 'recommendation_report';
 
 /** Built-in fallback boilerplate — used whenever no `recommendation_report`
@@ -35,6 +37,8 @@ export class RecommendationReportDocumentService {
     private readonly recommendations: RecommendationService,
     private readonly templates: DocumentTemplateRepository,
     private readonly pdfRenderer: PdfRendererService,
+    /** OWNER DECISION 167/4 — the office's own «print the commission rate» setting. */
+    private readonly organizations: OrganizationRepository,
   ) {}
 
   async generate(
@@ -62,6 +66,8 @@ export class RecommendationReportDocumentService {
     // uses, avoiding an unnecessary format-then-reparse round-trip
     // through `view`'s own `formatMoney()`/`.toFixed(2)` output
     // (`@code-reviewer` MINOR, this slice's own first pass).
+    // OWNER DECISION 167/4 — the ACTOR's office, which is whose paper is going out.
+    const office = await this.organizations.findById(actor.organizationId);
     const q = recommendation.recommendedQuotation;
     const insurerPair = resolveInsurerNamePair(q.insurer);
     const html = buildRecommendationReportHtml(
@@ -93,6 +99,14 @@ export class RecommendationReportDocumentService {
         bodyAr: template?.bodyAr ?? FALLBACK_BODY_AR,
       },
       language,
+      {
+        // ⛔ A MISSING OFFICE PRINTS NOTHING — the same call the comparison document makes, and
+        // the same reason: the column's default is `true` because an office that has not decided
+        // keeps the paper it had, but a FAILED LOOKUP is not a decision, and a commission rate
+        // printed on a customer's copy cannot be taken back.
+        showCommissionOnCustomerPaper:
+          office !== null && commissionIsPrintedForCustomer(office),
+      },
     );
 
     const buffer = await this.pdfRenderer.renderHtmlToPdf(html);

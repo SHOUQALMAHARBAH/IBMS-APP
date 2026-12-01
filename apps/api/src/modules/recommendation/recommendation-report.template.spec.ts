@@ -16,6 +16,14 @@ import {
  * The decision 153 §U2 test at the bottom of this file carries its own fixture, with a genuinely
  * Latin name and a DIFFERENT Arabic one, so it fails unless the pair is really being read.
  */
+/**
+ * OWNER DECISION 167/4 — the office setting, as every test here read the world before it existed:
+ * the commission rate IS printed. `HIDES` is the other direction, used by the two tests about the
+ * setting itself.
+ */
+const PRINTS = { showCommissionOnCustomerPaper: true } as const;
+const HIDES = { showCommissionOnCustomerPaper: false } as const;
+
 const BASE_DATA: RecommendationReportData = {
   customerLegalName: 'شركة الأفق للتأمين',
   insuranceLine: 'Property All Risks',
@@ -47,7 +55,7 @@ const BASE_DATA: RecommendationReportData = {
 
 describe('buildRecommendationReportHtml', () => {
   it('renders an AR-only document with dir="rtl"', () => {
-    const html = buildRecommendationReportHtml(BASE_DATA, 'AR');
+    const html = buildRecommendationReportHtml(BASE_DATA, 'AR', PRINTS);
     expect(html).toContain('dir="rtl"');
     expect(html).not.toContain('dir="ltr"');
     expect(html).toContain('نوصي بما يلي.');
@@ -55,17 +63,38 @@ describe('buildRecommendationReportHtml', () => {
   });
 
   it('renders an EN-only document with dir="ltr"', () => {
-    const html = buildRecommendationReportHtml(BASE_DATA, 'EN');
+    const html = buildRecommendationReportHtml(BASE_DATA, 'EN', PRINTS);
     expect(html).toContain('dir="ltr"');
     expect(html).not.toContain('dir="rtl"');
     expect(html).toContain('We recommend the following.');
   });
 
   it("DUAL renders both sections, Arabic first (this system's primary language)", () => {
-    const html = buildRecommendationReportHtml(BASE_DATA, 'DUAL');
+    const html = buildRecommendationReportHtml(BASE_DATA, 'DUAL', PRINTS);
     expect(html).toContain('dir="rtl"');
     expect(html).toContain('dir="ltr"');
     expect(html.indexOf('dir="rtl"')).toBeLessThan(html.indexOf('dir="ltr"'));
+  });
+
+  /*
+   * 🔴 OWNER DECISION 167/4, THE OTHER DIRECTION — AND IT EXISTS BECAUSE `HIDES` WAS DECLARED AND
+   * NEVER USED, WHICH CI STEP 7 REFUSED BY NAME.
+   *
+   * ⛔ The constant was NOT deleted to satisfy the lint. An unused `HIDES` beside a used `PRINTS`
+   * is a suite that only ever exercises the printing half of a setting whose whole purpose is the
+   * other half — so the honest repair is the missing assertion, not the missing declaration. The
+   * file's own header already said `HIDES` «is the other direction», which was aspirational.
+   *
+   * ⚠️ BOTH HALVES OF A DUAL DOCUMENT, because the two language sections build their rows
+   * separately and a single flag could reach one and not the other.
+   */
+  it('⛔ and an office that turned it off gets neither row, in BOTH halves', () => {
+    const html = buildRecommendationReportHtml(BASE_DATA, 'DUAL', HIDES);
+    expect(html).not.toContain('نسبة العمولة');
+    expect(html).not.toContain('Commission Rate');
+    // Non-vacuity: both sections still rendered.
+    expect(html).toContain('dir="rtl"');
+    expect(html).toContain('dir="ltr"');
   });
 
   /*
@@ -82,7 +111,7 @@ describe('buildRecommendationReportHtml', () => {
    */
   it('⛔ prints NO internal reference, in either language (decision 155 ruling 3)', () => {
     for (const lang of ['EN', 'AR'] as const) {
-      const html = buildRecommendationReportHtml(BASE_DATA, lang);
+      const html = buildRecommendationReportHtml(BASE_DATA, lang, PRINTS);
       expect(html).not.toContain('rec-123');
       expect(html).not.toContain('Reference');
       expect(html).not.toContain('رقم المرجع');
@@ -90,12 +119,12 @@ describe('buildRecommendationReportHtml', () => {
   });
 
   it('and what it DOES carry still identifies the paper', () => {
-    const html = buildRecommendationReportHtml(BASE_DATA, 'EN');
+    const html = buildRecommendationReportHtml(BASE_DATA, 'EN', PRINTS);
     expect(html).toContain('شركة الأفق للتأمين');
   });
 
   it("includes the recommended insurer and the quote's full commercial terms", () => {
-    const html = buildRecommendationReportHtml(BASE_DATA, 'EN');
+    const html = buildRecommendationReportHtml(BASE_DATA, 'EN', PRINTS);
     expect(html).toContain('الاتحاد للتأمين');
     expect(html).toContain('JOD 1,250.500'); // premium
     expect(html).toContain('JOD 100.000'); // deductible
@@ -117,6 +146,7 @@ describe('buildRecommendationReportHtml', () => {
         conditions: null,
       },
       'EN',
+      PRINTS,
     );
     expect(html).toContain('Deductible');
     expect(html).toContain('Commission Rate');
@@ -125,7 +155,7 @@ describe('buildRecommendationReportHtml', () => {
   });
 
   it('includes all 6 rationale factors with their bilingual labels', () => {
-    const htmlEn = buildRecommendationReportHtml(BASE_DATA, 'EN');
+    const htmlEn = buildRecommendationReportHtml(BASE_DATA, 'EN', PRINTS);
     for (const label of [
       'Coverage',
       'Price',
@@ -136,7 +166,7 @@ describe('buildRecommendationReportHtml', () => {
     ]) {
       expect(htmlEn).toContain(label);
     }
-    const htmlAr = buildRecommendationReportHtml(BASE_DATA, 'AR');
+    const htmlAr = buildRecommendationReportHtml(BASE_DATA, 'AR', PRINTS);
     expect(htmlAr).toContain('التغطية');
     expect(htmlAr).toContain('القوة المالية لشركة التأمين');
   });
@@ -150,16 +180,17 @@ describe('buildRecommendationReportHtml', () => {
           'We disclosed that this insurer pays a higher commission than a comparable competing quote.',
       },
       'EN',
+      PRINTS,
     );
     expect(flagged).toContain('Conflict-of-Interest Disclosure');
     expect(flagged).toContain('We disclosed that this insurer pays');
 
-    const notFlagged = buildRecommendationReportHtml(BASE_DATA, 'EN');
+    const notFlagged = buildRecommendationReportHtml(BASE_DATA, 'EN', PRINTS);
     expect(notFlagged).not.toContain('Conflict-of-Interest Disclosure');
   });
 
   it('never renders internal governance metadata (drafter/approver/sender ids)', () => {
-    const html = buildRecommendationReportHtml(BASE_DATA, 'DUAL');
+    const html = buildRecommendationReportHtml(BASE_DATA, 'DUAL', PRINTS);
     expect(html).not.toContain('draftedBy');
     expect(html).not.toContain('approvedBy');
     expect(html).not.toContain('sentBy');
@@ -176,6 +207,7 @@ describe('buildRecommendationReportHtml', () => {
         },
       },
       'EN',
+      PRINTS,
     );
     expect(html).not.toContain('<script>alert(1)</script>');
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
@@ -191,6 +223,7 @@ describe('buildRecommendationReportHtml', () => {
         conflictOfInterestDisclosureText: '<img src=x onerror=alert(1)>',
       },
       'EN',
+      PRINTS,
     );
     expect(html).not.toContain('<img src=x onerror=alert(1)>');
     expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
@@ -200,6 +233,7 @@ describe('buildRecommendationReportHtml', () => {
     const html = buildRecommendationReportHtml(
       { ...BASE_DATA, commissionRatePercent: { toString: () => '<b>1</b>' } },
       'EN',
+      PRINTS,
     );
     expect(html).toContain('&lt;b&gt;1&lt;/b&gt;%');
     // A double-escape would turn "&lt;" into "&amp;lt;" — assert that
@@ -222,7 +256,7 @@ describe('buildRecommendationReportHtml', () => {
       insurerNameAr: 'الاتحاد للتأمين',
     };
 
-    const ar = buildRecommendationReportHtml(data, 'AR');
+    const ar = buildRecommendationReportHtml(data, 'AR', PRINTS);
     expect(ar).toContain('فرع التأمين');
     expect(ar).not.toContain('خط التأمين');
     expect(ar).toContain('الاتحاد للتأمين');
@@ -236,7 +270,7 @@ describe('buildRecommendationReportHtml', () => {
      */
     expect(ar).toContain('Property All Risks');
 
-    const en = buildRecommendationReportHtml(data, 'EN');
+    const en = buildRecommendationReportHtml(data, 'EN', PRINTS);
     expect(en).toContain('Al-Ittihad Insurance');
     expect(en).not.toContain('الاتحاد للتأمين');
   });

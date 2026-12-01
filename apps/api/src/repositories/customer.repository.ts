@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ONBOARDING_CONSENT_PURPOSE } from '../modules/customer/onboarding-consent.config';
 import { Prisma } from '@ibms/db';
 import type {
   Customer,
@@ -551,5 +552,27 @@ export class CustomerRepository {
       where: { customerId },
       orderBy: { createdAt: 'desc' },
     });
+  }
+
+  /**
+   * OWNER DECISION 167/8 — does this customer have a granted, un-withdrawn onboarding consent?
+   *
+   * ⛔ A COUNT, never the rows. The customer file needs one bit; returning the records would widen
+   * what a `customer.360-view.read` holder learns about a customer's consents, and that read is
+   * `consent.manage`'s.
+   *
+   * ⚠️ `withdrawnAt: null` rather than an `isActive` column — `ConsentRecord` has no such column,
+   * which a first version of this query assumed and the database refused by name.
+   */
+  async hasOnboardingConsent(customerId: string): Promise<boolean> {
+    const n = await this.prisma.client.consentRecord.count({
+      where: {
+        customerId,
+        purpose: ONBOARDING_CONSENT_PURPOSE,
+        granted: true,
+        withdrawnAt: null,
+      },
+    });
+    return n > 0;
   }
 }

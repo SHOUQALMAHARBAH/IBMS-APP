@@ -80,6 +80,17 @@ export const MAKER_CHECKER_ENTITY_LABEL = {
   Refund: 'endorsementRefundLabel',
   /** BROADER — the retention SCHEDULE, not one row of it. */
   RetentionScheduleItem: 'rdScheduleHeading',
+  /*
+   * OWNER DECISION 167/6 — the seventeenth pair's entity.
+   *
+   * ⛔ NO NEW WORD. `SLA_ENTITY_LABEL` below already points `ScreeningMatch` at this exact key,
+   * and pointing both maps at ONE key is what stops the same entity acquiring two words — the
+   * rule the six decision 41 already worded are annotated with at the top of this map.
+   *
+   * BROADER — the match REVIEW queue's own heading, not one match, and identically so in both
+   * maps for the same reason.
+   */
+  ScreeningMatch: 'smSanctionsMatchReview',
   Settlement: 'claimSettlementHeading',
 } as const satisfies Record<string, TranslationKey>;
 

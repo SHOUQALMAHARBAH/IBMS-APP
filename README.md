@@ -59,7 +59,7 @@ scaffold placeholder is gone, and login now lands on the home page.
 | Production deployment target | **TBD** — not decided yet, do not assume one |
 
 **Why Prisma 6, not 7:** Prisma 7 requires Node ≥20.19/22.12/24 and mandates a driver
-adapter (`@prisma/adapter-pg`) plus a `prisma.config.ts`. Node here is pinned at `20.19.0`
+adapter (`@prisma/adapter-pg`) plus a `prisma.config.ts`. Node here is pinned at `22.23.5`
 (see `.nvmrc`) — high enough to satisfy tooling engine requirements (e.g.
 `typescript-eslint`), but Prisma itself stays pinned at `6.19.3` in `package.json`
 deliberately: Node ≥20.19 makes Prisma 7 *installable*, not required. Don't bump the
@@ -250,15 +250,37 @@ already give).
   data. Decision 172 has no sentence for those reasons and decision 179 does not rule them,
   so they stay an EMPTY CELL.
 
-  **And what falls through to «حدث خطأ ما» is now counted, by owner decision 178.**
-  `scripts/measurements/domain-refusals.py` is the inventory: **940 4xx refusals carry a
-  reason across 916 api sources, in 704 distinct groups, and 455 of them in 413 groups reach
-  a reader as her #32** — 400, 403 and 422 all fall to `refusalSentence`'s `default` branch,
-  while 401 and 404 have sentences and a 409 gets #29, which is right for a concurrent edit
-  and wrong for a duplicate. ⚠️ **386 of those 413 groups are a SINGLE site and the hundred
-  largest cover only 31%**, so the answer sheet ruling 3 asks for is long and flat rather
-  than short. ⛔ **MEASURE ONLY — nothing is built from it until she ratifies the sentences**,
-  and the JSON is written only with `--json <path>` rather than committed, because a derived
+  **And what falls through to «حدث خطأ ما» is counted, by owner decision 178 — and it is a
+  GATE now rather than a measurement, by owner decision 180.**
+  `scripts/measurements/domain-refusals.py --check` is the inventory and the ratchet:
+  **461 refusals in the three statuses with no sentence, 26 carrying a code, and 435 in 393
+  groups still reaching a reader as her #32** — 400, 403 and 422 all fall to
+  `refusalSentence`'s `default` branch, while 401 and 404 have sentences and a 409 gets #29,
+  which is right for a concurrent edit and wrong for a duplicate. ⚠️ **390 of the 418 groups
+  are a SINGLE site and the hundred largest cover only 31%** — which is the measurement the
+  owner read before WITHDRAWING decision 178's answer sheet: **decision 180 ruling 1 hands the
+  refusal sentences to the engineer, per site, and ruling 4 records every one in
+  `docs/arabic-written-by-engineer.md`.** The uncoded figure **MAY ONLY FALL**, and the gate
+  also checks the api and web code lists against each other in BOTH directions and that the
+  register is in place.
+
+  ⚠️ **AND `scripts/from-empty.sh` PINS THE CATALOGUE TOTAL, THE PLATFORM-SCOPED COUNT AND THE
+  MAKER/CHECKER CONSTRAINT COUNT — three figures one batch can move together.** It is the fifth
+  place the total is fixed and the only one the others cannot see, because it counts what a
+  database reaches FROM NOTHING. ⛔ Moving only the pin CI printed is how a second red run happens:
+  on 2026-11-30 three rulings minted one code each, and the three pins failed across two runs.
+
+  🔴 **AND THE REPORT CALLED A REPAIRED SITE LOST, WHICH IS THIS GATE'S OWN LESSON ONE LAYER
+  UP.** It printed «172: NOT COVERED — the reason is LOST» on every uncovered STATUS, including
+  on a group that now carries a code AND a sentence: that line is true of decision 172's
+  thirty-four FIELD sentences and says nothing about decision 180's per-site map, so 26
+  repaired groups were described as lost. A second line now names the mechanism that covers
+  each group. ⚠️ The matcher had already made the same mistake once — it looked for
+  `{ code: 'X' }` while `refusal()` puts the code FIRST, so every converted site scored as
+  uncoded while the gate reported green. **A gate that cannot see the repair reports the repair
+  as the regression**, and the REPORT is the harder place to notice it, because nothing fails.
+
+  ⛔ And the JSON is written only with `--json <path>` rather than committed, because a derived
   artifact that goes stale is the one somebody reads instead of re-running.
 * **A screen never discriminates on the api's PROSE either.** `/settings/email`
   recognised «this deployment has no OAuth application» by `message.includes(...)`, so
@@ -429,7 +451,9 @@ lands, per `meta/context/policy-lifecycle.md` and `meta/context/claims-lifecycle
 
 ## Prerequisites
 
-- Node `20.19.0` (`nvm use`, or match `.nvmrc`)
+- Node `22.23.5` (`nvm use`, or match `.nvmrc`) — raised from `20.19.0` on 2026-11-30;
+  `.nvmrc` is the single switch every workflow reads, so nothing under `.github/` names a
+  version
 - Docker (for Postgres locally, and for building the app images)
 
 ## Getting started
@@ -897,6 +921,7 @@ its own `.claude/` rather than relying on `ibms-brain/.claude/`:
 | `python scripts/measurements/four-states.py [<screen>…]` | **A MEASUREMENT, NOT A GATE.** Rules 1 and 3 per screen: which of the four non-data states each has, and every form/table offset so rule 1 can be read per PAIR. **Supersedes `b7-survey.py` for rule 1**, because it tells a CREATE form from a FILTER form and compares them separately — the distinction that hid two real violations. Its header carries four false-positive classes, every one found by READING rather than by the script: a table inside a rendering helper above `export default`, an error state not named `loadError`, a state living in a child component, and the filter-masks-create case. It follows local component imports one level deep, which fixes the empty-state count without making it reliable — a state two components down is still invisible |
 | `python scripts/measurements/load-error-way-forward.py` | **GATED** (via `apps/web/test/screen-copy.test.ts`). Rule 3's fourth state is TWO things — "something went wrong" AND the way to retry — and only the first half had ever been measured. Every load-error message must name a way forward in BOTH languages; 109 of 109 do. **Zero screens in the app have a retry CONTROL**, so the sentence is the only way forward there is. Its first version keyed on the shared `commonTryAgain` and reported 4 of 102 — true and useless, because 98 screens use a screen-specific key and almost all say "try again" in their own words |
 | `npm run check:unreachable-routes` · `npm run check:unreachable-routes-by-verb` | **BOTH ARE CI GATES** (exit non-zero). `ci.yml` runs each script's `--check` DIRECTLY, as the `frontend` steps *Screen pass — no route unreachable by path* and *… by method*. **NOT through `npm run check:screen-pass`** — that is the LOCAL chain, and `ci.yml` names the scripts itself, so the two lists must be kept in step by hand. **CORRECTED 2026-11-05, AND THE CLAIM THAT STOOD HERE WAS IN THREE PLACES.** This row said *"A MEASUREMENT, NOT A GATE — nothing runs it automatically"*, and both scripts opened with the same sentence. All three were true when written and became false when the scripts were wired into `check:screen-pass`. A file — or a README row — telling its reader a check is harmless while CI fails on it is the worst version of a stale claim, because these are exactly what somebody opens to find out why a build went red. The reasoning behind the old sentence was sound and is kept where it belongs: it needed **four corrections** before it stopped reporting live screens as unreachable (nested template literals put all six dashboards in the list), so **read the OUTPUT rather than the count**, and the protection against that history is the non-vacuity FLOORS on both sides plus budgets gated in BOTH directions — not the absence of a gate. **FOUR FIGURES, NOT TWO.** By path: **16 routes across 8 controllers** addressed by no web code at all — 13 across 7 until 2026-11-11, when module 1's three `/legal-values` routes landed with no screen above them, then 16 across 8, then 17 across 9 on 2026-11-14 when OWNER DECISION 131's dismissal route landed with no BUTTON above it. **🔴 AND THAT RISE HAS HAPPENED TWICE, WITH THE SAME CREDITOR BOTH TIMES: ONE RATIFIED ARABIC WORD.** Decision 131 names two ways an office decides — grant the code to a role, or rule on it without granting — and the first needs no control at all, because the grant IS the existing matrix checkbox. The second needed a button, and the button needed a label no decision then contained; decision 125's rule is that a word is sliced from text already shipping ON THAT SAME SCREEN or it is hers, and the permission matrix shipped nothing meaning *the office looked at this and chose not to grant it*. **PAID 2026-11-15: OWNER DECISION 134 ratified «إزالة علامة جديدة», the button shipped, and the figures came back to 16 and 8.** Raised again the same day to 17 and 9 by decision 139's evidence route, built and enforced with no control above it because «إرفاق المراسلة» shipped nowhere and composing «إرفاق» with «المراسلة» is the one thing decision 125 forbids. **PAID 2026-11-16: OWNER DECISION 143 ratified that label, the button shipped on the marked exemption, and the figures are 16 and 8 again.** **AND RAISED AND PAID A THIRD TIME ON THE SAME DAY:** OWNER DECISION 142's `GET /documents/:id/content` shipped built and enforced with no download control, because «تنزيل» ships on seven sibling buttons and «الملف» on that screen's own column heading — and joining two shipped words into a third is what decision 125 forbids. OWNER DECISION 148 ratified «تنزيل الملف», the button shipped, and **the DOWN direction failed on the commit that wired it**, naming both figures to lower — for the third creditor in three days. **AND RAISED A THIRD TIME THE SAME DAY, TO 17 AND 9, BY THE SAME KIND OF DEBT:** OWNER DECISION 142's `GET /documents/:id/content` reads a stored certificate back byte-for-byte with its sha256 in a header — built, enforced on `document.read`, and with no DOWNLOAD BUTTON above it, because «تنزيل» ships on nine sibling screens and «الملف» on this one, and joining two shipped words into a third is exactly what decision 125 forbids. ⚠️ **No criterion of hers is unmet by its absence**, which is why the route ships rather than waiting: criterion 3 asks that the STAMP show on the screen that displays the certificate and it does, and criterion 1 asks that the file be readable back and it is. ⛔ The alternative in both cases was to delete the route, which would drop half a decision to satisfy a gate — leaving an administrator who has decided NOT to grant a code with no way to say so, and an exemption marked «بلا إثبات» that no employee could ever clear. **AND THE DOWN DIRECTION IS WHAT MADE EACH OF THOSE A DEBT RATHER THAN A HOPE**: the gate FAILED on the commit that wired each button, naming both figures to lower. **And note what the PAIR of figures says that neither alone could**: the legal-values move added THREE routes in ONE new controller; each of these added ONE route to an OLD controller that was fully reached before, so the controller count moved with the route count — and a controller keeping a second unreached route would have moved one figure and not the other, which is a different codebase. That rise is DELIBERATE and the budget moved WITH its reason and its owed-back condition: the legal-values screens ship only once the owner has ratified every Arabic string on them, and the budget returns to 13 and 7 in the commit that lands them. **The DOWN direction failing is what makes that a debt rather than a hope** — wire the screens and leave the budget at 16 and the gate names it. By verb: **9** addressed by path but not by method — the half the by-path pass is structurally blind to, because it is verb-agnostic. And, new on 2026-11-05, **9 by path and 18 by verb addressed ONLY from inside a client helper nothing calls**. **THAT THIRD CLASS WAS A BLIND SPOT DECLARED IN PROSE FOR WEEKS**: both scripts read the path and verb out of every resolvable call site INCLUDING the one inside a helper's own declaration, so a route counted as REACHED the moment a helper addressed it — measured, writing `clearFinancialStrengthRating` and nothing else took the by-path count 14 → 13 before any screen called it. The blind spot was written down in a comment in each file, which a reader of `--check` output never sees, while the gate printed *at its declared budget* and stopped. **`PATCH /insurers/:id` IS THE PROVEN CASE AND IT LANDS IN THE VERB-AWARE PASS ONLY** — `insurers/*` reads as addressed by path because `GET /insurers/:id` genuinely is — which is why fixing the by-path pass alone would have left it invisible, and why the verb-aware figure is the one to read first. A rise in that bucket is a client function written with no control; a fall is one wired or deleted, and the two are different facts from *nobody wrote a client*, which is why they are four budgets rather than one total |
+| `npm run check:screen-permissions` | **THE SCREEN → CODES MAP IS STILL WHAT THE CODE SAYS** (exits non-zero). 🔴 OWNER DECISION 171 puts «أعطِ الشاشة كاملة» on the roles screen — one control grants a screen WHOLE and another takes it away — and says the map it works over is **derived from the code**, with a guard that fails if a page's code is missing from it. ⚠️ **171 has no paper in `docs/` yet**: its content reached this repository inside the owner's own work order, and the citation is DECLARED in `decision-index-fit.py`'s `KNOWN_MISSING`, which goes red the day the paper lands. **HALF THE MAP COULD BE DERIVED AT RUNTIME AND HALF COULD NOT**, which is why there is a generator at all: `destinations.ts` is data, so a screen's sidebar gate can simply be read — but a screen's CONTROLS ask `hasPermission(user, '…')` inside React components, and a component's source is not a value the browser can inspect. ⟶ `scripts/generate-screen-permission-sets.mjs` writes `apps/web/lib/admin/screen-permission-sets.generated.ts` (**86 screens, 212 code slots**) and `--check` is this gate. **MEASURED BEFORE IT WAS BUILT, and the measurement is why the set is the UNION rather than the gate**: 107 pages, 86 with a sidebar entry, and **23 screens asking for codes BEYOND their gate — 42 (code, screen) pairs**. `/invoices` is the clearest, gated on `client-accounting.read` alone with two collection controls on `receipt.record` and `remittance.record` — the pair message 57 found rendering a button that could only 403. Granting the gate alone would hand a reader the page and none of its buttons, which is decision 170's own defect one level up. ⚠️ **AND 21 PAGES HAVE NO SIDEBAR ENTRY** — `/opportunities/[id]` asks about THIRTY codes — so each folds into the longest destination href that prefixes it, and a page that folds nowhere is REPORTED by the generator rather than dropped. **THE GUARD IS TWO DERIVATIONS AGREEING, DELIBERATELY**: this `--check` regenerates and compares, and `apps/web/lib/admin/screen-permissions.test.ts` walks the pages ITSELF and asks the question directly — because *a generator's output is not evidence about the generator*, the rule `generate-role-permissions-fixture.mjs` learned by silently dropping an export 86 spec files imported. A `--check` that re-runs the same code proves only that nobody hand-edited the output. **Plant: `remittance.record` removed from `/invoices` reds BOTH, the page walk naming «/invoices asks 'remittance.record', missing from /invoices».** ⛔ **AND THE MAP IS NOT A SUBSCRIPTION** — the control ticks boxes at the moment it is pressed and stores nothing, so a code added to a screen next month lands with no roles (decision 131) rather than joining every role that took the screen before it existed; the test asserts that as the ABSENCE OF A MECHANISM, reading the module's own source and proving it free of `localStorage`, `fetch`, `useState` and `apiFetch`. ⚠️ **Three screens have no codes at all and are listed BY NAME with each reason** — `/` (every signed-in reader), `/company-record` (gated on the ORGANIZATION TYPE) and `/settings/security` (deliberately ungated, because it is where a reader enrols in MFA) — so a FOURTH appearing there is a screen that lost its gate. ⚠️ **An empty set emits `codes: []` on one line**, because the first version emitted a blank line inside the brackets and prettier would have reflowed it, turning this gate red on FORMATTING rather than on a real change |
 | `npm run check:dead-helpers` | **THE DEAD-HELPER MATCHER STILL BEHAVES AS DECLARED** (exits non-zero; part of `npm run check:screen-pass`, **ordered BEFORE the two reachability gates that consume it**, so a broken module says so rather than letting them print a plausible wrong number). **IT IS NOT IN `ci.yml` AND THAT IS SAID RATHER THAN IMPLIED**: measured 2026-11-05, `ci.yml` does not call `check:screen-pass` at all — it names six `npm run check:*` scripts plus a handful of measurement scripts directly — so the two consumers are CI gates and this self-test is local only. **A `ci.yml` step is OWED and is the owner's to land**: the push authenticates as an OAuth App without `workflow` scope, which is why the two steps that landed on 2026-10-30 were edited in the browser. Until then this is the unwired-script state this repository already records against itself. `scripts/measurements/dead_helpers.py` answers one question — *is this exported client helper's name referenced anywhere outside its own declaration, under any name it can be imported as?* — and **that needs no call graph**, which is the measurement that decided the approach. Both reachability scripts decline cross-file resolution because it *"would need a real import graph"*, and they are right for THEIR question: resolving what a path IS means following values across modules. This one is name-reachability, and in ES modules a name can be renamed in exactly three textual places — `import { X as Y }`, `export { X as Y }`, and `import * as ns`. **All three were MEASURED rather than assumed**: across `app`/`components`/`lib` there are **0 namespace imports**, **0 `lib/**` re-exports** (the one barrel re-exports sibling components), and **exactly 2 aliased imports**. So one mechanism is live and resolving it is ten lines — and the module **ASSERTS the two absent ones**, raising the day either appears, because the alternative is reading a live helper as dead, which in a gate is a red build on a correct tree. **ITS BIAS IS STATED AND IS NOT TASTE**: LIVE when in doubt. Under-reporting leaves the gates where they already were — an upper bound — while over-reporting invents a failure, and those costs are not symmetric. **THE GUARD IS A `--self-test` OVER 6 PLANTED INPUTS, NOT A COUNT FLOOR**, because a count floor goes stale the moment the work it guards gets done: `FLOOR = 10` once guarded a real 26 and then refused a correct tree at 9. The planted set covers both directions including the one real false positive a hand triage of all 21 rows actually found — a helper called under an alias — and the case a comment creates, since a name in a comment is not a call. **ALL 21 ROWS WERE READ BY HAND on 2026-11-05: 1 CALLED, 1 MENTIONED-ONLY, 19 ABSENT.** The MENTIONED-ONLY row is `updateInsurer`, whose only two occurrences in `apps/web` were the comments recording its absence — so the file documenting the defect is what made a name-counting matcher read it as used. **AND THE FIRST RUN DISPROVED A SPOT-CHECK THE OLD INSTRUMENT HAD RECORDED ABOUT ITSELF**: `listSlaHolidays` was written down as dead code whose route *"is still perfectly reachable, through that other helper"*. It is not — `getHolidayYear` addresses `GET /sla/holidays/year/:year`, a different route — because the spot-check compared helper NAMES rather than the paths they address. `dead-client-helpers.py` is the hand-triage view and **carries no matcher of its own any more**: a question measured twice is this repository's own recorded defect, the em-dash script having been written twice and the two copies answering 145 against 91 |
 | `npm run db:studio` | Prisma Studio (dev DB) |
 | `npm run db:seed` | **It also gives EVERY organization a default branch and a default department (item 1 half b), by sweeping `organization.findMany()` rather than naming ids — the call that named ids sat inside an `if (!existing)` branch, was unreachable on every seeded database, and produced nothing for days. `from-empty.sh` asserts it as a ZERO: organizations with no branch = 0. Re-run after changing seeded data and MEASURE THE DELTA — the last two runs touched only Branch +3, Department +3 and SlaHoliday +8, leaving users, customers, policies, audit rows and the one paired authenticator untouched.** Seed the dev DB — the default office's roles + the global permission catalogue (`packages/db/prisma/seed.ts`), idempotent. Roles are OFFICE-SCOPED as of 2026-09-18; a role name is unique per `Organization`, not globally |
@@ -1160,6 +1185,106 @@ supplied by the UPLOADER (`document.service.ts`, `create-document-version.dto.ts
 issued certificate is stored as a file with a `Document` row carrying the renewal stamp, and that
 until a storage service exists **the bytes live in the database itself** — which makes it a new
 capability rather than a column. Not built; it ships with decision 128, whole or not at all.
+
+🔴 **A SHORTLISTED INSURER IS NOT A SENT REQUEST — OWNER DECISION 167/11, 2026-11-30.**
+`RFQInsurer.status` starts `READY_TO_SEND` («جاهز للإرسال») and `sentAt` is **NULL** until an
+officer presses «وضع علامة أُرسل» for **that company** (`POST /rfq-insurers/:id/mark-sent`).
+Before this, shortlisting an insurer recorded the request as SENT to them at that second, so every
+figure built on «sent» — the follow-up clock, the insurer response time, the performance report —
+started at the moment of SHORTLISTING.
+
+Three things somebody touching this has to know:
+
+- ⛔ **`sentAt` is nullable and `RFQInsurer_sent_carries_its_time` makes the pairing structural**:
+  `READY_TO_SEND` ⟺ no send time, every other status ⟺ a send time. A direct insert naming a
+  status must name the time — thirteen api e2e fixtures did not, and the column DEFAULT that used
+  to cover them is gone.
+- ⛔ **SENT is not a target of `POST /rfq-insurers/:id/transition`.** Reaching it there would
+  produce the status with no send time, which is the one state the constraint exists to refuse.
+- ⛔ **A quote cannot be captured against an unsent row** (`QUOTE_NEEDS_A_SENT_REQUEST`), and the
+  capture does NOT auto-mark the request sent: that would record a send which may never have
+  happened. ⚠️ Art. 15/d still counts the **shortlist**, not the marked-sent set — the minimum is
+  about how many companies the request GOES to, decided at creation.
+
+🔴 **AND CLEARING A SANCTIONS MATCH AS A FALSE POSITIVE TAKES TWO PEOPLE — OWNER DECISION 167/6,
+2026-11-30.** It is the **seventeenth** maker/checker pair: one holder of `sanctions-pep.screen`
+records «مطابقة خاطئة» with the basis (`POST /screening/matches/:id/propose-clearance`) and a
+SECOND records it, or a COMBINED office does both with a declared act.
+
+- ⛔ **The CLEARANCE only.** A CONFIRMED match keeps the customer escalated and is the
+  conservative outcome; requiring two people for it would leave a one-officer office unable to
+  record a real hit.
+- ⚠️ **Both halves are `sanctions-pep.screen`** — there is no second sanctions code, and minting
+  one would land it with no roles (decision 131), leaving nobody able to clear a match. The
+  consequence is recorded at `checker-roles.config.ts`: the DETECTIVE signal cannot fire for this
+  pair, and `/settings/roles`'s dual-control table is what tells an office it is one person short.
+- ⚠️ **A proposal can be WITHDRAWN, by its own author alone.** Without that, the wrong officer
+  recording a false positive in a two-person office strands the match for good.
+
+🔴 **AND `check:error-sentences`' ZERO WAS TRUE OF `.message` AND NOT OF THE PRODUCT — measured
+2026-11-30.** `raw-server-text.py` counts `.message` reads and its budget is zero, so decision 172
+read as finished. It was not: `/vendors/[id]` rendered `readiness.reasons.join(" ")` — the api's own
+ENGLISH sentences — inside `vendNotReadyWithReasons: 'غير جاهز: {reasons}'`, and that census saw
+nothing, because those reasons ride a **200 body**.
+
+⟶ `scripts/measurements/server-prose-in-body.py` is the other half, wired into
+`check:error-sentences`. It censuses every place a screen JOINS a server-sent array into visible
+text and requires each to be declared **VOCABULARY** (codes, catalogue names, the office's own
+words) or **PROSE** (sentences the server composed). 25 sites; the broker-facing PROSE budget is
+**1** and may only fall.
+
+- ⛔ **The kind is DECLARED, not detected.** «Contains a space» fails on
+  `record.licensedCategories`, which joins «تأمين الحريق والأخطار الإضافية»; «ends in a full stop»
+  would have passed `health.thresholdProblems`.
+- ⚠️ **The one broker-facing survivor is `KycQueue`'s `hold.configurationProblems`** — sentences
+  naming environment variables, on the queue a KYC officer works all day. NOT translated: her
+  sentences are a broker's and these are a deployer's, so what that officer should be told when
+  the hold policy is misconfigured is a **ruling**, not a build.
+
+🔴 **AND THE OFFICE MANAGER MAY BE THE DATA PROTECTION OFFICER, WITH A WARNING AND A WRITTEN
+REASON — OWNER DECISION 167/2, 2026-11-30.** The system warns in yellow, records an
+acknowledgement AND a reason, and refuses nothing. ⚠️ The last three words of her ratified sentence
+(«واكتب السبب») reverse a judgement this schema had recorded — that a reason box here would be
+answered «I am one person» every time and become wallpaper. `dpoManagerCombinedReason` joins the
+all-or-none CHECK, so a declaration is **five columns or none**. ⛔ The legal adviser's own written
+answer still says the combination is impermissible, and that departure stays recorded in
+`dpo-designation.config.ts` and `docs/deferred-register.md` — nobody should read this system as
+compliant on the point.
+
+🔴 **AND AN ACTIVE CUSTOMER WITH NO ONBOARDING CONSENT IS WARNED ABOUT ON THEIR FILE — OWNER
+DECISION 167/8, 2026-11-30.** Yellow, above the consent control, and ⛔ it blocks nothing.
+⚠️ Measured on dev the day it shipped: **697 active customers, 0 with a granted `KYC_AML`
+consent** — so it fires on every active file in the demo, which is the warning working rather than
+being noisy. The flag is a BOOLEAN on the customer's own payload, because `GET /consent-records` is
+`consent.manage`'s and four holders of `customer.360-view.read` do not have it.
+
+🔴 **A DOMAIN REFUSAL TRAVELS AS A CODE AND ARRIVES AS AN ARABIC SENTENCE — OWNER DECISIONS 178
+AND 180, 2026-11-30. AND THE COUNT IS NOT YET ZERO.**
+
+`apps/api/src/common/domain-refusal-codes.ts` declares the codes and a `refusal(code, message,
+params)` helper (so `tsc` refuses an undeclared code at the throw); `apps/web/lib/i18n/domain-refusal.ts`
+maps each to the sentence the engineer wrote for it. ⛔ The code travels and the sentence never
+does — nothing on a screen may discriminate on the api's prose.
+
+**Measured 2026-11-30, and `npm run check:error-sentences` prints it on every run: 460 refusals sit
+in the three statuses decision 172 has no sentence for; 25 carry a code; 435 in 393 groups do
+not,** and reach a broker as «حدث خطأ ما». The budget may only fall.
+
+- ⚠️ **The mechanism is complete; the remainder is 393 sentences.** Every conversion is now a
+  one-line `refusal(...)` wrap plus a sentence for that site.
+- ⚠️ **A parametrised sentence is not a generic one** — that is decision 172's own device. A family
+  shares a sentence only where the SLOT carries the specific fact; where it cannot, the site gets
+  its own code (all seven legacy-import refusals do).
+- ⛔ **Six refusals carried a code before this** and have their own screen treatment; the gate
+  counts them as coded and does not demand them in the two lists.
+
+🔴 **AND THE ARABIC FOR A REFUSAL IS THE ENGINEER'S NOW — OWNER DECISION 180, 2026-11-30.** The
+standing rule against inventing an Arabic word is amended for **refusal and error sentences and
+the small labels attached to them**, and decision 178's answer sheet is withdrawn. Every sentence
+written under it is recorded in
+[`docs/arabic-written-by-engineer.md`](docs/arabic-written-by-engineer.md) — site, cause, sentence
+— for the owner's final walk. ⛔ The amendment stops there: legal article text, decided terms,
+customer-facing printed paper and anything already ratified stay hers.
 
 🔴 **AND `POST /auth/signup` IS CLOSED IN PRODUCTION — OWNER DECISION 140, 2026-11-15.** It was
 `@Public()` and protected only by arithmetic: `soleOrganizationIdOrThrow` refuses while the
