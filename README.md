@@ -41,7 +41,10 @@ claims, finance, service, compliance/risk, management, supporting ops) and Parts
 checklist is **complete** — all seven items closed, each guarded by a test that fails when
 the property stops holding. See `docs/scope-and-gaps.md` § Scope status
 for the full picture and its § Known gaps for the
-deferred edges of each built item; `meta/context/data-model.md` in ibms-brain is the
+deferred edges of each built item; **`docs/closure-b-41-text-items-measured.md` is the
+measured state of closure B's 41 text items as at 2026-12-02** — read it before building
+any of them, because six are already done and ten cannot be settled by a grep;
+`meta/context/data-model.md` in ibms-brain is the
 logical data model this is built against. A minimal signed-in navigation shell (a sidebar
 plus a `Welcome` landing at `/`) ties the built screens together; the original `/`
 scaffold placeholder is gone, and login now lands on the home page.
