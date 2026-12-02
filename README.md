@@ -718,6 +718,12 @@ Three things to know before changing it:
    files named after the shell rather than after `/leads`. ⟶ Use
    `e2e/support/leads-pipeline-fixture.ts`, which is the one home for that shape.
 
+   🔴 **AND `as LeadBody[]` ON THAT BODY IS A CAST, NOT A CHECK.** Three api e2e specs read the
+   old array shape and threw at `.every` / `.find` — `tsc` cannot see it, exactly as it cannot see
+   `apiGet<T>` on the web side. ⚠️ And a spec wanting a CONVERTED or DISQUALIFIED lead must read
+   `GET /leads/:id`: the list defaults to «كل المفتوحين», which excludes every terminal stage by
+   construction.
+
    🔴 **AND AN e2e THAT WRITES TO `OwnerTransfer` OR `LeadStageTransition` MUST DISABLE THEIR
    APPEND-ONLY TRIGGER TO CLEAN UP.** Both raise P0001 on a DELETE, by design and proven in their
    own migrations. Measured 2026-12-02: one unguarded `deleteMany` in a teardown threw on the

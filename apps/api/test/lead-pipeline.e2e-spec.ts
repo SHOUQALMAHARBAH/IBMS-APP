@@ -186,8 +186,28 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
 
     // ── THE SECOND OFFICE IS STOOD UP LAST ───────────────────────────────────────────────────
     await standUpSecondOffice(ORG_B_ID, `Lead Pipeline Office B ${SUFFIX}`);
-    const foreignUser = await rawPrisma.user.findFirstOrThrow({
-      where: { organizationId: ORG_B_ID },
+    /*
+     * 🔴 OFFICE B'S USER IS CREATED HERE, BECAUSE `standUpSecondOffice` DOES NOT MAKE ONE.
+     *
+     * The first version read `user.findFirstOrThrow({ where: { organizationId: ORG_B_ID } })` and
+     * CI answered «No record was found»: that helper creates the Organization and the
+     * office-administrator ROLE — *«every office needs a route to user administration»* — and no
+     * user at all. ⚠️ An assumption about a fixture helper, which only a run against a real
+     * database can refute.
+     *
+     * ⛔ NO ROLE ASSIGNMENT AND NO LOGIN: this user exists only to OWN a lead, so that office A's
+     * reader can be shown not to see it. A session here would be a session this spec never uses.
+     */
+    const bcrypt = await import('bcryptjs');
+    const foreignUser = await rawPrisma.user.create({
+      data: {
+        organizationId: ORG_B_ID,
+        email: `pipeline-foreign-${SUFFIX}@ibms.test`,
+        fullName: 'Office B officer',
+        passwordHash: await bcrypt.hash('not-used-by-this-spec', 12),
+        isActive: true,
+        mustChangePassword: false,
+      },
       select: { id: true },
     });
     const foreign = await rawPrisma.lead.create({
@@ -227,8 +247,15 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
       where: { id: TEST_ORGANIZATION_ID },
       data: { leadStaleAfterDays: originalThreshold },
     });
-    await removeSecondOffice(ORG_B_ID);
+    /*
+     * ⚠️ THE APP CLOSES FIRST, which is `second-office.ts`'s own stated order —
+     * «`removeSecondOffice(id)` in `afterAll`, after `app.close()`». An app still holding sessions
+     * in office B is an app holding rows the sweep is about to remove. ⟶ Corrected here for the
+     * same reason it was corrected in `owner-transfer.e2e-spec.ts`: the two must not disagree
+     * about an order the protocol already fixes.
+     */
     await app?.close();
+    await removeSecondOffice(ORG_B_ID);
   });
 
   it('⚠️ the fixture really built two offices, or every assertion below is vacuous', async () => {

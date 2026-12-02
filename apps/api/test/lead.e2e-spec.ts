@@ -288,7 +288,17 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
         .set(bearer(officerA.accessToken))
         .expect(200);
 
-      const leads = res.body as LeadBody[];
+      /*
+       * 🔴 THE PAGED ENVELOPE, NOT A BARE ARRAY — owner message 66 §3 changed this read's shape
+       * (decision 166 ruling 7's server counts and «راكد» threshold travel with the rows). This
+       * spec went on casting to `LeadBody[]`, and a cast is not a check: the TYPE said array, the
+       * value was an object, and `leads.every` threw at the first call. ⚠️ `apiGet<T>` is a CAST
+       * on the web side for the same reason and the recorded lesson is the same one.
+       *
+       * ⛔ The ASSERTIONS are unchanged: both are about the ownership filter, which is what this
+       * block is for, and neither cared how the rows were wrapped.
+       */
+      const leads = (res.body as { items: LeadBody[] }).items;
       expect(leads.every((l) => l.ownerUserId === officerA.userId)).toBe(true);
       expect(leads.some((l) => l.fullName === 'Owned By B')).toBe(false);
     });
@@ -323,7 +333,17 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
         .set(bearer(manager.accessToken))
         .expect(200);
 
-      const leads = res.body as LeadBody[];
+      /*
+       * 🔴 THE PAGED ENVELOPE, NOT A BARE ARRAY — owner message 66 §3 changed this read's shape
+       * (decision 166 ruling 7's server counts and «راكد» threshold travel with the rows). This
+       * spec went on casting to `LeadBody[]`, and a cast is not a check: the TYPE said array, the
+       * value was an object, and `leads.every` threw at the first call. ⚠️ `apiGet<T>` is a CAST
+       * on the web side for the same reason and the recorded lesson is the same one.
+       *
+       * ⛔ The ASSERTIONS are unchanged: both are about the ownership filter, which is what this
+       * block is for, and neither cared how the rows were wrapped.
+       */
+      const leads = (res.body as { items: LeadBody[] }).items;
       expect(leads.some((l) => l.fullName === 'Manager Visible')).toBe(true);
     });
 

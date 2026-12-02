@@ -235,13 +235,23 @@ describe('Prospect management (e2e) — backlog Part C #2', () => {
       expect(prospect.salesOwnerUserId).toBe(owner.userId);
       expect(prospect.status).toBe('qualifying');
 
-      // The Lead itself is now terminal.
-      const leadsRes = await request(app.getHttpServer())
-        .get('/leads')
+      /*
+       * The Lead itself is now terminal.
+       *
+       * 🔴 READ BY ID, AND THE LIST WOULD NOW BE WRONG TWICE OVER. Owner message 66 §3 made
+       * `GET /leads` answer a paged ENVELOPE, so `.find` on the body threw — and even with that
+       * fixed the list defaults to stage «كل المفتوحين», which EXCLUDES
+       * `CONVERTED_TO_PROSPECT` by construction. A converted lead is not in the open list, which
+       * is the whole point of decision 166's strip.
+       *
+       * ⟶ `GET /leads/:id` answers the one record whatever its stage, and it is the stronger
+       *   assertion besides: it cannot pass because a filter happened to include the row.
+       */
+      const leadRes = await request(app.getHttpServer())
+        .get(`/leads/${leadId}`)
         .set(bearer(owner.accessToken))
         .expect(200);
-      const lead = (leadsRes.body as LeadBody[]).find((l) => l.id === leadId);
-      expect(lead?.status).toBe('CONVERTED_TO_PROSPECT');
+      expect((leadRes.body as LeadBody).status).toBe('CONVERTED_TO_PROSPECT');
     });
 
     it('rejects converting the same lead twice', async () => {
