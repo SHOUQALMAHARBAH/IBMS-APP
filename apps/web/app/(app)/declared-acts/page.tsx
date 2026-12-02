@@ -30,6 +30,7 @@ import {
   Tr,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { declaredActReportLine } from '../../../lib/compliance-risk/declared-act-report-line';
 import { formatDateTime, formatNumber } from '../../../lib/i18n/format';
 import {
   declaredActsReasonStyle,
@@ -261,10 +262,26 @@ export default function DeclaredActsPage() {
 
       {view !== null && view.rows.length > 0 ? (
         <>
+          {/*
+            * 🔴 OWNER DECISION 173 ROW 21 — «تقرير المكتب», AND IT REPLACED AN ENGINEER SENTENCE
+            * AT THIS EXACT SITE.
+            *
+            * §2.3 of this message rendered `declaredActsTotal: '{count} إقراراً'`. Her row 21 says
+            * more: it names the period and carries the second figure, so a reader learns that four
+            * declarations were made across three acts rather than only that there were four.
+            *
+            * ⚠️ NOT A `t(...)` CALL. Her sentence holds «{العدد}» TWICE and `translate` is
+            * `replaceAll` over a params object — one name, one value, both slots the same number.
+            * `declaredActReportLine` fills them positionally; see its header for why the token was
+            * not renamed.
+            *
+            * ⛔ AND BOTH FIGURES COME FROM THE SAME READ AS THE ROWS BELOW, with the same four
+            * filters applied on the server. A reader who has filtered to one employee sees that
+            * employee's rows, and this line counts the same set — the alternative is a sentence
+            * about a set nobody can see, under the same heading.
+            */}
           <p style={legalValuesIntroStyle} data-declared-acts-total="true">
-            {t('declaredActsTotal', {
-              count: formatNumber(view.total, language),
-            })}
+            {declaredActReportLine(language, view.total, view.distinctActs)}
           </p>
           <Table data-declared-acts-table="true">
             <thead>

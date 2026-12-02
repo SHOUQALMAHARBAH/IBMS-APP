@@ -219,7 +219,46 @@ const OFFICES = [
   },
 ];
 
+/**
+ * 🔴 OWNER DECISION 173 ROW 22 — the platform-wide declaration total, mocked by DEFAULT.
+ *
+ * Three counts with no office attached to any of them. Distinct values so a test cannot pass by
+ * reading the wrong one.
+ */
+const DECLARED_ACT_TOTAL = { declarations: 12, acts: 9, offices: 3 };
+
+/**
+ * ⚠️ THE SUB-ROUTE IS REGISTERED SEPARATELY AND EXACTLY, which is why it is safe here.
+ *
+ * `/provider/offices/declared-act-total` does NOT match the exact-path handler below it — these
+ * are string paths, not globs. Had the offices handler been written with a trailing wildcard, as
+ * the comment there warns about for a different reason, it would have swallowed this sub-route and
+ * served the OFFICE ARRAY to a screen expecting three counts. Message 65 §5 recorded that exact
+ * shape: a glob-prefixed `/opportunities` path answered `/opportunities/:id/file` with the LIST
+ * page — a 200 of the wrong body, so the screen crashed on the first property access and its
+ * `catch` never ran.
+ */
+async function mockDeclaredActTotal(page: Page, total: unknown = DECLARED_ACT_TOTAL) {
+  await page.route(
+    'http://localhost:4000/provider/offices/declared-act-total',
+    (route) => route.fulfill({ status: 200, json: total }),
+  );
+}
+
 async function mockOffices(page: Page, offices: unknown = OFFICES) {
+  /*
+   * Owner decision 173 row 22's read is mocked for EVERY test, not only the ones about it.
+   * Unmocked it reaches a server that is not running, and the screen would render its
+   * «تعذّر تحميل الرقم المجمّع» branch on every other test in this file — a load error standing
+   * permanently on a screen nobody was testing for it, which is how a real one stops being
+   * noticed.
+   *
+   * ⚠️ REGISTERED FIRST, so a test that wants a different total can register its own handler
+   * afterwards: Playwright prefers the LAST matching handler, a property this repo has been bitten
+   * by in the other direction (a catch-all added after `/auth/me` answered `/auth/me`, and
+   * `AppNavbar` then crashed in `initialsFrom(undefined)`).
+   */
+  await mockDeclaredActTotal(page);
   // Named with the API ORIGIN: a bare `**/provider/offices` could also match a page path that
   // shares the noun, and Playwright would then serve the mocked JSON as the document — item (e)
   // was bitten by exactly that and the page rendered raw JSON with no error.
@@ -443,6 +482,8 @@ const INVITE_CODES = [
  * count nobody decided. This one depends on the state the test is about.
  */
 function mockOfficesAroundInvitation(page: Page) {
+  // Owner decision 173 row 22 — see `mockOffices` for why every test in this file mocks it.
+  void mockDeclaredActTotal(page);
   const state = { invited: false };
   const ready = page.route('http://localhost:4000/provider/offices', (route) =>
     route.fulfill({
@@ -1051,4 +1092,97 @@ test('an office with NO bar shows no such line at all', async ({ page }) => {
   await expect(
     page.locator(`[data-may-not-issue="${OFFICES[0].subdomain}"]`),
   ).toHaveCount(0);
+});
+
+/*
+ * 🔴 OWNER DECISION 173 ROW 22 — «رقم مجمّع من كل المكاتب، بلا أسماء ولا تفاصيل.»
+ * DECISION 126 ELEMENT 8's second half: «وعند المزوّدِ رقماً مجمَّعاً فقط».
+ *
+ * The three tests below are the three halves of her sentence: the figure is THERE, it is
+ * AGGREGATE, and it carries NO office. The third is the one that matters, and it is asserted
+ * against the page body rather than against the block, because a leak would not politely confine
+ * itself to the element this feature added.
+ */
+
+test('decision 173 row 22 — the platform-wide declaration figure is shown, with her caveat', async ({
+  page,
+}) => {
+  await mockAuth(page, ['provider.office-state.read']);
+  await mockOffices(page);
+
+  await page.goto('/provider-offices');
+  const block = page.locator('[data-provider-declared-act-total]');
+  await expect(block).toBeVisible();
+
+  // All three counts, which are distinct in the fixture so none can stand in for another.
+  const figures = page.locator('[data-provider-total-figures]');
+  await expect(figures).toContainText('12');
+  await expect(figures).toContainText('9');
+  await expect(figures).toContainText('3');
+
+  // AND HER SENTENCE, which is what says the figure is aggregate rather than merely being one.
+  await expect(page.locator('[data-provider-total-note]')).toContainText(
+    'An aggregate figure from every office, with no names and no detail.',
+  );
+});
+
+test('⛔ decision 173 row 22 — no office name, id or subdomain reaches the figure block', async ({
+  page,
+}) => {
+  /*
+   * HER «بلا أسماء ولا تفاصيل», asserted.
+   *
+   * ⚠️ SCOPED TO THE BLOCK, and that is the one place scoping is right here: the office TABLE on
+   * this same screen legitimately names every office, so a page-wide assertion would be
+   * unsatisfiable. What must hold is that the aggregate block names none of them.
+   *
+   * ⛔ And the protection is not this test. The figures come from `DeclaredActPlatformTotal`,
+   * whose relation has no `organizationId`, actor, reason or entity column at all — proven in
+   * migration `20270102140000`'s own DO block. This asserts the screen did not go and fetch a name
+   * from somewhere else to decorate them with.
+   */
+  await mockAuth(page, ['provider.office-state.read']);
+  await mockOffices(page);
+
+  await page.goto('/provider-offices');
+  const block = page.locator('[data-provider-declared-act-total]');
+  await expect(block).toBeVisible();
+
+  // The fixture's offices, by every identifier a row carries.
+  for (const identifier of ['aqaba', 'irbid', 'Aqaba', 'Irbid']) {
+    await expect(block).not.toContainText(identifier);
+  }
+});
+
+test('⛔ decision 173 row 22 — a failed figure says so and does NOT blank the office table', async ({
+  page,
+}) => {
+  /*
+   * TWO READS, TWO STATES, and this is why. The office list is this screen's subject; the
+   * aggregate is one line beneath it. A single `try` would have let one failed count take the
+   * table with it.
+   *
+   * ⛔ AND IT IS A SENTENCE RATHER THAN A ZERO. «0 declarations across the platform» and «the
+   * figure did not load» are different facts, and the first is the one a platform operator would
+   * act on — the silent-zero defect this product keeps removing.
+   *
+   * ⚠️ REGISTERED AFTER `mockOffices`, which registers the success handler: Playwright prefers the
+   * LAST matching handler, so this overrides it. That ordering is the mechanism, not an accident.
+   */
+  await mockAuth(page, ['provider.office-state.read']);
+  await mockOffices(page);
+  await page.route(
+    'http://localhost:4000/provider/offices/declared-act-total',
+    (route) => route.fulfill({ status: 500, json: { message: 'no' } }),
+  );
+
+  await page.goto('/provider-offices');
+
+  // The office table is still there — non-vacuity for the claim this test is making.
+  await expect(page.locator('[data-provider-offices]')).toBeVisible();
+  await expect(page.locator('[data-provider-total-error]')).toContainText(
+    'The aggregate figure could not be loaded',
+  );
+  // ⛔ And no figure block pretending to a number.
+  await expect(page.locator('[data-provider-total-figures]')).toHaveCount(0);
 });

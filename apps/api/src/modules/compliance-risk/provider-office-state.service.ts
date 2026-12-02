@@ -332,16 +332,7 @@ export class ProviderOfficeStateService {
      * found nobody). It names the reason and the remedy, and says plainly that a permission grant is
      * not the remedy.
      */
-    const org = await this.organizations.findById(organizationId);
-    if (org?.type !== 'PROVIDER') {
-      throw new ForbiddenException(
-        'The provider dashboard reads every brokerage office on the platform, so it is served only ' +
-          'to the platform operator organization. Your organization is ' +
-          `${org?.type ?? 'of an unknown type'}, so this is refused — and NOT because the list is ` +
-          'empty. A permission grant will not change it: `provider.office-state.read` is a ' +
-          'PLATFORM-scoped code and cannot be granted to a brokerage office at all.',
-      );
-    }
+    await this.assertCallerIsThePlatformOperator(organizationId);
 
     const rows = await this.offices.findAll();
 
@@ -364,5 +355,86 @@ export class ProviderOfficeStateService {
     const now = new Date();
     const figures = await this.legalValues.licenceFigures(now);
     return rows.map((row) => toProviderOfficeStateView(row, now, figures));
+  }
+
+  /**
+   * 🔴 OWNER DECISION 173 ROW 22 — «رقم مجمّع من كل المكاتب، بلا أسماء ولا تفاصيل.»
+   *
+   * Decision 126 element 8's second half: detailed in the office's own report, and at the provider
+   * an AGGREGATE NUMBER ONLY.
+   *
+   * ## WHY A SECOND METHOD AND NOT A FIELD ON `list()`, WHICH WAS THE FIRST DESIGN
+   *
+   * `list()` returns a bare `ProviderOfficeStateView[]`. Adding the figure means an envelope, and
+   * MEASURED by sweeping the ROUTE rather than a variable name: `GET /provider/offices` has 1 web
+   * client, 2 Playwright route mocks and **12 assertions across two api e2e spec files**.
+   *
+   * ⟶ That is a WIRE-SHAPE CHANGE, and the api e2e cannot run on the authoring machine — so it
+   *   would reach CI unverified. Message 66 recorded the cost of exactly this twice in one batch:
+   *   43 Playwright failures across ten files named after the shell, then three api e2e specs
+   *   reading a list as an array. ⛔ Refused on those grounds and not on taste.
+   *
+   * ⚠️ AND THE CONTROLLER'S «ONE route, ONE code, and no filters» IS NOT BROKEN BY IT. Read what
+   * that header argues: a FILTER «would be a way to ask targeted questions about a named
+   * competitor». This route takes no parameters at all, carries the same code, and answers a
+   * platform-wide question — which is the property that header defends.
+   *
+   * ## THE CALLER-TYPE CHECK IS THE SAME ONE, SHARED RATHER THAN RE-WRITTEN
+   *
+   * ⛔ A second copy of «is the caller the provider» would be a second answer to that question, and
+   * the one that drifted would be the one nobody read. See `assertCallerIsThePlatformOperator`.
+   */
+  async declaredActTotal(
+    actorUserId: string,
+    organizationId: string,
+  ): Promise<{ declarations: number; acts: number; offices: number }> {
+    await this.assertCallerIsThePlatformOperator(organizationId);
+    const total = await this.offices.declaredActPlatformTotal();
+
+    /*
+     * AUDITED, for the reason `list()` is: this is a read that crosses every office boundary on the
+     * platform, and the one thing an append-only trail must be able to answer about such a read is
+     * that it happened and who made it.
+     *
+     * ⚠️ THE FIGURES THEMSELVES GO IN THE ROW, which `list()` deliberately does NOT do with its
+     * rows — and the difference is the whole of her ruling. There, copying what was read would
+     * duplicate other offices' state into this organization's own trail. Here the payload IS three
+     * platform-wide integers with no office attached to any of them, so there is nothing about
+     * another office to duplicate.
+     */
+    await this.audit.record({
+      userId: actorUserId,
+      action: 'READ',
+      entityType: 'DeclaredActPlatformTotal',
+      // Not one office's id: this is the platform's own figure. `list()`'s own comment makes the
+      // same point about the same column.
+      entityId: 'all-offices',
+      afterValue: total,
+    });
+
+    return total;
+  }
+
+  /**
+   * MODULE 0 ITEM (j)'s GAP CLOSURE — the caller's organization must be the provider.
+   *
+   * Extracted from `list()` when owner decision 173 row 22 added a second cross-office read.
+   * ⛔ Extracted rather than copied: two implementations of «may this caller read every office»
+   * is one that can be relaxed while the other stays strict, and the refusal that matters is
+   * whichever one the next route happens to call.
+   */
+  private async assertCallerIsThePlatformOperator(
+    organizationId: string,
+  ): Promise<void> {
+    const org = await this.organizations.findById(organizationId);
+    if (org?.type !== 'PROVIDER') {
+      throw new ForbiddenException(
+        'The provider dashboard reads every brokerage office on the platform, so it is served only ' +
+          'to the platform operator organization. Your organization is ' +
+          `${org?.type ?? 'of an unknown type'}, so this is refused — and NOT because the list is ` +
+          'empty. A permission grant will not change it: `provider.office-state.read` is a ' +
+          'PLATFORM-scoped code and cannot be granted to a brokerage office at all.',
+      );
+    }
   }
 }

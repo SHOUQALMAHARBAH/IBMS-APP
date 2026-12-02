@@ -3,6 +3,7 @@ import { BrokerLicenseRepository } from '../../repositories/broker-license.repos
 import { RegulatoryActionRepository } from '../../repositories/regulatory-action.repository';
 import { pickCurrentTerm } from './broker-license.config';
 import {
+  blockedInsuranceBranchKeys,
   deriveLicenseStanding,
   insuranceBranchKey,
   type DerivedLicenseStanding,
@@ -177,6 +178,23 @@ export class LicenseGateService {
     currentTermId: string | null;
     /** OWNER DECISION 153 RULING 2 — the same term's licence number, from the SAME read. */
     currentLicenseNumber: string | null;
+    /**
+     * 🔴 OWNER DECISION 173 ROW 19 — every scoped branch's names, from the SAME read as the acts.
+     *
+     * Keyed by `insuranceBranchKey`, which is the join to `standing.blockedInsuranceBranches`.
+     *
+     * ⛔ FROM THIS READ, for the reason the paragraph above gives about the term id: the obvious
+     * alternative is to ask the gate for the standing and then read the branches again for their
+     * names, which reads the acts at a SECOND INSTANT. An act recorded between the two calls would
+     * leave the screen with a blocked key it has no name for — and the only recoveries from that
+     * are to print the id, which decision 182 forbids, or to drop the row, which would hide a
+     * standing CBJ suspension on the screen that exists to report it.
+     *
+     * ⚠️ IT HOLDS EVERY SCOPED BRANCH, not only the blocked ones. The fold decides which are
+     * blocked and it is pure; a map pre-filtered by a guess at that answer would be a second
+     * implementation of the fold.
+     */
+    branchNames: ReadonlyMap<string, { nameAr: string; nameEn: string }>;
   }> {
     // THREE READS, ONE ROUND TRIP, ONE INSTANT. The legal figures join the terms and the acts
     // rather than being fetched inside the derivation: OWNER DECISION 123 made art. 11's span and
@@ -224,11 +242,83 @@ export class LicenseGateService {
       now,
       figures,
     );
+    /*
+     * The names, from the acts already in hand. Same boundary as the keys above and the same
+     * `insuranceBranchKey` call, so a branch's name is filed under exactly the key the fold will
+     * report — ⛔ never under a key this block computes a second way.
+     */
+    const branchNames = new Map<string, { nameAr: string; nameEn: string }>();
+    for (const act of acts) {
+      for (const line of act.scopeLines) {
+        const key = insuranceBranchKey(line);
+        // Exactly one of the two relations is set — the `_exactly_one_line` CHECK. A row that
+        // somehow had neither contributes no key above either, so it cannot reach the screen as a
+        // nameless block.
+        /*
+         * ⚠️ A NULLISH CHECK, NOT `!== null`, AND THE GATE'S OWN FIXTURES CAUGHT THE DIFFERENCE.
+         *
+         * The type says `{ … } | null`, so `!== null` reads as exhaustive and compiles. But a
+         * double that builds a scope line WITHOUT these relations leaves them `undefined`, which
+         * is not `null` — so the guard passed and the next line read `.nameAr` off nothing. Six
+         * gate tests failed with «Cannot read properties of undefined», none of them about names.
+         *
+         * ⛔ AND THE FIXTURES WERE NOT GIVEN NAMES TO SILENCE IT. The gate does not need a branch's
+         * name and its doubles are right not to carry one; what was wrong was a check that only
+         * covered half of absent.
+         */
+        const named = line.insuranceLine ?? line.officeInsuranceLine;
+        if (key !== null && named != null) {
+          branchNames.set(key, { nameAr: named.nameAr, nameEn: named.nameEn });
+        }
+      }
+    }
+
     return {
       standing,
       currentTermId: current?.id ?? null,
       currentLicenseNumber: current?.licenseNumber ?? null,
+      branchNames,
     };
+  }
+
+  /**
+   * 🔴 OWNER DECISION 173 ROWS 18-20 — «حالة الإيقاف», THE STANDING AND THE NAMED BRANCHES IN ONE
+   * PASS.
+   *
+   * The screen needs both and they come from one read, for the same reason `standingWithTerm`
+   * carries the term id rather than letting a caller re-read it.
+   *
+   * ⚠️ A BLOCKED KEY WITH NO NAME IS AN ERROR AND IS NOT SWALLOWED. The only ways it can happen are
+   * a scope line whose catalogue row was deleted — impossible, both FKs are `onDelete: Restrict` —
+   * or this method and the fold disagreeing about the key format. Both are defects, and the
+   * alternatives are worse than throwing: printing the key shows `std:<uuid>` on a broker's screen,
+   * and dropping the row reports «لا إيقاف على مكتبك» to an office the CBJ has stopped.
+   */
+  async standingAndSuspensionState(now: Date = new Date()): Promise<{
+    standing: DerivedLicenseStanding;
+    branches: {
+      key: string;
+      nameAr: string;
+      nameEn: string;
+      since: Date;
+      kind: 'SUSPENSION' | 'CANCELLATION';
+      decisionRef: string;
+    }[];
+  }> {
+    const { standing, branchNames } = await this.standingWithTerm(now);
+    const branches = standing.blockedInsuranceBranches.map((b) => {
+      const named = branchNames.get(b.key);
+      if (named == null) {
+        throw new Error(
+          `A blocked insurance branch has no name: ${b.key}. Either a scope line's catalogue row ` +
+            `has gone (both FKs are onDelete: Restrict, so it cannot have) or the fold and the ` +
+            `name map disagree about the key format. Reporting this office as unsuspended, or ` +
+            `printing the raw key, would both be worse than failing here.`,
+        );
+      }
+      return { key: b.key, ...named, since: b.since, kind: b.kind, decisionRef: b.decisionRef };
+    });
+    return { standing, branches };
   }
 
   /**
@@ -281,7 +371,7 @@ export class LicenseGateService {
       // state with no number is the one `mayPractise` already refused.
       currentLicenseNumber,
     };
-    if (standing.blockedInsuranceBranchKeys.length === 0) return stamp;
+    if (standing.blockedInsuranceBranches.length === 0) return stamp;
 
     /*
      * ART. 21/b/5 — THE OFFICE IS STOPPED IN SOME BRANCHES AND TRADING IN THE REST.
@@ -294,7 +384,7 @@ export class LicenseGateService {
      * not in the product, which is worse than refusing, because nobody finds out. Refusing is
      * visible on the first attempt and names what is missing.
      *
-     * It costs nothing until a scoped act exists: `blockedInsuranceBranchKeys` is empty for every
+     * It costs nothing until a scoped act exists: `blockedInsuranceBranches` is empty for every
      * office with no partial suspension, and the method has already returned above.
      */
     const resolved = typeof branch === 'function' ? await branch() : branch;
@@ -308,7 +398,7 @@ export class LicenseGateService {
           `licence limit.`,
       );
     }
-    if (standing.blockedInsuranceBranchKeys.includes(key)) {
+    if (blockedInsuranceBranchKeys(standing).includes(key)) {
       throw new UnprocessableEntityException(
         `${capitalise(LICENCE_GATED_ACTS[act])} is blocked — the CBJ has suspended or cancelled ` +
           `this office's licence in the insurance branch this request belongs to, while leaving the ` +
@@ -333,7 +423,7 @@ export class LicenseGateService {
  * partial suspension.
  *
  * Lazy, so the extra read happens ONLY when a partial suspension actually exists — the gate checks
- * `blockedInsuranceBranchKeys` first and returns before ever calling the thunk. On every office
+ * `blockedInsuranceBranches` first and returns before ever calling the thunk. On every office
  * today that is every call: zero added queries.
  */
 export type InsuranceBranchSource =

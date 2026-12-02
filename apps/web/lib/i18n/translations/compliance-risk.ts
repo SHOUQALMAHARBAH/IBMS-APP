@@ -121,6 +121,25 @@ export const COMPLIANCE_RISK = {
     providerOfficesRefusalAct: 'يقرأ حالة مكاتب الوساطة على المنصّة',
     providerOfficesCrossOfficeNote:
       'تنبيه: هذه الشاشة تعبُر حدود المكاتب — وهي تُظهر مكاتب وساطة أخرى غير مكتبك. ولا تحتوي أي بيانات عملاء أو وثائق أو أقساط أو عمولات، ولا أي بيانات تخصّ شخصاً بعينه؛ وتاريخ آخر استخدام هو للمكتب لا لأي مستخدم.',
+    /*
+     * 🔴 OWNER DECISION 173 ROW 22 — «الرقم المجمّع عند المزوّد», hers byte-exact.
+     *
+     * ⚠️ IT IS A CAVEAT RATHER THAN A LABEL, and that is what her sentence actually is: it does not
+     * name the figure, it states what the figure is NOT. So it renders BESIDE the three counts as
+     * their explanation — the same job `providerOfficesCrossOfficeNote` does for the table above
+     * it, which is why it sits next to that key.
+     *
+     * ⛔ The HEADING and the three count labels beside it are the engineer's and are registered in
+     * `docs/arabic-written-by-engineer.md`: her row 22 gives one sentence for this block and no
+     * words for its parts.
+     */
+    providerDeclaredActTotalNote: 'رقم مجمّع من كل المكاتب، بلا أسماء ولا تفاصيل.',
+    providerDeclaredActTotalHeading: 'إقرارات التعليمات على المنصّة',
+    providerDeclaredActTotalDeclarations: 'إقرار',
+    providerDeclaredActTotalActs: 'إجراء',
+    providerDeclaredActTotalOffices: 'مكتب أقرّ',
+    providerDeclaredActTotalLoadError:
+      'تعذّر تحميل الرقم المجمّع — حاول مرة أخرى.',
     providerOfficesLoading: 'جارٍ التحميل…',
     providerOfficesLoadError: 'تعذّر تحميل مكاتب المنصّة — حاول مرة أخرى.',
     providerOfficesEmpty:
@@ -826,7 +845,33 @@ export const COMPLIANCE_RISK = {
     declaredActsFilterAll: 'الكل',
     declaredActsFilterApply: 'تصفية',
     declaredActsFilterClear: 'إزالة التصفية',
-    declaredActsTotal: '{count} إقراراً',
+    /*
+     * 🔴 OWNER DECISION 173 ROW 21 — «تقرير المكتب», AND IT REPLACES AN ENGINEER SENTENCE AT THE
+     * SAME SITE.
+     *
+     * §2.3 of this message wrote `declaredActsTotal: '{count} إقراراً'` and registered it in
+     * `docs/arabic-written-by-engineer.md`. Her row 21 is the ratified sentence for that exact
+     * place and says MORE: it names the period and it carries the second figure. ⟶ So the engineer
+     * sentence is GONE, not kept beside it, and its register row is struck with the reason — a
+     * register that still claimed this sentence would be claiming authorship of hers.
+     *
+     * ⚠️ IT CARRIES `{العدد}` TWICE, which `translate` CANNOT render: that function is
+     * `replaceAll` over a params object, so one token name means one value and both slots would
+     * print the same number. ⛔ The token was NOT renamed — that edits ratified text — and the
+     * sentence is interpolated POSITIONALLY by `declaredActReportLine`, which reads this value and
+     * fills the first occurrence with the declarations and the second with the acts.
+     */
+    declaredActsReportLine: 'في هذه الفترة: {العدد} إقراراً على {العدد} إجراء.',
+    /*
+     * 🔴 OWNER DECISION 173 ROWS 18-20 — «حالة الإيقاف», all three hers, byte-exact.
+     *
+     * ⚠️ ROW 19 CARRIES TWO DIFFERENT TOKENS, so it goes through `translate` normally — unlike row
+     * 21 above, and the contrast is the reason that one needed a helper at all.
+     */
+    suspensionStateHeading: 'حالة الإيقاف',
+    suspensionStateBlocked:
+      'موقوف عن الإصدار في فرع التأمين «{الفرع}» منذ {التاريخ}.',
+    suspensionStateNone: 'لا إيقاف على مكتبك.',
     declaredActsNetworkAddress: 'عنوان الشبكة',
     declaredActsTransactionRef: 'رقم الحركة',
     declaredActsResponsibility: 'المسؤولية',
@@ -946,6 +991,14 @@ export const COMPLIANCE_RISK = {
       'read the state of brokerage offices on the platform',
     providerOfficesCrossOfficeNote:
       'This screen crosses office boundaries — it shows other brokerage offices, not only yours. It contains no customer, policy, premium or commission data and nothing about any individual person; the last-used date is the office’s, not any user’s.',
+    providerDeclaredActTotalNote:
+      'An aggregate figure from every office, with no names and no detail.',
+    providerDeclaredActTotalHeading: 'Instruction declarations across the platform',
+    providerDeclaredActTotalDeclarations: 'declarations',
+    providerDeclaredActTotalActs: 'actions',
+    providerDeclaredActTotalOffices: 'offices have declared',
+    providerDeclaredActTotalLoadError:
+      'The aggregate figure could not be loaded — try again.',
     providerOfficesLoading: 'Loading…',
     providerOfficesLoadError:
       'Could not load the platform offices — try again.',
@@ -1440,7 +1493,18 @@ export const COMPLIANCE_RISK = {
     declaredActsFilterAll: 'All',
     declaredActsFilterApply: 'Filter',
     declaredActsFilterClear: 'Clear the filter',
-    declaredActsTotal: '{count} declarations',
+    declaredActsReportLine:
+      'In this period: {العدد} declarations across {العدد} actions.',
+    /*
+     * ⚠️ THE ARABIC TOKEN NAMES SURVIVE INTO THE ENGLISH, which is decision 172's own device and
+     * not an oversight: her placeholder is inside her sentence, so renaming it in either half
+     * would mean one `params` shape per language — and a caller whose params depend on the active
+     * language is the defect that device exists to avoid. The same is true of row 19 below.
+     */
+    suspensionStateHeading: 'Suspension state',
+    suspensionStateBlocked:
+      'Stopped from issuing in the "{الفرع}" insurance branch since {التاريخ}.',
+    suspensionStateNone: 'No suspension applies to your office.',
     declaredActsNetworkAddress: 'Network address',
     declaredActsTransactionRef: 'Transaction reference',
     declaredActsResponsibility: 'Responsibility',

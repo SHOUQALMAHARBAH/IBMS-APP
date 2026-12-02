@@ -209,6 +209,80 @@ export class ProviderOfficeStateRepository {
   }
 
   /**
+   * 🔴 OWNER DECISION 173 ROW 22 — «رقم مجمّع من كل المكاتب، بلا أسماء ولا تفاصيل.»
+   *
+   * The platform-wide total of decision 126's declared acts. Three counts, and the relation they
+   * come from has no other columns — see migration `20270102140000`, which proves that in its own
+   * DO block rather than claiming it here.
+   *
+   * ⚠️ THE SHAPE IS ASSERTED FOR THIS VIEW TOO, and the argument is STRONGER than it is for
+   * `ProviderOfficeState` above. Both are `security_invoker = false` and therefore RLS-exempt, so
+   * on both an extra column is the disclosure risk rather than a tidiness one. The difference is
+   * what the underlying table holds: `DeclaredAct` carries an employee's name, the free-text reason
+   * they typed, and the transaction the act was taken on. A column widening here would carry one of
+   * those to a platform operator reading about a competing brokerage.
+   *
+   * ⛔ AND IT IS THREE LITERALS RATHER THAN A `SELECT *`. `SELECT *` on an RLS-exempt view means
+   * «whatever that relation grows» — the one shape that cannot be checked, because there is nothing
+   * to compare the result against.
+   */
+  async declaredActPlatformTotal(): Promise<{
+    declarations: number;
+    acts: number;
+    offices: number;
+  }> {
+    await this.assertDeclaredActTotalShape();
+    const rows = await this.prisma.client.$queryRaw<
+      { declarations: bigint; acts: bigint; offices: bigint }[]
+    >(Prisma.sql`
+      SELECT "declarations", "acts", "offices" FROM "DeclaredActPlatformTotal"
+    `);
+    const row = rows[0];
+    if (row === undefined) {
+      /*
+       * The view is `COUNT(...)` with no GROUP BY, so Postgres returns exactly one row whatever the
+       * table holds — the migration asserts it. ⛔ Not defaulted to zeros: «no declarations
+       * anywhere on the platform» and «the read came back empty» are different facts, and reporting
+       * the first for the second is the silent-zero defect this product keeps removing.
+       */
+      throw new Error(
+        'DeclaredActPlatformTotal returned no rows. It is an aggregate with no GROUP BY and must ' +
+          'return exactly one — so the view has been redefined. Reporting zero here would tell a ' +
+          'platform operator that no office has ever declared, which is a different statement.',
+      );
+    }
+    // `COUNT` arrives as a bigint, which `JSON.stringify` throws on.
+    return {
+      declarations: Number(row.declarations),
+      acts: Number(row.acts),
+      offices: Number(row.offices),
+    };
+  }
+
+  /** The same both-directions check as `assertViewShape`, for the totals view. See its header. */
+  private async assertDeclaredActTotalShape(): Promise<void> {
+    const rows = await this.prisma.client.$queryRaw<{ attname: string }[]>(
+      Prisma.sql`
+        SELECT a."attname"
+          FROM pg_attribute a
+         WHERE a."attrelid" = '"DeclaredActPlatformTotal"'::regclass
+           AND a."attnum" > 0 AND NOT a."attisdropped"
+      `,
+    );
+    const actual = [...rows.map((r) => r.attname)].sort();
+    const declared = ['acts', 'declarations', 'offices'];
+    if (actual.join(',') !== declared.join(',')) {
+      throw new Error(
+        'DeclaredActPlatformTotal: the view and this repository disagree about its columns. ' +
+          `The view has [${actual.join(', ')}]; this code expects [${declared.join(', ')}]. ` +
+          'This view is RLS-EXEMPT over a table holding employee names and free-text reasons, so ' +
+          'an undeclared column is a cross-office disclosure. Owner decision 173 row 22 is «بلا ' +
+          'أسماء ولا تفاصيل» — see migration 20270102140000 before widening either side.',
+      );
+    }
+  }
+
+  /**
    * THE VIEW HAS EXACTLY THE COLUMNS THIS CODE KNOWS ABOUT — both directions.
    *
    * A MISSING column is a runtime failure in a raw query, and the message Postgres gives

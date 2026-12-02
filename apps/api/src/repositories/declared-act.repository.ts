@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import type { DeclaredAct, DeclaredActSite } from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service';
@@ -133,6 +134,81 @@ export class DeclaredActRepository {
       orderBy: { articleRef: 'asc' },
     });
     return rows.map((r) => r.articleRef);
+  }
+
+  /**
+   * 🔴 OWNER DECISION 173 ROW 21 — «في هذه الفترة: {العدد} إقراراً على {العدد} إجراء.»
+   *
+   * THE SECOND FIGURE: how many distinct ACTS the declarations in this period attach to.
+   *
+   * ## WHAT «إجراء» IS TAKEN TO MEAN, AND THE READING SHE DID NOT DEFINE
+   *
+   * Her sentence puts two counts side by side and names neither precisely. Three readings were
+   * available and only one is both meaningful and buildable:
+   *
+   *  1. **Declarations over the acts they attach to** — N rows against M distinct
+   *     `(entity, entityId)` pairs. BUILT. One act can need more than one declaration (a quote
+   *     request can be both under-three-insurers and placed by understaffed cover), so N ≥ M and
+   *     the two figures are genuinely different numbers. This is what «{العدد} إقراراً على
+   *     {العدد} إجراء» most naturally says.
+   *  2. **Declarations over all acts that COULD have needed one** — UNBUILDABLE, and worth
+   *     recording as refused rather than approximated. Nothing records an act that did NOT need a
+   *     declaration: decision 126's window only fires when the condition holds, so there is no row
+   *     for the compliant case. A denominator would have to be invented.
+   *  3. **Declarations over every transaction of any kind in the period** — buildable and
+   *     meaningless: it would divide compliance declarations by policy issuances, two populations
+   *     with no relation.
+   *
+   * ⟶ Reading 1, and it is REPORTED in the batch report as a reading rather than a certainty.
+   *
+   * ## AND IT TAKES THE SCREEN'S OWN FILTERS, which is what makes «في هذه الفترة» true
+   *
+   * The same `where` the register's page is built from — so the two figures and the rows beneath
+   * them describe one set. A total computed over a different period from the rows shown would be a
+   * sentence about a set the reader cannot see.
+   *
+   * ⚠️ RAW SQL, BECAUSE `COUNT(DISTINCT (a, b))` HAS NO PRISMA FORM. `groupBy` over the pair would
+   * return every group to be counted in JavaScript, which is a result set of unbounded size for a
+   * figure that is one integer.
+   *
+   * ⛔ AND TENANCY IS NOT HAND-WRITTEN HERE. `DeclaredAct` carries
+   * `DeclaredAct_tenant_isolation` with FORCE ROW LEVEL SECURITY (verified on dev, 2 December
+   * 2026), and `ibms_app` is neither the table owner nor a member of any role — so the policy
+   * applies to a `$queryRaw` exactly as it does to a `findMany`, which
+   * `customer.repository.ts` records as MEASURED. An explicit `organizationId` here would be a
+   * second answer to «whose declarations are these».
+   */
+  async countDistinctActs(input: {
+    from?: Date;
+    toExclusive?: Date;
+    actorUserId?: string;
+    articleRef?: string;
+  }): Promise<number> {
+    const clauses: Prisma.Sql[] = [];
+    if (input.from !== undefined) {
+      clauses.push(Prisma.sql`"actedAt" >= ${input.from}`);
+    }
+    if (input.toExclusive !== undefined) {
+      clauses.push(Prisma.sql`"actedAt" < ${input.toExclusive}`);
+    }
+    if (input.actorUserId !== undefined) {
+      clauses.push(Prisma.sql`"actorUserId" = ${input.actorUserId}`);
+    }
+    if (input.articleRef !== undefined) {
+      clauses.push(Prisma.sql`"articleRef" = ${input.articleRef}`);
+    }
+    // `Prisma.empty` rather than `1=1` when nothing is filtered — the whole register, which is the
+    // screen's default state and must report the whole total.
+    const where =
+      clauses.length === 0
+        ? Prisma.empty
+        : Prisma.sql`WHERE ${Prisma.join(clauses, ' AND ')}`;
+    const rows = await this.prisma.client.$queryRaw<{ n: bigint }[]>`
+      SELECT COUNT(DISTINCT ("entity", "entityId")) AS n FROM "DeclaredAct" ${where}
+    `;
+    // `COUNT` comes back as a bigint, which `JSON.stringify` throws on — the recorded shape for
+    // every raw count in this repository.
+    return Number(rows[0]?.n ?? 0);
   }
 
   /**

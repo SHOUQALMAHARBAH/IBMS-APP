@@ -42,7 +42,7 @@ export function licensedOffice(): LicenseGateService {
     // REAL service with fake repositories (`license-gate.service.spec.ts`), because a double that
     // reimplemented "is this branch blocked" would be the second answer to the question the gate
     // exists to answer once.
-    blockedInsuranceBranchKeys: [],
+    blockedInsuranceBranches: [],
   };
   return {
     // Resolved promises, not bare values: the real engine is async, and a synchronous double would
@@ -90,7 +90,7 @@ export function unlicensedOffice(
     // Empty, and NOT overridable into something meaningful: a branch block is only reported while
     // the licence as a whole permits practice, so an office that may not practise at all has no
     // branch list. `deriveLicenseStanding` enforces the same thing.
-    blockedInsuranceBranchKeys: [],
+    blockedInsuranceBranches: [],
     ...over,
   };
   return {

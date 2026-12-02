@@ -451,12 +451,22 @@ describe('every office has a route to user administration', () => {
          * held such a thing before.
          *
          * ⛔ AND THE GRANT IS NOT WHAT KEEPS IT THE OPERATOR'S, which is the same argument the
-         * entry above makes and here it is enforced one layer lower. Migration
-         * `20270102110000_legal_value_provider_write_by_caller_type` adds
-         * `LegalValue_provider_rows_writable_by_the_provider`, a policy joining
-         * `app.current_org_id` to `Organization.type`, and PROVES it inside its own `DO` block by
-         * attempting the write as `ibms_app` from an office session and from the provider's. So an
-         * office session naming `organizationId: null` is refused by POSTGRES, not by a service.
+         * entry above makes and here it is enforced one layer lower — in the DATABASE, by
+         * `20270102110000_legal_value_provider_write_by_caller_type`.
+         *
+         * ⚠️ AND THAT LAYER IS NOT PROVEN HERE, WHICH `check:rls-proof-shape` INSISTED ON SAYING.
+         * An earlier version of this comment told its reader that an office session naming a
+         * provider row is refused by Postgres — and this spec asserts nothing of the kind: it pins
+         * a permission SET over HTTP, and that gate's own header records why an HTTP assertion
+         * cannot prove a policy («`tenantScopeExtension` adds `organizationId` to the query before
+         * it reaches the database, so the database never gets the chance to refuse»; measured,
+         * replacing a policy with `USING (true)` left a 10/10 spec at 10/10).
+         *
+         * ⟶ So the claim lives where its proof lives: that migration's own `DO` block attempts the
+         *   write as `ibms_app` from an office session and from the provider's. ⛔ Declaring this
+         *   file in the gate's exemption list would have been the wrong repair — the gate asks for
+         *   the PROSE to stop claiming what the file does not show, and the prose was the thing
+         *   that was wrong.
          *
          * ⚠️ AND THE CORRECTION SHARES THIS ONE CODE (her item 5, «لا شخص ثانٍ يعتمد») — whoever
          * may enter a figure may repair the one they mistyped, which is deliberate: splitting them

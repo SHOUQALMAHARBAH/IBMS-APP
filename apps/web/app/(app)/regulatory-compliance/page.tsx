@@ -41,6 +41,7 @@ import {
   type ComplianceCalendarItem,
 } from '../../../lib/compliance-risk/compliance-calendar-api';
 import { ApiError } from '../../../lib/auth/api-client';
+import { suspensionStateHeadingStyle } from '../../../components/compliance/legal-values.styles';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -199,6 +200,19 @@ export default function RegulatoryCompliancePage() {
   const [standing, setStanding] = useState<
     BrokerLicenseSeries['standing'] | null
   >(null);
+  /*
+   * 🔴 OWNER DECISION 173 ROWS 18-20 — «حالة الإيقاف».
+   *
+   * Held beside `standing` rather than inside it, which mirrors the api: `standing` is the PURE
+   * derivation the gate decides on, and a branch's NAME is not derivable — it comes from one of two
+   * catalogues with the acts. The two are joined by `key` and the api asserts they agree.
+   *
+   * ⛔ ONE READ FILLS BOTH, from the same `GET /broker-license` response, so the screen cannot show
+   * a suspension state taken at a different instant from the standing printed above it.
+   */
+  const [suspensionState, setSuspensionState] = useState<
+    BrokerLicenseSeries['suspensionState'] | null
+  >(null);
   // PIECE 3. Derived by the api on every licence read, so there is no "already shown" state here
   // either — the component renders what the last read said, which is what the date says.
   const [notice, setNotice] = useState<
@@ -254,6 +268,8 @@ export default function RegulatoryCompliancePage() {
       setLicense(series.current);
       setTerms(series.terms);
       setStanding(series.standing);
+      // Owner decision 173 rows 18-20, from the same response as the standing above it.
+      setSuspensionState(series.suspensionState);
       setNotice(series.renewalNotice);
       setLicenseLoaded(true);
       setLicenseLoadError(null);
@@ -618,6 +634,102 @@ export default function RegulatoryCompliancePage() {
             <p style={warningStyle} role="status" data-deemed-cancelled="">
               {t('rcStandingDeemedCancelled')}
             </p>
+          ) : null}
+          {/*
+            🔴 OWNER DECISION 173 ROWS 18-20 — «حالة الإيقاف», ART. 21/b/5 ON A SCREEN AT LAST.
+
+            ## MEASURED, AND THE MEASUREMENT IS WHY THIS BLOCK EXISTS
+
+            `standing.blockedInsuranceBranches` has been DERIVED since art. 21/b/5's table landed
+            and is read by `LicenseGateService.assertMayPractise`, which REFUSES an act in a
+            blocked branch. On 2 December 2026 it was rendered by NO screen in the product —
+            `blockedInsuranceBranch*` appeared in `apps/web` zero times.
+
+            ⟶ So a CBJ decision stopping an office in motor insurance blocked every motor issuance
+              and appeared NOWHERE a reader could see it. The office met it as a refusal on the
+              next quotation, with nothing to read that explained why. That is the defect this
+              closes; her three sentences are what it says.
+
+            ## IT IS HERE AND NOT ON A SCREEN OF ITS OWN, WHICH IS A STATED JUDGEMENT
+
+            Her row 18 says «عنوان شاشة الحالة» — the state SCREEN's title. This is a titled
+            section of `/regulatory-compliance` instead, because that screen is already the
+            office's regulatory record: same gate (`license.manage`), same reader
+            (COMPLIANCE_OFFICER, measured as its only seeded holder), and the data is already in
+            the response this screen reads. A 113th screen would show, under its own nav entry,
+            facts that sit three paragraphs up on this one.
+
+            ⛔ What is NOT compromised is her heading: the block carries «حالة الإيقاف» verbatim.
+            The judgement is hers to reverse and is reported as a judgement.
+
+            ## AND IT RENDERS IN BOTH DIRECTIONS, WHICH IS THE FOUR-STATE RULE
+
+            `suspensionState.branches` is EMPTY for every office with no partial suspension — which
+            is every office on dev, where `RegulatoryAction` holds 0 rows. So the common path is
+            her row 20, «لا إيقاف على مكتبك.», as a SENTENCE. ⛔ Never an empty table: an empty
+            table cannot tell a reader «nothing is stopped» apart from «I could not find out», and
+            on a regulatory screen those are not close.
+
+            ⚠️ AND IT IS SUPPRESSED WHEN THE OFFICE MAY NOT PRACTISE AT ALL. The panel above
+            already says that, and the derivation reports no branches in that state by design —
+            `license-standing.config.ts`: an office wholly suspended «is not "suspended in three
+            branches"; it is suspended». Rendering «لا إيقاف على مكتبك.» beside «may not practise»
+            would be two sentences contradicting each other.
+          */}
+          {standing !== null && standing.mayPractise ? (
+            <div data-suspension-state="">
+              <h3 style={suspensionStateHeadingStyle}>
+                {t('suspensionStateHeading')}
+              </h3>
+              {/*
+                ⚠️ A NULLISH CHECK, NOT `=== null`, AND IT IS LOAD-BEARING FOR THE WHOLE SHELL.
+                An older `GET /broker-license` body — or any mock written before this field
+                existed — leaves `suspensionState` UNDEFINED, which `=== null` does not catch; the
+                next line would read `.branches` off nothing and THROW, and a throw here unmounts
+                the entire tree including the navbar and the rail. Message 66 §69 recorded that
+                exact failure costing 43 Playwright failures across ten spec files named after the
+                shell, none of which looked like its cause.
+                ⟶ So an absent field degrades to her row 20, which is also the honest answer: a
+                  response that does not mention a suspension is not a response reporting one.
+              */}
+              {suspensionState == null ||
+              suspensionState.branches.length === 0 ? (
+                <p style={noteUnderPanelStyle} data-suspension-state-none="">
+                  {t('suspensionStateNone')}
+                </p>
+              ) : (
+                suspensionState.branches.map((branch) => (
+                  /*
+                    HER ROW 19, ONE SENTENCE PER STOPPED BRANCH.
+
+                    ⚠️ THE NAME, NEVER THE KEY. `branch.key` is `std:<uuid>`, and decision 182's
+                    content rule forbids an internal id on a broker's screen in as many words.
+                    The api refuses to serve a blocked branch it cannot name rather than falling
+                    back to the key — see `standingAndSuspensionState`.
+
+                    ⚠️ AND THE DATE GOES THROUGH `formatDate` (decision 156 ruling 1) — ⛔ never a
+                    slice of the ISO string, which prints the UTC day and reads as yesterday in
+                    Amman's small hours. The server already narrowed it to a calendar day, so this
+                    is a day formatted as a day.
+
+                    ⛔ `role="status"` LIKE THE TWO WARNINGS ABOVE, so a screen-reader user is
+                    told what changed rather than having to find it. A stopped branch is the same
+                    class of fact as «may not practise».
+                  */
+                  <p
+                    key={branch.key}
+                    style={warningStyle}
+                    role="status"
+                    data-suspension-state-branch=""
+                  >
+                    {t('suspensionStateBlocked', {
+                      'الفرع': language === 'AR' ? branch.nameAr : branch.nameEn,
+                      'التاريخ': formatDate(branch.since, language),
+                    })}
+                  </p>
+                ))
+              )}
+            </div>
           ) : null}
           {/*
             🔴 OWNER DECISION 159 RULING 3 — WHO DECLARED, AND WHEN, UNDER THE STANDING.

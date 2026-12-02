@@ -32,6 +32,26 @@ async function mockAuth(
         ...ME_BASE,
         languagePreference,
         roles,
+        /*
+         * ⚠️ REQUIRED, AND `home-shell-fixtures.test.ts` DEMANDED IT BY NAME WHEN §2.4's TESTS
+         * LANDED.
+         *
+         * That guard's fourth matcher is the `navigation, { name: 'Primary' }` locator — which
+         * owner decision 173's «حالة الإيقاف» tests use to prove the SHELL survives a response
+         * with no `suspensionState` field. So this spec now reads as one that can reach `/`, and
+         * the home page does `user.roleNames.length`: an absent field THROWS there and the screen
+         * renders «This page couldn't load», which looks like a broken screen rather than a stale
+         * mock.
+         *
+         * ⛔ THE FIELD WAS ADDED, NOT THE SCREEN MADE DEFENSIVE — that guard's own failure message
+         * says so in as many words, because a defensive screen would hide a wire shape the api is
+         * asserted to send.
+         *
+         * ⚠️ The shape is `{ ar, en }` per role, copied from `claims-queue.spec.ts` rather than
+         * guessed. A bare `string[]` typechecks nowhere here and would render a role name twice in
+         * one language.
+         */
+        roleNames: roles.map((r) => ({ ar: r, en: r })),
         permissions: permissionsForRoles(roles),
       },
     }),
@@ -96,11 +116,27 @@ const NOTICE_NONE = {
   renewalFiled: false,
 };
 
+/**
+ * 🔴 OWNER DECISION 173 ROWS 18-20 — «حالة الإيقاف», EMPTY, WHICH IS THE COMMON CASE.
+ *
+ * MEASURED on dev: `RegulatoryAction` holds 0 rows, so every office in the product reads an empty
+ * list today and the screen renders her row 20, «لا إيقاف على مكتبك.» — a SENTENCE rather than an
+ * empty table, because an empty table cannot tell a reader «nothing is stopped» apart from «I could
+ * not find out».
+ *
+ * ⚠️ IT IS IN THE FIXTURE RATHER THAN LEFT OUT. The screen reads `series.suspensionState`, and an
+ * absent field is `undefined` — which message 66 §69's lesson says reaches a property access and
+ * throws, unmounting the SHELL. The screen now guards nullishly as well, so this fixture and that
+ * guard are two independent reasons the same defect cannot happen.
+ */
+const SUSPENSION_NONE = { branches: [] };
+
 const LICENSE_SERIES = {
   current: LICENSE,
   terms: [LICENSE],
   standing: STANDING_ACTIVE,
   renewalNotice: NOTICE_NONE,
+  suspensionState: SUSPENSION_NONE,
 };
 
 /** Module 0 item (e). `code` is null for an office's own line; `isStandard` decides which id the
@@ -1088,4 +1124,167 @@ test('OWNER DECISION 160 ruling 1 — and it still says so in every other state'
   await expect(filing).toBeVisible();
   // OWNER DECISION 159 ruling 2-أ — and the declaration is now one of the two things it names.
   await expect(filing).toContainText('هو تسجيلُ الإقرار، أو تدوينُ');
+});
+
+/*
+ * 🔴 OWNER DECISION 173 ROWS 18-20 — «حالة الإيقاف».
+ *
+ * ## WHAT THESE TESTS ARE FOR, WHICH IS NOT «DOES THE SENTENCE RENDER»
+ *
+ * `standing.blockedInsuranceBranches` has been derived since art. 21/b/5's table landed and is
+ * read by `LicenseGateService.assertMayPractise`, which REFUSES an act in a blocked branch. On
+ * 2 December 2026 it was rendered by NO screen — measured, `blockedInsuranceBranch*` appeared in
+ * `apps/web` zero times. So a CBJ decision stopping an office in motor insurance blocked every
+ * motor issuance and appeared nowhere a reader could see it.
+ *
+ * Each test below is one way the fix could still leave a reader uninformed or misinformed.
+ */
+
+/** A SANCTION limited to motor, as the api now serves it — named, dated and cited. */
+const SUSPENDED_IN_MOTOR = {
+  branches: [
+    {
+      key: 'std:11111111-1111-4111-8111-111111111111',
+      nameAr: 'تأمين المركبات الشامل',
+      nameEn: 'Motor comprehensive',
+      since: '2026-03-01',
+      kind: 'SUSPENSION',
+      decisionRef: 'CBJ-2026-91',
+    },
+  ],
+};
+
+test('decision 173 row 20 — an office with no suspension is told so in words, not by an empty table', async ({
+  page,
+}) => {
+  await mockAuth(page, ['COMPLIANCE_OFFICER']);
+  await mockRegulatoryCompliance(page);
+
+  await page.goto('/regulatory-compliance');
+  const block = page.locator('[data-suspension-state]');
+  await expect(block).toBeVisible();
+  await expect(
+    block.getByRole('heading', { name: 'Suspension state' }),
+  ).toBeVisible();
+  /*
+   * HER ROW 20 AS A SENTENCE. The whole point of asserting the text rather than
+   * `toHaveCount(0)` on the branch rows: an empty region cannot tell a reader «nothing is
+   * stopped» apart from «I could not find out», and on a regulatory screen those are not close.
+   */
+  await expect(page.locator('[data-suspension-state-none]')).toContainText(
+    'No suspension applies to your office.',
+  );
+  await expect(page.locator('[data-suspension-state-branch]')).toHaveCount(0);
+});
+
+test('decision 173 row 19 — a partial suspension names the BRANCH and the date it began', async ({
+  page,
+}) => {
+  await mockAuth(page, ['COMPLIANCE_OFFICER']);
+  await mockRegulatoryCompliance(page, {
+    licenseSeries: { ...LICENSE_SERIES, suspensionState: SUSPENDED_IN_MOTOR },
+  });
+
+  await page.goto('/regulatory-compliance');
+  const row = page.locator('[data-suspension-state-branch]');
+  await expect(row).toHaveCount(1);
+  // The branch by NAME, which is the half the api refuses to serve without.
+  await expect(row).toContainText('Motor comprehensive');
+  // And the date, through `formatDate` rather than an ISO slice.
+  await expect(row).toContainText('2026');
+  // ⛔ AND THE «none» SENTENCE IS GONE. Both rendering at once would be a screen saying a branch
+  // is stopped and that no suspension applies, which is the contradiction this asserts away.
+  await expect(page.locator('[data-suspension-state-none]')).toHaveCount(0);
+});
+
+test('⛔ decision 173 row 19 — the internal branch KEY never reaches the screen', async ({
+  page,
+}) => {
+  /*
+   * Decision 182's content rule, in as many words: «Never show an internal id or a permission
+   * code». `key` is `std:<uuid>` and it is the React key and the join to the gate's own list —
+   * the api REFUSES to serve a blocked branch it cannot name rather than falling back to it.
+   *
+   * ⚠️ ASSERTED ON THE WHOLE PAGE BODY, deliberately: scoping this to the row would pass if a
+   * future change printed the key somewhere else on the screen.
+   */
+  await mockAuth(page, ['COMPLIANCE_OFFICER']);
+  await mockRegulatoryCompliance(page, {
+    licenseSeries: { ...LICENSE_SERIES, suspensionState: SUSPENDED_IN_MOTOR },
+  });
+
+  await page.goto('/regulatory-compliance');
+  await expect(page.locator('[data-suspension-state-branch]')).toHaveCount(1);
+  await expect(page.locator('body')).not.toContainText('std:');
+  await expect(page.locator('body')).not.toContainText(
+    '11111111-1111-4111-8111-111111111111',
+  );
+});
+
+test('⛔ decision 173 — an office that may not practise at all gets no suspension-state block', async ({
+  page,
+}) => {
+  /*
+   * `license-standing.config.ts`: an office wholly suspended «is not "suspended in three
+   * branches"; it is suspended». The panel above already says it may not practise, and rendering
+   * «No suspension applies to your office.» beside that would be two sentences contradicting
+   * each other on one screen.
+   *
+   * ⚠️ The fixture carries an EMPTY branch list beside `mayPractise: false`, which is exactly
+   * what the derivation produces in that state — so this test would still pass if the api were
+   * right and the screen wrong, and fails only on the screen's own branch.
+   */
+  await mockAuth(page, ['COMPLIANCE_OFFICER']);
+  await mockRegulatoryCompliance(page, {
+    licenseSeries: {
+      ...LICENSE_SERIES,
+      standing: {
+        ...STANDING_ACTIVE,
+        status: 'SUSPENDED',
+        mayPractise: false,
+        standingActDecisionRef: 'CBJ-2026-12',
+      },
+      suspensionState: { branches: [] },
+    },
+  });
+
+  await page.goto('/regulatory-compliance');
+  // Non-vacuity FIRST: the page really did load and really is reporting the office-wide stop.
+  await expect(
+    page.locator('[data-standing-may-not-practise]'),
+  ).toBeVisible();
+  await expect(page.locator('[data-suspension-state]')).toHaveCount(0);
+});
+
+test('⚠️ decision 173 — a response with no suspensionState field degrades to her row 20, not a blank page', async ({
+  page,
+}) => {
+  /*
+   * MESSAGE 66 §69's LESSON, asserted rather than trusted. An older `GET /broker-license` body
+   * leaves the field `undefined`; a `=== null` check does not catch that, the next line reads
+   * `.branches` off nothing and THROWS — and a throw here unmounts the entire tree including the
+   * navbar and the rail. That failure cost 43 Playwright failures across ten spec files named
+   * after the shell, none of which looked like its cause.
+   *
+   * ⟶ So the SHELL is what this test asserts on, because the shell is what breaks.
+   */
+  const { suspensionState: _omitted, ...withoutTheField } = LICENSE_SERIES;
+  await mockAuth(page, ['COMPLIANCE_OFFICER']);
+  await mockRegulatoryCompliance(page, { licenseSeries: withoutTheField });
+
+  await page.goto('/regulatory-compliance');
+  /*
+   * The shell survived — and the landmark is NAMED, which this spec's own run insisted on.
+   * `getByRole('navigation')` resolved to TWO elements: the rail (`AppNav`) and the top bar
+   * (`AppNavbar`, whose own comment says «This is a SECOND <nav> landmark, so it carries its own
+   * accessible name»). ⟶ The house form across five other specs is `{ name: 'Primary' }`.
+   */
+  await expect(
+    page.getByRole('navigation', { name: 'Primary' }),
+  ).toBeVisible();
+  // And the screen rendered its own heading plus her row 20.
+  await expect(
+    page.getByRole('heading', { name: 'Regulatory compliance' }),
+  ).toBeVisible();
+  await expect(page.locator('[data-suspension-state-none]')).toBeVisible();
 });

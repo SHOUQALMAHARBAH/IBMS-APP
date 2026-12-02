@@ -862,3 +862,139 @@ describe('Provider dashboard — the provider-only boundary', () => {
     }
   }, 300_000);
 });
+
+/*
+ * 🔴 OWNER DECISION 173 ROW 22 — «رقم مجمّع من كل المكاتب، بلا أسماء ولا تفاصيل.»
+ * DECISION 126 ELEMENT 8: «يظهر في تقريرِ امتثالِ المكتبِ مفصَّلاً، وعند المزوّدِ رقماً مجمَّعاً فقط».
+ *
+ * `GET /provider/offices/declared-act-total` — three platform-wide counts of declared acts.
+ *
+ * ## WHY THESE BELONG IN AN e2e AND NOT IN A UNIT TEST
+ *
+ * The property her ruling turns on is a DATABASE property: `DeclaredActPlatformTotal` is a
+ * `security_invoker = false` view, so it runs with its owner's privileges and is exempt from
+ * `DeclaredAct_tenant_isolation`, while the app role reading it is not. No unit test can see any of
+ * that — a mocked repository returns whatever it is told, and the migration's own DO block runs as
+ * the migration role rather than through the HTTP stack a caller uses.
+ *
+ * ⚠️ AND THIS SPEC CANNOT RUN ON THE AUTHORING MACHINE — the recorded db-test credential failure
+ * (the non-owner runtime role does not authenticate on that host; CI step 20 provisions it). So
+ * these are CI step 29's, stated rather than claimed.
+ */
+describe('Provider declared-act total (e2e) — owner decision 173 row 22', () => {
+  it('serves three counts to the platform operator, and NOTHING that identifies an office', async () => {
+    const target = app as INestApplication<App>;
+    const admin = await providerUser('provider-dat');
+
+    const body = (
+      await request(target.getHttpServer())
+        .get('/provider/offices/declared-act-total')
+        .set(bearer(admin.accessToken))
+        .expect(200)
+    ).body as Record<string, unknown>;
+
+    /*
+     * THE EXACT KEY SET, which is the assertion her «بلا أسماء ولا تفاصيل» actually needs.
+     *
+     * ⛔ NOT «it has three numbers»: a body carrying the three counts PLUS an `organizationId`
+     * would satisfy that and would be the disclosure. The exact set is what fails when a column is
+     * added to the view or to the repository's select list — and `db:divergence` cannot see a view
+     * at all, so this and the migration's DO block are the only two things watching.
+     */
+    expect(Object.keys(body).sort()).toEqual(['acts', 'declarations', 'offices']);
+    expect(typeof body.declarations).toBe('number');
+    expect(typeof body.acts).toBe('number');
+    expect(typeof body.offices).toBe('number');
+
+    /*
+     * ⚠️ AND THE SHAPE RELATION HOLDS: a declaration attaches to exactly one act, and an act may
+     * carry several — so declarations ≥ acts, always. A view that grouped wrongly, or a repository
+     * that read the two columns in the wrong order, would break this and nothing else would.
+     *
+     * ⛔ NOT a fixed figure: db-test is CUMULATIVE (a recorded property of that database), so any
+     * absolute number here would move whenever another spec declares an act.
+     */
+    expect(body.declarations as number).toBeGreaterThanOrEqual(
+      body.acts as number,
+    );
+    expect(body.offices as number).toBeGreaterThanOrEqual(0);
+  }, 300_000);
+
+  it('🔴 refuses a BROKERAGE OFFICE caller even if it somehow holds the code', async () => {
+    /*
+     * THE CALLER-TYPE LOCK, and this is the test that proves the grant is not the whole gate.
+     *
+     * `provider.office-state.read` is PLATFORM-scoped, so `RoleAdminService.setPermissions`
+     * refuses granting it to a non-provider office and the matrix never offers it. That is a
+     * WRITE-TIME check. This asserts the READ-TIME one: `assertCallerIsThePlatformOperator` reads
+     * the caller's organization type, so a grant that predates the scope rule — or a row written
+     * directly into the database — still cannot read another office's declarations.
+     *
+     * ⚠️ A REFUSAL, NEVER AN EMPTY FIGURE. Returning zeros would read as «nothing has been declared
+     * anywhere», which is a statement about every other office on the platform.
+     */
+    const target = app as INestApplication<App>;
+    /*
+     * ⚠️ `signUp`, WHICH IS THIS SPEC'S OWN OFFICE-ACCOUNT HELPER — there is no `officeUser`, and
+     * the first version of this test invented one. `POST /auth/signup` creates the user in the
+     * office the request resolves to, which is exactly what is needed here: a BROKERAGE_OFFICE
+     * caller.
+     *
+     * OFFICE_ADMINISTRATOR, deliberately, because it is the strongest office role there is — so the
+     * refusal cannot be read as «that role was too weak».
+     */
+    const officeAdmin = await signUp('office-dat', 'OFFICE_ADMINISTRATOR');
+
+    const res = await request(target.getHttpServer())
+      .get('/provider/offices/declared-act-total')
+      .set(bearer(officeAdmin.accessToken))
+      .expect(403);
+
+    const message = (res.body as { message?: string }).message ?? '';
+    // It says WHY, and says that a grant is not the remedy — the same sentence the office list
+    // gives, because it is literally the same helper now.
+    expect(message).toContain('platform operator');
+    expect(message).toContain('PLATFORM-scoped');
+  }, 300_000);
+
+  it('⛔ and the app role cannot read the underlying rows directly — the view IS the boundary', async () => {
+    /*
+     * THE OTHER HALF, and without it the test above proves only that one route refuses.
+     *
+     * The aggregate crosses every office boundary on the platform. What must remain true is that
+     * the DETAIL does not: `DeclaredAct` carries an employee's name, the free-text reason they
+     * typed, and the transaction the act was taken on. There is no route that serves another
+     * office's declarations — `GET /declared-acts` is tenant-scoped by
+     * `tenantScopeExtension` AND by RLS — so the assertion is that a provider caller, who can read
+     * the aggregate, gets NO ROWS from the detail route.
+     *
+     * ⚠️ The provider organization has declared nothing itself, so «no rows» is the correct and
+     * complete answer for it — and the aggregate above being non-trivially shaped is what shows
+     * the two routes are reading the same table through different privileges.
+     */
+    const target = app as INestApplication<App>;
+    const admin = await providerUser('provider-dat-detail');
+
+    const total = (
+      await request(target.getHttpServer())
+        .get('/provider/offices/declared-act-total')
+        .set(bearer(admin.accessToken))
+        .expect(200)
+    ).body as { declarations: number };
+
+    /*
+     * ⚠️ THE DETAIL ROUTE IS 403 FOR THE PROVIDER, which is the stronger answer than an empty list
+     * and is why this is asserted rather than assumed: `GET /declared-acts` carries
+     * `internal-controls.view`, an OFFICE code the platform operator does not hold. So the provider
+     * cannot reach the rows at all, by permission, before tenancy is even consulted.
+     */
+    await request(target.getHttpServer())
+      .get('/declared-acts')
+      .set(bearer(admin.accessToken))
+      .expect(403);
+
+    // Non-vacuity: the aggregate really answered, so the 403 above is about the DETAIL route and
+    // not about this account being unable to reach anything.
+    expect(typeof total.declarations).toBe('number');
+  }, 300_000);
+});

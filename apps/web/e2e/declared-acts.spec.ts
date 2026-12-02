@@ -115,6 +115,8 @@ async function mockRegister(
     rows?: unknown[];
     total?: number;
     articlesDeclared?: string[];
+    /** 🔴 Owner decision 173 row 21 — the second figure of «{العدد} إقراراً على {العدد} إجراء.» */
+    distinctActs?: number;
     status?: number;
     seen?: string[];
   } = {},
@@ -133,6 +135,12 @@ async function mockRegister(
         rows,
         total: options.total ?? rows.length,
         articlesDeclared: options.articlesDeclared ?? ["15/d"],
+        /*
+         * 🔴 OWNER DECISION 173 ROW 21. Defaults to the ROW COUNT rather than to `total`, so a
+         * test that sets neither gets the one-declaration-per-act case — which is what a fixture
+         * of distinct rows actually represents. A test about the two figures differing sets it.
+         */
+        distinctActs: options.distinctActs ?? rows.length,
       },
     });
   });
@@ -248,6 +256,79 @@ test.describe("«دفتر الإقرارات» — the register for inspection",
     await expect(
       page.locator("[data-declared-acts-total]"),
     ).toContainText("137");
+  });
+
+  /*
+   * 🔴 OWNER DECISION 173 ROW 21 — «في هذه الفترة: {العدد} إقراراً على {العدد} إجراء.»
+   *
+   * Her sentence replaced the engineer's `declaredActsTotal: '{count} إقراراً'` at this site. The
+   * test above still asserts what it always did — a page is never read as the whole — and these
+   * two assert the part that is new, which is the SECOND figure.
+   */
+  test("decision 173 row 21 — BOTH figures appear, and in her order", async ({
+    page,
+  }) => {
+    /*
+     * ⚠️ TWO DIFFERENT NUMBERS, deliberately. Her sentence carries «{العدد}» TWICE and
+     * `translate` is `replaceAll` over a params object — one token name means one value — so an
+     * implementation that went through `translate` would print ONE of these twice and pass any
+     * test whose two figures were equal. `declaredActReportLine` fills them positionally.
+     *
+     * ⛔ ASSERTED BY POSITION IN THE RENDERED TEXT, not merely by both being present: swapping
+     * them would say seven acts carried four declarations, which is the reverse claim.
+     */
+    await mockAuth(page);
+    await mockRegister(page, { rows: [row()], total: 7, distinctActs: 4 });
+    await page.goto("/declared-acts");
+
+    const line = page.locator("[data-declared-acts-total]");
+    await expect(line).toContainText("7");
+    await expect(line).toContainText("4");
+    /*
+     * ⚠️ HER ARABIC, BECAUSE THIS SPEC RUNS IN ARABIC — and my first version of this line asserted
+     * the English half and failed against a screen that was right. `mockAuth` here serves the
+     * default `languagePreference`, which is AR, so what renders is
+     * «في هذه الفترة: 7 إقراراً على 4 إجراء.» — her ratified sentence with both figures in her
+     * order.
+     *
+     * ⟶ And asserting the Arabic is the STRONGER test: it is the text decision 173 ratified, so
+     *   this fails if the dictionary value drifts from her paper as well as if the helper breaks.
+     *   ⛔ The shipped sentence was NOT reworded to suit a locator.
+     */
+    await expect(line).toContainText("في هذه الفترة:");
+    await expect(line).toContainText("إقراراً على");
+    const text = (await line.textContent()) ?? "";
+    expect(text.indexOf("7")).toBeLessThan(text.indexOf("4"));
+    // ⛔ And no placeholder survived — a literal «{العدد}» on an inspection screen is the whole
+    // failure mode of positional filling.
+    expect(text).not.toContain("{");
+  });
+
+  test("decision 173 row 21 — the figures and the rows describe ONE set, under the same filters", async ({
+    page,
+  }) => {
+    /*
+     * «في هذه الفترة» is only true if the line counts what the rows show. Both figures are
+     * computed server-side from the page's OWN four filters, so this asserts the mechanism that
+     * makes that so: the screen sends the filter and reads the figures back from THE SAME
+     * response, rather than calling a second endpoint with its own idea of the period.
+     *
+     * ⚠️ The assertion is on the REQUEST, because that is where the property lives. A screen that
+     * fetched totals separately would still render two numbers here and look right.
+     */
+    const seen: string[] = [];
+    await mockAuth(page);
+    await mockRegister(page, {
+      rows: [row()],
+      total: 7,
+      distinctActs: 4,
+      seen,
+    });
+    await page.goto("/declared-acts");
+    await expect(page.locator("[data-declared-acts-total]")).toContainText("7");
+
+    // Exactly one read of the register, and no second route was needed to get the figures.
+    expect(seen.length).toBe(1);
   });
 
   test("⛔ the article filter offers only what this office has declared under", async ({

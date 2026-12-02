@@ -89,3 +89,20 @@ export const declaredActsReasonStyle: CSSProperties = {
   whiteSpace: 'normal',
   wordBreak: 'break-word',
 };
+
+/**
+ * 🔴 OWNER DECISION 173 ROWS 18 AND 22 — the two section headings closure A §2.4 adds.
+ *
+ * ⚠️ DECLARED HERE RATHER THAN WRITTEN INLINE, because `check:inline-styles` REFUSED THEM BY NAME:
+ * SCREEN 1027 → 1029, and that budget may only FALL. ⛔ The budget was not raised — message 65 §2
+ * records why («eleven primitives, and the count went DOWN by one»): that gate deliberately does
+ * not read a `*.styles.ts`, so a declaration is the repair and an exemption is not.
+ */
+export const suspensionStateHeadingStyle: CSSProperties = {
+  /* Separated from the standing warnings above it, tight to its own first sentence. */
+  margin: '1rem 0 0.25rem',
+};
+
+export const providerAggregateHeadingStyle: CSSProperties = {
+  marginBottom: '0.25rem',
+};

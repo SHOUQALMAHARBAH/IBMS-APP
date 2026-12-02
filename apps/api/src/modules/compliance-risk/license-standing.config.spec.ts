@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  blockedInsuranceBranchKeys,
   DERIVED_LICENSE_STATUSES,
   deriveLicenseStanding,
   type DerivedLicenseStatus,
@@ -518,8 +519,8 @@ describe('art. 21/b/5 — a partial suspension', () => {
     // one-bit error this table exists to end, and `mayPractise` is what every gate reads.
     expect(result.status).toBe('ACTIVE');
     expect(result.mayPractise).toBe(true);
-    expect(result.blockedInsuranceBranchKeys).toEqual([MOTOR]);
-    expect(result.blockedInsuranceBranchKeys).not.toContain(MEDICAL);
+    expect(blockedInsuranceBranchKeys(result)).toEqual([MOTOR]);
+    expect(blockedInsuranceBranchKeys(result)).not.toContain(MEDICAL);
   });
 
   it('blocks nothing when the act names no branch — zero scope lines means the WHOLE licence', () => {
@@ -539,7 +540,7 @@ describe('art. 21/b/5 — a partial suspension', () => {
     );
     expect(result.status).toBe('SUSPENDED');
     expect(result.mayPractise).toBe(false);
-    expect(result.blockedInsuranceBranchKeys).toEqual([]);
+    expect(blockedInsuranceBranchKeys(result)).toEqual([]);
   });
 
   it('reports NO branch list once the licence as a whole stops permitting practice', () => {
@@ -563,7 +564,7 @@ describe('art. 21/b/5 — a partial suspension', () => {
       d('2026-07-01'),
     );
     expect(result.mayPractise).toBe(false);
-    expect(result.blockedInsuranceBranchKeys).toEqual([]);
+    expect(blockedInsuranceBranchKeys(result)).toEqual([]);
   });
 
   it('lifts one branch with a scoped reinstatement and leaves the other stopped', () => {
@@ -585,7 +586,7 @@ describe('art. 21/b/5 — a partial suspension', () => {
       ],
       d('2026-07-01'),
     );
-    expect(result.blockedInsuranceBranchKeys).toEqual([MEDICAL]);
+    expect(blockedInsuranceBranchKeys(result)).toEqual([MEDICAL]);
   });
 
   it('lifts EVERY branch with an unscoped reinstatement', () => {
@@ -609,7 +610,7 @@ describe('art. 21/b/5 — a partial suspension', () => {
       ],
       d('2026-07-01'),
     );
-    expect(result.blockedInsuranceBranchKeys).toEqual([]);
+    expect(blockedInsuranceBranchKeys(result)).toEqual([]);
   });
 
   it('releases a scoped branch the day its own period runs out, with no sweep', () => {
@@ -622,11 +623,132 @@ describe('art. 21/b/5 — a partial suspension', () => {
       scopeKeys: [MOTOR],
     });
     expect(
-      standing(term(), [scoped], d('2026-05-01')).blockedInsuranceBranchKeys,
+      blockedInsuranceBranchKeys(standing(term(), [scoped], d('2026-05-01'))),
     ).toEqual([MOTOR]);
     expect(
-      standing(term(), [scoped], d('2026-07-01')).blockedInsuranceBranchKeys,
+      blockedInsuranceBranchKeys(standing(term(), [scoped], d('2026-07-01'))),
     ).toEqual([]);
+  });
+
+  /*
+   * 🔴 OWNER DECISION 173 ROW 19 — «موقوف عن الإصدار في فرع التأمين «{الفرع}» منذ {التاريخ}.»
+   *
+   * The three tests below are about the facts the SCREEN needs and the GATE has never wanted. They
+   * exist because `foldScopedActs`' own comment recorded the debt by name — *«Telling a SCREEN
+   * which of the two it is needs a second field and is owed when a screen names it»* — and because
+   * every one of them is a way the sentence could print something no decision on record says.
+   */
+  it('names WHEN the branch was stopped, from the effective date of the act itself', () => {
+    // `effectiveFrom`, never `recordedAt`. An act dated last month and entered today was in force
+    // for that month — the column's own comment — so «منذ» must be the regulator's date and not
+    // the typist's. Nothing in this fixture even carries a recording date, which is the point: if
+    // the derivation ever reached for one it would have to be given one first.
+    const result = standing(
+      term(),
+      [
+        act({
+          kind: 'SUSPENSION',
+          basis: 'SANCTION',
+          effectiveFrom: d('2026-03-01'),
+          decisionRef: 'CBJ/2026/41',
+          scopeKeys: [MOTOR],
+        }),
+      ],
+      d('2026-07-01'),
+    );
+    expect(result.blockedInsuranceBranches).toEqual([
+      {
+        key: MOTOR,
+        since: d('2026-03-01'),
+        kind: 'SUSPENSION',
+        decisionRef: 'CBJ/2026/41',
+      },
+    ]);
+  });
+
+  it('🔴 reports a scoped CANCELLATION as a cancellation, not as a suspension', () => {
+    /*
+     * Precedence rule 2 of this file's header, one level down. The GATE cannot tell these apart and
+     * does not need to: its question is «may this office trade in this branch today» and both
+     * answer no. A SCREEN does need to, because they are not the same news — and before the rich
+     * list existed there was no way for it to ask.
+     *
+     * 🔴 AND THE FIXTURE'S ORDER IS THE WHOLE TEST — THE FIRST VERSION WAS VACUOUS AND A PLANT
+     * PROVED IT.
+     *
+     * It put the SUSPENSION first and the cancellation second, which looked like the harder case
+     * and is not one at all: `foldActs` sets `suspension = null` the moment it processes a
+     * CANCELLATION, so only the cancellation survives and `cancellation ?? suspension` has nothing
+     * to choose between. Planting the reversed `suspension ?? cancellation` left all 34 tests
+     * GREEN.
+     *
+     * ⟶ Both are non-null in exactly one shape: a cancellation followed by a LATER suspension,
+     *   because the loop's final `suspension = act` runs after `cancellation` is already set. So
+     *   that is the fixture, and the `??` order now decides the answer.
+     *
+     * ⚠️ AND IT IS THE EARLIER DATE THAT MUST WIN HERE, which is counter-intuitive and is the
+     * point: precedence is by the STRENGTH of the act, not by its date. `deriveOfficeWideStanding`
+     * reads `if (cancellation)` before it looks at any suspension, so a per-branch rule that
+     * preferred the most recent act would have the office-wide standing saying CANCELLED while the
+     * branch row beside it said «موقوف».
+     */
+    const result = standing(
+      term(),
+      [
+        act({
+          kind: 'CANCELLATION',
+          basis: 'SANCTION',
+          effectiveFrom: d('2026-03-01'),
+          decisionRef: 'CBJ/2026/77',
+          scopeKeys: [MOTOR],
+        }),
+        act({
+          kind: 'SUSPENSION',
+          basis: 'SANCTION',
+          effectiveFrom: d('2026-05-01'),
+          decisionRef: 'CBJ/2026/41',
+          scopeKeys: [MOTOR],
+        }),
+      ],
+      d('2026-07-01'),
+    );
+    expect(result.blockedInsuranceBranches).toEqual([
+      {
+        key: MOTOR,
+        since: d('2026-03-01'),
+        kind: 'CANCELLATION',
+        decisionRef: 'CBJ/2026/77',
+      },
+    ]);
+  });
+
+  it('⛔ and the derived keys agree with the rich list, in both directions', () => {
+    /*
+     * THE WHOLE REASON `blockedInsuranceBranchKeys` IS A FUNCTION AND NOT A SECOND FIELD. With two
+     * fields, a change could fill one and not the other, and the result would be a recorded CBJ
+     * suspension that the screen reports and the gate permits — or the reverse. Neither is visible
+     * from either side alone, and neither would fail any other test in this file.
+     */
+    const result = standing(
+      term(),
+      [
+        act({
+          kind: 'SUSPENSION',
+          basis: 'SANCTION',
+          effectiveFrom: d('2026-03-01'),
+          scopeKeys: [MOTOR, MEDICAL],
+        }),
+      ],
+      d('2026-07-01'),
+    );
+    // Non-vacuity first: an empty list satisfies «they agree» and proves nothing.
+    expect(result.blockedInsuranceBranches.length).toBe(2);
+    expect(blockedInsuranceBranchKeys(result)).toEqual(
+      result.blockedInsuranceBranches.map((b) => b.key),
+    );
+    expect([...blockedInsuranceBranchKeys(result)].sort()).toEqual(
+      [MEDICAL, MOTOR].sort(),
+    );
   });
 
   it('does NOT apply art. 14/c per branch, however long a branch has been stopped', () => {
@@ -647,7 +769,7 @@ describe('art. 21/b/5 — a partial suspension', () => {
     );
     expect(result.status).toBe('ACTIVE');
     expect(result.deemedCancelledUnderArticle14C).toBe(false);
-    expect(result.blockedInsuranceBranchKeys).toEqual([MOTOR]);
+    expect(blockedInsuranceBranchKeys(result)).toEqual([MOTOR]);
   });
 
   it('returns the branch list SORTED, so two reads of one standing are equal', () => {
@@ -663,9 +785,9 @@ describe('art. 21/b/5 — a partial suspension', () => {
       ],
       d('2026-07-01'),
     );
-    expect(result.blockedInsuranceBranchKeys).toEqual(
-      [...result.blockedInsuranceBranchKeys].sort(),
+    expect(blockedInsuranceBranchKeys(result)).toEqual(
+      [...blockedInsuranceBranchKeys(result)].sort(),
     );
-    expect(result.blockedInsuranceBranchKeys).toEqual([MEDICAL, MOTOR].sort());
+    expect(blockedInsuranceBranchKeys(result)).toEqual([MEDICAL, MOTOR].sort());
   });
 });

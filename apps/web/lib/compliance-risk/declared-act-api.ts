@@ -87,6 +87,19 @@ export interface DeclaredActRegister {
    * shape: a picker shows what the screen can answer for.
    */
   articlesDeclared: string[];
+  /**
+   * 🔴 OWNER DECISION 173 ROW 21 — the SECOND figure of «{العدد} إقراراً على {العدد} إجراء.»
+   *
+   * How many distinct ACTS the declarations in this period attach to. One act can need more than
+   * one declaration, so this is at most `total` and is usually less — which is the information her
+   * sentence carries and a single count cannot.
+   *
+   * ⚠️ IT TRAVELS WITH THE PAGE and is computed from the page's OWN four filters, server-side. ⛔
+   * Not a second endpoint: two reads are two periods, and the one on the screen would be the wrong
+   * one. See `DeclaredActRepository.countDistinctActs` for which of three readings of «إجراء» this
+   * is, and why the other two were refused.
+   */
+  distinctActs: number;
 }
 
 export interface DeclaredActRegisterFilter {

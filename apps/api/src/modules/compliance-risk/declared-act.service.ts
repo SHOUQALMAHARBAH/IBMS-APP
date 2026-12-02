@@ -151,6 +151,18 @@ export class DeclaredActService {
     rows: DeclaredAct[];
     total: number;
     articlesDeclared: string[];
+    /**
+     * 🔴 OWNER DECISION 173 ROW 21 — «في هذه الفترة: {العدد} إقراراً على {العدد} إجراء.»
+     *
+     * The first figure is `total`, which the page already carries. This is the second: the distinct
+     * ACTS those declarations attach to. See `DeclaredActRepository.countDistinctActs` for which of
+     * three readings of «إجراء» this is and why the other two were refused.
+     *
+     * ⚠️ IT TRAVELS WITH THE PAGE AND TAKES THE PAGE'S OWN FILTERS, so her «في هذه الفترة» is true
+     * of the rows the reader is looking at. ⛔ Not a separate endpoint the screen calls with its own
+     * idea of the period — that is two periods, and the one on the screen would be the wrong one.
+     */
+    distinctActs: number;
   }> {
     const from =
       input.from === undefined
@@ -161,7 +173,7 @@ export class DeclaredActService {
         ? undefined
         : new Date(parseCalendarDate(input.to, 'to').getTime() + DAY_MS);
 
-    const [page, articlesDeclared] = await Promise.all([
+    const [page, articlesDeclared, distinctActs] = await Promise.all([
       this.acts.findForOffice({
         from,
         toExclusive,
@@ -171,8 +183,20 @@ export class DeclaredActService {
         take: input.pageSize,
       }),
       this.acts.articlesDeclared(),
+      /*
+       * Owner decision 173 row 21. THE SAME FOUR FILTERS as the page above — ⛔ never the period
+       * alone: a reader who has filtered to one employee is shown that employee's rows, and a
+       * report line counting the whole office beside them would be a sentence about a different
+       * set that happens to sit under the same heading.
+       */
+      this.acts.countDistinctActs({
+        from,
+        toExclusive,
+        actorUserId: input.actorUserId,
+        articleRef: input.articleRef,
+      }),
     ]);
-    return { ...page, articlesDeclared };
+    return { ...page, articlesDeclared, distinctActs };
   }
 }
 
