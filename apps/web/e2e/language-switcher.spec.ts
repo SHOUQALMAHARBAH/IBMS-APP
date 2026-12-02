@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { mockEmptyLeadPipeline } from "./support/leads-pipeline-fixture";
 
 // Part F — Bilingual UI (backlog Part 11), item #1: "instant language switch
 // without losing session context + a persistent per-user language
@@ -42,9 +43,14 @@ async function mockAuth(page: Page, languagePreference: "AR" | "EN") {
       json: { ...ME_BASE, roles: ["SALES_RELATIONSHIP_OFFICER"], permissions: permissionsForRoles(["SALES_RELATIONSHIP_OFFICER"]), languagePreference: currentLanguage },
     });
   });
-  await page.route("http://localhost:4000/leads**", (route) =>
-    route.fulfill({ status: 200, json: [] }),
-  );
+  /*
+   * 🔴 THE PIPELINE ENVELOPE, NOT A BARE ARRAY. This read used to answer `Lead[]` and owner
+   * message 66 §3 made it a PAGED envelope — and this spec went on mocking `[]`, so `/leads` threw,
+   * which unmounted the whole tree INCLUDING THE SHELL this file is about. The symptom was a
+   * missing `<nav>` landmark and dead controls, not an empty table. See
+   * `support/leads-pipeline-fixture.ts`.
+   */
+  await mockEmptyLeadPipeline(page);
 }
 
 test("defaults to the account's stored language and applies dir/lang on load", async ({ page }) => {

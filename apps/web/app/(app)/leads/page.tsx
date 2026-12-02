@@ -358,6 +358,50 @@ export default function LeadsPage() {
       );
     }
 
+    /*
+     * 🔴 AND THE QUALIFIED ROW'S NEXT STEP **NAVIGATES**, IT DOES NOT POST — WHICH THE FIRST
+     * VERSION OF THIS SCREEN GOT WRONG AND `prospects.spec.ts` CAUGHT.
+     *
+     * Decision 166 ruling 5 asks for one next-step button per row, and the uniform implementation
+     * of that is «POST the next transition». ⛔ For this one stage that is not a legal move:
+     * `LeadService.transition` REFUSES `CONVERTED_TO_PROSPECT` with a 422, in its own words —
+     * *«going through this generic transition endpoint would flip the Lead to a terminal status
+     * with no Prospect ever created, since WorkflowTransitionService only knows about `status`
+     * columns, not about spawning a sibling entity … POST /prospects is the only legal path»*.
+     *
+     * ⟶ So the button opens the QUALIFICATION FORM, which is what the full walk §A item 8
+     *   established and what the old board did. ⚠️ The id travels and the NAME DOES NOT: the
+     *   destination reads `GET /leads/:id` on `lead.list.read`, the same code this screen holds,
+     *   and a name in a query string is a customer's name in a browser history and a server log.
+     *
+     * ⚠️ AND IT IS THE SAME BUTTON, with the same label and the same accessible name. The reader
+     * is not told which of the two shapes the press takes, because that is this screen's problem
+     * and not theirs — which is the only reading of «one next-step button» that survives a stage
+     * whose next step needs a form.
+     */
+    if (status === 'QUALIFIED') {
+      return (
+        <>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => router.push(`/prospects/new?leadId=${id}`)}
+            aria-label={`${t(nextKey)} — ${name}`}
+          >
+            {t(nextKey)}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setExcluding(id)}
+            aria-label={`${t('leadMoveToDisqualified')} — ${name}`}
+          >
+            {t('leadMoveToDisqualified')}
+          </Button>
+        </>
+      );
+    }
+
     return (
       <>
         <Button

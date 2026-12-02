@@ -709,6 +709,21 @@ Three things to know before changing it:
    and it is stated at the method: «awaiting a check» is not «not terminal», because `ACTIVE` and
    `DELIVERED` are both non-terminal and both past the check.
 
+   🔴 **AND `GET /leads` IS A PAGED ENVELOPE WITH A QUERY STRING, WHICH IS A PLAYWRIGHT TRAP.**
+   `listLeadPipeline` always sends `?stage=…`, so a spec routing the EXACT path
+   `http://localhost:4000/leads` matches NOTHING and the rows never arrive — a table that looks
+   like it rendered empty. And a fixture answering `[]` makes the screen THROW, which unmounts the
+   whole tree **including the app shell**: measured 2026-12-02, that produced 43 failures across
+   ten spec files, every one of them reading as a missing `<nav>` landmark or a dead control, in
+   files named after the shell rather than after `/leads`. ⟶ Use
+   `e2e/support/leads-pipeline-fixture.ts`, which is the one home for that shape.
+
+   🔴 **AND THE `QUALIFIED` ROW'S NEXT STEP NAVIGATES, IT DOES NOT POST.**
+   `LeadService.transition` refuses `CONVERTED_TO_PROSPECT` by design — `POST /prospects` is the
+   only legal path, because the move must also create the `Prospect` row — so a uniform
+   post-the-next-transition button hands the reader a 422. The button opens
+   `/prospects/new?leadId=…`, and ⛔ the lead's NAME does not travel in the query string.
+
 1. **«Mine» is `Customer.ownerUserId`** (decision 183 ruling 1), reached through each record's own
    chain — there is no owner column on `Opportunity` and none is added. It is the **User** id,
    which is what that column holds; the Employee id is a different row and would match nothing.

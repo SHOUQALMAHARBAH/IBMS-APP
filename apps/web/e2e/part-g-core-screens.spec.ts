@@ -5,6 +5,7 @@ import type { Policy } from "../lib/policy/policy-api";
 import type { Claim } from "../lib/claim/claim-api";
 import type { RenewalCase } from "../lib/renewal/renewal-api";
 import type { OpportunityWithDetailContext } from "../lib/opportunity/opportunity-api";
+import type { LeadPipelineRow } from "../lib/lead/lead-api";
 
 /*
  * Part G, checklist item 7 — "The core screens (Lead→Policy→Claim→Renewal)
@@ -49,9 +50,19 @@ type Lang = (typeof LANGS)[number];
 const COPY = {
   loading: { EN: "Loading…", AR: "جارٍ التحميل…" },
   leadsHeading: { EN: "Leads", AR: "العملاء المحتملون" },
-  leadsNoneYet: {
-    EN: "No leads yet — add one above to start your pipeline.",
-    AR: "لا يوجد عملاء محتملون بعد — أضف واحداً أعلاه لبدء مسارك.",
+  /*
+   * 🔴 THE EMPTY STATE IS A DIFFERENT SENTENCE NOW. `leadsNoneYet` («add one above to start your
+   * pipeline») belonged to the five-column board owner decision 166 replaced, and that board is
+   * gone — ⛔ its KEY is kept in the dictionary (the `oppListCustomerLabel` precedent: her Arabic
+   * is not deleted because a layout changed), but no screen renders it.
+   *
+   * ⟶ `/leads` renders `leadsStageEmpty` when a stage holds nothing, and `leadsNoMatches` when a
+   *   SEARCH matched nothing — two different true things, which is the point. This gate's empty
+   *   state is the first of the two.
+   */
+  leadsStageEmpty: {
+    EN: "No lead is in this stage.",
+    AR: "لا يوجد عميل محتمل في هذه المرحلة.",
   },
   policiesHeading: { EN: "Policies", AR: "الوثائق" },
   policiesNoneYet: {
@@ -132,6 +143,30 @@ function paged<T>(items: T[]) {
 }
 
 /**
+ * `GET /leads` — the STAGED envelope, which carries more than `paged()` does.
+ *
+ * ⚠️ A staged screen's list read answers with the server's own stage counts and the office's
+ * «راكد» threshold as well as the rows (owner decision 166 ruling 7), because the strip and the
+ * mark must not be able to disagree with the filter. ⛔ So `paged()` is NOT enough here, and the
+ * five stage keys are spelled out: `stageCounts[stage]` is read per stage, and a missing key
+ * renders `undefined` in the strip rather than 0.
+ */
+function leadPipeline<T>(items: T[]) {
+  return {
+    ...paged(items),
+    stageCounts: {
+      NEW: items.length,
+      CONTACTED: 0,
+      QUALIFIED: 0,
+      CONVERTED_TO_PROSPECT: 0,
+      DISQUALIFIED: 0,
+    },
+    staleAfterDays: 10,
+    canFilterByOwner: false,
+  };
+}
+
+/**
  * The 403 an officer sees when the permission behind a screen is missing —
  * the error state these screens are actually built to show, rather than an
  * invented 500.
@@ -145,36 +180,60 @@ const FORBIDDEN = {
 
 // --- Lead -----------------------------------------------------------------
 
-const LEADS: Lead[] = [
+/*
+ * 🔴 `LeadPipelineRow`, NOT `Lead` — owner message 66 §3 changed what `GET /leads` returns.
+ *
+ * The rows carry FOUR fields the old shape did not: `ownerName` («الموظف المسؤول» BY NAME,
+ * decision 183 ruling 1), `daysInStage` and `stale` (the server's verdict against the office's own
+ * threshold, so the mark cannot drift from the filter), and `disqualificationReason`.
+ *
+ * ⚠️ AND THE OLD FIELDS ARE GONE FROM THE LIST read — `contactPhone`, `contactEmail`,
+ * `marketingConsentGranted` and `firstContactAt` are the DETAIL screen's, and a list that carried
+ * a lead's phone number would be putting contact details on a screen whose question is «whose turn
+ * is it». They are dropped here rather than left as fields nothing reads.
+ *
+ * ⛔ `stale: false` ON BOTH, deliberately: this gate captures the four STATES of the screen, and a
+ * «راكد» mark in a reference screenshot would make the mark look like part of the resting shape.
+ * `leads.spec.ts` is where the mark is tested, against a row built to earn it.
+ */
+const LEADS: LeadPipelineRow[] = [
   {
     id: "lead-1",
     fullName: "مؤسسة النخيل التجارية",
     source: "referral",
     ownerUserId: "user-1",
+    ownerName: "Sales Officer",
     status: "NEW",
-    contactPhone: "+962 7 9000 0000",
-    contactEmail: "contact@example.test",
-    marketingConsentGranted: true,
-    firstContactAt: "2026-09-10T09:00:00.000Z",
-    createdAt: "2026-09-10T09:00:00.000Z",
-    updatedAt: "2026-09-10T09:00:00.000Z",
+    daysInStage: 2,
+    stale: false,
+    disqualificationReason: null,
   },
   {
     id: "lead-2",
     fullName: "Cedar Logistics PLC",
     source: "campaign",
     ownerUserId: "user-1",
+    ownerName: "Sales Officer",
     status: "CONTACTED",
-    contactPhone: null,
-    contactEmail: "ops@cedar.test",
-    marketingConsentGranted: false,
-    firstContactAt: "2026-09-11T09:00:00.000Z",
-    createdAt: "2026-09-11T09:00:00.000Z",
-    updatedAt: "2026-09-12T09:00:00.000Z",
+    daysInStage: 1,
+    stale: false,
+    disqualificationReason: null,
   },
 ];
 
-const LEADS_URL = "http://localhost:4000/leads";
+/*
+ * 🔴 A GLOB, NOT AN EXACT PATH — and this is the second half of the §3 shape change.
+ *
+ * `listLeadPipeline` ALWAYS sends a query string now (`?stage=ALL_OPEN&page=1`, owner decision 166
+ * ruling 7), and `page.route("http://localhost:4000/leads")` matches the bare path ONLY. So the
+ * request fell through to no handler and the rows never arrived — which looks exactly like a table
+ * that rendered empty, and is not one.
+ *
+ * ⚠️ The trailing `**` also matches `/leads/:id`. Harmless here: this gate never opens a lead's
+ * detail. A spec that does must register the by-id route AFTER this one, because Playwright
+ * prefers the LAST matching handler.
+ */
+const LEADS_URL = "http://localhost:4000/leads**";
 
 for (const lang of LANGS) {
   test(`Part G item 7 — Lead (/leads) four states in ${lang}`, async ({
@@ -183,7 +242,12 @@ for (const lang of LANGS) {
     await mockAuth(page, lang);
 
     // loading
-    const g = gate(LEADS);
+    /*
+     * 🔴 THE PIPELINE ENVELOPE, NOT A BARE ARRAY. Owner message 66 §3 changed this read's
+     * shape; the bare `LEADS` array made the screen throw, which unmounted the tree and took the
+     * heading this test asserts with it. `leadPipeline` below is the one place the shape is built.
+     */
+    const g = gate(leadPipeline(LEADS));
     await page.route(LEADS_URL, g.route);
     await page.goto("/leads");
     await expect(
@@ -202,10 +266,10 @@ for (const lang of LANGS) {
 
     // empty
     await page.route(LEADS_URL, (route) =>
-      route.fulfill({ status: 200, json: [] }),
+      route.fulfill({ status: 200, json: leadPipeline([]) }),
     );
     await page.goto("/leads");
-    await expect(page.getByText(COPY.leadsNoneYet[lang])).toBeVisible();
+    await expect(page.getByText(COPY.leadsStageEmpty[lang])).toBeVisible();
     await capture(page, "lead", lang, "empty");
     await page.unroute(LEADS_URL);
 

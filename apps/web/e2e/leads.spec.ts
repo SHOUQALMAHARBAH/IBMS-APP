@@ -106,6 +106,8 @@ interface PipelineMock {
   /** Status + body for a POST/transition/disqualify. */
   write?: { status: number; json: unknown };
   onListUrl?: (url: string) => void;
+  /** Fires on any non-GET to `/leads`, so a test can assert a write did NOT happen. */
+  onWrite?: () => void;
 }
 
 async function mockPipeline(page: Page, mock: PipelineMock = {}) {
@@ -117,6 +119,7 @@ async function mockPipeline(page: Page, mock: PipelineMock = {}) {
     history = [],
     listStatus = 200,
     write,
+    onWrite,
   } = mock;
 
   await page.route("http://localhost:4000/privacy-notices/current**", (route) =>
@@ -136,6 +139,7 @@ async function mockPipeline(page: Page, mock: PipelineMock = {}) {
       return route.fulfill({ status: 200, json: history });
     }
     if (method !== "GET") {
+      onWrite?.();
       return route.fulfill(write ?? { status: 201, json: { id: "lead-1", status: "CONTACTED" } });
     }
     // `GET /leads/:id` — the detail screen's own read, reached from the panel's link.
@@ -528,6 +532,45 @@ test("only offers a step on the officer's own lead, and moving it re-reads the p
 
   await expect(page.getByRole("button", { name: "Mark qualified — Ahmad Al-Test" })).toBeVisible();
   await expect.poll(() => reads).toBeGreaterThan(0);
+});
+
+test("🔴 the QUALIFIED row's next step NAVIGATES to the qualification form — it does not post", async ({
+  page,
+}) => {
+  /*
+   * 🔴 THE ONE STAGE WHERE «one next-step button» IS NOT ONE IMPLEMENTATION, AND THE SERVER IS
+   * WHAT SAYS SO.
+   *
+   * `LeadService.transition` REFUSES `CONVERTED_TO_PROSPECT` with a 422 in its own words — *«going
+   * through this generic transition endpoint would flip the Lead to a terminal status with no
+   * Prospect ever created … POST /prospects is the only legal path»*. So a uniform «post the next
+   * transition» button on this row hands the reader a refusal where the old board handed them the
+   * qualification form, and the first version of this screen did exactly that. `prospects.spec.ts`
+   * is what caught it; this is the assertion that keeps it caught from the pipeline's own side.
+   *
+   * ⛔ ASSERTED IN BOTH DIRECTIONS: it navigates, AND no write reaches `/leads`. Without the
+   * second half a screen that posted AND navigated would pass.
+   */
+  await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
+  let writes = 0;
+  await mockPipeline(page, {
+    items: [row({ status: "QUALIFIED", daysInStage: 3 })],
+    stageCounts: { NEW: 0, CONTACTED: 0, QUALIFIED: 1, CONVERTED_TO_PROSPECT: 0, DISQUALIFIED: 0 },
+    onWrite: () => { writes += 1; },
+  });
+
+  await page.goto("/leads");
+  await page
+    .getByRole("button", { name: "Convert to prospect — Ahmad Al-Test" })
+    .click();
+
+  await expect(page).toHaveURL(/\/prospects\/new\?leadId=lead-1$/);
+  /*
+   * ⛔ AND THE NAME IS NOT IN THE URL. The destination reads `GET /leads/:id`; a name in a query
+   * string is a customer's name in a browser history and in every server log on the way.
+   */
+  expect(page.url()).not.toContain("Ahmad");
+  expect(writes, "the generic transition was posted, and the server refuses it").toBe(0);
 });
 
 test("«استبعاد» asks for a reason from the closed list before it will act", async ({ page }) => {
