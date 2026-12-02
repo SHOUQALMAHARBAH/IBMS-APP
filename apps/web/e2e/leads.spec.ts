@@ -243,13 +243,26 @@ test("a terminal stage is reachable ONLY from the strip, and its rows are not in
 
   await page.goto("/leads");
 
+  /*
+   * ⚠️ SCOPED TO THE TABLE, NOT THE PAGE — `check:absence` refused the page-wide form (42 → 44)
+   * and its reason applies exactly here: a name is ordinary text, and a page-wide `getByText`
+   * absence matches anything anywhere, including the rail. ⟶ `[data-pipeline-table]` is the one
+   * region this test is about, and the anchor proves it rendered before any absence is read —
+   * which is the half that matters, because `toHaveCount(0)` passes on its first poll against a
+   * table that has not arrived yet.
+   */
+  const table = page.locator("[data-pipeline-table]");
+
   // 1 — the open list does not carry it, and the anchor proves the table rendered at all.
-  await expectNone(page.getByText("Excluded Person"), page.getByText("Ahmad Al-Test"));
+  await expectNone(table.getByText("Excluded Person"), table.getByText("Ahmad Al-Test"));
 
   // 2 — pressing its stage on the strip is how a reader gets to it.
   await page.getByTestId("pipeline-stage-DISQUALIFIED").click();
-  await expect(page.getByText("Excluded Person")).toBeVisible();
-  await expect(page.getByText("Ahmad Al-Test")).toHaveCount(0);
+  await expect(table.getByText("Excluded Person")).toBeVisible();
+  await expectNone(
+    table.getByText("Ahmad Al-Test"),
+    table.getByText("Excluded Person"),
+  );
 });
 
 test("an excluded row shows its reason, and «—» where the reason was never recorded", async ({
@@ -558,8 +571,17 @@ test("an empty stage and an empty SEARCH say two different true things", async (
   await expect(page.getByText("No lead is in this stage.")).toBeVisible();
 
   await page.locator("[data-lead-search]").fill("nobody");
-  await expect(page.getByText("No lead matches what you entered.")).toBeVisible();
-  await expect(page.getByText("No lead is in this stage.")).toHaveCount(0);
+  /*
+   * ⚠️ `expectNone(target, anchor)` RATHER THAN A BARE `toHaveCount(0)` — `check:absence`
+   * refused the page-wide form, and the anchor is the load-bearing half: the two sentences are
+   * alternatives in ONE branch, so asserting the first is VISIBLE before asserting the second is
+   * gone is what tells «the search re-rendered and chose the other sentence» apart from «the
+   * search has not come back yet», which `toHaveCount(0)` passes on its first poll.
+   */
+  await expectNone(
+    page.getByText("No lead is in this stage."),
+    page.getByText("No lead matches what you entered."),
+  );
 });
 
 test("shows a friendly message when the user lacks list permission", async ({ page }) => {

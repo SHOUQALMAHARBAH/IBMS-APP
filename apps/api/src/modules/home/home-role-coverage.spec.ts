@@ -122,7 +122,11 @@ describe('the home screen across all twelve seeded roles', () => {
         `  ${role.padEnd(34)} work ${String(work.length).padStart(2)}  figures ${String(figures.length).padStart(2)}  ${work.join(' ')}`,
       );
     }
-    // eslint-disable-next-line no-console -- this test's OUTPUT is the deliverable §8 asks for.
+    /* ⚠️ THIS TEST'S OUTPUT IS THE DELIVERABLE §8 ASKS FOR — the twelve-role table, printed so
+     * the figures in the report are re-derivable rather than quoted. ⛔ And no `eslint-disable`
+     * for it: `no-console` is not enabled for test files in this repository, so the directive
+     * would be an UNUSED one — which eslint reports as a warning of its own, and which took the
+     * web workspace's recorded baseline 8 → 9 in this very message before it was caught. */
     console.log('\n' + lines.join('\n') + '\n');
     expect(lines).toHaveLength(12);
   });

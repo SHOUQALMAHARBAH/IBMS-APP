@@ -848,5 +848,15 @@ export const pipelineLegend: CSSProperties = {
 export const pipelineBusy: CSSProperties = {
   display: 'flex',
   justifyContent: 'center',
-  padding: 'var(--space-6)',
+  /*
+   * 🔴 `--space-5`, AND THE FIRST VERSION READ `--space-6`, WHICH DOES NOT EXIST.
+   *
+   * `globals.css` deletes it in as many words — *«THERE ARE FIVE STEPS AND THERE IS DELIBERATELY
+   * NO SIXTH … `--space-6`, `--space-8`, `--space-10` and `--space-12` are DELETED rather than
+   * kept and deprecated»* — and its own paragraph predicted exactly this failure: *«a bare
+   * reference to a property nobody declares drops the WHOLE declaration»*. So the pipeline's busy
+   * spinner rendered with no padding at all, in both themes, and nothing on the screen could say
+   * why. `check:css-properties` named it by file and line.
+   */
+  padding: 'var(--space-5)',
 };

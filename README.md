@@ -688,6 +688,13 @@ Three things to know before changing it:
    forever for exactly the people who hold their code — decision 170's empty-beneath-its-own-gate
    defect arriving as a number, and a zero is its quietest form because it looks like good news.
 
+   Measured 2026-12-02 by `npm run check:css-properties`, which reads every declaration in
+   `globals.css` and every bare `var(--x)` in the product:
+   ⚠️ **`--space-6`, `--space-8`, `--space-10` and `--space-12` DO NOT EXIST.** `globals.css` deletes them and says why; a bare
+   `var(--space-6)` drops the whole declaration, which is exactly what happened to the pipeline's
+   busy spinner in this message until that gate named the file and line. The scale has **five**
+   steps, and the gate is what keeps that sentence true rather than this paragraph.
+
    The property that matters: a home figure can never be **wider** than the screen it links to
    (which would leak) and never **narrower** (which would say «nothing is waiting» beside a screen
    full of rows). `home-role-coverage.spec.ts` prints the twelve-role table and asserts the four

@@ -151,7 +151,10 @@ describe('PeriodPicker — the month arithmetic', () => {
        * assertions above still run, and `check:date-formatting` is what forbids the slice by
        * source inspection, in every zone.
        */
-      // eslint-disable-next-line no-console
+      /* ⚠️ NO `eslint-disable` HERE — `no-console` is not enabled for test
+       * files in this workspace, so the directive was an UNUSED one and eslint reported it as a
+       * warning, taking the recorded baseline 8 → 9. Removed rather than kept: a disable for a
+       * rule that is not on is noise that hides the one that is. */
       console.warn(
         '[design-system-pieces] this runner is UTC, where the UTC day and the local day are the ' +
           'same string — the contrast assertion below cannot be drawn here. The positive ' +

@@ -108,10 +108,13 @@ export function TransferOwnerAction({
    * (decision 183 ruling 1) — that is the broker's fact; this is the management trail behind it.
    */
   useEffect(() => {
-    if (!open) {
-      setHistory(null);
-      return;
-    }
+    /*
+     * ⚠️ NO `setHistory(null)` HERE — `react-hooks/set-state-in-effect` is an ERROR in this
+     * workspace and it is right: a setState in an effect BODY triggers a cascading render. The
+     * reset belongs in `close()`, which every path out of the panel goes through (the footer's
+     * cancel, the head's close control, Escape and the backdrop all call `onClose`).
+     */
+    if (!open) return;
     let cancelled = false;
     listOwnerTransfers(kind, recordId)
       .then((rows) => {
@@ -132,10 +135,8 @@ export function TransferOwnerAction({
   }, [open, kind, recordId]);
 
   useEffect(() => {
-    if (!open) {
-      setOptions(null);
-      return;
-    }
+    // ⚠️ And no `setOptions(null)` either, for the same reason — see the effect above.
+    if (!open) return;
     let cancelled = false;
     /*
      * An EMPTY term, which `GET /admin/users/search` answers with the office's own first page —
@@ -164,10 +165,21 @@ export function TransferOwnerAction({
     };
   }, [open, currentOwnerUserId]);
 
+  /**
+   * Every path out of the panel.
+   *
+   * ⚠️ IT RESETS THE READS TOO, which is where the two effects above used to do it — and the
+   * lint rule that moved them is right twice over: a reader who closes the panel and reopens it
+   * should not see a stale list for a frame, and `close()` is the ONE place that knows the panel
+   * is going away. ⛔ Not `useState`'s initialiser and not an unmount effect: this component
+   * stays mounted while the panel is shut.
+   */
   const close = useCallback(() => {
     setOpen(false);
     setChosen([]);
     setReason('');
+    setOptions(null);
+    setHistory(null);
     errors.clear();
   }, [errors]);
 
@@ -179,9 +191,17 @@ export function TransferOwnerAction({
     transferOwner(kind, recordId, { toUserId, reason })
       .then(() => {
         setBusy(false);
+        /*
+         * ⚠️ THE SAME RESET AS `close()`, written out rather than calling it: `close()` also
+         * clears the field errors, and clearing them here would be clearing what this branch has
+         * already cleared — harmless, but it would make the success path look like a failure
+         * path. ⛔ And the HISTORY must reset, because the transfer just added a row to it.
+         */
         setOpen(false);
         setChosen([]);
         setReason('');
+        setOptions(null);
+        setHistory(null);
         onTransferred();
       })
       .catch((err: unknown) => {
