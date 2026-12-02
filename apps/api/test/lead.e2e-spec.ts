@@ -530,14 +530,24 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
         .send({ toStatus: 'CONTACTED' })
         .expect(201);
 
-      const listRes = await request(app.getHttpServer())
-        .get('/leads')
+      /*
+       * 🔴 READ BY ID, AND THIS WAS THE THIRD ARRAY READ IN THIS FILE — the one my own grep
+       * missed, because it is named `listRes` where the other two are `leads`. CI step 29 found it
+       * after the first two were fixed: **a sweep anchored on a variable NAME is not a sweep.**
+       *
+       * ⟶ By id rather than by envelope, for the reason `prospect.e2e-spec.ts` is: this test is
+       *   about ONE lead's `firstContactAt`, and `GET /leads/:id` answers it whatever the stage
+       *   filter happens to include. ⚠️ `firstContactAt` is on the DETAIL read and NOT on the
+       *   pipeline row — that row carries `daysInStage` instead — so the list could not have
+       *   answered this question at all once §3 narrowed it.
+       */
+      const detail = await request(app.getHttpServer())
+        .get(`/leads/${lead.id}`)
         .set(bearer(owner.accessToken))
         .expect(200);
-      const updated = (listRes.body as LeadBody[]).find(
-        (l) => l.id === lead.id,
+      expect((detail.body as LeadBody).firstContactAt).not.toBe(
+        firstContactAtBeforeContact,
       );
-      expect(updated?.firstContactAt).not.toBe(firstContactAtBeforeContact);
     });
   });
 });
