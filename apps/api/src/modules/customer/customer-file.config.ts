@@ -53,9 +53,39 @@ export const OPPORTUNITY_FILE_TAB_KINDS = [
   'activity',
 ] as const;
 
+/** OWNER MESSAGE 66 §6 — `/needs-assessments/[id]`'s own file. */
+export const NEEDS_ASSESSMENT_FILE_TAB_KINDS = [
+  'insurance_programs',
+  'opportunities',
+  'activity',
+] as const;
+
+/**
+ * OWNER MESSAGE 66 §6 — `/rfqs/[id]`'s own file.
+ *
+ * ⚠️ `insurers` AND `quotations` ARE TWO TABS, which is message 64 §1.2's whole subject: a
+ * shortlisted company is not a company that has been written to, and a company written to is not
+ * one that has answered. §6 asks for «the three insurers' replies», and collapsing the two into
+ * one «replies» count would give a reader a number that is true of none of the three questions.
+ */
+export const RFQ_FILE_TAB_KINDS = [
+  'insurers',
+  'quotations',
+  'activity',
+] as const;
+
 export type FileTabKind =
   | (typeof CUSTOMER_FILE_TAB_KINDS)[number]
-  | (typeof OPPORTUNITY_FILE_TAB_KINDS)[number];
+  | (typeof OPPORTUNITY_FILE_TAB_KINDS)[number]
+  | (typeof NEEDS_ASSESSMENT_FILE_TAB_KINDS)[number]
+  | (typeof RFQ_FILE_TAB_KINDS)[number];
+
+/** One tab's declaration: its kind, the code that guards its records, and where they live. */
+export interface FileTabSpec {
+  kind: FileTabKind;
+  permission: readonly string[];
+  href: (recordId: string) => string;
+}
 
 /**
  * ⚠️ A TAB WITH ZERO RECORDS IS STILL SHOWN, WHICH IS THE OPPOSITE OF THE HOME SCREEN'S RULE AND
@@ -92,7 +122,21 @@ export const CUSTOMER_FILE_TABS: {
   {
     kind: 'quotations',
     permission: ['quotation.read'],
-    href: (id) => `/quotations?customerId=${id}`,
+    /*
+     * 🔴 CORRECTED — THIS POINTED AT A SCREEN THAT DOES NOT EXIST.
+     *
+     * `apps/web/app/(app)/` has never had a `quotations` or a `comparisons` directory: a
+     * quotation is read inside `/opportunities/[id]`'s own `QuotationsSection` and a comparison
+     * inside its `ComparisonSection`. Measured 2026-12-02 over 112 screens by
+     * `scripts/measurements/api-hrefs-resolve.py`.
+     *
+     * ⚠️ AND THAT GATE'S FIRST MATCHER COULD NOT SEE THIS SITE. It was anchored on `href:`
+     * followed by a literal, which is how the journey bar writes them — and these are written
+     * `href: (id) => \`…\``, with an arrow function in between. It found three dead links and
+     * missed three more in the same file. ⟶ It now reads EVERY path literal in its declared
+     * sources, and the safety lives in that declared list instead of in the matcher's shape.
+     */
+    href: (id) => `/opportunities?customerId=${id}`,
   },
   {
     /*
@@ -143,12 +187,14 @@ export const OPPORTUNITY_FILE_TABS: {
   {
     kind: 'quotations',
     permission: ['quotation.read'],
-    href: (id) => `/quotations?opportunityId=${id}`,
+    /* Corrected with its sibling above — the quotation's records are on the opportunity's own
+       screen, which is where this tab's reader already is. */
+    href: (id) => `/opportunities/${id}`,
   },
   {
     kind: 'comparison',
     permission: ['comparison.read'],
-    href: (id) => `/comparisons?opportunityId=${id}`,
+    href: (id) => `/opportunities/${id}`,
   },
   {
     kind: 'activity',
@@ -251,3 +297,72 @@ export const JOURNEY_CREATE_PERMISSION: Record<
   quotations: ['quotation.capture'],
   comparison: ['comparison.build'],
 };
+
+/* ───────────────────────────────────────────────────────────────────────────────────────────────
+ * OWNER MESSAGE 66 §6 — THE NEEDS ASSESSMENT'S AND THE RFQ'S OWN FILES (decision 182 ruling 8).
+ *
+ * ⚠️ TWO SETS, NOT THREE. §6 names three records — the needs assessment, the RFQ and the
+ * QUOTATION — and the third has no screen to live on: there is no `/quotations` and no
+ * `/quotations/[id]` under `apps/web/app/(app)/`, measured over 112 screens. A quotation is read
+ * inside `/opportunities/[id]`'s own `QuotationsSection`, which already sits under that
+ * opportunity's record file. ⟶ Building a quotation screen is a NEW screen with a nav destination
+ * and a gating decision, which §6 does not ask for («use the `RecordFileFrame`»), so it is
+ * REPORTED rather than invented.
+ *
+ * ⛔ AND NO PERMISSION CODE IS MINTED for either set, which is 182 ruling 6's own rule: each tab
+ * is gated again INSIDE on the code guarding the screen its records live on.
+ * ─────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/** `/needs-assessments/[id]` — what this assessment produced, and the file it sits in. */
+export const NEEDS_ASSESSMENT_FILE_TABS: readonly FileTabSpec[] = [
+  {
+    /*
+     * THE PROGRAMMES THIS ASSESSMENT PRODUCED. ⛔ `InsuranceProgram.needsAssessmentId` is a
+     * DIRECT link — message 65 §5 recorded getting exactly this wrong by walking the risk
+     * profile, which counted every programme on the same profile instead.
+     */
+    kind: 'insurance_programs',
+    permission: ['insurance-program.read'],
+    href: (id) => `/insurance-programs?needsAssessmentId=${id}`,
+  },
+  {
+    /* The opportunities on the same customer — where the assessment goes next. */
+    kind: 'opportunities',
+    permission: ['opportunity.read'],
+    href: (id) => `/needs-assessments/${id}`,
+  },
+  {
+    kind: 'activity',
+    permission: ['needs-assessment.read'],
+    href: (id) => `/needs-assessments/${id}`,
+  },
+];
+
+/** `/rfqs/[id]` — the companies asked, and what came back. */
+export const RFQ_FILE_TABS: readonly FileTabSpec[] = [
+  {
+    /*
+     * THE SHORTLISTED COMPANIES — owner message 66 §6's *«the RFQ file shows the three insurers'
+     * replies»*, in its first half.
+     *
+     * ⚠️ THE SHORTLIST AND THE REPLIES ARE TWO TABS, NOT ONE, and that is message 64 §1.2's
+     * whole subject: a shortlisted company is not a company that has been written to, and a
+     * company written to is not one that has answered. Collapsing them into «replies» would give
+     * a reader a number that is true of none of the three questions.
+     */
+    kind: 'insurers',
+    permission: ['rfq.read'],
+    href: (id) => `/rfqs/${id}`,
+  },
+  {
+    /* The quotations that came BACK on this RFQ — the replies themselves. */
+    kind: 'quotations',
+    permission: ['quotation.read'],
+    href: (id) => `/rfqs/${id}`,
+  },
+  {
+    kind: 'activity',
+    permission: ['rfq.read'],
+    href: (id) => `/rfqs/${id}`,
+  },
+];

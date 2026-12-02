@@ -3,7 +3,9 @@
 import { usePathname } from 'next/navigation';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { DESTINATION_GROUPS, HOME } from './destinations';
-import { crumbCurrentStyle, crumbStyle } from './app.styles';
+import Link from 'next/link';
+import { crumbCurrentStyle, crumbLinkStyle, crumbStyle } from './app.styles';
+import { useRecordTrail, type RecordCrumb } from './record-trail';
 
 /*
  * WHERE YOU ARE — the group, then the screen.
@@ -33,6 +35,7 @@ import { crumbCurrentStyle, crumbStyle } from './app.styles';
 export function Breadcrumb() {
   const pathname = usePathname();
   const { t } = useLanguage();
+  const trail = useRecordTrail();
 
   if (!pathname || pathname === HOME.href) return null;
 
@@ -47,13 +50,47 @@ export function Breadcrumb() {
   const best = candidates[0];
   if (!best) return null;
 
+  /*
+   * ── owner message 66 §6: THE RECORD TRAIL, when the screen published one ───────────────────
+   *
+   * «العملاء › شركة النور › فرصة ٢٣ › طلب العروض». The catalogue can name the GROUP and the
+   * SCREEN; only the screen itself knows the records, so a record screen publishes them through
+   * `usePublishRecordTrail` and this renders them AFTER the group.
+   *
+   * ⛔ IT REPLACES THE SCREEN CRUMB RATHER THAN FOLLOWING IT. On `/rfqs/abc` the screen crumb is
+   * «طلبات العروض» and the trail already ends «طلب العروض» — keeping both would print the same
+   * place twice, which is decision 153 ruling 1's defect in a bar two hundred pixels wide.
+   *
+   * ⚠️ AND A CRUMB WITH NO `href` IS PLAIN TEXT (182 ruling 6). The LAST crumb never has one: it
+   * is the page the reader is on, and a link to here is a link to nowhere.
+   */
+  const crumbs =
+    trail.length > 0
+      ? trail
+      : [{ label: t(best.item.labelKey) } as RecordCrumb];
+
   return (
-    <span style={crumbStyle} data-breadcrumb>
+    <span style={crumbStyle} data-breadcrumb data-breadcrumb-depth={String(crumbs.length)}>
       {t(best.group.labelKey)}
-      {/* A plain separator rather than a chevron: the browser mirrors nothing here, and a
-          directional glyph would point the wrong way in one of the two languages. */}
-      {' · '}
-      <span style={crumbCurrentStyle}>{t(best.item.labelKey)}</span>
+      {crumbs.map((crumb, i) => (
+        <span key={`${crumb.label}-${String(i)}`}>
+          {/* A plain separator rather than a chevron: the browser mirrors nothing here, and a
+              directional glyph would point the wrong way in one of the two languages. */}
+          {' · '}
+          {crumb.href && i < crumbs.length - 1 ? (
+            <Link href={crumb.href} style={crumbLinkStyle} data-breadcrumb-link={crumb.label}>
+              <bdi>{crumb.label}</bdi>
+            </Link>
+          ) : (
+            <span
+              style={i === crumbs.length - 1 ? crumbCurrentStyle : undefined}
+              data-breadcrumb-text={crumb.label}
+            >
+              <bdi>{crumb.label}</bdi>
+            </span>
+          )}
+        </span>
+      ))}
     </span>
   );
 }

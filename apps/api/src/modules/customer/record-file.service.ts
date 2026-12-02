@@ -11,7 +11,11 @@ import {
   JOURNEY_CREATE_PERMISSION,
   nextStep,
   OPPORTUNITY_FILE_TABS,
+  NEEDS_ASSESSMENT_FILE_TABS,
+  RFQ_FILE_TABS,
   type FileTab,
+  type FileTabKind,
+  type FileTabSpec,
   type JourneyStage,
   type JourneyStep,
 } from './customer-file.config';
@@ -96,32 +100,13 @@ export class RecordFileService {
      * journey says whether a stage HAPPENED, which is a fact about the record rather than a list
      * of records — and a reader who cannot open the RFQ screen can still legitimately be told
      * this customer has reached that stage. What they get instead of a link is PLAIN TEXT, which
-     * is 182 ruling 6's own answer and is what `hrefFor` below returns null for.
+     * is 182 ruling 6's own answer and is what `journeyHref` returns null for.
+     *
+     * ⚠️ AND IT IS THE SHARED HELPER, which message 66 §6 is what forced: the needs assessment's
+     * file shows the SAME customer journey, and two copies of it would disagree the first time
+     * one of them gained a stage.
      */
-    const [assessments, opportunities, rfqs, quotations] = await Promise.all([
-      this.repo.countNeedsAssessmentsFor(customerId),
-      this.repo.countOpportunitiesFor(customerId),
-      this.repo.countRfqsForCustomer(customerId),
-      this.repo.countQuotationsForCustomer(customerId),
-    ]);
-    // ⚠️ The comparison is per OPPORTUNITY; on a customer's file «has a comparison» means any of
-    // their opportunities has one, which is what a reader of this screen is asking.
-    const comparisons =
-      quotations > 0 ? await this.anyComparisonFor(customerId) : 0;
-
-    const present = {
-      // The file exists, so the customer stage happened. See `buildJourney`'s own note.
-      customer: true,
-      needs_assessment: assessments > 0,
-      opportunity: opportunities > 0,
-      rfq: rfqs > 0,
-      quotations: quotations > 0,
-      comparison: comparisons > 0,
-    } as const;
-
-    const journey = buildJourney(present, (stage) =>
-      this.journeyHref(stage, granted, customerId),
-    );
+    const journey = await this.customerJourney(granted, customerId);
 
     return {
       ownerName: await this.users.displayNameForUserId(customer.ownerUserId),
@@ -151,26 +136,8 @@ export class RecordFileService {
       });
     }
 
-    const [assessment, rfqs, quotations, comparisons] = await Promise.all([
-      this.repo.countNeedsAssessmentsForOpportunity(opportunityId),
-      this.repo.countRfqsForOpportunity(opportunityId),
-      this.repo.countQuotationsForOpportunity(opportunityId),
-      this.repo.countComparisonsForOpportunity(opportunityId),
-    ]);
-
-    const present = {
-      customer: true,
-      needs_assessment: assessment > 0,
-      // The opportunity's own file exists, so that stage happened too.
-      opportunity: true,
-      rfq: rfqs > 0,
-      quotations: quotations > 0,
-      comparison: comparisons > 0,
-    } as const;
-
-    const journey = buildJourney(present, (stage) =>
-      this.journeyHref(stage, granted, null, opportunityId),
-    );
+    /* The shared helper — the RFQ's file shows this same opportunity journey. */
+    const journey = await this.opportunityJourney(granted, opportunityId);
 
     return {
       /* Owner decision 183 ruling 1: the opportunity's responsible employee IS its customer's. */
@@ -181,6 +148,200 @@ export class RecordFileService {
         holdsAny(granted, JOURNEY_CREATE_PERMISSION[stage]),
       ),
     };
+  }
+
+  /**
+   * `GET /needs-assessments/:id/file` — owner message 66 §6, decision 182 ruling 8.
+   *
+   * ⚠️ THE JOURNEY IS THE CUSTOMER'S, read from the assessment's own position on it. An
+   * assessment is a STAGE of one customer's path, not a path of its own, so building a second
+   * journey here would be a second answer to «where has this customer got to» — and the two would
+   * disagree the first time one of them gained a stage.
+   *
+   * ⛔ AND THE CUSTOMER IS REACHED THROUGH THE RISK PROFILE. `NeedsAssessment` carries no
+   * `customerId`; see `customerOfNeedsAssessment`.
+   */
+  async forNeedsAssessment(
+    user: AuthenticatedUser,
+    needsAssessmentId: string,
+  ): Promise<RecordFile> {
+    const customerId =
+      await this.repo.customerOfNeedsAssessment(needsAssessmentId);
+    /*
+     * ⚠️ 404 RATHER THAN AN EMPTY FILE, and the read is tenant-scoped, so an assessment in
+     * another office is already invisible — answering with empty tabs would tell a reader it
+     * exists and holds nothing, which is a different and false fact.
+     */
+    if (customerId === null) throw new NotFoundException();
+    const customer = await this.customers.findById(customerId);
+    if (!customer) throw new NotFoundException();
+
+    const granted = await this.permissions.getCodesForRoles(user.roleIds);
+    const tabs = await this.tabsFor(
+      NEEDS_ASSESSMENT_FILE_TABS,
+      granted,
+      needsAssessmentId,
+      (kind) => this.countNeedsAssessmentTab(kind, needsAssessmentId, customerId),
+    );
+
+    const journey = await this.customerJourney(granted, customerId);
+    return {
+      ownerName: await this.users.displayNameForUserId(customer.ownerUserId),
+      tabs,
+      journey,
+      nextStep: nextStep(journey, (stage) =>
+        holdsAny(granted, JOURNEY_CREATE_PERMISSION[stage]),
+      ),
+    };
+  }
+
+  /**
+   * `GET /rfqs/:id/file` — owner message 66 §6.
+   *
+   * The journey is its OPPORTUNITY's, for the same reason the assessment's is its customer's: an
+   * RFQ is a stage of one opportunity's path.
+   */
+  async forRfq(user: AuthenticatedUser, rfqId: string): Promise<RecordFile> {
+    const context = await this.repo.contextOfRfq(rfqId);
+    if (context === null) throw new NotFoundException();
+    const customer = await this.customers.findById(context.customerId);
+    if (!customer) throw new NotFoundException();
+
+    const granted = await this.permissions.getCodesForRoles(user.roleIds);
+    const tabs = await this.tabsFor(RFQ_FILE_TABS, granted, rfqId, (kind) =>
+      this.countRfqTab(kind, rfqId),
+    );
+
+    const journey = await this.opportunityJourney(
+      granted,
+      context.opportunityId,
+    );
+    return {
+      /* Owner decision 183 ruling 1: an RFQ's responsible employee is its customer's. */
+      ownerName: await this.users.displayNameForUserId(customer.ownerUserId),
+      tabs,
+      journey,
+      nextStep: nextStep(journey, (stage) =>
+        holdsAny(granted, JOURNEY_CREATE_PERMISSION[stage]),
+      ),
+    };
+  }
+
+  /**
+   * The gated, counted tab list for one record.
+   *
+   * ⚠️ THE FILTER RUNS BEFORE THE COUNT, which is this service's own stated rule: a count that
+   * runs and is then discarded is still a read of the office's book on behalf of somebody who may
+   * not have it, and on a record's file that read is about one named customer.
+   */
+  private async tabsFor(
+    specs: readonly FileTabSpec[],
+    granted: ReadonlySet<string>,
+    recordId: string,
+    count: (kind: FileTabKind) => Promise<number>,
+  ): Promise<FileTab[]> {
+    const tabs: FileTab[] = [];
+    for (const spec of specs) {
+      if (!holdsAny(granted, spec.permission)) continue;
+      tabs.push({
+        kind: spec.kind,
+        count: await count(spec.kind),
+        href: spec.href(recordId),
+      });
+    }
+    return tabs;
+  }
+
+  private countNeedsAssessmentTab(
+    kind: FileTabKind,
+    needsAssessmentId: string,
+    customerId: string,
+  ): Promise<number> {
+    switch (kind) {
+      case 'insurance_programs':
+        return this.repo.countProgramsForNeedsAssessment(needsAssessmentId);
+      case 'opportunities':
+        return this.repo.countOpportunitiesFor(customerId);
+      case 'activity':
+        return this.repo.countInteractionsFor(customerId);
+      default:
+        /*
+         * ⛔ UNREACHABLE BY CONSTRUCTION — `NEEDS_ASSESSMENT_FILE_TABS` declares exactly three
+         * kinds and this switch covers all three. It throws rather than returning 0, because a
+         * zero for a tab nobody meant to add reads as «none of those exist» and is the quietest
+         * possible wrong answer.
+         */
+        throw new Error(`no count for needs-assessment tab ${kind}`);
+    }
+  }
+
+  private countRfqTab(kind: FileTabKind, rfqId: string): Promise<number> {
+    switch (kind) {
+      case 'insurers':
+        return this.repo.countInsurersForRfq(rfqId);
+      case 'quotations':
+        return this.repo.countQuotationsForRfq(rfqId);
+      case 'activity':
+        /*
+         * ⚠️ AN RFQ HAS NO `Interaction` ROWS OF ITS OWN — `Interaction` hangs off a CUSTOMER
+         * (Process 10's CRM timeline). Its activity tab therefore counts the QUOTATIONS that came
+         * back, which is what «what has happened on this request» means for an RFQ, and is
+         * reported here rather than left as a 0 somebody would read as «nothing happened».
+         */
+        return this.repo.countQuotationsForRfq(rfqId);
+      default:
+        throw new Error(`no count for rfq tab ${kind}`);
+    }
+  }
+
+  /** The customer's journey, shared by the customer file and the needs assessment's. */
+  private async customerJourney(
+    granted: ReadonlySet<string>,
+    customerId: string,
+  ): Promise<JourneyStep[]> {
+    const [assessments, opportunities, rfqs, quotations] = await Promise.all([
+      this.repo.countNeedsAssessmentsFor(customerId),
+      this.repo.countOpportunitiesFor(customerId),
+      this.repo.countRfqsForCustomer(customerId),
+      this.repo.countQuotationsForCustomer(customerId),
+    ]);
+    const comparisons =
+      quotations > 0 ? await this.anyComparisonFor(customerId) : 0;
+    return buildJourney(
+      {
+        customer: true,
+        needs_assessment: assessments > 0,
+        opportunity: opportunities > 0,
+        rfq: rfqs > 0,
+        quotations: quotations > 0,
+        comparison: comparisons > 0,
+      },
+      (stage) => this.journeyHref(stage, granted, customerId),
+    );
+  }
+
+  /** The opportunity's journey, shared by the opportunity file and the RFQ's. */
+  private async opportunityJourney(
+    granted: ReadonlySet<string>,
+    opportunityId: string,
+  ): Promise<JourneyStep[]> {
+    const [assessment, rfqs, quotations, comparisons] = await Promise.all([
+      this.repo.countNeedsAssessmentsForOpportunity(opportunityId),
+      this.repo.countRfqsForOpportunity(opportunityId),
+      this.repo.countQuotationsForOpportunity(opportunityId),
+      this.repo.countComparisonsForOpportunity(opportunityId),
+    ]);
+    return buildJourney(
+      {
+        customer: true,
+        needs_assessment: assessment > 0,
+        opportunity: true,
+        rfq: rfqs > 0,
+        quotations: quotations > 0,
+        comparison: comparisons > 0,
+      },
+      (stage) => this.journeyHref(stage, granted, null, opportunityId),
+    );
   }
 
   /** Any comparison across this customer's opportunities. */
@@ -225,10 +386,35 @@ export class RecordFileService {
           : `/opportunities?${q}`;
       case 'rfq':
         return `/rfqs?${q}`;
+      /*
+       * 🔴 CORRECTED — BOTH OF THESE POINTED AT SCREENS THAT DO NOT EXIST.
+       *
+       * They read `/quotations?…` and `/comparisons?…`, and `apps/web/app/(app)/` has never had
+       * a `quotations` or a `comparisons` directory: a quotation is read inside
+       * `/opportunities/[id]`'s own `QuotationsSection`, and a comparison inside its
+       * `ComparisonSection`. Measured 2026-12-02 over 112 screens by
+       * `scripts/measurements/api-hrefs-resolve.py`, which exists because of this.
+       *
+       * ⚠️ AND NOTHING CAUGHT IT FOR A WEEK, STRUCTURALLY. `check:unreachable-routes` asks the
+       * OPPOSITE question — is every api route reached by some screen — and the failure is silent
+       * in the product: a reader presses a journey stage and gets Next's 404, which reads as a
+       * MISSING RECORD rather than a missing screen, so nobody reports it as a bug in the journey
+       * bar that produced the link.
+       *
+       * ⟶ Both now go where the record actually is. On an OPPORTUNITY's file that is its own
+       *   screen; on a CUSTOMER's file there is no single opportunity, so it is the opportunities
+       *   list filtered to that customer — which is exactly what the `opportunity` stage above
+       *   already does, and is the honest answer rather than picking one of several.
+       *
+       * ⛔ AND NO SCREEN WAS BUILT TO SATISFY THE OLD LINK. `/quotations` would be a new screen
+       *   with a nav destination and a gating decision; owner message 66 §6 asks for existing
+       *   screens to wear the record-file frame, not for a new one.
+       */
       case 'quotations':
-        return `/quotations?${q}`;
       case 'comparison':
-        return `/comparisons?${q}`;
+        return opportunityId
+          ? `/opportunities/${opportunityId}`
+          : `/opportunities?${q}`;
     }
   }
 

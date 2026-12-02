@@ -10,6 +10,8 @@ import { RecordFileService } from './modules/customer/record-file.service';
 import { LeadService } from './modules/lead/lead.service';
 import { OfficeSettingsController } from './modules/office-settings/office-settings.controller';
 import { OfficeSettingsService } from './modules/office-settings/office-settings.service';
+import { NeedsAssessmentController } from './modules/needs-assessment/needs-assessment.controller';
+import { RfqController } from './modules/rfq/rfq.controller';
 
 /**
  * THE WHOLE Nest DI GRAPH RESOLVES — AND NOTHING IN THIS REPOSITORY ASSERTED THAT BEFORE.
@@ -143,6 +145,22 @@ describe('the application module graph', () => {
     expect(
       moduleRef.get<OfficeSettingsController>(OfficeSettingsController, { strict: false }),
     ).toBeDefined();
+
+    /*
+     * ⚠️ AND §6's TWO RECORD-FILE CONTROLLERS. Neither module needed an edit — both already
+     * import `CustomerModule`, which EXPORTS `RecordFileService` — and that is exactly the kind
+     * of claim that is true until it is not: `NeedsAssessmentModule` imports it for
+     * `CustomerRepository` and `RfqModule` for its own reasons, so a future tidy-up that dropped
+     * the import for being «unused» would break a route and nothing else would say so.
+     *
+     * ⛔ ONE instance, reached from three modules: a second provider would compile and would give
+     * each file its own `PermissionsService`, whose 60-second cache would miss the
+     * `invalidateCache()` an administrator's write triggers — message 65 §1's recorded reason.
+     */
+    expect(
+      moduleRef.get<NeedsAssessmentController>(NeedsAssessmentController, { strict: false }),
+    ).toBeDefined();
+    expect(moduleRef.get<RfqController>(RfqController, { strict: false })).toBeDefined();
 
     await moduleRef.close();
   }, 60_000);

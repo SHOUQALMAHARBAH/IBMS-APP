@@ -81,8 +81,20 @@ const FULL_JOURNEY: FilePayload['journey'] = [
   { stage: 'needs_assessment', state: 'done', href: '/needs-assessments' },
   { stage: 'opportunity', state: 'done', href: '/opportunities' },
   { stage: 'rfq', state: 'done', href: '/rfqs' },
-  { stage: 'quotations', state: 'done', href: '/quotations' },
-  { stage: 'comparison', state: 'current', href: '/comparisons' },
+  /*
+   * 🔴 CORRECTED — THESE TWO FIXTURE HREFS NAMED SCREENS THAT DO NOT EXIST.
+   *
+   * They read `/quotations` and `/comparisons`, which is what the api really sent, and
+   * `apps/web/app/(app)/` has never had either directory: a quotation is read inside
+   * `/opportunities/[id]`'s own section and so is a comparison. ⚠️ So this fixture was FAITHFUL
+   * to the api and both were dead links in the product — a spec can only be as right as what it
+   * copies, and copying a defect is how one survives review.
+   *
+   * ⟶ `scripts/measurements/api-hrefs-resolve.py` is the gate that would have refused them, and
+   *   it runs inside `check:screen-pass` now.
+   */
+  { stage: 'quotations', state: 'done', href: '/opportunities' },
+  { stage: 'comparison', state: 'current', href: '/opportunities' },
 ];
 
 async function openCustomerFile(

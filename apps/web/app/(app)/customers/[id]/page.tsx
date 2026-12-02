@@ -447,8 +447,17 @@ export default function CustomerProfilePage() {
                     needs_assessment: `/needs-assessments/new?customerId=${customer.id}`,
                     opportunity: `/opportunities?customerId=${customer.id}`,
                     rfq: `/rfqs/new?customerId=${customer.id}`,
-                    quotations: `/quotations?customerId=${customer.id}`,
-                    comparison: `/comparisons?customerId=${customer.id}`,
+                    /*
+                     * 🔴 CORRECTED — THESE TWO POINTED AT SCREENS THAT DO NOT EXIST. There is no
+                     * `/quotations` and no `/comparisons` under `apps/web/app/(app)/`: a quotation
+                     * is read inside `/opportunities/[id]`'s own `QuotationsSection` and a
+                     * comparison inside its `ComparisonSection`. ⚠️ Pressing «الخطوة التالية» for
+                     * either stage gave the reader Next's 404, which reads as a MISSING RECORD
+                     * rather than a missing screen — so it was never reported as a bug in the
+                     * button. `scripts/measurements/api-hrefs-resolve.py` covers this file now.
+                     */
+                    quotations: `/opportunities?customerId=${customer.id}`,
+                    comparison: `/opportunities?customerId=${customer.id}`,
                   };
                   router.push(start[stage]);
                 }}

@@ -7,6 +7,7 @@ import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { AppNav } from '../../components/app/AppNav';
 import { AppNavbar } from '../../components/app/AppNavbar';
+import { RecordTrailProvider } from '../../components/app/record-trail';
 import {
   contentStyle,
   mfaBannerBodyStyle,
@@ -69,6 +70,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const needsEnrolment = !user.mfaEnabled && pathname !== SECURITY_PATH;
 
   return (
+    /*
+     * OWNER MESSAGE 66 §6 — the record trail a screen publishes for the top bar's breadcrumb.
+     *
+     * ⚠️ IT WRAPS THE WHOLE SHELL, NOT JUST THE CONTENT COLUMN. The crumb lives in `AppNavbar`,
+     * which is a SIBLING of `{children}` — so a provider inside the content column would be
+     * invisible to the thing that renders the trail.
+     */
+    <RecordTrailProvider>
     <div style={shellStyle} data-app-shell>
       <AppNavbar />
       <div style={shellRowStyle} data-app-shell-row>
@@ -87,5 +96,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </div>
     </div>
+    </RecordTrailProvider>
   );
 }

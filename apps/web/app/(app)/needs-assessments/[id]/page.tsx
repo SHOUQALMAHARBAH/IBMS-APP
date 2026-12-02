@@ -33,6 +33,19 @@ import {
   coverageTagStyle,
 } from '../../../../components/needs-assessment/needs-assessment.styles';
 import {
+  CountedTabs,
+  JourneyBar,
+  NextStepButton,
+  ResponsibleEmployee,
+} from '../../../../components/record/RecordFileFrame';
+import {
+  getNeedsAssessmentFile,
+  type FileTabKind,
+  type JourneyStage,
+  type RecordFile,
+} from '../../../../lib/record-file/record-file-api';
+import { usePublishRecordTrail } from '../../../../components/app/record-trail';
+import {
   profileFieldLabelStyle,
   profileFieldValueStyle,
 } from '../../../../components/prospect/prospect.styles';
@@ -66,6 +79,18 @@ export default function NeedsAssessmentDetailPage() {
     useState<InsuranceProgram | null>(null);
   const [questions, setQuestions] = useState<NeedsAssessmentQuestion[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  /*
+   * ── owner message 66 §6: this assessment's own record file (decision 182 ruling 8) ─────────
+   *
+   * ⛔ `null` IS THE ONLY FAILURE STATE AND IT IS SWALLOWED, which is the opportunity file's own
+   * established rule: the frame is an ADDITION to a screen that already works, so a failed file
+   * read must not take the assessment down with it. ⚠️ And `getNeedsAssessmentFile` CHECKS the
+   * shape — `apiGet<RecordFile>` is a cast, and message 65 §5 produced a blank page by trusting
+   * one.
+   */
+  const [file, setFile] = useState<RecordFile | null>(null);
+  const [activeTab, setActiveTab] = useState<FileTabKind | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -118,6 +143,47 @@ export default function NeedsAssessmentDetailPage() {
    * what §P2 found. A refusal is swallowed: this is a NAVIGATION convenience, and a caller
    * without `program.read` simply sees the control they saw before.
    */
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const next = await getNeedsAssessmentFile(params.id);
+        if (cancelled) return;
+        setFile(next);
+        // The first tab THIS reader holds — the api's order, filtered by their codes.
+        setActiveTab((current) => current ?? next.tabs[0]?.kind ?? null);
+      } catch {
+        /* ⛔ Swallowed — see the state's own note. The frame does not render; the screen does. */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, params.id]);
+
+  /*
+   * «العملاء › شركة النور › تقييم الاحتياج» — owner message 66 §6.
+   *
+   * ⚠️ THE CUSTOMER CRUMB IS A LINK ONLY WHERE THE READER CAN OPEN IT. The journey's own
+   * `customer` step already carries a null href for a reader without `customer.360-view.read`,
+   * so that one decision is read from there rather than made a second time here — which is what
+   * stops the crumb and the journey bar disagreeing about the same permission.
+   */
+  usePublishRecordTrail(
+    assessment?.customer
+      ? [
+          {
+            label: assessment.customer.legalName,
+            href:
+              file?.journey.find((step) => step.stage === 'customer')?.href ??
+              undefined,
+          },
+          { label: t('customerNeedsAssessmentHeading') },
+        ]
+      : [],
+  );
+
   useEffect(() => {
     if (!assessment || assessment.status !== 'APPROVED') return;
     let cancelled = false;
@@ -200,6 +266,37 @@ export default function NeedsAssessmentDetailPage() {
                 : t('nadHeading')
             }
           />
+          {/*
+            ── owner message 66 §6: the record-file frame (decision 182 ruling 8) ──────────────
+
+            The responsible employee BY NAME, the journey bar, the ONE next step and the counted
+            tabs. ⛔ Nothing here FETCHES a record: the tabs select among sections this screen
+            already mounts, each of which does its own gated read and writes its own audit row —
+            a second path to those rows would be the hole 182 ruling 6 is about.
+          */}
+          {file ? (
+            <>
+              <ResponsibleEmployee name={file.ownerName} />
+              <JourneyBar journey={file.journey} />
+              <NextStepButton
+                stage={file.nextStep}
+                onStart={(stage: JourneyStage) => {
+                  const start: Record<JourneyStage, string> = {
+                    customer: `/customers/${assessment.customerId}`,
+                    needs_assessment: `/needs-assessments/${assessment.id}`,
+                    opportunity: `/opportunities?customerId=${assessment.customerId}`,
+                    rfq: `/rfqs?customerId=${assessment.customerId}`,
+                    /* ⛔ The opportunity's own screen — there is no `/quotations` screen, which
+                       `scripts/measurements/api-hrefs-resolve.py` now refuses. */
+                    quotations: `/opportunities?customerId=${assessment.customerId}`,
+                    comparison: `/opportunities?customerId=${assessment.customerId}`,
+                  };
+                  router.push(start[stage]);
+                }}
+              />
+              <CountedTabs tabs={file.tabs} active={activeTab} onSelect={setActiveTab} />
+            </>
+          ) : null}
           <p style={{ margin: '0 0 1rem' }}>
             <WorkflowHistoryLink entityType='NeedsAssessment' entityId={assessment.id} />
           </p>

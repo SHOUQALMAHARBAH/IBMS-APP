@@ -90,12 +90,24 @@ export const HOME_WORK_SOURCES: {
     kind: 'my_quotation_awaiting_comparison',
     /*
      * ⚠️ TWO CODES, AND THAT IS NOT LAZINESS. The row says «a quotation is waiting to be
-     * compared», and the two things a reader might do about it live on two screens:
-     * `/quotations` (`quotation.read`) and the comparison itself (`comparison.read`). Either
-     * holder can act, so either is shown it.
+     * compared», and either code is enough to act on it: a quotation is read and a comparison is
+     * built on the SAME screen, which is the opportunity's.
+     *
+     * 🔴 AND THE `href` IS CORRECTED — IT POINTED AT A SCREEN THAT DOES NOT EXIST. It read
+     * `/quotations`, and `apps/web/app/(app)/` has never had a `quotations` directory: a
+     * quotation lives inside `/opportunities/[id]`'s own `QuotationsSection`. Measured
+     * 2026-12-02 over 112 screens by `scripts/measurements/api-hrefs-resolve.py`, which exists
+     * because of this and two sibling dead links in the journey bar.
+     *
+     * ⚠️ The comment above used to name `/quotations` as one of «two screens», which is how the
+     * mistake survived review: the sentence asserted the screen's existence and read as evidence
+     * for it. ⟶ It is corrected rather than deleted, because that is the lesson.
+     *
+     * ⛔ `/opportunities` AND NOT A FILTERED URL. This row is a COUNT across the reader's own
+     * customers, so there is no single opportunity to open; the list is where they choose.
      */
     permission: ['quotation.read', 'comparison.read'],
-    href: '/quotations',
+    href: '/opportunities',
     severity: 'action',
   },
   {

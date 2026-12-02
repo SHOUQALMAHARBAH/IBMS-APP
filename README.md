@@ -453,7 +453,10 @@ feature has needed them over its own `modules/` subfolder yet. `modules/`/`repos
 Management — `apps/api/src/modules/lead/`, `apps/web/app/(app)/leads/`, with the office's own
 «راكد» threshold in `apps/api/src/modules/office-settings/`; Claims — the queue at
 `apps/web/app/(app)/claims/` wears the same «المسار» piece since 2026-12-02 (decision 187
-ruling 4), with its stages derived from `WORKFLOW_TRANSITIONS.Claim`; Prospect
+ruling 4), with its stages derived from `WORKFLOW_TRANSITIONS.Claim`; the needs assessment's
+and the RFQ's own RECORD FILES at `apps/web/app/(app)/needs-assessments/[id]/` and
+`apps/web/app/(app)/rfqs/[id]/` since 2026-12-02 (message 66 §6), with the breadcrumb's record
+trail in `apps/web/components/app/record-trail.tsx`; Prospect
 Management — `apps/api/src/modules/prospect/`, `apps/web/app/(app)/prospects/`; Customer
 Acquisition/Onboarding — `apps/api/src/modules/customer/`,
 `apps/web/app/(app)/customers/`; Needs Assessment + minimal Risk Profile —

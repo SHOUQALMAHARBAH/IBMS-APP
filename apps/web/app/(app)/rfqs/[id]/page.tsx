@@ -38,6 +38,19 @@ import {
   rfqTableStyle,
 } from '../../../../components/rfq/rfq.styles';
 import { ConsentCaptureWidget } from '../../../../components/pdpl/ConsentCaptureWidget';
+import {
+  CountedTabs,
+  JourneyBar,
+  NextStepButton,
+  ResponsibleEmployee,
+} from '../../../../components/record/RecordFileFrame';
+import {
+  getRfqFile,
+  type FileTabKind,
+  type JourneyStage,
+  type RecordFile,
+} from '../../../../lib/record-file/record-file-api';
+import { usePublishRecordTrail } from '../../../../components/app/record-trail';
 import { PrivacyNoticeDisplay } from '../../../../components/pdpl/PrivacyNoticeDisplay';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatDate, formatDateTime } from '../../../../lib/i18n/format';
@@ -104,6 +117,17 @@ export default function RfqDetailPage() {
 
   const [rfq, setRfq] = useState<Rfq | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  /*
+   * ── owner message 66 §6: this request's own record file (decision 182 ruling 8) ────────────
+   *
+   * §6: *«The RFQ file shows the three insurers' replies»* — which arrives as TWO counted tabs,
+   * the shortlist and the quotations, because a shortlisted company is not a company that has
+   * answered (message 64 §1.2). ⛔ The file read FAILING does not take the screen down: the frame
+   * is an addition, and the insurer table below is this screen's actual job.
+   */
+  const [file, setFile] = useState<RecordFile | null>(null);
+  const [activeTab, setActiveTab] = useState<FileTabKind | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
   const [busyRow, setBusyRow] = useState<string | null>(null);
 
@@ -146,6 +170,52 @@ export default function RfqDetailPage() {
       );
     }
   }, [params.id, t]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const next = await getRfqFile(params.id);
+        if (cancelled) return;
+        setFile(next);
+        setActiveTab((current) => current ?? next.tabs[0]?.kind ?? null);
+      } catch {
+        /* ⛔ Swallowed — see the state's own note. */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [params.id]);
+
+  /*
+   * «الفرص › فرصة … › طلب العروض» — owner message 66 §6.
+   *
+   * ⚠️ THE OPPORTUNITY CRUMB TAKES ITS href FROM THE JOURNEY, not from `hasPermission` here: the
+   * journey's `opportunity` step already carries null for a reader without `opportunity.read`, so
+   * the crumb and the bar cannot disagree about the same permission. ⛔ And the RFQ's own crumb
+   * never carries one — it is the page the reader is on.
+   */
+  usePublishRecordTrail(
+    rfq
+      ? [
+          {
+            /*
+             * ⚠️ `navOpportunitiesMarket`, NOT `oppListHeading`. Measured: `oppListHeading` is
+             * «طلب عروض الأسعار / السوق» — the RFQ heading, not the opportunities one — so the
+             * first version of this crumb named the screen the reader was ALREADY on as its
+             * parent. The nav's own label for the opportunities destination is the honest word
+             * for «where this request came from».
+             */
+            label: t('navOpportunitiesMarket'),
+            href:
+              file?.journey.find((step) => step.stage === 'opportunity')?.href ??
+              undefined,
+          },
+          { label: t('rfqListHeading') },
+        ]
+      : [],
+  );
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -299,6 +369,33 @@ export default function RfqDetailPage() {
               has carried `insuranceLineAr` since message 45 §2; this is the one heading that
               was not reading it. */}
           <h1>{t('rfqDetailHeading', { line: lineDisplayName(rfq, language) })}</h1>
+          {/*
+            ── owner message 66 §6: the record-file frame ──────────────────────────────────────
+            ⛔ Nothing here FETCHES a record: the tabs select among sections this screen already
+            mounts (`QuotationsSection`, the insurer table), each doing its own gated read.
+          */}
+          {file ? (
+            <>
+              <ResponsibleEmployee name={file.ownerName} />
+              <JourneyBar journey={file.journey} />
+              <NextStepButton
+                stage={file.nextStep}
+                onStart={(stage: JourneyStage) => {
+                  const start: Record<JourneyStage, string> = {
+                    customer: `/opportunities/${rfq.opportunityId}`,
+                    needs_assessment: '/needs-assessments',
+                    opportunity: `/opportunities/${rfq.opportunityId}`,
+                    rfq: `/rfqs/${rfq.id}`,
+                    /* ⛔ The opportunity's own screen — there is no `/quotations` screen. */
+                    quotations: `/opportunities/${rfq.opportunityId}`,
+                    comparison: `/opportunities/${rfq.opportunityId}`,
+                  };
+                  router.push(start[stage]);
+                }}
+              />
+              <CountedTabs tabs={file.tabs} active={activeTab} onSelect={setActiveTab} />
+            </>
+          ) : null}
           <div style={cardMetaStyle}>
             {t(
               rfq.followUpThresholdDays === 1 ? 'rfqFollowUpThresholdOne' : 'rfqFollowUpThresholdOther',

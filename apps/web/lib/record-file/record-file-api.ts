@@ -40,6 +40,14 @@ export const FILE_TAB_KINDS = [
   'consents',
   'documents',
   'activity',
+  /* ── owner message 66 §6: the needs assessment's and the RFQ's own files ─────────────────── */
+  'insurance_programs',
+  /*
+   * ⚠️ `insurers` IS THE SHORTLIST AND `quotations` ARE THE REPLIES, two tabs rather than one.
+   * §6 asks for «the three insurers' replies»; a shortlisted company is not a company that has
+   * answered (message 64 §1.2's whole subject), and one number cannot be true of both questions.
+   */
+  'insurers',
 ] as const;
 
 export type FileTabKind = (typeof FILE_TAB_KINDS)[number];
@@ -106,6 +114,26 @@ export function getCustomerFile(customerId: string): Promise<RecordFile> {
 
 export function getOpportunityFile(opportunityId: string): Promise<RecordFile> {
   return apiGet<RecordFile>(`/opportunities/${opportunityId}/file`).then(
+    assertRecordFile,
+  );
+}
+
+/**
+ * `GET /needs-assessments/:id/file` — owner message 66 §6.
+ *
+ * ⚠️ `assertRecordFile` ON THIS ONE TOO, and that is the half that matters: `apiGet<RecordFile>`
+ * is a CAST, so a 200 of the wrong shape arrives typed as a record file and throws at the first
+ * property access — which is how message 65 §5 produced a BLANK `/opportunities/[id]`.
+ */
+export function getNeedsAssessmentFile(id: string): Promise<RecordFile> {
+  return apiGet<RecordFile>(
+    `/needs-assessments/${encodeURIComponent(id)}/file`,
+  ).then(assertRecordFile);
+}
+
+/** `GET /rfqs/:id/file` — owner message 66 §6. The companies asked, and what came back. */
+export function getRfqFile(id: string): Promise<RecordFile> {
+  return apiGet<RecordFile>(`/rfqs/${encodeURIComponent(id)}/file`).then(
     assertRecordFile,
   );
 }

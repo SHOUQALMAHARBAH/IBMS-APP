@@ -21,6 +21,7 @@ import {
   NEEDS_ASSESSMENT_QUESTIONS,
 } from './needs-assessment.config';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
+import { RecordFileService } from '../customer/record-file.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 
@@ -78,7 +79,11 @@ function project<
 @ApiTags('needs-assessments')
 @Controller('needs-assessments')
 export class NeedsAssessmentController {
-  constructor(private readonly assessments: NeedsAssessmentService) {}
+  constructor(
+    private readonly assessments: NeedsAssessmentService,
+    /* Owner message 66 §6 — the record-file read behind the counted tabs and the journey. */
+    private readonly recordFiles: RecordFileService,
+  ) {}
 
   @RequirePermissions('needs-assessment.create')
   @Post()
@@ -108,6 +113,25 @@ export class NeedsAssessmentController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return onWireMany(this.assessments.list(query, user));
+  }
+
+  /**
+   * `GET /needs-assessments/:id/file` — owner message 66 §6, decision 182 ruling 8.
+   *
+   * The counted tabs, the journey bar, the ONE next step and the responsible employee's NAME.
+   *
+   * ⚠️ DECLARED BEFORE `@Get(':id')`, or `file` is parsed as an assessment id — the ordering rule
+   * `customer.controller.ts` and `GET /vendors/search` both carry.
+   *
+   * ⛔ GATED ON THE SCREEN'S OWN CODE AND NO NEW ONE. `needs-assessment.read` is what the detail
+   * read below asks for, so this opens exactly when the screen it decorates does — and each TAB
+   * inside is gated again on the permission guarding the screen ITS records live on, which is
+   * owner message 65 §5's standing rule and 182 ruling 6.
+   */
+  @RequirePermissions('needs-assessment.read')
+  @Get(':id/file')
+  file(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.recordFiles.forNeedsAssessment(user, id);
   }
 
   @RequirePermissions('needs-assessment.read')
