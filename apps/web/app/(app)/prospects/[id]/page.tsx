@@ -17,6 +17,9 @@ import {
   profileGridStyle,
 } from '../../../../components/prospect/prospect.styles';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
+import { hasPermission } from '../../../../lib/auth/permissions';
+import { TransferOwnerAction } from '../../../../components/transfer/TransferOwnerAction';
+import { transferActionRowStyle } from '../../../../components/transfer/transfer.styles';
 
 function ProfileField({ label, value }: { label: string; value: string | number | null | undefined }) {
   return (
@@ -81,6 +84,27 @@ export default function ProspectProfilePage() {
             <bdi>{prospect.companyName}</bdi>
           </h1>
           <p style={{ opacity: 0.8 }}>{t('commonStatusLabel')} {t(ENUM_LABEL.ProspectStatus[prospect.status])}</p>
+          {/*
+            «نقل العميل» — OWNER DECISIONS 185 AND 187. The same component and the same shape as
+            the customer file and the lead (her ruling 2); ⛔ absent entirely without
+            `customer.owner.transfer`, never disabled.
+
+            ⚠️ `PROSPECT` maps to `salesOwnerUserId`, not `ownerUserId` — the server's
+            `OWNER_COLUMN` map is what knows that, and it is a total `Record` so a fourth record
+            kind cannot be added without naming its column.
+          */}
+          <p style={transferActionRowStyle}>
+            <TransferOwnerAction
+              kind="PROSPECT"
+              recordId={prospect.id}
+              canTransfer={hasPermission(user, 'customer.owner.transfer')}
+              currentOwnerName={prospect.salesOwnerName ?? null}
+              currentOwnerUserId={prospect.salesOwnerUserId}
+              onTransferred={() => {
+                void loadProspect();
+              }}
+            />
+          </p>
           <div style={profileGridStyle}>
             <ProfileField label={t('prosdColSector')} value={prospect.sector} />
             <ProfileField label={t('prosdColActivity')} value={prospect.activity} />

@@ -142,6 +142,15 @@ enum AuditAction {
   /// office leave, and why» is the one question a reader of this trail asks.
   DEACTIVATE
   REACTIVATE
+  /// 🔴 Owner decisions 185 and 187 — «نقل العميل لموظف آخر». A Customer, Lead or Prospect changes
+  /// responsible employee. entityType is the record's own model; beforeValue/afterValue carry the
+  /// owner on each side and afterValue carries the written reason.
+  /// ⛔ NOT an UPDATE, for the reason `DEACTIVATE` above is not one: a transfer recorded as an
+  /// update is indistinguishable from a change of address in a filtered trail, and «to whom did
+  /// this customer belong, and why did they move» is the question this row exists to answer.
+  /// ⚠️ The `OwnerTransfer` table records the same act in full and is append-only; this row is what
+  /// puts it in the ONE trail a reader of a record's history already reads.
+  TRANSFER
 }
 
 /// Part 10.1 — how a user authenticates. SSO is a reserved integration point
@@ -555,6 +564,7 @@ model Organization {
   kyCRecords                          KYCRecord[]
   leads                               Lead[]
   leadStageTransitions                LeadStageTransition[]
+  ownerTransfers                      OwnerTransfer[]
   legalHolds                          LegalHold[]
   lossRatios                          LossRatio[]
   mfaCredentials                      MfaCredential[]
@@ -1001,6 +1011,9 @@ model User {
   roles                        UserRoleAssignment[]
   auditLogEntries              AuditLogEntry[]             @relation("AuditLogUser")
   leadStageTransitions         LeadStageTransition[]       @relation("LeadStageTransitionActor")
+  ownerTransfersFrom           OwnerTransfer[]             @relation("OwnerTransferFrom")
+  ownerTransfersTo             OwnerTransfer[]             @relation("OwnerTransferTo")
+  ownerTransfersPerformed      OwnerTransfer[]             @relation("OwnerTransferActor")
   accessAnomalyAlerts          AccessAnomalyAlert[]        @relation("AccessAnomalyAlertUser")
   recertifications             AccessRecertificationItem[] @relation("RecertificationReviewer")
   /// MODULE 0 CLOSE, DECISION 3 — the sixteenth maker/checker pair. Two NAMED relations because
@@ -1829,6 +1842,64 @@ model Lead {
   @@index([source])
   @@index([status])
   @@index([organizationId])
+}
+
+/// OWNER DECISIONS 185 and 187 — «نقل العميل لموظف آخر».
+///
+/// One row per transfer of a record's responsible employee. Her ruling 3: «من نقل، من أيّ موظف
+/// إلى أيّ موظف، متى، والسبب».
+///
+/// ## 🔴 WHY A TABLE AND NOT ONLY AN AUDIT ROW
+///
+/// The audit row exists too and carries the same facts. What it cannot do is reach the BELL:
+/// `notification.service.ts`'s own header states that there is no `Notification` table and that
+/// «status CHANGES are not recorded as notifiable events anywhere in this system» — every bell
+/// item is a live COUNT over rows that record outstanding work. Decision 187 ruling 3 asks for a
+/// notification to the new owner, so there has to be a row saying «this transfer has not been
+/// seen yet», and `acknowledgedAt` is it.
+///
+/// ⛔ AND READING THE AUDIT TRAIL WOULD NOT DO EITHER: that read is `audit-log.read` /
+/// `workflow-history.read`, which the new owner does not hold — the same measurement that put
+/// `LeadStageTransition` beside the audit log rather than inside it.
+///
+/// ## APPEND ONLY EXCEPT THE ACKNOWLEDGEMENT
+///
+/// A trigger refuses every UPDATE that changes anything but `acknowledgedAt`, and refuses DELETE
+/// outright. «لا شيء يُحذَف» is her ruling 4, and a permission cannot express it: any model that
+/// can grant "edit" can be configured to grant it.
+model OwnerTransfer {
+  id                  String                  @id @default(uuid())
+  /// Part I §3.2 (multi-tenancy) — supplied by `tenantScopeExtension`, never by hand.
+  organizationId      String                  @default(dbgenerated())
+  organization        Organization            @relation(fields: [organizationId], references: [id])
+  /// Which of the three her ruling 2 names. ⛔ Not three nullable FKs: that would let one row
+  /// point at two records at once.
+  recordKind          OwnerTransferRecordKind
+  recordId            String
+  fromUserId          String
+  fromUser            User                    @relation("OwnerTransferFrom", fields: [fromUserId], references: [id])
+  toUserId            String
+  toUser              User                    @relation("OwnerTransferTo", fields: [toUserId], references: [id])
+  /// Who performed the transfer — ⛔ not necessarily either party.
+  transferredByUserId String
+  transferredBy       User                    @relation("OwnerTransferActor", fields: [transferredByUserId], references: [id])
+  /// Her ruling 1: «ويكتب سبباً (إلزامي)». The floor is a CHECK, not only the DTO.
+  reason              String
+  at                  DateTime                @default(now())
+  /// NULL until the NEW owner has seen it in the bell. ⛔ The old owner is not notified at all
+  /// (ruling 3), so there is no second acknowledgement column.
+  acknowledgedAt      DateTime?
+
+  @@index([toUserId, acknowledgedAt])
+  @@index([recordKind, recordId])
+  @@index([organizationId])
+}
+
+/// The three records that carry a responsible employee — owner decision 187 ruling 2.
+enum OwnerTransferRecordKind {
+  CUSTOMER
+  LEAD
+  PROSPECT
 }
 
 /// OWNER DECISION 166 — «سجلّ التنقّلات»: who moved this lead, from where, to where, and when.

@@ -593,6 +593,66 @@ also copy the relevant lines into `apps/web/.env.local` if you're not using
 docker compose up --build
 ```
 
+## Transferring a customer, lead or prospect to another employee
+
+«نقل العميل لموظف آخر» — **owner decisions 185 and 187**, and the **one permission code**
+message 66 minted: `customer.owner.transfer`. Its Arabic name and description are both the
+owner's, and `apps/web/lib/admin/permission-names.test.ts` slices both from
+`docs/decision-187-transfer-details-and-claims-first.md` at test time, so neither can be edited
+in the catalogue.
+
+`POST /owner-transfers/:kind/:id` with `{ toUserId, reason }`, plus a `GET` on the same path for
+the record's transfer history. **One code, one button, one route pair for all three records** —
+her ruling 2 («صلاحية واحدة وزرّ واحد بالشكل نفسه»). The button is
+`apps/web/components/transfer/TransferOwnerAction.tsx` and it is on `/customers/[id]`,
+`/leads/[id]` and `/prospects/[id]`.
+
+Five things to know before changing it:
+
+1. **Nothing is copied and nothing is deleted, and that needed no code at all.** Her ruling 3's
+   «كل ما للعميل ينتقل معه» falls out of `rbac-visibility.util.ts` reading
+   `Customer.ownerUserId`: every record hanging off a customer resolves its visibility through
+   that one column, so moving it moves the opportunities, quotations, policies, claims and
+   documents **in the same statement**. ⛔ **Do not walk the tree and re-stamp children** — that
+   is a second answer to «whose file is this», and the day the two disagree the record is visible
+   to one officer in the list and another in the file.
+
+2. **The prospect's column is `salesOwnerUserId`, not `ownerUserId`.**
+   `apps/api/src/modules/transfer/transfer.config.ts`'s `OWNER_COLUMN` is a total `Record` over
+   the enum, so a fourth record kind is a compile error there rather than a transfer that
+   silently does nothing. A path built as `${kind}.ownerUserId` would compile and fail at runtime
+   on one of three paths — the quietest of the three, because the other two keep working.
+
+3. **«That employee is in another office» and «there is no such employee» are ONE answer, on
+   purpose.** `OwnerTransferRepository.target` reads through the tenant-scoped client, so a
+   foreign user is simply absent. Telling the two apart would be an **existence oracle for user
+   ids in other offices**, against §4.10.4's rule that one office administrator must not learn
+   another office exists. ⛔ Do not reach for `runUnscoped` to "improve" the message.
+
+4. **The grant is the demo office's, and it is BRANCH_DEPARTMENT_MANAGER alone.** Decision 131:
+   it lands with no role in any real office. Measured over the twelve seeded roles, exactly two
+   hold all four reads this act implies (`customer.all-owners.read`, `lead.all-owners.read`,
+   `customer.360-view.read`, `prospect.read`) — the manager and EXECUTIVE_MANAGEMENT — and the
+   second is **not** granted, on decision 181 ruling 1's precedent that a grant with no word
+   behind it does not ship.
+
+5. **The bell item is the first EVENT source in a derived bell, which is why it needed a
+   column.** There is no `Notification` table and every other source is a live count that
+   disappears when the work is done; a transfer is finished the moment it happens, so
+   `OwnerTransfer.acknowledgedAt` is what makes «has this reader seen it» a query at all. It is
+   `severity: 'warning'` and not `'action'` — nothing the reader *does* removes it — and its
+   `href` is **home**, because one code moves three record kinds and the payload is a count, so
+   it cannot say which. `POST /owner-transfers/acknowledge` is the **sixteenth** declared
+   self-service route and the narrowest: it takes no argument at all. ⛔ **Gating it would be the
+   defect**, not the safe choice: the code above is a manager's, and the readers this
+   notification is *for* are the officers a book moves to.
+
+The audit row is `AuditAction.TRANSFER`, a value added for the reason `DISCARD` and `DEACTIVATE`
+were each added: a transfer recorded as an `UPDATE` cannot be told apart from a change of address
+in a filtered trail, and «to whom did this customer belong, and why did they move» is a question
+asked by filtering.
+
+
 ## The home screen
 
 `GET /home` (owner decisions 182 and 183) is the one read behind «شغلي اليوم», the figures and
@@ -601,7 +661,8 @@ shape and the same reason as `GET /notifications`: a home screen that 403s for m
 home screen, so `apps/api/src/modules/home/home.config.ts` names the permission guarding each
 source's own screen and `HomeService` filters on them BEFORE any query runs. ⛔ **No permission
 code was minted for it**; every code that config names gates a shipped screen today, and the route
-is DECLARED in `scripts/measurements/unguarded-routes.py` (the figure there is 15 now, not 14).
+is DECLARED in `scripts/measurements/unguarded-routes.py` (the figure there is **16** now, not
+14 — the sixteenth is `POST /owner-transfers/acknowledge`, below).
 
 Three things to know before changing it:
 

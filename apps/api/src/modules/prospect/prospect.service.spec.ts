@@ -6,6 +6,7 @@ import {
 import { ProspectService } from './prospect.service';
 import type { ProspectRepository } from '../../repositories/prospect.repository';
 import type { LeadRepository } from '../../repositories/lead.repository';
+import type { UserRepository } from '../../repositories/user.repository';
 import type { AuditService } from '../audit/audit.service';
 import type { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -49,9 +50,21 @@ function makeDeps() {
     .mockResolvedValue({ id: 'lead-1', status: 'CONVERTED_TO_PROSPECT' });
   const workflow = { transition } as unknown as WorkflowTransitionService;
 
+  /** Decisions 183/1 and 185/187 — the detail read names the responsible employee. */
+  const displayNameForUserId = vi.fn().mockResolvedValue('Hana Odeh');
+  const users = { displayNameForUserId } as unknown as UserRepository;
+
   return {
-    service: new ProspectService(prospects, leads, audit, workflow),
-    mocks: { create, findById, findMany, findLeadById, record, transition },
+    service: new ProspectService(prospects, leads, audit, workflow, users),
+    mocks: {
+      create,
+      findById,
+      findMany,
+      findLeadById,
+      record,
+      transition,
+      displayNameForUserId,
+    },
   };
 }
 

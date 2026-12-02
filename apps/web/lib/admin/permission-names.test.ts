@@ -18,9 +18,9 @@ import {
 } from './permission-names';
 
 /**
- * 🔴 OWNER DECISION 127 — THE 196 PERMISSION NAMES, RE-SLICED FROM HER THREE PAPERS.
+ * 🔴 OWNER DECISION 127 — THE 197 PERMISSION NAMES, RE-SLICED FROM HER THREE PAPERS.
  *
- * Every name that ships is ratified, and this file proves it by cutting all 196 out of the
+ * Every name that ships is ratified, and this file proves it by cutting all 197 out of the
  * papers AT TEST TIME and comparing byte for byte. ⛔ Nothing here is retyped: a test holding
  * its own copy of her Arabic is a second home for it, free to agree with a drifted product
  * while both have drifted away from her.
@@ -37,7 +37,7 @@ import {
  *                     code did not exist when 144 was written, and 145 ratified its name
  *                     BEFORE it shipped.
  *
- * 175 singles + 21 families = 196; 175 + the 59 codes a family row covers = the 234 catalogue
+ * 175 singles + 21 families = 197; 175 + the 59 codes a family row covers = the 234 catalogue
  * codes, with none left over in either direction.
  */
 
@@ -48,6 +48,11 @@ const DECISION_145 = join(
   REPO,
   'docs',
   'decision-145-renewal-permission-words-and-attach-failure.md',
+);
+const DECISION_187 = join(
+  REPO,
+  'docs',
+  'decision-187-transfer-details-and-claims-first.md',
 );
 const DECISION_156 = join(
   REPO,
@@ -99,19 +104,34 @@ function sliceSingleNames(): Map<string, string> {
     throw new Error('decision 145 does not state the declaration name');
   out.set('license-renewal.declare', declare[1].trim());
 
+  /*
+   * 🔴 OWNER DECISION 187 RULING 1 — the transfer code's name, from ITS OWN paper.
+   *
+   * ⚠️ ANCHORED ON HER BOLD LABEL, not on the row's first guillemets. That row states TWO spans —
+   * the name and the description — so a `«([^»]+)»` over the row would take whichever came first
+   * and silently pin the wrong one. Decision 169's lesson about slicing a ratified span by
+   * POSITION, in the shape where the row has two.
+   */
+  const transfer = readFileSync(DECISION_187, 'utf8').match(
+    /\*\*اسم الصلاحية:\*\* «([^»]+)»/,
+  );
+  if (!transfer)
+    throw new Error('decision 187 does not state the transfer permission name');
+  out.set('customer.owner.transfer', transfer[1].trim());
+
   return out;
 }
 
 const CODES = PERMISSION_CATALOGUE.map((entry) => entry.code);
 
 describe('owner decision 127 — the permission names are hers, byte for byte', () => {
-  it('ships exactly 21 family names and 175 single names: 196', () => {
+  it('ships exactly 21 family names and 176 single names: 197', () => {
     expect(Object.keys(PERMISSION_FAMILY_NAMES)).toHaveLength(21);
-    expect(Object.keys(PERMISSION_NAMES)).toHaveLength(175);
+    expect(Object.keys(PERMISSION_NAMES)).toHaveLength(176);
     expect(
       Object.keys(PERMISSION_FAMILY_NAMES).length +
         Object.keys(PERMISSION_NAMES).length,
-    ).toBe(196);
+    ).toBe(197);
   });
 
   it('every one of the 21 family names is annex 144 §٢, byte for byte', () => {
@@ -130,9 +150,9 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
     );
   });
 
-  it('every one of the 175 single names is hers, byte for byte', () => {
+  it('every one of the 176 single names is hers, byte for byte', () => {
     const sliced = sliceSingleNames();
-    expect(sliced.size).toBe(175);
+    expect(sliced.size).toBe(176);
     for (const [code, name] of sliced) {
       expect(
         PERMISSION_NAMES[code],
@@ -204,14 +224,19 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
     ).toEqual([]);
 
     /*
-     * 175 of the 236 carry one of HER names; 2 carry an engineer-written one awaiting her
-     * ruling; the other 59 are family rows.
+     * 176 of the 237 carry one of HER names; 3 carry an engineer-written one awaiting her
+     * ruling; the other 58 are family rows.
      *
      * ⚠ THE DENOMINATOR MOVED 234 → 236 with owner decisions 167/7 and 167/9, and the two
      * new codes are the two awaiting rows — asserted BY NAME in the block below rather than
      * left as a figure that happens to add up.
+     *
+     * ⚠ AND 236 → 237 WITH OWNER DECISION 187's `customer.owner.transfer`, message 66's ONE new
+     * code. Its name is HERS (ruling 1 states it), so it lands in her map and the figure above it
+     * moves rather than the awaiting one — which is the distinction this pair of counts exists
+     * to make visible.
      */
-    expect(CODES.filter((c) => PERMISSION_NAMES[c])).toHaveLength(175);
+    expect(CODES.filter((c) => PERMISSION_NAMES[c])).toHaveLength(176);
     // 2 → 3 with owner decision 168's `provider.organization.deactivate`.
     expect(
       CODES.filter((c) => PERMISSION_NAMES_AWAITING_RATIFICATION[c]),

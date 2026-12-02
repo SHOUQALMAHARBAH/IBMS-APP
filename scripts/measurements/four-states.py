@@ -221,7 +221,23 @@ NO_PERMISSION_REFUSAL_BUDGET = 9
 # `settings/duty-segregation` carries a form and no list at all. ⛔ So this is not a worklist of
 # defects, and lowering it means deciding that one of those four should render something — which is
 # a decision about words, and the words are the owner's.
-NO_EMPTY_STATE_BUDGET = 4
+#
+# 🔴 AND 4 -> 2 ON 2026-12-02, WHICH IS THE SENTENCE ABOVE COMING TRUE SIDEWAYS.
+#
+# `leads/[id]` and `prospects/[id]` both left the class, and NOT because anybody decided they
+# should render something. Owner decisions 185/187's «نقل العميل» put a `PickList` of the office's
+# employees on each of them — so both screens now DO load something listable, and that list has a
+# true empty sentence (`commonTransferNoEmployees`, «لا يوجد موظف آخر في هذا المكتب.») because an
+# office of one person really can have nobody to transfer to.
+#
+# ⚠️ THE PARAGRAPH ABOVE WAS RIGHT ABOUT THE RECORD AND SILENT ABOUT THE SCREEN. A detail page's
+# «empty» is still a 404 for the record it is about; what changed is that the page acquired a
+# SECOND thing to be empty. ⟶ So the honest reading is that the exception class was never about
+# detail pages — it is about pages that load nothing LISTABLE, and these two stopped being those.
+#
+# The remaining two are unchanged and still declared: `insurers/new` is a create form and
+# `settings/duty-segregation` carries a form and no list.
+NO_EMPTY_STATE_BUDGET = 2
 
 # Blank is not zero. A screen root that moves takes all three counts to zero, and a report of three
 # zeroes is indistinguishable from a finished job.

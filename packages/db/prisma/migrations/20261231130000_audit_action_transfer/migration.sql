@@ -1,0 +1,15 @@
+-- Owner decisions 185 and 187 - «نقل العميل لموظف آخر».
+--
+-- ADDS ONE ENUM VALUE. Nothing is dropped, renamed or narrowed; no row is touched.
+--
+-- WHY A VALUE RATHER THAN `UPDATE`:
+--   A transfer recorded as an UPDATE is indistinguishable from a change of address in a filtered
+--   audit trail, which is the same argument `DISCARD` and `DEACTIVATE` were each added for. The
+--   question this value exists to answer is «to whom did this customer belong, and why did they
+--   move», and that question is asked by filtering.
+--
+-- ⚠️ `ALTER TYPE ... ADD VALUE` CANNOT BE USED IN THE SAME TRANSACTION THAT ADDS IT on PostgreSQL
+--   versions before 12, and Prisma wraps a migration in one. It is safe here (the value is not
+--   read by this file) and it is the reason message 64 §1.2 had to split its enum change from the
+--   defaults that used it. Nothing below names TRANSFER.
+ALTER TYPE "AuditAction" ADD VALUE IF NOT EXISTS 'TRANSFER';

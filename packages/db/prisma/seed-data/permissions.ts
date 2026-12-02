@@ -371,6 +371,54 @@ const commercialFrontOffice: PermissionSeed[] = [
     ],
   },
   {
+    /*
+     * 🔴 OWNER DECISIONS 185 AND 187 — «نقل العميل لموظف آخر». THE ONE PERMISSION CODE MESSAGE 66
+     * MINTS, AND ITS NAME AND DESCRIPTION ARE BOTH HERS.
+     *
+     * Her ruling 1 states both: the name «نقل العميل لموظف آخر» and the description «يغيّر الموظف
+     * المسؤول عن العميل أو العميل المحتمل أو المرتقب، بسبب مكتوب يُسجَّل، وكل ما للعميل ينتقل معه».
+     * Both are sliced from `docs/decision-187-transfer-details-and-claims-first.md` at test time
+     * (`permission-names.test.ts`), so neither can be edited here.
+     *
+     * ## ⛔ ONE CODE FOR ALL THREE RECORDS, WHICH IS RULING 2
+     *
+     * «تسري على الثلاثة … صلاحية واحدة وزرّ واحد بالشكل نفسه» — the customer
+     * (`Customer.ownerUserId`), the lead (`Lead.ownerUserId`) and the prospect
+     * (`Prospect.salesOwnerUserId`). ⛔ Three codes would make «who may reassign a book» three
+     * different answers an office has to keep in step.
+     *
+     * The code is `customer.owner.transfer` because her own NAME says «العميل» and the family it
+     * joins is the customer's; the description is what extends it to the other two, and
+     * `transfer.service.ts` asserts all three paths read this one code.
+     *
+     * ## ⚠️ AND THE GRANT REACHES THE DEMO OFFICE ONLY, WHICH IS DECISION 131 INTACT
+     *
+     * Her ruling 2: «تنزل خضراء بلا أي دور ويُشعَر الأدمن … في مكتب العرض وحده يأخذها دور جاهز».
+     * Measured in message 64 §4.1 and unchanged: the eleven legacy roles are seeded into
+     * `DEFAULT_ORGANIZATION_ID` ALONE, so a grant here is a property of the DEMO office and a real
+     * new office still starts with `OFFICE_ADMINISTRATOR` and nothing else.
+     *
+     * ⛔ BRANCH_DEPARTMENT_MANAGER ALONE, AND THAT IS MEASURED RATHER THAN PREFERRED. A transfer
+     * is an act about somebody ELSE's book, so its holder must already be able to SEE every
+     * owner's book — otherwise they would be reassigning records they cannot read, which is
+     * decision 170's defect pointed at a write. Measured over the 12 seeded roles, exactly TWO
+     * hold all four of `customer.all-owners.read`, `lead.all-owners.read`,
+     * `customer.360-view.read` and `prospect.read`: BRANCH_DEPARTMENT_MANAGER and
+     * EXECUTIVE_MANAGEMENT.
+     *
+     * ⟶ The MANAGER, because reassigning an officer's book is line-management work and the
+     *   branch/department manager is the role whose job is the officers in their branch.
+     *   ⛔ NOT the pair: decision 181 ruling 1's precedent is that a second grant with no word
+     *   behind it does not ship, and EXECUTIVE_MANAGEMENT is an oversight role that holds the
+     *   dashboards — an operational write there is a wider claim than her ruling makes.
+     */
+    code: "customer.owner.transfer",
+    module: "commercial-front-office",
+    description:
+      "Transfer a Customer, Lead or Prospect to another responsible employee in the same office, with a mandatory written reason (owner decisions 185 and 187)",
+    roles: [MANAGER],
+  },
+  {
     code: "customer.360-view.read",
     module: "commercial-front-office",
     // NOT widened when `customer.read` split off the list. It keeps `GET /customers/:id`,

@@ -242,6 +242,16 @@ export const PERMISSION_NAMES: Readonly<Record<string, string>> = {
     'يجعل بنود المراجعة تُوزَّع على هذا الشخص أولاً',
   'encryption-key.read': 'يرى بيانات مفاتيح التشفير',
   'lead.all-owners.read': 'يرى العملاء المحتملين الذين يملكهم موظفون آخرون',
+  /*
+   * 🔴 OWNER DECISION 187 RULING 1 — her own name for message 66's one new code.
+   *
+   * ⚠️ IT IS IN **HER** MAP RATHER THAN THE AWAITING ONE, because she wrote it: ruling 1 states
+   * «اسم الصلاحية: «نقل العميل لموظف آخر»». `permission-names.test.ts` SLICES it from
+   * `docs/decision-187-transfer-details-and-claims-first.md` at test time, the same way
+   * `license-renewal.declare` is sliced from decision 145 rather than from annex 144 — so this
+   * line cannot be edited here without the test failing.
+   */
+  'customer.owner.transfer': 'نقل العميل لموظف آخر',
   'customer.all-owners.read': 'يفتح ملف أي عميل في المكتب ولو كان لموظف آخر',
   'customer-file.all-owners.read': 'يفتح الملف التجاري لأي عميل في المكتب',
   'policy.all-owners.read': 'يقرأ أي وثيقة في المكتب ولو لم تكن لعميله',

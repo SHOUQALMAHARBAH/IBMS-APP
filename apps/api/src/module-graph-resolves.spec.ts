@@ -10,6 +10,10 @@ import { RecordFileService } from './modules/customer/record-file.service';
 import { LeadService } from './modules/lead/lead.service';
 import { OfficeSettingsController } from './modules/office-settings/office-settings.controller';
 import { OfficeSettingsService } from './modules/office-settings/office-settings.service';
+import { TransferController } from './modules/transfer/transfer.controller';
+import { TransferService } from './modules/transfer/transfer.service';
+import { OwnerTransferRepository } from './repositories/owner-transfer.repository';
+import { NotificationService } from './modules/notification/notification.service';
 import { NeedsAssessmentController } from './modules/needs-assessment/needs-assessment.controller';
 import { RfqController } from './modules/rfq/rfq.controller';
 
@@ -126,7 +130,12 @@ describe('the application module graph', () => {
      *     either.
      *   * `OfficeSettingsModule` is a brand-new module in `AppModule`'s imports; a module that
      *     is written and not registered is a route that 404s with every test green.
-     *   * `TransferService` is reached from THREE modules and must be ONE instance.
+     *   * `TransferModule` is §7's brand-new module — and the sharper half is that
+     *     `NotificationService` grew a FOURTH constructor argument
+     *     (`OwnerTransferRepository`) for the «نقل» bell item. That repository is provided by
+     *     `TransferModule` and EXPORTED by it; `NotificationModule` imports the MODULE, which is
+     *     the only shape that works — `OrgContextModule` being `@Global()` taught the rule a
+     *     global module shares exactly its exports, and nothing here is global at all.
      *
      * Resolved BY TOKEN, so a provider that is declared but unreachable from the graph fails
      * here rather than looking present.
@@ -161,6 +170,28 @@ describe('the application module graph', () => {
       moduleRef.get<NeedsAssessmentController>(NeedsAssessmentController, { strict: false }),
     ).toBeDefined();
     expect(moduleRef.get<RfqController>(RfqController, { strict: false })).toBeDefined();
+
+    /*
+     * §7's transfer, and the bell that consumes it.
+     *
+     * 🔴 `NotificationService` IS THE ONE THAT WOULD HAVE BROKEN THE api. Its controller is
+     * `@Public()`-adjacent and reached on every page load, so a missing provider there is a bell
+     * that 500s on every screen in the product — and the DI graph is the only thing that can say
+     * so: `tsc` is happy, the service's own spec builds it by hand with four stubs, and every
+     * `check:*` gate passed while message 65's api could not boot for exactly this reason.
+     */
+    expect(
+      moduleRef.get<TransferService>(TransferService, { strict: false }),
+    ).toBeDefined();
+    expect(
+      moduleRef.get<TransferController>(TransferController, { strict: false }),
+    ).toBeDefined();
+    expect(
+      moduleRef.get<OwnerTransferRepository>(OwnerTransferRepository, { strict: false }),
+    ).toBeDefined();
+    expect(
+      moduleRef.get<NotificationService>(NotificationService, { strict: false }),
+    ).toBeDefined();
 
     await moduleRef.close();
   }, 60_000);

@@ -3,6 +3,7 @@ import { NotificationService } from './notification.service';
 import type { NotificationRepository } from '../../repositories/notification.repository';
 import type { PermissionsService } from '../rbac/services/permissions.service';
 import type { OrganizationRepository } from '../../repositories/organization.repository';
+import type { OwnerTransferRepository } from '../../repositories/owner-transfer.repository';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { withDerivedPermissions } from '../../../test/fixtures/authenticated-user';
 
@@ -34,6 +35,18 @@ function makeService(
     newClaims: 7,
     policiesAwaitingCheck: 8,
     recommendationsAwaitingDisclosure: 9,
+    /*
+     * OWNER DECISIONS 185/187 — transfers TO this reader they have not acknowledged.
+     *
+     * 🔴 ZERO BY DEFAULT, unlike every sibling above, and the reason is what made nine tests
+     * red when it was 10: this source is an EVENT, not a standing state, so «none» is the
+     * ordinary case for almost every reader almost all the time. A nonzero default put an extra
+     * item in every existing assertion about which sources a role gets and what the badge totals
+     * — and those tests were right: a transfer is not part of the resting shape of the bell.
+     *
+     * ⟶ The test that is ABOUT it sets its own distinct value.
+     */
+    transferred: 0,
     ...over.counts,
   };
   const repo = {
@@ -66,12 +79,16 @@ function makeService(
           : over.office,
       ),
   };
+  const transfers = {
+    countUnacknowledgedFor: vi.fn().mockResolvedValue(counts.transferred),
+  };
   const service = new NotificationService(
     repo as unknown as NotificationRepository,
     permissions as unknown as PermissionsService,
     organizations as unknown as OrganizationRepository,
+    transfers as unknown as OwnerTransferRepository,
   );
-  return { service, repo, permissions, organizations };
+  return { service, repo, permissions, organizations, transfers };
 }
 
 const user = (roles: string[]): AuthenticatedUser =>
@@ -384,5 +401,54 @@ describe('NotificationService.list — decision 131, a permission the office has
       permissions.markedCodesForOffice,
       'the mark was computed even though its precondition could not be read',
     ).not.toHaveBeenCalled();
+  });
+});
+
+describe('«نقل العميل» in the bell — owner decisions 185 and 187', () => {
+  it('reaches a reader who holds NO permission at all, because it is their own desk', async () => {
+    /*
+     * 🔴 THE GATE IS THE `toUserId` COLUMN, NOT A CODE, and that is the whole reason this source is
+     * in the personal-desk block rather than `BOOK_WIDE_SOURCES`. The one code message 66 mints is
+     * held by a MANAGER; the readers a book moves TO are officers. Keying this on any permission
+     * would mean the only people told about a transfer are the ones who performed it.
+     */
+    const { service, transfers } = makeService({
+      counts: { transferred: 10 },
+      granted: [],
+    });
+
+    const items = (await service.list(user(['SALES_RELATIONSHIP_OFFICER']))).items;
+    const mine = items.filter((i) => i.kind === 'owner_transfer_received');
+
+    expect(mine).toHaveLength(1);
+    expect(mine[0].count).toBe(10);
+    expect(transfers.countUnacknowledgedFor).toHaveBeenCalledWith('user-1');
+    // ⚠️ THE READER'S OWN ID AND NOTHING ELSE — one argument, so there is no shape of call by
+    // which this counts somebody else's transfers.
+    expect(transfers.countUnacknowledgedFor.mock.calls[0]).toHaveLength(1);
+  });
+
+  it('is a WARNING and not an action, because nothing the reader does removes it', async () => {
+    const { service } = makeService({ counts: { transferred: 3 }, granted: [] });
+
+    const row = (await service.list(user(['SALES_RELATIONSHIP_OFFICER']))).items.find(
+      (i) => i.kind === 'owner_transfer_received',
+    );
+
+    expect(row?.severity).toBe('warning');
+    /*
+     * ⚠️ AND THE href IS HOME. One code moves three record kinds, and this payload is a COUNT —
+     * so it cannot say which. Naming `/customers` would send a reader who was handed a LEAD to a
+     * list where nothing moved.
+     */
+    expect(row?.href).toBe('/');
+  });
+
+  it('⛔ and is omitted entirely when there is none, like every other source', async () => {
+    const { service } = makeService({ counts: { transferred: 0 }, granted: [] });
+
+    expect(
+      kinds(await service.list(user(['SALES_RELATIONSHIP_OFFICER']))),
+    ).not.toContain('owner_transfer_received');
   });
 });

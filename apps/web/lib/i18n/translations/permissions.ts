@@ -165,6 +165,16 @@ export const PERMISSIONS = {
     'perm:customer-file.all-owners.read': 'يفتح الملف التجاري لأي عميل في المكتب — ملف الخطر، تقييم الحاجات، البرنامج التأميني، الفرصة، طلب عرض الأسعار، العرض، المقارنة، وقرار العميل — ولو كان العميل لموظف آخر. بدونها يرى الموظف ملفات عملائه هو',
     'perm:customer.360-view.read': 'يفتح سجل العميل الكامل: تاريخه ووثائقه وفرصه وملفات خطره وكل ما جُمع عنه في مكان واحد. وهي أيضاً ما يسمح بكشف حقل مُقنَّع وقراءة سجل المالكين المستفيدين وقائمة الوثائق. أوسع نافذة على شخص في النظام — ولا تلزم من يريد فقط أن يجد العميل (انظر «عميل · عرض»)',
     'perm:customer.all-owners.read': 'يفتح ملف أي عميل في المكتب ولو كان لموظف آخر. يلزم الالتزام لعمل اعرف-عميلك، والمدقّق الخارجي يقرأ عبر المكتب كله بحكم وظيفته. بدونها يرى الموظف عملاءه هو فقط',
+    /*
+     * 🔴 OWNER DECISION 187 RULING 1 — HER OWN LINE for message 66's one new code, byte for byte.
+     *
+     * «يغيّر الموظف المسؤول عن العميل أو العميل المحتمل أو المرتقب، بسبب مكتوب يُسجَّل، وكل ما
+     * للعميل ينتقل معه» — ⛔ not an engineer's, which is why `OWNER_REVIEWED_COUNT` rises rather
+     * than `AWAITING_OWNER_REVIEW` growing. `permission-descriptions.test.ts` asserts the balance,
+     * so crediting her with a line she never wrote would fail BY NAME.
+     */
+    'perm:customer.owner.transfer':
+      'يغيّر الموظف المسؤول عن العميل أو العميل المحتمل أو المرتقب، بسبب مكتوب يُسجَّل، وكل ما للعميل ينتقل معه',
     'perm:customer.bulk-import': 'يُدخل ملف عملاء المكتب القديم دفعةً واحدة. مسار كتابة جماعي يختلف عن تسجيل عميل واحد — خطأ فيه يمسّ مئات السجلات لا سجلاً. (ولا توجد له شاشة في هذه النسخة — الواجهة البرمجية موجودة والشاشة لا)',
     'perm:customer.create': 'يسجّل عميلاً جديداً، فرداً أو شركة',
     'perm:customer.national-id.reveal': 'يكشف الرقم الوطني كاملاً للعميل، بتبريرٍ مكتوب. وكل كشف يُسجَّل كقراءة حسّاسة في سجل التدقيق. لأضيق عدد، وللالتزام لا للعمل اليومي',
@@ -439,6 +449,8 @@ export const PERMISSIONS = {
     'perm:customer-file.all-owners.read': "See any customer's COMMERCIAL file — risk profile, needs assessment, insurance program, opportunity, RFQ, quotation, comparison, client decision — regardless of owner",
     'perm:customer.360-view.read': 'Read the aggregated 360° customer view',
     'perm:customer.all-owners.read': 'See any Customer file regardless of which Sales/Relationship Officer owns it (Compliance needs it for KYC; the External Auditor reads across the org by design)',
+    'perm:customer.owner.transfer':
+      'Change the responsible employee for a customer, lead or prospect, with a written reason that is recorded; everything under the customer moves with them',
     'perm:customer.bulk-import': 'Load an office legacy customer file (Part III §7) — a bulk write path, distinct from creating one customer',
     'perm:customer.create': 'Create a Customer (individual/corporate)',
     'perm:customer.national-id.reveal': "Reveal a customer's unmasked national ID with a written justification (Part 10.2 Highly Confidential; the contact fields on the same endpoint stay under customer.360-view.read)",

@@ -1,0 +1,271 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+
+import { Button, FormCell, FormGrid, PickList, SidePanel, Spinner } from '../ui';
+import type { PickOption } from '../ui/PickList';
+import { FieldError } from '../ui/Field';
+import { useLanguage } from '../../lib/i18n/language-context';
+import { useFieldErrors } from '../../lib/i18n/use-field-errors';
+import { searchUsers } from '../../lib/pickers/picker-api';
+import { inputStyle, labelStyle } from '../auth/auth-form.styles';
+import {
+  transferOwner,
+  type OwnerTransferRecordKind,
+} from '../../lib/transfer/transfer-api';
+import { TRANSFER_REASON_MIN_LENGTH, transferCurrentOwnerStyle } from './transfer.styles';
+
+export interface TransferOwnerActionProps {
+  kind: OwnerTransferRecordKind;
+  recordId: string;
+  /** The reader holds `customer.owner.transfer`. ⛔ FALSE renders NOTHING, not a disabled button. */
+  canTransfer: boolean;
+  /** Who it belongs to now, by NAME, so the panel can say what is changing. `null` when unknown. */
+  currentOwnerName: string | null;
+  /** Whose it is now, so the list cannot offer a transfer that changes nothing. `null` if unknown. */
+  currentOwnerUserId: string | null;
+  /** Called after a successful transfer, so the screen can re-read the record. */
+  onTransferred: () => void;
+}
+
+/**
+ * «نقل العميل لموظف آخر» — OWNER DECISIONS 185 AND 187.
+ *
+ * ## ⛔ ONE COMPONENT FOR THE THREE RECORDS, WHICH IS HER RULING 2
+ *
+ * «صلاحية واحدة وزرّ واحد بالشكل نفسه» — the customer, the lead and the prospect. Three copies of
+ * this panel would be three places for the reason floor, the self-pick guard and the refusal
+ * mapping to drift, and the first drift would be a transfer on one of the three that records no
+ * reason.
+ *
+ * ## ⛔ AND WITHOUT THE CODE THERE IS NO CONTROL AT ALL
+ *
+ * `docs/frontend-ux-directive.md`: a control a role cannot use does not exist on their screen.
+ * ⚠️ A disabled button would be worse than useless here — it would tell every officer in the
+ * office that reassigning a colleague's book is something this system does and they may not do,
+ * which is a management fact on an operational screen.
+ *
+ * ## ⚠️ THE PICK-LIST IS THE OFFICE'S ACTIVE USERS, AND BOTH HALVES OF THAT ARE THE SERVER'S
+ *
+ * `UserRepository.searchForPicker` carries `isActive: true` in its own `where` and the route is
+ * tenant-scoped, so «active» and «same office» are both decided there. ⛔ This component
+ * re-derives neither — and the api refuses an inactive or foreign target anyway
+ * (`TRANSFER_TARGET_IS_INACTIVE`, `TRANSFER_TARGET_IS_ANOTHER_OFFICE`), which is what makes the
+ * picker a convenience rather than the guard: a user deactivated between the pick and the press is
+ * refused by the server, not by a stale list.
+ *
+ * ⚠️ MEASURED: BRANCH_DEPARTMENT_MANAGER — the one seeded holder of the transfer code — already
+ * reaches `GET /admin/users/search` (via `dashboard.sales.view`, per `route-role-reach.spec.ts`),
+ * so decision 170 asks for no route widening here.
+ *
+ * ⟶ The ONE thing filtered on this side is the CURRENT owner, because offering the reader a
+ *   transfer that changes nothing is offering them a refusal.
+ */
+export function TransferOwnerAction({
+  kind,
+  recordId,
+  canTransfer,
+  currentOwnerName,
+  currentOwnerUserId,
+  onTransferred,
+}: TransferOwnerActionProps) {
+  const { t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const [options, setOptions] = useState<PickOption[] | null>(null);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  /*
+   * ⚠️ «{الخانة}» IS EACH CONTROL'S OWN PRINTED LABEL (decision 172) — `toUserId` is a PICK-LIST,
+   * so a refusal naming it is «اختر {الخانة} من القائمة.», which is exactly right: the value came
+   * from a list and the remedy is the list.
+   */
+  const errors = useFieldErrors({
+    toUserId: t('commonTransferToEmployeeLabel'),
+    reason: t('commonTransferReasonLabel'),
+  });
+
+  useEffect(() => {
+    if (!open) {
+      setOptions(null);
+      return;
+    }
+    let cancelled = false;
+    /*
+     * An EMPTY term, which `GET /admin/users/search` answers with the office's own first page —
+     * what a picker should open showing. `.then` rather than an awaited helper, because
+     * `react-hooks/set-state-in-effect` traces into the callee.
+     *
+     * ⚠️ AND A FAILED LOAD IS AN EMPTY LIST, not a silent one: `PickList` renders
+     * `noMatchesLabel`, so the reader is told there is nobody to pick rather than shown a box
+     * that never fills.
+     */
+    searchUsers('')
+      .then((rows) => {
+        if (cancelled) return;
+        setOptions(
+          rows
+            // ⛔ The current owner is not offered — see the header.
+            .filter((r) => r.id !== currentOwnerUserId)
+            .map((r) => ({ value: r.id, label: r.name })),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setOptions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, currentOwnerUserId]);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    setChosen([]);
+    setReason('');
+    errors.clear();
+  }, [errors]);
+
+  const submit = useCallback(() => {
+    const toUserId = chosen[0];
+    if (toUserId === undefined || busy) return;
+    setBusy(true);
+    errors.clear();
+    transferOwner(kind, recordId, { toUserId, reason })
+      .then(() => {
+        setBusy(false);
+        setOpen(false);
+        setChosen([]);
+        setReason('');
+        onTransferred();
+      })
+      .catch((err: unknown) => {
+        setBusy(false);
+        errors.capture(err, 'commonTransferFailed');
+      });
+  }, [busy, chosen, errors, kind, onTransferred, reason, recordId]);
+
+  if (!canTransfer) return null;
+
+  /*
+   * ⚠️ `disabledReason` DOES NOT IMPLY `disabled` — `Button`'s own doc says so in as many words,
+   * and both are passed deliberately: `aria-disabled` is what lets the sentence be reached, and
+   * the click block in the handler is what actually prevents the act.
+   */
+  const blocked =
+    chosen.length === 0
+      ? t('commonTransferNeedsEmployee')
+      : reason.trim().length < TRANSFER_REASON_MIN_LENGTH
+        ? t('commonTransferNeedsReason')
+        : undefined;
+
+  return (
+    <>
+      <Button
+        variant="secondary"
+        onClick={() => setOpen(true)}
+        data-testid="transfer-owner-open"
+      >
+        {t('commonTransferOwnerAction')}
+      </Button>
+      <SidePanel
+        open={open}
+        heading={t('commonTransferOwnerAction')}
+        closeLabel={t('commonClose')}
+        onClose={close}
+        testId="transfer-owner-panel"
+        data-transfer-panel={kind}
+        footer={
+          <>
+            <Button
+              onClick={submit}
+              variant="primary"
+              loading={busy}
+              /*
+               * 🔴 BOTH, AND THE FIRST VERSION PASSED ONLY ONE. `Button`'s own doc says
+               * «⛔ It does not imply `disabled`: pass `disabled` as well» — and this file's
+               * comment above claimed both were passed while the code passed neither. Measured by
+               * the Playwright test, which read `aria-disabled` as absent: `isInert` is
+               * `disabled || loading`, so without this the reason bubble never renders and the
+               * click is never blocked. **An aspirational comment, caught by an assertion.**
+               */
+              disabled={blocked !== undefined}
+              disabledReason={blocked}
+              data-testid="transfer-owner-submit"
+            >
+              {t('commonTransferOwnerConfirm')}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={close}
+              data-testid="transfer-owner-cancel"
+            >
+              {t('commonCancel')}
+            </Button>
+          </>
+        }
+      >
+        <FormGrid>
+          {/*
+            ⚠️ THE CURRENT OWNER IS STATED, AND AS PLAIN TEXT. «الموظف المسؤول» is her phrase
+            (decision 183 ruling 1), and this is the one screen where a reader is about to change
+            it — so not saying what it is now would be asking them to replace a value they cannot
+            see. ⛔ Never an id (182 ruling 6), and ⛔ never a link: this panel changes the thing,
+            it is not a navigation surface.
+          */}
+          <FormCell span={12}>
+            <p style={transferCurrentOwnerStyle} data-transfer-current-owner="true">
+              {`${t('commonResponsibleEmployee')}: ${currentOwnerName ?? t('commonTransferOwnerUnknown')}`}
+            </p>
+          </FormCell>
+          <FormCell span={6}>
+            <span style={labelStyle}>{t('commonTransferToEmployeeLabel')}</span>
+            {options === null ? (
+              <Spinner label={t('commonLoading')} />
+            ) : (
+              <PickList
+                options={options}
+                selected={chosen}
+                onChange={setChosen}
+                label={t('commonTransferToEmployeeLabel')}
+                searchLabel={t('commonSearch')}
+                noMatchesLabel={t('commonTransferNoEmployees')}
+                testId="transfer-owner-picklist"
+              />
+            )}
+            {errors.fieldError('toUserId') ? (
+              <FieldError id="transfer-to-error">
+                {errors.fieldError('toUserId')}
+              </FieldError>
+            ) : null}
+          </FormCell>
+          <FormCell span={6}>
+            <label htmlFor="transfer-reason" style={labelStyle}>
+              {t('commonTransferReasonLabel')}
+            </label>
+            <textarea
+              {...errors.fieldProps('reason', 'transfer-reason-error')}
+              id="transfer-reason"
+              required
+              rows={4}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              style={inputStyle}
+              dir="auto"
+              data-testid="transfer-owner-reason"
+            />
+            {errors.fieldError('reason') ? (
+              <FieldError id="transfer-reason-error">
+                {errors.fieldError('reason')}
+              </FieldError>
+            ) : null}
+          </FormCell>
+          {errors.banner !== null ? (
+            <FormCell span={12}>
+              <FieldError id="transfer-owner-banner">{errors.banner}</FieldError>
+            </FormCell>
+          ) : null}
+        </FormGrid>
+      </SidePanel>
+    </>
+  );
+}

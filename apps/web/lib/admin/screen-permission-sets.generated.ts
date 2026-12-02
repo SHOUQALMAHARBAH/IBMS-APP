@@ -143,6 +143,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'customer.all-owners.read',
       'customer.create',
       'customer.national-id.reveal',
+      'customer.owner.transfer',
       'customer.read',
       'kyc.approve',
       'kyc.capture',
@@ -353,6 +354,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/leads': {
     labelKey: 'navLeads',
     codes: [
+      'customer.owner.transfer',
       'lead.create',
       'lead.list.read',
       'lead.transition',
@@ -455,6 +457,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/prospects': {
     labelKey: 'navProspects',
     codes: [
+      'customer.owner.transfer',
       'prospect.capture',
       'prospect.read',
     ],

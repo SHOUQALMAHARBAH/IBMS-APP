@@ -83,6 +83,21 @@ SOURCES = [
     os.path.join(
         "apps", "api", "src", "modules", "notification", "notification.config.ts"
     ),
+    # 🔴 AND THE BELL'S **SERVICE**, ADDED 2026-12-02 — A GAP THIS LIST HAD FROM THE DAY IT WAS
+    # WRITTEN, found by adding a source to it rather than by anything failing.
+    #
+    # `BOOK_WIDE_SOURCES` lives in the config above and every one of its hrefs was checked. But the
+    # reader's OWN DESK items are built inline in the service, so `/service-requests`,
+    # `/customers/kyc-queue` and (now) owner decisions 185/187's `/` were in exactly the same
+    # namespace and checked by nothing — the three hrefs a reader is most likely to press, because
+    # they are about their own work.
+    #
+    # ⚠️ THE LESSON IS THE ONE THIS FILE'S OWN HEADER ALREADY STATES, one level out: a derivation
+    # anchored on the shape of the good cases walks past the bad ones. Here the shape was «hrefs
+    # live in the config», which was true of nine of twelve.
+    os.path.join(
+        "apps", "api", "src", "modules", "notification", "notification.service.ts"
+    ),
     # The WEB side of the same decision: `NextStepButton` hands back a `JourneyStage` and each of
     # these turns it into a path. They are in the SAME namespace as the api's journey hrefs and had
     # the SAME two dead entries -- found only because the api fix sent a reader looking at the

@@ -63,6 +63,7 @@ import {
 import type { TranslationKey } from '../../../../lib/i18n/translations';
 import type { CustomerStatus, CustomerType } from '../../../../lib/customer/customer-api';
 import { hasPermission } from '../../../../lib/auth/permissions';
+import { TransferOwnerAction } from '../../../../components/transfer/TransferOwnerAction';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { listKycRecords, type KycQueueRecord } from '../../../../lib/kyc/kyc-api';
 import {
@@ -206,14 +207,30 @@ export default function CustomerProfilePage() {
     })();
   }, [user, load, t]);
 
+  /*
+   * ⚠️ A `useCallback` RATHER THAN AN INLINE EFFECT BODY, so «نقل العميل» can re-read it.
+   *
+   * The transfer changes `Customer.ownerUserId`, and the NAME on this head comes from the FILE
+   * read — so without this the head would go on naming the old officer until the reader
+   * navigated away. `load()` alone would not fix it: that read returns the customer, not the file.
+   *
+   * ⛔ The `cancelled` flag stays with the EFFECT rather than moving in here: an unmount race is
+   * the effect's problem, and the transfer's own call site cannot unmount between its `.then` and
+   * this read without the panel going with it.
+   */
+  const reloadFile = useCallback(async () => {
+    const next = await getCustomerFile(params.id);
+    setFile(next);
+    return next;
+  }, [params.id]);
+
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
     void (async () => {
       try {
-        const next = await getCustomerFile(params.id);
+        const next = await reloadFile();
         if (cancelled) return;
-        setFile(next);
         /*
          * ⚠️ THE FIRST TAB THE READER HOLDS, not a hard-coded one. `CUSTOMER_FILE_TABS`'s order is
          * the api's, and the first entry a given reader gets depends on their codes — so a
@@ -233,7 +250,7 @@ export default function CustomerProfilePage() {
     return () => {
       cancelled = true;
     };
-  }, [user, params.id]);
+  }, [user, reloadFile]);
 
   // DEFECT 1 of `docs/kyc-path.md`. Its OWN effect rather than folded into `load()`: that read is gated
   // on `customer.360-view.read` and this one on the KYC codes, so a reader holding the first and not the
@@ -432,6 +449,26 @@ export default function CustomerProfilePage() {
           {file ? (
             <>
               <ResponsibleEmployee name={file.ownerName} />
+              {/*
+                «نقل العميل» — OWNER DECISIONS 185 AND 187, beside the responsible employee it
+                changes. ⛔ Renders NOTHING without `customer.owner.transfer`.
+
+                ⚠️ `load()` is what it calls on success, not a local state write: the transfer
+                changes `ownerUserId`, and the NAME on the head comes from the FILE read
+                (`RecordFile.ownerName`), so patching one field here would leave the head naming
+                the old officer until the next navigation. ⟶ `reloadFile()` is called too.
+              */}
+              <TransferOwnerAction
+                kind="CUSTOMER"
+                recordId={customer.id}
+                canTransfer={hasPermission(user, 'customer.owner.transfer')}
+                currentOwnerName={file.ownerName}
+                currentOwnerUserId={customer.ownerUserId}
+                onTransferred={() => {
+                  void load();
+                  void reloadFile();
+                }}
+              />
               <JourneyBar journey={file.journey} />
               <NextStepButton
                 stage={file.nextStep}

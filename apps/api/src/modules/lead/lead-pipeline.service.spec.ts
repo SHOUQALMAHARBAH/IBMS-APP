@@ -78,7 +78,17 @@ function makeDeps(overrides?: { leadStaleAfterDays?: number }) {
   } as unknown as LeadRepository;
 
   const displayNamesForUserIds = vi.fn().mockResolvedValue(new Map());
-  const users = { displayNamesForUserIds } as unknown as UserRepository;
+  /*
+   * ⚠️ THE SINGULAR TOO — `getById` resolves «الموظف المسؤول» for the detail read (decisions
+   * 183/1 and 185/187's panel), and the plural is the LIST's one-query-per-page helper. Two
+   * methods, and a stub carrying only the plural made `getById` throw
+   * «displayNameForUserId is not a function», which reads as a product defect.
+   */
+  const displayNameForUserId = vi.fn().mockResolvedValue('Sara Khaled');
+  const users = {
+    displayNamesForUserIds,
+    displayNameForUserId,
+  } as unknown as UserRepository;
 
   const findOrg = vi.fn().mockResolvedValue({
     id: 'org-1',
@@ -116,6 +126,7 @@ function makeDeps(overrides?: { leadStaleAfterDays?: number }) {
       recordTransition,
       setDisqualificationReason,
       displayNamesForUserIds,
+      displayNameForUserId,
       findOrg,
       record,
       transition,

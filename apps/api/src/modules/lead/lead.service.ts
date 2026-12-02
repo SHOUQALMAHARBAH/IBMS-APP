@@ -210,7 +210,10 @@ export class LeadService {
     };
   }
 
-  async getById(id: string, actor: AuthenticatedUser): Promise<Lead> {
+  async getById(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<Lead & { ownerName: string | null }> {
     const lead = await this.leads.findById(id);
     /*
      * 🔴 CORRECTED. This read carried `const canViewAllOwners = true; // For now, allow viewing;
@@ -230,7 +233,19 @@ export class LeadService {
     ) {
       throw new NotFoundException('Lead not found');
     }
-    return lead;
+    /*
+     * «الموظف المسؤول» BY NAME — owner decision 183 ruling 1, and ⛔ never the id, which is 182
+     * ruling 6's own rule. Added for «نقل العميل» (decisions 185/187): the panel that CHANGES the
+     * responsible employee has to be able to say who it is now, and a reader cannot be asked to
+     * replace a value the screen does not show them.
+     *
+     * ⚠️ ONE query, on a DETAIL read — the list resolves its page's names in a single
+     * `displayNamesForUserIds`, never per row, which is the rule `record-file.service.ts` records.
+     */
+    return {
+      ...lead,
+      ownerName: await this.users.displayNameForUserId(lead.ownerUserId),
+    };
   }
 
   /**

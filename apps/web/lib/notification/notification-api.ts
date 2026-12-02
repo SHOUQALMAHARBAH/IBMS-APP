@@ -7,7 +7,7 @@
 // both languages; the absence of record detail is a deliberate privacy
 // choice on the api side, not an oversight.
 
-import { apiGet } from '../auth/api-client';
+import { apiGet, apiPost } from '../auth/api-client';
 import type { TranslationKey } from '../i18n/translations';
 
 export const NOTIFICATION_KINDS = [
@@ -27,6 +27,10 @@ export const NOTIFICATION_KINDS = [
   'claim_new',
   'policy_awaiting_check',
   'recommendation_awaiting_disclosure',
+  /* 🔴 OWNER DECISIONS 185/187 — a customer, lead or prospect moved to this reader. The only
+   * source in the bell that is an EVENT rather than a standing state, which is why it needs
+   * `POST /owner-transfers/acknowledge` to clear: see `notification.service.ts`. */
+  'owner_transfer_received',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -103,4 +107,19 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   claim_new: 'notifClaimNew',
   policy_awaiting_check: 'notifPolicyAwaitingCheck',
   recommendation_awaiting_disclosure: 'notifRecommendationAwaitingDisclosure',
+  // OWNER DECISIONS 185/187 — and the total `Record` demanded this one too, the moment the union
+  // above grew. Fourth time that mechanism has caught a missing word before a reader could.
+  owner_transfer_received: 'notifOwnerTransferReceived',
 };
+
+/**
+ * The reader has SEEN their transfer notifications.
+ *
+ * ⚠️ THE ONLY ACKNOWLEDGEMENT IN THE BELL, because it is the only EVENT in it. Every other
+ * source clears when the work is done; a transfer is already done when it appears, so without
+ * this it would sit in the bell forever. ⛔ It takes no argument — see the controller for why
+ * that is what makes an ungated route safe here.
+ */
+export function acknowledgeOwnerTransfers(): Promise<{ acknowledged: number }> {
+  return apiPost('/owner-transfers/acknowledge', {});
+}
