@@ -370,6 +370,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'program.assemble',
     ],
   },
+  '/office-legal-values': {
+    labelKey: 'navOfficeLegalValues',
+    codes: [
+      'legal-value.declare',
+      'legal-value.read',
+    ],
+  },
   '/operational-pi-risk': {
     labelKey: 'navOperationalPiRisk',
     codes: [
@@ -460,6 +467,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'customer.owner.transfer',
       'prospect.capture',
       'prospect.read',
+    ],
+  },
+  '/provider-legal-values': {
+    labelKey: 'navProviderLegalValues',
+    codes: [
+      'provider.legal-value.declare',
     ],
   },
   '/provider-offices': {

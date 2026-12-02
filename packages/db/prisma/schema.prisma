@@ -692,6 +692,8 @@ model Organization {
   rfqArticle15DExemptions             RfqArticle15DExemption[]
   article15DPremiumAlerts             Article15DPremiumAlert[]
   permissionDismissals                OfficePermissionDismissal[]
+  /// OWNER DECISION 135 criterion 5 -- this office has been told about an instrument figure.
+  legalValueNotices                   OfficeLegalValueNotice[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -1047,6 +1049,8 @@ model User {
   licenseRenewalDeclarations        LicenseRenewalDeclaration[]
   rfqArticle15DExemptions           RfqArticle15DExemption[]
   permissionDismissals              OfficePermissionDismissal[]
+  /// OWNER DECISION 135 criterion 5 -- instrument figures this user acknowledged for the office.
+  legalValueNoticesAcknowledged     OfficeLegalValueNotice[]
   /// OWNER DECISION 167/6 — the MAKER of a false-positive clearance: who proposed that a name
   /// matching a sanctions list is not that person. `onDelete: Restrict`, like every other
   /// maker/checker actor column, so a compliance decision cannot be orphaned by a user deletion.
@@ -5441,6 +5445,29 @@ model ConsentRecord {
   purpose            ConsentPurpose
   isMarketing        Boolean        @default(false) // never combined with contractual-necessity processing
   granted            Boolean        @default(false) // defaults unchecked — pre-ticked boxes prohibited
+  /// 🔴 OWNER DECISION 189, 2 ك١ 2026 — THE STANDING RULE OVER THIS COLUMN IS LIFTED, FOR ONE
+  /// BUILD, AND NOTHING HERE HAS MOVED YET.
+  ///
+  /// The rule was «خانة إصدار نصّ الموافقة وبطاقتها لا تُمَسّ حتى مديول ١١» — held since decision
+  /// 163 ruling 2 was amended to «تضل زي ما هي», and restated as still standing by decisions 165
+  /// and 167's own notes, both of which CORRECTED a session that had reported this field as an
+  /// unapplied ruling. It is not: it is as it must be.
+  ///
+  /// ⟶ Decision 189 suspends it for the closure-A consent build and for nothing else:
+  ///   «الموافقة بفضل تنعمل في اقفال أ احسن ما تضل لمديول 11» · «لازم يكون يتعدل ما بدي اشي
+  ///    ستاتيك كل مكتب بيكتب الي بده اياه زي النموذج».
+  ///
+  /// ## ⛔ WHAT THAT MEANS FOR THIS COLUMN WHEN THE BUILD LANDS, AND WHAT IT DOES NOT
+  ///
+  /// It becomes a REFERENCE to the office's own published version rather than a string somebody
+  /// types — her ruling 1 is explicit that «لا كتابة يدوية لرقم الإصدار», and ruling 3 that every
+  /// edit makes a NEW immutable version which «لا يُعدَّل ولا يُحذَف». A consent points at the
+  /// version that was actually SHOWN, which is what makes the record mean anything later.
+  ///
+  /// ⚠️ AND THE LIFT IS BOUNDED TO §3 OF MESSAGE 67. Outside that build this field and the consent
+  /// card are still untouched — stated here because a reader meeting the lifted rule is most
+  /// likely to meet it in this comment, and «the rule is lifted» read without «for §3 alone» is
+  /// the wrong half of her sentence.
   consentTextVersion String
   grantedAt          DateTime?
   withdrawnAt        DateTime? // must reflect in register within 2 business days (SLA)
@@ -7983,6 +8010,43 @@ model LegalValue {
   /// (which page image, and whether the OCR disagreed) and the office's reasoning for its own.
   note String?
 
+  /// 🔴 OWNER DECISION 135's CORRECTION — A ROW THAT WAS NEVER THE LAW, KEPT AND MARKED.
+  ///
+  /// Her answer of 15 ت٢ closed item 5: «لو إحنا دخّلنا رقم غلط، في عملية تعديل للقيمة عادي … لا
+  /// شخص ثانٍ يعتمد». And decision 123's third condition is older and therefore governs how:
+  /// «التغييرُ يُضاف ولا يُمحى». ⟶ So a correction does NOT edit the figure and does NOT merely
+  /// supersede it. The wrong row stays, marked, and the right one takes its place **from the same
+  /// `effectiveFrom`**.
+  ///
+  /// ## WHY THIS IS NOT `effectiveTo`, WHICH IS THE WHOLE DISTINCTION
+  ///
+  /// `effectiveTo` means *the instrument changed and this figure stopped being the law on that
+  /// day*. A corrected row never WAS the law for one minute — we typed it wrong. Closing it with
+  /// `effectiveTo` would put a figure nobody ever owed into the dated history that criterion 3
+  /// reads an old transaction against, and that read is the one thing this table exists for.
+  /// ⟶ The two states are therefore two columns, and `inForceOn` excludes a corrected row by
+  ///   `correctedAt IS NULL` rather than by any date arithmetic.
+  ///
+  /// All three move together (CHECK): a mark with no author is a correction nobody can be asked
+  /// about, which is decision 173 row 4's own sentence («صُحِّح في {التاريخ}، صحّحه {الاسم}»)
+  /// made unrenderable.
+  correctedAt          DateTime?
+  correctedByUserId    String?
+  /// The name as it stood — `DeclaredAct.actorNameShown`'s reason, and row 4 renders exactly this.
+  correctedByNameShown String?
+
+  /// The row this one REPLACES as a correction, so the pair is navigable in both directions and
+  /// «صُحِّح في …» can name what it became. NULL on every ordinary row, including a superseding
+  /// one: only a correction points backwards.
+  ///
+  /// `onDelete: Restrict` — nothing deletes a `LegalValue` and this says so a second time.
+  correctsLegalValueId String?     @unique
+  corrects             LegalValue? @relation("LegalValueCorrection", fields: [correctsLegalValueId], references: [id], onDelete: Restrict)
+  correctedBy          LegalValue? @relation("LegalValueCorrection")
+
+  /// Decision 135 criterion 5 — «كل أدمن مكتب يصله الإشعار مرّة واحدة».
+  notices OfficeLegalValueNotice[]
+
   /// MANDATORY on an office row (CHECK). This is what makes a declaration ATTRIBUTABLE, which is
   /// decision 123's whole point: the system never says *this is the legal ceiling*, it says *this
   /// is the ceiling your office declared, and here is who declared it and from what*.
@@ -7998,7 +8062,52 @@ model LegalValue {
   /// whether the row is the provider's — live in the migration. A compound unique here would
   /// refuse a superseded row sitting beside its replacement, which is the thing this table exists
   /// to allow.
+  ///
+  /// ⚠️ BOTH GAINED `AND "correctedAt" IS NULL` in `20270102100000`. Without it the correction
+  /// above is unINSERTable: the right row and the wrong row both carry `effectiveTo IS NULL` by
+  /// construction, because they share an `effectiveFrom` and neither has been superseded.
   @@index([code, effectiveFrom])
+  @@index([organizationId])
+}
+
+/// 🔴 ONE OFFICE HAS BEEN TOLD ABOUT ONE INSTRUMENT FIGURE — OWNER DECISION 135 criterion 5.
+///
+/// «ويصل أدمن كل مكتب إشعار» on an addition, and «والتصحيح تغيّر قيمة، فيصل أدمن كل مكتب إشعاره
+/// كأي إضافة» on a correction. Criterion 5 bounds it: «كل أدمن مكتب يصله الإشعار **مرّة واحدة**».
+///
+/// ## WHY A TABLE AT ALL, WHEN THE BELL HAS NONE
+///
+/// `notification.config.ts`'s header states the rule: every source is a LIVE COUNT of work still
+/// waiting, so it clears itself when the work is done and needs no read/unread state. A changed
+/// instrument figure is not work — there is nothing for the office to do about it, which is the
+/// whole point of decision 135 («ولا يُلمَس الكود»). So it is an EVENT, the second in this
+/// product after `OwnerTransfer.acknowledgedAt`, and an event is only derivable once something
+/// records that it was seen.
+///
+/// ## AND IT IS SHAPED EXACTLY LIKE `OfficePermissionDismissal`, DELIBERATELY
+///
+/// That table answers the same question for decision 131's «جديدة» mark — *has this office dealt
+/// with this catalogue row* — down to keeping the acknowledger's NAME as it stood. A second shape
+/// for the same fact would be a second thing to keep in step.
+///
+/// ⚠️ THE ROW IS THE OFFICE'S, NOT THE READER'S. One administrator acknowledging clears it for the
+/// office, because the notification is addressed to the office's administration rather than to a
+/// person: two administrators being told twice about one figure is noise, and the unique below is
+/// what makes «مرّة واحدة» true rather than aspirational.
+model OfficeLegalValueNotice {
+  id                      String       @id @default(uuid())
+  /// The office. Supplied by `tenantScopeExtension`, never by hand.
+  organizationId          String       @default(dbgenerated())
+  organization            Organization @relation(fields: [organizationId], references: [id])
+  legalValueId            String
+  legalValue              LegalValue   @relation(fields: [legalValueId], references: [id], onDelete: Restrict)
+  acknowledgedByUserId    String
+  acknowledgedBy          User         @relation(fields: [acknowledgedByUserId], references: [id], onDelete: Restrict)
+  acknowledgedByNameShown String
+  acknowledgedAt          DateTime     @default(now())
+
+  /// Criterion 5, enforced rather than intended. Without this a double-click writes two.
+  @@unique([organizationId, legalValueId])
   @@index([organizationId])
 }
 

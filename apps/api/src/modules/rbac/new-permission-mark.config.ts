@@ -90,13 +90,25 @@ export interface PermissionControls {
 
 export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
   {
+    /*
+     * ✅ BOTH GAINED THEIR SCREEN ON 2026-12-02 — OWNER DECISION 138, and the note above this
+     * pair said this would happen in these words: *«The day `/legal-values` ships, this test fails
+     * and the map gains its screen.»* `new-permission-mark.config.spec.ts` failed by name the
+     * moment `/office-legal-values` named either code in the nav map, which is the third time a
+     * declaration in this repository has died on its own stated condition.
+     *
+     * ⚠️ ONE SCREEN FOR BOTH, and that is not a shortcut: `/office-legal-values` is gated on an OR
+     * of the two, so a holder of EITHER really does open it. The read gets the table; the declare
+     * adds «عبّئه الآن» to each unfilled row. Naming the same screen for both is therefore true of
+     * both — unlike `provider.organization.deactivate` below, whose controls sit on a screen gated
+     * on a DIFFERENT code and which must stay `screen: null` for exactly that reason.
+     */
     'legal-value.read': {
-      // No screen: `/legal-values` is not built. See the note above.
-      screen: null,
+      screen: '/office-legal-values',
       routes: ['GET /legal-values', 'GET /legal-values/:code/history'],
     },
     'legal-value.declare': {
-      screen: null,
+      screen: '/office-legal-values',
       routes: ['POST /legal-values'],
     },
     /*
@@ -211,6 +223,27 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /provider/brokerage-offices/:officeId/reactivate',
         'POST /provider/insurance-companies/:companyId/deactivate',
         'POST /provider/insurance-companies/:companyId/reactivate',
+      ],
+    },
+    /*
+     * 🔴 OWNER DECISION 135 — and this one DOES name a screen, which is the contrast with the
+     * entry above it worth reading.
+     *
+     * `/provider-legal-values` is gated on THIS CODE and on nothing else, and all three of its
+     * routes carry it too. So holding this code alone really does open that page, with its table
+     * and both its controls — which is what makes naming the screen true rather than flattering.
+     *
+     * ⚠️ IT IS ALSO WHY THE READ CARRIES A WRITE CODE. The controller states the reasoning: the
+     * read is of the whole dated history INCLUDING corrected rows, which is the correction
+     * screen's own working set. An office reads instrument figures through `legal-value.read` on
+     * `GET /legal-values`, which answers in-force rows only.
+     */
+    'provider.legal-value.declare': {
+      screen: '/provider-legal-values',
+      routes: [
+        'GET /legal-values/instrument',
+        'POST /legal-values/instrument',
+        'POST /legal-values/instrument/:id/correction',
       ],
     },
   };

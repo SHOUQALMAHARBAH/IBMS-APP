@@ -89,6 +89,10 @@ export const DOMAIN_REFUSAL_CODES = [
   'TRANSFER_TARGET_IS_INACTIVE',
   'TRANSFER_TARGET_ALREADY_OWNS_IT',
   'TRANSFER_RECORD_HAS_NO_OWNER',
+  // OWNER DECISION 135 — the provider enters and corrects an instrument figure (message 67 §2.1).
+  'LEGAL_VALUE_CODE_IS_NOT_THE_INSTRUMENT_S',
+  'LEGAL_VALUE_IS_NOT_CORRECTABLE',
+  'LEGAL_VALUE_CORRECTION_CHANGES_NOTHING',
 ] as const;
 
 export type DomainRefusalCode = (typeof DOMAIN_REFUSAL_CODES)[number];
@@ -164,6 +168,11 @@ export const DOMAIN_REFUSAL_SENTENCE: Record<DomainRefusalCode, TranslationKey> 
     TRANSFER_TARGET_IS_INACTIVE: 'drTransferTargetInactive',
     TRANSFER_TARGET_ALREADY_OWNS_IT: 'drTransferTargetAlreadyOwns',
     TRANSFER_RECORD_HAS_NO_OWNER: 'drTransferRecordHasNoOwner',
+
+    // ── message 67 §2.1: the instrument's own figures (owner decision 135) ───────────────────
+    LEGAL_VALUE_CODE_IS_NOT_THE_INSTRUMENT_S: 'drLegalValueNotInstrumentOwned',
+    LEGAL_VALUE_IS_NOT_CORRECTABLE: 'drLegalValueNotCorrectable',
+    LEGAL_VALUE_CORRECTION_CHANGES_NOTHING: 'drLegalValueCorrectionNoChange',
   };
 
 /**

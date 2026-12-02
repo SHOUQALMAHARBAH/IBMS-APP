@@ -1,0 +1,437 @@
+'use client';
+
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '../../../lib/auth/auth-context';
+import { useLanguage } from '../../../lib/i18n/language-context';
+import { hasPermission } from '../../../lib/auth/permissions';
+import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { ApiError } from '../../../lib/auth/api-client';
+import { actionErrorText } from '../../../lib/i18n/action-error';
+import { useFieldErrors } from '../../../lib/i18n/use-field-errors';
+import {
+  declareOfficeLegalValue,
+  listLegalValuesInForce,
+  type LegalValueRow,
+} from '../../../lib/compliance-risk/legal-value-api';
+import {
+  Badge,
+  Button,
+  ErrorState,
+  Field,
+  FormCell,
+  FormGrid,
+  PageHeader,
+  SidePanel,
+  Spinner,
+  Table,
+  Td,
+  TextArea,
+  TextInput,
+  Th,
+  Tr,
+} from '../../../components/ui';
+import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { formatDate, formatNumber } from '../../../lib/i18n/format';
+import {
+  legalValuesFigureStyle,
+  legalValuesFooterStyle,
+  legalValuesIntroStyle,
+  officeValuesReminderNoteStyle,
+  officeValuesReminderRowStyle,
+  officeValuesReminderStyle,
+} from '../../../components/compliance/legal-values.styles';
+import {
+  OFFICE_SUPPLIED_CODES,
+  type OfficeSuppliedCode,
+} from '../../../lib/compliance-risk/office-supplied-values';
+
+/**
+ * 🔴 «أرقام يقرّرها مكتبك» — OWNER DECISION 138, with decision 173 rows 7–12 for every word.
+ *
+ * «القيم الثلاث التي لم يصدرها البنك المركزي يُدخلها المكتب من شاشة واحدة في مديول ١، والنظام
+ * ينبّه المكتب بكل ما عليه أن يعبّيه أو يقرّره بيده قبل أن يبدأ العمل.»
+ *
+ * ## THE THREE FIGURES THE INSTRUMENT DEFERS, AND WHY THEY HAVE NO ROW UNTIL AN OFFICE ACTS
+ *
+ * Decision 123's third form: the instrument DEFERS these to a Central Bank decision that has not
+ * been issued, so each office supplies its own — with its own reference and its own date, under
+ * its own permission. MEASURED on dev, 2 December 2026: thirteen `LegalValue` rows, all
+ * `INSTRUMENT`, and **all three office codes have no row at all**. ⟶ So the screen cannot be a
+ * list of rows: it is a list of the three CODES from the catalogue, each either filled or not.
+ *
+ * ## ⛔ AND IT WARNS WITHOUT BLOCKING, WHICH IS DECISION 126's RULE AND HER ROW 12
+ *
+ * «المكتب يعمل قبل أن تُعبّأ، لكنها تلزم ليمشي المكتب كله على ما قرّره.» An empty value is DORMANT
+ * (decision 123 criterion 6): no exemption rests on it, nothing is refused because of it, and no
+ * alert is built on it. The reminder is information, not a gate — which is why this screen has no
+ * blocking state at all.
+ *
+ * ## 🔴 THE THREE NAMES ARE HERS, AND THE SCREEN WOULD NOT HAVE SHIPPED WITHOUT THEM
+ *
+ * Decision 173 row 9: «أسماء الأرقام الثلاثة **تُؤخَذ بحرفها من ورقة القرار ١٢٣** … **ولا يُركَّب
+ * اسم جديد**». All three are sliced from decision 123's own sentence and re-sliced at test time.
+ * ⚠️ Contrast the PROVIDER screen one route over, where nine of thirteen figures have no Arabic
+ * name and the row is identified by its article instead — that is a reported empty cell, and this
+ * screen does not have it.
+ *
+ * ## ⚠️ IT LANDS BEHIND A GATE NO SEEDED ROLE HOLDS, AND THAT IS DELIBERATE
+ *
+ * MEASURED against the fixture generated from the seeded database: `legal-value.declare` and
+ * `legal-value.read` hold ZERO grants across all twelve seeded roles. So in a real office this
+ * screen is unreachable until the office grants the code — which is decision 138 ruling 4 in her
+ * own words («من لا يحمل الصلاحية لا يرى التنبيه ولا الشاشة») and the standing rule that ⛔ no
+ * role is granted a code to make a screen work (module-1 paper §٧.٣).
+ *
+ * ⟶ REPORTED rather than fixed by a grant: decision 181 ruling 1's precedent is that a grant with
+ *   no word behind it does not ship, and nothing in decision 138 or 173 names a holder.
+ */
+export default function OfficeLegalValuesPage() {
+  const router = useRouter();
+  const { user, isLoading } = useAuth();
+  const { language, t } = useLanguage();
+
+  const [rows, setRows] = useState<LegalValueRow[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [filling, setFilling] = useState<OfficeSuppliedCode | null>(null);
+
+  const errors = useFieldErrors({
+    numericValue: t('officeValuesValue'),
+    dateValue: t('officeValuesValue'),
+    sourceReference: t('officeValuesReference'),
+    effectiveFrom: t('officeValuesEffectiveFrom'),
+    note: t('officeValuesNote'),
+  });
+
+  const [value, setValue] = useState('');
+  const [reference, setReference] = useState('');
+  const [effectiveFrom, setEffectiveFrom] = useState('');
+  const [note, setNote] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const next = await listLegalValuesInForce();
+      setRows(next);
+      setLoadError(null);
+    } catch (err) {
+      setRows(null);
+      setLoadError(
+        /*
+         * ⚠️ THE READ IS `legal-value.read` AND THE WRITE IS `legal-value.declare`, so a reader
+         * holding only the read gets the screen with no «عبّئه الآن» control — the split
+         * `/settings/roles` makes with `role.read`, and for the same reason: somebody who may see
+         * what the office decided but not change it is better served read-only than refused.
+         */
+        err instanceof ApiError && err.status === 403
+          ? permissionRefusal(t, 'officeValuesRefusalAct', 'legal-value.read')
+          : actionErrorText(err, t, 'officeValuesLoadError'),
+      );
+    }
+  }, [t]);
+
+  useEffect(() => {
+    if (!isLoading && !user) router.push('/login');
+  }, [isLoading, user, router]);
+
+  useEffect(() => {
+    if (!user) return;
+    void (async () => {
+      await load();
+    })();
+  }, [user, load]);
+
+  if (isLoading || !user) return null;
+
+  const canDeclare = hasPermission(user, 'legal-value.declare');
+
+  /**
+   * THIS OFFICE'S OWN ROW for one code, or null.
+   *
+   * ⛔ `organizationId !== null` IS LOAD-BEARING. `GET /legal-values` returns the provider's rows
+   * AND this office's together — the tenant extension's declared read-widening for this model —
+   * so a lookup by code alone would match an instrument figure and report the office as having
+   * decided something it never did.
+   */
+  function officeRowFor(code: string): LegalValueRow | null {
+    return (
+      rows?.find((r) => r.code === code && r.organizationId !== null) ?? null
+    );
+  }
+
+  const unfilled = OFFICE_SUPPLIED_CODES.filter(
+    (c) => officeRowFor(c.code) === null,
+  );
+
+  function close() {
+    // Every path out goes through here — the `set-state-in-effect` lesson, as on the sibling.
+    setFilling(null);
+    errors.clear();
+    setValue('');
+    setReference('');
+    setEffectiveFrom('');
+    setNote('');
+  }
+
+  function openFill(code: OfficeSuppliedCode) {
+    setFilling(code);
+    errors.clear();
+    setValue('');
+    setReference('');
+    setEffectiveFrom('');
+    setNote('');
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (filling === null) return;
+    setBusy(true);
+    errors.clear();
+    try {
+      await declareOfficeLegalValue({
+        code: filling.code,
+        /*
+         * ⚠️ THE `name` SENT IS THE CATALOGUE'S ENGLISH, NOT HER ARABIC. The DTO requires one and
+         * the column is documented «English only»; her Arabic is what this SCREEN renders, from
+         * the dictionary. Sending the Arabic would put it in a column every other row holds
+         * English in, and the screen would then have two sources for one name.
+         */
+        name: filling.englishName,
+        kind: filling.kind,
+        ...(filling.kind === 'DATE'
+          ? { dateValue: value.trim() }
+          : value.trim() === ''
+            ? {}
+            : { numericValue: value.trim() }),
+        sourceReference: reference.trim(),
+        effectiveFrom: effectiveFrom.trim(),
+        ...(note.trim() === '' ? {} : { note: note.trim() }),
+      });
+      close();
+      await load();
+    } catch (err) {
+      errors.capture(err, 'officeValuesLoadError');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function figureOf(row: LegalValueRow): string {
+    if (row.dateValue !== null) return formatDate(row.dateValue, language);
+    if (row.numericValue === null) return '—';
+    return formatNumber(Number(row.numericValue), language);
+  }
+
+  return (
+    <main style={pageStackStyle}>
+      <PageHeader title={t('officeValuesHeading')} />
+      <p style={legalValuesIntroStyle}>{t('officeValuesIntro')}</p>
+
+      {loadError ? <ErrorState title={loadError} /> : null}
+
+      {!loadError && rows === null ? (
+        <Spinner label={t('officeValuesHeading')} />
+      ) : null}
+
+      {/*
+       * 🔴 HER ROW 10's REMINDER — «على مكتبك أن يقرّر هذه بنفسه».
+       *
+       * ⛔ IT RENDERS ONLY WHILE SOMETHING IS UNFILLED, which is the difference between a reminder
+       * and wallpaper: decision 131's own mark records that a notice an office sees every day is a
+       * notice its administrator learns to dismiss, and «the mark only works while it is rare».
+       *
+       * ⚠️ AND IT IS NOT AN `<ErrorState>` OR A REFUSAL. Decision 126's rule is «ينبّه ولا يمنع»,
+       * and her row 12 says it out loud: the office works before these are filled.
+       */}
+      {rows !== null && unfilled.length > 0 ? (
+        <section
+          style={officeValuesReminderStyle}
+          role="note"
+          aria-label={t('officeValuesReminderHeading')}
+          data-office-values-reminder="true"
+        >
+          <strong>{t('officeValuesReminderHeading')}</strong>
+          {unfilled.map((c) => (
+            <div key={c.code} style={officeValuesReminderRowStyle}>
+              <span>{t(c.labelKey)}</span>
+              <span style={officeValuesReminderRowStyle}>
+                <Badge tone="warning">{t('officeValuesNotFilled')}</Badge>
+                {/*
+                 * ⛔ THE WAY IN APPEARS ONLY FOR A HOLDER OF THE WRITE. Without it the control
+                 * would be one that answers 403 — decision 170's empty-beneath-its-own-gate
+                 * defect, and the measured reason `/customers`' owner filter renders conditionally.
+                 */}
+                {canDeclare ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => openFill(c)}
+                  >
+                    {t('officeValuesFillNow')}
+                  </Button>
+                ) : null}
+              </span>
+            </div>
+          ))}
+          <p style={officeValuesReminderNoteStyle}>
+            {t('officeValuesReminderNote')}
+          </p>
+        </section>
+      ) : null}
+
+      {/*
+       * ⚠️ AND WHEN ALL THREE ARE FILLED THE SCREEN SAYS SO, rather than rendering nothing.
+       *
+       * This is NOT an empty state — the table below has three rows. It is the answer to «is my
+       * office done here», which a reader who arrived from the reminder came to ask, and silence
+       * reads as «the reminder failed to load».
+       */}
+      {rows !== null && unfilled.length === 0 ? (
+        <p style={officeValuesReminderNoteStyle}>{t('officeValuesAllFilled')}</p>
+      ) : null}
+
+      {rows !== null ? (
+        <Table data-office-values-table="true">
+          <thead>
+            <Tr>
+              <Th>{t('officeValuesHeading')}</Th>
+              <Th numeric>{t('officeValuesValue')}</Th>
+              <Th>{t('officeValuesEffectiveFrom')}</Th>
+              <Th>{t('officeValuesReference')}</Th>
+            </Tr>
+          </thead>
+          <tbody>
+            {OFFICE_SUPPLIED_CODES.map((c) => {
+              const row = officeRowFor(c.code);
+              return (
+                <Tr key={c.code} data-office-value-code={c.code}>
+                  <Td>{t(c.labelKey)}</Td>
+                  <Td numeric>
+                    {row === null ? (
+                      <Badge tone="warning">
+                        {t('officeValuesNotFilled')}
+                      </Badge>
+                    ) : (
+                      <span style={legalValuesFigureStyle}>
+                        {figureOf(row)}
+                      </span>
+                    )}
+                  </Td>
+                  <Td>
+                    {row === null
+                      ? '—'
+                      : formatDate(row.effectiveFrom, language)}
+                  </Td>
+                  <Td>{row?.sourceReference ?? '—'}</Td>
+                </Tr>
+              );
+            })}
+          </tbody>
+        </Table>
+      ) : null}
+
+      <SidePanel
+        open={filling !== null}
+        heading={filling === null ? '' : t(filling.labelKey)}
+        closeLabel={t('officeValuesCancel')}
+        onClose={close}
+        testId="office-value-panel"
+        footer={
+          <div style={legalValuesFooterStyle}>
+            <Button variant="secondary" onClick={close}>
+              {t('officeValuesCancel')}
+            </Button>
+            <Button
+              variant="primary"
+              loading={busy}
+              onClick={(e) => void submit(e)}
+            >
+              {t('officeValuesSave')}
+            </Button>
+          </div>
+        }
+      >
+        <form onSubmit={(e) => void submit(e)}>
+          {errors.banner ? <p role="alert">{errors.banner}</p> : null}
+          <FormGrid>
+            <FormCell span={6}>
+              <Field
+                label={t('officeValuesValue')}
+                error={
+                  errors.fieldError('numericValue') ??
+                  errors.fieldError('dateValue')
+                }
+              >
+                {(props) => (
+                  <TextInput
+                    {...props}
+                    type={filling?.kind === 'DATE' ? 'date' : 'text'}
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                  />
+                )}
+              </Field>
+            </FormCell>
+            <FormCell span={6}>
+              <Field
+                label={t('officeValuesEffectiveFrom')}
+                error={errors.fieldError('effectiveFrom')}
+                required
+              >
+                {(props) => (
+                  <TextInput
+                    {...props}
+                    type="date"
+                    value={effectiveFrom}
+                    onChange={(e) => setEffectiveFrom(e.target.value)}
+                    required
+                  />
+                )}
+              </Field>
+            </FormCell>
+            {/*
+             * 🔴 DECISION 123's SECOND CONDITION, AND A DATABASE CHECK ENFORCES IT TOO.
+             *
+             * The office's own reference for what it declared. Without one the row asserts a
+             * legal value on nobody's authority, which is the state decision 123 exists to make
+             * impossible: the system never says *this is the legal ceiling*, it says *this is the
+             * ceiling your office declared, and here is who declared it and from what*.
+             */}
+            <FormCell span={12}>
+              <Field
+                label={t('officeValuesReference')}
+                hint={t('officeValuesReferenceHint')}
+                error={errors.fieldError('sourceReference')}
+                required
+              >
+                {(props) => (
+                  <TextInput
+                    {...props}
+                    value={reference}
+                    onChange={(e) => setReference(e.target.value)}
+                    required
+                  />
+                )}
+              </Field>
+            </FormCell>
+            <FormCell span={12}>
+              <Field
+                label={t('officeValuesNote')}
+                error={errors.fieldError('note')}
+              >
+                {(props) => (
+                  <TextArea
+                    {...props}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    rows={3}
+                  />
+                )}
+              </Field>
+            </FormCell>
+          </FormGrid>
+        </form>
+      </SidePanel>
+    </main>
+  );
+}

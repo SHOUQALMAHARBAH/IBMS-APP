@@ -215,9 +215,15 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
      * instrument states are read by every office rather than being a platform capability.
      */
     // 234 → 236 on 2026-11-30: owner decisions 167/7 and 167/9 each split a READ out of a write.
+    /*
+     * ⚠️ 238 → 239 ON 2026-12-02, IN THE SAME DAY'S SECOND BATCH: owner decision 135's
+     * `provider.legal-value.declare`, message 67's ONE new code. PLATFORM-scoped, so it reaches
+     * no brokerage role and the matrix never offers it — but it IS in the catalogue, which is
+     * what this figure counts.
+     */
     // 237 → 238 on 2026-12-02: owner decisions 185/187's `customer.owner.transfer`, the ONE code
     // message 66 mints.
-    expect(PERMISSION_CATALOGUE.length).toBe(238);
+    expect(PERMISSION_CATALOGUE.length).toBe(239);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *

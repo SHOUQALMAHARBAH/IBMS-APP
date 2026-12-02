@@ -596,7 +596,25 @@ if _positional:
 # ⟶ THE DOWN DIRECTION FAILED ON THE COMMIT THAT WIRED IT, naming both figures to lower — which
 #   is what turns «this comes back when the word arrives» from a hope into a commitment, for the
 #   dismiss button, the attach button and now this one.
-UNREACHED_BY_PATH_BUDGET = 16
+# ✅ 16 -> 15 -> 14 ON 2026-12-02, AND THE FOURTH TIME THIS FIGURE HAS FALLEN ON THE COMMIT THAT
+# EARNED IT. OWNER DECISIONS 135 and 138 build the two legal-values screens, which take THREE
+# routes off this list between them:
+#
+#   * `GET /legal-values` and `POST /legal-values` gain `/office-legal-values` (decision 138) —
+#     the screen the 2026-11-11 note below predicted would come, in these words: «It comes back
+#     to 7 with the same commit that takes the routes back to 13.»
+#   * and `GET /legal-values/:code/history` STAYS unreached, deliberately. A client for it was
+#     written and removed the same hour, because the dead-only figure named it as «a client
+#     function written with no control» and was right: the provider screen's table IS the dated
+#     history, so nothing calls it. ⛔ The ROUTE stays because `legal-value.read`'s own shipped
+#     description promises the whole history to an office calling the api, and deleting a route to
+#     satisfy a gate about CLIENTS is the wrong half.
+#
+# ⚠️ SO THE THREE NEW PROVIDER ROUTES ARRIVE REACHED, which is why this falls rather than holding:
+# `/provider-legal-values` calls all three of `GET|POST /legal-values/instrument` and
+# `POST /legal-values/instrument/:id/correction` on the commit that adds them. A route and its
+# control in one commit is the only arrangement this gate cannot complain about.
+UNREACHED_BY_PATH_BUDGET = 14
 
 # The second figure. 9 here against 19 in the verb-aware pass, and the gap is the point: this pass is
 # verb-agnostic, so a route reads as addressed whenever ANY verb on its path is called live —

@@ -744,6 +744,57 @@ export const COMPLIANCE_RISK = {
     atAuditLogRefusalAct: 'عرض سجل التدقيق',
     atWorkflowRefusalAct: 'عرض سجل سير العمل',
     atDocumentRefusalAct: 'عرض سجل المستندات',
+    /*
+     * 🔴 OWNER DECISION 138's SCREEN — AND HER WORDS ARE DECISION 173 ROWS 7-12.
+     *
+     * Row 7 is the title, row 8 the paragraph under it, row 10 the warning's heading, row 11 the
+     * empty mark and its button, row 12 the small line beneath. `legal-value-strings.spec.ts`
+     * re-slices every one from `docs/decision-173-closure-a-screens.md` at test time.
+     *
+     * ⚠️ ROW 8 IS NOT ENGINEER PROSE EVEN THOUGH IT READS LIKE IT — her own source column marks it
+     * «شغّالة», sliced from `legal-value.declare`'s shipped description («يُدخل للمكتب رقماً
+     * أحالته التعليمات إلى قرار لم يصدر بعد، ومعه مرجعه وتاريخ العمل به»). So it is hers twice
+     * over and appears in no engineer register.
+     */
+    officeValuesHeading: 'أرقام يقرّرها مكتبك',
+    officeValuesIntro:
+      'هذه أرقام أحالتها التعليمات إلى قرار لم يصدر بعد عن البنك المركزي، فيُدخلها مكتبك بنفسه، ومع كل رقم مرجعه وتاريخ العمل به.',
+    officeValuesReminderHeading: 'على مكتبك أن يقرّر هذه بنفسه',
+    officeValuesNotFilled: 'لم يُعبَّأ بعد',
+    officeValuesFillNow: 'عبّئه الآن',
+    officeValuesReminderNote:
+      'المكتب يعمل قبل أن تُعبّأ، لكنها تلزم ليمشي المكتب كله على ما قرّره.',
+    /*
+     * 🔴 AND THE THREE FIGURE NAMES ARE HERS TOO — decision 173 row 9: «أسماء الأرقام الثلاثة
+     * تُؤخَذ بحرفها من ورقة القرار ١٢٣ … ولا يُركَّب اسم جديد».
+     *
+     * Sliced from decision 123's own line: «أسسُ احتسابِ العمولةِ وسقوفُها م(٢٢/ز) · شروطُ عقدِ
+     * المسؤوليةِ المهنية م(١٠/أ/٤) · قائمةُ العقودِ محدَّدةِ المنافعِ والتغطيات م(٢/أ)». ⛔ The
+     * article reference is left OFF each name, because the screen renders it in its own column.
+     *
+     * ⚠️ THEY ARE DUPLICATED FROM `legal-value-names.config.ts` ON THE api SIDE, which is a second
+     * home and is unavoidable: the api sends them in a notification payload and the web renders
+     * them on a screen, and `apps/web` does not depend on `apps/api`. ⟶ `legal-value-strings
+     * .spec.ts` slices BOTH from decision 123's paper, so the two cannot drift from each other
+     * without drifting from her.
+     */
+    officeValueCommission: 'أسسُ احتسابِ العمولةِ وسقوفُها',
+    officeValueProfessionalIndemnity: 'شروطُ عقدِ المسؤوليةِ المهنية',
+    officeValueDefinedBenefit: 'قائمةُ العقودِ محدَّدةِ المنافعِ والتغطيات',
+    /* The rest is the engineer's — field labels, an act phrase and empty states. Registered in
+     * `docs/arabic-written-by-engineer.md`. */
+    officeValuesRefusalAct: 'إدخال الأرقام التي يقرّرها المكتب',
+    officeValuesLoadError: 'تعذّر تحميل أرقام مكتبك — حاول مرة أخرى.',
+    officeValuesReference: 'مرجع القرار في مكتبك',
+    officeValuesReferenceHint:
+      'رقم قرار البنك المركزي، أو خطاب، أو قرار مجلس إدارة — ما يستند إليه هذا الرقم في مكتبك.',
+    officeValuesValue: 'القيمة',
+    officeValuesEffectiveFrom: 'تاريخ العمل به',
+    officeValuesNote: 'ملاحظة',
+    officeValuesSave: 'حفظ',
+    officeValuesCancel: 'إلغاء',
+    officeValuesDeclaredBy: 'أدخله {name}',
+    officeValuesAllFilled: 'عبّأ مكتبك كل الأرقام الثلاثة.',
   },
   EN: {
     tmHeading: 'AML/CFT transaction monitoring',
@@ -1294,5 +1345,30 @@ export const COMPLIANCE_RISK = {
     atAuditLogRefusalAct: 'view the audit trail',
     atWorkflowRefusalAct: 'view the workflow history',
     atDocumentRefusalAct: 'view the document history',
+    // OWNER DECISION 138's screen. The Arabic is hers (decision 173 rows 7-12 and decision 123's
+    // own line for the three names); the English half is the engineer's.
+    officeValuesHeading: 'Figures your office decides',
+    officeValuesIntro:
+      'These are figures the Instructions defer to a Central Bank decision that has not been issued, so your office enters them itself — each with the reference it rests on and the date it takes effect.',
+    officeValuesReminderHeading: 'Your office has to decide these itself',
+    officeValuesNotFilled: 'Not entered yet',
+    officeValuesFillNow: 'Enter it now',
+    officeValuesReminderNote:
+      'The office works before they are entered, but they are needed for the whole office to run on what it decided.',
+    officeValueCommission: 'Commission calculation bases and ceilings',
+    officeValueProfessionalIndemnity: 'Professional indemnity contract conditions',
+    officeValueDefinedBenefit: 'List of contracts with defined benefits and coverages',
+    officeValuesRefusalAct: 'entering the figures your office decides',
+    officeValuesLoadError: 'Could not load your office’s figures — try again.',
+    officeValuesReference: 'Your office’s reference for the decision',
+    officeValuesReferenceHint:
+      'A Central Bank decision number, a letter, or a board minute — whatever this figure rests on in your office.',
+    officeValuesValue: 'Value',
+    officeValuesEffectiveFrom: 'Applies from',
+    officeValuesNote: 'Note',
+    officeValuesSave: 'Save',
+    officeValuesCancel: 'Cancel',
+    officeValuesDeclaredBy: 'Entered by {name}',
+    officeValuesAllFilled: 'Your office has entered all three figures.',
   },
 } as const;

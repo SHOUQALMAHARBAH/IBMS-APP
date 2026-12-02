@@ -1420,6 +1420,53 @@ const complianceRisk: PermissionSeed[] = [
     /** Same arrival as its sibling — one migration, one commit. See the note on `legal-value.read`. */
     introducedAt: "2026-11-11",
   },
+  {
+    /*
+     * 🔴 OWNER DECISION 135 — THE PROVIDER ENTERS AN INSTRUMENT FIGURE FROM A SCREEN, AND THIS IS
+     * THE «صلاحية منصّة خاصة بالإضافة، مخفية عن مصفوفة المكاتب كبقية `provider.*`» SHE ASKED FOR
+     * BY NAME in that decision's «ما يُبنى» item 3.
+     *
+     * «بنعمل صلاحية واحدة بتكون مع الادمن هو الي بيضيف القيمة الجديدة … و بيمشي عليها المكتب زي ما
+     * كان ماشي ع القديمة. احنا ليش بدنا نصيب الكود خلص.»
+     *
+     * ## ⛔ IT IS SEPARATE FROM `legal-value.declare`, AND THE SEPARATION IS THE WHOLE POINT
+     *
+     * `legal-value.declare` is an OFFICE declaring a figure the instrument DEFERRED to a Central
+     * Bank decision nobody has issued — the office's own judgement, carrying the office's own
+     * reference. This code enters a figure the INSTRUMENT ITSELF STATES, for every office at
+     * once. Decision 123 criterion 7 is that an office may never do the second, and the database
+     * refuses it in three places; one code covering both would make that refusal a matter of
+     * which route somebody called.
+     *
+     * ## PLATFORM-SCOPED, SO IT REACHES NO BROKERAGE OFFICE AND DECISION 131 IS UNTOUCHED
+     *
+     * `roles: []` here and GRANTED IN `seed.ts`'s PLATFORM_OPERATOR BLOCK — this array seeds the
+     * eleven legacy roles of the DEFAULT brokerage office, and a PLATFORM code belongs to the
+     * provider's own role, which is built separately. The precedent is decision 180 ruling 7 for
+     * `provider.organization.deactivate`: platform staff have no real office, so naming the
+     * holder here grants nothing inside any brokerage.
+     *
+     * ## AND IT CARRIES THE CORRECTION TOO, DELIBERATELY — unlike the deactivate pair's reasoning
+     *
+     * Her answer of 15 ت٢ closed item 5 with «لا شخص ثانٍ يعتمد»: a correction is an ordinary edit
+     * when somebody notices. So an operator who may enter a figure may fix the one they mistyped.
+     * Splitting them would mean the person who made the mistake needs somebody else to repair it,
+     * which is the state that leaves a wrong figure standing because the second person is away.
+     */
+    code: "provider.legal-value.declare",
+    module: "provider",
+    scope: "PLATFORM",
+    description:
+      "Enter, for every office at once, a figure Instructions No. 9 of 2026 itself states — with its article, the printed page it was read on, and the date it takes effect — and correct one entered in error. Adding never edits: the figure in force is closed at the new one's effective date and kept, so an old transaction still computes at the value in force on its own day. A correction does not erase either: the wrong figure stays in the history marked as corrected, with who corrected it and when. Every office administrator is notified once of each change. It does NOT permit declaring a value the instrument defers to a decision the Central Bank has not issued — that is each office's own, under its own code",
+    // OWNER DECISION 131 — the day it ships, so every office administrator is told it exists.
+    introducedAt: "2026-12-02",
+    /*
+     * EMPTY, like every PLATFORM code and for the same reason: this grid is "granted BY an office
+     * TO its own roles", and no office may enter a figure the instrument states (decision 123
+     * criterion 7). The PROVIDER organization's `PLATFORM_OPERATOR` role holds it.
+     */
+    roles: [],
+  },
   /*
    * 🔴 ART. 15/d's DECLARATION — ITS OWN PERMISSION, SEPARATE FROM THE PERMISSION TO SEND.
    *

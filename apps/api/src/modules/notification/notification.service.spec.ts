@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NotificationService } from './notification.service';
+import type { LegalValueRepository } from '../../repositories/legal-value.repository';
 import type { NotificationRepository } from '../../repositories/notification.repository';
 import type { PermissionsService } from '../rbac/services/permissions.service';
 import type { OrganizationRepository } from '../../repositories/organization.repository';
@@ -21,6 +22,8 @@ function makeService(
     markedCodes?: string[];
     /** The office row the mark needs. `null` models an office that cannot be read. */
     office?: { createdAt: Date } | null;
+    /** OWNER DECISION 135 — the rows her sentences' slots are filled from. */
+    legalValueRows?: { row: unknown; previous: unknown }[];
   } = {},
 ) {
   const counts = {
@@ -47,6 +50,15 @@ function makeService(
      * ⟶ The test that is ABOUT it sets its own distinct value.
      */
     transferred: 0,
+    /*
+     * OWNER DECISION 135 — instrument figures this office has not been told about.
+     *
+     * 🔴 ZERO BY DEFAULT, for the reason the paragraph above records and which that batch paid
+     * nine red tests to learn: this is the SECOND event source, so «none» is the resting state
+     * of the bell for every office almost all the time. A nonzero default would put an extra item
+     * in every existing assertion about which sources a role gets and what the badge totals.
+     */
+    legalValueChanges: 0,
     ...over.counts,
   };
   const repo = {
@@ -82,13 +94,28 @@ function makeService(
   const transfers = {
     countUnacknowledgedFor: vi.fn().mockResolvedValue(counts.transferred),
   };
+  /*
+   * OWNER DECISION 135's pair, and the two are mocked SEPARATELY on purpose: the service reads
+   * the COUNT first and only fetches the LIST when the count is nonzero, which is the property
+   * that keeps the badge true while the list is capped at twenty. A single mock serving both
+   * could not tell a test whether that order held.
+   */
+  const legalValues = {
+    countUnacknowledgedInstrumentChanges: vi
+      .fn()
+      .mockResolvedValue(counts.legalValueChanges),
+    findUnacknowledgedInstrumentChanges: vi
+      .fn()
+      .mockResolvedValue(over.legalValueRows ?? []),
+  };
   const service = new NotificationService(
     repo as unknown as NotificationRepository,
     permissions as unknown as PermissionsService,
     organizations as unknown as OrganizationRepository,
     transfers as unknown as OwnerTransferRepository,
+    legalValues as unknown as LegalValueRepository,
   );
-  return { service, repo, permissions, organizations, transfers };
+  return { service, repo, permissions, organizations, transfers, legalValues };
 }
 
 const user = (roles: string[]): AuthenticatedUser =>

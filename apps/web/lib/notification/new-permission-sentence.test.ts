@@ -121,8 +121,16 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
       else named += 1;
     }
     expect(contained).toBe(158);
-    expect(named).toBe(80);
-    expect(contained + named).toBe(238);
+    /*
+     * ⚠️ 80 → 81 ON 2026-12-02 with owner decision 135's `provider.legal-value.declare`, and the
+     * side it landed on is the information this pair carries: its NAME («يُدخل الأرقام القانونية
+     * لكل المكاتب ويصحّح ما أُدخل خطأً») is NOT a substring of its description, so the sentence
+     * renders name-then-description rather than taking the no-name template. Had the name been
+     * sliced out of its own description — which 158 of them are — `contained` would have moved
+     * instead and this would not.
+     */
+    expect(named).toBe(81);
+    expect(contained + named).toBe(239);
   });
 
   /*
@@ -178,9 +186,10 @@ describe('owner decision 160 ruling 2 — no route in the Arabic sentence', () =
    * office has not decided on yet, and «the one I checked reads well» is not a property of the
    * screen.
    */
-  it('no Arabic sentence for any of the 238 codes carries a route or its own code', () => {
+  it('no Arabic sentence for any of the 239 codes carries a route or its own code', () => {
     // ⚠️ 237 → 238 on 2026-12-02: `customer.owner.transfer` (owner decisions 185/187).
-    expect(PERMISSION_CATALOGUE.length).toBe(238);
+    // ⚠️ 238 → 239 the same day: `provider.legal-value.declare` (owner decision 135).
+    expect(PERMISSION_CATALOGUE.length).toBe(239);
     const latinWord = /[A-Za-z]{2,}/;
     const offenders: string[] = [];
     for (const entry of PERMISSION_CATALOGUE) {

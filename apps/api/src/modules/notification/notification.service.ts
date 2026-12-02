@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { NotificationRepository } from '../../repositories/notification.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
+import { LegalValueRepository } from '../../repositories/legal-value.repository';
 import { OwnerTransferRepository } from '../../repositories/owner-transfer.repository';
 import { PermissionsService } from '../rbac/services/permissions.service';
 import { noticeFor } from '../rbac/new-permission-mark.config';
+import { legalValueNameAr } from '../compliance-risk/legal-value-names.config';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import {
   BOOK_WIDE_SOURCES,
@@ -43,6 +45,8 @@ export class NotificationService {
     private readonly organizations: OrganizationRepository,
     /** Owner decisions 185/187 — the REPOSITORY, never `TransferService`. See `TransferModule`. */
     private readonly transfers: OwnerTransferRepository,
+    /** Owner decision 135 — the REPOSITORY, for the same reason the line above names one. */
+    private readonly legalValues: LegalValueRepository,
   ) {}
 
   async list(user: AuthenticatedUser): Promise<{
@@ -104,6 +108,10 @@ export class NotificationService {
      * at a time. A fan-out would have to enumerate holders across every office from a context
      * with no caller — leaving the tenancy model to deliver a notification. See
      * `docs/module-1-new-permission-mark.md`.
+     *
+     * ⚠️ AND DECISION 135's SOURCE SHARES THIS BLOCK, which is why the office row is read once.
+     * Both need `Organization.createdAt` as their floor for the same stated reason, and two reads
+     * would be two answers about when this office joined.
      */
     if (granted.has('role.update')) {
       const office = await this.organizations.findById(user.organizationId);
@@ -119,6 +127,87 @@ export class NotificationService {
             severity: 'action',
             href: '/settings/roles',
             newPermissions: marked.map((code) => noticeFor(code)),
+          });
+        }
+
+        /*
+         * 🔴 OWNER DECISION 135 — «ويصل أدمن كل مكتب إشعار».
+         *
+         * ## ⚠️ GATED ON `role.update`, AND THAT IS A MEASURED CHOICE RATHER THAN A REUSE
+         *
+         * Her words are «أدمن كل مكتب», and the obvious candidate is `legal-value.read` — the code
+         * whose own description is about reading these very figures. MEASURED on the fixture
+         * generated from the seeded database, 2 December 2026: `legal-value.read` and
+         * `legal-value.declare` hold **ZERO grants across all twelve seeded roles**. So gating on
+         * either would mean a notification that reaches nobody in any office — decision 170's
+         * empty-beneath-its-own-gate defect arriving as a notice that is never delivered, which is
+         * the quietest possible failure because nothing errors.
+         *
+         * ⟶ `role.update` is the code that MEANS «office administrator» in this product, and it
+         *   was not chosen here: decision 131's own notification established it one block up, and
+         *   it reaches OFFICE_ADMINISTRATOR and SYSTEM_SECURITY_ADMINISTRATOR — measured, by name.
+         *
+         * ⛔ AND IT IS NOT A GRANT. No role receives anything; this reads a code two roles already
+         * hold, which is the standing rule that a notification never widens anybody's access.
+         *
+         * ## THE COUNT AND THE LIST ARE TWO QUERIES, DELIBERATELY
+         *
+         * The list is capped at 20 (see the repository) because the bell renders on every page.
+         * The COUNT is unbounded and is what the badge reads, so an office that has been away for
+         * a year is told the true number and shown the most recent twenty.
+         */
+        const changedCount =
+          await this.legalValues.countUnacknowledgedInstrumentChanges(
+            user.organizationId,
+            office.createdAt,
+          );
+        if (changedCount > 0) {
+          const changes =
+            await this.legalValues.findUnacknowledgedInstrumentChanges(
+              user.organizationId,
+              office.createdAt,
+            );
+          items.push({
+            kind: 'legal_value_changed',
+            count: changedCount,
+            // `owner_transfer_received`'s reason: nothing the reader DOES removes it. It clears
+            // when they see it.
+            severity: 'warning',
+            /*
+             * ⚠️ HOME, AND THE FIRST ANSWER HERE WAS A DEAD LINK — `/provider-legal-values`, the
+             * screen this figure is entered FROM. That screen carries
+             * `provider.legal-value.declare`, a PLATFORM code no office role holds, so every
+             * single recipient of this notice would have pressed it and been refused.
+             *
+             * ⟶ And there is no office screen that lists instrument figures either. MEASURED:
+             *   `GET /legal-values` is gated on `legal-value.read`, which holds ZERO grants across
+             *   all twelve seeded roles, so the screen an office administrator would be sent to
+             *   does not exist and could not be reached if it did.
+             *
+             * ⛔ SO HOME, exactly as `owner_transfer_received` above — and here the argument is
+             * stronger, because this item CARRIES ITS OWN CONTENT. Her rows 5 and 6 name the
+             * figure, the old value, the new one, the date and the article, all of which travel in
+             * `legalValueChanges`. The reader learns everything from the bell; the href is only
+             * where the bell closes to.
+             *
+             * ⚠️ This is message 66 §31's nine dead links one message later, caught before it
+             * shipped rather than after — and `api-hrefs-resolve.py` declares this file as a
+             * source precisely so a third instance fails a gate instead of a reader.
+             */
+            href: '/',
+            legalValueChanges: changes.map(({ row, previous }) => ({
+              code: row.code,
+              nameAr: legalValueNameAr(row.code, row.sourceArticle),
+              value: row.numericValue === null ? null : String(row.numericValue),
+              previousValue:
+                previous === null || previous.numericValue === null
+                  ? null
+                  : String(previous.numericValue),
+              effectiveFrom: row.effectiveFrom.toISOString().slice(0, 10),
+              article: row.sourceArticle,
+              printedPage: row.sourcePrintedPage,
+              isCorrection: row.correctsLegalValueId !== null,
+            })),
           });
         }
       }

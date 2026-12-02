@@ -47,5 +47,16 @@ export const OWNER_COLUMN: Record<OwnerTransferRecordKind, string> = {
  * ⛔ The figure reaches three places and is written in ONE: the DTO (so the refusal arrives as one
  * of HER field sentences, decision 172), the database CHECK (so no other writer gets past it), and
  * the web's own mirror, which `owner-transfer-wire-value.test.ts` pins against both.
+ *
+ * ## ✅ AND THE OWNER RULED ON IT — OWNER DECISION 188 RULING 1, 2 ك١ ٢٠٢٦
+ *
+ * The constraint was built in message 66 and REPORTED to her rather than assumed, because a floor
+ * on a written reason is a judgement about how much a person must type before the system lets them
+ * act. Her answer: «سبب نقل العميل عشرة أحرف على الأقل (قيد في قاعدة البيانات، بناه المهندس في ٦٦).
+ * يبقى. الرفض بجملة عربية.»
+ *
+ * ⟶ SO IT STAYS, and the ruling is recorded here rather than only in a commit message: the next
+ *   reader who meets this floor and wonders whether ten is somebody's guess has the answer in the
+ *   one place the figure lives.
  */
 export const TRANSFER_REASON_MIN_LENGTH = DECLARATION_REASON_MIN_LENGTH;

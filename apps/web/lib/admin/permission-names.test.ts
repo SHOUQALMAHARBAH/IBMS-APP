@@ -237,10 +237,18 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
      * to make visible.
      */
     expect(CODES.filter((c) => PERMISSION_NAMES[c])).toHaveLength(176);
-    // 2 → 3 with owner decision 168's `provider.organization.deactivate`.
+    /*
+     * 2 → 3 with owner decision 168's `provider.organization.deactivate`.
+     *
+     * ⚠ 3 → 4 ON 2026-12-02 with owner decision 135's `provider.legal-value.declare`, and the
+     * DENOMINATOR moved 237 → 238 in the same commit. The pair is what says which of the two
+     * halves a new code landed in: this one rose, so the name is the ENGINEER's and she has not
+     * read it. Had decision 135 stated the name, the figure above would have moved instead and
+     * this one would not — which is the distinction these three counts exist to make visible.
+     */
     expect(
       CODES.filter((c) => PERMISSION_NAMES_AWAITING_RATIFICATION[c]),
-    ).toHaveLength(3);
+    ).toHaveLength(4);
     expect(
       CODES.filter(
         (c) =>
@@ -297,9 +305,22 @@ describe('the two names awaiting her ruling', () => {
     }
   });
 
-  it('holds EXACTLY the three codes owner decisions 167/7, 167/9 and 168 minted', () => {
+  it('holds EXACTLY the four codes owner decisions 167/7, 167/9, 168 and 135 minted', () => {
+    /*
+     * ⚠️ AN EXACT SET AND NOT A `toContain`, which is the whole value of this assertion: the point
+     * of this map is that it holds the names the OWNER HAS NOT READ, so a fifth arriving quietly
+     * would mean the product shows a name nobody ratified and nothing says which. It grows
+     * legitimately whenever a module mints a code — and it must grow BY NAME.
+     *
+     * ✅ THREE -> FOUR ON 2026-12-02: `provider.legal-value.declare`, owner decision 135's
+     * platform code for entering and correcting a figure the Instructions state. Its noun phrase
+     * «الأرقام القانونية» IS hers (decision 173 row 1, and `legal-value.read`'s own shipped
+     * description) — the verbs and the join are the engineer's, which is exactly what puts it
+     * here rather than in her map.
+     */
     expect(Object.keys(PERMISSION_NAMES_AWAITING_RATIFICATION).sort()).toEqual([
       'commission-rate.read',
+      'provider.legal-value.declare',
       'provider.organization.deactivate',
       'retention-schedule.read',
     ]);

@@ -414,16 +414,28 @@ describe('decision 131 — what the notification says a code controls', () => {
     }
   });
 
-  it('🔴 and both markable codes are route-only today, which is reported rather than papered over', () => {
+  it('every entry names a SCREEN exactly when the nav map names its code, and a ROUTE otherwise', () => {
     /*
-     * Decision 131 §5 asks for «أيّ شاشة أو زرّ». MEASURED 2026-11-14: neither `legal-value.read`
-     * nor `legal-value.declare` appears in the nav map at all, because module 1 built the
-     * legal-values API and its screen is not built. So the first two marks this product will
-     * ever show both fall back to naming a ROUTE.
+     * Decision 131 §5 asks for «أيّ شاشة أو زرّ», and this is the two-directional check that keeps
+     * the answer true as screens arrive.
      *
-     * That is weaker than a screen name and it is HONEST. Naming a screen that does not exist
-     * would be a guess, in the one sentence an administrator reads before deciding who may do
-     * something. ⟶ The day `/legal-values` ships, this test fails and the map gains its screen.
+     * ## ✅ ITS TITLE CHANGED ON 2026-12-02, AND THE OLD ONE IS KEPT HERE AS HISTORY
+     *
+     * It used to read «🔴 and both markable codes are route-only today, which is reported rather
+     * than papered over», with this measurement beneath it: *MEASURED 2026-11-14: neither
+     * `legal-value.read` nor `legal-value.declare` appears in the nav map at all, because module 1
+     * built the legal-values API and its screen is not built. So the first two marks this product
+     * will ever show both fall back to naming a ROUTE.* And it ended with its own death
+     * condition: *⟶ The day `/legal-values` ships, this test fails and the map gains its screen.*
+     *
+     * ⟶ `/office-legal-values` shipped (OWNER DECISION 138), this test FAILED BY NAME, and both
+     *   entries gained `screen: '/office-legal-values'`. ⛔ The title is corrected rather than left
+     *   to rot: a name that contradicts its body is a false record where a reader looks first,
+     *   which is message 62's own lesson about twenty-two reversed e2e tests.
+     *
+     * The property it asserts is UNCHANGED and is stronger than either title: naming a screen that
+     * does not exist is a guess in the one sentence an administrator reads before deciding who may
+     * do something — and naming a route when a screen DOES exist throws away the better answer.
      */
     const nav = readFileSync(DESTINATIONS, 'utf8');
     for (const [code, controls] of Object.entries(PERMISSION_CONTROLS)) {

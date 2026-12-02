@@ -379,6 +379,18 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
    */
   'provider.organization.deactivate':
     'يعطّل مكتب وساطة أو شركة تأمين على المنصّة ويعيد تفعيلها — بلا حذف',
+  /*
+   * OWNER DECISION 135, and the noun phrase is HERS — «الأرقام القانونية» is decision 173 row 1's
+   * ratified screen title, which is also the opening phrase of `legal-value.read`'s own shipped
+   * description («يقرأ الأرقام القانونية التي يحسب بها النظام»). Sliced, asserted at test time.
+   *
+   * ⚠️ THE VERBS AND THE JOIN ARE THE ENGINEER'S, which is why this sits here and not in her map:
+   * «يُدخل» is the word `legal-value.declare`'s own description uses for the same act one family
+   * over, and «يصحّح» is decision 173 row 3's ratified button «تصحيح» as a verb. The sentence is
+   * composed; the words are not invented. Register row in `docs/arabic-written-by-engineer.md`.
+   */
+  'provider.legal-value.declare':
+    'يُدخل الأرقام القانونية لكل المكاتب ويصحّح ما أُدخل خطأً',
 };
 
 /** The separator between a family name and its verb, as annex 144 §٢'s heading writes it. */

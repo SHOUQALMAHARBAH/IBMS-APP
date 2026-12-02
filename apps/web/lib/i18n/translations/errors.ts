@@ -266,6 +266,12 @@ export const ERRORS = {
       'هذا الموظف هو المسؤول عن هذا السجل أصلاً، فلا شيء يُنقَل.',
     drTransferRecordHasNoOwner:
       'لا يوجد موظف مسؤول على هذا السجل لينتقل منه. أسنِد السجل أولاً.',
+    drLegalValueNotInstrumentOwned:
+      'هذا الرقم ليس من أرقام التعليمات، بل أحالته التعليمات إلى قرار لم يصدر، فيُدخله كل مكتب بنفسه من شاشة «أرقام يقرّرها مكتبك».',
+    drLegalValueNotCorrectable:
+      'هذا الرقم غير قابل للتصحيح: إمّا أنّه ليس من أرقام التعليمات، أو أنّه صُحِّح من قبل. اقرأ تاريخ الرقم واختر الصفّ النافذ.',
+    drLegalValueCorrectionNoChange:
+      'القيمة التي أدخلتها هي القيمة نفسها، فلا شيء يُصحَّح. أدخل القيمة الصحيحة، أو اترك الصفّ كما هو.',
   },
 
   EN: {
@@ -401,5 +407,11 @@ export const ERRORS = {
       'This employee is already responsible for this record, so nothing would move.',
     drTransferRecordHasNoOwner:
       'No employee is responsible for this record, so there is nobody to transfer it from. Assign it first.',
+    drLegalValueNotInstrumentOwned:
+      'This figure is not one the Instructions state — they defer it to a decision that has not been issued, so each office enters it itself from the «أرقام يقرّرها مكتبك» screen.',
+    drLegalValueNotCorrectable:
+      'This figure cannot be corrected: either it is not one the Instructions state, or it has already been corrected. Read the figure’s history and choose the row in force.',
+    drLegalValueCorrectionNoChange:
+      'The value you entered is the same as the one already recorded, so there is nothing to correct. Enter the right value, or leave the row as it is.',
   },
 } as const;

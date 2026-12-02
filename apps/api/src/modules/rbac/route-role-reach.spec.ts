@@ -435,8 +435,23 @@ describe('a widened route is specified by the exact role set that reaches it', (
      * the figure moves with it rather than the pin being relaxed to a floor.
      *
      * ⛔ Still a pin. A FIFTEENTH must fail here too.
+     *
+     * 🔴 AND IT DID, ON 2026-12-02 — THE SECOND TIME, AND THE SENTENCE ABOVE IS WHY THE FIGURE
+     * MOVES RATHER THAN THE PIN BEING RELAXED. `provider.legal-value.declare` is the fifteenth:
+     * OWNER DECISION 135's «ما يُبنى» item 3 asks for it in her own words — «صلاحية منصّة خاصة
+     * بالإضافة، مخفية عن مصفوفة المكاتب كبقية `provider.*`» — so the capability decision exists,
+     * is cited, and names this role as the only place a PLATFORM code belongs.
+     *
+     * ⚠️ AND IT IS THE THIRD CROSS-OFFICE CODE IN THE SET, which is the part worth re-reading
+     * before the sixteenth: the figure it writes carries `organizationId IS NULL` and EVERY office
+     * reads it. What keeps that safe is NOT this grant — it is
+     * `LegalValue_provider_rows_writable_by_the_provider`, which joins `app.current_org_id` to
+     * `Organization.type` in the database and is proven by attempting the write as `ibms_app`
+     * inside migration `20270102110000`.
+     *
+     * ⛔ Still a pin. A SIXTEENTH must fail here too.
      */
-    expect(roles.get('PLATFORM_OPERATOR')?.size).toBe(14);
+    expect(roles.get('PLATFORM_OPERATOR')?.size).toBe(15);
     /*
      * EIGHT SINCE OWNER DECISION 11, 2026-10-17 — re-stated deliberately, not relaxed.
      *

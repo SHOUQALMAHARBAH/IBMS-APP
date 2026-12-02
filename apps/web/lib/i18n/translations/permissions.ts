@@ -312,6 +312,10 @@ export const PERMISSIONS = {
     // `AWAITING_OWNER_REVIEW`.
     'perm:provider.organization.deactivate':
       'يعطّل مكتب وساطة أو شركة تأمين على المنصّة، ويعيد تفعيلها. ⛔ لا حذف: السجل وتاريخه يبقيان، والسبب يُكتب ويُحفظ مع من نفّذ ومتى. ومن تُعطَّل جهته لا يستطيع الدخول، ومن كان داخلاً يخرج عند أول طلب',
+    // OWNER DECISION 135 — written by the engineer; listed in the register and in
+    // `AWAITING_OWNER_REVIEW`.
+    'perm:provider.legal-value.declare':
+      'يُدخل حاملُها رقماً تنصّ عليه التعليمات نفسها، مرّةً واحدةً ولكلِّ المكاتب، ومعه مادتُه ورقمُ الصفحة المطبوعة التي قُرِئ منها وتاريخُ العمل به. ⛔ الإضافةُ لا تُعدِّل: الرقمُ النافذُ يُقفَل بتاريخ الجديد ويبقى، فتبقى كلُّ حركةٍ قديمةٍ تُحسَب بالرقم الذي كان نافذاً يومها. ⛔ والتصحيحُ لا يمحو: الرقمُ الخطأ يبقى في التاريخ موسوماً بأنّه صُحِّح، ومعه من صحّحه ومتى. ويصل أدمنَ كلِّ مكتبٍ إشعارٌ واحدٌ بكلِّ تغيير. ولا تُعطي هذه الصلاحيةُ إدخالَ رقمٍ أحالته التعليماتُ إلى قرارٍ لم يصدر — فذاك لكلِّ مكتبٍ بصلاحيتِه هو.',
     'perm:provider.office.register':
       'يُنشئ حاملُها سجلَّ مكتبِ وساطةٍ جديدٍ ببياناته ومستنداته. لا تُعطيه هذه الصلاحيةُ دخولاً إلى المكتب ولا إدارةَ مستخدميه.',
     'perm:provider.insurer.register':
@@ -577,6 +581,8 @@ export const PERMISSIONS = {
       'Opens the platform-wide view of every brokerage office: its licence number and expiry, whether that licence still lets it place business, how many of its licensed branches carry no business at all, how many people it has, and when it was last used. This crosses office boundaries — the holder sees other offices, not only their own — so grant it only to whoever operates the platform. It shows no customers, no policies, no premiums or commission, and nothing about any individual person',
 'perm:provider.organization.deactivate':
       'Deactivate a brokerage office or an insurance company on the platform, or reactivate one. No deletion: the record and its history stay, the reason is written down and kept with who did it and when. Nobody of a deactivated organization can sign in, and anyone already signed in is refused on their next request',
+    'perm:provider.legal-value.declare':
+      "Enter a figure Instructions No. 9 of 2026 itself states, once and for every office, with its article, the printed page it was read on, and the date it takes effect. Adding never edits: the figure in force is closed at the new one's effective date and kept, so an old transaction still computes at the value in force on its own day. A correction never erases either: the wrong figure stays in the history marked as corrected, with who corrected it and when. Every office administrator is notified once of each change. It does not permit entering a value the instrument defers to a Central Bank decision that has not been issued — that belongs to each office under its own code",
         'perm:provider.office.register':
       'Registers a new brokerage office on the platform: its legal identity, its licence term and certificate, the branches it is licensed for, its professional indemnity cover, its banking details and its first administrator role. This CREATES A TENANT — every office registered this way is a separate, isolated set of records that no other office can reach — and it is the only route in this product that can do it. Grant it only to whoever operates the platform',
     'perm:provider.insurer.register':

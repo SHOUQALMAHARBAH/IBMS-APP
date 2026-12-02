@@ -307,6 +307,20 @@ async function ensureProviderOrganization(): Promise<void> {
      */
     "email.integration.read",
     "email.integration.manage",
+    /*
+     * 🔴 OWNER DECISION 135 — «صلاحية منصّة خاصة بالإضافة، مخفية عن مصفوفة المكاتب كبقية
+     * `provider.*`», named in that decision's own «ما يُبنى» item 3. FOURTEEN codes become FIFTEEN.
+     *
+     * ⛔ AND IT IS A CROSS-OFFICE CODE, which is why it is here and nowhere else: the figure it
+     * writes has `organizationId IS NULL` and every office reads it. Decision 123 criterion 7
+     * («مكتب يحاول إضافة قيمة من قيم التعليمات ⟵ يُرفَض») is enforced in three places and this
+     * grant is outside all three — the RLS policy added in `20270102100000` admits the write only
+     * from an UNSCOPED session, which no office request can ever be in.
+     *
+     * ⚠️ IT DOES NOT WIDEN THE PROVIDER'S READING OF ANYTHING. `legal-value.read` stays an office
+     * code; the provider's own screen reads through this one.
+     */
+    "provider.legal-value.declare",
     // Item (b) — self-administration. Its own users, its own roles, bounded by tenancy.
     "user.manage",
     "role.read",

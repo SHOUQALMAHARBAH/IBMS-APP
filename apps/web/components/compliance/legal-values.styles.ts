@@ -1,0 +1,77 @@
+import type { CSSProperties } from 'react';
+
+/**
+ * The two legal-value screens' styles — OWNER DECISIONS 135 and 138.
+ *
+ * ⚠️ A `*.styles.ts` FILE AND NOT INLINE OBJECTS, which is `check:inline-styles`' own rule and the
+ * reason message 65 §2's eleven new primitives took `UI_BUDGET` DOWN instead of up: that gate
+ * deliberately does not read these files, because a declaration with a name is reviewable and a
+ * literal inside JSX is not.
+ */
+
+/** The paragraph under a page heading. Secondary ink, bounded measure. */
+export const legalValuesIntroStyle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+  maxWidth: '44rem',
+  margin: 0,
+};
+
+/**
+ * The FIGURE itself, which is the first thing a reader of this table is looking for.
+ *
+ * Tabular numerals so a column of figures lines up by digit — the same call `countStyle` in the
+ * bell and every money column in this product makes.
+ */
+export const legalValuesFigureStyle: CSSProperties = {
+  fontVariantNumeric: 'tabular-nums',
+  fontWeight: 600,
+};
+
+/**
+ * A row that was CORRECTED — a figure that never applied.
+ *
+ * ⛔ IT IS NOT THE ONLY SIGNAL, deliberately. The row also carries her row 4 sentence («صُحِّح في
+ * {التاريخ}، صحّحه {الاسم}») and a «صُحِّح» badge, because a reader must be able to tell a row
+ * that never was the law from one that stopped being it — and `check:a11y`'s own rule is that a
+ * state is never carried by colour alone. This is the quiet half of a three-part mark.
+ *
+ * ⚠️ `--surface-sunken` AND NOT `opacity`. Message 65 §2 recorded the reversal: the design system's
+ * one stated change to an existing part was `Button`'s disabled state moving off `opacity`, and
+ * `check:opacity-muting` is the ratchet that keeps it off.
+ */
+export const legalValuesCorrectedRowStyle: CSSProperties = {
+  background: 'var(--surface-sunken)',
+};
+
+/** The reminder card on the office screen — decision 173 row 10's «على مكتبك أن يقرّر هذه بنفسه». */
+export const officeValuesReminderStyle: CSSProperties = {
+  border: '1px solid var(--warning-border, var(--border-default))',
+  background: 'var(--warning-bg, var(--surface-sunken))',
+  borderRadius: 'var(--radius-lg)',
+  padding: 'var(--space-3)',
+  display: 'grid',
+  gap: 'var(--space-2)',
+};
+
+/** One unfilled value's row inside the reminder: the name, the mark, and the way in. */
+export const officeValuesReminderRowStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 'var(--space-3)',
+  flexWrap: 'wrap',
+};
+
+/** The small line under the reminder — her row 12. */
+export const officeValuesReminderNoteStyle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+  fontSize: 'var(--text-sm)',
+  margin: 0,
+};
+
+/** The save/cancel pair at the foot of a side panel. */
+export const legalValuesFooterStyle: CSSProperties = {
+  display: 'flex',
+  gap: 'var(--space-2)',
+  justifyContent: 'flex-end',
+};

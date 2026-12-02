@@ -52,6 +52,22 @@ function row(
     updatedByUserId: null,
     createdAt: new Date('2026-06-24'),
     updatedAt: new Date('2026-06-24'),
+    /*
+     * OWNER DECISION 135's correction columns (migration `20270102100000`).
+     *
+     * ⚠️ NULL AND NOT OMITTED, and `tsc` is what said so: `Partial<LegalValue>` makes every
+     * `...over` key `T | undefined`, so leaving these out gave the builder's return type
+     * `Date | null | undefined` where `LegalValue` wants `Date | null`. A row here stands for one
+     * the database produced, and the database has no `undefined`.
+     *
+     * ⟶ AND A ROW THAT IS **NOT CORRECTED** IS THE RIGHT DEFAULT for this builder, because every
+     *   test in this file is about the licence derivation reading figures that apply. A corrected
+     *   row is excluded from `findAllInForce` before the derivation ever sees it.
+     */
+    correctedAt: null,
+    correctedByUserId: null,
+    correctedByNameShown: null,
+    correctsLegalValueId: null,
     ...over,
   };
 }

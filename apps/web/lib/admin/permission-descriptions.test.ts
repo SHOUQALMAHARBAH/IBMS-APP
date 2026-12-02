@@ -158,6 +158,16 @@ const AWAITING_OWNER_REVIEW: string[] = [
   // And a THIRD on the same day — owner decision 168's deactivation code.
   'provider.organization.deactivate',
   /*
+   * 🔴 A FOURTH, 2026-12-02 — owner decision 135's platform code for entering and correcting an
+   * instrument figure. The engineer wrote its line, so `OWNER_REVIEWED_COUNT` does NOT move and
+   * the balance becomes 235 reviewed + 4 awaiting = 239 codes.
+   *
+   * Its words are modelled on the two codes it sits between: «يُدخل» and the whole append-never-edit
+   * clause from `legal-value.declare`'s own shipped line, and «الأرقام القانونية» from
+   * `legal-value.read`'s. Register row in `docs/arabic-written-by-engineer.md`.
+   */
+  'provider.legal-value.declare',
+  /*
    * EMPTY SINCE 2026-11-10, AND THAT IS AN APPROVAL RATHER THAN A CLEARED LIST.
    *
    * The owner read all seven and approved them AS WRITTEN (message 34 §3.5):
