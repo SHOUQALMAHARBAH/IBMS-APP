@@ -1,0 +1,377 @@
+'use client';
+
+import type { ReactNode } from 'react';
+
+import { EmptyState, ErrorState } from './EmptyState';
+import { Pagination } from './Pagination';
+import { FilterBar } from './Panels';
+import { SidePanel } from './SidePanel';
+import { Spinner } from './Spinner';
+import { Stepper, type Step, type StepState } from './Stepper';
+import { SkeletonList } from './Skeleton';
+import { Table, Td, Th, Tr } from './Table';
+import type { DataAttributes } from './data-attributes';
+import {
+  pipelineBusy,
+  pipelineDaysCell,
+  pipelineFrame,
+  pipelineHead,
+  pipelineLegend,
+  pipelineNameLink,
+  pipelineNamePlain,
+  pipelineRowActions,
+  pipelineStaleMark,
+  pipelineStrip,
+  pipelineStripDivider,
+  pipelineStripGroup,
+  pipelineTableFrame,
+} from './design-system.styles';
+
+/*
+ * «المسار» — ONE PIECE EVERY STAGED SCREEN WEARS. Owner decision 166 ruling 7; the code
+ * session's paper `IBMS-DOC/demo/pipeline-component-screens-to-check-2026-12-01.md` §١.
+ *
+ * Message 65 built only the stage strip (`Stepper`). This is the rest of 166's shape, in one
+ * component, so a screen adopts the whole thing rather than half of it:
+ *
+ *   1. a stage strip with a server count per stage and a click per stage
+ *   2. ONE table that does not grow a column per stage — 25 a page, searched, filtered,
+ *      oldest-in-stage first, with a days-in-stage column
+ *   3. the «راكد» mark on a row past the office's own threshold (decision 167/15)
+ *   4. a SIDE PANEL for the row's detail, with its next step and its stage history
+ *   5. «+ جديد» at the top, opening the create form IN THAT PANEL — ⛔ never a form above the
+ *      list, which is the shape the full walk found on nine screens
+ *
+ * ## ⛔ WHAT IT DELIBERATELY DOES NOT DO
+ *
+ * **It does not fetch, and it does not know a permission.** Every screen already owns its own
+ * gated read; a second path through this component would be the hole decision 182 ruling 6 is
+ * about. What reaches here is rows, counts and words the caller has already been allowed to see.
+ *
+ * **It does not decide what «راكد» means.** The threshold is an office setting and the
+ * comparison is the server's — the caller passes `stale` per row. A piece that re-derived it
+ * from a day count would eventually disagree with the server about which rows are stale, which
+ * is the `diffCoverage` lesson from message 60 one layer out.
+ *
+ * **It writes no Arabic.** Every word arrives as a prop, the way `Stepper`, `PickList` and
+ * `SidePanel` already take theirs. A primitive that reached into the dictionary would decide
+ * wording for eleven screens at once.
+ *
+ * ## ⚠️ ONE PANEL, NOT TWO
+ *
+ * The row detail and the create form are the same slot. Two panels open at once is not a state
+ * the reader can be in, and modelling it would give two things focus. The caller swaps what is
+ * inside.
+ *
+ * ## THE TERMINAL STAGES ARE REACHABLE ONLY FROM THE STRIP
+ *
+ * «كل المفتوحين» is the first stage and the default. A converted or excluded record is NOT mixed
+ * into the open list — that is the defect the mockup's own «before» panel draws, where 40 cards
+ * in «تم التحويل» push everything a reader actually has to work on off the screen.
+ */
+
+/** A stage on the strip: a word, a count and whether it ends the path. */
+export interface PipelineStage {
+  /** The filter this stage selects. The caller's own key — ⛔ never an index. */
+  key: string;
+  /** The stage's own word, from the dictionary. ⛔ Never written in this file. */
+  label: string;
+  /** How many records are in it, from the SERVER — ⛔ never `rows.length`, which is one page. */
+  count: number;
+  /**
+   * A stage with nothing after it (converted, excluded, closed).
+   *
+   * Drawn after a rule rather than in the path, because the two halves mean different things: the
+   * open stages are a path a record walks, a terminal stage is where it stopped.
+   */
+  terminal?: boolean;
+}
+
+/** A row in the one table. */
+export interface PipelineRow {
+  id: string;
+  /** What a person recognises the record by. The design system's Table rule for column one. */
+  name: string;
+  /**
+   * Where the name goes. **Absent = this reader cannot open it**, so it renders as plain text
+   * rather than as a control that refuses — decision 182 ruling 6.
+   */
+  href?: string;
+  /** The caller's own middle columns, in the order `columns` declares them. */
+  cells: readonly ReactNode[];
+  /** The record's stage word, as the caller renders it (usually a `Badge`). */
+  stage: ReactNode;
+  /**
+   * Whole days in the CURRENT stage, already formatted by the caller.
+   *
+   * ⚠️ A STRING RATHER THAN A NUMBER, because «3 أيام» and «يومان» are Arabic morphology and
+   * `translatePlural` is where this product keeps it. A primitive formatting a day count would
+   * be inventing the one thing decision 125 forbids.
+   */
+  daysInStage: string;
+  /** Past the office's threshold. The SERVER decides; this only marks. */
+  stale: boolean;
+  /** The row's one primary step, and at most one secondary beside it. */
+  action?: ReactNode;
+}
+
+export interface PipelineLabels {
+  /** Column one's heading — what the record is called. */
+  name: string;
+  /** The stage column's heading. */
+  stage: string;
+  /** «في هذه المرحلة منذ» — ratified in the approved mockup (decision 167/15). */
+  daysInStage: string;
+  /** The row-action column's heading. */
+  action: string;
+  /** «راكد» — decision 167/15. */
+  stale: string;
+  /** What «راكد» means, under the table. Names the office's own number. */
+  staleLegend: string;
+  /** That the list is oldest-in-stage first. */
+  orderLegend: string;
+  /** Nothing in this stage. */
+  empty: string;
+  /** Names the whole strip for a screen reader. */
+  stripLabel: string;
+  /** Names the terminal half of the strip. */
+  terminalStripLabel: string;
+  /** The three `Stepper` states, in words. */
+  stageStates: Record<StepState, string>;
+  /** Announced while a page is in flight. */
+  busy: string;
+}
+
+export interface PipelinePanel {
+  open: boolean;
+  heading: string;
+  closeLabel: string;
+  onClose: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+}
+
+export interface PipelineProps extends DataAttributes {
+  stages: readonly PipelineStage[];
+  /** The selected stage's `key`. */
+  selected: string;
+  onSelectStage: (key: string) => void;
+
+  /** The caller's middle column headings. The four fixed ones come from `labels`. */
+  columns: readonly string[];
+  rows: readonly PipelineRow[] | null;
+  /** A refusal or a failure, already turned into one of HER sentences by the caller. */
+  loadError?: string | null;
+
+  page: number;
+  pageSize: number;
+  /** How many rows the current stage and filters match, from the SERVER. */
+  total: number;
+  onPageChange: (next: number) => void;
+  /** A page is in flight, with rows already on screen. */
+  busy?: boolean;
+
+  /** The search box and the filter selects. */
+  filters?: ReactNode;
+  /** «+ جديد». ⛔ Absent when this reader may not create — never rendered disabled. */
+  newAction?: ReactNode;
+  panel?: PipelinePanel;
+
+  labels: PipelineLabels;
+  testId?: string;
+}
+
+/**
+ * The strip's two halves.
+ *
+ * A stage's `Stepper` state is SELECTION here rather than progress: the stage being filtered on
+ * is `current`, every other is `todo`. ⛔ `done` is never used — a stage bar over a list has no
+ * «this one has happened», and painting the earlier stages done would say that the office's
+ * whole book had walked past them.
+ */
+export function stripSteps(
+  stages: readonly PipelineStage[],
+  selected: string,
+  onSelectStage: (key: string) => void,
+): Step[] {
+  return stages.map((stage) => ({
+    label: stage.label,
+    state: (stage.key === selected ? 'current' : 'todo') as StepState,
+    count: stage.count,
+    onSelect: () => onSelectStage(stage.key),
+    testId: `pipeline-stage-${stage.key}`,
+  }));
+}
+
+export function Pipeline({
+  stages,
+  selected,
+  onSelectStage,
+  columns,
+  rows,
+  loadError,
+  page,
+  pageSize,
+  total,
+  onPageChange,
+  busy = false,
+  filters,
+  newAction,
+  panel,
+  labels,
+  testId,
+  ...dataAttributes
+}: PipelineProps) {
+  const open = stages.filter((s) => !s.terminal);
+  const terminal = stages.filter((s) => s.terminal);
+  const columnCount = columns.length + 4;
+
+  return (
+    <section style={pipelineFrame} data-pipeline={testId ?? ''} {...dataAttributes}>
+      {newAction ? (
+        <div style={pipelineHead}>
+          <div />
+          {newAction}
+        </div>
+      ) : null}
+
+      <div style={pipelineStrip} data-pipeline-strip>
+        <div style={pipelineStripGroup(open.length)}>
+          <Stepper
+            steps={stripSteps(open, selected, onSelectStage)}
+            stateLabels={labels.stageStates}
+            pathLabel={labels.stripLabel}
+          />
+        </div>
+        {terminal.length === 0 ? null : (
+          <>
+            <span aria-hidden="true" style={pipelineStripDivider} />
+            <div style={pipelineStripGroup(terminal.length)}>
+              <Stepper
+                steps={stripSteps(terminal, selected, onSelectStage)}
+                stateLabels={labels.stageStates}
+                pathLabel={labels.terminalStripLabel}
+              />
+            </div>
+          </>
+        )}
+      </div>
+
+      <div style={pipelineTableFrame}>
+        {filters ? <FilterBar data-pipeline-filters="">{filters}</FilterBar> : null}
+
+        {/* ⚠️ THE FOUR STATES, AND THEY ARE ORDERED. A refusal or a failure replaces the table
+            entirely; a FIRST load shows skeleton rows of the table's own height; a page in
+            flight over rows already on screen shows the spinner and keeps the rows, because
+            blanking a list the reader is reading is worse than a moment of staleness. */}
+        {loadError ? (
+          <ErrorState title={loadError} />
+        ) : rows === null ? (
+          <SkeletonList rows={6} label={labels.busy} />
+        ) : (
+          <>
+            <Table data-pipeline-table={testId ?? ''}>
+              <thead>
+                <Tr>
+                  <Th>{labels.name}</Th>
+                  {columns.map((c) => (
+                    <Th key={c}>{c}</Th>
+                  ))}
+                  <Th>{labels.stage}</Th>
+                  <Th>{labels.daysInStage}</Th>
+                  <Th>{labels.action}</Th>
+                </Tr>
+              </thead>
+              <tbody>
+                {rows.length === 0 ? (
+                  <Tr>
+                    <Td colSpan={columnCount}>
+                      <EmptyState title={labels.empty} />
+                    </Td>
+                  </Tr>
+                ) : (
+                  rows.map((row) => (
+                    <Tr key={row.id} data-pipeline-row={row.id} data-pipeline-stale={row.stale ? '' : undefined}>
+                      <Td>
+                        {/*
+                         * ⛔ A NAME WITHOUT AN `href` IS NOT A LINK. Decision 182 ruling 6: the
+                         * reader who cannot open the record never presses a control and gets
+                         * refused. `<bdi>` because an Arabic name beside Latin columns is a bidi
+                         * boundary.
+                         */}
+                        {row.href ? (
+                          <a href={row.href} style={pipelineNameLink} data-pipeline-name={row.id}>
+                            <bdi>{row.name}</bdi>
+                          </a>
+                        ) : (
+                          <span style={pipelineNamePlain} data-pipeline-name={row.id}>
+                            <bdi>{row.name}</bdi>
+                          </span>
+                        )}
+                      </Td>
+                      {row.cells.map((cell, i) => (
+                        <Td key={`${row.id}-${String(i)}`}>{cell}</Td>
+                      ))}
+                      <Td>{row.stage}</Td>
+                      <Td style={pipelineDaysCell}>
+                        {row.daysInStage}
+                        {/* The mark is a WORD. ⛔ Never colour alone, and ⛔ never a dot. */}
+                        {row.stale ? (
+                          <span style={pipelineStaleMark} data-pipeline-stale-mark="">
+                            {labels.stale}
+                          </span>
+                        ) : null}
+                      </Td>
+                      <Td>
+                        <div style={pipelineRowActions}>{row.action}</div>
+                      </Td>
+                    </Tr>
+                  ))
+                )}
+              </tbody>
+            </Table>
+            {busy ? (
+              <div style={pipelineBusy}>
+                <Spinner label={labels.busy} />
+              </div>
+            ) : null}
+          </>
+        )}
+      </div>
+
+      {loadError || rows === null ? null : (
+        <>
+          <Pagination page={page} pageSize={pageSize} total={total} onPageChange={onPageChange} busy={busy} />
+          <div style={pipelineLegend} data-pipeline-legend>
+            <span>{labels.staleLegend}</span>
+            <span>{labels.orderLegend}</span>
+          </div>
+        </>
+      )}
+
+      {panel ? (
+        <SidePanel
+          open={panel.open}
+          heading={panel.heading}
+          closeLabel={panel.closeLabel}
+          onClose={panel.onClose}
+          footer={panel.footer}
+          testId={`${testId ?? 'pipeline'}-panel`}
+        >
+          {panel.children}
+        </SidePanel>
+      ) : null}
+    </section>
+  );
+}
+
+/** Re-exported so a screen can say «راكد» without reaching into the styles file. */
+export { pipelineStaleMark as PIPELINE_STALE_MARK_STYLE };
+
+/**
+ * The stage a pipeline shows by default — «كل المفتوحين».
+ *
+ * A CONSTANT rather than each screen's own string, because it is the one stage key the piece
+ * itself needs to be able to recognise and every staged screen will otherwise spell differently.
+ */
+export const PIPELINE_ALL_OPEN = 'ALL_OPEN';

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { deltaPercent, sparkPaths } from '../components/ui/KpiTile';
 import { monthRange } from '../components/ui/PeriodPicker';
 import { normalizeForSearch } from '../components/ui/PickList';
+import { stripSteps } from '../components/ui/Pipeline';
 import { sortByUrgency, type QueueRow } from '../components/ui/WorkQueue';
 
 /**
@@ -266,5 +267,60 @@ describe('PickList — the search fold', () => {
 
   it('trims, so a trailing space from a paste does not empty the result list', () => {
     expect(normalizeForSearch('  عمان  ')).toBe('عمان');
+  });
+});
+
+/*
+ * «المسار» — owner decision 166 ruling 7's ONE piece (owner message 66 §2).
+ *
+ * The markup is Playwright's. What is NOT markup is how a stage's SELECTION becomes a `Stepper`
+ * state and how each stage's click is bound, and both have an input where the obvious
+ * implementation is wrong: a stage bar has no «done», and a handler built in a loop is the
+ * oldest closure bug there is.
+ */
+describe('Pipeline — the stage strip', () => {
+  const STAGES = [
+    { key: 'ALL_OPEN', label: 'all-open', count: 30 },
+    { key: 'NEW', label: 'new', count: 14 },
+    { key: 'CONTACTED', label: 'contacted', count: 10 },
+    { key: 'CONVERTED', label: 'converted', count: 40, terminal: true },
+  ] as const;
+
+  it('makes the SELECTED stage current and every other one todo', () => {
+    const steps = stripSteps(STAGES, 'CONTACTED', () => {});
+    expect(steps.map((s) => s.state)).toEqual(['todo', 'todo', 'current', 'todo']);
+  });
+
+  it('⛔ never marks a stage `done`, whichever one is selected', () => {
+    // A journey bar's `done` means «this has happened to this record». A stage bar is over a
+    // LIST, so painting the earlier stages done would assert that the office's whole book had
+    // walked past them — which is false of every row sitting in an earlier stage right now.
+    for (const stage of STAGES) {
+      const steps = stripSteps(STAGES, stage.key, () => {});
+      expect(steps.some((s) => s.state === 'done')).toBe(false);
+    }
+  });
+
+  it('carries the SERVER count onto each step', () => {
+    // ⛔ Never `rows.length`: that is one page of 25, so a stage holding 40 would read 25.
+    expect(stripSteps(STAGES, 'ALL_OPEN', () => {}).map((s) => s.count)).toEqual([30, 14, 10, 40]);
+  });
+
+  it('binds each stage to ITS OWN key, not to the last one in the loop', () => {
+    const picked: string[] = [];
+    const steps = stripSteps(STAGES, 'ALL_OPEN', (key) => picked.push(key));
+    for (const step of steps) step.onSelect?.();
+    expect(picked).toEqual(['ALL_OPEN', 'NEW', 'CONTACTED', 'CONVERTED']);
+  });
+
+  it('gives every stage a test hook naming the stage rather than its position', () => {
+    // A position-keyed hook silently re-points the moment a stage is inserted, which is how a
+    // green spec ends up asserting a different stage than the one it names.
+    expect(stripSteps(STAGES, 'NEW', () => {}).map((s) => s.testId)).toEqual([
+      'pipeline-stage-ALL_OPEN',
+      'pipeline-stage-NEW',
+      'pipeline-stage-CONTACTED',
+      'pipeline-stage-CONVERTED',
+    ]);
   });
 });

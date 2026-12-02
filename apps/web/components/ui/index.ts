@@ -36,6 +36,17 @@ export {
   type PeriodRange,
 } from './PeriodPicker';
 export { normalizeForSearch, PickList, type PickListProps, type PickOption } from './PickList';
+/* «المسار» — owner decision 166 ruling 7's ONE piece. Message 65 built the strip; this is the rest. */
+export {
+  Pipeline,
+  PIPELINE_ALL_OPEN,
+  stripSteps,
+  type PipelineLabels,
+  type PipelinePanel,
+  type PipelineProps,
+  type PipelineRow,
+  type PipelineStage,
+} from './Pipeline';
 export { SessionExpiryWarning, type SessionExpiryWarningProps } from './SessionExpiryWarning';
 export { SidePanel, type SidePanelProps } from './SidePanel';
 export { Spinner, type SpinnerProps } from './Spinner';

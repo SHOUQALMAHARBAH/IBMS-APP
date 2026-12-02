@@ -730,3 +730,123 @@ export const buttonReasonBubble: CSSProperties = {
 export function buttonReasonWrap(fullWidth: boolean): CSSProperties {
   return { position: 'relative', display: fullWidth ? 'block' : 'inline-flex' };
 }
+
+/* ---------------------------------------------------------------------------------------
+ * Pipeline — owner decision 166 ruling 7's ONE piece, «المسار»
+ *
+ * Every style the piece uses lives here rather than in `Pipeline.tsx`, which is this file's
+ * whole reason: `inline-styles.py` holds an EXACT budget for `components/ui/`, and a new
+ * primitive's dozen style objects would raise it. A `*.styles.ts` is deliberately not counted.
+ * ------------------------------------------------------------------------------------- */
+
+export const pipelineFrame: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-4)',
+  padding: 'var(--space-5)',
+  background: 'var(--surface-card)',
+  border: '1px solid var(--border-subtle)',
+  borderRadius: 'var(--radius-lg)',
+  boxShadow: 'var(--shadow-sm)',
+};
+
+export const pipelineHead: CSSProperties = {
+  display: 'flex',
+  alignItems: 'flex-start',
+  justifyContent: 'space-between',
+  gap: 'var(--space-3)',
+  flexWrap: 'wrap',
+};
+
+/**
+ * The strip: the open path, then a rule, then the terminal stages.
+ *
+ * ⚠️ TWO GROUPS RATHER THAN ONE ROW OF SIX, because the mockup draws a divider before «تم
+ * التحويل» and the two halves mean different things — the open stages are a PATH a lead walks,
+ * the terminal ones are where it stopped. A single `Stepper` over all six would number «كل
+ * المفتوحين» as step 1 of a path it is not on.
+ */
+export const pipelineStrip: CSSProperties = {
+  display: 'flex',
+  alignItems: 'stretch',
+  gap: 'var(--space-3)',
+  flexWrap: 'wrap',
+};
+
+export function pipelineStripGroup(cols: number): CSSProperties {
+  return {
+    flex: `1 1 ${String(cols * 6)}rem`,
+    minInlineSize: 0,
+  };
+}
+
+/** A rule between the open path and the terminal stages. ⛔ Not a space: a space is not a word. */
+export const pipelineStripDivider: CSSProperties = {
+  inlineSize: '1px',
+  alignSelf: 'stretch',
+  background: 'var(--border-default)',
+  flex: 'none',
+};
+
+export const pipelineTableFrame: CSSProperties = {
+  border: '1px solid var(--border-subtle)',
+  borderRadius: 'var(--radius-md)',
+  overflow: 'hidden',
+};
+
+/**
+ * «راكد» — owner decision 167/15.
+ *
+ * ⛔ COLOUR IS NOT THE MARK. The word is, and the colour is beside it. A mark carried by colour
+ * alone is WCAG 1.4.1 and is invisible to the reader most likely to be scanning a long list
+ * quickly. The mockup's own legend describes a dot; a dot is not a word either.
+ */
+export const pipelineStaleMark: CSSProperties = {
+  display: 'inline-block',
+  marginInlineStart: 'var(--space-2)',
+  padding: '1px var(--space-2)',
+  borderRadius: 'var(--radius-full)',
+  background: 'var(--warning-bg)',
+  border: '1px solid var(--warning-border)',
+  color: 'var(--warning-ink)',
+  fontSize: 'var(--text-xs)',
+  fontWeight: 'var(--weight-semibold)' as CSSProperties['fontWeight'],
+  whiteSpace: 'nowrap',
+};
+
+export const pipelineDaysCell: CSSProperties = {
+  whiteSpace: 'nowrap',
+  fontVariantNumeric: 'tabular-nums',
+};
+
+export const pipelineNameLink: CSSProperties = {
+  color: 'var(--ink-brand)',
+  fontWeight: 'var(--weight-medium)' as CSSProperties['fontWeight'],
+  textDecoration: 'none',
+};
+
+/** ⛔ NOT A CONTROL — decision 182 ruling 6: a name this reader cannot open is plain text. */
+export const pipelineNamePlain: CSSProperties = {
+  color: 'var(--ink-primary)',
+  fontWeight: 'var(--weight-medium)' as CSSProperties['fontWeight'],
+};
+
+export const pipelineRowActions: CSSProperties = {
+  display: 'flex',
+  gap: 'var(--space-2)',
+  alignItems: 'center',
+  flexWrap: 'wrap',
+};
+
+export const pipelineLegend: CSSProperties = {
+  display: 'flex',
+  gap: 'var(--space-4)',
+  flexWrap: 'wrap',
+  fontSize: 'var(--text-xs)',
+  color: 'var(--ink-secondary)',
+};
+
+export const pipelineBusy: CSSProperties = {
+  display: 'flex',
+  justifyContent: 'center',
+  padding: 'var(--space-6)',
+};

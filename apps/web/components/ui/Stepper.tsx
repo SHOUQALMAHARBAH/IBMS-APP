@@ -102,25 +102,41 @@ export function Stepper({ steps, stateLabels, pathLabel, style, ...dataAttribute
               />
             )}
             <span style={stepNode(step.state)} data-node={step.state}>
-              {/* The current step shows the amber hub instead of a number — the ONE looping
-                  animation in the system, named as the single exception in the principles. */}
-              {step.state === 'current' ? (
+              {/*
+               * ⚠️ A COUNTED STEP SHOWS ITS COUNT IN THE NODE, AND THAT IS «الأرقام» IN DECISION
+               * 166's OWN PHRASE «شريط مراحل بالأرقام».
+               *
+               * The approved mockup (`IBMS-DOC/demo/leads-pipeline-mockup-2026-11-26.html`) draws
+               * each stage as its COUNT in large type above the stage word — ⛔ not an ordinal
+               * with the count in brackets beside the label, which is what this rendered before.
+               * The first version put `({count})` after the word and kept the ordinal, so a
+               * stage box said «2 جديد (14)»: two numbers, one of which is the position in a path
+               * a reader filtering a list does not care about, and the other the fact they opened
+               * the screen for.
+               *
+               * ⛔ AND THE PARENTHETICAL IS GONE RATHER THAN KEPT BESIDE IT. One fact twice under
+               * two labels is what decision 153 ruling 1 removed from the opportunity card.
+               *
+               * ⚠️ It is NOT `aria-hidden`, unlike the ordinal. The ordinal is decoration a screen
+               * reader can do without; the count IS the information, so the stage control's
+               * accessible name has to carry it.
+               *
+               * The journey-bar use is untouched: a journey step carries no `count`, so it still
+               * shows the ordinal and the current step still shows the amber hub.
+               */}
+              {step.count !== undefined ? (
+                <b data-step-count={String(step.count)} style={stepCount}>
+                  {step.count}
+                </b>
+              ) : step.state === 'current' ? (
+                /* The current step shows the amber hub instead of a number — the ONE looping
+                   animation in the system, named as the single exception in the principles. */
                 <span aria-hidden="true" style={stepHub} />
               ) : (
                 <b aria-hidden="true">{i + 1}</b>
               )}
             </span>
-            <span style={stepLabel(reached)}>
-              {step.label}
-              {step.count === undefined ? null : (
-                <>
-                  {' '}
-                  <span data-step-count={String(step.count)} style={stepCount}>
-                    ({step.count})
-                  </span>
-                </>
-              )}
-            </span>
+            <span style={stepLabel(reached)}>{step.label}</span>
             <span style={VISUALLY_HIDDEN}>{stateLabels[step.state]}</span>
           </>
         );
