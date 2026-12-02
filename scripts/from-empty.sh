@@ -216,7 +216,18 @@ say "asserting the structure"
 #   `provider.organization.deactivate`   168 + 180 ruling 7 — «تعطيل» / «إعادة تفعيل» for an
 #                                        office or an insurance company, held by the
 #                                        PLATFORM-OPERATOR role and by no office role.
-check "permission codes seeded" 237 \
+#
+# ⚠️ AND 237 -> 238 ON 2026-12-02, BY ONE RULING MINTING ONE CODE — and this pin caught it a
+# SECOND time after its in-repo sibling had already been moved, which is the property worth
+# naming: `provider-self-administration.e2e-spec.ts` reads the SEEDED database and this reads what
+# one reaches FROM NOTHING, so moving the first does not move the second. Two pins, two questions.
+#
+#   `customer.owner.transfer`            185 + 187 — «نقل العميل لموظف آخر», one code for the
+#                                        customer, the lead and the prospect (her ruling 2).
+#                                        ⛔ NO role in any real office (131); it reaches
+#                                        BRANCH_DEPARTMENT_MANAGER in the DEMO seed alone, which
+#                                        is why the PLATFORM-scoped count below does NOT move.
+check "permission codes seeded" 238 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the

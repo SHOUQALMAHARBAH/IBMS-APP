@@ -84,6 +84,15 @@ DB_FLOORS = {
     # Module 1's declared-act record, 2026-11-12. The THIRD SQL home of the shared ten, and
     # this gate is what demanded it be declared rather than letting it become a quiet copy.
     ("DeclaredAct", "reason"),
+    # 🔴 OWNER DECISIONS 185/187's «نقل العميل لموظف آخر», 2026-12-02. The FOURTH, and this gate
+    # demanded it BY NAME — *«OwnerTransfer.reason enforces a length floor in SQL and is not
+    # declared in DB_FLOORS»*.
+    #
+    # ⚠️ IT REALLY IS THE DECLARATION REASON, not a near-miss: her ruling 3 is «بسبب مكتوب
+    # يُسجَّل» — free text a person writes to excuse an act, stored verbatim on an append-only row.
+    # The same shape as the three above and the same number, deliberately: a second figure for one
+    # idea of «written» is how the two drift.
+    ("OwnerTransfer", "reason"),
 }
 
 #: Length floors in SQL that are deliberately NOT the declaration floor, because they govern a

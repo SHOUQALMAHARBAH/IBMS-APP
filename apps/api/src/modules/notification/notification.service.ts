@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { NotificationRepository } from '../../repositories/notification.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
+import { OwnerTransferRepository } from '../../repositories/owner-transfer.repository';
 import { PermissionsService } from '../rbac/services/permissions.service';
 import { noticeFor } from '../rbac/new-permission-mark.config';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -40,6 +41,8 @@ export class NotificationService {
     private readonly repo: NotificationRepository,
     private readonly permissions: PermissionsService,
     private readonly organizations: OrganizationRepository,
+    /** Owner decisions 185/187 — the REPOSITORY, never `TransferService`. See `TransferModule`. */
+    private readonly transfers: OwnerTransferRepository,
   ) {}
 
   async list(user: AuthenticatedUser): Promise<{
@@ -123,9 +126,10 @@ export class NotificationService {
 
     // --- the reader's own desk. No permission check: these are scoped to
     // their own user id, so there is nothing here they could not already see.
-    const [assigned, pendingKyc] = await Promise.all([
+    const [assigned, pendingKyc, transferred] = await Promise.all([
       this.repo.countOpenServiceRequestsAssignedTo(user.id),
       this.repo.countOwnedCustomersPendingKyc(user.id),
+      this.transfers.countUnacknowledgedFor(user.id),
     ]);
     if (assigned > 0) {
       items.push({
@@ -141,6 +145,32 @@ export class NotificationService {
         count: pendingKyc,
         severity: 'action',
         href: '/customers/kyc-queue',
+      });
+    }
+    /*
+     * 🔴 OWNER DECISIONS 185/187 — A BOOK MOVED TO THIS READER.
+     *
+     * ⚠️ THE href IS HOME, AND THAT IS A MEASURED CHOICE RATHER THAN A FALLBACK. One code moves
+     * all three records (her ruling 2), so one item can be about a customer, a lead or a prospect
+     * — and this file returns COUNTS, never rows, so it cannot say which. The three lists live at
+     * `/customers`, `/leads` and `/prospects`, and naming any one of them would send a reader who
+     * was handed a lead to the customers list and tell them nothing moved.
+     *
+     * ⟶ Home is the one screen whose whole subject is «what is mine» across every layer
+     *   (decision 182, «شغلي اليوم»), and its own «mine» is the same
+     *   `Customer.ownerUserId` this transfer just wrote.
+     *
+     * ⚠️ AND IT IS `'warning'`, NOT `'action'`. Every other source here is work waiting to be
+     * done; this is a fact the reader must know and cannot act on. Calling it an action would put
+     * a thing in the «to do» colour that no amount of work removes — it clears when the reader
+     * SEES it, which is what `POST /owner-transfers/acknowledge` is for.
+     */
+    if (transferred > 0) {
+      items.push({
+        kind: 'owner_transfer_received',
+        count: transferred,
+        severity: 'warning',
+        href: '/',
       });
     }
 

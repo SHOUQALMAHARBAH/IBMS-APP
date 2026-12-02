@@ -66,8 +66,20 @@ async function mockAuth(
   );
 }
 
-function paged<T>(items: T[], total = items.length) {
-  return { items, total, page: 0, pageSize: 50 };
+/**
+ * The queue envelope.
+ *
+ * ⚠️ `stageCounts` IS PART OF IT NOW — owner decision 166's strip (message 66 §4). A fixture
+ * without it leaves every stage reading zero, which is indistinguishable from an office with no
+ * claims; the default below puts the one fixture claim in its own stage so the strip is non-vacuous
+ * in every test that does not override it.
+ */
+function paged<T>(
+  items: T[],
+  total = items.length,
+  stageCounts: Record<string, number> = { UNDER_ASSESSMENT: 1 },
+) {
+  return { items, total, page: 0, pageSize: 50, stageCounts };
 }
 
 const CLAIM = {
@@ -128,6 +140,9 @@ const CLAIM = {
   settlement: null,
   closedAt: null,
   statusHistory: [],
+  // MESSAGE 66 §4 — «في هذه المرحلة منذ», computed by the SERVER (a `Date.now()` during render is
+  // impure and a hydration mismatch, which `react-hooks/purity` refused).
+  daysInStage: 3,
   createdAt: "2026-09-05T10:00:00.000Z",
   updatedAt: "2026-09-08T10:00:00.000Z",
 };
@@ -139,7 +154,7 @@ test("a Claims Officer lands on the queue and sees the triage signals", async ({
   page,
 }) => {
   await mockAuth(page);
-  await page.route(QUEUE_URL, (route) =>
+  await page.route(`${QUEUE_URL}**`, (route) =>
     route.fulfill({ status: 200, json: paged([CLAIM]) }),
   );
 
@@ -154,18 +169,53 @@ test("a Claims Officer lands on the queue and sees the triage signals", async ({
   await expect(page.locator('[data-claim-docs="incomplete"]')).toBeVisible();
 
   // The badge shows the LABEL while `data-*` keeps the raw code.
-  // Scoped to the badge: the same label is also an <option> in the status
-  // filter, so an unscoped lookup is a strict-mode violation.
+  // Scoped to the badge: the same label is also a stage on the strip, so an unscoped lookup is a
+  // strict-mode violation.
   await expect(
     page.locator('[data-claim-status="UNDER_ASSESSMENT"]'),
   ).toHaveText("Under assessment");
+
+  /*
+   * ── owner decision 166's strip, on claims (message 66 §4 · decision 187 ruling 4) ──
+   *
+   * 🔴 AND THE ASSERTION THAT MATTERS IS WHERE `DECLINED` AND `SETTLED` SIT. `CLOSED` is the only
+   * terminal claim status in `WORKFLOW_TRANSITIONS.Claim`, so a declined claim is NOT finished —
+   * somebody still has to close it. Both therefore appear in the OPEN half of the strip, which is
+   * the full walk's «المطالبة بتعلق للأبد» made visible on the screen an officer works all day.
+   * ⛔ No claim rule changed; this is the whole of what the new screen does about it.
+   */
+  await expect(page.locator("[data-pipeline-table='claims']")).toBeVisible();
+  await expect(
+    page.getByTestId("pipeline-stage-UNDER_ASSESSMENT").locator("[data-step-count]"),
+  ).toHaveText("1");
+  for (const open of ["NOTIFIED", "REGISTERED", "DECLINED", "SETTLED"]) {
+    await expect(page.getByTestId(`pipeline-stage-${open}`)).toBeVisible();
+  }
+  await expect(page.getByTestId("pipeline-stage-CLOSED")).toBeVisible();
+  // «كل المفتوحين» counts the open half only, so the one fixture claim is in it.
+  await expect(
+    page.getByTestId("pipeline-stage-ALL_OPEN").locator("[data-step-count]"),
+  ).toHaveText("1");
+
+  /*
+   * ⛔ AND NO «راكد» MARK ON THIS SCREEN — owner message 66 §4: *«if none exists, do not show a
+   * stale mark on claims and do not invent a threshold»*. Measured: the office has no claims stale
+   * threshold (`Claim.followUpAlertThresholdDays` is per-CLAIM and measures insurer non-response
+   * from REGISTERED, which is a different question). The day count IS shown — that is a fact, not
+   * a verdict — and the mark is not.
+   */
+  await expect(page.locator("[data-pipeline-row='clm-1']")).toContainText("3 days");
+  await expectNone(
+    page.locator("[data-pipeline-stale-mark]"),
+    page.locator("[data-pipeline-row='clm-1']"),
+  );
 });
 
 test("the sidebar offers Claims to a Claims Officer and hides it without claim.read", async ({
   page,
 }) => {
   await mockAuth(page);
-  await page.route(QUEUE_URL, (route) =>
+  await page.route(`${QUEUE_URL}**`, (route) =>
     route.fulfill({ status: 200, json: paged([]) }),
   );
   await page.goto("/claims");
@@ -204,13 +254,23 @@ test("the queue filters by status and by needs-follow-up, and both travel with t
   await page.goto("/claims");
   await expect(page.getByText("CLM-2026-0007")).toBeVisible();
 
-  await page.getByLabel("Status").selectOption("SETTLED");
-  await expect.poll(() => seen.some((u) => u.includes("status=SETTLED"))).toBe(true);
+  /*
+   * ⚠️ RE-POINTED, NOT LOOSENED. The property is unchanged — *both filters travel with the
+   * request* — and what moved is the CONTROL: the status `<select>` is owner decision 166's stage
+   * STRIP, so picking a stage is a press on the strip rather than an option in a dropdown, and it
+   * travels as `stage=` because «كل المفتوحين» is a SET and cannot ride in `status=`.
+   *
+   * ⛔ And the follow-up filter is still asserted TOGETHER with the stage, which is the half that
+   * matters: a second filter that silently dropped the first is the defect this test was written
+   * for.
+   */
+  await page.getByTestId("pipeline-stage-SETTLED").click();
+  await expect.poll(() => seen.some((u) => u.includes("stage=SETTLED"))).toBe(true);
 
-  await page.getByLabel("Needs follow-up only").check();
+  await page.locator("[data-claim-alert-filter]").selectOption("true");
   await expect
     .poll(() =>
-      seen.some((u) => u.includes("alertOpen=true") && u.includes("status=SETTLED")),
+      seen.some((u) => u.includes("alertOpen=true") && u.includes("stage=SETTLED")),
     )
     .toBe(true);
 });
@@ -219,7 +279,7 @@ test("opening a claim from the queue reaches the work surface with its forms", a
   page,
 }) => {
   await mockAuth(page);
-  await page.route(QUEUE_URL, (route) =>
+  await page.route(`${QUEUE_URL}**`, (route) =>
     route.fulfill({ status: 200, json: paged([CLAIM]) }),
   );
   await page.route(DETAIL_URL, (route) =>
@@ -227,6 +287,11 @@ test("opening a claim from the queue reaches the work surface with its forms", a
   );
 
   await page.goto("/claims");
+  /*
+   * ⚠️ THE WHOLE CARD WAS THE BUTTON; NOW THE ROW HAS A NAMED ONE. The accessible name is the
+   * same `claimsQueueViewAria` sentence, so this still asserts what it always did: the officer
+   * reaches the work surface from the queue, on a route needing no `opportunity.read`.
+   */
   await page.getByRole("button", { name: "Open claim CLM-2026-0007" }).click();
 
   await expect(page).toHaveURL(/\/claims\/clm-1$/);
@@ -245,7 +310,7 @@ test("the queue shows a friendly message when the caller lacks claim.read", asyn
   page,
 }) => {
   await mockAuth(page);
-  await page.route(QUEUE_URL, (route) =>
+  await page.route(`${QUEUE_URL}**`, (route) =>
     route.fulfill({
       status: 403,
       json: { message: "forbidden" },
@@ -257,7 +322,7 @@ test("the queue shows a friendly message when the caller lacks claim.read", asyn
 
 test("an empty queue explains what belongs there", async ({ page }) => {
   await mockAuth(page);
-  await page.route(QUEUE_URL, (route) =>
+  await page.route(`${QUEUE_URL}**`, (route) =>
     route.fulfill({ status: 200, json: paged([]) }),
   );
   await page.goto("/claims");
@@ -281,7 +346,7 @@ test("the queue renders in Arabic with translated status labels", async ({
   page,
 }) => {
   await mockAuth(page, ["CLAIMS_OFFICER"], "AR");
-  await page.route(QUEUE_URL, (route) =>
+  await page.route(`${QUEUE_URL}**`, (route) =>
     route.fulfill({ status: 200, json: paged([CLAIM]) }),
   );
   await page.goto("/claims");
@@ -422,7 +487,7 @@ test("claims queue screens have no serious/critical accessibility violations @a1
   page,
 }) => {
   await mockAuth(page);
-  await page.route(QUEUE_URL, (route) =>
+  await page.route(`${QUEUE_URL}**`, (route) =>
     route.fulfill({ status: 200, json: paged([CLAIM]) }),
   );
   await page.route(DETAIL_URL, (route) =>

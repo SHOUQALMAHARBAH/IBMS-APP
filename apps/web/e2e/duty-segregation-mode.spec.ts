@@ -68,6 +68,17 @@ async function mockModePage(
   await page.route("**/auth/refresh", (route) =>
     route.fulfill({ status: 200, json: { accessToken: "fake-access-token" } }),
   );
+  /*
+   * 🔴 OWNER MESSAGE 66 §2 PUT A THIRD SECTION ON THIS SCREEN — the «راكد» threshold — and it is
+   * mocked here for the reason the DPO section above it is: *«… lives on this page, so its route
+   * is always mocked»*. ⛔ Without it the section renders its own load-error `role="alert"`, and
+   * `main`'s alert locator then resolves to TWO elements. CI caught that as a strict-mode
+   * violation; locally it passed, because whether the second alert has arrived by the time the
+   * assertion runs is a RACE. **A green local run was luck, not evidence.**
+   */
+  await page.route("http://localhost:4000/office-settings", (route) =>
+    route.fulfill({ status: 200, json: { leadStaleAfterDays: 10 } }),
+  );
   await page.route("**/auth/me", (route) =>
     route.fulfill({
       status: 200,
@@ -235,9 +246,15 @@ test.describe("declaring the office's separation of duties", () => {
      * Arabic screen in English. ⚠️ The loss is real and reported: closing it needs a code on this
      * refusal.
      */
-    await expect(page.locator("main").getByRole("alert")).toContainText(
-      "Something went wrong",
-    );
+    /*
+     * ⚠️ SCOPED TO THE DUTY-SEGREGATION SECTION, not to `main`. This screen carries three
+     * independent sections and each renders its own load error, so a `main`-wide alert locator is
+     * ambiguous by construction — the `check:absence` lesson one level over, and the ambiguity CI
+     * reported here. ⟶ The alert that matters is the one inside the form this test just submitted.
+     */
+    await expect(
+      page.locator("[data-duty-mode-section]").getByRole("alert"),
+    ).toContainText("Something went wrong");
     // And the setting did not move.
     await expect(page.getByTestId("duty-mode-current")).toContainText(
       "two people required",

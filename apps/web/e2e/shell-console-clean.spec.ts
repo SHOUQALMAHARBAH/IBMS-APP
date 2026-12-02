@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { mockEmptyLeadPipeline } from "./support/leads-pipeline-fixture";
 
 /*
  * THE SHELL MUST NOT WRITE TO THE CONSOLE.
@@ -93,9 +94,14 @@ async function collect(page: Page): Promise<Collected> {
   await page.route("**/auth/me", (route) =>
     route.fulfill({ status: 200, json: ME }),
   );
-  await page.route("http://localhost:4000/leads**", (route) =>
-    route.fulfill({ status: 200, json: [] }),
-  );
+  /*
+   * 🔴 THE PIPELINE ENVELOPE, NOT A BARE ARRAY. This read used to answer `Lead[]` and owner
+   * message 66 §3 made it a PAGED envelope — and this spec went on mocking `[]`, so `/leads` threw,
+   * which unmounted the whole tree INCLUDING THE SHELL this file is about. The symptom was a
+   * missing `<nav>` landmark and dead controls, not an empty table. See
+   * `support/leads-pipeline-fixture.ts`.
+   */
+  await mockEmptyLeadPipeline(page);
   await page.route("**/auth/me/language", (route) => {
     persists += 1;
     return route.fulfill({ status: 200, json: ME });

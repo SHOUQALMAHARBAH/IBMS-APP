@@ -56,6 +56,19 @@ const TAB_LABEL: Record<FileTabKind, TranslationKey> = {
   consents: 'consHeading',
   documents: 'customerDocumentsHeading',
   activity: 'customerCrmHeading',
+  /*
+   * ── owner message 66 §6: the needs assessment's and the RFQ's own files ───────────────────
+   *
+   * 🔴 AND THE TOTAL `Record` DID ITS JOB. Adding these two kinds to `FILE_TAB_KINDS` made this
+   * file stop compiling until each had a word — which is the whole reason this map is a `Record`
+   * over a closed union rather than a lookup with a fallback. ⚠️ Message 65 §4 shipped the
+   * fallback shape once and it rendered a raw `screening_match` on a broker's home screen.
+   *
+   * ⛔ Both are SHIPPING headings: `navInsurancePrograms` «برامج التأمين» and `navInsurers`
+   * «شركات التأمين», byte-identical. No Arabic was written for either.
+   */
+  insurance_programs: 'navInsurancePrograms',
+  insurers: 'navInsurers',
 };
 
 /**

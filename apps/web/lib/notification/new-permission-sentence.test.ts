@@ -103,8 +103,15 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
    * «named, not contained» half — because neither `commission-rate` nor `retention-schedule` is one
    * of annex 144 §٢'s 21 family rows, so each needs a name of its own. Those are the two names the
    * engineer wrote and she has not ruled on, declared in `PERMISSION_NAMES_AWAITING_RATIFICATION`.
+   *
+   * ⚠️ AND 79 → 80 ON 2026-12-02, IN THE SAME HALF AND FOR A DIFFERENT REASON. Owner decisions
+   * 185/187 minted `customer.owner.transfer`, and its name «نقل العميل لموظف آخر» is HERS — so
+   * unlike the two above it is in `PERMISSION_NAMES` proper. It lands in «named, not contained»
+   * because her DESCRIPTION («يغيّر الموظف المسؤول عن العميل أو العميل المحتمل أو المرتقب…») is a
+   * sentence about what the code DOES and does not quote its own name — which is the ordinary
+   * shape for a code whose family (`customer.owner`) has one member.
    */
-  it('splits the catalogue the way her table does: 158 contained, 79 not', () => {
+  it('splits the catalogue the way her table does: 158 contained, 80 not', () => {
     let contained = 0;
     let named = 0;
     for (const entry of PERMISSION_CATALOGUE) {
@@ -114,8 +121,8 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
       else named += 1;
     }
     expect(contained).toBe(158);
-    expect(named).toBe(79);
-    expect(contained + named).toBe(237);
+    expect(named).toBe(80);
+    expect(contained + named).toBe(238);
   });
 
   /*
@@ -171,8 +178,9 @@ describe('owner decision 160 ruling 2 — no route in the Arabic sentence', () =
    * office has not decided on yet, and «the one I checked reads well» is not a property of the
    * screen.
    */
-  it('no Arabic sentence for any of the 237 codes carries a route or its own code', () => {
-    expect(PERMISSION_CATALOGUE.length).toBe(237);
+  it('no Arabic sentence for any of the 238 codes carries a route or its own code', () => {
+    // ⚠️ 237 → 238 on 2026-12-02: `customer.owner.transfer` (owner decisions 185/187).
+    expect(PERMISSION_CATALOGUE.length).toBe(238);
     const latinWord = /[A-Za-z]{2,}/;
     const offenders: string[] = [];
     for (const entry of PERMISSION_CATALOGUE) {

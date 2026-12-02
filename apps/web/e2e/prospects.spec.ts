@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { EMPTY_LEAD_PIPELINE } from "./support/leads-pipeline-fixture";
 
 const ME_BASE = {
   id: "user-1",
@@ -27,18 +28,26 @@ async function mockAuth(page: Page, roles: string[], languagePreference: "AR" | 
   );
 }
 
+/*
+ * 🔴 A `LeadPipelineRow`, NOT THE OLD `Lead` — owner message 66 §3 changed what `GET /leads`
+ * returns, and the row carries `ownerName`, `daysInStage`, `stale` and `disqualificationReason`
+ * where it used to carry contact details. ⚠️ `ownerName` is what makes the row «mine» for the
+ * row-action gate, so without it the «Convert to prospect» button this test clicks never renders.
+ *
+ * ⛔ The contact fields are dropped rather than kept: they are the DETAIL screen's, and a list
+ * carrying a lead's phone number would be contact details on a screen whose question is «whose
+ * turn is it».
+ */
 const QUALIFIED_LEAD = {
   id: "lead-1",
   fullName: "Ready Trading Co. Contact",
   source: "referral",
   ownerUserId: "user-1",
+  ownerName: "Sales Officer",
   status: "QUALIFIED",
-  contactPhone: null,
-  contactEmail: null,
-  marketingConsentGranted: false,
-  firstContactAt: "2026-01-01T00:00:00.000Z",
-  createdAt: "2026-01-01T00:00:00.000Z",
-  updatedAt: "2026-01-01T00:00:00.000Z",
+  daysInStage: 3,
+  stale: false,
+  disqualificationReason: null,
 };
 
 const PROSPECT = {
@@ -63,8 +72,31 @@ test("clicking Convert to prospect on a QUALIFIED lead navigates to the qualific
   page,
 }) => {
   await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
-  await page.route("http://localhost:4000/leads", (route) =>
-    route.fulfill({ status: 200, json: [QUALIFIED_LEAD] }),
+  /*
+   * 🔴 THE PIPELINE ENVELOPE, NOT A BARE ARRAY. Owner message 66 §3 changed this read's shape, and
+   * this spec went on sending `[QUALIFIED_LEAD]` — so `/leads` threw and the «Convert to prospect»
+   * button never rendered, which read as a removed control rather than a crashed screen.
+   *
+   * ⚠️ `stageCounts` IS SPELLED OUT, and `QUALIFIED: 1` matters: the stage strip reads the count
+   * per stage, and the row below is QUALIFIED. A zero there would be a strip disagreeing with its
+   * own table, which is the one thing decision 166 ruling 7 puts the counts on the server to stop.
+   */
+  /*
+   * 🔴 A GLOB, NOT AN EXACT PATH: `listLeadPipeline` always sends `?stage=…`, so the bare path
+   * matched nothing and the rows never arrived. ⚠️ The by-id route below is registered AFTER this
+   * one on purpose — Playwright prefers the LAST matching handler, which is what keeps
+   * `/leads/lead-1` answering ONE record rather than the envelope.
+   */
+  await page.route("http://localhost:4000/leads**", (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        ...EMPTY_LEAD_PIPELINE,
+        items: [QUALIFIED_LEAD],
+        total: 1,
+        stageCounts: { ...EMPTY_LEAD_PIPELINE.stageCounts, QUALIFIED: 1 },
+      },
+    }),
   );
   // §A item 8 — the destination reads the lead BY ID now, so the single-record route has to be
   // mocked. ⚠️ Named with the exact id rather than a wildcard: a glob over the leads path would

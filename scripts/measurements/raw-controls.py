@@ -73,7 +73,20 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # ⟶ SCREEN 417 -> 410 the same day. Seven one-click irreversible acts became `ConfirmButton`
 #   (message 65 §2), and each one took a raw `<button>` with it. The ratchet is tightened in the
 #   commit that earned it, which is the only way a ratchet means anything.
-SCREEN_BUDGET = 410
+#
+# ⟶ SCREEN 410 -> 408 on 2026-12-02 (message 66 §3). TWO of the three are `LeadPipelineBoard.tsx`,
+#   the five-column leads board owner decision 166 replaces by name; it stopped being imported the
+#   moment `/leads` wore the `Pipeline` piece, and a dead component is where a reader goes looking
+#   for the screen they are on. The third is the lead intake form's submit, now `Button`.
+#   ⚠️ The fall is NOT a sweep: it is one screen adopting the piece, and the two raw buttons left
+#   the tree with the component that held them.
+# ⟶ SCREEN 408 -> 407 on 2026-12-02 (message 66 §4): `/claims`' 32 row CARDS were 32 raw
+#   `<button>`s rendered from one site, and the queue is a `Table` under a stage strip now — the
+#   row opens through the piece's own name control and a `Button`. ⚠️ One site, so the figure moves
+#   by one however many rows the office has.
+# ⟶ SCREEN 407 -> 406 on 2026-12-02 (message 66 §5): `/dashboards/executive`'s «apply filters»
+#   submit is `Button` now, with the whole filter strip on the design source's 12-column grid.
+SCREEN_BUDGET = 406
 UI_BUDGET = 11
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button

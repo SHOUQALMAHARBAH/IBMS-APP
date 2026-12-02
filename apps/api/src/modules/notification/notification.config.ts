@@ -77,6 +77,21 @@ export const NOTIFICATION_KINDS = [
   'claim_new',
   'policy_awaiting_check',
   'recommendation_awaiting_disclosure',
+  /*
+   * 🔴 OWNER DECISIONS 185/187 — A BOOK MOVED TO THIS READER, AND IT IS THE FIRST SOURCE IN THIS
+   * FILE THAT IS AN **EVENT** RATHER THAN A STANDING STATE.
+   *
+   * Every other kind is a live count of work that still needs doing, and it disappears when the
+   * work is done. A transfer is finished the moment it happens: there is nothing left to count.
+   * ⟶ `OwnerTransfer.acknowledgedAt` is what makes it derivable at all — the one nullable column
+   *   that turns «has this reader seen it» into a query, which this file's own header says the
+   *   bell otherwise cannot answer («no cross-device read/unread state»).
+   *
+   * ⛔ AND IT IS THE NEW OWNER'S ALONE, which is §7's instruction and her ruling 3's wording
+   * («يُشعَر الموظف الجديد»). It needs no permission for the same reason the reader's own
+   * assigned service requests need none: the count is scoped to their own user id.
+   */
+  'owner_transfer_received',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

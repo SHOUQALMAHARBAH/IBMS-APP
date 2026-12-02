@@ -17,9 +17,13 @@ That report closed with the sentence this script exists to answer:
 
 ⟶ AND THE FIFTEENTH ARRIVED ON 2026-12-01: `GET /home` (owner decision 182 ruling 1). It IS
 self-service, by the same argument `GET /notifications` makes, and the sentence above is what made
-that a DECLARATION with a reason rather than a number nobody reconciled. The figure is 15 now; the
+that a DECLARATION with a reason rather than a number nobody reconciled. The figure is 16 now; the
 paragraph is kept as written because the 14 is the measurement it was taken from, and a figure's
 unit includes the date it was taken.
+
+⟶ AND THE SIXTEENTH ARRIVED ON 2026-12-02: `POST /owner-transfers/acknowledge` (owner decisions
+185/187). It is the narrowest of the sixteen — it takes no argument — and its reason is at its
+own line below.
 
 Nothing counted them. So a new handler written with no decorator at all — the easiest mistake in a
 NestJS controller, because it compiles, serves and looks finished — joined the fourteen in silence.
@@ -241,6 +245,20 @@ DECLARED_SELF_SERVICE: dict[str, str] = {
     # decision 131 creates (a new office holds `OFFICE_ADMINISTRATOR` and nothing else), which is
     # the one screen a person reaches before they can reach any other.
     "modules/home/home.controller.ts:forUser": "the caller's OWN home screen (owner decision 182 ruling 1) — and the filtering is per SOURCE inside `home.service.ts`, on the permission guarding each source's own screen, exactly as `GET /notifications` does. ⛔ No permission code exists for it: owner message 65's standing rule for §4-§5 is that every new read is guarded by the permission the record's own screen already needs",
+    # AND A SIXTEENTH ON 2026-12-02 — owner decisions 185/187's «نقل» acknowledgement.
+    #
+    # ⚠️ 15 -> 16, AND THE ARGUMENT IS NARROWER THAN THE FIFTEENTH'S RATHER THAN WIDER. The home
+    # route needed a paragraph because its CONTENT is gated source by source; this one takes no
+    # argument at all. `OwnerTransferRepository.acknowledgeAllFor` puts the caller's own id in its
+    # `where` and the handler reads it from `@CurrentUser()`, so there is no shape of call by which
+    # one person acknowledges another's notification — the same structural reason
+    # `company-record.controller.ts:ownRecord` is declared («there is no `:id`»).
+    #
+    # ⛔ AND GATING IT WOULD BE THE DEFECT, measured rather than asserted: the one code message 66
+    # mints is held by BRANCH_DEPARTMENT_MANAGER in the demo seed, and the readers this
+    # notification is FOR are the officers a book moves TO. A gate here would mean the only people
+    # able to clear the bell are the ones who never receive it.
+    "modules/transfer/transfer.controller.ts:acknowledge": "marks the caller's OWN «نقل» notifications as seen (owner decisions 185/187) — the route takes NO argument, and `acknowledgeAllFor` has the caller's own id in its `where`, so it cannot be asked about another person at all",
 }
 
 

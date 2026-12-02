@@ -11,7 +11,10 @@ in `ibms-brain/`, not this README.
 
 **Status:** infrastructure scaffold (Part A + Part B), plus the first Part C business
 modules — **Domain A, Processes 1–10**: Lead Management (#1 — create/list/filter,
-`LeadStatus` transition, an intake-form + pipeline-board screen), Prospect Management (#2
+`LeadStatus` transition, and since 2026-12-02 the owner's own **«المسار» pipeline** — a stage
+strip with server counts, one paged table, an office-set «راكد» mark, a stage-history side
+panel and the intake form inside it, replacing the five-column board (decisions 166 · 167/15 ·
+184)), Prospect Management (#2
 — convert a qualified Lead, capture its qualification profile, a profile screen), Customer
 Acquisition/Onboarding (#3-4 — individual/corporate Customer creation, UBO capture, KYC
 lifecycle with sanctions screening (real lists; PEP and pre-transaction screening are
@@ -335,6 +338,14 @@ already give).
   FIGURE IS STATED SO THE NEXT READER CAN CHECK IT RATHER THAN TRUST IT: 21 bare amounts
   across FIVE of the seven dashboards** — executive 4, financial 9,
   insurer-employee-performance 2, sales 3, kpi-dashboard 3 — now go through `formatMoney`.
+  **AND `/dashboards/executive` WAS COMPOSED AGAINST `docs/design-system/components/
+  ExecutiveDashboard` ON 2026-12-02 (message 66 §5)** — a hero `KpiTile`, two supporting
+  tiles, a `Ring` beside a ranked `BarList` and a `SegmentedBar`, on the 12-column grid.
+  ⛔ **The same eleven figures and the same queries**, each rendered exactly once and
+  asserted by count; and each now carries its OWN «كما في …» clause from the api's
+  `metricScope`, five of whose eleven entries are DERIVED from the sales and policy
+  dashboards' own declarations. ⚠️ `scripts/measurements/dashboard-period-honesty.py`
+  reads `MIXED / per-figure` for it now, and its report-only list fell from 7 screens to 6.
   **⛔ The other two are not an oversight**: `/dashboards/compliance` and
   `/dashboards/policy` render no money at all, and `/dashboards/claims` already formatted
   all eight of its amounts. ⚠️ AND THE COUNTS ARE DELIBERATELY NOT ROUTED THROUGH IT —
@@ -439,7 +450,13 @@ already give).
 `features/` (web) and `controllers/`, `services/` (api) are still empty scaffolding — no
 feature has needed them over its own `modules/` subfolder yet. `modules/`/`repositories/`
 (api) and `lib/`/`components/` (web) now also carry the first real business features (Lead
-Management — `apps/api/src/modules/lead/`, `apps/web/app/(app)/leads/`; Prospect
+Management — `apps/api/src/modules/lead/`, `apps/web/app/(app)/leads/`, with the office's own
+«راكد» threshold in `apps/api/src/modules/office-settings/`; Claims — the queue at
+`apps/web/app/(app)/claims/` wears the same «المسار» piece since 2026-12-02 (decision 187
+ruling 4), with its stages derived from `WORKFLOW_TRANSITIONS.Claim`; the needs assessment's
+and the RFQ's own RECORD FILES at `apps/web/app/(app)/needs-assessments/[id]/` and
+`apps/web/app/(app)/rfqs/[id]/` since 2026-12-02 (message 66 §6), with the breadcrumb's record
+trail in `apps/web/components/app/record-trail.tsx`; Prospect
 Management — `apps/api/src/modules/prospect/`, `apps/web/app/(app)/prospects/`; Customer
 Acquisition/Onboarding — `apps/api/src/modules/customer/`,
 `apps/web/app/(app)/customers/`; Needs Assessment + minimal Risk Profile —
@@ -576,6 +593,66 @@ also copy the relevant lines into `apps/web/.env.local` if you're not using
 docker compose up --build
 ```
 
+## Transferring a customer, lead or prospect to another employee
+
+«نقل العميل لموظف آخر» — **owner decisions 185 and 187**, and the **one permission code**
+message 66 minted: `customer.owner.transfer`. Its Arabic name and description are both the
+owner's, and `apps/web/lib/admin/permission-names.test.ts` slices both from
+`docs/decision-187-transfer-details-and-claims-first.md` at test time, so neither can be edited
+in the catalogue.
+
+`POST /owner-transfers/:kind/:id` with `{ toUserId, reason }`, plus a `GET` on the same path for
+the record's transfer history. **One code, one button, one route pair for all three records** —
+her ruling 2 («صلاحية واحدة وزرّ واحد بالشكل نفسه»). The button is
+`apps/web/components/transfer/TransferOwnerAction.tsx` and it is on `/customers/[id]`,
+`/leads/[id]` and `/prospects/[id]`.
+
+Five things to know before changing it:
+
+1. **Nothing is copied and nothing is deleted, and that needed no code at all.** Her ruling 3's
+   «كل ما للعميل ينتقل معه» falls out of `rbac-visibility.util.ts` reading
+   `Customer.ownerUserId`: every record hanging off a customer resolves its visibility through
+   that one column, so moving it moves the opportunities, quotations, policies, claims and
+   documents **in the same statement**. ⛔ **Do not walk the tree and re-stamp children** — that
+   is a second answer to «whose file is this», and the day the two disagree the record is visible
+   to one officer in the list and another in the file.
+
+2. **The prospect's column is `salesOwnerUserId`, not `ownerUserId`.**
+   `apps/api/src/modules/transfer/transfer.config.ts`'s `OWNER_COLUMN` is a total `Record` over
+   the enum, so a fourth record kind is a compile error there rather than a transfer that
+   silently does nothing. A path built as `${kind}.ownerUserId` would compile and fail at runtime
+   on one of three paths — the quietest of the three, because the other two keep working.
+
+3. **«That employee is in another office» and «there is no such employee» are ONE answer, on
+   purpose.** `OwnerTransferRepository.target` reads through the tenant-scoped client, so a
+   foreign user is simply absent. Telling the two apart would be an **existence oracle for user
+   ids in other offices**, against §4.10.4's rule that one office administrator must not learn
+   another office exists. ⛔ Do not reach for `runUnscoped` to "improve" the message.
+
+4. **The grant is the demo office's, and it is BRANCH_DEPARTMENT_MANAGER alone.** Decision 131:
+   it lands with no role in any real office. Measured over the twelve seeded roles, exactly two
+   hold all four reads this act implies (`customer.all-owners.read`, `lead.all-owners.read`,
+   `customer.360-view.read`, `prospect.read`) — the manager and EXECUTIVE_MANAGEMENT — and the
+   second is **not** granted, on decision 181 ruling 1's precedent that a grant with no word
+   behind it does not ship.
+
+5. **The bell item is the first EVENT source in a derived bell, which is why it needed a
+   column.** There is no `Notification` table and every other source is a live count that
+   disappears when the work is done; a transfer is finished the moment it happens, so
+   `OwnerTransfer.acknowledgedAt` is what makes «has this reader seen it» a query at all. It is
+   `severity: 'warning'` and not `'action'` — nothing the reader *does* removes it — and its
+   `href` is **home**, because one code moves three record kinds and the payload is a count, so
+   it cannot say which. `POST /owner-transfers/acknowledge` is the **sixteenth** declared
+   self-service route and the narrowest: it takes no argument at all. ⛔ **Gating it would be the
+   defect**, not the safe choice: the code above is a manager's, and the readers this
+   notification is *for* are the officers a book moves to.
+
+The audit row is `AuditAction.TRANSFER`, a value added for the reason `DISCARD` and `DEACTIVATE`
+were each added: a transfer recorded as an `UPDATE` cannot be told apart from a change of address
+in a filtered trail, and «to whom did this customer belong, and why did they move» is a question
+asked by filtering.
+
+
 ## The home screen
 
 `GET /home` (owner decisions 182 and 183) is the one read behind «شغلي اليوم», the figures and
@@ -584,9 +661,81 @@ shape and the same reason as `GET /notifications`: a home screen that 403s for m
 home screen, so `apps/api/src/modules/home/home.config.ts` names the permission guarding each
 source's own screen and `HomeService` filters on them BEFORE any query runs. ⛔ **No permission
 code was minted for it**; every code that config names gates a shipped screen today, and the route
-is DECLARED in `scripts/measurements/unguarded-routes.py` (the figure there is 15 now, not 14).
+is DECLARED in `scripts/measurements/unguarded-routes.py` (the figure there is **16** now, not
+14 — the sixteenth is `POST /owner-transfers/acknowledge`, below).
 
 Three things to know before changing it:
+
+0. **A SOURCE'S SCOPE IS THE SOURCE'S OWN, AND IT IS MEASURED** — owner message 66 §8.
+   `home.config.ts` carries a `scope` per source, and the rule is that **each one asks exactly
+   the question its own screen asks**:
+
+   | source | scope | why, measured |
+   |---|---|---|
+   | the four decision-182 pipeline rows | `mine` | always the reader's own customers |
+   | `claim_open` | `all-owners` | `canReadAllClaimOwners`, the same branch `/claims` takes |
+   | `policy_awaiting_check` | `all-owners` | `canReadAllPolicyOwners`, the same branch `/policies` takes |
+   | `complaint_open` | `office` | `complaint.service.ts` mentions `ownerUserId` **zero** times |
+   | `dsr_open` | `office` | that screen has no owner filter — **and `customerId` is NULLABLE** |
+   | `collection_overdue` | `office` | the receivables ledger is the office's, not a salesperson's |
+
+   ⛔ **Do not "simplify" this to one rule.** Read literally, §8's own sentence («mine where the
+   record hangs from a customer») makes all five mine-scoped, because all five carry `customerId`
+   directly — and `scripts/measurements/home-source-ownership.ts` measured what that would mean:
+   **3 holders of `policy.check` own 0 customers, and 8 holders of the invoice codes own 0.**
+   That is not a seed artefact: `maker-checker-segregation.md` exists so that the person who reads
+   a policy's quality check is *not* the person who placed it. Two figures would have read zero
+   forever for exactly the people who hold their code — decision 170's empty-beneath-its-own-gate
+   defect arriving as a number, and a zero is its quietest form because it looks like good news.
+
+   Measured 2026-12-02 by `npm run check:css-properties`, which reads every declaration in
+   `globals.css` and every bare `var(--x)` in the product:
+   ⚠️ **`--space-6`, `--space-8`, `--space-10` and `--space-12` DO NOT EXIST.** `globals.css` deletes them and says why; a bare
+   `var(--space-6)` drops the whole declaration, which is exactly what happened to the pipeline's
+   busy spinner in this message until that gate named the file and line. The scale has **five**
+   steps, and the gate is what keeps that sentence true rather than this paragraph.
+
+   The property that matters: a home figure can never be **wider** than the screen it links to
+   (which would leak) and never **narrower** (which would say «nothing is waiting» beside a screen
+   full of rows). `home-role-coverage.spec.ts` prints the twelve-role table and asserts the four
+   §8 names in **both** directions — that they see their work now, and that none of them reached
+   any pre-§8 source, so «they see it now» cannot pass against a home screen that showed everybody
+   everything.
+
+   ⚠️ And «open» is **derived** from `WORKFLOW_TRANSITIONS` for claims, complaints and DSRs — a
+   status with no outgoing edge is terminal. ⛔ Never a hand-written list: that is message 57's
+   `OPEN_INVOICE_STATUSES` defect, where a new enum member is treated as closed by default and its
+   rows vanish from the screen with nothing failing. `policy_awaiting_check` is the one exception
+   and it is stated at the method: «awaiting a check» is not «not terminal», because `ACTIVE` and
+   `DELIVERED` are both non-terminal and both past the check.
+
+   🔴 **AND `GET /leads` IS A PAGED ENVELOPE WITH A QUERY STRING, WHICH IS A PLAYWRIGHT TRAP.**
+   `listLeadPipeline` always sends `?stage=…`, so a spec routing the EXACT path
+   `http://localhost:4000/leads` matches NOTHING and the rows never arrive — a table that looks
+   like it rendered empty. And a fixture answering `[]` makes the screen THROW, which unmounts the
+   whole tree **including the app shell**: measured 2026-12-02, that produced 43 failures across
+   ten spec files, every one of them reading as a missing `<nav>` landmark or a dead control, in
+   files named after the shell rather than after `/leads`. ⟶ Use
+   `e2e/support/leads-pipeline-fixture.ts`, which is the one home for that shape.
+
+   🔴 **AND `as LeadBody[]` ON THAT BODY IS A CAST, NOT A CHECK.** Three api e2e specs read the
+   old array shape and threw at `.every` / `.find` — `tsc` cannot see it, exactly as it cannot see
+   `apiGet<T>` on the web side. ⚠️ And a spec wanting a CONVERTED or DISQUALIFIED lead must read
+   `GET /leads/:id`: the list defaults to «كل المفتوحين», which excludes every terminal stage by
+   construction.
+
+   🔴 **AND AN e2e THAT WRITES TO `OwnerTransfer` OR `LeadStageTransition` MUST DISABLE THEIR
+   APPEND-ONLY TRIGGER TO CLEAN UP.** Both raise P0001 on a DELETE, by design and proven in their
+   own migrations. Measured 2026-12-02: one unguarded `deleteMany` in a teardown threw on the
+   hook's first statement, so `removeSecondOffice` never ran, the fixture office leaked, and **65
+   spec files** then failed at `createTestApp` with four different error strings. ⟶ Disable, delete,
+   re-enable — the pattern `lead-pipeline.e2e-spec.ts` already uses — and put `app.close()` FIRST.
+
+   🔴 **AND THE `QUALIFIED` ROW'S NEXT STEP NAVIGATES, IT DOES NOT POST.**
+   `LeadService.transition` refuses `CONVERTED_TO_PROSPECT` by design — `POST /prospects` is the
+   only legal path, because the move must also create the `Prospect` row — so a uniform
+   post-the-next-transition button hands the reader a 422. The button opens
+   `/prospects/new?leadId=…`, and ⛔ the lead's NAME does not travel in the query string.
 
 1. **«Mine» is `Customer.ownerUserId`** (decision 183 ruling 1), reached through each record's own
    chain — there is no owner column on `Opportunity` and none is added. It is the **User** id,

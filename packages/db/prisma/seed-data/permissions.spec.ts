@@ -164,6 +164,18 @@ describe("permission grid — every code is independent and traceable", () => {
        * time after this ships should see that a row appeared, whoever already holds it.
        */
       "commission-rate.read",
+      /*
+       * 🔴 AND ONE MORE ON 2026-12-02, WHICH IS THE FIRST CODE WHOSE MARK CARRIES THE WHOLE
+       * WEIGHT OF DECISION 131.
+       *
+       * `customer.owner.transfer` (owner decisions 185 and 187) reaches ONE role in the DEMO
+       * office and no role in any real one. Message 64 measured that EIGHT OF EIGHT migrations
+       * which ever added a permission also back-filled its grant — so no shipped code has yet
+       * closed a button somebody was already pressing. This one grants nothing, which means the
+       * «جديدة» mark and the bell notification are the ONLY way an office learns the control is
+       * there. ⛔ Do not pre-grant it.
+       */
+      "customer.owner.transfer",
       "declared-act.article-15-d.declare",
       "legal-value.declare",
       "legal-value.read",

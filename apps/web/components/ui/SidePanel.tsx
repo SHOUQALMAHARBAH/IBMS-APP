@@ -77,12 +77,29 @@ export function SidePanel({
     if (!open) return;
     returnTo.current = document.activeElement;
     /*
-     * FOCUS LANDS ON THE FIRST FIELD. ⚠️ `FOCUSABLE` lists the form controls BEFORE `button`
-     * deliberately, and `querySelector` returns the first match in DOCUMENT order rather than
-     * selector order — so this takes the first focusable node of any kind, which in a form panel
-     * is the first field. The ordering in the string documents intent; the DOM decides.
+     * FOCUS LANDS ON THE FIRST FIELD — AND 🔴 IT DID NOT UNTIL MESSAGE 66 §3 WIRED THIS PANEL.
+     *
+     * The previous version read `panel.current?.querySelector(FOCUSABLE)` and argued that
+     * `FOCUSABLE` listing the form controls before `button` documented the intent while «the DOM
+     * decides». The DOM does decide — and it decided the other way: the CLOSE button sits in the
+     * panel HEAD, which precedes the children, so the first focusable node in document order is
+     * always that button. ⟶ Focus landed on «close» every time, which is the behaviour this
+     * file's own header argues AGAINST in as many words: *«a dialog asks a question; a panel takes
+     * dictation»*.
+     *
+     * ⚠️ NOBODY CAUGHT IT BECAUSE NO SCREEN USED THE PANEL. It shipped in message 65 §2 as one of
+     * the five pieces decision 186 ruling 1 then put on real screens, and the first keyboard test
+     * against a real panel failed on exactly this. **A comment asserting behaviour that no caller
+     * exercises is a claim, not a fact.**
+     *
+     * ⟶ So the content is asked FIRST and the whole panel only as a fallback — which is right for
+     *   a read-only panel with no fields in it, where the close button genuinely is the only
+     *   place focus can go.
      */
-    const first = panel.current?.querySelector<HTMLElement>(FOCUSABLE);
+    const content = panel.current?.querySelector<HTMLElement>('[data-side-panel-content]');
+    const first =
+      content?.querySelector<HTMLElement>(FOCUSABLE) ??
+      panel.current?.querySelector<HTMLElement>(FOCUSABLE);
     (first ?? panel.current)?.focus();
     return () => {
       const back = returnTo.current;
@@ -142,7 +159,11 @@ export function SidePanel({
           </Button>
         </div>
         <div style={sidePanelInner}>
-          <div style={sidePanelScroll}>{children}</div>
+          {/* Named so the focus effect above can ask the CONTENT for its first field rather than
+              taking the head's close button, which precedes it in document order. */}
+          <div style={sidePanelScroll} data-side-panel-content="">
+            {children}
+          </div>
           {footer ? (
             <div
               style={sidePanelFooter}

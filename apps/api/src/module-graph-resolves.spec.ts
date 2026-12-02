@@ -7,6 +7,15 @@ import { KeyRegistryService } from './modules/security/key-registry.service';
 import { CustomerController } from './modules/customer/customer.controller';
 import { OpportunityController } from './modules/opportunity/opportunity.controller';
 import { RecordFileService } from './modules/customer/record-file.service';
+import { LeadService } from './modules/lead/lead.service';
+import { OfficeSettingsController } from './modules/office-settings/office-settings.controller';
+import { OfficeSettingsService } from './modules/office-settings/office-settings.service';
+import { TransferController } from './modules/transfer/transfer.controller';
+import { TransferService } from './modules/transfer/transfer.service';
+import { OwnerTransferRepository } from './repositories/owner-transfer.repository';
+import { NotificationService } from './modules/notification/notification.service';
+import { NeedsAssessmentController } from './modules/needs-assessment/needs-assessment.controller';
+import { RfqController } from './modules/rfq/rfq.controller';
 
 /**
  * THE WHOLE Nest DI GRAPH RESOLVES — AND NOTHING IN THIS REPOSITORY ASSERTED THAT BEFORE.
@@ -105,6 +114,97 @@ describe('the application module graph', () => {
      */
     expect(
       moduleRef.get<RecordFileService>(RecordFileService, { strict: false }),
+    ).toBeDefined();
+
+    await moduleRef.close();
+  }, 60_000);
+  it('⚠️ and message 66’s own new pieces resolve, named individually', async () => {
+    /*
+     * THE SAME NON-VACUITY, FOR THIS MESSAGE'S WORK. Every one of these is a module edit of
+     * exactly the shape that stopped the api starting last time:
+     *
+     *   * `LeadService` grew TWO new constructor arguments (`UserRepository` for «الموظف
+     *     المسؤول» by name, `OrganizationRepository` for the «راكد» threshold), and `LeadModule`
+     *     had neither. ⛔ Importing `AuthModule` for the first would have left the second
+     *     unresolvable — a Nest import is not transitive, and it is not transitive per-provider
+     *     either.
+     *   * `OfficeSettingsModule` is a brand-new module in `AppModule`'s imports; a module that
+     *     is written and not registered is a route that 404s with every test green.
+     *   * `TransferModule` is §7's brand-new module — and the sharper half is that
+     *     `NotificationService` grew a FOURTH constructor argument
+     *     (`OwnerTransferRepository`) for the «نقل» bell item. That repository is provided by
+     *     `TransferModule` and EXPORTED by it; `NotificationModule` imports the MODULE, which is
+     *     the only shape that works — `OrgContextModule` being `@Global()` taught the rule a
+     *     global module shares exactly its exports, and nothing here is global at all.
+     *
+     * Resolved BY TOKEN, so a provider that is declared but unreachable from the graph fails
+     * here rather than looking present.
+     */
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PrismaService)
+      .useValue({ $connect: () => undefined, $disconnect: () => undefined })
+      .overrideProvider(KeyRegistryService)
+      .useValue({})
+      .compile();
+
+    expect(
+      moduleRef.get<LeadService>(LeadService, { strict: false }),
+    ).toBeDefined();
+    expect(
+      moduleRef.get<OfficeSettingsService>(OfficeSettingsService, {
+        strict: false,
+      }),
+    ).toBeDefined();
+    expect(
+      moduleRef.get<OfficeSettingsController>(OfficeSettingsController, {
+        strict: false,
+      }),
+    ).toBeDefined();
+
+    /*
+     * ⚠️ AND §6's TWO RECORD-FILE CONTROLLERS. Neither module needed an edit — both already
+     * import `CustomerModule`, which EXPORTS `RecordFileService` — and that is exactly the kind
+     * of claim that is true until it is not: `NeedsAssessmentModule` imports it for
+     * `CustomerRepository` and `RfqModule` for its own reasons, so a future tidy-up that dropped
+     * the import for being «unused» would break a route and nothing else would say so.
+     *
+     * ⛔ ONE instance, reached from three modules: a second provider would compile and would give
+     * each file its own `PermissionsService`, whose 60-second cache would miss the
+     * `invalidateCache()` an administrator's write triggers — message 65 §1's recorded reason.
+     */
+    expect(
+      moduleRef.get<NeedsAssessmentController>(NeedsAssessmentController, {
+        strict: false,
+      }),
+    ).toBeDefined();
+    expect(
+      moduleRef.get<RfqController>(RfqController, { strict: false }),
+    ).toBeDefined();
+
+    /*
+     * §7's transfer, and the bell that consumes it.
+     *
+     * 🔴 `NotificationService` IS THE ONE THAT WOULD HAVE BROKEN THE api. Its controller is
+     * `@Public()`-adjacent and reached on every page load, so a missing provider there is a bell
+     * that 500s on every screen in the product — and the DI graph is the only thing that can say
+     * so: `tsc` is happy, the service's own spec builds it by hand with four stubs, and every
+     * `check:*` gate passed while message 65's api could not boot for exactly this reason.
+     */
+    expect(
+      moduleRef.get<TransferService>(TransferService, { strict: false }),
+    ).toBeDefined();
+    expect(
+      moduleRef.get<TransferController>(TransferController, { strict: false }),
+    ).toBeDefined();
+    expect(
+      moduleRef.get<OwnerTransferRepository>(OwnerTransferRepository, {
+        strict: false,
+      }),
+    ).toBeDefined();
+    expect(
+      moduleRef.get<NotificationService>(NotificationService, {
+        strict: false,
+      }),
     ).toBeDefined();
 
     await moduleRef.close();

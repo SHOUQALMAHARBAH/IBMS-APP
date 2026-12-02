@@ -158,6 +158,45 @@ export const COMMON = {
     // «الموظف المسؤول» is decision 183 ruling 4 — her own word, from the picture she approved.
     commonResponsibleEmployee: 'الموظف المسؤول',
 
+    /* ──────────────────────────────────────────────────────────────────────────────────────────
+     * «نقل العميل لموظف آخر» — OWNER DECISIONS 185 AND 187.
+     *
+     * ⛔ THE ACTION'S OWN NAME IS HERS. Message 66 §7 names the action «نقل العميل» in her own
+     * text, and decision 187 ruling 1 names the permission «نقل العميل لموظف آخر». The BUTTON
+     * takes the short one, because a button on a customer's own file does not have to say which
+     * kind of record it is on.
+     *
+     * ✍️ THE OTHER FOUR ARE ENGINEER-WRITTEN (decision 180 ruling 1), each recorded in
+     * `docs/arabic-written-by-engineer.md`. ⚠️ Two are DISABLED-BUTTON REASONS, which that ruling
+     * covers as error sentences: each names the one thing missing, because a single «أكمل
+     * الحقول» would make the reader guess which of two.
+     * ────────────────────────────────────────────────────────────────────────────────────────── */
+    commonTransferOwnerAction: 'نقل العميل',
+    /* The panel's own confirm. ⛔ NOT «نقل العميل» again — two buttons carrying one phrase on one
+     * screen is the duplication decision 153 ruling 1 removed, and a confirm that repeats the
+     * opener says nothing about what pressing it does now. */
+    commonTransferOwnerConfirm: 'انقل السجل',
+    commonTransferToEmployeeLabel: 'الموظف الجديد',
+    commonTransferNoEmployees: 'لا يوجد موظف آخر في هذا المكتب.',
+    commonTransferNeedsEmployee: 'اختر الموظف الجديد من القائمة.',
+    commonTransferNeedsReason: 'اكتب سبب النقل، عشرة أحرف على الأقل.',
+    commonTransferFailed: 'تعذّر نقل السجل — حاول مرة أخرى.',
+    /* ⚠️ The record has an owner by construction (the api refuses a transfer on one that does
+     * not), so this renders only while the SCREEN has not resolved the name — never as a claim
+     * that nobody is responsible. */
+    commonTransferOwnerUnknown: 'غير معروف',
+    /* «السبب» — SLICED from `discardReasonLabel` byte-identically. ⛔ Not that key reused: one key
+     * serving two screens is one key that cannot move (decision 169 ruling 1), and that one is
+     * named for a withdrawal. */
+    commonTransferReasonLabel: 'السبب',
+    /* ✍️ ENGINEER-WRITTEN (decision 180 ruling 1). ⚠️ «سجلّ التنقّلات» is HER phrase (message 66
+     * §3) and it is about STAGES there; this one is about the responsible employee, so it is a
+     * different heading rather than that key reused on a different fact. */
+    commonTransferHistoryHeading: 'سجلّ نقل المسؤولية',
+    /* '—' where a name could not be resolved. ⛔ SLICED from `insDetailEmptyField`, which is the
+     * character this product already uses for an absent field value. */
+    commonEmptyField: '—',
+
     /* ---- HERS, SLICED FROM A SHIPPING STRING ---- */
     // «هذا الشهر» ← `kpiCommissionThisMonth` «عمولة هذا الشهر (دينار أردني)».
     commonThisMonth: 'هذا الشهر',
@@ -546,6 +585,17 @@ export const COMMON = {
     commonStartNew: 'Start new',
     commonNextStep: 'Next step',
     commonResponsibleEmployee: 'Responsible employee',
+    commonTransferOwnerAction: 'Transfer customer',
+    commonTransferOwnerConfirm: 'Transfer the record',
+    commonTransferToEmployeeLabel: 'New responsible employee',
+    commonTransferNoEmployees: 'No other employee is in this office.',
+    commonTransferNeedsEmployee: 'Choose the new employee from the list.',
+    commonTransferNeedsReason: 'Write why it is moving, at least ten characters.',
+    commonTransferFailed: 'The record could not be transferred — try again.',
+    commonTransferOwnerUnknown: 'Unknown',
+    commonTransferReasonLabel: 'Reason',
+    commonTransferHistoryHeading: 'Transfer history',
+    commonEmptyField: '—',
     commonThisMonth: 'This month',
     commonCustomPeriod: 'Custom',
     commonPeriodFrom: 'From',

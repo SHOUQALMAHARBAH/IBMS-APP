@@ -26,6 +26,7 @@ import {
 } from '../../../../components/auth/auth-form.styles';
 import { formatDateTime } from '../../../../lib/i18n/format';
 import { DpoAssignmentSection } from '../../../../components/admin/DpoAssignmentSection';
+import { LeadStaleThresholdSection } from '../../../../components/admin/LeadStaleThresholdSection';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 /**
@@ -216,8 +217,16 @@ export default function DutySegregationPage() {
             {t('dutyModeReasonHint', { min: String(MODE_REASON_MIN_LENGTH) })}
           </p>
 
+          {/*
+            ⚠️ NAMED, because this screen holds THREE independent sections now — the mode, the DPO
+            designation and (owner message 66 §2) the «راكد» threshold — and each renders its own
+            error. A spec reaching for `main`'s `role="alert"` resolves to more than one, which is
+            what CI caught here as a strict-mode violation rather than as a wrong assertion.
+          */}
           {formError ? (
-            <ErrorState title={formError} />
+            <div data-duty-mode-section="">
+              <ErrorState title={formError} />
+            </div>
           ) : null}
           {saved ? (
             <p role="status" style={successStyle}>
@@ -248,6 +257,17 @@ export default function DutySegregationPage() {
         page cannot disagree about who may write.
       */}
       <DpoAssignmentSection canDeclare={canDeclare} />
+
+      {/*
+        🔴 OWNER DECISION 167/15 — the office's «راكد» threshold for the leads pipeline.
+
+        A THIRD office-wide setting on this screen, and it is the LEAST related of the three. The
+        component's own docblock carries the measurement that put it here rather than on decision
+        138's office-values screen (not built, both its codes at zero grants) or on the leads
+        screen itself (OFFICE_ADMINISTRATOR does not hold `lead.list.read`). ⚠️ Reported as a
+        stated judgement rather than presented as the obvious home.
+      */}
+      <LeadStaleThresholdSection canDeclare={canDeclare} />
     </main>
   );
 }

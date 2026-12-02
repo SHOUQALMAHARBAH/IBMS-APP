@@ -65,6 +65,11 @@ export const ENUMS = {
     // them. Written by the engineer only in the sense of being placed here; the words are hers.
     auditActionDeactivate: 'تعطيل',
     auditActionReactivate: 'إعادة تفعيل',
+    // OWNER DECISIONS 185/187 — the FIRST WORD of her own ratified permission name «نقل العميل
+    // لموظف آخر», which is the verbal noun this column's register is built from: «إنشاء»,
+    // «تعديل», «سحب», «تعطيل». ⛔ Not a composition — one word of hers, standing where every
+    // other row stands one word.
+    auditActionTransfer: 'نقل',
     // ClaimStatus
     claimStatusNotified: 'مُبلَّغ عنها',
     claimStatusRegistered: 'مسجّلة',
@@ -415,6 +420,7 @@ export const ENUMS = {
     auditActionAccessWindowExpired: 'Access window expired',
     auditActionDeactivate: 'Deactivated',
     auditActionReactivate: 'Reactivated',
+    auditActionTransfer: 'Transferred',
     // ClaimStatus
     claimStatusNotified: 'Notified',
     claimStatusRegistered: 'Registered',

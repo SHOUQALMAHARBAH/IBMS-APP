@@ -730,3 +730,17 @@ export const homeCreateRowStyle: CSSProperties = {
   flexWrap: 'wrap',
   gap: 'var(--space-3)',
 };
+
+/**
+ * A record crumb that OPENS — owner message 66 §6.
+ *
+ * ⚠️ UNDERLINED ON HOVER ONLY, not always: a trail of four always-underlined links in a top bar
+ * reads as a sentence with every word emphasised. The colour is the rail's own `--nav-ink`
+ * rather than `--ink-brand`, because this sits on the navy bar and the brand ink is a
+ * content-surface token — the same measurement `check:raw-controls`' `CHROME_SITES` records for
+ * `Button`'s four variants.
+ */
+export const crumbLinkStyle: CSSProperties = {
+  color: 'var(--nav-ink)',
+  textDecoration: 'none',
+};

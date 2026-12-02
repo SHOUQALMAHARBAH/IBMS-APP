@@ -126,7 +126,16 @@ const CARRIED_ENGLISH_BUDGET = 214;
  * balance holds at 230 = 230 + 0 -- which is what makes this an approval that was RECORDED rather
  * than a list somebody tidied.
  */
-const OWNER_REVIEWED_COUNT = 234;
+/*
+ * 234 -> 235 ON 2026-12-02 — owner decision 187 ruling 1 states the transfer code's Arabic line
+ * IN HER OWN WORDS, so the reviewed count rises and `AWAITING_OWNER_REVIEW` stays at three.
+ *
+ * ⚠️ THAT IS THE DISTINCTION THIS PAIR OF FIGURES EXISTS FOR. Message 66 mints exactly one code;
+ * had the engineer written its line it would have gone in the list below and this number would
+ * NOT have moved. The balance (235 + 3 = 238) is what makes the choice visible rather than a
+ * matter of trust.
+ */
+const OWNER_REVIEWED_COUNT = 235;
 
 /**
  * The four lines an agent wrote. Each is a placeholder in HER register, not a reviewed line.

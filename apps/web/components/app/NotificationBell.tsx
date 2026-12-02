@@ -6,6 +6,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { formatNumber } from '../../lib/i18n/format';
 import {
   NOTIFICATION_LABEL_KEY,
+  acknowledgeOwnerTransfers,
   listNotifications,
   type NotificationFeed,
 } from '../../lib/notification/notification-api';
@@ -125,6 +126,28 @@ export function NotificationBell() {
       cancelled = true;
     };
   }, []);
+
+  /*
+   * 🔴 OWNER DECISIONS 185/187 — OPENING THE BELL IS WHAT ACKNOWLEDGES A TRANSFER.
+   *
+   * ⚠️ ONLY WHEN ONE IS ACTUALLY THERE, and that condition is load-bearing rather than tidy: a
+   * POST on every bell open would be a write on every page of the product for every reader, which
+   * is the same objection this file's own header makes to the bell returning rows.
+   *
+   * ⚠️ AND THE LIST IS NOT RE-READ AFTERWARDS — deliberately. The item stays on screen for as
+   * long as the reader has the panel open, which is the whole point: a line that vanished as they
+   * looked at it would be a notification they never got to read. It is gone on their next
+   * navigation, and `acknowledged` is ignored because the count is the server's to decide.
+   */
+  useEffect(() => {
+    if (!open) return;
+    if (feed?.items.some((i) => i.kind === 'owner_transfer_received')) {
+      acknowledgeOwnerTransfers().catch(() => {
+        // Silent, for the same reason a failed load is: the reader loses nothing but seeing the
+        // line once more, and a banner over every screen would be worse than that.
+      });
+    }
+  }, [open, feed]);
 
   useEffect(() => {
     if (!open) return;

@@ -96,6 +96,8 @@ function org(id: string, legalName = `Office ${id}`): Organization {
     dpoManagerCombinedReason: null,
     // OWNER DECISION 167/4 — the office's «print the commission rate» setting.
     showCommissionOnCustomerPaper: true,
+    // OWNER DECISION 167/15 — the office's «راكد» threshold for the leads pipeline, on her default.
+    leadStaleAfterDays: 10,
     // Part 4 — every office reads SEGREGATED unless it has declared otherwise, which is what the migration
     // left every existing one at. A fixture that omitted these would not compile, deliberately: the type is
     // the reminder that a new office-level setting has to be decided here rather than defaulted silently.

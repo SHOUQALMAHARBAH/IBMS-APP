@@ -144,4 +144,88 @@ export class RecordFileRepository {
     });
     return row?.customer.ownerUserId ?? null;
   }
+
+  /* ─────────────────────────────────────────────────────────────────────────────────────────────
+   * OWNER MESSAGE 66 §6 — the needs assessment's and the RFQ's own files (decision 182 ruling 8).
+   *
+   * ⚠️ EACH RESOLVES ITS CUSTOMER BY WALKING THE CHAIN THE SCHEMA REALLY HAS, which is message 65
+   * §5's recorded lesson: two of that batch's relation chains were wrong and both were caught by
+   * READING the schema rather than by a red run. ⟶ So each walk below names its own hops.
+   * ───────────────────────────────────────────────────────────────────────────────────────────── */
+
+  /**
+   * The customer a needs assessment belongs to — `NeedsAssessment → RiskProfile → Customer`.
+   *
+   * ⛔ THERE IS NO `NeedsAssessment.customerId`. The assessment hangs off a `RiskProfile`, which
+   * is the row that carries the customer; a reader expecting a direct column would write a query
+   * that does not compile, which is the safe direction. ⚠️ And the hop matters for scoping: the
+   * risk profile is the tenant-scoped row in the middle, so the customer this returns is always
+   * one in the caller's own office.
+   */
+  async customerOfNeedsAssessment(
+    needsAssessmentId: string,
+  ): Promise<string | null> {
+    const row = await this.prisma.client.needsAssessment.findUnique({
+      where: { id: needsAssessmentId },
+      select: { riskProfile: { select: { customerId: true } } },
+    });
+    return row?.riskProfile.customerId ?? null;
+  }
+
+  /**
+   * The opportunity and customer an RFQ belongs to — `RFQ → Opportunity → Customer`.
+   *
+   * ⚠️ BOTH IDS, IN ONE READ. The RFQ's file needs the opportunity for its own journey position
+   * and the customer for the «الموظف المسؤول» name, and asking twice would be two queries for
+   * one row's two columns.
+   */
+  async contextOfRfq(
+    rfqId: string,
+  ): Promise<{ opportunityId: string; customerId: string } | null> {
+    const row = await this.prisma.client.rFQ.findUnique({
+      where: { id: rfqId },
+      select: {
+        opportunityId: true,
+        opportunity: { select: { customerId: true } },
+      },
+    });
+    if (!row) return null;
+    return {
+      opportunityId: row.opportunityId,
+      customerId: row.opportunity.customerId,
+    };
+  }
+
+  /**
+   * How many insurers this RFQ went to — owner message 66 §6: *«The RFQ file shows the three
+   * insurers' replies»*.
+   *
+   * ⚠️ THE SHORTLIST, NOT THE REPLIES. `RFQInsurer` is one row per shortlisted company and
+   * carries that company's own status, so this count is «how many companies were asked» — which
+   * is the figure article 15/d is about and the one a reader of an RFQ opens it to check. ⛔ The
+   * count of REPLIES is `countQuotationsForRfq` below; a tab labelled «replies» showing the
+   * shortlist would be the two conflated, and message 64 §1.2's whole subject is that a
+   * shortlisted company is not a company that has been written to.
+   */
+  countInsurersForRfq(rfqId: string): Promise<number> {
+    return this.prisma.client.rFQInsurer.count({ where: { rfqId } });
+  }
+
+  /** The quotations that came BACK on this RFQ — the replies themselves. */
+  countQuotationsForRfq(rfqId: string): Promise<number> {
+    return this.prisma.client.quotation.count({ where: { rfqId } });
+  }
+
+  /**
+   * The insurance programmes a needs assessment produced.
+   *
+   * ⛔ `InsuranceProgram.needsAssessmentId` IS A DIRECT LINK — message 65 §5 recorded getting
+   * exactly this wrong by walking `riskProfile` instead, which counted every programme on the
+   * same risk profile rather than the ones this assessment produced.
+   */
+  countProgramsForNeedsAssessment(needsAssessmentId: string): Promise<number> {
+    return this.prisma.client.insuranceProgram.count({
+      where: { needsAssessmentId },
+    });
+  }
 }

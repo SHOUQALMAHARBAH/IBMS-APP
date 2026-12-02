@@ -73,6 +73,16 @@ const WORK_LABEL: Record<HomeWorkKind, TranslationKey> = {
   my_quotation_awaiting_comparison: 'homeWorkQuotationAwaitingComparison',
   my_needs_assessment_draft: 'homeWorkNeedsAssessmentDraft',
   my_customer_missing_consent: 'homeWorkCustomerMissingConsent',
+  /*
+   * OWNER MESSAGE 66 §8 — and the TOTAL `Record` demanded all five the moment the union grew,
+   * which is the mechanism that makes a new source without a word a build failure rather than a
+   * blank line in a work queue. Fifth time it has caught a missing word before a reader could.
+   */
+  claim_open: 'homeWorkClaimOpen',
+  complaint_open: 'homeWorkComplaintOpen',
+  dsr_open: 'homeWorkDsrOpen',
+  policy_awaiting_check: 'homeWorkPolicyAwaitingCheck',
+  collection_overdue: 'homeWorkCollectionOverdue',
 };
 
 const FIGURE_LABEL: Record<HomeFigureKind, TranslationKey> = {

@@ -10,6 +10,7 @@ import { AttachArticle15DEvidenceDto } from './dto/attach-article-15-d-evidence.
 import { ListRfqsQueryDto } from './dto/list-rfqs-query.dto';
 import { Article15DOptionsQueryDto } from './dto/article-15-d-options-query.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
+import { RecordFileService } from '../customer/record-file.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 
@@ -21,7 +22,11 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 @ApiTags('rfqs')
 @Controller('rfqs')
 export class RfqController {
-  constructor(private readonly rfqs: RfqService) {}
+  constructor(
+    private readonly rfqs: RfqService,
+    /* Owner message 66 §6 — the record-file read behind the counted tabs and the journey. */
+    private readonly recordFiles: RecordFileService,
+  ) {}
 
   @RequirePermissions('rfq.create')
   @Post()
@@ -162,6 +167,27 @@ export class RfqController {
    * `sla.policy.regulatory`, `sla.timer.pause`) hit the same set and say nothing about oversight of
    * a placement, so a reader of this gate would learn nothing true from them.
    */
+  /**
+   * `GET /rfqs/:id/file` — owner message 66 §6, decision 182 ruling 8.
+   *
+   * §6: *«The RFQ file shows the three insurers' replies»* — which is TWO tabs rather than one,
+   * because a shortlisted company is not a company that has answered (message 64 §1.2's whole
+   * subject).
+   *
+   * ⚠️ DECLARED BEFORE `@Get(':id')`, or `file` is parsed as an RFQ id.
+   *
+   * ⛔ GATED ON `rfq.read` ALONE, and NOT on this controller's `rfq.read` + `dashboard.compliance.
+   * view` any-of. That second code is on the detail read because a compliance reader needs the
+   * article 15/d figures; a record FILE is the working surface, and its tabs are gated on the
+   * screens their records live on. ⚠️ Narrower than the screen's own gate, deliberately — the
+   * opposite direction from decision 170, and stated rather than slipped in.
+   */
+  @RequirePermissions('rfq.read')
+  @Get(':id/file')
+  file(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.recordFiles.forRfq(user, id);
+  }
+
   @RequirePermissions('rfq.read', 'dashboard.compliance.view')
   @Get(':id')
   get(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {

@@ -19,6 +19,17 @@ export const HOME_WORK_KINDS = [
   'my_quotation_awaiting_comparison',
   'my_needs_assessment_draft',
   'my_customer_missing_consent',
+  /*
+   * OWNER MESSAGE 66 §8 — five more sources. ⚠️ THEIR NAMES DO NOT START `my_`, and that is
+   * information rather than a style choice: three of the five are OFFICE-WIDE and two ask their
+   * own screen's all-owners question, so a `my_` prefix would be a claim about scope that four of
+   * them cannot support. `home.config.ts` carries the measurement.
+   */
+  'claim_open',
+  'complaint_open',
+  'dsr_open',
+  'policy_awaiting_check',
+  'collection_overdue',
 ] as const;
 
 export type HomeWorkKind = (typeof HOME_WORK_KINDS)[number];

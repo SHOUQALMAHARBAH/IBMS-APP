@@ -101,6 +101,8 @@ export const ENUM_LABEL = {
      */
     DEACTIVATE: 'auditActionDeactivate',
     REACTIVATE: 'auditActionReactivate',
+    /* Owner decisions 185/187 — the responsible employee changed. */
+    TRANSFER: 'auditActionTransfer',
   } satisfies Labels<string>,
   // `BrokerLicenseStatus` IS GONE from here, with its column. It mapped `active | lapsed` — the
   // two-value marker that was the third of three answers to "is this office licensed". The office

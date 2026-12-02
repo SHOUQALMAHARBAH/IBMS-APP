@@ -5,11 +5,14 @@ import {
 } from '@nestjs/common';
 import { LeadService } from './lead.service';
 import type { LeadRepository } from '../../repositories/lead.repository';
+import type { OrganizationRepository } from '../../repositories/organization.repository';
+import type { UserRepository } from '../../repositories/user.repository';
 import type { AuditService } from '../audit/audit.service';
 import type { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { CreateLeadDto } from './dto/create-lead.dto';
 import { withDerivedPermissions } from '../../../test/fixtures/authenticated-user';
+import { LEAD_PIPELINE_PAGE_SIZE } from './lead.constants';
 
 function makeUser(overrides?: Partial<AuthenticatedUser>): AuthenticatedUser {
   return withDerivedPermissions({
@@ -23,7 +26,7 @@ function makeUser(overrides?: Partial<AuthenticatedUser>): AuthenticatedUser {
   });
 }
 
-function makeDeps() {
+function makeDeps(overrides?: { leadStaleAfterDays?: number }) {
   const create = vi
     .fn()
     .mockImplementation((input) =>
@@ -31,19 +34,71 @@ function makeDeps() {
     );
   const findById = vi.fn();
   const findMany = vi.fn().mockResolvedValue([]);
-  const leads = { create, findById, findMany } as unknown as LeadRepository;
+  const countMany = vi.fn().mockResolvedValue(0);
+  const countByStage = vi.fn().mockResolvedValue({});
+  const latestTransitionByLead = vi.fn().mockResolvedValue([]);
+  const historyFor = vi.fn().mockResolvedValue([]);
+  const recordTransition = vi.fn().mockResolvedValue(undefined);
+  const setDisqualificationReason = vi.fn().mockResolvedValue(1);
+  const leads = {
+    create,
+    findById,
+    findMany,
+    countMany,
+    countByStage,
+    latestTransitionByLead,
+    historyFor,
+    recordTransition,
+    setDisqualificationReason,
+  } as unknown as LeadRepository;
+
+  const displayNamesForUserIds = vi.fn().mockResolvedValue(new Map());
+  const users = { displayNamesForUserIds } as unknown as UserRepository;
+
+  const findOrg = vi.fn().mockResolvedValue({
+    id: 'org-1',
+    leadStaleAfterDays: overrides?.leadStaleAfterDays ?? 10,
+  });
+  const organizations = {
+    findById: findOrg,
+  } as unknown as OrganizationRepository;
 
   const record = vi.fn().mockResolvedValue(undefined);
   const audit = { record } as unknown as AuditService;
 
+  /*
+   * ⚠️ THE MOCK RUNS THE `sideEffect`, which is the whole reason the stage-history row is
+   * testable at all. A mock that merely resolved would leave every assertion about
+   * `recordTransition` green against a service that never passed a side effect — the
+   * recorded "a pin cannot see a call site" shape, one layer in.
+   */
   const transition = vi
     .fn()
-    .mockResolvedValue({ id: 'lead-1', status: 'CONTACTED' });
+    .mockImplementation(
+      async (params: { sideEffect?: () => Promise<void> }) => {
+        await params.sideEffect?.();
+        return { id: 'lead-1', status: 'CONTACTED' };
+      },
+    );
   const workflow = { transition } as unknown as WorkflowTransitionService;
 
   return {
-    service: new LeadService(leads, audit, workflow),
-    mocks: { create, findById, findMany, record, transition },
+    service: new LeadService(leads, users, organizations, audit, workflow),
+    mocks: {
+      create,
+      findById,
+      findMany,
+      countMany,
+      countByStage,
+      latestTransitionByLead,
+      historyFor,
+      recordTransition,
+      setDisqualificationReason,
+      displayNamesForUserIds,
+      findOrg,
+      record,
+      transition,
+    },
   };
 }
 
@@ -114,6 +169,7 @@ describe('LeadService', () => {
 
       expect(mocks.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ ownerUserId: 'sales-1' }),
+        expect.objectContaining({ take: LEAD_PIPELINE_PAGE_SIZE }),
       );
     });
 
@@ -128,6 +184,7 @@ describe('LeadService', () => {
 
       expect(mocks.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ ownerUserId: 'sales-2' }),
+        expect.objectContaining({ take: LEAD_PIPELINE_PAGE_SIZE }),
       );
     });
 
@@ -142,6 +199,7 @@ describe('LeadService', () => {
 
       expect(mocks.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ ownerUserId: undefined }),
+        expect.objectContaining({ take: LEAD_PIPELINE_PAGE_SIZE }),
       );
     });
   });

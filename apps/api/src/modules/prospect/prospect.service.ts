@@ -8,6 +8,7 @@ import {
 import { Prisma } from '@ibms/db';
 import type { Prospect } from '@ibms/db';
 import { ProspectRepository } from '../../repositories/prospect.repository';
+import { UserRepository } from '../../repositories/user.repository';
 import { LeadRepository } from '../../repositories/lead.repository';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
@@ -30,6 +31,8 @@ export class ProspectService {
     private readonly leads: LeadRepository,
     private readonly audit: AuditService,
     private readonly workflow: WorkflowTransitionService,
+    /** For «الموظف المسؤول» by name on the detail read — decisions 183/1 and 185/187. */
+    private readonly users: UserRepository,
   ) {}
 
   /** Converts a Lead into a Prospect: creates the linked Prospect row with
@@ -148,7 +151,10 @@ export class ProspectService {
     });
   }
 
-  async get(id: string, actor: AuthenticatedUser): Promise<Prospect> {
+  async get(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<Prospect & { salesOwnerName: string | null }> {
     const prospect = await this.prospects.findById(id);
     const canViewAllOwners = canReadAllLeadOwners(actor);
     if (
@@ -157,6 +163,17 @@ export class ProspectService {
     ) {
       throw new NotFoundException('Prospect not found');
     }
-    return prospect;
+    /*
+     * «الموظف المسؤول» BY NAME — owner decision 183 ruling 1, ⛔ never the id (182 ruling 6).
+     * Added for «نقل العميل» (decisions 185/187): the panel that CHANGES the responsible employee
+     * has to say who it is now, or the reader is replacing a value they cannot see.
+     * ⚠️ A DETAIL read, so one query. ⛔ Not added to the list above, which would be one per row.
+     */
+    return {
+      ...prospect,
+      salesOwnerName: await this.users.displayNameForUserId(
+        prospect.salesOwnerUserId,
+      ),
+    };
   }
 }

@@ -23,6 +23,9 @@ import { leadStatusLabelKey } from '../../../../lib/lead/lead-status';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { formatDate } from '../../../../lib/i18n/format';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
+import { hasPermission } from '../../../../lib/auth/permissions';
+import { TransferOwnerAction } from '../../../../components/transfer/TransferOwnerAction';
+import { transferActionRowStyle } from '../../../../components/transfer/transfer.styles';
 
 // Typed, not `string`: these two are printed to a person, so they go through
 // ENUM_LABEL, and that lookup only compiles against the real vocabulary.
@@ -36,6 +39,9 @@ interface LeadDetail {
   marketingConsentGranted: boolean;
   createdAt: string;
   updatedAt: string;
+  /** «الموظف المسؤول» — owner decision 183 ruling 1. ⛔ By name; the id is `ownerUserId`. */
+  ownerUserId: string;
+  ownerName: string | null;
 }
 
 export default function LeadDetailPage() {
@@ -157,6 +163,24 @@ export default function LeadDetailPage() {
       </h1>
       <p style={{ margin: '0 0 1rem' }}>
         <WorkflowHistoryLink entityType='Lead' entityId={lead.id} />
+      </p>
+
+      {/*
+        «نقل العميل» — OWNER DECISIONS 185 AND 187. The same component and the same shape as the
+        customer file and the prospect (her ruling 2), and ⛔ absent entirely without
+        `customer.owner.transfer` rather than disabled.
+      */}
+      <p style={transferActionRowStyle}>
+        <TransferOwnerAction
+          kind="LEAD"
+          recordId={lead.id}
+          canTransfer={hasPermission(user, 'customer.owner.transfer')}
+          currentOwnerName={lead.ownerName}
+          currentOwnerUserId={lead.ownerUserId}
+          onTransferred={() => {
+            void load();
+          }}
+        />
       </p>
 
       <div style={{ marginBottom: '2rem' }}>

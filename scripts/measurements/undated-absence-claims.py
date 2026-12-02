@@ -73,7 +73,12 @@ import sys
 #     difference sets were EMPTY — so relocating 18,000 lines neither created nor hid a claim.
 #   - MY OWN NEW TEXT WAS COUNTED AND DATED rather than exempted: three claims in the rewritten
 #     `SECURITY.md` carried no date, this gate flagged its own author, and they were dated.
-BUDGET = 167
+# ⟶ 167 -> 166 on 2026-12-02 (message 66 §3): `LeadPipelineBoard.tsx` went with the five-column
+#   board owner decision 166 replaces, and took an undated absence claim of its own with it.
+#   ⚠️ A FALL EARNED BY A DELETION rather than by dating anything, which is worth saying: the
+#   claims this batch's own new files make ARE dated, and the net figure fell by exactly the one
+#   that left the tree.
+BUDGET = 166
 
 MEASURED_ON = "2026-10-30"
 

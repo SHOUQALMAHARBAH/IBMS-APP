@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 521 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 522 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -42,6 +42,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'customer-file.all-owners.read',
     'customer.360-view.read',
     'customer.all-owners.read',
+    'customer.owner.transfer',
     'customer.read',
     'dashboard.claims.view',
     'dashboard.compliance.view',
@@ -580,7 +581,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 237 codes across 13 modules at generation time.
+ * this rather than a hand-written sample: 238 codes across 13 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -634,6 +635,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'customer-file.all-owners.read', module: 'commercial-front-office', description: "See any customer's COMMERCIAL file — risk profile, needs assessment, insurance program, opportunity, RFQ, quotation, comparison, client decision — regardless of owner", scope: 'OFFICE' },
   { code: 'customer.360-view.read', module: 'commercial-front-office', description: "Read the aggregated 360° customer view", scope: 'OFFICE' },
   { code: 'customer.create', module: 'commercial-front-office', description: "Create a Customer (individual/corporate)", scope: 'OFFICE' },
+  { code: 'customer.owner.transfer', module: 'commercial-front-office', description: "Transfer a Customer, Lead or Prospect to another responsible employee in the same office, with a mandatory written reason (owner decisions 185 and 187)", scope: 'OFFICE' },
   { code: 'customer.read', module: 'commercial-front-office', description: "List customers and read a customer's basic identity — the path for finding a customer. Does NOT cover the aggregated 360° view, the UBO register, the document list or revealing a masked field, all of which stay under customer.360-view.read", scope: 'OFFICE' },
   { code: 'customer.update', module: 'commercial-front-office', description: "Correct a customer's contact details — phone, email and registered address. Does NOT cover name, date of birth, nationality or identity numbers: changing one of those is a screening event under the AMLU rules, not an edit", scope: 'OFFICE' },
   { code: 'interaction.log', module: 'commercial-front-office', description: "Log a customer interaction (meeting/call/email/...)", scope: 'OFFICE' },

@@ -252,6 +252,20 @@ export const ERRORS = {
       'فالنتيجة الفارغة قبلها لا تعني أنّ الاسم سليم.',
     drValueOutOfRange:
       '{الخانة} {القيمة}، والحدّ {الحدّ}.',
+    /* ── message 66 §3 and §7 — ENGINEER-WRITTEN (القرار ١٨٠ الحكم ١), each in
+     * `docs/arabic-written-by-engineer.md` §١٠. Each says what happened and what to do next. ── */
+    drLeadExclusionNeedsAReason:
+      'لا يُستبعَد عميل محتمل بلا سبب. اختر سبب الاستبعاد من القائمة ثم أعد المحاولة.',
+    drLeadExclusionReasonNotRecorded:
+      'انتقل العميل المحتمل إلى مرحلة أخرى قبل أن يُسجَّل سبب الاستبعاد. افتحه مرة أخرى واقرأ مرحلته الحالية.',
+    drTransferTargetOtherOffice:
+      'الموظف المختار ليس من موظفي مكتبك. اختر موظفاً من القائمة.',
+    drTransferTargetInactive:
+      'حساب هذا الموظف غير نشط، فلا يُنقَل إليه سجل. اختر موظفاً نشطاً.',
+    drTransferTargetAlreadyOwns:
+      'هذا الموظف هو المسؤول عن هذا السجل أصلاً، فلا شيء يُنقَل.',
+    drTransferRecordHasNoOwner:
+      'لا يوجد موظف مسؤول على هذا السجل لينتقل منه. أسنِد السجل أولاً.',
   },
 
   EN: {
@@ -374,5 +388,18 @@ export const ERRORS = {
       'the list sync first — an empty result before that does not mean the name is clear.',
     drValueOutOfRange:
       '{الخانة} is {القيمة}, and the limit is {الحدّ}.',
+    /* message 66 §3 and §7 — see the Arabic half; these are the engineer's sentences. */
+    drLeadExclusionNeedsAReason:
+      'A lead is not excluded without a reason. Choose the exclusion reason from the list and try again.',
+    drLeadExclusionReasonNotRecorded:
+      'The lead moved to another stage before its exclusion reason could be recorded. Open it again and read its current stage.',
+    drTransferTargetOtherOffice:
+      'The chosen employee is not one of your office’s. Choose an employee from the list.',
+    drTransferTargetInactive:
+      'This employee’s account is not active, so no record can be transferred to them. Choose an active employee.',
+    drTransferTargetAlreadyOwns:
+      'This employee is already responsible for this record, so nothing would move.',
+    drTransferRecordHasNoOwner:
+      'No employee is responsible for this record, so there is nobody to transfer it from. Assign it first.',
   },
 } as const;

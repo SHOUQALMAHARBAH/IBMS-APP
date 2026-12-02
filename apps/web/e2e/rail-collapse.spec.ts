@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { permissionsForRoles } from './fixtures/role-permissions';
+import { mockEmptyLeadPipeline } from './support/leads-pipeline-fixture';
 
 /*
  * THE COLLAPSIBLE RAIL AND ITS ANIMATED GROUPS — owner message 65 §3, decision 183 ruling 5.
@@ -51,9 +52,14 @@ async function openApp(page: Page, language: 'AR' | 'EN' = 'EN'): Promise<void> 
   await page.route('**/auth/me', (route) =>
     route.fulfill({ status: 200, json: { ...ME, languagePreference: language } }),
   );
-  await page.route('http://localhost:4000/leads**', (route) =>
-    route.fulfill({ status: 200, json: [] }),
-  );
+  /*
+   * 🔴 THE PIPELINE ENVELOPE, NOT A BARE ARRAY. This read used to answer `Lead[]` and owner
+   * message 66 §3 made it a PAGED envelope — and this spec went on mocking `[]`, so `/leads` threw,
+   * which unmounted the whole tree INCLUDING THE SHELL this file is about. The symptom was a
+   * missing `<nav>` landmark and dead controls, not an empty table. See
+   * `support/leads-pipeline-fixture.ts`.
+   */
+  await mockEmptyLeadPipeline(page);
   await page.goto('/leads');
   await expect(rail(page)).toBeVisible();
 }

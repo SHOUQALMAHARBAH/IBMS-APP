@@ -288,7 +288,17 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
         .set(bearer(officerA.accessToken))
         .expect(200);
 
-      const leads = res.body as LeadBody[];
+      /*
+       * 🔴 THE PAGED ENVELOPE, NOT A BARE ARRAY — owner message 66 §3 changed this read's shape
+       * (decision 166 ruling 7's server counts and «راكد» threshold travel with the rows). This
+       * spec went on casting to `LeadBody[]`, and a cast is not a check: the TYPE said array, the
+       * value was an object, and `leads.every` threw at the first call. ⚠️ `apiGet<T>` is a CAST
+       * on the web side for the same reason and the recorded lesson is the same one.
+       *
+       * ⛔ The ASSERTIONS are unchanged: both are about the ownership filter, which is what this
+       * block is for, and neither cared how the rows were wrapped.
+       */
+      const leads = (res.body as { items: LeadBody[] }).items;
       expect(leads.every((l) => l.ownerUserId === officerA.userId)).toBe(true);
       expect(leads.some((l) => l.fullName === 'Owned By B')).toBe(false);
     });
@@ -323,7 +333,17 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
         .set(bearer(manager.accessToken))
         .expect(200);
 
-      const leads = res.body as LeadBody[];
+      /*
+       * 🔴 THE PAGED ENVELOPE, NOT A BARE ARRAY — owner message 66 §3 changed this read's shape
+       * (decision 166 ruling 7's server counts and «راكد» threshold travel with the rows). This
+       * spec went on casting to `LeadBody[]`, and a cast is not a check: the TYPE said array, the
+       * value was an object, and `leads.every` threw at the first call. ⚠️ `apiGet<T>` is a CAST
+       * on the web side for the same reason and the recorded lesson is the same one.
+       *
+       * ⛔ The ASSERTIONS are unchanged: both are about the ownership filter, which is what this
+       * block is for, and neither cared how the rows were wrapped.
+       */
+      const leads = (res.body as { items: LeadBody[] }).items;
       expect(leads.some((l) => l.fullName === 'Manager Visible')).toBe(true);
     });
 
@@ -510,14 +530,24 @@ describe('Lead management (e2e) — backlog Part C #1', () => {
         .send({ toStatus: 'CONTACTED' })
         .expect(201);
 
-      const listRes = await request(app.getHttpServer())
-        .get('/leads')
+      /*
+       * 🔴 READ BY ID, AND THIS WAS THE THIRD ARRAY READ IN THIS FILE — the one my own grep
+       * missed, because it is named `listRes` where the other two are `leads`. CI step 29 found it
+       * after the first two were fixed: **a sweep anchored on a variable NAME is not a sweep.**
+       *
+       * ⟶ By id rather than by envelope, for the reason `prospect.e2e-spec.ts` is: this test is
+       *   about ONE lead's `firstContactAt`, and `GET /leads/:id` answers it whatever the stage
+       *   filter happens to include. ⚠️ `firstContactAt` is on the DETAIL read and NOT on the
+       *   pipeline row — that row carries `daysInStage` instead — so the list could not have
+       *   answered this question at all once §3 narrowed it.
+       */
+      const detail = await request(app.getHttpServer())
+        .get(`/leads/${lead.id}`)
         .set(bearer(owner.accessToken))
         .expect(200);
-      const updated = (listRes.body as LeadBody[]).find(
-        (l) => l.id === lead.id,
+      expect((detail.body as LeadBody).firstContactAt).not.toBe(
+        firstContactAtBeforeContact,
       );
-      expect(updated?.firstContactAt).not.toBe(firstContactAtBeforeContact);
     });
   });
 });

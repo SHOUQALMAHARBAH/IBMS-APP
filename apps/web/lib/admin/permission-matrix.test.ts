@@ -215,7 +215,9 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
      * instrument states are read by every office rather than being a platform capability.
      */
     // 234 → 236 on 2026-11-30: owner decisions 167/7 and 167/9 each split a READ out of a write.
-    expect(PERMISSION_CATALOGUE.length).toBe(237);
+    // 237 → 238 on 2026-12-02: owner decisions 185/187's `customer.owner.transfer`, the ONE code
+    // message 66 mints.
+    expect(PERMISSION_CATALOGUE.length).toBe(238);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -278,7 +280,21 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * a one-member family, so it would be a TOGGLE rather than a third CRUD row. That part is
        * true and it is beside the point: it never reaches either bucket.
        */
-      168,
+      /*
+       * 168 → 169 ON 2026-12-02: owner decisions 185/187's `customer.owner.transfer`, and it is a
+       * TOGGLE by the rule rather than by preference.
+       *
+       * `familyOf` gives it the family `customer.owner`, which has exactly ONE member, and
+       * `transfer` is not in the verb list — so there is no CRUD shape to make five states out
+       * of, exactly as `legal-value.declare` and `declared-act.article-15-d.declare` above.
+       * Families stay 23 and family codes stay 63; only the toggle count moves, and by one.
+       *
+       * ⚠️ AND IT DOES REACH THIS MATRIX, unlike decision 168's deactivation code two paragraphs
+       * up: that one is PLATFORM-scoped and the office role builder never offers a PLATFORM code,
+       * where transferring a record is the OFFICE's own act — which is why decision 185 ruling 2
+       * says «المكتب يقرّر من يأخذها».
+       */
+      169,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

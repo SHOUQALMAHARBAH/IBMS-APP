@@ -67,12 +67,28 @@ export const DOMAIN_REFUSAL_CODES = [
   'DPO_MANAGER_COMBINED_DECLARATION_REQUIRED',
   'DPO_MANAGER_COMBINED_REASON_REQUIRED',
   // OWNER DECISION 168 — mirrored from `apps/api/src/common/domain-refusal-codes.ts`, where the
-  // five are explained; `domain-refusal-codes.test.ts` compares the two lists at test time.
+  // five are explained.
+  //
+  // 🔴 AND THAT COMPARISON DID NOT EXIST UNTIL MESSAGE 66 §4. This comment used to end «…
+  // `domain-refusal-codes.test.ts` compares the two lists at test time», and **there was no such
+  // file anywhere in the repository** — so this mirror had been unchecked since decision 168's
+  // codes landed. ⚠️ Measured when it was found: the lists had NOT drifted (42 api codes, 36 here,
+  // and the six missing were the six message 66 had just added upstream), so the claim was lucky
+  // rather than true. ⟶ `apps/web/test/domain-refusal-codes.test.ts` is the test it named, built
+  // now, and it reads the api's file as TEXT because `apps/web` does not depend on `apps/api`.
   'PROVIDER_ORGANIZATION_NOT_FOUND',
   'PROVIDER_ORGANIZATION_WRONG_TYPE',
   'PROVIDER_ORGANIZATION_ALREADY_DEACTIVATED',
   'PROVIDER_ORGANIZATION_ALREADY_ACTIVE',
   'PROVIDER_ONLY_ACT',
+  // OWNER DECISION 166 — «سبب الاستبعاد» (message 66 §3).
+  'LEAD_DISQUALIFICATION_NEEDS_A_REASON',
+  'LEAD_EXCLUSION_REASON_NOT_RECORDED',
+  // OWNER DECISIONS 185 and 187 — «نقل العميل لموظف آخر» (message 66 §7).
+  'TRANSFER_TARGET_IS_ANOTHER_OFFICE',
+  'TRANSFER_TARGET_IS_INACTIVE',
+  'TRANSFER_TARGET_ALREADY_OWNS_IT',
+  'TRANSFER_RECORD_HAS_NO_OWNER',
 ] as const;
 
 export type DomainRefusalCode = (typeof DOMAIN_REFUSAL_CODES)[number];
@@ -138,6 +154,16 @@ export const DOMAIN_REFUSAL_SENTENCE: Record<DomainRefusalCode, TranslationKey> 
      * A naming convention another guard depends on is a convention, not a preference.
      */
     PROVIDER_ONLY_ACT: 'drProviderOperatorOnly',
+
+    // ── message 66 §3: excluding a lead (owner decision 166) ─────────────────────────────────
+    LEAD_DISQUALIFICATION_NEEDS_A_REASON: 'drLeadExclusionNeedsAReason',
+    LEAD_EXCLUSION_REASON_NOT_RECORDED: 'drLeadExclusionReasonNotRecorded',
+
+    // ── message 66 §7: transferring a record (owner decisions 185 · 187) ─────────────────────
+    TRANSFER_TARGET_IS_ANOTHER_OFFICE: 'drTransferTargetOtherOffice',
+    TRANSFER_TARGET_IS_INACTIVE: 'drTransferTargetInactive',
+    TRANSFER_TARGET_ALREADY_OWNS_IT: 'drTransferTargetAlreadyOwns',
+    TRANSFER_RECORD_HAS_NO_OWNER: 'drTransferRecordHasNoOwner',
   };
 
 /**

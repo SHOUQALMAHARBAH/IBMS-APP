@@ -234,6 +234,18 @@ export const POLICY = {
     claimsQueueLoadError: 'تعذر تحميل المطالبات — حاول مرة أخرى.',
     claimsQueueViewAria: 'فتح المطالبة {name}',
     claimsQueueNoNumberYet: 'لم يُسجَّل رقم مطالبة بعد',
+    /* ── owner decision 187 ruling 4: the claims queue wears «المسار» (message 66 §4).
+     *
+     * ⚠️ FIVE KEYS, AND EVERY VALUE IS A SLICE. «كل المفتوحين» is the leads strip's own ratified
+     * word (decision 167/15, `leadsStageAllOpen`), «المرحلة» and «الرقم» are column headings this
+     * dictionary already carries elsewhere, «فتح السجل» is `usrHrRecordOpen` byte-identical, and
+     * the «+» button reuses the shipped «تسجيل مطالبة». ⛔ Only the order sentence is written, and
+     * it is in `docs/arabic-written-by-engineer.md` §٩ with the leads one it mirrors. ── */
+    claimsStageAllOpen: 'كل المفتوحين',
+    claimsQueueColNumber: 'الرقم',
+    claimsQueueColStage: 'المرحلة',
+    claimsOpenRecord: 'فتح السجل',
+    claimsQueueOrderLegend: 'الأقدم في مرحلته أولاً.',
     claimsQueuePolicyLabel: 'الوثيقة',
     claimsQueueLossDateLabel: 'تاريخ الخسارة',
     claimsQueueEstimatedLabel: 'الخسارة التقديرية',
@@ -590,6 +602,12 @@ export const POLICY = {
     claimsQueueLoadError: 'Could not load claims — try again.',
     claimsQueueViewAria: 'Open claim {name}',
     claimsQueueNoNumberYet: 'No claim number yet',
+    /* owner decision 187 ruling 4 — see the Arabic half for which words are slices. */
+    claimsStageAllOpen: 'All open',
+    claimsQueueColNumber: 'Number',
+    claimsQueueColStage: 'Stage',
+    claimsOpenRecord: 'Open record',
+    claimsQueueOrderLegend: 'Longest in stage first.',
     claimsQueuePolicyLabel: 'Policy',
     claimsQueueLossDateLabel: 'Loss date',
     claimsQueueEstimatedLabel: 'Estimated loss',

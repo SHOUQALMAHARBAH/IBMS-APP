@@ -142,6 +142,30 @@ export const DOMAIN_REFUSAL_CODES = [
   'PROVIDER_ORGANIZATION_ALREADY_DEACTIVATED',
   'PROVIDER_ORGANIZATION_ALREADY_ACTIVE',
   'PROVIDER_ONLY_ACT',
+  /*
+   * OWNER DECISION 166 — «سبب الاستبعاد»: excluding a lead takes a reason from the closed list.
+   *
+   * TWO codes rather than one, because they are two different things a reader has to do about it.
+   * The first is «you used the wrong door»: the generic transition route carries no body, so a
+   * caller aiming DISQUALIFIED at it is told which route takes the reason. The second is a lost
+   * race — the lead moved on between the transition and the reason write — where the remedy is to
+   * re-read the row rather than to retry, because its stage is no longer what the caller saw.
+   */
+  'LEAD_DISQUALIFICATION_NEEDS_A_REASON',
+  'LEAD_EXCLUSION_REASON_NOT_RECORDED',
+  /*
+   * OWNER DECISIONS 185 and 187 — «نقل العميل لموظف آخر».
+   *
+   * FOUR codes, one per thing that can be wrong with a transfer, because the remedy differs in
+   * every case: the chosen employee is in another office (so they are not pickable at all); they
+   * are deactivated (so the record would land on nobody); they already own it (so the act would
+   * change nothing and would still write an audit row and a notification); and the record itself
+   * has no owner to move from.
+   */
+  'TRANSFER_TARGET_IS_ANOTHER_OFFICE',
+  'TRANSFER_TARGET_IS_INACTIVE',
+  'TRANSFER_TARGET_ALREADY_OWNS_IT',
+  'TRANSFER_RECORD_HAS_NO_OWNER',
 ] as const;
 
 export type DomainRefusalCode = (typeof DOMAIN_REFUSAL_CODES)[number];

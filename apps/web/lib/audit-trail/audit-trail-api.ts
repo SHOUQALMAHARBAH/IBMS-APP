@@ -31,6 +31,13 @@ export type AuditAction =
    */
   | 'DEACTIVATE'
   | 'REACTIVATE'
+  /*
+   * 🔴 Owner decisions 185 and 187 — a Customer, Lead or Prospect changes responsible employee.
+   * ⛔ NOT an UPDATE, for the reason `DEACTIVATE` is not one: «to whom did this customer belong,
+   * and why did they move» is a question asked by filtering a trail, and an update cannot be
+   * told apart from a change of address.
+   */
+  | 'TRANSFER'
   | 'ENCRYPTION_KEY_USED'
   | 'APPROVE'
   | 'REJECT'

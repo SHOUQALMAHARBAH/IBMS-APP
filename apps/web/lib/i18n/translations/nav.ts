@@ -160,6 +160,19 @@ export const NAV = {
       'وثائق صادرة بانتظار التدقيق',
     notifRecommendationAwaitingDisclosure:
       'توصيات واقفة بانتظار إفصاح تضارب المصالح',
+    /*
+     * ✍️ WRITTEN BY THE ENGINEER under decision 180 ruling 1 — owner decisions 185/187 ask for
+     * a bell line and name no words for it. Recorded in `docs/arabic-written-by-engineer.md`.
+     *
+     * ⚠️ THE SAME NOUN-PHRASE SHAPE as every sibling above, and the decided terms as they are
+     * (ruling 3): «الموظف المسؤول» is HER phrase from decision 183 ruling 1 and
+     * «نُقِلَت» is the verb of her own permission name «نقل العميل لموظف آخر».
+     *
+     * ⛔ IT DOES NOT SAY WHICH RECORD, because the api sends a COUNT and never a row — so a
+     * sentence naming a customer would be a sentence this line cannot support. «سجلات» covers
+     * the three kinds one code moves (her ruling 2) without claiming any of them.
+     */
+    notifOwnerTransferReceived: 'سجلات نُقِلَت إليك',
     // OWNER DECISION 131, wording ratified in OWNER DECISION 133. Sliced from her own table
     // in docs/decision-133-strings-ratified.md; only her three bracketed SLOTS became
     // placeholders. `article-15-d.strings.spec.ts` re-slices and compares byte for byte.
@@ -326,6 +339,7 @@ export const NAV = {
       'Issued policies awaiting their check',
     notifRecommendationAwaitingDisclosure:
       'Recommendations held for a conflict-of-interest disclosure',
+    notifOwnerTransferReceived: 'Records transferred to you',
     /*
      * OWNER DECISION 131's notification. The Arabic is hers (decision 133); this mirrors it.
      *

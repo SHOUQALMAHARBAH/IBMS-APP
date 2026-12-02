@@ -18,6 +18,13 @@ export interface Prospect {
   productsOfInterest: string[];
   expectedPremium: string | null;
   salesOwnerUserId: string;
+  /**
+   * «الموظف المسؤول» — owner decision 183 ruling 1. ⛔ By NAME; the id beside it is what the owner
+   * filter posts back and what «نقل العميل» (185/187) reads to keep the current owner out of its
+   * pick-list. ⚠️ `GET /prospects/:id` ALONE carries it — the LIST does not, because resolving a
+   * name per row is one query a row.
+   */
+  salesOwnerName?: string | null;
   status: ProspectStatus;
   createdAt: string;
   updatedAt: string;

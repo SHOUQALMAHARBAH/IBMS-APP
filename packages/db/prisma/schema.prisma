@@ -142,6 +142,15 @@ enum AuditAction {
   /// office leave, and why» is the one question a reader of this trail asks.
   DEACTIVATE
   REACTIVATE
+  /// 🔴 Owner decisions 185 and 187 — «نقل العميل لموظف آخر». A Customer, Lead or Prospect changes
+  /// responsible employee. entityType is the record's own model; beforeValue/afterValue carry the
+  /// owner on each side and afterValue carries the written reason.
+  /// ⛔ NOT an UPDATE, for the reason `DEACTIVATE` above is not one: a transfer recorded as an
+  /// update is indistinguishable from a change of address in a filtered trail, and «to whom did
+  /// this customer belong, and why did they move» is the question this row exists to answer.
+  /// ⚠️ The `OwnerTransfer` table records the same act in full and is append-only; this row is what
+  /// puts it in the ONE trail a reader of a record's history already reads.
+  TRANSFER
 }
 
 /// Part 10.1 — how a user authenticates. SSO is a reserved integration point
@@ -554,6 +563,8 @@ model Organization {
   knowledgeBaseArticles               KnowledgeBaseArticle[]
   kyCRecords                          KYCRecord[]
   leads                               Lead[]
+  leadStageTransitions                LeadStageTransition[]
+  ownerTransfers                      OwnerTransfer[]
   legalHolds                          LegalHold[]
   lossRatios                          LossRatio[]
   mfaCredentials                      MfaCredential[]
@@ -633,6 +644,22 @@ model Organization {
   /// this column existed printed the figure, so `false` would have changed what every office's
   /// customer paper says on the day a migration ran.
   showCommissionOnCustomerPaper       Boolean                           @default(true)
+  /// 🔴 OWNER DECISION 167/15 — «حدّ "راكد" في مسار العملاء إعداد للمكتب، الافتراضي ١٠ أيام».
+  ///
+  /// How many whole days a record may sit in one pipeline stage before the list marks it «راكد».
+  /// Read by `GET /leads` and travels WITH the list, so the mark and the filter can never
+  /// disagree about which rows are stale.
+  ///
+  /// NOT NULLABLE, DEFAULT 10, which is her own figure. A three-state column (a number / zero /
+  /// nobody has decided) would make every reader ask what the third state means, and the honest
+  /// answer would be «ten», which is what the default already says — the
+  /// `showCommissionOnCustomerPaper` reasoning one column up, for the same reason.
+  ///
+  /// ⚠️ IT IS THE LEADS PIPELINE'S OWN NUMBER AND IS DELIBERATELY NOT SHARED. 167/15 names «مسار
+  /// العملاء»; message 66 §4 says a claims threshold is the office's own and must not be invented
+  /// here. A single «staleAfterDays» serving both would silently apply a sales-nudge number to a
+  /// claim, which is a different kind of lateness with a different consequence.
+  leadStaleAfterDays                  Int                               @default(10)
   /// Part 4 — SEGREGATED (the default, and what every office read at migration time) or COMBINED. The
   /// trigger on `CombinedDutyAct` is the only place this is read by the database.
   dutySegregationMode                 DutySegregationMode               @default(SEGREGATED)
@@ -983,6 +1010,10 @@ model User {
 
   roles                        UserRoleAssignment[]
   auditLogEntries              AuditLogEntry[]             @relation("AuditLogUser")
+  leadStageTransitions         LeadStageTransition[]       @relation("LeadStageTransitionActor")
+  ownerTransfersFrom           OwnerTransfer[]             @relation("OwnerTransferFrom")
+  ownerTransfersTo             OwnerTransfer[]             @relation("OwnerTransferTo")
+  ownerTransfersPerformed      OwnerTransfer[]             @relation("OwnerTransferActor")
   accessAnomalyAlerts          AccessAnomalyAlert[]        @relation("AccessAnomalyAlertUser")
   recertifications             AccessRecertificationItem[] @relation("RecertificationReviewer")
   /// MODULE 0 CLOSE, DECISION 3 — the sixteenth maker/checker pair. Two NAMED relations because
@@ -1751,33 +1782,170 @@ enum LeadStatus {
   DISQUALIFIED
 }
 
+/// OWNER DECISION 166 — «سبب الاستبعاد» from a CLOSED list, never free text.
+///
+/// Her five, in the approved mockup's own order
+/// (`IBMS-DOC/demo/leads-pipeline-mockup-2026-11-26.html`, ratified by decision 167/15):
+/// «لا يحتاج تأميناً حالياً» · «اختار وسيطاً آخر» · «لم نتمكّن من التواصل معه» · «خارج نطاق
+/// ترخيص المكتب» · «أخرى».
+///
+/// AN ENUM RATHER THAN A SEEDED TABLE, by the recorded rule: a value the code BRANCHES on is an
+/// enum; a value only displayed, stored or filtered is a provider-maintained table. These five
+/// are filtered on and reported on, and the set is the owner's — an office cannot add a sixth,
+/// which a table would invite.
+///
+/// ⛔ AND NO BACK-FILL. Every lead disqualified before today keeps a NULL reason and the screen
+/// shows «—». Choosing one for them would put a reason nobody gave on somebody's record.
+enum LeadDisqualificationReason {
+  NO_INSURANCE_NEED_NOW
+  CHOSE_ANOTHER_BROKER
+  COULD_NOT_REACH
+  OUTSIDE_OFFICE_LICENCE
+  OTHER
+}
+
 /// Process 1 — Lead Management. Captured from referrals, website, social
 /// media, campaigns, tenders, corporate/bank partnerships, strategic
 /// partners, ex-customers, renewal opportunities.
 model Lead {
-  id                      String       @id @default(uuid())
+  id                      String                      @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId          String       @default(dbgenerated())
-  organization            Organization @relation(fields: [organizationId], references: [id])
+  organizationId          String                      @default(dbgenerated())
+  organization            Organization                @relation(fields: [organizationId], references: [id])
   fullName                String
   source                  String // referral | website | social_media | campaign | tender | bank_partner | strategic_partner | ex_customer | renewal
   ownerUserId             String
-  status                  LeadStatus   @default(NEW)
+  status                  LeadStatus                  @default(NEW)
   contactPhone            String?
   contactEmail            String?
   // marketing consent captured distinctly from KYC consent, unticked by default (Part 6.3)
-  marketingConsentGranted Boolean      @default(false)
-  firstContactAt          DateTime     @default(now())
-  createdAt               DateTime     @default(now())
-  updatedAt               DateTime     @updatedAt
+  marketingConsentGranted Boolean                     @default(false)
+  firstContactAt          DateTime                    @default(now())
+  createdAt               DateTime                    @default(now())
+  updatedAt               DateTime                    @updatedAt
+  /// OWNER DECISION 166 — why this lead was excluded, from the closed list of five. REQUIRED when
+  /// a lead is disqualified and NULL otherwise.
+  ///
+  /// ⚠️ NULLABLE RATHER THAN REQUIRED-WITH-A-CHECK, and the reason is history: leads disqualified
+  /// before this column existed have no reason, and the honest record of that is NULL. A CHECK
+  /// constraint tying DISQUALIFIED to a non-null reason would have to be written against existing
+  /// rows that cannot satisfy it, so the requirement lives in `LeadService.disqualify` — which is
+  /// the only path to that status — and `lead.service.spec.ts` pins it in both directions.
+  disqualificationReason  LeadDisqualificationReason?
 
-  prospect       Prospect?
-  consentRecords ConsentRecord[] // Part D §5.1 — marketing consent, pre-Customer
+  prospect         Prospect?
+  consentRecords   ConsentRecord[] // Part D §5.1 — marketing consent, pre-Customer
+  stageTransitions LeadStageTransition[]
 
   @@index([ownerUserId])
   @@index([source])
   @@index([status])
+  @@index([organizationId])
+}
+
+/// OWNER DECISIONS 185 and 187 — «نقل العميل لموظف آخر».
+///
+/// One row per transfer of a record's responsible employee. Her ruling 3: «من نقل، من أيّ موظف
+/// إلى أيّ موظف، متى، والسبب».
+///
+/// ## 🔴 WHY A TABLE AND NOT ONLY AN AUDIT ROW
+///
+/// The audit row exists too and carries the same facts. What it cannot do is reach the BELL:
+/// `notification.service.ts`'s own header states that there is no `Notification` table and that
+/// «status CHANGES are not recorded as notifiable events anywhere in this system» — every bell
+/// item is a live COUNT over rows that record outstanding work. Decision 187 ruling 3 asks for a
+/// notification to the new owner, so there has to be a row saying «this transfer has not been
+/// seen yet», and `acknowledgedAt` is it.
+///
+/// ⛔ AND READING THE AUDIT TRAIL WOULD NOT DO EITHER: that read is `audit-log.read` /
+/// `workflow-history.read`, which the new owner does not hold — the same measurement that put
+/// `LeadStageTransition` beside the audit log rather than inside it.
+///
+/// ## APPEND ONLY EXCEPT THE ACKNOWLEDGEMENT
+///
+/// A trigger refuses every UPDATE that changes anything but `acknowledgedAt`, and refuses DELETE
+/// outright. «لا شيء يُحذَف» is her ruling 4, and a permission cannot express it: any model that
+/// can grant "edit" can be configured to grant it.
+model OwnerTransfer {
+  id                  String                  @id @default(uuid())
+  /// Part I §3.2 (multi-tenancy) — supplied by `tenantScopeExtension`, never by hand.
+  organizationId      String                  @default(dbgenerated())
+  organization        Organization            @relation(fields: [organizationId], references: [id])
+  /// Which of the three her ruling 2 names. ⛔ Not three nullable FKs: that would let one row
+  /// point at two records at once.
+  recordKind          OwnerTransferRecordKind
+  recordId            String
+  fromUserId          String
+  fromUser            User                    @relation("OwnerTransferFrom", fields: [fromUserId], references: [id])
+  toUserId            String
+  toUser              User                    @relation("OwnerTransferTo", fields: [toUserId], references: [id])
+  /// Who performed the transfer — ⛔ not necessarily either party.
+  transferredByUserId String
+  transferredBy       User                    @relation("OwnerTransferActor", fields: [transferredByUserId], references: [id])
+  /// Her ruling 1: «ويكتب سبباً (إلزامي)». The floor is a CHECK, not only the DTO.
+  reason              String
+  at                  DateTime                @default(now())
+  /// NULL until the NEW owner has seen it in the bell. ⛔ The old owner is not notified at all
+  /// (ruling 3), so there is no second acknowledgement column.
+  acknowledgedAt      DateTime?
+
+  @@index([toUserId, acknowledgedAt])
+  @@index([recordKind, recordId])
+  @@index([organizationId])
+}
+
+/// The three records that carry a responsible employee — owner decision 187 ruling 2.
+enum OwnerTransferRecordKind {
+  CUSTOMER
+  LEAD
+  PROSPECT
+}
+
+/// OWNER DECISION 166 — «سجلّ التنقّلات»: who moved this lead, from where, to where, and when.
+///
+/// ## 🔴 WHY THIS IS NOT THE AUDIT LOG, WHICH ALREADY HOLDS THE SAME FOUR FACTS
+///
+/// `WorkflowTransitionService` writes an `AuditLogEntry` with `action: 'TRANSITION'`,
+/// `beforeValue: { status }`, `afterValue: { status }` and the actor, in the same transaction as
+/// the status change. So the facts exist. Two measurements say they cannot serve this screen:
+///
+///   1. **Reading them is `workflow-history.read`**, which is held by COMPLIANCE_OFFICER and
+///      EXTERNAL_AUDITOR alone (`audit-trail.controller.ts` states it; measured off the generated
+///      fixture). The officer working the pipeline holds `lead.list.read` and never that — so
+///      serving «سجلّ التنقّلات» from the audit trail means either refusing the reader the panel
+///      is FOR, or opening a second path around that permission. The second is the hole decision
+///      182 ruling 6 is about.
+///   2. **The days-in-stage figure is read on every page load, for 25 rows.** `AuditLogEntry` is
+///      the largest table in this database (5.9M rows at the last migration that touched it).
+///      Deriving a stage start from it per row, per page, is a query nobody should write.
+///
+/// ⟶ So this is the RECORD'S OWN history, shown to the officer who owns it, and the audit log
+///   stays the compliance trail it is. The two are written together and neither is derived from
+///   the other.
+///
+/// ## APPEND ONLY, AND «ما بيتعدّل» IS HER OWN WORD FOR IT
+///
+/// The mockup's panel says «مين نقله، لوين، ومتى. ما بيتعدّل.» — a trigger refuses UPDATE and
+/// DELETE, because a permission cannot express this: any model that can grant "edit" can be
+/// configured to grant it.
+model LeadStageTransition {
+  id             String       @id @default(uuid())
+  /// Part I §3.2 (multi-tenancy) — supplied by `tenantScopeExtension`, never by hand.
+  organizationId String       @default(dbgenerated())
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  leadId         String
+  lead           Lead         @relation(fields: [leadId], references: [id])
+  /// NULL on the row that records the lead being CREATED — there was no previous stage. That is a
+  /// real state rather than an edge case: the panel's first entry is «أضافه», not «نقله».
+  fromStatus     LeadStatus?
+  toStatus       LeadStatus
+  movedByUserId  String
+  movedBy        User         @relation("LeadStageTransitionActor", fields: [movedByUserId], references: [id])
+  at             DateTime     @default(now())
+
+  /// The pipeline reads the LATEST row per lead, so the index is the pair in that order.
+  @@index([leadId, at])
   @@index([organizationId])
 }
 

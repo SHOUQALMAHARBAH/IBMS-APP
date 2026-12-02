@@ -20,6 +20,22 @@ import {
  */
 const ORG_B_ID = 'home-e2e-office-b';
 
+/*
+ * OWNER MESSAGE 66 §8 — one OPEN complaint in EACH office, planted and removed by id.
+ *
+ * ⚠️ PLANTED RATHER THAN READ. The cross-office figure test above reads whatever db-test happens
+ * to hold and guards its own non-vacuity; that works for `active_customers`, which the fixture
+ * populates. ⛔ It does not work for a complaint in office B, which nothing else creates — and a
+ * test that skipped itself when B had none would be the recorded vacuity-in-a-quieter-costume
+ * defect (message 65 §14) in the one assertion that can detect a cross-office leak.
+ *
+ * ⚠️ And the SUFFIX is unique per run while the OFFICE id is a constant: db-test is cumulative, so
+ * a row must not collide — but an office nothing can sweep breaks every later spec.
+ */
+const PLANT_SUFFIX = `${Date.now()}`;
+const plantedComplaintIds: string[] = [];
+const plantedCustomerIds: string[] = [];
+
 /**
  * `GET /home` — owner decisions 182 and 183, owner message 65 §4.
  *
@@ -105,10 +121,65 @@ describe('GET /home — owner decisions 182 and 183', () => {
       roleId: await roleFor(ORG_B_ID),
       label: 'home-b',
     });
+
+    /*
+     * OWNER MESSAGE 66 §8's office-wide sources — ONE OPEN COMPLAINT IN EACH OFFICE.
+     *
+     * ⚠️ LAST, after BOTH readers exist: `Customer.ownerUserId` is required, so each office's
+     * customer needs an owner from its OWN office — a cross-office owner would be a row no
+     * tenant scope could make sense of.
+     *
+     * ⚠️ And `organizationId` is SPELLED OUT on every row, because the column's default reads
+     * `app.current_org_id` and this owner connection sets no tenant context.
+     */
+    for (const office of [
+      { organizationId: TEST_ORGANIZATION_ID, ownerUserId: officeA.userId },
+      { organizationId: ORG_B_ID, ownerUserId: officeB.userId },
+    ]) {
+      const customer = await rawPrisma.customer.create({
+        data: {
+          organizationId: office.organizationId,
+          ownerUserId: office.ownerUserId,
+          customerType: 'CORPORATE',
+          legalName: `Home s8 Complaint Customer ${office.organizationId} ${PLANT_SUFFIX}`,
+          registrationNumber: `H8-${office.organizationId}-${PLANT_SUFFIX}`,
+          registeredAddress: 'عمّان، الأردن',
+          natureOfBusiness: 'تجارة عامة',
+          languagePreference: 'AR',
+        },
+      });
+      plantedCustomerIds.push(customer.id);
+      const complaint = await rawPrisma.complaint.create({
+        data: {
+          organizationId: office.organizationId,
+          customerId: customer.id,
+          issue: `Home s8 fixture complaint ${PLANT_SUFFIX}`,
+          // ⛔ LOGGED and not CLOSED: a closed complaint is not open work, which is the whole
+          // thing `COMPLAINT_OPEN_STATUSES` decides.
+          status: 'LOGGED',
+        },
+      });
+      plantedComplaintIds.push(complaint.id);
+    }
   });
 
   afterAll(async () => {
     await app?.close();
+    /*
+     * ⚠️ CHILDREN FIRST, AND BEFORE THE OFFICE COMES DOWN. `Complaint.customerId` is a
+     * RESTRICT reference and `removeSecondOffice` cannot delete an office whose customer still
+     * has a complaint on it — so the order here is what keeps the sweep able to run.
+     */
+    if (plantedComplaintIds.length > 0) {
+      await rawPrisma.complaint.deleteMany({
+        where: { id: { in: plantedComplaintIds } },
+      });
+    }
+    if (plantedCustomerIds.length > 0) {
+      await rawPrisma.customer.deleteMany({
+        where: { id: { in: plantedCustomerIds } },
+      });
+    }
     // ⛔ Office B comes down, or every later spec file pays for it.
     await removeSecondOffice(ORG_B_ID);
   }, 120_000);
@@ -266,5 +337,96 @@ describe('GET /home — owner decisions 182 and 183', () => {
       // ⛔ And a row with a limit has an age, and one without has neither. Both or neither.
       expect('limit' in row === 'elapsed' in row).toBe(true);
     }
+  });
+
+  /* ── OWNER MESSAGE 66 §8 — the five more sources ─────────────────────────────────────── */
+
+  it('\u{1f534} §8 — the OFFICE-WIDE sources count THIS office only, which is the one way they could leak', async () => {
+    /*
+     * 🔴 THE ASSERTION §8 MOST NEEDS, AND THE ONLY ONE A UNIT TEST CANNOT MAKE.
+     *
+     * Three of §8's five sources are OFFICE-WIDE by design (`/complaints`, `/dsr` and
+     * `/invoices` have no owner filter at all — measured). So the ownership filter is NOT what
+     * keeps office B's records out of office A's home screen: `tenantScopeExtension` is, and
+     * nothing else. ⟶ An office-wide count is exactly the shape where a missing tenant scope is
+     * invisible, because somebody else's complaint reads as a slightly larger number.
+     *
+     * ⚠️ AND THE NON-VACUITY COMES FIRST: office B's rows are asserted to EXIST before office
+     * A's count is read, or this passes against a database where B has nothing.
+     */
+    const res = await request(app.getHttpServer())
+      .get('/home')
+      .set(...bearerHeader(officeA.accessToken))
+      .expect(200);
+
+    const work = (res.body as { work: { kind: string; count: number }[] }).work;
+
+    /*
+     * Office B's complaint exists — written as the owner, with `organizationId` spelled out,
+     * because the column's default reads `app.current_org_id` and the owner connection sets none.
+     */
+    const bComplaints = await rawPrisma.complaint.count({
+      where: { organizationId: ORG_B_ID },
+    });
+    expect(
+      bComplaints,
+      'office B has no complaint, so this test cannot detect a leak',
+    ).toBeGreaterThan(0);
+
+    const aComplaints = await rawPrisma.complaint.count({
+      where: {
+        organizationId: TEST_ORGANIZATION_ID,
+        status: { not: 'CLOSED' },
+      },
+    });
+
+    const row = work.find((w) => w.kind === 'complaint_open');
+    if (aComplaints === 0) {
+      // ⛔ An empty source is OMITTED, never reported as zero — which is itself the assertion.
+      expect(row).toBeUndefined();
+    } else {
+      expect(row?.count).toBe(aComplaints);
+      // ⚠️ AND STRICTLY LESS THAN BOTH OFFICES TOGETHER, which is what «this office only» means.
+      expect(row!.count).toBeLessThan(aComplaints + bComplaints);
+    }
+  });
+
+  it('⚠️ §8 — a reader without a source’s code does not get that source', async () => {
+    /*
+     * `home.config.ts`'s rule, on the five new sources specifically: every one names the
+     * permission guarding its own screen, and `HomeService` filters BEFORE any query runs.
+     *
+     * The office-A reader is a SALES_RELATIONSHIP_OFFICER, who holds neither `policy.check` nor
+     * any `dsr.*` code — asserted against the payload rather than against the config, because the
+     * config is what this is testing.
+     */
+    const res = await request(app.getHttpServer())
+      .get('/home')
+      .set(...bearerHeader(officeA.accessToken))
+      .expect(200);
+
+    const kinds = (res.body as { work: { kind: string }[] }).work.map(
+      (w) => w.kind,
+    );
+    /*
+     * 🔴 CORRECTED. This asserted the reader lacks `dsr_open` TOO, and it was written from
+     * memory against a table I had already measured: a SALES_RELATIONSHIP_OFFICER **HOLDS
+     * `dsr.log`** — `home-role-coverage.spec.ts` prints exactly that — so the source reaches them
+     * correctly and the assertion was false about the product. CI step 29 said so by name:
+     * «expected [ 'complaint_open', 'dsr_open' ] to not include 'dsr_open'».
+     *
+     * ⟶ The two this reader genuinely lacks are `policy_awaiting_check` (`policy.check` is the
+     *   checker's) and `collection_overdue` (neither invoice code), both measured off the same
+     *   generated fixture. ⚠️ And `dsr_open` is asserted PRESENT now, which is the stronger
+     *   statement: §8's whole point is that a source reaches whoever holds its screen's code.
+     */
+    expect(kinds).not.toContain('policy_awaiting_check');
+    expect(kinds).not.toContain('collection_overdue');
+    expect(kinds).toContain('dsr_open');
+    /*
+     * ⚠️ AND A NON-VACUITY ASSERTION BESIDE IT: this reader DOES get at least one source, so
+     * the two absences above are not a payload that failed to build.
+     */
+    expect(kinds.length).toBeGreaterThan(0);
   });
 });

@@ -225,6 +225,35 @@ DECLARED_RAW = {
         'in the database with its vocabulary only in the schema doc comment, so a '
         'SIXTH value is representable and renders AS STORED in monospace under its '
         'own tooltip — visibly machine text, never dressed up as a name.',
+    # ── «المسار» — owner decision 166 ruling 7, owner message 66 §2. ──
+    #
+    # 🔴 BOTH ARE WORDS THE CALLER PASSES IN, AND THAT IS THE WHOLE POINT OF THE PIECE.
+    # `Pipeline.tsx` writes NO Arabic: every label on it arrives as a prop from the screen
+    # wearing it, which is what lets `/leads` and `/claims` share one component and each speak
+    # about its own records. So the matcher sees `{labels.action}` and `{row.action}` and is
+    # right that it cannot tell a Prisma enum from a human string — here they are neither: they
+    # are TRANSLATED WORDS the screen already resolved through `t(...)`.
+    #
+    # ⚠️ AND THE GATE'S OWN INSTRUCTION IS WHY THIS IS A DECLARATION RATHER THAN A FIX: *«READ
+    # THE MODEL, not the row: this script cannot tell a Prisma ENUM rendered raw (a defect) from
+    # a free String a human typed (correct).»* Read the model and there is none — a primitive
+    # has no model. ⛔ A label map inside `Pipeline` would be exactly the defect decision 166
+    # ruling 7 removes: a second place that decides what a stage is called.
+    #
+    # The two call sites are `app/(app)/leads/page.tsx` and `app/(app)/claims/page.tsx`, and
+    # `check:labels` is what keeps the words themselves out of the component.
+    ('apps/web/components/ui/Pipeline.tsx', 'labels.action'):
+        'A TRANSLATED WORD, PASSED IN. `PipelineLabels.action` is the column heading for the '
+        'row action, resolved by the SCREEN through `t(...)` before it reaches here — owner '
+        'decision 166 ruling 7: the piece takes rows, counts and WORDS as props and writes no '
+        'Arabic, which is what lets `/leads` and `/claims` share it. There is no model to read '
+        'and no enum to label; a map inside the component would be a second home for the word.',
+    ('apps/web/components/ui/Pipeline.tsx', 'row.action'):
+        'THE SAME, PER ROW. `PipelineRow.action.label` is the name of the ONE primary next step '
+        'for that record, which the screen derives from its own status vocabulary (`/leads` '
+        'from `LEAD_STATUS_LABEL_KEY`, `/claims` from `ENUM_LABEL.ClaimStatus`) and passes in '
+        'already worded. ⛔ Deriving it here would mean the component knowing both state '
+        'machines.',
 }
 
 

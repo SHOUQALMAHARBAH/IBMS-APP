@@ -8,12 +8,13 @@ import {
   type LeadSource,
 } from '../../lib/lead/lead-api';
 import { useAuth } from '../../lib/auth/auth-context';
-import { buttonStyle, errorStyle, inputStyle, labelStyle, successStyle } from '../auth/auth-form.styles';
-import { checkboxRowStyle, fieldStyle, formRowStyle, sectionStyle } from './lead.styles';
+import { errorStyle, inputStyle, labelStyle, successStyle } from '../auth/auth-form.styles';
+import { checkboxRowStyle, fieldStyle, sectionStyle } from './lead.styles';
 import { PrivacyNoticeDisplay } from '../pdpl/PrivacyNoticeDisplay';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { useFieldErrors } from '../../lib/i18n/use-field-errors';
 import { FieldError } from '../ui/Field';
+import { Button, FormCell, FormGrid } from '../ui';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { hasPermission } from '../../lib/auth/permissions';
 
@@ -31,9 +32,23 @@ const SOURCE_LABEL_KEY: Record<LeadSource, TranslationKey> = {
 
 interface LeadIntakeFormProps {
   onLeadCreated: (lead: Lead) => void;
+  /**
+   * Rendered INSIDE owner decision 166's side panel, which supplies its own heading.
+   *
+   * ⚠️ A FLAG RATHER THAN A SECOND FORM. This form carries four things nothing else does — the
+   * privacy notice (Part D §5.1 touchpoint #1), decision 172's per-field sentences, decision 176's
+   * line above two or more wrong fields, and the consent-text-version field the standing rule says
+   * is not touched until module 11. A panel-shaped copy would lose all four and would drift from
+   * this one the first time a rule changed.
+   *
+   * ⛔ It suppresses the outer `<section>` and the `<h2>` ONLY. Every control, every id and every
+   * error hook is identical, which is what keeps `leads.spec.ts`'s decision-172 and -176 tests
+   * meaningful after the move.
+   */
+  embedded?: boolean;
 }
 
-export function LeadIntakeForm({ onLeadCreated }: LeadIntakeFormProps) {
+export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFormProps) {
   const { user } = useAuth();
   const { t } = useLanguage();
   const [fullName, setFullName] = useState('');
@@ -125,16 +140,22 @@ export function LeadIntakeForm({ onLeadCreated }: LeadIntakeFormProps) {
     }
   }
 
-  return (
-    <section style={sectionStyle}>
-      <h2 style={{ marginTop: 0 }}>{t('leadsNewLeadHeading')}</h2>
+  const body = (
+    <>
       <PrivacyNoticeDisplay
         touchpoint="lead_capture"
         canRead={hasPermission(user, 'privacy-notice.read')}
       />
       <form onSubmit={(e) => void handleSubmit(e)}>
-        <div style={formRowStyle}>
-          <div style={fieldStyle}>
+        {/*
+          OWNER MESSAGE 66 §9 — the create form sits on the design system's twelve-column grid
+          rather than on this component's own two-column flex rows. `FormCell span={6}` is the
+          same two-up layout the rows gave, expressed once in the primitive set so every form in
+          the product lands on the same lines (`FormGrid`'s own header: boxes look composed
+          because their padding is the same number).
+        */}
+        <FormGrid>
+          <FormCell span={6}>
             <label htmlFor="lead-full-name" style={labelStyle}>
               {t('leadsFullNameLabel')}
             </label>
@@ -151,8 +172,8 @@ export function LeadIntakeForm({ onLeadCreated }: LeadIntakeFormProps) {
             {errors.fieldError('fullName') ? (
               <FieldError id="lead-full-name-error">{errors.fieldError('fullName')}</FieldError>
             ) : null}
-          </div>
-          <div style={fieldStyle}>
+          </FormCell>
+          <FormCell span={6}>
             <label htmlFor="lead-source" style={labelStyle}>
               {t('leadsSourceLabel')}
             </label>
@@ -172,10 +193,8 @@ export function LeadIntakeForm({ onLeadCreated }: LeadIntakeFormProps) {
             {errors.fieldError('source') ? (
               <FieldError id="lead-source-error">{errors.fieldError('source')}</FieldError>
             ) : null}
-          </div>
-        </div>
-        <div style={formRowStyle}>
-          <div style={fieldStyle}>
+          </FormCell>
+          <FormCell span={6}>
             <label htmlFor="lead-phone" style={labelStyle}>
               {t('leadsPhoneLabel')}
             </label>
@@ -190,8 +209,8 @@ export function LeadIntakeForm({ onLeadCreated }: LeadIntakeFormProps) {
             {errors.fieldError('contactPhone') ? (
               <FieldError id="lead-phone-error">{errors.fieldError('contactPhone')}</FieldError>
             ) : null}
-          </div>
-          <div style={fieldStyle}>
+          </FormCell>
+          <FormCell span={6}>
             <label htmlFor="lead-email" style={labelStyle}>
               {t('leadsEmailLabel')}
             </label>
@@ -206,8 +225,8 @@ export function LeadIntakeForm({ onLeadCreated }: LeadIntakeFormProps) {
             {errors.fieldError('contactEmail') ? (
               <FieldError id="lead-email-error">{errors.fieldError('contactEmail')}</FieldError>
             ) : null}
-          </div>
-        </div>
+          </FormCell>
+        </FormGrid>
         <div style={checkboxRowStyle}>
           <input
             id="lead-marketing-consent"
@@ -230,9 +249,11 @@ export function LeadIntakeForm({ onLeadCreated }: LeadIntakeFormProps) {
             placeholder={t('consTextVersionPlaceholder')}
           />
         </div>
-        <button type="submit" disabled={isSubmitting} style={buttonStyle}>
+        {/* ⛔ `Button`, not a raw `<button style={buttonStyle}>` — owner message 66's standing rule
+            that every action on a touched screen is the primitive. */}
+        <Button type="submit" variant="primary" disabled={isSubmitting}>
           {isSubmitting ? t('leadsAddingButton') : t('leadsAddButton')}
-        </button>
+        </Button>
         {message ? <p style={successStyle}>{message}</p> : null}
         {/*
           OWNER DECISION 176 RULING 2 — the line above a form with two or more wrong fields, a
@@ -246,6 +267,20 @@ export function LeadIntakeForm({ onLeadCreated }: LeadIntakeFormProps) {
           </p>
         ) : null}
       </form>
+    </>
+  );
+
+  /*
+   * ⛔ THE HEADING IS THE PANEL'S WHEN EMBEDDED. `SidePanel` renders its own `<h2>` from
+   * `heading`, so keeping this one would put «عميل محتمل جديد» on the screen twice under two
+   * elements — which is decision 153 ruling 1's defect, and which `navbar.spec.ts` already
+   * taught this repository to assert as a COUNT rather than with `toBeVisible`.
+   */
+  if (embedded) return body;
+  return (
+    <section style={sectionStyle}>
+      <h2 style={{ marginTop: 0 }}>{t('leadsNewLeadHeading')}</h2>
+      {body}
     </section>
   );
 }

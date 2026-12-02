@@ -80,7 +80,22 @@ SITE = re.compile(r"style=\{\{")
 #   with it. A ratchet tightened by a conversion rather than by a sweep.
 # ⟶ 1042 -> 1040 the same day (message 65 §4): the home screen's three layers replaced a grid of
 #   cards, and its two remaining inline objects went into `app.styles.ts` with the rest.
-SCREEN_BUDGET = 1040
+# ⟶ 1040 -> 1039 on 2026-12-02 (message 66 §3): `LeadPipelineBoard.tsx` went with the five-column
+#   board decision 166 replaces, and took its one inline object with it. ⚠️ The leads screen's own
+#   new code adds NONE: every style the `Pipeline` piece uses lives in `design-system.styles.ts`,
+#   which this gate deliberately does not read, and the one `minWidth` on its search field
+#   replaces one the board had.
+# ⟶ 1039 -> 1033 on 2026-12-02 (message 66 §4): SIX inline objects left `/claims` with the card
+#   grid — the card itself, the checkbox row and its hint, the two muted meta lines and the badge
+#   strip. Every one of them is now a property of `Pipeline`, `Field` or `Badge`, which is the
+#   whole argument for the piece: a shape expressed once is a shape no screen re-improvises.
+# ⟶ 1033 -> 1027 on 2026-12-02 (message 66 §5): SIX inline objects left
+#   `/dashboards/executive` when it was composed against `docs/design-system/components/
+#   ExecutiveDashboard` — its own `Stat` helper, the auto-fit grid, the section spacing, the
+#   filter row and two muted paragraphs. ⚠️ Every figure and every query is UNCHANGED; what went
+#   is the improvisation that stood in for `KpiTile`, `Ring`, `BarList`, `SegmentedBar` and the
+#   12-column grid.
+SCREEN_BUDGET = 1027
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

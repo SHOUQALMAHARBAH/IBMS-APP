@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { mockEmptyLeadPipeline } from "./support/leads-pipeline-fixture";
 
 /*
  * THE SHELL SCROLLS THE BODY AND NOTHING ELSE.
@@ -73,6 +74,14 @@ async function openApp(page: Page) {
   await page.route("http://localhost:4000/**", (route) =>
     route.fulfill({ status: 200, json: [] }),
   );
+  /*
+   * 🔴 AND THE LEADS PIPELINE AFTER THE CATCH-ALL, BECAUSE PLAYWRIGHT PREFERS THE **LAST**
+   * REGISTERED MATCHING HANDLER. `GET /leads` stopped answering a bare array in owner message 66
+   * §3 and answers a paged ENVELOPE with the server's stage counts; the catch-all's `[]` made the
+   * screen throw, which unmounted the tree INCLUDING THE SHELL this file is about — so the symptom
+   * was a missing `<nav>` landmark, not an empty table.
+   */
+  await mockEmptyLeadPipeline(page);
   await page.route("**/auth/refresh", (route) =>
     route.fulfill({ status: 200, json: { accessToken: "token" } }),
   );

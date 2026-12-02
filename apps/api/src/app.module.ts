@@ -17,6 +17,8 @@ import { WorkflowModule } from './modules/workflow/workflow.module';
 import { LicenseGateModule } from './modules/compliance-risk/license-gate.module';
 import { DutySegregationModule } from './modules/duty-segregation/duty-segregation.module';
 import { LeadModule } from './modules/lead/lead.module';
+import { OfficeSettingsModule } from './modules/office-settings/office-settings.module';
+import { TransferModule } from './modules/transfer/transfer.module';
 import { ProspectModule } from './modules/prospect/prospect.module';
 import { CustomerModule } from './modules/customer/customer.module';
 import { RiskProfileModule } from './modules/risk-profile/risk-profile.module';
@@ -119,6 +121,9 @@ import { OrganizationModule } from './modules/organization/organization.module';
     // transitions) and RbacModule's PermissionsGuard (lead.create/
     // lead.list.read/lead.transition) already being registered above.
     LeadModule,
+    // OWNER DECISION 167/15 — the office's own operating values (the «راكد» threshold).
+    OfficeSettingsModule,
+    TransferModule,
     // Part C backlog #2 (Prospect Management) — depends on LeadModule's
     // exported LeadRepository (reads the source Lead before converting it)
     // and WorkflowModule (the Lead's CONVERTED_TO_PROSPECT transition).
