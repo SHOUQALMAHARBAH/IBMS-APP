@@ -60,6 +60,15 @@ export interface ClaimStatusHistoryEntry {
   fromStatus: ClaimStatus | null;
   toStatus: ClaimStatus;
   changedByUserId: string;
+  /**
+   * WHO MOVED IT, BY NAME — owner message 66 §4's side panel.
+   *
+   * ⛔ `changedByUserId` beside it is a uuid and is NEVER rendered: the design system forbids an
+   * internal id on a screen in as many words. NULL is a real state — a `User` can be deactivated
+   * while the trail they wrote stands, and Process 27's nightly sweep writes some of these rows as
+   * the system service account.
+   */
+  changedByName: string | null;
   changedAt: string;
 }
 
@@ -156,6 +165,15 @@ export interface Claim {
   } | null;
   closedAt: string | null;
   statusHistory: ClaimStatusHistoryEntry[];
+  /**
+   * «في هذه المرحلة منذ» — whole days since the last stage change, from the SERVER.
+   *
+   * ⛔ NEVER DERIVED HERE. The first version computed it from `statusHistory` on the screen and
+   * `react-hooks/purity` refused the render: a `Date.now()` during render is impure and is a
+   * hydration mismatch on a server-rendered page. The server is also where the leads pipeline's
+   * equivalent lives, so the two screens cannot disagree about what a day is.
+   */
+  daysInStage: number;
   createdAt: string;
   updatedAt: string;
   /**
@@ -220,15 +238,32 @@ export async function listClaimsForPolicy(policyId: string): Promise<Claim[]> {
  * the query, so the page window narrows matching rows rather than rows
  * scanned.
  */
+/**
+ * OWNER DECISION 166's STRIP, on claims (message 66 §4 · decision 187 ruling 4).
+ *
+ * ⚠️ THE SAME LITERAL THE SERVER RECOGNISES. `pipeline-stage-wire-value.test.ts` pins this
+ * against the api's own `CLAIM_STAGE_ALL_OPEN` and `LEAD_STAGE_ALL_OPEN` by reading all four
+ * files, because there is no shared package and a mismatch does not fail loudly — it makes the
+ * default stage fall through to «no filter», which puts CLOSED claims back in the open list.
+ */
+export type ClaimStage = 'ALL_OPEN' | ClaimStatus;
+
+/** Per stage, under the same filters minus the stage. Present on the QUEUE branch only. */
+export interface ClaimQueuePage extends Paginated<Claim> {
+  stageCounts?: Partial<Record<ClaimStatus, number>>;
+}
+
 export function listClaims(
   params: {
+    stage?: ClaimStage;
     status?: ClaimStatus;
     search?: string;
     alertOpen?: boolean;
     page?: number;
   } = {},
-): Promise<Paginated<Claim>> {
+): Promise<ClaimQueuePage> {
   const qs = new URLSearchParams();
+  if (params.stage) qs.set('stage', params.stage);
   if (params.status) qs.set('status', params.status);
   if (params.search) qs.set('search', params.search);
   if (params.alertOpen) qs.set('alertOpen', 'true');

@@ -11,6 +11,7 @@ import {
 import { Transform, Type } from 'class-transformer';
 import { ClaimStatus } from '@ibms/db';
 import { emptyStringToUndefined } from '../../../common/dto.util';
+import { CLAIM_STAGE_VALUES } from '../claim.config';
 
 /**
  * `GET /claims` has three shapes:
@@ -49,6 +50,22 @@ export class ListClaimsQueryDto {
   @Transform(emptyStringToUndefined)
   @IsIn(Object.values(ClaimStatus))
   status?: ClaimStatus;
+
+  /**
+   * OWNER DECISION 166's STRIP, on claims (message 66 §4 · decision 187 ruling 4).
+   *
+   * ⚠️ SEPARATE FROM `status`, which is KEPT: `stage` carries «كل المفتوحين», which is a SET of
+   * statuses and therefore not a `ClaimStatus` value at all, and `status` is the single-value
+   * filter this route has answered since the queue shipped. Collapsing them would either lose
+   * the set or put a non-enum string where an enum is declared.
+   *
+   * ⛔ Queue-only, like `status` and `search`: the two scoped branches are bounded by
+   * construction and answer a different question.
+   */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsIn(CLAIM_STAGE_VALUES)
+  stage?: (typeof CLAIM_STAGE_VALUES)[number];
 
   /** `emptyStringToUndefined` matters here: an empty search box must mean
    * "no filter" (show everything), not "search for an empty string". */

@@ -17,6 +17,7 @@ import type { WorkflowTransitionService } from '../workflow/workflow-transition.
 import type { EncryptionService } from '../security/encryption.service';
 import type { LossRatioService } from '../loss-ratio/loss-ratio.service';
 import type { RetentionArchiveRepository } from '../../repositories/retention-archive.repository';
+import type { UserRepository } from '../../repositories/user.repository';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { NotifyClaimDto } from './dto/notify-claim.dto';
 import type { RegisterClaimDto } from './dto/register-claim.dto';
@@ -278,6 +279,8 @@ function makeDeps(opts: Opts = {}) {
     findManyByCustomerId: vi.fn().mockResolvedValue([]),
     findManyForActor: vi.fn().mockResolvedValue([]),
     countForActor: vi.fn().mockResolvedValue(0),
+    // MESSAGE 66 §4 — owner decision 166's strip needs a count per stage.
+    countByStatusForActor: vi.fn().mockResolvedValue({}),
     // Process 28 — settlement.
     createSettlement: vi
       .fn()
@@ -391,6 +394,10 @@ function makeDeps(opts: Opts = {}) {
     blockedExclusionFor: vi.fn().mockResolvedValue(null),
   };
 
+  const users = {
+    displayNamesForUserIds: vi.fn().mockResolvedValue(new Map<string, string>()),
+  };
+
   const service = new ClaimService(
     claimRepo as unknown as ClaimRepository,
     policyRepo as unknown as PolicyRepository,
@@ -401,6 +408,14 @@ function makeDeps(opts: Opts = {}) {
     lossRatio as unknown as LossRatioService,
     dutySegregation,
     archive as unknown as RetentionArchiveRepository,
+    /*
+     * ⚠️ MESSAGE 66 §4 — resolving «who moved this claim» into a NAME for the stage trail. An
+     * EMPTY map by default, which is the honest stub: every assertion in this file is about a
+     * refusal, a figure or a transition, and none is about a name, so a stub that invented one
+     * would make `changedByName` look resolved where the service had not been asked to resolve
+     * it. `claims.spec.ts` (Playwright) is where the name on the screen is asserted.
+     */
+    users as unknown as UserRepository,
   );
 
   return {

@@ -125,8 +125,15 @@ export interface PipelineRow {
    * be inventing the one thing decision 125 forbids.
    */
   daysInStage: string;
-  /** Past the office's threshold. The SERVER decides; this only marks. */
-  stale: boolean;
+  /**
+   * Past the office's threshold. The SERVER decides; this only marks.
+   *
+   * ⚠️ OPTIONAL, AND THAT IS NOT A CONVENIENCE. Owner message 66 §4: a screen whose office has no
+   * threshold for this **shows no mark at all** rather than inventing one. ⟶ A caller that omits
+   * `labels.stale` turns the whole mechanism off, and this field is then ignored — so the
+   * decision is made ONCE, in the labels, instead of per row where half a list could carry it.
+   */
+  stale?: boolean;
   /** The row's one primary step, and at most one secondary beside it. */
   action?: ReactNode;
 }
@@ -140,10 +147,17 @@ export interface PipelineLabels {
   daysInStage: string;
   /** The row-action column's heading. */
   action: string;
-  /** «راكد» — decision 167/15. */
-  stale: string;
+  /**
+   * «راكد» — decision 167/15.
+   *
+   * ⛔ ABSENT = NO MARK AT ALL, which is owner message 66 §4's instruction for a screen whose
+   * office has no threshold: *«do not show a stale mark … and do not invent a threshold»*. The
+   * legend's stale sentence goes with it, because a legend explaining a mark nothing carries is
+   * worse than no legend.
+   */
+  stale?: string;
   /** What «راكد» means, under the table. Names the office's own number. */
-  staleLegend: string;
+  staleLegend?: string;
   /** That the list is oldest-in-stage first. */
   orderLegend: string;
   /** Nothing in this stage. */
@@ -276,10 +290,20 @@ export function Pipeline({
       <div style={pipelineTableFrame}>
         {filters ? <FilterBar data-pipeline-filters="">{filters}</FilterBar> : null}
 
-        {/* ⚠️ THE FOUR STATES, AND THEY ARE ORDERED. A refusal or a failure replaces the table
-            entirely; a FIRST load shows skeleton rows of the table's own height; a page in
-            flight over rows already on screen shows the spinner and keeps the rows, because
-            blanking a list the reader is reading is worse than a moment of staleness. */}
+        {/*
+          ⚠️ THE FOUR STATES, AND THEY ARE ORDERED. A refusal or a failure replaces the table
+          entirely; a FIRST load shows skeleton rows of the table's own height; a page in flight
+          over rows already on screen shows the spinner and keeps the rows, because blanking a
+          list the reader is reading is worse than a moment of staleness.
+
+          AND THE SERVER'S OWN SENTENCE IS THE TITLE — owner decision 90, and the convention the
+          three pilot screens set. A generic heading above it would add a word that says less than
+          the sentence under it, and the caller has already chosen between a permission refusal,
+          the api's own coded sentence and a fallback. ⚠️ This citation moved HERE from
+          `/claims`' own error branch when that screen adopted the piece (message 66 §4): the
+          property did not change, its home did, and `check:docs` caught the lost citation by
+          name rather than letting that paper's own stated count quietly go stale.
+        */}
         {loadError ? (
           <ErrorState title={loadError} />
         ) : rows === null ? (
@@ -307,7 +331,11 @@ export function Pipeline({
                   </Tr>
                 ) : (
                   rows.map((row) => (
-                    <Tr key={row.id} data-pipeline-row={row.id} data-pipeline-stale={row.stale ? '' : undefined}>
+                    <Tr
+                      key={row.id}
+                      data-pipeline-row={row.id}
+                      data-pipeline-stale={labels.stale && row.stale ? '' : undefined}
+                    >
                       <Td>
                         {/*
                          * ⛔ A NAME WITHOUT AN `href` IS NOT A LINK. Decision 182 ruling 6: the
@@ -342,7 +370,7 @@ export function Pipeline({
                       <Td style={pipelineDaysCell}>
                         {row.daysInStage}
                         {/* The mark is a WORD. ⛔ Never colour alone, and ⛔ never a dot. */}
-                        {row.stale ? (
+                        {labels.stale && row.stale ? (
                           <span style={pipelineStaleMark} data-pipeline-stale-mark="">
                             {labels.stale}
                           </span>
@@ -369,7 +397,7 @@ export function Pipeline({
         <>
           <Pagination page={page} pageSize={pageSize} total={total} onPageChange={onPageChange} busy={busy} />
           <div style={pipelineLegend} data-pipeline-legend>
-            <span>{labels.staleLegend}</span>
+            {labels.staleLegend ? <span>{labels.staleLegend}</span> : null}
             <span>{labels.orderLegend}</span>
           </div>
         </>

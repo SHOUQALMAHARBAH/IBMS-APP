@@ -408,6 +408,9 @@ const CLAIM: Claim = {
   settlement: null,
   closedAt: null,
   statusHistory: [],
+  // MESSAGE 66 §4 — «في هذه المرحلة منذ», computed by the server. An empty trail means the
+  // claim has not moved, so the figure is its age; this fixture does not assert on it.
+  daysInStage: 0,
   createdAt: "2026-09-05T10:00:00.000Z",
   updatedAt: "2026-09-08T10:00:00.000Z",
 };

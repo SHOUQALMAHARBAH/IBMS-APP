@@ -4,7 +4,7 @@ import {
   combinedDutyActView,
   type CombinedDutyActView,
 } from '../../common/duty-segregation.view';
-import type { ClaimStatus } from '@ibms/db';
+import { ClaimStatus } from '@ibms/db';
 import {
   compareMoney,
   formatMoney,
@@ -12,6 +12,7 @@ import {
   subtractMoney,
 } from '../../common/money.util';
 import { isFollowUpDue } from '../../common/follow-up.util';
+import { WORKFLOW_TRANSITIONS } from '../workflow/workflow-transitions.config';
 
 /**
  * Process 23-28 — Claim Notification / Registration / Documentation /
@@ -860,3 +861,39 @@ export function settlementAuditSnapshot(row: {
     secondApproverRequired: row.secondApproverRequired,
   };
 }
+
+/* ───────────────────────────────────────────────────────────────────────────────────────────────
+ * OWNER DECISION 166's STRIP, ON CLAIMS — message 66 §4, decision 187 ruling 4 («المطالبات» is
+ * the first screen after the leads pipeline to wear «المسار»).
+ * ─────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * The stages a claim can be sitting in, DERIVED from `WORKFLOW_TRANSITIONS.Claim`.
+ *
+ * ⛔ A HAND-WRITTEN LIST WOULD BE MESSAGE 57 §31's `OPEN_INVOICE_STATUSES` DEFECT: literals
+ * standing in for «all but these», where a status added to the enum later is silently treated as
+ * closed and its rows vanish from the screen a claims officer works all day.
+ *
+ * ⚠️ `CLOSED` IS THE ONLY TERMINAL STATUS, measured rather than assumed — `DECLINED` and `SETTLED`
+ * both still lead somewhere (`DECLINED -> CLOSED`, `SETTLED -> CLOSED`), so a claim that was
+ * declined is NOT finished: somebody still has to close it. ⟶ That is exactly the full walk's
+ * «المطالبة بتعلق للأبد» made visible, and it is why those two sit in the OPEN half of the strip.
+ */
+export const CLAIM_TERMINAL_STATUSES = Object.entries(
+  WORKFLOW_TRANSITIONS.Claim,
+)
+  .filter(([, next]) => next.length === 0)
+  .map(([status]) => status as ClaimStatus);
+
+export const CLAIM_OPEN_STATUSES = Object.keys(WORKFLOW_TRANSITIONS.Claim)
+  .map((s) => s as ClaimStatus)
+  .filter((s) => !CLAIM_TERMINAL_STATUSES.includes(s));
+
+/** «كل المفتوحين» — the same literal the web's `PIPELINE_ALL_OPEN` carries, because it is a value
+ *  on the wire and two spellings would make the default stage fall through to «no filter». */
+export const CLAIM_STAGE_ALL_OPEN = 'ALL_OPEN';
+
+export const CLAIM_STAGE_VALUES = [
+  CLAIM_STAGE_ALL_OPEN,
+  ...Object.values(ClaimStatus),
+] as const;

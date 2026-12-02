@@ -80,7 +80,11 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 #   for the screen they are on. The third is the lead intake form's submit, now `Button`.
 #   ⚠️ The fall is NOT a sweep: it is one screen adopting the piece, and the two raw buttons left
 #   the tree with the component that held them.
-SCREEN_BUDGET = 408
+# ⟶ SCREEN 408 -> 407 on 2026-12-02 (message 66 §4): `/claims`' 32 row CARDS were 32 raw
+#   `<button>`s rendered from one site, and the queue is a `Table` under a stage strip now — the
+#   row opens through the piece's own name control and a `Button`. ⚠️ One site, so the figure moves
+#   by one however many rows the office has.
+SCREEN_BUDGET = 407
 UI_BUDGET = 11
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button

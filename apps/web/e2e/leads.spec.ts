@@ -397,8 +397,15 @@ test("the intake form is in a SIDE PANEL behind the header button, for a Sales O
   await mockPipeline(page, { items: [] });
   await page.goto("/leads");
 
-  // ⛔ The form is NOT above the list — that is the shape decision 166 removes.
-  await expect(page.getByRole("heading", { name: "New lead" })).toHaveCount(0);
+  /*
+   * ⛔ THE FORM IS NOT ABOVE THE LIST — the shape decision 166 removes. ⚠️ Anchored on the
+   * «+ New lead» BUTTON, which must be there for this reader: without an anchor «the form is in a
+   * panel» and «the page did not render» are the same observation.
+   */
+  await expectNone(
+    page.getByRole("heading", { name: "New lead" }),
+    page.locator("[data-lead-new]"),
+  );
   await page.locator("[data-lead-new]").click();
   await expect(page.getByTestId("leads-panel")).toBeVisible();
   await expect(page.getByRole("heading", { name: "New lead" })).toBeVisible();
@@ -409,8 +416,20 @@ test("the intake form is in a SIDE PANEL behind the header button, for a Sales O
   await mockAuth(page, ["CLAIMS_OFFICER"]);
   await mockPipeline(page, { items: [] });
   await page.goto("/leads");
-  await expect(page.locator("[data-lead-new]")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "New lead" })).toHaveCount(0);
+  /*
+   * ⚠️ ANCHORED, AND `e2e-anchored-reads.test.ts` REFUSED THE FIRST VERSION — correctly. A bare
+   * `toHaveCount(0)` cannot tell «the control is correctly withheld» from «the page never
+   * rendered»: it passes either way. The heading is what MUST be there for a reader who can open
+   * the screen at all, so the absence below is about the CONTROL.
+   */
+  await expectNone(
+    page.locator("[data-lead-new]"),
+    page.getByRole("heading", { name: "Leads" }),
+  );
+  await expectNone(
+    page.getByRole("heading", { name: "New lead" }),
+    page.getByRole("heading", { name: "Leads" }),
+  );
 });
 
 test("the name opens the panel with «سجلّ التنقّلات», and the detail screen is reached from it", async ({

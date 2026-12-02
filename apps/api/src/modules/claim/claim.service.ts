@@ -59,6 +59,8 @@ import {
   type ClaimDocType,
   type ClaimFollowUpView,
   type SettlementView,
+  CLAIM_OPEN_STATUSES,
+  CLAIM_STAGE_ALL_OPEN,
 } from './claim.config';
 import { compareMoney } from '../../common/money.util';
 import {
@@ -80,6 +82,7 @@ import type { ListClaimsQueryDto } from './dto/list-claims-query.dto';
 import { LossRatioService } from '../loss-ratio/loss-ratio.service';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { RetentionArchiveRepository } from '../../repositories/retention-archive.repository';
+import { UserRepository } from '../../repositories/user.repository';
 
 function isUniqueViolation(err: unknown): boolean {
   return (
@@ -91,6 +94,16 @@ interface ClaimStatusHistoryView {
   fromStatus: ClaimStatus | null;
   toStatus: ClaimStatus;
   changedByUserId: string;
+  /**
+   * WHO MOVED IT, BY NAME — owner message 66 §4's side panel reads this trail.
+   *
+   * ⛔ THE ID ALONE WOULD NOT DO. `ClaimStatusHistory.changedByUserId` is a uuid, and the design
+   * system forbids rendering one in as many words («Never show an internal id or a permission
+   * code») — so a panel built on the id would either print it or show nothing. ⚠️ NULL is a real
+   * state rather than a gap: a `User` can be deactivated while the trail they wrote stands, and a
+   * SCHEDULER wrote some of these rows (Process 27's sweep runs as the system service account).
+   */
+  changedByName: string | null;
   changedAt: Date;
 }
 
@@ -178,6 +191,21 @@ export interface ClaimView {
    * `ClaimStatusHistory.changedAt`), or null while it is still open. */
   closedAt: Date | null;
   statusHistory: ClaimStatusHistoryView[];
+  /**
+   * «في هذه المرحلة منذ» — whole days since this claim last changed stage (message 66 §4).
+   *
+   * 🔴 THE SERVER COMPUTES IT, AND THAT IS NOT TIDINESS. The first version derived it on the
+   * SCREEN from `statusHistory`, and `react-hooks/purity` refused the render — correctly: a
+   * `Date.now()` during render is impure, and on a server-rendered page it is also a HYDRATION
+   * MISMATCH waiting to happen, because the server and the browser read the clock at different
+   * moments. ⟶ One answer, computed once, where the «راكد» verdict is computed for leads.
+   *
+   * ⚠️ THE FLOOR IS `createdAt`, NOT `updatedAt`. A claim is created at the schema default
+   * `NOTIFIED` with no transition, so a claim that has never moved really has been in its stage
+   * since it was created — where `updatedAt` moves on every unrelated edit and would make an
+   * untouched claim look fresh.
+   */
+  daysInStage: number;
   createdAt: Date;
   updatedAt: Date;
   /**
@@ -310,6 +338,19 @@ export interface ClaimFollowUpScanResult {
  * visibility, and a Claims Officer reaches any claim (cross-book operational
  * role).
  */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Whole days from `since` to now, never negative.
+ *
+ * ⛔ `Math.max(0, …)` rather than a signed figure: a clock skew between the database and the api
+ * would otherwise produce «in this stage for -1 days», which is not a duration. The same floor
+ * `LeadService` applies, for the same reason.
+ */
+function wholeDaysSince(since: Date): number {
+  return Math.max(0, Math.floor((Date.now() - since.getTime()) / DAY_MS));
+}
+
 @Injectable()
 export class ClaimService {
   private readonly logger = new Logger(ClaimService.name);
@@ -324,7 +365,28 @@ export class ClaimService {
     private readonly lossRatio: LossRatioService,
     private readonly dutySegregation: DutySegregationService,
     private readonly archive: RetentionArchiveRepository,
+    /*
+     * ⚠️ FOR ONE THING ONLY: resolving «who moved this claim» into a NAME for the stage trail
+     * (owner message 66 §4). ⛔ `ClaimModule` needed no edit — it already imports `AuthModule`,
+     * which EXPORTS `UserRepository`; the module comment has said so since Process 27's
+     * scheduler needed the system service account.
+     */
+    private readonly users: UserRepository,
   ) {}
+
+  /**
+   * Every actor named in a page of claims' stage trails, resolved in ONE query.
+   *
+   * ⛔ NEVER PER ROW AND NEVER PER ENTRY. A page of 50 claims with nine stages each is 450 ids;
+   * one `IN` is the only shape that scales, and `displayNamesForUserIds` de-duplicates for us.
+   */
+  private async namesInTrails(
+    rows: ClaimWithContext[],
+  ): Promise<ReadonlyMap<string, string>> {
+    const ids = rows.flatMap((r) => r.statusHistory.map((h) => h.changedByUserId));
+    if (ids.length === 0) return new Map();
+    return this.users.displayNamesForUserIds(ids);
+  }
 
   private canReachAnyClaim(actor: AuthenticatedUser): boolean {
     return canReadAllClaimOwners(actor);
@@ -480,7 +542,10 @@ export class ClaimService {
     return claim;
   }
 
-  private toView(claim: ClaimWithContext): ClaimView {
+  private toView(
+    claim: ClaimWithContext,
+    names?: ReadonlyMap<string, string>,
+  ): ClaimView {
     const resolution = resolveCoverageAtLossDate({
       schedules: claim.policy.schedules,
       expiryDate: claim.policy.expiryDate,
@@ -546,10 +611,22 @@ export class ClaimService {
       closedAt:
         claim.statusHistory.find((h) => h.toStatus === 'CLOSED')?.changedAt ??
         null,
+      daysInStage: wholeDaysSince(
+        claim.statusHistory.length > 0
+          ? claim.statusHistory[claim.statusHistory.length - 1].changedAt
+          : claim.createdAt,
+      ),
       statusHistory: claim.statusHistory.map((h) => ({
         fromStatus: h.fromStatus,
         toStatus: h.toStatus,
         changedByUserId: h.changedByUserId,
+        /*
+         * ⚠️ FROM A MAP THE CALLER RESOLVED FOR THE WHOLE PAGE, never a lookup here. `toView` is
+         * SYNCHRONOUS and is called once per row; an await inside it would be one query per claim
+         * — the `deriveInvoiceView` defect this repository has paid for three times. A caller
+         * that passes no map gets `null`, which is honest rather than wrong.
+         */
+        changedByName: names?.get(h.changedByUserId) ?? null,
         changedAt: h.changedAt,
       })),
       createdAt: claim.createdAt,
@@ -2097,7 +2174,7 @@ export class ClaimService {
   async list(
     query: ListClaimsQueryDto,
     actor: AuthenticatedUser,
-  ): Promise<Paginated<ClaimView>> {
+  ): Promise<Paginated<ClaimView> & { stageCounts?: Record<string, number> }> {
     const scopes = [query.policyId, query.customerId].filter((v) => v != null);
     if (scopes.length > 1) {
       throw new UnprocessableEntityException(
@@ -2118,17 +2195,28 @@ export class ClaimService {
       // be part of the query — paginating a read that was filtered afterwards
       // would let the page size decide what the caller cannot see, which is
       // exactly the `DpoWorkspaceService` defect.
+      /*
+       * OWNER DECISION 166's STRIP, on claims (message 66 §4 · decision 187 ruling 4).
+       *
+       * «كل المفتوحين» is a SET — ⛔ DERIVED from `WORKFLOW_TRANSITIONS.Claim` rather than
+       * written out, so a status added to the enum is not silently treated as closed.
+       */
+      const stage = query.stage ?? CLAIM_STAGE_ALL_OPEN;
       const filter = {
         ownerUserId: this.canReachAnyCustomer(actor) ? null : actor.id,
-        status: query.status,
         search: query.search,
         alertOpen: query.alertOpen === 'true',
+        ...(stage === CLAIM_STAGE_ALL_OPEN
+          ? { statusIn: CLAIM_OPEN_STATUSES, status: query.status }
+          : { status: (stage as ClaimStatus) }),
       };
       const window = pageWindow(query.page);
-      const [rows, total] = await Promise.all([
+      const [rows, total, stageCounts] = await Promise.all([
         this.claims.findManyForActor(filter, window),
         this.claims.countForActor(filter),
+        this.claims.countByStatusForActor(filter),
       ]);
+      const names = await this.namesInTrails(rows);
       // `entityId` names the scope, not a row — the ClaimsAnalytics precedent
       // for a book-wide read. Counts and ids only, never claim content.
       await this.auditSensitiveRead(
@@ -2145,10 +2233,11 @@ export class ClaimService {
         },
       );
       return {
-        items: rows.map((r) => this.toView(r)),
+        items: rows.map((r) => this.toView(r, names)),
         total,
         page: window.page,
         pageSize: window.pageSize,
+        stageCounts,
       };
     }
 
@@ -2176,7 +2265,13 @@ export class ClaimService {
     // Same envelope as the queue branch, deliberately: one response shape per
     // endpoint rather than one per branch. These two are bounded by
     // construction (`CLAIM_LIST_LIMIT`), so the page control hides itself.
-    return wholeSet(rows.map((r) => this.toView(r)));
+    /*
+     * ⚠️ THE NAMES ARE RESOLVED HERE TOO, so a claim read from the opportunity screen carries the
+     * same trail as one read from the queue. A view that differed by the route it arrived through
+     * would be two answers to one question.
+     */
+    const scopedNames = await this.namesInTrails(rows);
+    return wholeSet(rows.map((r) => this.toView(r, scopedNames)));
   }
 
   async get(id: string, actor: AuthenticatedUser): Promise<ClaimView> {

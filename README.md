@@ -443,7 +443,9 @@ already give).
 feature has needed them over its own `modules/` subfolder yet. `modules/`/`repositories/`
 (api) and `lib/`/`components/` (web) now also carry the first real business features (Lead
 Management — `apps/api/src/modules/lead/`, `apps/web/app/(app)/leads/`, with the office's own
-«راكد» threshold in `apps/api/src/modules/office-settings/`; Prospect
+«راكد» threshold in `apps/api/src/modules/office-settings/`; Claims — the queue at
+`apps/web/app/(app)/claims/` wears the same «المسار» piece since 2026-12-02 (decision 187
+ruling 4), with its stages derived from `WORKFLOW_TRANSITIONS.Claim`; Prospect
 Management — `apps/api/src/modules/prospect/`, `apps/web/app/(app)/prospects/`; Customer
 Acquisition/Onboarding — `apps/api/src/modules/customer/`,
 `apps/web/app/(app)/customers/`; Needs Assessment + minimal Risk Profile —

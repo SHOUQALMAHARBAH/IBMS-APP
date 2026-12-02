@@ -85,7 +85,11 @@ SITE = re.compile(r"style=\{\{")
 #   new code adds NONE: every style the `Pipeline` piece uses lives in `design-system.styles.ts`,
 #   which this gate deliberately does not read, and the one `minWidth` on its search field
 #   replaces one the board had.
-SCREEN_BUDGET = 1039
+# ⟶ 1039 -> 1033 on 2026-12-02 (message 66 §4): SIX inline objects left `/claims` with the card
+#   grid — the card itself, the checkbox row and its hint, the two muted meta lines and the badge
+#   strip. Every one of them is now a property of `Pipeline`, `Field` or `Badge`, which is the
+#   whole argument for the piece: a shape expressed once is a shape no screen re-improvises.
+SCREEN_BUDGET = 1033
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

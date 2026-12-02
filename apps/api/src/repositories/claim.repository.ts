@@ -92,6 +92,15 @@ export interface ListClaimsFilter {
    *  owned by this user id. */
   ownerUserId: string | null;
   status?: ClaimStatus;
+  /**
+   * OWNER DECISION 166's STRIP, on claims (message 66 §4) — «كل المفتوحين» is a SET of statuses
+   * rather than one, so it cannot travel in `status`.
+   *
+   * ⛔ The set is DERIVED from `WORKFLOW_TRANSITIONS.Claim` by the caller (a status with no
+   * outgoing edge is terminal), never hand-written here — message 57 §31's `OPEN_INVOICE_STATUSES`
+   * defect, where literals standing in for «all but these» silently treat a new status as closed.
+   */
+  statusIn?: readonly ClaimStatus[];
   /** Matched against claim number, insurer claim reference, policy number and
    *  insurance line — what someone actually has to hand when chasing a claim. */
   search?: string;
@@ -115,7 +124,11 @@ function buildClaimListWhere(filter: ListClaimsFilter): Prisma.ClaimWhereInput {
   if (filter.ownerUserId !== null) {
     where.customer = { ownerUserId: filter.ownerUserId };
   }
-  if (filter.status) {
+  if (filter.statusIn) {
+    // Prisma ANDs these, so passing both narrows to the intersection — which is what «an open
+    // claim that is also UNDER_ASSESSMENT» means.
+    where.status = { in: filter.statusIn as ClaimStatus[], equals: filter.status };
+  } else if (filter.status) {
     where.status = filter.status;
   }
   if (filter.alertOpen) {
@@ -527,6 +540,32 @@ export class ClaimRepository {
     return this.prisma.client.claim.count({
       where: buildClaimListWhere(filter),
     });
+  }
+
+  /**
+   * How many claims each stage holds, under the SAME filters as the queue — owner decision 166's
+   * strip, on claims (message 66 §4).
+   *
+   * ⚠️ THE STAGE FILTER ITSELF IS DROPPED, deliberately: the strip has to show what every OTHER
+   * stage holds, or selecting one would leave the rest reading zero and the reader with no way
+   * back. ⛔ The ownership filter, the search and the alert filter are KEPT, because a reader who
+   * has narrowed to their own book is asking how THAT is spread.
+   *
+   * ONE `groupBy` rather than one count per stage: nine round trips for a number the database
+   * returns in one.
+   */
+  async countByStatusForActor(
+    filter: ListClaimsFilter,
+  ): Promise<Record<ClaimStatus, number>> {
+    const { status: _status, statusIn: _statusIn, ...unstaged } = filter;
+    const rows = await this.prisma.client.claim.groupBy({
+      by: ['status'],
+      where: buildClaimListWhere(unstaged),
+      _count: { _all: true },
+    });
+    const counts = {} as Record<ClaimStatus, number>;
+    for (const row of rows) counts[row.status] = row._count._all;
+    return counts;
   }
 
   /**
