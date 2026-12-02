@@ -26,6 +26,7 @@ import {
 } from '../../../../components/auth/auth-form.styles';
 import { formatDateTime } from '../../../../lib/i18n/format';
 import { DpoAssignmentSection } from '../../../../components/admin/DpoAssignmentSection';
+import { LeadStaleThresholdSection } from '../../../../components/admin/LeadStaleThresholdSection';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 /**
@@ -248,6 +249,17 @@ export default function DutySegregationPage() {
         page cannot disagree about who may write.
       */}
       <DpoAssignmentSection canDeclare={canDeclare} />
+
+      {/*
+        🔴 OWNER DECISION 167/15 — the office's «راكد» threshold for the leads pipeline.
+
+        A THIRD office-wide setting on this screen, and it is the LEAST related of the three. The
+        component's own docblock carries the measurement that put it here rather than on decision
+        138's office-values screen (not built, both its codes at zero grants) or on the leads
+        screen itself (OFFICE_ADMINISTRATOR does not hold `lead.list.read`). ⚠️ Reported as a
+        stated judgement rather than presented as the obvious home.
+      */}
+      <LeadStaleThresholdSection canDeclare={canDeclare} />
     </main>
   );
 }

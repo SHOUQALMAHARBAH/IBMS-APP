@@ -7,6 +7,9 @@ import { KeyRegistryService } from './modules/security/key-registry.service';
 import { CustomerController } from './modules/customer/customer.controller';
 import { OpportunityController } from './modules/opportunity/opportunity.controller';
 import { RecordFileService } from './modules/customer/record-file.service';
+import { LeadService } from './modules/lead/lead.service';
+import { OfficeSettingsController } from './modules/office-settings/office-settings.controller';
+import { OfficeSettingsService } from './modules/office-settings/office-settings.service';
 
 /**
  * THE WHOLE Nest DI GRAPH RESOLVES — AND NOTHING IN THIS REPOSITORY ASSERTED THAT BEFORE.
@@ -105,6 +108,40 @@ describe('the application module graph', () => {
      */
     expect(
       moduleRef.get<RecordFileService>(RecordFileService, { strict: false }),
+    ).toBeDefined();
+
+    await moduleRef.close();
+  }, 60_000);
+  it('⚠️ and message 66’s own new pieces resolve, named individually', async () => {
+    /*
+     * THE SAME NON-VACUITY, FOR THIS MESSAGE'S WORK. Every one of these is a module edit of
+     * exactly the shape that stopped the api starting last time:
+     *
+     *   * `LeadService` grew TWO new constructor arguments (`UserRepository` for «الموظف
+     *     المسؤول» by name, `OrganizationRepository` for the «راكد» threshold), and `LeadModule`
+     *     had neither. ⛔ Importing `AuthModule` for the first would have left the second
+     *     unresolvable — a Nest import is not transitive, and it is not transitive per-provider
+     *     either.
+     *   * `OfficeSettingsModule` is a brand-new module in `AppModule`'s imports; a module that
+     *     is written and not registered is a route that 404s with every test green.
+     *   * `TransferService` is reached from THREE modules and must be ONE instance.
+     *
+     * Resolved BY TOKEN, so a provider that is declared but unreachable from the graph fails
+     * here rather than looking present.
+     */
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PrismaService)
+      .useValue({ $connect: () => undefined, $disconnect: () => undefined })
+      .overrideProvider(KeyRegistryService)
+      .useValue({})
+      .compile();
+
+    expect(moduleRef.get<LeadService>(LeadService, { strict: false })).toBeDefined();
+    expect(
+      moduleRef.get<OfficeSettingsService>(OfficeSettingsService, { strict: false }),
+    ).toBeDefined();
+    expect(
+      moduleRef.get<OfficeSettingsController>(OfficeSettingsController, { strict: false }),
     ).toBeDefined();
 
     await moduleRef.close();

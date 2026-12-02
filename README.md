@@ -11,7 +11,10 @@ in `ibms-brain/`, not this README.
 
 **Status:** infrastructure scaffold (Part A + Part B), plus the first Part C business
 modules — **Domain A, Processes 1–10**: Lead Management (#1 — create/list/filter,
-`LeadStatus` transition, an intake-form + pipeline-board screen), Prospect Management (#2
+`LeadStatus` transition, and since 2026-12-02 the owner's own **«المسار» pipeline** — a stage
+strip with server counts, one paged table, an office-set «راكد» mark, a stage-history side
+panel and the intake form inside it, replacing the five-column board (decisions 166 · 167/15 ·
+184)), Prospect Management (#2
 — convert a qualified Lead, capture its qualification profile, a profile screen), Customer
 Acquisition/Onboarding (#3-4 — individual/corporate Customer creation, UBO capture, KYC
 lifecycle with sanctions screening (real lists; PEP and pre-transaction screening are
@@ -439,7 +442,8 @@ already give).
 `features/` (web) and `controllers/`, `services/` (api) are still empty scaffolding — no
 feature has needed them over its own `modules/` subfolder yet. `modules/`/`repositories/`
 (api) and `lib/`/`components/` (web) now also carry the first real business features (Lead
-Management — `apps/api/src/modules/lead/`, `apps/web/app/(app)/leads/`; Prospect
+Management — `apps/api/src/modules/lead/`, `apps/web/app/(app)/leads/`, with the office's own
+«راكد» threshold in `apps/api/src/modules/office-settings/`; Prospect
 Management — `apps/api/src/modules/prospect/`, `apps/web/app/(app)/prospects/`; Customer
 Acquisition/Onboarding — `apps/api/src/modules/customer/`,
 `apps/web/app/(app)/customers/`; Needs Assessment + minimal Risk Profile —

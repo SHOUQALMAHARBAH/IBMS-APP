@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 
+import { Button } from './Button';
 import { EmptyState, ErrorState } from './EmptyState';
 import { Pagination } from './Pagination';
 import { FilterBar } from './Panels';
@@ -95,8 +96,23 @@ export interface PipelineRow {
   /**
    * Where the name goes. **Absent = this reader cannot open it**, so it renders as plain text
    * rather than as a control that refuses — decision 182 ruling 6.
+   *
+   * ⚠️ IGNORED WHEN `onOpen` IS GIVEN. See `onOpen`.
    */
   href?: string;
+  /**
+   * Opening the row's detail IN THE PANEL instead of navigating — decision 166's own shape:
+   * «كبسة على السجل بتفتح تفاصيله بنافذة جانبية».
+   *
+   * ⟶ So the name has THREE renderings, and each says something different to the reader:
+   *     `onOpen`  → a button, because pressing it changes this page rather than leaving it
+   *     `href`    → a link, because it navigates
+   *     neither   → plain text: this reader cannot open the record at all (182 ruling 6)
+   *
+   * ⛔ A link that was really a panel-opener would lie to a middle-click and to a screen reader
+   * announcing «link», and a button that navigated would lose the reader their place in the list.
+   */
+  onOpen?: () => void;
   /** The caller's own middle columns, in the order `columns` declares them. */
   cells: readonly ReactNode[];
   /** The record's stage word, as the caller renders it (usually a `Badge`). */
@@ -299,7 +315,17 @@ export function Pipeline({
                          * refused. `<bdi>` because an Arabic name beside Latin columns is a bidi
                          * boundary.
                          */}
-                        {row.href ? (
+                        {row.onOpen ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={row.onOpen}
+                            style={pipelineNameLink}
+                            data-pipeline-name={row.id}
+                          >
+                            <bdi>{row.name}</bdi>
+                          </Button>
+                        ) : row.href ? (
                           <a href={row.href} style={pipelineNameLink} data-pipeline-name={row.id}>
                             <bdi>{row.name}</bdi>
                           </a>

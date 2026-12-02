@@ -174,6 +174,26 @@ export class OrganizationRepository {
    * precedent, where a period at or above the one already acknowledged does not re-ask — the person
    * acknowledged is the same person, so the exposure is the one they read about.
    */
+  /**
+   * 🔴 OWNER DECISION 167/15 — the office's «راكد» threshold for the leads pipeline.
+   *
+   * ⚠️ ONE COLUMN, ONE WRITE, AND NO DECLARED-AT PAIR, which departs from the two methods below
+   * and is deliberate. Those record a DECISION about the office's posture, where «segregated
+   * because nobody chose» and «segregated because somebody chose» are different facts a report
+   * has to tell apart. A stale threshold has no such distinction: the office is on 10 until it
+   * is on something else, and her ruling names 10 as the default rather than as an absence.
+   *
+   * The 1–365 bound is `Organization_leadStaleAfterDays_is_a_duration` in the database as well as
+   * in the DTO — the DTO so the refusal reaches the reader as a field sentence (decision 172),
+   * the CHECK so no other writer can get past it.
+   */
+  setLeadStaleAfterDays(id: string, days: number): Promise<Organization> {
+    return this.prisma.client.organization.update({
+      where: { id },
+      data: { leadStaleAfterDays: days },
+    });
+  }
+
   recordDpoDesignation(
     id: string,
     dataProtectionOfficerName: string | null,

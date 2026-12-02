@@ -355,6 +355,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'lead.create',
       'lead.list.read',
+      'lead.transition',
     ],
   },
   '/needs-assessments': {
