@@ -186,9 +186,9 @@ describe('legal-value names — hers, or the article', () => {
       'art. 15/d',
     );
     // A named code ignores the article and takes her words.
-    expect(
-      legalValueNameAr('FORMER_AGENT_BAR_DAYS', 'art. 22/m'),
-    ).toBe('حظرُ وكيلِ التأمينِ السابق');
+    expect(legalValueNameAr('FORMER_AGENT_BAR_DAYS', 'art. 22/m')).toBe(
+      'حظرُ وكيلِ التأمينِ السابق',
+    );
     /*
      * AND THE LAST RESORT IS THE CODE, which is reachable only for an OFFICE row citing nothing
      * but its own reference. A poor answer beats a blank cell on a screen an operator acts from —

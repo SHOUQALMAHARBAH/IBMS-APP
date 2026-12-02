@@ -410,7 +410,8 @@ export class LegalValueRepository {
     return rows.map((row) => {
       const previous =
         row.correctsLegalValueId !== null
-          ? (predecessors.find((p) => p.id === row.correctsLegalValueId) ?? null)
+          ? (predecessors.find((p) => p.id === row.correctsLegalValueId) ??
+            null)
           : (predecessors.find(
               (p) =>
                 p.code === row.code &&
@@ -472,7 +473,11 @@ export class LegalValueRepository {
   async findAllInstrumentRows(): Promise<LegalValue[]> {
     return this.prisma.client.legalValue.findMany({
       where: { organizationId: null },
-      orderBy: [{ code: 'asc' }, { effectiveFrom: 'desc' }, { createdAt: 'desc' }],
+      orderBy: [
+        { code: 'asc' },
+        { effectiveFrom: 'desc' },
+        { createdAt: 'desc' },
+      ],
     });
   }
 

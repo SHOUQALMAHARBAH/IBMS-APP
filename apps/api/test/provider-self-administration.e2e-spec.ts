@@ -365,8 +365,20 @@ describe('the authorised mailbox widening — the sets, by name', () => {
      * count: it is an OFFICE code and reaches BRANCH_DEPARTMENT_MANAGER in the demo seed alone,
      * so `route-role-reach`'s provider pin stays at 14 — which is the distinction the paragraph
      * above draws, checked rather than assumed.
+     *
+     * ⚠️ AND 238 -> 239 THE SAME DAY, IN THE SECOND BATCH — owner decision 135's
+     * `provider.legal-value.declare` («صلاحية منصّة خاصة بالإضافة، مخفية عن مصفوفة المكاتب»).
+     * ⟶ AND THIS ONE **DOES** MOVE THE PROVIDER'S OWN COUNT, 14 -> 15, which is exactly the
+     * distinction the paragraph above draws arriving in the opposite direction one commit later:
+     * it is a PLATFORM code whose effect leaves the granting office entirely — the row it writes
+     * carries `organizationId IS NULL` and every office reads it — so `route-role-reach`'s pin
+     * moved with it and its own sentence had predicted that («a FIFTEENTH must fail here too»).
+     *
+     * ⛔ So the two codes of 2026-12-02 are a matched pair for this pin's purpose: one OFFICE code
+     * that moves this figure alone, and one PLATFORM code that moves this figure AND the
+     * provider's. A single total could not have told them apart, which is why there are two.
      */
-    expect(total).toBe(238);
+    expect(total).toBe(239);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {

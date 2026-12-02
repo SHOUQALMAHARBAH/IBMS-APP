@@ -110,7 +110,27 @@ say "applying every migration from nothing"
 DATABASE_URL="$SCRATCH_URL" npx prisma migrate deploy --schema packages/db/prisma/schema.prisma \
   || { echo "FROM-EMPTY: migrate deploy FAILED on an empty database"; exit 1; }
 
-ON_DISK=$(ls packages/db/prisma/migrations | grep -c '^2026')
+# 🔴 ANY YEAR, NOT `^2026` — AND THE ANCHOR WAS A TIME BOMB THIS BATCH SET OFF.
+#
+# This read `grep -c '^2026'`, which was true of every migration on disk the day it was written and
+# silently stopped being true the moment the sequence rolled over. Message 67's three migrations are
+# the first dated `2027…`, so the counter read **189 on disk against 192 applied** and this gate
+# refused a correct tree with «applied count does not match the files».
+#
+# ⚠️ AND THE FAILURE POINTED AT THE WRONG THING, which is why it is worth the comment: the message
+# says the FILES and the DATABASE disagree, so a reader's first move is to go looking for an
+# unapplied migration or a stale `_prisma_migrations` row. There was neither — the gate simply
+# could not see three of its own inputs.
+#
+# ⟶ The lesson is the same one `check:raw-controls`' and `new-permission-mark.config.spec.ts`'s
+#   matchers have both taught here: **a matcher anchored on what happens to be true today reports a
+#   hole as full coverage.** A year literal is the narrowest possible version of that.
+#
+# ⚠️ AND THE SEQUENCE'S DATES ARE NOT THE CALENDAR'S. The migration before these three is dated
+# `20261231130000` while the day this ran was 2026-12-02, so these timestamps are a MONOTONIC
+# SEQUENCE rather than real dates — which means the rollover was always going to arrive early and
+# from a direction nobody was watching.
+ON_DISK=$(ls packages/db/prisma/migrations | grep -cE '^[0-9]{14}_')
 APPLIED=$(psql_scratch "SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL")
 say "migrations: ${APPLIED} applied / ${ON_DISK} on disk"
 [ "$APPLIED" = "$ON_DISK" ] || { echo "FROM-EMPTY: applied count does not match the files"; exit 1; }
@@ -227,14 +247,33 @@ say "asserting the structure"
 #                                        ⛔ NO role in any real office (131); it reaches
 #                                        BRANCH_DEPARTMENT_MANAGER in the DEMO seed alone, which
 #                                        is why the PLATFORM-scoped count below does NOT move.
-check "permission codes seeded" 238 \
+# ⚠️ AND 238 -> 239 ON 2026-12-02, IN THE SAME DAY'S SECOND BATCH — one ruling, one code, and
+# this pin caught it for the THIRD time in the way its own paragraph above describes.
+#
+#   `provider.legal-value.declare`       135 — «صلاحية منصّة خاصة بالإضافة، مخفية عن مصفوفة
+#                                        المكاتب كبقية `provider.*`», her own words. The platform
+#                                        operator enters a figure the Instructions STATE, once for
+#                                        every office, and corrects one entered in error.
+#                                        ⛔ NO role in any brokerage office; it reaches
+#                                        PLATFORM_OPERATOR in the provider organization alone,
+#                                        which is why the PLATFORM-scoped count below DOES move
+#                                        this time — the opposite of `customer.owner.transfer`
+#                                        above, and the reason these two pins are separate.
+check "permission codes seeded" 239 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
 # platform, which is as far outside as the two registration codes beside it. ⛔ So the office role
 # builder never offers it, and the `roles: []` narrowing in the seed grid applies to it exactly as
 # to its five siblings.
-check "PLATFORM-scoped codes" 6 \
+# ⚠️ AND 6 -> 7 ON 2026-12-02 with owner decision 135's `provider.legal-value.declare`. Its effect
+# LEAVES the granting office in the strongest sense yet: the row it writes carries
+# `organizationId IS NULL` and EVERY office reads it, so a figure entered once becomes the law for
+# all of them. ⛔ What keeps that safe is not this scope but
+# `LegalValue_provider_rows_writable_by_the_provider`, which joins `app.current_org_id` to
+# `Organization.type` in the DATABASE — proven by attempting the write as `ibms_app` inside
+# migration `20270102110000`.
+check "PLATFORM-scoped codes" 7 \
   "$(psql_scratch $'SELECT count(*) FROM "Permission" WHERE scope = \'PLATFORM\'')"
 check "exactly one PROVIDER organization" 1 \
   "$(psql_scratch $'SELECT count(*) FROM "Organization" WHERE type = \'PROVIDER\'')"

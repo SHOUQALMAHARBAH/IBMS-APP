@@ -439,6 +439,31 @@ describe('every office has a route to user administration', () => {
          */
         'provider.organization.deactivate',
         /*
+         * 🔴 OWNER DECISION 135 — AND IT IS THE WIDEST-REACHING CODE ON THIS LIST, WHICH IS WORTH
+         * SAYING WHERE THE LIST'S WHOLE PURPOSE IS TO DEFEND A BOUNDARY.
+         *
+         * «المشغّل وحده يدخل الأرقام القانونية؛ صلاحية منصّة مخفية عن مصفوفة المكاتب.»
+         *
+         * ⚠️ IT REACHES EVERY TENANT AT ONCE, where the two invitation codes above reach ONE.
+         * `LegalValue.organizationId IS NULL` is a row that belongs to no office and that every
+         * office reads — so a figure typed here becomes the law each of them computes with. That
+         * is not a tenant-reaching code; it is a tenant-INDEPENDENT one, and this list has not
+         * held such a thing before.
+         *
+         * ⛔ AND THE GRANT IS NOT WHAT KEEPS IT THE OPERATOR'S, which is the same argument the
+         * entry above makes and here it is enforced one layer lower. Migration
+         * `20270102110000_legal_value_provider_write_by_caller_type` adds
+         * `LegalValue_provider_rows_writable_by_the_provider`, a policy joining
+         * `app.current_org_id` to `Organization.type`, and PROVES it inside its own `DO` block by
+         * attempting the write as `ibms_app` from an office session and from the provider's. So an
+         * office session naming `organizationId: null` is refused by POSTGRES, not by a service.
+         *
+         * ⚠️ AND THE CORRECTION SHARES THIS ONE CODE (her item 5, «لا شخص ثانٍ يعتمد») — whoever
+         * may enter a figure may repair the one they mistyped, which is deliberate: splitting them
+         * would mean the person who made the mistake needs somebody else to fix it.
+         */
+        'provider.legal-value.declare',
+        /*
          * DECISION 25, BATCH 5 — THE PROVIDER'S OWN MAILBOX, and this pin caught the change by name
          * exactly as it caught item (f)'s omission.
          *

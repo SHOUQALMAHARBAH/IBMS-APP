@@ -1,4 +1,7 @@
-import { ForbiddenException, UnprocessableEntityException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type { LegalValue } from '@ibms/db';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -66,7 +69,10 @@ function build(
     findUnique: vi.fn().mockResolvedValue(
       over.callerType === null
         ? null
-        : { type: over.callerType ?? 'PROVIDER', createdAt: new Date('2026-01-01') },
+        : {
+            type: over.callerType ?? 'PROVIDER',
+            createdAt: new Date('2026-01-01'),
+          },
     ),
   };
   const prisma = { client: { organization } };

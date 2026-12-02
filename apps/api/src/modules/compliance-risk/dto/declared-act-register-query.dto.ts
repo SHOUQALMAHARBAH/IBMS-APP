@@ -1,5 +1,22 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsISO8601, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+/*
+ * ⚠️ NO `Max` ON `page`, AND `npx eslint` IS WHAT SAID SO — it was imported and never used.
+ *
+ * The import survived a field that did not: the DTO first carried a `pageSize`, which was removed
+ * because the SERVER's own figure governs (message 66 §79 recorded what happens when a page size
+ * is a client convention — `/claims` served 50 because its client sent none). ⟶ A `Max` on the
+ * PAGE NUMBER would be a ceiling on how deep a register can be read, which is a different and
+ * wrong thing: an office with 300 declarations has a page 6, and refusing it would hide the
+ * oldest rows from an inspector.
+ */
+import {
+  IsInt,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  Length,
+  Min,
+} from 'class-validator';
 
 /**
  * THE REGISTER'S THREE FILTERS — the module-1 paper's screen 2, «بتصفيةٍ بالتاريخِ والموظفِ

@@ -198,7 +198,8 @@ export class NotificationService {
             legalValueChanges: changes.map(({ row, previous }) => ({
               code: row.code,
               nameAr: legalValueNameAr(row.code, row.sourceArticle),
-              value: row.numericValue === null ? null : String(row.numericValue),
+              value:
+                row.numericValue === null ? null : String(row.numericValue),
               previousValue:
                 previous === null || previous.numericValue === null
                   ? null

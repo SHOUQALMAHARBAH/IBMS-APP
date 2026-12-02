@@ -80,7 +80,23 @@ const READERS = [
  * the author's own comment breaking the author's own parser. `] as const;` is punctuation that cannot
  * appear in English.
  *
- * Only quoted members are collected, so a comment inside the array cannot contribute a value.
+ * 🔴 AND THE CLAIM THAT USED TO SIT HERE WAS FALSE. It read: *«Only quoted members are collected,
+ * so a comment inside the array cannot contribute a value.»* The first half is true and the second
+ * does not follow — a COMMENT can contain a quoted lowercase word, and message 67 §2.1 wrote one
+ * inside this very array («⛔ AND `'warning'`, NOT `'action'`, for `owner_transfer_received`'s own
+ * reason»). ⟶ This guard then reported `warning` and `action` as NOTIFICATION KINDS the web could
+ * not word, and failed two assertions naming them.
+ *
+ * ⚠️ THE COMMENT ASSERTED A PROPERTY THE CODE DID NOT HAVE, which is the class this repository has
+ * now recorded nineteen times — and the previous instance was in this same function's OTHER
+ * paragraph, where a comment's semicolon broke the author's own parser. Same function, same shape,
+ * second time.
+ *
+ * ⟶ SO COMMENTS ARE STRIPPED FIRST, and the claim is now true by construction rather than by
+ *   hoping nobody quotes a word. ⛔ The offending comment in `notification.config.ts` was NOT
+ *   edited to suit this parser: its two words are load-bearing (they name the severity the kind
+ *   takes and the one it does not), and a guard that requires the code around it to avoid ordinary
+ *   English is a guard that will be worked around.
  */
 function kindsIn(file: string, label: string): string[] {
   expect(
@@ -98,7 +114,21 @@ function kindsIn(file: string, label: string): string[] {
     end,
     `${label}: NOTIFICATION_KINDS is not closed by "] as const;" — if it became computed, this guard cannot read it and must not pretend to`,
   ).toBeGreaterThan(start);
-  return [...source.slice(start, end).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]!);
+  const body = source
+    .slice(start, end)
+    // Block comments first, then line comments — in that order, because a `//` inside a block
+    // comment is ordinary prose and stripping line comments first would cut a block comment in
+    // half and leave its tail behind as code.
+    //
+    // ⚠️ `\t` AS AN ESCAPE, NOT A LITERAL TAB. The first version of this line was written through
+    // a heredoc, which interpreted the escape and left an invisible tab character sitting in the
+    // character class. It worked — and an invisible character in source is one an editor's
+    // whitespace trim can delete with no visible diff, which is the recorded reason
+    // `no-irregular-whitespace` exists and why five zero-width characters were once rewritten as
+    // `\u` escapes in a regex one directory over.
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^[ \t]*\/\/.*$/gm, "");
+  return [...body.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]!);
 }
 
 /**
