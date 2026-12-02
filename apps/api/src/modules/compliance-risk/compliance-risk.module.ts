@@ -44,7 +44,6 @@ import { AuthModule } from '../auth/auth.module';
 import { ProviderOfficeStateRepository } from '../../repositories/provider-office-state.repository';
 import { ProviderOfficeStateService } from './provider-office-state.service';
 import { ProviderOfficeStateController } from './provider-office-state.controller';
-import { DeclaredActController } from './declared-act.controller';
 import { LegalValueController } from './legal-value.controller';
 
 /**
@@ -148,9 +147,6 @@ import { LegalValueController } from './legal-value.controller';
     ConflictOfInterestController,
     // MODULE 1, OWNER DECISION 123. No screen ships for it in this batch; the routes exist because
     // the decision's criteria are about what an office account may and may not do.
-    /* 🔴 «دفتر الإقرارات» — OWNER DECISION 126 element 8. A READ only; the write is the
-     * declaration WINDOW's, and the row is append-only by trigger. */
-    DeclaredActController,
     LegalValueController,
   ],
   providers: [

@@ -62,6 +62,26 @@ const AUDIT_ROWS = [
     isSensitiveDataAccess: false,
     occurredAt: "2026-09-07T10:00:00.000Z",
   },
+  {
+    /*
+     * 🔴 OWNER DECISION 146 §8.7's OTHER HALF — a type that HAS a label and still cannot be
+     * opened. `/rfqs/[id]` exists and the submissions table on it IS the `RFQInsurer` rows, but
+     * the id stored here is the SUBMISSION's where that route wants an RFQ's.
+     *
+     * ⟶ So this row is the one that would have become a 404 had the link been keyed on «does a
+     *   screen exist» — which is message 66 §31's dead-link class, and the reason
+     *   `WORKFLOW_ENTITY_RECORD_HREF` carries a `null` with its argument beside it.
+     */
+    id: "audit-3",
+    userId: "user-2",
+    action: "UPDATE",
+    entityType: "RFQInsurer",
+    entityId: "sub-1",
+    beforeValue: null,
+    afterValue: null,
+    isSensitiveDataAccess: false,
+    occurredAt: "2026-09-07T11:00:00.000Z",
+  },
 ];
 
 const DOCUMENT_HISTORY = {
@@ -439,4 +459,57 @@ test("the two date filters keep their visible label and no longer carry a duplic
     await expect(field).toBeVisible();
     await expect(field).not.toHaveAttribute("aria-label", /./);
   }
+});
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ * 🔴 OWNER DECISION 146 §8.7 — THE RECORD ID IS A LINK WHERE THE RECORD CAN BE OPENED.
+ *
+ * «المعرّفُ في سجلِّ التدقيق يصير رابطاً حيث للنوعِ شاشة، ويبقى نصّاً آلياً معلَناً حيث لا شاشة.»
+ *
+ * Three cases, and the middle one is the whole point of the map:
+ *
+ *   Lead                       -> `/leads/[id]` exists AND takes this id   -> a LINK
+ *   RFQInsurer                 -> `/rfqs/[id]` exists and takes ANOTHER id -> plain text
+ *   ProfessionalIndemnityPolicy-> not one of the eighteen at all           -> machine text
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ */
+test("🔴 a record whose screen takes its id is a LINK, and one whose screen does not is not", async ({
+  page,
+}) => {
+  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
+  await page.route("http://localhost:4000/audit-trail?**", (route) =>
+    route.fulfill({ status: 200, json: paged(AUDIT_ROWS) }),
+  );
+  await page.goto("/audit-trail");
+  await expect(page.getByRole("heading", { name: "Audit Trail" })).toBeVisible();
+  /*
+   * ⚠️ THE TABLE DOES NOT LOAD UNTIL SOMEBODY BROWSES, which this test learned by failing: the
+   * screen is a LOOKUP, not a list, so arriving on it shows an empty browse form. Every other test
+   * in this file presses «Browse» first for the same reason — and a test that asserted an absence
+   * here WITHOUT pressing it would have passed against a page that had fetched nothing, which is
+   * the `check:absence` defect in its most convincing shape.
+   */
+  await page.getByRole("button", { name: "Browse" }).click();
+
+  /*
+   * THE LINK. ⚠️ Asserted by its `href` rather than by its text, because the text is IDENTICAL in
+   * both branches on purpose — a reader is not told which of two shapes the cell took, which is
+   * message 66 §71's rule one screen over.
+   */
+  const link = page.locator("[data-audit-record-link='lead-1']");
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", "/leads/lead-1");
+
+  /*
+   * ⛔ AND THE `RFQInsurer` ROW IS NOT A LINK, which is the assertion that would have caught the
+   * dead link. Anchored on the link above, so it cannot pass against a table that has not
+   * rendered.
+   */
+  await expectNone(
+    page.locator("[data-audit-record-link='sub-1']"),
+    link,
+  );
+  // Nor is the unlabelled type, which has no screen at all.
+  await expectNone(page.locator("[data-audit-record-link='pi-1']"), link);
 });

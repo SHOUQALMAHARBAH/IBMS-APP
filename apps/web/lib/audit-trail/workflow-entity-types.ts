@@ -174,3 +174,85 @@ export function isWorkflowEntityType(
 ): type is WorkflowEntityType {
   return Object.prototype.hasOwnProperty.call(WORKFLOW_ENTITY_LABEL, type);
 }
+
+/**
+ * 🔴 WHERE THE RECORD ITSELF CAN BE OPENED — OWNER DECISION 146 §8.7's audit-trail row, built in
+ * message 67 §2.6.
+ *
+ * «المعرّفُ في سجلِّ التدقيق يصير رابطاً حيث للنوعِ شاشة، ويبقى نصّاً آلياً معلَناً حيث لا شاشة.»
+ *
+ * The second half has been true since decision 49: a type with no label renders as declared machine
+ * text under its own title, visibly a fallback. This map is the FIRST half — the `null` entries are
+ * what makes «حيث لا شاشة» a measured statement rather than an omission.
+ *
+ * ## 🔴 THE TEST IS NOT «DOES A SCREEN EXIST» — IT IS «IS THE STORED ID THE ONE THAT ROUTE TAKES»
+ *
+ * That distinction is the whole value of this map, and getting it wrong produces exactly the defect
+ * message 66 §31 found NINE of: a reader presses a link, gets Next's 404, and reads it as a MISSING
+ * RECORD rather than a broken link — so it is never reported as a bug in the thing that made it.
+ *
+ * ⟶ `RFQInsurer` IS THE CASE THAT PROVES IT. `/rfqs/[id]` exists, and the submissions table on it
+ *   IS the `RFQInsurer` rows — which is why `WORKFLOW_ENTITY_LABEL` points its WORD there. But the
+ *   id this log stores is the SUBMISSION's, not the RFQ's, so `/rfqs/<RFQInsurer id>` is a 404.
+ *   ⛔ It is `null` here while being labelled there, and the two are not in conflict: one answers
+ *   «what kind of thing is this» and the other «can you open this exact row».
+ *
+ * ## MEASURED, 2 DECEMBER 2026 — TEN OF THE EIGHTEEN HAVE A `/[id]` DIRECTORY, NINE CAN LINK
+ *
+ * Present: `/opportunities` · `/policies` · `/claims` · `/leads` · `/customers` ·
+ * `/needs-assessments` · `/insurance-programs` · `/cross-sell` · `/up-sell` · `/rfqs`.
+ * Absent: complaints, renewal cases, invoices, DSRs, incidents, disposal batches, KYC records and
+ * endorsements — eight types whose records are read inside a list or a parent's file today.
+ *
+ * ⚠️ AND THE ABSENCES ARE REPORTED RATHER THAN FIXED. Building eight detail screens is eight
+ * navigation destinations and eight gating decisions, which §2.6 does not ask for — and decision
+ * 188 ruling 2 is the precedent for how such an absence is answered: «لا تُبنى شاشة جديدة لهذا».
+ *
+ * ⟶ `workflow-entity-href.test.ts` asserts every non-null href names a directory that EXISTS with
+ *   an `[id]` segment, so a renamed route fails the build instead of shipping a 404.
+ */
+export const WORKFLOW_ENTITY_RECORD_HREF = {
+  Opportunity: '/opportunities',
+  /*
+   * ⛔ NULL, AND THE SCREEN EXISTS. The stored id is an `RFQInsurer` — one insurer's submission on
+   * one RFQ — and `/rfqs/[id]` takes an RFQ id. See the note above; this is the dead link this map
+   * was shaped to avoid.
+   */
+  RFQInsurer: null,
+  Policy: '/policies',
+  /* No `/endorsements` screen at all; an endorsement is read inside its policy's own file. */
+  Endorsement: null,
+  Claim: '/claims',
+  /* `/complaints` is a list with an inline panel — there is no `/complaints/[id]`. */
+  Complaint: null,
+  RenewalCase: null,
+  /* `/invoices` shipped with decision 167/13 and is a LIST; no `/invoices/[id]` exists. */
+  Invoice: null,
+  DataSubjectRequest: null,
+  IncidentReport: null,
+  DisposalBatch: null,
+  Lead: '/leads',
+  /* A KYC record is read on `/customers/kyc-queue` and inside the customer's file. Its own id is
+   * neither screen's route parameter. */
+  KYCRecord: null,
+  Customer: '/customers',
+  NeedsAssessment: '/needs-assessments',
+  InsuranceProgram: '/insurance-programs',
+  CrossSellOpportunity: '/cross-sell',
+  UpSellRecommendation: '/up-sell',
+} satisfies Record<WorkflowEntityType, string | null>;
+
+/**
+ * The path to open one record, or `null` where no screen takes that id.
+ *
+ * ⛔ IT TAKES THE TYPE AS A `WorkflowEntityType`, so a caller must have passed
+ * `isWorkflowEntityType` first — the same reason that guard is a type predicate. A string
+ * parameter here would make the 32-distinct-values-on-dev case silently reachable.
+ */
+export function workflowEntityRecordHref(
+  type: WorkflowEntityType,
+  entityId: string,
+): string | null {
+  const base = WORKFLOW_ENTITY_RECORD_HREF[type];
+  return base === null ? null : `${base}/${encodeURIComponent(entityId)}`;
+}
