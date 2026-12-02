@@ -109,6 +109,21 @@ const USERS = [
   { id: "owner-3", name: "Omar Nasser" },
 ];
 
+/** One past transfer, as the api sends it — NAMES beside the ids, and one name unresolved. */
+const HISTORY = [
+  {
+    id: "xfer-1",
+    fromUserId: "owner-9",
+    fromName: null,
+    toUserId: "owner-1",
+    toName: "Sara Khaled",
+    transferredByUserId: "user-1",
+    transferredByName: "Branch Manager",
+    reason: "Cover while the officer was on leave",
+    at: "2026-11-20T09:00:00Z",
+  },
+];
+
 async function mock(page: Page, roles: string[] = ["BRANCH_DEPARTMENT_MANAGER"]) {
   await page.route("**/auth/refresh", (route) =>
     route.fulfill({ status: 200, json: { accessToken: "t" } }),
@@ -144,6 +159,17 @@ async function mock(page: Page, roles: string[] = ["BRANCH_DEPARTMENT_MANAGER"])
   }
   await page.route("http://localhost:4000/admin/users/search**", (route) =>
     route.fulfill({ status: 200, json: USERS }),
+  );
+  /*
+   * ⚠️ THE HISTORY READ, WHICH THE PANEL MAKES ON OPEN. Without this stub it 404s against the dev
+   * server, the `.catch` sets `[]`, and the history block renders nothing — so the test below
+   * would pass against a panel that never asked. ⛔ Registered BEFORE the per-test POST override,
+   * because Playwright prefers the LAST registered matching handler.
+   */
+  await page.route("http://localhost:4000/owner-transfers/**", (route) =>
+    route.request().method() === "GET"
+      ? route.fulfill({ status: 200, json: HISTORY })
+      : route.fulfill({ status: 201, json: {} }),
   );
   await page.route("http://localhost:4000/customers/**", (route) => {
     const p = new URL(route.request().url()).pathname;
@@ -269,6 +295,14 @@ test("the transfer posts the kind, the chosen employee and the reason — and no
 
   const posts: { url: string; body: unknown }[] = [];
   await page.route("http://localhost:4000/owner-transfers/**", (route) => {
+    /*
+     * ⚠️ POSTS ONLY. The panel also READS its history on open, through the same path — so a
+     * recorder that took every request counted two and this assertion read «2 posts». That is the
+     * handler being right about the traffic and the assertion being about the WRITE.
+     */
+    if (route.request().method() !== "POST") {
+      return route.fulfill({ status: 200, json: [] });
+    }
     posts.push({
       url: route.request().url(),
       body: route.request().postDataJSON(),
@@ -350,4 +384,31 @@ test("@a11y the transfer panel traps focus and names itself", async ({ page }) =
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
   await expect(page.getByTestId("transfer-owner-open")).toBeFocused();
+});
+
+test("🔴 the panel shows who moved this record before, by NAME and never by id", async ({
+  page,
+}) => {
+  /*
+   * 🔴 WHY THIS IS NOT DECORATION: measured, BRANCH_DEPARTMENT_MANAGER — the one seeded role
+   * that can transfer — holds NO audit-reading code, so this panel is the only place in the
+   * product where the manager can see what they or a colleague moved and why.
+   */
+  await mock(page);
+  await page.goto(`/customers/${CUSTOMER_ID}`);
+  await page.getByTestId("transfer-owner-open").click();
+
+  const log = page.locator("[data-transfer-history]");
+  await expect(log).toBeVisible();
+  await expect(log).toContainText("Sara Khaled");
+  await expect(log).toContainText("Branch Manager");
+  await expect(log).toContainText("Cover while the officer was on leave");
+
+  /*
+   * ⛔ AND NO ID REACHES THE SCREEN. `fromName` is null in the fixture — the case of a past owner
+   * whose account is gone — so a fallback to the id would show `owner-9` here. Asserted on BOTH
+   * of the panel's ids, because one of them IS resolved and would hide the other.
+   */
+  await expect(log).not.toContainText("owner-9");
+  await expect(log).not.toContainText("owner-1");
 });

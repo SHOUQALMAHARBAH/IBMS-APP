@@ -1,5 +1,7 @@
 import { OwnerTransferRecordKind } from '@ibms/db';
 
+import { DECLARATION_REASON_MIN_LENGTH } from '../../common/declaration-reason';
+
 /**
  * «نقل العميل لموظف آخر» — OWNER DECISIONS 185 AND 187.
  *
@@ -30,12 +32,20 @@ export const OWNER_COLUMN: Record<OwnerTransferRecordKind, string> = {
 };
 
 /**
- * The reason's floor, in characters.
+ * The reason's floor, in characters — **RE-EXPORTED, NEVER RE-DECLARED.**
  *
- * ⚠️ THE SAME FIGURE AS `MODE_DECLARATION_REASON_MIN_LENGTH`, deliberately: that is the floor this
- * product already uses for a reason that stays on a record permanently, and a second number would
- * mean two ideas of «written» in one system. ⛔ It is stated in the DTO, in this constant and in
- * the database CHECK — the DTO so the refusal reaches a reader as one of HER field sentences
- * (decision 172), the CHECK so no other writer can get past it.
+ * 🔴 THE FIRST VERSION WROTE `= 10` HERE, AND `check:declaration-floor` IS WHAT CAUGHT IT: its
+ * whole purpose is that this number has ONE home, `DECLARATION_REASON_MIN_LENGTH`, and a second
+ * literal is how two ideas of «written» start to exist in one system. The gate named the SQL side
+ * («`OwnerTransfer.reason` enforces a length floor in SQL and is not declared in `DB_FLOORS`»);
+ * reading why sent me to the TypeScript side, which was the same defect one layer over.
+ *
+ * ⚠️ AND IT REALLY IS THE DECLARATION REASON rather than a near-miss: her ruling 3 is
+ * «بسبب مكتوب يُسجَّل» — free text a person writes to excuse an act, stored verbatim on an
+ * append-only row. The same shape as `CombinedDutyAct.reason` and `DeclaredAct.reason`.
+ *
+ * ⛔ The figure reaches three places and is written in ONE: the DTO (so the refusal arrives as one
+ * of HER field sentences, decision 172), the database CHECK (so no other writer gets past it), and
+ * the web's own mirror, which `owner-transfer-wire-value.test.ts` pins against both.
  */
-export const TRANSFER_REASON_MIN_LENGTH = 10;
+export const TRANSFER_REASON_MIN_LENGTH = DECLARATION_REASON_MIN_LENGTH;

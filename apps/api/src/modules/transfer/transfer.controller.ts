@@ -56,6 +56,19 @@ function parseKind(raw: string): OwnerTransferRecordKind {
  * audit row to drift apart, and the first drift would be invisible: a transfer on one of the three
  * quietly not writing its notification.
  *
+ * ## ⚠️ AND `@RequirePermissions` COMES BEFORE THE VERB, WHICH NEST DOES NOT CARE ABOUT
+ *
+ * Measured: 532 of this api's 534 guarded handlers write it that way, and the two that did not
+ * were this file's. ⟶ Reordered to match, because consistency across 534 handlers is worth more
+ * than nothing — and because a reader scanning a controller for what is gated reads the first
+ * decorator line.
+ *
+ * ⛔ IT IS NOT WHY `new-permission-mark.config.spec.ts` COULD NOT SEE THIS CODE, though it refused
+ * it by name. That spec's matcher also read only QUOTED codes, so `@RequirePermissions(CONSTANT)`
+ * was invisible to it — and nine existing handlers already write `@RequirePermissions(...CODES)`,
+ * which it had never been able to see either. The matcher resolves identifiers now; this reorder
+ * is tidiness, and that was the defect.
+ *
  * ## ⚠️ AND `acknowledge` IS A ONE-SEGMENT PATH, SO IT CANNOT COLLIDE WITH `:kind/:id`
  *
  * Measured rather than assumed: Nest matches on segment COUNT first, and `acknowledge` is one
@@ -88,8 +101,8 @@ export class TransferController {
     return { acknowledged: await this.transfers.acknowledge(user) };
   }
 
-  @Post(':kind/:id')
   @RequirePermissions(TRANSFER_PERMISSION)
+  @Post(':kind/:id')
   transfer(
     @CurrentUser() user: AuthenticatedUser,
     @Param('kind') kind: string,
@@ -111,8 +124,8 @@ export class TransferController {
    * employee to every reader who may open it (decision 183 ruling 1), which is the fact a broker
    * needs; this is the management trail behind it.
    */
-  @Get(':kind/:id')
   @RequirePermissions(TRANSFER_PERMISSION)
+  @Get(':kind/:id')
   history(
     @Param('kind') kind: string,
     @Param('id', ParseUUIDPipe) id: string,

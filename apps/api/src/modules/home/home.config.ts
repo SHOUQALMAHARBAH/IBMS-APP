@@ -62,6 +62,43 @@ export const HOME_WORK_KINDS = [
   'my_needs_assessment_draft',
   /** An ACTIVE customer of mine with no granted onboarding consent (owner decision 167/8). */
   'my_customer_missing_consent',
+  /*
+   * 🔴 OWNER MESSAGE 66 §8 — FIVE MORE SOURCES, AND THEIR SCOPE WAS **MEASURED** RATHER THAN
+   * READ OFF THE INSTRUCTION. THIS IS THE SHARPEST FINDING OF THE SECTION.
+   *
+   * §8's rule is «‚mine‘ through `Customer.ownerUserId` where the record hangs from a customer,
+   * office-wide otherwise». All five of these records carry `customerId` **directly**, so read
+   * literally all five are mine-scoped — and two of them would then be **permanently zero for
+   * every reader who holds their code**.
+   *
+   * MEASURED on dev by `scripts/measurements/home-source-ownership.ts`:
+   *
+   *     policies awaiting checking   3 holders of `policy.check`          0 own a customer
+   *     overdue collections          8 holders of the invoice codes       0 own a customer
+   *
+   * ⟶ Which is no accident and no seed artefact: `maker-checker-segregation.md` exists so that
+   *   the person who reads a policy's quality check is NOT the person who placed it, and a
+   *   collections officer's book is the receivables ledger rather than a list of customers. A
+   *   mine-scoped figure for either is decision 170's empty-beneath-its-own-gate defect arriving
+   *   as a NUMBER instead of a control — and a zero in a count is the quietest form of it,
+   *   because it looks like good news.
+   *
+   * ⟶ SO EACH SOURCE ASKS **EXACTLY THE QUESTION ITS OWN SCREEN ASKS**, which is the one property
+   *   that cannot lie: the home figure can never be wider than the screen it links to (which
+   *   would leak) and can never be narrower (which would read as «nothing is waiting» beside a
+   *   screen full of rows). `scope` below records which, per source, measured from the service
+   *   that serves that screen today.
+   */
+  /** A claim on a customer of mine that is not closed. Scope: `claim.all-owners.read`. */
+  'claim_open',
+  /** A complaint that is not closed. Scope: OFFICE-WIDE — `/complaints` has no owner filter. */
+  'complaint_open',
+  /** A data-subject request still running. Scope: OFFICE-WIDE — `/dsr` has no owner filter. */
+  'dsr_open',
+  /** An issued policy whose check is not recorded. Scope: `policy.all-owners.read`. */
+  'policy_awaiting_check',
+  /** An invoice past its due date and not collected in full. Scope: OFFICE-WIDE. */
+  'collection_overdue',
 ] as const;
 
 export type HomeWorkKind = (typeof HOME_WORK_KINDS)[number];
@@ -73,11 +110,31 @@ export type HomeWorkKind = (typeof HOME_WORK_KINDS)[number];
  * a screen's permission gets what that screen needs. A quotation is reachable from two screens
  * with two codes, and a reader holding either may be shown the row.
  */
+/**
+ * How a source decides whose records it counts — owner message 66 §8, measured.
+ *
+ *   * `'mine'`          — always the reader's own customers. The four decision-182 sources.
+ *   * `'all-owners'`    — the reader's own customers UNLESS they hold `allOwnersCode`, which is
+ *                        the identical decision the screen's own service makes.
+ *   * `'office'`        — every record in the office, because the screen has no owner filter at
+ *                        all and a narrower figure would read as «nothing waiting» beside a
+ *                        screen full of rows.
+ *
+ * ⛔ `'office'` IS NOT A WIDENING. It is asserted against the screen: `/complaints`, `/dsr` and
+ * `/invoices` each serve every holder of their code the whole office's rows today, measured, so
+ * the count shows nothing a reader could not already open — which is `notification.config.ts`'s
+ * rule and the only test that matters here.
+ */
+export type HomeWorkScope = 'mine' | 'all-owners' | 'office';
+
 export const HOME_WORK_SOURCES: {
   kind: HomeWorkKind;
   permission: readonly string[];
   href: string;
   severity: HomeWorkRow['severity'];
+  scope: HomeWorkScope;
+  /** Required for `'all-owners'` and meaningless otherwise — asserted in the config spec. */
+  allOwnersCode?: string;
 }[] = [
   {
     kind: 'my_rfq_awaiting_insurer',
@@ -85,6 +142,7 @@ export const HOME_WORK_SOURCES: {
     permission: ['rfq.read'],
     href: '/rfqs',
     severity: 'warning',
+    scope: 'mine',
   },
   {
     kind: 'my_quotation_awaiting_comparison',
@@ -109,12 +167,14 @@ export const HOME_WORK_SOURCES: {
     permission: ['quotation.read', 'comparison.read'],
     href: '/opportunities',
     severity: 'action',
+    scope: 'mine',
   },
   {
     kind: 'my_needs_assessment_draft',
     permission: ['needs-assessment.read'],
     href: '/needs-assessments',
     severity: 'action',
+    scope: 'mine',
   },
   {
     kind: 'my_customer_missing_consent',
@@ -128,6 +188,107 @@ export const HOME_WORK_SOURCES: {
     permission: ['customer.360-view.read'],
     href: '/customers',
     severity: 'warning',
+    scope: 'mine',
+  },
+  /* ── OWNER MESSAGE 66 §8 — the five the walk found missing. ⛔ NO NEW PERMISSION CODE: every
+   * code below gates a shipped screen today, and §8 says so in as many words. ── */
+  {
+    kind: 'claim_open',
+    /*
+     * `claim.read` is what `GET /claims` asks for — the screen this row opens, which §4 just
+     * gave a stage strip with its own counts. ⛔ NOT `claim.register` or `claim.assess`: those
+     * are acts, and a reader who may only READ claims still needs to know one is open on their
+     * customer.
+     */
+    permission: ['claim.read'],
+    href: '/claims',
+    severity: 'action',
+    /*
+     * ⚠️ THE SAME DECISION `ClaimService` ITSELF MAKES — `canReadAllClaimOwners(actor)`, read at
+     * `claim.service.ts:2300`, which is what `/claims` uses to decide whether to pass an owner
+     * filter to `findManyForActor`. One question, asked once, so the count and the list cannot
+     * disagree about whose claims they are about.
+     */
+    scope: 'all-owners',
+    allOwnersCode: 'claim.all-owners.read',
+  },
+  {
+    kind: 'complaint_open',
+    permission: ['complaint.log'],
+    href: '/complaints',
+    severity: 'action',
+    /*
+     * 🔴 OFFICE-WIDE, AND MEASURED: `complaint.service.ts` mentions `ownerUserId` **zero
+     * times** — `list()` filters on customer, status, claim and responsible employee, and
+     * nothing else. So every holder of `complaint.log` already reads the whole office's
+     * complaints, and a mine-scoped count would say «nothing is waiting» beside a screen showing
+     * 25 rows.
+     *
+     * ⛔ This is therefore NOT a widening, which is the only thing that would matter.
+     */
+    scope: 'office',
+  },
+  {
+    kind: 'dsr_open',
+    /*
+     * The three codes `/dsr` is gated on, as an ANY-OF — decision 170: whoever holds a screen's
+     * permission gets what that screen needs.
+     */
+    permission: ['dsr.handle', 'dsr.close', 'dsr.log'],
+    href: '/dsr',
+    severity: 'action',
+    /*
+     * 🔴 OFFICE-WIDE, AND HERE IT IS NOT ONLY THE SCREEN'S SHAPE — IT IS THE RECORD'S.
+     * `DataSubjectRequest.customerId` IS NULLABLE: a data subject need not be a customer at all
+     * (an employee, a website visitor, somebody exercising a right over data we hold about them
+     * and no file). ⟶ An owner filter would make exactly those requests invisible to everyone,
+     * and they are the ones with no file for anybody to notice them on — while the clock on them
+     * is statutory (`pdpl-sla-timers.md`).
+     *
+     * ⚠️ Measured on dev: 0 DSR rows, so this source is silent in the demo today. Reported
+     * rather than hidden — a zero here is a true zero and not a scoping bug.
+     */
+    scope: 'office',
+  },
+  {
+    kind: 'policy_awaiting_check',
+    /*
+     * ⚠️ `policy.check` ALONE, which is NARROWER than `/policies`' own any-of
+     * (`claim.notify`, `policy.check`, `policy.read`) — stated rather than slipped in. This row
+     * is «a check is waiting on you»; a reader who may read policies and not check them has
+     * nothing to do about it, and §8's own rule is each source behind «its own screen's existing
+     * permission» for the work that source names.
+     */
+    permission: ['policy.check'],
+    href: '/policies',
+    severity: 'action',
+    /*
+     * ⚠️ `canReadAllPolicyOwners`, read at `policy.service.ts:367` — the same decision
+     * `/policies` makes. 🔴 AND MEASURED: 0 of the 3 holders of `policy.check` own a customer on
+     * dev, so a plain mine-scope would be permanently zero for all of them. With this it is
+     * office-wide for a holder of the all-owners code and zero for one without — which is
+     * **exactly what their own screen shows them**, so the figure and the list agree even when
+     * the answer is nothing.
+     */
+    scope: 'all-owners',
+    allOwnersCode: 'policy.all-owners.read',
+  },
+  {
+    kind: 'collection_overdue',
+    /*
+     * The two `/invoices` codes that are about MONEY COMING IN. ⛔ Not `remittance.record`, which
+     * is money going OUT to an insurer — a different ledger and a different officer.
+     */
+    permission: ['client-accounting.read', 'receipt.record'],
+    href: '/invoices',
+    severity: 'warning',
+    /*
+     * 🔴 OFFICE-WIDE, AND `invoice.repository.ts` SAYS WHY IN ITS OWN WORDS: *«Book-wide
+     * (`insurer-accounting.read` is a cross-book reporting permission)»*. Receivables are an
+     * office's ledger, not a salesperson's list — and measured, 0 of the 8 holders own a
+     * customer, so a mine-scope would be permanently zero here too.
+     */
+    scope: 'office',
   },
 ];
 

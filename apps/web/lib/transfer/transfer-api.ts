@@ -23,12 +23,24 @@ export interface TransferResult {
   at: string;
 }
 
-/** One line of a record's transfer history. ⚠️ IDS, not names — see `TransferService.history`. */
+/**
+ * One line of a record's transfer history.
+ *
+ * ⚠️ NAMES BESIDE THE IDS. The panel renders the NAME and never the id (decision 182 ruling 6),
+ * and the api resolves them in ONE query — the panel cannot: its pick-list holds ACTIVE users, and
+ * a past owner may be deactivated or gone.
+ *
+ * ⛔ A null name stays null rather than falling back to the id, so there is no path by which a
+ * uuid reaches a screen.
+ */
 export interface OwnerTransferView {
   id: string;
   fromUserId: string;
+  fromName: string | null;
   toUserId: string;
+  toName: string | null;
   transferredByUserId: string;
+  transferredByName: string | null;
   reason: string;
   at: string;
 }

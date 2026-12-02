@@ -12,6 +12,7 @@ import {
   OwnerTransferRepository,
   type TransferTarget,
 } from '../../repositories/owner-transfer.repository';
+import { UserRepository } from '../../repositories/user.repository';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { OWNER_COLUMN } from './transfer.config';
 
@@ -24,12 +25,23 @@ export interface TransferResult {
   at: Date;
 }
 
-/** One line of a record's transfer history. */
+/**
+ * One line of a record's transfer history.
+ *
+ * ⚠️ NAMES BESIDE THE IDS, and the FIRST VERSION HAD ONLY IDS — on the stated grounds that «the
+ * screens that render this already hold a name for every employee they show». **Measured, that is
+ * false of this one.** The panel's pick-list holds ACTIVE users of the office; a PAST owner may be
+ * deactivated or gone, so there is no name for them to look up. ⟶ An id-only history would print
+ * `owner-1` on a screen, which decision 182 ruling 6 forbids in as many words.
+ */
 export interface OwnerTransferView {
   id: string;
   fromUserId: string;
+  fromName: string | null;
   toUserId: string;
+  toName: string | null;
   transferredByUserId: string;
+  transferredByName: string | null;
   reason: string;
   at: Date;
 }
@@ -74,6 +86,8 @@ export class TransferService {
   constructor(
     private readonly transfers: OwnerTransferRepository,
     private readonly audit: AuditService,
+    /** «الموظف المسؤول» by NAME in the history — see `history()` for why the ids are not enough. */
+    private readonly users: UserRepository,
   ) {}
 
   /**
@@ -188,22 +202,48 @@ export class TransferService {
   }
 
   /**
-   * One record's transfer history.
+   * One record's transfer history, newest first.
    *
-   * ⚠️ IDS, NOT NAMES — the screens that render this already hold a name for every employee they
-   * show (the leads pipeline and the customer file each do one `displayNamesForUserIds` per page),
-   * and resolving names here would be a second query per record read.
+   * ## 🔴 THIS READ IS LOAD-BEARING, WHICH WAS MEASURED RATHER THAN ASSUMED
+   *
+   * `check:unreachable-routes-by-verb` refused the route for having a client function and no
+   * control — correctly — and the measurement that answered it is the finding:
+   * **BRANCH_DEPARTMENT_MANAGER, the one seeded role that can perform a transfer, holds NO
+   * audit-reading code at all.** (`audit-log.read` and `workflow-history.read` are
+   * COMPLIANCE_OFFICER's and EXTERNAL_AUDITOR's.) So without this, the `OwnerTransfer` rows and
+   * the audit entries a manager creates are invisible to that manager through every other path —
+   * and «who moved this book before, and why» is exactly the question somebody about to move it
+   * again is asking.
+   *
+   * ## ⚠️ ONE QUERY FOR EVERY NAME IN THE HISTORY
+   *
+   * `displayNamesForUserIds` takes the whole set at once — the rule `record-file.service.ts`
+   * records: one query per PAGE, never per row. ⛔ A past owner who has since been deactivated
+   * still has a name here, which is the case the pick-list cannot cover and the reason the names
+   * are resolved server-side at all.
    */
   async history(
     kind: OwnerTransferRecordKind,
     recordId: string,
   ): Promise<OwnerTransferView[]> {
     const rows = await this.transfers.historyFor(kind, recordId);
+    const ids = [
+      ...new Set(
+        rows.flatMap((r) => [r.fromUserId, r.toUserId, r.transferredByUserId]),
+      ),
+    ];
+    const names =
+      ids.length === 0
+        ? new Map<string, string>()
+        : await this.users.displayNamesForUserIds(ids);
     return rows.map((r) => ({
       id: r.id,
       fromUserId: r.fromUserId,
+      fromName: names.get(r.fromUserId) ?? null,
       toUserId: r.toUserId,
+      toName: names.get(r.toUserId) ?? null,
       transferredByUserId: r.transferredByUserId,
+      transferredByName: names.get(r.transferredByUserId) ?? null,
       reason: r.reason,
       at: r.at,
     }));

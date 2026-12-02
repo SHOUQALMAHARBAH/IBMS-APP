@@ -488,6 +488,24 @@ export const OPERATIONS = {
     homeWorkQuotationAwaitingComparison: 'عروض بانتظار المقارنة',
     homeWorkNeedsAssessmentDraft: 'تقييمات احتياج ما زالت مسوّدة',
     homeWorkCustomerMissingConsent: 'عملاء نشطون بلا موافقة مسجّلة',
+    /* ✍️ خمسةٌ من رسالة ٦٦ §٨، كتبها المهندس بحكم القرار ١٨٠/١ ومسجّلةٌ في
+     * `docs/arabic-written-by-engineer.md` §١٠.
+     *
+     * ⚠️ نفس الشكل: عبارةٌ اسميةٌ تسمّي الشغل، لأنّ العدد يجلس بجانبها.
+     *
+     * ⛔ ولا تقول أيٌّ منها «عملائي» ولا «المكتب»، وهذا مقيس: ثلاثةٌ من الخمسة على مستوى
+     * المكتب كلِّه واثنتان تسألان سؤالَ شاشتهما نفسه — فجملةٌ تُسمّي النطاق تكون خاطئةً
+     * لأربعةٍ منها. النطاقُ يصل للقارئ من `homeScopeMine`/`homeScopeOffice`، وهما موجودتان.
+     *
+     * ⛔ والمصطلحاتُ المقرَّرة كما هي (الحكم ٣): «مطالبة» و«شكوى» و«وثيقة» و«فاتورة» هي
+     * ما يسمّيها به باقي المنتج، و«طلب بيانات» هو ما تسمّيه شاشة الطلبات نفسها. */
+    homeWorkClaimOpen: 'مطالبات لم تُغلق',
+    homeWorkComplaintOpen: 'شكاوى لم تُغلق',
+    homeWorkDsrOpen: 'طلبات بيانات ما زالت قائمة',
+    homeWorkPolicyAwaitingCheck: 'وثائق بانتظار التدقيق',
+    /* ⚠️ «تأخّر موعد سدادها» لا «متأخّرة»: الثانية تُقرأ وصفاً للفاتورة نفسها، والمعنى
+     * هو أنّ تاريخ الاستحقاق مضى — وهو ما يقيسه `daysOverdue` حرفياً. */
+    homeWorkCollectionOverdue: 'فواتير تأخّر موعد سدادها',
     /* الأرقام الثلاثة. */
     homeFigureOpenOpportunities: 'فرص مفتوحة',
     homeFigureRfqsAwaitingReply: 'طلبات عروض بانتظار ردّ',
@@ -1247,6 +1265,11 @@ export const OPERATIONS = {
     homeWorkQuotationAwaitingComparison: 'Quotations awaiting comparison',
     homeWorkNeedsAssessmentDraft: 'Needs assessments still in draft',
     homeWorkCustomerMissingConsent: 'Active customers with no consent on file',
+    homeWorkClaimOpen: 'Claims not yet closed',
+    homeWorkComplaintOpen: 'Complaints not yet closed',
+    homeWorkDsrOpen: 'Data-subject requests still running',
+    homeWorkPolicyAwaitingCheck: 'Policies awaiting their check',
+    homeWorkCollectionOverdue: 'Invoices past their due date',
     homeFigureOpenOpportunities: 'Open opportunities',
     homeFigureRfqsAwaitingReply: 'Quote requests awaiting a reply',
     homeFigureActiveCustomers: 'Active customers',

@@ -666,6 +666,42 @@ is DECLARED in `scripts/measurements/unguarded-routes.py` (the figure there is *
 
 Three things to know before changing it:
 
+0. **A SOURCE'S SCOPE IS THE SOURCE'S OWN, AND IT IS MEASURED** — owner message 66 §8.
+   `home.config.ts` carries a `scope` per source, and the rule is that **each one asks exactly
+   the question its own screen asks**:
+
+   | source | scope | why, measured |
+   |---|---|---|
+   | the four decision-182 pipeline rows | `mine` | always the reader's own customers |
+   | `claim_open` | `all-owners` | `canReadAllClaimOwners`, the same branch `/claims` takes |
+   | `policy_awaiting_check` | `all-owners` | `canReadAllPolicyOwners`, the same branch `/policies` takes |
+   | `complaint_open` | `office` | `complaint.service.ts` mentions `ownerUserId` **zero** times |
+   | `dsr_open` | `office` | that screen has no owner filter — **and `customerId` is NULLABLE** |
+   | `collection_overdue` | `office` | the receivables ledger is the office's, not a salesperson's |
+
+   ⛔ **Do not "simplify" this to one rule.** Read literally, §8's own sentence («mine where the
+   record hangs from a customer») makes all five mine-scoped, because all five carry `customerId`
+   directly — and `scripts/measurements/home-source-ownership.ts` measured what that would mean:
+   **3 holders of `policy.check` own 0 customers, and 8 holders of the invoice codes own 0.**
+   That is not a seed artefact: `maker-checker-segregation.md` exists so that the person who reads
+   a policy's quality check is *not* the person who placed it. Two figures would have read zero
+   forever for exactly the people who hold their code — decision 170's empty-beneath-its-own-gate
+   defect arriving as a number, and a zero is its quietest form because it looks like good news.
+
+   The property that matters: a home figure can never be **wider** than the screen it links to
+   (which would leak) and never **narrower** (which would say «nothing is waiting» beside a screen
+   full of rows). `home-role-coverage.spec.ts` prints the twelve-role table and asserts the four
+   §8 names in **both** directions — that they see their work now, and that none of them reached
+   any pre-§8 source, so «they see it now» cannot pass against a home screen that showed everybody
+   everything.
+
+   ⚠️ And «open» is **derived** from `WORKFLOW_TRANSITIONS` for claims, complaints and DSRs — a
+   status with no outgoing edge is terminal. ⛔ Never a hand-written list: that is message 57's
+   `OPEN_INVOICE_STATUSES` defect, where a new enum member is treated as closed by default and its
+   rows vanish from the screen with nothing failing. `policy_awaiting_check` is the one exception
+   and it is stated at the method: «awaiting a check» is not «not terminal», because `ACTIVE` and
+   `DELIVERED` are both non-terminal and both past the check.
+
 1. **«Mine» is `Customer.ownerUserId`** (decision 183 ruling 1), reached through each record's own
    chain — there is no owner column on `Opportunity` and none is added. It is the **User** id,
    which is what that column holds; the Employee id is a different row and would match nothing.

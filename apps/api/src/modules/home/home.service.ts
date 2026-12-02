@@ -81,7 +81,26 @@ export class HomeService {
     const rows: HomeWorkRow[] = [];
 
     for (const source of allowed) {
-      const count = await this.countFor(source.kind, me);
+      /*
+       * 🔴 THE OWNER FILTER IS THE **SOURCE'S OWN** DECISION, NOT ONE RULE FOR ALL — owner
+       * message 66 §8, measured. `home.config.ts`'s `scope` says which, and the comment there
+       * carries the measurement: two of §8's five sources have ZERO holders who own a customer,
+       * so a blanket mine-scope would ship two figures permanently reading zero for exactly the
+       * people who hold their code.
+       *
+       * ⚠️ `'all-owners'` ASKS THE SAME QUESTION THE SCREEN ASKS — `canReadAllClaimOwners` /
+       * `canReadAllPolicyOwners`, through this one `granted.has`, so the count and the list it
+       * links to cannot disagree about whose records they are about.
+       */
+      const owner =
+        source.scope === 'office'
+          ? null
+          : source.scope === 'all-owners' &&
+              source.allOwnersCode !== undefined &&
+              granted.has(source.allOwnersCode)
+            ? null
+            : me;
+      const count = await this.countFor(source.kind, owner);
       // ⛔ AN EMPTY SOURCE IS OMITTED, never reported as «0 things to do». The same rule the
       // bell's own `NotificationItem.count` states: a zero is not work.
       if (count === 0) continue;
@@ -99,6 +118,9 @@ export class HomeService {
        * reads as «80% of the way to something» when there is no something.
        */
       if (source.kind === 'my_rfq_awaiting_insurer') {
+        /* ⚠️ `me` AND NOT `owner`: this source's scope is `'mine'`, so the two are equal — and
+         * naming `me` keeps it true if that ever changes, since the age of «the oldest of MY
+         * unanswered» is a different question from the age of the oldest in the office. */
         const [sentAt, limit] = await Promise.all([
           this.repo.oldestUnansweredSentAt(me),
           this.repo.thresholdForOldestUnanswered(me),
@@ -129,16 +151,46 @@ export class HomeService {
     });
   }
 
-  private countFor(kind: HomeWorkRow['kind'], me: string): Promise<number> {
+  /**
+   * One source's count.
+   *
+   * ⚠️ `owner` IS `null` FOR AN OFFICE-WIDE READ, which every repository method below already
+   * takes — the decision-182 shape: *«the SAME query with the ownership filter left on or off, so
+   * the two audiences cannot disagree about what is being counted»*. ⛔ Not two code paths.
+   *
+   * ⚠️ AND THE THREE OFFICE-ONLY SOURCES TAKE NO ARGUMENT AT ALL rather than a `null` they would
+   * ignore. A method accepting an id it silently drops is one a later reader will pass `me` to,
+   * expecting a narrower answer and getting the whole office.
+   */
+  private countFor(
+    kind: HomeWorkRow['kind'],
+    owner: string | null,
+  ): Promise<number> {
     switch (kind) {
       case 'my_rfq_awaiting_insurer':
-        return this.repo.countMyUnansweredInsurers(me);
+        return this.repo.countMyUnansweredInsurers(owner);
       case 'my_quotation_awaiting_comparison':
-        return this.repo.countMyQuotationsAwaitingComparison(me);
+        return this.repo.countMyQuotationsAwaitingComparison(owner);
       case 'my_needs_assessment_draft':
-        return this.repo.countMyDraftNeedsAssessments(me);
+        return this.repo.countMyDraftNeedsAssessments(owner);
       case 'my_customer_missing_consent':
-        return this.repo.countMyActiveCustomersMissingConsent(me);
+        return this.repo.countMyActiveCustomersMissingConsent(owner);
+      // ── owner message 66 §8 ──
+      case 'claim_open':
+        return this.repo.countOpenClaims(owner);
+      case 'complaint_open':
+        return this.repo.countOpenComplaints();
+      case 'dsr_open':
+        return this.repo.countOpenDataSubjectRequests();
+      case 'policy_awaiting_check':
+        return this.repo.countPoliciesAwaitingCheck(owner);
+      case 'collection_overdue':
+        /*
+         * ⚠️ THE CLOCK IS READ ONCE, HERE, rather than inside the query — so «overdue as at» is
+         * one instant for the whole payload. A `now()` in SQL would make two figures on one
+         * screen answerable as at two different moments.
+         */
+        return this.repo.countOverdueCollections(new Date());
     }
   }
 

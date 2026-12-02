@@ -10,6 +10,7 @@ import { TransferService } from './transfer.service';
 import { OWNER_COLUMN } from './transfer.config';
 import type { AuditService } from '../audit/audit.service';
 import type { OwnerTransferRepository } from '../../repositories/owner-transfer.repository';
+import type { UserRepository } from '../../repositories/user.repository';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { withDerivedPermissions } from '../../../test/fixtures/authenticated-user';
 
@@ -66,9 +67,23 @@ function makeService(
   const record = vi.fn().mockResolvedValue(undefined);
   const audit = { record } as unknown as AuditService;
 
+  /* «الموظف المسؤول» by NAME in the history — see `TransferService.history`. */
+  const displayNamesForUserIds = vi
+    .fn()
+    .mockResolvedValue(new Map([[OLD_OWNER, 'Sara Khaled']]));
+  const users = { displayNamesForUserIds } as unknown as UserRepository;
+
   return {
-    service: new TransferService(transfers, audit),
-    mocks: { currentOwner, target, move, record, historyFor, acknowledgeAllFor },
+    service: new TransferService(transfers, audit, users),
+    mocks: {
+      currentOwner,
+      target,
+      move,
+      record,
+      historyFor,
+      acknowledgeAllFor,
+      displayNamesForUserIds,
+    },
   };
 }
 
@@ -251,5 +266,65 @@ describe('the acknowledgement', () => {
     // ⚠️ ONE argument, and it is the actor. That is what makes the ungated route safe: there is no
     // shape of call by which one person acknowledges another's notification.
     expect(mocks.acknowledgeAllFor.mock.calls[0]).toHaveLength(1);
+  });
+});
+
+describe('the history', () => {
+  it('names every actor, and resolves them in ONE query', async () => {
+    const { service, mocks } = makeService();
+    mocks.historyFor.mockResolvedValue([
+      {
+        id: 'xfer-1',
+        fromUserId: OLD_OWNER,
+        toUserId: NEW_OWNER,
+        transferredByUserId: ACTOR_ID,
+        reason: 'Officer left the branch',
+        at: new Date('2026-12-02T09:00:00Z'),
+      },
+      {
+        id: 'xfer-2',
+        fromUserId: NEW_OWNER,
+        toUserId: OLD_OWNER,
+        transferredByUserId: ACTOR_ID,
+        reason: 'Moved back after cover ended',
+        at: new Date('2026-12-01T09:00:00Z'),
+      },
+    ]);
+
+    const rows = await service.history(
+      OwnerTransferRecordKind.CUSTOMER,
+      RECORD,
+    );
+
+    expect(rows).toHaveLength(2);
+    /*
+     * 🔴 ONE QUERY FOR THE WHOLE HISTORY, not one per row — `record-file.service.ts`'s rule.
+     * Two rows naming three distinct people must still be a single call.
+     */
+    expect(mocks.displayNamesForUserIds).toHaveBeenCalledTimes(1);
+    expect(
+      [...(mocks.displayNamesForUserIds.mock.calls[0][0] as string[])].sort(),
+    ).toEqual([ACTOR_ID, NEW_OWNER, OLD_OWNER].sort());
+
+    /*
+     * ⚠️ AND AN UNRESOLVED NAME IS `null`, NEVER THE ID. The stub knows only the old owner, so
+     * the other two come back null — which is what lets the screen render plain text rather than
+     * printing `owner-1` (decision 182 ruling 6). A fallback to the id would have satisfied
+     * «names every actor» and broken the rule.
+     */
+    expect(rows[0].fromName).toBe('Sara Khaled');
+    expect(rows[0].toName).toBeNull();
+    expect(rows[0].transferredByName).toBeNull();
+  });
+
+  it('asks for no names at all when there is no history', async () => {
+    const { service, mocks } = makeService();
+    mocks.historyFor.mockResolvedValue([]);
+
+    expect(
+      await service.history(OwnerTransferRecordKind.LEAD, RECORD),
+    ).toEqual([]);
+    // ⛔ An empty list must not become a query for an empty set of ids.
+    expect(mocks.displayNamesForUserIds).not.toHaveBeenCalled();
   });
 });

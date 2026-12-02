@@ -15,13 +15,49 @@ import {
  * TELL THE READER BEFORE THE SESSION ENDS, NOT AFTER. Owner message 65 §2's «Session-expiry
  * warning before the session ends».
  *
+ * ## 🔴 IT IS ON NO SCREEN, AND THAT IS A RECORDED DECISION RATHER THAN AN OVERSIGHT
+ *
+ * Owner message 66 §9 asked for exactly this to be settled: *«`SessionExpiryWarning` is not wired
+ * — remove it or keep it unused, say which and why.»* **It is KEPT, unused**, for three measured
+ * reasons and one that is a judgement:
+ *
+ *   1. **THE GAP IT FILLS IS REAL AND NOTHING ELSE FILLS IT.** The shipped mechanism is
+ *      `useIdleTimer` + `IdleLockOverlayHost`, which the ROOT LAYOUT renders on every screen —
+ *      and it appears **AT** the ceiling, never before it. So a reader who steps away mid-form
+ *      gets no warning at all; they come back to a lock screen, and `stepUp` takes a password and
+ *      not their half-typed form. Deleting this removes the only built answer to that.
+ *
+ *   2. **AND THE API REALLY DOES REVOKE, WHICH WAS CHECKED RATHER THAN QUOTED.**
+ *      `SessionService.validateAndTouch` calls `revoke(sessionId, 'idle_timeout')` and throws —
+ *      so the sentence below is TRUE of the server. ⚠️ What it does NOT say, and now does, is that
+ *      the WEB nevertheless shows a LOCK first: `useIdleTimer` locks at `idleTimeoutMinutes` and
+ *      calls `onHardLogout` only after a further grace. Two mechanisms on one clock, and
+ *      reconciling them is exactly the design decision that has to come before wiring this.
+ *
+ *   3. **WIRING IT IS THAT DECISION, AND §9 ASKS FOR A REPORT.** Where this sits relative to the
+ *      lock overlay, and whether «stay signed in» is offered at all given there is no extend
+ *      route, are not an engineer's to settle inside a batch whose rule is «change how screens
+ *      look, never what they do».
+ *
+ *   4. `PeriodPicker` sets the precedent in the same section: a built piece with no screen waits.
+ *      ⚠️ `check:dead-helpers` does not flag either, because both are EXPORTED from
+ *      `components/ui/index.ts` — stated here so the absence of a failing gate is not mistaken
+ *      for evidence that nothing is unwired.
+ *
  * ## WHY THIS IS WORTH A COMPONENT
  *
  * `docs/auth-mfa-session.md` is the authority and it records two ceilings: `idleExpiresAt` moves
  * forward on each authenticated request, `absoluteExpiresAt` never moves (12h), and **either
- * elapsing REVOKES the session — a termination, not a screen lock.** So a reader who steps away
- * mid-form does not come back to a locked screen they can unlock; they come back to a dead
- * session and a half-typed form that is gone.
+ * elapsing REVOKES the session on the SERVER** — verified at `session.service.ts`, which calls
+ * `revoke(sessionId, 'idle_timeout')` and throws.
+ *
+ * ⚠️ CORRECTED 2026-12-02: this paragraph went on «a termination, not a screen lock … they come
+ * back to a dead session», which is true of the api and **false of this product's web shell**.
+ * `useIdleTimer` locks the screen at `idleTimeoutMinutes` and `IdleLockOverlay` offers a `stepUp`
+ * to resume; the hard logout is a FURTHER grace period past that. So a reader does come back to a
+ * locked screen they can unlock — ⟶ and what is actually lost is their **unsaved form**, because
+ * `stepUp` re-authenticates the person and restores nothing they had typed. The gap is narrower
+ * than the sentence claimed and it is still a gap.
  *
  * ⟶ The repair is a warning while there is still time to act, which is this.
  *

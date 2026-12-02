@@ -414,6 +414,19 @@ const commercialFrontOffice: PermissionSeed[] = [
      */
     code: "customer.owner.transfer",
     module: "commercial-front-office",
+    /*
+     * 🔴 DECISION 131's ARRIVAL MARK, AND `permissions.spec.ts` DEMANDED IT BY NAME — «231
+     * codes carry no arrival date, expected 230. If you have just added a permission, give it
+     * `introducedAt`».
+     *
+     * ⚠️ AND IT MATTERS MORE HERE THAN IT HAS FOR ANY CODE SO FAR. Message 64's
+     * `check:permission-migrations` measurement found that EIGHT OF EIGHT migrations that ever
+     * added a permission also back-filled its grant — so no shipped code has ever closed a button
+     * somebody was already pressing. This one grants to nobody outside the demo office, which
+     * means the MARK and the bell notification are the whole of how an office learns the control
+     * exists at all.
+     */
+    introducedAt: "2026-12-02",
     description:
       "Transfer a Customer, Lead or Prospect to another responsible employee in the same office, with a mandatory written reason (owner decisions 185 and 187)",
     roles: [MANAGER],

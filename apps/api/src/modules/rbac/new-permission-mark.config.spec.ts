@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -41,6 +41,30 @@ const API_SRC = join(REPO, 'apps', 'api', 'src');
  * EMPTY, which is the whole point of declaring it: it is the mechanism, and the mechanism is
  * what makes the next exception a named one.
  */
+/**
+ * Every `.ts` source under a directory, recursively, excluding specs.
+ *
+ * ⚠️ SPECS ARE EXCLUDED, and that is not tidiness: a spec may legitimately declare a constant of
+ * its own with a colliding name, and resolving a decorator's code out of a TEST file would make
+ * this gate's answer depend on what the tests happen to be called.
+ */
+function sourcesUnder(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...sourcesUnder(full));
+    } else if (
+      entry.name.endsWith('.ts') &&
+      !entry.name.includes('.spec.') &&
+      !entry.name.endsWith('.e2e-spec.ts')
+    ) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
 const UNREAD_BY_THIS_SPEC = new Set<string>([]);
 const CATALOGUE = join(
   REPO,
@@ -187,6 +211,63 @@ describe('decision 131 — what the notification says a code controls', () => {
      * ⚠️ So a controller joins this list the moment a declared code is gated there, and
      * `UNREAD_BY_THIS_SPEC` is what stops the skip quietly covering a third one.
      */
+    /*
+     * 🔴 EVERY CODE A DECORATOR NAMES, WHETHER IT IS QUOTED OR A CONSTANT.
+     *
+     * The first version read `/'([^']+)'/g` over the decorator's arguments — so it saw a quoted
+     * code and NOTHING ELSE. Measured 2026-12-02 across the api's controllers:
+     *
+     *     `@RequirePermissions(CONSTANT)`      2 handlers  (owner decisions 185/187's transfer)
+     *     `@RequirePermissions(...CONSTANT)`   9 handlers  (the picker searches)
+     *
+     * ⟶ So ELEVEN guarded handlers were invisible to this spec, and the nine had been for as long
+     *   as they have existed. None of their codes is in the mark map, so nothing ever failed —
+     *   which is the point: **a matcher that reads only the shape the good cases use reports a
+     *   silent hole as full coverage.** The same class as message 65 §6's three dead tab hrefs,
+     *   written `href: (id) => …` where the matcher expected a literal.
+     *
+     * ⚠️ AND THE RESOLUTION IS ASSERTED NON-VACUOUS. An identifier that resolves to nothing fails
+     * BY NAME rather than contributing zero codes, because contributing zero is exactly what the
+     * old matcher did and it looked like success.
+     */
+    function codesIn(args: string): string[] {
+      const quoted = [...args.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+      if (quoted.length > 0) return quoted;
+
+      const identifiers = [...args.matchAll(/\b([A-Z][A-Z0-9_]+)\b/g)].map(
+        (m) => m[1],
+      );
+      const resolved: string[] = [];
+      for (const name of identifiers) {
+        /*
+         * Searched across `apps/api/src`, because a decorator's constant may live in the module's
+         * own config (`transfer.config.ts`) or in a shared one (`picker-search.config.ts`).
+         * ⚠️ Comments are STRIPPED first — the recorded comment-quotes-the-pattern class, which
+         * this repository's own comments trigger constantly.
+         */
+        const hits: string[] = [];
+        for (const file of sourcesUnder(API_SRC)) {
+          const text = readFileSync(file, 'utf8')
+            .replace(/\/\*[\s\S]*?\*\//g, ' ')
+            .replace(/\/\/[^\n]*/g, ' ');
+          const decl = new RegExp(
+            `export const ${name}[^=]*=\\s*([^;]+);`,
+          ).exec(text);
+          if (decl) {
+            hits.push(...[...decl[1].matchAll(/'([^']+)'/g)].map((m) => m[1]));
+          }
+        }
+        expect(
+          hits.length,
+          `${name} is named by a @RequirePermissions decorator and resolves to NO code — ` +
+            `either the constant moved or this resolver is stale. A constant contributing zero ` +
+            `codes is indistinguishable from a handler with no guard at all.`,
+        ).toBeGreaterThan(0);
+        resolved.push(...hits);
+      }
+      return resolved;
+    }
+
     const CONTROLLERS: readonly (readonly [string, readonly string[]])[] = [
       ['legal-values', ['compliance-risk', 'legal-value.controller.ts']],
       ['broker-license', ['compliance-risk', 'broker-license.controller.ts']],
@@ -210,6 +291,12 @@ describe('decision 131 — what the notification says a code controls', () => {
         'provider/brokerage-offices,provider/insurance-companies',
         ['provider', 'provider.controller.ts'],
       ],
+      /*
+       * 2026-12-02 — owner decisions 185/187's transfer code. The spec refused it BY NAME
+       * («proven by NOTHING: no decorator for it exists in any controller this spec reads») until
+       * this line landed, which is the fourth time this guard has made a declaration earn itself.
+       */
+      ['owner-transfers', ['transfer', 'transfer.controller.ts']],
     ];
 
     const pairs: { code: string; route: string }[] = [];
@@ -235,15 +322,26 @@ describe('decision 131 — what the notification says a code controls', () => {
           i + 1 < starts.length ? (starts[i + 1].index ?? 0) : undefined;
         const segment = controllers.slice(from, to);
 
-        // `@RequirePermissions(…)` followed by `@Get('y')` / `@Post()` — the pairs, in order.
-        for (const m of segment.matchAll(
-          /@RequirePermissions\(([^)]*)\)\s*@(Get|Post|Put|Patch|Delete)\(([^)]*)\)/g,
-        )) {
-          const path = m[3].replace(/'/g, '').trim();
-          const route = `${m[2].toUpperCase()} /${prefix}${path ? `/${path}` : ''}`;
-          for (const code of [...m[1].matchAll(/'([^']+)'/g)].map(
-            (c) => c[1],
-          )) {
+        /*
+         * `@RequirePermissions(…)` and `@Get('y')` / `@Post()`, IN EITHER ORDER.
+         *
+         * 🔴 EITHER ORDER, AND THE FIRST VERSION READ ONLY ONE. It matched
+         * `@RequirePermissions` followed by a verb — Nest does not care which comes first, so a
+         * handler writing the verb first was invisible to this spec. Measured 2026-12-02: two
+         * handlers in the api wrote it that way (both in `transfer.controller.ts`), and this
+         * spec refused their code BY NAME rather than reporting a silent hole, which is the
+         * guard working — but it named the wrong cause.
+         */
+        const DECORATED =
+          /@RequirePermissions\(([^)]*)\)\s*@(Get|Post|Put|Patch|Delete)\(([^)]*)\)|@(Get|Post|Put|Patch|Delete)\(([^)]*)\)\s*@RequirePermissions\(([^)]*)\)/g;
+        for (const m of segment.matchAll(DECORATED)) {
+          const [args, verb, rawPath] =
+            m[1] !== undefined
+              ? [m[1], m[2], m[3]]
+              : [m[6], m[4], m[5]];
+          const path = rawPath.replace(/'/g, '').trim();
+          const route = `${verb.toUpperCase()} /${prefix}${path ? `/${path}` : ''}`;
+          for (const code of codesIn(args)) {
             pairs.push({ code, route });
           }
         }

@@ -146,6 +146,32 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       routes: ['GET /commission/agreements', 'GET /commission/insurers'],
     },
     /*
+     * 🔴 OWNER DECISIONS 185 AND 187 — «نقل العميل لموظف آخر», and this entry is the one thing
+     * that makes the mark informative rather than an alert about a string.
+     *
+     * ⚠️ ITS «الشاشة أو الزر» IS A **BUTTON, NOT A SCREEN** — and it is the first entry in this
+     * map where that is true. Every other row names a screen the code opens; this code opens
+     * nothing. It puts a «نقل العميل» button on three EXISTING record screens, and an
+     * administrator told «it controls /customers/[id]» would reasonably conclude the code was
+     * needed to OPEN a customer file, which is false and alarming.
+     *
+     * ⟶ So `screen` is `null` and the ROUTES carry the answer, which is this map's own declared
+     *   fallback: *«rendered only when `screen` is null — the route as the api declares it, which
+     *   is the honest answer when no screen exists»*. A transfer IS a route and nothing else.
+     *
+     * ⛔ And the GET is listed beside the POST deliberately: the history read is on the SAME code
+     * (measured — BRANCH_DEPARTMENT_MANAGER holds no audit-reading code, so this is the only
+     * place that trail is visible), and an administrator deciding who may move a book is also
+     * deciding who may read what colleagues wrote about one.
+     */
+    'customer.owner.transfer': {
+      screen: null,
+      routes: [
+        'POST /owner-transfers/:kind/:id',
+        'GET /owner-transfers/:kind/:id',
+      ],
+    },
+    /*
      * 🔴 OWNER DECISION 167/9 — reading the retention schedule, and the one code this batch
      * GRANTS to a role (the manager's ready-made one), by her explicit single exception.
      *

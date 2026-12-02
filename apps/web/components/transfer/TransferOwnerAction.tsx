@@ -4,14 +4,18 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { Button, FormCell, FormGrid, PickList, SidePanel, Spinner } from '../ui';
 import type { PickOption } from '../ui/PickList';
+import { TimelineLog } from '../ui/Panels';
 import { FieldError } from '../ui/Field';
+import { formatDateTime } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { useFieldErrors } from '../../lib/i18n/use-field-errors';
 import { searchUsers } from '../../lib/pickers/picker-api';
 import { inputStyle, labelStyle } from '../auth/auth-form.styles';
 import {
+  listOwnerTransfers,
   transferOwner,
   type OwnerTransferRecordKind,
+  type OwnerTransferView,
 } from '../../lib/transfer/transfer-api';
 import { TRANSFER_REASON_MIN_LENGTH, transferCurrentOwnerStyle } from './transfer.styles';
 
@@ -69,12 +73,14 @@ export function TransferOwnerAction({
   currentOwnerUserId,
   onTransferred,
 }: TransferOwnerActionProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [options, setOptions] = useState<PickOption[] | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  /** «who moved this before, and why» — `null` while loading, `[]` when nothing ever moved. */
+  const [history, setHistory] = useState<OwnerTransferView[] | null>(null);
   /*
    * ⚠️ «{الخانة}» IS EACH CONTROL'S OWN PRINTED LABEL (decision 172) — `toUserId` is a PICK-LIST,
    * so a refusal naming it is «اختر {الخانة} من القائمة.», which is exactly right: the value came
@@ -84,6 +90,46 @@ export function TransferOwnerAction({
     toUserId: t('commonTransferToEmployeeLabel'),
     reason: t('commonTransferReasonLabel'),
   });
+
+  /*
+   * 🔴 THE HISTORY, AND IT IS LOAD-BEARING RATHER THAN CONTEXT — MEASURED.
+   *
+   * `check:unreachable-routes-by-verb` refused `GET /owner-transfers/:kind/:id` for having a
+   * client function and no control, with the instruction *«wire a screen to the one that exists,
+   * or delete it»*. ⟶ The measurement that answered it: **BRANCH_DEPARTMENT_MANAGER, the one
+   * seeded role that can perform a transfer, holds NO audit-reading code at all** —
+   * `audit-log.read` and `workflow-history.read` are COMPLIANCE_OFFICER's and
+   * EXTERNAL_AUDITOR's. So without this panel, the `OwnerTransfer` rows and audit entries a
+   * manager creates are invisible to that manager through every path in the product.
+   *
+   * ⚠️ AND IT IS ON THE SAME CODE AS THE WRITE, which is narrower than the screens this panel
+   * sits on: a reader who may not move a book has no business reading what a colleague wrote
+   * about one. The record's CURRENT responsible employee is named to every reader who may open it
+   * (decision 183 ruling 1) — that is the broker's fact; this is the management trail behind it.
+   */
+  useEffect(() => {
+    if (!open) {
+      setHistory(null);
+      return;
+    }
+    let cancelled = false;
+    listOwnerTransfers(kind, recordId)
+      .then((rows) => {
+        if (!cancelled) setHistory(rows);
+      })
+      .catch(() => {
+        /*
+         * ⛔ AN EMPTY LIST, NOT A SILENT PANEL. ⚠️ And that is a stated compromise rather than a
+         * free choice: a failed read and «nothing has ever moved» then look the same. The
+         * alternative is an error banner inside a panel whose PURPOSE is the transfer below it,
+         * which would make a failure in the context block look like a refusal of the act.
+         */
+        if (!cancelled) setHistory([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, kind, recordId]);
 
   useEffect(() => {
     if (!open) {
@@ -262,6 +308,31 @@ export function TransferOwnerAction({
           {errors.banner !== null ? (
             <FormCell span={12}>
               <FieldError id="transfer-owner-banner">{errors.banner}</FieldError>
+            </FormCell>
+          ) : null}
+          {/*
+            «سجلّ التنقّلات» for the OWNER rather than the stage — the leads panel's own precedent
+            (§3), and the same `TimelineLog`. ⛔ It renders NOTHING when nothing has ever moved:
+            an empty log on a record that has only ever had one owner is a heading with no
+            information under it, and this panel's subject is the transfer below.
+          */}
+          {history !== null && history.length > 0 ? (
+            <FormCell span={12}>
+              <h3 style={labelStyle}>{t('commonTransferHistoryHeading')}</h3>
+              <TimelineLog
+                data-transfer-history="true"
+                entries={history.map((h) => ({
+                  when: formatDateTime(h.at, language),
+                  /*
+                    ⛔ NAMES, NEVER IDS (182 ruling 6) — and `—` where a name could not be
+                    resolved, which happens for a past owner whose account is gone. ⚠️ The api
+                    sends `null` rather than falling back to the id, so there is no way for one to
+                    reach this line.
+                  */
+                  what: `${h.fromName ?? t('commonEmptyField')} → ${h.toName ?? t('commonEmptyField')}`,
+                  who: `${h.transferredByName ?? t('commonEmptyField')} · ${h.reason}`,
+                }))}
+              />
             </FormCell>
           ) : null}
         </FormGrid>

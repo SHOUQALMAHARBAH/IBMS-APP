@@ -88,11 +88,33 @@ describe('«نقل العميل لموظف آخر» agrees across the workspace 
   });
 
   it('the reason floor is the same number on both sides, and in the database CHECK', () => {
+    /*
+     * 🔴 THE api's FLOOR IS NOT A LITERAL, AND THIS ASSERTION'S OWN NON-VACUITY GUARD IS WHAT
+     * FOUND THAT OUT. The first version matched `TRANSFER_REASON_MIN_LENGTH\s*=\s*(\d+)` in
+     * `transfer.config.ts` and read `null` — because `check:declaration-floor` had meanwhile
+     * refused the literal there and the constant is now a RE-EXPORT of
+     * `DECLARATION_REASON_MIN_LENGTH`, whose one home is `common/declaration-reason.ts`.
+     *
+     * ⟶ So the matcher follows the value to that home, and asserts the re-export BY SHAPE on the
+     *   way past. ⚠️ Without the `expect(...).not.toBeNull()` this would have compared the web's
+     *   10 against a `NaN` and passed or failed for the wrong reason — the recorded
+     *   empty-dictionary lesson, in its smallest possible form.
+     */
     const cfg = sourceWithoutComments(
       join(API, 'modules', 'transfer', 'transfer.config.ts'),
     );
-    const m = /TRANSFER_REASON_MIN_LENGTH\s*=\s*(\d+)/.exec(cfg);
-    expect(m, 'the api floor is not where the matcher looks').not.toBeNull();
+    expect(
+      cfg,
+      'the api no longer re-exports the shared declaration floor — it may have grown a literal of its own again',
+    ).toMatch(
+      /TRANSFER_REASON_MIN_LENGTH\s*=\s*DECLARATION_REASON_MIN_LENGTH/,
+    );
+
+    const home = sourceWithoutComments(
+      join(API, 'common', 'declaration-reason.ts'),
+    );
+    const m = /DECLARATION_REASON_MIN_LENGTH\s*=\s*(\d+)/.exec(home);
+    expect(m, 'the shared declaration floor is not where the matcher looks').not.toBeNull();
     expect(Number((m as RegExpExecArray)[1])).toBe(TRANSFER_REASON_MIN_LENGTH);
 
     /*

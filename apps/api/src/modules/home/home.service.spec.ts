@@ -50,6 +50,16 @@ function repo() {
     countMyQuotationsAwaitingComparison: vi.fn().mockResolvedValue(2),
     countMyDraftNeedsAssessments: vi.fn().mockResolvedValue(0),
     countMyActiveCustomersMissingConsent: vi.fn().mockResolvedValue(7),
+    /*
+     * OWNER MESSAGE 66 §8 — five more sources. ⚠️ EACH A DISTINCT VALUE, so a test asserting a
+     * count cannot pass against the wrong source; and two are deliberately 0, because an omitted
+     * source is a behaviour this file already tests and the five must obey it too.
+     */
+    countOpenClaims: vi.fn().mockResolvedValue(4),
+    countOpenComplaints: vi.fn().mockResolvedValue(6),
+    countOpenDataSubjectRequests: vi.fn().mockResolvedValue(0),
+    countPoliciesAwaitingCheck: vi.fn().mockResolvedValue(8),
+    countOverdueCollections: vi.fn().mockResolvedValue(0),
     countOpenOpportunities: vi.fn().mockResolvedValue(11),
     countRfqsAwaitingReply: vi.fn().mockResolvedValue(5),
     countActiveCustomers: vi.fn().mockResolvedValue(42),

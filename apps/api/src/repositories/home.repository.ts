@@ -1,7 +1,32 @@
 import { Injectable } from '@nestjs/common';
-import type { OpportunityStatus } from '@ibms/db';
+import type { ComplaintStatus, DsrStatus, OpportunityStatus } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
 import { WORKFLOW_TRANSITIONS } from '../modules/workflow/workflow-transitions.config';
+import { CLAIM_OPEN_STATUSES } from '../modules/claim/claim.config';
+
+/**
+ * Owner message 66 §8 — «open» is DERIVED for each of these, exactly as
+ * `OPPORTUNITY_TERMINAL_STATUSES` below is: a status with no outgoing edge in `WORKFLOW_TRANSITIONS`
+ * is terminal, and everything else is open.
+ *
+ * ⛔ NEVER HAND-WRITTEN. Message 57 §31's `OPEN_INVOICE_STATUSES` defect: five literals standing in
+ * for «all but one», where a new enum member is treated as closed by default and its rows vanish
+ * from the screen with nothing failing. The derivation makes a new member OPEN by default, which is
+ * the safe direction — a new status appearing in a count is noticed; one disappearing is not.
+ *
+ * ⚠️ AND THE CLAIM SET IS **IMPORTED** rather than derived a second time here, because §4 already
+ * derived it for the `/claims` pipeline's «كل المفتوحين». Two derivations of one set is two answers
+ * the day one of them gains a filter.
+ */
+const COMPLAINT_OPEN_STATUSES = Object.entries(WORKFLOW_TRANSITIONS.Complaint)
+  .filter(([, next]) => next.length > 0)
+  .map(([status]) => status as ComplaintStatus);
+
+const DSR_OPEN_STATUSES = Object.entries(
+  WORKFLOW_TRANSITIONS.DataSubjectRequest,
+)
+  .filter(([, next]) => next.length > 0)
+  .map(([status]) => status as DsrStatus);
 
 /**
  * The counts behind the home screen's «شغلي اليوم» and its figures — owner decisions 182/183.
@@ -196,6 +221,126 @@ export class HomeRepository {
         },
       },
     });
+  }
+
+  /* ---- owner message 66 §8 — five more sources ---------------------------------------- */
+
+  /**
+   * A claim that is not closed.
+   *
+   * ⚠️ «OPEN» IS **DERIVED** FROM `WORKFLOW_TRANSITIONS.Claim` — a status with no outgoing edge is
+   * terminal. ⛔ Never a hand-written list: that is message 57 §31's `OPEN_INVOICE_STATUSES`
+   * defect, where five literals stood in for «all but one» and a NEW member was treated as closed
+   * by default, so its rows vanished from the screen with nothing failing.
+   *
+   * ⚠️ AND THE SAME `CLAIM_OPEN_STATUSES` THE `/claims` PIPELINE FILTERS ON — §4's own constant,
+   * imported rather than re-derived, so the home count and the stage strip's «كل المفتوحين»
+   * cannot come to disagree about which claims are open.
+   */
+  countOpenClaims(ownerUserId: string | null): Promise<number> {
+    return this.prisma.client.claim.count({
+      where: {
+        status: { in: [...CLAIM_OPEN_STATUSES] },
+        ...(ownerUserId ? { customer: { ownerUserId } } : {}),
+      },
+    });
+  }
+
+  /**
+   * A complaint that is not closed.
+   *
+   * ⚠️ `ESCALATED` IS OPEN, and that is the member a careless reading drops: it is further ALONG
+   * than `IN_PROGRESS`, not finished. Derived from `WORKFLOW_TRANSITIONS.Complaint` so the
+   * question is never asked by hand.
+   *
+   * ⛔ NO OWNER FILTER IS OFFERED. `complaint.service.ts` has none either — measured, zero
+   * mentions of `ownerUserId` — so this takes a `null` and the signature says so, rather than
+   * accepting an id it would silently ignore.
+   */
+  countOpenComplaints(): Promise<number> {
+    return this.prisma.client.complaint.count({
+      where: { status: { in: [...COMPLAINT_OPEN_STATUSES] } },
+    });
+  }
+
+  /**
+   * A data-subject request still running — owner message 66 §8.
+   *
+   * ⛔ OFFICE-WIDE BY THE RECORD'S OWN SHAPE, not only by its screen's: `customerId` is NULLABLE,
+   * so a data subject need not be a customer at all. An owner filter would make exactly those
+   * requests invisible to everybody — the ones with no file for anyone to notice them on, while
+   * their clock is statutory (`pdpl-sla-timers.md`).
+   */
+  countOpenDataSubjectRequests(): Promise<number> {
+    return this.prisma.client.dataSubjectRequest.count({
+      where: { status: { in: [...DSR_OPEN_STATUSES] } },
+    });
+  }
+
+  /**
+   * An issued policy whose quality check is not recorded.
+   *
+   * ⚠️ TWO STATUSES, AND THE SAME TWO `NotificationRepository.countPoliciesAwaitingCheck` USES —
+   * `ISSUED` is a policy nobody has opened the check on, `CHECKING_IN_PROGRESS` is one moved by
+   * `recordIssuance` with no verdict yet. ⛔ `DISCREPANCY` is NOT counted: that policy HAS been
+   * checked and the discrepancy is somebody else's work now.
+   *
+   * ⛔ AND THE PAIR IS NOT DERIVED FROM `WORKFLOW_TRANSITIONS`, deliberately, because «awaiting a
+   * check» is not «not terminal»: `ACTIVE` and `DELIVERED` are both non-terminal and both past
+   * the check. ⟶ So the two are named, and `home.config.spec.ts` asserts they are exactly the
+   * two the bell already uses — which is the guard a derivation would have given for free.
+   */
+  countPoliciesAwaitingCheck(ownerUserId: string | null): Promise<number> {
+    return this.prisma.client.policy.count({
+      where: {
+        status: { in: ['ISSUED', 'CHECKING_IN_PROGRESS'] },
+        ...(ownerUserId ? { customer: { ownerUserId } } : {}),
+      },
+    });
+  }
+
+  /**
+   * An invoice past its due date and not collected in full.
+   *
+   * 🔴 RAW SQL, FOR THE REASON `loadOutstandingReceivables` IS: «collected in full» is a
+   * CROSS-ROW AGGREGATE (`SUM(receipts) < totalAmount`), which Prisma cannot express in a
+   * `where` — and a part-paid invoice IS still owed. Counting `status != 'COLLECTED'` instead
+   * would be a different question with a different answer, because a client who pays half and
+   * stops leaves a row that is permanently outstanding and permanently not `COLLECTED`.
+   *
+   * ⚠️ AND THE DUE-DATE COMPARISON IS AT **UTC MIDNIGHT**, matching `daysOverdue` in
+   * `finance.config.ts` — `Invoice.dueDate` is already UTC midnight (`parseDueDateInstant`), so
+   * `dueDate < today-at-UTC-midnight` is «at least one whole day late» and an invoice due TODAY
+   * is not yet overdue. A naive `dueDate < now()` would call a same-day invoice late for every
+   * hour after midnight, which is a figure that changes meaning during the working day.
+   *
+   * ⛔ OFFICE-WIDE: the receivables ledger is the office's, which `invoice.repository.ts` states
+   * in its own words («Book-wide … a cross-book reporting permission»).
+   */
+  async countOverdueCollections(asOf: Date): Promise<number> {
+    const todayUtcMidnight = new Date(
+      Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate()),
+    );
+    /*
+     * ⚠️ THE `HAVING` IS WHY THIS IS A SUBQUERY RATHER THAN A `COUNT(*)` WITH A `GROUP BY`:
+     * `COUNT(*)` over grouped rows returns one row PER GROUP, so the count has to be taken of
+     * the groups themselves. The outer `COUNT(*)` is what does that.
+     *
+     * ⚠️ And the receipt predicate is in the JOIN rather than the WHERE — a WHERE on a LEFT
+     * JOIN's right-hand side turns it into an inner join and silently drops every NEVER-PAID
+     * invoice, which is the recorded trap in the sibling query and the rows that matter most.
+     */
+    const rows = await this.prisma.client.$queryRaw<{ n: bigint }[]>`
+      SELECT COUNT(*)::bigint AS n FROM (
+        SELECT i.id
+        FROM "Invoice" i
+        LEFT JOIN "Receipt" r ON r."invoiceId" = i.id
+        WHERE i."dueDate" < ${todayUtcMidnight}
+        GROUP BY i.id
+        HAVING COALESCE(SUM(r.amount), 0) < i."totalAmount"
+      ) AS overdue
+    `;
+    return Number(rows[0]?.n ?? 0);
   }
 
   /* ---- the figures -------------------------------------------------------------------- */

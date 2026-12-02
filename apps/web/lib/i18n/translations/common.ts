@@ -189,6 +189,13 @@ export const COMMON = {
      * serving two screens is one key that cannot move (decision 169 ruling 1), and that one is
      * named for a withdrawal. */
     commonTransferReasonLabel: 'السبب',
+    /* ✍️ ENGINEER-WRITTEN (decision 180 ruling 1). ⚠️ «سجلّ التنقّلات» is HER phrase (message 66
+     * §3) and it is about STAGES there; this one is about the responsible employee, so it is a
+     * different heading rather than that key reused on a different fact. */
+    commonTransferHistoryHeading: 'سجلّ نقل المسؤولية',
+    /* '—' where a name could not be resolved. ⛔ SLICED from `insDetailEmptyField`, which is the
+     * character this product already uses for an absent field value. */
+    commonEmptyField: '—',
 
     /* ---- HERS, SLICED FROM A SHIPPING STRING ---- */
     // «هذا الشهر» ← `kpiCommissionThisMonth` «عمولة هذا الشهر (دينار أردني)».
@@ -587,6 +594,8 @@ export const COMMON = {
     commonTransferFailed: 'The record could not be transferred — try again.',
     commonTransferOwnerUnknown: 'Unknown',
     commonTransferReasonLabel: 'Reason',
+    commonTransferHistoryHeading: 'Transfer history',
+    commonEmptyField: '—',
     commonThisMonth: 'This month',
     commonCustomPeriod: 'Custom',
     commonPeriodFrom: 'From',
