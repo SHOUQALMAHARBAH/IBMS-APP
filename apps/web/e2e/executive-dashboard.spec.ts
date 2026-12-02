@@ -1,0 +1,231 @@
+import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { permissionsForRoles } from "./fixtures/role-permissions";
+import { expectNone } from "./support/anchored";
+
+/**
+ * `/dashboards/executive`, COMPOSED — owner message 66 §5, against
+ * `docs/design-system/components/ExecutiveDashboard` (decision 183 ruling 5).
+ *
+ * ## 🔴 THIS SCREEN HAD NO SPEC AT ALL, WHICH IS WHY ITS FIGURES COULD BE REARRANGED FREELY
+ *
+ * Measured before writing it: the only Playwright file naming `/dashboards/executive` was
+ * `sidebar-executive.spec.ts`, and it uses the href to assert NAVIGATION ORDER — it never loads
+ * the page. So nothing in the suite would have noticed a figure disappearing from an executive's
+ * dashboard during a layout change.
+ *
+ * ⟶ The assertion that matters most here is therefore the BORING one: **all eleven figures are
+ *   still on the page**, each exactly once. §5's constraint is *«same figures and same queries as
+ *   today — no new figure, no change to how any figure is computed»*, and a rebuild is exactly
+ *   when a figure goes missing quietly.
+ */
+const ME = {
+  id: "user-1",
+  email: "exec@ibms.test",
+  fullName: "Executive",
+  languagePreference: "EN",
+  mfaEnabled: false,
+  mfaPolicySatisfied: true,
+  accessValidUntil: null,
+  idleTimeoutMinutes: 15,
+  hardLogoutAfterIdleMinutes: 30,
+  stepUpFresh: true,
+};
+
+/** Every headline figure, with values a reader could tell apart. */
+const HEADLINES = {
+  newLeadsCount: 14,
+  leadConversionRatePercent: 42.5,
+  commissionIncomeJod: "18250.000",
+  activePoliciesCount: 263,
+  expiringPoliciesCount: 7,
+  openClaimsCount: 11,
+  outstandingClaimsValueJod: "96400.000",
+  receivablesOutstandingJod: "154300.000",
+  payablesOutstandingJod: "88100.000",
+  openDsrCount: 2,
+  openComplianceExceptionsCount: 5,
+};
+
+/**
+ * The eleven, with the SCOPE the api declares for each.
+ *
+ * ⚠️ THREE ARE `period` AND EIGHT ARE `asOf`, which is the mix that makes the per-figure clause
+ * necessary rather than decorative — and the three are the SALES ones, which is what
+ * `EXECUTIVE_DASHBOARD_METRIC_SCOPE` derives from the sales dashboard's own declaration.
+ */
+const METRIC_SCOPE = {
+  newLeadsCount: "period",
+  leadConversionRatePercent: "period",
+  commissionIncomeJod: "period",
+  activePoliciesCount: "asOf",
+  expiringPoliciesCount: "asOf",
+  openClaimsCount: "asOf",
+  outstandingClaimsValueJod: "asOf",
+  receivablesOutstandingJod: "asOf",
+  payablesOutstandingJod: "asOf",
+  openDsrCount: "asOf",
+  openComplianceExceptionsCount: "asOf",
+};
+
+const FIGURES = Object.keys(METRIC_SCOPE);
+
+function summary(overrides: Record<string, unknown> = {}) {
+  const empty = { generatedAt: "2026-12-01T09:00:00.000Z" };
+  return {
+    generatedAt: "2026-12-01T09:00:00.000Z",
+    metricScope: METRIC_SCOPE,
+    periodLabel: "2026-11",
+    periodStart: "2026-11-01T00:00:00.000Z",
+    periodEnd: "2026-11-30T23:59:59.999Z",
+    asOf: "2026-12-01T09:00:00.000Z",
+    headlines: { ...HEADLINES, ...overrides },
+    /*
+     * The five section summaries ride along in the real payload. ⛔ The screen reads NOTHING out
+     * of them — every figure comes from `headlines` — so they are stubbed as the minimum the type
+     * needs rather than filled in, which is itself the assertion that the screen does not reach
+     * past the headlines for a figure.
+     */
+    sales: empty,
+    policy: empty,
+    claims: empty,
+    financial: empty,
+    compliance: empty,
+  };
+}
+
+async function mockExec(
+  page: Page,
+  body: unknown = summary(),
+  status = 200,
+  roles: string[] = ["EXECUTIVE_MANAGEMENT"],
+) {
+  await page.route("**/auth/refresh", (route) =>
+    route.fulfill({ status: 200, json: { accessToken: "fake-access-token" } }),
+  );
+  await page.route("**/auth/me", (route) =>
+    route.fulfill({
+      status: 200,
+      json: { ...ME, roles, permissions: permissionsForRoles(roles) },
+    }),
+  );
+  await page.route("http://localhost:4000/notifications", (route) =>
+    route.fulfill({ status: 200, json: { items: [], total: 0 } }),
+  );
+  await page.route("http://localhost:4000/admin/branches/search**", (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  // ⚠️ ORIGIN-SCOPED. A bare glob matches the PAGE navigation at port 3000 too, and Playwright
+  // then serves this JSON as the document — message 65 §5's scar.
+  await page.route("http://localhost:4000/dashboards/executive**", (route) =>
+    route.fulfill({ status, json: body }),
+  );
+}
+
+test("every one of the eleven headline figures is on the page, exactly once", async ({
+  page,
+}) => {
+  await mockExec(page);
+  await page.goto("/dashboards/executive");
+
+  await expect(
+    page.getByRole("heading", { name: "Executive dashboard" }),
+  ).toBeVisible();
+
+  // ⛔ EXACTLY ONCE EACH. A rebuild is where a figure gets rendered twice under two labels
+  // (decision 153 ruling 1) or quietly dropped, and a count catches both.
+  for (const figure of FIGURES) {
+    await expect(
+      page.locator(`[data-exec-figure="${figure}"]`),
+      `${figure} is missing or duplicated`,
+    ).toHaveCount(1);
+  }
+  expect(FIGURES).toHaveLength(11);
+});
+
+test("each figure carries its OWN «كما في …» clause, from the api's scope", async ({
+  page,
+}) => {
+  await mockExec(page);
+  await page.goto("/dashboards/executive");
+  await expect(page.locator('[data-exec-figure="activePoliciesCount"]')).toBeVisible();
+
+  /*
+   * 🔴 THE ASSERTION OWNER DECISION 58 IS ABOUT. `FigurePeriod` stamps `data-figure-scope` from
+   * the payload, so this proves the SCREEN DID NOT DECIDE: a period-scoped figure gets the
+   * «خلال» clause and an as-of one gets «كما في», and the three that differ from the other eight
+   * are the sales figures the api derives from the sales dashboard.
+   *
+   * ⛔ Before this message the page printed ONE line over all eleven, which reads as a statement
+   * about all of them and was true of three.
+   */
+  for (const [figure, scope] of Object.entries(METRIC_SCOPE)) {
+    await expect(
+      page.locator(`[data-testid="exec-scope-${figure}"]`),
+      `${figure} has no period clause`,
+    ).toHaveAttribute("data-figure-scope", scope);
+  }
+
+  // Non-vacuity: the mix is real, so the loop above compared two different words.
+  const periodScoped = page.locator('[data-figure-scope="period"]');
+  const asOfScoped = page.locator('[data-figure-scope="asOf"]');
+  await expect(periodScoped).toHaveCount(3);
+  await expect(asOfScoped).toHaveCount(8);
+});
+
+test("the hero, the ring, the ranked bars and the segmented bar are all drawn", async ({
+  page,
+}) => {
+  await mockExec(page);
+  await page.goto("/dashboards/executive");
+
+  // The design source's own composition: a hero across half the width, supporting tiles, a Ring
+  // beside a ranked BarList, and a SegmentedBar.
+  await expect(page.locator('[data-exec-grid]').first()).toBeVisible();
+  await expect(page.locator('[data-exec-barlist]')).toBeVisible();
+  await expect(page.locator('[data-exec-compliance]')).toBeVisible();
+
+  // The ring prints its percentage AND the count it is a percentage OF — `Ring`'s own rule, that
+  // a percentage hiding its denominator is a figure nobody can check.
+  const sales = page.locator('[data-exec-figure="leadConversionRatePercent"]');
+  await expect(sales).toContainText("42.5%");
+  await expect(sales).toContainText("14");
+});
+
+test("⛔ a NULL conversion rate draws no ring and no zero", async ({ page }) => {
+  /*
+   * The api's own comment: null when no leads arrived — *«there is no conversion rate, rather than
+   * a rate of zero … a substituted 0% here reads as a measured result»*. A ring drawn at zero is
+   * exactly that substitution, in a shape that looks more authoritative than the text did.
+   */
+  await mockExec(page, summary({ leadConversionRatePercent: null, newLeadsCount: 0 }));
+  await page.goto("/dashboards/executive");
+
+  const sales = page.locator('[data-exec-figure="leadConversionRatePercent"]');
+  await expect(sales).toContainText("—");
+  await expectNone(page.getByText("0%", { exact: true }), sales);
+});
+
+test("shows a friendly message when the caller lacks dashboard.executive.view", async ({
+  page,
+}) => {
+  await mockExec(page, { message: "forbidden" }, 403, ["SALES_RELATIONSHIP_OFFICER"]);
+  await page.goto("/dashboards/executive");
+  await expect(page.locator('main [role="alert"]')).toContainText(
+    "dashboard.executive.view",
+  );
+});
+
+test("the executive dashboard has no serious/critical accessibility violations @a11y", async ({
+  page,
+}) => {
+  await mockExec(page);
+  await page.goto("/dashboards/executive");
+  await expect(page.locator('[data-exec-figure="activePoliciesCount"]')).toBeVisible();
+
+  const results = await new AxeBuilder({ page }).analyze();
+  const seriousOrCritical = results.violations.filter(
+    (v) => v.impact === "serious" || v.impact === "critical",
+  );
+  expect(seriousOrCritical).toEqual([]);
+});

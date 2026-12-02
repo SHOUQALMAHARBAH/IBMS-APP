@@ -338,6 +338,14 @@ already give).
   FIGURE IS STATED SO THE NEXT READER CAN CHECK IT RATHER THAN TRUST IT: 21 bare amounts
   across FIVE of the seven dashboards** — executive 4, financial 9,
   insurer-employee-performance 2, sales 3, kpi-dashboard 3 — now go through `formatMoney`.
+  **AND `/dashboards/executive` WAS COMPOSED AGAINST `docs/design-system/components/
+  ExecutiveDashboard` ON 2026-12-02 (message 66 §5)** — a hero `KpiTile`, two supporting
+  tiles, a `Ring` beside a ranked `BarList` and a `SegmentedBar`, on the 12-column grid.
+  ⛔ **The same eleven figures and the same queries**, each rendered exactly once and
+  asserted by count; and each now carries its OWN «كما في …» clause from the api's
+  `metricScope`, five of whose eleven entries are DERIVED from the sales and policy
+  dashboards' own declarations. ⚠️ `scripts/measurements/dashboard-period-honesty.py`
+  reads `MIXED / per-figure` for it now, and its report-only list fell from 7 screens to 6.
   **⛔ The other two are not an oversight**: `/dashboards/compliance` and
   `/dashboards/policy` render no money at all, and `/dashboards/claims` already formatted
   all eight of its amounts. ⚠️ AND THE COUNTS ARE DELIBERATELY NOT ROUTED THROUGH IT —

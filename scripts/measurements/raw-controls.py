@@ -84,7 +84,9 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 #   `<button>`s rendered from one site, and the queue is a `Table` under a stage strip now — the
 #   row opens through the piece's own name control and a `Button`. ⚠️ One site, so the figure moves
 #   by one however many rows the office has.
-SCREEN_BUDGET = 407
+# ⟶ SCREEN 407 -> 406 on 2026-12-02 (message 66 §5): `/dashboards/executive`'s «apply filters»
+#   submit is `Button` now, with the whole filter strip on the design source's 12-column grid.
+SCREEN_BUDGET = 406
 UI_BUDGET = 11
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button

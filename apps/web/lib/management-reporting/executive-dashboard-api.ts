@@ -26,8 +26,25 @@ export interface ExecutiveHeadlines {
 /** The five section payloads are re-exported by their own dashboard clients;
  * this screen only reads the headline block plus a few pooled totals, so the
  * sections stay loosely typed here rather than duplicating five interfaces. */
+/**
+ * OWNER DECISION 58 — which figures the period actually describes, per figure.
+ *
+ * ⛔ THE SCREEN NEVER DECIDES THIS. `FigurePeriod`'s own header: the api is the only layer that
+ * knows which of its own queries apply the window, and a screen holding its own copy of that
+ * classification is a copy free to stop matching — at which point the label looks like the fix
+ * and is the defect.
+ *
+ * ⚠️ Five of the eleven are DERIVED on the api from the sales and policy dashboards' own
+ * declarations, so this screen and those two cannot disagree about the same number.
+ */
+export type ExecutiveMetricScope = Record<
+  keyof ExecutiveHeadlines,
+  'period' | 'asOf'
+>;
+
 export interface ExecutiveDashboardSummary {
   generatedAt: string;
+  metricScope: ExecutiveMetricScope;
   periodLabel: string;
   periodStart: string;
   periodEnd: string;
