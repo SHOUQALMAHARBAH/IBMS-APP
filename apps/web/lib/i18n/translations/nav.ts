@@ -117,6 +117,8 @@ export const NAV = {
     navProviderLegalValues: 'الأرقام القانونية',
     /* And decision 138's, from decision 173 row 7. */
     navOfficeLegalValues: 'أرقام يقرّرها مكتبك',
+    /* OWNER DECISION 126 element 8, label from decision 173 row 13 — her screen title, sliced. */
+    navDeclaredActs: 'دفتر الإقرارات',
     navCompanyRecord: 'سجلّ شركتنا',
     navProviderRegisterOffice: 'تسجيل مكتب وساطة',
     navProviderRegisterInsurer: 'تسجيل شركة تأمين',
@@ -330,6 +332,7 @@ export const NAV = {
     navProviderOffices: 'Platform offices',
     navProviderLegalValues: 'Figures the Instructions state',
     navOfficeLegalValues: 'Figures your office decides',
+    navDeclaredActs: 'Register of declarations',
     navCompanyRecord: 'Our company record',
     navProviderRegisterOffice: 'Register a brokerage office',
     navProviderRegisterInsurer: 'Register an insurance company',

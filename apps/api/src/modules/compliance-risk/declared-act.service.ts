@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { DeclaredAct } from '@prisma/client';
 
+import { parseCalendarDate } from '../../common/calendar-date.util';
 import { DECLARATION_REASON_MIN_LENGTH } from '../../common/declaration-reason';
 import {
   DeclaredActRepository,
@@ -114,4 +115,73 @@ export class DeclaredActService {
   findForRecord(entity: string, entityId: string): Promise<DeclaredAct[]> {
     return this.acts.findForRecord(entity, entityId);
   }
+
+  /**
+   * 🔴 «دفتر الإقرارات» — THE REGISTER FOR INSPECTION (decision 126 element 8, decision 173
+   * rows 13-16).
+   *
+   * «كل إجراء نفّذه موظف بعد تنبيه بمادة من التعليمات، ومعه سببه المكتوب وإقراره. يُعرَض كما
+   * سُجِّل، ولا يُعدَّل.»
+   *
+   * ## ⚠️ THE DATE FILTER IS RESOLVED HERE, AND THE `to` BOUND IS THE PART TO READ
+   *
+   * The screen sends calendar DAYS; the column is a `DateTime`. So `to` becomes the START OF THE
+   * DAY AFTER, and the repository compares with `lt`. A `lte` on the day itself would silently
+   * drop everything after midnight on the last day — a register that looks complete and has lost
+   * a day, which on an inspection record is the worst kind of wrong.
+   *
+   * ⛔ AND THE PARSING IS `parseCalendarDate`'s, not `new Date(string)`: a day entered in Amman
+   * must not become the previous day in UTC, which is the class of error that moves a legal
+   * boundary by one and looks like arithmetic.
+   *
+   * ## ⛔ NOTHING IS FILTERED OUT THAT THE OFFICE DECLARED
+   *
+   * No «only the last year», no «only the sites still wired», no soft-delete — the record is
+   * append-only by TRIGGER and the register shows all of it. The only bound is the PAGE, and the
+   * total beside it is unbounded so the page is never mistaken for the whole.
+   */
+  async registerForOffice(input: {
+    from?: string;
+    to?: string;
+    actorUserId?: string;
+    articleRef?: string;
+    page: number;
+    pageSize: number;
+  }): Promise<{
+    rows: DeclaredAct[];
+    total: number;
+    articlesDeclared: string[];
+  }> {
+    const from =
+      input.from === undefined
+        ? undefined
+        : parseCalendarDate(input.from, 'from');
+    const toExclusive =
+      input.to === undefined
+        ? undefined
+        : new Date(parseCalendarDate(input.to, 'to').getTime() + DAY_MS);
+
+    const [page, articlesDeclared] = await Promise.all([
+      this.acts.findForOffice({
+        from,
+        toExclusive,
+        actorUserId: input.actorUserId,
+        articleRef: input.articleRef,
+        skip: (input.page - 1) * input.pageSize,
+        take: input.pageSize,
+      }),
+      this.acts.articlesDeclared(),
+    ]);
+    return { ...page, articlesDeclared };
+  }
 }
+
+/**
+ * One day in milliseconds, for turning an inclusive `to` DAY into an exclusive instant.
+ *
+ * ⚠️ A CONSTANT RATHER THAN `setDate(+1)`, deliberately: `parseCalendarDate` returns a UTC
+ * midnight, and UTC has no daylight saving, so adding 24 hours is exact. `setDate` on a local-time
+ * Date would be right too and would invite somebody to use it on a local Date later, where a
+ * spring-forward day is 23 hours and the arithmetic quietly stops being exact.
+ */
+const DAY_MS = 24 * 60 * 60 * 1000;

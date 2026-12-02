@@ -211,6 +211,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'data-sharing.request',
     ],
   },
+  '/declared-acts': {
+    labelKey: 'navDeclaredActs',
+    codes: [
+      'internal-controls.view',
+    ],
+  },
   '/documents': {
     labelKey: 'navDocuments',
     codes: [

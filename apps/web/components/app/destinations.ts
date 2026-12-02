@@ -586,6 +586,26 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         labelKey: 'navInternalControls',
         permissions: ['internal-controls.view'],
       },
+      /*
+       * 🔴 «دفتر الإقرارات» — OWNER DECISION 126 element 8's register, for inspection.
+       *
+       * ⚠️ THE SAME CODE AS `/internal-controls` ABOVE IT, AND THAT IS THE ARGUMENT RATHER THAN A
+       * convenience: this register IS a record of the office's control posture, and the audience
+       * decision 126 names («للتفتيش») is exactly who that code reaches — measured against the
+       * fixture generated from the seeded database: COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT and
+       * EXTERNAL_AUDITOR. So every holder already sees this group, and § 1.61's rule is satisfied
+       * without a grant.
+       *
+       * ⛔ NOT `audit-log.read`, which would also admit OFFICE_ADMINISTRATOR and
+       * SYSTEM_SECURITY_ADMINISTRATOR. Every row carries `reason` — free text an employee wrote to
+       * excuse an act — and a systems administrator reading all of it for every employee is a
+       * different thing from reading the audit trail's own structured entries.
+       */
+      {
+        href: '/declared-acts',
+        labelKey: 'navDeclaredActs',
+        permissions: ['internal-controls.view'],
+      },
       {
         href: '/internal-audit-findings',
         labelKey: 'navInternalAuditFindings',

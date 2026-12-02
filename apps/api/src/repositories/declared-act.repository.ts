@@ -55,6 +55,87 @@ export class DeclaredActRepository {
   }
 
   /**
+   * 🔴 «دفتر الإقرارات» — THE REGISTER FOR INSPECTION. Element 8's first half, and the module-1
+   * paper's screen 2: *«سجلُّ الأفعالِ المُعلَنة — للتفتيش، بتصفيةٍ بالتاريخِ والموظفِ والمادّة»*.
+   *
+   * Decision 173 row 15 names the six columns the screen shows: «التاريخ» · «الموظف» ·
+   * «الإجراء» · «المادة» · «السبب المكتوب» · «الإقرار». Every one is a column on this table, so
+   * this read needs no join at all — which is the shape element 4 bought by storing the shown
+   * texts verbatim on the act.
+   *
+   * ## ⚠️ THREE FILTERS, AND THE DATE ONE IS A HALF-OPEN RANGE
+   *
+   * `from` is inclusive and `to` is EXCLUSIVE of the day after it, resolved by the caller. A `lte`
+   * on a `DateTime` column would silently exclude everything that happened after midnight on the
+   * last day — the class of error that makes a register look complete and lose a day, and the
+   * reason `to` is documented as the exclusive bound rather than left to a reader's assumption.
+   *
+   * ## ⛔ AND IT IS TENANT-SCOPED LIKE EVERY OTHER READ HERE
+   *
+   * `organizationId` carries the tenant default and `tenantScopeExtension` filters on it, so this
+   * answers THIS office's register and no other. The provider's half of element 8 is
+   * `countBySite()` below, which is counts and never rows — and the two are separate methods for
+   * exactly that reason rather than one method with a flag.
+   *
+   * ⚠️ A BOUND, STATED. `take` caps the page, and the COUNT beside it is unbounded — so an
+   * inspector is told the true total and shown a page of it, rather than a trimmed list that reads
+   * as the whole register. `check:absence`'s own lesson about a silent cap.
+   */
+  async findForOffice(input: {
+    from?: Date;
+    toExclusive?: Date;
+    actorUserId?: string;
+    articleRef?: string;
+    skip: number;
+    take: number;
+  }): Promise<{ rows: DeclaredAct[]; total: number }> {
+    const where = {
+      ...(input.from !== undefined || input.toExclusive !== undefined
+        ? {
+            actedAt: {
+              ...(input.from !== undefined ? { gte: input.from } : {}),
+              ...(input.toExclusive !== undefined
+                ? { lt: input.toExclusive }
+                : {}),
+            },
+          }
+        : {}),
+      ...(input.actorUserId !== undefined
+        ? { actorUserId: input.actorUserId }
+        : {}),
+      ...(input.articleRef !== undefined
+        ? { articleRef: input.articleRef }
+        : {}),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.client.declaredAct.findMany({
+        where,
+        orderBy: { actedAt: 'desc' },
+        skip: input.skip,
+        take: input.take,
+      }),
+      this.prisma.client.declaredAct.count({ where }),
+    ]);
+    return { rows, total };
+  }
+
+  /**
+   * THE DISTINCT ARTICLES THIS OFFICE HAS EVER DECLARED UNDER — the filter's own options.
+   *
+   * ⛔ NOT the seven `DeclaredActSite` members, and the difference matters on a real screen: a
+   * filter offering all seven when the office has declared under one teaches an inspector that six
+   * of its options return nothing. Decision 170 ruling 3's shape — a picker shows what the screen
+   * can actually answer for.
+   */
+  async articlesDeclared(): Promise<string[]> {
+    const rows = await this.prisma.client.declaredAct.groupBy({
+      by: ['articleRef'],
+      orderBy: { articleRef: 'asc' },
+    });
+    return rows.map((r) => r.articleRef);
+  }
+
+  /**
    * ELEMENT 8's TWO READINGS, from one table.
    *
    * «يظهر في تقريرِ امتثالِ المكتبِ مفصَّلاً، وعند المزوّدِ رقماً مجمَّعاً فقط» — detailed in the

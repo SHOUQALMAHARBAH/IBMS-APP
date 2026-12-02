@@ -75,3 +75,17 @@ export const legalValuesFooterStyle: CSSProperties = {
   gap: 'var(--space-2)',
   justifyContent: 'flex-end',
 };
+
+/**
+ * A register cell holding a whole written sentence — «السبب المكتوب» and «الإقرار».
+ *
+ * ⛔ IT WRAPS AND IS NEVER TRUNCATED. The legal adviser asked for «النصُّ الحرفيُّ للإقرارِ
+ * والسببِ لا كلمةُ «نعم»», so a cell that cut a reason at forty characters would show an
+ * inspector a sentence nobody wrote. `maxWidth` bounds the COLUMN rather than the TEXT: the row
+ * grows taller instead of the sentence getting shorter.
+ */
+export const declaredActsReasonStyle: CSSProperties = {
+  maxWidth: '22rem',
+  whiteSpace: 'normal',
+  wordBreak: 'break-word',
+};

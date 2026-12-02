@@ -795,6 +795,55 @@ export const COMPLIANCE_RISK = {
     officeValuesCancel: 'إلغاء',
     officeValuesDeclaredBy: 'أدخله {name}',
     officeValuesAllFilled: 'عبّأ مكتبك كل الأرقام الثلاثة.',
+    /*
+     * 🔴 «دفتر الإقرارات» — OWNER DECISION 126 element 8, and HER WORDS ARE DECISION 173
+     * ROWS 13-16: the title, the paragraph under it, the six column headings, and the sentence for
+     * a period with nothing in it. `decision-173.strings.test.ts` re-slices all four from
+     * `docs/decision-173-closure-a-screens.md` at test time.
+     *
+     * ⚠️ «الإجراء» IS A COLUMN HEADING AND NOT A VERB HERE. Her row 15 lists it between «الموظف»
+     * and «المادة», so the cell holds WHAT WAS DONE — which this screen renders as the article's
+     * own site, never as an internal enum member.
+     */
+    declaredActsHeading: 'دفتر الإقرارات',
+    declaredActsIntro:
+      'كل إجراء نفّذه موظف بعد تنبيه بمادة من التعليمات، ومعه سببه المكتوب وإقراره. يُعرَض كما سُجِّل، ولا يُعدَّل.',
+    declaredActsColDate: 'التاريخ',
+    declaredActsColEmployee: 'الموظف',
+    declaredActsColAction: 'الإجراء',
+    declaredActsColArticle: 'المادة',
+    declaredActsColReason: 'السبب المكتوب',
+    declaredActsColAcknowledgement: 'الإقرار',
+    declaredActsEmptyInPeriod: 'لا إقرارات مسجّلة في هذه الفترة.',
+    /* The rest is the engineer's — filter labels, a refusal act phrase, a load error, and the
+     * names of the seven declaration SITES. Registered in `docs/arabic-written-by-engineer.md`. */
+    declaredActsRefusalAct: 'عرض دفتر الإقرارات',
+    declaredActsLoadError: 'تعذّر تحميل دفتر الإقرارات — حاول مرة أخرى.',
+    declaredActsFilterFrom: 'من تاريخ',
+    declaredActsFilterTo: 'إلى تاريخ',
+    declaredActsFilterEmployee: 'الموظف',
+    declaredActsFilterArticle: 'المادة',
+    declaredActsFilterAll: 'الكل',
+    declaredActsFilterApply: 'تصفية',
+    declaredActsFilterClear: 'إزالة التصفية',
+    declaredActsTotal: '{count} إقراراً',
+    declaredActsNetworkAddress: 'عنوان الشبكة',
+    declaredActsTransactionRef: 'رقم الحركة',
+    declaredActsResponsibility: 'المسؤولية',
+    /*
+     * ⚠️ THE SEVEN SITE NAMES, AND EVERY ONE IS A TRANSCRIBED ARTICLE REFERENCE PLUS HER OWN
+     * «فرع التأمين»-style phrasing from the schema's own enum comments — which are the article
+     * subjects as the instrument states them. ⛔ `ARTICLE_15_D_FEWER_THAN_THREE_INSURERS` on a
+     * screen is the defect decision 182's content rule names in as many words, and these exist so
+     * the «الإجراء» column never shows one.
+     */
+    declaredActSiteArticle15D: 'طلب عروض وصل أقلّ من ثلاث شركات تأمين',
+    declaredActSiteArticle19A3: 'تسجيل قسط غير مسدَّد ديناً على الوسيط أو مقاصّته',
+    declaredActSiteArticle16Y8: 'قبض قسط في الحالات الممنوعة',
+    declaredActSitePractisingAfterWithdrawn: 'العمل بعد سحب التفويض',
+    declaredActSiteStaffBelowMinimum: 'الإصدار بكادر أقلّ من الحدّ الأدنى',
+    declaredActSiteManagerIsDpo: 'مدير المكتب يحمل حماية البيانات',
+    declaredActSiteOnePersonLifeAndGeneral: 'شخص واحد للحياة والعامّ',
   },
   EN: {
     tmHeading: 'AML/CFT transaction monitoring',
@@ -1370,5 +1419,37 @@ export const COMPLIANCE_RISK = {
     officeValuesCancel: 'Cancel',
     officeValuesDeclaredBy: 'Entered by {name}',
     officeValuesAllFilled: 'Your office has entered all three figures.',
+    // OWNER DECISION 126 element 8. The Arabic is hers (decision 173 rows 13-16); the English half
+    // is the engineer's.
+    declaredActsHeading: 'Register of declarations',
+    declaredActsIntro:
+      'Every action an employee took after a warning citing an article of the Instructions, with the reason they wrote and their acknowledgement. Shown as recorded, and never edited.',
+    declaredActsColDate: 'Date',
+    declaredActsColEmployee: 'Employee',
+    declaredActsColAction: 'Action',
+    declaredActsColArticle: 'Article',
+    declaredActsColReason: 'Written reason',
+    declaredActsColAcknowledgement: 'Acknowledgement',
+    declaredActsEmptyInPeriod: 'No declarations were recorded in this period.',
+    declaredActsRefusalAct: 'view the register of declarations',
+    declaredActsLoadError: 'Could not load the register of declarations — try again.',
+    declaredActsFilterFrom: 'From',
+    declaredActsFilterTo: 'To',
+    declaredActsFilterEmployee: 'Employee',
+    declaredActsFilterArticle: 'Article',
+    declaredActsFilterAll: 'All',
+    declaredActsFilterApply: 'Filter',
+    declaredActsFilterClear: 'Clear the filter',
+    declaredActsTotal: '{count} declarations',
+    declaredActsNetworkAddress: 'Network address',
+    declaredActsTransactionRef: 'Transaction reference',
+    declaredActsResponsibility: 'Responsibility',
+    declaredActSiteArticle15D: 'A quote request reached fewer than three insurance companies',
+    declaredActSiteArticle19A3: 'An unpaid premium booked as a debt on the broker, or set off',
+    declaredActSiteArticle16Y8: 'A premium collected in the prohibited cases',
+    declaredActSitePractisingAfterWithdrawn: 'Practising after the authorisation was withdrawn',
+    declaredActSiteStaffBelowMinimum: 'Issuing with approved staff below the minimum',
+    declaredActSiteManagerIsDpo: 'The office manager also holds data protection',
+    declaredActSiteOnePersonLifeAndGeneral: 'One person for both life and general',
   },
 } as const;
