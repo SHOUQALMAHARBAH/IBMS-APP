@@ -45,7 +45,9 @@ function makeService(
   const target = vi
     .fn()
     .mockResolvedValue(
-      over.target === undefined ? { id: NEW_OWNER, isActive: true } : over.target,
+      over.target === undefined
+        ? { id: NEW_OWNER, isActive: true }
+        : over.target,
     );
   const move = vi
     .fn()
@@ -128,10 +130,32 @@ describe('a transfer that is allowed', () => {
   it('writes a TRANSFER audit row naming the column, both owners and the reason', async () => {
     const { service, mocks } = makeService();
 
-    await service.transfer(actor, OwnerTransferRecordKind.PROSPECT, RECORD, input);
+    await service.transfer(
+      actor,
+      OwnerTransferRecordKind.PROSPECT,
+      RECORD,
+      input,
+    );
 
     expect(mocks.record).toHaveBeenCalledTimes(1);
-    const entry = mocks.record.mock.calls[0][0];
+    /*
+     * ⚠️ TYPED AT THE READ, which is this repository's own pattern for a mock argument
+     * (`audit.service.spec.ts` does the same) — a `vi.fn()` call argument is `any`, and
+     * `@typescript-eslint/no-unsafe-member-access` is an ERROR here. CI step 7 named every
+     * property access below.
+     *
+     * ⛔ `beforeValue`/`afterValue` are `Record<string, unknown>` and NOT a narrower shape: the
+     * column NAME is computed per record kind, so a typed field would be the very thing this test
+     * is checking written down twice.
+     */
+    const entry = mocks.record.mock.calls[0][0] as {
+      userId: string;
+      action: string;
+      entityType: string;
+      entityId: string;
+      beforeValue: Record<string, unknown>;
+      afterValue: Record<string, unknown>;
+    };
     /*
      * ⛔ NOT `UPDATE`, which is the whole reason the enum value was added: «to whom did this
      * customer belong, and why did they move» is a question asked by FILTERING an audit trail, and
@@ -321,9 +345,9 @@ describe('the history', () => {
     const { service, mocks } = makeService();
     mocks.historyFor.mockResolvedValue([]);
 
-    expect(
-      await service.history(OwnerTransferRecordKind.LEAD, RECORD),
-    ).toEqual([]);
+    expect(await service.history(OwnerTransferRecordKind.LEAD, RECORD)).toEqual(
+      [],
+    );
     // ⛔ An empty list must not become a query for an empty set of ids.
     expect(mocks.displayNamesForUserIds).not.toHaveBeenCalled();
   });

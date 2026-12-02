@@ -12,6 +12,7 @@ import type { WorkflowTransitionService } from '../workflow/workflow-transition.
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { CreateLeadDto } from './dto/create-lead.dto';
 import { withDerivedPermissions } from '../../../test/fixtures/authenticated-user';
+import { LEAD_PIPELINE_PAGE_SIZE } from './lead.constants';
 
 function makeUser(overrides?: Partial<AuthenticatedUser>): AuthenticatedUser {
   return withDerivedPermissions({
@@ -73,10 +74,12 @@ function makeDeps(overrides?: { leadStaleAfterDays?: number }) {
    */
   const transition = vi
     .fn()
-    .mockImplementation(async (params: { sideEffect?: () => Promise<void> }) => {
-      await params.sideEffect?.();
-      return { id: 'lead-1', status: 'CONTACTED' };
-    });
+    .mockImplementation(
+      async (params: { sideEffect?: () => Promise<void> }) => {
+        await params.sideEffect?.();
+        return { id: 'lead-1', status: 'CONTACTED' };
+      },
+    );
   const workflow = { transition } as unknown as WorkflowTransitionService;
 
   return {
@@ -166,7 +169,7 @@ describe('LeadService', () => {
 
       expect(mocks.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ ownerUserId: 'sales-1' }),
-        expect.objectContaining({ take: expect.any(Number) }),
+        expect.objectContaining({ take: LEAD_PIPELINE_PAGE_SIZE }),
       );
     });
 
@@ -181,7 +184,7 @@ describe('LeadService', () => {
 
       expect(mocks.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ ownerUserId: 'sales-2' }),
-        expect.objectContaining({ take: expect.any(Number) }),
+        expect.objectContaining({ take: LEAD_PIPELINE_PAGE_SIZE }),
       );
     });
 
@@ -196,7 +199,7 @@ describe('LeadService', () => {
 
       expect(mocks.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ ownerUserId: undefined }),
-        expect.objectContaining({ take: expect.any(Number) }),
+        expect.objectContaining({ take: LEAD_PIPELINE_PAGE_SIZE }),
       );
     });
   });

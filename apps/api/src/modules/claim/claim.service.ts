@@ -60,6 +60,7 @@ import {
   type ClaimFollowUpView,
   type SettlementView,
   CLAIM_OPEN_STATUSES,
+  CLAIM_PIPELINE_PAGE_SIZE,
   CLAIM_STAGE_ALL_OPEN,
 } from './claim.config';
 import { compareMoney } from '../../common/money.util';
@@ -383,7 +384,9 @@ export class ClaimService {
   private async namesInTrails(
     rows: ClaimWithContext[],
   ): Promise<ReadonlyMap<string, string>> {
-    const ids = rows.flatMap((r) => r.statusHistory.map((h) => h.changedByUserId));
+    const ids = rows.flatMap((r) =>
+      r.statusHistory.map((h) => h.changedByUserId),
+    );
     if (ids.length === 0) return new Map();
     return this.users.displayNamesForUserIds(ids);
   }
@@ -2208,9 +2211,15 @@ export class ClaimService {
         alertOpen: query.alertOpen === 'true',
         ...(stage === CLAIM_STAGE_ALL_OPEN
           ? { statusIn: CLAIM_OPEN_STATUSES, status: query.status }
-          : { status: (stage as ClaimStatus) }),
+          : { status: stage }),
       };
-      const window = pageWindow(query.page);
+      /*
+       * 🔴 THE PIPELINE'S PAGE SIZE, WHICH THIS SCREEN WAS NOT GETTING. `/claims`' client sends
+       * no `pageSize` at all, so this served **50** rows a page where decision 166 ruling 3 says
+       * twenty-five — found by CI step 7 refusing an `expect.any(Number)` one module over. See
+       * `PIPELINE_PAGE_SIZE`.
+       */
+      const window = pageWindow(query.page, CLAIM_PIPELINE_PAGE_SIZE);
       const [rows, total, stageCounts] = await Promise.all([
         this.claims.findManyForActor(filter, window),
         this.claims.countForActor(filter),

@@ -1,4 +1,5 @@
 import { LeadStatus } from '@ibms/db';
+import { PIPELINE_PAGE_SIZE } from '../../common/pagination';
 
 export { emptyStringToUndefined } from '../../common/dto.util';
 
@@ -61,4 +62,4 @@ export const LEAD_STAGE_ALL_OPEN = 'ALL_OPEN';
  * table on a laptop for the five unbounded lists, and the pipeline's rows are taller (a stage
  * badge, a day count and a row action). The server still clamps against `MAX_PAGE_SIZE`.
  */
-export const LEAD_PIPELINE_PAGE_SIZE = 25;
+export const LEAD_PIPELINE_PAGE_SIZE = PIPELINE_PAGE_SIZE;

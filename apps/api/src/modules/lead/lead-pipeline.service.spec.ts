@@ -94,7 +94,9 @@ function makeDeps(overrides?: { leadStaleAfterDays?: number }) {
     id: 'org-1',
     leadStaleAfterDays: overrides?.leadStaleAfterDays ?? 10,
   });
-  const organizations = { findById: findOrg } as unknown as OrganizationRepository;
+  const organizations = {
+    findById: findOrg,
+  } as unknown as OrganizationRepository;
 
   const record = vi.fn().mockResolvedValue(undefined);
   const audit = { record } as unknown as AuditService;
@@ -107,10 +109,12 @@ function makeDeps(overrides?: { leadStaleAfterDays?: number }) {
    */
   const transition = vi
     .fn()
-    .mockImplementation(async (params: { sideEffect?: () => Promise<void> }) => {
-      await params.sideEffect?.();
-      return { id: 'lead-1', status: 'CONTACTED' };
-    });
+    .mockImplementation(
+      async (params: { sideEffect?: () => Promise<void> }) => {
+        await params.sideEffect?.();
+        return { id: 'lead-1', status: 'CONTACTED' };
+      },
+    );
   const workflow = { transition } as unknown as WorkflowTransitionService;
 
   return {
@@ -202,15 +206,21 @@ describe('«راكد» — owner decision 167/15', () => {
   it('follows the OFFICE, so one row is stale under one threshold and fresh under another', async () => {
     // The threshold is a column on `Organization`, so this is the assertion that proves it is
     // READ rather than a constant somebody wrote next to a 10.
-    const sevenDaysOld = [lead({ updatedAt: new Date(Date.now() - 7 * DAY - 1000) })];
+    const sevenDaysOld = [
+      lead({ updatedAt: new Date(Date.now() - 7 * DAY - 1000) }),
+    ];
 
     const strict = makeDeps({ leadStaleAfterDays: 5 });
     strict.mocks.findMany.mockResolvedValue(sevenDaysOld);
     const relaxed = makeDeps({ leadStaleAfterDays: 30 });
     relaxed.mocks.findMany.mockResolvedValue(sevenDaysOld);
 
-    expect((await strict.service.list({}, makeUser())).items[0].stale).toBe(true);
-    expect((await relaxed.service.list({}, makeUser())).items[0].stale).toBe(false);
+    expect((await strict.service.list({}, makeUser())).items[0].stale).toBe(
+      true,
+    );
+    expect((await relaxed.service.list({}, makeUser())).items[0].stale).toBe(
+      false,
+    );
   });
 
   it('⛔ never marks a TERMINAL lead, however old it is', async () => {
@@ -230,7 +240,10 @@ describe('«راكد» — owner decision 167/15', () => {
       }),
     ]);
 
-    const page = await service.list({ stage: 'CONVERTED_TO_PROSPECT' }, makeUser());
+    const page = await service.list(
+      { stage: 'CONVERTED_TO_PROSPECT' },
+      makeUser(),
+    );
 
     expect(page.items).toHaveLength(2);
     expect(page.items.every((r) => r.stale === false)).toBe(true);
@@ -248,7 +261,9 @@ describe('«راكد» — owner decision 167/15', () => {
 describe('days in stage', () => {
   it('measures from the LATEST stage change when the lead has a history', async () => {
     const { service, mocks } = makeDeps();
-    mocks.findMany.mockResolvedValue([lead({ updatedAt: new Date(Date.now() - 100 * DAY) })]);
+    mocks.findMany.mockResolvedValue([
+      lead({ updatedAt: new Date(Date.now() - 100 * DAY) }),
+    ]);
     mocks.latestTransitionByLead.mockResolvedValue([
       { leadId: 'lead-1', at: new Date(Date.now() - 3 * DAY - 1000) },
     ]);
@@ -260,7 +275,9 @@ describe('days in stage', () => {
 
   it('falls back to updatedAt when it has none — 81 of 81 leads on the owner’s own database', async () => {
     const { service, mocks } = makeDeps();
-    mocks.findMany.mockResolvedValue([lead({ updatedAt: new Date(Date.now() - 4 * DAY - 1000) })]);
+    mocks.findMany.mockResolvedValue([
+      lead({ updatedAt: new Date(Date.now() - 4 * DAY - 1000) }),
+    ]);
     mocks.latestTransitionByLead.mockResolvedValue([]);
 
     expect((await service.list({}, makeUser())).items[0].daysInStage).toBe(4);
@@ -268,7 +285,9 @@ describe('days in stage', () => {
 
   it('never reports a negative age, so a clock skew cannot produce «منذ -1 يوم»', async () => {
     const { service, mocks } = makeDeps();
-    mocks.findMany.mockResolvedValue([lead({ updatedAt: new Date(Date.now() + 60 * 60 * 1000) })]);
+    mocks.findMany.mockResolvedValue([
+      lead({ updatedAt: new Date(Date.now() + 60 * 60 * 1000) }),
+    ]);
 
     expect((await service.list({}, makeUser())).items[0].daysInStage).toBe(0);
   });
@@ -292,7 +311,10 @@ describe('days in stage', () => {
     const page = await service.list({}, makeUser());
 
     expect(mocks.displayNamesForUserIds).toHaveBeenCalledTimes(1);
-    expect(mocks.displayNamesForUserIds).toHaveBeenCalledWith(['sales-1', 'sales-2']);
+    expect(mocks.displayNamesForUserIds).toHaveBeenCalledWith([
+      'sales-1',
+      'sales-2',
+    ]);
     expect(page.items.map((r) => r.ownerName)).toEqual([
       'Sara Khaled',
       'Mohammad Yousef',
@@ -322,7 +344,10 @@ describe('canFilterByOwner — decision 183 ruling 9’s rule, on leads', () => 
 
   it('is true for a manager, who really can pick', async () => {
     const { service } = makeDeps();
-    const manager = makeUser({ id: 'manager-1', roles: ['BRANCH_DEPARTMENT_MANAGER'] });
+    const manager = makeUser({
+      id: 'manager-1',
+      roles: ['BRANCH_DEPARTMENT_MANAGER'],
+    });
     expect((await service.list({}, manager)).canFilterByOwner).toBe(true);
   });
 });
@@ -342,7 +367,9 @@ describe('the stage counts', () => {
     );
 
     expect(page.stageCounts).toEqual({ NEW: 14, CONTACTED: 10 });
-    const [[filter]] = mocks.countByStage.mock.calls as [[Record<string, unknown>]];
+    const [[filter]] = mocks.countByStage.mock.calls as [
+      [Record<string, unknown>],
+    ];
     expect(filter.search).toBe('ahmad');
     expect(filter.ownerUserId).toBe('sales-1');
   });
@@ -366,7 +393,9 @@ describe('«سجلّ التنقّلات» — the side panel’s log', () => {
         movedByUserId: 'sales-1',
       },
     ]);
-    mocks.displayNamesForUserIds.mockResolvedValue(new Map([['sales-1', 'Sara Khaled']]));
+    mocks.displayNamesForUserIds.mockResolvedValue(
+      new Map([['sales-1', 'Sara Khaled']]),
+    );
 
     const log = await service.history('lead-1', makeUser());
 
@@ -383,7 +412,9 @@ describe('«سجلّ التنقّلات» — the side panel’s log', () => {
     const { service, mocks } = makeDeps();
     mocks.findById.mockResolvedValue(lead({ ownerUserId: 'sales-2' }));
 
-    await expect(service.history('lead-1', makeUser())).rejects.toThrow(NotFoundException);
+    await expect(service.history('lead-1', makeUser())).rejects.toThrow(
+      NotFoundException,
+    );
     expect(mocks.historyFor).not.toHaveBeenCalled();
   });
 });
@@ -396,15 +427,22 @@ describe('getById — the ownership rule the list enforces', () => {
     const { service, mocks } = makeDeps();
     mocks.findById.mockResolvedValue(lead({ ownerUserId: 'sales-2' }));
 
-    await expect(service.getById('lead-1', makeUser())).rejects.toThrow(NotFoundException);
+    await expect(service.getById('lead-1', makeUser())).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
   it('lets a manager open any officer’s lead, because they may read every owner', async () => {
     const { service, mocks } = makeDeps();
     mocks.findById.mockResolvedValue(lead({ ownerUserId: 'sales-2' }));
-    const manager = makeUser({ id: 'manager-1', roles: ['BRANCH_DEPARTMENT_MANAGER'] });
+    const manager = makeUser({
+      id: 'manager-1',
+      roles: ['BRANCH_DEPARTMENT_MANAGER'],
+    });
 
-    await expect(service.getById('lead-1', manager)).resolves.toMatchObject({ id: 'lead-1' });
+    await expect(service.getById('lead-1', manager)).resolves.toMatchObject({
+      id: 'lead-1',
+    });
   });
 });
 
@@ -416,9 +454,9 @@ describe('«استبعاد» needs a reason — owner decision 166', () => {
     const { service, mocks } = makeDeps();
     mocks.findById.mockResolvedValue(lead());
 
-    await expect(service.transition('lead-1', 'DISQUALIFIED', 'sales-1')).rejects.toThrow(
-      UnprocessableEntityException,
-    );
+    await expect(
+      service.transition('lead-1', 'DISQUALIFIED', 'sales-1'),
+    ).rejects.toThrow(UnprocessableEntityException);
     expect(mocks.transition).not.toHaveBeenCalled();
   });
 
@@ -455,18 +493,18 @@ describe('«استبعاد» needs a reason — owner decision 166', () => {
     mocks.findById.mockResolvedValue(lead({ status: 'QUALIFIED' }));
     mocks.setDisqualificationReason.mockResolvedValue(0);
 
-    await expect(service.disqualify('lead-1', 'OTHER', 'sales-1')).rejects.toThrow(
-      UnprocessableEntityException,
-    );
+    await expect(
+      service.disqualify('lead-1', 'OTHER', 'sales-1'),
+    ).rejects.toThrow(UnprocessableEntityException);
   });
 
   it("refuses another officer's lead", async () => {
     const { service, mocks } = makeDeps();
     mocks.findById.mockResolvedValue(lead({ ownerUserId: 'sales-2' }));
 
-    await expect(service.disqualify('lead-1', 'OTHER', 'sales-1')).rejects.toThrow(
-      NotFoundException,
-    );
+    await expect(
+      service.disqualify('lead-1', 'OTHER', 'sales-1'),
+    ).rejects.toThrow(NotFoundException);
     expect(mocks.transition).not.toHaveBeenCalled();
   });
 
@@ -512,7 +550,10 @@ describe('every stage change writes its history row', () => {
     await service.transition('lead-1', 'QUALIFIED', 'sales-1');
 
     expect(mocks.recordTransition).toHaveBeenCalledWith(
-      expect.objectContaining({ fromStatus: 'CONTACTED', toStatus: 'QUALIFIED' }),
+      expect.objectContaining({
+        fromStatus: 'CONTACTED',
+        toStatus: 'QUALIFIED',
+      }),
     );
   });
 
@@ -523,7 +564,10 @@ describe('every stage change writes its history row', () => {
     await service.disqualify('lead-1', 'COULD_NOT_REACH', 'sales-1');
 
     expect(mocks.recordTransition).toHaveBeenCalledWith(
-      expect.objectContaining({ fromStatus: 'QUALIFIED', toStatus: 'DISQUALIFIED' }),
+      expect.objectContaining({
+        fromStatus: 'QUALIFIED',
+        toStatus: 'DISQUALIFIED',
+      }),
     );
   });
 });

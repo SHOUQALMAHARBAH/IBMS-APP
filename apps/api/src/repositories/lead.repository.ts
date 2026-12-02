@@ -178,10 +178,18 @@ export class LeadRepository {
    * ONE `groupBy` rather than one count per stage: six round trips for a number the database can
    * return in one.
    */
-  async countByStage(
-    filter: LeadFilter,
-  ): Promise<Record<LeadStatus, number>> {
-    const { status: _status, statusIn: _statusIn, ...unstaged } = filter;
+  async countByStage(filter: LeadFilter): Promise<Record<LeadStatus, number>> {
+    /*
+     * ⚠️ THE STAGE FILTERS ARE CLEARED EXPLICITLY, not destructured away — and the spread is the
+     * load-bearing half: a field added to this filter later is CARRIED, which is the safe
+     * direction for a count that must match the list under the same conditions. A
+     * `const { status: _a, statusIn: _b, ...rest }` omit reads the same and `no-unused-vars`
+     * refuses it (CI step 7 did), so this is the form that says the intent out loud.
+     *
+     * ⛔ `undefined` IS ABSENT to both where-builders, which guard on truthiness — checked rather
+     * than assumed, because `undefined` reaching a Prisma `where` as a VALUE would match nothing.
+     */
+    const unstaged = { ...filter, status: undefined, statusIn: undefined };
     const rows = await this.prisma.client.lead.groupBy({
       by: ['status'],
       where: this.listWhere(unstaged),

@@ -117,7 +117,15 @@ export function LeadStaleThresholdSection({
       {!loaded ? (
         <Spinner label={t('commonLoading')} />
       ) : loadError ? (
-        <p role="alert">{loadError}</p>
+        /*
+         * ⚠️ NAMED, because this screen holds THREE independent sections now and each has its own
+         * load error. A spec reaching for `main`'s `role="alert"` resolves to more than one —
+         * which is exactly what CI caught on `duty-segregation-mode.spec.ts`, as a strict-mode
+         * violation rather than a wrong assertion.
+         */
+        <p role="alert" data-lead-stale-error="">
+          {loadError}
+        </p>
       ) : (
         <form onSubmit={(e) => void submit(e)}>
           <Field label={t('leadsStaleSettingLabel')} error={errors.fieldError('days')}>

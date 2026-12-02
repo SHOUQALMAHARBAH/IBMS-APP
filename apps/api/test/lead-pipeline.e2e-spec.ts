@@ -52,6 +52,36 @@ const SUFFIX = `${Date.now()}`;
 /** A stage the seed never leaves rows in, so this spec's own counts are unambiguous. */
 const PROBE_STAGE = 'QUALIFIED';
 
+/*
+ * ⚠️ `supertest`'s `res.body` IS `any`, AND `@typescript-eslint/no-unsafe-member-access` IS AN
+ * ERROR IN THIS WORKSPACE — CI step 7 named every property access below. ⟶ Typed at the read,
+ * which is this repository's own pattern (`article-15-d.e2e-spec.ts` does the same).
+ *
+ * ⛔ AND EACH SHAPE IS ONLY WHAT ITS TEST ASSERTS: a fuller type would be a second declaration of
+ * the wire contract, whose one home is `lead.service.ts`.
+ */
+interface PipelineBody {
+  items: { id: string; stale: boolean; daysInStage: number }[];
+  stageCounts: Record<string, number>;
+  staleAfterDays: number;
+  canFilterByOwner: boolean;
+}
+interface LeadBody {
+  id: string;
+  status: string;
+  disqualificationReason: string | null;
+}
+interface RefusalBody {
+  code: string;
+  fields?: { field: string }[];
+}
+type HistoryBody = {
+  fromStatus: string | null;
+  toStatus: string;
+  movedByUserId: string;
+  movedByName: string | null;
+}[];
+
 describe('the leads pipeline is scoped, counted and recorded', () => {
   let app: INestApplication<App>;
   let officer: { accessToken: string; userId: string; organizationId: string };
@@ -214,7 +244,7 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
         .set(...bearerHeader(manager.accessToken))
         .expect(200);
 
-      const ids = (res.body.items as { id: string }[]).map((r) => r.id);
+      const ids = (res.body as PipelineBody).items.map((r) => r.id);
       // The manager reads EVERY owner in their own office, which is what makes this a real test
       // of the TENANT boundary rather than of the ownership filter.
       expect(ids).toContain(mine[0]);
@@ -222,7 +252,9 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
       expect(ids).not.toContain(foreignLeadId);
 
       // AND THE COUNT AGREES. A leak that shows in the strip and not in the rows is the quiet one.
-      expect(res.body.stageCounts[PROBE_STAGE]).toBe(ids.length);
+      expect((res.body as PipelineBody).stageCounts[PROBE_STAGE]).toBe(
+        ids.length,
+      );
     });
 
     it("refuses another office's lead by id, as a 404 rather than a 403", async () => {
@@ -241,28 +273,32 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
   describe('the ownership filter', () => {
     it('forces an officer without all-owners to their own pipeline, and says so', async () => {
       const res = await request(app.getHttpServer())
-        .get(`/leads?stage=${PROBE_STAGE}&pageSize=200&ownerUserId=${manager.userId}`)
+        .get(
+          `/leads?stage=${PROBE_STAGE}&pageSize=200&ownerUserId=${manager.userId}`,
+        )
         .set(...bearerHeader(officer.accessToken))
         .expect(200);
 
-      const ids = (res.body.items as { id: string }[]).map((r) => r.id);
+      const ids = (res.body as PipelineBody).items.map((r) => r.id);
       // They ASKED for the manager's leads and got their own — the server decides, not the screen.
       expect(ids).toContain(mine[0]);
       expect(ids).not.toContain(colleagueLeadId);
       // ⚠️ And the payload tells the screen not to offer the control at all, which is what stops
       // it being a filter that silently returns the reader's own rows whoever they pick.
-      expect(res.body.canFilterByOwner).toBe(false);
+      expect((res.body as PipelineBody).canFilterByOwner).toBe(false);
     });
 
     it('lets a manager pick an owner, and says so', async () => {
       const res = await request(app.getHttpServer())
-        .get(`/leads?stage=${PROBE_STAGE}&pageSize=200&ownerUserId=${manager.userId}`)
+        .get(
+          `/leads?stage=${PROBE_STAGE}&pageSize=200&ownerUserId=${manager.userId}`,
+        )
         .set(...bearerHeader(manager.accessToken))
         .expect(200);
 
-      const ids = (res.body.items as { id: string }[]).map((r) => r.id);
+      const ids = (res.body as PipelineBody).items.map((r) => r.id);
       expect(ids).toEqual([colleagueLeadId]);
-      expect(res.body.canFilterByOwner).toBe(true);
+      expect((res.body as PipelineBody).canFilterByOwner).toBe(true);
     });
   });
 
@@ -272,7 +308,7 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
         .get(`/leads?stage=${PROBE_STAGE}&pageSize=200`)
         .set(...bearerHeader(token))
         .expect(200);
-      return (res.body.items as { id: string; stale: boolean }[])
+      return (res.body as PipelineBody).items
         .filter((r) => r.stale)
         .map((r) => r.id);
     }
@@ -282,7 +318,7 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
         .get(`/leads?stage=${PROBE_STAGE}&pageSize=200`)
         .set(...bearerHeader(officer.accessToken))
         .expect(200);
-      expect(res.body.staleAfterDays).toBe(originalThreshold);
+      expect((res.body as PipelineBody).staleAfterDays).toBe(originalThreshold);
 
       const stale = await staleIds(officer.accessToken);
       expect(stale).toContain(mine[0]);
@@ -330,8 +366,10 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
           .set(...bearerHeader(admin.accessToken))
           .send({ days })
           .expect(400);
-        expect(res.body.code).toBe('VALIDATION_FAILED');
-        expect((res.body.fields as { field: string }[]).map((f) => f.field)).toContain('days');
+        expect((res.body as RefusalBody).code).toBe('VALIDATION_FAILED');
+        expect(
+          ((res.body as RefusalBody).fields ?? []).map((f) => f.field),
+        ).toContain('days');
       }
     });
 
@@ -383,7 +421,7 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
           consentTextVersion: 'privacy-notice-v1.2',
         })
         .expect(201);
-      const id = created.body.id as string;
+      const id = (created.body as LeadBody).id;
       mine.push(id);
 
       const history = await request(app.getHttpServer())
@@ -391,12 +429,13 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
         .set(...bearerHeader(officer.accessToken))
         .expect(200);
 
-      expect(history.body).toHaveLength(1);
+      const firstHistory = history.body as HistoryBody;
+      expect(firstHistory).toHaveLength(1);
       // ⛔ `fromStatus` is NULL on the first row: there was no previous stage, which is why the
       // panel's first line is «أضافه» rather than «نقله».
-      expect(history.body[0].fromStatus).toBeNull();
-      expect(history.body[0].toStatus).toBe('NEW');
-      expect(history.body[0].movedByUserId).toBe(officer.userId);
+      expect(firstHistory[0].fromStatus).toBeNull();
+      expect(firstHistory[0].toStatus).toBe('NEW');
+      expect(firstHistory[0].movedByUserId).toBe(officer.userId);
 
       // AND A MOVE APPENDS, naming where it came from.
       await request(app.getHttpServer())
@@ -409,17 +448,18 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
         .get(`/leads/${id}/history`)
         .set(...bearerHeader(officer.accessToken))
         .expect(200);
-      expect(after.body).toHaveLength(2);
-      expect(after.body[1].fromStatus).toBe('NEW');
-      expect(after.body[1].toStatus).toBe('CONTACTED');
-      expect(after.body[1].movedByName).not.toBeNull();
+      const afterHistory = after.body as HistoryBody;
+      expect(afterHistory).toHaveLength(2);
+      expect(afterHistory[1].fromStatus).toBe('NEW');
+      expect(afterHistory[1].toStatus).toBe('CONTACTED');
+      expect(afterHistory[1].movedByName).not.toBeNull();
 
       // AND THE DAY COUNT NOW READS FROM THE HISTORY: moved a moment ago, so zero.
       const list = await request(app.getHttpServer())
         .get('/leads?stage=CONTACTED&pageSize=200')
         .set(...bearerHeader(officer.accessToken))
         .expect(200);
-      const row = (list.body.items as { id: string; daysInStage: number }[]).find((r) => r.id === id);
+      const row = (list.body as PipelineBody).items.find((r) => r.id === id);
       expect(row?.daysInStage).toBe(0);
     });
   });
@@ -436,7 +476,7 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
           consentTextVersion: 'privacy-notice-v1.2',
         })
         .expect(201);
-      const id = created.body.id as string;
+      const id = (created.body as LeadBody).id;
       mine.push(id);
 
       const res = await request(app.getHttpServer())
@@ -446,8 +486,10 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
         .expect(400);
       // Decision 172's mechanism, so the screen renders HER sentence under the select rather than
       // «reason must be one of the following values» in English on an Arabic screen.
-      expect(res.body.code).toBe('VALIDATION_FAILED');
-      expect((res.body.fields as { field: string }[]).map((f) => f.field)).toContain('reason');
+      expect((res.body as RefusalBody).code).toBe('VALIDATION_FAILED');
+      expect(
+        ((res.body as RefusalBody).fields ?? []).map((f) => f.field),
+      ).toContain('reason');
 
       // AND THE LEAD DID NOT MOVE. A refusal that left the status changed would be worse than no
       // refusal at all.
@@ -455,8 +497,9 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
         .get(`/leads/${id}`)
         .set(...bearerHeader(officer.accessToken))
         .expect(200);
-      expect(still.body.status).toBe('NEW');
-      expect(still.body.disqualificationReason).toBeNull();
+      const stillBody = still.body as LeadBody;
+      expect(stillBody.status).toBe('NEW');
+      expect(stillBody.disqualificationReason).toBeNull();
     });
 
     it('⛔ refuses a reason that is not one of her five', async () => {
@@ -465,7 +508,7 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
         .set(...bearerHeader(officer.accessToken))
         .send({ reason: 'DID_NOT_LIKE_US' })
         .expect(400);
-      expect(res.body.code).toBe('VALIDATION_FAILED');
+      expect((res.body as RefusalBody).code).toBe('VALIDATION_FAILED');
     });
 
     it('⛔ and the generic transition route will not produce a reasonless exclusion', async () => {
@@ -476,7 +519,9 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
         .expect(422);
       // A CODED refusal naming the door that takes a reason — decision 180 ruling 1's own
       // instruction that a refusal says what happened and what to do next.
-      expect(res.body.code).toBe('LEAD_DISQUALIFICATION_NEEDS_A_REASON');
+      expect((res.body as RefusalBody).code).toBe(
+        'LEAD_DISQUALIFICATION_NEEDS_A_REASON',
+      );
     });
 
     it('records the reason, the status and the move together', async () => {
@@ -485,20 +530,23 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
         .set(...bearerHeader(officer.accessToken))
         .send({ reason: 'OUTSIDE_OFFICE_LICENCE' })
         .expect(201);
-      expect(res.body.status).toBe('DISQUALIFIED');
+      expect((res.body as LeadBody).status).toBe('DISQUALIFIED');
 
       const row = await request(app.getHttpServer())
         .get(`/leads/${mine[1]}`)
         .set(...bearerHeader(officer.accessToken))
         .expect(200);
-      expect(row.body.disqualificationReason).toBe('OUTSIDE_OFFICE_LICENCE');
+      expect((row.body as LeadBody).disqualificationReason).toBe(
+        'OUTSIDE_OFFICE_LICENCE',
+      );
 
       // The exclusion is a MOVE as well, so the log shows where the lead left from.
       const history = await request(app.getHttpServer())
         .get(`/leads/${mine[1]}/history`)
         .set(...bearerHeader(officer.accessToken))
         .expect(200);
-      const last = history.body[history.body.length - 1];
+      const trail = history.body as HistoryBody;
+      const last = trail[trail.length - 1];
       expect(last.toStatus).toBe('DISQUALIFIED');
       expect(last.fromStatus).toBe(PROBE_STAGE);
 
@@ -507,7 +555,7 @@ describe('the leads pipeline is scoped, counted and recorded', () => {
         .get('/leads?stage=DISQUALIFIED&pageSize=200')
         .set(...bearerHeader(officer.accessToken))
         .expect(200);
-      const excluded = (list.body.items as { id: string; stale: boolean }[]).find(
+      const excluded = (list.body as PipelineBody).items.find(
         (r) => r.id === mine[1],
       );
       expect(excluded?.stale).toBe(false);

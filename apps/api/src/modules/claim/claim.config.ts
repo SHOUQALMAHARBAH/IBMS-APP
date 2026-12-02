@@ -13,6 +13,7 @@ import {
 } from '../../common/money.util';
 import { isFollowUpDue } from '../../common/follow-up.util';
 import { WORKFLOW_TRANSITIONS } from '../workflow/workflow-transitions.config';
+import { PIPELINE_PAGE_SIZE } from '../../common/pagination';
 
 /**
  * Process 23-28 — Claim Notification / Registration / Documentation /
@@ -892,6 +893,15 @@ export const CLAIM_OPEN_STATUSES = Object.keys(WORKFLOW_TRANSITIONS.Claim)
 /** «كل المفتوحين» — the same literal the web's `PIPELINE_ALL_OPEN` carries, because it is a value
  *  on the wire and two spellings would make the default stage fall through to «no filter». */
 export const CLAIM_STAGE_ALL_OPEN = 'ALL_OPEN';
+
+/**
+ * «٢٥ في الصفحة» — decision 166 ruling 3, RE-EXPORTED from its one home.
+ *
+ * ⛔ Not a literal here: the leads pipeline and this one are the SAME PIECE (ruling 7), and two
+ * figures would be two answers about one piece. See `PIPELINE_PAGE_SIZE` for what it cost to find
+ * out that this screen was serving 50.
+ */
+export const CLAIM_PIPELINE_PAGE_SIZE = PIPELINE_PAGE_SIZE;
 
 export const CLAIM_STAGE_VALUES = [
   CLAIM_STAGE_ALL_OPEN,

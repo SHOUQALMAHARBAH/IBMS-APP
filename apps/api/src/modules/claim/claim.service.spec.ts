@@ -395,7 +395,9 @@ function makeDeps(opts: Opts = {}) {
   };
 
   const users = {
-    displayNamesForUserIds: vi.fn().mockResolvedValue(new Map<string, string>()),
+    displayNamesForUserIds: vi
+      .fn()
+      .mockResolvedValue(new Map<string, string>()),
   };
 
   const service = new ClaimService(

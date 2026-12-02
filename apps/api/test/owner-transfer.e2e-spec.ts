@@ -46,6 +46,35 @@ const SUFFIX = `${Date.now()}`;
 
 const REASON = 'The officer has left the branch and the file needs an owner';
 
+/*
+ * ⚠️ `supertest`'s `res.body` IS `any`, AND `@typescript-eslint/no-unsafe-member-access` IS AN
+ * ERROR IN THIS WORKSPACE — CI step 7 named every property access below. ⟶ Typed at the read,
+ * which is this repository's own pattern (`article-15-d.e2e-spec.ts` does the same).
+ *
+ * ⛔ AND EACH SHAPE IS ONLY WHAT ITS TEST ASSERTS. A fuller type would be a second declaration of
+ * the wire contract, and the one that matters already lives in `transfer.service.ts`.
+ */
+interface TransferBody {
+  fromUserId: string;
+  toUserId: string;
+}
+interface RefusalBody {
+  code: string;
+  fields?: { field: string; rule: string }[];
+}
+interface BellBody {
+  items: { kind: string; count: number }[];
+}
+interface AckBody {
+  acknowledged: number;
+}
+type HistoryBody = {
+  fromUserId: string;
+  toUserId: string;
+  transferredByUserId: string;
+  reason: string;
+}[];
+
 describe('«نقل العميل لموظف آخر»', () => {
   let app: INestApplication<App>;
   /** Holds `customer.owner.transfer` — the MANAGER, the one seeded holder. */
@@ -195,16 +224,47 @@ describe('«نقل العميل لموظف آخر»', () => {
   }, 120_000);
 
   afterAll(async () => {
+    /*
+     * 🔴 THE APPEND-ONLY TRIGGER REFUSED THIS TEARDOWN, AND IT COST ~24 OTHER FILES.
+     *
+     * The first version opened with `ownerTransfer.deleteMany(...)` and Postgres answered
+     * **«OwnerTransfer is append-only: a transfer record is never deleted»** — the P0001 raised by
+     * the trigger §7 added and PROVED inside its own migration. ⟶ The hook threw on its FIRST
+     * statement, so `removeSecondOffice` never ran, office B LEAKED, and `createTestApp` then
+     * refused to boot for every spec that follows: *«2 Organizations exist in the database
+     * "ibms_test" … POST /auth/signup will refuse with a bare 500»*. One unguarded DELETE in a
+     * teardown, 24 red files with four different error strings.
+     *
+     * ⚠️ **The guard worked, and it worked against its author** — which is the whole argument for
+     * proving it in the migration rather than trusting a comment.
+     *
+     * ⟶ So the trigger is disabled around the delete, which is EXACTLY what
+     *   `lead-pipeline.e2e-spec.ts` already does for `LeadStageTransition` one section over. §3
+     *   got this right and §7 did not; there is one pattern now rather than two.
+     *
+     * ⛔ AND THE APP CLOSES FIRST, which is the recorded protocol's own order
+     * (`second-office.ts`: «`removeSecondOffice(id)` in `afterAll`, after `app.close()`») — an
+     * app still holding sessions in office B is an app holding rows the sweep is about to remove.
+     */
+    await app?.close();
+
+    if (customerId || leadId) {
+      await rawPrisma.$executeRawUnsafe(
+        'ALTER TABLE "OwnerTransfer" DISABLE TRIGGER "OwnerTransfer_is_append_only"',
+      );
+      await rawPrisma.ownerTransfer.deleteMany({
+        where: { recordId: { in: [customerId, leadId].filter(Boolean) } },
+      });
+      await rawPrisma.$executeRawUnsafe(
+        'ALTER TABLE "OwnerTransfer" ENABLE TRIGGER "OwnerTransfer_is_append_only"',
+      );
+    }
     /* Children first — every FK here is RESTRICT, which is the point: nothing cascades. */
-    await rawPrisma.ownerTransfer.deleteMany({
-      where: { recordId: { in: [customerId, leadId].filter(Boolean) } },
-    });
     if (leadId) await rawPrisma.lead.deleteMany({ where: { id: leadId } });
     if (customerId) {
       await rawPrisma.customer.deleteMany({ where: { id: customerId } });
     }
     await removeSecondOffice(ORG_B_ID);
-    await app?.close();
   }, 120_000);
 
   it('⚠️ and the office count is 2 while this spec runs, which is the contract it bends', async () => {
@@ -237,8 +297,9 @@ describe('«نقل العميل لموظف آخر»', () => {
       .set(...bearerHeader(manager.accessToken))
       .send({ toUserId: newOwner.userId, reason: REASON });
     expect(moved.status).toBe(201);
-    expect(moved.body.fromUserId).toBe(oldOwner.userId);
-    expect(moved.body.toUserId).toBe(newOwner.userId);
+    const movedBody = moved.body as TransferBody;
+    expect(movedBody.fromUserId).toBe(oldOwner.userId);
+    expect(movedBody.toUserId).toBe(newOwner.userId);
 
     /* AND BOTH DIRECTIONS AFTERWARDS, which is what «moves» means. */
     const oldAfter = await request(server)
@@ -254,14 +315,18 @@ describe('«نقل العميل لموظف آخر»', () => {
 
   it('writes ONE audit row carrying the actor, both owners and the reason', async () => {
     const rows = await rawPrisma.auditLogEntry.findMany({
-      where: { entityType: 'Customer', entityId: customerId, action: 'TRANSFER' },
+      where: {
+        entityType: 'Customer',
+        entityId: customerId,
+        action: 'TRANSFER',
+      },
     });
     expect(rows).toHaveLength(1);
     const row = rows[0];
     expect(row.userId).toBe(manager.userId);
-    expect(
-      (row.beforeValue as Record<string, unknown>).ownerUserId,
-    ).toBe(oldOwner.userId);
+    expect((row.beforeValue as Record<string, unknown>).ownerUserId).toBe(
+      oldOwner.userId,
+    );
     const after = row.afterValue as Record<string, unknown>;
     expect(after.ownerUserId).toBe(newOwner.userId);
     expect(after.reason).toBe(REASON);
@@ -274,7 +339,7 @@ describe('«نقل العميل لموظف آخر»', () => {
       .get('/notifications')
       .set(...bearerHeader(newOwner.accessToken));
     expect(toNew.status).toBe(200);
-    const mine = (toNew.body.items as { kind: string; count: number }[]).filter(
+    const mine = (toNew.body as BellBody).items.filter(
       (i) => i.kind === 'owner_transfer_received',
     );
     expect(mine).toHaveLength(1);
@@ -289,7 +354,7 @@ describe('«نقل العميل لموظف آخر»', () => {
       .get('/notifications')
       .set(...bearerHeader(oldOwner.accessToken));
     expect(
-      (toOld.body.items as { kind: string }[]).filter(
+      (toOld.body as BellBody).items.filter(
         (i) => i.kind === 'owner_transfer_received',
       ),
     ).toHaveLength(0);
@@ -300,13 +365,13 @@ describe('«نقل العميل لموظف آخر»', () => {
       .set(...bearerHeader(newOwner.accessToken))
       .send({});
     expect(ack.status).toBe(201);
-    expect(ack.body.acknowledged).toBe(1);
+    expect((ack.body as AckBody).acknowledged).toBe(1);
 
     const after = await request(server)
       .get('/notifications')
       .set(...bearerHeader(newOwner.accessToken));
     expect(
-      (after.body.items as { kind: string }[]).filter(
+      (after.body as BellBody).items.filter(
         (i) => i.kind === 'owner_transfer_received',
       ),
     ).toHaveLength(0);
@@ -319,10 +384,14 @@ describe('«نقل العميل لموظف آخر»', () => {
       .send({ toUserId: foreignUserId, reason: REASON });
 
     expect(res.status).toBe(422);
-    expect(res.body.code).toBe('TRANSFER_TARGET_IS_ANOTHER_OFFICE');
+    expect((res.body as RefusalBody).code).toBe(
+      'TRANSFER_TARGET_IS_ANOTHER_OFFICE',
+    );
 
     /* AND THE LEAD DID NOT MOVE — a refusal that still wrote would be the worst outcome. */
-    const lead = await rawPrisma.lead.findUniqueOrThrow({ where: { id: leadId } });
+    const lead = await rawPrisma.lead.findUniqueOrThrow({
+      where: { id: leadId },
+    });
     expect(lead.ownerUserId).toBe(oldOwner.userId);
   });
 
@@ -333,7 +402,7 @@ describe('«نقل العميل لموظف آخر»', () => {
       .send({ toUserId: inactiveUserId, reason: REASON });
 
     expect(res.status).toBe(422);
-    expect(res.body.code).toBe('TRANSFER_TARGET_IS_INACTIVE');
+    expect((res.body as RefusalBody).code).toBe('TRANSFER_TARGET_IS_INACTIVE');
   });
 
   it('no reason is refused, as a FIELD failure and not as prose', async () => {
@@ -348,9 +417,9 @@ describe('«نقل العميل لموظف آخر»', () => {
      * field, never as a sentence. Asserting the code AND the field is what makes this about the
      * reason rather than about any 400.
      */
-    expect(res.body.code).toBe('VALIDATION_FAILED');
+    expect((res.body as RefusalBody).code).toBe('VALIDATION_FAILED');
     expect(
-      (res.body.fields as { field: string; rule: string }[]).some(
+      ((res.body as RefusalBody).fields ?? []).some(
         (f) => f.field === 'reason',
       ),
     ).toBe(true);
@@ -361,7 +430,7 @@ describe('«نقل العميل لموظف آخر»', () => {
       .set(...bearerHeader(manager.accessToken))
       .send({ toUserId: newOwner.userId, reason: 'too short' });
     expect(short.status).toBe(400);
-    expect(short.body.code).toBe('VALIDATION_FAILED');
+    expect((short.body as RefusalBody).code).toBe('VALIDATION_FAILED');
   });
 
   it('🔴 and WITHOUT the code the endpoint refuses — 403, not a quiet no-op', async () => {
@@ -378,7 +447,9 @@ describe('«نقل العميل لموظف آخر»', () => {
 
     expect(res.status).toBe(403);
 
-    const lead = await rawPrisma.lead.findUniqueOrThrow({ where: { id: leadId } });
+    const lead = await rawPrisma.lead.findUniqueOrThrow({
+      where: { id: leadId },
+    });
     expect(lead.ownerUserId).toBe(oldOwner.userId);
   });
 
@@ -388,10 +459,11 @@ describe('«نقل العميل لموظف آخر»', () => {
       .set(...bearerHeader(manager.accessToken));
 
     expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(1);
-    expect(res.body[0].fromUserId).toBe(oldOwner.userId);
-    expect(res.body[0].toUserId).toBe(newOwner.userId);
-    expect(res.body[0].transferredByUserId).toBe(manager.userId);
-    expect(res.body[0].reason).toBe(REASON);
+    const history = res.body as HistoryBody;
+    expect(history).toHaveLength(1);
+    expect(history[0].fromUserId).toBe(oldOwner.userId);
+    expect(history[0].toUserId).toBe(newOwner.userId);
+    expect(history[0].transferredByUserId).toBe(manager.userId);
+    expect(history[0].reason).toBe(REASON);
   });
 });

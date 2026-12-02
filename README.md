@@ -718,6 +718,13 @@ Three things to know before changing it:
    files named after the shell rather than after `/leads`. ⟶ Use
    `e2e/support/leads-pipeline-fixture.ts`, which is the one home for that shape.
 
+   🔴 **AND AN e2e THAT WRITES TO `OwnerTransfer` OR `LeadStageTransition` MUST DISABLE THEIR
+   APPEND-ONLY TRIGGER TO CLEAN UP.** Both raise P0001 on a DELETE, by design and proven in their
+   own migrations. Measured 2026-12-02: one unguarded `deleteMany` in a teardown threw on the
+   hook's first statement, so `removeSecondOffice` never ran, the fixture office leaked, and **65
+   spec files** then failed at `createTestApp` with four different error strings. ⟶ Disable, delete,
+   re-enable — the pattern `lead-pipeline.e2e-spec.ts` already uses — and put `app.close()` FIRST.
+
    🔴 **AND THE `QUALIFIED` ROW'S NEXT STEP NAVIGATES, IT DOES NOT POST.**
    `LeadService.transition` refuses `CONVERTED_TO_PROSPECT` by design — `POST /prospects` is the
    only legal path, because the move must also create the `Prospect` row — so a uniform

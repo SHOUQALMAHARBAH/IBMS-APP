@@ -147,12 +147,18 @@ describe('the application module graph', () => {
       .useValue({})
       .compile();
 
-    expect(moduleRef.get<LeadService>(LeadService, { strict: false })).toBeDefined();
     expect(
-      moduleRef.get<OfficeSettingsService>(OfficeSettingsService, { strict: false }),
+      moduleRef.get<LeadService>(LeadService, { strict: false }),
     ).toBeDefined();
     expect(
-      moduleRef.get<OfficeSettingsController>(OfficeSettingsController, { strict: false }),
+      moduleRef.get<OfficeSettingsService>(OfficeSettingsService, {
+        strict: false,
+      }),
+    ).toBeDefined();
+    expect(
+      moduleRef.get<OfficeSettingsController>(OfficeSettingsController, {
+        strict: false,
+      }),
     ).toBeDefined();
 
     /*
@@ -167,9 +173,13 @@ describe('the application module graph', () => {
      * `invalidateCache()` an administrator's write triggers — message 65 §1's recorded reason.
      */
     expect(
-      moduleRef.get<NeedsAssessmentController>(NeedsAssessmentController, { strict: false }),
+      moduleRef.get<NeedsAssessmentController>(NeedsAssessmentController, {
+        strict: false,
+      }),
     ).toBeDefined();
-    expect(moduleRef.get<RfqController>(RfqController, { strict: false })).toBeDefined();
+    expect(
+      moduleRef.get<RfqController>(RfqController, { strict: false }),
+    ).toBeDefined();
 
     /*
      * §7's transfer, and the bell that consumes it.
@@ -187,10 +197,14 @@ describe('the application module graph', () => {
       moduleRef.get<TransferController>(TransferController, { strict: false }),
     ).toBeDefined();
     expect(
-      moduleRef.get<OwnerTransferRepository>(OwnerTransferRepository, { strict: false }),
+      moduleRef.get<OwnerTransferRepository>(OwnerTransferRepository, {
+        strict: false,
+      }),
     ).toBeDefined();
     expect(
-      moduleRef.get<NotificationService>(NotificationService, { strict: false }),
+      moduleRef.get<NotificationService>(NotificationService, {
+        strict: false,
+      }),
     ).toBeDefined();
 
     await moduleRef.close();

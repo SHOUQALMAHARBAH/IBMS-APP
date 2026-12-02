@@ -24,6 +24,28 @@ export const DEFAULT_PAGE_SIZE = 50;
  *  unbounded query this module exists to remove. */
 export const MAX_PAGE_SIZE = 200;
 
+/**
+ * 🔴 «جدول واحد … ٢٥ في الصفحة» — OWNER DECISION 166 RULING 3, AND ITS ONE HOME.
+ *
+ * Every screen wearing `components/ui/Pipeline.tsx` serves this many rows a page. ⛔ It is NOT
+ * `DEFAULT_PAGE_SIZE`: a staged screen shows one table ordered oldest-in-stage-first, and the
+ * reader's question is «whose turn is it» rather than «show me everything» — 50 rows of that is a
+ * scroll, not a queue.
+ *
+ * ## ⚠️ WHY THIS IS HERE RATHER THAN IN EACH MODULE, AND WHAT IT COST TO FIND OUT
+ *
+ * `lead.constants.ts` declared `LEAD_PIPELINE_PAGE_SIZE = 25` and **nothing on the server ever
+ * read it** — the figure reached the query only because `lead-api.ts` sends `pageSize=25` on every
+ * request. ⟶ So «25 a page» was a CLIENT convention, and `/claims`, whose client sends no page
+ * size at all, served **50**. Decision 166 ruling 7 makes the pipeline ONE piece; a page size that
+ * depends on which client called is two answers about one piece.
+ *
+ * ⟶ Found by CI step 7, of all things: `expect.any(Number)` in a spec is an unsafe `any`, and
+ *   replacing it with the real figure is what made the 50 visible. **A lint rule found a product
+ *   defect, because satisfying it required naming a number nobody had checked.**
+ */
+export const PIPELINE_PAGE_SIZE = 25;
+
 export interface Paginated<T> {
   items: T[];
   /** Rows matching the filter, not rows on this page — what a page control

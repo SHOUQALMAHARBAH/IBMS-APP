@@ -181,7 +181,8 @@ export class RecordFileService {
       NEEDS_ASSESSMENT_FILE_TABS,
       granted,
       needsAssessmentId,
-      (kind) => this.countNeedsAssessmentTab(kind, needsAssessmentId, customerId),
+      (kind) =>
+        this.countNeedsAssessmentTab(kind, needsAssessmentId, customerId),
     );
 
     const journey = await this.customerJourney(granted, customerId);

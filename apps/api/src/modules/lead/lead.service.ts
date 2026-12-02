@@ -15,7 +15,11 @@ import { refusal } from '../../common/domain-refusal-codes';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { CreateLeadDto } from './dto/create-lead.dto';
 import type { ListLeadsQueryDto } from './dto/list-leads-query.dto';
-import { LEAD_OPEN_STATUSES, LEAD_STAGE_ALL_OPEN } from './lead.constants';
+import {
+  LEAD_OPEN_STATUSES,
+  LEAD_PIPELINE_PAGE_SIZE,
+  LEAD_STAGE_ALL_OPEN,
+} from './lead.constants';
 
 /** One row of the pipeline table. */
 export interface LeadPipelineRow {
@@ -116,7 +120,16 @@ export class LeadService {
     actor: AuthenticatedUser,
   ): Promise<LeadPipelinePage> {
     const canViewAllOwners = canReadAllLeadOwners(actor);
-    const window = pageWindow(query.page, query.pageSize);
+    /*
+     * ⚠️ THE SERVER'S OWN FIGURE IS THE DEFAULT — decision 166 ruling 3's «٢٥ في الصفحة». The
+     * first version passed only the caller's values, so the figure reached the query ONLY because
+     * `lead-api.ts` sends it on every request: a client that forgot got 50. See
+     * `PIPELINE_PAGE_SIZE`.
+     */
+    const window = pageWindow(
+      query.page,
+      query.pageSize ?? LEAD_PIPELINE_PAGE_SIZE,
+    );
 
     /*
      * THE STRIP'S STAGE, AND «كل المفتوحين» IS A SET RATHER THAN A STATUS.
@@ -133,7 +146,7 @@ export class LeadService {
       search: query.search,
       ...(stage === LEAD_STAGE_ALL_OPEN
         ? { statusIn: LEAD_OPEN_STATUSES }
-        : { status: stage as LeadStatus }),
+        : { status: stage }),
     };
 
     const [rows, total, stageCounts, org] = await Promise.all([
@@ -346,12 +359,7 @@ export class LeadService {
       throw new NotFoundException('Lead not found');
     }
 
-    const moved = await this.move(
-      id,
-      lead.status,
-      'DISQUALIFIED',
-      actorUserId,
-    );
+    const moved = await this.move(id, lead.status, 'DISQUALIFIED', actorUserId);
 
     const written = await this.leads.setDisqualificationReason(id, reason);
     if (written !== 1) {

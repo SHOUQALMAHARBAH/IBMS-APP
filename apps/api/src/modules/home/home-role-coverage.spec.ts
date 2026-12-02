@@ -46,7 +46,10 @@ const FIXTURE = join(
 function seededGrants(): Map<string, Set<string>> {
   const source = readFileSync(FIXTURE, 'utf8');
   const start = source.indexOf('export const ROLE_PERMISSIONS');
-  expect(start, 'ROLE_PERMISSIONS is not where the matcher looks').toBeGreaterThan(-1);
+  expect(
+    start,
+    'ROLE_PERMISSIONS is not where the matcher looks',
+  ).toBeGreaterThan(-1);
   const body = source.slice(start);
 
   const out = new Map<string, Set<string>>();
@@ -57,9 +60,7 @@ function seededGrants(): Map<string, Set<string>> {
   const roleBlock = /"([A-Z_]+)":\s*\[([\s\S]*?)\]/g;
   let m: RegExpExecArray | null;
   while ((m = roleBlock.exec(body)) !== null) {
-    const codes = new Set(
-      [...m[2].matchAll(/'([^']+)'/g)].map((c) => c[1]),
-    );
+    const codes = new Set([...m[2].matchAll(/'([^']+)'/g)].map((c) => c[1]));
     out.set(m[1], codes);
   }
   return out;
@@ -101,7 +102,10 @@ describe('the home screen across all twelve seeded roles', () => {
      */
     expect(GRANTS.size).toBe(12);
     for (const [role, codes] of GRANTS) {
-      expect(codes.size, `${role} reads as holding no codes at all`).toBeGreaterThan(0);
+      expect(
+        codes.size,
+        `${role} reads as holding no codes at all`,
+      ).toBeGreaterThan(0);
     }
   });
 

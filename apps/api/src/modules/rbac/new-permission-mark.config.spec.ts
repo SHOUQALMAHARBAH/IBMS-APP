@@ -336,9 +336,7 @@ describe('decision 131 — what the notification says a code controls', () => {
           /@RequirePermissions\(([^)]*)\)\s*@(Get|Post|Put|Patch|Delete)\(([^)]*)\)|@(Get|Post|Put|Patch|Delete)\(([^)]*)\)\s*@RequirePermissions\(([^)]*)\)/g;
         for (const m of segment.matchAll(DECORATED)) {
           const [args, verb, rawPath] =
-            m[1] !== undefined
-              ? [m[1], m[2], m[3]]
-              : [m[6], m[4], m[5]];
+            m[1] !== undefined ? [m[1], m[2], m[3]] : [m[6], m[4], m[5]];
           const path = rawPath.replace(/'/g, '').trim();
           const route = `${verb.toUpperCase()} /${prefix}${path ? `/${path}` : ''}`;
           for (const code of codesIn(args)) {

@@ -217,8 +217,16 @@ export default function DutySegregationPage() {
             {t('dutyModeReasonHint', { min: String(MODE_REASON_MIN_LENGTH) })}
           </p>
 
+          {/*
+            ⚠️ NAMED, because this screen holds THREE independent sections now — the mode, the DPO
+            designation and (owner message 66 §2) the «راكد» threshold — and each renders its own
+            error. A spec reaching for `main`'s `role="alert"` resolves to more than one, which is
+            what CI caught here as a strict-mode violation rather than as a wrong assertion.
+          */}
           {formError ? (
-            <ErrorState title={formError} />
+            <div data-duty-mode-section="">
+              <ErrorState title={formError} />
+            </div>
           ) : null}
           {saved ? (
             <p role="status" style={successStyle}>

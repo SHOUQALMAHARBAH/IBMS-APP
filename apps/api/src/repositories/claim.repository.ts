@@ -127,7 +127,10 @@ function buildClaimListWhere(filter: ListClaimsFilter): Prisma.ClaimWhereInput {
   if (filter.statusIn) {
     // Prisma ANDs these, so passing both narrows to the intersection — which is what «an open
     // claim that is also UNDER_ASSESSMENT» means.
-    where.status = { in: filter.statusIn as ClaimStatus[], equals: filter.status };
+    where.status = {
+      in: filter.statusIn as ClaimStatus[],
+      equals: filter.status,
+    };
   } else if (filter.status) {
     where.status = filter.status;
   }
@@ -557,7 +560,17 @@ export class ClaimRepository {
   async countByStatusForActor(
     filter: ListClaimsFilter,
   ): Promise<Record<ClaimStatus, number>> {
-    const { status: _status, statusIn: _statusIn, ...unstaged } = filter;
+    /*
+     * ⚠️ THE STAGE FILTERS ARE CLEARED EXPLICITLY, not destructured away — and the spread is the
+     * load-bearing half: a field added to this filter later is CARRIED, which is the safe
+     * direction for a count that must match the list under the same conditions. A
+     * `const { status: _a, statusIn: _b, ...rest }` omit reads the same and `no-unused-vars`
+     * refuses it (CI step 7 did), so this is the form that says the intent out loud.
+     *
+     * ⛔ `undefined` IS ABSENT to both where-builders, which guard on truthiness — checked rather
+     * than assumed, because `undefined` reaching a Prisma `where` as a VALUE would match nothing.
+     */
+    const unstaged = { ...filter, status: undefined, statusIn: undefined };
     const rows = await this.prisma.client.claim.groupBy({
       by: ['status'],
       where: buildClaimListWhere(unstaged),

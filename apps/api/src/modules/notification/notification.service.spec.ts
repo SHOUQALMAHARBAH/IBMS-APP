@@ -417,7 +417,8 @@ describe('«نقل العميل» in the bell — owner decisions 185 and 187', 
       granted: [],
     });
 
-    const items = (await service.list(user(['SALES_RELATIONSHIP_OFFICER']))).items;
+    const items = (await service.list(user(['SALES_RELATIONSHIP_OFFICER'])))
+      .items;
     const mine = items.filter((i) => i.kind === 'owner_transfer_received');
 
     expect(mine).toHaveLength(1);
@@ -429,11 +430,14 @@ describe('«نقل العميل» in the bell — owner decisions 185 and 187', 
   });
 
   it('is a WARNING and not an action, because nothing the reader does removes it', async () => {
-    const { service } = makeService({ counts: { transferred: 3 }, granted: [] });
+    const { service } = makeService({
+      counts: { transferred: 3 },
+      granted: [],
+    });
 
-    const row = (await service.list(user(['SALES_RELATIONSHIP_OFFICER']))).items.find(
-      (i) => i.kind === 'owner_transfer_received',
-    );
+    const row = (
+      await service.list(user(['SALES_RELATIONSHIP_OFFICER']))
+    ).items.find((i) => i.kind === 'owner_transfer_received');
 
     expect(row?.severity).toBe('warning');
     /*
@@ -445,7 +449,10 @@ describe('«نقل العميل» in the bell — owner decisions 185 and 187', 
   });
 
   it('⛔ and is omitted entirely when there is none, like every other source', async () => {
-    const { service } = makeService({ counts: { transferred: 0 }, granted: [] });
+    const { service } = makeService({
+      counts: { transferred: 0 },
+      granted: [],
+    });
 
     expect(
       kinds(await service.list(user(['SALES_RELATIONSHIP_OFFICER']))),

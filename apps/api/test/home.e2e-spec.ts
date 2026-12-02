@@ -111,7 +111,6 @@ describe('GET /home — owner decisions 182 and 183', () => {
     // --- Only NOW the second office, and it comes down again in `afterAll`.
     await standUpSecondOffice(ORG_B_ID, 'Home');
 
-
     /*
      * ⚠️ AND OFFICE B'S READER IS CREATED AFTER IT, which is safe where a SIGNUP would not be:
      * `createUserInOrganization` writes the row directly and then calls `POST /auth/login`, and
@@ -375,7 +374,10 @@ describe('GET /home — owner decisions 182 and 183', () => {
     ).toBeGreaterThan(0);
 
     const aComplaints = await rawPrisma.complaint.count({
-      where: { organizationId: TEST_ORGANIZATION_ID, status: { not: 'CLOSED' } },
+      where: {
+        organizationId: TEST_ORGANIZATION_ID,
+        status: { not: 'CLOSED' },
+      },
     });
 
     const row = work.find((w) => w.kind === 'complaint_open');
@@ -403,9 +405,24 @@ describe('GET /home — owner decisions 182 and 183', () => {
       .set(...bearerHeader(officeA.accessToken))
       .expect(200);
 
-    const kinds = (res.body as { work: { kind: string }[] }).work.map((w) => w.kind);
+    const kinds = (res.body as { work: { kind: string }[] }).work.map(
+      (w) => w.kind,
+    );
+    /*
+     * 🔴 CORRECTED. This asserted the reader lacks `dsr_open` TOO, and it was written from
+     * memory against a table I had already measured: a SALES_RELATIONSHIP_OFFICER **HOLDS
+     * `dsr.log`** — `home-role-coverage.spec.ts` prints exactly that — so the source reaches them
+     * correctly and the assertion was false about the product. CI step 29 said so by name:
+     * «expected [ 'complaint_open', 'dsr_open' ] to not include 'dsr_open'».
+     *
+     * ⟶ The two this reader genuinely lacks are `policy_awaiting_check` (`policy.check` is the
+     *   checker's) and `collection_overdue` (neither invoice code), both measured off the same
+     *   generated fixture. ⚠️ And `dsr_open` is asserted PRESENT now, which is the stronger
+     *   statement: §8's whole point is that a source reaches whoever holds its screen's code.
+     */
     expect(kinds).not.toContain('policy_awaiting_check');
-    expect(kinds).not.toContain('dsr_open');
+    expect(kinds).not.toContain('collection_overdue');
+    expect(kinds).toContain('dsr_open');
     /*
      * ⚠️ AND A NON-VACUITY ASSERTION BESIDE IT: this reader DOES get at least one source, so
      * the two absences above are not a payload that failed to build.

@@ -359,8 +359,14 @@ describe('the authorised mailbox widening — the sets, by name', () => {
      * note is a DIFFERENT question — 13 -> 14, pinned in `office-administrator.e2e-spec.ts` and in
      * `route-role-reach.spec.ts`, whose own sentence had predicted that a fourteenth code «is a
      * capability decision and must fail here until somebody records it».
+     *
+     * ⚠️ AND 237 -> 238 ON 2026-12-02 — ONE code, owner decisions 185/187's
+     * `customer.owner.transfer` («نقل العميل لموظف آخر»). ⛔ It does NOT move the provider's own
+     * count: it is an OFFICE code and reaches BRANCH_DEPARTMENT_MANAGER in the demo seed alone,
+     * so `route-role-reach`'s provider pin stays at 14 — which is the distinction the paragraph
+     * above draws, checked rather than assumed.
      */
-    expect(total).toBe(237);
+    expect(total).toBe(238);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {

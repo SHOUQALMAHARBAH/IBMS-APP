@@ -91,7 +91,11 @@ describe('the executive dashboard never decides a scope twice', () => {
      * having changed what a number means, and it should fail here before it reaches a screen.
      */
     expect(period).toEqual(
-      ['commissionIncomeJod', 'leadConversionRatePercent', 'newLeadsCount'].sort(),
+      [
+        'commissionIncomeJod',
+        'leadConversionRatePercent',
+        'newLeadsCount',
+      ].sort(),
     );
   });
 
@@ -101,7 +105,10 @@ describe('the executive dashboard never decides a scope twice', () => {
     for (const [figure, scope] of Object.entries(
       EXECUTIVE_DASHBOARD_METRIC_SCOPE,
     )) {
-      expect(['period', 'asOf'], `${figure} carries an unrenderable scope`).toContain(scope);
+      expect(
+        ['period', 'asOf'],
+        `${figure} carries an unrenderable scope`,
+      ).toContain(scope);
     }
   });
 
