@@ -112,15 +112,20 @@ twice.
 ## The table
 
 `DONE` = already true before this message · `NOT DONE` = measured absent · `PARTLY` = some sites ·
-`MEASURE ONLY` = §4 says do not build · `UNMEASURED` = stated, not guessed.
+`MEASURE ONLY` = §4 says do not build · `UNMEASURED` = stated, not guessed ·
+`→ ✅ BUILT 2026-12-03` = the measured state, THEN what §4's build did to it.
+
+⚠️ **The State column keeps the MEASURED verdict and appends the build**, rather than being
+overwritten: this file's title is «MEASURED before anything is built», and a census rewritten
+to match the current tree stops being evidence of what was found.
 
 | # | State | Evidence |
 |---|---|---|
-| 1 | **NOT DONE** | 0/55 of decision 146's ratified «الفرع» substitutions present (`commonListBranches` is still `'قائمة الفروع'`). ✅ The role NAME «مدير الفرع أو القسم» IS present — `enums.ts:357`. |
-| 2 | **NOT DONE** | `packages/db/src/password-policy.ts` has separate `lowercase`/`uppercase` rules with `/[A-Z]/` and no Arabic acceptance; no dictionary string mentions «عربي». |
-| 3 | **NOT DONE** | 0/5 carry their ratified name — `dsalPremiumWritten` · `diepPremiumWritten` · `epPremiumWrittenJod` · `frColPremiumWritten` · `claWrittenPremium`. |
-| 4 | **NOT DONE** | 0/2 of decision 146 §٨'s ageing sentences are in the dictionaries. |
-| 5 | **PARTLY** | 3 of 4 pages clean; `app/(app)/sla-policies/page.tsx` holds 10 Arabic literals (e.g. `"دقيقة"`). ⛔ And no guard exists for the class (2026-12-02). |
+| 1 | **NOT DONE** → ✅ **BUILT 2026-12-03** | 0/55 of decision 146's ratified «الفرع» substitutions present (`commonListBranches` is still `'قائمة الفروع'`). ✅ The role NAME «مدير الفرع أو القسم» IS present — `enums.ts:357`. |
+| 2 | **NOT DONE** → ✅ **BUILT 2026-12-03** | `packages/db/src/password-policy.ts` has separate `lowercase`/`uppercase` rules with `/[A-Z]/` and no Arabic acceptance; no dictionary string mentions «عربي». |
+| 3 | **NOT DONE** → ✅ **BUILT 2026-12-03** | 0/5 carry their ratified name — `dsalPremiumWritten` · `diepPremiumWritten` · `epPremiumWrittenJod` · `frColPremiumWritten` · `claWrittenPremium`. |
+| 4 | **NOT DONE** → ✅ **BUILT 2026-12-03** | 0/2 of decision 146 §٨'s ageing sentences are in the dictionaries. |
+| 5 | **PARTLY** → ✅ **BUILT 2026-12-03** | 3 of 4 pages clean; `app/(app)/sla-policies/page.tsx` holds 10 Arabic literals (e.g. `"دقيقة"`). ⛔ And no guard exists for the class (2026-12-02). |
 | 6 | **DONE** (raw-code half) | 0 raw enum renders across all nine PDPL screens. ⚠️ The two regulator NAMES and the «تعليم الحارس» half are **UNMEASURED** — they need a read of decision 144 §A's own nine-field list. |
 | 7 | **MEASURED** | 164 literal em-dash placeholders in screens/components (first: `bank-reconciliation/page.tsx:203`). Decision 125 names FOUR; which four needs her list. |
 | 8 | **NOT DONE** | «— اختر —» is absent from every dictionary (2026-12-02). |
@@ -142,15 +147,15 @@ twice.
 | 24 | **UNMEASURED** | Both keys have exactly 2 values (AR + EN) as expected; whether the English MATCHES needs a read of the two pairs. |
 | 25 | **UNMEASURED** | No `plExportedAt`/`rcExportedAt` key found — the export stamp is built elsewhere. |
 | 26 | **NOT DONE** | Neither licence state has a sentence: no `rcNoProof`-shaped key and no expired-by-act key. |
-| 27 | **NOT DONE** | `client-accounting/page.tsx:55` renders `${n}d ${t('statusOverdue')}`; `insurer-accounting/page.tsx:35` renders `${n}d (since ${date})` — English on both. |
+| 27 | **NOT DONE** → ✅ **BUILT 2026-12-03** | `client-accounting/page.tsx:55` renders `${n}d ${t('statusOverdue')}`; `insurer-accounting/page.tsx:35` renders `${n}d (since ${date})` — English on both. |
 | 28 | **PARTLY** | `/profitability-analysis` renders 2 raw slice expressions. |
 | 29 | **DONE** | `FlaggedInsurerData` is referenced in 0 web files. ⚠️ The "fifth payment method printed raw" half is **UNMEASURED**. |
 | 30 | **MEASURE ONLY** | §4: the countries table is the provider's. ⛔ No build. |
 | 31 | **MEASURE ONLY** | `raw-server-text` and `check:raw-controls` are at their budgets; the 30 texts are a SEPARATE list no gate enumerates. Reported. |
 | 32 | **MEASURE ONLY** | «الأخطار المسمّاة» is in the dictionaries; decision 175 defers the VALUES to module 6, so the cell stays empty. |
-| 33 | **NOT DONE** | `/rfqs/new` still carries a `textDecoration` style. |
+| 33 | **NOT DONE** → ✅ **BUILT 2026-12-03** | `/rfqs/new` still carries a `textDecoration` style. |
 | 34 | **CONFIRM ONLY** | Ruling recorded: decision 153 rows 10 and 11 stay as the engineer built them. |
-| 35 | **NOT DONE** | The audit trail renders the instant by `occurredAt.replace('T',' ').slice(0,19)` — so UTC, not the reader's zone. ⚠️ The name-vs-screen and `User · uuid` halves are **UNMEASURED**. |
+| 35 | **NOT DONE** → ✅ **BUILT 2026-12-03** | The audit trail renders the instant by `occurredAt.replace('T',' ').slice(0,19)` — so UTC, not the reader's zone. ⚠️ The name-vs-screen and `User · uuid` halves are **UNMEASURED**. |
 | 36 | **DONE** | 0 screens render an id-shaped expression inside an `<h1>`. |
 | 37 | **UNMEASURED** | `/access-recertification` does call `hasPermission`; whether the «your review list» SECTION is gated needs a read. |
 | 38 | **NOT DONE** | `/settings/roles` does NOT call `describePermission`, so the matrix shows names without their explanation. |
@@ -161,6 +166,8 @@ twice.
 ## The honest totals
 
 * **DONE before this message: 6** — items 6 (raw-code half), 16, 21, 23, 29, 36.
+* **BUILT BY §4 ON 2026-12-03: 8** — items 1, 2, 3, 4, 5, 27, 33, 35. ⚠️ Item 5 was measured
+  `PARTLY` and was WORSE than that: see the corrections section above.
 * **NOT DONE: 13** — items 1, 2, 3, 4, 8, 11, 12, 15, 19, 20, 26, 27, 33, 38 (14 counting 38).
 * **PARTLY: 4** — items 5, 17, 22, 28.
 * **MEASURE ONLY / CONFIRM ONLY: 4** — items 30, 31, 32, 34.
