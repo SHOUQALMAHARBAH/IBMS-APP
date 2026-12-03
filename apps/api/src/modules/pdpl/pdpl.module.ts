@@ -44,6 +44,9 @@ import { DataProcessingAgreementRepository } from '../../repositories/data-proce
 import { IncidentRepository } from '../../repositories/incident.repository';
 import { AuditModule } from '../audit/audit.module';
 import { SlaModule } from '../sla/sla.module';
+import { ConsentTextController } from './consent-text.controller';
+import { ConsentTextService } from './consent-text.service';
+import { ConsentTextRepository } from '../../repositories/consent-text.repository';
 
 /**
  * PDPL / PCMS foundations (backlog Part D, `IMPROVEMENTS.md` §5.1; the
@@ -105,6 +108,13 @@ import { SlaModule } from '../sla/sla.module';
   imports: [AuditModule, SlaModule],
   controllers: [
     ConsentController,
+    /*
+     * 🔴 OWNER DECISION 189 — the office's own consent text. A SEPARATE controller from
+     * `ConsentController` because the two carry different codes for different audiences: taking a
+     * consent is `consent.manage` (four roles, measured) and authoring the text everybody is shown
+     * is `consent-text.publish` (no roles, her ruling 4).
+     */
+    ConsentTextController,
     DsrController,
     RetentionScheduleController,
     // Batch 5 group 7b — the notice reads; it has no write path to a disposal.
@@ -126,6 +136,10 @@ import { SlaModule } from '../sla/sla.module';
     UserRepository,
     ConsentService,
     ConsentRecordRepository,
+    // 🔴 Owner decision 189. `ConsentService` reads the text at capture; `ConsentTextService`
+    // publishes it. Both need the repository, and it is the only place either goes.
+    ConsentTextService,
+    ConsentTextRepository,
     DsrService,
     DsrRepository,
     RetentionScheduleService,

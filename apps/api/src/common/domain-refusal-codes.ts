@@ -185,6 +185,24 @@ export const DOMAIN_REFUSAL_CODES = [
   'LEGAL_VALUE_CODE_IS_NOT_THE_INSTRUMENT_S',
   'LEGAL_VALUE_IS_NOT_CORRECTABLE',
   'LEGAL_VALUE_CORRECTION_CHANGES_NOTHING',
+  /*
+   * 🔴 OWNER DECISION 189 — the office has published no consent text, so no consent is recorded.
+   *
+   * ⚠️ AND ITS SENTENCE IS HERS, not the engineer's: decision 173 ROW 28 words it for the employee
+   * — «لا يوجد نصّ موافقة منشور لمكتبك، فلا تُسجَّل الموافقة الآن. أكمل الشغل، وراجع مسؤول النظام
+   * في مكتبك.» So this code is NOT in `docs/arabic-written-by-engineer.md`; it is in
+   * `RATIFIED_REFUSAL_SENTENCES`.
+   *
+   * ⛔ A REFUSAL rather than a silent record with an empty version: a consent row that cannot say
+   * what the customer was shown is not evidence of anything, and it would still read as evidence.
+   */
+  'CONSENT_TEXT_NOT_PUBLISHED',
+  /*
+   * 🔴 OWNER DECISION 189 RULING 3 — re-publishing the identical text changes nothing and is
+   * refused, because two version numbers naming the same words make «the version shown» ambiguous
+   * in exactly the conversation it exists for.
+   */
+  'CONSENT_TEXT_PUBLISH_CHANGES_NOTHING',
 ] as const;
 
 export type DomainRefusalCode = (typeof DOMAIN_REFUSAL_CODES)[number];

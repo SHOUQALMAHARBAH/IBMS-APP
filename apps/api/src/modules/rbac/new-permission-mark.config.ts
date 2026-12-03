@@ -246,6 +246,27 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /legal-values/instrument/:id/correction',
       ],
     },
+    /*
+     * 🔴 OWNER DECISION 189 RULING 4 — AND THIS IS THE ONE ENTRY WHOSE NOTIFICATION UNBLOCKS A
+     * WORKFLOW RATHER THAN ANNOUNCING A CONTROL.
+     *
+     * Until an office grants this, no consent can be recorded at any touchpoint, because there is
+     * no published text to show. 82 consent rows exist (measured), so the office was already
+     * running that workflow — and the bell plus the «جديدة» mark are the only way an administrator
+     * learns which control ends the stoppage. Decision 173's rows 28 and 29 are what the staff and
+     * the administrator read in the meantime.
+     *
+     * ⚠️ THE SCREEN IS `/consent-text` AND IT IS REACHABLE BY THE READER. The href on a §2.1
+     * notification had to be HOME because `/provider-legal-values` carries a PLATFORM code no
+     * office role holds — every recipient would have pressed it and been refused. Here the
+     * destination is gated on `consent.manage`, which the capture roles hold, and an administrator
+     * granted this code holds it too; the screen's EDITOR is what the publish code gates. So the
+     * link goes where the work is.
+     */
+    'consent-text.publish': {
+      screen: '/consent-text',
+      routes: ['POST /consent-text'],
+    },
   };
 
 /** The item the bell carries for one marked code. The api returns KEYS and never a sentence —

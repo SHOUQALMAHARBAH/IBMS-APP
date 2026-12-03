@@ -451,6 +451,41 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         labelKey: 'navConsent',
         permissions: ['consent.manage'],
       },
+      /*
+       * 🔴 OWNER DECISION 189 — the office's own consent text.
+       *
+       * ⚠️ GATED ON `consent.manage` AND NOT ON `consent-text.publish`, which is the same choice
+       * the api's controller makes and for the same reason: whoever captures a consent must be able
+       * to see the text being consented to. ⛔ Gating the DESTINATION on the publish code would
+       * hide the screen from all four capture roles — and since no role holds that code (her ruling
+       * 4, decision 131), it would hide it from everybody, which is decision 170's
+       * empty-beneath-its-own-gate defect in its most complete form: a screen nobody can reach.
+       *
+       * The EDITOR inside is gated on the publish code; the directive's rule applies there.
+       */
+      {
+        href: '/consent-text',
+        labelKey: 'navConsentText',
+        /*
+         * 🔴 AN ANY-OF, AND `new-permission-mark.config.spec.ts` FOUND WHY BY REFUSING THE OTHER
+         * SHAPE BY NAME.
+         *
+         * The first version listed `consent.manage` alone. That gate's rule is «every entry names
+         * a SCREEN exactly when the nav map names its code» — and it exists because of message 66
+         * §31's nine dead links: a notification whose href the recipient cannot open is worse than
+         * no href, since Next answers 404 and the reader reads it as a MISSING RECORD.
+         *
+         * ⟶ The recipients of decision 131's mark for `consent-text.publish` are the people who
+         *   HOLD that code, and an administrator granted it alone does not necessarily hold
+         *   `consent.manage`. They would have been sent to a screen that refused them.
+         *
+         * ⛔ AND THIS IS A DESTINATION WIDENING, NEVER A GRANT (decision 170 ruling 2): no role
+         * receives anything. `consent.manage` still reaches it because whoever captures a consent
+         * must be able to read the text being consented to; `consent-text.publish` now reaches it
+         * because whoever may WRITE the text must be able to open the screen that writes it.
+         */
+        permissions: ['consent.manage', 'consent-text.publish'],
+      },
       { href: '/dsr', labelKey: 'navDsr', permissions: ['dsr.log'] },
       {
         href: '/retention-disposal',

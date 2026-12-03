@@ -277,6 +277,17 @@ describe('decision 131 — what the notification says a code controls', () => {
       ['commission', ['commission', 'commission.controller.ts']],
       ['retention-schedule', ['pdpl', 'retention-schedule.controller.ts']],
       /*
+       * 🔴 OWNER DECISION 189 — the consent text's own controller, added in the same commit as its
+       * entry above because this spec's own refusal is what asks for it: «declared routes are
+       * proven by NOTHING: no decorator for it exists in any controller this spec reads».
+       *
+       * ⚠️ AND THE FIRST ATTEMPT GOT THE SHAPE WRONG — a bare path string where this list holds
+       * `[prefix, [dir, file]]` tuples. `tsc` was happy, because a string is assignable nowhere
+       * useful in a tuple array and the error surfaced as the same «proven by NOTHING» failure
+       * rather than as a type error; the fix was to read a neighbouring entry.
+       */
+      ['consent-text', ['pdpl', 'consent-text.controller.ts']],
+      /*
        * 🔴 TWO PREFIXES IN ONE FILE, which is why the entry names a LIST. `provider.controller.ts`
        * declares `ProviderOfficeRegistrationController` on `provider/brokerage-offices` and
        * `ProviderInsurerRegistrationController` on `provider/insurance-companies`, and owner

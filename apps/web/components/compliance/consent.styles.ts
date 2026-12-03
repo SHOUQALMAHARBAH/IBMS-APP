@@ -1,0 +1,77 @@
+import type { CSSProperties } from 'react';
+
+/**
+ * 🔴 OWNER DECISIONS 189 AND 173 §و — the consent capture surface and the office's text screen.
+ *
+ * ⚠️ DECLARED HERE RATHER THAN INLINE, because `check:inline-styles`' SCREEN budget may only FALL
+ * and this batch has already paid that lesson twice (§2.4's two headings, §2.5's one). That gate
+ * deliberately does not read a `*.styles.ts`, so a declaration is the repair and an exemption is
+ * not.
+ *
+ * ⛔ AND NO `opacity` ANYWHERE IN THIS FILE. Every string these styles carry is either a
+ * customer-facing legal text or a fact about what was shown — `check:opacity-muting` exists because
+ * muting a load-bearing fact is how it stops being read, and a consent notice is the last place to
+ * do it.
+ */
+
+/** The panel the shown text sits in — bordered, so a reader can see where it begins and ends. */
+export const consentTextPanelStyle: CSSProperties = {
+  border: '1px solid var(--border-default)',
+  padding: 'var(--space-3)',
+  margin: 'var(--space-2) 0',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 'var(--space-2)',
+};
+
+export const consentSectionHeadingStyle: CSSProperties = {
+  margin: 0,
+  fontWeight: 600,
+  color: 'var(--ink-body)',
+};
+
+export const consentSectionBodyStyle: CSSProperties = {
+  margin: 0,
+  /* Prose an office wrote, so line breaks it typed are kept. */
+  whiteSpace: 'pre-wrap',
+  color: 'var(--ink-body)',
+};
+
+/** A box and its own words on one line, with the words able to wrap beside the control. */
+export const consentBoxLabelStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'flex-start',
+  gap: 'var(--space-2)',
+  margin: 'var(--space-2) 0',
+};
+
+/**
+ * Her rows 24 and 26, and the English-missing notice.
+ *
+ * ⛔ `--ink-muted` and NOT `opacity`: these are notes rather than headings, and the design system's
+ * own reversal (message 65 §9) is that a muted thing takes the muted INK and never a transparency.
+ */
+export const consentBoxNoteStyle: CSSProperties = {
+  margin: 'var(--space-1) 0 var(--space-2)',
+  color: 'var(--ink-muted)',
+};
+
+export const consentChannelRowStyle: CSSProperties = {
+  border: '1px solid var(--border-subtle)',
+  padding: 'var(--space-2)',
+  margin: 'var(--space-2) 0',
+};
+
+/** The office's own text screen — one section's editor. */
+export const consentEditorSectionStyle: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 'var(--space-1)',
+  margin: 'var(--space-3) 0',
+};
+
+export const consentEditorTextareaStyle: CSSProperties = {
+  minHeight: '5rem',
+  width: '100%',
+  padding: 'var(--space-2)',
+};

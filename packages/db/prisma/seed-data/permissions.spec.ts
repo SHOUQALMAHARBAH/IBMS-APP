@@ -165,6 +165,20 @@ describe("permission grid — every code is independent and traceable", () => {
        */
       "commission-rate.read",
       /*
+       * 🔴 AND `consent-text.publish` IS THE ONE CODE WHOSE MARK IS LOAD-BEARING FOR A WHOLE
+       * FEATURE, not just for an administrator's awareness.
+       *
+       * Owner decision 189 ruling 4 puts it on no role, and until an office grants it NO CONSENT
+       * CAN BE RECORDED AT ANY TOUCHPOINT — because there is no published consent text to show.
+       * Decision 173's rows 28 and 29 word exactly that state, and this date plus the bell are the
+       * only way the administrator learns the control that ends it exists.
+       *
+       * ⚠️ Every other dated code closes a button or widens a figure. This one closes a WORKFLOW
+       * the office was already running (82 consent rows exist, measured), which is the strongest
+       * case so far for the mark being the thing that makes a no-roles grant safe.
+       */
+      "consent-text.publish",
+      /*
        * 🔴 AND ONE MORE ON 2026-12-02, WHICH IS THE FIRST CODE WHOSE MARK CARRIES THE WHOLE
        * WEIGHT OF DECISION 131.
        *

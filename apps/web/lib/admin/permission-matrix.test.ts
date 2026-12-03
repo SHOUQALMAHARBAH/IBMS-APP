@@ -223,7 +223,13 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
      */
     // 237 → 238 on 2026-12-02: owner decisions 185/187's `customer.owner.transfer`, the ONE code
     // message 66 mints.
-    expect(PERMISSION_CATALOGUE.length).toBe(239);
+    /*
+     * ⚠️ 239 → 240 ON 2026-12-03 — owner decision 189 ruling 4's `consent-text.publish`, the code
+     * that lets an office write its own consent text. ⛔ `scope: 'OFFICE'` and NOT platform, which
+     * is the difference from the figure's predecessor: the consent text is each office's own, so
+     * the grid DOES offer this one, with no role holding it.
+     */
+    expect(PERMISSION_CATALOGUE.length).toBe(240);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -299,8 +305,20 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * up: that one is PLATFORM-scoped and the office role builder never offers a PLATFORM code,
        * where transferring a record is the OFFICE's own act — which is why decision 185 ruling 2
        * says «المكتب يقرّر من يأخذها».
+       *
+       * 169 → 170 ON 2026-12-03: owner decision 189 ruling 4's `consent-text.publish`, and it is a
+       * TOGGLE by the same rule and for the same reason as the four above it.
+       *
+       * `familyOf` gives it `consent-text`, a family with exactly ONE member, and `publish` is not
+       * in the verb list — so there is no CRUD shape to make five states out of. Families stay 23
+       * and family codes stay 63; only the toggle count moves, and by one.
+       *
+       * ⚠️ AND IT DOES REACH THIS MATRIX, unlike decision 135's figure code one batch earlier:
+       * that one is PLATFORM-scoped because an instrument figure is the provider's, where the
+       * consent TEXT is each office's own — her ruling 3, «كل مكتب بيكتب الي بده اياه». So this is
+       * `scope: 'OFFICE'`, the grid offers it, and no role holds it.
        */
-      169,
+      170,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

@@ -314,6 +314,16 @@ export const PERMISSIONS = {
       'يعطّل مكتب وساطة أو شركة تأمين على المنصّة، ويعيد تفعيلها. ⛔ لا حذف: السجل وتاريخه يبقيان، والسبب يُكتب ويُحفظ مع من نفّذ ومتى. ومن تُعطَّل جهته لا يستطيع الدخول، ومن كان داخلاً يخرج عند أول طلب',
     // OWNER DECISION 135 — written by the engineer; listed in the register and in
     // `AWAITING_OWNER_REVIEW`.
+    /*
+     * 🔴 OWNER DECISION 189 RULING 4's CODE — the engineer's line, registered.
+     *
+     * ⚠️ IT STATES THE CONSEQUENCE OF *NOT* GRANTING IT, which no other description in this
+     * catalogue has to do: until an office grants this, no consent can be recorded at any
+     * touchpoint. An administrator reading the matrix needs that sentence more than they need the
+     * mechanism.
+     */
+    'perm:consent-text.publish':
+      'يكتب نصّ الموافقة الخاص بمكتبه ويعدّله — غرضَ المعالجة، وفئات البيانات المشمولة، والجهات التي قد تُشارَك معها — وهو النصّ الذي يُعرَض على كل عميل قبل أن يوافق. لا نصّ جاهزاً في النظام: كل مكتب يكتب نصّه. والتعديل لا يَمحو: كل حفظ يَنشُر إصداراً جديداً، ولا يُعدَّل الإصدار السابق ولا يُحذَف، وكل موافقة تُسجَّل بعدها تشير إلى الإصدار الذي عُرض على ذلك العميل بالذات. وما دام مكتبك لم يَنشُر إصداراً أوّلَ، لا تُسجَّل أي موافقة في أي موضع. ولا يمنح هذا أخذَ الموافقة ولا سحبَها، فتلك صلاحية أخرى',
     'perm:provider.legal-value.declare':
       'يُدخل حاملُها رقماً تنصّ عليه التعليمات نفسها، مرّةً واحدةً ولكلِّ المكاتب، ومعه مادتُه ورقمُ الصفحة المطبوعة التي قُرِئ منها وتاريخُ العمل به. ⛔ الإضافةُ لا تُعدِّل: الرقمُ النافذُ يُقفَل بتاريخ الجديد ويبقى، فتبقى كلُّ حركةٍ قديمةٍ تُحسَب بالرقم الذي كان نافذاً يومها. ⛔ والتصحيحُ لا يمحو: الرقمُ الخطأ يبقى في التاريخ موسوماً بأنّه صُحِّح، ومعه من صحّحه ومتى. ويصل أدمنَ كلِّ مكتبٍ إشعارٌ واحدٌ بكلِّ تغيير. ولا تُعطي هذه الصلاحيةُ إدخالَ رقمٍ أحالته التعليماتُ إلى قرارٍ لم يصدر — فذاك لكلِّ مكتبٍ بصلاحيتِه هو.',
     'perm:provider.office.register':
@@ -581,6 +591,8 @@ export const PERMISSIONS = {
       'Opens the platform-wide view of every brokerage office: its licence number and expiry, whether that licence still lets it place business, how many of its licensed branches carry no business at all, how many people it has, and when it was last used. This crosses office boundaries — the holder sees other offices, not only their own — so grant it only to whoever operates the platform. It shows no customers, no policies, no premiums or commission, and nothing about any individual person',
 'perm:provider.organization.deactivate':
       'Deactivate a brokerage office or an insurance company on the platform, or reactivate one. No deletion: the record and its history stay, the reason is written down and kept with who did it and when. Nobody of a deactivated organization can sign in, and anyone already signed in is refused on their next request',
+    'perm:consent-text.publish':
+      "Write and edit this office's own consent text — its purpose, the categories of data it covers, and the parties the data may be shared with — which is what every customer is shown before they consent. There is no built-in text: each office writes its own. Editing never overwrites: every save publishes a NEW version, the previous version can no longer be changed or removed, and each consent recorded from then on points at the exact version that was shown to that customer. Until this office publishes a first version, consent cannot be recorded at any touchpoint. It does NOT permit taking or withdrawing a consent, which is a separate code",
     'perm:provider.legal-value.declare':
       "Enter a figure Instructions No. 9 of 2026 itself states, once and for every office, with its article, the printed page it was read on, and the date it takes effect. Adding never edits: the figure in force is closed at the new one's effective date and kept, so an old transaction still computes at the value in force on its own day. A correction never erases either: the wrong figure stays in the history marked as corrected, with who corrected it and when. Every office administrator is notified once of each change. It does not permit entering a value the instrument defers to a Central Bank decision that has not been issued — that belongs to each office under its own code",
         'perm:provider.office.register':

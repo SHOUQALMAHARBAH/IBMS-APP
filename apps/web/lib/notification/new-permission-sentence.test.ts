@@ -111,7 +111,7 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
    * sentence about what the code DOES and does not quote its own name — which is the ordinary
    * shape for a code whose family (`customer.owner`) has one member.
    */
-  it('splits the catalogue the way her table does: 158 contained, 80 not', () => {
+  it('splits the catalogue the way her table does: 158 contained, 82 not', () => {
     let contained = 0;
     let named = 0;
     for (const entry of PERMISSION_CATALOGUE) {
@@ -128,9 +128,21 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
      * renders name-then-description rather than taking the no-name template. Had the name been
      * sliced out of its own description — which 158 of them are — `contained` would have moved
      * instead and this would not.
+     *
+     * ⚠️ 81 → 82 ON 2026-12-03 with owner decision 189 ruling 4's `consent-text.publish`, and it
+     * lands on the SAME side for a different reason worth recording. Its name is «يكتب نصّ الموافقة
+     * لمكتبه ويعدّله» and its description opens «يكتب نصّ الموافقة الخاص بمكتبه ويعدّله» — nearly
+     * the same words and NOT a substring, because «الخاص بمكتبه» sits where «لمكتبه» does.
+     *
+     * ⟶ So this pair is also measuring something real here: a description that paraphrases its own
+     *   name rather than containing it takes the name-then-description template, and a reader gets
+     *   the phrase twice in slightly different words. ⛔ Reported rather than fixed by editing
+     *   either string: the name is what the matrix row says and the description is what the
+     *   grant decision is read from, and shortening one to make a counter move would be writing
+     *   for the test.
      */
-    expect(named).toBe(81);
-    expect(contained + named).toBe(239);
+    expect(named).toBe(82);
+    expect(contained + named).toBe(240);
   });
 
   /*
@@ -186,10 +198,10 @@ describe('owner decision 160 ruling 2 — no route in the Arabic sentence', () =
    * office has not decided on yet, and «the one I checked reads well» is not a property of the
    * screen.
    */
-  it('no Arabic sentence for any of the 239 codes carries a route or its own code', () => {
+  it('no Arabic sentence for any of the 240 codes carries a route or its own code', () => {
     // ⚠️ 237 → 238 on 2026-12-02: `customer.owner.transfer` (owner decisions 185/187).
     // ⚠️ 238 → 239 the same day: `provider.legal-value.declare` (owner decision 135).
-    expect(PERMISSION_CATALOGUE.length).toBe(239);
+    expect(PERMISSION_CATALOGUE.length).toBe(240);
     const latinWord = /[A-Za-z]{2,}/;
     const offenders: string[] = [];
     for (const entry of PERMISSION_CATALOGUE) {

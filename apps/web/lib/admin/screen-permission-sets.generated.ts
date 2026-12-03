@@ -113,6 +113,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'consent.manage',
     ],
   },
+  '/consent-text': {
+    labelKey: 'navConsentText',
+    codes: [
+      'consent-text.publish',
+      'consent.manage',
+    ],
+  },
   '/crm': {
     labelKey: 'navCrm',
     codes: [

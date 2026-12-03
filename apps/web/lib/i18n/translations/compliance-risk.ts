@@ -878,6 +878,118 @@ export const COMPLIANCE_RISK = {
      * One key for all three surfaces, which is right: it is the same fact about the same kind of
      * record, and three keys would be three things to keep in step for one sentence.
      */
+    /*
+     * ═══ THE CONSENT-TEXT SCREEN — THE ENGINEER'S ARABIC (decision 180 ruling 1) ═══════════════
+     *
+     * Her decision 189 gives the RULE and her 173 §و gives the words the CUSTOMER reads. The office
+     * administrator's own screen — headings, field labels, the series, the publish control — has no
+     * ratified text, so these are the engineer's and every one is in
+     * `docs/arabic-written-by-engineer.md`.
+     *
+     * ⛔ AND THE THREE SECTION LABELS ARE HER RULING 3's OWN WORDS, sliced: «الغرض · فئات البيانات
+     * المشمولة · الجهات التي قد تُشارَك معها البيانات». Those three are not engineer Arabic — they
+     * are the ruling naming its own parts, and the test slices them from the paper.
+     */
+    consentTextHeading: 'نصّ الموافقة',
+    consentTextIntro:
+      'هذا هو النصّ الذي يُعرَض على العميل قبل أن يوافق. يكتبه مكتبك بنفسه، وكل حفظ يُنشئ إصداراً جديداً لا يُعدَّل ولا يُحذَف بعده، وكل موافقة تُسجَّل تشير إلى الإصدار الذي عُرض وقتها.',
+    consentTextSectionPurpose: 'الغرض',
+    consentTextSectionDataCategories: 'فئات البيانات المشمولة',
+    consentTextSectionSharingParties: 'الجهات التي قد تُشارَك معها البيانات',
+    consentTextArabicLabel: 'بالعربية',
+    consentTextEnglishLabel: 'بالإنجليزية (اختياري)',
+    consentTextPublish: 'نشر إصدار جديد',
+    consentTextAllSectionsRequired:
+      'الأقسام الثلاثة بالعربية مطلوبة قبل النشر: الغرض، وفئات البيانات، والجهات التي قد تُشارَك معها.',
+    consentTextInForce: 'الإصدار الساري: {رقم} — نشره {الاسم} في {التاريخ}',
+    consentTextSeriesHeading: 'الإصدارات السابقة',
+    consentTextNoneYet:
+      'لم يَنشُر مكتبك نصّ موافقة بعد، فلا تُسجَّل الموافقات. اكتب الأقسام الثلاثة وانشر الإصدار الأول.',
+    consentTextLoadError: 'تعذّر تحميل نصّ الموافقة — حاول مرة أخرى.',
+    consentTextRefusalAct: 'كتابة نصّ الموافقة',
+    consentTextEnglishMissing: 'لم يُكتَب نصّ إنجليزي لهذا القسم.',
+    /*
+     * 🔴 AND THE ADMIN NOTICE IS THE ENGINEER'S BECAUSE HER ROW 29 HAS A SLOT WITH NOTHING TO PUT
+     * IN IT — WHICH IS REPORTED RATHER THAN FILLED.
+     *
+     * Her row 29 reads «لا يوجد نصّ موافقة منشور لـ«{نقطة التماس}». انشره ليتمكّن الموظفون من
+     * تسجيل الموافقات.» — and «{نقطة التماس}» is a TOUCHPOINT.
+     *
+     * ⟶ Her decision 189 ruling 3, which is LATER the same day, makes the consent text the
+     *   OFFICE's: «نصّ الموافقة يكتبه كل مكتب ويعدّله بأقسامه». There is one text per office and no
+     *   per-touchpoint version, so there is no touchpoint to name — the notice would have to invent
+     *   one, or print an empty slot.
+     *
+     * ⛔ SO HER SENTENCE IS NOT EDITED and HALF OF IT IS NOT SLICED either (slicing half a sentence
+     * is the composition decision 125 forbids). This is an engineer sentence saying the same thing
+     * about the object her later ruling actually created, registered as such — and row 29 is
+     * reported as an empty cell, the same answer §2.6b gave about «تركُّز» and §2.1 about the
+     * thirteen figures.
+     */
+    consentTextAdminNotice:
+      'لا يوجد نصّ موافقة منشور لمكتبك. انشره ليتمكّن الموظفون من تسجيل الموافقات.',
+    /*
+     * ═══ OWNER DECISION 173 §و — TAKING THE CUSTOMER'S CONSENT (decisions 154 · 189) ═══════════
+     *
+     * Rows 17, 24, 25, 26 and 27. ⚠️ ROWS 24, 25 AND 26 ARE HER FORM `PRIV-FRM-04` VERBATIM —
+     * «نموذجك حرفياً» in her own source column — so they are not merely ratified, they are a
+     * customer-facing legal text. ⛔ Nothing here is reworded, reordered or abbreviated.
+     */
+
+    /*
+     * 🔴 ROW 17, AND ITS SLOT IS THE OFFICE'S OWN NAME — she answered «ب» to her own question.
+     *
+     * Her form says «قيام الشركة»; she asked whether that should become «المكتب», the office's own
+     * name, or stay as written, and chose the office's name: «اسم المكتب نفسه (مثلاً «قيام مكتب
+     * ناصر للتأمينات»)».
+     *
+     * ⚠️ AND THE REASON MATTERS FOR WHICH NAME IS USED. Her recommendation for «ب» was that «العميل
+     * ما يفكّر إنه بيوافق لشركة التأمين» — the customer must not think they are consenting to the
+     * INSURER. So the slot takes the brokerage office's own legal name as it appears on its record,
+     * from `/auth/me`'s `organizationName`.
+     */
+    consentBoxProcessing:
+      'أوافق على قيام {اسم المكتب} بمعالجة بياناتي الشخصية للغرض المحدد أعلاه',
+    /* ROW 24 — her form verbatim. The «no bundling» rule of the privacy standard's §6.3, said to
+     * the customer rather than only enforced in code. */
+    consentBoxProcessingNote:
+      '(هذا المربع منفصل تماماً عن أي موافقة تسويقية، ولا يجوز دمجهما)',
+    /* ROW 25 — her form verbatim. */
+    consentBoxMarketing:
+      'أوافق (اختياري ومنفصل) على تلقي عروض وتحديثات تسويقية عبر الرسائل النصية/البريد الإلكتروني',
+    /* ROW 26 — her form verbatim, under BOTH boxes. ⚠️ It names `PRIV-FRM-05`, a form reference,
+     * which is transcribed and not translated. */
+    consentWithdrawalNote:
+      'يحق لصاحب البيانات سحب هذه الموافقة في أي وقت دون التأثير على أي وثيقة تأمينية سارية، باستخدام نموذج سحب الموافقة (PRIV-FRM-05).',
+    /*
+     * ROW 27 — the three channels, «مصادَق عليها من قبل» (decision 154), restated «للتذكير فقط».
+     * ⛔ `PHONE` is a channel and nothing more: her ruling 2 keeps call recording out of this
+     * product entirely.
+     */
+    /*
+     * ⚠️ THE GROUP'S OWN LABEL IS THE ENGINEER'S — her row 27 gives the three CHANNELS and no
+     * heading for the question they answer. ⛔ Concatenating the three names into a legend was the
+     * first version and it is not a label: «حضورياً/على الهاتف/بنموذج موقَّع» as a heading tells a
+     * screen reader the options twice and names the question not at all.
+     */
+    /*
+     * 🔴 THE ENGINEER'S, AND IT CLOSES A HOLE IN A CUSTOMER-FACING LEGAL SENTENCE.
+     *
+     * Her row 17 is «أوافق على قيام {اسم المكتب} بمعالجة بياناتي…» and she chose «ب» — the office's
+     * OWN name — so the slot has no generic filler. MEASURED: `/auth/me`'s `organizationName` is
+     * declared `nullable: true` on the wire, so a session really can arrive without one.
+     *
+     * ⟶ With no name the sentence reads «أوافق على قيام  بمعالجة», a legal statement naming
+     *   nobody. ⛔ So the boxes are NOT rendered and this says why. Her option «أ» («قيام المكتب»,
+     *   the generic word) is NOT used as a fallback: she considered it and chose «ب», and
+     *   substituting the option she rejected would be overruling her by default.
+     */
+    consentOfficeNameMissing:
+      'لا يظهر اسم مكتبك في هذه الجلسة، ونصّ الموافقة يسمّي المكتب. لا تُسجَّل الموافقة الآن — راجع مسؤول النظام في مكتبك.',
+    consentChannelLabel: 'كيف أُخِذت الموافقة؟',
+    consentChannelInPerson: 'حضورياً',
+    consentChannelPhone: 'على الهاتف',
+    consentChannelSignedForm: 'بنموذج موقَّع',
     issuedFromBranch: 'فرع المكتب عند الإصدار: {الاسم}',
     /*
      * ⚠️ AND THE ABSENT CASE IS THE ENGINEER'S, BECAUSE SHE GIVES NO WORD FOR IT — registered in
@@ -1527,6 +1639,40 @@ export const COMPLIANCE_RISK = {
     suspensionStateBlocked:
       'Stopped from issuing in the "{الفرع}" insurance branch since {التاريخ}.',
     suspensionStateNone: 'No suspension applies to your office.',
+    consentTextHeading: 'Consent text',
+    consentTextIntro:
+      'This is the text shown to a customer before they consent. Your office writes it. Every save publishes a new version that can no longer be changed or removed, and each consent recorded from then on points at the version that was shown at the time.',
+    consentTextSectionPurpose: 'Purpose',
+    consentTextSectionDataCategories: 'Categories of data covered',
+    consentTextSectionSharingParties: 'Parties the data may be shared with',
+    consentTextArabicLabel: 'In Arabic',
+    consentTextEnglishLabel: 'In English (optional)',
+    consentTextPublish: 'Publish a new version',
+    consentTextAllSectionsRequired:
+      'All three Arabic sections are required before publishing: the purpose, the data categories, and the parties the data may be shared with.',
+    consentTextInForce: 'Version in force: {رقم} — published by {الاسم} on {التاريخ}',
+    consentTextSeriesHeading: 'Earlier versions',
+    consentTextNoneYet:
+      'Your office has not published a consent text yet, so no consents are recorded. Write the three sections and publish the first version.',
+    consentTextLoadError: 'The consent text could not be loaded — try again.',
+    consentTextRefusalAct: 'write the consent text',
+    consentTextEnglishMissing: 'No English text has been written for this section.',
+    consentTextAdminNotice:
+      'There is no published consent text for your office. Publish one so staff can record consents.',
+    consentBoxProcessing:
+      'I consent to {اسم المكتب} processing my personal data for the purpose stated above',
+    consentBoxProcessingNote:
+      '(This box is entirely separate from any marketing consent, and the two may not be combined)',
+    consentBoxMarketing:
+      'I consent (optional and separate) to receiving marketing offers and updates by SMS/email',
+    consentWithdrawalNote:
+      'The data subject may withdraw this consent at any time without affecting any policy in force, using the consent withdrawal form (PRIV-FRM-05).',
+    consentOfficeNameMissing:
+      "Your office's name is not present in this session, and the consent text names the office. The consent cannot be recorded now — refer to your system administrator.",
+    consentChannelLabel: 'How was the consent obtained?',
+    consentChannelInPerson: 'In person',
+    consentChannelPhone: 'By telephone',
+    consentChannelSignedForm: 'By signed form',
     issuedFromBranch: 'Office branch at issue: {الاسم}',
     issuedFromBranchNotRecorded: 'Office branch at issue: not recorded',
     declaredActsNetworkAddress: 'Network address',

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { ConsentRecord, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ConsentChannel } from '@prisma/client';
 
 /*
  * RULE 2 — WHOSE CONSENT, BY NAME. The register's Subject column rendered `Lead <8 chars>` or a
@@ -67,6 +68,18 @@ export class ConsentRecordRepository {
     isMarketing: boolean;
     granted: boolean;
     consentTextVersion: string;
+    /*
+     * 🔴 OWNER DECISION 189's three new facts, and all three are REQUIRED here while NULLABLE on
+     * the column.
+     *
+     * The column is nullable because 82 rows predate the build and ⛔ nothing is back-filled
+     * (ruling 5). The INPUT is required because every NEW consent must carry all three — her
+     * ruling 1 lists them among the five facts a consent records — and an optional field here is
+     * how a create path forgets one and produces a row indistinguishable from a pre-build one.
+     */
+    consentTextVersionId: string;
+    channel: ConsentChannel;
+    capturedByUserId: string;
     grantedAt: Date | null;
   }): Promise<ConsentRecordWithSubject> {
     return this.prisma.client.consentRecord.create({

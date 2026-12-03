@@ -391,6 +391,21 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
    */
   'provider.legal-value.declare':
     'يُدخل الأرقام القانونية لكل المكاتب ويصحّح ما أُدخل خطأً',
+  /*
+   * 🔴 OWNER DECISION 189 RULING 4's CODE, AND ITS NAME IS THE ENGINEER'S.
+   *
+   * ⚠️ «نصّ الموافقة» IS NOT INVENTED — it is decision 189's own phrase, used throughout her
+   * paper's rulings 1 and 3 («نصّ الموافقة يكتبه كل مكتب ويعدّله»). What the engineer supplies is
+   * the VERB and the join.
+   *
+   * ⛔ «يكتب … ويعدّله» RATHER THAN «ينشر»: her ruling 3's own verbs are «يكتبه ويعدّله», and
+   * «publish» is the mechanism rather than the act — an administrator reading the matrix is
+   * deciding who may WRITE the office's consent text, and «ينشر» would make the versioning sound
+   * like the point.
+   *
+   * Register row in `docs/arabic-written-by-engineer.md`.
+   */
+  'consent-text.publish': 'يكتب نصّ الموافقة لمكتبه ويعدّله',
 };
 
 /** The separator between a family name and its verb, as annex 144 §٢'s heading writes it. */

@@ -581,7 +581,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 239 codes across 13 modules at generation time.
+ * this rather than a hand-written sample: 240 codes across 13 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -783,6 +783,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'portfolio-analysis.view', module: 'management-reporting', description: "View portfolio analysis by line/insurer/segment/geography", scope: 'OFFICE' },
   { code: 'profitability-analysis.view', module: 'management-reporting', description: "View profitability analysis (commission income vs. cost-to-serve)", scope: 'OFFICE' },
   { code: 'sales-target.manage', module: 'management-reporting', description: "Set and revise sales targets per employee/team", scope: 'OFFICE' },
+  { code: 'consent-text.publish', module: 'pdpl', description: "Write and edit this office's own consent text — its purpose, the categories of data it covers, and the parties the data may be shared with — which is what every customer is shown before they consent. There is no built-in text: each office writes its own. Editing never overwrites: every save publishes a NEW version, the previous version can no longer be changed or removed, and each consent recorded from then on points at the exact version that was shown to that customer. Until this office publishes a first version, consent cannot be recorded at any touchpoint and the staff are told to refer to their system administrator. It does NOT permit taking or withdrawing a consent, which is a separate code", scope: 'OFFICE' },
   { code: 'consent.manage', module: 'pdpl', description: "Capture/withdraw consent at a defined touchpoint", scope: 'OFFICE' },
   { code: 'cross-border-transfer.approve', module: 'pdpl', description: "Approve a cross-border personal-data transfer", scope: 'OFFICE' },
   { code: 'data-sharing.approve', module: 'pdpl', description: "Approve a third-party data-sharing request", scope: 'OFFICE' },

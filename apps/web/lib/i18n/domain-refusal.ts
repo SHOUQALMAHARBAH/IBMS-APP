@@ -93,6 +93,24 @@ export const DOMAIN_REFUSAL_CODES = [
   'LEGAL_VALUE_CODE_IS_NOT_THE_INSTRUMENT_S',
   'LEGAL_VALUE_IS_NOT_CORRECTABLE',
   'LEGAL_VALUE_CORRECTION_CHANGES_NOTHING',
+  /*
+   * 🔴 OWNER DECISION 189 — the office has published no consent text, so no consent is recorded.
+   *
+   * ⚠️ AND ITS SENTENCE IS HERS, not the engineer's: decision 173 ROW 28 words it for the employee
+   * — «لا يوجد نصّ موافقة منشور لمكتبك، فلا تُسجَّل الموافقة الآن. أكمل الشغل، وراجع مسؤول النظام
+   * في مكتبك.» So this code is NOT in `docs/arabic-written-by-engineer.md`; it is in
+   * `RATIFIED_REFUSAL_SENTENCES`.
+   *
+   * ⛔ A REFUSAL rather than a silent record with an empty version: a consent row that cannot say
+   * what the customer was shown is not evidence of anything, and it would still read as evidence.
+   */
+  'CONSENT_TEXT_NOT_PUBLISHED',
+  /*
+   * 🔴 OWNER DECISION 189 RULING 3 — re-publishing the identical text changes nothing and is
+   * refused, because two version numbers naming the same words make «the version shown» ambiguous
+   * in exactly the conversation it exists for.
+   */
+  'CONSENT_TEXT_PUBLISH_CHANGES_NOTHING',
 ] as const;
 
 export type DomainRefusalCode = (typeof DOMAIN_REFUSAL_CODES)[number];
@@ -163,6 +181,20 @@ export const DOMAIN_REFUSAL_SENTENCE: Record<DomainRefusalCode, TranslationKey> 
     LEAD_DISQUALIFICATION_NEEDS_A_REASON: 'drLeadExclusionNeedsAReason',
     LEAD_EXCLUSION_REASON_NOT_RECORDED: 'drLeadExclusionReasonNotRecorded',
 
+    /*
+     * ── message 67 §3: no published consent text (owner decisions 189 · 173 row 28) ──────────
+     *
+     * ⚠️ HER SENTENCE, byte-exact, and the key says so. Row 28 is the EMPLOYEE's — the person at
+     * the touchpoint who cannot record a consent — and row 29 the administrator's, which is a
+     * notice rather than a refusal and lives on the screen.
+     */
+    CONSENT_TEXT_NOT_PUBLISHED: 'drConsentTextNotPublished',
+    /*
+     * ⚠️ THE ENGINEER'S, under decision 180 ruling 1 — she gives no sentence for this case, and it
+     * is a refusal. Registered in `docs/arabic-written-by-engineer.md`.
+     */
+    CONSENT_TEXT_PUBLISH_CHANGES_NOTHING: 'drConsentTextPublishChangesNothing',
+
     // ── message 66 §7: transferring a record (owner decisions 185 · 187) ─────────────────────
     TRANSFER_TARGET_IS_ANOTHER_OFFICE: 'drTransferTargetOtherOffice',
     TRANSFER_TARGET_IS_INACTIVE: 'drTransferTargetInactive',
@@ -192,6 +224,16 @@ export const RATIFIED_REFUSAL_SENTENCES: readonly DomainRefusalCode[] = [
   'INSURANCE_COMPANY_ALREADY_IN_DIRECTORY',
   // the owner's own notice text, pinned by hash (decision 94's exception).
   'DPO_MANAGER_COMBINED_DECLARATION_REQUIRED',
+  /*
+   * decision 173 row 28 — «لا يوجد نصّ موافقة منشور لمكتبك، فلا تُسجَّل الموافقة الآن. أكمل الشغل،
+   * وراجع مسؤول النظام في مكتبك.»
+   *
+   * ⚠️ DECLARED HERE PRECISELY BECAUSE DECISION 180 RULING 1 MAKES THE ENGINEER THE DEFAULT AUTHOR
+   * of a refusal sentence. This one is hers, so the engineer register must NOT claim it — and
+   * `check:error-sentences` compares the two lists for exactly that reason: a register that
+   * silently claimed a ratified sentence would be useless for the one thing ruling 4 built it for.
+   */
+  'CONSENT_TEXT_NOT_PUBLISHED',
 ];
 
 /** Is this a code the api declares? A type predicate, so the map cannot be indexed without it. */

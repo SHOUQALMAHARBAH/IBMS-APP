@@ -60,6 +60,8 @@ export const NAV = {
     navRetention: 'الاحتفاظ بالعملاء',
     navSlaDashboard: 'لوحة اتفاقيات مستوى الخدمة',
     navConsent: 'الموافقات',
+    // 🔴 Owner decision 189 — the office's own consent text. Engineer Arabic, registered.
+    navConsentText: 'نصّ الموافقة',
     navDsr: 'طلبات أصحاب البيانات',
     navRetentionDisposal: 'الاحتفاظ والإتلاف',
     navCrossBorderTransfer: 'النقل عبر الحدود',
@@ -280,6 +282,7 @@ export const NAV = {
     navRetention: 'Customer retention',
     navSlaDashboard: 'SLA dashboard',
     navConsent: 'Consent',
+    navConsentText: 'Consent text',
     navDsr: 'Data Subject Requests',
     navRetentionDisposal: 'Retention & Disposal',
     navCrossBorderTransfer: 'Cross-Border Transfer',

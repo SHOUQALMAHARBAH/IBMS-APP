@@ -168,6 +168,21 @@ const AWAITING_OWNER_REVIEW: string[] = [
    */
   'provider.legal-value.declare',
   /*
+   * 🔴 A FIFTH, 2026-12-03 — owner decision 189 ruling 4's own second branch, the code that lets
+   * an office write its own consent text. The engineer wrote its line, so `OWNER_REVIEWED_COUNT`
+   * does NOT move and the balance becomes 235 reviewed + 5 awaiting = 240 codes.
+   *
+   * ⚠️ AND THIS LINE MATTERS MORE THAN THE FOUR ABOVE IT. Every other code on this list widens or
+   * narrows something an office already does; this one UNBLOCKS a workflow that is otherwise
+   * stopped — until an office grants it, no consent can be recorded at any touchpoint, and 82
+   * consent rows exist, so that workflow was already running. The description is therefore the
+   * only thing an administrator has to go on when deciding whether to grant the thing that
+   * unblocks their staff, and it says so in as many words.
+   *
+   * Register row in `docs/arabic-written-by-engineer.md`.
+   */
+  'consent-text.publish',
+  /*
    * EMPTY SINCE 2026-11-10, AND THAT IS AN APPROVAL RATHER THAN A CLEARED LIST.
    *
    * The owner read all seven and approved them AS WRITTEN (message 34 §3.5):

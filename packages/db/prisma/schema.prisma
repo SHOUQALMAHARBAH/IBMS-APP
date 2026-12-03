@@ -694,6 +694,8 @@ model Organization {
   permissionDismissals                OfficePermissionDismissal[]
   /// OWNER DECISION 135 criterion 5 -- this office has been told about an instrument figure.
   legalValueNotices                   OfficeLegalValueNotice[]
+  /// 🔴 OWNER DECISION 189 — this office's own consent text, one row per published version.
+  consentTextVersions ConsentTextVersion[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -1064,6 +1066,14 @@ model User {
   /// drift that `migrate diff` wants to DROP (the same trap Phase 1 hit with
   /// `SlaTimer.slaPolicyId`).
   @@index([departmentId])
+  /// 🔴 OWNER DECISION 189 — consents this user TOOK, and consent texts this user PUBLISHED.
+  ///
+  /// Two separate relations because they are two separate acts by two different audiences: the
+  /// officer who takes a consent at a touchpoint, and whoever the office authorises to write the
+  /// text everybody is shown. ⛔ Named, because without names Prisma cannot tell two relations to
+  /// one model apart.
+  consentsCaptured     ConsentRecord[]      @relation("ConsentCapturedBy")
+  consentTextsPublished ConsentTextVersion[] @relation("ConsentTextPublishedBy")
 }
 
 /// Part 10.1 — a single enrolled MFA factor. A user may hold more than one
@@ -5616,6 +5626,40 @@ model ConsentRecord {
   /// likely to meet it in this comment, and «the rule is lifted» read without «for §3 alone» is
   /// the wrong half of her sentence.
   consentTextVersion String
+  /**
+   * 🔴 OWNER DECISION 189 RULING 1 — THE VERSION AS A REFERENCE, which is what «لا كتابة يدوية
+   * لرقم الإصدار» asks for.
+   *
+   * The string above was whatever a caller typed — its own spec fixtures say
+   * `consentTextVersion: 'privacy-notice-v1.2'` — so the version a customer was shown was a
+   * keyboard entry pointing at a PRIVACY NOTICE, because no consent text existed to point at.
+   *
+   * ⚠️ NULLABLE, and the string is KEPT. 82 consent rows already exist with no version to point at,
+   * and back-filling would invent a fact about a real customer's consent (ruling 5: «لا موافقة
+   * تُفترَض ولا تُزرَع لعميل حقيقي»). ⟶ Absent means «this consent predates the build», and the
+   * SERVICE requires it on every new capture.
+   *
+   * ⛔ `onDelete: Restrict` — belt and braces beside `ConsentTextVersion`'s delete trigger: a
+   * version a consent points at cannot be removed even by a path that bypassed the trigger.
+   */
+  consentTextVersionId String?
+  consentTextVersionRow ConsentTextVersion? @relation(fields: [consentTextVersionId], references: [id], onDelete: Restrict)
+  /**
+   * 🔴 OWNER DECISION 189 RULING 2 — HOW THE CONSENT WAS TAKEN, and nothing more than that.
+   *
+   * «ما النا دخل تسجيل المكالمات عندهم هما ع اجهزتهم نظامنا ما اله دخل بالتسجيل» — so `PHONE`
+   * records a CHANNEL. ⛔ There is no recording column, no file reference and no attachment on this
+   * model: the office's call recording is the office's business on the office's equipment.
+   */
+  channel            ConsentChannel?
+  /**
+   * 🔴 OWNER DECISION 189 RULING 1 — «الموظف», the fifth of the five facts a consent records.
+   *
+   * ⚠️ The USER id, which is what every actor column in this product holds — never the Employee id,
+   * the recorded trap that silently matches nothing.
+   */
+  capturedByUserId   String?
+  capturedBy         User?          @relation("ConsentCapturedBy", fields: [capturedByUserId], references: [id], onDelete: Restrict)
   grantedAt          DateTime?
   withdrawnAt        DateTime? // must reflect in register within 2 business days (SLA)
   createdAt          DateTime       @default(now())
@@ -5625,6 +5669,81 @@ model ConsentRecord {
   @@index([customerId])
   @@index([leadId])
   @@index([organizationId])
+  /// Owner decision 189 — «كل موافقة تشير إلى الإصدار الذي عُرض فعلاً», so «which consents were
+  /// taken on version N» is a question an inspector asks. Declared here as well as in the
+  /// migration, which `db:divergence` requires — see the branch stamp's own four indexes.
+  @@index([consentTextVersionId])
+}
+
+/// 🔴 OWNER DECISION 189 — THE OFFICE'S OWN CONSENT TEXT, ONE ROW PER PUBLISHED VERSION.
+///
+/// «نصّ الموافقة يكتبه كل مكتب ويعدّله بأقسامه (الغرض · فئات البيانات · الجهات التي تُشارَك معها)
+/// مثل النموذج. لا نصّ ثابت في النظام.»
+///
+/// ## THE SHAPE FOLLOWS `PrivacyNotice`, WHICH IS THIS PRODUCT'S OWN ANSWER TO THE SAME QUESTION
+///
+/// Measured: that model is `touchpoint, versionNumber, textAr, textEn, legallyReviewedAt,
+/// publishedAt, organizationId` — so «an office writes a versioned text a customer reads» is
+/// already bilingual and already version-numbered per office here. This is that shape with her
+/// THREE SECTIONS in place of one body.
+///
+/// ⚠️ THREE COLUMNS AND NOT ONE BODY. A single text area would let an office publish a paragraph
+/// missing a section with nothing able to say which — and «الجهات التي تُشارَك معها» is the section
+/// a hurried author omits, because it is the one that names somebody else.
+///
+/// ⚠️ AND THE ENGLISH HALVES ARE NULLABLE WHILE THE ARABIC ARE NOT. An office writing only Arabic
+/// has a complete consent text for Jordanian customers. ⛔ This is NOT the branch-name fallback: a
+/// name read in the wrong script is an inconvenience, and a CONSENT text read in a script the
+/// customer does not have is not consent at all — so the screen shows the English only where it
+/// exists.
+///
+/// ## IMMUTABLE BY TRIGGER, BOTH VERBS
+///
+/// «الإصدار القديم لا يُعدَّل ولا يُحذَف.» Two triggers, because the two verbs are two holes: an
+/// UPDATE rewrites what a customer was shown, and a DELETE removes it while every consent pointing
+/// at it keeps claiming it was displayed. ⛔ The UPDATE trigger is UNCONDITIONAL — a version has no
+/// field that may change, which is the point of «كل تعديل يصنع إصداراً جديداً»: the correction IS a
+/// new version. Proven in migration `20270103110000`'s own DO block.
+model ConsentTextVersion {
+  id                   String       @id @default(uuid())
+  organizationId       String       @default(dbgenerated())
+  organization         Organization @relation(fields: [organizationId], references: [id])
+  /// PER OFFICE, from 1, assigned by the SERVER — her ruling 1's «لا كتابة يدوية لرقم الإصدار».
+  versionNumber        Int
+  purposeAr            String
+  purposeEn            String?
+  dataCategoriesAr     String
+  dataCategoriesEn     String?
+  sharingPartiesAr     String
+  sharingPartiesEn     String?
+  publishedAt          DateTime     @default(now())
+  publishedByUserId    String
+  publishedBy          User         @relation("ConsentTextPublishedBy", fields: [publishedByUserId], references: [id], onDelete: Restrict)
+  /// The author's name AS IT STOOD, like `DeclaredAct.actorNameShown`: a renamed account or a
+  /// person who has left must not change who published a text a customer was shown.
+  publishedByNameShown String
+
+  /// Every consent taken against this version. ⛔ `onDelete: Restrict` on the other side.
+  consents ConsentRecord[]
+
+  /// NOTE — the «every section says something» rule is a CHECK in the migration, not here:
+  /// `btrim` is not expressible in Prisma, and `db:divergence` cannot see a CHECK, so the
+  /// migration asserts it in its own DO block instead.
+  @@unique([organizationId, versionNumber])
+  @@index([organizationId, versionNumber(sort: Desc)])
+}
+
+/// 🔴 OWNER DECISION 173 ROW 27 / 154 — the three channels a consent can be taken through.
+///
+/// «حضورياً» · «على الهاتف» · «بنموذج موقَّع» — ratified by decision 154 and restated in row 27
+/// «للتذكير فقط». The privacy standard's §6.3 names the same three as the forms a positive act can
+/// take: «نموذج موقّع، أو مربّع غير محدَّد مسبقاً، أو تأكيد شفهي مسجَّل في البيع الهاتفي».
+///
+/// ⛔ AND `PHONE` IS A CHANNEL AND NOTHING MORE (ruling 2). No recording, no file, no attachment.
+enum ConsentChannel {
+  IN_PERSON
+  PHONE
+  SIGNED_FORM
 }
 
 enum DsrType {
