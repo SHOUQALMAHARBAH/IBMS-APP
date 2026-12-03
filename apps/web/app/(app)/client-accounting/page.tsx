@@ -23,7 +23,7 @@ import {
 import { ApiError } from '../../../lib/auth/api-client';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
-import { formatDate, formatMoney, formatNumber } from '../../../lib/i18n/format';
+import { formatDate, formatMoney } from '../../../lib/i18n/format';
 import type { Language, TranslationKey } from '../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';

@@ -695,7 +695,7 @@ model Organization {
   /// OWNER DECISION 135 criterion 5 -- this office has been told about an instrument figure.
   legalValueNotices                   OfficeLegalValueNotice[]
   /// 🔴 OWNER DECISION 189 — this office's own consent text, one row per published version.
-  consentTextVersions ConsentTextVersion[]
+  consentTextVersions                 ConsentTextVersion[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -1057,6 +1057,14 @@ model User {
   /// matching a sanctions list is not that person. `onDelete: Restrict`, like every other
   /// maker/checker actor column, so a compliance decision cannot be orphaned by a user deletion.
   screeningClearancesProposed       ScreeningMatch[]                  @relation("ScreeningMatchClearanceProposedBy")
+  /// 🔴 OWNER DECISION 189 — consents this user TOOK, and consent texts this user PUBLISHED.
+  ///
+  /// Two separate relations because they are two separate acts by two different audiences: the
+  /// officer who takes a consent at a touchpoint, and whoever the office authorises to write the
+  /// text everybody is shown. ⛔ Named, because without names Prisma cannot tell two relations to
+  /// one model apart.
+  consentsCaptured                  ConsentRecord[]                   @relation("ConsentCapturedBy")
+  consentTextsPublished             ConsentTextVersion[]              @relation("ConsentTextPublishedBy")
 
   @@unique([organizationId, email])
   @@index([email])
@@ -1066,14 +1074,6 @@ model User {
   /// drift that `migrate diff` wants to DROP (the same trap Phase 1 hit with
   /// `SlaTimer.slaPolicyId`).
   @@index([departmentId])
-  /// 🔴 OWNER DECISION 189 — consents this user TOOK, and consent texts this user PUBLISHED.
-  ///
-  /// Two separate relations because they are two separate acts by two different audiences: the
-  /// officer who takes a consent at a touchpoint, and whoever the office authorises to write the
-  /// text everybody is shown. ⛔ Named, because without names Prisma cannot tell two relations to
-  /// one model apart.
-  consentsCaptured     ConsentRecord[]      @relation("ConsentCapturedBy")
-  consentTextsPublished ConsentTextVersion[] @relation("ConsentTextPublishedBy")
 }
 
 /// Part 10.1 — a single enrolled MFA factor. A user may hold more than one
@@ -1647,18 +1647,18 @@ enum RegistrationType {
 }
 
 model Branch {
-  id             String       @id @default(uuid())
+  id                     String           @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId String       @default(dbgenerated())
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  name           String
-  nameAr         String?
+  organizationId         String           @default(dbgenerated())
+  organization           Organization     @relation(fields: [organizationId], references: [id])
+  name                   String
+  nameAr                 String?
   /// Set when the office RETIRES this unit. Not deleted: `User.departmentId` and
   /// `Employee.departmentId` point here, and a unit a person was once assigned to is
   /// part of that person's record. A retired unit stops being offered for new people
   /// and keeps every existing assignment. See migration `20261023100000`.
-  deactivatedAt  DateTime?
+  deactivatedAt          DateTime?
   /// 🔴 OWNER DECISION 124 ITEM 3 — inside the Kingdom, or outside it.
   ///
   /// MEASURED before it was added: `Branch` held FIVE columns and not one of them said where a
@@ -1672,18 +1672,18 @@ model Branch {
   /// the head office of a Jordanian brokerage, so the default states a fact. ⛔ NOT nullable — «we
   /// do not know where this branch is» is not a state any of them is in, and a NULL would have to
   /// be resolved before art. 23's deadline could be computed for anybody.
-  isInsideTheKingdom Boolean @default(true)
-  users          User[]
-  employees      Employee[]
+  isInsideTheKingdom     Boolean          @default(true)
+  users                  User[]
+  employees              Employee[]
   /// 🔴 OWNER DECISION 124 — the transactions STAMPED with this branch at creation.
   ///
   /// Every one is `onDelete: Restrict`: the stamp is the evidence an inspector reads under art.
   /// 21/b/6, so a branch may not be removed from under a year of transactions. ⚠️ `deactivatedAt`
   /// above is how an office retires a branch without deleting it, so RESTRICT costs nothing real.
-  stampedPolicies         Policy[]
-  stampedRfqs             RFQ[]
-  stampedRecommendations  Recommendation[]
-  stampedEndorsements     Endorsement[]
+  stampedPolicies        Policy[]
+  stampedRfqs            RFQ[]
+  stampedRecommendations Recommendation[]
+  stampedEndorsements    Endorsement[]
 
   @@index([organizationId])
 }
@@ -2852,8 +2852,8 @@ model RFQ {
   /// is refusable only on the paths that call it, and the three ways this could move — a new
   /// feature's `update`, a repository spreading a DTO over the row, a correction script — meet only
   /// at the database. Proven in migration `20270103100000`'s own DO block.
-  branchId  String?
-  branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  branchId                  String?
+  branch                    Branch?              @relation(fields: [branchId], references: [id], onDelete: Restrict)
   id                        String               @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
@@ -3158,8 +3158,8 @@ model Recommendation {
   /// is refusable only on the paths that call it, and the three ways this could move — a new
   /// feature's `update`, a repository spreading a DTO over the row, a correction script — meet only
   /// at the database. Proven in migration `20270103100000`'s own DO block.
-  branchId  String?
-  branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  branchId                  String?
+  branch                    Branch?        @relation(fields: [branchId], references: [id], onDelete: Restrict)
   id                        String         @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
@@ -3406,8 +3406,8 @@ model Policy {
   /// is refusable only on the paths that call it, and the three ways this could move — a new
   /// feature's `update`, a repository spreading a DTO over the row, a correction script — meet only
   /// at the database. Proven in migration `20270103100000`'s own DO block.
-  branchId  String?
-  branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  branchId                  String?
+  branch                    Branch?              @relation(fields: [branchId], references: [id], onDelete: Restrict)
   id                        String               @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
@@ -3657,8 +3657,8 @@ model Endorsement {
   /// is refusable only on the paths that call it, and the three ways this could move — a new
   /// feature's `update`, a repository spreading a DTO over the row, a correction script — meet only
   /// at the database. Proven in migration `20270103100000`'s own DO block.
-  branchId  String?
-  branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  branchId                        String?
+  branch                          Branch?           @relation(fields: [branchId], references: [id], onDelete: Restrict)
   id                              String            @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
@@ -5584,24 +5584,24 @@ enum ConsentPurpose {
 /// consent defaults unchecked; contractual-necessity and marketing consent
 /// are ALWAYS two separate, independently-actionable controls (Part 6.3).
 model ConsentRecord {
-  id                 String         @id @default(uuid())
+  id                    String              @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId     String         @default(dbgenerated())
-  organization       Organization   @relation(fields: [organizationId], references: [id])
-  customerId         String?
-  customer           Customer?      @relation(fields: [customerId], references: [id])
-  insuredPersonId    String?
-  insuredPerson      InsuredPerson? @relation(fields: [insuredPersonId], references: [id])
+  organizationId        String              @default(dbgenerated())
+  organization          Organization        @relation(fields: [organizationId], references: [id])
+  customerId            String?
+  customer              Customer?           @relation(fields: [customerId], references: [id])
+  insuredPersonId       String?
+  insuredPerson         InsuredPerson?      @relation(fields: [insuredPersonId], references: [id])
   // Part D touchpoint #1 (lead capture) — the one touchpoint that pre-dates
   // a Customer/InsuredPerson row existing at all. Exactly one of
   // customerId/insuredPersonId/leadId is app-level validated (service layer,
   // not a DB CHECK — see consent.config.ts's hasExactlyOneConsentOwner).
-  leadId             String?
-  lead               Lead?          @relation(fields: [leadId], references: [id])
-  purpose            ConsentPurpose
-  isMarketing        Boolean        @default(false) // never combined with contractual-necessity processing
-  granted            Boolean        @default(false) // defaults unchecked — pre-ticked boxes prohibited
+  leadId                String?
+  lead                  Lead?               @relation(fields: [leadId], references: [id])
+  purpose               ConsentPurpose
+  isMarketing           Boolean             @default(false) // never combined with contractual-necessity processing
+  granted               Boolean             @default(false) // defaults unchecked — pre-ticked boxes prohibited
   /// 🔴 OWNER DECISION 189, 2 ك١ 2026 — THE STANDING RULE OVER THIS COLUMN IS LIFTED, FOR ONE
   /// BUILD, AND NOTHING HERE HAS MOVED YET.
   ///
@@ -5625,44 +5625,39 @@ model ConsentRecord {
   /// card are still untouched — stated here because a reader meeting the lifted rule is most
   /// likely to meet it in this comment, and «the rule is lifted» read without «for §3 alone» is
   /// the wrong half of her sentence.
-  consentTextVersion String
+  consentTextVersion    String
   /**
    * 🔴 OWNER DECISION 189 RULING 1 — THE VERSION AS A REFERENCE, which is what «لا كتابة يدوية
    * لرقم الإصدار» asks for.
-   *
    * The string above was whatever a caller typed — its own spec fixtures say
    * `consentTextVersion: 'privacy-notice-v1.2'` — so the version a customer was shown was a
    * keyboard entry pointing at a PRIVACY NOTICE, because no consent text existed to point at.
-   *
    * ⚠️ NULLABLE, and the string is KEPT. 82 consent rows already exist with no version to point at,
    * and back-filling would invent a fact about a real customer's consent (ruling 5: «لا موافقة
    * تُفترَض ولا تُزرَع لعميل حقيقي»). ⟶ Absent means «this consent predates the build», and the
    * SERVICE requires it on every new capture.
-   *
    * ⛔ `onDelete: Restrict` — belt and braces beside `ConsentTextVersion`'s delete trigger: a
    * version a consent points at cannot be removed even by a path that bypassed the trigger.
    */
-  consentTextVersionId String?
+  consentTextVersionId  String?
   consentTextVersionRow ConsentTextVersion? @relation(fields: [consentTextVersionId], references: [id], onDelete: Restrict)
   /**
    * 🔴 OWNER DECISION 189 RULING 2 — HOW THE CONSENT WAS TAKEN, and nothing more than that.
-   *
    * «ما النا دخل تسجيل المكالمات عندهم هما ع اجهزتهم نظامنا ما اله دخل بالتسجيل» — so `PHONE`
    * records a CHANNEL. ⛔ There is no recording column, no file reference and no attachment on this
    * model: the office's call recording is the office's business on the office's equipment.
    */
-  channel            ConsentChannel?
+  channel               ConsentChannel?
   /**
    * 🔴 OWNER DECISION 189 RULING 1 — «الموظف», the fifth of the five facts a consent records.
-   *
    * ⚠️ The USER id, which is what every actor column in this product holds — never the Employee id,
    * the recorded trap that silently matches nothing.
    */
-  capturedByUserId   String?
-  capturedBy         User?          @relation("ConsentCapturedBy", fields: [capturedByUserId], references: [id], onDelete: Restrict)
-  grantedAt          DateTime?
-  withdrawnAt        DateTime? // must reflect in register within 2 business days (SLA)
-  createdAt          DateTime       @default(now())
+  capturedByUserId      String?
+  capturedBy            User?               @relation("ConsentCapturedBy", fields: [capturedByUserId], references: [id], onDelete: Restrict)
+  grantedAt             DateTime?
+  withdrawnAt           DateTime? // must reflect in register within 2 business days (SLA)
+  createdAt             DateTime            @default(now())
 
   communicationLogs CommunicationLog[] // Process 44 — marketing sends that relied on this consent
 

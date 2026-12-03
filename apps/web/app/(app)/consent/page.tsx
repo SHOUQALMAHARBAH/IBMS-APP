@@ -256,6 +256,14 @@ export default function ConsentPage() {
 
       {canManage ? (
         <form
+          /*
+           * ⚠️ A TEST HOOK, the `[data-pipeline-table]` pattern: this screen has TWO forms, so a
+           * spec scoping an absence to the capture surface cannot say `locator('form')` without
+           * depending on document order. `check:absence` refuses a page-wide absence and is right
+           * to — a page-wide `toHaveCount(0)` passes on its first poll against a tree that has
+           * not re-rendered.
+           */
+          data-consent-capture
           onSubmit={submit}
           style={{
             margin: '1rem 0',
@@ -358,7 +366,22 @@ export default function ConsentPage() {
             unrendered — the `oppListCustomerLabel` precedent: her Arabic is not deleted because a
             field was removed.
           */}
-          <ConsentTextShown text={consentText} />
+          {/*
+            🔴 AND A FAILED READ IS NOT «NOTHING IS PUBLISHED» — the sentence captured by
+            `loadText` is RENDERED, in place of the component rather than beside it.
+
+            `ConsentTextShown`'s two branches are «here is the text» and «the office has published
+            none», and NEITHER is true when the read failed. Showing the second would make a false
+            statement about the office and send an officer to an administrator to publish a text
+            that already exists — while the grant button is inert either way, so nothing on the
+            screen would contradict it. ⚠️ Found by eslint naming the captured sentence as
+            assigned-and-never-read.
+          */}
+          {textLoadError === null ? (
+            <ConsentTextShown text={consentText} />
+          ) : (
+            <ErrorState title={textLoadError} />
+          )}
 
           {/*
             🔴 OWNER DECISION 173 §و ROWS 17, 24, 25 AND 26 — TWO SEPARATE, UNTICKED BOXES.

@@ -109,8 +109,9 @@ const motorNamed: NamedScopeLine = {
 
 describe('owner decision 173 rows 18-20 — the named suspension state', () => {
   it('names the stopped branch, its date and its decision — her row 19 in full', async () => {
-    const result =
-      await gateWith([motorNamed]).standingAndSuspensionState(d('2026-07-01'));
+    const result = await gateWith([motorNamed]).standingAndSuspensionState(
+      d('2026-07-01'),
+    );
 
     // The whole row at once rather than four field assertions: her sentence needs every part of it,
     // and a missing field reads on the screen as a sentence with a gap in it.
@@ -133,8 +134,9 @@ describe('owner decision 173 rows 18-20 — the named suspension state', () => {
      * today WAS in force for that month. Printing `recordedAt` would tell an office it has been
      * stopped since the day somebody typed it in.
      */
-    const result =
-      await gateWith([motorNamed]).standingAndSuspensionState(d('2026-10-01'));
+    const result = await gateWith([motorNamed]).standingAndSuspensionState(
+      d('2026-10-01'),
+    );
     expect(result.branches[0]?.since).toEqual(d('2026-03-01'));
     // And NOT the other date in the same fixture, which is what makes this test non-vacuous.
     expect(result.branches[0]?.since).not.toEqual(d('2026-09-09'));

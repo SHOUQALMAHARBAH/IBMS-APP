@@ -9,9 +9,7 @@ import { PolicyCheckResult } from '../../../../components/policy/PolicyCheckResu
 import { NotifyClaimForm } from '../../../../components/claim/NotifyClaimForm';
 import { hasAnyPermission } from '../../../../lib/auth/permissions';
 import type {
-  PolicyChecking,
   PolicyDetail as SharedPolicyDetail,
-  PolicyStatus,
 } from '../../../../lib/policy/policy-api';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';

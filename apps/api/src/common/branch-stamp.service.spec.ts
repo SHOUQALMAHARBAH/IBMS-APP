@@ -26,14 +26,19 @@ import type { PrismaService } from '../prisma/prisma.service';
 /** A Prisma double whose `user.findUnique` returns `row`, recording the arguments it was given. */
 function prismaWith(row: unknown) {
   /*
-   * ⚠️ THE PARAMETER IS DECLARED, and `tsc` said why: with `vi.fn(() => …)` the mock's `calls`
-   * tuple is typed `[]`, so `calls[0]?.[0]` is «no element at index 0» and the assertion about the
-   * `select` could not be written at all. A double that takes no arguments cannot be asked what it
-   * was given.
+   * ⚠️ THE ARGUMENT TYPE IS DECLARED ON `vi.fn` ITSELF, and `tsc` said why it has to be
+   * declared somewhere: with a bare `vi.fn(() => …)` the mock's `calls` tuple is typed `[]`, so
+   * `calls[0]?.[0]` is «no element at index 0» and the assertion about the `select` could not be
+   * written at all. A double that takes no arguments cannot be asked what it was given.
+   *
+   * ⚠️ AS A GENERIC RATHER THAN A `_args` PARAMETER, which CI step 7 refused: the api's
+   * `no-unused-vars` is an ERROR and does not honour the underscore prefix, and a declared-unused
+   * parameter is what that rule is for. `http-retry.util.spec.ts`'s `vi.fn<FetchLike>()` is the
+   * house form — the type without the binding.
    */
-  const findUnique = vi.fn((_args: { where: unknown; select: unknown }) =>
-    Promise.resolve(row),
-  );
+  const findUnique = vi.fn<
+    (args: { where: unknown; select: unknown }) => Promise<unknown>
+  >(() => Promise.resolve(row));
   return {
     prisma: { client: { user: { findUnique } } } as unknown as PrismaService,
     findUnique,

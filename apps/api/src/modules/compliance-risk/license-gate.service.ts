@@ -316,7 +316,13 @@ export class LicenseGateService {
             `printing the raw key, would both be worse than failing here.`,
         );
       }
-      return { key: b.key, ...named, since: b.since, kind: b.kind, decisionRef: b.decisionRef };
+      return {
+        key: b.key,
+        ...named,
+        since: b.since,
+        kind: b.kind,
+        decisionRef: b.decisionRef,
+      };
     });
     return { standing, branches };
   }

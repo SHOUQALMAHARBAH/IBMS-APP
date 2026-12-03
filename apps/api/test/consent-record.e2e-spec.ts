@@ -111,6 +111,43 @@ async function makeUser(
   return { accessToken, userId: user.id };
 }
 
+/*
+ * 🔴 OWNER DECISION 189 — A CAPTURE NEEDS A PUBLISHED TEXT, AND THAT IS WHY THIS HELPER EXISTS.
+ *
+ * Her ruling 1 makes every consent point at the version actually SHOWN, so `ConsentService.create`
+ * refuses with `CONSENT_TEXT_NOT_PUBLISHED` when the office has published nothing — which is the
+ * state db-test is in. ⚠️ CI step 29 found it as a 400, not a 422, because these fixtures were
+ * also still sending the removed `consentTextVersion` field and `forbidNonWhitelisted` answers
+ * first; the 400 masked the 422 behind it.
+ *
+ * ⛔ WRITTEN DIRECTLY, not through `POST /consent-text`: that route needs
+ * `consent-text.publish`, which no role holds (her ruling 4), and this file is about consent
+ * RECORDS. Minting a grant here to set up an unrelated test is the thing decision 131 forbids.
+ *
+ * ⚠️ IDEMPOTENT, because db-test is cumulative and each test in this file boots its own app: a
+ * second version would be harmless to the capture but would make `versionNumber` drift for no
+ * reason anybody reading this file could explain.
+ */
+async function ensurePublishedConsentText(): Promise<void> {
+  const existing = await prisma.consentTextVersion.findFirst({
+    select: { id: true },
+  });
+  if (existing) return;
+  const publisher = await prisma.user.findFirstOrThrow({
+    select: { id: true },
+  });
+  await prisma.consentTextVersion.create({
+    data: {
+      versionNumber: 1,
+      purposeAr: 'لتقديم خدمات الوساطة التأمينية',
+      dataCategoriesAr: 'الاسم · الرقم الوطني · بيانات الاتصال',
+      sharingPartiesAr: 'شركات التأمين المرشَّحة',
+      publishedByUserId: publisher.id,
+      publishedByNameShown: 'E2E fixture',
+    },
+  });
+}
+
 describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
   afterAll(async () => {
     if (sharedApp) await sharedApp.close();
@@ -119,6 +156,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
 
   it('captures, reads, and withdraws consent through the two-step request/confirm flow, and feeds Process 44s marketing gate', async () => {
     const app = await boot();
+    await ensurePublishedConsentText();
     const sales = await makeUser(
       app,
       'consent-sales',
@@ -154,7 +192,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         customerId: customer.id,
         purpose: 'MARKETING',
         granted: true,
-        consentTextVersion: 'privacy-notice-v1.2',
+        channel: 'IN_PERSON',
       })
       .expect(403);
 
@@ -167,13 +205,13 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         insuredPersonId: insuredPerson.id,
         purpose: 'MARKETING',
         granted: true,
-        consentTextVersion: 'v1',
+        channel: 'IN_PERSON',
       })
       .expect(422);
     await request(app.getHttpServer())
       .post('/consent-records')
       .set(bearer(sales.accessToken))
-      .send({ purpose: 'MARKETING', granted: true, consentTextVersion: 'v1' })
+      .send({ purpose: 'MARKETING', granted: true, channel: 'IN_PERSON' })
       .expect(422);
 
     // unknown customer -> 404
@@ -184,7 +222,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         customerId: '11111111-1111-4111-8111-111111111111',
         purpose: 'MARKETING',
         granted: true,
-        consentTextVersion: 'v1',
+        channel: 'IN_PERSON',
       })
       .expect(404);
 
@@ -196,7 +234,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         customerId: customer.id,
         purpose: 'MARKETING',
         granted: true,
-        consentTextVersion: 'privacy-notice-v1.2',
+        channel: 'IN_PERSON',
       })
       .expect(201);
     const marketingConsent = granted.body as ConsentRecordBody;
@@ -215,7 +253,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         customerId: customer.id,
         purpose: 'KYC_AML',
         granted: false,
-        consentTextVersion: 'kyc-notice-v1',
+        channel: 'IN_PERSON',
       })
       .expect(201);
     const declinedConsent = declined.body as ConsentRecordBody;
@@ -231,7 +269,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         insuredPersonId: insuredPerson.id,
         purpose: 'UNDERWRITING',
         granted: true,
-        consentTextVersion: 'underwriting-notice-v1',
+        channel: 'IN_PERSON',
       })
       .expect(201);
     const ipConsentId = (ipGrant.body as ConsentRecordBody).id;
@@ -329,6 +367,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
 
   it('captures consent for a Lead (touchpoint #1, lead capture) — the third owner kind that pre-dates a Customer row', async () => {
     const app = await boot();
+    await ensurePublishedConsentText();
     const sales = await makeUser(
       app,
       'consent-lead-sales',
@@ -342,7 +381,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         fullName: 'Consent-Lead E2E',
         source: 'referral',
         marketingConsentGranted: false,
-        consentTextVersion: 'privacy-notice-v1.2',
+        channel: 'IN_PERSON',
       })
       .expect(201);
     const leadId = (leadRes.body as { id: string }).id;
@@ -356,7 +395,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         customerId: '11111111-1111-4111-8111-111111111111',
         purpose: 'MARKETING',
         granted: true,
-        consentTextVersion: 'v1',
+        channel: 'IN_PERSON',
       })
       .expect(422);
 
@@ -368,7 +407,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         leadId: '11111111-1111-4111-8111-111111111111',
         purpose: 'MARKETING',
         granted: true,
-        consentTextVersion: 'v1',
+        channel: 'IN_PERSON',
       })
       .expect(404);
 
@@ -382,7 +421,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         leadId,
         purpose: 'UNDERWRITING',
         granted: true,
-        consentTextVersion: 'underwriting-notice-v1',
+        channel: 'IN_PERSON',
       })
       .expect(201);
     const leadConsent = created.body as ConsentRecordBody;

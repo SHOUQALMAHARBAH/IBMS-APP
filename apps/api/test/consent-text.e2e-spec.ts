@@ -4,6 +4,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { rawPrisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { createUserInOrganization } from './utils/provider-user';
 
 /**
  * 🔴 OWNER DECISION 189 — THE OFFICE'S OWN CONSENT TEXT, ON THE WIRE AND ON REAL ROWS.
@@ -53,7 +54,11 @@ afterAll(async () => {
    * itself the behaviour being relied on.
    */
   await rawPrisma.consentRecord.deleteMany({
-    where: { consentTextVersion: { startsWith: `v` }, customerId: null, leadId: null },
+    where: {
+      consentTextVersion: { startsWith: `v` },
+      customerId: null,
+      leadId: null,
+    },
   });
   await rawPrisma.$executeRawUnsafe(
     'ALTER TABLE "ConsentTextVersion" DISABLE TRIGGER "ConsentTextVersion_is_not_deletable"',
@@ -64,6 +69,29 @@ afterAll(async () => {
   await rawPrisma.$executeRawUnsafe(
     'ALTER TABLE "ConsentTextVersion" ENABLE TRIGGER "ConsentTextVersion_is_not_deletable"',
   );
+
+  /*
+   * ⛔ AND THE SPEC-OWNED ROLE GOES TOO, grants first — `RolePermission` points at it. Swept by a
+   * CONSTANT name, so a crashed run leaves something the next run can find and remove rather than
+   * a role nothing will ever match.
+   *
+   * ⚠️ `deleteMany` and not `findFirstOrThrow`: a teardown that throws because the thing it is
+   * tidying was never created is message 66 §76's defect in its smallest form.
+   */
+  const specRoles = await rawPrisma.role.findMany({
+    where: { name: SPEC_ROLE_NAME },
+    select: { id: true },
+  });
+  if (specRoles.length > 0) {
+    const roleIds = specRoles.map((r) => r.id);
+    await rawPrisma.userRoleAssignment.deleteMany({
+      where: { roleId: { in: roleIds } },
+    });
+    await rawPrisma.rolePermission.deleteMany({
+      where: { roleId: { in: roleIds } },
+    });
+    await rawPrisma.role.deleteMany({ where: { id: { in: roleIds } } });
+  }
 }, 300_000);
 
 describe('owner decision 189 — the consent text over HTTP', () => {
@@ -77,7 +105,10 @@ describe('owner decision 189 — the consent text over HTTP', () => {
      * change and this test keeps holding, which is the whole point of the code travelling.
      */
     const target = app as INestApplication<App>;
-    const actor = await signUp('consent-text-none', 'DATA_PROTECTION_OFFICER');
+    const actor = await actorOnRole(
+      'consent-text-none',
+      'DATA_PROTECTION_OFFICER',
+    );
 
     // Non-vacuity FIRST: this office really has published nothing.
     const before = (
@@ -85,7 +116,7 @@ describe('owner decision 189 — the consent text over HTTP', () => {
         .get('/consent-text')
         .set(bearer(actor.accessToken))
         .expect(200)
-    ).body as { inForce: unknown | null };
+    ).body as { inForce: unknown };
     expect(before.inForce).toBeNull();
 
     const res = await request(target.getHttpServer())
@@ -113,7 +144,10 @@ describe('owner decision 189 — the consent text over HTTP', () => {
      * gap. The «جديدة» mark and the bell are how an administrator learns the control exists.
      */
     const target = app as INestApplication<App>;
-    const actor = await signUp('consent-text-403', 'DATA_PROTECTION_OFFICER');
+    const actor = await actorOnRole(
+      'consent-text-403',
+      'DATA_PROTECTION_OFFICER',
+    );
 
     await request(target.getHttpServer())
       .post('/consent-text')
@@ -133,10 +167,14 @@ describe('owner decision 189 — the consent text over HTTP', () => {
      * once an office grants it — which is the normal course of decision 131.
      */
     const target = app as INestApplication<App>;
-    const actor = await signUp('consent-text-publish', 'DATA_PROTECTION_OFFICER');
-    await grantCode(actor.roleId, 'consent-text.publish');
-    // The session's cached permissions are resolved per request from the role, so the next call
-    // already carries it — asserted by the 201 below rather than assumed.
+    const role = await specOwnedPublisherRole();
+    const actor = await actorOnRoleId(
+      'consent-text-publish',
+      role.roleId,
+      role.organizationId,
+    );
+    // The grant is on the role BEFORE the session exists, and permissions resolve per request from
+    // the role — asserted by the 201 below rather than assumed.
 
     const first = (
       await request(target.getHttpServer())
@@ -243,27 +281,98 @@ describe('owner decision 189 — the consent text over HTTP', () => {
  * tenant-scoped test needs.
  * ------------------------------------------------------------------------------------------- */
 
-async function signUp(
+/*
+ * 🔴 THE ACTOR COMES FROM `createUserInOrganization`, AND MY FIRST VERSION OF THIS HELPER WAS
+ * WRONG IN THREE WAYS AT ONCE — CI step 29 found all three with one status code.
+ *
+ * It POSTed `/auth/signup` with `{ email, password, fullName, roleName }` and expected 201. The
+ * signup DTO has NO `roleName`, the global pipe runs `forbidNonWhitelisted`, so the answer was a
+ * **400** — and because every test in this file calls this helper, all three failed reporting
+ * «expected 201, got 400» and not one of them named the field. ⚠️ The other two faults were
+ * hidden behind it: the token was read off the SIGNUP response rather than a `/auth/login`, and
+ * there was no MFA enrolment at all — and `DATA_PROTECTION_OFFICER` is one of the three roles that
+ * ALWAYS step up and may not trust a device, so the fixture could not have produced a usable
+ * session even with the 400 fixed.
+ *
+ * ⟶ So it uses the shared helper, which creates the user, assigns the role BY ID, logs in and
+ *   enrols TOTP in the order those three things have to happen in. ⛔ Not a local copy of
+ *   `provider-office-state.e2e-spec.ts`'s sixty lines: a second copy of an MFA walk is a second
+ *   thing to fix the next time enrolment changes.
+ */
+async function actorOnRoleId(
+  label: string,
+  roleId: string,
+  organizationId: string,
+): Promise<{ accessToken: string; userId: string; roleId: string }> {
+  const target = app as INestApplication<App>;
+  const user = await createUserInOrganization(target, {
+    organizationId,
+    roleId,
+    label,
+  });
+  return { accessToken: user.accessToken, userId: user.userId, roleId };
+}
+
+async function actorOnRole(
   label: string,
   roleName: string,
 ): Promise<{ accessToken: string; userId: string; roleId: string }> {
-  const target = app as INestApplication<App>;
-  const email = `${label}.${Date.now()}@office.test`;
-  const password = 'Str0ng!Passw0rd#2026';
-  const res = await request(target.getHttpServer())
-    .post('/auth/signup')
-    .send({ email, password, fullName: label, roleName })
-    .expect(201);
-  const body = res.body as { accessToken: string; user: { id: string } };
+  /*
+   * ⚠️ THE ROLE CARRIES THE OFFICE, so both facts come from ONE read and cannot disagree.
+   * A `Role` is office-scoped (`docs/office-scoped-rbac.md`), so looking the organization up
+   * separately could pair a role with an office that does not hold it.
+   */
   const role = await rawPrisma.role.findFirstOrThrow({
     where: { name: roleName },
+    select: { id: true, organizationId: true },
+  });
+  return actorOnRoleId(label, role.id, role.organizationId);
+}
+
+/*
+ * ⛔ AND THE GRANTING TEST GETS ITS OWN ROLE, NEVER THE SEEDED ONE.
+ *
+ * db-test is CUMULATIVE. Granting `consent-text.publish` onto the seeded
+ * `DATA_PROTECTION_OFFICER` would persist, so on the NEXT run the test one case above — which
+ * asserts a DPO is refused the publish — would get a 201 and fail, and that failure would read as
+ * a seed regression rather than as this file's own leftover.
+ *
+ * ⚠️ THE NAME IS A CONSTANT, not timestamped: a timestamped role is one nothing will ever
+ * sweep (the `second-office.ts` lesson).
+ */
+const SPEC_ROLE_NAME = 'E2E_CONSENT_TEXT_PUBLISHER';
+
+async function specOwnedPublisherRole(): Promise<{
+  roleId: string;
+  organizationId: string;
+}> {
+  const dpo = await rawPrisma.role.findFirstOrThrow({
+    where: { name: 'DATA_PROTECTION_OFFICER' },
+    select: { organizationId: true },
+  });
+  const existing = await rawPrisma.role.findFirst({
+    where: { name: SPEC_ROLE_NAME, organizationId: dpo.organizationId },
     select: { id: true },
   });
-  return {
-    accessToken: body.accessToken,
-    userId: body.user.id,
-    roleId: role.id,
-  };
+  const roleId =
+    existing?.id ??
+    (
+      await rawPrisma.role.create({
+        data: {
+          name: SPEC_ROLE_NAME,
+          // ⚠️ BOTH DISPLAY NAMES ARE REQUIRED on `Role` and say what this row is, so a reader
+          // finding it in a database knows it is a leftover and not somebody's real role.
+          nameAr: 'دور اختبار — ناشر نصّ الموافقة',
+          nameEn: 'E2E fixture — consent text publisher',
+          organizationId: dpo.organizationId,
+        },
+        select: { id: true },
+      })
+    ).id;
+  // The publish code AND the read code: the test reads the series back on the same session.
+  await grantCode(roleId, 'consent.manage');
+  await grantCode(roleId, 'consent-text.publish');
+  return { roleId, organizationId: dpo.organizationId };
 }
 
 /** Grant one code to a role directly — the office's own act, done here without a screen. */

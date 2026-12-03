@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { rawPrisma } from './tenant-prisma';
 import { INSURER_DIRECTORY_COLUMNS } from '../src/repositories/insurer-directory.repository';
-import { PROVIDER_OFFICE_STATE_COLUMNS } from '../src/repositories/provider-office-state.repository';
+import {
+  DECLARED_ACT_PLATFORM_TOTAL_COLUMNS,
+  PROVIDER_OFFICE_STATE_COLUMNS,
+} from '../src/repositories/provider-office-state.repository';
 
 /**
  * The inventory of SECURITY DEFINER views, and what each one owes.
@@ -78,6 +81,19 @@ const SECURITY_DEFINER_VIEWS: Record<string, SecurityDefinerViewContract> = {
     columns: PROVIDER_OFFICE_STATE_COLUMNS,
     refusedWrite: 'DELETE FROM "ProviderOfficeState"',
     why: "The provider dashboard: every brokerage office's own STATE — licence, expiry, licensed branches with no business, user counts and the office's last activity. No customer, policy, premium or commission data and no personal data; `lastActivityAt` is an office-level MAX, never a person's sign-in. The disclosure it does create — office state visible to any office granted `provider.office-state.read` — is named in README § Known gaps, because this product has no platform-operator identity. See migration 20261116100000.",
+  },
+  /*
+   * 🔴 THE THIRD, and this registry caught it the same way it caught the second — by name, in
+   * CI step 29, after I had built the view's column boundary in three OTHER places (the
+   * migration's DO block, the repository's both-directions `pg_attribute` check, and an api e2e
+   * over the response body) and still not registered it here. ⚠️ That is twice now that the
+   * author of a `security_invoker = false` view checked everything except the one list the
+   * codebase keeps for exactly this.
+   */
+  DeclaredActPlatformTotal: {
+    columns: [...DECLARED_ACT_PLATFORM_TOTAL_COLUMNS],
+    refusedWrite: 'DELETE FROM "DeclaredActPlatformTotal"',
+    why: "Owner decision 173 row 22 — the platform-wide declared-act total the provider reads: three COUNTs over `DeclaredAct` across every office (declarations, distinct acts, distinct offices) and nothing else. It is RLS-exempt BY DESIGN, which is the whole reason it exists: the figure is a sum over offices and no office may be shown another's rows. ⛔ It names no office, identifies no row and carries no employee name or `reason` free text — «بلا أسماء ولا تفاصيل» — and the aggregate is what makes that structural rather than a filter somebody could drop. The route is PLATFORM-scoped and refuses a brokerage-office caller. See migration 20270102140000.",
   },
 };
 

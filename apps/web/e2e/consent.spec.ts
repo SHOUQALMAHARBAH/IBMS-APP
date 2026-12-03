@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { expectAbsentWithin } from "./support/anchored";
 
 const ME_BASE = {
   id: "user-1",
@@ -244,4 +245,48 @@ test("consent screen has no serious/critical accessibility violations @a11y", as
       (v) => v.impact === "serious" || v.impact === "critical",
     ),
   ).toEqual([]);
+});
+
+/*
+ * 🔴 A FAILED CONSENT-TEXT READ IS NOT «NOTHING IS PUBLISHED».
+ *
+ * ⚠️ THIS TEST EXISTS BECAUSE NOTHING ASSERTED THE BRANCH, which is why the defect shipped:
+ * `/consent` captured the load-error sentence into state and rendered `ConsentTextShown`
+ * regardless, so a 500 on the text read drew the «your office has not published one» wording.
+ * That is a FALSE STATEMENT ABOUT THE OFFICE — an officer would go and ask an administrator to
+ * publish a text that already exists — and the Grant button is inert in both states, so nothing
+ * else on the screen contradicts it. eslint named the captured sentence as assigned-and-never-read;
+ * this is the assertion that keeps it rendered.
+ *
+ * ⛔ BOTH DIRECTIONS, because the whole point is that the two states are told apart: the
+ * load-error sentence present AND the not-published sentence absent.
+ */
+test("a failed consent-text read shows the load error, not the never-published sentence", async ({
+  page,
+}) => {
+  await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
+  await mockConsentRecords(page);
+  // AFTER `mockConsentRecords`, deliberately: Playwright prefers the LAST registered matching
+  // handler, so this overrides its 200 with the failure this test is about.
+  await page.route("http://localhost:4000/consent-text", (route) =>
+    route.fulfill({ status: 500, json: { message: "no" } }),
+  );
+
+  await page.goto("/consent");
+  await expect(
+    page.getByRole("heading", { name: "Consent management" }),
+  ).toBeVisible();
+
+  /*
+   * ⚠️ HER #32, NOT THE SCREEN'S OWN KEY — measured rather than assumed. A 500 is an
+   * `ApiError`, so `refusalSentence` answers it and `actionErrorText`'s `fallbackKey`
+   * (`consentTextLoadError`) is reached only for a non-`ApiError`. The assertion that matters is
+   * that A SENTENCE ABOUT A FAILED READ renders where the never-published sentence used to.
+   */
+  await expect(
+    page.getByText("Something went wrong", { exact: false }),
+  ).toBeVisible();
+  await expectAbsentWithin(page.locator("[data-consent-capture]"), (scope) =>
+    scope.getByText("has not published a consent text yet", { exact: false }),
+  );
 });

@@ -383,16 +383,16 @@ export class EndorsementService {
     }
 
     const created = await this.endorsements.create({
-    /*
-     * 🔴 OWNER DECISION 124 — THE BRANCH THIS RECORD IS ISSUED FROM, stamped here and frozen by
-     * `transaction_branch_stamp_is_frozen`. Owner decision 173 row 23 prints it.
-     *
-     * ⚠️ NULL IS A REAL AND CURRENTLY UNIVERSAL ANSWER: measured on dev, 0 of 41 employees carry
-     * a branch. Her criterion 3 permits «يُرفَض أو يُسجَّل ناقصاً صريحاً» and refusing would stop
-     * every issuance in the product, so it is recorded absent and the screen says so. ⛔ And never
-     * a default — «ولا يُكتَب فرعٌ افتراضيٌّ من عندِ النظام».
-     */
-    branchId: await this.branchStamp.forActor(actor.id),
+      /*
+       * 🔴 OWNER DECISION 124 — THE BRANCH THIS RECORD IS ISSUED FROM, stamped here and frozen by
+       * `transaction_branch_stamp_is_frozen`. Owner decision 173 row 23 prints it.
+       *
+       * ⚠️ NULL IS A REAL AND CURRENTLY UNIVERSAL ANSWER: measured on dev, 0 of 41 employees carry
+       * a branch. Her criterion 3 permits «يُرفَض أو يُسجَّل ناقصاً صريحاً» and refusing would stop
+       * every issuance in the product, so it is recorded absent and the screen says so. ⛔ And never
+       * a default — «ولا يُكتَب فرعٌ افتراضيٌّ من عندِ النظام».
+       */
+      branchId: await this.branchStamp.forActor(actor.id),
       policyId,
       type: dto.type,
       changeType: dto.changeType,

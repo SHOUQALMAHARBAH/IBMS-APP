@@ -134,7 +134,6 @@ export default function UpSellRecommendationDetailPage() {
             customerId={recommendation.customerId}
             purpose="MARKETING"
             label={t('upsdConsent')}
-            defaultConsentTextVersion="privacy-notice-v1.2"
           />
           <PrivacyNoticeDisplay
             touchpoint="renewal_cross_sell"

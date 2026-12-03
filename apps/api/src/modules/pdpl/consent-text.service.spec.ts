@@ -124,9 +124,9 @@ describe('ConsentTextService — owner decision 189', () => {
         versionNumber: 3,
       },
     });
-    await expect(service.publish({ ...SECTIONS }, ACTOR)).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
+    await expect(
+      service.publish({ ...SECTIONS }, ACTOR),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
     expect(repo.publish).not.toHaveBeenCalled();
   });
 
@@ -147,7 +147,10 @@ describe('ConsentTextService — owner decision 189', () => {
       },
     });
     await service.publish(
-      { ...SECTIONS, sharingPartiesAr: 'شركات التأمين المرشَّحة ومعيد التأمين' },
+      {
+        ...SECTIONS,
+        sharingPartiesAr: 'شركات التأمين المرشَّحة ومعيد التأمين',
+      },
       ACTOR,
     );
     expect(repo.publish).toHaveBeenCalledTimes(1);
@@ -219,7 +222,9 @@ describe('ConsentTextService — owner decision 189', () => {
     );
   });
 
-  it('⛔ and the service offers no way to edit or remove a version', async () => {
+  // ⚠️ NOT `async`: this test reads the METHOD LIST and awaits nothing, and
+  // `require-await` is an error here. An absence-of-mechanism assertion has no call to make.
+  it('⛔ and the service offers no way to edit or remove a version', () => {
     /*
      * ASSERTED AS THE ABSENCE OF A MECHANISM, which is her ruling 3's own shape: «الإصدار القديم لا
      * يُعدَّل ولا يُحذَف». A reader asking whether a published consent text can be rewritten should

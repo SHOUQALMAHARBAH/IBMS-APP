@@ -445,7 +445,6 @@ export default function OpportunityDetailPage() {
             customerId={opportunity.customerId}
             purpose="CLAIMS"
             label={t('oppClaimsConsentLabel')}
-            defaultConsentTextVersion="claims-notice-v1"
           />
 
           <ClaimSection

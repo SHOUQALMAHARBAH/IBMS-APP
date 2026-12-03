@@ -1,12 +1,10 @@
-import {
-  IsBoolean,
-  IsIn,
-  IsOptional,
-  IsString,
-  IsUUID,
-  MaxLength,
-  MinLength,
-} from 'class-validator';
+/*
+ * ⚠️ `IsString`, `MinLength` AND `MaxLength` ARE GONE WITH THE FIELD THEY VALIDATED — owner
+ * decision 189 removed `consentTextVersion` from this DTO, and it was the only string here with a
+ * length to police. CI step 7 named all three; ⛔ they are removed rather than kept against a
+ * future field, because an import list is a claim about what this DTO validates.
+ */
+import { IsBoolean, IsIn, IsOptional, IsUUID } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { ConsentChannel, ConsentPurpose } from '@ibms/db';
 import { emptyStringToUndefined } from '../../../common/dto.util';

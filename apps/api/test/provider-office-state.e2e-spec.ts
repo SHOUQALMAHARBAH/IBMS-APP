@@ -754,7 +754,18 @@ describe('Provider dashboard — the provider-only boundary', () => {
     expect(
       views.map((v) => v.relname),
       'the set of SECURITY DEFINER views changed. Each one reads PAST row-level security, so a new member is a new cross-office channel: declare it in `security-definer-views.e2e-spec.ts`, argue for its column list, and then change this assertion deliberately.',
-    ).toEqual(['InsurerDirectory', 'ProviderOfficeState']);
+      /*
+       * ✅ CHANGED DELIBERATELY, which is what the message one line up asks for. `DeclaredActPlatformTotal`
+       * is owner decision 173 row 22's platform total — declared in `security-definer-views.e2e-spec.ts`
+       * with its three-column list and its refused write, and RLS-exempt by design because the figure
+       * is a sum ACROSS offices. ⚠️ Sorted, because the query orders by `relname`:
+       * `DeclaredActPlatformTotal` sorts FIRST, so appending it would have failed on order alone.
+       */
+    ).toEqual([
+      'DeclaredActPlatformTotal',
+      'InsurerDirectory',
+      'ProviderOfficeState',
+    ]);
 
     /*
      * And the application-layer complement: the only sanctioned ways to run a query WITHOUT tenant
@@ -901,7 +912,11 @@ describe('Provider declared-act total (e2e) — owner decision 173 row 22', () =
      * added to the view or to the repository's select list — and `db:divergence` cannot see a view
      * at all, so this and the migration's DO block are the only two things watching.
      */
-    expect(Object.keys(body).sort()).toEqual(['acts', 'declarations', 'offices']);
+    expect(Object.keys(body).sort()).toEqual([
+      'acts',
+      'declarations',
+      'offices',
+    ]);
     expect(typeof body.declarations).toBe('number');
     expect(typeof body.acts).toBe('number');
     expect(typeof body.offices).toBe('number');
@@ -945,16 +960,80 @@ describe('Provider declared-act total (e2e) — owner decision 173 row 22', () =
      */
     const officeAdmin = await signUp('office-dat', 'OFFICE_ADMINISTRATOR');
 
-    const res = await request(target.getHttpServer())
-      .get('/provider/offices/declared-act-total')
+    /*
+     * 🔴 THE CODE IS GRANTED, AND CI STEP 29 IS WHY. My first version signed an office
+     * administrator in and asserted the 403 — and that reader HOLDS NOTHING, so
+     * `PermissionsGuard` refused first with the generic «You do not hold a permission required…»
+     * and `assertCallerIsThePlatformOperator` never ran. The assertion failed on the message, which
+     * is the gentler failure: it told me the test was proving the PERMISSION gate, which is
+     * trivially true, rather than the caller-type lock its own title and comment claim.
+     *
+     * ⚠️ WRITTEN STRAIGHT INTO `RolePermission`, which is exactly the scenario the comment above
+     * describes («a row written directly into the database»). The role-save path REFUSES this
+     * grant — the test 100 lines up proves that — so the only way to reach the read-time check is
+     * to bypass the write-time one, and that is the hole this test exists to close.
+     *
+     * ⛔ ON A SPEC-OWNED ROLE, never the seeded `OFFICE_ADMINISTRATOR`: db-test is CUMULATIVE, so
+     * a platform code left on a seeded office role would persist into every later run of every
+     * other spec. Created and removed through the API, the precedent one test up.
+     */
+    const roleName = `E2E_DAT_CALLER_TYPE_${Date.now()}`;
+    const created = await request(target.getHttpServer())
+      .post('/rbac/roles')
       .set(bearer(officeAdmin.accessToken))
-      .expect(403);
+      .send({
+        name: roleName,
+        nameAr: 'دور اختبار نوع المتصل',
+        nameEn: 'Caller-type test role',
+        permissionCodes: ['claim.read'],
+      })
+      .expect(201);
+    const roleId = (created.body as { id: string }).id;
 
-    const message = (res.body as { message?: string }).message ?? '';
-    // It says WHY, and says that a grant is not the remedy — the same sentence the office list
-    // gives, because it is literally the same helper now.
-    expect(message).toContain('platform operator');
-    expect(message).toContain('PLATFORM-scoped');
+    try {
+      const code = await rawPrisma.permission.findFirstOrThrow({
+        where: { code: 'provider.office-state.read' },
+        select: { id: true },
+      });
+      await rawPrisma.rolePermission.create({
+        data: { roleId, permissionId: code.id },
+      });
+      /*
+       * ⚠️ THE OFFICE IS READ OFF THE USER, because this spec's `signUp` returns only the token
+       * and the id — and `rawPrisma` is UNSCOPED, so `organizationId` has no session default to
+       * fall back on and must be supplied. Reading it from the row that already has it is the one
+       * form that cannot pair a user with the wrong office.
+       */
+      const actorRow = await rawPrisma.user.findUniqueOrThrow({
+        where: { id: officeAdmin.userId },
+        select: { organizationId: true },
+      });
+      await rawPrisma.userRoleAssignment.create({
+        data: {
+          organizationId: actorRow.organizationId,
+          userId: officeAdmin.userId,
+          roleId,
+        },
+      });
+
+      const res = await request(target.getHttpServer())
+        .get('/provider/offices/declared-act-total')
+        .set(bearer(officeAdmin.accessToken))
+        .expect(403);
+
+      const message = (res.body as { message?: string }).message ?? '';
+      // It says WHY, and says that a grant is not the remedy — the same sentence the office list
+      // gives, because it is literally the same helper now. ⚠️ And THIS is the assertion that
+      // separates the two gates: the permission guard's generic sentence contains neither phrase.
+      expect(message).toContain('platform operator');
+      expect(message).toContain('PLATFORM-scoped');
+    } finally {
+      await rawPrisma.userRoleAssignment.deleteMany({ where: { roleId } });
+      await rawPrisma.rolePermission.deleteMany({ where: { roleId } });
+      await request(target.getHttpServer())
+        .delete(`/rbac/roles/${roleId}`)
+        .set(bearer(officeAdmin.accessToken));
+    }
   }, 300_000);
 
   it('⛔ and the app role cannot read the underlying rows directly — the view IS the boundary', async () => {

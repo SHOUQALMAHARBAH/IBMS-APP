@@ -391,7 +391,8 @@ export class BrokerLicenseService {
      * `standing()` and a second read for the branch names would read the acts at two instants; the
      * gate's own `standingAndSuspensionState` answers both from one. See its header.
      */
-    const { standing, branches } = await this.licenseGate.standingAndSuspensionState(now);
+    const { standing, branches } =
+      await this.licenseGate.standingAndSuspensionState(now);
     return {
       current: current ? deriveBrokerLicenseView(current, now, figures) : null,
       terms: terms.map((t) => deriveBrokerLicenseView(t, now, figures)),

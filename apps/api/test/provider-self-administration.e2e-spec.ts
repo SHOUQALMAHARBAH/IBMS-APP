@@ -377,8 +377,21 @@ describe('the authorised mailbox widening — the sets, by name', () => {
      * ⛔ So the two codes of 2026-12-02 are a matched pair for this pin's purpose: one OFFICE code
      * that moves this figure alone, and one PLATFORM code that moves this figure AND the
      * provider's. A single total could not have told them apart, which is why there are two.
+     *
+     * ⚠️ AND 239 -> 240 ON 2026-12-03 — ONE code, owner decision 189 ruling 4's
+     * `consent-text.publish` («نصّ الموافقة يكتبه كل مكتب»). ⛔ An OFFICE code, held by NO role
+     * anywhere — so it moves THIS figure and ⛔ not `route-role-reach`'s provider pin, which stays
+     * at 15: the same OFFICE/PLATFORM distinction the two paragraphs above draw, arriving a third
+     * time and checked rather than assumed.
+     *
+     * 🔴 AND CI STEP 29 IS WHY THIS LINE IS CORRECT RATHER THAN THE BRANCH BEING RED TWICE.
+     * `scripts/from-empty.sh`'s own catalogue pin was moved 239 -> 240 in the commit that minted
+     * the code, and THIS one was not — the recorded «fixing the pin that failed is how a second
+     * red run happens» lesson, which this file's own paragraphs had already described. The two
+     * pins ask different questions (that one reads what a database reaches FROM NOTHING, this one
+     * reads the seeded catalogue), so moving one says nothing about the other.
      */
-    expect(total).toBe(239);
+    expect(total).toBe(240);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {

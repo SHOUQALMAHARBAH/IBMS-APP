@@ -88,6 +88,23 @@ export interface ProviderOfficeStateRow {
  * Kept as one list used for BOTH, so "what we select" and "what we checked" cannot diverge — which
  * they would the first time somebody added a column to one of two lists.
  */
+/**
+ * 🔴 OWNER DECISION 173 ROW 22 — the platform declared-act total's COMPLETE column set.
+ *
+ * ⚠️ EXPORTED, and that is the fix for a real gap CI step 29 found: this list was an inline
+ * array inside `assertDeclaredActTotalShape`, so `security-definer-views.e2e-spec.ts` — the one
+ * registry this codebase keeps of relations that read PAST row-level security — had nothing to
+ * import and the view went undeclared. Its sibling one screen over carries the same note for the
+ * same reason: one list used for BOTH, so «what we select» and «what we checked» cannot diverge.
+ *
+ * ⛔ Three COUNTs and nothing else: «بلا أسماء ولا تفاصيل».
+ */
+export const DECLARED_ACT_PLATFORM_TOTAL_COLUMNS = [
+  'declarations',
+  'acts',
+  'offices',
+] as const;
+
 export const PROVIDER_OFFICE_STATE_COLUMNS = [
   'organizationId',
   'legalName',
@@ -270,7 +287,7 @@ export class ProviderOfficeStateRepository {
       `,
     );
     const actual = [...rows.map((r) => r.attname)].sort();
-    const declared = ['acts', 'declarations', 'offices'];
+    const declared = [...DECLARED_ACT_PLATFORM_TOTAL_COLUMNS].sort();
     if (actual.join(',') !== declared.join(',')) {
       throw new Error(
         'DeclaredActPlatformTotal: the view and this repository disagree about its columns. ' +

@@ -111,7 +111,16 @@ export default function ConsentTextPage() {
 
   useEffect(() => {
     if (!user) return;
-    void load();
+    /*
+     * ⚠️ THE ASYNC IIFE IS THE HOUSE FORM FOR AN EFFECT-BODY LOAD and the reason is
+     * `react-hooks/set-state-in-effect`, which is an ERROR here: it refuses a direct call to an
+     * async `useCallback` that sets state, without modelling the `await` that precedes every
+     * setState in `load`. The 100 screens that load in an effect all wrap it this way —
+     * ⛔ not an `eslint-disable`, and ⛔ not a rule config change.
+     */
+    void (async () => {
+      await load();
+    })();
   }, [user, load]);
 
   async function publish(ev: React.FormEvent) {

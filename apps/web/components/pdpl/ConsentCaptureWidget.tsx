@@ -38,7 +38,6 @@ interface Props {
    * `createConsentRecord`, so a loose prop here is a loose write. */
   purpose: ConsentPurpose;
   label: string;
-  defaultConsentTextVersion: string;
   customerId?: string;
   insuredPersonId?: string;
 }
@@ -46,7 +45,6 @@ interface Props {
 export function ConsentCaptureWidget({
   purpose,
   label,
-  defaultConsentTextVersion,
   customerId,
   insuredPersonId,
 }: Props) {

@@ -443,7 +443,6 @@ export default function RfqDetailPage() {
             customerId={rfq.opportunity.customerId}
             purpose="SHARING_WITH_INSURER"
             label={t('rfqConsentLabel')}
-            defaultConsentTextVersion="market-placement-notice-v1"
           />
           <PrivacyNoticeDisplay
             touchpoint="rfq_market_placement"
