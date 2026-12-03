@@ -53,13 +53,32 @@ afterAll(async () => {
    * a version a consent points at cannot be removed while that consent exists. That ordering is
    * itself the behaviour being relied on.
    */
-  await rawPrisma.consentRecord.deleteMany({
-    where: {
-      consentTextVersion: { startsWith: `v` },
-      customerId: null,
-      leadId: null,
-    },
+  /*
+   * 🔴 BY THE RELATION, AND THE OLD FILTER WAS A CASUALTY OF THE DEFECT THIS FILE FOUND.
+   *
+   * It read `{ consentTextVersion: { startsWith: 'v' }, customerId: null, leadId: null }` — and
+   * the capture in the third test sends a REAL `customerId`, so that filter matched nothing. It
+   * nevertheless passed for as long as `ConsentRecordRepository.create` was dropping
+   * `consentTextVersionId`: with the column NULL nothing referenced the version, so the `DELETE`
+   * below succeeded against a row no consent pointed at. The moment the write was fixed, the
+   * RESTRICT foreign key refused the teardown — CI step 29, `23001`.
+   *
+   * ⚠️ WHICH IS THIS SPEC'S OWN ASSERTION ARRIVING IN THE TEARDOWN: the case below proves the
+   * version «cannot now be removed even with the trigger off». The guard worked against its author,
+   * which is the argument for the FK rather than a service rule.
+   *
+   * ⟶ So the records are cleared BY THE RELATION — whatever owner they carry — and the version
+   *   ids are read first, because once the versions are gone there is nothing to match on.
+   */
+  const probeVersions = await rawPrisma.consentTextVersion.findMany({
+    where: { purposeAr: { startsWith: PROBE_PREFIX } },
+    select: { id: true },
   });
+  if (probeVersions.length > 0) {
+    await rawPrisma.consentRecord.deleteMany({
+      where: { consentTextVersionId: { in: probeVersions.map((v) => v.id) } },
+    });
+  }
   await rawPrisma.$executeRawUnsafe(
     'ALTER TABLE "ConsentTextVersion" DISABLE TRIGGER "ConsentTextVersion_is_not_deletable"',
   );
@@ -266,9 +285,15 @@ describe('owner decision 189 — the consent text over HTTP', () => {
     await rawPrisma.$executeRawUnsafe(
       'ALTER TABLE "ConsentTextVersion" DISABLE TRIGGER "ConsentTextVersion_is_not_deletable"',
     );
+    /*
+     * ⚠️ THE CONSTRAINT IS NAMED, because a bare `rejects.toThrow()` would pass on the TRIGGER's
+     * own message if the `DISABLE` above had silently not applied — and this case exists to prove
+     * the SECOND layer, not the first. A test that can pass for the wrong reason proves the wrong
+     * thing.
+     */
     await expect(
       rawPrisma.consentTextVersion.delete({ where: { id: second.id } }),
-    ).rejects.toThrow();
+    ).rejects.toThrow(/ConsentRecord_consentTextVersionId_fkey/);
     await rawPrisma.$executeRawUnsafe(
       'ALTER TABLE "ConsentTextVersion" ENABLE TRIGGER "ConsentTextVersion_is_not_deletable"',
     );
