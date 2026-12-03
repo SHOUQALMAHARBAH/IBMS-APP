@@ -92,6 +92,25 @@ export class ConsentRecordRepository {
         isMarketing: input.isMarketing,
         granted: input.granted,
         consentTextVersion: input.consentTextVersion,
+        /*
+         * 🔴 THESE THREE WERE DECLARED ABOVE AND NOT WRITTEN HERE, AND CI STEP 29 IS THE ONLY
+         * THING THAT COULD HAVE SAID SO.
+         *
+         * The input type required all three and the paragraph above argues for why — and this
+         * `data` block named NONE of them, so every new consent stored `consentTextVersionId`,
+         * `channel` and `capturedByUserId` as NULL: the three facts owner decision 189 ruling 1
+         * exists to record, absent, on a row indistinguishable from the 82 that predate the build.
+         *
+         * ⚠️ NOTHING LOCAL COULD SEE IT. `tsc` ignores an input property no one reads, the
+         * service's unit tests mock this repository and therefore assert only what the SERVICE
+         * passed, and Prisma silently accepts a `data` object missing optional columns. ⛔ The
+         * same defect class as `endorsement.repository.ts`'s `toColumns`, which dropped
+         * `issuedUnderStudyLicenseId` for as long as that column existed — TWICE in one batch,
+         * which is why `consent-record.repository.spec.ts` now asserts the `data` object itself.
+         */
+        consentTextVersionId: input.consentTextVersionId,
+        channel: input.channel,
+        capturedByUserId: input.capturedByUserId,
         grantedAt: input.grantedAt,
       },
     });
