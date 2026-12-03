@@ -27,14 +27,30 @@ export const consentTextPanelStyle: CSSProperties = {
 export const consentSectionHeadingStyle: CSSProperties = {
   margin: 0,
   fontWeight: 600,
-  color: 'var(--ink-body)',
+  /*
+   * 🔴 `--ink-primary`, AND THE TOKEN THIS SAID FIRST DOES NOT EXIST. `--ink-body` is not one
+   * of the 93 `globals.css` declares, and a BARE `var()` on an undeclared property drops the WHOLE
+   * declaration — so these sections rendered with NO COLOUR AT ALL, in both themes, and nothing on
+   * the screen could say why. `check:css-properties` named all four sites; the recorded class is
+   * message 66 §65's `--space-6`.
+   *
+   * ⛔ Pointed at an existing token rather than declaring a new one: a token is a design decision
+   * and `docs/design-system/` defines no body ink. A HEADING is strong text, so `--ink-primary`.
+   */
+  color: 'var(--ink-primary)',
 };
 
 export const consentSectionBodyStyle: CSSProperties = {
   margin: 0,
   /* Prose an office wrote, so line breaks it typed are kept. */
   whiteSpace: 'pre-wrap',
-  color: 'var(--ink-body)',
+  /*
+   * `--ink-primary`, and ON PURPOSE rather than the `--ink-secondary` most body text takes: this is
+   * the text a customer is consenting TO. Muting the one thing on the screen the customer has to
+   * read is wrong on its own terms, which is the argument decision 182 ruling 4 made one screen
+   * over when `/opportunities/[id]`'s status line lost its `opacity`.
+   */
+  color: 'var(--ink-primary)',
 };
 
 /** A box and its own words on one line, with the words able to wrap beside the control. */
@@ -88,5 +104,10 @@ export const consentEditorTextareaStyle: CSSProperties = {
  */
 export const ageingFromWhenStyle: CSSProperties = {
   margin: '0 0 var(--space-2)',
-  color: 'var(--ink-body)',
+  /*
+   * `--ink-secondary`, MEASURED: an explanatory line above a table is what 219 of this product's
+   * colour declarations are, against 29 for `--ink-primary`. ⛔ Not `--ink-body`, which nobody
+   * declares — see `consentSectionHeadingStyle` above for what that did.
+   */
+  color: 'var(--ink-secondary)',
 };

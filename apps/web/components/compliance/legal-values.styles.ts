@@ -119,5 +119,12 @@ export const providerAggregateHeadingStyle: CSSProperties = {
  */
 export const issuedFromBranchStyle: CSSProperties = {
   margin: '0.25rem 0',
-  color: 'var(--ink-body)',
+  /*
+   * `--ink-secondary`, MEASURED from the screen rather than chosen: this line sits immediately
+   * before `profileGridStyle` on the record head, and that head's own text colour is
+   * `--ink-secondary` (`prospect.styles.ts:19`) — as are the two other declarations in this file.
+   * ⛔ Not `--ink-body`: `globals.css` declares no such property, so the bare `var()` dropped the
+   * whole declaration and the branch line rendered with no colour in either theme.
+   */
+  color: 'var(--ink-secondary)',
 };
