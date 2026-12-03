@@ -17,7 +17,7 @@ export const INSURERS = {
     insuranceLineCategoryLife: 'حياة',
     lineAdminIntro:
       'المفردات التي تُصنَّف بها الأعمال. القائمة القياسية منشورة على مستوى المنصة، ' +
-      'ويمكن لمكتبك أن يضيف فرعاً لا تغطيه — والإضافات وحدها قابلة للتصحيح من هنا.',
+      'ويمكن لمكتبك أن يضيف فرع تأمين لا تغطيه — والإضافات وحدها قابلة للتصحيح من هنا.',
     lineAdminStandard: 'قياسي',
     lineAdminOwn: 'إضافة هذا المكتب',
     lineAdminColName: 'الاسم',
@@ -29,17 +29,17 @@ export const INSURERS = {
     lineAdminNameAr: 'الاسم بالعربية',
     lineAdminCategory: 'الفئة',
     lineAdminBothNamesNote:
-      'الاسمان مطلوبان: العربية هي اللغة الأساسية لهذا النظام، واسم الفرع يظهر في ' +
+      'الاسمان مطلوبان: العربية هي اللغة الأساسية لهذا النظام، واسم فرع التأمين يظهر في ' +
       'مستندات يقرأها العميل.',
     lineAdminNoCodeNote:
-      'لا يمكن للمكتب إنشاء رمز للفرع: الرمز مُعرِّف على مستوى المنصة، ولو أنشأ ' +
+      'لا يمكن للمكتب إنشاء رمز لفرع التأمين: الرمز مُعرِّف على مستوى المنصة، ولو أنشأ ' +
       'مكتبان الرمز نفسه لمعنيين مختلفين لأصبح كل تقرير يجمع حسب الرمز خاطئاً.',
     lineAdminAdd: 'إضافة',
     lineAdminEdit: 'تصحيح',
     lineAdminSave: 'حفظ',
     lineAdminCancel: 'إلغاء',
-    lineAdminStandardLocked: 'فرع قياسي — لا يُصحَّح من هنا',
-    lineAdminAddError: 'تعذّرت إضافة الفرع.',
+    lineAdminStandardLocked: 'فرع تأمين قياسي — لا يُصحَّح من هنا',
+    lineAdminAddError: 'تعذّرت إضافة فرع التأمين.',
     lineAdminSaveError: 'تعذّر حفظ التصحيح.',
     lineAdminLoadError: 'تعذّر تحميل فروع التأمين — حاول مرة أخرى.',
     lineAdminRefusalAct: 'إضافة فرع تأمين',

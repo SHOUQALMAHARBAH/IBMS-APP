@@ -27,6 +27,8 @@ import { formatDate, formatMoney, formatNumber } from '../../../lib/i18n/format'
 import type { Language, TranslationKey } from '../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { ageingFromWhenStyle } from '../../../components/compliance/consent.styles';
+import { translatePlural } from '../../../lib/i18n/plurals';
 
 /**
  * THE OLDEST OUTSTANDING INVOICE, IN THE SIBLING SCREEN'S OWN TREATMENT.
@@ -52,7 +54,23 @@ function oldest(
   t: (key: TranslationKey) => string,
 ): string {
   if (daysOverdue > 0) {
-    return `${formatNumber(daysOverdue, language)}d ${t('statusOverdue')}`;
+    /*
+     * 🔴 CLOSURE B ITEM 27 — THE BARE `d` WAS ENGLISH, AND IT IS THE ONE `hardcoded-ui-english.py`
+     * CANNOT SEE.
+     *
+     * The comment above this function says so in its own words: «its template-literal pattern needs
+     * TWO words and each of these has one». So a single Latin letter stood for «day» on an
+     * Arabic-first screen, and no gate reported it.
+     *
+     * ⟶ `translatePlural` with `secCfgUnitDays`, which ships ALL SIX CLDR forms — Arabic selects
+     *   between «يوم واحد / يومان / ٥ أيام / ٢٠ يوماً» and a `{n} يوم` template is wrong for most
+     *   counts. That key is the recorded house answer and is already rendered by `/leads`.
+     *
+     * ⛔ AND `statusOverdue` STAYS BESIDE IT: the unit says «days» and her decision-55 marker says
+     * the deadline has passed. Replacing the pair with one sentence would need a new ratified
+     * string for a meaning two shipped ones already carry between them.
+     */
+    return `${translatePlural(language, 'secCfgUnitDays', daysOverdue)} ${t('statusOverdue')}`;
   }
   if (dueDate) return formatDate(dueDate, language);
   return '—';
@@ -125,7 +143,19 @@ export default function ClientAccountingPage() {
         data.rows.length === 0 ? (
           <EmptyState title={t('caNone')} />
         ) : (
-          <Table>
+          <>
+            {/*
+              🔴 OWNER DECISION 146 RULING 7 — «جملة تحت جدول أعمار الذمم (من تاريخ استحقاق
+              الفاتورة)», her words sliced from the annex §٨.
+              ⚠️ ABOVE the table rather than below it, which is the one departure and is stated: an
+              ageing column reads as «30 days» and the reader needs to know from WHEN before they
+              read the number, not after. Her word is «تحت» and this is the engineer's judgement
+              about placement rather than about the sentence — hers to reverse.
+            */}
+            <p style={ageingFromWhenStyle} data-ageing-from-when="">
+              {t('caAgeingFromWhen')}
+            </p>
+            <Table>
             <thead>
               <tr>
                 <Th>{t('caColClient')}</Th>
@@ -179,6 +209,7 @@ export default function ClientAccountingPage() {
               </Tr>
             </tbody>
           </Table>
+          </>
         )
       ) : loadError ? null : (
         <SkeletonList rows={4} label={t('caLoading')} />

@@ -259,7 +259,15 @@ say "asserting the structure"
 #                                        which is why the PLATFORM-scoped count below DOES move
 #                                        this time — the opposite of `customer.owner.transfer`
 #                                        above, and the reason these two pins are separate.
-check "permission codes seeded" 239 \
+# ⚠️ AND 239 -> 240 ON 2026-12-03 — owner decision 189 ruling 4's `consent-text.publish`, the code
+#   that lets an office write its own consent text. ⛔ `scope: 'OFFICE'` and no roles, so the
+#   PLATFORM pin below stays at 7 while this one moves: the two figures answer different questions,
+#   and a batch that moved both would be adding a platform code rather than an office one.
+#
+#   ⚠️ THIRD TIME THIS PIN HAS CAUGHT A BATCH in the way its own paragraph above describes — and
+#   note what it caught that `permissions.spec.ts` could not: that pin reads the seed's INPUT,
+#   this one reads what a database reaches FROM NOTHING.
+check "permission codes seeded" 240 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the

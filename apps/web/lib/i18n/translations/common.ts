@@ -138,7 +138,7 @@ export const COMMON = {
     commonListsMissing:
       'تعذّر تحميل بعض القوائم، وما ظهر منها صالحٌ للاستخدام. القوائم التي لم تُحمَّل:',
     commonListDepartments: 'قائمة الأقسام',
-    commonListBranches: 'قائمة الفروع',
+    commonListBranches: 'قائمة فروع المكتب',
     commonListRoles: 'قائمة الأدوار',
 
     /*
@@ -297,10 +297,10 @@ export const COMMON = {
     entitySearchUserPlaceholder: 'اسم الموظف',
     entitySearchUserNoMatches: 'لا يوجد مستخدم بهذا الاسم.',
     entitySearchUserError: 'تعذّر تنفيذ البحث عن المستخدمين. حاول مرة أخرى.',
-    entitySearchBranchLabel: 'ابحث عن فرع',
-    entitySearchBranchPlaceholder: 'اسم الفرع',
-    entitySearchBranchNoMatches: 'لا يوجد فرع مطابق لما أدخلته.',
-    entitySearchBranchError: 'تعذّر تنفيذ البحث عن الفروع. حاول مرة أخرى.',
+    entitySearchBranchLabel: 'ابحث عن فرع المكتب',
+    entitySearchBranchPlaceholder: 'اسم فرع المكتب',
+    entitySearchBranchNoMatches: 'لا يوجد فرع للمكتب مطابق لما أدخلته.',
+    entitySearchBranchError: 'تعذّر تنفيذ البحث عن فروع المكتب. حاول مرة أخرى.',
     // The document chooser (owner decision 41). «مستند», NEVER «وثيقة»: in this product «وثيقة» is the
     // POLICY — `entitySearchPolicyLabel` above is «ابحث عن وثيقة» and `/policies` is «الوثائق» — so
     // reusing it here would make "find a document" read as "find a policy". The word is taken from the

@@ -69,6 +69,8 @@ export const FINANCE = {
      * guillemets and re-sliced at test time by `decision-169.strings.test.ts`. */
     invRefusalAct: 'عرض الفواتير',
     caHeading: 'حسابات العملاء',
+    caAgeingFromWhen:
+      'يُحسَب العمر من تاريخ استحقاق الفاتورة حتى التاريخ المرجعي.',
     caIntro:
       'الذمم المدينة موزّعة بأعمارها حسب العميل — كل فاتورة قسط لم تُحصَّل بالكامل بعد، مقسّمة إلى شرائح 30 و60 و90 يوماً بالقياس إلى التاريخ المرجعي. والصفوف مرتّبة من الأسوأ أولاً (الأقدم ديناً أولاً).',
     caAsOf: 'تاريخ الرصيد',
@@ -99,6 +101,12 @@ export const FINANCE = {
 
     // ---- Insurer accounting (#34) ---------------------------------------
     iaHeading: 'حسابات شركات التأمين',
+    /*
+     * ⚠️ THE ENGINEER'S (decision 180 ruling 1 covers a refusal; this is a label, so it is
+     * recorded in `docs/arabic-written-by-engineer.md` under closure B item 27). It replaces the
+     * English word «since» printed inside an Arabic screen.
+     */
+    insacSinceCollected: 'منذ التحصيل في {التاريخ}',
     iaIntro:
       'ما يترتّب على الوسيط لكل شركة تأمين — صافي القسط (القسط ناقص العمولة) الذي حُصِّل من العميل ولم يُورَّد بعد — إلى جانب المبلغ المورَّد حتى تاريخه. والصفوف مرتّبة من الأسوأ أولاً (الالتزام الأقدم غير المورَّد أولاً).',
     iaAsOf: 'تاريخ الرصيد',
@@ -221,7 +229,7 @@ export const FINANCE = {
     frBookResultBySegment: 'نتيجة المحفظة حسب شريحة العملاء',
     frNoPolicies: 'لا توجد وثائق مكتتبة.',
     frColGroup: 'المجموعة',
-    frColPremiumWritten: 'الأقساط المكتتبة',
+    frColPremiumWritten: 'أقساط المحفظة',
     frColClaimsPaid: 'المطالبات المدفوعة',
     frColCommission: 'العمولة',
     frColNetPosition: 'صافي المركز',
@@ -267,6 +275,8 @@ export const FINANCE = {
     // Decision 169 ruling 1's own English, given in its engineer note: "view invoices".
     invRefusalAct: 'view invoices',
     caHeading: 'Client accounting',
+    caAgeingFromWhen:
+      'Age is counted from the invoice due date to the reference date.',
     caIntro:
       'Accounts receivable aged by customer — every premium invoice that has not yet been collected in full, split into 30 / 60 / 90-day buckets against the reference date. Rows are ordered worst-first (oldest debt first).',
     caAsOf: 'As of date',
@@ -282,6 +292,8 @@ export const FINANCE = {
     caRefusalAct: 'view the client accounting report',
 
     iaHeading: 'Insurer accounting',
+
+    insacSinceCollected: 'since collected on {التاريخ}',
     iaIntro:
       'What the broker owes each insurer — the net premium (premium less commission) that has been collected from the client but not yet remitted — alongside the amount remitted to date. Rows are ordered worst-first (the oldest unremitted obligation first).',
     iaAsOf: 'As of date',

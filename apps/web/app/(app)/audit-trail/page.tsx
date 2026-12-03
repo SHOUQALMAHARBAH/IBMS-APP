@@ -36,6 +36,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { refusalSentence } from '../../../lib/i18n/field-error';
+import { formatDateTime } from '../../../lib/i18n/format';
 
 /**
  * Every action, ordered as the label map declares them rather than alphabetically.
@@ -102,7 +103,7 @@ function messageFor(
 }
 
 function AuditLogTable({ rows }: { rows: AuditLogEntry[] }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   return (
     <Card padded={false}>
             <Table>
@@ -126,7 +127,19 @@ function AuditLogTable({ rows }: { rows: AuditLogEntry[] }) {
             rows.map((r) => (
               <Tr key={r.id}>
                 <Td>
-                  {r.occurredAt.replace('T', ' ').slice(0, 19)}
+                  {/*
+                    🔴 CLOSURE B ITEM 35 — THE READER'S OWN TIME, NOT UTC.
+
+                    This was `occurredAt.replace('T', ' ').slice(0, 19)`: a slice of the ISO
+                    string, which is UTC. ⟶ So every row of the audit trail showed an Amman reader
+                    an instant three hours earlier than the one they witnessed — and on the one
+                    screen whose whole subject is «what happened and when», which is the worst
+                    place for it. ⚠️ An act at 01:00 Amman also showed the PREVIOUS DAY.
+
+                    ⛔ `formatDateTime`, which is decision 156 ruling 1's own instruction and is
+                    what every other screen in this product already uses. A slice is never a date.
+                  */}
+                  {formatDateTime(r.occurredAt, language)}
                 </Td>
                 <Td>{t(ENUM_LABEL.AuditAction[r.action])}</Td>
                 {/*

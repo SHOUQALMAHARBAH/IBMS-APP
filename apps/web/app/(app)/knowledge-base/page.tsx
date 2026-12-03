@@ -143,7 +143,15 @@ export default function KnowledgeBasePage() {
           <input value={title} onChange={(e) => setTitle(e.target.value)} required />
         </label>
         <label style={labelStyle}>
-          العنوان (Arabic, optional)
+          {/*
+            🔴 OWNER DECISION 146 RULING 8 — «العنوان بالعربية (اختياري)», her words from the
+            annex §٩, replacing raw Arabic with an ENGLISH parenthetical inside the page.
+            ⚠️ AND «(اختياري)» IS HERS, which settles a question my own §4 measurement got wrong:
+            it reported the knowledge base as an inversion of decision 151/3 (Arabic mandatory,
+            English optional). Her ratified label says the Arabic title here IS optional — so the
+            DTO is right as it stands and nothing is «fixed».
+          */}
+          {t('kbTitleAr')}
           <input dir="rtl" value={titleAr} onChange={(e) => setTitleAr(e.target.value)} />
         </label>
         <label style={labelStyle}>
@@ -161,7 +169,8 @@ export default function KnowledgeBasePage() {
           <textarea value={bodyEn} onChange={(e) => setBodyEn(e.target.value)} rows={4} />
         </label>
         <label style={labelStyle}>
-          النص (Arabic, optional)
+          {/* 🔴 Owner decision 146 ruling 8 — «النص بالعربية (اختياري)», annex §٩. */}
+          {t('kbBodyArLabel')}
           <textarea dir="rtl" value={bodyAr} onChange={(e) => setBodyAr(e.target.value)} rows={4} />
         </label>
         {formError ? (

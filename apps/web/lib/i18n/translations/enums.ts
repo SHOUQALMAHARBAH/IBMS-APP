@@ -354,7 +354,7 @@ export const ENUMS = {
     roleNameFinanceCollectionsOfficer: 'موظف المالية والتحصيل',
     roleNameComplianceOfficer: 'موظف الالتزام',
     roleNameDataProtectionOfficer: 'مسؤول حماية البيانات',
-    roleNameBranchDepartmentManager: 'مدير الفرع أو القسم',
+    roleNameBranchDepartmentManager: 'مدير فرع المكتب أو القسم',
     roleNameExecutiveManagement: 'الإدارة التنفيذية',
     roleNameSystemSecurityAdministrator: 'مدير النظام والأمن',
     roleNameExternalAuditor: 'مدقق خارجي',

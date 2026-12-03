@@ -47,6 +47,7 @@ import {
 } from '../../../../lib/load-independently';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { refusalSentence } from '../../../../lib/i18n/field-error';
+import Link from 'next/link';
 
 function NewRfqForm({ opportunityId }: { opportunityId: string }) {
   const router = useRouter();
@@ -416,7 +417,11 @@ function NewRfqForm({ opportunityId }: { opportunityId: string }) {
 }
 
 function NewRfqFlow() {
-  const router = useRouter();
+  /*
+   * ⚠️ `useRouter` IS GONE FROM THIS COMPONENT — eslint said so the moment item 33's button became
+   * a `<Link>`, which is the tidy half of that fix: the only thing the router did here was push a
+   * path a link can address.
+   */
   const searchParams = useSearchParams();
   const { t } = useLanguage();
   const opportunityId = searchParams.get('opportunityId') ?? '';
@@ -425,13 +430,19 @@ function NewRfqFlow() {
     return (
       <p role="alert" style={errorStyle}>
         {t('rfqNewNoOpportunitySelectedPrefix')}{' '}
-        <button
-          type="button"
-          onClick={() => router.push('/opportunities')}
-          style={{ textDecoration: 'underline', cursor: 'pointer' }}
-        >
-          {t('rfqListNoParentLinkLabel')}
-        </button>{' '}
+        {/*
+          🔴 CLOSURE B ITEM 33 — A NAVIGATION WAS A BUTTON WEARING AN UNDERLINE.
+          
+          It was `<button onClick={() => router.push('/opportunities')}>` with
+          `textDecoration: 'underline'` — a link painted by hand. ⟶ `<Link>`, which is what it
+          always was: the browser can open it in a new tab, a screen reader announces it as a
+          link, and the underline comes from the stylesheet rather than from an inline style.
+          
+          ⚠️ AND THAT INLINE STYLE WAS THE LAST `textDecoration` ON THIS SCREEN, so the fix is
+          also one site off `check:inline-styles` — a navigation rendered correctly costs nothing
+          to style.
+        */}
+        <Link href="/opportunities">{t('rfqListNoParentLinkLabel')}</Link>{' '}
         {t('rfqNewNoOpportunitySelectedSuffix')}
       </p>
     );

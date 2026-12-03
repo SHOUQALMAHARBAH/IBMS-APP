@@ -4,7 +4,65 @@
 instruction: *«First measure, then build. Messages 61–66 may already have fixed some. For each of
 the 41 items below, record done / partly / not done with the file and line that shows it.»*
 
-⛔ **NOTHING IN THIS FILE IS BUILT YET.** It is the measurement the instruction asks for, and it is
+## 🔴 UPDATE, 3 DECEMBER 2026 — WHAT §4's BUILD THEN DID, AND THREE PLACES THIS MEASUREMENT WAS WRONG
+
+**BUILT (8 items):**
+
+| # | What landed |
+|---|---|
+| 1 | Decision 146 ruling 2's **55 «الفرع» substitutions**, applied BY SCRIPT from `decision-146-ratified-strings.md` §١ — each fragment asserted to occur exactly once in its key's Arabic value, 55 applied, 0 ambiguous, 0 missing. ⚠️ And ruling 1's **53 digit substitutions were ALREADY DONE** — all 53 keys carry Western digits, measured |
+| 2 | The password rule: `lowercase` + `uppercase` became ONE `letterCase` rule accepting an Arabic letter. ⚠️ `PasswordRuleId` DROPPED both members rather than keeping them dead, so `tsc` named every consumer |
+| 3 | The **five written-premium names** from annex §٦ |
+| 4 | The **two ageing sentences** from annex §٨, on `/client-accounting` and `/dashboards/claims` |
+| 5 | `/sla-policies`' ten Arabic literals — **and they CONTRADICTED the ratified values** (see below) |
+| 27 | Both English day counts, through `translatePlural` + `secCfgUnitDays` |
+| 33 | `/rfqs/new`'s underlined `<button>` became a `<Link>` |
+| 35 | The audit trail's instant was a **UTC slice** and is now `formatDateTime` |
+
+**ALSO BUILT:** annex §٩'s two knowledge-base labels. **ALREADY DONE, confirmed:** annex §٥
+(«عميل مرتقب»), §٧ («فرق القسط»), §١٠ («(د.أ)»).
+
+### 🔴 THREE CORRECTIONS TO THIS MEASUREMENT
+
+**1 — ITEM 15 IS ZERO OF FOUR, NOT THREE.** Finding 2 below named three DTOs as inverting decision
+151/3. Re-measured field by field: `RenameOrgUnitDto` and `UpdateRoleDto` make **every** name
+optional, symmetrically, with a documented PATCH reason («a PATCH that demanded both would force a
+person to retype the half they were not changing»). That is not an inversion. ⟶ And the knowledge
+base is not one either: decision 146 ruling 8 ratifies the label **«العنوان بالعربية (اختياري)»** —
+she says the Arabic title there IS optional, so the DTO is right as it stands.
+
+**2 — ITEM 38 WAS ALREADY DONE.** The measurement grepped `/settings/roles/page.tsx` for
+`describePermission` and found none. The matrix is a COMPONENT: `components/admin/PermissionMatrix.tsx`
+calls it on two lines. ⚠️ A measurement scoped to a page misses what the page renders.
+
+**3 — ITEM 5 WAS WORSE THAN «10 LITERALS».** `/sla-policies` held a second hand-written copy of two
+label maps the dictionary already carried — and the copy **DISAGREED**: «دقيقة» where the dictionary
+says «دقائق», «يوم تقويمي» where `slapUnitCalendarDays` is «أيام» with no qualifier (recorded as HER
+decision), and «تنظيمي» where `ENUM_LABEL.SlaSourceType` says «نظامي». So the unratified answer was
+winning on the screen. ⟶ Both copies removed; the units are a TOTAL `Record`, so a sixth unit is a
+compile error rather than a raw `MINUTES` rendered at a reader.
+
+### WHAT REMAINS AS AT 2026-12-03, AND WHY IT IS NOT BUILT
+
+**The remaining items need the owner's own 41-row item TEXTS, which this file does not carry.** It
+records each item's number, state and EVIDENCE — which is what the instruction asked for — but not
+the item's wording, and several of the outstanding ones turn on an Arabic sentence that exists in
+her message and nowhere in this repository:
+
+| # | What is missing |
+|---|---|
+| 8 · 11 · 19 · 20 · 26 | A ratified Arabic sentence or label (`«— اختر —»`, a generic empty-list line, `«مسندون إليك»`, `«بدها شغل»`, two licence-state sentences). The evidence column quotes the phrase; it does not say which screens, which controls, or the full sentence |
+| 7 · 10 · 13 · 14 · 41 | Measured as a COUNT. Her list names a subset (four em dashes of 164, twenty `.legalName` reads of 18 found, and so on) and which ones is hers |
+| 6 · 9 · 12 · 18 · 22 · 24 · 25 · 29 · 37 · 39 · 40 | Recorded `UNMEASURED` here: each needs a per-site read this pass did not do, and the item's own wording to know what «done» would be |
+| 17 · 28 | One raw identifier render each. The FIX needs a word for what the identifier is, which is hers |
+
+⟶ **So the next session needs §4's 41-row list re-sent**, and this file should then gain an item-TEXT
+column. ⚠️ Recording evidence without the wording is this file's own defect, and it is why the build
+stopped where it did rather than guessing.
+
+---
+
+⛔ **NOTHING IN THE ORIGINAL TABLE BELOW WAS BUILT WHEN IT WAS WRITTEN.** It is the measurement the instruction asks for, and it is
 in the repository rather than only in a report because a measurement that lives in a message is
 one the next session has to re-derive — and three of the figures below contradict what a reader
 would assume.

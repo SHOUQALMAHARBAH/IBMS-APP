@@ -38,7 +38,7 @@ export const AUTH = {
     authCreateAccountHeading: 'إنشاء حساب',
     authFullNameLabel: 'الاسم الكامل',
     authPasswordRule:
-      '12 حرفاً على الأقل، وتشمل حرفاً كبيراً وحرفاً صغيراً ورقماً ورمزاً.',
+      '12 حرفاً على الأقل، وتشمل حرفاً كبيراً وحرفاً صغيراً أو حرفاً عربياً، ورقماً ورمزاً.',
     authCreatingAccount: 'جارٍ إنشاء الحساب…',
     authSignUpButton: 'إنشاء حساب',
     authAlreadyHaveAccount: 'لديك حساب بالفعل؟',
@@ -65,6 +65,19 @@ export const AUTH = {
     pwRequirementsLabel: 'متطلبات كلمة المرور',
     pwRuleMinLength: '12 حرفاً على الأقل',
     pwRuleMaxBytes: 'لا تزيد على 72 بايت — الحرف العربي يشغل أكثر من بايت',
+    /*
+     * 🔴 OWNER DECISION 146 RULING 3 — THE TWO CONDITIONS BECAME ONE, AND HER WORDS ARE THE OPTION
+     * SHE CHOSE, BYTE FOR BYTE.
+     *
+     * «حرف كبير وحرف صغير، أو حرف عربي واحد على الأقل» — sliced from the annex's §٤, where it is
+     * recorded as «نصّ الخيار الذي اختارته الإدارة بحرفه».
+     *
+     * ⛔ THE TWO OLD KEYS STAY IN THIS FILE and are rendered by nothing — the
+     * `oppListCustomerLabel` precedent: her Arabic is not deleted because a rule merged. ⚠️ And
+     * they said «حرف لاتيني», which is exactly what her ruling corrects: an Arabic letter has no
+     * case, so a password written entirely in Arabic could never satisfy either of them.
+     */
+    pwRuleLetterCase: 'حرف كبير وحرف صغير، أو حرف عربي واحد على الأقل',
     pwRuleLowercase: 'حرف لاتيني صغير',
     pwRuleUppercase: 'حرف لاتيني كبير',
     pwRuleDigit: 'رقم',
@@ -139,6 +152,8 @@ export const AUTH = {
     pwRequirementsLabel: 'Password requirements',
     pwRuleMinLength: 'At least 12 characters',
     pwRuleMaxBytes: 'No more than 72 bytes — an Arabic letter takes more than one',
+    pwRuleLetterCase:
+      'Both an uppercase and a lowercase letter, or at least one Arabic letter',
     pwRuleLowercase: 'A lowercase letter',
     pwRuleUppercase: 'An uppercase letter',
     pwRuleDigit: 'A digit',

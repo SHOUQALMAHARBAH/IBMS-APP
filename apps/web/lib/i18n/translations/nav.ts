@@ -126,7 +126,7 @@ export const NAV = {
     navProviderRegisterInsurer: 'تسجيل شركة تأمين',
     navRoleAdmin: 'الأدوار والصلاحيات',
     navDutySegregation: 'الفصل بين المهام',
-    navOrgUnits: 'الأقسام والفروع',
+    navOrgUnits: 'أقسام المكتب وفروعه',
     navInsuranceLines: 'فروع التأمين',
     navSecurity: 'الأمان',
     navGroupNewBusiness: 'الأعمال الجديدة',

@@ -41,6 +41,7 @@ import {
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../../components/ui/EntitySearch';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
+import { ageingFromWhenStyle } from '../../../../components/compliance/consent.styles';
 
 function LossRatioTable({
   title,
@@ -280,6 +281,18 @@ export default function ClaimsDashboardPage() {
               its count and its value, so a reader who cannot compare the bars reads exactly what
               they read before. Same four fields, same formatting. */}
           <Card title={t('dclmAgeing')}>
+            {/*
+              🔴 OWNER DECISION 146 RULING 7 — «وجملة تحت جدول أعمار المطالبات (من يوم تسجيل
+              المطالبة)», her words sliced from the annex §٨.
+              ⚠️ And her two sentences are DIFFERENT: receivables age from the invoice DUE DATE and
+              claims from the day the claim was REGISTERED. ⛔ So they are two keys, not one
+              parameterised sentence — a shared template would invite the next reader to assume the
+              two tables measure the same thing, which is exactly what her ruling exists to say they
+              do not.
+            */}
+            <p style={ageingFromWhenStyle} data-ageing-from-when="">
+              {t('dclmAgeingFromWhen')}
+            </p>
             <BarList
               rows={[
                 {

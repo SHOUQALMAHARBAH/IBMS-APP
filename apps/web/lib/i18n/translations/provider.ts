@@ -52,7 +52,7 @@ export const PROVIDER = {
     regInsSubmit: 'تسجيل الشركة',
     regInsSubmitting: 'جارٍ التسجيل…',
     regInsSuccessHeading: 'تمّ تسجيل الشركة',
-    regInsSuccessLines: 'عدد الفروع المرخَّص بها: {count}',
+    regInsSuccessLines: 'عدد فروع التأمين المرخَّص بها: {count}',
     regInsSuccessCategories: 'أنواع التأمين المرخَّص بها: {types}',
     regInsRegisterAnother: 'تسجيل شركة أخرى',
     regInsAlreadyInDirectory:

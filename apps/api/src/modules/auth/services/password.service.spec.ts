@@ -13,11 +13,27 @@ describe('validatePasswordPolicy', () => {
   });
 
   it('flags missing character classes independently', () => {
+    /*
+     * 🔴 OWNER DECISION 146 RULING 3 — THE TWO CASE RULES BECAME ONE, AND THE TITLE'S WORD
+     * «independently» IS STILL TRUE OF THE THREE CLASSES THAT REMAIN.
+     *
+     * «حرف كبير وحرف صغير، أو حرف عربي واحد على الأقل». A Latin password still needs BOTH cases —
+     * «اللاتيني يبقى مشدّداً كما هو» — so both of the first two candidates still fail; what changed
+     * is that they now fail ONE rule whose sentence names both ways out, instead of two rules each
+     * naming half.
+     *
+     * ⛔ THE TWO OLD EXPECTATIONS ARE KEPT HERE AS HISTORY rather than deleted, because a reader
+     * meeting this test later should see that the change was a MERGE and not a relaxation: the same
+     * two passwords are still refused.
+     *
+     *   was: 'Password must include an uppercase letter'  (for the all-lowercase candidate)
+     *   was: 'Password must include a lowercase letter'   (for the all-uppercase candidate)
+     */
     expect(validatePasswordPolicy('alllowercase1!aaaa')).toContain(
-      'Password must include an uppercase letter',
+      'Password must include both an uppercase and a lowercase letter, or at least one Arabic letter',
     );
     expect(validatePasswordPolicy('ALLUPPERCASE1!AAAA')).toContain(
-      'Password must include a lowercase letter',
+      'Password must include both an uppercase and a lowercase letter, or at least one Arabic letter',
     );
     expect(validatePasswordPolicy('NoDigitsHere!!!!!!')).toContain(
       'Password must include a digit',
@@ -25,6 +41,15 @@ describe('validatePasswordPolicy', () => {
     expect(validatePasswordPolicy('NoSymbolsHere12345')).toContain(
       'Password must include a symbol',
     );
+  });
+
+  it('🔴 and an ARABIC password passes, which is the whole of her ruling 3', () => {
+    /*
+     * Her ruling CORRECTS her own 4 November wording («أي حرف كبير أو صغير بأي أبجدية»), and the
+     * annex records why: an Arabic letter has no case, so that rule was unsatisfiable in Arabic —
+     * a broker could not use a password in their own language.
+     */
+    expect(validatePasswordPolicy('كلمةالمرورالطويلة1!')).toEqual([]);
   });
 
   it('reports every violated rule at once, not just the first', () => {

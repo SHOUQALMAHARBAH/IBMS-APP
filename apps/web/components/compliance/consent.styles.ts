@@ -75,3 +75,18 @@ export const consentEditorTextareaStyle: CSSProperties = {
   width: '100%',
   padding: 'var(--space-2)',
 };
+
+/**
+ * 🔴 OWNER DECISION 146 RULING 7 — the «from when is the age counted» line under an ageing table.
+ *
+ * ⚠️ DECLARED HERE rather than inline, because `check:inline-styles`' SCREEN budget may only fall —
+ * and this batch has already paid that lesson three times.
+ *
+ * ⛔ AND NO `opacity`. The sentence is what makes the numbers above it mean anything: an ageing
+ * bucket labelled «30 days» says nothing until the reader knows from which day, so muting it is
+ * muting the thing that makes the table readable — which is `check:opacity-muting`'s whole subject.
+ */
+export const ageingFromWhenStyle: CSSProperties = {
+  margin: '0 0 var(--space-2)',
+  color: 'var(--ink-body)',
+};
