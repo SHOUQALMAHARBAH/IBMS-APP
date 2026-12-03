@@ -151,7 +151,7 @@ to match the current tree stops being evidence of what was found.
 | 28 | **PARTLY** | `/profitability-analysis` renders 2 raw slice expressions. |
 | 29 | **DONE** | `FlaggedInsurerData` is referenced in 0 web files. ⚠️ The "fifth payment method printed raw" half is **UNMEASURED**. |
 | 30 | **MEASURE ONLY** | §4: the countries table is the provider's. ⛔ No build. |
-| 31 | **MEASURE ONLY** | `raw-server-text` and `check:raw-controls` are at their budgets; the 30 texts are a SEPARATE list no gate enumerates. Reported. |
+| 31 | **NOT BUILT — ENGINEER'S READING** | ⚠️ **RELABELLED 2026-12-03, and the old label was a misattribution.** §4 names TWO measure-only items, 30 and 32; this is a THIRD, and calling it `MEASURE ONLY` put the engineer's judgement under a label that reads as the owner's instruction. What is measured: `raw-server-text` and `check:raw-controls` are at their budgets; the 30 texts are a SEPARATE list no gate enumerates. Whether that makes the item done is a question only the item's own wording settles. |
 | 32 | **MEASURE ONLY** | «الأخطار المسمّاة» is in the dictionaries; decision 175 defers the VALUES to module 6, so the cell stays empty. |
 | 33 | **NOT DONE** → ✅ **BUILT 2026-12-03** | `/rfqs/new` still carries a `textDecoration` style. |
 | 34 | **CONFIRM ONLY** | Ruling recorded: decision 153 rows 10 and 11 stay as the engineer built them. |
@@ -170,7 +170,9 @@ to match the current tree stops being evidence of what was found.
   `PARTLY` and was WORSE than that: see the corrections section above.
 * **NOT DONE: 13** — items 1, 2, 3, 4, 8, 11, 12, 15, 19, 20, 26, 27, 33, 38 (14 counting 38).
 * **PARTLY: 4** — items 5, 17, 22, 28.
-* **MEASURE ONLY / CONFIRM ONLY: 4** — items 30, 31, 32, 34.
+* **MEASURE ONLY / CONFIRM ONLY: 3** — items 30, 32 (§4 names these TWO by name) and 34.
+* **NOT BUILT ON THE ENGINEER'S OWN READING: 1** — item 31, which this file had labelled
+  `MEASURE ONLY` as though §4 had said so. It did not: §4 names 30 and 32.
 * **MEASURED with a figure but needing her list to act: 4** — items 7, 10, 14, 41.
 * **UNMEASURED and stated as such: 10** — items 9, 18, 24, 25, 35 (two halves), 37, 39, 40, and
   the declared halves of 6, 12, 22, 29.

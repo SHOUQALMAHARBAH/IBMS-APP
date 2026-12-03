@@ -650,22 +650,22 @@ export class RfqService {
   ): Promise<RfqWithSubmissions> {
     try {
       const created = await this.rfqs.createRfq({
-      /*
-       * 🔴 OWNER DECISION 124 — THE BRANCH THIS RECORD IS ISSUED FROM, stamped here and frozen by
-       * `transaction_branch_stamp_is_frozen`. Owner decision 173 row 23 prints it.
-       *
-       * ⚠️ NULL IS A REAL AND CURRENTLY UNIVERSAL ANSWER: measured on dev, 0 of 41 employees carry
-       * a branch. Her criterion 3 permits «يُرفَض أو يُسجَّل ناقصاً صريحاً» and refusing would stop
-       * every issuance in the product, so it is recorded absent and the screen says so. ⛔ And never
-       * a default — «ولا يُكتَب فرعٌ افتراضيٌّ من عندِ النظام».
-       */
-      /*
-       * ⚠️ `actorId`, NOT `actor.id` — `insertRfqRow` takes the id rather than the session, and the
-       * compiler said so («Cannot find name 'actor'»). Worth keeping as a note: the stamp must be
-       * resolved from whatever the WRITE path actually holds, and a helper one level down from the
-       * controller may hold less than the service above it.
-       */
-      branchId: await this.branchStamp.forActor(actorId),
+        /*
+         * 🔴 OWNER DECISION 124 — THE BRANCH THIS RECORD IS ISSUED FROM, stamped here and frozen by
+         * `transaction_branch_stamp_is_frozen`. Owner decision 173 row 23 prints it.
+         *
+         * ⚠️ NULL IS A REAL AND CURRENTLY UNIVERSAL ANSWER: measured on dev, 0 of 41 employees carry
+         * a branch. Her criterion 3 permits «يُرفَض أو يُسجَّل ناقصاً صريحاً» and refusing would stop
+         * every issuance in the product, so it is recorded absent and the screen says so. ⛔ And never
+         * a default — «ولا يُكتَب فرعٌ افتراضيٌّ من عندِ النظام».
+         */
+        /*
+         * ⚠️ `actorId`, NOT `actor.id` — `insertRfqRow` takes the id rather than the session, and the
+         * compiler said so («Cannot find name 'actor'»). Worth keeping as a note: the stamp must be
+         * resolved from whatever the WRITE path actually holds, and a helper one level down from the
+         * controller may hold less than the service above it.
+         */
+        branchId: await this.branchStamp.forActor(actorId),
         opportunityId: dto.opportunityId,
         insuranceLine: dto.insuranceLine,
         // Copied from the programme line, not resolved from the string above.

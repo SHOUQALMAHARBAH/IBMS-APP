@@ -995,18 +995,29 @@ describe('Provider declared-act total (e2e) — owner decision 173 row 22', () =
         where: { code: 'provider.office-state.read' },
         select: { id: true },
       });
-      await rawPrisma.rolePermission.create({
-        data: { roleId, permissionId: code.id },
-      });
       /*
-       * ⚠️ THE OFFICE IS READ OFF THE USER, because this spec's `signUp` returns only the token
-       * and the id — and `rawPrisma` is UNSCOPED, so `organizationId` has no session default to
-       * fall back on and must be supplied. Reading it from the row that already has it is the one
+       * ⚠️ READ BEFORE THE GRANT, because the grant now needs it too: this spec's `signUp`
+       * returns only the token and the id, and `rawPrisma` is UNSCOPED so `organizationId` has no
+       * session default to fall back on. Reading it from the row that already has it is the one
        * form that cannot pair a user with the wrong office.
        */
       const actorRow = await rawPrisma.user.findUniqueOrThrow({
         where: { id: officeAdmin.userId },
         select: { organizationId: true },
+      });
+      /*
+       * ⚠️ THE OFFICE IS PASSED — CI step 29 answered `P2003` on
+       * `RolePermission_organizationId_fkey`. The column is `@default(dbgenerated())` off
+       * `app.current_org_id`, and `rawPrisma` is UNSCOPED, so there is no session variable for the
+       * default to read. Taken from the user's own row below, which is the office the role was
+       * created in through the API.
+       */
+      await rawPrisma.rolePermission.create({
+        data: {
+          roleId,
+          permissionId: code.id,
+          organizationId: actorRow.organizationId,
+        },
       });
       await rawPrisma.userRoleAssignment.create({
         data: {

@@ -377,11 +377,23 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
     const leadRes = await request(app.getHttpServer())
       .post('/leads')
       .set(bearer(sales.accessToken))
+      /*
+       * 🔴 `consentTextVersion`, NOT `channel` — and my own sweep broke this. The blanket
+       * substitution that swapped the removed field for the now-required `channel` on eleven
+       * `/consent-records` payloads also rewrote THIS one, which posts to `/leads`: a DIFFERENT
+       * DTO, which has no `channel` and still REQUIRES `consentTextVersion`. `forbidNonWhitelisted`
+       * answered 400 and CI step 29 named it.
+       *
+       * ⚠️ AND THE FIELD REALLY IS STILL REQUIRED HERE, which is a finding rather than an
+       * oversight in this fixture: `CreateLeadDto.consentTextVersion` is a SECOND home for the
+       * fact owner decision 189 ruling 1 is about, on touchpoint #1, and it is still free text.
+       * See that DTO's own comment for why it is reported and not changed here.
+       */
       .send({
         fullName: 'Consent-Lead E2E',
         source: 'referral',
         marketingConsentGranted: false,
-        channel: 'IN_PERSON',
+        consentTextVersion: 'privacy-notice-v1.2',
       })
       .expect(201);
     const leadId = (leadRes.body as { id: string }).id;

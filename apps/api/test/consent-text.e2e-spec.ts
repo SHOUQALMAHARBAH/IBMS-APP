@@ -376,14 +376,30 @@ async function specOwnedPublisherRole(): Promise<{
 }
 
 /** Grant one code to a role directly — the office's own act, done here without a screen. */
+/*
+ * ⚠️ THE OFFICE IS PASSED, AND CI STEP 29 IS WHY — `P2011` on
+ * `RolePermission.organizationId`. That column is `@default(dbgenerated())`, which reads
+ * `app.current_org_id` from the SESSION, and `rawPrisma` is the UNSCOPED client: there is no
+ * session variable for the default to resolve, so the insert arrives with no office. It is read
+ * from the ROLE, which is office-scoped, so the grant lands in the same office as the role it
+ * grants — the one form that cannot put a grant in the wrong tenant.
+ */
 async function grantCode(roleId: string, code: string): Promise<void> {
   const permission = await rawPrisma.permission.findFirstOrThrow({
     where: { code },
     select: { id: true },
   });
+  const role = await rawPrisma.role.findUniqueOrThrow({
+    where: { id: roleId },
+    select: { organizationId: true },
+  });
   await rawPrisma.rolePermission.upsert({
     where: { roleId_permissionId: { roleId, permissionId: permission.id } },
-    create: { roleId, permissionId: permission.id },
+    create: {
+      roleId,
+      permissionId: permission.id,
+      organizationId: role.organizationId,
+    },
     update: {},
   });
 }
