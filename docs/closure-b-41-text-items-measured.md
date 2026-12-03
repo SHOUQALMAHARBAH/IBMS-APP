@@ -135,7 +135,7 @@ to match the current tree stops being evidence of what was found.
 | 12 | **NOT DONE** | Same three inversions as item 15 — see finding 2. ⚠️ The provider-account half (144 §E, both optional) is **UNMEASURED**. |
 | 13 | **MEASURED** | 4 raw enum renders of the `{row.status}` shape (first: `settings/customer-import/page.tsx:288 {row.kind}`). |
 | 14 | **MEASURED** | 63 `.slice(0, 10)` date-slice sites in screens/components (her sheet says 73; the difference is likely `lib/`, which this pass did not walk). |
-| 15 | **NOT DONE** (3 of 4) | The three DTOs in finding 2. ✅ Privacy notices already correct. |
+| 15 | **NOT DONE** (3 of 4) → ⚠️ **RE-MEASURED 2026-12-03: 0 of 4 — NOTHING TO DO** | The three DTOs in finding 2. ✅ Privacy notices already correct. |
 | 16 | **DONE** | 0 Latin literals (`Property All Risks` / `JOD`) on comparison, recommendation or document-generation. |
 | 17 | **PARTLY** | `/internal-controls` renders 1 raw identifier expression. |
 | 18 | **UNMEASURED** | 4 MFA keys found (`mfaBannerBody` · `mfaBannerCta` · `mfaBannerTitle` · `secMfaHeading`); which carries the contradicting English sentence needs a read. |
@@ -158,7 +158,7 @@ to match the current tree stops being evidence of what was found.
 | 35 | **NOT DONE** → ✅ **BUILT 2026-12-03** | The audit trail renders the instant by `occurredAt.replace('T',' ').slice(0,19)` — so UTC, not the reader's zone. ⚠️ The name-vs-screen and `User · uuid` halves are **UNMEASURED**. |
 | 36 | **DONE** | 0 screens render an id-shaped expression inside an `<h1>`. |
 | 37 | **UNMEASURED** | `/access-recertification` does call `hasPermission`; whether the «your review list» SECTION is gated needs a read. |
-| 38 | **NOT DONE** | `/settings/roles` does NOT call `describePermission`, so the matrix shows names without their explanation. |
+| 38 | **NOT DONE** → ⚠️ **RE-MEASURED 2026-12-03: ALREADY DONE** | `/settings/roles` does NOT call `describePermission`, so the matrix shows names without their explanation. |
 | 39 | **UNMEASURED** | `/client-accounting` does mention a refusal sentence; whether EVERY customer card carries one needs a read. |
 | 40 | **UNMEASURED** | `/policies/[id]` does mention an insurer; whether the NAME and its BRANCH are both rendered needs a read. |
 | 41 | **MEASURED** | 2 dark-mode blocks in `globals.css`. Which older screens are undefined in dark needs the per-screen pass §4 names. |
@@ -169,6 +169,11 @@ to match the current tree stops being evidence of what was found.
 * **BUILT BY §4 ON 2026-12-03: 8** — items 1, 2, 3, 4, 5, 27, 33, 35. ⚠️ Item 5 was measured
   `PARTLY` and was WORSE than that: see the corrections section above.
 * **NOT DONE: 13** — items 1, 2, 3, 4, 8, 11, 12, 15, 19, 20, 26, 27, 33, 38 (14 counting 38).
+* ⚠️ **TWO OF THOSE WERE MIS-MEASURED AND ARE CORRECTED IN THE TABLE TOO** — item 15 is 0 of 4
+  (both UPDATE DTOs are symmetric and decision 146 ruling 8 ratifies the knowledge base's own
+  «(اختياري)»), and item 38 was already done (the measurement grepped the PAGE for
+  `describePermission` and the matrix is a COMPONENT). The corrections section above explains both;
+  the figures on this line are left as MEASURED so the census stays evidence of what was found.
 * **PARTLY: 4** — items 5, 17, 22, 28.
 * **MEASURE ONLY / CONFIRM ONLY: 3** — items 30, 32 (§4 names these TWO by name) and 34.
 * **NOT BUILT ON THE ENGINEER'S OWN READING: 1** — item 31, which this file had labelled
