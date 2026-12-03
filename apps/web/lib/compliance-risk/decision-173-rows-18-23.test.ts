@@ -5,7 +5,7 @@ import { translate } from '../i18n/translations';
 import { declaredActReportLine } from './declared-act-report-line';
 
 /**
- * 🔴 OWNER DECISION 173 ROWS 18-22 — EVERY SENTENCE IS A SPAN OF HER PAPER, SLICED NOT RETYPED.
+ * 🔴 OWNER DECISION 173 ROWS 18-23 — EVERY SENTENCE IS A SPAN OF HER PAPER, SLICED NOT RETYPED.
  *
  * Decision 173's own engineer note says «Closure A uses these strings byte-exact». So the paper on
  * disk is read and each shipped value is required to be IN it — which means a reworded decision
@@ -40,9 +40,18 @@ const HERS: { row: string; key: Parameters<typeof translate>[1] }[] = [
   { row: '٢٠', key: 'suspensionStateNone' },
   { row: '٢١', key: 'declaredActsReportLine' },
   { row: '٢٢', key: 'providerDeclaredActTotalNote' },
+  /*
+   * 🔴 ROW 23 — «على الوثيقة والطلب والتوصية», added with §2.5.
+   *
+   * ⚠️ AND THIS FILE WAS RENAMED FROM `…-rows-18-22.test.ts` RATHER THAN LEFT. A name that
+   * contradicts its body is a false record where a reader looks first — the same correction made to
+   * `license-gate.inventory.spec.ts`'s «exactly two PUBLIC methods» in this batch, which had said
+   * two while asserting three since decision 128.
+   */
+  { row: '٢٣', key: 'issuedFromBranch' },
 ];
 
-describe('decision 173 rows 18-22 — her sentences, byte-exact', () => {
+describe('decision 173 rows 18-23 — her sentences, byte-exact', () => {
   it('finds the paper and it is plausibly the right one — a slicer that reads nothing reports everything as absent', () => {
     /*
      * MESSAGE 65 §2's LESSON, paid for by name: a token diff anchored at `^` with no `re.M` matched
@@ -58,6 +67,10 @@ describe('decision 173 rows 18-22 — her sentences, byte-exact', () => {
     expect(text).toContain('حالة الإيقاف');
     // And the five rows are all in one table section, so the section heading must be there too.
     expect(text).toContain('حالة الإيقاف، وتقرير المكتب، والرقم المجمّع عند المزوّد');
+    // ⚠️ Row 23 is in a DIFFERENT section of her paper — هـ, «ختم فرع المعاملة وقت إصدارها» —
+    // so its heading is asserted too. Without this the floor would prove only that section د was
+    // read, and a row sliced from a section the matcher never reached is the vacuity this guards.
+    expect(text).toContain('ختم فرع المعاملة وقت إصدارها');
   });
 
   it.each(HERS)(

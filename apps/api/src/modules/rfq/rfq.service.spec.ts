@@ -19,6 +19,7 @@ import { withDerivedPermissions } from '../../../test/fixtures/authenticated-use
 import { licensedOffice } from '../compliance-risk/license-gate.double';
 import type { Article15DService } from '../compliance-risk/article-15-d.service';
 import type { PermissionsService } from '../rbac/services/permissions.service';
+import { BranchStampService } from '../../common/branch-stamp.service';
 
 function placement(overrides?: Partial<AuthenticatedUser>): AuthenticatedUser {
   return withDerivedPermissions({
@@ -265,6 +266,17 @@ function makeDeps() {
       {
         getCodesForRoles: vi.fn().mockResolvedValue(new Set<string>()),
       } as unknown as PermissionsService,
+    /*
+     * 🔴 OWNER DECISION 124 — the branch stamp.
+     *
+     * ⚠️ RETURNS `null`, WHICH IS THE PRODUCT'S REAL STATE: measured on dev, 0 of 41 employees
+     * carry a branch. So this double is not a convenience — it is what `BranchStampService`
+     * actually answers today for every actor, and `branch-stamp.spec.ts` is where the stamped
+     * case is asserted.
+     */
+    {
+      forActor: () => Promise.resolve(null),
+    } as unknown as BranchStampService,
     ),
     mocks: {
       createRfq,

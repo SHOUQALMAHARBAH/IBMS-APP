@@ -60,6 +60,7 @@ import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLi
 import { Article15DRecord } from '../../../../components/rfq/Article15DRecord';
 import { insurerDisplayName, lineDisplayName } from '../../../../lib/i18n/names';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
+import { IssuedFromBranch } from '../../../../components/compliance/IssuedFromBranch';
 
 
 // The medium of a broker<->insurer exchange. The API accepts the full
@@ -369,6 +370,12 @@ export default function RfqDetailPage() {
               has carried `insuranceLineAr` since message 45 §2; this is the one heading that
               was not reading it. */}
           <h1>{t('rfqDetailHeading', { line: lineDisplayName(rfq, language) })}</h1>
+          {/*
+            🔴 OWNER DECISION 173 ROW 23 — «الطلب», the second of her three surfaces.
+            Owner decision 124's stamp: frozen at creation, so the quote request keeps the branch
+            it was sent from however the office later reorganises.
+          */}
+          <IssuedFromBranch branch={rfq.issuedFromBranch} />
           {/*
             ── owner message 66 §6: the record-file frame ──────────────────────────────────────
             ⛔ Nothing here FETCHES a record: the tabs select among sections this screen already

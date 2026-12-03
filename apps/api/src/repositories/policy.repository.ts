@@ -67,6 +67,18 @@ export const CLOSED_POLICY_STATUSES: readonly PolicyStatus[] = [
 ];
 
 const POLICY_INCLUDE = {
+  /*
+   * 🔴 OWNER DECISION 124 / 173 ROW 23 — the branch's NAME, so the label can read «فرع المكتب عند
+   * الإصدار: {الاسم}».
+   *
+   * ⛔ IDENTITY ONLY — the two names and nothing else. A whole `Branch` row would put
+   * `organizationId` and `deactivatedAt` on the wire for a label, which is the raw-join-as-payload
+   * shape `rfqForWire`'s own comment records paying for.
+   *
+   * ⚠️ AND IN THIS READ RATHER THAN A LATER ONE, for the reason §2.4's scope-line names are: a name
+   * fetched separately is a second read that can disagree with the id it is meant to describe.
+   */
+  branch: { select: { name: true, nameAr: true } },
   insurer: { select: INSURER_IDENTITY_SELECT },
   // Identity only — the book-wide list has to say WHICH client each policy
   // belongs to, and `customerId` alone does not. Deliberately two columns and
@@ -141,6 +153,19 @@ function buildPolicyListWhere(
 }
 
 export interface CreatePolicyInput {
+  /**
+   * 🔴 OWNER DECISION 124 — the branch this record was issued from, stamped at creation.
+   *
+   * ⚠️ REQUIRED-BUT-NULLABLE rather than optional, and that is the load-bearing choice in this
+   * type. `branchId?: string | null` would let a caller FORGET it, and a forgotten stamp is
+   * indistinguishable on the row from an actor who genuinely has no branch — so the one record
+   * nobody stamped would read as the ordinary case. Stated explicitly, every create path has to say
+   * what it knows.
+   *
+   * ⛔ And the value is `BranchStampService.forActor`'s, never a literal: a default is «فرعٌ
+   * افتراضيٌّ من عندِ النظام», which she forbids by name.
+   */
+  branchId: string | null;
   opportunityId: string;
   customerId: string;
   insurerId: string;

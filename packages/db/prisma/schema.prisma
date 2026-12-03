@@ -1649,8 +1649,31 @@ model Branch {
   /// part of that person's record. A retired unit stops being offered for new people
   /// and keeps every existing assignment. See migration `20261023100000`.
   deactivatedAt  DateTime?
+  /// 🔴 OWNER DECISION 124 ITEM 3 — inside the Kingdom, or outside it.
+  ///
+  /// MEASURED before it was added: `Branch` held FIVE columns and not one of them said where a
+  /// branch is — «ما فيه بلدٌ ولا ما يدلُّ على موقعِه إطلاقاً».
+  ///
+  /// Three articles turn on the distinction. Art. 21/b/6 reaches branches «داخلَ المملكة أم
+  /// خارجها» by its own words, so what cannot be expressed cannot be suspended; art. 13/b sets
+  /// conditions specific to foreign branches; and art. 23 gives them TWO years rather than one.
+  ///
+  /// DEFAULT true, measured rather than convenient: all five rows existing when this landed were
+  /// the head office of a Jordanian brokerage, so the default states a fact. ⛔ NOT nullable — «we
+  /// do not know where this branch is» is not a state any of them is in, and a NULL would have to
+  /// be resolved before art. 23's deadline could be computed for anybody.
+  isInsideTheKingdom Boolean @default(true)
   users          User[]
   employees      Employee[]
+  /// 🔴 OWNER DECISION 124 — the transactions STAMPED with this branch at creation.
+  ///
+  /// Every one is `onDelete: Restrict`: the stamp is the evidence an inspector reads under art.
+  /// 21/b/6, so a branch may not be removed from under a year of transactions. ⚠️ `deactivatedAt`
+  /// above is how an office retires a branch without deleting it, so RESTRICT costs nothing real.
+  stampedPolicies         Policy[]
+  stampedRfqs             RFQ[]
+  stampedRecommendations  Recommendation[]
+  stampedEndorsements     Endorsement[]
 
   @@index([organizationId])
 }
@@ -2799,6 +2822,28 @@ model Opportunity {
 /// Process 11 — RFQ / Market Submission per product/line to a shortlist of
 /// insurers.
 model RFQ {
+  /// 🔴 OWNER DECISION 124 — THE BRANCH THIS RECORD WAS ISSUED FROM, STAMPED AT CREATION AND
+  /// FROZEN. Owner decision 173 row 23 is the label: «فرع المكتب عند الإصدار: {الاسم}».
+  ///
+  /// ⛔ NEVER DERIVED FROM THE EMPLOYEE'S FILE AT READ TIME. Her worked example: Layla issues 30
+  /// policies from Irbid, the CBJ suspends Irbid alone, and Layla then transfers to Amman. Derived,
+  /// those 30 become Amman's retroactively and an inspector asking about Irbid is told there are
+  /// none — «هو يجاوب، وجوابه غلط، وما في شي يقول إنه غلط».
+  ///
+  /// ⚠️ NULLABLE, by her criterion 3 and by measurement: on 3 December 2026 ZERO of 41 employees
+  /// and ZERO of 32 users carried a branch, so REFUSING (her other permitted answer) would have
+  /// blocked every issuance in the product. It is recorded explicitly absent instead, and the
+  /// screen says so in words. ⛔ And there is NO DEFAULT — a default is «فرعٌ افتراضيٌّ من عندِ
+  /// النظام», which she forbids by name.
+  ///
+  /// ⛔ FROZEN BY TRIGGER, not by a service rule: `transaction_branch_stamp_is_frozen` refuses
+  /// branch → a different branch AND branch → NULL, while permitting NULL → a branch (which is how
+  /// a record created before the office filled an employee's file is ever stamped). A service rule
+  /// is refusable only on the paths that call it, and the three ways this could move — a new
+  /// feature's `update`, a repository spreading a DTO over the row, a correction script — meet only
+  /// at the database. Proven in migration `20270103100000`'s own DO block.
+  branchId  String?
+  branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: Restrict)
   id                        String               @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
@@ -2857,6 +2902,15 @@ model RFQ {
   @@unique([opportunityId, insuranceLine])
   @@index([organizationId])
   @@index([insuranceLineId])
+  /// 🔴 OWNER DECISION 124 — DECLARED HERE AND NOT ONLY IN THE MIGRATION, which `db:divergence`
+  /// insisted on by name: it printed `DROP INDEX "RFQ_branchId_idx"` as the statement the
+  /// next `prisma migrate dev` would generate. ⚠️ That is the same trap `Employee_branchId_idx`
+  /// records twenty lines into this file, and the gate's own words are why it matters — «the
+  /// statement above is what the next `prisma migrate dev` will generate, so if it drops an index
+  /// or weakens a constraint, that is what gets committed».
+  ///
+  /// It exists for her criterion 5: «أي معاملاتٍ تبع فرعِ كذا», asked of 197 rows and growing.
+  @@index([branchId])
 }
 
 enum RfqInsurerStatus {
@@ -3074,6 +3128,28 @@ model ComparisonMatrixRow {
 /// a configured band) carried a materially lower commission rate.
 /// `coiCompetingQuotationId` / `coiCommissionDiffPercent` explain the flag.
 model Recommendation {
+  /// 🔴 OWNER DECISION 124 — THE BRANCH THIS RECORD WAS ISSUED FROM, STAMPED AT CREATION AND
+  /// FROZEN. Owner decision 173 row 23 is the label: «فرع المكتب عند الإصدار: {الاسم}».
+  ///
+  /// ⛔ NEVER DERIVED FROM THE EMPLOYEE'S FILE AT READ TIME. Her worked example: Layla issues 30
+  /// policies from Irbid, the CBJ suspends Irbid alone, and Layla then transfers to Amman. Derived,
+  /// those 30 become Amman's retroactively and an inspector asking about Irbid is told there are
+  /// none — «هو يجاوب، وجوابه غلط، وما في شي يقول إنه غلط».
+  ///
+  /// ⚠️ NULLABLE, by her criterion 3 and by measurement: on 3 December 2026 ZERO of 41 employees
+  /// and ZERO of 32 users carried a branch, so REFUSING (her other permitted answer) would have
+  /// blocked every issuance in the product. It is recorded explicitly absent instead, and the
+  /// screen says so in words. ⛔ And there is NO DEFAULT — a default is «فرعٌ افتراضيٌّ من عندِ
+  /// النظام», which she forbids by name.
+  ///
+  /// ⛔ FROZEN BY TRIGGER, not by a service rule: `transaction_branch_stamp_is_frozen` refuses
+  /// branch → a different branch AND branch → NULL, while permitting NULL → a branch (which is how
+  /// a record created before the office filled an employee's file is ever stamped). A service rule
+  /// is refusable only on the paths that call it, and the three ways this could move — a new
+  /// feature's `update`, a repository spreading a DTO over the row, a correction script — meet only
+  /// at the database. Proven in migration `20270103100000`'s own DO block.
+  branchId  String?
+  branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: Restrict)
   id                        String         @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
@@ -3150,6 +3226,15 @@ model Recommendation {
   @@index([opportunityId])
   @@index([recommendedQuotationId])
   @@index([organizationId])
+  /// 🔴 OWNER DECISION 124 — DECLARED HERE AND NOT ONLY IN THE MIGRATION, which `db:divergence`
+  /// insisted on by name: it printed `DROP INDEX "Recommendation_branchId_idx"` as the statement the
+  /// next `prisma migrate dev` would generate. ⚠️ That is the same trap `Employee_branchId_idx`
+  /// records twenty lines into this file, and the gate's own words are why it matters — «the
+  /// statement above is what the next `prisma migrate dev` will generate, so if it drops an index
+  /// or weakens a constraint, that is what gets committed».
+  ///
+  /// It exists for her criterion 5: «أي معاملاتٍ تبع فرعِ كذا», asked of 197 rows and growing.
+  @@index([branchId])
 }
 
 /// Process 50 / Part 3.3, 7.3 — mandatory disclosure whenever a
@@ -3291,6 +3376,28 @@ enum PolicyStatus {
 
 /// Part 4.1 core entity — the bound insurance contract.
 model Policy {
+  /// 🔴 OWNER DECISION 124 — THE BRANCH THIS RECORD WAS ISSUED FROM, STAMPED AT CREATION AND
+  /// FROZEN. Owner decision 173 row 23 is the label: «فرع المكتب عند الإصدار: {الاسم}».
+  ///
+  /// ⛔ NEVER DERIVED FROM THE EMPLOYEE'S FILE AT READ TIME. Her worked example: Layla issues 30
+  /// policies from Irbid, the CBJ suspends Irbid alone, and Layla then transfers to Amman. Derived,
+  /// those 30 become Amman's retroactively and an inspector asking about Irbid is told there are
+  /// none — «هو يجاوب، وجوابه غلط، وما في شي يقول إنه غلط».
+  ///
+  /// ⚠️ NULLABLE, by her criterion 3 and by measurement: on 3 December 2026 ZERO of 41 employees
+  /// and ZERO of 32 users carried a branch, so REFUSING (her other permitted answer) would have
+  /// blocked every issuance in the product. It is recorded explicitly absent instead, and the
+  /// screen says so in words. ⛔ And there is NO DEFAULT — a default is «فرعٌ افتراضيٌّ من عندِ
+  /// النظام», which she forbids by name.
+  ///
+  /// ⛔ FROZEN BY TRIGGER, not by a service rule: `transaction_branch_stamp_is_frozen` refuses
+  /// branch → a different branch AND branch → NULL, while permitting NULL → a branch (which is how
+  /// a record created before the office filled an employee's file is ever stamped). A service rule
+  /// is refusable only on the paths that call it, and the three ways this could move — a new
+  /// feature's `update`, a repository spreading a DTO over the row, a correction script — meet only
+  /// at the database. Proven in migration `20270103100000`'s own DO block.
+  branchId  String?
+  branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: Restrict)
   id                        String               @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
@@ -3388,6 +3495,15 @@ model Policy {
   @@index([expiryDate])
   @@index([organizationId])
   @@index([insuranceLineId])
+  /// 🔴 OWNER DECISION 124 — DECLARED HERE AND NOT ONLY IN THE MIGRATION, which `db:divergence`
+  /// insisted on by name: it printed `DROP INDEX "Policy_branchId_idx"` as the statement the
+  /// next `prisma migrate dev` would generate. ⚠️ That is the same trap `Employee_branchId_idx`
+  /// records twenty lines into this file, and the gate's own words are why it matters — «the
+  /// statement above is what the next `prisma migrate dev` will generate, so if it drops an index
+  /// or weakens a constraint, that is what gets committed».
+  ///
+  /// It exists for her criterion 5: «أي معاملاتٍ تبع فرعِ كذا», asked of 197 rows and growing.
+  @@index([branchId])
 }
 
 /// Requested/issued coverage snapshot — limits, sums insured, named perils,
@@ -3511,6 +3627,28 @@ enum EndorsementStatus {
 /// Endorsement could be raised while the first is still in flight (the Policy
 /// stays ACTIVE until APPLY) and mint a duplicate Refund + CommissionReversal.
 model Endorsement {
+  /// 🔴 OWNER DECISION 124 — THE BRANCH THIS RECORD WAS ISSUED FROM, STAMPED AT CREATION AND
+  /// FROZEN. Owner decision 173 row 23 is the label: «فرع المكتب عند الإصدار: {الاسم}».
+  ///
+  /// ⛔ NEVER DERIVED FROM THE EMPLOYEE'S FILE AT READ TIME. Her worked example: Layla issues 30
+  /// policies from Irbid, the CBJ suspends Irbid alone, and Layla then transfers to Amman. Derived,
+  /// those 30 become Amman's retroactively and an inspector asking about Irbid is told there are
+  /// none — «هو يجاوب، وجوابه غلط، وما في شي يقول إنه غلط».
+  ///
+  /// ⚠️ NULLABLE, by her criterion 3 and by measurement: on 3 December 2026 ZERO of 41 employees
+  /// and ZERO of 32 users carried a branch, so REFUSING (her other permitted answer) would have
+  /// blocked every issuance in the product. It is recorded explicitly absent instead, and the
+  /// screen says so in words. ⛔ And there is NO DEFAULT — a default is «فرعٌ افتراضيٌّ من عندِ
+  /// النظام», which she forbids by name.
+  ///
+  /// ⛔ FROZEN BY TRIGGER, not by a service rule: `transaction_branch_stamp_is_frozen` refuses
+  /// branch → a different branch AND branch → NULL, while permitting NULL → a branch (which is how
+  /// a record created before the office filled an employee's file is ever stamped). A service rule
+  /// is refusable only on the paths that call it, and the three ways this could move — a new
+  /// feature's `update`, a repository spreading a DTO over the row, a correction script — meet only
+  /// at the database. Proven in migration `20270103100000`'s own DO block.
+  branchId  String?
+  branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: Restrict)
   id                              String            @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
@@ -3571,6 +3709,15 @@ model Endorsement {
 
   @@index([policyId])
   @@index([organizationId])
+  /// 🔴 OWNER DECISION 124 — DECLARED HERE AND NOT ONLY IN THE MIGRATION, which `db:divergence`
+  /// insisted on by name: it printed `DROP INDEX "Endorsement_branchId_idx"` as the statement the
+  /// next `prisma migrate dev` would generate. ⚠️ That is the same trap `Employee_branchId_idx`
+  /// records twenty lines into this file, and the gate's own words are why it matters — «the
+  /// statement above is what the next `prisma migrate dev` will generate, so if it drops an index
+  /// or weakens a constraint, that is what gets committed».
+  ///
+  /// It exists for her criterion 5: «أي معاملاتٍ تبع فرعِ كذا», asked of 197 rows and growing.
+  @@index([branchId])
 }
 
 /// Process 22/37 — cancellation request, always paired with a commission

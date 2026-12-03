@@ -61,6 +61,7 @@ import {
 } from "../quotation/quotation.styles";
 import { DeactivatedInsurerBadge } from "../insurer/DeactivatedInsurerBadge";
 import { insurerDisplayName, lineDisplayName } from '../../lib/i18n/names';
+import { IssuedFromBranch } from "../compliance/IssuedFromBranch";
 
 const FACTOR_LABEL_KEY: Record<keyof RationaleFactors, TranslationKey> = {
   coverage: "recFactorCoverage",
@@ -584,6 +585,13 @@ export function RecommendationSection({
         )
       ) : (
         <div style={{ ...quoteChainCardStyle, marginTop: "1rem" }}>
+          {/*
+            🔴 OWNER DECISION 173 ROW 23 — «التوصية», the third of her three surfaces.
+            Owner decision 124's stamp, frozen at creation. ⚠️ ON THE CARD rather than in the
+            section head: the head is about the SCREEN, and the branch is a fact about this one
+            recommendation — a reader comparing two would otherwise be shown one branch for both.
+          */}
+          <IssuedFromBranch branch={rec.issuedFromBranch} />
           <div
             style={{
               display: "flex",

@@ -106,3 +106,18 @@ export const suspensionStateHeadingStyle: CSSProperties = {
 export const providerAggregateHeadingStyle: CSSProperties = {
   marginBottom: '0.25rem',
 };
+
+/**
+ * 🔴 OWNER DECISION 173 ROW 23 — the «فرع المكتب عند الإصدار» line.
+ *
+ * ⚠️ DECLARED, NOT INLINE: `check:inline-styles`' SCREEN budget may only FALL, and §2.4 already
+ * paid that lesson once in this same batch.
+ *
+ * ⛔ NO `opacity`. This is one of the facts an inspector reads off the record, and
+ * `check:opacity-muting` exists because muting a load-bearing fact is how it stops being read —
+ * message 65 §14 removed exactly that from a status line for the same reason.
+ */
+export const issuedFromBranchStyle: CSSProperties = {
+  margin: '0.25rem 0',
+  color: 'var(--ink-body)',
+};

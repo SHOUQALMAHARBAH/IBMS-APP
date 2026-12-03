@@ -872,6 +872,28 @@ export const COMPLIANCE_RISK = {
     suspensionStateBlocked:
       'موقوف عن الإصدار في فرع التأمين «{الفرع}» منذ {التاريخ}.',
     suspensionStateNone: 'لا إيقاف على مكتبك.',
+    /*
+     * 🔴 OWNER DECISION 173 ROW 23 — «على الوثيقة والطلب والتوصية», hers byte-exact.
+     *
+     * One key for all three surfaces, which is right: it is the same fact about the same kind of
+     * record, and three keys would be three things to keep in step for one sentence.
+     */
+    issuedFromBranch: 'فرع المكتب عند الإصدار: {الاسم}',
+    /*
+     * ⚠️ AND THE ABSENT CASE IS THE ENGINEER'S, BECAUSE SHE GIVES NO WORD FOR IT — registered in
+     * `docs/arabic-written-by-engineer.md`.
+     *
+     * Her row 23 is «{الاسم}», a NAME, and measured on dev there is no name to print for any
+     * record: 0 of 41 employees carry a branch, so every one of the 197 existing rows and every row
+     * created today is stamped NULL.
+     *
+     * ⛔ AND THE ROW IS SHOWN RATHER THAN HIDDEN, which is decision 124's criterion 3 — «يُسجَّل
+     * ناقصاً صريحاً». A hidden row would let a reader conclude the branch simply was not asked for;
+     * this says it was asked for and is not on record, which is the true and more useful statement.
+     * ⛔ And it is NOT «المركز الرئيسي» or any other guess: «ولا يُكتَب فرعٌ افتراضيٌّ من عندِ
+     * النظام».
+     */
+    issuedFromBranchNotRecorded: 'فرع المكتب عند الإصدار: غير مسجَّل',
     declaredActsNetworkAddress: 'عنوان الشبكة',
     declaredActsTransactionRef: 'رقم الحركة',
     declaredActsResponsibility: 'المسؤولية',
@@ -1505,6 +1527,8 @@ export const COMPLIANCE_RISK = {
     suspensionStateBlocked:
       'Stopped from issuing in the "{الفرع}" insurance branch since {التاريخ}.',
     suspensionStateNone: 'No suspension applies to your office.',
+    issuedFromBranch: 'Office branch at issue: {الاسم}',
+    issuedFromBranchNotRecorded: 'Office branch at issue: not recorded',
     declaredActsNetworkAddress: 'Network address',
     declaredActsTransactionRef: 'Transaction reference',
     declaredActsResponsibility: 'Responsibility',

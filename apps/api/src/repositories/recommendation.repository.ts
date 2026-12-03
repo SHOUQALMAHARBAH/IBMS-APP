@@ -5,6 +5,18 @@ import type { RationaleFactors } from '../modules/recommendation/recommendation.
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
 
 const RECOMMENDATION_INCLUDE = {
+  /*
+   * 🔴 OWNER DECISION 124 / 173 ROW 23 — the branch's NAME, so the label can read «فرع المكتب عند
+   * الإصدار: {الاسم}».
+   *
+   * ⛔ IDENTITY ONLY — the two names and nothing else. A whole `Branch` row would put
+   * `organizationId` and `deactivatedAt` on the wire for a label, which is the raw-join-as-payload
+   * shape `rfqForWire`'s own comment records paying for.
+   *
+   * ⚠️ AND IN THIS READ RATHER THAN A LATER ONE, for the reason §2.4's scope-line names are: a name
+   * fetched separately is a second read that can disagree with the id it is meant to describe.
+   */
+  branch: { select: { name: true, nameAr: true } },
   recommendedQuotation: {
     include: {
       insurer: { select: INSURER_IDENTITY_SELECT },
@@ -69,6 +81,19 @@ export type RecommendationWithContext = Prisma.RecommendationGetPayload<{
 }>;
 
 export interface CreateRecommendationInput {
+  /**
+   * 🔴 OWNER DECISION 124 — the branch this record was issued from, stamped at creation.
+   *
+   * ⚠️ REQUIRED-BUT-NULLABLE rather than optional, and that is the load-bearing choice in this
+   * type. `branchId?: string | null` would let a caller FORGET it, and a forgotten stamp is
+   * indistinguishable on the row from an actor who genuinely has no branch — so the one record
+   * nobody stamped would read as the ordinary case. Stated explicitly, every create path has to say
+   * what it knows.
+   *
+   * ⛔ And the value is `BranchStampService.forActor`'s, never a literal: a default is «فرعٌ
+   * افتراضيٌّ من عندِ النظام», which she forbids by name.
+   */
+  branchId: string | null;
   opportunityId: string;
   recommendedQuotationId: string;
   draftedByUserId: string;
@@ -119,6 +144,17 @@ export class RecommendationRepository {
         conflictOfInterestFlagged: input.conflictOfInterestFlagged,
         coiCompetingQuotationId: input.coiCompetingQuotationId,
         coiCommissionDiffPercent: input.coiCommissionDiffPercent,
+        /*
+         * 🔴 OWNER DECISION 124 — and it has to be NAMED here, because this create writes an
+         * explicit field list rather than spreading the input.
+         *
+         * ⚠️ WHICH IS A HAZARD WORTH STATING: `policy.repository.ts` and `rfq.repository.ts` both
+         * do `data: input`, so their stamp arrived the moment the type gained the field. This one
+         * would have compiled and silently written NULL for every recommendation — a column that
+         * exists, a service that resolves it, and a row that never receives it. The only thing
+         * standing between that and a reader is this line.
+         */
+        branchId: input.branchId,
       },
     });
   }

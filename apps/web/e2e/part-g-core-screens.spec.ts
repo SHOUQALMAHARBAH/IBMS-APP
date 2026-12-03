@@ -293,6 +293,19 @@ const POLICY: Policy = {
   policyNumber: "POL-2026-0451",
   insuranceLine: "Property All Risks",
   insuranceLineAr: null,
+  /*
+   * 🔴 OWNER DECISION 124 / 173 ROW 23 — and `tsc` ASKED FOR THIS FIXTURE BY NAME.
+   *
+   * `Policy.issuedFromBranch` is required-but-nullable rather than optional, so a wire-shape change
+   * reached this file at COMPILE time. ⚠️ That is the repair for the class message 66 recorded
+   * twice in one batch: a paged-envelope change reached seven fixtures in files named after the
+   * SHELL, and the symptom was 43 Playwright failures none of which looked like their cause. An
+   * optional field would have left this mock silently short.
+   *
+   * ⛔ NULL, which is the product's real state: measured, 0 of 41 employees carry a branch, so every
+   * policy in the system is stamped absent.
+   */
+  issuedFromBranch: null,
   status: "ACTIVE",
   inceptionDate: "2026-10-01",
   expiryDate: "2027-10-01",

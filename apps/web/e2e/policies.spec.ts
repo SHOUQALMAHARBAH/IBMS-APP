@@ -63,6 +63,14 @@ function policy(over: Partial<Record<string, unknown>> = {}) {
     customer: { id: 'cust-1', legalName: 'Rawabi Trading Co.' },
     insurerId: 'ins-1',
     insurer: { id: 'ins-1', name: 'Jordan Insurance', nameAr: null },
+    /*
+     * 🔴 OWNER DECISIONS 124 AND 173 ROW 23 — on the wire since §2.5, so the builder carries it.
+     *
+     * ⚠️ NOT NEEDED FOR THE TESTS TO PASS any more — the component guards nullishly — and here
+     * because a fixture that omits a shipped field is how the next `=== null` gets written and
+     * looks fine. ⛔ NULL, which is the product's real state: 0 of 41 employees carry a branch.
+     */
+    issuedFromBranch: null,
     policyNumber: 'POL-2026-00341',
     insuranceLine: 'Property All Risks',
     status: 'ACTIVE',
@@ -972,4 +980,65 @@ test('decision 176 — ONE wrong field shows its own sentence and NO line above 
 
   // ⛔ AND HER LINE IS ABSENT, because her ruling's condition is «أكثر من خانة».
   await expectNone(page.getByText('بعض الخانات تحتاج تصحيحاً.'), moneyError);
+});
+
+/*
+ * 🔴 OWNER DECISIONS 124 AND 173 ROW 23 — «فرع المكتب عند الإصدار: {الاسم}», on «الوثيقة».
+ *
+ * TWO TESTS, and the FIRST is the one that matters: measured on dev, 0 of 41 employees carry a
+ * branch, so the absent case is the only one any reader sees today and the named case is what the
+ * product looks like once offices fill their employees' files.
+ */
+
+test('decision 173 row 23 — a policy with no stamped branch says so, rather than hiding the line', async ({
+  page,
+}) => {
+  /*
+   * Decision 124's criterion 3: «يُسجَّل ناقصاً صريحاً». A HIDDEN line lets a reader conclude the
+   * branch was never asked for; this says it was asked for and is not on record.
+   *
+   * ⛔ AND IT MUST NOT GUESS. Every office on dev has exactly one branch, so «the only branch
+   * there is» would look like a safe inference and is the default she forbids by name — which is
+   * why the second half of this test asserts no branch NAME appears.
+   */
+  await mockAuth(page, ['POLICY_CHECKING_OFFICER']);
+  await page.route('http://localhost:4000/policies/pol-1', (route) =>
+    route.fulfill({ status: 200, json: policy({ issuedFromBranch: null }) }),
+  );
+  await page.route('http://localhost:4000/policies/pol-1/checking', (route) =>
+    route.fulfill({ status: 200, json: null }),
+  );
+
+  await page.goto('/policies/pol-1');
+  const line = page.locator('[data-issued-from-branch="none"]');
+  await expect(line).toBeVisible();
+  await expect(line).toContainText('Office branch at issue: not recorded');
+  // ⛔ And the named variant is absent — the two must never both render.
+  await expect(page.locator('[data-issued-from-branch="named"]')).toHaveCount(0);
+});
+
+test('decision 173 row 23 — and a stamped policy names the branch', async ({
+  page,
+}) => {
+  /*
+   * The other direction, which is what makes the test above an assertion about the ABSENT case
+   * rather than about the line never rendering at all.
+   */
+  await mockAuth(page, ['POLICY_CHECKING_OFFICER']);
+  await page.route('http://localhost:4000/policies/pol-1', (route) =>
+    route.fulfill({
+      status: 200,
+      json: policy({
+        issuedFromBranch: { name: 'Irbid branch', nameAr: 'فرع إربد' },
+      }),
+    }),
+  );
+  await page.route('http://localhost:4000/policies/pol-1/checking', (route) =>
+    route.fulfill({ status: 200, json: null }),
+  );
+
+  await page.goto('/policies/pol-1');
+  const line = page.locator('[data-issued-from-branch="named"]');
+  await expect(line).toContainText('Office branch at issue: Irbid branch');
+  await expect(page.locator('[data-issued-from-branch="none"]')).toHaveCount(0);
 });

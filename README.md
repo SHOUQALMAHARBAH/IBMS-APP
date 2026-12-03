@@ -44,6 +44,16 @@ for the full picture and its § Known gaps for the
 deferred edges of each built item; **`docs/closure-b-41-text-items-measured.md` is the
 measured state of closure B's 41 text items as at 2026-12-02** — read it before building
 any of them, because six are already done and ten cannot be settled by a grep;
+**🔴 AND `Policy`, `RFQ`, `Recommendation` AND `Endorsement` CARRY A FROZEN `branchId` SINCE
+2026-12-03** (owner decision 124, migration `20270103100000`): a transaction's branch is stamped
+at creation and `transaction_branch_stamp_is_frozen` refuses every later change to it — a move
+AND an erase. ⚠️ **So a test or script that resets one of those columns is REFUSED**, which is
+message 66 §76's scar paid forward: an append-only trigger refused its author's own teardown
+there, the hook threw on its first statement, a fixture office leaked, and 65 spec files went red
+twenty minutes into CI. Disable the trigger around the one statement that needs it, as
+`branch-stamp.e2e-spec.ts` and that migration's own probe both do. ⚠️ And the stamp is NULL on
+every row today — measured, 0 of 41 employees carry a branch — which is a recorded state and not
+a bug: decision 124 forbids a default in as many words;
 `meta/context/data-model.md` in ibms-brain is the
 logical data model this is built against. A minimal signed-in navigation shell (a sidebar
 plus a `Welcome` landing at `/`) ties the built screens together; the original `/`

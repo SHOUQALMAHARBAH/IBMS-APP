@@ -59,6 +59,7 @@ import { insurerIdentity } from '../../repositories/insurer-identity';
 import { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
 import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
 import { UserRepository } from '../../repositories/user.repository';
+import { BranchStampService } from '../../common/branch-stamp.service';
 
 interface PolicyScheduleView {
   id: string;
@@ -137,6 +138,19 @@ interface PolicyDeliveryView {
  * true once the policy has moved past `PLACEMENT_CONFIRMED` and carries at
  * least one coverage schedule. */
 export interface PolicyView {
+  /**
+   * 🔴 OWNER DECISION 124 / 173 ROW 23 — «فرع المكتب عند الإصدار: {الاسم}».
+   *
+   * The branch this record was issued from, BY NAME. ⛔ Never the id: decision 182's content rule
+   * forbids an internal id on a broker's screen, and `branchId` on the row is the join, not the
+   * label.
+   *
+   * ⚠️ NULL IS THE UNIVERSAL ANSWER TODAY — measured, 0 of 41 employees carry a branch, so all 197
+   * existing records and every new one are stamped absent. The screen renders «غير مسجَّل» rather
+   * than hiding the row, which is her criterion 3's «يُسجَّل ناقصاً صريحاً»: a hidden row lets a
+   * reader conclude the branch was never asked for.
+   */
+  issuedFromBranch: { name: string; nameAr: string | null } | null;
   id: string;
   opportunityId: string;
   customerId: string;
@@ -358,6 +372,18 @@ export class PolicyService {
     // AuthModule already exports this repository and PolicyModule already imports AuthModule,
     // so this is one more constructor argument rather than a new module wire.
     private readonly users: UserRepository,
+    /**
+     * 🔴 OWNER DECISION 124 — the branch a record is stamped with at creation.
+     *
+     * ONE implementation for all four stamped records, which her own reasoning requires: «والشكلُ
+     * الذي يُبنى فيه تقرأه خمسةُ مديولاتٍ بعده».
+     *
+     * ⚠️ LAST, DELIBERATELY. Inserted FIRST — which is where it went at first — it shifts every
+     * positional argument in four `new XService(...)` spec constructions, and two doubles built
+     * `as unknown as` in swapped slots still COMPILE. Appending leaves every existing argument
+     * where it was, so the only thing a spec has to get right is the new one.
+     */
+    private readonly branchStamp: BranchStampService,
   ) {}
 
   /** Placement / Manager / Executive work the whole book; a Policy Checking
@@ -525,6 +551,16 @@ export class PolicyService {
     return {
       id: policy.id,
       discard: discardView(policy),
+      /*
+       * 🔴 OWNER DECISION 124 / 173 ROW 23 — the stamp, BY NAME.
+       *
+       * ⛔ The relation, never `policy.branchId`: the screen prints a name and an id would be
+       * decision 182's own forbidden case. `null` where no branch was stamped, which is every
+       * record in the product today.
+       */
+      issuedFromBranch: policy.branch
+        ? { name: policy.branch.name, nameAr: policy.branch.nameAr }
+        : null,
       opportunityId: policy.opportunityId,
       customerId: policy.customerId,
       customer: policy.customer
@@ -730,6 +766,16 @@ export class PolicyService {
     let created: Policy;
     try {
       created = await this.policies.create({
+        /*
+         * 🔴 OWNER DECISION 124 — THE BRANCH THIS RECORD IS ISSUED FROM, stamped here and frozen by
+         * `transaction_branch_stamp_is_frozen`. Owner decision 173 row 23 prints it.
+         *
+         * ⚠️ NULL IS A REAL AND CURRENTLY UNIVERSAL ANSWER: measured on dev, 0 of 41 employees
+         * carry a branch. Her criterion 3 permits «يُرفَض أو يُسجَّل ناقصاً صريحاً» and refusing
+         * would stop every issuance in the product, so it is recorded absent and the screen says so.
+         * ⛔ And never a default — «ولا يُكتَب فرعٌ افتراضيٌّ من عندِ النظام».
+         */
+        branchId: await this.branchStamp.forActor(actor.id),
         opportunityId: dto.opportunityId,
         customerId: opportunity.customerId,
         insurerId: quote.insurerId,
