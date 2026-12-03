@@ -3,7 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { authenticator } from 'otplib';
-import { ensureRole, prisma } from './tenant-prisma';
+import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 
@@ -128,6 +128,12 @@ async function makeUser(
  * second version would be harmless to the capture but would make `versionNumber` drift for no
  * reason anybody reading this file could explain.
  */
+/*
+ * ⚠️ A MARKER, not a label: the teardown finds this file's own version by it. A sweep on the
+ * Arabic would also match a version another spec or a human published.
+ */
+const FIXTURE_PUBLISHER = 'consent-record-e2e fixture';
+
 async function ensurePublishedConsentText(): Promise<void> {
   const existing = await prisma.consentTextVersion.findFirst({
     select: { id: true },
@@ -143,7 +149,7 @@ async function ensurePublishedConsentText(): Promise<void> {
       dataCategoriesAr: 'الاسم · الرقم الوطني · بيانات الاتصال',
       sharingPartiesAr: 'شركات التأمين المرشَّحة',
       publishedByUserId: publisher.id,
-      publishedByNameShown: 'E2E fixture',
+      publishedByNameShown: FIXTURE_PUBLISHER,
     },
   });
 }
@@ -152,6 +158,42 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
   afterAll(async () => {
     if (sharedApp) await sharedApp.close();
     sharedApp = undefined;
+
+    /*
+     * 🔴 THE PUBLISHED TEXT IS SWEPT, AND WITHOUT THIS ONE TEST IN ANOTHER FILE COULD NEVER
+     * PASS AGAIN.
+     *
+     * db-test is CUMULATIVE. `consent-text.e2e-spec.ts`'s first case is owner decision 189 row
+     * 28's state — «the office has published no text, so a capture is refused» — and it asserts
+     * that premise FIRST (`expect(before.inForce).toBeNull()`). A version left behind here makes
+     * that premise false forever. ⚠️ And `consent-record` sorts BEFORE `consent-text`, so it
+     * would have bitten on the very next run rather than some later one.
+     *
+     * ⛔ THE ORDER IS FORCED BY THE PRODUCT, not chosen: the consents go first because
+     * `ConsentRecord.consentTextVersionId` is `onDelete: Restrict`, and the version needs the
+     * delete TRIGGER disabled around the one statement — ⛔ not weakened, re-enabled immediately,
+     * the pattern `consent-text.e2e-spec.ts` and migration `20270103110000` both use. `rawPrisma`
+     * for the ALTER because that needs table ownership.
+     */
+    const mine = await rawPrisma.consentTextVersion.findMany({
+      where: { publishedByNameShown: FIXTURE_PUBLISHER },
+      select: { id: true },
+    });
+    if (mine.length > 0) {
+      const ids = mine.map((v) => v.id);
+      await rawPrisma.consentRecord.deleteMany({
+        where: { consentTextVersionId: { in: ids } },
+      });
+      await rawPrisma.$executeRawUnsafe(
+        'ALTER TABLE "ConsentTextVersion" DISABLE TRIGGER "ConsentTextVersion_is_not_deletable"',
+      );
+      await rawPrisma.consentTextVersion.deleteMany({
+        where: { id: { in: ids } },
+      });
+      await rawPrisma.$executeRawUnsafe(
+        'ALTER TABLE "ConsentTextVersion" ENABLE TRIGGER "ConsentTextVersion_is_not_deletable"',
+      );
+    }
   });
 
   it('captures, reads, and withdraws consent through the two-step request/confirm flow, and feeds Process 44s marketing gate', async () => {
