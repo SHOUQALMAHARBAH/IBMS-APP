@@ -16,6 +16,7 @@ import {
 } from '../../../lib/access-recertification/access-recertification-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import { StartCyclePanel } from '../../../components/access-recertification/StartCyclePanel';
+import { acrSectionStyle } from '../../../components/access-recertification/access-recertification.styles';
 import { RecertificationItemsTable } from '../../../components/access-recertification/RecertificationItemsTable';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { AdminAccessRecord } from '../../../components/access-recertification/AdminAccessRecord';
@@ -127,7 +128,7 @@ export default function AccessRecertificationPage() {
         in it" — the four-states rule's own empty case, not a blank.
       */}
       {canReview ? (
-        <section style={{ marginTop: '2rem' }}>
+        <section style={acrSectionStyle}>
           <h2>{t('acrQueueHeading')}</h2>
           {items === null && !loadError ? <SkeletonList rows={4} label={t('acrLoading')} /> : null}
           {loadError ? (
@@ -158,7 +159,7 @@ export default function AccessRecertificationPage() {
          * `permissionRefusalAnyOf` would list both codes in one parenthesis — a reader with
          * neither is not helped by being told there are two ways in.
          */
-        <section style={{ marginTop: '2rem' }}>
+        <section style={acrSectionStyle}>
           <ErrorState
             title={permissionRefusal(
               t,

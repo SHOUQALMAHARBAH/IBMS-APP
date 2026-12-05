@@ -254,3 +254,68 @@ test("a refused screening is announced in the row as her sentence, not swallowed
   await expect(failed).toHaveAttribute("role", "alert");
   await expect(page.getByTestId("kyc-queue-kyc-3-outcome")).toHaveCount(0);
 });
+
+/* ─────────────────────────────────────────────────────────────────────────────────────────────
+ * 🔴 CLOSURE B ITEM 20 (decision 191) — «قائمة «اعرف عميلك» بفلتر «بدها شغل»، والعملاء «بانتظار»
+ * يظهرون فيها».
+ *
+ * The queue had NO filter at all: it called `listKycRecords()` with nothing and rendered every
+ * row, so a compliance officer looking for work read approved and rejected files beside it.
+ *
+ * ⚠️ THE SECOND HALF OF HER ROW IS THE ONE THAT DECIDED THE IMPLEMENTATION. «العملاء بانتظار» is
+ * `CustomerStatus.PENDING_KYC`, and `schema.prisma` says the import «leaves them at status
+ * PENDING_KYC with a DRAFT KYCRecord». The bell's `KYC_AWAITING_DECISION` EXCLUDES `DRAFT` by
+ * design — so reusing it would have filtered out exactly the customers her row says must appear.
+ * `KYC_NEEDS_WORK` is derived by excluding the two TERMINAL stages instead, and this test is what
+ * holds that apart.
+ * ───────────────────────────────────────────────────────────────────────────────────────────── */
+
+/** A customer «بانتظار اعرف عميلك» — PENDING_KYC, carrying a DRAFT file. This is the row the
+ *  bell's set would have hidden. */
+const DRAFT_PENDING: KycQueueRecord = {
+  ...TWO_PERSON,
+  id: "kyc-draft",
+  status: "DRAFT",
+  approvedByUserId: null,
+  approvedAt: null,
+  combinedDutyAct: null,
+  customer: { legalName: "Zarqa Mills", customerType: "CORPORATE" },
+};
+
+/** Finished, and therefore NOT work. */
+const REJECTED: KycQueueRecord = {
+  ...TWO_PERSON,
+  id: "kyc-rejected",
+  status: "REJECTED",
+  customer: { legalName: "Aqaba Freight", customerType: "CORPORATE" },
+};
+
+test("item 20 — the queue filters to «بدها شغل», and a DRAFT file survives the filter", async ({
+  page,
+}) => {
+  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
+  await mockQueue(page, [TWO_PERSON, DRAFT_PENDING, REJECTED]);
+
+  await page.goto("/customers/kyc-queue");
+
+  /*
+   * ⛔ THE DEFAULT IS UNFILTERED, ASSERTED FIRST. Arriving at a filtered list would hide
+   * approved and rejected files from a reader who never chose that — 67-B item 19's lesson about a
+   * default that makes a claim nobody made.
+   */
+  await expect(page.getByText("Rawabi Trading Co.")).toBeVisible();
+  await expect(page.getByText("Zarqa Mills")).toBeVisible();
+  await expect(page.getByText("Aqaba Freight")).toBeVisible();
+
+  await page.locator("[data-kyc-needs-work-filter]").check();
+
+  // 🔴 The DRAFT row is still here — the half of her row the bell's set would have broken.
+  await expect(page.getByText("Zarqa Mills")).toBeVisible();
+  // And the two terminal files are gone.
+  await expect(page.getByText("Rawabi Trading Co.")).toHaveCount(0);
+  await expect(page.getByText("Aqaba Freight")).toHaveCount(0);
+
+  // Unticking restores them, so the filter is a filter and not a one-way door.
+  await page.locator("[data-kyc-needs-work-filter]").uncheck();
+  await expect(page.getByText("Aqaba Freight")).toBeVisible();
+});

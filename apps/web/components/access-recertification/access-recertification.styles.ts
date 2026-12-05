@@ -87,3 +87,14 @@ export const emptyStateStyle: CSSProperties = {
   marginTop: '1.5rem',
   opacity: 0.75,
 };
+
+/**
+ * The gap above each of this screen's own sections.
+ *
+ * Closure B item 37 gave the screen a second section (the refusal for a reader holding neither
+ * code), and `check:inline-styles` refused the batch at 1025 against a budget of 1024 — correctly:
+ * a `style={{ marginTop: '2rem' }}` literal is a new improvisation site whichever branch it is in.
+ * ⛔ The budget was NOT raised, which that gate's own message forbids by name. Both sections share
+ * this declaration now, so the figure FELL rather than holding.
+ */
+export const acrSectionStyle: CSSProperties = { marginTop: '2rem' };

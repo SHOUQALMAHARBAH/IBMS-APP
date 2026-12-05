@@ -87,6 +87,19 @@ export const CUSTOMERS = {
     customerTypeIndividual: "فرد",
     customerTypeCorporate: "شركة",
     customerStatusPendingKyc: "بانتظار اعرف عميلك",
+    /*
+     * 🔴 OWNER DECISION 191 — CLOSURE B ITEM 20: «قائمة «اعرف عميلك» بفلتر «بدها شغل»، والعملاء
+     * «بانتظار» يظهرون فيها».
+     *
+     * The engineer's, registered in `docs/arabic-written-by-engineer.md` §٧. «بدها شغل» is HER OWN
+     * phrase from the item, kept verbatim rather than reworded — it is the clearest statement of
+     * what the filter selects, and it is already her wording.
+     *
+     * ⚠️ The second half of her row is a PROPERTY, not a word: a customer «بانتظار اعرف عميلك»
+     * (the key directly above) carries a DRAFT file, and `KYC_NEEDS_WORK` includes DRAFT precisely
+     * so those customers appear here. Asserted in Playwright.
+     */
+    kycQueueOnlyNeedsWork: 'بدها شغل فقط',
     customerStatusActive: "نشط",
     customerStatusSuspended: "موقوف",
     customerStatusClosed: "مغلق",
@@ -377,6 +390,7 @@ export const CUSTOMERS = {
     customerTypeIndividual: "Individual",
     customerTypeCorporate: "Corporate",
     customerStatusPendingKyc: "Pending KYC",
+    kycQueueOnlyNeedsWork: 'Needs work only',
     customerStatusActive: "Active",
     customerStatusSuspended: "Suspended",
     customerStatusClosed: "Closed",

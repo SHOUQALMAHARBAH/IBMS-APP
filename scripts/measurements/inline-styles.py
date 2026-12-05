@@ -121,7 +121,16 @@ SITE = re.compile(r"style=\{\{")
 #
 #   ⚠️ SO THE STYLE WAS A SYMPTOM RATHER THAN THE DEFECT. The figure falling by one is the side
 #   effect; what was wrong was the element.
-SCREEN_BUDGET = 1024
+#
+# 1024 -> 1023, 2026-12-05 (message 67-C, closure B item 37).
+#
+#   `/access-recertification` gained a SECOND section — the permission refusal for a reader who
+#   holds neither of that screen's two codes — and this gate refused the batch at 1025, which was
+#   correct: a `style={{ marginTop: '2rem' }}` literal is a new improvisation site whichever branch
+#   it sits in. ⛔ The budget was not raised to let it land, which the failure message forbids by
+#   name. Both sections now share `acrSectionStyle`, so the ORIGINAL literal went too and the
+#   figure fell by one rather than holding at 1024.
+SCREEN_BUDGET = 1023
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
