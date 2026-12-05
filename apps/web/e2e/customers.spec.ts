@@ -240,12 +240,18 @@ test("an officer who sees only their own book is told the book is theirs", async
 
   await page.goto("/customers");
 
-  await expect(
-    page.getByText("No customers are assigned to you."),
-  ).toBeVisible();
-  // NON-VACUOUS: the office-wide claim is GONE for this reader, which is the half an updated
-  // expectation alone would not prove.
-  await expect(page.getByText("No customers yet.")).toHaveCount(0);
+  await expect(page.getByText("No customers are assigned to you.")).toBeVisible();
+  /*
+   * NON-VACUOUS: the office-wide claim is GONE for this reader — the half an updated expectation
+   * alone would not prove.
+   *
+   * ⚠️ `expectNone` RATHER THAN A BARE `toHaveCount(0)`, and the anchor is load-bearing. The two
+   * sentences are ALTERNATIVES IN ONE BRANCH, so a bare absence passes on its first poll against a
+   * list that has not rendered at all — `check:absence` refused the bare form by name and told me
+   * so. The anchor here is the sentence that IS shown, which is the one thing that cannot be true
+   * of a blank page.
+   */
+  await expectNone(page.getByText("No customers yet."), page.getByText("No customers are assigned to you."));
 });
 
 test("a reader who sees the whole office is told the OFFICE has none", async ({
@@ -261,9 +267,7 @@ test("a reader who sees the whole office is told the OFFICE has none", async ({
   await page.goto("/customers");
 
   await expect(page.getByText("No customers yet.")).toBeVisible();
-  await expect(
-    page.getByText("No customers are assigned to you."),
-  ).toHaveCount(0);
+  await expectNone(page.getByText("No customers are assigned to you."), page.getByText("No customers yet."));
 });
 
 test("shows a friendly message when the user lacks read permission", async ({ page }) => {
