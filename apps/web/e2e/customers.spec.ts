@@ -215,7 +215,24 @@ test("the page control renders in Arabic, and stays hidden on a single page", as
   await expect(page.getByRole("button", { name: "التالي" })).toBeEnabled();
 });
 
-test("shows an empty state when there are no customers yet", async ({ page }) => {
+/*
+ * 🔴 CLOSURE B ITEM 19 (OWNER DECISION 190 RULING 2) — THIS TEST ASSERTED A FALSE CLAIM, AND THE
+ * ROLE IT RUNS AS IS WHY.
+ *
+ * It read «No customers yet.» as a SALES_RELATIONSHIP_OFFICER — who does NOT hold
+ * `customer.all-owners.read`, so the api forces `ownerUserId` to that reader's own id
+ * (`customers/page.tsx` says so in its own words). The office may hold nine hundred customers,
+ * none of them theirs, and the screen told them there were none at all: a claim about the OFFICE
+ * made to somebody shown a slice of it.
+ *
+ * ⛔ The test is not deleted and its property is unchanged — an empty list still shows an empty
+ * state. What moved is WHICH sentence, and it now asserts BOTH readers, because either half alone
+ * passes against a defect: a screen that showed the mine-scoped sentence to everybody would
+ * satisfy the first test and fail the second.
+ */
+test("an officer who sees only their own book is told the book is theirs", async ({
+  page,
+}) => {
   await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
   await page.route("http://localhost:4000/customers", (route) =>
     route.fulfill({ status: 200, json: paged([]) }),
@@ -223,7 +240,30 @@ test("shows an empty state when there are no customers yet", async ({ page }) =>
 
   await page.goto("/customers");
 
+  await expect(
+    page.getByText("No customers are assigned to you."),
+  ).toBeVisible();
+  // NON-VACUOUS: the office-wide claim is GONE for this reader, which is the half an updated
+  // expectation alone would not prove.
+  await expect(page.getByText("No customers yet.")).toHaveCount(0);
+});
+
+test("a reader who sees the whole office is told the OFFICE has none", async ({
+  page,
+}) => {
+  // BRANCH_DEPARTMENT_MANAGER holds `customer.all-owners.read` in the fixture generated from the
+  // seeded database, so for this reader the list really is the office's and «yet» is accurate.
+  await mockAuth(page, ["BRANCH_DEPARTMENT_MANAGER"]);
+  await page.route("http://localhost:4000/customers**", (route) =>
+    route.fulfill({ status: 200, json: paged([]) }),
+  );
+
+  await page.goto("/customers");
+
   await expect(page.getByText("No customers yet.")).toBeVisible();
+  await expect(
+    page.getByText("No customers are assigned to you."),
+  ).toHaveCount(0);
 });
 
 test("shows a friendly message when the user lacks read permission", async ({ page }) => {
