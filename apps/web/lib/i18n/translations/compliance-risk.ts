@@ -594,6 +594,17 @@ export const COMPLIANCE_RISK = {
     incClassNotYetClassified: 'لم يُصنَّف بعد',
     incRoleDpo: 'مسؤول حماية البيانات',
     incRoleExec: 'الإدارة التنفيذية',
+    /* 🔴 CLOSURE B ITEM 6 — THE THREE REGULATOR NAMES, RATIFIED IN DECISION 144 §٦ AND
+       SLICED FROM IT at test time by `decision-144-regulators.strings.test.ts`.
+
+       ⚠️ HER PAPER NAMES WHERE EACH COMES FROM, and two of the three are not from a page
+       image in her folders: `CBJ` is sliced from what already ships here (`cbjApprovalHeading`
+       carries it), while `NCSC` and the Council are from their own official sites —
+       «والاسمان الأخيران من موقعين رسميين، لا من صورة صفحة في مجلدات الإدارة. صادقت عليهما
+       الإدارة وهي تعلم ذلك.» ⛔ So they are HERS and are not in the engineer register. */
+    incRegulatorCbj: 'البنك المركزي الأردني',
+    incRegulatorNcsc: 'المركز الوطني للأمن السيبراني',
+    incRegulatorDataProtectionCouncil: 'مجلس حماية البيانات الشخصية',
     incNotifyRoleAria: 'إشعار {role} بخصوص {id}',
     incRootCauseAria: 'تحليل السبب الجذري',
 
@@ -1480,6 +1491,9 @@ export const COMPLIANCE_RISK = {
     incClassNotYetClassified: 'Not yet classified',
     incRoleDpo: 'Data Protection Officer',
     incRoleExec: 'Executive Management',
+    incRegulatorCbj: 'Central Bank of Jordan',
+    incRegulatorNcsc: 'National Cyber Security Centre',
+    incRegulatorDataProtectionCouncil: 'Personal Data Protection Council',
     incNotifyRoleAria: 'Notify {role} for {id}',
     incRootCauseAria: 'Root cause analysis',
 

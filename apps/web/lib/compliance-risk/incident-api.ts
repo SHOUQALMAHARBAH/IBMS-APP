@@ -14,11 +14,24 @@ export const INCIDENT_SEVERITIES = [
   "high",
   "critical",
 ] as const;
+/*
+ * 🔴 CLOSURE B ITEM 6 (OWNER DECISION 190 RULING 2) — `as const`, SO THE LABEL MAP IS TOTAL.
+ *
+ * The incidents screen rendered these three AS STORED — «Personal_Data_Protection_Council», with
+ * its underscores, on the control that notifies a regulator of a privacy incident, and in that
+ * checkbox's `aria-label` too. Decision 144 §٦ ratifies all three Arabic names.
+ *
+ * ⛔ The widening to `as const` is the load-bearing half: as `string[]` a label map could only be
+ * `Record<string, …>`, which the compiler cannot check for coverage — so a FOURTH regulator would
+ * have rendered its raw code again with nothing failing. Now it is a compile error.
+ */
 export const INCIDENT_REGULATORS = [
   "CBJ",
   "NCSC",
   "Personal_Data_Protection_Council",
-];
+] as const;
+
+export type IncidentRegulator = (typeof INCIDENT_REGULATORS)[number];
 
 export type IncidentSeverity = "low" | "medium" | "high" | "critical";
 

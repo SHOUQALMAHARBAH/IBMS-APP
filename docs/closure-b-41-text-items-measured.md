@@ -138,7 +138,7 @@ to match the current tree stops being evidence of what was found.
 | 3 | أسماء الأقساط المكتتبة الأربعة (١٤٦ §K). | **NOT DONE** → ✅ **BUILT 2026-12-03** | 0/5 carry their ratified name — `dsalPremiumWritten` · `diepPremiumWritten` · `epPremiumWrittenJod` · `frColPremiumWritten` · `claWrittenPremium`. |
 | 4 | جملتان تحت جدولَي الأعمار (١٤٦ §M). | **NOT DONE** → ✅ **BUILT 2026-12-03** | 0/2 of decision 146 §٨'s ageing sentences are in the dictionaries. |
 | 5 | نقل عربي أربع صفحات إلى القاموس وحارسه (١٤٦ §N). | **PARTLY** → ✅ **BUILT 2026-12-03** | 3 of 4 pages clean; `app/(app)/sla-policies/page.tsx` holds 10 Arabic literals (e.g. `"دقيقة"`). ⛔ And no guard exists for the class (2026-12-02). |
-| 6 | تسع خانات في شاشات حماية البيانات تطبع الرمز، وتعليم الحارس، واسما الجهتين الرقابيتين (١٤٤ §A). | **DONE** (raw-code half) | 0 raw enum renders across all nine PDPL screens. ⚠️ The two regulator NAMES and the «تعليم الحارس» half are **UNMEASURED** — they need a read of decision 144 §A's own nine-field list. |
+| 6 | تسع خانات في شاشات حماية البيانات تطبع الرمز، وتعليم الحارس، واسما الجهتين الرقابيتين (١٤٤ §A). | **DONE** (raw-code half) -- THE REGULATOR-NAMES HALF BUILT 2026-12-05 (67-B): all three sliced from decision 144 §٦, and the list gained `as const` so the label map is a TOTAL `Record` and a fourth regulator is a compile error. The nine PDPL code-printing fields and the guard mark are STILL OUTSTANDING. | 0 raw enum renders across all nine PDPL screens. ⚠️ The two regulator NAMES and the «تعليم الحارس» half are **UNMEASURED** — they need a read of decision 144 §A's own nine-field list. |
 | 7 | كلمات بدل الشرطة «—» في أربعة مواضع (١٢٥ · ١٤٤ §D). | **MEASURED** → ✅ **BUILT 2026-12-05 (67-B)** — all SIX replacements of decision 144 §٥, sliced from her paper by `decision-144-dashes.strings.test.ts` (10 tests). Site ٢ is THREE keys because her closing line says «كلمة لكل عمود»; the word is a REQUIRED argument so a default cannot put the shared dash back behind a parameter. | 164 literal em-dash placeholders in screens/components (first: `bank-reconciliation/page.tsx:203`). Decision 125 names FOUR; which four needs her list. |
 | 8 | «— اختر —» وعنوان يفصل قسمَي شاشة الترخيص. | **NOT DONE** | «— اختر —» is absent from every dictionary (2026-12-02). |
 | 9 | اسم فرع التأمين بالعربي حيث لا يرسله الخادم (خمسة عناوين · ربحية الفروع · مقارنة العروض · تقرير التوصية). | **UNMEASURED** → ✅ **BUILT 2026-12-05 (67-B)** for `/profitability-analysis` («ربحية الفروع»), on `finance.config.ts`'s own convention: the server sends `keyAr` from the line FK through `unanimousGroupName`, and the web picks with `lineDisplayName`. ⚠️ **The other three sites her row names — the five headings, the quote comparison and the recommendation report — are NOT done**; each needs its own `…Ar` on the wire. | An insurance-LINE name key exists, but WHICH of the five named sites lack it needs a per-site read. |
@@ -214,7 +214,7 @@ not what this table reads, and the honest account is below rather than a claim i
 | **DONE before closure B** | 6 (the raw-code half) · 16 · 21 · 23 · 29 (the `FlaggedInsurerData` half) · 36 |
 | **BUILT by message 67 §4** | 1 · 2 · 3 · 4 · 5 · 27 · 33 · 35 (the UTC half) |
 | **NOTHING TO DO, re-measured** | 15 (0 of 4 — both UPDATE DTOs are symmetric and decision 146 ruling 8 ratifies the knowledge base's own «(اختياري)») · 38 (the matrix is a COMPONENT) |
-| **BUILT by message 67-B §2** | **7 · 9 (one of four sites) · 19 · 28 · 31** |
+| **BUILT by message 67-B §2** | **7 · 9 (one of four sites) · 19 · 28 · 31 · 6 (the regulator-names half)** |
 | **MEASURE ONLY (§4's own instruction)** | 30 · 32 |
 | **CONFIRM ONLY** | 34 |
 
@@ -222,7 +222,7 @@ not what this table reads, and the honest account is below rather than a claim i
 
 | Row | What is still owed, and what is now known about it |
 |---|---|
-| 6 | The two regulator NAMES and the «تعليم الحارس» half. ✅ **No longer blocked on a word**: decision 144 §٦ ratifies all three (`CBJ` → «البنك المركزي الأردني», `NCSC` → «المركز الوطني للأمن السيبراني», `Personal_Data_Protection_Council` → «مجلس حماية البيانات الشخصية») |
+| 6 | ✅ **The two regulator NAMES are BUILT** (all three, sliced from decision 144 §٦). ⛔ **Still owed**: the nine PDPL screens that print a code, and the «تعليم الحارس» half |
 | 8 | «— اختر —» and the licence screen's section heading. ⚠️ MEASURED: the EN dictionaries already carry `select —` / `select a customer —` / `everyone —` / `choose an insurance line —` (the guard's mode-16 rows), so the ENGLISH halves exist and the Arabic does not |
 | 10 | 24 `.legalName` reads in 18 files, of which ~21 render. 🔴 **And the api is the blocker, measured**: `Customer.legalNameAr` is `String` **NOT NULL** in the schema, so every customer HAS one — but no web customer type carries it, and **31 of the 47 `legalName: true` selects do not select it**. `legalDisplayName` already exists; the work is the api side |
 | 11 | The generic empty-list sentence. MEASURED: `commonNoResults` / `commonEmptyList` / `commonNothingHere` are all absent |
