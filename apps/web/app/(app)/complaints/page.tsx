@@ -55,8 +55,9 @@ import {
   logFormBannerStyle,
 } from "./complaints.styles";
 import { hasAnyPermission } from "../../../lib/auth/permissions";
-import { formatNumber } from "../../../lib/i18n/format";
+import { formatNumber, formatDate } from "../../../lib/i18n/format";
 import { useLanguage } from "../../../lib/i18n/language-context";
+import type { Language } from "../../../lib/i18n/translations";
 import type { TranslationKey } from "../../../lib/i18n/translations";
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 
@@ -87,10 +88,12 @@ const STATUS_LABEL_KEY: Record<Complaint["status"], TranslationKey> = {
 function slaLabel(
   c: Complaint,
   t: (k: TranslationKey, p?: Record<string, string | number>) => string,
+  language: Language,
 ): string {
   if (!c.sla) return t("complaintsSlaNone");
   if (c.sla.resolvedAt) return t("complaintsSlaResolved");
-  const date = c.sla.dueAt.slice(0, 10);
+  // 🔴 Item 14 — this date is interpolated into a TRANSLATED sentence, so it is rendered.
+  const date = formatDate(c.sla.dueAt, language);
   return c.sla.breached
     ? t("complaintsSlaBreached", { date })
     : t("complaintsSlaDue", { date });
@@ -434,7 +437,7 @@ export default function ComplaintsPage() {
                         {c.responsibleEmployeeName ?? "—"}
                       </bdi>
                     </Td>
-                    <Td>{slaLabel(c, t)}</Td>
+                    <Td>{slaLabel(c, t, language)}</Td>
                     {/* ZERO IS AN ANSWER — and this read `c.escalations.length || "—"`, so a
                         complaint that was never escalated rendered the SAME CELL as one whose
                         escalation count nobody knows. `0 || x` is `x` in JavaScript, which is

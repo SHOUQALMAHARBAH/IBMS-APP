@@ -31,6 +31,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CombinedDutyOnRecord } from "../ui/CombinedDutyOnRecord";
 import { useLanguage } from "../../lib/i18n/language-context";
+import { formatDate } from "../../lib/i18n/format";
 import { errorStyle } from "../auth/auth-form.styles";
 import {
   listAdminRecertificationItems,
@@ -57,7 +58,7 @@ const DECISION_KEY = {
 } satisfies Record<RecertificationDecision, TranslationKey>;
 
 export function AdminAccessRecord() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const [cycles, setCycles] = useState<RecertificationCycle[] | null>(null);
   const [cycleId, setCycleId] = useState("");
@@ -208,7 +209,7 @@ export function AdminAccessRecord() {
                           testId={`combined-duty-admin-decision-${item.id}`}
                         />
                       </td>
-                      <td>{item.reviewedAt?.slice(0, 10) ?? "—"}</td>
+                      <td>{item.reviewedAt ? formatDate(item.reviewedAt, language) : "—"}</td>
                     </tr>
                   ))}
                 </tbody>

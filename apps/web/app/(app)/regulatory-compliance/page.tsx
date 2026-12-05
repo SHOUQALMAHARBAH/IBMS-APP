@@ -41,7 +41,10 @@ import {
   type ComplianceCalendarItem,
 } from '../../../lib/compliance-risk/compliance-calendar-api';
 import { ApiError } from '../../../lib/auth/api-client';
-import { suspensionStateHeadingStyle } from '../../../components/compliance/legal-values.styles';
+import {
+  licenceSubHeadingStyle,
+  suspensionStateHeadingStyle,
+} from '../../../components/compliance/legal-values.styles';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -833,7 +836,7 @@ export default function RegulatoryCompliancePage() {
               style={{ marginTop: '0.75rem' }}
               data-regulatory-action-form=""
             >
-              <h3 style={{ margin: '0 0 0.25rem' }}>{t('rcActionsHeading')}</h3>
+              <h3 style={licenceSubHeadingStyle}>{t('rcActionsHeading')}</h3>
               <p style={noteStyle}>{t('rcActionReplacesMarker')}</p>
               <label style={labelStyle}>
                 {t('rcActionKind')}
@@ -929,6 +932,11 @@ export default function RegulatoryCompliancePage() {
               once one is recorded rather than offering an edit the API would refuse. */}
           {canManage && !license.renewalRequestedAt ? (
             <div style={{ marginTop: '0.5rem' }} data-renewal-filing="">
+              {/* 🔴 ITEM 8 — the heading that separates this section from the regulator's own
+                  recorded decisions above it. Two subjects, two headings. */}
+              <h3 style={licenceSubHeadingStyle}>
+                {t('rcRenewalFilingHeading')}
+              </h3>
               <label style={labelStyle}>
                 {t('rcRenewalRequestedAtLabel')}
                 <input

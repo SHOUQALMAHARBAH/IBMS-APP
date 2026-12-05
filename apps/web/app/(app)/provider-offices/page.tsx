@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
-import type { TranslationKey } from '../../../lib/i18n/translations';
+import type { Language, TranslationKey } from '../../../lib/i18n/translations';
 import { ApiError } from '../../../lib/auth/api-client';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { errorStyle } from '../../../components/auth/auth-form.styles';
@@ -20,7 +20,7 @@ import {
   type OrganizationStatus,
   type ProviderOfficeState,
 } from '../../../lib/compliance-risk/provider-offices-api';
-import { formatNumber } from '../../../lib/i18n/format';
+import { formatDate, formatNumber } from '../../../lib/i18n/format';
 import { providerAggregateHeadingStyle } from '../../../components/compliance/legal-values.styles';
 import {
   inviteOrganizationAdministrator,
@@ -157,8 +157,13 @@ const ORGANIZATION_STATUS_LABEL = {
   DEACTIVATED: 'providerOfficesOrgStatusDeactivated',
 } satisfies Record<OrganizationStatus, TranslationKey>;
 
-function day(iso: string | null): string {
-  return iso === null ? '—' : iso.slice(0, 10);
+/*
+ * 🔴 ITEM 14 — one of the helper cases the census named. It is a RENDER helper (its null branch
+ * returns an em dash for a reader, not an empty input value), so the reader's language has to be
+ * threaded in: a module-level function has no `useLanguage()`.
+ */
+function day(iso: string | null, language: Language): string {
+  return iso === null ? '—' : formatDate(iso, language);
 }
 
 export default function ProviderOfficesPage() {
@@ -515,7 +520,7 @@ export default function ProviderOfficesPage() {
                     ? (office.licenseNumber ?? t('providerOfficesNoLicence'))
                     : '—'}
                 </td>
-                <td style={cell}>{isOffice ? day(office.licenseExpiresAt) : '—'}</td>
+                <td style={cell}>{isOffice ? day(office.licenseExpiresAt, language) : '—'}</td>
                 <td style={cell} data-standing={office.subdomain}>
                   {/*
                     🔴 THE FULL WALK §A ITEM 10 / DECISION 167/17 — THE SAME STANDING WORD THE
@@ -601,7 +606,7 @@ export default function ProviderOfficesPage() {
                       one, and the column heading says "office", not "user". */}
                   {office.lastActivityAt === null
                     ? t('providerOfficesNeverUsed')
-                    : day(office.lastActivityAt)}
+                    : day(office.lastActivityAt, language)}
                 </td>
                 <td style={cell} data-administrator={office.subdomain}>
                   {/*

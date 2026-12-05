@@ -21,6 +21,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -31,7 +32,7 @@ const sectionStyle: CSSProperties = { margin: '2rem 0' };
 export default function DpoWorkspacePage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const canView = hasAnyPermission(user, ROLES);
 
   const [summary, setSummary] = useState<DpoWorkspaceSummary | null>(null);
@@ -122,7 +123,7 @@ export default function DpoWorkspacePage() {
                         <Td>
                           {t(ENUM_LABEL.DsrStatus[d.status])}
                         </Td>
-                        <Td>{d.slaDueAt.slice(0, 10)}</Td>
+                        <Td>{formatDate(d.slaDueAt, language)}</Td>
                         <Td>
                           {d.daysUntilDue < 0
                             ? t('dpowOverdueBy', {
@@ -201,7 +202,7 @@ export default function DpoWorkspacePage() {
                         </Td>
                         <Td>
                           {d.dpoReviewDueAt
-                            ? d.dpoReviewDueAt.slice(0, 10)
+                            ? formatDate(d.dpoReviewDueAt, language)
                             : '—'}
                         </Td>
                       </Tr>
@@ -233,7 +234,7 @@ export default function DpoWorkspacePage() {
                     {summary.legalHoldRegister.map((h) => (
                       <Tr key={h.id}>
                         <Td>{h.scope}</Td>
-                        <Td>{h.nextReviewDueAt.slice(0, 10)}</Td>
+                        <Td>{formatDate(h.nextReviewDueAt, language)}</Td>
                       </Tr>
                     ))}
                   </tbody>
@@ -263,7 +264,7 @@ export default function DpoWorkspacePage() {
                       <Tr key={t.id}>
                         <Td>{t.destinationCountry}</Td>
                         <Td>{t.legalBasis}</Td>
-                        <Td>{t.transferredAt.slice(0, 10)}</Td>
+                        <Td>{formatDate(t.transferredAt, language)}</Td>
                       </Tr>
                     ))}
                   </tbody>

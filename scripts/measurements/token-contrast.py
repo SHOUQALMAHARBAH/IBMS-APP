@@ -101,6 +101,22 @@ PAIRINGS: list[tuple[str, str, str, str]] = [
     ("--chart-3", "--track", UI, "the third series against its track"),
     ("--chart-4", "--track", UI, "the fourth series against its track"),
     ("--accent", "--nav-bg", UI, "the amber rail marking the active nav item"),
+    # --- 🔴 CLOSURE B ITEM 41 (decision 191) — «الشاشات القديمة تُقاس».
+    #
+    # The 65 design-system pieces were built with both themes defined; her row says the OLDER
+    # screens are MEASURED. `scripts/measurements/*` cannot answer that by reading colours, because
+    # the product has only 10 hex and 10 rgba literals left and almost all are comments or
+    # deliberate scrims. What it CAN answer is which (ink, surface) pairs the screens actually put
+    # in one style object and NOBODY DECLARED HERE — those are the combinations this gate has never
+    # looked at, in either theme.
+    #
+    # MEASURED 2026-12-05 over 19,429 style objects: 16 distinct pairs are used and FOUR were
+    # undeclared. All four are below. A pair that is used and undeclared is not "probably fine" —
+    # it is unmeasured, which is the state this gate exists to end.
+    ("--nav-ink", "--nav-item-active", TEXT, "a rail link's label on the ACTIVE item (app.styles.ts)"),
+    ("--nav-ink", "--nav-item-hover", TEXT, "a rail link's label while hovered (app.styles.ts)"),
+    ("--ink-brand", "--brand-50", TEXT, "a brand-tinted panel's own text (Panels.tsx)"),
+    ("--foreground", "--background", TEXT, "the idle-lock overlay's text on its own ground"),
     # --- decorative hairlines: REPORTED, never gated -----------------------------------------
     ("--border-subtle", "--surface-card", SEPARATOR, "a row rule inside a table"),
     ("--border-default", "--surface-card", SEPARATOR, "a card's own outline"),
@@ -110,6 +126,48 @@ PAIRINGS: list[tuple[str, str, str, str]] = [
 ]
 
 FLOORS = {TEXT: 4.5, UI: 3.0, SEPARATOR: 0.0}
+
+# 🔴 CLOSURE B ITEM 41 — A TRANSLUCENT SURFACE IS MEASURABLE ONCE ITS BACKDROP IS DECLARED.
+#
+# Two of the four pairs item 41's measurement surfaced sit on `rgba(255, 255, 255, 0.09)` — the
+# rail's hover and active washes. This gate refused them as «not a flat hex», which was honest and
+# left them UNMEASURED, and unmeasured is the state it exists to end.
+#
+# ⛔ AND GATING THEM AGAINST `--nav-bg` INSTEAD WOULD HAVE BEEN WORSE THAN LEAVING THEM OUT. A
+# white wash LIGHTENS the navy, and the ink on it is near-white — so contrast FALLS. Substituting
+# the opaque ground would report a number better than the real one, which is the one direction a
+# contrast gate must never be wrong in.
+#
+# ⟶ The wash is composited over its declared backdrop and the RESULT is measured. Alpha blending
+#   is exact for a flat overlay on a flat ground, so this is the real colour a reader sees rather
+#   than a stand-in for it.
+TRANSLUCENT_BACKDROP = {
+    "--nav-item-active": "--nav-bg",
+    "--nav-item-hover": "--nav-bg",
+}
+
+RGBA = re.compile(
+    r"^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([0-9.]+)\s*)?\)$"
+)
+
+
+def composite(overlay: str, backdrop_hex: str) -> str | None:
+    """`rgba(r, g, b, a)` over a flat hex, as the browser paints it."""
+    m = RGBA.match(overlay.strip())
+    if not m or not HEX.match(backdrop_hex):
+        return None
+    r, g, b = (int(m.group(i)) for i in (1, 2, 3))
+    alpha = float(m.group(4)) if m.group(4) is not None else 1.0
+    base = backdrop_hex.lstrip("#")
+    if len(base) == 3:
+        base = "".join(ch * 2 for ch in base)
+    br, bg_, bb = (int(base[i : i + 2], 16) for i in (0, 2, 4))
+    out = [
+        round(r * alpha + br * (1 - alpha)),
+        round(g * alpha + bg_ * (1 - alpha)),
+        round(b * alpha + bb * (1 - alpha)),
+    ]
+    return "#%02x%02x%02x" % tuple(out)
 
 
 def srgb_to_linear(channel: float) -> float:
@@ -197,6 +255,12 @@ def main() -> int:
                 unresolved.append("%-5s %s on %s — %s is not declared" % (theme, ink, surface, missing))
                 values[theme] = None
                 continue
+            # Item 41: a translucent surface with a DECLARED backdrop is composited first.
+            if not HEX.match(b) and surface in TRANSLUCENT_BACKDROP:
+                backdrop = tokens.get(TRANSLUCENT_BACKDROP[surface])
+                blended = composite(b, backdrop) if backdrop else None
+                if blended is not None:
+                    b = blended
             if not HEX.match(a) or not HEX.match(b):
                 unresolved.append(
                     "%-5s %s on %s — not a flat hex (%s on %s); a gradient or rgba() cannot be "

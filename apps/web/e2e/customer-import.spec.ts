@@ -397,7 +397,11 @@ test("OWNER DECISION 43 — the durable report is readable, and opening one past
   // be told two different things about one import.
   const newest = page.locator('[data-import-batch="customers.csv"]');
   await expect(newest).toContainText("Imported 2 of 3 rows");
-  await expect(newest).toContainText("2026-10-20");
+  /* 🔴 CLOSURE B ITEM 14 (decision 191, decision 156 ruling 1) — this assertion PINNED THE
+     ISO SHAPE. The screen renders «20/10/2026» now; it used to render «2026-10-20», which is the
+     defect her row names. Corrected rather than loosened: a `toContainText` relaxed to the
+     year would pass against either shape and stop being an assertion about the date. */
+  await expect(newest).toContainText("20/10/2026");
   const older = page.locator('[data-import-batch="older.csv"]');
   await expect(older).toContainText("Imported 10 of 10 rows");
   await expect(older).toContainText("2 potential match");

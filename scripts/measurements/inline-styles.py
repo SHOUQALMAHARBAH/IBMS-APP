@@ -130,7 +130,14 @@ SITE = re.compile(r"style=\{\{")
 #   it sits in. ⛔ The budget was not raised to let it land, which the failure message forbids by
 #   name. Both sections now share `acrSectionStyle`, so the ORIGINAL literal went too and the
 #   figure fell by one rather than holding at 1024.
-SCREEN_BUDGET = 1023
+#
+# 1023 -> 1022, 2026-12-05 (message 67-C, closure B item 8).
+#
+#   `/regulatory-compliance` gained the heading that separates the renewal-FILING form from the
+#   regulator's own recorded decisions, and this gate refused the batch at 1024. ⛔ The budget was
+#   not raised. The heading BESIDE it carried the same `margin` literal, so both read
+#   `licenceSubHeadingStyle` now and the figure fell by one instead of holding.
+SCREEN_BUDGET = 1022
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

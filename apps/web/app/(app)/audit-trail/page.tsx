@@ -36,7 +36,8 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { refusalSentence } from '../../../lib/i18n/field-error';
-import { formatDateTime } from '../../../lib/i18n/format';
+import {
+  formatDate, formatDateTime } from '../../../lib/i18n/format';
 
 /**
  * Every action, ordered as the label map declares them rather than alphabetically.
@@ -271,7 +272,7 @@ function AuditLogTable({ rows }: { rows: AuditLogEntry[] }) {
 function AuditTrailScreen() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const searchParams = useSearchParams();
 
   const [browseUserId, setBrowseUserId] = useState('');
@@ -680,7 +681,7 @@ function AuditTrailScreen() {
                       <Td>
                         {v.uploadedByName ? <bdi>{v.uploadedByName}</bdi> : t('commonNameNotResolved')}
                       </Td>
-                      <Td>{v.createdAt.slice(0, 10)}</Td>
+                      <Td>{formatDate(v.createdAt, language)}</Td>
                     </Tr>
                   ))}
                 </tbody>

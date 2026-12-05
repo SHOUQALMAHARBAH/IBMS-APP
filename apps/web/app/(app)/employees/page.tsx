@@ -34,6 +34,7 @@ import {
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import {
   loadIndependently,
   namedFailures,
@@ -82,7 +83,7 @@ const hintStyle: CSSProperties = { color: 'var(--ink-secondary)', fontSize: '0.8
  * to disagree — which is better than being refused.
  */
 export default function EmployeesPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const { user, isLoading } = useAuth();
 
@@ -584,7 +585,7 @@ export default function EmployeesPage() {
                   </Td>
                   <Td>{row.position ?? '—'}</Td>
                   <Td>{row.licensedRole ?? '—'}</Td>
-                  <Td>{row.hireDate?.slice(0, 10) ?? '—'}</Td>
+                  <Td>{row.hireDate ? formatDate(row.hireDate, language) : '—'}</Td>
                   <Td>{row.terminationDate ? t('commonYes') : t('commonNo')}</Td>
                   <Td>
                     <Link href={`/employees/${row.id}`}>{t('empViewButton')}</Link>

@@ -188,7 +188,11 @@ test("creates and signs a Data Processing Agreement", async ({ page }) => {
   await page.getByRole("button", { name: "Create a new DPA" }).click();
   await expect(page.getByRole("cell", { name: "unsigned" })).toBeVisible();
   await page.getByRole("button", { name: "Sign", exact: true }).click();
-  await expect(page.getByRole("cell", { name: "2026-09-06" })).toBeVisible();
+  /* 🔴 CLOSURE B ITEM 14 (decision 191, decision 156 ruling 1) — this assertion PINNED THE
+     ISO SHAPE. The screen renders «06/09/2026» now; it used to render «2026-09-06», which is the
+     defect her row names. Corrected rather than loosened: a `toContainText` relaxed to the
+     year would pass against either shape and stop being an assertion about the date. */
+  await expect(page.getByRole("cell", { name: "06/09/2026" })).toBeVisible();
 });
 
 test("terminates a vendor and then revokes access", async ({ page }) => {

@@ -469,6 +469,32 @@ export const COMPLIANCE_RISK = {
       'عُدَّ الترخيصُ ملغىً بحكمِ المادة 14/ج: مضى على الإيقافِ بناءً على طلبِ الوسيطِ أكثرُ من سنتين. لم يَصدُر بذلك قرارٌ من الجهةِ الرقابية، وهذا ما استنبطَه النظامُ من التواريخِ المسجّلة.',
     rcActionsHeading:
       'قراراتُ الجهةِ الرقابيةِ المدوَّنة',
+    /*
+     * 🔴 OWNER DECISION 191 — CLOSURE B ITEM 8: «وعنوان يفصل قسمَي شاشة الترخيص».
+     *
+     * MEASURED: under the one `rcLicenseHeading` h2, `rcActionsHeading` names the REGULATOR's
+     * recorded decisions — and the renewal-FILING form sits directly beneath it with no heading of
+     * its own. Two different subjects under one heading: what the Central Bank decided about this
+     * office, and what the office itself filed. A reader scrolling cannot tell where one ends.
+     *
+     * ⛔ NOT A NEW WORD, AND THE EXACT RELATIONSHIP IS STATED RATHER THAN CLAIMED LOOSELY.
+     * The phrase is her own shipped `rcRecordRenewalButton` («تسجيل تقديم طلب التجديد») with its
+     * leading verbal noun dropped — so the section and the control that acts on it cannot drift
+     * into two names for one thing. ⛔ It is NOT composed from two strings, which decision 125
+     * forbids; it is one run out of one string.
+     *
+     * ⚠️ IT IS NOT A BYTE-LEVEL SUBSTRING, AND SAYING SO WOULD HAVE BEEN FALSE. This heading
+     * carries the diacritics its sibling `rcActionsHeading` carries and her button does not, so
+     * the containment holds only once diacritics are removed from both. That is a PRESENTATION
+     * convention rather than a different word — and `closure-b-item-8.strings.test.ts` checks the
+     * relationship in exactly those terms, so the claim is verified rather than asserted.
+     *
+     * ⚠️ AND THE DECLARATION BLOCK ABOVE IS DELIBERATELY LEFT UNHEADED. Decision 163 put that one
+     * FIRST in its region precisely so the presenter's single act is not «مدفون بين خانات تدوين
+     * القرار», and it already carries its own sentence; a heading over it would be a change she did
+     * not ask for in a place she has ruled on. Her item names ONE heading.
+     */
+    rcRenewalFilingHeading: 'تقديمُ طلبِ التجديد',
     rcActionKind:
       'نوعُ القرار',
     rcActionKindSuspension:
@@ -1429,6 +1455,7 @@ export const COMPLIANCE_RISK = {
       'Deemed cancelled under art. 14/c: a suspension made at the office own request has stood for more than two years. No regulator decision says so — the system derived it from the recorded dates.',
     rcActionsHeading:
       'Recorded regulator decisions',
+    rcRenewalFilingHeading: 'Renewal application',
     rcActionKind:
       'Decision',
     rcActionKindSuspension:

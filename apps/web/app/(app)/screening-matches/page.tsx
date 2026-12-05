@@ -32,6 +32,7 @@ import {
 import { ApiError } from "../../../lib/auth/api-client";
 import { pageStackStyle } from "../../../components/lead/lead.styles";
 import { useLanguage } from "../../../lib/i18n/language-context";
+import { formatDate } from "../../../lib/i18n/format";
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from "../../../lib/i18n/action-error";
@@ -45,7 +46,7 @@ const MIN_REASON = 10;
 export default function ScreeningMatchesPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const canReview = hasPermission(user, 'sanctions-pep.screen');
   /*
    * OWNER DECISION 167/6 — whose half is whose.
@@ -325,7 +326,7 @@ export default function ScreeningMatchesPage() {
                     ) : null}
                   </Td>
                   <Td>{r.matchType}</Td>
-                  <Td>{r.detectedAt.slice(0, 10)}</Td>
+                  <Td>{formatDate(r.detectedAt, language)}</Td>
                   <Td>
                     {canReview && r.status === "pending" ? (
                       <ScreeningCasePanel

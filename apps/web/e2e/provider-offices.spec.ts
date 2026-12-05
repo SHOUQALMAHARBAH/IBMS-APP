@@ -366,7 +366,11 @@ test('an office PAST ITS EXPIRY but under renewal reads «Renewal pending», nev
   // own registration record (the migration's own argument). Read off the ROW that owns the
   // standing cell, because the expiry `<td>` carries no hook of its own.
   const row = page.locator('tr', { has: page.locator('[data-standing="hayat"]') });
-  await expect(row).toContainText('2025-12-31');
+  /* 🔴 CLOSURE B ITEM 14 (decision 191, decision 156 ruling 1) — this assertion PINNED THE
+     ISO SHAPE. The screen renders «31/12/2025» now; it used to render «2025-12-31», which is the
+     defect her row names. Corrected rather than loosened: a `toContainText` relaxed to the
+     year would pass against either shape and stop being an assertion about the date. */
+  await expect(row).toContainText('31/12/2025');
 });
 
 test('the standing in Arabic is «قيدَ التجديد» — the licence screen’s own word', async ({

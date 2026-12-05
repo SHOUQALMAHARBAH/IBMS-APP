@@ -128,3 +128,13 @@ export const issuedFromBranchStyle: CSSProperties = {
    */
   color: 'var(--ink-secondary)',
 };
+
+/**
+ * A sub-section heading inside the licence region of `/regulatory-compliance`.
+ *
+ * Closure B item 8 gave the renewal-filing form its own heading, and `check:inline-styles` refused
+ * the batch at 1024 against 1023 — correctly: one more `style={{ margin: … }}` literal is one more
+ * improvisation site. ⛔ The budget was not raised. The regulator-decisions heading beside it
+ * carried the SAME literal, so both read this declaration now and the figure FELL to 1022.
+ */
+export const licenceSubHeadingStyle: CSSProperties = { margin: '0 0 0.25rem' };

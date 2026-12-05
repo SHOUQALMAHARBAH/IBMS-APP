@@ -43,6 +43,7 @@ import { ApiError, isMfaEnrolmentError } from '../../../../lib/auth/api-client';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import { useLanguage } from '../../../../lib/i18n/language-context';
+import { formatDate } from '../../../../lib/i18n/format';
 import {
   ConfirmButton,
   ErrorState,
@@ -115,7 +116,7 @@ function isDeploymentGap(error: unknown): boolean {
 }
 
 export default function EmailIntegrationPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const { user, isLoading } = useAuth();
 
@@ -352,7 +353,9 @@ export default function EmailIntegrationPage() {
               </p>
               <p>
                 {t('emailLastSucceeded')}{' '}
-                {status.lastSucceededAt?.slice(0, 10) ?? t('emailNeverSent')}
+                {status.lastSucceededAt
+                ? formatDate(status.lastSucceededAt, language)
+                : t('emailNeverSent')}
               </p>
               {/* The provider's own complaint, already sanitised server-side. Shown because it is
                   the only thing that says WHY sending stopped working. */}

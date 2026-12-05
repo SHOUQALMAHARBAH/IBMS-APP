@@ -23,6 +23,7 @@ import {
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDateTime } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { actionErrorText } from '../../../lib/i18n/action-error';
@@ -50,7 +51,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 export default function InsurerPerformancePage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const { user, isLoading } = useAuth();
 
@@ -150,7 +151,7 @@ export default function InsurerPerformancePage() {
           <p style={{ opacity: 0.7, fontSize: '0.85rem' }}>
             {t('ipMostRecentPeriod', {
               label: latest.periodLabel,
-              computed: latest.computedAt.replace('T', ' ').slice(0, 16),
+              computed: formatDateTime(latest.computedAt, language),
             })}
           </p>
 

@@ -223,3 +223,26 @@ export function formatDateTimeToMinute(
     minute: '2-digit',
   });
 }
+
+/**
+ * 🔴 A WHOLE UTC DAY, in the reader's shape — closure B item 14, for the one class of value where
+ * `formatDate` would be WRONG rather than merely different.
+ *
+ * `formatDate` does `new Date(value).toLocaleDateString(locale)`, which converts to the BROWSER's
+ * zone. For an instant that is correct and wanted. For a value that IS a whole day — a public
+ * holiday, a stored `date`-only column — it is an off-by-one waiting for a reader west of
+ * Greenwich: `'2026-12-05'` parses as midnight UTC, and in any negative offset
+ * `toLocaleDateString` renders the FOURTH.
+ *
+ * `SlaHolidayCalendar`'s own comment had already named this hazard and answered it by printing the
+ * ISO slice — correct about the danger, and leaving the screen with an ISO date decision 156
+ * ruling 1 forbids. ⟶ This is both halves: the reader's shape AND no zone conversion.
+ *
+ * ⚠️ `timeZone: 'UTC'` is the whole function. `formatPeriodLabel` above already pins a month the
+ * same way and for the same reason.
+ */
+export function formatWholeDay(value: string, language: Language): string {
+  return new Date(value).toLocaleDateString(LOCALE_BY_LANGUAGE[language], {
+    timeZone: 'UTC',
+  });
+}

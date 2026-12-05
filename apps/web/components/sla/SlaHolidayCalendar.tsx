@@ -15,6 +15,8 @@ import {
 } from '../../lib/sla/sla-holiday-api';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { formatWholeDay } from '../../lib/i18n/format';
+import type { Language } from '../../lib/i18n/translations';
 import { hasPermission } from '../../lib/auth/permissions';
 import { errorStyle } from '../auth/auth-form.styles';
 import { reducedCapability } from '../../lib/i18n/permission-refusal';
@@ -66,15 +68,25 @@ const muted: CSSProperties = {
 };
 const fieldStyle: CSSProperties = { display: 'grid', gap: '0.2rem' };
 
-/** The stored value is a whole UTC day; render the day, never a local-time conversion
- * that can show the day before. */
-function dayOf(iso: string): string {
-  return iso.slice(0, 10);
+/*
+ * 🔴 ITEM 14 — AND THIS HELPER'S OWN COMMENT WAS RIGHT ABOUT THE DANGER AND WRONG ABOUT THE SHAPE.
+ *
+ * It said «The stored value is a whole UTC day; render the day, never a local-time conversion that
+ * can show the day before» — correct: `'2026-12-05'` parses as midnight UTC, and in any negative
+ * offset `toLocaleDateString` renders the FOURTH. So it printed the ISO slice, which avoided the
+ * off-by-one and left an ISO date on a screen, which decision 156 ruling 1 forbids.
+ *
+ * ⟶ `formatWholeDay` is BOTH halves: the reader's shape AND `timeZone: 'UTC'`, so no conversion
+ *   happens. ⛔ Not `formatDate`, which is for an INSTANT and would reintroduce exactly the bug
+ *   this comment was written to prevent.
+ */
+function dayOf(iso: string, language: Language): string {
+  return formatWholeDay(iso, language);
 }
 
 export function SlaHolidayCalendar() {
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const canCreate = hasPermission(user, 'sla.holiday.create');
 
   const [year, setYear] = useState(() => new Date().getUTCFullYear());
@@ -427,7 +439,7 @@ export function SlaHolidayCalendar() {
             <tbody>
               {view.holidays.map((h) => (
                 <tr key={h.id} data-testid={`sla-holiday-${h.id}`}>
-                  <td style={cell}>{dayOf(h.observedOn)}</td>
+                  <td style={cell}>{dayOf(h.observedOn, language)}</td>
                   <td style={cell}>{h.name}</td>
                   <td style={cell}>
                     {h.calendarType ?? t('slapHolidayAllCalendars')}

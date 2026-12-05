@@ -25,6 +25,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -36,7 +37,7 @@ const ROLES = [
 export default function CrossBorderTransfersPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const canManage = hasAnyPermission(user, ROLES);
 
   const [records, setRecords] = useState<CrossBorderTransferRecord[] | null>(null);
@@ -200,7 +201,7 @@ export default function CrossBorderTransfersPage() {
                     <Td>
                       {r.approvedByName ? <bdi>{r.approvedByName}</bdi> : t('commonNameNotResolved')}
                     </Td>
-                    <Td>{r.transferredAt.slice(0, 10)}</Td>
+                    <Td>{formatDate(r.transferredAt, language)}</Td>
                   </Tr>
                 ))}
               </tbody>
