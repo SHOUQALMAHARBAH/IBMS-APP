@@ -1,0 +1,621 @@
+'use client';
+
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '../../../lib/auth/auth-context';
+import { useLanguage } from '../../../lib/i18n/language-context';
+import { hasPermission } from '../../../lib/auth/permissions';
+import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { ApiError } from '../../../lib/auth/api-client';
+import { actionErrorText } from '../../../lib/i18n/action-error';
+import { useFieldErrors } from '../../../lib/i18n/use-field-errors';
+import {
+  correctInstrumentLegalValue,
+  declareInstrumentLegalValue,
+  listInstrumentLegalValues,
+  type LegalValueKind,
+  type LegalValueRow,
+} from '../../../lib/compliance-risk/legal-value-api';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorState,
+  Field,
+  FormCell,
+  FormGrid,
+  Hint,
+  PageHeader,
+  Select,
+  SidePanel,
+  Spinner,
+  Table,
+  Td,
+  TextArea,
+  TextInput,
+  Th,
+  Tr,
+} from '../../../components/ui';
+import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { formatDate, formatNumber } from '../../../lib/i18n/format';
+import {
+  legalValuesCorrectedRowStyle,
+  legalValuesFigureStyle,
+  legalValuesFooterStyle,
+  legalValuesIntroStyle,
+} from '../../../components/compliance/legal-values.styles';
+
+/**
+ * 🔴 «الأرقام القانونية» — OWNER DECISION 135, with decision 173 rows 1–4 for every word.
+ *
+ * The figures Instructions No. 9 of 2026 ITSELF states, entered once by the platform operator and
+ * in force for every office from the date they say. «احنا ليش بدنا نصيب الكود خلص هو بيرفع القيمة
+ * و بيرفق نص المادة و من اي تاريخ صار المكتب يمشي عليها.»
+ *
+ * ## THIS IS NOT THE OFFICE'S SCREEN, AND THE TWO MUST NOT BE CONFUSED
+ *
+ * Decision 123 splits the table by CODE. A figure the instrument STATES is the provider's — this
+ * screen. A figure it DEFERS to a Central Bank decision nobody has issued is each office's, and
+ * that is `/office-legal-values` (decision 138). An office cannot reach this one: the code is
+ * PLATFORM-scoped, the service checks the caller's organization TYPE, and the database refuses the
+ * write from any non-provider session — proven inside migration `20270102110000` by attempting it
+ * as the api's own role.
+ *
+ * ## ⚠️ THE TABLE SHOWS THE WHOLE DATED HISTORY, WHICH IS WHAT HER COLUMNS ASK FOR
+ *
+ * Row 2's five headings include «انتهى العمل به في», and row 4 is a mark on a row that was
+ * CORRECTED. A screen reading only what is in force today could render neither — and the dated
+ * history is the thing decision 123's criterion 3 exists for: *read an old transaction and it
+ * computes at the value in force on ITS day*, so an operator has to be able to see which row that
+ * was.
+ *
+ * ## 🔴 AND A ROW IS IDENTIFIED BY ITS ARTICLE, NOT BY A NAME
+ *
+ * Her columns are «الرقم» (the FIGURE) and «المادة» — there is no name column, and that is not an
+ * omission in her table: row 1's own source line quotes `legal-value.read`'s shipped description,
+ * «يقرأ الأرقام القانونية التي يحسب بها النظام، **ومع كل رقم مادته** وتاريخ العمل به». A legal
+ * value's identity, in her model, IS its article.
+ *
+ * ⟶ MEASURED, AND REPORTED rather than papered over: of the thirteen figures, decision 123's own
+ *   reading table names five in Arabic, one of those names covers five codes, and four have no
+ *   Arabic anywhere. See `legal-value-names.config.ts` on the api side. ⛔ No Arabic was invented
+ *   for the missing nine, and the English `name` the catalogue carries stays OUT of the Arabic
+ *   table entirely — decision 160 ruling 2: «الجملة العربية لا تحمل … كلمة لاتينية».
+ *
+ * ## TWO ACTS, ONE PANEL, AND THEY ARE DIFFERENT ACTS
+ *
+ * «إضافة رقم جديد» (row 3) is *the instrument changed*: the figure in force is closed at the new
+ * one's date and KEPT. «تصحيح» (row 3) is *we typed it wrong*: the wrong row stays, marked, and the
+ * right one takes its place from the SAME date. Her row 4 is the mark the second leaves behind.
+ * ⛔ Neither is an edit — decision 123's third condition is «التغييرُ يُضاف ولا يُمحى».
+ */
+const KINDS: readonly LegalValueKind[] = [
+  'MONEY_JOD',
+  'COUNT',
+  'CALENDAR_DAYS',
+  'YEARS',
+  'PERCENT',
+  'DATE',
+  'TEXT_LIST',
+];
+
+export default function ProviderLegalValuesPage() {
+  const router = useRouter();
+  const { user, isLoading } = useAuth();
+  const { language, t } = useLanguage();
+
+  const [rows, setRows] = useState<LegalValueRow[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  /** Which panel is open: the add form, a correction of one row, or nothing. */
+  const [panel, setPanel] = useState<
+    { kind: 'add' } | { kind: 'correct'; row: LegalValueRow } | null
+  >(null);
+
+  const errors = useFieldErrors({
+    code: t('legalValuesCode'),
+    name: t('legalValuesName'),
+    kind: t('legalValuesKind'),
+    numericValue: t('legalValuesValue'),
+    dateValue: t('legalValuesValue'),
+    sourceInstrument: t('legalValuesInstrument'),
+    sourceArticle: t('legalValuesColArticle'),
+    sourcePrintedPage: t('legalValuesColPage'),
+    effectiveFrom: t('legalValuesColEffectiveFrom'),
+    note: t('legalValuesNote'),
+  });
+
+  const [code, setCode] = useState('');
+  const [name, setName] = useState('');
+  const [kind, setKind] = useState<LegalValueKind>('MONEY_JOD');
+  const [value, setValue] = useState('');
+  const [instrument, setInstrument] = useState('');
+  const [article, setArticle] = useState('');
+  const [page, setPage] = useState('');
+  const [effectiveFrom, setEffectiveFrom] = useState('');
+  const [note, setNote] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const next = await listInstrumentLegalValues();
+      setRows(next);
+      setLoadError(null);
+    } catch (err) {
+      setRows(null);
+      setLoadError(
+        /*
+         * The 403 branch names the ACT rather than rendering the api's English — decision 172's
+         * rule, and `check:error-sentences`' budget of zero. ⚠️ A single code rather than an
+         * any-of: all three routes carry `provider.legal-value.declare`, this read included, and
+         * the controller states why a write code gates a read here.
+         */
+        err instanceof ApiError && err.status === 403
+          ? permissionRefusal(
+              t,
+              'legalValuesRefusalAct',
+              'provider.legal-value.declare',
+            )
+          : actionErrorText(err, t, 'legalValuesLoadError'),
+      );
+    }
+  }, [t]);
+
+  useEffect(() => {
+    if (!isLoading && !user) router.push('/login');
+  }, [isLoading, user, router]);
+
+  useEffect(() => {
+    if (!user) return;
+    void (async () => {
+      await load();
+    })();
+  }, [user, load]);
+
+  if (isLoading || !user) return null;
+
+  const canDeclare = hasPermission(user, 'provider.legal-value.declare');
+
+  function close() {
+    /*
+     * EVERY PATH OUT OF THE PANEL GOES THROUGH HERE — message 66 §65's lesson: a reset written in
+     * an effect BODY is a `react-hooks/set-state-in-effect` error, and the fix is to reset where
+     * the panel actually closes rather than to react to it having closed.
+     */
+    setPanel(null);
+    errors.clear();
+    setCode('');
+    setName('');
+    setKind('MONEY_JOD');
+    setValue('');
+    setInstrument('');
+    setArticle('');
+    setPage('');
+    setEffectiveFrom('');
+    setNote('');
+  }
+
+  function openAdd() {
+    setPanel({ kind: 'add' });
+    errors.clear();
+  }
+
+  function openCorrection(row: LegalValueRow) {
+    /*
+     * The correction form OPENS WITH THE WRONG ROW'S CITATION already in it, because the likeliest
+     * reason to be here is a misread PAGE — the schema's own note records that our OCR of this
+     * instrument publishes two wrong figures marked «موثوق».
+     *
+     * ⛔ THE VALUE IS LEFT BLANK DELIBERATELY. Pre-filling the figure being corrected invites a
+     * press that changes nothing, which the api refuses by name with
+     * `LEGAL_VALUE_CORRECTION_CHANGES_NOTHING` — and a form whose default state is a refusal is a
+     * form that teaches the reader to distrust the button.
+     */
+    setPanel({ kind: 'correct', row });
+    errors.clear();
+    setValue('');
+    setInstrument(row.sourceInstrument ?? '');
+    setArticle(row.sourceArticle ?? '');
+    setPage(row.sourcePrintedPage === null ? '' : String(row.sourcePrintedPage));
+    setNote('');
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (panel === null) return;
+    setBusy(true);
+    errors.clear();
+    try {
+      if (panel.kind === 'add') {
+        await declareInstrumentLegalValue({
+          code: code.trim(),
+          name: name.trim(),
+          kind,
+          ...(kind === 'DATE'
+            ? { dateValue: value.trim() }
+            : value.trim() === ''
+              ? {}
+              : { numericValue: value.trim() }),
+          sourceInstrument: instrument.trim(),
+          sourceArticle: article.trim(),
+          sourcePrintedPage: Number(page),
+          effectiveFrom: effectiveFrom.trim(),
+          ...(note.trim() === '' ? {} : { note: note.trim() }),
+        });
+      } else {
+        await correctInstrumentLegalValue(panel.row.id, {
+          ...(panel.row.kind === 'DATE'
+            ? { dateValue: value.trim() }
+            : value.trim() === ''
+              ? {}
+              : { numericValue: value.trim() }),
+          sourceInstrument: instrument.trim(),
+          sourceArticle: article.trim(),
+          sourcePrintedPage: Number(page),
+          ...(note.trim() === '' ? {} : { note: note.trim() }),
+        });
+      }
+      close();
+      await load();
+    } catch (err) {
+      errors.capture(err, 'legalValuesLoadError');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** The figure as a reader reads it — the reader's own digits, never a raw wire string. */
+  function figureOf(row: LegalValueRow): string {
+    if (row.dateValue !== null) return formatDate(row.dateValue, language);
+    if (row.numericValue === null) return '—';
+    return formatNumber(Number(row.numericValue), language);
+  }
+
+  const correcting = panel?.kind === 'correct' ? panel.row : null;
+
+  return (
+    <main style={pageStackStyle}>
+      <PageHeader
+        title={t('legalValuesHeading')}
+        actions={
+          canDeclare ? (
+            <Button variant="primary" onClick={openAdd}>
+              {t('legalValuesAdd')}
+            </Button>
+          ) : undefined
+        }
+      />
+      <p style={legalValuesIntroStyle}>{t('legalValuesIntro')}</p>
+
+      {loadError ? <ErrorState title={loadError} /> : null}
+
+      {!loadError && rows === null ? (
+        <Spinner label={t('legalValuesHeading')} />
+      ) : null}
+
+      {rows !== null && rows.length === 0 ? (
+        <EmptyState title={t('legalValuesEmpty')} />
+      ) : null}
+
+      {rows !== null && rows.length > 0 ? (
+        <Table data-legal-values-table="true">
+          <thead>
+            <Tr>
+              <Th>{t('legalValuesColFigure')}</Th>
+              <Th>{t('legalValuesColArticle')}</Th>
+              <Th numeric>{t('legalValuesColPage')}</Th>
+              <Th>{t('legalValuesColEffectiveFrom')}</Th>
+              <Th>{t('legalValuesColEffectiveTo')}</Th>
+              <Th>{t('legalValuesCorrect')}</Th>
+            </Tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <Tr
+                key={row.id}
+                style={
+                  row.correctedAt !== null
+                    ? legalValuesCorrectedRowStyle
+                    : undefined
+                }
+              >
+                <Td>
+                  <span style={legalValuesFigureStyle}>{figureOf(row)}</span>
+                  {/*
+                   * HER ROW 4's MARK, AND IT IS A SENTENCE rather than a colour — the «راكد»
+                   * lesson from message 66 §3 one screen over: a reader cannot be told a figure
+                   * never applied by a shade of grey alone, and this one also names WHO corrected
+                   * it, which is the half her sentence exists for.
+                   */}
+                  {row.correctedAt !== null ? (
+                    <Hint id={`lv-corrected-${row.id}`}>
+                      {t('legalValuesCorrectedMark', {
+                        date: formatDate(row.correctedAt, language),
+                        name: row.correctedByNameShown ?? '—',
+                      })}
+                    </Hint>
+                  ) : null}
+                </Td>
+                <Td>{row.sourceArticle ?? '—'}</Td>
+                <Td numeric>
+                  {row.sourcePrintedPage === null
+                    ? '—'
+                    : formatNumber(row.sourcePrintedPage, language)}
+                </Td>
+                <Td>{formatDate(row.effectiveFrom, language)}</Td>
+                <Td>
+                  {/*
+                   * THREE STATES, AND THEY ARE THREE DIFFERENT FACTS — which is the whole reason
+                   * `correctedAt` is a separate column from `effectiveTo` in the schema. A row
+                   * that was CORRECTED never applied; a row that was SUPERSEDED applied and then
+                   * stopped; a row with neither is the law today.
+                   */}
+                  {row.correctedAt !== null ? (
+                    <Badge tone="warning">{t('legalValuesCorrected')}</Badge>
+                  ) : row.effectiveTo !== null ? (
+                    <span>{formatDate(row.effectiveTo, language)}</span>
+                  ) : (
+                    <Badge tone="success">{t('legalValuesInForce')}</Badge>
+                  )}
+                </Td>
+                <Td>
+                  {/*
+                   * ⛔ ONLY A ROW THAT IS IN FORCE AND NOT ALREADY CORRECTED OFFERS THE CONTROL.
+                   * The api refuses the other two cases by name, and a button that exists in
+                   * order to be refused is decision 170's empty-beneath-its-own-gate defect at
+                   * the row level.
+                   */}
+                  {canDeclare &&
+                  row.correctedAt === null &&
+                  row.effectiveTo === null ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => openCorrection(row)}
+                    >
+                      {t('legalValuesCorrect')}
+                    </Button>
+                  ) : null}
+                </Td>
+              </Tr>
+            ))}
+          </tbody>
+        </Table>
+      ) : null}
+
+      <SidePanel
+        open={panel !== null}
+        heading={
+          correcting !== null
+            ? t('legalValuesCorrectHeading')
+            : t('legalValuesAdd')
+        }
+        closeLabel={t('legalValuesCancel')}
+        onClose={close}
+        testId="legal-value-panel"
+        footer={
+          <div style={legalValuesFooterStyle}>
+            <Button variant="secondary" onClick={close}>
+              {t('legalValuesCancel')}
+            </Button>
+            <Button
+              variant="primary"
+              loading={busy}
+              onClick={(e) => void submit(e)}
+            >
+              {t('legalValuesSave')}
+            </Button>
+          </div>
+        }
+      >
+        <form onSubmit={(e) => void submit(e)}>
+          {correcting !== null ? (
+            <p style={legalValuesIntroStyle}>{t('legalValuesCorrectIntro')}</p>
+          ) : null}
+          {/* DECISION 176 RULING 2 — the line above the form, for TWO OR MORE wrong fields only. */}
+          {errors.banner ? <p role="alert">{errors.banner}</p> : null}
+          <FormGrid>
+            {/*
+             * ⛔ THE CODE, NAME, KIND AND DATE ARE THE ADD FORM'S ALONE. A correction takes all
+             * four from the row it corrects: the right figure was owed from the moment the wrong
+             * one was entered, so a date field here would let somebody "correct" a figure into a
+             * different period — which is exactly the dated history criterion 3 reads an old
+             * transaction against.
+             */}
+            {correcting === null ? (
+              <>
+                <FormCell span={6}>
+                  <Field
+                    label={t('legalValuesCode')}
+                    error={errors.fieldError('code')}
+                    required
+                  >
+                    {(props) => (
+                      <TextInput
+                        {...props}
+                        value={code}
+                        onChange={(e) => setCode(e.target.value)}
+                        required
+                      />
+                    )}
+                  </Field>
+                </FormCell>
+                <FormCell span={6}>
+                  <Field
+                    label={t('legalValuesName')}
+                    error={errors.fieldError('name')}
+                    required
+                  >
+                    {(props) => (
+                      <TextInput
+                        {...props}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        required
+                      />
+                    )}
+                  </Field>
+                </FormCell>
+                <FormCell span={6}>
+                  <Field
+                    label={t('legalValuesKind')}
+                    error={errors.fieldError('kind')}
+                    required
+                  >
+                    {(props) => (
+                      <Select
+                        {...props}
+                        value={kind}
+                        onChange={(e) =>
+                          setKind(e.target.value as LegalValueKind)
+                        }
+                      >
+                        {KINDS.map((k) => (
+                          <option key={k} value={k}>
+                            {t(LEGAL_VALUE_KIND_KEY[k])}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </Field>
+                </FormCell>
+                <FormCell span={6}>
+                  <Field
+                    label={t('legalValuesColEffectiveFrom')}
+                    error={errors.fieldError('effectiveFrom')}
+                    required
+                  >
+                    {(props) => (
+                      <TextInput
+                        {...props}
+                        type="date"
+                        value={effectiveFrom}
+                        onChange={(e) => setEffectiveFrom(e.target.value)}
+                        required
+                      />
+                    )}
+                  </Field>
+                </FormCell>
+              </>
+            ) : null}
+            <FormCell span={6}>
+              <Field
+                label={t('legalValuesValue')}
+                error={
+                  errors.fieldError('numericValue') ??
+                  errors.fieldError('dateValue')
+                }
+                required
+              >
+                {(props) => (
+                  <TextInput
+                    {...props}
+                    type={(correcting?.kind ?? kind) === 'DATE' ? 'date' : 'text'}
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                  />
+                )}
+              </Field>
+            </FormCell>
+            <FormCell span={6}>
+              <Field
+                label={t('legalValuesInstrument')}
+                error={errors.fieldError('sourceInstrument')}
+                required
+              >
+                {(props) => (
+                  <TextInput
+                    {...props}
+                    value={instrument}
+                    onChange={(e) => setInstrument(e.target.value)}
+                    required
+                  />
+                )}
+              </Field>
+            </FormCell>
+            <FormCell span={6}>
+              <Field
+                label={t('legalValuesColArticle')}
+                error={errors.fieldError('sourceArticle')}
+                required
+              >
+                {(props) => (
+                  <TextInput
+                    {...props}
+                    value={article}
+                    onChange={(e) => setArticle(e.target.value)}
+                    required
+                  />
+                )}
+              </Field>
+            </FormCell>
+            {/*
+             * THE PAGE IS NOT DECORATION, and the schema says why in its own words: our OCR
+             * extraction of this instrument publishes two wrong figures marked «موثوق», so a
+             * citation without a page cannot be checked against the printed document.
+             */}
+            <FormCell span={6}>
+              <Field
+                label={t('legalValuesColPage')}
+                error={errors.fieldError('sourcePrintedPage')}
+                required
+              >
+                {(props) => (
+                  <TextInput
+                    {...props}
+                    type="number"
+                    min={1}
+                    value={page}
+                    onChange={(e) => setPage(e.target.value)}
+                    required
+                  />
+                )}
+              </Field>
+            </FormCell>
+            <FormCell span={12}>
+              <Field
+                label={t('legalValuesNote')}
+                error={errors.fieldError('note')}
+              >
+                {(props) => (
+                  <TextArea
+                    {...props}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    rows={3}
+                  />
+                )}
+              </Field>
+            </FormCell>
+          </FormGrid>
+        </form>
+      </SidePanel>
+    </main>
+  );
+}
+
+/**
+ * A figure's KIND, as a word.
+ *
+ * ⛔ NOT `String(kind)`, which is the defect message 65 §4 shipped once and corrected: an enum
+ * value on a screen is an internal identifier, and the design system's content rules forbid it in
+ * as many words («Never show an internal id or a permission code»). A total `Record`, so a kind
+ * added to the schema without a word is a COMPILE error rather than `MONEY_JOD` in a dropdown.
+ */
+const LEGAL_VALUE_KIND_KEY: Record<
+  LegalValueKind,
+  | 'legalValueKindMoney'
+  | 'legalValueKindCount'
+  | 'legalValueKindDays'
+  | 'legalValueKindYears'
+  | 'legalValueKindPercent'
+  | 'legalValueKindDate'
+  | 'legalValueKindList'
+> = {
+  MONEY_JOD: 'legalValueKindMoney',
+  COUNT: 'legalValueKindCount',
+  CALENDAR_DAYS: 'legalValueKindDays',
+  YEARS: 'legalValueKindYears',
+  PERCENT: 'legalValueKindPercent',
+  DATE: 'legalValueKindDate',
+  TEXT_LIST: 'legalValueKindList',
+};

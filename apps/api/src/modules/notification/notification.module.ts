@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { NotificationController } from './notification.controller';
 import { NotificationService } from './notification.service';
+import { LegalValueRepository } from '../../repositories/legal-value.repository';
 import { NotificationRepository } from '../../repositories/notification.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { PermissionsModule } from '../rbac/permissions.module';
@@ -30,6 +31,21 @@ import { TransferModule } from '../transfer/transfer.module';
     NotificationService,
     NotificationRepository,
     OrganizationRepository,
+    /*
+     * ⚠️ OWNER DECISION 135's SOURCE, AND THIS ONE IS LISTED RATHER THAN IMPORTED WITH ITS MODULE
+     * — the opposite choice from `TransferModule` above, deliberately.
+     *
+     * `LegalValueRepository` is a provider of `ComplianceRiskModule`, which imports `AuditModule`
+     * and `AuthModule` and provides thirty-odd other things. Importing it here to reach one
+     * repository would pull a module that (transitively) wants `PermissionsService` into the
+     * module `PermissionsModule` was extracted to break a cycle for.
+     *
+     * ⛔ AND A SECOND INSTANCE COSTS NOTHING HERE, which is the test the `TransferModule` note
+     * applies: this repository holds NO STATE — no cache, no in-flight map, nothing but a
+     * `PrismaService` it receives. `PermissionsService`'s 60-second cache is what made a second
+     * instance wrong there, and there is no analogue of it in this class.
+     */
+    LegalValueRepository,
   ],
   /**
    * ⚠️ EXPORTED FOR `HomeModule` (owner decision 182), AND THE SERVICE RATHER THAN THE

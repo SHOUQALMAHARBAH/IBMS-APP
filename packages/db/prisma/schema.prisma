@@ -692,6 +692,10 @@ model Organization {
   rfqArticle15DExemptions             RfqArticle15DExemption[]
   article15DPremiumAlerts             Article15DPremiumAlert[]
   permissionDismissals                OfficePermissionDismissal[]
+  /// OWNER DECISION 135 criterion 5 -- this office has been told about an instrument figure.
+  legalValueNotices                   OfficeLegalValueNotice[]
+  /// 🔴 OWNER DECISION 189 — this office's own consent text, one row per published version.
+  consentTextVersions                 ConsentTextVersion[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -1047,10 +1051,20 @@ model User {
   licenseRenewalDeclarations        LicenseRenewalDeclaration[]
   rfqArticle15DExemptions           RfqArticle15DExemption[]
   permissionDismissals              OfficePermissionDismissal[]
+  /// OWNER DECISION 135 criterion 5 -- instrument figures this user acknowledged for the office.
+  legalValueNoticesAcknowledged     OfficeLegalValueNotice[]
   /// OWNER DECISION 167/6 — the MAKER of a false-positive clearance: who proposed that a name
   /// matching a sanctions list is not that person. `onDelete: Restrict`, like every other
   /// maker/checker actor column, so a compliance decision cannot be orphaned by a user deletion.
   screeningClearancesProposed       ScreeningMatch[]                  @relation("ScreeningMatchClearanceProposedBy")
+  /// 🔴 OWNER DECISION 189 — consents this user TOOK, and consent texts this user PUBLISHED.
+  ///
+  /// Two separate relations because they are two separate acts by two different audiences: the
+  /// officer who takes a consent at a touchpoint, and whoever the office authorises to write the
+  /// text everybody is shown. ⛔ Named, because without names Prisma cannot tell two relations to
+  /// one model apart.
+  consentsCaptured                  ConsentRecord[]                   @relation("ConsentCapturedBy")
+  consentTextsPublished             ConsentTextVersion[]              @relation("ConsentTextPublishedBy")
 
   @@unique([organizationId, email])
   @@index([email])
@@ -1633,20 +1647,43 @@ enum RegistrationType {
 }
 
 model Branch {
-  id             String       @id @default(uuid())
+  id                     String           @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId String       @default(dbgenerated())
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  name           String
-  nameAr         String?
+  organizationId         String           @default(dbgenerated())
+  organization           Organization     @relation(fields: [organizationId], references: [id])
+  name                   String
+  nameAr                 String?
   /// Set when the office RETIRES this unit. Not deleted: `User.departmentId` and
   /// `Employee.departmentId` point here, and a unit a person was once assigned to is
   /// part of that person's record. A retired unit stops being offered for new people
   /// and keeps every existing assignment. See migration `20261023100000`.
-  deactivatedAt  DateTime?
-  users          User[]
-  employees      Employee[]
+  deactivatedAt          DateTime?
+  /// 🔴 OWNER DECISION 124 ITEM 3 — inside the Kingdom, or outside it.
+  ///
+  /// MEASURED before it was added: `Branch` held FIVE columns and not one of them said where a
+  /// branch is — «ما فيه بلدٌ ولا ما يدلُّ على موقعِه إطلاقاً».
+  ///
+  /// Three articles turn on the distinction. Art. 21/b/6 reaches branches «داخلَ المملكة أم
+  /// خارجها» by its own words, so what cannot be expressed cannot be suspended; art. 13/b sets
+  /// conditions specific to foreign branches; and art. 23 gives them TWO years rather than one.
+  ///
+  /// DEFAULT true, measured rather than convenient: all five rows existing when this landed were
+  /// the head office of a Jordanian brokerage, so the default states a fact. ⛔ NOT nullable — «we
+  /// do not know where this branch is» is not a state any of them is in, and a NULL would have to
+  /// be resolved before art. 23's deadline could be computed for anybody.
+  isInsideTheKingdom     Boolean          @default(true)
+  users                  User[]
+  employees              Employee[]
+  /// 🔴 OWNER DECISION 124 — the transactions STAMPED with this branch at creation.
+  ///
+  /// Every one is `onDelete: Restrict`: the stamp is the evidence an inspector reads under art.
+  /// 21/b/6, so a branch may not be removed from under a year of transactions. ⚠️ `deactivatedAt`
+  /// above is how an office retires a branch without deleting it, so RESTRICT costs nothing real.
+  stampedPolicies        Policy[]
+  stampedRfqs            RFQ[]
+  stampedRecommendations Recommendation[]
+  stampedEndorsements    Endorsement[]
 
   @@index([organizationId])
 }
@@ -2795,6 +2832,28 @@ model Opportunity {
 /// Process 11 — RFQ / Market Submission per product/line to a shortlist of
 /// insurers.
 model RFQ {
+  /// 🔴 OWNER DECISION 124 — THE BRANCH THIS RECORD WAS ISSUED FROM, STAMPED AT CREATION AND
+  /// FROZEN. Owner decision 173 row 23 is the label: «فرع المكتب عند الإصدار: {الاسم}».
+  ///
+  /// ⛔ NEVER DERIVED FROM THE EMPLOYEE'S FILE AT READ TIME. Her worked example: Layla issues 30
+  /// policies from Irbid, the CBJ suspends Irbid alone, and Layla then transfers to Amman. Derived,
+  /// those 30 become Amman's retroactively and an inspector asking about Irbid is told there are
+  /// none — «هو يجاوب، وجوابه غلط، وما في شي يقول إنه غلط».
+  ///
+  /// ⚠️ NULLABLE, by her criterion 3 and by measurement: on 3 December 2026 ZERO of 41 employees
+  /// and ZERO of 32 users carried a branch, so REFUSING (her other permitted answer) would have
+  /// blocked every issuance in the product. It is recorded explicitly absent instead, and the
+  /// screen says so in words. ⛔ And there is NO DEFAULT — a default is «فرعٌ افتراضيٌّ من عندِ
+  /// النظام», which she forbids by name.
+  ///
+  /// ⛔ FROZEN BY TRIGGER, not by a service rule: `transaction_branch_stamp_is_frozen` refuses
+  /// branch → a different branch AND branch → NULL, while permitting NULL → a branch (which is how
+  /// a record created before the office filled an employee's file is ever stamped). A service rule
+  /// is refusable only on the paths that call it, and the three ways this could move — a new
+  /// feature's `update`, a repository spreading a DTO over the row, a correction script — meet only
+  /// at the database. Proven in migration `20270103100000`'s own DO block.
+  branchId                  String?
+  branch                    Branch?              @relation(fields: [branchId], references: [id], onDelete: Restrict)
   id                        String               @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
@@ -2853,6 +2912,15 @@ model RFQ {
   @@unique([opportunityId, insuranceLine])
   @@index([organizationId])
   @@index([insuranceLineId])
+  /// 🔴 OWNER DECISION 124 — DECLARED HERE AND NOT ONLY IN THE MIGRATION, which `db:divergence`
+  /// insisted on by name: it printed `DROP INDEX "RFQ_branchId_idx"` as the statement the
+  /// next `prisma migrate dev` would generate. ⚠️ That is the same trap `Employee_branchId_idx`
+  /// records twenty lines into this file, and the gate's own words are why it matters — «the
+  /// statement above is what the next `prisma migrate dev` will generate, so if it drops an index
+  /// or weakens a constraint, that is what gets committed».
+  ///
+  /// It exists for her criterion 5: «أي معاملاتٍ تبع فرعِ كذا», asked of 197 rows and growing.
+  @@index([branchId])
 }
 
 enum RfqInsurerStatus {
@@ -3070,6 +3138,28 @@ model ComparisonMatrixRow {
 /// a configured band) carried a materially lower commission rate.
 /// `coiCompetingQuotationId` / `coiCommissionDiffPercent` explain the flag.
 model Recommendation {
+  /// 🔴 OWNER DECISION 124 — THE BRANCH THIS RECORD WAS ISSUED FROM, STAMPED AT CREATION AND
+  /// FROZEN. Owner decision 173 row 23 is the label: «فرع المكتب عند الإصدار: {الاسم}».
+  ///
+  /// ⛔ NEVER DERIVED FROM THE EMPLOYEE'S FILE AT READ TIME. Her worked example: Layla issues 30
+  /// policies from Irbid, the CBJ suspends Irbid alone, and Layla then transfers to Amman. Derived,
+  /// those 30 become Amman's retroactively and an inspector asking about Irbid is told there are
+  /// none — «هو يجاوب، وجوابه غلط، وما في شي يقول إنه غلط».
+  ///
+  /// ⚠️ NULLABLE, by her criterion 3 and by measurement: on 3 December 2026 ZERO of 41 employees
+  /// and ZERO of 32 users carried a branch, so REFUSING (her other permitted answer) would have
+  /// blocked every issuance in the product. It is recorded explicitly absent instead, and the
+  /// screen says so in words. ⛔ And there is NO DEFAULT — a default is «فرعٌ افتراضيٌّ من عندِ
+  /// النظام», which she forbids by name.
+  ///
+  /// ⛔ FROZEN BY TRIGGER, not by a service rule: `transaction_branch_stamp_is_frozen` refuses
+  /// branch → a different branch AND branch → NULL, while permitting NULL → a branch (which is how
+  /// a record created before the office filled an employee's file is ever stamped). A service rule
+  /// is refusable only on the paths that call it, and the three ways this could move — a new
+  /// feature's `update`, a repository spreading a DTO over the row, a correction script — meet only
+  /// at the database. Proven in migration `20270103100000`'s own DO block.
+  branchId                  String?
+  branch                    Branch?        @relation(fields: [branchId], references: [id], onDelete: Restrict)
   id                        String         @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
@@ -3146,6 +3236,15 @@ model Recommendation {
   @@index([opportunityId])
   @@index([recommendedQuotationId])
   @@index([organizationId])
+  /// 🔴 OWNER DECISION 124 — DECLARED HERE AND NOT ONLY IN THE MIGRATION, which `db:divergence`
+  /// insisted on by name: it printed `DROP INDEX "Recommendation_branchId_idx"` as the statement the
+  /// next `prisma migrate dev` would generate. ⚠️ That is the same trap `Employee_branchId_idx`
+  /// records twenty lines into this file, and the gate's own words are why it matters — «the
+  /// statement above is what the next `prisma migrate dev` will generate, so if it drops an index
+  /// or weakens a constraint, that is what gets committed».
+  ///
+  /// It exists for her criterion 5: «أي معاملاتٍ تبع فرعِ كذا», asked of 197 rows and growing.
+  @@index([branchId])
 }
 
 /// Process 50 / Part 3.3, 7.3 — mandatory disclosure whenever a
@@ -3287,6 +3386,28 @@ enum PolicyStatus {
 
 /// Part 4.1 core entity — the bound insurance contract.
 model Policy {
+  /// 🔴 OWNER DECISION 124 — THE BRANCH THIS RECORD WAS ISSUED FROM, STAMPED AT CREATION AND
+  /// FROZEN. Owner decision 173 row 23 is the label: «فرع المكتب عند الإصدار: {الاسم}».
+  ///
+  /// ⛔ NEVER DERIVED FROM THE EMPLOYEE'S FILE AT READ TIME. Her worked example: Layla issues 30
+  /// policies from Irbid, the CBJ suspends Irbid alone, and Layla then transfers to Amman. Derived,
+  /// those 30 become Amman's retroactively and an inspector asking about Irbid is told there are
+  /// none — «هو يجاوب، وجوابه غلط، وما في شي يقول إنه غلط».
+  ///
+  /// ⚠️ NULLABLE, by her criterion 3 and by measurement: on 3 December 2026 ZERO of 41 employees
+  /// and ZERO of 32 users carried a branch, so REFUSING (her other permitted answer) would have
+  /// blocked every issuance in the product. It is recorded explicitly absent instead, and the
+  /// screen says so in words. ⛔ And there is NO DEFAULT — a default is «فرعٌ افتراضيٌّ من عندِ
+  /// النظام», which she forbids by name.
+  ///
+  /// ⛔ FROZEN BY TRIGGER, not by a service rule: `transaction_branch_stamp_is_frozen` refuses
+  /// branch → a different branch AND branch → NULL, while permitting NULL → a branch (which is how
+  /// a record created before the office filled an employee's file is ever stamped). A service rule
+  /// is refusable only on the paths that call it, and the three ways this could move — a new
+  /// feature's `update`, a repository spreading a DTO over the row, a correction script — meet only
+  /// at the database. Proven in migration `20270103100000`'s own DO block.
+  branchId                  String?
+  branch                    Branch?              @relation(fields: [branchId], references: [id], onDelete: Restrict)
   id                        String               @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
@@ -3384,6 +3505,15 @@ model Policy {
   @@index([expiryDate])
   @@index([organizationId])
   @@index([insuranceLineId])
+  /// 🔴 OWNER DECISION 124 — DECLARED HERE AND NOT ONLY IN THE MIGRATION, which `db:divergence`
+  /// insisted on by name: it printed `DROP INDEX "Policy_branchId_idx"` as the statement the
+  /// next `prisma migrate dev` would generate. ⚠️ That is the same trap `Employee_branchId_idx`
+  /// records twenty lines into this file, and the gate's own words are why it matters — «the
+  /// statement above is what the next `prisma migrate dev` will generate, so if it drops an index
+  /// or weakens a constraint, that is what gets committed».
+  ///
+  /// It exists for her criterion 5: «أي معاملاتٍ تبع فرعِ كذا», asked of 197 rows and growing.
+  @@index([branchId])
 }
 
 /// Requested/issued coverage snapshot — limits, sums insured, named perils,
@@ -3507,6 +3637,28 @@ enum EndorsementStatus {
 /// Endorsement could be raised while the first is still in flight (the Policy
 /// stays ACTIVE until APPLY) and mint a duplicate Refund + CommissionReversal.
 model Endorsement {
+  /// 🔴 OWNER DECISION 124 — THE BRANCH THIS RECORD WAS ISSUED FROM, STAMPED AT CREATION AND
+  /// FROZEN. Owner decision 173 row 23 is the label: «فرع المكتب عند الإصدار: {الاسم}».
+  ///
+  /// ⛔ NEVER DERIVED FROM THE EMPLOYEE'S FILE AT READ TIME. Her worked example: Layla issues 30
+  /// policies from Irbid, the CBJ suspends Irbid alone, and Layla then transfers to Amman. Derived,
+  /// those 30 become Amman's retroactively and an inspector asking about Irbid is told there are
+  /// none — «هو يجاوب، وجوابه غلط، وما في شي يقول إنه غلط».
+  ///
+  /// ⚠️ NULLABLE, by her criterion 3 and by measurement: on 3 December 2026 ZERO of 41 employees
+  /// and ZERO of 32 users carried a branch, so REFUSING (her other permitted answer) would have
+  /// blocked every issuance in the product. It is recorded explicitly absent instead, and the
+  /// screen says so in words. ⛔ And there is NO DEFAULT — a default is «فرعٌ افتراضيٌّ من عندِ
+  /// النظام», which she forbids by name.
+  ///
+  /// ⛔ FROZEN BY TRIGGER, not by a service rule: `transaction_branch_stamp_is_frozen` refuses
+  /// branch → a different branch AND branch → NULL, while permitting NULL → a branch (which is how
+  /// a record created before the office filled an employee's file is ever stamped). A service rule
+  /// is refusable only on the paths that call it, and the three ways this could move — a new
+  /// feature's `update`, a repository spreading a DTO over the row, a correction script — meet only
+  /// at the database. Proven in migration `20270103100000`'s own DO block.
+  branchId                        String?
+  branch                          Branch?           @relation(fields: [branchId], references: [id], onDelete: Restrict)
   id                              String            @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
@@ -3567,6 +3719,15 @@ model Endorsement {
 
   @@index([policyId])
   @@index([organizationId])
+  /// 🔴 OWNER DECISION 124 — DECLARED HERE AND NOT ONLY IN THE MIGRATION, which `db:divergence`
+  /// insisted on by name: it printed `DROP INDEX "Endorsement_branchId_idx"` as the statement the
+  /// next `prisma migrate dev` would generate. ⚠️ That is the same trap `Employee_branchId_idx`
+  /// records twenty lines into this file, and the gate's own words are why it matters — «the
+  /// statement above is what the next `prisma migrate dev` will generate, so if it drops an index
+  /// or weakens a constraint, that is what gets committed».
+  ///
+  /// It exists for her criterion 5: «أي معاملاتٍ تبع فرعِ كذا», asked of 197 rows and growing.
+  @@index([branchId])
 }
 
 /// Process 22/37 — cancellation request, always paired with a commission
@@ -5423,34 +5584,161 @@ enum ConsentPurpose {
 /// consent defaults unchecked; contractual-necessity and marketing consent
 /// are ALWAYS two separate, independently-actionable controls (Part 6.3).
 model ConsentRecord {
-  id                 String         @id @default(uuid())
+  id                    String              @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId     String         @default(dbgenerated())
-  organization       Organization   @relation(fields: [organizationId], references: [id])
-  customerId         String?
-  customer           Customer?      @relation(fields: [customerId], references: [id])
-  insuredPersonId    String?
-  insuredPerson      InsuredPerson? @relation(fields: [insuredPersonId], references: [id])
+  organizationId        String              @default(dbgenerated())
+  organization          Organization        @relation(fields: [organizationId], references: [id])
+  customerId            String?
+  customer              Customer?           @relation(fields: [customerId], references: [id])
+  insuredPersonId       String?
+  insuredPerson         InsuredPerson?      @relation(fields: [insuredPersonId], references: [id])
   // Part D touchpoint #1 (lead capture) — the one touchpoint that pre-dates
   // a Customer/InsuredPerson row existing at all. Exactly one of
   // customerId/insuredPersonId/leadId is app-level validated (service layer,
   // not a DB CHECK — see consent.config.ts's hasExactlyOneConsentOwner).
-  leadId             String?
-  lead               Lead?          @relation(fields: [leadId], references: [id])
-  purpose            ConsentPurpose
-  isMarketing        Boolean        @default(false) // never combined with contractual-necessity processing
-  granted            Boolean        @default(false) // defaults unchecked — pre-ticked boxes prohibited
-  consentTextVersion String
-  grantedAt          DateTime?
-  withdrawnAt        DateTime? // must reflect in register within 2 business days (SLA)
-  createdAt          DateTime       @default(now())
+  leadId                String?
+  lead                  Lead?               @relation(fields: [leadId], references: [id])
+  purpose               ConsentPurpose
+  isMarketing           Boolean             @default(false) // never combined with contractual-necessity processing
+  granted               Boolean             @default(false) // defaults unchecked — pre-ticked boxes prohibited
+  /// 🔴 OWNER DECISION 189, 2 ك١ 2026 — THE STANDING RULE OVER THIS COLUMN IS LIFTED, FOR ONE
+  /// BUILD, AND NOTHING HERE HAS MOVED YET.
+  ///
+  /// The rule was «خانة إصدار نصّ الموافقة وبطاقتها لا تُمَسّ حتى مديول ١١» — held since decision
+  /// 163 ruling 2 was amended to «تضل زي ما هي», and restated as still standing by decisions 165
+  /// and 167's own notes, both of which CORRECTED a session that had reported this field as an
+  /// unapplied ruling. It is not: it is as it must be.
+  ///
+  /// ⟶ Decision 189 suspends it for the closure-A consent build and for nothing else:
+  ///   «الموافقة بفضل تنعمل في اقفال أ احسن ما تضل لمديول 11» · «لازم يكون يتعدل ما بدي اشي
+  ///    ستاتيك كل مكتب بيكتب الي بده اياه زي النموذج».
+  ///
+  /// ## ⛔ WHAT THAT MEANS FOR THIS COLUMN WHEN THE BUILD LANDS, AND WHAT IT DOES NOT
+  ///
+  /// It becomes a REFERENCE to the office's own published version rather than a string somebody
+  /// types — her ruling 1 is explicit that «لا كتابة يدوية لرقم الإصدار», and ruling 3 that every
+  /// edit makes a NEW immutable version which «لا يُعدَّل ولا يُحذَف». A consent points at the
+  /// version that was actually SHOWN, which is what makes the record mean anything later.
+  ///
+  /// ⚠️ AND THE LIFT IS BOUNDED TO §3 OF MESSAGE 67. Outside that build this field and the consent
+  /// card are still untouched — stated here because a reader meeting the lifted rule is most
+  /// likely to meet it in this comment, and «the rule is lifted» read without «for §3 alone» is
+  /// the wrong half of her sentence.
+  consentTextVersion    String
+  /**
+   * 🔴 OWNER DECISION 189 RULING 1 — THE VERSION AS A REFERENCE, which is what «لا كتابة يدوية
+   * لرقم الإصدار» asks for.
+   * The string above was whatever a caller typed — its own spec fixtures say
+   * `consentTextVersion: 'privacy-notice-v1.2'` — so the version a customer was shown was a
+   * keyboard entry pointing at a PRIVACY NOTICE, because no consent text existed to point at.
+   * ⚠️ NULLABLE, and the string is KEPT. 82 consent rows already exist with no version to point at,
+   * and back-filling would invent a fact about a real customer's consent (ruling 5: «لا موافقة
+   * تُفترَض ولا تُزرَع لعميل حقيقي»). ⟶ Absent means «this consent predates the build», and the
+   * SERVICE requires it on every new capture.
+   * ⛔ `onDelete: Restrict` — belt and braces beside `ConsentTextVersion`'s delete trigger: a
+   * version a consent points at cannot be removed even by a path that bypassed the trigger.
+   */
+  consentTextVersionId  String?
+  consentTextVersionRow ConsentTextVersion? @relation(fields: [consentTextVersionId], references: [id], onDelete: Restrict)
+  /**
+   * 🔴 OWNER DECISION 189 RULING 2 — HOW THE CONSENT WAS TAKEN, and nothing more than that.
+   * «ما النا دخل تسجيل المكالمات عندهم هما ع اجهزتهم نظامنا ما اله دخل بالتسجيل» — so `PHONE`
+   * records a CHANNEL. ⛔ There is no recording column, no file reference and no attachment on this
+   * model: the office's call recording is the office's business on the office's equipment.
+   */
+  channel               ConsentChannel?
+  /**
+   * 🔴 OWNER DECISION 189 RULING 1 — «الموظف», the fifth of the five facts a consent records.
+   * ⚠️ The USER id, which is what every actor column in this product holds — never the Employee id,
+   * the recorded trap that silently matches nothing.
+   */
+  capturedByUserId      String?
+  capturedBy            User?               @relation("ConsentCapturedBy", fields: [capturedByUserId], references: [id], onDelete: Restrict)
+  grantedAt             DateTime?
+  withdrawnAt           DateTime? // must reflect in register within 2 business days (SLA)
+  createdAt             DateTime            @default(now())
 
   communicationLogs CommunicationLog[] // Process 44 — marketing sends that relied on this consent
 
   @@index([customerId])
   @@index([leadId])
   @@index([organizationId])
+  /// Owner decision 189 — «كل موافقة تشير إلى الإصدار الذي عُرض فعلاً», so «which consents were
+  /// taken on version N» is a question an inspector asks. Declared here as well as in the
+  /// migration, which `db:divergence` requires — see the branch stamp's own four indexes.
+  @@index([consentTextVersionId])
+}
+
+/// 🔴 OWNER DECISION 189 — THE OFFICE'S OWN CONSENT TEXT, ONE ROW PER PUBLISHED VERSION.
+///
+/// «نصّ الموافقة يكتبه كل مكتب ويعدّله بأقسامه (الغرض · فئات البيانات · الجهات التي تُشارَك معها)
+/// مثل النموذج. لا نصّ ثابت في النظام.»
+///
+/// ## THE SHAPE FOLLOWS `PrivacyNotice`, WHICH IS THIS PRODUCT'S OWN ANSWER TO THE SAME QUESTION
+///
+/// Measured: that model is `touchpoint, versionNumber, textAr, textEn, legallyReviewedAt,
+/// publishedAt, organizationId` — so «an office writes a versioned text a customer reads» is
+/// already bilingual and already version-numbered per office here. This is that shape with her
+/// THREE SECTIONS in place of one body.
+///
+/// ⚠️ THREE COLUMNS AND NOT ONE BODY. A single text area would let an office publish a paragraph
+/// missing a section with nothing able to say which — and «الجهات التي تُشارَك معها» is the section
+/// a hurried author omits, because it is the one that names somebody else.
+///
+/// ⚠️ AND THE ENGLISH HALVES ARE NULLABLE WHILE THE ARABIC ARE NOT. An office writing only Arabic
+/// has a complete consent text for Jordanian customers. ⛔ This is NOT the branch-name fallback: a
+/// name read in the wrong script is an inconvenience, and a CONSENT text read in a script the
+/// customer does not have is not consent at all — so the screen shows the English only where it
+/// exists.
+///
+/// ## IMMUTABLE BY TRIGGER, BOTH VERBS
+///
+/// «الإصدار القديم لا يُعدَّل ولا يُحذَف.» Two triggers, because the two verbs are two holes: an
+/// UPDATE rewrites what a customer was shown, and a DELETE removes it while every consent pointing
+/// at it keeps claiming it was displayed. ⛔ The UPDATE trigger is UNCONDITIONAL — a version has no
+/// field that may change, which is the point of «كل تعديل يصنع إصداراً جديداً»: the correction IS a
+/// new version. Proven in migration `20270103110000`'s own DO block.
+model ConsentTextVersion {
+  id                   String       @id @default(uuid())
+  organizationId       String       @default(dbgenerated())
+  organization         Organization @relation(fields: [organizationId], references: [id])
+  /// PER OFFICE, from 1, assigned by the SERVER — her ruling 1's «لا كتابة يدوية لرقم الإصدار».
+  versionNumber        Int
+  purposeAr            String
+  purposeEn            String?
+  dataCategoriesAr     String
+  dataCategoriesEn     String?
+  sharingPartiesAr     String
+  sharingPartiesEn     String?
+  publishedAt          DateTime     @default(now())
+  publishedByUserId    String
+  publishedBy          User         @relation("ConsentTextPublishedBy", fields: [publishedByUserId], references: [id], onDelete: Restrict)
+  /// The author's name AS IT STOOD, like `DeclaredAct.actorNameShown`: a renamed account or a
+  /// person who has left must not change who published a text a customer was shown.
+  publishedByNameShown String
+
+  /// Every consent taken against this version. ⛔ `onDelete: Restrict` on the other side.
+  consents ConsentRecord[]
+
+  /// NOTE — the «every section says something» rule is a CHECK in the migration, not here:
+  /// `btrim` is not expressible in Prisma, and `db:divergence` cannot see a CHECK, so the
+  /// migration asserts it in its own DO block instead.
+  @@unique([organizationId, versionNumber])
+  @@index([organizationId, versionNumber(sort: Desc)])
+}
+
+/// 🔴 OWNER DECISION 173 ROW 27 / 154 — the three channels a consent can be taken through.
+///
+/// «حضورياً» · «على الهاتف» · «بنموذج موقَّع» — ratified by decision 154 and restated in row 27
+/// «للتذكير فقط». The privacy standard's §6.3 names the same three as the forms a positive act can
+/// take: «نموذج موقّع، أو مربّع غير محدَّد مسبقاً، أو تأكيد شفهي مسجَّل في البيع الهاتفي».
+///
+/// ⛔ AND `PHONE` IS A CHANNEL AND NOTHING MORE (ruling 2). No recording, no file, no attachment.
+enum ConsentChannel {
+  IN_PERSON
+  PHONE
+  SIGNED_FORM
 }
 
 enum DsrType {
@@ -7983,6 +8271,43 @@ model LegalValue {
   /// (which page image, and whether the OCR disagreed) and the office's reasoning for its own.
   note String?
 
+  /// 🔴 OWNER DECISION 135's CORRECTION — A ROW THAT WAS NEVER THE LAW, KEPT AND MARKED.
+  ///
+  /// Her answer of 15 ت٢ closed item 5: «لو إحنا دخّلنا رقم غلط، في عملية تعديل للقيمة عادي … لا
+  /// شخص ثانٍ يعتمد». And decision 123's third condition is older and therefore governs how:
+  /// «التغييرُ يُضاف ولا يُمحى». ⟶ So a correction does NOT edit the figure and does NOT merely
+  /// supersede it. The wrong row stays, marked, and the right one takes its place **from the same
+  /// `effectiveFrom`**.
+  ///
+  /// ## WHY THIS IS NOT `effectiveTo`, WHICH IS THE WHOLE DISTINCTION
+  ///
+  /// `effectiveTo` means *the instrument changed and this figure stopped being the law on that
+  /// day*. A corrected row never WAS the law for one minute — we typed it wrong. Closing it with
+  /// `effectiveTo` would put a figure nobody ever owed into the dated history that criterion 3
+  /// reads an old transaction against, and that read is the one thing this table exists for.
+  /// ⟶ The two states are therefore two columns, and `inForceOn` excludes a corrected row by
+  ///   `correctedAt IS NULL` rather than by any date arithmetic.
+  ///
+  /// All three move together (CHECK): a mark with no author is a correction nobody can be asked
+  /// about, which is decision 173 row 4's own sentence («صُحِّح في {التاريخ}، صحّحه {الاسم}»)
+  /// made unrenderable.
+  correctedAt          DateTime?
+  correctedByUserId    String?
+  /// The name as it stood — `DeclaredAct.actorNameShown`'s reason, and row 4 renders exactly this.
+  correctedByNameShown String?
+
+  /// The row this one REPLACES as a correction, so the pair is navigable in both directions and
+  /// «صُحِّح في …» can name what it became. NULL on every ordinary row, including a superseding
+  /// one: only a correction points backwards.
+  ///
+  /// `onDelete: Restrict` — nothing deletes a `LegalValue` and this says so a second time.
+  correctsLegalValueId String?     @unique
+  corrects             LegalValue? @relation("LegalValueCorrection", fields: [correctsLegalValueId], references: [id], onDelete: Restrict)
+  correctedBy          LegalValue? @relation("LegalValueCorrection")
+
+  /// Decision 135 criterion 5 — «كل أدمن مكتب يصله الإشعار مرّة واحدة».
+  notices OfficeLegalValueNotice[]
+
   /// MANDATORY on an office row (CHECK). This is what makes a declaration ATTRIBUTABLE, which is
   /// decision 123's whole point: the system never says *this is the legal ceiling*, it says *this
   /// is the ceiling your office declared, and here is who declared it and from what*.
@@ -7998,7 +8323,52 @@ model LegalValue {
   /// whether the row is the provider's — live in the migration. A compound unique here would
   /// refuse a superseded row sitting beside its replacement, which is the thing this table exists
   /// to allow.
+  ///
+  /// ⚠️ BOTH GAINED `AND "correctedAt" IS NULL` in `20270102100000`. Without it the correction
+  /// above is unINSERTable: the right row and the wrong row both carry `effectiveTo IS NULL` by
+  /// construction, because they share an `effectiveFrom` and neither has been superseded.
   @@index([code, effectiveFrom])
+  @@index([organizationId])
+}
+
+/// 🔴 ONE OFFICE HAS BEEN TOLD ABOUT ONE INSTRUMENT FIGURE — OWNER DECISION 135 criterion 5.
+///
+/// «ويصل أدمن كل مكتب إشعار» on an addition, and «والتصحيح تغيّر قيمة، فيصل أدمن كل مكتب إشعاره
+/// كأي إضافة» on a correction. Criterion 5 bounds it: «كل أدمن مكتب يصله الإشعار **مرّة واحدة**».
+///
+/// ## WHY A TABLE AT ALL, WHEN THE BELL HAS NONE
+///
+/// `notification.config.ts`'s header states the rule: every source is a LIVE COUNT of work still
+/// waiting, so it clears itself when the work is done and needs no read/unread state. A changed
+/// instrument figure is not work — there is nothing for the office to do about it, which is the
+/// whole point of decision 135 («ولا يُلمَس الكود»). So it is an EVENT, the second in this
+/// product after `OwnerTransfer.acknowledgedAt`, and an event is only derivable once something
+/// records that it was seen.
+///
+/// ## AND IT IS SHAPED EXACTLY LIKE `OfficePermissionDismissal`, DELIBERATELY
+///
+/// That table answers the same question for decision 131's «جديدة» mark — *has this office dealt
+/// with this catalogue row* — down to keeping the acknowledger's NAME as it stood. A second shape
+/// for the same fact would be a second thing to keep in step.
+///
+/// ⚠️ THE ROW IS THE OFFICE'S, NOT THE READER'S. One administrator acknowledging clears it for the
+/// office, because the notification is addressed to the office's administration rather than to a
+/// person: two administrators being told twice about one figure is noise, and the unique below is
+/// what makes «مرّة واحدة» true rather than aspirational.
+model OfficeLegalValueNotice {
+  id                      String       @id @default(uuid())
+  /// The office. Supplied by `tenantScopeExtension`, never by hand.
+  organizationId          String       @default(dbgenerated())
+  organization            Organization @relation(fields: [organizationId], references: [id])
+  legalValueId            String
+  legalValue              LegalValue   @relation(fields: [legalValueId], references: [id], onDelete: Restrict)
+  acknowledgedByUserId    String
+  acknowledgedBy          User         @relation(fields: [acknowledgedByUserId], references: [id], onDelete: Restrict)
+  acknowledgedByNameShown String
+  acknowledgedAt          DateTime     @default(now())
+
+  /// Criterion 5, enforced rather than intended. Without this a double-click writes two.
+  @@unique([organizationId, legalValueId])
   @@index([organizationId])
 }
 

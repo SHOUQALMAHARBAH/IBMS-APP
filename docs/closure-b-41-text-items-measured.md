@@ -1,0 +1,188 @@
+# Closure B — the 41 text items, MEASURED before anything is built
+
+**Measured 2026-12-02 (2 December 2026), on `module-1/message-67` at `f3d04f86`.** Message 67 §4's own
+instruction: *«First measure, then build. Messages 61–66 may already have fixed some. For each of
+the 41 items below, record done / partly / not done with the file and line that shows it.»*
+
+## 🔴 UPDATE, 3 DECEMBER 2026 — WHAT §4's BUILD THEN DID, AND THREE PLACES THIS MEASUREMENT WAS WRONG
+
+**BUILT (8 items):**
+
+| # | What landed |
+|---|---|
+| 1 | Decision 146 ruling 2's **55 «الفرع» substitutions**, applied BY SCRIPT from `decision-146-ratified-strings.md` §١ — each fragment asserted to occur exactly once in its key's Arabic value, 55 applied, 0 ambiguous, 0 missing. ⚠️ And ruling 1's **53 digit substitutions were ALREADY DONE** — all 53 keys carry Western digits, measured |
+| 2 | The password rule: `lowercase` + `uppercase` became ONE `letterCase` rule accepting an Arabic letter. ⚠️ `PasswordRuleId` DROPPED both members rather than keeping them dead, so `tsc` named every consumer |
+| 3 | The **five written-premium names** from annex §٦ |
+| 4 | The **two ageing sentences** from annex §٨, on `/client-accounting` and `/dashboards/claims` |
+| 5 | `/sla-policies`' ten Arabic literals — **and they CONTRADICTED the ratified values** (see below) |
+| 27 | Both English day counts, through `translatePlural` + `secCfgUnitDays` |
+| 33 | `/rfqs/new`'s underlined `<button>` became a `<Link>` |
+| 35 | The audit trail's instant was a **UTC slice** and is now `formatDateTime` |
+
+**ALSO BUILT:** annex §٩'s two knowledge-base labels. **ALREADY DONE, confirmed:** annex §٥
+(«عميل مرتقب»), §٧ («فرق القسط»), §١٠ («(د.أ)»).
+
+### 🔴 THREE CORRECTIONS TO THIS MEASUREMENT
+
+**1 — ITEM 15 IS ZERO OF FOUR, NOT THREE.** Finding 2 below named three DTOs as inverting decision
+151/3. Re-measured field by field: `RenameOrgUnitDto` and `UpdateRoleDto` make **every** name
+optional, symmetrically, with a documented PATCH reason («a PATCH that demanded both would force a
+person to retype the half they were not changing»). That is not an inversion. ⟶ And the knowledge
+base is not one either: decision 146 ruling 8 ratifies the label **«العنوان بالعربية (اختياري)»** —
+she says the Arabic title there IS optional, so the DTO is right as it stands.
+
+**2 — ITEM 38 WAS ALREADY DONE.** The measurement grepped `/settings/roles/page.tsx` for
+`describePermission` and found none. The matrix is a COMPONENT: `components/admin/PermissionMatrix.tsx`
+calls it on two lines. ⚠️ A measurement scoped to a page misses what the page renders.
+
+**3 — ITEM 5 WAS WORSE THAN «10 LITERALS».** `/sla-policies` held a second hand-written copy of two
+label maps the dictionary already carried — and the copy **DISAGREED**: «دقيقة» where the dictionary
+says «دقائق», «يوم تقويمي» where `slapUnitCalendarDays` is «أيام» with no qualifier (recorded as HER
+decision), and «تنظيمي» where `ENUM_LABEL.SlaSourceType` says «نظامي». So the unratified answer was
+winning on the screen. ⟶ Both copies removed; the units are a TOTAL `Record`, so a sixth unit is a
+compile error rather than a raw `MINUTES` rendered at a reader.
+
+### WHAT REMAINS AS AT 2026-12-03, AND WHY IT IS NOT BUILT
+
+**The remaining items need the owner's own 41-row item TEXTS, which this file does not carry.** It
+records each item's number, state and EVIDENCE — which is what the instruction asked for — but not
+the item's wording, and several of the outstanding ones turn on an Arabic sentence that exists in
+her message and nowhere in this repository:
+
+| # | What is missing |
+|---|---|
+| 8 · 11 · 19 · 20 · 26 | A ratified Arabic sentence or label (`«— اختر —»`, a generic empty-list line, `«مسندون إليك»`, `«بدها شغل»`, two licence-state sentences). The evidence column quotes the phrase; it does not say which screens, which controls, or the full sentence |
+| 7 · 10 · 13 · 14 · 41 | Measured as a COUNT. Her list names a subset (four em dashes of 164, twenty `.legalName` reads of 18 found, and so on) and which ones is hers |
+| 6 · 9 · 12 · 18 · 22 · 24 · 25 · 29 · 37 · 39 · 40 | Recorded `UNMEASURED` here: each needs a per-site read this pass did not do, and the item's own wording to know what «done» would be |
+| 17 · 28 | One raw identifier render each. The FIX needs a word for what the identifier is, which is hers |
+
+⟶ **So the next session needs §4's 41-row list re-sent**, and this file should then gain an item-TEXT
+column. ⚠️ Recording evidence without the wording is this file's own defect, and it is why the build
+stopped where it did rather than guessing.
+
+---
+
+⛔ **NOTHING IN THE ORIGINAL TABLE BELOW WAS BUILT WHEN IT WAS WRITTEN.** It is the measurement the instruction asks for, and it is
+in the repository rather than only in a report because a measurement that lives in a message is
+one the next session has to re-derive — and three of the figures below contradict what a reader
+would assume.
+
+## How to re-run it
+
+`scripts/measurements/` holds no gate for this: it is a one-off census over the owner's own
+41-row list, and a permanent gate would need her list as a machine-readable input. The two
+measurement passes are reproducible from the evidence column — each cell names a file, a key or a
+count that can be re-grepped. ⚠️ **Re-run rather than recall**: the whole point of the «من قرارات
+قديمة لم تُبنَ» block is that it has been true for a while and may stop being true the moment
+somebody does one of these.
+
+## The three findings worth reading before the table
+
+**1 — items 1 and 3 read 0/55 and 0/5, and that is not a broken measurement.** The first pass
+reported zero of decision 146's 55 «الفرع» substitutions present and zero of its five
+written-premium names. That is the shape of a non-vacuous failure, so it was checked: the keys
+exist and carry their OLD values (`commonListBranches` is still `'قائمة الفروع'`,
+`dsalPremiumWritten` is still `'الأقساط المكتتبة'`). ⟶ The measurement is sound and it confirms the
+owner's own framing of that block — «من قرارات قديمة **لم تُبنَ**».
+
+**2 — item 15 is three measured inversions, named.** Decision 151/3 is that the Arabic is mandatory
+and the English optional. Three DTOs do the opposite — the Arabic is `@IsOptional()` while the
+English is required:
+
+| DTO | field | what it governs |
+|---|---|---|
+| `rbac/dto/org-structure.dto.ts` | `nameAr` (the UPDATE DTO) | departments and office branches |
+| `rbac/dto/role-crud.dto.ts` | `nameAr` (the UPDATE DTO) | roles |
+| `supporting-operations/dto/create-knowledge-base-article.dto.ts` | `titleAr` | the knowledge base |
+
+⚠️ And privacy notices are ALREADY right: `pdpl/dto/create-privacy-notice.dto.ts` has `textAr`
+required with no English twin, and `/privacy-notices` renders the Arabic field first. So item 15 is
+**three of four**, not four of four — and item 21's remainder («العربي أولاً في إشعار الخصوصية») is
+**already satisfied**, measured on the screen.
+
+**3 — five items are already DONE and would have been rebuilt.** Items 16, 29, 36 and the
+raw-code halves of 6 and 22 measure at or near zero: no Latin literal on the comparison or
+recommendation paper, no `FlaggedInsurerData` reference anywhere in `apps/web` (2026-12-02), no screen rendering
+an id inside an `<h1>`, and no raw enum render on any of the nine data-protection screens. ⟶ Those
+are messages 61–66's work, and the instruction to measure first is what stops them being done
+twice.
+
+---
+
+## The table
+
+`DONE` = already true before this message · `NOT DONE` = measured absent · `PARTLY` = some sites ·
+`MEASURE ONLY` = §4 says do not build · `UNMEASURED` = stated, not guessed ·
+`→ ✅ BUILT 2026-12-03` = the measured state, THEN what §4's build did to it.
+
+⚠️ **The State column keeps the MEASURED verdict and appends the build**, rather than being
+overwritten: this file's title is «MEASURED before anything is built», and a census rewritten
+to match the current tree stops being evidence of what was found.
+
+| # | State | Evidence |
+|---|---|---|
+| 1 | **NOT DONE** → ✅ **BUILT 2026-12-03** | 0/55 of decision 146's ratified «الفرع» substitutions present (`commonListBranches` is still `'قائمة الفروع'`). ✅ The role NAME «مدير الفرع أو القسم» IS present — `enums.ts:357`. |
+| 2 | **NOT DONE** → ✅ **BUILT 2026-12-03** | `packages/db/src/password-policy.ts` has separate `lowercase`/`uppercase` rules with `/[A-Z]/` and no Arabic acceptance; no dictionary string mentions «عربي». |
+| 3 | **NOT DONE** → ✅ **BUILT 2026-12-03** | 0/5 carry their ratified name — `dsalPremiumWritten` · `diepPremiumWritten` · `epPremiumWrittenJod` · `frColPremiumWritten` · `claWrittenPremium`. |
+| 4 | **NOT DONE** → ✅ **BUILT 2026-12-03** | 0/2 of decision 146 §٨'s ageing sentences are in the dictionaries. |
+| 5 | **PARTLY** → ✅ **BUILT 2026-12-03** | 3 of 4 pages clean; `app/(app)/sla-policies/page.tsx` holds 10 Arabic literals (e.g. `"دقيقة"`). ⛔ And no guard exists for the class (2026-12-02). |
+| 6 | **DONE** (raw-code half) | 0 raw enum renders across all nine PDPL screens. ⚠️ The two regulator NAMES and the «تعليم الحارس» half are **UNMEASURED** — they need a read of decision 144 §A's own nine-field list. |
+| 7 | **MEASURED** | 164 literal em-dash placeholders in screens/components (first: `bank-reconciliation/page.tsx:203`). Decision 125 names FOUR; which four needs her list. |
+| 8 | **NOT DONE** | «— اختر —» is absent from every dictionary (2026-12-02). |
+| 9 | **UNMEASURED** | An insurance-LINE name key exists, but WHICH of the five named sites lack it needs a per-site read. |
+| 10 | **MEASURED** | 18 `.legalName` reads with no `legalNameAr` within 160 characters (first: `crm/page.tsx:197`). Her sheet says 20. |
+| 11 | **NOT DONE** | No generic empty-list key exists (`commonNoResults` · `commonEmptyList` · `commonNothingHere` all absent). |
+| 12 | **NOT DONE** | Same three inversions as item 15 — see finding 2. ⚠️ The provider-account half (144 §E, both optional) is **UNMEASURED**. |
+| 13 | **MEASURED** | 4 raw enum renders of the `{row.status}` shape (first: `settings/customer-import/page.tsx:288 {row.kind}`). |
+| 14 | **MEASURED** | 63 `.slice(0, 10)` date-slice sites in screens/components (her sheet says 73; the difference is likely `lib/`, which this pass did not walk). |
+| 15 | **NOT DONE** (3 of 4) → ⚠️ **RE-MEASURED 2026-12-03: 0 of 4 — NOTHING TO DO** | The three DTOs in finding 2. ✅ Privacy notices already correct. |
+| 16 | **DONE** | 0 Latin literals (`Property All Risks` / `JOD`) on comparison, recommendation or document-generation. |
+| 17 | **PARTLY** | `/internal-controls` renders 1 raw identifier expression. |
+| 18 | **UNMEASURED** | 4 MFA keys found (`mfaBannerBody` · `mfaBannerCta` · `mfaBannerTitle` · `secMfaHeading`); which carries the contradicting English sentence needs a read. |
+| 19 | **NOT DONE** | «مسندون إليك» appears in no dictionary; the customer empty states are `customersNoneYet` / `customersNoneMatch`. |
+| 20 | **NOT DONE** | The KYC queue carries no needs-work filter («بدها شغل» absent; no `needsWork`). |
+| 21 | **DONE** | `/privacy-notices` renders `textAr` first and the DTO has no English twin. |
+| 22 | **PARTLY** | 1 raw status/kind render on `/provider-offices`. ⚠️ `piCoverageLimit` is NOT a dictionary key, so that message is still the api's. The "no screen lists registered companies" half is **UNMEASURED**. |
+| 23 | **DONE** | 0 files carry a literal `'Retire'`. |
+| 24 | **UNMEASURED** | Both keys have exactly 2 values (AR + EN) as expected; whether the English MATCHES needs a read of the two pairs. |
+| 25 | **UNMEASURED** | No `plExportedAt`/`rcExportedAt` key found — the export stamp is built elsewhere. |
+| 26 | **NOT DONE** | Neither licence state has a sentence: no `rcNoProof`-shaped key and no expired-by-act key. |
+| 27 | **NOT DONE** → ✅ **BUILT 2026-12-03** | `client-accounting/page.tsx:55` renders `${n}d ${t('statusOverdue')}`; `insurer-accounting/page.tsx:35` renders `${n}d (since ${date})` — English on both. |
+| 28 | **PARTLY** | `/profitability-analysis` renders 2 raw slice expressions. |
+| 29 | **DONE** | `FlaggedInsurerData` is referenced in 0 web files. ⚠️ The "fifth payment method printed raw" half is **UNMEASURED**. |
+| 30 | **MEASURE ONLY** | §4: the countries table is the provider's. ⛔ No build. |
+| 31 | **NOT BUILT — ENGINEER'S READING** | ⚠️ **RELABELLED 2026-12-03, and the old label was a misattribution.** §4 names TWO measure-only items, 30 and 32; this is a THIRD, and calling it `MEASURE ONLY` put the engineer's judgement under a label that reads as the owner's instruction. What is measured: `raw-server-text` and `check:raw-controls` are at their budgets; the 30 texts are a SEPARATE list no gate enumerates. Whether that makes the item done is a question only the item's own wording settles. |
+| 32 | **MEASURE ONLY** | «الأخطار المسمّاة» is in the dictionaries; decision 175 defers the VALUES to module 6, so the cell stays empty. |
+| 33 | **NOT DONE** → ✅ **BUILT 2026-12-03** | `/rfqs/new` still carries a `textDecoration` style. |
+| 34 | **CONFIRM ONLY** | Ruling recorded: decision 153 rows 10 and 11 stay as the engineer built them. |
+| 35 | **NOT DONE** → ✅ **BUILT 2026-12-03** | The audit trail renders the instant by `occurredAt.replace('T',' ').slice(0,19)` — so UTC, not the reader's zone. ⚠️ The name-vs-screen and `User · uuid` halves are **UNMEASURED**. |
+| 36 | **DONE** | 0 screens render an id-shaped expression inside an `<h1>`. |
+| 37 | **UNMEASURED** | `/access-recertification` does call `hasPermission`; whether the «your review list» SECTION is gated needs a read. |
+| 38 | **NOT DONE** → ⚠️ **RE-MEASURED 2026-12-03: ALREADY DONE** | `/settings/roles` does NOT call `describePermission`, so the matrix shows names without their explanation. |
+| 39 | **UNMEASURED** | `/client-accounting` does mention a refusal sentence; whether EVERY customer card carries one needs a read. |
+| 40 | **UNMEASURED** | `/policies/[id]` does mention an insurer; whether the NAME and its BRANCH are both rendered needs a read. |
+| 41 | **MEASURED** | 2 dark-mode blocks in `globals.css`. Which older screens are undefined in dark needs the per-screen pass §4 names. |
+
+## The honest totals
+
+* **DONE before this message: 6** — items 6 (raw-code half), 16, 21, 23, 29, 36.
+* **BUILT BY §4 ON 2026-12-03: 8** — items 1, 2, 3, 4, 5, 27, 33, 35. ⚠️ Item 5 was measured
+  `PARTLY` and was WORSE than that: see the corrections section above.
+* **NOT DONE: 13** — items 1, 2, 3, 4, 8, 11, 12, 15, 19, 20, 26, 27, 33, 38 (14 counting 38).
+* ⚠️ **TWO OF THOSE WERE MIS-MEASURED AND ARE CORRECTED IN THE TABLE TOO** — item 15 is 0 of 4
+  (both UPDATE DTOs are symmetric and decision 146 ruling 8 ratifies the knowledge base's own
+  «(اختياري)»), and item 38 was already done (the measurement grepped the PAGE for
+  `describePermission` and the matrix is a COMPONENT). The corrections section above explains both;
+  the figures on this line are left as MEASURED so the census stays evidence of what was found.
+* **PARTLY: 4** — items 5, 17, 22, 28.
+* **MEASURE ONLY / CONFIRM ONLY: 3** — items 30, 32 (§4 names these TWO by name) and 34.
+* **NOT BUILT ON THE ENGINEER'S OWN READING: 1** — item 31, which this file had labelled
+  `MEASURE ONLY` as though §4 had said so. It did not: §4 names 30 and 32.
+* **MEASURED with a figure but needing her list to act: 4** — items 7, 10, 14, 41.
+* **UNMEASURED and stated as such: 10** — items 9, 18, 24, 25, 35 (two halves), 37, 39, 40, and
+  the declared halves of 6, 12, 22, 29.
+
+⚠️ **The last line is the one that matters for planning.** Ten of the 41 cannot be settled by a
+grep: each needs a read of a specific screen or of her own sheet's sub-list, and guessing any of
+them would put a figure in a report that nobody measured — which is the one thing a census like
+this must not do.

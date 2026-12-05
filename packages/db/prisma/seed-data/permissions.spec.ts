@@ -165,6 +165,20 @@ describe("permission grid — every code is independent and traceable", () => {
        */
       "commission-rate.read",
       /*
+       * 🔴 AND `consent-text.publish` IS THE ONE CODE WHOSE MARK IS LOAD-BEARING FOR A WHOLE
+       * FEATURE, not just for an administrator's awareness.
+       *
+       * Owner decision 189 ruling 4 puts it on no role, and until an office grants it NO CONSENT
+       * CAN BE RECORDED AT ANY TOUCHPOINT — because there is no published consent text to show.
+       * Decision 173's rows 28 and 29 word exactly that state, and this date plus the bell are the
+       * only way the administrator learns the control that ends it exists.
+       *
+       * ⚠️ Every other dated code closes a button or widens a figure. This one closes a WORKFLOW
+       * the office was already running (82 consent rows exist, measured), which is the strongest
+       * case so far for the mark being the thing that makes a no-roles grant safe.
+       */
+      "consent-text.publish",
+      /*
        * 🔴 AND ONE MORE ON 2026-12-02, WHICH IS THE FIRST CODE WHOSE MARK CARRIES THE WHOLE
        * WEIGHT OF DECISION 131.
        *
@@ -180,6 +194,25 @@ describe("permission grid — every code is independent and traceable", () => {
       "legal-value.declare",
       "legal-value.read",
       "license-renewal.declare",
+      /*
+       * 🔴 AND `provider.legal-value.declare` IS DATED THOUGH NO OFFICE MATRIX WILL EVER SHOW IT
+       * — WHICH LOOKS WRONG UNTIL YOU READ WHAT THE DATE IS FOR.
+       *
+       * It is PLATFORM-scoped (owner decision 135, «مخفية عن مصفوفة المكاتب»), so the «جديدة»
+       * mark on `/settings/roles` cannot reach it: `markedCodesForOffice` reads the office's own
+       * matrix and a PLATFORM code is not in it. ⟶ So the mark is not what this date buys.
+       *
+       * ⟶ WHAT IT BUYS IS THE RECORD. `introducedAt` is the day a code entered the product, and
+       *   it is read by `check:new-permission-mark` and by the provider's own screen census — a
+       *   code with no date is indistinguishable from one that has been here since the first
+       *   migration, which is false of this one and would stay false forever.
+       *
+       * ⚠️ AND ITS OWN NOTIFICATION IS A DIFFERENT SOURCE ENTIRELY — `legal_value_changed`, on
+       * `role.update`, which is about a FIGURE changing rather than a code arriving. The two were
+       * built in the same section and they answer different questions: one tells an office
+       * administrator a new control exists, the other tells them the law they compute with moved.
+       */
+      "provider.legal-value.declare",
       "provider.organization.deactivate",
       "retention-schedule.read",
     ]);
@@ -271,6 +304,28 @@ describe("permission grid — every code is independent and traceable", () => {
          * yet, which was raised as a stop condition before it was built.
          */
         "provider.insurance-company.administrator.invite",
+        /*
+         * 🔴 OWNER DECISION 135 — AND ITS EFFECT LEAVES THE GRANTING OFFICE MORE COMPLETELY THAN
+         * ANY OF THE SIX ABOVE IT.
+         *
+         * «صلاحية منصّة خاصة بالإضافة، مخفية عن مصفوفة المكاتب كبقية `provider.*`», her own words.
+         * The four codes above either create a tenant or write inside one; this one writes a row
+         * that belongs to NO tenant — `LegalValue.organizationId IS NULL` — and every office in
+         * the product reads it. ⟶ So a figure entered once becomes the law each of them computes
+         * with, which is the widest blast radius on this list and exactly why it is PLATFORM.
+         *
+         * ⛔ AND THE SCOPE IS NOT WHAT KEEPS IT SAFE, which is worth stating where the scope is
+         * asserted: `LegalValue_provider_rows_writable_by_the_provider` joins
+         * `app.current_org_id` to `Organization.type` in the DATABASE, and migration
+         * `20270102110000` proves it by attempting the write as `ibms_app` from an office session
+         * and from the provider's. The scope stops the office MATRIX offering the code; the policy
+         * stops the write.
+         *
+         * ⚠️ It carries the CORRECTION too, deliberately — her item 5 closed that with «لا شخص
+         * ثانٍ يعتمد», so whoever may enter a figure may fix the one they mistyped. Splitting them
+         * would mean the person who made the mistake needs somebody else to repair it.
+         */
+        "provider.legal-value.declare",
       ].sort(),
     );
   });

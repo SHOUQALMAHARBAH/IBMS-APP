@@ -126,6 +126,42 @@ export interface BrokerLicenseSeries {
           declaredAt: string;
         };
   };
+  /**
+   * 🔴 OWNER DECISION 173 ROWS 18-20 — «حالة الإيقاف», ART. 21/b/5's PARTIAL SUSPENSION, NAMED.
+   *
+   * ## SEPARATE FROM `standing`, AND THAT IS NOT DUPLICATION
+   *
+   * `standing` mirrors the api's PURE derivation — the exact value `LicenseGateService` decides
+   * on, with no database behind it. A branch's NAME is not derivable: it lives in one of two
+   * catalogues and arrives with the regulatory acts. So pushing names into `standing` would put a
+   * field on a pure type that only a repository can fill.
+   *
+   * `key` is what joins the two, and `broker-license.service.spec.ts` asserts the api's own two
+   * lists agree — so this screen cannot report a branch the gate permits, or miss one it refuses.
+   *
+   * ## AND IT IS EMPTY ON ALMOST EVERY OFFICE
+   *
+   * Measured on dev: `RegulatoryAction` holds 0 rows, so `branches` is `[]` everywhere today and
+   * the screen renders her row 20 as a sentence. ⛔ Not an empty table — an empty table cannot
+   * tell a reader «nothing is stopped» apart from «I could not find out».
+   */
+  suspensionState: {
+    branches: {
+      /** `std:<id>` or `off:<id>`. ⛔ NEVER RENDERED — decision 182 forbids an internal id on a
+       *  broker's screen; it is the React key and the join to the gate's own list. */
+      key: string;
+      nameAr: string;
+      nameEn: string;
+      /** A calendar DAY (`YYYY-MM-DD`), already narrowed by the server. Goes through `formatDate`
+       *  (decision 156 ruling 1) — ⛔ never a slice, which prints a UTC day. */
+      since: string;
+      /** Her row 19 words SUSPENSION. A scoped CANCELLATION reaches the same list because the gate
+       *  refuses both, and the screen can tell them apart rather than calling one the other. */
+      kind: 'SUSPENSION' | 'CANCELLATION';
+      /** The CBJ decision reference, so a screen can cite rather than assert. */
+      decisionRef: string;
+    }[];
+  };
 }
 
 export interface CreateOrRenewBrokerLicenseInput {

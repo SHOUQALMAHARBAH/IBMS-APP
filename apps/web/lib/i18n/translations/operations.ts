@@ -101,14 +101,14 @@ export const OPERATIONS = {
     empBranch: 'فرع المكتب',
     empUnset: '— غير محدَّد —',
     empOrgUnitsMissing:
-      'لا توجد أقسام أو فروع بعد. أنشئها من شاشة الأقسام والفروع أولاً.',
-    empOrgUnitsLink: 'الأقسام والفروع',
+      'لا توجد أقسام أو فروع للمكتب بعد. أنشئها من شاشة أقسام المكتب وفروعه أولاً.',
+    empOrgUnitsLink: 'أقسام المكتب وفروعه',
     empAccountHeading: 'حساب الدخول',
     empGiveLogin: 'منح هذا الشخص حساب دخول',
     empGiveLoginHint:
-      'حفظ واحد يُنشئ الشخص وحسابه معاً. الاسم يُبنى من أجزاء الاسم أعلاه، والقسم والفرع يُستخدمان للاثنين.',
+      'حفظ واحد يُنشئ الشخص وحسابه معاً. الاسم يُبنى من أجزاء الاسم أعلاه، والقسم وفرع المكتب يُستخدمان للاثنين.',
     empAccountNeedsOrgUnits:
-      'حساب الدخول يحتاج قسماً وفرعاً. أنشئ واحداً من كل منهما من شاشة الأقسام والفروع، ثم عد إلى هنا.',
+      'حساب الدخول يحتاج قسماً وفرعاً للمكتب. أنشئ واحداً من كل منهما من شاشة أقسام المكتب وفروعه، ثم عد إلى هنا.',
     empAccountEmail: 'البريد الإلكتروني',
     empTempPassword: 'كلمة مرور مؤقتة',
     empTempPasswordHint:
@@ -204,7 +204,11 @@ export const OPERATIONS = {
     kbColPublished: 'تاريخ النشر',
     kbPublishSection: 'نشر مقالة جديدة',
     kbBodyEn: 'النص (بالإنجليزية، اختياري)',
+    kbBodyArLabel:
+      'النص بالعربية (اختياري)',
     kbTitleEn: 'العنوان (بالإنجليزية)',
+    kbTitleAr:
+      'العنوان بالعربية (اختياري)',
     kbPublishButton: 'نشر المقالة',
     kbLoading: 'جارٍ التحميل…',
     kbLoadError: 'تعذّر تحميل قاعدة المعرفة — حاول مرة أخرى.',
@@ -342,7 +346,7 @@ export const OPERATIONS = {
     claNone: 'لا توجد وثائق مكتتبة لإعداد تقرير عنها بعد.',
     claLossRatio: 'معدّل الخسارة',
     claClaimsPaid: 'المطالبات المدفوعة',
-    claWrittenPremium: 'الأقساط المكتتبة',
+    claWrittenPremium: 'الأقساط المكتتبة منذ البداية',
     claColClaims: 'المطالبات',
     claColPolicies: 'الوثائق',
     claGroupBy: 'التجميع حسب',
@@ -465,7 +469,7 @@ export const OPERATIONS = {
     homeEmployeesBlurb: 'سجلات الموظفين والتراخيص والشهادات والتدريب.',
     homeOrgUnitsBlurb: 'أسماء أقسام مكتبك وفروعه — تُنشأ قبل تسجيل أول موظف.',
     homeInsuranceLinesBlurb:
-      'فروع التأمين التي تُصنَّف بها أعمالك — أضِف فرعاً لا تغطيه القائمة القياسية.',
+      'فروع التأمين التي تُصنَّف بها أعمالك — أضِف فرع تأمين لا تغطيه القائمة القياسية.',
     navGroupAccount: 'حسابك',
     homeNoDestinations:
       'لا توجد شاشة متاحة لحسابك حالياً — لم تُسند إليك أي صلاحية بعد. راجع مسؤول النظام في مكتبك.',
@@ -554,7 +558,7 @@ export const OPERATIONS = {
     usrFullName: 'الاسم الكامل',
     usrEmail: 'البريد الإلكتروني',
     usrPasswordMin12CharsWith:
-      'كلمة المرور (12 محرفاً على الأقل، مع حرف كبير وصغير ورقم ورمز)',
+      'كلمة المرور (12 محرفاً على الأقل، مع حرف كبير وصغير أو حرف عربي، ورقم ورمز)',
     usrDepartment: 'القسم',
     usrSelect: 'اختر…',
     usrBranch: 'فرع المكتب',
@@ -672,11 +676,11 @@ export const OPERATIONS = {
       'كل دور هنا يخصّ مكتبك وحده. تُحدَّد الصلاحيات لكل دور، ولا يمنح أي دور شيئاً لم يُعطَ له صراحةً.',
     // --- Role screen: the permission matrix, the generated machine name, and delete ---
     // --- Departments and branches (the four-action pilot) ---
-    orgUnitHeading: 'الأقسام والفروع',
+    orgUnitHeading: 'أقسام المكتب وفروعه',
     orgUnitIntro:
-      'أسماء أقسام مكتبك وفروعه. تُسند كل موظفة إلى قسم وفرع، ولهذا يجب إنشاؤها قبل تسجيل أول شخص. لا تمنح هذه الأسماء أي صلاحية ولا تحدّد من يرى ماذا.',
+      'أسماء أقسام مكتبك وفروعه. تُسند كل موظفة إلى قسم وفرع للمكتب، ولهذا يجب إنشاؤها قبل تسجيل أول شخص. لا تمنح هذه الأسماء أي صلاحية ولا تحدّد من يرى ماذا.',
     orgUnitDepartments: 'الأقسام',
-    orgUnitBranches: 'الفروع',
+    orgUnitBranches: 'فروع المكتب',
     orgUnitNameEn: 'الاسم بالإنجليزية',
     orgUnitNameAr: 'الاسم بالعربية (اختياري)',
     orgUnitCreateButton: 'إضافة',
@@ -686,7 +690,7 @@ export const OPERATIONS = {
     orgUnitRenamed: 'تم تغيير الاسم.',
     orgUnitRetired: 'تم التعطيل — تبقى الإسنادات القائمة كما هي.',
     orgUnitNone: 'لا يوجد شيء بعد — أضِف الأول.',
-    orgUnitLoadError: 'تعذّر تحميل الأقسام والفروع — حاول مرة أخرى.',
+    orgUnitLoadError: 'تعذّر تحميل أقسام المكتب وفروعه — حاول مرة أخرى.',
     orgUnitRefusalAct: 'عرض أقسام المكتب وفروعه',
     roleMatrixSummary: 'هذا الدور يملك {granted} من {total} صلاحية.',
     // OWNER DECISION 131, listed again in 133. Sliced from her own table; green is hers too.
@@ -838,9 +842,9 @@ export const OPERATIONS = {
     roleScopeEveryTypeNote:
       'هذا الدور غير مقيَّد: تسري صلاحياته في كل أنواع التأمين وكل فروعها. هذه هي حالة كل دور لم يُحدَّد نطاقه.',
     roleScopeBranchesIntro:
-      'اختر الفروع — أو لا تختر شيئاً ليسري الدور في كل فروع هذا النوع.',
+      'اختر فروع التأمين — أو لا تختر شيئاً ليسري الدور في كل فروع هذا النوع.',
     roleScopeEveryBranchNote:
-      'لم يُحدَّد أي فرع، لذا يسري هذا الدور في كل فروع هذا النوع.',
+      'لم يُحدَّد أي فرع تأمين، لذا يسري هذا الدور في كل فروع هذا النوع.',
     roleScopeSave: 'حفظ النطاق',
     roleMfaIntro:
       'كلتا الخصّيتين مشدّدتان تلقائياً. تخفيف أيّ منهما يُضعف ضابطاً أمنياً، لذلك يُطلب منك تأكيد هويتك أولاً ويُسجَّل التغيير.',
@@ -1030,7 +1034,11 @@ export const OPERATIONS = {
     kbColPublished: 'Published',
     kbPublishSection: 'Publish a new article',
     kbBodyEn: 'Body (English, optional)',
+    kbBodyArLabel:
+      'Body in Arabic (optional)',
     kbTitleEn: 'Title (English)',
+    kbTitleAr:
+      'Title in Arabic (optional)',
     kbPublishButton: 'Publish article',
     kbLoading: 'Loading…',
     kbLoadError: 'Could not load the knowledge base — try again.',

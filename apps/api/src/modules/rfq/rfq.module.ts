@@ -14,6 +14,7 @@ import { DsrRepository } from '../../repositories/dsr.repository';
 import { ScreeningMatchRepository } from '../../repositories/screening-match.repository';
 import { CustomerFileAnchorService } from './customer-file-anchor.service';
 import { PermissionsModule } from '../rbac/permissions.module';
+import { BranchStampService } from '../../common/branch-stamp.service';
 
 /** Process 11 — RFQ / Market Submission (backlog Part C #11, Domain B).
  *
@@ -47,6 +48,18 @@ import { PermissionsModule } from '../rbac/permissions.module';
   ],
   controllers: [RfqController, RfqInsurerController],
   providers: [
+    /*
+     * 🔴 OWNER DECISION 124 — the branch stamp's one implementation.
+     *
+     * ⚠️ PROVIDED IN EACH OF THE FOUR MODULES rather than exported from one, which is the shape
+     * this repository arrived at the hard way: a Nest import is not transitive and a `@Global()`
+     * module shares EXACTLY its exports (message 66 §11). `BranchStampService` takes only
+     * `PrismaService`, which `PrismaModule` is global for, so four instances of a stateless reader
+     * cost nothing — where a fifth module forgetting an import costs a RUNTIME DI failure `tsc`
+     * cannot see, and `module-graph-resolves.spec.ts` is what catches that twenty minutes earlier
+     * than the e2e would.
+     */
+    BranchStampService,
     RfqService,
     RfqRepository,
     RfqFollowUpScheduler,

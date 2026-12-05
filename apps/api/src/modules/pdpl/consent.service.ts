@@ -21,6 +21,9 @@ import {
 } from './consent.config';
 import type { CreateConsentRecordDto } from './dto/create-consent-record.dto';
 import type { ListConsentRecordsQueryDto } from './dto/list-consent-records-query.dto';
+import { ConsentTextRepository } from '../../repositories/consent-text.repository';
+import type { ConsentChannel } from '@prisma/client';
+import { refusal } from '../../common/domain-refusal-codes';
 
 export interface RequestWithdrawalResult {
   consentRecordId: string;
@@ -70,6 +73,11 @@ export class ConsentService {
     private readonly repo: ConsentRecordRepository,
     private readonly slaTimer: SlaTimerService,
     private readonly audit: AuditService,
+    /**
+     * 🔴 OWNER DECISION 189 — the office's own consent text. The capture path READS it; it never
+     * writes one, which is a different code (`consent-text.publish`) and a different audience.
+     */
+    private readonly consentTexts: ConsentTextRepository,
   ) {}
 
   // --- 1. capture (grant or explicit decline) -------------------------
@@ -98,6 +106,42 @@ export class ConsentService {
       throw new NotFoundException(`Lead ${dto.leadId} not found.`);
     }
 
+    /*
+     * 🔴 OWNER DECISION 189 — THE VERSION IS RESOLVED HERE, AND A MISSING TEXT REFUSES.
+     *
+     * Her ruling 3: «كل موافقة تشير إلى الإصدار الذي عُرض فعلاً». Her ruling 1: «لا كتابة يدوية
+     * لرقم الإصدار». So the caller supplies no version at all and this read is what decides it.
+     *
+     * ## AND WITH NO PUBLISHED TEXT, NO CONSENT IS RECORDED — WHICH IS HER OWN DESIGN
+     *
+     * Decision 173 row 28 words it for the employee: «لا يوجد نصّ موافقة منشور لمكتبك، فلا
+     * تُسجَّل الموافقة الآن. أكمل الشغل، وراجع مسؤول النظام في مكتبك.» ⟶ So this is a REFUSAL and
+     * not a silent record with an empty version: a consent row that cannot say what the customer
+     * was shown is not evidence of anything, and storing one would be worse than storing none
+     * because it still reads as evidence.
+     *
+     * ⚠️ AND IT WILL REFUSE FOR EVERY OFFICE ON DAY ONE, stated rather than discovered.
+     * `consent-text.publish` lands with no roles (decision 131 and her ruling 4), so until an
+     * administrator grants it and somebody publishes a first version, this path refuses. That is
+     * what rows 28 and 29 exist to say, and the «جديدة» mark plus the bell are how the
+     * administrator learns the control that ends it is there.
+     *
+     * ⛔ The 697 active customers with no consent keep their yellow warning throughout — ruling 5,
+     * «لا موافقة تُفترَض ولا تُزرَع لعميل حقيقي».
+     */
+    const textVersion = await this.consentTexts.findInForce();
+    if (textVersion === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CONSENT_TEXT_NOT_PUBLISHED',
+          'This office has not published a consent text, so there is nothing to show the data ' +
+            'subject and no version for this consent to point at. A consent recorded without the ' +
+            'text that was displayed is not evidence of consent. Ask whoever administers this ' +
+            'office to publish one.',
+        ),
+      );
+    }
+
     const isMarketing = dto.purpose === 'MARKETING';
     const grantedAt = dto.granted ? new Date() : null;
 
@@ -108,7 +152,18 @@ export class ConsentService {
       purpose: dto.purpose,
       isMarketing,
       granted: dto.granted,
-      consentTextVersion: dto.consentTextVersion,
+      /*
+       * BOTH, and neither is a caller's. The id is the reference her ruling 3 asks for; the string
+       * is the pre-existing NOT NULL column, filled from the version's OWN number so that the two
+       * can never disagree and nobody types either.
+       *
+       * ⚠️ `consentTextVersion` IS KEPT RATHER THAN DROPPED because 82 rows already carry it and
+       * narrowing a column is not additive. What changed is where its value comes from.
+       */
+      consentTextVersionId: textVersion.id,
+      consentTextVersion: `v${textVersion.versionNumber}`,
+      channel: dto.channel as ConsentChannel,
+      capturedByUserId: actorUserId,
       grantedAt,
     });
 

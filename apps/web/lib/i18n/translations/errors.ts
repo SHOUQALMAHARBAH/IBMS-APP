@@ -258,6 +258,32 @@ export const ERRORS = {
       'لا يُستبعَد عميل محتمل بلا سبب. اختر سبب الاستبعاد من القائمة ثم أعد المحاولة.',
     drLeadExclusionReasonNotRecorded:
       'انتقل العميل المحتمل إلى مرحلة أخرى قبل أن يُسجَّل سبب الاستبعاد. افتحه مرة أخرى واقرأ مرحلته الحالية.',
+    /*
+     * 🔴 OWNER DECISION 173 ROW 28 — HERS, BYTE-EXACT, AND IT IS A REFUSAL SENTENCE SHE WROTE.
+     *
+     * «لا يوجد نصّ موافقة منشور لمكتبك، فلا تُسجَّل الموافقة الآن. أكمل الشغل، وراجع مسؤول النظام
+     * في مكتبك.»
+     *
+     * ⚠️ SO IT IS NOT IN `docs/arabic-written-by-engineer.md`. Decision 180 ruling 1 hands refusal
+     * sentences to the engineer; this one she wrote herself, and `RATIFIED_REFUSAL_SENTENCES` is
+     * where a code whose sentence is hers is declared — a register that quietly claimed it would be
+     * useless for the one thing decision 180 ruling 4 built it for.
+     *
+     * ⛔ AND NOTE WHAT HER SENTENCE DOES THAT A HOUSE-FORM REFUSAL WOULD NOT: «أكمل الشغل» tells
+     * the employee to CARRY ON. The consent is what cannot be recorded — not the customer, not the
+     * policy, not the day's work — and a refusal that did not say so would stop an officer who had
+     * no reason to stop.
+     */
+    drConsentTextNotPublished:
+      'لا يوجد نصّ موافقة منشور لمكتبك، فلا تُسجَّل الموافقة الآن. أكمل الشغل، وراجع مسؤول النظام في مكتبك.',
+    /*
+     * ⚠️ THE ENGINEER'S (decision 180 ruling 1) — she words the MISSING-text case (row 28) and not
+     * this one. It says what happened and what to do, which is that ruling's own requirement, and
+     * ⛔ it does NOT tell the reader to «try again»: trying again with the same words would be
+     * refused again, so the way forward is to change something or to leave the version alone.
+     */
+    drConsentTextPublishChangesNothing:
+      'هذا النصّ مطابق حرفياً للإصدار الساري، فلن يُنشَر إصدار جديد. عدّل ما تريد تغييره، أو اترك الإصدار الساري كما هو.',
     drTransferTargetOtherOffice:
       'الموظف المختار ليس من موظفي مكتبك. اختر موظفاً من القائمة.',
     drTransferTargetInactive:
@@ -266,6 +292,12 @@ export const ERRORS = {
       'هذا الموظف هو المسؤول عن هذا السجل أصلاً، فلا شيء يُنقَل.',
     drTransferRecordHasNoOwner:
       'لا يوجد موظف مسؤول على هذا السجل لينتقل منه. أسنِد السجل أولاً.',
+    drLegalValueNotInstrumentOwned:
+      'هذا الرقم ليس من أرقام التعليمات، بل أحالته التعليمات إلى قرار لم يصدر، فيُدخله كل مكتب بنفسه من شاشة «أرقام يقرّرها مكتبك».',
+    drLegalValueNotCorrectable:
+      'هذا الرقم غير قابل للتصحيح: إمّا أنّه ليس من أرقام التعليمات، أو أنّه صُحِّح من قبل. اقرأ تاريخ الرقم واختر الصفّ النافذ.',
+    drLegalValueCorrectionNoChange:
+      'القيمة التي أدخلتها هي القيمة نفسها، فلا شيء يُصحَّح. أدخل القيمة الصحيحة، أو اترك الصفّ كما هو.',
   },
 
   EN: {
@@ -393,6 +425,10 @@ export const ERRORS = {
       'A lead is not excluded without a reason. Choose the exclusion reason from the list and try again.',
     drLeadExclusionReasonNotRecorded:
       'The lead moved to another stage before its exclusion reason could be recorded. Open it again and read its current stage.',
+    drConsentTextNotPublished:
+      'Your office has not published a consent text, so the consent cannot be recorded now. Carry on with your work, and refer to your system administrator.',
+    drConsentTextPublishChangesNothing:
+      'This is word for word the version already in force, so no new version will be published. Change what you want to change, or leave the version in force as it is.',
     drTransferTargetOtherOffice:
       'The chosen employee is not one of your office’s. Choose an employee from the list.',
     drTransferTargetInactive:
@@ -401,5 +437,11 @@ export const ERRORS = {
       'This employee is already responsible for this record, so nothing would move.',
     drTransferRecordHasNoOwner:
       'No employee is responsible for this record, so there is nobody to transfer it from. Assign it first.',
+    drLegalValueNotInstrumentOwned:
+      'This figure is not one the Instructions state — they defer it to a decision that has not been issued, so each office enters it itself from the «أرقام يقرّرها مكتبك» screen.',
+    drLegalValueNotCorrectable:
+      'This figure cannot be corrected: either it is not one the Instructions state, or it has already been corrected. Read the figure’s history and choose the row in force.',
+    drLegalValueCorrectionNoChange:
+      'The value you entered is the same as the one already recorded, so there is nothing to correct. Enter the right value, or leave the row as it is.',
   },
 } as const;

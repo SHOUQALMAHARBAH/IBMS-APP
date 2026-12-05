@@ -19,6 +19,15 @@ const ME_BASE = {
   idleTimeoutMinutes: 15,
   hardLogoutAfterIdleMinutes: 30,
   stepUpFresh: true,
+  /*
+   * 🔴 OWNER DECISION 173 ROW 17 — the office's own name, which her consent box names.
+   *
+   * ⚠️ ADDED BECAUSE THIS SPEC CAUGHT ITS OWN ABSENCE: the first run rendered the box's accessible
+   * name as «I consent to processing my…» with the slot empty. `/auth/me` really does send this
+   * field (nullable, so the component also refuses when it is absent) — a fixture that omits a
+   * shipped field is how the next reader concludes the product does not have it.
+   */
+  organizationName: { en: 'Nasser Insurance Office', ar: 'مكتب ناصر للتأمينات' },
 };
 
 async function mockAuth(
@@ -532,6 +541,35 @@ test("the onboarding wizard walks an individual customer through profile -> docu
   await page.route("http://localhost:4000/customers/cust-1/ubos", (route) =>
     route.fulfill({ status: 200, json: [] }),
   );
+  /*
+   * 🔴 OWNER DECISION 189 — THE OFFICE'S PUBLISHED CONSENT TEXT, which the capture widget now reads
+   * before it will let anybody press Grant.
+   *
+   * ⚠️ ADDED BECAUSE THIS SPEC CAUGHT ITS OWN ABSENCE: «Grant» resolved to `<button disabled>` and
+   * the click timed out. That is the capture REFUSING correctly — her ruling 3 is that a consent
+   * points at the version actually shown, so with no published text there is nothing to point at
+   * and nothing to display. ⛔ The screen was not loosened to make the old fixture pass.
+   */
+  await page.route("http://localhost:4000/consent-text", (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        inForce: {
+          id: "ctv-1",
+          versionNumber: 1,
+          purposeAr: "لتقديم خدمات الوساطة التأمينية",
+          purposeEn: "To provide insurance brokerage services",
+          dataCategoriesAr: "الاسم · الرقم الوطني",
+          dataCategoriesEn: "Name, national ID",
+          sharingPartiesAr: "شركات التأمين المرشَّحة",
+          sharingPartiesEn: "Shortlisted insurers",
+          publishedAt: "2026-12-01T00:00:00.000Z",
+          publishedByNameShown: "DPO",
+        },
+        series: [],
+      },
+    }),
+  );
   await page.route("http://localhost:4000/consent-records**", (route) =>
     route.fulfill({ status: 200, json: [] }),
   );
@@ -626,6 +664,35 @@ test("the wizard will not leave the profile step without a date of birth", async
   );
   await page.route("http://localhost:4000/customers/cust-1/ubos", (route) =>
     route.fulfill({ status: 200, json: [] }),
+  );
+  /*
+   * 🔴 OWNER DECISION 189 — THE OFFICE'S PUBLISHED CONSENT TEXT, which the capture widget now reads
+   * before it will let anybody press Grant.
+   *
+   * ⚠️ ADDED BECAUSE THIS SPEC CAUGHT ITS OWN ABSENCE: «Grant» resolved to `<button disabled>` and
+   * the click timed out. That is the capture REFUSING correctly — her ruling 3 is that a consent
+   * points at the version actually shown, so with no published text there is nothing to point at
+   * and nothing to display. ⛔ The screen was not loosened to make the old fixture pass.
+   */
+  await page.route("http://localhost:4000/consent-text", (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        inForce: {
+          id: "ctv-1",
+          versionNumber: 1,
+          purposeAr: "لتقديم خدمات الوساطة التأمينية",
+          purposeEn: "To provide insurance brokerage services",
+          dataCategoriesAr: "الاسم · الرقم الوطني",
+          dataCategoriesEn: "Name, national ID",
+          sharingPartiesAr: "شركات التأمين المرشَّحة",
+          sharingPartiesEn: "Shortlisted insurers",
+          publishedAt: "2026-12-01T00:00:00.000Z",
+          publishedByNameShown: "DPO",
+        },
+        series: [],
+      },
+    }),
   );
   await page.route("http://localhost:4000/consent-records**", (route) =>
     route.fulfill({ status: 200, json: [] }),
@@ -835,6 +902,35 @@ test("captures onboarding/KYC consent from the customer profile screen (Part D �
     route.fulfill({ status: 200, json: [] }),
   );
   let captured = false;
+  /*
+   * 🔴 OWNER DECISION 189 — THE OFFICE'S PUBLISHED CONSENT TEXT, which the capture widget now reads
+   * before it will let anybody press Grant.
+   *
+   * ⚠️ ADDED BECAUSE THIS SPEC CAUGHT ITS OWN ABSENCE: «Grant» resolved to `<button disabled>` and
+   * the click timed out. That is the capture REFUSING correctly — her ruling 3 is that a consent
+   * points at the version actually shown, so with no published text there is nothing to point at
+   * and nothing to display. ⛔ The screen was not loosened to make the old fixture pass.
+   */
+  await page.route("http://localhost:4000/consent-text", (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        inForce: {
+          id: "ctv-1",
+          versionNumber: 1,
+          purposeAr: "لتقديم خدمات الوساطة التأمينية",
+          purposeEn: "To provide insurance brokerage services",
+          dataCategoriesAr: "الاسم · الرقم الوطني",
+          dataCategoriesEn: "Name, national ID",
+          sharingPartiesAr: "شركات التأمين المرشَّحة",
+          sharingPartiesEn: "Shortlisted insurers",
+          publishedAt: "2026-12-01T00:00:00.000Z",
+          publishedByNameShown: "DPO",
+        },
+        series: [],
+      },
+    }),
+  );
   await page.route("http://localhost:4000/consent-records**", (route) => {
     if (route.request().method() === "POST") {
       captured = true;
@@ -866,6 +962,19 @@ test("captures onboarding/KYC consent from the customer profile screen (Part D �
   await expect(page.getByRole("heading", { name: "Onboarding / KYC consent" })).toBeVisible();
   await expect(page.getByText("No decision captured yet.")).toBeVisible();
 
+  /*
+   * 🔴 OWNER DECISION 173 ROW 27 — THE CHANNEL IS PRESSED FIRST, and this test found out by timing
+   * out on a correctly disabled button.
+   *
+   * «القناة بكبسة» is a positive act: the widget starts with NO channel chosen and Grant is inert
+   * until one is, because there is no safe default for how a consent was obtained — guessing
+   * «حضورياً» for a telephone sale would put a false statement into the one record that exists to
+   * prove the consent.
+   *
+   * ⛔ THE SCREEN WAS NOT LOOSENED TO MAKE THE OLD TEST PASS. What changed is that an officer now
+   * performs one more deliberate act, and the test performs it too.
+   */
+  await page.locator('[data-consent-channel-option="IN_PERSON"]').check();
   await page.getByRole("button", { name: "Grant" }).click();
   await expect.poll(() => captured).toBe(true);
 });
@@ -885,6 +994,35 @@ async function mockCustomerProfile(page: Page) {
   );
   await page.route("http://localhost:4000/customers/cust-1/documents", (route) =>
     route.fulfill({ status: 200, json: [] }),
+  );
+  /*
+   * 🔴 OWNER DECISION 189 — THE OFFICE'S PUBLISHED CONSENT TEXT, which the capture widget now reads
+   * before it will let anybody press Grant.
+   *
+   * ⚠️ ADDED BECAUSE THIS SPEC CAUGHT ITS OWN ABSENCE: «Grant» resolved to `<button disabled>` and
+   * the click timed out. That is the capture REFUSING correctly — her ruling 3 is that a consent
+   * points at the version actually shown, so with no published text there is nothing to point at
+   * and nothing to display. ⛔ The screen was not loosened to make the old fixture pass.
+   */
+  await page.route("http://localhost:4000/consent-text", (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        inForce: {
+          id: "ctv-1",
+          versionNumber: 1,
+          purposeAr: "لتقديم خدمات الوساطة التأمينية",
+          purposeEn: "To provide insurance brokerage services",
+          dataCategoriesAr: "الاسم · الرقم الوطني",
+          dataCategoriesEn: "Name, national ID",
+          sharingPartiesAr: "شركات التأمين المرشَّحة",
+          sharingPartiesEn: "Shortlisted insurers",
+          publishedAt: "2026-12-01T00:00:00.000Z",
+          publishedByNameShown: "DPO",
+        },
+        series: [],
+      },
+    }),
   );
   await page.route("http://localhost:4000/consent-records**", (route) =>
     route.fulfill({ status: 200, json: [] }),
@@ -1021,6 +1159,35 @@ test("customer list and profile screens have no serious/critical accessibility v
   );
   await page.route("http://localhost:4000/customers/cust-1/documents", (route) =>
     route.fulfill({ status: 200, json: [] }),
+  );
+  /*
+   * 🔴 OWNER DECISION 189 — THE OFFICE'S PUBLISHED CONSENT TEXT, which the capture widget now reads
+   * before it will let anybody press Grant.
+   *
+   * ⚠️ ADDED BECAUSE THIS SPEC CAUGHT ITS OWN ABSENCE: «Grant» resolved to `<button disabled>` and
+   * the click timed out. That is the capture REFUSING correctly — her ruling 3 is that a consent
+   * points at the version actually shown, so with no published text there is nothing to point at
+   * and nothing to display. ⛔ The screen was not loosened to make the old fixture pass.
+   */
+  await page.route("http://localhost:4000/consent-text", (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        inForce: {
+          id: "ctv-1",
+          versionNumber: 1,
+          purposeAr: "لتقديم خدمات الوساطة التأمينية",
+          purposeEn: "To provide insurance brokerage services",
+          dataCategoriesAr: "الاسم · الرقم الوطني",
+          dataCategoriesEn: "Name, national ID",
+          sharingPartiesAr: "شركات التأمين المرشَّحة",
+          sharingPartiesEn: "Shortlisted insurers",
+          publishedAt: "2026-12-01T00:00:00.000Z",
+          publishedByNameShown: "DPO",
+        },
+        series: [],
+      },
+    }),
   );
   await page.route("http://localhost:4000/consent-records**", (route) =>
     route.fulfill({ status: 200, json: [] }),

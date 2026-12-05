@@ -121,6 +121,25 @@ export const COMPLIANCE_RISK = {
     providerOfficesRefusalAct: 'يقرأ حالة مكاتب الوساطة على المنصّة',
     providerOfficesCrossOfficeNote:
       'تنبيه: هذه الشاشة تعبُر حدود المكاتب — وهي تُظهر مكاتب وساطة أخرى غير مكتبك. ولا تحتوي أي بيانات عملاء أو وثائق أو أقساط أو عمولات، ولا أي بيانات تخصّ شخصاً بعينه؛ وتاريخ آخر استخدام هو للمكتب لا لأي مستخدم.',
+    /*
+     * 🔴 OWNER DECISION 173 ROW 22 — «الرقم المجمّع عند المزوّد», hers byte-exact.
+     *
+     * ⚠️ IT IS A CAVEAT RATHER THAN A LABEL, and that is what her sentence actually is: it does not
+     * name the figure, it states what the figure is NOT. So it renders BESIDE the three counts as
+     * their explanation — the same job `providerOfficesCrossOfficeNote` does for the table above
+     * it, which is why it sits next to that key.
+     *
+     * ⛔ The HEADING and the three count labels beside it are the engineer's and are registered in
+     * `docs/arabic-written-by-engineer.md`: her row 22 gives one sentence for this block and no
+     * words for its parts.
+     */
+    providerDeclaredActTotalNote: 'رقم مجمّع من كل المكاتب، بلا أسماء ولا تفاصيل.',
+    providerDeclaredActTotalHeading: 'إقرارات التعليمات على المنصّة',
+    providerDeclaredActTotalDeclarations: 'إقرار',
+    providerDeclaredActTotalActs: 'إجراء',
+    providerDeclaredActTotalOffices: 'مكتب أقرّ',
+    providerDeclaredActTotalLoadError:
+      'تعذّر تحميل الرقم المجمّع — حاول مرة أخرى.',
     providerOfficesLoading: 'جارٍ التحميل…',
     providerOfficesLoadError: 'تعذّر تحميل مكاتب المنصّة — حاول مرة أخرى.',
     providerOfficesEmpty:
@@ -130,7 +149,7 @@ export const COMPLIANCE_RISK = {
     providerOfficesColLicence: 'رقم الترخيص',
     providerOfficesColExpiry: 'تاريخ الانتهاء',
     providerOfficesColStanding: 'الموقف',
-    providerOfficesColBranches: 'الفروع المرخَّصة',
+    providerOfficesColBranches: 'فروع التأمين المرخَّصة',
     providerOfficesColUsers: 'المستخدمون',
     providerOfficesColLastUsed: 'آخر استخدام للمكتب',
     providerOfficesNoLicence: 'لا ترخيص مسجَّل',
@@ -233,10 +252,10 @@ export const COMPLIANCE_RISK = {
     rcStaffingShortNote:
       'عدد الأشخاص الحاملين لموافقة سارية من البنك المركزي أقل من العدد الذي يتطلّبه نطاق الترخيص: شخص واحد لنوع تأمين واحد، وشخصان للنوعين. تُسجَّل الموافقة على سجل كل شخص. وإضافة النوع الثاني ستُرفَض حتى يُسجَّل شخصان.',
     rcScopeTypes: 'أنواع التأمين',
-    rcScopeBranches: 'الفروع المرخّصة',
+    rcScopeBranches: 'فروع التأمين المرخّصة',
     rcScopeNoBranches:
-      'لم تُسجّل أي فروع بعد. لا يُحدّد نوع التأمين إلا من فروعه.',
-    rcScopeAddBranch: 'إضافة فرع',
+      'لم تُسجّل أي فروع تأمين بعد. لا يُحدّد نوع التأمين إلا من فروعه.',
+    rcScopeAddBranch: 'إضافة فرع تأمين',
     /*
      * «فرع التأمين» AND NOT «فرع المكتب» — RATIFIED BY THE OWNER 2026-11-11 (message 35 §1.1).
      *
@@ -257,18 +276,18 @@ export const COMPLIANCE_RISK = {
     rcScopeColBranch: 'فرع التأمين',
     rcScopeColType: 'النوع',
     rcScopeSoleEstablishmentNote:
-      'هذا المكتب مسجّل كمؤسسة فردية (شخص طبيعي)، ويجوز ترخيصه لنوع تأمين واحد فقط (المادة 3/أ). إضافة فرع من النوع الآخر سيُرفض.',
+      'هذا المكتب مسجّل كمؤسسة فردية (شخص طبيعي)، ويجوز ترخيصه لنوع تأمين واحد فقط (المادة 3/أ). إضافة فرع تأمين من النوع الآخر سيُرفض.',
     rcScopeOneTypeBasisNote:
       'وتُطبَّق قاعدةُ النوع الواحد على كلِّ مكتب وساطة، مباشرةً كان أو إعادةَ تأمين، لأنّ هذا النظام لا يحمل نصّاً تنظيميّاً منفصلاً لوساطة إعادة التأمين — فإن كان هذا المكتب وسيطَ إعادة تأمين فهذا هو سندُ تطبيق المادة 3/أ عليه، ومسألةُ شمولها لوسيط إعادة التأمين غيرُ محسومةٍ هنا.',
     rcCapitalHeading: 'رأس المال (المادة 4/أ)',
     rcCapitalCountingUnitUnverified:
-      'وحدةُ عدِّ الفروع التي تُحدَّد بها شريحةُ المادة 4/أ قيدُ التحقّق مع البنك المركزي. يُحسَب الرقم أدناه بعدِّ فروع كتالوجنا البالغة 32 فرعاً، وقد يكون التصنيفُ الرقابيُّ المعتمَد أقصرَ من ذلك — فيتغيّر العدد وتتغيّر معه الشريحة. الرقمُ للاطّلاع ولا يُعتمَد عليه التزاماً مالياً حتى يصل التصنيفُ الرسمي.',
+      'وحدةُ عدِّ فروع التأمين التي تُحدَّد بها شريحةُ المادة 4/أ قيدُ التحقّق مع البنك المركزي. يُحسَب الرقم أدناه بعدِّ فروع كتالوجنا البالغة 32 فرعاً، وقد يكون التصنيفُ الرقابيُّ المعتمَد أقصرَ من ذلك — فيتغيّر العدد وتتغيّر معه الشريحة. الرقمُ للاطّلاع ولا يُعتمَد عليه التزاماً مالياً حتى يصل التصنيفُ الرسمي.',
     rcCapitalRequired: 'رأس المال المطلوب',
     rcCapitalPaidUp: 'رأس المال المدفوع',
     rcCapitalUnrecordedWarning:
       'لم يُسجّل رأس مال لهذا المكتب، لذلك لا يمكن التحقّق من متطلّب المادة 4/أ. هذه ملاحظة للتحقّق ولا تمنع أي إجراء.',
     rcCapitalShortfallWarning:
-      'رأس المال المدفوع أقل من متطلّب المادة 4/أ لعدد الفروع المرخّصة. هذه ملاحظة للتحقّق ولا تمنع أي إجراء — المرجع هو وثائق تسجيل المكتب.',
+      'رأس المال المدفوع أقل من متطلّب المادة 4/أ لعدد فروع التأمين المرخّصة. هذه ملاحظة للتحقّق ولا تمنع أي إجراء — المرجع هو وثائق تسجيل المكتب.',
     rcCapitalMeets: 'رأس المال المدفوع يستوفي متطلّب المادة 4/أ لهذا النطاق.',
     rcRenewalDueBy: 'آخر موعد لتقديم طلب التجديد',
     rcExpiryNotEndOfYearWarning:
@@ -661,7 +680,7 @@ export const COMPLIANCE_RISK = {
     // ---- Internal audit findings (#57) ---------------------------------------
     iafHeading: 'ملاحظات التدقيق الداخلي',
     iafIntro:
-      'تسجيل ملاحظات التدقيق، ومتابعة مسار المعالجة، والإغلاق عند الانتهاء. ولا يجوز إلا للالتزام تسجيل ملاحظة أو تعديل خطة معالجتها؛ ويجوز للالتزام أو لمدير الفرع/الدائرة إغلاقها.',
+      'تسجيل ملاحظات التدقيق، ومتابعة مسار المعالجة، والإغلاق عند الانتهاء. ولا يجوز إلا للالتزام تسجيل ملاحظة أو تعديل خطة معالجتها؛ ويجوز للالتزام أو لمدير فرع المكتب/الدائرة إغلاقها.',
     iafAuditPeriodLabel: 'الفترة التدقيقية',
     iafAuditPeriodFieldLabel: 'فترة التدقيق',
     iafFindingLabel: 'الملاحظة',
@@ -744,6 +763,266 @@ export const COMPLIANCE_RISK = {
     atAuditLogRefusalAct: 'عرض سجل التدقيق',
     atWorkflowRefusalAct: 'عرض سجل سير العمل',
     atDocumentRefusalAct: 'عرض سجل المستندات',
+    /*
+     * 🔴 OWNER DECISION 138's SCREEN — AND HER WORDS ARE DECISION 173 ROWS 7-12.
+     *
+     * Row 7 is the title, row 8 the paragraph under it, row 10 the warning's heading, row 11 the
+     * empty mark and its button, row 12 the small line beneath. `legal-value-strings.spec.ts`
+     * re-slices every one from `docs/decision-173-closure-a-screens.md` at test time.
+     *
+     * ⚠️ ROW 8 IS NOT ENGINEER PROSE EVEN THOUGH IT READS LIKE IT — her own source column marks it
+     * «شغّالة», sliced from `legal-value.declare`'s shipped description («يُدخل للمكتب رقماً
+     * أحالته التعليمات إلى قرار لم يصدر بعد، ومعه مرجعه وتاريخ العمل به»). So it is hers twice
+     * over and appears in no engineer register.
+     */
+    officeValuesHeading: 'أرقام يقرّرها مكتبك',
+    officeValuesIntro:
+      'هذه أرقام أحالتها التعليمات إلى قرار لم يصدر بعد عن البنك المركزي، فيُدخلها مكتبك بنفسه، ومع كل رقم مرجعه وتاريخ العمل به.',
+    officeValuesReminderHeading: 'على مكتبك أن يقرّر هذه بنفسه',
+    officeValuesNotFilled: 'لم يُعبَّأ بعد',
+    officeValuesFillNow: 'عبّئه الآن',
+    officeValuesReminderNote:
+      'المكتب يعمل قبل أن تُعبّأ، لكنها تلزم ليمشي المكتب كله على ما قرّره.',
+    /*
+     * 🔴 AND THE THREE FIGURE NAMES ARE HERS TOO — decision 173 row 9: «أسماء الأرقام الثلاثة
+     * تُؤخَذ بحرفها من ورقة القرار ١٢٣ … ولا يُركَّب اسم جديد».
+     *
+     * Sliced from decision 123's own line: «أسسُ احتسابِ العمولةِ وسقوفُها م(٢٢/ز) · شروطُ عقدِ
+     * المسؤوليةِ المهنية م(١٠/أ/٤) · قائمةُ العقودِ محدَّدةِ المنافعِ والتغطيات م(٢/أ)». ⛔ The
+     * article reference is left OFF each name, because the screen renders it in its own column.
+     *
+     * ⚠️ THEY ARE DUPLICATED FROM `legal-value-names.config.ts` ON THE api SIDE, which is a second
+     * home and is unavoidable: the api sends them in a notification payload and the web renders
+     * them on a screen, and `apps/web` does not depend on `apps/api`. ⟶ `legal-value-strings
+     * .spec.ts` slices BOTH from decision 123's paper, so the two cannot drift from each other
+     * without drifting from her.
+     */
+    officeValueCommission: 'أسسُ احتسابِ العمولةِ وسقوفُها',
+    officeValueProfessionalIndemnity: 'شروطُ عقدِ المسؤوليةِ المهنية',
+    officeValueDefinedBenefit: 'قائمةُ العقودِ محدَّدةِ المنافعِ والتغطيات',
+    /* The rest is the engineer's — field labels, an act phrase and empty states. Registered in
+     * `docs/arabic-written-by-engineer.md`. */
+    officeValuesRefusalAct: 'إدخال الأرقام التي يقرّرها المكتب',
+    officeValuesLoadError: 'تعذّر تحميل أرقام مكتبك — حاول مرة أخرى.',
+    officeValuesReference: 'مرجع القرار في مكتبك',
+    officeValuesReferenceHint:
+      'رقم قرار البنك المركزي، أو خطاب، أو قرار مجلس إدارة — ما يستند إليه هذا الرقم في مكتبك.',
+    officeValuesValue: 'القيمة',
+    officeValuesEffectiveFrom: 'تاريخ العمل به',
+    officeValuesNote: 'ملاحظة',
+    officeValuesSave: 'حفظ',
+    officeValuesCancel: 'إلغاء',
+    officeValuesDeclaredBy: 'أدخله {name}',
+    officeValuesAllFilled: 'عبّأ مكتبك كل الأرقام الثلاثة.',
+    /*
+     * 🔴 «دفتر الإقرارات» — OWNER DECISION 126 element 8, and HER WORDS ARE DECISION 173
+     * ROWS 13-16: the title, the paragraph under it, the six column headings, and the sentence for
+     * a period with nothing in it. `decision-173.strings.test.ts` re-slices all four from
+     * `docs/decision-173-closure-a-screens.md` at test time.
+     *
+     * ⚠️ «الإجراء» IS A COLUMN HEADING AND NOT A VERB HERE. Her row 15 lists it between «الموظف»
+     * and «المادة», so the cell holds WHAT WAS DONE — which this screen renders as the article's
+     * own site, never as an internal enum member.
+     */
+    declaredActsHeading: 'دفتر الإقرارات',
+    declaredActsIntro:
+      'كل إجراء نفّذه موظف بعد تنبيه بمادة من التعليمات، ومعه سببه المكتوب وإقراره. يُعرَض كما سُجِّل، ولا يُعدَّل.',
+    declaredActsColDate: 'التاريخ',
+    declaredActsColEmployee: 'الموظف',
+    declaredActsColAction: 'الإجراء',
+    declaredActsColArticle: 'المادة',
+    declaredActsColReason: 'السبب المكتوب',
+    declaredActsColAcknowledgement: 'الإقرار',
+    declaredActsEmptyInPeriod: 'لا إقرارات مسجّلة في هذه الفترة.',
+    /* The rest is the engineer's — filter labels, a refusal act phrase, a load error, and the
+     * names of the seven declaration SITES. Registered in `docs/arabic-written-by-engineer.md`. */
+    declaredActsRefusalAct: 'عرض دفتر الإقرارات',
+    declaredActsLoadError: 'تعذّر تحميل دفتر الإقرارات — حاول مرة أخرى.',
+    declaredActsFilterFrom: 'من تاريخ',
+    declaredActsFilterTo: 'إلى تاريخ',
+    declaredActsFilterEmployee: 'الموظف',
+    declaredActsFilterArticle: 'المادة',
+    declaredActsFilterAll: 'الكل',
+    declaredActsFilterApply: 'تصفية',
+    declaredActsFilterClear: 'إزالة التصفية',
+    /*
+     * 🔴 OWNER DECISION 173 ROW 21 — «تقرير المكتب», AND IT REPLACES AN ENGINEER SENTENCE AT THE
+     * SAME SITE.
+     *
+     * §2.3 of this message wrote `declaredActsTotal: '{count} إقراراً'` and registered it in
+     * `docs/arabic-written-by-engineer.md`. Her row 21 is the ratified sentence for that exact
+     * place and says MORE: it names the period and it carries the second figure. ⟶ So the engineer
+     * sentence is GONE, not kept beside it, and its register row is struck with the reason — a
+     * register that still claimed this sentence would be claiming authorship of hers.
+     *
+     * ⚠️ IT CARRIES `{العدد}` TWICE, which `translate` CANNOT render: that function is
+     * `replaceAll` over a params object, so one token name means one value and both slots would
+     * print the same number. ⛔ The token was NOT renamed — that edits ratified text — and the
+     * sentence is interpolated POSITIONALLY by `declaredActReportLine`, which reads this value and
+     * fills the first occurrence with the declarations and the second with the acts.
+     */
+    declaredActsReportLine: 'في هذه الفترة: {العدد} إقراراً على {العدد} إجراء.',
+    /*
+     * 🔴 OWNER DECISION 173 ROWS 18-20 — «حالة الإيقاف», all three hers, byte-exact.
+     *
+     * ⚠️ ROW 19 CARRIES TWO DIFFERENT TOKENS, so it goes through `translate` normally — unlike row
+     * 21 above, and the contrast is the reason that one needed a helper at all.
+     */
+    suspensionStateHeading: 'حالة الإيقاف',
+    suspensionStateBlocked:
+      'موقوف عن الإصدار في فرع التأمين «{الفرع}» منذ {التاريخ}.',
+    suspensionStateNone: 'لا إيقاف على مكتبك.',
+    /*
+     * 🔴 OWNER DECISION 173 ROW 23 — «على الوثيقة والطلب والتوصية», hers byte-exact.
+     *
+     * One key for all three surfaces, which is right: it is the same fact about the same kind of
+     * record, and three keys would be three things to keep in step for one sentence.
+     */
+    /*
+     * ═══ THE CONSENT-TEXT SCREEN — THE ENGINEER'S ARABIC (decision 180 ruling 1) ═══════════════
+     *
+     * Her decision 189 gives the RULE and her 173 §و gives the words the CUSTOMER reads. The office
+     * administrator's own screen — headings, field labels, the series, the publish control — has no
+     * ratified text, so these are the engineer's and every one is in
+     * `docs/arabic-written-by-engineer.md`.
+     *
+     * ⛔ AND THE THREE SECTION LABELS ARE HER RULING 3's OWN WORDS, sliced: «الغرض · فئات البيانات
+     * المشمولة · الجهات التي قد تُشارَك معها البيانات». Those three are not engineer Arabic — they
+     * are the ruling naming its own parts, and the test slices them from the paper.
+     */
+    consentTextHeading: 'نصّ الموافقة',
+    consentTextIntro:
+      'هذا هو النصّ الذي يُعرَض على العميل قبل أن يوافق. يكتبه مكتبك بنفسه، وكل حفظ يُنشئ إصداراً جديداً لا يُعدَّل ولا يُحذَف بعده، وكل موافقة تُسجَّل تشير إلى الإصدار الذي عُرض وقتها.',
+    consentTextSectionPurpose: 'الغرض',
+    consentTextSectionDataCategories: 'فئات البيانات المشمولة',
+    consentTextSectionSharingParties: 'الجهات التي قد تُشارَك معها البيانات',
+    consentTextArabicLabel: 'بالعربية',
+    consentTextEnglishLabel: 'بالإنجليزية (اختياري)',
+    consentTextPublish: 'نشر إصدار جديد',
+    consentTextAllSectionsRequired:
+      'الأقسام الثلاثة بالعربية مطلوبة قبل النشر: الغرض، وفئات البيانات، والجهات التي قد تُشارَك معها.',
+    consentTextInForce: 'الإصدار الساري: {رقم} — نشره {الاسم} في {التاريخ}',
+    consentTextSeriesHeading: 'الإصدارات السابقة',
+    consentTextNoneYet:
+      'لم يَنشُر مكتبك نصّ موافقة بعد، فلا تُسجَّل الموافقات. اكتب الأقسام الثلاثة وانشر الإصدار الأول.',
+    consentTextLoadError: 'تعذّر تحميل نصّ الموافقة — حاول مرة أخرى.',
+    consentTextRefusalAct: 'كتابة نصّ الموافقة',
+    consentTextEnglishMissing: 'لم يُكتَب نصّ إنجليزي لهذا القسم.',
+    /*
+     * 🔴 AND THE ADMIN NOTICE IS THE ENGINEER'S BECAUSE HER ROW 29 HAS A SLOT WITH NOTHING TO PUT
+     * IN IT — WHICH IS REPORTED RATHER THAN FILLED.
+     *
+     * Her row 29 reads «لا يوجد نصّ موافقة منشور لـ«{نقطة التماس}». انشره ليتمكّن الموظفون من
+     * تسجيل الموافقات.» — and «{نقطة التماس}» is a TOUCHPOINT.
+     *
+     * ⟶ Her decision 189 ruling 3, which is LATER the same day, makes the consent text the
+     *   OFFICE's: «نصّ الموافقة يكتبه كل مكتب ويعدّله بأقسامه». There is one text per office and no
+     *   per-touchpoint version, so there is no touchpoint to name — the notice would have to invent
+     *   one, or print an empty slot.
+     *
+     * ⛔ SO HER SENTENCE IS NOT EDITED and HALF OF IT IS NOT SLICED either (slicing half a sentence
+     * is the composition decision 125 forbids). This is an engineer sentence saying the same thing
+     * about the object her later ruling actually created, registered as such — and row 29 is
+     * reported as an empty cell, the same answer §2.6b gave about «تركُّز» and §2.1 about the
+     * thirteen figures.
+     */
+    consentTextAdminNotice:
+      'لا يوجد نصّ موافقة منشور لمكتبك. انشره ليتمكّن الموظفون من تسجيل الموافقات.',
+    /*
+     * ═══ OWNER DECISION 173 §و — TAKING THE CUSTOMER'S CONSENT (decisions 154 · 189) ═══════════
+     *
+     * Rows 17, 24, 25, 26 and 27. ⚠️ ROWS 24, 25 AND 26 ARE HER FORM `PRIV-FRM-04` VERBATIM —
+     * «نموذجك حرفياً» in her own source column — so they are not merely ratified, they are a
+     * customer-facing legal text. ⛔ Nothing here is reworded, reordered or abbreviated.
+     */
+
+    /*
+     * 🔴 ROW 17, AND ITS SLOT IS THE OFFICE'S OWN NAME — she answered «ب» to her own question.
+     *
+     * Her form says «قيام الشركة»; she asked whether that should become «المكتب», the office's own
+     * name, or stay as written, and chose the office's name: «اسم المكتب نفسه (مثلاً «قيام مكتب
+     * ناصر للتأمينات»)».
+     *
+     * ⚠️ AND THE REASON MATTERS FOR WHICH NAME IS USED. Her recommendation for «ب» was that «العميل
+     * ما يفكّر إنه بيوافق لشركة التأمين» — the customer must not think they are consenting to the
+     * INSURER. So the slot takes the brokerage office's own legal name as it appears on its record,
+     * from `/auth/me`'s `organizationName`.
+     */
+    consentBoxProcessing:
+      'أوافق على قيام {اسم المكتب} بمعالجة بياناتي الشخصية للغرض المحدد أعلاه',
+    /* ROW 24 — her form verbatim. The «no bundling» rule of the privacy standard's §6.3, said to
+     * the customer rather than only enforced in code. */
+    consentBoxProcessingNote:
+      '(هذا المربع منفصل تماماً عن أي موافقة تسويقية، ولا يجوز دمجهما)',
+    /* ROW 25 — her form verbatim. */
+    consentBoxMarketing:
+      'أوافق (اختياري ومنفصل) على تلقي عروض وتحديثات تسويقية عبر الرسائل النصية/البريد الإلكتروني',
+    /* ROW 26 — her form verbatim, under BOTH boxes. ⚠️ It names `PRIV-FRM-05`, a form reference,
+     * which is transcribed and not translated. */
+    consentWithdrawalNote:
+      'يحق لصاحب البيانات سحب هذه الموافقة في أي وقت دون التأثير على أي وثيقة تأمينية سارية، باستخدام نموذج سحب الموافقة (PRIV-FRM-05).',
+    /*
+     * ROW 27 — the three channels, «مصادَق عليها من قبل» (decision 154), restated «للتذكير فقط».
+     * ⛔ `PHONE` is a channel and nothing more: her ruling 2 keeps call recording out of this
+     * product entirely.
+     */
+    /*
+     * ⚠️ THE GROUP'S OWN LABEL IS THE ENGINEER'S — her row 27 gives the three CHANNELS and no
+     * heading for the question they answer. ⛔ Concatenating the three names into a legend was the
+     * first version and it is not a label: «حضورياً/على الهاتف/بنموذج موقَّع» as a heading tells a
+     * screen reader the options twice and names the question not at all.
+     */
+    /*
+     * 🔴 THE ENGINEER'S, AND IT CLOSES A HOLE IN A CUSTOMER-FACING LEGAL SENTENCE.
+     *
+     * Her row 17 is «أوافق على قيام {اسم المكتب} بمعالجة بياناتي…» and she chose «ب» — the office's
+     * OWN name — so the slot has no generic filler. MEASURED: `/auth/me`'s `organizationName` is
+     * declared `nullable: true` on the wire, so a session really can arrive without one.
+     *
+     * ⟶ With no name the sentence reads «أوافق على قيام  بمعالجة», a legal statement naming
+     *   nobody. ⛔ So the boxes are NOT rendered and this says why. Her option «أ» («قيام المكتب»,
+     *   the generic word) is NOT used as a fallback: she considered it and chose «ب», and
+     *   substituting the option she rejected would be overruling her by default.
+     */
+    consentOfficeNameMissing:
+      'لا يظهر اسم مكتبك في هذه الجلسة، ونصّ الموافقة يسمّي المكتب. لا تُسجَّل الموافقة الآن — راجع مسؤول النظام في مكتبك.',
+    consentChannelLabel: 'كيف أُخِذت الموافقة؟',
+    consentChannelInPerson: 'حضورياً',
+    consentChannelPhone: 'على الهاتف',
+    consentChannelSignedForm: 'بنموذج موقَّع',
+    issuedFromBranch: 'فرع المكتب عند الإصدار: {الاسم}',
+    /*
+     * ⚠️ AND THE ABSENT CASE IS THE ENGINEER'S, BECAUSE SHE GIVES NO WORD FOR IT — registered in
+     * `docs/arabic-written-by-engineer.md`.
+     *
+     * Her row 23 is «{الاسم}», a NAME, and measured on dev there is no name to print for any
+     * record: 0 of 41 employees carry a branch, so every one of the 197 existing rows and every row
+     * created today is stamped NULL.
+     *
+     * ⛔ AND THE ROW IS SHOWN RATHER THAN HIDDEN, which is decision 124's criterion 3 — «يُسجَّل
+     * ناقصاً صريحاً». A hidden row would let a reader conclude the branch simply was not asked for;
+     * this says it was asked for and is not on record, which is the true and more useful statement.
+     * ⛔ And it is NOT «المركز الرئيسي» or any other guess: «ولا يُكتَب فرعٌ افتراضيٌّ من عندِ
+     * النظام».
+     */
+    issuedFromBranchNotRecorded: 'فرع المكتب عند الإصدار: غير مسجَّل',
+    declaredActsNetworkAddress: 'عنوان الشبكة',
+    declaredActsTransactionRef: 'رقم الحركة',
+    declaredActsResponsibility: 'المسؤولية',
+    /*
+     * ⚠️ THE SEVEN SITE NAMES, AND EVERY ONE IS A TRANSCRIBED ARTICLE REFERENCE PLUS HER OWN
+     * «فرع التأمين»-style phrasing from the schema's own enum comments — which are the article
+     * subjects as the instrument states them. ⛔ `ARTICLE_15_D_FEWER_THAN_THREE_INSURERS` on a
+     * screen is the defect decision 182's content rule names in as many words, and these exist so
+     * the «الإجراء» column never shows one.
+     */
+    declaredActSiteArticle15D: 'طلب عروض وصل أقلّ من ثلاث شركات تأمين',
+    declaredActSiteArticle19A3: 'تسجيل قسط غير مسدَّد ديناً على الوسيط أو مقاصّته',
+    declaredActSiteArticle16Y8: 'قبض قسط في الحالات الممنوعة',
+    declaredActSitePractisingAfterWithdrawn: 'العمل بعد سحب التفويض',
+    declaredActSiteStaffBelowMinimum: 'الإصدار بكادر أقلّ من الحدّ الأدنى',
+    declaredActSiteManagerIsDpo: 'مدير المكتب يحمل حماية البيانات',
+    declaredActSiteOnePersonLifeAndGeneral: 'شخص واحد للحياة والعامّ',
   },
   EN: {
     tmHeading: 'AML/CFT transaction monitoring',
@@ -846,6 +1125,14 @@ export const COMPLIANCE_RISK = {
       'read the state of brokerage offices on the platform',
     providerOfficesCrossOfficeNote:
       'This screen crosses office boundaries — it shows other brokerage offices, not only yours. It contains no customer, policy, premium or commission data and nothing about any individual person; the last-used date is the office’s, not any user’s.',
+    providerDeclaredActTotalNote:
+      'An aggregate figure from every office, with no names and no detail.',
+    providerDeclaredActTotalHeading: 'Instruction declarations across the platform',
+    providerDeclaredActTotalDeclarations: 'declarations',
+    providerDeclaredActTotalActs: 'actions',
+    providerDeclaredActTotalOffices: 'offices have declared',
+    providerDeclaredActTotalLoadError:
+      'The aggregate figure could not be loaded — try again.',
     providerOfficesLoading: 'Loading…',
     providerOfficesLoadError:
       'Could not load the platform offices — try again.',
@@ -1294,5 +1581,109 @@ export const COMPLIANCE_RISK = {
     atAuditLogRefusalAct: 'view the audit trail',
     atWorkflowRefusalAct: 'view the workflow history',
     atDocumentRefusalAct: 'view the document history',
+    // OWNER DECISION 138's screen. The Arabic is hers (decision 173 rows 7-12 and decision 123's
+    // own line for the three names); the English half is the engineer's.
+    officeValuesHeading: 'Figures your office decides',
+    officeValuesIntro:
+      'These are figures the Instructions defer to a Central Bank decision that has not been issued, so your office enters them itself — each with the reference it rests on and the date it takes effect.',
+    officeValuesReminderHeading: 'Your office has to decide these itself',
+    officeValuesNotFilled: 'Not entered yet',
+    officeValuesFillNow: 'Enter it now',
+    officeValuesReminderNote:
+      'The office works before they are entered, but they are needed for the whole office to run on what it decided.',
+    officeValueCommission: 'Commission calculation bases and ceilings',
+    officeValueProfessionalIndemnity: 'Professional indemnity contract conditions',
+    officeValueDefinedBenefit: 'List of contracts with defined benefits and coverages',
+    officeValuesRefusalAct: 'entering the figures your office decides',
+    officeValuesLoadError: 'Could not load your office’s figures — try again.',
+    officeValuesReference: 'Your office’s reference for the decision',
+    officeValuesReferenceHint:
+      'A Central Bank decision number, a letter, or a board minute — whatever this figure rests on in your office.',
+    officeValuesValue: 'Value',
+    officeValuesEffectiveFrom: 'Applies from',
+    officeValuesNote: 'Note',
+    officeValuesSave: 'Save',
+    officeValuesCancel: 'Cancel',
+    officeValuesDeclaredBy: 'Entered by {name}',
+    officeValuesAllFilled: 'Your office has entered all three figures.',
+    // OWNER DECISION 126 element 8. The Arabic is hers (decision 173 rows 13-16); the English half
+    // is the engineer's.
+    declaredActsHeading: 'Register of declarations',
+    declaredActsIntro:
+      'Every action an employee took after a warning citing an article of the Instructions, with the reason they wrote and their acknowledgement. Shown as recorded, and never edited.',
+    declaredActsColDate: 'Date',
+    declaredActsColEmployee: 'Employee',
+    declaredActsColAction: 'Action',
+    declaredActsColArticle: 'Article',
+    declaredActsColReason: 'Written reason',
+    declaredActsColAcknowledgement: 'Acknowledgement',
+    declaredActsEmptyInPeriod: 'No declarations were recorded in this period.',
+    declaredActsRefusalAct: 'view the register of declarations',
+    declaredActsLoadError: 'Could not load the register of declarations — try again.',
+    declaredActsFilterFrom: 'From',
+    declaredActsFilterTo: 'To',
+    declaredActsFilterEmployee: 'Employee',
+    declaredActsFilterArticle: 'Article',
+    declaredActsFilterAll: 'All',
+    declaredActsFilterApply: 'Filter',
+    declaredActsFilterClear: 'Clear the filter',
+    declaredActsReportLine:
+      'In this period: {العدد} declarations across {العدد} actions.',
+    /*
+     * ⚠️ THE ARABIC TOKEN NAMES SURVIVE INTO THE ENGLISH, which is decision 172's own device and
+     * not an oversight: her placeholder is inside her sentence, so renaming it in either half
+     * would mean one `params` shape per language — and a caller whose params depend on the active
+     * language is the defect that device exists to avoid. The same is true of row 19 below.
+     */
+    suspensionStateHeading: 'Suspension state',
+    suspensionStateBlocked:
+      'Stopped from issuing in the "{الفرع}" insurance branch since {التاريخ}.',
+    suspensionStateNone: 'No suspension applies to your office.',
+    consentTextHeading: 'Consent text',
+    consentTextIntro:
+      'This is the text shown to a customer before they consent. Your office writes it. Every save publishes a new version that can no longer be changed or removed, and each consent recorded from then on points at the version that was shown at the time.',
+    consentTextSectionPurpose: 'Purpose',
+    consentTextSectionDataCategories: 'Categories of data covered',
+    consentTextSectionSharingParties: 'Parties the data may be shared with',
+    consentTextArabicLabel: 'In Arabic',
+    consentTextEnglishLabel: 'In English (optional)',
+    consentTextPublish: 'Publish a new version',
+    consentTextAllSectionsRequired:
+      'All three Arabic sections are required before publishing: the purpose, the data categories, and the parties the data may be shared with.',
+    consentTextInForce: 'Version in force: {رقم} — published by {الاسم} on {التاريخ}',
+    consentTextSeriesHeading: 'Earlier versions',
+    consentTextNoneYet:
+      'Your office has not published a consent text yet, so no consents are recorded. Write the three sections and publish the first version.',
+    consentTextLoadError: 'The consent text could not be loaded — try again.',
+    consentTextRefusalAct: 'write the consent text',
+    consentTextEnglishMissing: 'No English text has been written for this section.',
+    consentTextAdminNotice:
+      'There is no published consent text for your office. Publish one so staff can record consents.',
+    consentBoxProcessing:
+      'I consent to {اسم المكتب} processing my personal data for the purpose stated above',
+    consentBoxProcessingNote:
+      '(This box is entirely separate from any marketing consent, and the two may not be combined)',
+    consentBoxMarketing:
+      'I consent (optional and separate) to receiving marketing offers and updates by SMS/email',
+    consentWithdrawalNote:
+      'The data subject may withdraw this consent at any time without affecting any policy in force, using the consent withdrawal form (PRIV-FRM-05).',
+    consentOfficeNameMissing:
+      "Your office's name is not present in this session, and the consent text names the office. The consent cannot be recorded now — refer to your system administrator.",
+    consentChannelLabel: 'How was the consent obtained?',
+    consentChannelInPerson: 'In person',
+    consentChannelPhone: 'By telephone',
+    consentChannelSignedForm: 'By signed form',
+    issuedFromBranch: 'Office branch at issue: {الاسم}',
+    issuedFromBranchNotRecorded: 'Office branch at issue: not recorded',
+    declaredActsNetworkAddress: 'Network address',
+    declaredActsTransactionRef: 'Transaction reference',
+    declaredActsResponsibility: 'Responsibility',
+    declaredActSiteArticle15D: 'A quote request reached fewer than three insurance companies',
+    declaredActSiteArticle19A3: 'An unpaid premium booked as a debt on the broker, or set off',
+    declaredActSiteArticle16Y8: 'A premium collected in the prohibited cases',
+    declaredActSitePractisingAfterWithdrawn: 'Practising after the authorisation was withdrawn',
+    declaredActSiteStaffBelowMinimum: 'Issuing with approved staff below the minimum',
+    declaredActSiteManagerIsDpo: 'The office manager also holds data protection',
+    declaredActSiteOnePersonLifeAndGeneral: 'One person for both life and general',
   },
 } as const;

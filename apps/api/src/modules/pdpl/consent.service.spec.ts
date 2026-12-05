@@ -8,6 +8,7 @@ import { ConsentService } from './consent.service';
 import type { ConsentRecordRepository } from '../../repositories/consent-record.repository';
 import type { SlaTimerService } from '../sla/sla-timer.service';
 import type { AuditService } from '../audit/audit.service';
+import type { ConsentTextRepository } from '../../repositories/consent-text.repository';
 
 const consentRow = (over: Record<string, unknown> = {}) => ({
   id: 'consent-1',
@@ -17,14 +18,36 @@ const consentRow = (over: Record<string, unknown> = {}) => ({
   purpose: 'MARKETING',
   isMarketing: true,
   granted: true,
-  consentTextVersion: 'privacy-notice-v1.2',
+  /*
+   * ⚠️ THIS IS A ROW FIXTURE, NOT A DTO — so `consentTextVersion` STAYS: the column is untouched by
+   * owner decision 189 (narrowing it is not additive, and 82 rows carry it). What changed is where
+   * its value comes from on a NEW capture, which the assertions below check.
+   *
+   * ⚠️ AND IT WAS CLOBBERED ONCE BY A REGEX OF MINE that converted «every `consentTextVersion:`
+   * line» into a channel — including the one line I had deliberately just kept. A sweep run
+   * immediately after deciding to keep one case is a sweep that undoes the decision.
+   */
+  consentTextVersion: 'v3',
+  consentTextVersionId: 'ctv-1',
+  channel: 'IN_PERSON',
+  capturedByUserId: 'u-sales',
   grantedAt: new Date('2026-09-04T09:00:00.000Z'),
   withdrawnAt: null,
   createdAt: new Date('2026-09-04T09:00:00.000Z'),
   ...over,
 });
 
-function makeService(over: { repo?: Record<string, unknown> } = {}) {
+function makeService(
+  over: {
+    repo?: Record<string, unknown>;
+    /**
+     * 🔴 OWNER DECISION 189 — the office's published consent text, or `null` for an office that has
+     * published none. Defaults to a version in force, because almost every test here is about what
+     * a capture RECORDS and a refusal would fail them all for the wrong reason.
+     */
+    inForce?: unknown;
+  } = {},
+) {
   const repo = {
     customerExists: vi.fn().mockResolvedValue(true),
     insuredPersonExists: vi.fn().mockResolvedValue(true),
@@ -45,12 +68,40 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
     resolve: vi.fn().mockResolvedValue({ count: 1 }),
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
+  /*
+   * 🔴 OWNER DECISION 189 — THE OFFICE'S PUBLISHED CONSENT TEXT, which every capture now resolves.
+   *
+   * ⚠️ A DOUBLE THAT RETURNS A VERSION BY DEFAULT, because almost every test here is about what a
+   * capture RECORDS and a refusal would make all of them fail for the wrong reason. The test about
+   * the refusal passes `null` explicitly.
+   */
+  const consentTexts = {
+    findInForce: vi.fn().mockResolvedValue(
+      over.inForce === undefined
+        ? {
+            id: 'ctv-1',
+            versionNumber: 3,
+            purposeAr: 'الغرض',
+            purposeEn: null,
+            dataCategoriesAr: 'الفئات',
+            dataCategoriesEn: null,
+            sharingPartiesAr: 'الجهات',
+            sharingPartiesEn: null,
+            publishedAt: new Date('2026-12-01T00:00:00.000Z'),
+            publishedByUserId: 'u-dpo',
+            publishedByNameShown: 'DPO',
+            organizationId: 'org-1',
+          }
+        : over.inForce,
+    ),
+  };
   const service = new ConsentService(
     repo as unknown as ConsentRecordRepository,
     slaTimer as unknown as SlaTimerService,
     audit as unknown as AuditService,
+    consentTexts as unknown as ConsentTextRepository,
   );
-  return { service, repo, slaTimer, audit };
+  return { service, repo, slaTimer, audit, consentTexts };
 }
 
 describe('ConsentService.create (M03)', () => {
@@ -61,7 +112,7 @@ describe('ConsentService.create (M03)', () => {
         customerId: 'cust-1',
         purpose: 'MARKETING',
         granted: true,
-        consentTextVersion: 'privacy-notice-v1.2',
+        channel: 'IN_PERSON',
       },
       'u-sales',
     );
@@ -101,7 +152,7 @@ describe('ConsentService.create (M03)', () => {
         customerId: 'cust-1',
         purpose: 'KYC_AML',
         granted: false,
-        consentTextVersion: 'kyc-notice-v1',
+        channel: 'IN_PERSON',
       },
       'u-sales',
     );
@@ -125,7 +176,7 @@ describe('ConsentService.create (M03)', () => {
           insuredPersonId: 'ip-1',
           purpose: 'MARKETING',
           granted: true,
-          consentTextVersion: 'v1',
+          channel: 'IN_PERSON',
         },
         'u-sales',
       ),
@@ -140,7 +191,7 @@ describe('ConsentService.create (M03)', () => {
         {
           purpose: 'MARKETING',
           granted: true,
-          consentTextVersion: 'v1',
+          channel: 'IN_PERSON',
         },
         'u-sales',
       ),
@@ -158,7 +209,7 @@ describe('ConsentService.create (M03)', () => {
           customerId: 'nope',
           purpose: 'MARKETING',
           granted: true,
-          consentTextVersion: 'v1',
+          channel: 'IN_PERSON',
         },
         'u-sales',
       ),
@@ -175,7 +226,7 @@ describe('ConsentService.create (M03)', () => {
           insuredPersonId: 'nope',
           purpose: 'MARKETING',
           granted: true,
-          consentTextVersion: 'v1',
+          channel: 'IN_PERSON',
         },
         'u-sales',
       ),
@@ -197,7 +248,7 @@ describe('ConsentService.create (M03)', () => {
         leadId: 'lead-1',
         purpose: 'MARKETING',
         granted: true,
-        consentTextVersion: 'privacy-notice-v1.2',
+        channel: 'IN_PERSON',
       },
       'u-sales',
     );
@@ -222,7 +273,7 @@ describe('ConsentService.create (M03)', () => {
           leadId: 'nope',
           purpose: 'MARKETING',
           granted: true,
-          consentTextVersion: 'v1',
+          channel: 'IN_PERSON',
         },
         'u-sales',
       ),
@@ -238,7 +289,7 @@ describe('ConsentService.create (M03)', () => {
           leadId: 'lead-1',
           purpose: 'MARKETING',
           granted: true,
-          consentTextVersion: 'v1',
+          channel: 'IN_PERSON',
         },
         'u-sales',
       ),
@@ -301,6 +352,15 @@ describe('ConsentService.requestWithdrawal', () => {
         startTimer: vi.fn().mockRejectedValue(new Error('db down')),
       } as unknown as SlaTimerService,
       { record: vi.fn() } as unknown as AuditService,
+      /*
+       * Owner decision 189 — required by the constructor; this test is about the WITHDRAWAL path,
+       * which never reads the consent text. ⛔ `null` deliberately rather than a version: if a
+       * future change made withdrawal depend on the text, this test should fail rather than quietly
+       * pass on a convenience.
+       */
+      {
+        findInForce: vi.fn().mockResolvedValue(null),
+      } as unknown as ConsentTextRepository,
     );
     const res = await service2.requestWithdrawal('consent-1', 'u-dpo');
     expect(res.dueAt).toBeNull();
@@ -423,6 +483,15 @@ describe('ConsentService.confirmWithdrawal', () => {
         resolve: vi.fn().mockRejectedValue(new Error('db down')),
       } as unknown as SlaTimerService,
       audit as unknown as AuditService,
+      /*
+       * Owner decision 189 — required by the constructor; this test is about the WITHDRAWAL path,
+       * which never reads the consent text. ⛔ Stubbed to `null` deliberately rather than to a
+       * version: if a future change made withdrawal depend on the text, this test should fail
+       * rather than quietly pass on a convenience.
+       */
+      {
+        findInForce: vi.fn().mockResolvedValue(null),
+      } as unknown as ConsentTextRepository,
     );
     const v = await service.confirmWithdrawal('consent-1', 'u-dpo');
     expect(v.isActive).toBe(false);
@@ -446,5 +515,105 @@ describe('ConsentService reads', () => {
       expect.objectContaining({ customerId: 'cust-1', purpose: 'MARKETING' }),
       expect.any(Number),
     );
+  });
+});
+
+/*
+ * 🔴 OWNER DECISION 189 — WHAT A CAPTURE NOW RESOLVES, AND WHAT IT REFUSES.
+ *
+ * Her ruling 1 lists five facts every consent records («الإصدار والتاريخ والقناة والغرض
+ * والموظف») and her ruling 3 says each consent «تشير إلى الإصدار الذي عُرض فعلاً». The three tests
+ * below are the three ways that could be wrong.
+ */
+describe('ConsentService.create — owner decision 189', () => {
+  it('🔴 REFUSES when the office has published no consent text', async () => {
+    /*
+     * Decision 173 row 28 words it for the employee. ⛔ A REFUSAL rather than a row with an empty
+     * version: a consent that cannot say what the customer was shown is not evidence of anything,
+     * and storing one would be worse than storing none because it still reads as evidence.
+     *
+     * ⚠️ AND THIS IS THE STATE EVERY OFFICE IS IN ON DAY ONE — `consent-text.publish` lands with no
+     * roles (her ruling 4), so until an administrator grants it this path refuses. Rows 28 and 29
+     * exist to say so.
+     */
+    const { service, repo } = makeService({ inForce: null });
+    await expect(
+      service.create(
+        {
+          customerId: 'cust-1',
+          purpose: 'MARKETING',
+          granted: true,
+          channel: 'IN_PERSON',
+        },
+        'u-sales',
+      ),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+
+    // ⛔ AND NOTHING WAS WRITTEN. A refusal that half-applied would leave a consent row behind.
+    expect(repo.create).not.toHaveBeenCalled();
+  });
+
+  it('records the version, the channel and the actor — and takes the version from the TEXT', async () => {
+    /*
+     * Her ruling 1: «لا كتابة يدوية لرقم الإصدار». The DTO carries no version at all, so the only
+     * place these values can come from is the published text and the session.
+     *
+     * ⚠️ `consentTextVersion` (the string) IS ASSERTED TOO, and against the version's own number.
+     * The column is NOT NULL and predates this build, so what had to change is where its value
+     * comes from — and a capture that wrote the id while leaving the string a caller's would leave
+     * two answers on one row.
+     */
+    const { service, repo } = makeService();
+    await service.create(
+      {
+        customerId: 'cust-1',
+        purpose: 'KYC_AML',
+        granted: true,
+        channel: 'PHONE',
+      },
+      'u-sales',
+    );
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        consentTextVersionId: 'ctv-1',
+        consentTextVersion: 'v3',
+        channel: 'PHONE',
+        capturedByUserId: 'u-sales',
+      }),
+    );
+  });
+
+  it('⛔ and PHONE records a channel and nothing else about the call', async () => {
+    /*
+     * Her ruling 2, in her own words: «ما النا دخل تسجيل المكالمات عندهم هما ع اجهزتهم نظامنا ما
+     * اله دخل بالتسجيل».
+     *
+     * ⟶ ASSERTED AS THE ABSENCE OF A MECHANISM, on the arguments the repository was given: there is
+     *   no recording field, no file reference and no attachment, so a future addition of one has to
+     *   break this test to land. That is a stronger statement than «the column does not exist
+     *   today», because this is the layer where somebody would add it.
+     */
+    const { service, repo } = makeService();
+    await service.create(
+      {
+        customerId: 'cust-1',
+        purpose: 'MARKETING',
+        granted: true,
+        channel: 'PHONE',
+      },
+      'u-sales',
+    );
+    const written = (repo.create as ReturnType<typeof vi.fn>).mock
+      .calls[0]?.[0] as Record<string, unknown>;
+    expect(written.channel).toBe('PHONE');
+    for (const forbidden of [
+      'recordingRef',
+      'recordingUrl',
+      'callRecordingId',
+      'audioFileId',
+      'attachmentId',
+    ]) {
+      expect(Object.keys(written)).not.toContain(forbidden);
+    }
   });
 });

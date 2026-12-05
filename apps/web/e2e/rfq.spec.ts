@@ -3126,6 +3126,36 @@ test("captures Claims consent from the opportunity detail screen (Part D §5.1, 
     opportunityStatus: "PLACEMENT",
     seedIssuedPolicy: true,
   });
+  /*
+   * 🔴 OWNER DECISION 189 — the office's published consent text, which the capture widget reads
+   * before it will show a channel or enable Grant.
+   *
+   * ⚠️ FOUND BY SWEEPING THE SCREENS THE WIDGET RENDERS ON rather than by a red run: it is on SIX
+   * screens, and this spec is the only other one that actually PRESSES Grant. A sweep by button
+   * name alone would have reported four more files — `users`, `license-renewal-declaration-path`
+   * and `data-sharing-approvals` all press a «Grant» or «Decline» that belongs to a ROLE or to a
+   * data-sharing decision, not to consent.
+   */
+  await page.route("http://localhost:4000/consent-text", (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        inForce: {
+          id: "ctv-1",
+          versionNumber: 1,
+          purposeAr: "لتقديم خدمات الوساطة التأمينية",
+          purposeEn: "To provide insurance brokerage services",
+          dataCategoriesAr: "الاسم · الرقم الوطني",
+          dataCategoriesEn: "Name, national ID",
+          sharingPartiesAr: "شركات التأمين المرشَّحة",
+          sharingPartiesEn: "Shortlisted insurers",
+          publishedAt: "2026-12-01T00:00:00.000Z",
+          publishedByNameShown: "DPO",
+        },
+        series: [],
+      },
+    }),
+  );
   let captured = false;
   await page.route("http://localhost:4000/consent-records**", (route) => {
     if (route.request().method() === "POST") {
@@ -3160,6 +3190,8 @@ test("captures Claims consent from the opportunity detail screen (Part D §5.1, 
   ).toBeVisible();
   await expect(page.getByText("No decision captured yet.")).toBeVisible();
 
+  // 🔴 Owner decision 173 row 27 — «القناة بكبسة»: Grant is inert until a channel is chosen.
+  await page.locator('[data-consent-channel-option="IN_PERSON"]').check();
   await page.getByRole("button", { name: "Grant" }).click();
   await expect.poll(() => captured).toBe(true);
 });

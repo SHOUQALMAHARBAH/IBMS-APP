@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { expectAbsentWithin } from "./support/anchored";
 
 const ME_BASE = {
   id: "user-1",
@@ -13,6 +14,15 @@ const ME_BASE = {
   idleTimeoutMinutes: 15,
   hardLogoutAfterIdleMinutes: 30,
   stepUpFresh: true,
+  /*
+   * 🔴 OWNER DECISION 173 ROW 17 — the office's own name, which her consent box names.
+   *
+   * ⚠️ ADDED BECAUSE THIS SPEC CAUGHT ITS OWN ABSENCE: the first run rendered the box's accessible
+   * name as «I consent to processing my…» with the slot empty. `/auth/me` really does send this
+   * field (nullable, so the component also refuses when it is absent) — a fixture that omits a
+   * shipped field is how the next reader concludes the product does not have it.
+   */
+  organizationName: { en: 'Nasser Insurance Office', ar: 'مكتب ناصر للتأمينات' },
 };
 
 async function mockAuth(page: Page, roles: string[]) {
@@ -60,6 +70,35 @@ const CONSENT_RECORDS = [
 ];
 
 async function mockConsentRecords(page: Page, opts: { status?: number } = {}) {
+  /*
+   * 🔴 OWNER DECISION 189 — THE OFFICE'S PUBLISHED CONSENT TEXT, which the capture widget now reads
+   * before it will let anybody press Grant.
+   *
+   * ⚠️ ADDED BECAUSE THIS SPEC CAUGHT ITS OWN ABSENCE: «Grant» resolved to `<button disabled>` and
+   * the click timed out. That is the capture REFUSING correctly — her ruling 3 is that a consent
+   * points at the version actually shown, so with no published text there is nothing to point at
+   * and nothing to display. ⛔ The screen was not loosened to make the old fixture pass.
+   */
+  await page.route("http://localhost:4000/consent-text", (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        inForce: {
+          id: "ctv-1",
+          versionNumber: 1,
+          purposeAr: "لتقديم خدمات الوساطة التأمينية",
+          purposeEn: "To provide insurance brokerage services",
+          dataCategoriesAr: "الاسم · الرقم الوطني",
+          dataCategoriesEn: "Name, national ID",
+          sharingPartiesAr: "شركات التأمين المرشَّحة",
+          sharingPartiesEn: "Shortlisted insurers",
+          publishedAt: "2026-12-01T00:00:00.000Z",
+          publishedByNameShown: "DPO",
+        },
+        series: [],
+      },
+    }),
+  );
   await page.route("http://localhost:4000/consent-records**", (route) => {
     if (opts.status && opts.status !== 200) {
       return route.fulfill({ status: opts.status, json: { message: "no" } });
@@ -88,7 +127,19 @@ test("lists consent records with the capture form and withdrawal actions", async
   await expect(page.getByRole("cell", { name: "Marketing", exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name: "KYC / AML", exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name: "KYC_AML" })).toHaveCount(0);
-  await expect(page.getByLabel("Purpose")).toBeVisible();
+  /*
+   * ⚠️ `exact` — AND THE RECORDED SUBSTRING CLASS CAUGHT THIS FOR THE THIRD TIME IN THIS BATCH.
+   *
+   * `getByLabel` matches by SUBSTRING, and owner decision 173 row 17's ratified box text contains
+   * the word «purpose» («…for the purpose stated above»). So this resolved to TWO elements: the
+   * purpose SELECT and the processing CHECKBOX.
+   *
+   * ⛔ THE SHIPPED LABEL WAS NOT RENAMED, and here it could not be: her row 17 is her form
+   * `PRIV-FRM-04` verbatim with the office's name substituted by her own ruling. The locator is
+   * what gives way — the same correction `getByLabel('To')` and the «Stage» columnheader both
+   * record, and the rule is per ROLE rather than per file.
+   */
+  await expect(page.getByLabel("Purpose", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Record decision" }),
   ).toBeVisible();
@@ -133,7 +184,18 @@ test("lists consent records with the capture form and withdrawal actions", async
    * Asserting only its presence would pass against a marker stamped on every row, which says
    * nothing and would be worse than none.
    */
-  await page.route("http://localhost:4000/consent**", (route) =>
+  /*
+   * ⚠️ THE EXACT PATH PLUS A QUERY GLOB, NOT `/consent**` — AND THE OLD GLOB SWALLOWED A SUB-ROUTE.
+   *
+   * `/consent**` matches `/consent-records` (intended) AND `/consent-text` (not), and Playwright
+   * prefers the LAST registered matching handler — so this sub-test answered the consent-TEXT read
+   * with an array of consent RECORDS. A 200 of the wrong shape then threw inside the capture
+   * surface and unmounted the page, and the failure read as «cell not found» in the records table.
+   *
+   * ⟶ Message 65 §5's lesson, one route family over: a glob-prefixed path answers its sub-routes
+   *   too, and a 200 of the wrong body is worse than a rejection because no `catch` runs.
+   */
+  await page.route("http://localhost:4000/consent-records**", (route) =>
     route.fulfill({
       status: 200,
       json: [
@@ -183,4 +245,48 @@ test("consent screen has no serious/critical accessibility violations @a11y", as
       (v) => v.impact === "serious" || v.impact === "critical",
     ),
   ).toEqual([]);
+});
+
+/*
+ * 🔴 A FAILED CONSENT-TEXT READ IS NOT «NOTHING IS PUBLISHED».
+ *
+ * ⚠️ THIS TEST EXISTS BECAUSE NOTHING ASSERTED THE BRANCH, which is why the defect shipped:
+ * `/consent` captured the load-error sentence into state and rendered `ConsentTextShown`
+ * regardless, so a 500 on the text read drew the «your office has not published one» wording.
+ * That is a FALSE STATEMENT ABOUT THE OFFICE — an officer would go and ask an administrator to
+ * publish a text that already exists — and the Grant button is inert in both states, so nothing
+ * else on the screen contradicts it. eslint named the captured sentence as assigned-and-never-read;
+ * this is the assertion that keeps it rendered.
+ *
+ * ⛔ BOTH DIRECTIONS, because the whole point is that the two states are told apart: the
+ * load-error sentence present AND the not-published sentence absent.
+ */
+test("a failed consent-text read shows the load error, not the never-published sentence", async ({
+  page,
+}) => {
+  await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
+  await mockConsentRecords(page);
+  // AFTER `mockConsentRecords`, deliberately: Playwright prefers the LAST registered matching
+  // handler, so this overrides its 200 with the failure this test is about.
+  await page.route("http://localhost:4000/consent-text", (route) =>
+    route.fulfill({ status: 500, json: { message: "no" } }),
+  );
+
+  await page.goto("/consent");
+  await expect(
+    page.getByRole("heading", { name: "Consent management" }),
+  ).toBeVisible();
+
+  /*
+   * ⚠️ HER #32, NOT THE SCREEN'S OWN KEY — measured rather than assumed. A 500 is an
+   * `ApiError`, so `refusalSentence` answers it and `actionErrorText`'s `fallbackKey`
+   * (`consentTextLoadError`) is reached only for a non-`ApiError`. The assertion that matters is
+   * that A SENTENCE ABOUT A FAILED READ renders where the never-published sentence used to.
+   */
+  await expect(
+    page.getByText("Something went wrong", { exact: false }),
+  ).toBeVisible();
+  await expectAbsentWithin(page.locator("[data-consent-capture]"), (scope) =>
+    scope.getByText("has not published a consent text yet", { exact: false }),
+  );
 });

@@ -15,6 +15,19 @@ import {
 } from './insurance-line-names';
 
 export interface CreateRfqInput {
+  /**
+   * 🔴 OWNER DECISION 124 — the branch this record was issued from, stamped at creation.
+   *
+   * ⚠️ REQUIRED-BUT-NULLABLE rather than optional, and that is the load-bearing choice in this
+   * type. `branchId?: string | null` would let a caller FORGET it, and a forgotten stamp is
+   * indistinguishable on the row from an actor who genuinely has no branch — so the one record
+   * nobody stamped would read as the ordinary case. Stated explicitly, every create path has to say
+   * what it knows.
+   *
+   * ⛔ And the value is `BranchStampService.forActor`'s, never a literal: a default is «فرعٌ
+   * افتراضيٌّ من عندِ النظام», which she forbids by name.
+   */
+  branchId: string | null;
   opportunityId: string;
   insuranceLine: string;
   /**
@@ -50,7 +63,16 @@ export type RfqInsurerWithInsurer = Prisma.RFQInsurerGetPayload<{
 /** An RFQ with its insurer shortlist (each row carrying the insurer's
  * identity), newest submission first. */
 export type RfqWithSubmissions = Prisma.RFQGetPayload<{
-  include: { insurerSubmissions: true };
+  include: {
+    insurerSubmissions: true;
+    /*
+     * 🔴 OWNER DECISION 124 / 173 ROW 23 — the branch's NAME, so «فرع المكتب عند الإصدار: {الاسم}»
+     * has a name to print. ⛔ Identity only: a whole `Branch` row would put `organizationId` and
+     * `deactivatedAt` on the wire for a label, which is the raw-join-as-payload shape
+     * `rfqForWire`'s own comment records paying for once.
+     */
+    branch: { select: { name: true; nameAr: true } };
+  };
 }> & { insurerSubmissions: RfqInsurerWithInsurer[] } & InsuranceLineNameSources;
 
 /**
@@ -180,6 +202,16 @@ export class RfqRepository {
       where: { id },
       include: {
         ...INSURANCE_LINE_NAME_INCLUDE,
+        /*
+         * 🔴 OWNER DECISION 124 / 173 ROW 23 — the branch's name, in the same read as the record.
+         *
+         * ⚠️ WIDENING `RfqWithSubmissions` WITHOUT THIS WAS A TYPE ERROR, by design: that payload
+         * type is declared from an include, so the type cannot claim a relation the query does not
+         * fetch. ⛔ The reverse order — widen the query, forget the type — is the one that compiles
+         * and silently drops the field, which `provider-office-state.repository.ts`'s header
+         * records costing a CI round when four columns reached a constant and not a SELECT.
+         */
+        branch: { select: { name: true, nameAr: true } },
         insurerSubmissions: {
           include: { insurer: { select: INSURER_IDENTITY_SELECT } },
           orderBy: { sentAt: 'asc' },
@@ -194,6 +226,9 @@ export class RfqRepository {
       include: {
         ...INSURANCE_LINE_NAME_INCLUDE,
         ...RFQ_LIST_CUSTOMER_INCLUDE,
+        // 🔴 Owner decision 124 / 173 row 23 — the branch's name travels with every read that
+        // returns an `RfqWithSubmissions`, because the payload TYPE is declared from the include.
+        branch: { select: { name: true, nameAr: true } },
         insurerSubmissions: {
           include: { insurer: { select: INSURER_IDENTITY_SELECT } },
           orderBy: { sentAt: 'asc' },
@@ -209,6 +244,9 @@ export class RfqRepository {
       include: {
         ...INSURANCE_LINE_NAME_INCLUDE,
         ...RFQ_LIST_CUSTOMER_INCLUDE,
+        // 🔴 Owner decision 124 / 173 row 23 — the branch's name travels with every read that
+        // returns an `RfqWithSubmissions`, because the payload TYPE is declared from the include.
+        branch: { select: { name: true, nameAr: true } },
         insurerSubmissions: {
           include: { insurer: { select: INSURER_IDENTITY_SELECT } },
           orderBy: { sentAt: 'asc' },
@@ -229,6 +267,9 @@ export class RfqRepository {
       include: {
         ...INSURANCE_LINE_NAME_INCLUDE,
         ...RFQ_LIST_CUSTOMER_INCLUDE,
+        // 🔴 Owner decision 124 / 173 row 23 — the branch's name travels with every read that
+        // returns an `RfqWithSubmissions`, because the payload TYPE is declared from the include.
+        branch: { select: { name: true, nameAr: true } },
         insurerSubmissions: {
           include: { insurer: { select: INSURER_IDENTITY_SELECT } },
           orderBy: { sentAt: 'asc' },

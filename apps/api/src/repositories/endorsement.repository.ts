@@ -34,6 +34,19 @@ export type EndorsementWithContext = Prisma.EndorsementGetPayload<{
 }>;
 
 export interface CreateEndorsementInput {
+  /**
+   * 🔴 OWNER DECISION 124 — the branch this record was issued from, stamped at creation.
+   *
+   * ⚠️ REQUIRED-BUT-NULLABLE rather than optional, and that is the load-bearing choice in this
+   * type. `branchId?: string | null` would let a caller FORGET it, and a forgotten stamp is
+   * indistinguishable on the row from an actor who genuinely has no branch — so the one record
+   * nobody stamped would read as the ordinary case. Stated explicitly, every create path has to say
+   * what it knows.
+   *
+   * ⛔ And the value is `BranchStampService.forActor`'s, never a literal: a default is «فرعٌ
+   * افتراضيٌّ من عندِ النظام», which she forbids by name.
+   */
+  branchId: string | null;
   policyId: string;
   type: EndorsementType;
   changeType: string;
@@ -97,6 +110,33 @@ export class EndorsementRepository {
       effectiveFrom: input.effectiveFrom,
       requestedByUserId: input.requestedByUserId,
       targetCoverage: input.targetCoverage ?? undefined,
+      /*
+       * 🔴 OWNER DECISION 124 — the branch stamp, named here because this writes an explicit field
+       * list. One place for both create paths (`create` and `createCancellationEndorsement`), which
+       * is why the function exists.
+       */
+      branchId: input.branchId,
+      /*
+       * 🔴 AND A PRE-EXISTING DEFECT, FOUND BY ADDING THE LINE ABOVE IT.
+       *
+       * `CreateEndorsementInput.issuedUnderStudyLicenseId` has been DECLARED since decision 128's
+       * issuance stamp landed, `endorsement.service.ts` passes it at all three call sites — one of
+       * them `stamp.issuedUnderStudyLicenseId`, resolved from the licence gate — and this function
+       * never wrote it. So the column exists on `Endorsement` (verified on dev), the service
+       * computes the value, and the row received NULL every time.
+       *
+       * ⚠️ NOTHING COULD HAVE CAUGHT IT. `tsc` is happy: an extra property on the INPUT type is
+       * simply unread, and `Prisma.EndorsementUncheckedCreateInput` makes the column optional
+       * because it is nullable. And nothing observable is wrong today — measured, dev holds ZERO
+       * endorsements — so the first evidence would have been an inspector asking what was issued
+       * under a licence being renewed and being told «no endorsements», which is decision 128's own
+       * stated failure mode in another record's shape.
+       *
+       * ⟶ Fixed here rather than reported, because it is the same line, the same function and the
+       *   same class of mistake as the one above: an explicit field list silently dropping a stamp
+       *   the layer above went to trouble to compute.
+       */
+      issuedUnderStudyLicenseId: input.issuedUnderStudyLicenseId,
     };
   }
 

@@ -62,6 +62,7 @@ import type {
 } from './dto/endorsement-step.dto';
 import { LicenseGateService } from '../compliance-risk/license-gate.service';
 import type { IssuanceStamp } from '../compliance-risk/license-gate.service';
+import { BranchStampService } from '../../common/branch-stamp.service';
 
 export interface EndorsementView {
   id: string;
@@ -139,6 +140,18 @@ export class EndorsementService {
     private readonly commissionLedger: CommissionLedgerService,
     private readonly dutySegregation: DutySegregationService,
     private readonly licenseGate: LicenseGateService,
+    /**
+     * 🔴 OWNER DECISION 124 — the branch a record is stamped with at creation.
+     *
+     * ONE implementation for all four stamped records, which her own reasoning requires: «والشكلُ
+     * الذي يُبنى فيه تقرأه خمسةُ مديولاتٍ بعده».
+     *
+     * ⚠️ LAST, DELIBERATELY. Inserted FIRST — which is where it went at first — it shifts every
+     * positional argument in four `new XService(...)` spec constructions, and two doubles built
+     * `as unknown as` in swapped slots still COMPILE. Appending leaves every existing argument
+     * where it was, so the only thing a spec has to get right is the new one.
+     */
+    private readonly branchStamp: BranchStampService,
   ) {}
 
   private canReachAnyPolicy(actor: AuthenticatedUser): boolean {
@@ -370,6 +383,16 @@ export class EndorsementService {
     }
 
     const created = await this.endorsements.create({
+      /*
+       * 🔴 OWNER DECISION 124 — THE BRANCH THIS RECORD IS ISSUED FROM, stamped here and frozen by
+       * `transaction_branch_stamp_is_frozen`. Owner decision 173 row 23 prints it.
+       *
+       * ⚠️ NULL IS A REAL AND CURRENTLY UNIVERSAL ANSWER: measured on dev, 0 of 41 employees carry
+       * a branch. Her criterion 3 permits «يُرفَض أو يُسجَّل ناقصاً صريحاً» and refusing would stop
+       * every issuance in the product, so it is recorded absent and the screen says so. ⛔ And never
+       * a default — «ولا يُكتَب فرعٌ افتراضيٌّ من عندِ النظام».
+       */
+      branchId: await this.branchStamp.forActor(actor.id),
       policyId,
       type: dto.type,
       changeType: dto.changeType,
@@ -479,6 +502,16 @@ export class EndorsementService {
           policyId,
           type: 'NEGATIVE',
           changeType: CANCELLATION_CHANGE_TYPE,
+          /*
+           * 🔴 OWNER DECISION 124 — AND THIS PATH WAS FOUND BY THE COMPILER, NOT BY READING.
+           *
+           * `CreateEndorsementInput.branchId` is REQUIRED-but-nullable rather than optional, and
+           * this is what that bought: a SECOND endorsement create path — a cancellation — that an
+           * optional field would have left silently unstamped. A cancellation is one of the acts an
+           * inspector asks about by branch, so an unstamped one is a gap in exactly the answer the
+           * decision exists to protect.
+           */
+          branchId: await this.branchStamp.forActor(actor.id),
           premiumAdjustment: signedPremiumAdjustment('NEGATIVE', returnPremium),
           effectiveFrom: cancellationDate,
           requestedByUserId: actor.id,

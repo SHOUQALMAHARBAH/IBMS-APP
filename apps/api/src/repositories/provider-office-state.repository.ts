@@ -88,6 +88,23 @@ export interface ProviderOfficeStateRow {
  * Kept as one list used for BOTH, so "what we select" and "what we checked" cannot diverge — which
  * they would the first time somebody added a column to one of two lists.
  */
+/**
+ * 🔴 OWNER DECISION 173 ROW 22 — the platform declared-act total's COMPLETE column set.
+ *
+ * ⚠️ EXPORTED, and that is the fix for a real gap CI step 29 found: this list was an inline
+ * array inside `assertDeclaredActTotalShape`, so `security-definer-views.e2e-spec.ts` — the one
+ * registry this codebase keeps of relations that read PAST row-level security — had nothing to
+ * import and the view went undeclared. Its sibling one screen over carries the same note for the
+ * same reason: one list used for BOTH, so «what we select» and «what we checked» cannot diverge.
+ *
+ * ⛔ Three COUNTs and nothing else: «بلا أسماء ولا تفاصيل».
+ */
+export const DECLARED_ACT_PLATFORM_TOTAL_COLUMNS = [
+  'declarations',
+  'acts',
+  'offices',
+] as const;
+
 export const PROVIDER_OFFICE_STATE_COLUMNS = [
   'organizationId',
   'legalName',
@@ -206,6 +223,80 @@ export class ProviderOfficeStateRepository {
       FROM "ProviderOfficeState"
       ORDER BY "legalName" ASC
     `);
+  }
+
+  /**
+   * 🔴 OWNER DECISION 173 ROW 22 — «رقم مجمّع من كل المكاتب، بلا أسماء ولا تفاصيل.»
+   *
+   * The platform-wide total of decision 126's declared acts. Three counts, and the relation they
+   * come from has no other columns — see migration `20270102140000`, which proves that in its own
+   * DO block rather than claiming it here.
+   *
+   * ⚠️ THE SHAPE IS ASSERTED FOR THIS VIEW TOO, and the argument is STRONGER than it is for
+   * `ProviderOfficeState` above. Both are `security_invoker = false` and therefore RLS-exempt, so
+   * on both an extra column is the disclosure risk rather than a tidiness one. The difference is
+   * what the underlying table holds: `DeclaredAct` carries an employee's name, the free-text reason
+   * they typed, and the transaction the act was taken on. A column widening here would carry one of
+   * those to a platform operator reading about a competing brokerage.
+   *
+   * ⛔ AND IT IS THREE LITERALS RATHER THAN A `SELECT *`. `SELECT *` on an RLS-exempt view means
+   * «whatever that relation grows» — the one shape that cannot be checked, because there is nothing
+   * to compare the result against.
+   */
+  async declaredActPlatformTotal(): Promise<{
+    declarations: number;
+    acts: number;
+    offices: number;
+  }> {
+    await this.assertDeclaredActTotalShape();
+    const rows = await this.prisma.client.$queryRaw<
+      { declarations: bigint; acts: bigint; offices: bigint }[]
+    >(Prisma.sql`
+      SELECT "declarations", "acts", "offices" FROM "DeclaredActPlatformTotal"
+    `);
+    const row = rows[0];
+    if (row === undefined) {
+      /*
+       * The view is `COUNT(...)` with no GROUP BY, so Postgres returns exactly one row whatever the
+       * table holds — the migration asserts it. ⛔ Not defaulted to zeros: «no declarations
+       * anywhere on the platform» and «the read came back empty» are different facts, and reporting
+       * the first for the second is the silent-zero defect this product keeps removing.
+       */
+      throw new Error(
+        'DeclaredActPlatformTotal returned no rows. It is an aggregate with no GROUP BY and must ' +
+          'return exactly one — so the view has been redefined. Reporting zero here would tell a ' +
+          'platform operator that no office has ever declared, which is a different statement.',
+      );
+    }
+    // `COUNT` arrives as a bigint, which `JSON.stringify` throws on.
+    return {
+      declarations: Number(row.declarations),
+      acts: Number(row.acts),
+      offices: Number(row.offices),
+    };
+  }
+
+  /** The same both-directions check as `assertViewShape`, for the totals view. See its header. */
+  private async assertDeclaredActTotalShape(): Promise<void> {
+    const rows = await this.prisma.client.$queryRaw<{ attname: string }[]>(
+      Prisma.sql`
+        SELECT a."attname"
+          FROM pg_attribute a
+         WHERE a."attrelid" = '"DeclaredActPlatformTotal"'::regclass
+           AND a."attnum" > 0 AND NOT a."attisdropped"
+      `,
+    );
+    const actual = [...rows.map((r) => r.attname)].sort();
+    const declared = [...DECLARED_ACT_PLATFORM_TOTAL_COLUMNS].sort();
+    if (actual.join(',') !== declared.join(',')) {
+      throw new Error(
+        'DeclaredActPlatformTotal: the view and this repository disagree about its columns. ' +
+          `The view has [${actual.join(', ')}]; this code expects [${declared.join(', ')}]. ` +
+          'This view is RLS-EXEMPT over a table holding employee names and free-text reasons, so ' +
+          'an undeclared column is a cross-office disclosure. Owner decision 173 row 22 is «بلا ' +
+          'أسماء ولا تفاصيل» — see migration 20270102140000 before widening either side.',
+      );
+    }
   }
 
   /**

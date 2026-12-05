@@ -3,7 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { authenticator } from 'otplib';
-import { ensureRole, prisma } from './tenant-prisma';
+import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 
@@ -111,14 +111,94 @@ async function makeUser(
   return { accessToken, userId: user.id };
 }
 
+/*
+ * 🔴 OWNER DECISION 189 — A CAPTURE NEEDS A PUBLISHED TEXT, AND THAT IS WHY THIS HELPER EXISTS.
+ *
+ * Her ruling 1 makes every consent point at the version actually SHOWN, so `ConsentService.create`
+ * refuses with `CONSENT_TEXT_NOT_PUBLISHED` when the office has published nothing — which is the
+ * state db-test is in. ⚠️ CI step 29 found it as a 400, not a 422, because these fixtures were
+ * also still sending the removed `consentTextVersion` field and `forbidNonWhitelisted` answers
+ * first; the 400 masked the 422 behind it.
+ *
+ * ⛔ WRITTEN DIRECTLY, not through `POST /consent-text`: that route needs
+ * `consent-text.publish`, which no role holds (her ruling 4), and this file is about consent
+ * RECORDS. Minting a grant here to set up an unrelated test is the thing decision 131 forbids.
+ *
+ * ⚠️ IDEMPOTENT, because db-test is cumulative and each test in this file boots its own app: a
+ * second version would be harmless to the capture but would make `versionNumber` drift for no
+ * reason anybody reading this file could explain.
+ */
+/*
+ * ⚠️ A MARKER, not a label: the teardown finds this file's own version by it. A sweep on the
+ * Arabic would also match a version another spec or a human published.
+ */
+const FIXTURE_PUBLISHER = 'consent-record-e2e fixture';
+
+async function ensurePublishedConsentText(): Promise<void> {
+  const existing = await prisma.consentTextVersion.findFirst({
+    select: { id: true },
+  });
+  if (existing) return;
+  const publisher = await prisma.user.findFirstOrThrow({
+    select: { id: true },
+  });
+  await prisma.consentTextVersion.create({
+    data: {
+      versionNumber: 1,
+      purposeAr: 'لتقديم خدمات الوساطة التأمينية',
+      dataCategoriesAr: 'الاسم · الرقم الوطني · بيانات الاتصال',
+      sharingPartiesAr: 'شركات التأمين المرشَّحة',
+      publishedByUserId: publisher.id,
+      publishedByNameShown: FIXTURE_PUBLISHER,
+    },
+  });
+}
+
 describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
   afterAll(async () => {
     if (sharedApp) await sharedApp.close();
     sharedApp = undefined;
+
+    /*
+     * 🔴 THE PUBLISHED TEXT IS SWEPT, AND WITHOUT THIS ONE TEST IN ANOTHER FILE COULD NEVER
+     * PASS AGAIN.
+     *
+     * db-test is CUMULATIVE. `consent-text.e2e-spec.ts`'s first case is owner decision 189 row
+     * 28's state — «the office has published no text, so a capture is refused» — and it asserts
+     * that premise FIRST (`expect(before.inForce).toBeNull()`). A version left behind here makes
+     * that premise false forever. ⚠️ And `consent-record` sorts BEFORE `consent-text`, so it
+     * would have bitten on the very next run rather than some later one.
+     *
+     * ⛔ THE ORDER IS FORCED BY THE PRODUCT, not chosen: the consents go first because
+     * `ConsentRecord.consentTextVersionId` is `onDelete: Restrict`, and the version needs the
+     * delete TRIGGER disabled around the one statement — ⛔ not weakened, re-enabled immediately,
+     * the pattern `consent-text.e2e-spec.ts` and migration `20270103110000` both use. `rawPrisma`
+     * for the ALTER because that needs table ownership.
+     */
+    const mine = await rawPrisma.consentTextVersion.findMany({
+      where: { publishedByNameShown: FIXTURE_PUBLISHER },
+      select: { id: true },
+    });
+    if (mine.length > 0) {
+      const ids = mine.map((v) => v.id);
+      await rawPrisma.consentRecord.deleteMany({
+        where: { consentTextVersionId: { in: ids } },
+      });
+      await rawPrisma.$executeRawUnsafe(
+        'ALTER TABLE "ConsentTextVersion" DISABLE TRIGGER "ConsentTextVersion_is_not_deletable"',
+      );
+      await rawPrisma.consentTextVersion.deleteMany({
+        where: { id: { in: ids } },
+      });
+      await rawPrisma.$executeRawUnsafe(
+        'ALTER TABLE "ConsentTextVersion" ENABLE TRIGGER "ConsentTextVersion_is_not_deletable"',
+      );
+    }
   });
 
   it('captures, reads, and withdraws consent through the two-step request/confirm flow, and feeds Process 44s marketing gate', async () => {
     const app = await boot();
+    await ensurePublishedConsentText();
     const sales = await makeUser(
       app,
       'consent-sales',
@@ -154,7 +234,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         customerId: customer.id,
         purpose: 'MARKETING',
         granted: true,
-        consentTextVersion: 'privacy-notice-v1.2',
+        channel: 'IN_PERSON',
       })
       .expect(403);
 
@@ -167,13 +247,13 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         insuredPersonId: insuredPerson.id,
         purpose: 'MARKETING',
         granted: true,
-        consentTextVersion: 'v1',
+        channel: 'IN_PERSON',
       })
       .expect(422);
     await request(app.getHttpServer())
       .post('/consent-records')
       .set(bearer(sales.accessToken))
-      .send({ purpose: 'MARKETING', granted: true, consentTextVersion: 'v1' })
+      .send({ purpose: 'MARKETING', granted: true, channel: 'IN_PERSON' })
       .expect(422);
 
     // unknown customer -> 404
@@ -184,7 +264,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         customerId: '11111111-1111-4111-8111-111111111111',
         purpose: 'MARKETING',
         granted: true,
-        consentTextVersion: 'v1',
+        channel: 'IN_PERSON',
       })
       .expect(404);
 
@@ -196,7 +276,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         customerId: customer.id,
         purpose: 'MARKETING',
         granted: true,
-        consentTextVersion: 'privacy-notice-v1.2',
+        channel: 'IN_PERSON',
       })
       .expect(201);
     const marketingConsent = granted.body as ConsentRecordBody;
@@ -215,7 +295,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         customerId: customer.id,
         purpose: 'KYC_AML',
         granted: false,
-        consentTextVersion: 'kyc-notice-v1',
+        channel: 'IN_PERSON',
       })
       .expect(201);
     const declinedConsent = declined.body as ConsentRecordBody;
@@ -231,7 +311,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         insuredPersonId: insuredPerson.id,
         purpose: 'UNDERWRITING',
         granted: true,
-        consentTextVersion: 'underwriting-notice-v1',
+        channel: 'IN_PERSON',
       })
       .expect(201);
     const ipConsentId = (ipGrant.body as ConsentRecordBody).id;
@@ -329,6 +409,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
 
   it('captures consent for a Lead (touchpoint #1, lead capture) — the third owner kind that pre-dates a Customer row', async () => {
     const app = await boot();
+    await ensurePublishedConsentText();
     const sales = await makeUser(
       app,
       'consent-lead-sales',
@@ -338,6 +419,18 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
     const leadRes = await request(app.getHttpServer())
       .post('/leads')
       .set(bearer(sales.accessToken))
+      /*
+       * 🔴 `consentTextVersion`, NOT `channel` — and my own sweep broke this. The blanket
+       * substitution that swapped the removed field for the now-required `channel` on eleven
+       * `/consent-records` payloads also rewrote THIS one, which posts to `/leads`: a DIFFERENT
+       * DTO, which has no `channel` and still REQUIRES `consentTextVersion`. `forbidNonWhitelisted`
+       * answered 400 and CI step 29 named it.
+       *
+       * ⚠️ AND THE FIELD REALLY IS STILL REQUIRED HERE, which is a finding rather than an
+       * oversight in this fixture: `CreateLeadDto.consentTextVersion` is a SECOND home for the
+       * fact owner decision 189 ruling 1 is about, on touchpoint #1, and it is still free text.
+       * See that DTO's own comment for why it is reported and not changed here.
+       */
       .send({
         fullName: 'Consent-Lead E2E',
         source: 'referral',
@@ -356,7 +449,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         customerId: '11111111-1111-4111-8111-111111111111',
         purpose: 'MARKETING',
         granted: true,
-        consentTextVersion: 'v1',
+        channel: 'IN_PERSON',
       })
       .expect(422);
 
@@ -368,7 +461,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         leadId: '11111111-1111-4111-8111-111111111111',
         purpose: 'MARKETING',
         granted: true,
-        consentTextVersion: 'v1',
+        channel: 'IN_PERSON',
       })
       .expect(404);
 
@@ -382,7 +475,7 @@ describe('Consent Management (e2e) — Part D §5.1 / M03', () => {
         leadId,
         purpose: 'UNDERWRITING',
         granted: true,
-        consentTextVersion: 'underwriting-notice-v1',
+        channel: 'IN_PERSON',
       })
       .expect(201);
     const leadConsent = created.body as ConsentRecordBody;

@@ -48,6 +48,44 @@ export interface NotificationItem {
     screen: string | null;
     routes: readonly string[];
   }[];
+  /**
+   * 🔴 OWNER DECISION 135 — the SECOND source whose item needs more than a number, and for
+   * exactly the reason the first one does.
+   *
+   * Her ratified sentences have slots: row 5 is «تغيّر رقم في التعليمات: {اسم الرقم} صار {الجديد}
+   * بدل {القديم}، ويُعمَل به من {التاريخ} (المادة {المادة}، صفحة {الصفحة}).» and row 6 is the
+   * correction's shorter form. A count alone would tell an administrator that a figure in the
+   * Instructions moved and not which, from what, to what, or when it starts applying — which is
+   * the entire content of the notice.
+   *
+   * ⚠️ STILL KEYS AND FIGURES, NEVER A SENTENCE. The web composes her sentence from these fields;
+   * this file returns the slots. `nameAr` is the one Arabic string here and it is NOT engineer
+   * prose — it is either a span of a ratified paper or the ARTICLE REFERENCE, resolved by
+   * `legalValueNameAr`, whose header carries the measurement of which codes have a name at all.
+   *
+   * ⛔ AND IT IS NOT CUSTOMER DATA. An instrument's own figure, its article and its printed page
+   * are published law; the concern that keeps every other source to counts is about a claim or a
+   * customer reaching a payload rendered on every page. The `newPermissions` note one field up
+   * makes the same argument for catalogue metadata.
+   *
+   * `previousValue` is `null` when the figure is NEW rather than changed — there was nothing
+   * before it — which is why her row 5 and row 6 are two sentences rather than one with an
+   * optional clause.
+   */
+  legalValueChanges?: readonly {
+    code: string;
+    nameAr: string;
+    /** The figure now in force, as a string. A JOD amount may never be a JS number. */
+    value: string | null;
+    /** What it replaced, or `null` for a figure that is new rather than changed. */
+    previousValue: string | null;
+    /** `YYYY-MM-DD`. A calendar day, because a figure starts applying on a day. */
+    effectiveFrom: string;
+    article: string | null;
+    printedPage: number | null;
+    /** True when this row REPLACES one entered in error — her row 6 rather than row 5. */
+    isCorrection: boolean;
+  }[];
 }
 
 export const NOTIFICATION_KINDS = [
@@ -92,6 +130,22 @@ export const NOTIFICATION_KINDS = [
    * assigned service requests need none: the count is scoped to their own user id.
    */
   'owner_transfer_received',
+  /*
+   * 🔴 OWNER DECISION 135 — AN INSTRUMENT FIGURE CHANGED, AND THIS OFFICE HAS NOT BEEN TOLD.
+   *
+   * «ويصل أدمن كل مكتب إشعار» on an addition, and «والتصحيح تغيّر قيمة، فيصل أدمن كل مكتب إشعاره
+   * كأي إضافة» on a correction. Criterion 5 bounds it: «كل أدمن مكتب يصله الإشعار **مرّة واحدة**».
+   *
+   * ⚠️ THE SECOND **EVENT** SOURCE IN THIS FILE, after `owner_transfer_received`, and for the same
+   * structural reason: every other kind is a live count of work still waiting, which clears itself
+   * when the work is done. A changed instrument figure is not work — decision 135's whole point is
+   * «ولا يُلمَس الكود», and there is nothing for the office to DO. So it needs something that
+   * records it was seen, which is `OfficeLegalValueNotice`.
+   *
+   * ⛔ AND `'warning'`, NOT `'action'`, for `owner_transfer_received`'s own reason: nothing the
+   * reader does removes it. It clears when they SEE it.
+   */
+  'legal_value_changed',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

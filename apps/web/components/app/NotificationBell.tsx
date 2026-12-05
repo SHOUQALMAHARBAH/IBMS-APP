@@ -6,10 +6,12 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { formatNumber } from '../../lib/i18n/format';
 import {
   NOTIFICATION_LABEL_KEY,
+  acknowledgeLegalValueChanges,
   acknowledgeOwnerTransfers,
   listNotifications,
   type NotificationFeed,
 } from '../../lib/notification/notification-api';
+import { legalValueSentence } from '../../lib/notification/legal-value-sentence';
 import { newPermissionSentence } from '../../lib/notification/new-permission-sentence';
 
 /*
@@ -147,6 +149,24 @@ export function NotificationBell() {
         // line once more, and a banner over every screen would be worse than that.
       });
     }
+    /*
+     * 🔴 OWNER DECISION 135 — AND THE SAME FOR A CHANGED INSTRUMENT FIGURE, criterion 5's
+     * «كل أدمن مكتب يصله الإشعار مرّة واحدة».
+     *
+     * ⚠️ TWO SEPARATE CALLS AND NOT ONE, because the two acknowledgements are different acts with
+     * different gates: a transfer notice is the READER's (its route takes no permission at all),
+     * and this one is the OFFICE's (its route carries `role.update`). One combined endpoint would
+     * have to take the looser of the two gates, which would let any employee clear the
+     * administrator's notice.
+     *
+     * ⚠️ AND BOTH ARE CONDITIONAL ON THE ITEM BEING PRESENT, which is what keeps this from being
+     * two writes on every page of the product for every reader — the condition above says why.
+     */
+    if (feed?.items.some((i) => i.kind === 'legal_value_changed')) {
+      acknowledgeLegalValueChanges().catch(() => {
+        // Silent, as above. A reader who is shown the line twice has lost nothing.
+      });
+    }
   }, [open, feed]);
 
   useEffect(() => {
@@ -225,6 +245,23 @@ export function NotificationBell() {
                     data-testid={`notif-new-permission-${notice.code}`}
                   >
                     {newPermissionSentence(notice, t, language)}
+                  </p>
+                ))}
+                {/*
+                 * OWNER DECISION 135 — the SECOND item that says more than a number, and the
+                 * reason is the same: her sentences (decision 173 rows 5 and 6) name the figure,
+                 * what it became, what it replaced and the day it starts applying. A count alone
+                 * would tell an administrator that the law moved and not how — and since nothing
+                 * in the product is granted or changed by it, the bell is the ONLY way anybody
+                 * in an office learns it at all.
+                 */}
+                {item.legalValueChanges?.map((notice) => (
+                  <p
+                    key={`${notice.code}-${notice.effectiveFrom}-${String(notice.isCorrection)}`}
+                    style={noticeStyle}
+                    data-testid={`notif-legal-value-${notice.code}`}
+                  >
+                    {legalValueSentence(notice, t, language)}
                   </p>
                 ))}
               </div>

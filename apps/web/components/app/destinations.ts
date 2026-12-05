@@ -451,6 +451,41 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         labelKey: 'navConsent',
         permissions: ['consent.manage'],
       },
+      /*
+       * 🔴 OWNER DECISION 189 — the office's own consent text.
+       *
+       * ⚠️ GATED ON `consent.manage` AND NOT ON `consent-text.publish`, which is the same choice
+       * the api's controller makes and for the same reason: whoever captures a consent must be able
+       * to see the text being consented to. ⛔ Gating the DESTINATION on the publish code would
+       * hide the screen from all four capture roles — and since no role holds that code (her ruling
+       * 4, decision 131), it would hide it from everybody, which is decision 170's
+       * empty-beneath-its-own-gate defect in its most complete form: a screen nobody can reach.
+       *
+       * The EDITOR inside is gated on the publish code; the directive's rule applies there.
+       */
+      {
+        href: '/consent-text',
+        labelKey: 'navConsentText',
+        /*
+         * 🔴 AN ANY-OF, AND `new-permission-mark.config.spec.ts` FOUND WHY BY REFUSING THE OTHER
+         * SHAPE BY NAME.
+         *
+         * The first version listed `consent.manage` alone. That gate's rule is «every entry names
+         * a SCREEN exactly when the nav map names its code» — and it exists because of message 66
+         * §31's nine dead links: a notification whose href the recipient cannot open is worse than
+         * no href, since Next answers 404 and the reader reads it as a MISSING RECORD.
+         *
+         * ⟶ The recipients of decision 131's mark for `consent-text.publish` are the people who
+         *   HOLD that code, and an administrator granted it alone does not necessarily hold
+         *   `consent.manage`. They would have been sent to a screen that refused them.
+         *
+         * ⛔ AND THIS IS A DESTINATION WIDENING, NEVER A GRANT (decision 170 ruling 2): no role
+         * receives anything. `consent.manage` still reaches it because whoever captures a consent
+         * must be able to read the text being consented to; `consent-text.publish` now reaches it
+         * because whoever may WRITE the text must be able to open the screen that writes it.
+         */
+        permissions: ['consent.manage', 'consent-text.publish'],
+      },
       { href: '/dsr', labelKey: 'navDsr', permissions: ['dsr.log'] },
       {
         href: '/retention-disposal',
@@ -545,6 +580,32 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
           'license-renewal.declare',
         ],
       },
+      /*
+       * 🔴 OWNER DECISION 138 — «أرقام يقرّرها مكتبك», the office's own half of the legal-values
+       * table.
+       *
+       * ⚠️ AN OR OF THE READ AND THE WRITE, for `/regulatory-compliance`'s own reason one entry
+       * up: the list decides who SEES the link, and an office that granted only
+       * `legal-value.declare` — which is exactly what an office cautious about a read across the
+       * instrument's figures would grant — would otherwise hold a permission whose single act sits
+       * behind a link they cannot see.
+       *
+       * ⛔ AND NEITHER CODE IS HELD BY ANY SEEDED ROLE. Measured against the fixture generated
+       * from the seeded database: zero grants for both, across all twelve. So this entry is
+       * invisible in every office until the office grants one — which is decision 138 ruling 4 in
+       * her own words («من لا يحمل الصلاحية لا يرى التنبيه ولا الشاشة») and ⛔ not a defect to
+       * close with a grant nobody authorised (decision 181 ruling 1's precedent).
+       *
+       * In REGULATORY COMPLIANCE rather than ADMINISTRATION because these are figures the
+       * instrument defers — the same family as the licence screen above it, and a different one
+       * from the provider's instrument table, which is a cross-office screen in the operator's
+       * group.
+       */
+      {
+        href: '/office-legal-values',
+        labelKey: 'navOfficeLegalValues',
+        permissions: ['legal-value.read', 'legal-value.declare'],
+      },
       {
         href: '/operational-pi-risk',
         labelKey: 'navOperationalPiRisk',
@@ -558,6 +619,26 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       {
         href: '/internal-controls',
         labelKey: 'navInternalControls',
+        permissions: ['internal-controls.view'],
+      },
+      /*
+       * 🔴 «دفتر الإقرارات» — OWNER DECISION 126 element 8's register, for inspection.
+       *
+       * ⚠️ THE SAME CODE AS `/internal-controls` ABOVE IT, AND THAT IS THE ARGUMENT RATHER THAN A
+       * convenience: this register IS a record of the office's control posture, and the audience
+       * decision 126 names («للتفتيش») is exactly who that code reaches — measured against the
+       * fixture generated from the seeded database: COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT and
+       * EXTERNAL_AUDITOR. So every holder already sees this group, and § 1.61's rule is satisfied
+       * without a grant.
+       *
+       * ⛔ NOT `audit-log.read`, which would also admit OFFICE_ADMINISTRATOR and
+       * SYSTEM_SECURITY_ADMINISTRATOR. Every row carries `reason` — free text an employee wrote to
+       * excuse an act — and a systems administrator reading all of it for every employee is a
+       * different thing from reading the audit trail's own structured entries.
+       */
+      {
+        href: '/declared-acts',
+        labelKey: 'navDeclaredActs',
         permissions: ['internal-controls.view'],
       },
       {
@@ -674,6 +755,25 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         href: '/provider-offices',
         labelKey: 'navProviderOffices',
         permissions: ['provider.office-state.read'],
+      },
+      /*
+       * 🔴 OWNER DECISION 135 — «الأرقام القانونية», the platform operator's own screen.
+       *
+       * In ADMINISTRATION beside the provider's other screens, and gated on the PLATFORM code
+       * that guards all three of its routes. MEASURED: `provider.legal-value.declare` is held by
+       * `PLATFORM_OPERATOR` in the provider organization and by NO role in any brokerage office,
+       * which is what makes this entry invisible to every office — § 1.61's rule, measured against
+       * the seeded grid rather than assumed.
+       *
+       * ⚠️ IT IS NOT A SECTION ON `/provider-offices`, for that screen's own stated reason one
+       * entry up: that one is about every OTHER office, and this is about the instrument. Putting
+       * the law's own figures inside a cross-office table is how a reader stops noticing which of
+       * the two they are looking at.
+       */
+      {
+        href: '/provider-legal-values',
+        labelKey: 'navProviderLegalValues',
+        permissions: ['provider.legal-value.declare'],
       },
       /*
        * MODULE 0-ب ITEM (f), COMPANY HALF — gated on the ORGANIZATION TYPE and on no permission,

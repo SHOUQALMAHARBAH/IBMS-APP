@@ -1,0 +1,159 @@
+/**
+ * 🔴 WHAT A LEGAL VALUE IS CALLED IN ARABIC — AND THE MEASURED GAP, DECLARED RATHER THAN FILLED.
+ *
+ * OWNER DECISION 173 answered decision 135's item 1 — «جملة الإشعار وتسميات الشاشة بالعربية» — with
+ * six rows: the screen's title, its five column headings, its two buttons, the correction mark and
+ * the two notification sentences. ⛔ IT DID NOT NAME THE THIRTEEN FIGURES THEMSELVES, and this file
+ * is where that is written down instead of guessed at.
+ *
+ * ## THE MEASUREMENT, 2 DECEMBER 2026
+ *
+ * `LegalValue.name` is ENGLISH ONLY and the model says why in its own words: *«No screen ships in
+ * this batch and no Arabic is invented: every string a person will read goes to the owner as a
+ * table first.»* That table is still owed. Searching every ratified source for an Arabic name per
+ * figure gives:
+ *
+ *   * decision 123's own reading table names FIVE articles in Arabic — م(١) «تاريخُ النفاذ» ·
+ *     م(٤/أ) «رأسُ المال» · م(١٥/د/٤) «سقفُ القسطِ السنويّ» · م(٢١/أ/١٢) «انخفاضُ صافي حقوقِ
+ *     الملكية» · م(٢٢/م) «حظرُ وكيلِ التأمينِ السابق»;
+ *   * م(٤/أ)'s one name covers FIVE of our codes (three floors and two branch ceilings), so using
+ *     it per code would put five different figures under one label — decision 153 ruling 1's
+ *     defect with the multiplicity reversed;
+ *   * and FOUR codes have no Arabic anywhere: م(١١)'s renewal window, م(١٣/ب/٢)'s floor above five
+ *     physical branches, م(١٤/ج)'s two-year suspension limit, and م(١٥/د)'s three insurers.
+ *
+ * ## ⟶ SO THE SCREEN IDENTIFIES A ROW BY ITS ARTICLE, WHICH IS HER OWN FRAMING
+ *
+ * Decision 173 row 2's columns are «الرقم» · «المادة» · «الصفحة» · «تاريخ العمل به» · «انتهى العمل
+ * به في» — the FIGURE and its ARTICLE, with no name column at all. And row 1's own source line
+ * quotes `legal-value.read`'s shipped description: «يقرأ الأرقام القانونية التي يحسب بها النظام،
+ * **ومع كل رقم مادته** وتاريخ العمل به». A legal value's identity, in her model, IS its article.
+ *
+ * ⚠️ THE ONE PLACE THIS STILL BITES is notification rows 5 and 6, whose `{اسم الرقم}` slot wants a
+ * name. Where this map has one it is used; where it does not, the ARTICLE REFERENCE fills the slot
+ * — transcribed legal text, which decision 180 ruling 3 leaves outside the engineer's amendment,
+ * rather than invented Arabic. **REPORTED, not papered over:** in that fallback the sentence names
+ * the article twice, once in the slot and once in her parenthetical, and ⛔ her sentence is not
+ * edited to remove the second. Four codes, listed in `ARTICLE_IS_THE_NAME` below.
+ *
+ * ## THE THREE OFFICE CODES ARE DIFFERENT, AND THEY ARE COMPLETE
+ *
+ * Decision 173 row 9 is explicit: «أسماء الأرقام الثلاثة **تُؤخَذ بحرفها من ورقة القرار ١٢٣**
+ * (العمولة · المسؤولية المهنية · قائمة العقود محدَّدة المنافع)، **ولا يُركَّب اسم جديد**». So all
+ * three are hers, sliced from that paper's own sentence, and `legal-value-names.config.spec.ts`
+ * re-slices them from `docs/decision-123-*.md` at test time rather than trusting this file.
+ */
+
+/**
+ * Her Arabic, per code. ⛔ NOTHING HERE IS COMPOSED — every value is a span of a ratified paper,
+ * asserted against the paper on disk by the spec beside this file.
+ */
+export const LEGAL_VALUE_NAME_AR: Readonly<Record<string, string>> = {
+  /*
+   * ── THE THREE THE OFFICE SUPPLIES (decision 173 row 9) ──────────────────────────────────────
+   *
+   * Sliced from decision 123's own line: «أسسُ احتسابِ العمولةِ وسقوفُها م(٢٢/ز) · شروطُ عقدِ
+   * المسؤوليةِ المهنية م(١٠/أ/٤) · قائمةُ العقودِ محدَّدةِ المنافعِ والتغطيات م(٢/أ)». The
+   * article reference is left OFF each name, because the screen renders it in its own column —
+   * carrying it inside the name too is the one-fact-two-homes defect in a single cell.
+   */
+  COMMISSION_BASIS_AND_CEILING: 'أسسُ احتسابِ العمولةِ وسقوفُها',
+  PROFESSIONAL_INDEMNITY_CONDITIONS: 'شروطُ عقدِ المسؤوليةِ المهنية',
+  DEFINED_BENEFIT_CONTRACT_LIST: 'قائمةُ العقودِ محدَّدةِ المنافعِ والتغطيات',
+
+  /*
+   * ── THE INSTRUMENT'S OWN, WHERE DECISION 123's READING TABLE NAMES ONE UNAMBIGUOUSLY ────────
+   *
+   * Three of the five. ⛔ م(٤/أ)'s «رأسُ المال» is deliberately ABSENT: it is one name over five
+   * codes, and five figures under one label is worse on this screen than no label at all, because
+   * the screen's whole job is to let an operator pick the row they mean.
+   */
+  INSTRUMENT_EFFECTIVE_DATE: 'تاريخُ النفاذ',
+  SINGLE_INSURER_EXEMPTION_PREMIUM_CEILING_JOD: 'سقفُ القسطِ السنويّ',
+  NET_EQUITY_FALL_SANCTION_PERCENT: 'انخفاضُ صافي حقوقِ الملكية',
+  FORMER_AGENT_BAR_DAYS: 'حظرُ وكيلِ التأمينِ السابق',
+};
+
+/**
+ * The codes whose only available identity is their ARTICLE — the empty cell, declared with its
+ * reason so it is visible in the one place somebody would look for it.
+ *
+ * ⚠️ ASSERTED IN BOTH DIRECTIONS by the spec: a code listed here must NOT also be in the map
+ * above, and a code in neither is a new figure somebody shipped without deciding which it is.
+ * That is what stops this list becoming the place a missing name goes to be forgotten.
+ *
+ * ⟶ THIS LIST SHRINKS WHEN SHE NAMES ONE. It is not a ratchet in either direction: a new
+ *   instrument figure legitimately arrives unnamed, and the list is where it waits.
+ */
+export const ARTICLE_IS_THE_NAME: readonly string[] = [
+  // م(٤/أ) — five codes, one Arabic name between them. See the note above.
+  'CAPITAL_MIN_JOD_BAND_1',
+  'CAPITAL_MAX_BRANCHES_BAND_1',
+  'CAPITAL_MIN_JOD_BAND_2',
+  'CAPITAL_MAX_BRANCHES_BAND_2',
+  'CAPITAL_MIN_JOD_BAND_3',
+  // And the four decision 123's reading table does not reach at all.
+  'RENEWAL_APPLICATION_DUE_DAYS_BEFORE_EXPIRY',
+  'MIN_CAPITAL_JOD_ABOVE_FIVE_PHYSICAL_BRANCHES',
+  'ARTICLE_14C_SUSPENSION_LIMIT_YEARS',
+  'MIN_INSURERS_PER_REQUEST',
+];
+
+/**
+ * 🔴 THE CODES DECISION 123 GIVES TO THE OFFICE — declared here because `packages/db` is
+ * unreachable from the api, and CHECKED against it rather than trusted.
+ *
+ * `legal-value.repository.ts`'s own header states the constraint: *«that is the catalogue's
+ * knowledge, and `packages/db` cannot be imported from here»*. The catalogue is
+ * `packages/db/prisma/seed-data/legal-values.ts`, whose `OFFICE_SUPPLIED_LEGAL_VALUES` is the one
+ * home for this split.
+ *
+ * ⟶ So this is a MIRROR, and `legal-value-names.config.spec.ts` reads that file as TEXT and
+ *   asserts the two sets are equal IN BOTH DIRECTIONS — the `email-gap-code.test.ts` and
+ *   `domain-refusal-codes.test.ts` pattern, for the same reason: a workspace boundary that cannot
+ *   be crossed by an import can still be crossed by a test.
+ *
+ * ## WHY THE API NEEDS IT AT ALL
+ *
+ * `POST /legal-values/instrument` is the PROVIDER's route and decision 123 criterion 7 is that an
+ * office may never enter a figure the instrument states. The database enforces that direction. The
+ * OTHER direction has no enforcement anywhere: nothing stops the platform operator entering
+ * `COMMISSION_BASIS_AND_CEILING` — a figure the instrument DEFERS to a decision nobody has issued
+ * — as though the instrument stated it. That would put a provider row where every office expects
+ * its own declaration, and `pickOneOwner` would then REFUSE every read of that code the moment one
+ * office declared its own value.
+ *
+ * ⚠️ AND THE OFFICE-OWNED CODES HAVE NO ROWS AT ALL, which is why the check cannot be derived from
+ * the data: measured on dev, 13 of 13 `LegalValue` rows are `INSTRUMENT` and all three office codes
+ * are catalogue entries with no row. So "does this code already have an office row" answers *no*
+ * for a code that is unambiguously the office's.
+ */
+export const OFFICE_OWNED_LEGAL_VALUE_CODES: readonly string[] = [
+  'COMMISSION_BASIS_AND_CEILING',
+  'PROFESSIONAL_INDEMNITY_CONDITIONS',
+  'DEFINED_BENEFIT_CONTRACT_LIST',
+];
+
+/**
+ * What the screen and the notification call one figure.
+ *
+ * ⛔ THE FALLBACK IS THE ARTICLE AND NEVER THE CODE. `MIN_INSURERS_PER_REQUEST` on a broker's
+ * screen is the defect decision 182's own rule names — «Never show an internal id or a permission
+ * code» — and the design system repeats it. An article reference is what the instrument itself
+ * calls the figure.
+ *
+ * ⚠️ AND NEVER THE ENGLISH `name` EITHER, which is the other tempting fallback: Latin text in an
+ * Arabic column is decision 160 ruling 2's own defect, and `permissionNameAr` makes the same call
+ * for the same reason.
+ */
+export function legalValueNameAr(
+  code: string,
+  sourceArticle: string | null,
+): string {
+  const own = LEGAL_VALUE_NAME_AR[code];
+  if (own !== undefined) return own;
+  // An article is always present on a provider row (a CHECK enforces it) and may be absent on an
+  // office row that cites only its own reference — in which case the code is the last answer
+  // available, and a poor answer beats a blank cell on a screen an operator acts from.
+  return sourceArticle ?? code;
+}

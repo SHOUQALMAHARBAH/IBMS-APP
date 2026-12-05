@@ -14,9 +14,13 @@ import { ApiError } from '../../../lib/auth/api-client';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { errorStyle } from '../../../components/auth/auth-form.styles';
 import {
+  getDeclaredActPlatformTotal,
   listProviderOffices,
+  type DeclaredActPlatformTotal,
   type ProviderOfficeState,
 } from '../../../lib/compliance-risk/provider-offices-api';
+import { formatNumber } from '../../../lib/i18n/format';
+import { providerAggregateHeadingStyle } from '../../../components/compliance/legal-values.styles';
 import {
   inviteOrganizationAdministrator,
   invitePermissionFor,
@@ -153,6 +157,22 @@ export default function ProviderOfficesPage() {
     !!user && hasPermission(user, 'provider.organization.deactivate');
 
   const [offices, setOffices] = useState<ProviderOfficeState[] | null>(null);
+  /*
+   * 🔴 OWNER DECISION 173 ROW 22 — «رقم مجمّع من كل المكاتب، بلا أسماء ولا تفاصيل.»
+   *
+   * ⚠️ ITS OWN STATE AND ITS OWN READ, which is a departure from this screen's one-read shape and
+   * is deliberate. `GET /provider/offices` returns a bare array and MEASURED by sweeping the ROUTE
+   * rather than a variable name, 15 places depend on that shape — 1 web client, 2 Playwright
+   * mocks, and 12 assertions across two api e2e spec files that cannot run on this machine. Making
+   * it an envelope would be a wire-shape change reaching CI unverified, which message 66 recorded
+   * the cost of twice in one batch.
+   *
+   * ⛔ AND A FAILED TOTAL DOES NOT BLANK THE TABLE. Two reads, two independent states: the office
+   * list is the screen's subject and this is one line beneath it.
+   */
+  const [declaredActTotal, setDeclaredActTotal] =
+    useState<DeclaredActPlatformTotal | null>(null);
+  const [totalLoadError, setTotalLoadError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   /*
@@ -183,6 +203,23 @@ export default function ProviderOfficesPage() {
   }, [isLoading, user, router]);
 
   const load = useCallback(async () => {
+    /*
+     * 🔴 OWNER DECISION 173 ROW 22 — read in the SAME callback and caught SEPARATELY.
+     *
+     * One callback so a reader pressing refresh refreshes both. Two `try` blocks because they are
+     * two routes: a 403 on the table is the whole screen refused, and a failure on one aggregate
+     * figure must not blank the office list that is this screen's subject.
+     */
+    try {
+      setDeclaredActTotal(await getDeclaredActPlatformTotal());
+      setTotalLoadError(null);
+    } catch {
+      setDeclaredActTotal(null);
+      // ⛔ A SENTENCE, never a silent zero. «0 declarations across the platform» and «the figure
+      // did not load» are different facts, and the first is the one a platform operator would act
+      // on — the silent-zero defect this product keeps removing.
+      setTotalLoadError(t('providerDeclaredActTotalLoadError'));
+    }
     try {
       setOffices(await listProviderOffices());
       setLoadError(null);
@@ -357,6 +394,53 @@ export default function ProviderOfficesPage() {
       <p style={bannerStyle} role="note" data-provider-cross-office="">
         {t('providerOfficesCrossOfficeNote')}
       </p>
+
+      {/*
+        🔴 OWNER DECISION 173 ROW 22 — «رقم مجمّع من كل المكاتب، بلا أسماء ولا تفاصيل.»
+        DECISION 126 ELEMENT 8's second half: «وعند المزوّدِ رقماً مجمَّعاً فقط».
+
+        THREE COUNTS AND ONE OF HER SENTENCES. ⛔ No office is named and none can be: the figures
+        come from `DeclaredActPlatformTotal`, a view whose relation has no `organizationId`, actor,
+        reason or entity column at all (migration `20270102140000`, which proves it in its own DO
+        block). So «بلا أسماء ولا تفاصيل» is a property of the schema rather than of this JSX.
+
+        ⚠️ AND «مكتب أقرّ» IS A COUNT, NOT A LIST. A list of which offices have declared under
+        art. 15/d would tell a platform operator which competing brokerages place quote requests
+        with fewer than three insurers. A count cannot, and that is the line this block must not
+        cross.
+
+        ⚠️ HER SENTENCE IS A CAVEAT, NOT A LABEL — it says what the figures are NOT. So it renders
+        as a `role="note"` beneath them, the same job `providerOfficesCrossOfficeNote` does for the
+        table. The heading and the three unit words beside the numbers are the engineer's and are
+        registered in `docs/arabic-written-by-engineer.md`; her row 22 gives one sentence for this
+        block and no words for its parts.
+      */}
+      <section data-provider-declared-act-total="">
+        <h2 style={providerAggregateHeadingStyle}>
+          {t('providerDeclaredActTotalHeading')}
+        </h2>
+        {totalLoadError !== null ? (
+          <p role="status" style={warningStyle} data-provider-total-error="">
+            {totalLoadError}
+          </p>
+        ) : declaredActTotal === null ? (
+          <p role="status">{t('providerOfficesLoading')}</p>
+        ) : (
+          <>
+            <p data-provider-total-figures="">
+              {formatNumber(declaredActTotal.declarations, language)}{' '}
+              {t('providerDeclaredActTotalDeclarations')} ·{' '}
+              {formatNumber(declaredActTotal.acts, language)}{' '}
+              {t('providerDeclaredActTotalActs')} ·{' '}
+              {formatNumber(declaredActTotal.offices, language)}{' '}
+              {t('providerDeclaredActTotalOffices')}
+            </p>
+            <p style={bannerStyle} role="note" data-provider-total-note="">
+              {t('providerDeclaredActTotalNote')}
+            </p>
+          </>
+        )}
+      </section>
 
       {loadError ? (
         <ErrorState title={loadError} />

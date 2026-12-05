@@ -87,7 +87,15 @@ export function createConsentRecord(body: {
   leadId?: string;
   purpose: ConsentPurpose;
   granted: boolean;
-  consentTextVersion: string;
+  /*
+   * 🔴 OWNER DECISION 189 RULING 1 — `consentTextVersion` IS GONE FROM THE WIRE.
+   *
+   * It was a required string the screen typed into. «لا كتابة يدوية لرقم الإصدار»: the server reads
+   * the office's own published version in force and writes both its id and its label, so there is
+   * nothing here for a caller to supply, override or guess.
+   */
+  /** Her row 27's channel. REQUIRED — there is no safe default for how a consent was obtained. */
+  channel: string;
 }): Promise<ConsentRecord> {
   return apiPost('/consent-records', body);
 }

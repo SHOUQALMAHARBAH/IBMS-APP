@@ -29,6 +29,7 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import { SlaHolidayCalendar } from '../../../components/sla/SlaHolidayCalendar';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from "../../../lib/i18n/action-error";
+import type { TranslationKey } from '../../../lib/i18n/translations';
 
 const STATUSES: (SlaPolicyStatus | "ALL")[] = [
   "ALL",
@@ -115,34 +116,53 @@ export default function SlaPoliciesPage() {
 
   if (isLoading || !user) return null;
 
+  /*
+   * 🔴 CLOSURE B ITEM 5 — THE SCREEN HELD A SECOND COPY OF THESE WORDS, AND ITS COPY
+   * CONTRADICTED THE RATIFIED ONE.
+   *
+   * Two hand-written maps lived here, Arabic and English, and the dictionary already carried both:
+   * `slapUnitMinutes` … `slapUnitMonths`. ⚠️ AND THE TWO DISAGREED — the dictionary says «دقائق»
+   * (plural) where this said «دقيقة», and `slapUnitCalendarDays` is «أيام» WITH NO QUALIFIER,
+   * which that key's own comment records as HER decision, where this said «يوم تقويمي».
+   *
+   * ⟶ So this was not merely a duplicate: it was the unratified answer winning on the screen,
+   *   which is exactly what decision 146 ruling 8's «تُنقَل إلى القاموس بحرفها» prevents.
+   *
+   * ⛔ A TOTAL `Record` over the five units, so a sixth unit is a COMPILE ERROR here rather than a
+   * raw `MINUTES` rendered at a reader — the `?? unit` fallback this replaced was how that would
+   * have shipped silently.
+   */
+  const UNIT_KEY = {
+    MINUTES: 'slapUnitMinutes',
+    HOURS: 'slapUnitHours',
+    BUSINESS_DAYS: 'slapUnitBusinessDays',
+    CALENDAR_DAYS: 'slapUnitCalendarDays',
+    MONTHS: 'slapUnitMonths',
+  } as const satisfies Record<string, TranslationKey>;
+
   const unitLabel = (unit: string): string => {
-    const en: Record<string, string> = {
-      MINUTES: "minutes",
-      HOURS: "hours",
-      BUSINESS_DAYS: "business days",
-      CALENDAR_DAYS: "calendar days",
-      MONTHS: "months",
-    };
-    const ar: Record<string, string> = {
-      MINUTES: "دقيقة",
-      HOURS: "ساعة",
-      BUSINESS_DAYS: "يوم عمل",
-      CALENDAR_DAYS: "يوم تقويمي",
-      MONTHS: "شهر",
-    };
-    return (isArabic ? ar : en)[unit] ?? unit;
+    const key = (UNIT_KEY as Record<string, TranslationKey | undefined>)[unit];
+    return key === undefined ? unit : t(key);
   };
 
   const sourceText = (policy: SlaPolicy): string => {
     if (!isArabic) return policy.sourceLabel;
-    const ar: Record<string, string> = {
-      REGULATORY: "تنظيمي",
-      INTERNAL_POLICY: "سياسة داخلية",
-      CONTRACTUAL: "تعاقدي",
-      OPERATIONAL: "تشغيلي",
-      OTHER: "أخرى",
-    };
-    const base = ar[policy.sourceType] ?? policy.sourceType;
+    /*
+     * 🔴 CLOSURE B ITEM 5 — AND THE SAME DEFECT AGAIN, against `ENUM_LABEL.SlaSourceType`, which
+     * has carried these five since decision 153.
+     *
+     * ⚠️ AND ITS `REGULATORY` IS «نظامي» WHILE THIS SAID «تنظيمي» — that label's own comment
+     * records «REGULATORY's label pre-dates this decision and is UNCHANGED», so the screen was
+     * showing a word the register does not carry.
+     */
+    const base =
+      policy.sourceType in ENUM_LABEL.SlaSourceType
+        ? t(
+            ENUM_LABEL.SlaSourceType[
+              policy.sourceType as keyof typeof ENUM_LABEL.SlaSourceType
+            ],
+          )
+        : policy.sourceType;
     if (!policy.isRegulatory) return base;
     const cite = [policy.sourceDocument, policy.sourceSection]
       .filter(Boolean)

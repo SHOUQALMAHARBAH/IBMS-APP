@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { ConsentRecord, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ConsentChannel } from '@prisma/client';
 
 /*
  * RULE 2 — WHOSE CONSENT, BY NAME. The register's Subject column rendered `Lead <8 chars>` or a
@@ -67,6 +68,18 @@ export class ConsentRecordRepository {
     isMarketing: boolean;
     granted: boolean;
     consentTextVersion: string;
+    /*
+     * 🔴 OWNER DECISION 189's three new facts, and all three are REQUIRED here while NULLABLE on
+     * the column.
+     *
+     * The column is nullable because 82 rows predate the build and ⛔ nothing is back-filled
+     * (ruling 5). The INPUT is required because every NEW consent must carry all three — her
+     * ruling 1 lists them among the five facts a consent records — and an optional field here is
+     * how a create path forgets one and produces a row indistinguishable from a pre-build one.
+     */
+    consentTextVersionId: string;
+    channel: ConsentChannel;
+    capturedByUserId: string;
     grantedAt: Date | null;
   }): Promise<ConsentRecordWithSubject> {
     return this.prisma.client.consentRecord.create({
@@ -79,6 +92,25 @@ export class ConsentRecordRepository {
         isMarketing: input.isMarketing,
         granted: input.granted,
         consentTextVersion: input.consentTextVersion,
+        /*
+         * 🔴 THESE THREE WERE DECLARED ABOVE AND NOT WRITTEN HERE, AND CI STEP 29 IS THE ONLY
+         * THING THAT COULD HAVE SAID SO.
+         *
+         * The input type required all three and the paragraph above argues for why — and this
+         * `data` block named NONE of them, so every new consent stored `consentTextVersionId`,
+         * `channel` and `capturedByUserId` as NULL: the three facts owner decision 189 ruling 1
+         * exists to record, absent, on a row indistinguishable from the 82 that predate the build.
+         *
+         * ⚠️ NOTHING LOCAL COULD SEE IT. `tsc` ignores an input property no one reads, the
+         * service's unit tests mock this repository and therefore assert only what the SERVICE
+         * passed, and Prisma silently accepts a `data` object missing optional columns. ⛔ The
+         * same defect class as `endorsement.repository.ts`'s `toColumns`, which dropped
+         * `issuedUnderStudyLicenseId` for as long as that column existed — TWICE in one batch,
+         * which is why `consent-record.repository.spec.ts` now asserts the `data` object itself.
+         */
+        consentTextVersionId: input.consentTextVersionId,
+        channel: input.channel,
+        capturedByUserId: input.capturedByUserId,
         grantedAt: input.grantedAt,
       },
     });

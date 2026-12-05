@@ -84,3 +84,33 @@ export interface ProviderOfficeState {
 export function listProviderOffices(): Promise<ProviderOfficeState[]> {
   return apiGet<ProviderOfficeState[]>('/provider/offices');
 }
+
+/**
+ * 🔴 OWNER DECISION 173 ROW 22 — «رقم مجمّع من كل المكاتب، بلا أسماء ولا تفاصيل.»
+ *
+ * Three platform-wide counts of decision 126's declared acts. Decision 126 element 8 is the source
+ * of the split: «يظهر في تقريرِ امتثالِ المكتبِ مفصَّلاً، وعند المزوّدِ رقماً مجمَّعاً فقط».
+ *
+ * ⛔ THERE IS NOTHING TO OMIT HERE. These three numbers come from `DeclaredActPlatformTotal`, a
+ * view whose relation has no `organizationId`, actor, reason or entity column — so her «بلا أسماء
+ * ولا تفاصيل» holds because there is no such column to ask for, not because this file chose three
+ * fields. Migration `20270102140000` proves that in its own DO block.
+ */
+export interface DeclaredActPlatformTotal {
+  declarations: number;
+  acts: number;
+  /** How many DISTINCT offices have declared. ⚠️ A count and never a list — see the migration. */
+  offices: number;
+}
+
+/**
+ * ⚠️ A SECOND ROUTE RATHER THAN A FIELD ON THE LIST ABOVE, and the reason is measured.
+ *
+ * `GET /provider/offices` answers a bare array, and 15 places depend on that shape — this client,
+ * 2 Playwright route mocks, and 12 assertions across two api e2e spec files that cannot run on the
+ * authoring machine. An envelope would be a wire-shape change reaching CI unverified, which message
+ * 66 recorded the cost of twice in one batch (43 Playwright failures, then three api e2e specs).
+ */
+export function getDeclaredActPlatformTotal(): Promise<DeclaredActPlatformTotal> {
+  return apiGet<DeclaredActPlatformTotal>('/provider/offices/declared-act-total');
+}

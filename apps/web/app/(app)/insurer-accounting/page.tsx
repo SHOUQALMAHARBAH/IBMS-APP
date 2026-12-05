@@ -22,17 +22,34 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { insurerDisplayName } from '../../../lib/i18n/names';
 import { formatDate, formatMoney } from '../../../lib/i18n/format';
-import type { Language } from '../../../lib/i18n/translations';
+import type { Language, TranslationKey } from '../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { translatePlural } from '../../../lib/i18n/plurals';
 
 function oldest(
   daysOutstanding: number,
   collectedAt: string | null,
   language: Language,
+  /*
+   * ⚠️ `t` IS A PARAMETER because this helper is module-level and `useLanguage` is a hook — the
+   * same threading `audit-trail/page.tsx`'s `messageFor` does, and for the same reason: a plain
+   * function can still answer in her words if the caller hands it the dictionary.
+   */
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string,
 ): string {
   if (daysOutstanding >= 0 && collectedAt)
-    return `${daysOutstanding}d (since ${formatDate(collectedAt, language)})`;
+    /*
+     * 🔴 CLOSURE B ITEM 27 — TWO ENGLISH RUNS IN ONE LINE: the bare `d` and the word `since`.
+     *
+     * ⟶ `translatePlural` with `secCfgUnitDays` for the unit (Arabic selects between six forms),
+     *   and the parenthetical becomes `insacSinceCollected`, whose slot takes the date through
+     *   `formatDate` — ⛔ never a slice, which prints a UTC day.
+     */
+    return `${translatePlural(language, 'secCfgUnitDays', daysOutstanding)} ${t(
+      'insacSinceCollected',
+      { التاريخ: formatDate(collectedAt, language) },
+    )}`;
   return '—';
 }
 
@@ -133,7 +150,7 @@ export default function InsurerAccountingPage() {
                   <Td>{formatMoney(r.outstandingAmount, language)}</Td>
                   <Td>{r.outstandingCount}</Td>
                   <Td>
-                    {oldest(r.oldestDaysOutstanding, r.oldestCollectedAt, language)}
+                    {oldest(r.oldestDaysOutstanding, r.oldestCollectedAt, language, t)}
                   </Td>
                   <Td>{formatMoney(r.remittedAmount, language)}</Td>
                   <Td>{r.remittedCount}</Td>

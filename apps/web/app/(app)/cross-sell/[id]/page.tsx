@@ -133,7 +133,6 @@ export default function CrossSellOpportunityDetailPage() {
             customerId={opportunity.customerId}
             purpose="MARKETING"
             label={t('xsdConsent')}
-            defaultConsentTextVersion="privacy-notice-v1.2"
           />
           <PrivacyNoticeDisplay
             touchpoint="renewal_cross_sell"

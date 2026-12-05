@@ -1,0 +1,201 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  ARTICLE_IS_THE_NAME,
+  LEGAL_VALUE_NAME_AR,
+  OFFICE_OWNED_LEGAL_VALUE_CODES,
+  legalValueNameAr,
+} from './legal-value-names.config';
+
+/**
+ * WHAT A LEGAL VALUE IS CALLED, AND WHICH CODES BELONG TO WHOM — OWNER DECISIONS 123 · 135 · 173.
+ *
+ * Three properties, and each guards a different way the map could become a lie:
+ *
+ *   1. every Arabic name in it is a SPAN OF A RATIFIED PAPER, re-sliced from the paper on disk —
+ *      so a reworded decision fails the build rather than leaving the screen out of step;
+ *   2. the office/instrument split AGREES WITH THE CATALOGUE, which is its one home and which the
+ *      api cannot import;
+ *   3. every code is in exactly ONE of the two lists — named, or declared as article-identified —
+ *      so a new figure cannot ship without somebody deciding which it is.
+ */
+
+const ROOT = join(__dirname, '..', '..', '..', '..', '..');
+const DECISION_123 = join(
+  ROOT,
+  'docs',
+  'decision-123-office-supplies-value-system-attributes-it.md',
+);
+const CATALOGUE = join(
+  ROOT,
+  'packages',
+  'db',
+  'prisma',
+  'seed-data',
+  'legal-values.ts',
+);
+
+function read(path: string): string {
+  return readFileSync(path, 'utf8');
+}
+
+describe('legal-value names — hers, or the article', () => {
+  it('finds both source files at all — a slicer that reads nothing reports everything as absent', () => {
+    /*
+     * 🔴 THE NON-VACUITY FLOOR, AND THIS REPOSITORY HAS PAID FOR ITS ABSENCE BY NAME. Message 65
+     * §2: a token diff anchored at `^` with no `re.M` matched nothing, both sides came back EMPTY,
+     * and it duly reported 114 missing tokens. *A diff is only a diff when both sides were read.*
+     *
+     * Every assertion below is of the form «this string is in that file», so a path that silently
+     * read an empty string would fail them all loudly — but a path that read the WRONG file would
+     * not, which is why the plausibility floors are on content rather than on length alone.
+     */
+    const paper = read(DECISION_123);
+    const catalogue = read(CATALOGUE);
+    expect(paper.length).toBeGreaterThan(2000);
+    expect(paper).toContain('القرار ١٢٣');
+    expect(catalogue.length).toBeGreaterThan(2000);
+    expect(catalogue).toContain('OFFICE_SUPPLIED_LEGAL_VALUES');
+  });
+
+  it('every Arabic name is a span of a ratified paper, sliced not retyped', () => {
+    const paper = read(DECISION_123);
+    /*
+     * ⚠️ THE PAPER IS READ WITH ITS MARKDOWN STRIPPED, because her sentence wraps the three office
+     * names inside a bolded line and carries the article reference after each. Comparing against
+     * the raw file would make «أسسُ احتسابِ العمولةِ وسقوفُها» absent from a file it is plainly in
+     * — the third-side-of-the-comparison defect `decision-index-fit.py` records about its own
+     * anchors, where a declared span carrying inner bold could never be found in a stripped body.
+     */
+    const plain = paper.replace(/[*`]/g, '');
+    for (const [code, name] of Object.entries(LEGAL_VALUE_NAME_AR)) {
+      expect(
+        plain.includes(name),
+        `${code}'s Arabic name is not in decision 123's paper — it was composed rather than ` +
+          `sliced, or her paper was reworded: ${name}`,
+      ).toBe(true);
+    }
+    // And the map is not empty, or the loop above proved nothing.
+    expect(Object.keys(LEGAL_VALUE_NAME_AR).length).toBeGreaterThanOrEqual(7);
+  });
+
+  it('⛔ and «رأسُ المال» is NOT used, because one name over five codes is five facts under one label', () => {
+    /*
+     * Decision 123's reading table names م(٤/أ) «رأسُ المال», and five of our codes come from that
+     * one article — three floors and two branch ceilings. Using it per code would put five
+     * different figures under one heading on a screen whose entire job is to let an operator pick
+     * the row they mean, which is decision 153 ruling 1's defect with the multiplicity reversed.
+     *
+     * ⟶ ASSERTED IN THE NEGATIVE, deliberately: this is the one judgement in the file that a
+     *   future reader is most likely to «fix» by adding the obvious name.
+     */
+    const capitalCodes = [
+      'CAPITAL_MIN_JOD_BAND_1',
+      'CAPITAL_MAX_BRANCHES_BAND_1',
+      'CAPITAL_MIN_JOD_BAND_2',
+      'CAPITAL_MAX_BRANCHES_BAND_2',
+      'CAPITAL_MIN_JOD_BAND_3',
+    ];
+    for (const code of capitalCodes) {
+      expect(LEGAL_VALUE_NAME_AR[code]).toBeUndefined();
+      expect(ARTICLE_IS_THE_NAME).toContain(code);
+    }
+  });
+
+  it('every code is in exactly one list — named, or article-identified', () => {
+    /*
+     * BOTH DIRECTIONS. A code in neither is a figure somebody shipped without deciding how it is
+     * identified, which would silently fall back to the article and look fine; a code in both is
+     * two answers to one question.
+     */
+    const named = new Set(Object.keys(LEGAL_VALUE_NAME_AR));
+    for (const code of ARTICLE_IS_THE_NAME) {
+      expect(
+        named.has(code),
+        `${code} is BOTH named and declared article-identified — two answers to one question`,
+      ).toBe(false);
+    }
+
+    /*
+     * AND THE UNION COVERS EVERY PROVIDER CODE THE CATALOGUE DECLARES. This is the assertion that
+     * makes the pair exhaustive rather than merely consistent: a fourteenth instrument figure
+     * added to the catalogue fails here until somebody decides whether she has named it.
+     */
+    const catalogue = read(CATALOGUE);
+    const codes = [...catalogue.matchAll(/code:\s*"([A-Z][A-Z0-9_]*)"/g)].map(
+      (m) => m[1],
+    );
+    expect(codes.length).toBeGreaterThanOrEqual(16);
+    const covered = new Set([...named, ...ARTICLE_IS_THE_NAME]);
+    const uncovered = codes.filter((c) => !covered.has(c));
+    expect(
+      uncovered,
+      'a legal-value code the catalogue declares is in neither list — decide whether the owner ' +
+        'has named it (LEGAL_VALUE_NAME_AR) or it is identified by its article (ARTICLE_IS_THE_NAME)',
+    ).toEqual([]);
+  });
+
+  it('🔴 the office/instrument split agrees with the catalogue, which is its one home', () => {
+    /*
+     * `legal-value.repository.ts`'s header states the constraint this test exists for: *«that is
+     * the catalogue's knowledge, and `packages/db` cannot be imported from here»*. So the api
+     * mirrors the set and this reads the catalogue as TEXT — the `email-gap-code.test.ts` and
+     * `domain-refusal-codes.test.ts` pattern.
+     *
+     * ⚠️ BOTH DIRECTIONS. A code the api thinks is the office's and the catalogue thinks is the
+     * instrument's would make `POST /legal-values/instrument` refuse a figure the provider is
+     * entitled to enter. The reverse would let the provider enter a figure every office expects
+     * to declare for itself, which makes `pickOneOwner` refuse every read of that code.
+     */
+    const catalogue = read(CATALOGUE);
+    /*
+     * Each catalogue entry is `{ code: "X", owner: "OFFICE" | "PROVIDER", ... }` with the owner
+     * two lines after the code. Matched as a PAIR rather than by two independent searches, because
+     * counting `owner: "OFFICE"` occurrences would agree on the number and say nothing about which
+     * codes they belong to.
+     */
+    const pairs = [
+      ...catalogue.matchAll(
+        /code:\s*"([A-Z][A-Z0-9_]*)",\s*\n\s*owner:\s*"(OFFICE|PROVIDER)"/g,
+      ),
+    ].map((m) => ({ code: m[1], owner: m[2] }));
+    expect(
+      pairs.length,
+      'the catalogue matcher found no code/owner pairs — it has stopped matching, not the ' +
+        'catalogue stopped declaring them',
+    ).toBeGreaterThanOrEqual(16);
+
+    const officeInCatalogue = pairs
+      .filter((p) => p.owner === 'OFFICE')
+      .map((p) => p.code)
+      .sort();
+    expect(officeInCatalogue.length).toBe(3);
+    expect([...OFFICE_OWNED_LEGAL_VALUE_CODES].sort()).toEqual(
+      officeInCatalogue,
+    );
+  });
+
+  it('⛔ falls back to the ARTICLE and never to the code or the English name', () => {
+    /*
+     * `MIN_INSURERS_PER_REQUEST` on a broker's screen is the defect decision 182's own rule names
+     * («Never show an internal id or a permission code»), and Latin text in an Arabic column is
+     * decision 160 ruling 2's. The article is what the instrument itself calls the figure.
+     */
+    expect(legalValueNameAr('MIN_INSURERS_PER_REQUEST', 'art. 15/d')).toBe(
+      'art. 15/d',
+    );
+    // A named code ignores the article and takes her words.
+    expect(legalValueNameAr('FORMER_AGENT_BAR_DAYS', 'art. 22/m')).toBe(
+      'حظرُ وكيلِ التأمينِ السابق',
+    );
+    /*
+     * AND THE LAST RESORT IS THE CODE, which is reachable only for an OFFICE row citing nothing
+     * but its own reference. A poor answer beats a blank cell on a screen an operator acts from —
+     * the same call `permissionNameAr`'s final fallback makes, and for the same reason.
+     */
+    expect(legalValueNameAr('SOMETHING_NOBODY_DECLARED', null)).toBe(
+      'SOMETHING_NOBODY_DECLARED',
+    );
+  });
+});

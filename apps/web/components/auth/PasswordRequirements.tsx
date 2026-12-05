@@ -27,8 +27,13 @@ import type { TranslationKey } from '../../lib/i18n/translations';
 const RULE_LABEL_KEY: Record<PasswordRuleId, TranslationKey> = {
   minLength: 'pwRuleMinLength',
   maxBytes: 'pwRuleMaxBytes',
-  lowercase: 'pwRuleLowercase',
-  uppercase: 'pwRuleUppercase',
+  /*
+   * 🔴 OWNER DECISION 146 RULING 3 — one rule where there were two, and `tsc` named this map as
+   * the one place that had to decide what it now says. That is why `PasswordRuleId` dropped the
+   * two members rather than keeping them as dead ones: a dead member would have left this screen
+   * telling somebody typing Arabic that they need an uppercase letter.
+   */
+  letterCase: 'pwRuleLetterCase',
   digit: 'pwRuleDigit',
   symbol: 'pwRuleSymbol',
 };

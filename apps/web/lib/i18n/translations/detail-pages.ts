@@ -44,9 +44,9 @@ export const DETAIL_PAGES = {
     cbjApprovalDateLabel: 'تاريخ الموافقة:',
     cbjApprovalDateUnrecorded: 'غير مسجَّل',
     cbjApprovalTypes: 'أنواع التأمين المعتمدة:',
-    cbjApprovalNoTypes: 'لا يوجد — لم يُسجَّل أي فرع بعد',
-    cbjApprovalNoBranches: 'لم تُسجَّل فروع لهذه الموافقة بعد.',
-    cbjApprovalAddBranchLabel: 'إضافة فرع',
+    cbjApprovalNoTypes: 'لا يوجد — لم يُسجَّل أي فرع تأمين بعد',
+    cbjApprovalNoBranches: 'لم تُسجَّل فروع تأمين لهذه الموافقة بعد.',
+    cbjApprovalAddBranchLabel: 'إضافة فرع تأمين',
     cbjApprovalAddBranch: 'إضافة',
     cbjApprovalRemoveBranch: 'إزالة',
     cbjApprovalSave: 'حفظ الموافقة',
@@ -169,7 +169,7 @@ export const DETAIL_PAGES = {
     xsRefusalAct: 'عرض فرص البيع المتبادل',
     xsDetectRefusalAct: 'تشغيل فحص البيع المتبادل',
     xsNoOpportunities:
-      'لا توجد فرص بيع متبادل لهذا العميل. يرصد الفحص الليلي فجوة عندما يملك العميل وثيقة سارية وتنقصه أحد الفروع المرجعية.',
+      'لا توجد فرص بيع متبادل لهذا العميل. يرصد الفحص الليلي فجوة عندما يملك العميل وثيقة سارية وتنقصه أحد فروع التأمين المرجعية.',
     xsConfirmDismiss: 'تأكيد التجاهل',
     xsWhyNotPursued: 'لماذا لا تجري متابعة هذه الفجوة؟',
     xsdFlagged: 'تاريخ الرصد',
@@ -217,7 +217,7 @@ export const DETAIL_PAGES = {
     iprogdReassemblyNote:
       'ستُسنِد إعادة التجميع مبالغ التأمين لفرعَي التأمين على الممتلكات ضد جميع الأخطار وتوقف الأعمال من هذه الأرقام.',
     iprogdLines: 'فروع البرنامج',
-    iprogdNoLines: 'لا توجد فروع.',
+    iprogdNoLines: 'لا توجد فروع تأمين.',
     iprogdColLine: 'فرع التأمين',
     iprogdColSiBasis: 'أساس مبلغ التأمين (دينار أردني)',
     iprogdNotFound:
@@ -242,7 +242,7 @@ export const DETAIL_PAGES = {
     iprogdToMarketButton: 'الطرح في السوق',
     iprogdReopenError: 'تعذّرت إعادة الفتح — حاول مرة أخرى.',
     iprognIntro:
-      'يُهيَّأ فرعا التأمين على الممتلكات ضد جميع الأخطار وتوقّف الأعمال بمبلغ التأمين المشتق من مسح المخاطر؛ أما أساس بقية الفروع فيُحدَّد لاحقاً في مرحلة عروض الأسعار.',
+      'يُهيَّأ فرعا التأمين على الممتلكات ضد جميع الأخطار وتوقّف الأعمال بمبلغ التأمين المشتق من مسح المخاطر؛ أما أساس بقية فروع التأمين فيُحدَّد لاحقاً في مرحلة عروض الأسعار.',
     iprognHeading: 'تجميع برنامج تأمين',
     iprognRefusalAct: 'تجميع برنامج تأمين',
     iprognCoverageLines: 'فروع التغطية المراد تجميعها',
@@ -375,7 +375,7 @@ export const DETAIL_PAGES = {
     nadGapNotePlaceholder:
       'مثال: لا توجد تغطية للأمن السيبراني — العميل يحتفظ ببيانات البطاقات',
     nadAssembleProgramButton: 'تجميع برنامج التأمين ←',
-    nadAwaitingManager: 'بانتظار المراجعة والاعتماد من مدير الفرع أو القسم.',
+    nadAwaitingManager: 'بانتظار المراجعة والاعتماد من مدير فرع المكتب أو القسم.',
     nadNoCoverageLines:
       'لا توجد فروع تغطية موصى بها بناءً على الإجابات الحالية.',
     nadReviewedBy: 'راجعه',

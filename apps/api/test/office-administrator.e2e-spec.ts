@@ -439,6 +439,41 @@ describe('every office has a route to user administration', () => {
          */
         'provider.organization.deactivate',
         /*
+         * 🔴 OWNER DECISION 135 — AND IT IS THE WIDEST-REACHING CODE ON THIS LIST, WHICH IS WORTH
+         * SAYING WHERE THE LIST'S WHOLE PURPOSE IS TO DEFEND A BOUNDARY.
+         *
+         * «المشغّل وحده يدخل الأرقام القانونية؛ صلاحية منصّة مخفية عن مصفوفة المكاتب.»
+         *
+         * ⚠️ IT REACHES EVERY TENANT AT ONCE, where the two invitation codes above reach ONE.
+         * `LegalValue.organizationId IS NULL` is a row that belongs to no office and that every
+         * office reads — so a figure typed here becomes the law each of them computes with. That
+         * is not a tenant-reaching code; it is a tenant-INDEPENDENT one, and this list has not
+         * held such a thing before.
+         *
+         * ⛔ AND THE GRANT IS NOT WHAT KEEPS IT THE OPERATOR'S, which is the same argument the
+         * entry above makes and here it is enforced one layer lower — in the DATABASE, by
+         * `20270102110000_legal_value_provider_write_by_caller_type`.
+         *
+         * ⚠️ AND THAT LAYER IS NOT PROVEN HERE, WHICH `check:rls-proof-shape` INSISTED ON SAYING.
+         * An earlier version of this comment told its reader that an office session naming a
+         * provider row is refused by Postgres — and this spec asserts nothing of the kind: it pins
+         * a permission SET over HTTP, and that gate's own header records why an HTTP assertion
+         * cannot prove a policy («`tenantScopeExtension` adds `organizationId` to the query before
+         * it reaches the database, so the database never gets the chance to refuse»; measured,
+         * replacing a policy with `USING (true)` left a 10/10 spec at 10/10).
+         *
+         * ⟶ So the claim lives where its proof lives: that migration's own `DO` block attempts the
+         *   write as `ibms_app` from an office session and from the provider's. ⛔ Declaring this
+         *   file in the gate's exemption list would have been the wrong repair — the gate asks for
+         *   the PROSE to stop claiming what the file does not show, and the prose was the thing
+         *   that was wrong.
+         *
+         * ⚠️ AND THE CORRECTION SHARES THIS ONE CODE (her item 5, «لا شخص ثانٍ يعتمد») — whoever
+         * may enter a figure may repair the one they mistyped, which is deliberate: splitting them
+         * would mean the person who made the mistake needs somebody else to fix it.
+         */
+        'provider.legal-value.declare',
+        /*
          * DECISION 25, BATCH 5 — THE PROVIDER'S OWN MAILBOX, and this pin caught the change by name
          * exactly as it caught item (f)'s omission.
          *

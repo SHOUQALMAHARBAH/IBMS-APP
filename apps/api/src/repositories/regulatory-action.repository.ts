@@ -10,6 +10,21 @@ export type RegulatoryActionWithScope = RegulatoryAction & {
   scopeLines: {
     insuranceLineId: string | null;
     officeInsuranceLineId: string | null;
+    /*
+     * 🔴 THE BRANCH'S OWN NAMES, IN THE SAME READ — owner decision 173 row 19 needs «{الفرع}».
+     *
+     * ⚠️ WIDENED HERE RATHER THAN FETCHED SEPARATELY, which is this file's own argument one
+     * paragraph down applied to a second fact: *«a scope line fetched separately would be a second
+     * read that could disagree with the first»*. A name resolved in a later query could name a
+     * branch the fold did not block, and the screen would print a suspension against the wrong
+     * line of business.
+     *
+     * NULLABLE because exactly one of the two relations is set per row — the
+     * `_exactly_one_line` CHECK — so every scope line has exactly one name pair and the service
+     * takes whichever is present.
+     */
+    insuranceLine: { nameAr: string; nameEn: string } | null;
+    officeInsuranceLine: { nameAr: string; nameEn: string } | null;
   }[];
 };
 
@@ -64,7 +79,14 @@ export class RegulatoryActionRepository {
        */
       include: {
         scopeLines: {
-          select: { insuranceLineId: true, officeInsuranceLineId: true },
+          select: {
+            insuranceLineId: true,
+            officeInsuranceLineId: true,
+            // The names, for decision 173 row 19. See the type's own comment for why they are in
+            // THIS read and not a later one.
+            insuranceLine: { select: { nameAr: true, nameEn: true } },
+            officeInsuranceLine: { select: { nameAr: true, nameEn: true } },
+          },
         },
       },
       /*

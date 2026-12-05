@@ -15,6 +15,14 @@ import { ApiError } from '../../lib/auth/api-client';
 import { hasPermission } from '../../lib/auth/permissions';
 import { permissionRefusal } from '../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import {
+  getConsentText,
+  type ConsentTextView,
+} from '../../lib/pdpl/consent-text-api';
+import {
+  ConsentChannelChoice,
+  ConsentTextShown,
+} from '../compliance/ConsentCapture';
 
 // Part D §5.1 — the shared, reusable consent-capture control mounted at each
 // of the backlog's named touchpoints that already has an existing customer-
@@ -30,7 +38,6 @@ interface Props {
    * `createConsentRecord`, so a loose prop here is a loose write. */
   purpose: ConsentPurpose;
   label: string;
-  defaultConsentTextVersion: string;
   customerId?: string;
   insuredPersonId?: string;
 }
@@ -38,7 +45,6 @@ interface Props {
 export function ConsentCaptureWidget({
   purpose,
   label,
-  defaultConsentTextVersion,
   customerId,
   insuredPersonId,
 }: Props) {
@@ -52,9 +58,41 @@ export function ConsentCaptureWidget({
   );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [consentTextVersion, setConsentTextVersion] = useState(
-    defaultConsentTextVersion,
-  );
+  /*
+   * 🔴 OWNER DECISION 189 RULING 1 — THE TYPED VERSION INPUT IS GONE FROM THE TOUCHPOINT WIDGET
+   * TOO, AND THIS IS THE SURFACE THAT MATTERS MOST.
+   *
+   * MEASURED: this widget renders on SIX screens — `/customers/[id]`, `/opportunities/[id]`,
+   * `/rfqs/[id]`, `/needs-assessments/[id]`, `/cross-sell/[id]` and `/up-sell/[id]` — which is
+   * where consent is actually taken, while `/consent` is the register. So the version a real
+   * customer's consent pointed at was a text box pre-filled with a `defaultConsentTextVersion`
+   * prop, and an officer pressing «grant» accepted whatever it already said.
+   *
+   * ⟶ Her ruling: «لا كتابة يدوية لرقم الإصدار». The office's published text is READ and SHOWN,
+   *   and the server resolves the version again at capture.
+   */
+  const [consentText, setConsentText] = useState<ConsentTextView | null>(null);
+  /** Her row 27. ⛔ `null` until pressed — there is no safe default channel. */
+  const [channel, setChannel] = useState<string | null>(null);
+
+  /*
+   * The office's own published consent text. ⚠️ A SEPARATE read from the record's, because a
+   * missing text is not an error — it is the state every office starts in, and her row 28 words it.
+   */
+  const loadText = useCallback(async () => {
+    try {
+      setConsentText(await getConsentText());
+    } catch {
+      /*
+       * ⛔ SWALLOWED DELIBERATELY, and this is the one place in this build where that is right: a
+       * failed text read leaves `consentText` null, which renders the «no text» branch and leaves
+       * the capture controls inert — the same outcome as an office that has published none, and the
+       * safe one. A visible error here would put a second failure message on six existing screens
+       * for a widget that is a SECTION of each.
+       */
+      setConsentText(null);
+    }
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -79,8 +117,19 @@ export function ConsentCaptureWidget({
     if (!canManage) return;
     void (async () => {
       await load();
+      /*
+       * 🔴 OWNER DECISION 189 — and this call was MISSING for one commit, which `customers.spec.ts`
+       * caught by timing out on a channel control that never rendered.
+       *
+       * `loadText` was defined and never invoked: my edit to this effect targeted a shape the file
+       * does not have (`void load();` on its own line rather than inside an async IIFE), so the
+       * replacement silently matched nothing. ⚠️ `tsc` was happy — an unused `useCallback` is a
+       * valid expression — and the symptom was a capture surface permanently in its «no published
+       * text» state, which is indistinguishable from an office that really has none.
+       */
+      await loadText();
     })();
-  }, [canManage, load]);
+  }, [canManage, load, loadText]);
 
   async function capture(decision: 'grant' | 'decline') {
     setBusy(true);
@@ -91,7 +140,11 @@ export function ConsentCaptureWidget({
         insuredPersonId,
         purpose,
         granted: decision === 'grant',
-        consentTextVersion: consentTextVersion.trim(),
+        /*
+         * Her row 27. ⛔ Non-null by the time this runs: both controls are disabled until a channel
+         * is chosen, which is what makes «القناة بكبسة» a positive act rather than a default.
+         */
+        channel: channel ?? 'IN_PERSON',
       });
       await load();
     } catch (err) {
@@ -184,30 +237,34 @@ export function ConsentCaptureWidget({
                 ? t('consPreviouslyDeclined')
                 : t('consNoDecisionYet')}
           </p>
-          <label
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.2rem',
-              fontSize: '0.85rem',
-            }}
-          >{t('consTextVersionLabel')}<input
-              aria-label={t('consTextVersionRowAria', { label })}
-              value={consentTextVersion}
-              onChange={(e) => setConsentTextVersion(e.target.value)}
-            />
-          </label>
+          {/*
+            🔴 OWNER DECISION 189 + 173 §و — THE TEXT IS SHOWN, THE CHANNEL IS PRESSED, AND THERE
+            IS NOTHING TO TYPE.
+
+            ⛔ And with no published text this renders her row 28's sentence and both controls stay
+            inert — the api refuses too, which is the layer that holds for any other caller.
+          */}
+          {consentText?.inForce == null ? (
+            <p role="status" data-consent-no-text="">
+              {t('drConsentTextNotPublished')}
+            </p>
+          ) : (
+            <>
+              <ConsentTextShown text={consentText} />
+              <ConsentChannelChoice value={channel} onChange={setChannel} />
+            </>
+          )}
           <div style={{ display: 'flex', gap: '0.5rem' }}>
             <button
               type="button"
-              disabled={busy || !consentTextVersion.trim()}
+              disabled={busy || consentText?.inForce == null || channel === null}
               onClick={() => void capture('grant')}
             >
               {t('consGrant')}
             </button>
             <button
               type="button"
-              disabled={busy || !consentTextVersion.trim()}
+              disabled={busy || consentText?.inForce == null || channel === null}
               onClick={() => void capture('decline')}
             >
               {t('consDecline')}

@@ -8,6 +8,7 @@ import { PolicyModule } from '../policy/policy.module';
 import { RecommendationModule } from '../recommendation/recommendation.module';
 import { CustomerModule } from '../customer/customer.module';
 import { CommissionModule } from '../commission/commission.module';
+import { BranchStampService } from '../../common/branch-stamp.service';
 
 /** Process 22 — Endorsement Management (backlog Part C #22, Domain B).
  *
@@ -35,6 +36,21 @@ import { CommissionModule } from '../commission/commission.module';
     CommissionModule,
   ],
   controllers: [EndorsementController],
-  providers: [EndorsementService, EndorsementRepository],
+  providers: [
+    EndorsementService,
+    EndorsementRepository,
+    /*
+     * 🔴 OWNER DECISION 124 — the branch stamp's one implementation.
+     *
+     * ⚠️ PROVIDED IN EACH OF THE FOUR MODULES rather than exported from one, which is the shape
+     * this repository arrived at the hard way: a Nest import is not transitive and a `@Global()`
+     * module shares EXACTLY its exports (message 66 §11). `BranchStampService` takes only
+     * `PrismaService`, which `PrismaModule` is global for, so four instances of a stateless reader
+     * cost nothing — where a fifth module forgetting an import costs a RUNTIME DI failure `tsc`
+     * cannot see, and `module-graph-resolves.spec.ts` is what catches that twenty minutes earlier
+     * than the e2e would.
+     */
+    BranchStampService,
+  ],
 })
 export class EndorsementModule {}

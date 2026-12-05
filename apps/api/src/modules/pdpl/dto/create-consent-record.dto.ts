@@ -1,14 +1,12 @@
-import {
-  IsBoolean,
-  IsIn,
-  IsOptional,
-  IsString,
-  IsUUID,
-  MaxLength,
-  MinLength,
-} from 'class-validator';
+/*
+ * ⚠️ `IsString`, `MinLength` AND `MaxLength` ARE GONE WITH THE FIELD THEY VALIDATED — owner
+ * decision 189 removed `consentTextVersion` from this DTO, and it was the only string here with a
+ * length to police. CI step 7 named all three; ⛔ they are removed rather than kept against a
+ * future field, because an import list is a claim about what this DTO validates.
+ */
+import { IsBoolean, IsIn, IsOptional, IsUUID } from 'class-validator';
 import { Transform } from 'class-transformer';
-import { ConsentPurpose } from '@ibms/db';
+import { ConsentChannel, ConsentPurpose } from '@ibms/db';
 import { emptyStringToUndefined } from '../../../common/dto.util';
 
 /**
@@ -49,11 +47,37 @@ export class CreateConsentRecordDto {
   @IsBoolean()
   granted!: boolean;
 
-  /** The exact wording version presented at capture (`PRIV-FRM-04/05`'s
-   * consent-text versioning) — e.g. `"privacy-notice-v1.2"`. Not free text
-   * about the customer; a label identifying which approved text they saw. */
-  @IsString()
-  @MinLength(1)
-  @MaxLength(200)
-  consentTextVersion!: string;
+  /**
+   * 🔴 OWNER DECISION 189 RULING 2 — HOW THE CONSENT WAS TAKEN.
+   *
+   * «حضورياً» · «على الهاتف» · «بنموذج موقَّع» — her row 27's three, ratified by decision 154.
+   *
+   * REQUIRED, because her ruling 1 lists the channel among the five facts every consent records
+   * and there is no sensible default: guessing `IN_PERSON` for a telephone sale would put a false
+   * statement about how consent was obtained into the one record that exists to prove it.
+   *
+   * ⛔ AND `PHONE` CARRIES NOTHING ELSE — no recording, no file, no reference. Her ruling 2: «ما
+   * النا دخل تسجيل المكالمات عندهم هما ع اجهزتهم نظامنا ما اله دخل بالتسجيل».
+   */
+  @IsIn(Object.values(ConsentChannel))
+  channel!: string;
 }
+
+/*
+ * 🔴 AND `consentTextVersion` IS GONE FROM THIS DTO — OWNER DECISION 189 RULING 1.
+ *
+ * It was `@IsString() @MinLength(1) @MaxLength(200)` and its own comment described it as «a label
+ * identifying which approved text they saw» — which is what it was supposed to be, and in practice
+ * it was whatever the caller typed. Its spec fixtures say `consentTextVersion:
+ * 'privacy-notice-v1.2'`: a privacy-notice label on a consent record, because no consent text
+ * existed to point at.
+ *
+ * ⟶ Her ruling is «لا كتابة يدوية لرقم الإصدار», so the SERVICE resolves the office's published
+ *   version in force and writes both its id and its label. A caller cannot supply, override or
+ *   guess it.
+ *
+ * ⛔ REMOVED RATHER THAN LEFT AND IGNORED. A field a caller still sends and the server silently
+ * discards is worse than either: it reads as the thing that decides the version, and the next
+ * person to debug «the wrong version was recorded» would look here first and find a value that
+ * never mattered.
+ */

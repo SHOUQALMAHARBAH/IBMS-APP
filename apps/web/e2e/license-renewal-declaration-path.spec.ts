@@ -328,6 +328,19 @@ function complianceFixtures() {
       applicationDueBy: '2026-09-04T00:00:00.000Z',
       renewalFiled: true,
     },
+    /*
+     * 🔴 OWNER DECISION 173 ROWS 18-20 — on the wire since this message, so the fixture carries it.
+     *
+     * ⚠️ NOT NEEDED FOR THESE TESTS TO PASS: the screen guards nullishly, because an absent field
+     * reaching a property access throws and a throw there unmounts the whole shell (message 66
+     * §69). It is here so the body is FAITHFUL — a fixture that omits a shipped field is how the
+     * next `=== null` check gets written and looks fine.
+     *
+     * ⛔ EMPTY, and this office MAY NOT PRACTISE anyway (`status: 'EXPIRED'`), so the section does
+     * not render at all — the derivation reports no branches in that state by design, and the
+     * panel above already says the office may not practise.
+     */
+    suspensionState: { branches: [] },
   };
 
   return SERIES_AWAITING;

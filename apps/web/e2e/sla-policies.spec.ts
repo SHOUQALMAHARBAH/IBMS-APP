@@ -718,7 +718,21 @@ test("renders in Arabic with RTL direction", async ({ page }) => {
   ).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   // The distinction must survive translation — this is the claim that matters.
-  await expect(page.getByText("سياسة داخلية", { exact: true })).toBeVisible();
+  /*
+   * 🔴 CLOSURE B ITEM 5 — THIS ASSERTION PINNED THE SCREEN'S OWN UNRATIFIED COPY.
+   *
+   * It read «سياسة داخلية», which was in a hand-written map inside the page. The dictionary has
+   * carried `slapSourceInternalPolicy: 'داخلي'` since decision 153, and `ENUM_LABEL.SlaSourceType`
+   * points at it — so the screen and the register disagreed and the SCREEN was winning, with this
+   * test holding it in place.
+   *
+   * ⛔ THE ASSERTION IS CORRECTED, NOT DELETED, and the old expectation is kept here: a test named
+   * for a source label that pinned the wrong one is the record of how it survived.
+   *
+   *   was: «سياسة داخلية»  (the page's own map)
+   *   now: «داخلي»          (`slapSourceInternalPolicy`, ratified)
+   */
+  await expect(page.getByText("داخلي", { exact: true })).toBeVisible();
   // Scoped to the TABLE: the intro paragraph also explains what a
   // non-regulatory SLA means, so a page-wide match is ambiguous. The claim
   // being tested is that the ROW carries the disclaimer.

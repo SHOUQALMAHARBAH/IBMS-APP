@@ -63,6 +63,20 @@ export interface ConflictOfInterestDisclosure {
 }
 
 export interface Recommendation {
+  /**
+   * 🔴 OWNER DECISION 124 / 173 ROW 23 — «فرع المكتب عند الإصدار: {الاسم}».
+   *
+   * The branch this RECOMMENDATION was drafted from, by name. ⛔ Never the id.
+   *
+   * ⚠️ AND IT IS ON THE RECOMMENDATION, NOT ON `recommendedQuotation` — which is where the first
+   * version of this field landed, because the anchor it was inserted after sat inside the nested
+   * quotation shape. `tsc` caught it at the render site («Property 'issuedFromBranch' does not
+   * exist on type 'Recommendation'»), and it matters: a quotation comes from an INSURER, and
+   * stamping an insurer's quote with our branch would be a fact about the wrong party.
+   *
+   * ⚠️ NULL IS THE UNIVERSAL ANSWER TODAY — measured, 0 of 41 employees carry a branch.
+   */
+  issuedFromBranch: { name: string; nameAr: string | null } | null;
   id: string;
   opportunityId: string;
   customerId: string;

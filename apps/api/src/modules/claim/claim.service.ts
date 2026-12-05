@@ -205,6 +205,22 @@ export interface ClaimView {
    * `NOTIFIED` with no transition, so a claim that has never moved really has been in its stage
    * since it was created — where `updatedAt` moves on every unrelated edit and would make an
    * untouched claim look fresh.
+   *
+   * ## ⛔ AND THERE IS STILL NO «راكد» MARK BESIDE IT — OWNER DECISION 188 RULING 3, 2 ك١ 2026
+   *
+   * Message 66 shipped the figure and REPORTED the absence with its measurement: the office owns
+   * no claims follow-up threshold. `Claim.followUpAlertThresholdDays` is per-CLAIM, snapshotted at
+   * notification, and measures INSURER NON-RESPONSE from `REGISTERED` — a different question from
+   * time in the current stage. Her answer:
+   *
+   *     «علامة «راكد» على المطالبات تُسجَّل لمديول المطالبات: تحتاج حدّ متابعة للمطالبات يملكه
+   *      المكتب (مبدأ «المكتب يقرّر»، كما ١٦٧/١٥). لا يُخترَع رقم قبل ذلك»
+   *
+   * ⟶ SO THE DAY COUNT IS THE WHOLE OF IT HERE, and a mark is the claims module's work once an
+   *   office-owned threshold exists. ⛔ A later batch must not reach for
+   *   `followUpAlertThresholdDays` to fill the gap: her ruling names the missing thing as a
+   *   threshold THE OFFICE decides, and that column is neither the office's nor about this
+   *   question.
    */
   daysInStage: number;
   createdAt: Date;

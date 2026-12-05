@@ -52,7 +52,7 @@ export const PROVIDER = {
     regInsSubmit: 'تسجيل الشركة',
     regInsSubmitting: 'جارٍ التسجيل…',
     regInsSuccessHeading: 'تمّ تسجيل الشركة',
-    regInsSuccessLines: 'عدد الفروع المرخَّص بها: {count}',
+    regInsSuccessLines: 'عدد فروع التأمين المرخَّص بها: {count}',
     regInsSuccessCategories: 'أنواع التأمين المرخَّص بها: {types}',
     regInsRegisterAnother: 'تسجيل شركة أخرى',
     regInsAlreadyInDirectory:
@@ -175,6 +175,68 @@ export const PROVIDER = {
     regOfficeExpiryNotThreeYears:
       'تاريخ الانتهاء لا يطابق مدّة الثلاث سنوات التي تقتضيها م10/ب لتاريخ الإصدار المُدخَل. أُدرِج للاطّلاع ولم يُمنَع الحفظ.',
     regOfficeRegisterAnother: 'تسجيل مكتب آخر',
+    /*
+     * 🔴 OWNER DECISION 135's SCREEN — AND EVERY WORD BELOW IS HERS, from decision 173 rows 1-4.
+     *
+     * Row 1 is the title, row 2 is the five column headings, row 3 is the two buttons, and row 4
+     * is the mark a corrected row carries. `legal-value-strings.spec.ts` re-slices all nine from
+     * `docs/decision-173-closure-a-screens.md` at test time, so a reworded paper fails the build
+     * rather than leaving the screen quietly out of step.
+     *
+     * ⚠️ «الرقم» IS THE FIGURE, NOT A NAME, and that is the whole reason this screen needs no
+     * Arabic name per row: her columns are the figure and its ARTICLE, and her row 1 source line
+     * quotes `legal-value.read`'s own shipped description — «يقرأ الأرقام القانونية التي يحسب بها
+     * النظام، ومع كل رقم مادته وتاريخ العمل به». A legal value's identity, in her model, IS its
+     * article. See `legal-value-names.config.ts` for the measurement of the thirteen names.
+     */
+    legalValuesHeading: 'الأرقام القانونية',
+    legalValuesColFigure: 'الرقم',
+    legalValuesColArticle: 'المادة',
+    legalValuesColPage: 'الصفحة',
+    legalValuesColEffectiveFrom: 'تاريخ العمل به',
+    legalValuesColEffectiveTo: 'انتهى العمل به في',
+    legalValuesAdd: 'إضافة رقم جديد',
+    legalValuesCorrect: 'تصحيح',
+    legalValuesCorrectedMark: 'صُحِّح في {date}، صحّحه {name}',
+    /*
+     * AND THE REST OF THE SCREEN IS THE ENGINEER'S, recorded in
+     * `docs/arabic-written-by-engineer.md` under decision 180 ruling 1 and 4. Every one is a
+     * field label, a refusal act phrase or an empty state — none is a decided term, a legal
+     * article or customer-facing paper, which is where ruling 3 stops the amendment.
+     */
+    legalValuesRefusalAct: 'إدخال الأرقام القانونية',
+    legalValuesIntro:
+      'هذه هي الأرقام التي تنصّ عليها التعليمات، تُدخَل مرّة واحدة وتسري على كل المكاتب. الإضافة لا تُعدِّل: الرقم النافذ يُقفَل بتاريخ الجديد ويبقى في التاريخ، فتبقى كل حركة قديمة محسوبة بالرقم الذي كان نافذاً يومها.',
+    legalValuesEmpty: 'لا أرقام قانونية مُدخَلة بعد.',
+    legalValuesLoadError: 'تعذّر تحميل الأرقام القانونية — حاول مرة أخرى.',
+    legalValuesCode: 'رمز الرقم',
+    legalValuesName: 'اسم الرقم بالإنجليزية',
+    legalValuesKind: 'نوع الرقم',
+    legalValuesValue: 'القيمة',
+    legalValuesInstrument: 'الصكّ',
+    legalValuesNote: 'ملاحظة',
+    legalValuesSave: 'حفظ',
+    legalValuesCancel: 'إلغاء',
+    legalValuesCorrectHeading: 'تصحيح رقم أُدخل خطأً',
+    legalValuesCorrectIntro:
+      'القيمة الخطأ لا تُمحى: تبقى في التاريخ موسومةً بأنّها صُحِّحت، ومعها من صحّحها ومتى. والقيمة الصحيحة تأخذ مكانها من تاريخ العمل به نفسه.',
+    legalValuesInForce: 'نافذ',
+    legalValuesSuperseded: 'انتهى العمل به',
+    legalValuesCorrected: 'صُحِّح',
+    /*
+     * A FIGURE'S KIND, AS A WORD — never `String(kind)`, which is the defect message 65 §4
+     * shipped once: an enum value on a screen is an internal identifier, and the design system's
+     * content rules forbid it in as many words. All seven are the engineer's, registered in
+     * `docs/arabic-written-by-engineer.md`; each is the ordinary noun for the unit, and ⛔ none is
+     * a decided term — «دينار أردني» is taken from the ratified currency label (decision 146 §K).
+     */
+    legalValueKindMoney: 'مبلغ بالدينار الأردني',
+    legalValueKindCount: 'عدد',
+    legalValueKindDays: 'عدد أيام',
+    legalValueKindYears: 'عدد سنوات',
+    legalValueKindPercent: 'نسبة مئوية',
+    legalValueKindDate: 'تاريخ',
+    legalValueKindList: 'قائمة نصوص',
   },
   EN: {
     regInsRefusalAct: 'register an insurance company on the platform',
@@ -334,5 +396,42 @@ export const PROVIDER = {
     regOfficeExpiryNotThreeYears:
       'The expiry does not match the three-calendar-year term art. 10/b requires for the issue date entered. Shown for information; saving was not blocked.',
     regOfficeRegisterAnother: 'Register another office',
+    // OWNER DECISION 135's screen. The Arabic is hers (decision 173 rows 1-4); the English half
+    // is the engineer's, as everywhere — the ratified text is the Arabic.
+    legalValuesHeading: 'Figures the Instructions state',
+    legalValuesColFigure: 'Figure',
+    legalValuesColArticle: 'Article',
+    legalValuesColPage: 'Page',
+    legalValuesColEffectiveFrom: 'Applies from',
+    legalValuesColEffectiveTo: 'Stopped applying on',
+    legalValuesAdd: 'Add a new figure',
+    legalValuesCorrect: 'Correct',
+    legalValuesCorrectedMark: 'Corrected on {date} by {name}',
+    legalValuesRefusalAct: 'entering the figures the Instructions state',
+    legalValuesIntro:
+      'These are the figures Instructions No. 9 of 2026 itself states. They are entered once and apply to every office. Adding never edits: the figure in force is closed at the new one’s date and kept, so every past transaction still computes at the value in force on its own day.',
+    legalValuesEmpty: 'No figures have been entered yet.',
+    legalValuesLoadError: 'Could not load the figures — try again.',
+    legalValuesCode: 'Figure code',
+    legalValuesName: 'Figure name (English)',
+    legalValuesKind: 'Kind',
+    legalValuesValue: 'Value',
+    legalValuesInstrument: 'Instrument',
+    legalValuesNote: 'Note',
+    legalValuesSave: 'Save',
+    legalValuesCancel: 'Cancel',
+    legalValuesCorrectHeading: 'Correct a figure entered in error',
+    legalValuesCorrectIntro:
+      'The wrong figure is not erased: it stays in the history marked as corrected, with who corrected it and when. The right figure takes its place from the same date it was due to apply.',
+    legalValuesInForce: 'In force',
+    legalValuesSuperseded: 'No longer applies',
+    legalValuesCorrected: 'Corrected',
+    legalValueKindMoney: 'Amount in Jordanian dinars',
+    legalValueKindCount: 'Count',
+    legalValueKindDays: 'Number of days',
+    legalValueKindYears: 'Number of years',
+    legalValueKindPercent: 'Percentage',
+    legalValueKindDate: 'Date',
+    legalValueKindList: 'List of texts',
   },
 } as const;

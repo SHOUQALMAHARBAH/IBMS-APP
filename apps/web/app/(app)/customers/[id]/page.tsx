@@ -507,7 +507,6 @@ export default function CustomerProfilePage() {
             customerId={customer.id}
             purpose="KYC_AML"
             label={t('customerConsentLabel')}
-            defaultConsentTextVersion="kyc-notice-v1"
           />
           <PrivacyNoticeDisplay
             touchpoint="onboarding_kyc"

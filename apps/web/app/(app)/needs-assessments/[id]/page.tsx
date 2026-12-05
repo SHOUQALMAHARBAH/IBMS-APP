@@ -309,7 +309,6 @@ export default function NeedsAssessmentDetailPage() {
             customerId={assessment.customerId}
             purpose="UNDERWRITING"
             label={t('nadConsent')}
-            defaultConsentTextVersion="underwriting-notice-v1"
           />
           <PrivacyNoticeDisplay
             touchpoint="needs_risk_assessment"

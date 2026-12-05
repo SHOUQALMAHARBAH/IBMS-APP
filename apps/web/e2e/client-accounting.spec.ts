@@ -105,7 +105,20 @@ test("shows the ageing report worst-first with a totals row", async ({ page }) =
   // decision 55 already has serving three screens. Asserted as a PAIR so a revert fails: the
   // marker present AND the English run gone.
   await expect(
-    page.getByRole("cell", { name: "125d (past its deadline)" }),
+    /*
+     * 🔴 CLOSURE B ITEM 27 — THE BARE `d` WAS ENGLISH AND IS GONE.
+     *
+     * This spec runs in ENGLISH, so `secCfgUnitDays` renders «125 days» — and on an Arabic screen
+     * the same call renders «١٢٥ يوماً» through `translatePlural`, which selects between six CLDR
+     * forms. A `{n} يوم` template would have been wrong for most counts.
+     *
+     *   was: «125d (past its deadline)»  — one Latin letter standing for «day»
+     *   now: «125 days (past its deadline)»
+     *
+     * ⚠️ AND NO GATE REPORTED THE OLD ONE: `hardcoded-ui-english.py`'s template-literal pattern
+     * needs TWO words, and `d` is one letter. That file's own comment says so.
+     */
+    page.getByRole("cell", { name: "125 days (past its deadline)" }),
   ).toBeVisible();
   await expect(page.locator("tbody")).not.toContainText("125d overdue");
   await expect(

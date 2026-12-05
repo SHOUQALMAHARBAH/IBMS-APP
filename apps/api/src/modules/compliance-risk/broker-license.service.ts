@@ -66,6 +66,61 @@ export interface BrokerLicenseSeriesView {
    * fact running out, which is the defect the first half of this batch removed one layer up.
    */
   renewalNotice: RenewalNotice;
+  /**
+   * 🔴 OWNER DECISION 173 ROWS 18-20 — «حالة الإيقاف», THE OFFICE'S OWN VIEW OF A PARTIAL
+   * SUSPENSION.
+   *
+   * ## MEASURED FIRST, AND THE MEASUREMENT IS THE REASON THIS FIELD EXISTS
+   *
+   * `standing.blockedInsuranceBranches` has been derived since art. 21/b/5's table landed and is
+   * read by `LicenseGateService.assertMayPractise`, which REFUSES an act in a blocked branch. On
+   * 2 December 2026 it was rendered by **no screen in the product** — measured over all 112
+   * screens, `blockedInsuranceBranch*` appeared in `apps/web` zero times.
+   *
+   * ⟶ So a CBJ decision stopping an office in motor insurance blocked every motor issuance and
+   *   appeared nowhere a reader could see it. The office would meet it as a refusal on the next
+   *   quotation and have nothing to read that explained why.
+   *
+   * ## AND IT IS A SEPARATE FIELD FROM `standing`, WHICH IS NOT DUPLICATION
+   *
+   * `standing` is the PURE derivation — the exact value the gate decides on, with no database
+   * behind it. The branch NAMES are not derivable: they live in two catalogues and arrive with the
+   * acts. ⛔ So the names are NOT pushed into `DerivedLicenseStanding`, which would give a pure
+   * function a field only a repository can fill, and every fixture and double in the gate's tests
+   * would have to invent one.
+   *
+   * The `key` on each row is what joins the two, and
+   * `broker-license.service.spec.ts` asserts the two lists agree — so a screen cannot report a
+   * branch the gate permits.
+   */
+  suspensionState: SuspensionStateView;
+}
+
+/**
+ * «حالة الإيقاف» — what the office may not issue in today, named.
+ *
+ * ⛔ EMPTY ON ALMOST EVERY OFFICE, which is her row 20 («لا إيقاف على مكتبك.») and is the common
+ * case: measured on dev, `RegulatoryAction` holds 0 rows, so every office reads «no suspension».
+ * The screen must therefore say so in words rather than render an empty table, which is this
+ * product's four-state rule and also the difference between «nothing is stopped» and «I could not
+ * find out».
+ */
+export interface SuspensionStateView {
+  branches: BlockedBranchView[];
+}
+
+/** One stopped branch, as her row 19 prints it. */
+export interface BlockedBranchView {
+  /** `insuranceBranchKey`'s value. What joins this row to the gate's own list. */
+  key: string;
+  nameAr: string;
+  nameEn: string;
+  /** Her «منذ {التاريخ}» — the act's effective date, as a calendar day. */
+  since: string;
+  /** SUSPENSION or CANCELLATION. Her row 19 words the first; the second is reported, not worded. */
+  kind: 'SUSPENSION' | 'CANCELLATION';
+  /** The CBJ decision reference, so the screen cites rather than asserts. */
+  decisionRef: string;
 }
 
 /**
@@ -330,6 +385,14 @@ export class BrokerLicenseService {
     // derived at — two terms on one screen must not be judged against two figures any more than
     // against two clocks.
     const figures = await this.legalValues.licenceFigures(now);
+    /*
+     * 🔴 ONE CALL FOR BOTH — owner decision 173 rows 18-20.
+     *
+     * `standing()` and a second read for the branch names would read the acts at two instants; the
+     * gate's own `standingAndSuspensionState` answers both from one. See its header.
+     */
+    const { standing, branches } =
+      await this.licenseGate.standingAndSuspensionState(now);
     return {
       current: current ? deriveBrokerLicenseView(current, now, figures) : null,
       terms: terms.map((t) => deriveBrokerLicenseView(t, now, figures)),
@@ -341,7 +404,7 @@ export class BrokerLicenseService {
        * live-derived boolean, on the same row. Now the screen shows the six-state derivation that
        * the GATE enforces, so what a reader sees and what the system refuses are the same answer.
        */
-      standing: await this.licenseGate.standing(now),
+      standing,
       /*
        * DERIVED FROM THE SAME `current` the gate decides on — `pickCurrentTerm`, the latest expiry.
        * Warning about the term covering today would tell a renewed office that its licence is
@@ -351,6 +414,21 @@ export class BrokerLicenseService {
        * stage, because a filing is not a decision and what lifts the block is the new term being
        * recorded with its certificate.
        */
+      /*
+       * «حالة الإيقاف» — her rows 18-20. The DATE is rendered as a calendar day because the column
+       * is `@db.Date`: an ISO instant would print a midnight that the regulator's letter does not
+       * carry, and would shift by a day for a reader west of Greenwich.
+       */
+      suspensionState: {
+        branches: branches.map((b) => ({
+          key: b.key,
+          nameAr: b.nameAr,
+          nameEn: b.nameEn,
+          since: b.since.toISOString().slice(0, 10),
+          kind: b.kind,
+          decisionRef: b.decisionRef,
+        })),
+      },
       renewalNotice: deriveRenewalNotice(current, now, figures),
     };
   }

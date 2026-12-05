@@ -60,6 +60,8 @@ export const NAV = {
     navRetention: 'الاحتفاظ بالعملاء',
     navSlaDashboard: 'لوحة اتفاقيات مستوى الخدمة',
     navConsent: 'الموافقات',
+    // 🔴 Owner decision 189 — the office's own consent text. Engineer Arabic, registered.
+    navConsentText: 'نصّ الموافقة',
     navDsr: 'طلبات أصحاب البيانات',
     navRetentionDisposal: 'الاحتفاظ والإتلاف',
     navCrossBorderTransfer: 'النقل عبر الحدود',
@@ -109,12 +111,22 @@ export const NAV = {
     navCustomerImport: 'استيراد العملاء',
     navEmailIntegration: 'بريد المكتب',
     navProviderOffices: 'مكاتب المنصّة',
+    /*
+     * OWNER DECISION 135's screen, and the label is HER screen title — decision 173 row 1,
+     * «الأرقام القانونية», sliced rather than re-worded. A nav entry whose words differ from the
+     * heading it leads to is two names for one screen.
+     */
+    navProviderLegalValues: 'الأرقام القانونية',
+    /* And decision 138's, from decision 173 row 7. */
+    navOfficeLegalValues: 'أرقام يقرّرها مكتبك',
+    /* OWNER DECISION 126 element 8, label from decision 173 row 13 — her screen title, sliced. */
+    navDeclaredActs: 'دفتر الإقرارات',
     navCompanyRecord: 'سجلّ شركتنا',
     navProviderRegisterOffice: 'تسجيل مكتب وساطة',
     navProviderRegisterInsurer: 'تسجيل شركة تأمين',
     navRoleAdmin: 'الأدوار والصلاحيات',
     navDutySegregation: 'الفصل بين المهام',
-    navOrgUnits: 'الأقسام والفروع',
+    navOrgUnits: 'أقسام المكتب وفروعه',
     navInsuranceLines: 'فروع التأمين',
     navSecurity: 'الأمان',
     navGroupNewBusiness: 'الأعمال الجديدة',
@@ -173,6 +185,26 @@ export const NAV = {
      * the three kinds one code moves (her ruling 2) without claiming any of them.
      */
     notifOwnerTransferReceived: 'سجلات نُقِلَت إليك',
+    /*
+     * 🔴 OWNER DECISION 135 — and ALL THREE STRINGS BELOW ARE HERS, from decision 173.
+     *
+     * The label is sliced from row 5's own opening clause, «تغيّر رقم في التعليمات» — so the bell's
+     * word for this source is the first four words of the sentence it expands into, which is why
+     * the two cannot drift. And rows 5 and 6 are copied WHOLE, with only her own bracketed slots
+     * becoming placeholders, exactly as `notifNewPermissionSentence` treats decision 133's.
+     *
+     * ⛔ TWO SENTENCES AND NOT ONE WITH AN OPTIONAL CLAUSE, because she wrote two: row 5 is a
+     * figure that CHANGED (it names what it replaced) and row 6 is a figure that was CORRECTED
+     * (it does not, because the wrong one was never the law). Collapsing them would make the
+     * product assert «بدل {القديم}» about a figure nobody ever owed.
+     *
+     * `legal-value-strings.spec.ts` re-slices all three from `docs/decision-173-*.md` at test time.
+     */
+    notifLegalValueChanged: 'تغيّر رقم في التعليمات',
+    notifLegalValueChangedSentence:
+      'تغيّر رقم في التعليمات: {name} صار {newValue} بدل {oldValue}، ويُعمَل به من {date} (المادة {article}، صفحة {page}).',
+    notifLegalValueCorrectedSentence:
+      'صُحِّح رقم في التعليمات: {name} صار {value}، ويُعمَل به من {date}.',
     // OWNER DECISION 131, wording ratified in OWNER DECISION 133. Sliced from her own table
     // in docs/decision-133-strings-ratified.md; only her three bracketed SLOTS became
     // placeholders. `article-15-d.strings.spec.ts` re-slices and compares byte for byte.
@@ -250,6 +282,7 @@ export const NAV = {
     navRetention: 'Customer retention',
     navSlaDashboard: 'SLA dashboard',
     navConsent: 'Consent',
+    navConsentText: 'Consent text',
     navDsr: 'Data Subject Requests',
     navRetentionDisposal: 'Retention & Disposal',
     navCrossBorderTransfer: 'Cross-Border Transfer',
@@ -300,6 +333,9 @@ export const NAV = {
     navCustomerImport: 'Customer import',
     navEmailIntegration: 'Office mailbox',
     navProviderOffices: 'Platform offices',
+    navProviderLegalValues: 'Figures the Instructions state',
+    navOfficeLegalValues: 'Figures your office decides',
+    navDeclaredActs: 'Register of declarations',
     navCompanyRecord: 'Our company record',
     navProviderRegisterOffice: 'Register a brokerage office',
     navProviderRegisterInsurer: 'Register an insurance company',
@@ -340,6 +376,15 @@ export const NAV = {
     notifRecommendationAwaitingDisclosure:
       'Recommendations held for a conflict-of-interest disclosure',
     notifOwnerTransferReceived: 'Records transferred to you',
+    /*
+     * OWNER DECISION 135's notification. The Arabic is hers (decision 173 rows 5 and 6); this
+     * mirrors it, and the English half is the engineer's — the ratified text is the Arabic.
+     */
+    notifLegalValueChanged: 'A figure in the Instructions has changed',
+    notifLegalValueChangedSentence:
+      'A figure in the Instructions has changed: {name} is now {newValue} instead of {oldValue}, applying from {date} (art. {article}, page {page}).',
+    notifLegalValueCorrectedSentence:
+      'A figure in the Instructions has been corrected: {name} is now {value}, applying from {date}.',
     /*
      * OWNER DECISION 131's notification. The Arabic is hers (decision 133); this mirrors it.
      *

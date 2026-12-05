@@ -19,6 +19,7 @@ import { ClientDecisionModule } from '../client-decision/client-decision.module'
 import { CustomerModule } from '../customer/customer.module';
 import { DocumentGenerationModule } from '../document-generation/document-generation.module';
 import { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
+import { BranchStampService } from '../../common/branch-stamp.service';
 
 /** Process 18-19 — Policy Placement & Issuance + Process 20 — Policy Checking
  * + Process 21 — Policy Delivery (backlog Part C #18-21, Domain B).
@@ -72,6 +73,18 @@ import { InsuranceLineRepository } from '../../repositories/insurance-line.repos
   ],
   controllers: [PolicyController],
   providers: [
+    /*
+     * 🔴 OWNER DECISION 124 — the branch stamp's one implementation.
+     *
+     * ⚠️ PROVIDED IN EACH OF THE FOUR MODULES rather than exported from one, which is the shape
+     * this repository arrived at the hard way: a Nest import is not transitive and a `@Global()`
+     * module shares EXACTLY its exports (message 66 §11). `BranchStampService` takes only
+     * `PrismaService`, which `PrismaModule` is global for, so four instances of a stateless reader
+     * cost nothing — where a fifth module forgetting an import costs a RUNTIME DI failure `tsc`
+     * cannot see, and `module-graph-resolves.spec.ts` is what catches that twenty minutes earlier
+     * than the e2e would.
+     */
+    BranchStampService,
     // Module 0 item (h). A missing provider is a RUNTIME DI failure TypeScript cannot
     // see — item (e) shipped exactly that and only an e2e found it — so this lands in the
     // SAME commit as the constructor dependency rather than after a 500.

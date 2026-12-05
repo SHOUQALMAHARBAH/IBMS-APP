@@ -135,7 +135,7 @@ function standing(
     mayPractise: false,
     standingActDecisionRef: null,
     deemedCancelledUnderArticle14C: false,
-    blockedInsuranceBranchKeys: [],
+    blockedInsuranceBranches: [],
     renewalUnderStudy: { state: 'NOT_PAST_EXPIRY' as const },
     ...over,
   };
@@ -350,7 +350,7 @@ describe('what is NOT gated, declared', () => {
     expect(LICENCE_UNGATED_ACTS.join(' | ')).toMatch(/cancellation/i);
   });
 
-  it('the gate exposes exactly two PUBLIC methods, so a caller cannot ask it a third question', () => {
+  it('the gate exposes exactly three PUBLIC methods, so a caller cannot ask it a fourth question', () => {
     /*
      * 🔴 WIDENED BY OWNER DECISION 128, AND THE CLAIM IS NARROWED TO WHAT IS ACTUALLY TRUE.
      *
@@ -362,6 +362,22 @@ describe('what is NOT gated, declared', () => {
      * ⚠️ TypeScript's `private` is ERASED AT RUNTIME, so `getOwnPropertyNames` sees it and this
      * assertion cannot be left as it was. The claim that matters is about the PUBLIC surface, and
      * the source is where that is decided — so the source is what is read.
+     *
+     * 🔴 WIDENED AGAIN BY OWNER DECISION 173 ROWS 18-20, AND THIS GUARD REFUSED THE WORK BY NAME,
+     * WHICH IS IT WORKING. `standingAndSuspensionState` is the third public question and it is a
+     * DIFFERENT question from `standing`: it answers «which branches are stopped, and what are they
+     * called», which needs the repository and cannot come from the pure derivation.
+     *
+     * ⛔ AND IT IS A THIRD METHOD RATHER THAN A WIDENING OF `standing()`, deliberately.
+     * `standing()` is on the hot path — every placement, every issuance — and returns the exact
+     * value the gate decides on. Adding branch names to it would make every caller that only needs
+     * a yes/no pay for two catalogue joins, and would put a field on `DerivedLicenseStanding` that
+     * only a database can fill, which is what keeps that type shareable with the provider
+     * dashboard that must never learn an office's row ids.
+     *
+     * ⚠️ AND THE NUMBER IN THIS TEST'S OWN NAME IS CORRECTED RATHER THAN LEFT TO ROT — it said
+     * «exactly two» while asserting three, and had since decision 128. A title that contradicts its
+     * body is a false record where a reader looks first.
      */
     const methods = Object.getOwnPropertyNames(
       LicenseGateService.prototype,
@@ -369,6 +385,7 @@ describe('what is NOT gated, declared', () => {
     expect(methods.sort()).toEqual([
       'assertMayPractise',
       'standing',
+      'standingAndSuspensionState',
       'standingWithTerm',
     ]);
 
@@ -381,7 +398,11 @@ describe('what is NOT gated, declared', () => {
       'standingWithTerm is no longer private, so the gate has a third PUBLIC question — which ' +
         'is the thing this test exists to refuse',
     ).toContain('private async standingWithTerm(');
-    for (const open of ['assertMayPractise', 'standing']) {
+    for (const open of [
+      'assertMayPractise',
+      'standing',
+      'standingAndSuspensionState',
+    ]) {
       expect(source).not.toContain(`private async ${open}(`);
     }
   });

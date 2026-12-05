@@ -41,8 +41,31 @@ export function passwordByteLength(password: string): number {
  * these same predicates and looks the wording up in its own dictionary —
  * one set of RULES, two sets of words, and no second copy of the logic.
  */
+/**
+ * 🔴 OWNER DECISION 146 RULING 3 — `lowercase` AND `uppercase` ARE ONE RULE NOW, AND IT ACCEPTS AN
+ * ARABIC LETTER.
+ *
+ * Her ruling: «حرف كبير وحرف صغير، أو حرف عربي واحد على الأقل» — and it CORRECTS her own earlier
+ * decision of 4 November («أي حرف كبير أو صغير بأي أبجدية»), because that wording did not let a
+ * purely Arabic password through: **an Arabic letter has no case at all**, so a rule asking for
+ * «an upper or lower case letter in any alphabet» is unsatisfiable in Arabic.
+ *
+ * ⟶ ONE rule rather than two, because the two halves are now alternatives rather than both
+ *   required: a Latin password still needs BOTH cases, and an Arabic one needs a single letter.
+ *   Two separate rules cannot express an either/or — each would fail on its own for a password the
+ *   other accepts, and the reader would be shown a requirement they had already met.
+ *
+ * ⛔ `lowercase` AND `uppercase` ARE REMOVED FROM THIS UNION, which is a breaking type change made
+ * deliberately: every consumer that rendered one of those two ids has to decide what it now says,
+ * and `tsc` names each one. Leaving them as dead members would let a screen keep showing «Password
+ * must include an uppercase letter» to somebody typing Arabic.
+ */
 export type PasswordRuleId =
-  "minLength" | "maxBytes" | "lowercase" | "uppercase" | "digit" | "symbol";
+  | "minLength"
+  | "maxBytes"
+  | "letterCase"
+  | "digit"
+  | "symbol";
 
 export interface PasswordRule {
   id: PasswordRuleId;
@@ -67,14 +90,24 @@ export const PASSWORD_RULES: readonly PasswordRule[] = [
       `Password must be at most ${PASSWORD_MAX_BYTES} bytes (it is ${passwordByteLength(p)}); bcrypt ignores anything beyond that, so the extra characters would not protect the account`,
   },
   {
-    id: "lowercase",
-    satisfiedBy: (p) => /[a-z]/.test(p),
-    message: () => "Password must include a lowercase letter",
-  },
-  {
-    id: "uppercase",
-    satisfiedBy: (p) => /[A-Z]/.test(p),
-    message: () => "Password must include an uppercase letter",
+    /*
+     * 🔴 OWNER DECISION 146 RULING 3 — «حرف كبير وحرف صغير، أو حرف عربي واحد على الأقل».
+     *
+     * ⚠️ THE ARABIC RANGE IS THE ARABIC *LETTER* BLOCK AND NOT THE WHOLE SCRIPT BLOCK.
+     * U+0621–U+064A is alef through yeh; it deliberately excludes U+064B–U+065F (the diacritics)
+     * and U+0660–U+0669 (the Arabic-Indic DIGITS). A password of three fatHas would otherwise
+     * satisfy «an Arabic letter», and a password of Arabic-Indic digits would satisfy BOTH this
+     * rule and `digit` with no letter in it at all.
+     *
+     * ⚠️ AND U+0671–U+06D3 IS INCLUDED for the extended letters (alef wasla, the Persian/Urdu
+     * letters a Jordanian keyboard can still produce), on the same reasoning: they are letters.
+     */
+    id: "letterCase",
+    satisfiedBy: (p) =>
+      (/[a-z]/.test(p) && /[A-Z]/.test(p)) ||
+      /[ء-يٱ-ۓ]/.test(p),
+    message: () =>
+      "Password must include both an uppercase and a lowercase letter, or at least one Arabic letter",
   },
   {
     id: "digit",

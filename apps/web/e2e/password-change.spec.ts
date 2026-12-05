@@ -95,7 +95,19 @@ test("the requirements list tracks what has been typed, and gates the button", a
   // Rendered from PASSWORD_RULES in @ibms/db — the same module the API
   // validates with — so this cannot drift below what the server accepts.
   await expect(list.getByText("At least 12 characters")).toBeVisible();
-  await expect(list.getByRole("listitem")).toHaveCount(6);
+  /*
+   * 🔴 FIVE, AND IT WAS SIX UNTIL 3 DECEMBER 2026 — closure B item 2 (owner decision 146's
+   * ratified-strings annex) merged the separate `lowercase` and `uppercase` rules into ONE
+   * `letterCase` rule that an Arabic letter satisfies, because an Arabic letter has no case and
+   * the old pair was unsatisfiable in Arabic. Measured: `PASSWORD_RULES` declares
+   * `minLength`, `maxBytes`, `letterCase`, `digit`, `symbol`.
+   *
+   * ⚠️ CI step 26 found this, and the reason it was not found here is worth more than the fix:
+   * that build swept the api and db suites for the two removed rule IDS and this spec names
+   * neither — it pins the COUNT. A figure in a file named after something else, for the third
+   * recorded time in this branch.
+   */
+  await expect(list.getByRole("listitem")).toHaveCount(5);
 
   // A password missing only the symbol still leaves the button disabled.
   await page.getByLabel("New password").fill("Str0ngPassphrase");

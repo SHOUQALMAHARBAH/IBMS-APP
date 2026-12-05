@@ -31,6 +31,12 @@ export const NOTIFICATION_KINDS = [
    * source in the bell that is an EVENT rather than a standing state, which is why it needs
    * `POST /owner-transfers/acknowledge` to clear: see `notification.service.ts`. */
   'owner_transfer_received',
+  /* 🔴 OWNER DECISION 135 — a figure the Instructions themselves state has changed, and this
+   * office has not been told. The SECOND event source, so it clears through
+   * `POST /legal-values/instrument/acknowledge` rather than by the work being done — and unlike
+   * the transfer above, that route is GATED, because the notice belongs to the OFFICE rather than
+   * to one reader. See the controller. */
+  'legal_value_changed',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -64,6 +70,50 @@ export interface NotificationItem {
    * customer data, so this does not reach the privacy choice described above.
    */
   newPermissions?: readonly NewPermissionNotice[];
+  /**
+   * 🔴 OWNER DECISION 135 — present only on `legal_value_changed`, the SECOND item that carries
+   * more than a number, and for the same reason as the first.
+   *
+   * Her ratified sentences have slots. Row 5: «تغيّر رقم في التعليمات: {اسم الرقم} صار {الجديد}
+   * بدل {القديم}، ويُعمَل به من {التاريخ} (المادة {المادة}، صفحة {الصفحة}).» Row 6 is the
+   * correction's shorter form. A count alone would say a figure in the Instructions moved and not
+   * which, from what, to what, or when it starts applying.
+   *
+   * ⛔ NOT CUSTOMER DATA. An instrument's own figure, its article and its printed page are
+   * published law — the privacy choice this file's header describes is about a claim or a customer
+   * reaching a payload rendered on every page.
+   */
+  legalValueChanges?: readonly LegalValueChangeNotice[];
+}
+
+/**
+ * 🔴 ONE CHANGED INSTRUMENT FIGURE — OWNER DECISION 135, as the api describes it.
+ *
+ * ⚠️ `nameAr` IS THE ONE ARABIC STRING THE api SENDS IN THIS WHOLE PAYLOAD, and it is not a
+ * breach of the «the api never sends a sentence» rule: it is either a span of a ratified decision
+ * paper or the ARTICLE REFERENCE, resolved by the api's own `legalValueNameAr`, whose header
+ * carries the measurement of which of the thirteen figures have an Arabic name at all (five do,
+ * one of those covers five codes, and four have none).
+ *
+ * ⟶ SO IT CANNOT BE RESOLVED HERE. The web has no copy of the legal-value catalogue and no way to
+ *   know which article a code cites; `legal-value.read` holds zero grants, so there is not even a
+ *   screen to read one from. This is the `NewPermissionNotice.routes` case one step further: when
+ *   the honest answer is a reference the api already holds, sending it beats inventing a word.
+ */
+export interface LegalValueChangeNotice {
+  code: string;
+  nameAr: string;
+  /** The figure now in force, as a STRING. A JOD amount is never a JS number in this codebase. */
+  value: string | null;
+  /** What it replaced — `null` for a figure that is NEW rather than changed, which is why her
+   *  rows 5 and 6 are two sentences and not one with an optional clause. */
+  previousValue: string | null;
+  /** `YYYY-MM-DD`. A calendar day: a figure starts applying on a day, not at an instant. */
+  effectiveFrom: string;
+  article: string | null;
+  printedPage: number | null;
+  /** True when this row replaces one entered in error — her row 6 rather than row 5. */
+  isCorrection: boolean;
 }
 
 export interface NotificationFeed {
@@ -110,6 +160,9 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   // OWNER DECISIONS 185/187 — and the total `Record` demanded this one too, the moment the union
   // above grew. Fourth time that mechanism has caught a missing word before a reader could.
   owner_transfer_received: 'notifOwnerTransferReceived',
+  // OWNER DECISION 135 — and the total `Record` demanded this one too, the FIFTH time that
+  // mechanism has caught a missing word before a reader could.
+  legal_value_changed: 'notifLegalValueChanged',
 };
 
 /**
@@ -122,4 +175,22 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
  */
 export function acknowledgeOwnerTransfers(): Promise<{ acknowledged: number }> {
   return apiPost('/owner-transfers/acknowledge', {});
+}
+
+/**
+ * THE OFFICE HAS SEEN THE CHANGED INSTRUMENT FIGURES — decision 135 criterion 5's «مرّة واحدة».
+ *
+ * ⚠️ THE SECOND ACKNOWLEDGEMENT, AND IT IS GATED WHERE THE FIRST IS NOT. A transfer notice is one
+ * reader's; this one is the OFFICE's — one row per office per figure — so an ungated route would
+ * let any employee clear the administrator's notice. The route carries `role.update`, which is the
+ * same code that RECEIVES it: the act is «I, the office's administrator, have seen this».
+ *
+ * ⛔ It takes no argument either. The set it clears is exactly the set the count covered, resolved
+ * server-side from the office's own `createdAt` — a caller-supplied list would let somebody
+ * acknowledge figures they were never shown.
+ */
+export function acknowledgeLegalValueChanges(): Promise<{
+  acknowledged: number;
+}> {
+  return apiPost('/legal-values/instrument/acknowledge', {});
 }

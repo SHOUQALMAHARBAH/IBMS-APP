@@ -1420,6 +1420,106 @@ const complianceRisk: PermissionSeed[] = [
     /** Same arrival as its sibling — one migration, one commit. See the note on `legal-value.read`. */
     introducedAt: "2026-11-11",
   },
+  {
+    /*
+     * 🔴 OWNER DECISION 189 RULING 4 — AND THE RULING HANDED THIS CHOICE TO THE ENGINEER, SO HERE
+     * IS THE MEASUREMENT IT WAS MADE ON.
+     *
+     * Her words: «تعديل نصّ الموافقة بصلاحية إشعار الخصوصية الموجودة **إن وُجدت تحمله**؛ إن لم
+     * توجد، صلاحية جديدة تنزل خضراء بلا أدوار (١٣١). يقول المهندس أيّهما.»
+     *
+     * ## THE EXISTING CANDIDATE, AND WHY IT IS REFUSED
+     *
+     * MEASURED, 3 December 2026: `privacy-notice.publish` is held by COMPLIANCE_OFFICER and
+     * DATA_PROTECTION_OFFICER — exactly the audience that should author a consent text — and its
+     * shipped description is *«Publish a version-controlled bilingual privacy notice»*. The ACT it
+     * describes is the same act in every respect but one: it names a DIFFERENT DOCUMENT.
+     *
+     * ⛔ So reusing it would make a ratified description promise other than the code does. An
+     * administrator granting «publish the privacy notice» would be granting authorship of the text
+     * every customer is asked to consent to — which is the defect class this repository has
+     * recorded twice by name, in `aml.monitor` and `sanctions-pep.screen`: a code named for one
+     * thing that also reaches another promises other than it does. And a permission DESCRIPTION is
+     * ratified text (decision 127), so it cannot simply be widened to cover both.
+     *
+     * ⟶ Her second branch: a NEW code, green, with no roles.
+     *
+     * ## ⚠️ AND THE CONSEQUENCE IS STATED RATHER THAN DISCOVERED
+     *
+     * With no role holding this, NO OFFICE CAN PUBLISH A CONSENT TEXT until an administrator grants
+     * it — so decision 173's rows 28 and 29 are the state every office is in on day one. That is
+     * not a gap: those two rows exist precisely to word it («لا يوجد نصّ موافقة منشور لمكتبك، فلا
+     * تُسجَّل الموافقة الآن. أكمل الشغل، وراجع مسؤول النظام في مكتبك.»), and decision 131's
+     * «جديدة» mark plus the live notification are how the administrator learns the control is
+     * there.
+     *
+     * ⛔ AND IT IS PUBLISH-ONLY, with no sibling read code. The consent TEXT is shown to customers
+     * by whoever captures consent, so gating the read would mean an officer able to take a consent
+     * and unable to display the thing being consented to. `consent.manage` already reaches the
+     * capture audience (4 roles, measured) and is what serves the text at the touchpoint.
+     */
+    code: "consent-text.publish",
+    module: "pdpl",
+    scope: "OFFICE",
+    description:
+      "Write and edit this office's own consent text — its purpose, the categories of data it covers, and the parties the data may be shared with — which is what every customer is shown before they consent. There is no built-in text: each office writes its own. Editing never overwrites: every save publishes a NEW version, the previous version can no longer be changed or removed, and each consent recorded from then on points at the exact version that was shown to that customer. Until this office publishes a first version, consent cannot be recorded at any touchpoint and the staff are told to refer to their system administrator. It does NOT permit taking or withdrawing a consent, which is a separate code",
+    // OWNER DECISION 131 — the day it ships, so every office administrator is told it exists.
+    introducedAt: "2026-12-03",
+    /*
+     * EMPTY, which is her ruling 4's own instruction («تنزل خضراء بلا أدوار») and the standing rule
+     * of decision 131. ⛔ Not granted to COMPLIANCE_OFFICER or the DPO even though both hold
+     * `privacy-notice.publish` and both are the obvious audience: decision 181 ruling 1's precedent
+     * is that a grant with no word behind it does not ship.
+     */
+    roles: [],
+  },
+  {
+    /*
+     * 🔴 OWNER DECISION 135 — THE PROVIDER ENTERS AN INSTRUMENT FIGURE FROM A SCREEN, AND THIS IS
+     * THE «صلاحية منصّة خاصة بالإضافة، مخفية عن مصفوفة المكاتب كبقية `provider.*`» SHE ASKED FOR
+     * BY NAME in that decision's «ما يُبنى» item 3.
+     *
+     * «بنعمل صلاحية واحدة بتكون مع الادمن هو الي بيضيف القيمة الجديدة … و بيمشي عليها المكتب زي ما
+     * كان ماشي ع القديمة. احنا ليش بدنا نصيب الكود خلص.»
+     *
+     * ## ⛔ IT IS SEPARATE FROM `legal-value.declare`, AND THE SEPARATION IS THE WHOLE POINT
+     *
+     * `legal-value.declare` is an OFFICE declaring a figure the instrument DEFERRED to a Central
+     * Bank decision nobody has issued — the office's own judgement, carrying the office's own
+     * reference. This code enters a figure the INSTRUMENT ITSELF STATES, for every office at
+     * once. Decision 123 criterion 7 is that an office may never do the second, and the database
+     * refuses it in three places; one code covering both would make that refusal a matter of
+     * which route somebody called.
+     *
+     * ## PLATFORM-SCOPED, SO IT REACHES NO BROKERAGE OFFICE AND DECISION 131 IS UNTOUCHED
+     *
+     * `roles: []` here and GRANTED IN `seed.ts`'s PLATFORM_OPERATOR BLOCK — this array seeds the
+     * eleven legacy roles of the DEFAULT brokerage office, and a PLATFORM code belongs to the
+     * provider's own role, which is built separately. The precedent is decision 180 ruling 7 for
+     * `provider.organization.deactivate`: platform staff have no real office, so naming the
+     * holder here grants nothing inside any brokerage.
+     *
+     * ## AND IT CARRIES THE CORRECTION TOO, DELIBERATELY — unlike the deactivate pair's reasoning
+     *
+     * Her answer of 15 ت٢ closed item 5 with «لا شخص ثانٍ يعتمد»: a correction is an ordinary edit
+     * when somebody notices. So an operator who may enter a figure may fix the one they mistyped.
+     * Splitting them would mean the person who made the mistake needs somebody else to repair it,
+     * which is the state that leaves a wrong figure standing because the second person is away.
+     */
+    code: "provider.legal-value.declare",
+    module: "provider",
+    scope: "PLATFORM",
+    description:
+      "Enter, for every office at once, a figure Instructions No. 9 of 2026 itself states — with its article, the printed page it was read on, and the date it takes effect — and correct one entered in error. Adding never edits: the figure in force is closed at the new one's effective date and kept, so an old transaction still computes at the value in force on its own day. A correction does not erase either: the wrong figure stays in the history marked as corrected, with who corrected it and when. Every office administrator is notified once of each change. It does NOT permit declaring a value the instrument defers to a decision the Central Bank has not issued — that is each office's own, under its own code",
+    // OWNER DECISION 131 — the day it ships, so every office administrator is told it exists.
+    introducedAt: "2026-12-02",
+    /*
+     * EMPTY, like every PLATFORM code and for the same reason: this grid is "granted BY an office
+     * TO its own roles", and no office may enter a figure the instrument states (decision 123
+     * criterion 7). The PROVIDER organization's `PLATFORM_OPERATOR` role holds it.
+     */
+    roles: [],
+  },
   /*
    * 🔴 ART. 15/d's DECLARATION — ITS OWN PERMISSION, SEPARATE FROM THE PERMISSION TO SEND.
    *

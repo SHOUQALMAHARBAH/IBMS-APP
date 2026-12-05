@@ -545,12 +545,34 @@ def mask_comments(src):
     multi-line `{/* … */}` whose tail was reported as UI copy, because the toggle can be set and cleared
     by one line and then leaves the rest of the block exposed. Masking the whole source with a regex has
     no state to get wrong.
+
+    🔴 AND THAT LAST SENTENCE WAS FALSE, MEASURED 3 DECEMBER 2026 — THE REGEX HAD STATE OF ITS OWN
+    AND IT GOT IT WRONG, SILENTLY, IN THE DIRECTION THAT HIDES FINDINGS.
+
+    The JSX rule used a plain non-greedy body. Non-greedy still BACKTRACKS: it stops at the first
+    comment close only if a brace follows, and otherwise keeps extending to the next close, and the
+    next, until one of them is followed by a brace. So a `.tsx` file whose first `{` sits on
+    `interface Props {` — immediately followed by a block comment — and which later contains any JSX
+    comment matched ONE span from that interface to that JSX comment, and every line between was
+    blanked as if it were a comment.
+
+    ⟶ FOUND BY A REAL LOSS, not by reading. Message 67 §3 added six comments to
+      `ConsentCaptureWidget.tsx` (which had one), and `Previously withdrawn` — an owner-DECLARED
+      English string on six screens, declared since 2026-11-22 — stopped being detected. The gate
+      failed on the STALE declaration, which is the only reason anybody looked: had that string not
+      been declared, 190 lines of a file would simply have gone unscanned with the gate green.
+
+    ⟶ THE REPAIR IS TO FORBID THE BACKTRACK — a tempered body that cannot cross a comment close, so
+      each rule matches ONE comment and nothing larger. ⛔ Dropping the JSX rule entirely was the
+      other option and is wrong: a JSX comment closes with a brace after the comment close, and the
+      generic rule below would leave that trailing brace behind, which is what the DSR example above
+      is about.
     """
     def blank(m):
         return re.sub(r'[^\n]', ' ', m.group(0))
 
-    src = re.sub(r'\{\s*/\*.*?\*/\s*\}', blank, src, flags=re.S)
-    src = re.sub(r'/\*.*?\*/', blank, src, flags=re.S)
+    src = re.sub(r'\{\s*/\*(?:(?!\*/)[\s\S])*?\*/\s*\}', blank, src)
+    src = re.sub(r'/\*(?:(?!\*/)[\s\S])*?\*/', blank, src)
     return src
 
 
@@ -675,6 +697,23 @@ def findings(src):
 def self_test():
     """The three real misses, as cases. Each must be FOUND; each clean line must not be."""
     cases = [
+        (
+            # 🔴 THE MASKER DEFECT OF 3 DECEMBER 2026, AS ITS OWN REAL CASE.
+            #
+            # The JSX-comment rule backtracked across other comments until it found one closing
+            # before a brace, so a file with `interface X {` + a block comment and ANY later JSX
+            # comment had everything between blanked. `ConsentCaptureWidget.tsx` lost 190 lines
+            # that way and an owner-DECLARED string stopped being detected — found only because
+            # the declaration then read STALE.
+            #
+            # ⚠️ THE CASE IS THE REAL SHAPE, not an invented one: an interface brace, a block
+            # comment, the prose that must still be seen, and a JSX comment AFTER it.
+            'the masker does not swallow code between two comments',
+            "interface Props {\n  /* a note */\n  purpose: string;\n}\n"
+            "      ? `Previously withdrawn ${x.slice(0, 10)}.`\n"
+            "      {/* a jsx comment */}\n",
+            True,
+        ),
         (
             'failure mode 1 — a date inside a template literal',
             "                    ? ` (as of ${summary.scan.asOf.slice(0, 10)})`\n",

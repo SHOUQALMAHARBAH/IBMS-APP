@@ -4,8 +4,10 @@ import { Suspense, type CSSProperties, useEffect, useState } from 'react';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { hasPermission } from '../../../lib/auth/permissions';
+import Link from 'next/link';
 import {
   isWorkflowEntityType,
+  workflowEntityRecordHref,
   WORKFLOW_ENTITY_LABEL,
   WORKFLOW_ENTITY_TYPES,
 } from '../../../lib/audit-trail/workflow-entity-types';
@@ -34,6 +36,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { refusalSentence } from '../../../lib/i18n/field-error';
+import { formatDateTime } from '../../../lib/i18n/format';
 
 /**
  * Every action, ordered as the label map declares them rather than alphabetically.
@@ -100,7 +103,7 @@ function messageFor(
 }
 
 function AuditLogTable({ rows }: { rows: AuditLogEntry[] }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   return (
     <Card padded={false}>
             <Table>
@@ -124,7 +127,19 @@ function AuditLogTable({ rows }: { rows: AuditLogEntry[] }) {
             rows.map((r) => (
               <Tr key={r.id}>
                 <Td>
-                  {r.occurredAt.replace('T', ' ').slice(0, 19)}
+                  {/*
+                    🔴 CLOSURE B ITEM 35 — THE READER'S OWN TIME, NOT UTC.
+
+                    This was `occurredAt.replace('T', ' ').slice(0, 19)`: a slice of the ISO
+                    string, which is UTC. ⟶ So every row of the audit trail showed an Amman reader
+                    an instant three hours earlier than the one they witnessed — and on the one
+                    screen whose whole subject is «what happened and when», which is the worst
+                    place for it. ⚠️ An act at 01:00 Amman also showed the PREVIOUS DAY.
+
+                    ⛔ `formatDateTime`, which is decision 156 ruling 1's own instruction and is
+                    what every other screen in this product already uses. A slice is never a date.
+                  */}
+                  {formatDateTime(r.occurredAt, language)}
                 </Td>
                 <Td>{t(ENUM_LABEL.AuditAction[r.action])}</Td>
                 {/*
@@ -153,12 +168,42 @@ function AuditLogTable({ rows }: { rows: AuditLogEntry[] }) {
                   * look the record up, and the budget keeps counting it — which the ruling
                   * accepts. What changed is that the reader now knows WHAT KIND of record it is.
                   */}
+                {/*
+                  * 🔴 AND IT IS A LINK WHERE THE RECORD CAN BE OPENED — OWNER DECISION 146 §8.7,
+                  * built in message 67 §2.6: «المعرّفُ في سجلِّ التدقيق يصير رابطاً حيث للنوعِ
+                  * شاشة، ويبقى نصّاً آلياً معلَناً حيث لا شاشة».
+                  *
+                  * The second half was already true (the monospace fallback below). This is the
+                  * first, and `workflowEntityRecordHref` returns `null` for the nine types whose
+                  * record cannot be opened — eight with no detail screen at all, and `RFQInsurer`,
+                  * whose stored id is a SUBMISSION's where `/rfqs/[id]` wants an RFQ's.
+                  *
+                  * ⛔ THE TEXT IS IDENTICAL EITHER WAY. The reader is not told which of two
+                  * shapes the cell took: the sentence is `atEntityRef` in both branches, so a type
+                  * that gains a screen tomorrow changes whether the words are pressable and not
+                  * what they say. Message 66 §71's own rule, one screen over — «the reader is not
+                  * told which of two shapes the press takes, because that is the screen's problem
+                  * and not theirs».
+                  */}
                 <Td>
                   {isWorkflowEntityType(r.entityType) ? (
-                    t('atEntityRef', {
-                      type: t(WORKFLOW_ENTITY_LABEL[r.entityType]),
-                      ref: r.entityId,
-                    })
+                    (() => {
+                      const label = t('atEntityRef', {
+                        type: t(WORKFLOW_ENTITY_LABEL[r.entityType]),
+                        ref: r.entityId,
+                      });
+                      const href = workflowEntityRecordHref(
+                        r.entityType,
+                        r.entityId,
+                      );
+                      return href === null ? (
+                        label
+                      ) : (
+                        <Link href={href} data-audit-record-link={r.entityId}>
+                          {label}
+                        </Link>
+                      );
+                    })()
                   ) : (
                     <span
                       title={t('atEntityTypeUnlabelled')}

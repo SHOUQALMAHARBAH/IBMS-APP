@@ -197,6 +197,58 @@ export interface LicenseTermRow {
   } | null;
 }
 
+/**
+ * ART. 21/b/5 — ONE BLOCKED BRANCH, AND WHAT A SCREEN NEEDS TO SAY ABOUT IT.
+ *
+ * 🔴 THIS TYPE EXISTS BECAUSE `foldScopedActs`' OWN COMMENT ASKED FOR IT, BY NAME: *«Telling a
+ * SCREEN which of the two it is needs a second field and is owed when a screen names it; nothing
+ * renders this yet.»* Owner decision 173 row 19 names it — «موقوف عن الإصدار في فرع التأمين
+ * «{الفرع}» منذ {التاريخ}.» — so the debt that comment recorded is paid here.
+ *
+ * ⚠️ AND THE LIST REPLACED A BARE `readonly string[]` RATHER THAN SITTING BESIDE IT. A second
+ * field answering «which branches are blocked» would be two answers to one question, which is the
+ * defect this file's own header spends three paragraphs refusing about `status` and `mayPractise`.
+ * ⟶ `blockedInsuranceBranchKeys()` DERIVES the keys from this list, so the gate and the screen
+ *   cannot disagree about which branches are stopped.
+ */
+export interface BlockedInsuranceBranch {
+  /** `insuranceBranchKey`'s value — `std:<id>` or `off:<id>`. What the GATE compares. */
+  key: string;
+  /**
+   * When the standing act TOOK EFFECT — her «منذ {التاريخ}».
+   *
+   * ⚠️ `effectiveFrom`, never `recordedAt`. The column's own comment makes the point: an act dated
+   * last month and entered today WAS in force for that month, and telling an office it has been
+   * stopped since the day somebody typed it in would be a false statement about a regulator's
+   * decision on the one screen that exists to report it.
+   */
+  since: Date;
+  /**
+   * Which act stands — and this is the half `foldScopedActs` called owed.
+   *
+   * The GATE does not care: its question is one question, «may this office trade in this branch
+   * today», and a scoped cancellation and a scoped suspension answer it the same way. A SCREEN
+   * does care, because the two are not the same news.
+   */
+  kind: 'SUSPENSION' | 'CANCELLATION';
+  /** The CBJ decision that ordered it, so a screen can cite rather than assert. */
+  decisionRef: string;
+}
+
+/**
+ * THE KEYS, DERIVED — what the gate compares against.
+ *
+ * ⛔ A FUNCTION RATHER THAN A SECOND FIELD, which is the whole point of the type above: with a
+ * field, a future change could fill one and not the other, and the failure would be a recorded CBJ
+ * suspension that the screen reports and the gate permits — or the reverse. Neither is detectable
+ * by reading either side alone.
+ */
+export function blockedInsuranceBranchKeys(
+  standing: Pick<DerivedLicenseStanding, 'blockedInsuranceBranches'>,
+): readonly string[] {
+  return standing.blockedInsuranceBranches.map((b) => b.key);
+}
+
 export interface DerivedLicenseStanding {
   status: DerivedLicenseStatus;
   /** May this office place new business today? NOT derivable from `status` by a reader — see the
@@ -226,7 +278,7 @@ export interface DerivedLicenseStanding {
    * EMPTY on every office that has no scoped act — which is every office today — so the common path
    * is unchanged and costs one length check.
    */
-  blockedInsuranceBranchKeys: readonly string[];
+  blockedInsuranceBranches: readonly BlockedInsuranceBranch[];
   /**
    * 🔴 OWNER DECISION 128 — WHERE THIS OFFICE STANDS ON ITS RENEWAL, past the printed expiry.
    *
@@ -415,7 +467,7 @@ export function deriveLicenseStanding(
      * because the per-branch fold could not see it. Caught by its own test. Only scoped acts
      * contribute branch KEYS, so an office with no partial suspension still folds nothing.
      */
-    blockedInsuranceBranchKeys: base.mayPractise
+    blockedInsuranceBranches: base.mayPractise
       ? foldScopedActs(acts, term?.issuedAt ?? null, now)
       : [],
   };
@@ -441,11 +493,11 @@ function foldScopedActs(
   acts: readonly RegulatoryActRow[],
   termIssuedAt: Date | null,
   now: Date,
-): readonly string[] {
+): readonly BlockedInsuranceBranch[] {
   const keys = new Set<string>();
   for (const act of acts) for (const key of act.scopeKeys ?? []) keys.add(key);
 
-  const blocked: string[] = [];
+  const blocked: BlockedInsuranceBranch[] = [];
   for (const key of keys) {
     // Per branch, the acts that name it — plus every act that names NO branch, so an office-wide
     // reinstatement lifts a branch block. A CBJ decision re-entering the broker with no limitation
@@ -456,11 +508,38 @@ function foldScopedActs(
         (a.scopeKeys?.length ?? 0) === 0 || (a.scopeKeys ?? []).includes(key),
     );
     const { suspension, cancellation } = foldActs(forBranch, termIssuedAt, now);
-    if (suspension !== null || cancellation !== null) blocked.push(key);
+    /*
+     * ⚠️ THE CANCELLATION IS READ FIRST, which is precedence rule 2 of this file's own header
+     * applied one level down — «Within the acts, a CANCELLATION outranks a suspension». An office
+     * whose branch the CBJ cancelled and later suspended is not «موقوف» in that branch; the
+     * stronger act is what stands, and reporting the weaker one would understate a regulator's
+     * decision on the screen whose only job is to report it.
+     *
+     * ⚠️ AND IT DECIDES IN EXACTLY ONE SHAPE, which a plant had to establish rather than a reading:
+     * `foldActs` sets `suspension = null` as soon as it processes a CANCELLATION, so both come back
+     * non-null ONLY when a suspension is processed AFTER one — the loop's final `suspension = act`.
+     * A first test for this ordering put the suspension first, and reversing the `??` left all 34
+     * tests green. ⛔ The ordering is kept and the TEST was corrected, because the one shape it
+     * decides is a real series of CBJ decisions and the answer it gives is the one
+     * `deriveOfficeWideStanding` gives for the same pair.
+     *
+     * ⛔ AND THE DATE TRAVELS WITH THE ACT IT BELONGS TO. Taking `since` from whichever act was
+     * convenient — the earliest, or the suspension even when a cancellation stands — would print a
+     * date that no decision on record carries.
+     */
+    const standingAct = cancellation ?? suspension;
+    if (standingAct !== null) {
+      blocked.push({
+        key,
+        since: standingAct.effectiveFrom,
+        kind: cancellation !== null ? 'CANCELLATION' : 'SUSPENSION',
+        decisionRef: standingAct.decisionRef,
+      });
+    }
   }
-  // Sorted so the value is stable between reads — a caller comparing two standings, or a test
-  // asserting the set, must not depend on `Set` insertion order.
-  return blocked.sort();
+  // Sorted BY KEY so the value is stable between reads — a caller comparing two standings, or a
+  // test asserting the set, must not depend on `Set` insertion order.
+  return blocked.sort((a, b) => a.key.localeCompare(b.key));
 }
 
 function deriveOfficeWideStanding(
@@ -468,7 +547,7 @@ function deriveOfficeWideStanding(
   acts: readonly RegulatoryActRow[],
   now: Date,
   figures: LicenceLegalFigures,
-): Omit<DerivedLicenseStanding, 'blockedInsuranceBranchKeys'> {
+): Omit<DerivedLicenseStanding, 'blockedInsuranceBranches'> {
   if (!term) {
     /*
      * NO TERM ON RECORD — and it BLOCKS, which is module 0 item (c)'s decision under art. 21/a/9.

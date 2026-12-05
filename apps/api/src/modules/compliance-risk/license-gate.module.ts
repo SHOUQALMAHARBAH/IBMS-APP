@@ -6,6 +6,7 @@ import { LegalValueService } from './legal-value.service';
 import { LegalValueRepository } from '../../repositories/legal-value.repository';
 import { Article15DService } from './article-15-d.service';
 import { Article15DRepository } from '../../repositories/article-15-d.repository';
+import { DeclaredActController } from './declared-act.controller';
 import { DeclaredActService } from './declared-act.service';
 import { DeclaredActRepository } from '../../repositories/declared-act.repository';
 import { UserRepository } from '../../repositories/user.repository';
@@ -52,6 +53,35 @@ import { UserRepository } from '../../repositories/user.repository';
      * `PermissionsService` a repository holds no cache for a second instance to miss. */
     UserRepository,
   ],
+  /*
+   * 🔴 ITS FIRST CONTROLLER, AND IT IS HERE RATHER THAN IN `ComplianceRiskModule` BECAUSE A NEST
+   * IMPORT SHARES EXACTLY THE EXPORTS — message 66 §11's lesson, and `module-graph-resolves.spec.ts`
+   * is what said so.
+   *
+   * «دفتر الإقرارات» (OWNER DECISION 126 element 8) was first declared in `ComplianceRiskModule`,
+   * which looked right: that is where `LegalValueController` sits, and the two are both module-1
+   * screens. The module graph refused it by name:
+   *
+   *     Nest can't resolve dependencies of the DeclaredActController (?). Please make sure that
+   *     the argument DeclaredActService at index [0] is available in the ComplianceRiskModule.
+   *
+   * ⟶ `DeclaredActService` is provided HERE and is NOT in the `exports` below, and
+   *   `ComplianceRiskModule` does not import this module at all — so there were two ways to make
+   *   it resolve and only one of them is small:
+   *
+   *     a) export the service AND import this module there — a new export and a new module edge,
+   *        on a module large enough that a cycle is a real risk;
+   *     b) put the controller where its service, its repository and `UserRepository` already live.
+   *
+   * ⛔ (b), and nothing was exported. A controller is not shared, so moving it costs no coupling —
+   * and the alternative would have widened this module's public surface for one caller inside it.
+   *
+   * ⚠️ AND THIS IS THE GUARD MESSAGE 65 BUILT DOING EXACTLY ITS JOB. That batch shipped an api
+   * that could not BOOT while `tsc`, 4,229 unit tests and 42 gates were all green, because a DI
+   * graph resolves at RUNTIME. The spec that compiles `AppModule` caught this one in 402ms, in CI
+   * step 8, twenty minutes before step 29 would have said it less clearly.
+   */
+  controllers: [DeclaredActController],
   exports: [LicenseGateService, LegalValueService, Article15DService],
 })
 export class LicenseGateModule {}

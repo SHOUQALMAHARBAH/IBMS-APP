@@ -95,7 +95,33 @@ SITE = re.compile(r"style=\{\{")
 #   filter row and two muted paragraphs. ⚠️ Every figure and every query is UNCHANGED; what went
 #   is the improvisation that stood in for `KpiTile`, `Ring`, `BarList`, `SegmentedBar` and the
 #   12-column grid.
-SCREEN_BUDGET = 1027
+#
+# 🔴 1027 → 1025 ON 2026-12-03, LOWERED IN THE COMMIT THAT EARNED IT — owner decision 189's
+#   consent build.
+#
+#   §3 put the consent capture surface and the office's own text screen in
+#   `components/compliance/ConsentCapture.tsx` and `consent.styles.ts`, and the two it removed are
+#   the hand-typed version input's own `<label style={{ display: 'flex', ... }}>` on `/consent` and
+#   the same object inside `ConsentCaptureWidget` — both deleted with the control her ruling 1
+#   forbids («لا كتابة يدوية لرقم الإصدار»).
+#
+#   ⚠️ SO TWO NEW SURFACES ARRIVED AND THE FIGURE WENT DOWN, which is the same shape message 65 §2
+#   records for eleven primitives: a new screen does not have to cost improvisation if its styles
+#   are declared where this gate deliberately does not read.
+#
+#   ⛔ AND IT IS LOWERED RATHER THAN LEFT, because this gate FAILS in both directions — a stale
+#   ratchet is a budget covering work nobody did.
+#
+# 🔴 1025 → 1024 ON 2026-12-03, LOWERED AGAIN IN THE SAME DAY'S LATER COMMIT — closure B item 33.
+#
+#   `/rfqs/new` rendered a NAVIGATION as `<button onClick={router.push}>` with
+#   `style={{ textDecoration: 'underline', cursor: 'pointer' }}` — a link painted by hand. ⟶ A
+#   `<Link>`, which is what it always was: the browser can open it in a new tab, a screen reader
+#   announces it as a link, and the underline comes from the stylesheet.
+#
+#   ⚠️ SO THE STYLE WAS A SYMPTOM RATHER THAN THE DEFECT. The figure falling by one is the side
+#   effect; what was wrong was the element.
+SCREEN_BUDGET = 1024
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

@@ -53,6 +53,7 @@ import { Article15DService } from '../compliance-risk/article-15-d.service';
 import { PermissionsService } from '../rbac/services/permissions.service';
 import type { Article15DOptions } from '../compliance-risk/article-15-d.service';
 import type { Article15DOptionsQueryDto } from './dto/article-15-d-options-query.dto';
+import { BranchStampService } from '../../common/branch-stamp.service';
 
 /**
  * 🔴 THE INSURER'S NAME, RESOLVED BEFORE THE RFQ LEAVES THIS SERVICE — AND IT WAS A LIVE DEFECT.
@@ -288,6 +289,18 @@ export class RfqService {
      * `rfq.create`, so a decorator would demand the declaration permission of every quote
      * request — including the 84.3% that never meet art. 15/d. */
     private readonly permissions: PermissionsService,
+    /**
+     * 🔴 OWNER DECISION 124 — the branch a record is stamped with at creation.
+     *
+     * ONE implementation for all four stamped records, which her own reasoning requires: «والشكلُ
+     * الذي يُبنى فيه تقرأه خمسةُ مديولاتٍ بعده».
+     *
+     * ⚠️ LAST, DELIBERATELY. Inserted FIRST — which is where it went at first — it shifts every
+     * positional argument in four `new XService(...)` spec constructions, and two doubles built
+     * `as unknown as` in swapped slots still COMPILE. Appending leaves every existing argument
+     * where it was, so the only thing a spec has to get right is the new one.
+     */
+    private readonly branchStamp: BranchStampService,
   ) {}
 
   private canReachAnyCustomer(actor: AuthenticatedUser): boolean {
@@ -637,6 +650,22 @@ export class RfqService {
   ): Promise<RfqWithSubmissions> {
     try {
       const created = await this.rfqs.createRfq({
+        /*
+         * 🔴 OWNER DECISION 124 — THE BRANCH THIS RECORD IS ISSUED FROM, stamped here and frozen by
+         * `transaction_branch_stamp_is_frozen`. Owner decision 173 row 23 prints it.
+         *
+         * ⚠️ NULL IS A REAL AND CURRENTLY UNIVERSAL ANSWER: measured on dev, 0 of 41 employees carry
+         * a branch. Her criterion 3 permits «يُرفَض أو يُسجَّل ناقصاً صريحاً» and refusing would stop
+         * every issuance in the product, so it is recorded absent and the screen says so. ⛔ And never
+         * a default — «ولا يُكتَب فرعٌ افتراضيٌّ من عندِ النظام».
+         */
+        /*
+         * ⚠️ `actorId`, NOT `actor.id` — `insertRfqRow` takes the id rather than the session, and the
+         * compiler said so («Cannot find name 'actor'»). Worth keeping as a note: the stamp must be
+         * resolved from whatever the WRITE path actually holds, and a helper one level down from the
+         * controller may hold less than the service above it.
+         */
+        branchId: await this.branchStamp.forActor(actorId),
         opportunityId: dto.opportunityId,
         insuranceLine: dto.insuranceLine,
         // Copied from the programme line, not resolved from the string above.

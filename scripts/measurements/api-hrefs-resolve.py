@@ -38,6 +38,18 @@ DO NOT EXIST -- and they were found in three waves, which is the part worth read
 quotation is read inside `/opportunities/[id]`'s own section; there has never been a screen at
 either path.
 
+## ✅ AND THE OWNER RULED THAT IT STAYS THAT WAY -- OWNER DECISION 188 RULING 2, 2 ك١ 2026
+
+Message 66 reported the nine dead links AND the question behind them: whether the right repair was
+to remove the links or to build the screen they pointed at. Her answer closes it:
+
+    «لا ملف للعرض وحده. لا شاشة للعرض في النظام؛ العروض تُرى في ملف طلب العروض وملف الفرصة.
+     لا تُبنى شاشة جديدة لهذا»
+
+⟶ SO THE NINE WERE THE RIGHT HALF TO FIX, and this gate is not a placeholder waiting for
+  `/quotations` to arrive. A later batch finding a quotation href and thinking «the screen is
+  missing» should read this: the screen is a decision NOT to build, not a gap.
+
 ## Why nothing caught it
 
 `check:unreachable-routes` asks the OPPOSITE question -- is every api route reached by some

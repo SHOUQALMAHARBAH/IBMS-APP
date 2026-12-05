@@ -1730,6 +1730,31 @@ test.describe('@screens the per-screen grant control', () => {
     await page.getByTestId('screen-grants-toggle').last().click();
     const list = page.getByTestId('screen-grants-list').last();
     const row = list.locator('[data-screen-grant="/invoices"]');
+    /*
+     * 🔴 THE ANCHOR, AND THE COMMENT BELOW HAD ALREADY NAMED IT — «exactly as the matrix
+     * beside them is». `ScreenGrants` takes its `disabled` from `isSystem`, which arrives with the
+     * role data AFTER the list renders, so asserting the button's state with nothing waited on is
+     * a RACE: this host won it and CI step 26 lost it on all three attempts.
+     *
+     * ⚠️ This sentence renders only once `isSystem` is known, and it is the SAME signal that
+     * disables both controls — so waiting on it makes the two assertions below a statement about
+     * the control rather than about which render arrived first. ⛔ Not a `waitForTimeout`, which
+     * would re-lose the race on a slower runner, and ⛔ no shipped markup was changed to suit it.
+     *
+     * It was recorded as a pre-existing flaky in message 66 §75 — «a correct fix needs an anchor
+     * on that screen's load sequence». This is that anchor; the AR half, because this test mocks
+     * the session in Arabic.
+     *
+     * ⚠️ THE SENTENCE IS COPIED FROM `roleMatrixReadOnly`, NOT TYPED. My first attempt typed it
+     * and put ط where the dictionary has ظ — one letter, and the locator found nothing, which
+     * reads exactly like the screen not rendering the badge at all. Keep it byte-identical to
+     * `lib/i18n/translations/operations.ts`; if that sentence is ever reworded, this is one of the
+     * two places to follow it (line 310 holds the EN half).
+     */
+    await expect(
+      page.getByText('هذا دور نظامي، لذلك تُعرض صلاحياته للقراءة فقط.'),
+    ).toBeVisible();
+
     // Both controls disabled, exactly as the matrix beside them is: a system role's permissions
     // are read-only and the route refuses the write.
     await expect(row.getByTestId('screen-grant-/invoices')).toBeDisabled();

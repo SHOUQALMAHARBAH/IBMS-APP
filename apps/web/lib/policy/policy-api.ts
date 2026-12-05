@@ -163,6 +163,18 @@ export interface Policy {
   insuranceLine: string;
   /** §P4 — the line's Arabic name, sent by the server. null when none is known. */
   insuranceLineAr: string | null;
+  /**
+   * 🔴 OWNER DECISION 124 / 173 ROW 23 — «فرع المكتب عند الإصدار: {الاسم}».
+   *
+   * The branch this record was issued from, BY NAME, stamped at creation and frozen by a database
+   * trigger. ⛔ The id is NOT on the wire: decision 182's content rule forbids an internal id on a
+   * broker's screen, so there is nothing here to print by mistake.
+   *
+   * ⚠️ NULL IS THE UNIVERSAL ANSWER TODAY — measured, 0 of 41 employees carry a branch. The screen
+   * renders «غير مسجَّل» rather than hiding the row, which is decision 124's criterion 3: a hidden
+   * row lets a reader conclude the branch was never asked for.
+   */
+  issuedFromBranch: { name: string; nameAr: string | null } | null;
   status: PolicyStatus;
   inceptionDate: string | null;
   expiryDate: string | null;

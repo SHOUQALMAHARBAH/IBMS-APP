@@ -581,7 +581,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 238 codes across 13 modules at generation time.
+ * this rather than a hand-written sample: 240 codes across 13 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -783,6 +783,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'portfolio-analysis.view', module: 'management-reporting', description: "View portfolio analysis by line/insurer/segment/geography", scope: 'OFFICE' },
   { code: 'profitability-analysis.view', module: 'management-reporting', description: "View profitability analysis (commission income vs. cost-to-serve)", scope: 'OFFICE' },
   { code: 'sales-target.manage', module: 'management-reporting', description: "Set and revise sales targets per employee/team", scope: 'OFFICE' },
+  { code: 'consent-text.publish', module: 'pdpl', description: "Write and edit this office's own consent text — its purpose, the categories of data it covers, and the parties the data may be shared with — which is what every customer is shown before they consent. There is no built-in text: each office writes its own. Editing never overwrites: every save publishes a NEW version, the previous version can no longer be changed or removed, and each consent recorded from then on points at the exact version that was shown to that customer. Until this office publishes a first version, consent cannot be recorded at any touchpoint and the staff are told to refer to their system administrator. It does NOT permit taking or withdrawing a consent, which is a separate code", scope: 'OFFICE' },
   { code: 'consent.manage', module: 'pdpl', description: "Capture/withdraw consent at a defined touchpoint", scope: 'OFFICE' },
   { code: 'cross-border-transfer.approve', module: 'pdpl', description: "Approve a cross-border personal-data transfer", scope: 'OFFICE' },
   { code: 'data-sharing.approve', module: 'pdpl', description: "Approve a third-party data-sharing request", scope: 'OFFICE' },
@@ -803,6 +804,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'retention.dispose.nominate', module: 'pdpl', description: "Nominate a disposal batch (maker side of dual control)", scope: 'OFFICE' },
   { code: 'retention.extend', module: 'pdpl', description: "Extend the retention of specific records past the period set for their category, on one of exactly three bases — a named legislative provision, a live legal hold or dispute, or the customer's explicit consent. Free text may accompany a basis; it may not BE one. Every extension is recorded in the register with which records, which basis, who, when and until when, so it can be justified from one place. Extending WITHOUT legislative cover and WITHOUT the customer's consent carries real liability under the PDPL, which is why the basis is a closed list rather than a field", scope: 'OFFICE' },
   { code: 'ropa.manage', module: 'pdpl', description: "Maintain the Records of Processing Activities register", scope: 'OFFICE' },
+  { code: 'provider.legal-value.declare', module: 'provider', description: "Enter, for every office at once, a figure Instructions No. 9 of 2026 itself states — with its article, the printed page it was read on, and the date it takes effect — and correct one entered in error. Adding never edits: the figure in force is closed at the new one's effective date and kept, so an old transaction still computes at the value in force on its own day. A correction does not erase either: the wrong figure stays in the history marked as corrected, with who corrected it and when. Every office administrator is notified once of each change. It does NOT permit declaring a value the instrument defers to a decision the Central Bank has not issued — that is each office's own, under its own code", scope: 'PLATFORM' },
   { code: 'provider.organization.deactivate', module: 'provider', description: "Deactivate a brokerage office or an insurance company on the platform, or reactivate one. No deletion: the record and its history stay, a written reason is required, and both acts are audited", scope: 'PLATFORM' },
   { code: 'sla.holiday.create', module: 'sla', description: "Add a public holiday to the business-day calendar every SLA deadline is counted against", scope: 'OFFICE' },
   { code: 'sla.policy.create', module: 'sla', description: "Create an SLA policy — its duration, calendar and escalation stages", scope: 'OFFICE' },

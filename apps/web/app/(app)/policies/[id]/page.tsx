@@ -9,9 +9,7 @@ import { PolicyCheckResult } from '../../../../components/policy/PolicyCheckResu
 import { NotifyClaimForm } from '../../../../components/claim/NotifyClaimForm';
 import { hasAnyPermission } from '../../../../lib/auth/permissions';
 import type {
-  PolicyChecking,
   PolicyDetail as SharedPolicyDetail,
-  PolicyStatus,
 } from '../../../../lib/policy/policy-api';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
@@ -31,6 +29,7 @@ import {
 } from '../../../../components/prospect/prospect.styles';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
+import { IssuedFromBranch } from '../../../../components/compliance/IssuedFromBranch';
 
 /**
  * DERIVED from the API client's own `Policy`, not re-declared beside it.
@@ -200,6 +199,13 @@ export default function PolicyDetailPage() {
         <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '1rem' }}>
           {t('poldBasicInformation')}
         </h2>
+        {/*
+          🔴 OWNER DECISION 173 ROW 23 — «على الوثيقة والطلب والتوصية», the first of her three.
+          Owner decision 124 is the stamp behind it: written at creation from the issuing
+          employee's own branch and frozen by a database trigger, so an employee transferring
+          does not move a policy that is finished.
+        */}
+        <IssuedFromBranch branch={policy.issuedFromBranch} />
         <div style={profileGridStyle}>
           {policy.policyNumber && (
             <div>

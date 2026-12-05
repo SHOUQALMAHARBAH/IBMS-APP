@@ -1,12 +1,22 @@
-import { Injectable } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import type { LegalValue } from '@ibms/db';
 import { parseCalendarDate } from '../../common/calendar-date.util';
+import { refusal } from '../../common/domain-refusal-codes';
+import { PrismaService } from '../../prisma/prisma.service';
 import { LegalValueRepository } from '../../repositories/legal-value.repository';
+import { UserRepository } from '../../repositories/user.repository';
+import type { CorrectInstrumentValueDto } from './dto/correct-instrument-value.dto';
+import type { DeclareInstrumentValueDto } from './dto/declare-instrument-value.dto';
 import type { DeclareLegalValueDto } from './dto/declare-legal-value.dto';
 import {
   licenceFiguresFrom,
   type LicenceLegalFigures,
 } from './legal-figures.config';
+import { OFFICE_OWNED_LEGAL_VALUE_CODES } from './legal-value-names.config';
 
 /**
  * THE ONE PLACE A LEGAL FIGURE IS READ — module 1, OWNER DECISION 123.
@@ -35,7 +45,11 @@ import {
  */
 @Injectable()
 export class LegalValueService {
-  constructor(private readonly rows: LegalValueRepository) {}
+  constructor(
+    private readonly rows: LegalValueRepository,
+    private readonly prisma: PrismaService,
+    private readonly users: UserRepository,
+  ) {}
 
   /**
    * Every figure the licence rules need, as at `at`.
@@ -117,5 +131,252 @@ export class LegalValueService {
       note: dto.note ?? null,
       actorUserId: actor.id,
     });
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────────────────────
+  // OWNER DECISION 135 — THE PROVIDER'S HALF. «ندخل نحن القيمة الجديدة من شاشة عندنا، مرّة
+  // واحدة، بمادتها وتاريخ سريانها؛ فتسري على كل المكاتب من ذلك التاريخ … ولا يُلمَس الكود.»
+  // ───────────────────────────────────────────────────────────────────────────────────────────
+
+  /** Every instrument row, newest first — the provider screen's whole table, history included. */
+  async listInstrumentRows(): Promise<LegalValue[]> {
+    return this.rows.findAllInstrumentRows();
+  }
+
+  /**
+   * ADD a figure the instrument states — «إضافة لا تعديل».
+   *
+   * ## THREE LAYERS REFUSE AN OFFICE HERE, AND THIS METHOD IS THE SECOND
+   *
+   *   1. the route carries `provider.legal-value.declare`, which is PLATFORM-scoped and held by
+   *      no office role in any organization;
+   *   2. `assertCallerIsTheProvider` below — the caller's own `Organization.type`;
+   *   3. `LegalValue_provider_rows_writable_by_the_provider`, which joins `app.current_org_id` to
+   *      `Organization.type` in the DATABASE and is proven by attempting the write as `ibms_app`
+   *      inside migration `20270102110000`.
+   *
+   * ⚠️ LAYER 2 IS NOT REDUNDANT WITH LAYER 3, and the difference is what a reader is told. Layer 3
+   * answers with a Postgres error, which reaches a screen as «حدث خطأ ما»; layer 2 answers with a
+   * coded refusal that names why holding the permission is not enough. The same split
+   * `OrganizationStandingService` keeps for the same reason.
+   *
+   * ## AND THE OTHER DIRECTION IS REFUSED TOO, WHICH NOTHING ELSE CHECKS
+   *
+   * Criterion 7 is about an office reaching the instrument's figures. The reverse — the platform
+   * operator entering a figure the instrument DEFERS, as though it stated it — has no enforcement
+   * anywhere, and it is the worse of the two: a provider row for an office-owned code makes
+   * `pickOneOwner` REFUSE every read of that code the moment any office declares its own value.
+   * See `OFFICE_OWNED_LEGAL_VALUE_CODES`.
+   */
+  async declareInstrumentValue(
+    dto: DeclareInstrumentValueDto,
+    actor: { id: string; organizationId: string },
+  ): Promise<LegalValue> {
+    await this.assertCallerIsTheProvider(actor.organizationId);
+    this.assertCodeIsTheInstrumentS(dto.code);
+    return this.rows.declareInstrumentValue({
+      code: dto.code,
+      name: dto.name,
+      kind: dto.kind,
+      // The CHECK refuses a figure in the wrong column; this puts it in the right one so the
+      // refusal is reserved for a real contradiction rather than a shape mistake. The office
+      // path's own comment says the same.
+      numericValue: dto.kind === 'DATE' ? null : (dto.numericValue ?? null),
+      dateValue:
+        dto.kind === 'DATE' && dto.dateValue
+          ? parseCalendarDate(dto.dateValue, 'dateValue')
+          : null,
+      sourceInstrument: dto.sourceInstrument,
+      sourceArticle: dto.sourceArticle,
+      sourcePrintedPage: dto.sourcePrintedPage,
+      effectiveFrom: parseCalendarDate(dto.effectiveFrom, 'effectiveFrom'),
+      note: dto.note ?? null,
+      actorUserId: actor.id,
+    });
+  }
+
+  /**
+   * CORRECT a figure entered in error — decision 135 item 5, «لا شخص ثانٍ يعتمد».
+   *
+   * ⛔ IT REFUSES A CORRECTION THAT CHANGES NOTHING. Without that, pressing «تصحيح» with the same
+   * figure would mark the row corrected, write a second row saying the same thing, and send every
+   * office administrator a notification about a change that did not happen — which is
+   * `TRANSFER_TARGET_ALREADY_OWNS_IT`'s shape one module over, and the reason that code exists.
+   *
+   * ⚠️ THE COMPARISON IS ON THE DECIMAL'S STRING FORM, not on a JS number. `Decimal(18,3)` means
+   * `2400` and `2400.000` are the same figure and `String()` of a Prisma Decimal normalises to the
+   * column's scale, so the two compare equal — which is what we want. A `Number()` comparison
+   * would be `money-decimal-jod.md`'s own prohibition, in the one place it would look harmless.
+   */
+  async correctInstrumentValue(
+    rowId: string,
+    dto: CorrectInstrumentValueDto,
+    actor: { id: string; organizationId: string },
+  ): Promise<LegalValue> {
+    await this.assertCallerIsTheProvider(actor.organizationId);
+
+    const wrong = await this.rows.findById(rowId);
+    if (
+      wrong === null ||
+      wrong.organizationId !== null ||
+      wrong.correctedAt !== null
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'LEGAL_VALUE_IS_NOT_CORRECTABLE',
+          `Legal value row "${rowId}" is not a correctable instrument row: it does not exist, it ` +
+            `is an office declaration, or it has already been corrected.`,
+        ),
+      );
+    }
+
+    const wasNumeric =
+      wrong.numericValue === null ? null : String(wrong.numericValue);
+    const wasDate =
+      wrong.dateValue === null
+        ? null
+        : wrong.dateValue.toISOString().slice(0, 10);
+    const nowNumeric = dto.numericValue ?? null;
+    const nowDate = dto.dateValue ? dto.dateValue.slice(0, 10) : null;
+    if (
+      wasNumeric === nowNumeric &&
+      wasDate === nowDate &&
+      wrong.sourceInstrument === dto.sourceInstrument &&
+      wrong.sourceArticle === dto.sourceArticle &&
+      wrong.sourcePrintedPage === dto.sourcePrintedPage
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'LEGAL_VALUE_CORRECTION_CHANGES_NOTHING',
+          'The correction states the same figure and the same citation as the row it corrects, ' +
+            'so nothing would change — and it would still mark the row corrected and notify ' +
+            'every office administrator.',
+        ),
+      );
+    }
+
+    return this.rows.correctInstrumentValue({
+      wrongRowId: wrong.id,
+      numericValue: wrong.kind === 'DATE' ? null : nowNumeric,
+      dateValue:
+        wrong.kind === 'DATE' && dto.dateValue
+          ? parseCalendarDate(dto.dateValue, 'dateValue')
+          : null,
+      sourceInstrument: dto.sourceInstrument,
+      sourceArticle: dto.sourceArticle,
+      sourcePrintedPage: dto.sourcePrintedPage,
+      note: dto.note ?? null,
+      actorUserId: actor.id,
+      // 🔴 THE ONE PLACE THAT ANSWERS «WHO DID THIS» — decision 48. `display-name.util.ts`'s own
+      // rule, applied through the resolver rather than restated: an `Employee` record wins over
+      // `User.fullName` wherever one is linked, and MEASURED on dev all 18 linked accounts
+      // disagree. Decision 173 row 4 renders this name («صحّحه {الاسم}»), so taking the wrong one
+      // would print an English role label where a person's name belongs.
+      actorNameShown:
+        (await this.users.displayNameForUserId(actor.id)) ?? 'unknown',
+    });
+  }
+
+  /**
+   * Criterion 5's two halves, for the bell: how many changes this office has not been told about,
+   * and the write that clears them.
+   *
+   * ⚠️ The office's own `createdAt` is a PARAMETER of the count rather than read inside it, for
+   * the same reason `isMarkedNew` takes it: a rule that reads the clock cannot be asked what an
+   * office saw last week.
+   */
+  async countUnacknowledgedInstrumentChanges(
+    organizationId: string,
+    officeCreatedAt: Date,
+  ): Promise<number> {
+    return this.rows.countUnacknowledgedInstrumentChanges(
+      organizationId,
+      officeCreatedAt,
+    );
+  }
+
+  async acknowledgeInstrumentChanges(input: {
+    organizationId: string;
+    officeCreatedAt: Date;
+    actorUserId: string;
+    actorNameShown: string;
+  }): Promise<number> {
+    return this.rows.acknowledgeInstrumentChanges(input);
+  }
+
+  /**
+   * The route's own entry point — resolves the office's floor and the actor's name, then writes.
+   *
+   * ⚠️ THE OFFICE'S `createdAt` IS READ HERE RATHER THAN TAKEN FROM THE CALLER, because the
+   * acknowledgement must cover exactly the set the COUNT covered. If the route accepted a date,
+   * or a list of ids, a caller could acknowledge figures it was never shown — and criterion 5's
+   * «مرّة واحدة» would become «once, for whichever ones somebody named».
+   */
+  async acknowledgeForOffice(actor: {
+    id: string;
+    organizationId: string;
+  }): Promise<number> {
+    const office = await this.prisma.client.organization.findUnique({
+      where: { id: actor.organizationId },
+      select: { createdAt: true },
+    });
+    if (office === null) return 0;
+    return this.acknowledgeInstrumentChanges({
+      organizationId: actor.organizationId,
+      officeCreatedAt: office.createdAt,
+      actorUserId: actor.id,
+      // Decision 48's one resolver. An `OfficeLegalValueNotice` row says who in the office saw
+      // the change, and an English role label where a person's name belongs is the measured
+      // disagreement `display-name.util.ts` records for all 18 linked dev accounts.
+      actorNameShown:
+        (await this.users.displayNameForUserId(actor.id)) ?? 'unknown',
+    });
+  }
+
+  /**
+   * The caller's organization is the PROVIDER — the second of three layers.
+   *
+   * The refusal NAMES WHY rather than returning a bare 403, which would read as a missing grant
+   * and send somebody asking for one that cannot help them. `office-administrator-invitation`'s
+   * own `assertCallerIsTheProvider` says the same in the same words, and this is a third instance
+   * of that shape rather than a new idea.
+   */
+  private async assertCallerIsTheProvider(
+    organizationId: string,
+  ): Promise<void> {
+    const caller = await this.prisma.client.organization.findUnique({
+      where: { id: organizationId },
+      select: { type: true },
+    });
+    if (caller?.type !== 'PROVIDER') {
+      throw new ForbiddenException(
+        refusal(
+          'PROVIDER_ONLY_ACT',
+          'Only the platform provider may enter or correct a figure the Instructions themselves ' +
+            'state. This figure applies to every office at once, which is why holding the ' +
+            'permission is not enough on its own.',
+        ),
+      );
+    }
+  }
+
+  /**
+   * The code is one the instrument STATES, not one it defers to the office.
+   *
+   * ⛔ A plain refusal and not a silent skip: decision 123 splits the table by CODE, and a
+   * provider row for an office-owned code is the one state in which `pickOneOwner` refuses every
+   * read of that code — so it must be impossible to create rather than tidied up afterwards.
+   */
+  private assertCodeIsTheInstrumentS(code: string): void {
+    if (OFFICE_OWNED_LEGAL_VALUE_CODES.includes(code)) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'LEGAL_VALUE_CODE_IS_NOT_THE_INSTRUMENT_S',
+          `"${code}" is a figure the Instructions DEFER to a Central Bank decision that has not ` +
+            `been issued, so each office declares it under its own permission. Entering it here ` +
+            `would make every read of this code refuse for any office that declared its own.`,
+        ),
+      );
+    }
   }
 }
