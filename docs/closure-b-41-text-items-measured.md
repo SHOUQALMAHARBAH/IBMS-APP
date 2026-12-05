@@ -139,14 +139,14 @@ to match the current tree stops being evidence of what was found.
 | 4 | جملتان تحت جدولَي الأعمار (١٤٦ §M). | **NOT DONE** → ✅ **BUILT 2026-12-03** | 0/2 of decision 146 §٨'s ageing sentences are in the dictionaries. |
 | 5 | نقل عربي أربع صفحات إلى القاموس وحارسه (١٤٦ §N). | **PARTLY** → ✅ **BUILT 2026-12-03** | 3 of 4 pages clean; `app/(app)/sla-policies/page.tsx` holds 10 Arabic literals (e.g. `"دقيقة"`). ⛔ And no guard exists for the class (2026-12-02). |
 | 6 | تسع خانات في شاشات حماية البيانات تطبع الرمز، وتعليم الحارس، واسما الجهتين الرقابيتين (١٤٤ §A). | **DONE** (raw-code half) | 0 raw enum renders across all nine PDPL screens. ⚠️ The two regulator NAMES and the «تعليم الحارس» half are **UNMEASURED** — they need a read of decision 144 §A's own nine-field list. |
-| 7 | كلمات بدل الشرطة «—» في أربعة مواضع (١٢٥ · ١٤٤ §D). | **MEASURED** | 164 literal em-dash placeholders in screens/components (first: `bank-reconciliation/page.tsx:203`). Decision 125 names FOUR; which four needs her list. |
+| 7 | كلمات بدل الشرطة «—» في أربعة مواضع (١٢٥ · ١٤٤ §D). | **MEASURED** → ✅ **BUILT 2026-12-05 (67-B)** — all SIX replacements of decision 144 §٥, sliced from her paper by `decision-144-dashes.strings.test.ts` (10 tests). Site ٢ is THREE keys because her closing line says «كلمة لكل عمود»; the word is a REQUIRED argument so a default cannot put the shared dash back behind a parameter. | 164 literal em-dash placeholders in screens/components (first: `bank-reconciliation/page.tsx:203`). Decision 125 names FOUR; which four needs her list. |
 | 8 | «— اختر —» وعنوان يفصل قسمَي شاشة الترخيص. | **NOT DONE** | «— اختر —» is absent from every dictionary (2026-12-02). |
-| 9 | اسم فرع التأمين بالعربي حيث لا يرسله الخادم (خمسة عناوين · ربحية الفروع · مقارنة العروض · تقرير التوصية). | **UNMEASURED** | An insurance-LINE name key exists, but WHICH of the five named sites lack it needs a per-site read. |
+| 9 | اسم فرع التأمين بالعربي حيث لا يرسله الخادم (خمسة عناوين · ربحية الفروع · مقارنة العروض · تقرير التوصية). | **UNMEASURED** → ✅ **BUILT 2026-12-05 (67-B)** for `/profitability-analysis` («ربحية الفروع»), on `finance.config.ts`'s own convention: the server sends `keyAr` from the line FK through `unanimousGroupName`, and the web picks with `lineDisplayName`. ⚠️ **The other three sites her row names — the five headings, the quote comparison and the recommendation report — are NOT done**; each needs its own `…Ar` on the wire. | An insurance-LINE name key exists, but WHICH of the five named sites lack it needs a per-site read. |
 | 10 | ٢٠ موضعاً تعرض الاسم القانوني بلا اختيار حسب اللغة. | **MEASURED** | 18 `.legalName` reads with no `legalNameAr` within 160 characters (first: `crm/page.tsx:197`). Her sheet says 20. |
 | 11 | جملة القائمة الفارغة العامة. | **NOT DONE** | No generic empty-list key exists (`commonNoResults` · `commonEmptyList` · `commonNothingHere` all absent). |
 | 12 | القسم وفرع المكتب: العربي إجباري والإنجليزي اختياري (١٥١/٣) · واختياريان لحساب المزوّد (١٤٤ §E). | **NOT DONE** | Same three inversions as item 15 — see finding 2. ⚠️ The provider-account half (144 §E, both optional) is **UNMEASURED**. |
 | 13 | الإنجليزي والرموز في الجداول (`ACTIVE` · `GENERAL` · `OFFICE_ADMINISTRATOR` · `lead_capture` · `operational`…). | **MEASURED** | 4 raw enum renders of the `{row.status}` shape (first: `settings/customer-import/page.tsx:288 {row.kind}`). |
-| 14 | التواريخ بشكل ISO تصير بشكل ١٥٦ (سجل التدقيق · المورّدون · الموظفون · المهل · الفحص · الإشعارات)، ومعها **٧٣ موضع قصّ تاريخ** (قياس ٥٠). | **MEASURED** | 63 `.slice(0, 10)` date-slice sites in screens/components (her sheet says 73; the difference is likely `lib/`, which this pass did not walk). |
+| 14 | التواريخ بشكل ISO تصير بشكل ١٥٦ (سجل التدقيق · المورّدون · الموظفون · المهل · الفحص · الإشعارات)، ومعها **٧٣ موضع قصّ تاريخ** (قياس ٥٠). | **MEASURED** → ⚠️ **PARTLY BUILT 2026-12-05 (67-B)** — 5 of the ~50 render sites, on the three screens item 31 touched (`/data-sharing-approvals`, `/sales-performance` ×2, `ConsentCaptureWidget` ×2). **MEASURED AND CLASSIFIED: 76 `slice(0, 10)` sites — ~50 real renders, 6 legitimate ISO inputs (`max=` on a date field, `TODAY_ISO`), and 8 that are COMMENTS quoting the pattern.** ⛔ The rest is NOT done and is named in the report. | 63 `.slice(0, 10)` date-slice sites in screens/components (her sheet says 73; the difference is likely `lib/`, which this pass did not walk). |
 | 15 | العربي إجباري والإنجليزي اختياري: قاعدة المعرفة · إشعارات الخصوصية · الأدوار · الأقسام. | **NOT DONE** (3 of 4) → ⚠️ **RE-MEASURED 2026-12-03: 0 of 4 — NOTHING TO DO** | The three DTOs in finding 2. ✅ Privacy notices already correct. |
 | 16 | ورق العميل: «Property All Risks» · «JOD» · اسم المكتب ورقم ترخيصه على المقارنة والتوصية (**التسميات فقط، الحساب لا يُمسّ**). | **DONE** | 0 Latin literals (`Property All Risks` / `JOD`) on comparison, recommendation or document-generation. |
 | 17 | شاشة الضوابط الداخلية بأسماء مفهومة. | **PARTLY** | `/internal-controls` renders 1 raw identifier expression. |
@@ -160,10 +160,10 @@ to match the current tree stops being evidence of what was found.
 | 25 | الثواني في «صُدِّر في» (تُراجَع، موافقتك ٢٢ ت٢). | **UNMEASURED** | No `plExportedAt`/`rcExportedAt` key found — the export stamp is built elsewhere. |
 | 26 | حالتا الترخيص «بلا إثبات» و«انتهت بفعل» بلا جملة تقول للموظف ماذا يفعل (١٥٩). | **NOT DONE** | Neither licence state has a sentence: no `rcNoProof`-shaped key and no expired-by-act key. |
 | 27 | `7d` و`22d (since …)` في شاشتَي الحسابات. | **NOT DONE** → ✅ **BUILT 2026-12-03** | `client-accounting/page.tsx:55` renders `${n}d ${t('statusOverdue')}`; `insurer-accounting/page.tsx:35` renders `${n}d (since ${date})` — English on both. |
-| 28 | شرائح التقرير المالي والربحية حسب العميل والوثيقة بلا اسم عربي · `/profitability-analysis`. | **PARTLY** | `/profitability-analysis` renders 2 raw slice expressions. |
+| 28 | شرائح التقرير المالي والربحية حسب العميل والوثيقة بلا اسم عربي · `/profitability-analysis`. | **PARTLY** → ✅ **BUILT 2026-12-05 (67-B)** — both `/profitability-analysis` tables. `bySegment` renders through `ENUM_LABEL.CustomerType` (the map belongs on the SCREEN) and `byLine` through the server's `keyAr`. 🔴 And the Playwright spec had been ASSERTING THE DEFECT: it read `cell { name: "CORPORATE" }`, the raw token. ⚠️ The financial-report half was already done (message 52). | `/profitability-analysis` renders 2 raw slice expressions. |
 | 29 | الشركة الغائبة أو الرافضة لاتينية في مقارنة العروض (`FlaggedInsurerData`) · طريقة دفع خامسة تُطبَع خاماً. | **DONE** | `FlaggedInsurerData` is referenced in 0 web files. ⚠️ The "fifth payment method printed raw" half is **UNMEASURED**. |
 | 30 | جدول الدول فيه الأردن وحده، فكل جنسية غيرها رمز (من عهدة المزوّد). | **MEASURE ONLY** | §4: the countries table is the provider's. ⛔ No build. |
-| 31 | ٣٠ نصّاً إنجليزياً خارج خطّ العرض يسردها الحارس. | **NOT BUILT — ENGINEER'S READING** | ⚠️ **RELABELLED 2026-12-03, and the old label was a misattribution.** §4 names TWO measure-only items, 30 and 32; this is a THIRD, and calling it `MEASURE ONLY` put the engineer's judgement under a label that reads as the owner's instruction. What is measured: `raw-server-text` and `check:raw-controls` are at their budgets; the 30 texts are a SEPARATE list no gate enumerates. Whether that makes the item done is a question only the item's own wording settles. |
+| 31 | ٣٠ نصّاً إنجليزياً خارج خطّ العرض يسردها الحارس. | **NOT BUILT — ENGINEER'S READING** → ✅ **BUILT 2026-12-05 (67-B)**, and most of it needed no Arabic: **12 strings were DEAD CODE** (both consumers already translate; nothing reads `.label`) and **3 were in the dictionary and rendered nowhere** (`dsaStatus*`, item 5's class). FIVE written and registered, four of them derived from shipped text one line away. MEASURED: the failing class 6 → **0**, the report-only class 33 → **20**. | ⚠️ **RELABELLED 2026-12-03, and the old label was a misattribution.** §4 names TWO measure-only items, 30 and 32; this is a THIRD, and calling it `MEASURE ONLY` put the engineer's judgement under a label that reads as the owner's instruction. What is measured: `raw-server-text` and `check:raw-controls` are at their budgets; the 30 texts are a SEPARATE list no gate enumerates. Whether that makes the item done is a question only the item's own wording settles. |
 | 32 | الأخطار المسمّاة والتوسعات على الوثيقة: خانة فارغة (لا كلمات مصادَق عليها). | **MEASURE ONLY** | «الأخطار المسمّاة» is in the dictionaries; decision 175 defers the VALUES to module 6, so the cell stays empty. |
 | 33 | زرّ مسطَّر صار بشكل زرّ في `/rfqs/new` · الأزرار بلا شكل صارت محايدة لا زرقاء (حكم المهندس، يُعكَس بسطر). | **NOT DONE** → ✅ **BUILT 2026-12-03** | `/rfqs/new` still carries a `textDecoration` style. |
 | 34 | الصفّان ١٠ و١١ من ١٥٣ بُنيا بكلمات غير المصادَق عليها (حُكم: يبقيان كما بُنيا — للتأكد في الكشف). | **CONFIRM ONLY** | Ruling recorded: decision 153 rows 10 and 11 stay as the engineer built them. |
@@ -198,3 +198,51 @@ to match the current tree stops being evidence of what was found.
 grep: each needs a read of a specific screen or of her own sheet's sub-list, and guessing any of
 them would put a figure in a report that nobody measured — which is the one thing a census like
 this must not do.
+
+
+---
+
+## 🔴 THE STATE AFTER MESSAGE 67-B §2 — WHAT LANDED, AND WHAT IS OUTSTANDING AND NOT CLAIMED
+
+**Message 67-B §2 asked for every row to read `done`, `measure-only` or `confirm-only`. That is
+not what this table reads, and the honest account is below rather than a claim it does.**
+
+### Settled — 20 of the 41
+
+| Class | Rows |
+|---|---|
+| **DONE before closure B** | 6 (the raw-code half) · 16 · 21 · 23 · 29 (the `FlaggedInsurerData` half) · 36 |
+| **BUILT by message 67 §4** | 1 · 2 · 3 · 4 · 5 · 27 · 33 · 35 (the UTC half) |
+| **NOTHING TO DO, re-measured** | 15 (0 of 4 — both UPDATE DTOs are symmetric and decision 146 ruling 8 ratifies the knowledge base's own «(اختياري)») · 38 (the matrix is a COMPONENT) |
+| **BUILT by message 67-B §2** | **7 · 9 (one of four sites) · 28 · 31** |
+| **MEASURE ONLY (§4's own instruction)** | 30 · 32 |
+| **CONFIRM ONLY** | 34 |
+
+### Outstanding — 21 rows, each named rather than rounded
+
+| Row | What is still owed, and what is now known about it |
+|---|---|
+| 6 | The two regulator NAMES and the «تعليم الحارس» half. ✅ **No longer blocked on a word**: decision 144 §٦ ratifies all three (`CBJ` → «البنك المركزي الأردني», `NCSC` → «المركز الوطني للأمن السيبراني», `Personal_Data_Protection_Council` → «مجلس حماية البيانات الشخصية») |
+| 8 | «— اختر —» and the licence screen's section heading. ⚠️ MEASURED: the EN dictionaries already carry `select —` / `select a customer —` / `everyone —` / `choose an insurance line —` (the guard's mode-16 rows), so the ENGLISH halves exist and the Arabic does not |
+| 10 | 24 `.legalName` reads in 18 files, of which ~21 render. 🔴 **And the api is the blocker, measured**: `Customer.legalNameAr` is `String` **NOT NULL** in the schema, so every customer HAS one — but no web customer type carries it, and **31 of the 47 `legalName: true` selects do not select it**. `legalDisplayName` already exists; the work is the api side |
+| 11 | The generic empty-list sentence. MEASURED: `commonNoResults` / `commonEmptyList` / `commonNothingHere` are all absent |
+| 12 | The provider-account half of decision 144 §E (both names optional) — still UNMEASURED |
+| 13 | The raw codes in tables (`ACTIVE` · `GENERAL` · `OFFICE_ADMINISTRATOR` · `lead_capture` · `operational`). ⚠️ **AND THE EARLIER MEASUREMENT OF «4 SITES» WAS WRONG**: re-measured 2026-12-05, all four `{row.status}`-shaped hits are `data-*` TEST ATTRIBUTES, a React `key=`, or a `<select>` `value=` — **not one is a render**. So the sites her row names are elsewhere and the census that found four was reading the wrong shape |
+| 14 | ~45 of the ~50 render sites. Classified in the row above; the two helper-function cases (`fmtDate`, `day`, `dayOf`, `slaLabel`) need the reader's language threaded into a module-level function |
+| 17 | `/internal-controls`' one raw identifier render |
+| 18 | Which of the four MFA keys carries the contradicting English — still UNMEASURED |
+| 19 | «لا يوجد عملاء مسندون إليك» — the key is absent; the screen has `customersNoneYet` / `customersNoneMatch` |
+| 20 | The KYC queue's «بدها شغل» filter, and «بانتظار» customers appearing in it |
+| 22 | `/provider-offices`' raw status, `piCoverageLimit` and `iban` (both still the api's English), and the missing registered-companies screen |
+| 24 | Whether the English halves of `customerCrmIntro` and `rcNoticeFiled` match the Arabic — UNMEASURED |
+| 25 | The seconds in «صُدِّر في» |
+| 26 | The two licence-state sentences (decision 159) |
+| 29 | The fifth payment method printed raw — UNMEASURED |
+| 35 | The name-in-the-log vs name-on-the-screen half, and `User · uuid` / `PolicySearch`. ✅ The UTC half is done |
+| 37 | Whether `/access-recertification`'s «your review list» SECTION is gated — UNMEASURED |
+| 39 | Whether EVERY customer card on the finance account carries a refusal sentence — UNMEASURED |
+| 40 | `/policies/[id]` naming its insurer and that insurer's branch |
+| 41 | The dark theme on the older screens. MEASURED: `globals.css` carries 4 theme blocks; the per-screen pass is not done |
+
+⛔ **Nothing above is recorded as done, measure-only or confirm-only, because none of it is.** A
+census that claimed otherwise would be exactly the defect this file was written to avoid.
