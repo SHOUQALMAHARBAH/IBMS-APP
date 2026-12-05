@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectAbsentWithin } from "./support/anchored";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import type { KycQueueRecord } from "../lib/kyc/kyc-api";
 
@@ -312,8 +313,15 @@ test("item 20 — the queue filters to «بدها شغل», and a DRAFT file sur
   // 🔴 The DRAFT row is still here — the half of her row the bell's set would have broken.
   await expect(page.getByText("Zarqa Mills")).toBeVisible();
   // And the two terminal files are gone.
-  await expect(page.getByText("Rawabi Trading Co.")).toHaveCount(0);
-  await expect(page.getByText("Aqaba Freight")).toHaveCount(0);
+  /* Scoped to `main` — `check:absence` refuses a page-wide text absence, and its two reasons
+     both apply: a stray match outside the subject, and `toHaveCount(0)` passing before the
+     table re-renders. `expectAbsentWithin` asserts the scope visible first. */
+  await expectAbsentWithin(page.locator("main"), (scope) =>
+    scope.getByText("Rawabi Trading Co."),
+  );
+  await expectAbsentWithin(page.locator("main"), (scope) =>
+    scope.getByText("Aqaba Freight"),
+  );
 
   // Unticking restores them, so the filter is a filter and not a one-way door.
   await page.locator("[data-kyc-needs-work-filter]").uncheck();

@@ -317,9 +317,19 @@ test("closure B item 17 — the pair column names the two acts, never the two da
     "placedByUserId",
     "checkedByUserId",
   ]) {
-    await expect(
-      page.getByText(column, { exact: false }),
-      `${column} is still rendered somewhere on /internal-controls`,
-    ).toHaveCount(0);
+    /*
+     * ⚠️ SCOPED TO `main`, WHICH `check:absence` REFUSED THE PAGE-WIDE FORM FOR — and the gate was
+     * right on both of its grounds. A page-wide `getByText` can match an element the test is not
+     * about (its own message records a role-name loop matching a NAV LABEL), and `toHaveCount(0)`
+     * passes on its first poll against a page that has not rendered. `expectAbsentWithin` asserts
+     * the scope VISIBLE first and takes a Locator, so the compiler refuses a page-wide root.
+     *
+     * ⛔ AND THE BREADTH IS NOT WEAKENED: every row of both tables is inside `main`, so this still
+     * asserts that no column name survives anywhere on the screen — it merely stops the nav from
+     * being able to answer for it.
+     */
+    await expectAbsentWithin(page.locator('main'), (scope) =>
+      scope.getByText(column, { exact: false }),
+    );
   }
 });
