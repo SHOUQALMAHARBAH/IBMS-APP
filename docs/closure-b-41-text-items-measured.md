@@ -207,18 +207,18 @@ this must not do.
 **Message 67-B §2 asked for every row to read `done`, `measure-only` or `confirm-only`. That is
 not what this table reads, and the honest account is below rather than a claim it does.**
 
-### Settled — 20 of the 41
+### Settled — 21 of the 41
 
 | Class | Rows |
 |---|---|
 | **DONE before closure B** | 6 (the raw-code half) · 16 · 21 · 23 · 29 (the `FlaggedInsurerData` half) · 36 |
 | **BUILT by message 67 §4** | 1 · 2 · 3 · 4 · 5 · 27 · 33 · 35 (the UTC half) |
 | **NOTHING TO DO, re-measured** | 15 (0 of 4 — both UPDATE DTOs are symmetric and decision 146 ruling 8 ratifies the knowledge base's own «(اختياري)») · 38 (the matrix is a COMPONENT) |
-| **BUILT by message 67-B §2** | **7 · 9 (one of four sites) · 28 · 31** |
+| **BUILT by message 67-B §2** | **7 · 9 (one of four sites) · 19 · 28 · 31** |
 | **MEASURE ONLY (§4's own instruction)** | 30 · 32 |
 | **CONFIRM ONLY** | 34 |
 
-### Outstanding — 21 rows, each named rather than rounded
+### Outstanding — 20 rows, each named rather than rounded
 
 | Row | What is still owed, and what is now known about it |
 |---|---|
@@ -231,7 +231,6 @@ not what this table reads, and the honest account is below rather than a claim i
 | 14 | ~45 of the ~50 render sites. Classified in the row above; the two helper-function cases (`fmtDate`, `day`, `dayOf`, `slaLabel`) need the reader's language threaded into a module-level function |
 | 17 | `/internal-controls`' one raw identifier render |
 | 18 | Which of the four MFA keys carries the contradicting English — still UNMEASURED |
-| 19 | «لا يوجد عملاء مسندون إليك» — the key is absent; the screen has `customersNoneYet` / `customersNoneMatch` |
 | 20 | The KYC queue's «بدها شغل» filter, and «بانتظار» customers appearing in it |
 | 22 | `/provider-offices`' raw status, `piCoverageLimit` and `iban` (both still the api's English), and the missing registered-companies screen |
 | 24 | Whether the English halves of `customerCrmIntro` and `rcNoticeFiled` match the Arabic — UNMEASURED |
