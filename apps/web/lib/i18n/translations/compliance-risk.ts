@@ -406,6 +406,31 @@ export const COMPLIANCE_RISK = {
      */
     rcRenewalAwaitingDeclaration:
       'الترخيص قيدَ التجديد، ولم يُسجَّل الإقرار بعد. راجع مسؤول النظام في مكتبك.',
+    /*
+     * 🔴 OWNER DECISION 191 — CLOSURE B ITEM 26 (decision 159): «حالتا الترخيص «بلا إثبات»
+     * و«انتهت بفعل» بلا جملة تقول للموظف ماذا يفعل».
+     *
+     * MEASURED: `/regulatory-compliance` special-cases `AWAITING_DECLARATION` and NOTHING ELSE, so
+     * two of the three barred states reached the screen with the standing shown and no sentence —
+     * the reader is told they may not practise and not what to do about it.
+     *
+     * ⛔ SPLIT BY WHAT THE READER MUST DO, NOT PARAMETRISED ON THE STATE. Message 67-B §3's own
+     * lesson: `domainRefusalParams` passes params through untouched, so a sentence built around a
+     * state token renders the token. These are two sentences because they ask for two different
+     * things — one is a document the office already owes, the other is a decision no screen in
+     * this product can undo.
+     *
+     * ⚠️ AND `ENDED_BY_ACT` CARRIES A `kind` (DEFICIENCY_NOTICE | RENEWAL_REFUSAL) AND STILL GETS
+     * ONE SENTENCE. What the reader must DO is identical either way, and the kind is already named
+     * in its own column by `rcActKind*` — a second telling would be decision 153 ruling 1's
+     * said-twice defect.
+     *
+     * Both are the engineer's, registered in `docs/arabic-written-by-engineer.md` §٧.
+     */
+    rcRenewalNoProof:
+      'قُدّم طلب التجديد في موعده، ولم تُرفَق شهادة الترخيص الجديدة. والمنع قائم حتى تُدوَّن مدّة الترخيص الجديدة مع شهادتها.',
+    rcRenewalEndedByAct:
+      'انتهى الترخيص بقرارٍ من الجهة الرقابية، ولا يرفعه شيءٌ في هذا النظام. وإذا صدر ترخيصٌ جديد فدوِّن مدّته مع شهادتها.',
     rcStandingExpired:
       'منتهي',
     rcStandingSuspended:
@@ -1372,6 +1397,12 @@ export const COMPLIANCE_RISK = {
     rcRenewalAwaitingDeclaration:
       'The licence is under renewal and the declaration has not been recorded yet. Speak to ' +
       'your system administrator.',
+    rcRenewalNoProof:
+      'The renewal application was filed on time and no new licence certificate is attached. ' +
+      'The block stands until the new licence term is recorded together with its certificate.',
+    rcRenewalEndedByAct:
+      'The licence ended by a decision of the regulator, and nothing in this system lifts it. ' +
+      'If a new licence is issued, record its term together with its certificate.',
     rcStandingExpired:
       'Expired',
     rcStandingSuspended:

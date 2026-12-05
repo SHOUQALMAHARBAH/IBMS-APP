@@ -1013,6 +1013,36 @@ export default function RegulatoryCompliancePage() {
               {t('rcRenewalAwaitingDeclaration')}
             </p>
           ) : null}
+          {/*
+            🔴 CLOSURE B ITEM 26 (decision 191, decision 159) — THE OTHER TWO BARRED STATES.
+            Past the printed expiry the four conditions decide, and `license-standing.config.ts`
+            says what is left: «NOT_FILED_ON_TIME, NO_PROOF, ENDED_BY_ACT — is an office that
+            genuinely may not practise, and the state is what lets a screen say WHICH». Only
+            `AWAITING_DECLARATION` had a sentence, so for these two the screen showed the standing
+            and left the reader with nothing to do about it.
+
+            ⛔ TWO SENTENCES, NOT ONE PARAMETRISED ON THE STATE. They ask for different things: one
+            is a document the office already owes, the other is a decision nothing here can undo.
+
+            ⚠️ AND THEY ARE NOT GATED ON `canDeclareRenewal`, unlike the pair above. That pair is
+            split by permission because one half offers a CONTROL and the other must not send a
+            reader to ask themselves for it. These offer no control at all — they are statements
+            about the office's own standing, and every reader of this section needs them.
+
+            ⛔ `NOT_FILED_ON_TIME` IS DELIBERATELY NOT GIVEN ONE HERE. Item 26 names two states and
+            that is not one of them, and the remedy for a renewal that was never filed in time is a
+            regulatory question rather than a screen instruction.
+          */}
+          {standing?.renewalUnderStudy?.state === 'NO_PROOF' ? (
+            <p style={warningStyle} role="status" data-renewal-no-proof="">
+              {t('rcRenewalNoProof')}
+            </p>
+          ) : null}
+          {standing?.renewalUnderStudy?.state === 'ENDED_BY_ACT' ? (
+            <p style={warningStyle} role="status" data-renewal-ended-by-act="">
+              {t('rcRenewalEndedByAct')}
+            </p>
+          ) : null}
           {terms.length > 1 ? (
             <div style={{ marginTop: '1rem' }}>
               <h3>{t('rcTermsHeading')}</h3>
