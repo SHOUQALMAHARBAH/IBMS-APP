@@ -208,6 +208,23 @@ export const RFQ = {
      */
     rfqInsurerStatusReadyToSend: 'جاهز للإرسال',
     rfqInsurerMarkSent: 'وضع علامة أُرسل',
+    /* 🔴 OWNER DECISION 125, ANSWERED PER SITE BY DECISION 144 §٥ — «كلمات بدل الشرطة».
+       A bare «—» in a data cell is not an absence, it is a REFUSAL TO SAY which absence:
+       a reader cannot tell «nothing happened yet» from «we do not know». §٥ names four
+       places on module 1's screens and gives each its own word.
+       ⛔ SLICED from `docs/decision-144-ratified-strings.md` at test time by
+       `decision-144-dashes.strings.test.ts`, never retyped — a test holding its own copy
+       of her Arabic is a second home for it, free to agree with a dictionary that drifted
+       the same way.
+       ⚠️ AND SITE ٢ IS THREE KEYS, WHICH IS HER OWN INSTRUCTION. One `fmt` helper served
+       the three date columns with ONE dash; §٥'s closing line says «القرار: كلمة لكل
+       عمود» — a word per column — so the helper now TAKES the word and the three callers
+       each pass their own. A shared default would have re-created the defect behind a
+       parameter. */
+    rfqInsurerStatusChoose: 'اختر الحالة…',
+    rfqInsurerNotSentYet: 'لم يُرسَل بعد',
+    rfqInsurerNoResponseYet: 'لم تستجب بعد',
+    rfqInsurerNoAlertSent: 'لم يُرسَل تنبيه',
     rfqInsurerStatusSent: 'أُرسل',
     rfqInsurerStatusViewed: 'اطُّلع عليه',
     rfqInsurerStatusQuoted: 'قدَّم عرضاً',
@@ -645,6 +662,10 @@ export const RFQ = {
     // Enum labels — RfqInsurerStatus
     rfqInsurerStatusReadyToSend: 'Ready to send',
     rfqInsurerMarkSent: 'Mark as sent',
+    rfqInsurerStatusChoose: 'Choose a status…',
+    rfqInsurerNotSentYet: 'Not sent yet',
+    rfqInsurerNoResponseYet: 'No reply yet',
+    rfqInsurerNoAlertSent: 'No alert sent',
     rfqInsurerStatusSent: 'Sent',
     rfqInsurerStatusViewed: 'Viewed',
     rfqInsurerStatusQuoted: 'Quoted',
