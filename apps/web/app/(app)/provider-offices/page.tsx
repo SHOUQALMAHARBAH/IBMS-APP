@@ -21,6 +21,7 @@ import {
   type ProviderOfficeState,
 } from '../../../lib/compliance-risk/provider-offices-api';
 import { formatDate, formatNumber } from '../../../lib/i18n/format';
+import { legalDisplayName } from '../../../lib/i18n/names';
 import { providerAggregateHeadingStyle } from '../../../components/compliance/legal-values.styles';
 import {
   inviteOrganizationAdministrator,
@@ -506,11 +507,14 @@ export default function ProviderOfficesPage() {
               return (
               <tr key={office.organizationId} data-office={office.subdomain}>
                 <td style={cell}>
-                  <bdi>
-                    {language === 'AR'
-                      ? (office.legalNameAr ?? office.legalName)
-                      : office.legalName}
-                  </bdi>
+                  {/* 🔴 ITEM 10 — through the ONE helper. This cell hand-rolled the rule, and
+                      so did the invitation panel below: a second and third home for «choose the
+                      Arabic name where there is one», each free to stop agreeing with
+                      `legalDisplayName`. ⚠️ `legalNameAr` is NULLABLE on an Organization (unlike
+                      `Customer.legalNameAr`), and the helper checks it for CONTENT rather than
+                      presence — a whitespace-only name is a blank cell, which the hand-rolled
+                      `??` would have printed. */}
+                  <bdi>{legalDisplayName(office, language)}</bdi>
                 </td>
                 <td style={cell}>
                   {t(ORGANIZATION_STATUS_LABEL[office.organizationStatus])}
@@ -838,11 +842,8 @@ export default function ProviderOfficesPage() {
         <section data-invite-form={inviteFor.subdomain} style={bannerStyle}>
           <h2>{t('providerOfficesInviteHeading')}</h2>
           <p>
-            <bdi>
-              {language === 'AR'
-                ? (inviteFor.legalNameAr ?? inviteFor.legalName)
-                : inviteFor.legalName}
-            </bdi>
+            {/* ITEM 10 — the same one helper. */}
+            <bdi>{legalDisplayName(inviteFor, language)}</bdi>
           </p>
 
           {/*

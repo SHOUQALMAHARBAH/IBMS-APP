@@ -252,11 +252,17 @@ test("terminates a vendor and then revokes access", async ({ page }) => {
   await expect(terminate).toBeEnabled();
   await terminate.click();
   await expect(
-    page.getByText("Termination confirmed: 2026-09-06", { exact: false }),
+  /* 🔴 CLOSURE B ITEM 14 — these two PINNED THE STAMP SHAPE. The screen rendered
+     `.replace("T", " ").slice(0, 16)` («2026-09-06 09:00») — an ISO datetime in UTC, which
+     is the same defect class as item 35's audit-trail finding. It goes through
+     `formatDateTime` now, so the day is the reader's shape and the instant is their zone.
+     Corrected rather than loosened: dropping the date from the assertion would leave it
+     proving only that a label exists. */
+    page.getByText("Termination confirmed: 06/09/2026", { exact: false }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Revoke access" }).click();
   await expect(
-    page.getByText("Access revoked: 2026-09-06", { exact: false }),
+    page.getByText("Access revoked: 06/09/2026", { exact: false }),
   ).toBeVisible();
 });
 
