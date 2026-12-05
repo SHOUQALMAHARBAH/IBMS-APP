@@ -30,6 +30,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import {
   getConsentText,
@@ -211,7 +212,7 @@ export default function ConsentPage() {
       setNotice(
         t('consWithdrawalLogged', {
           due: res.dueAt
-            ? res.dueAt.slice(0, 10)
+            ? formatDate(res.dueAt, language)
             : t('consWithdrawalSlaDeadline'),
         }),
       );
@@ -525,7 +526,7 @@ export default function ConsentPage() {
                     <Td>{r.granted ? t('consStatusGranted') : t('consStatusDeclined')}</Td>
                     <Td>
                       {r.withdrawnAt
-                        ? `Withdrawn ${r.withdrawnAt.slice(0, 10)}`
+                        ? `Withdrawn ${formatDate(r.withdrawnAt, language)}`
                         : r.isActive
                           ? 'Active'
                           : t('consStatusNeverGranted')}

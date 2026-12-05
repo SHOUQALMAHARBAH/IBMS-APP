@@ -6,6 +6,7 @@
 // point: a missing label used to mean raw `PENDING_KYC` on screen, silently.
 import type { TranslationKey } from './translations';
 import type { ConsentPurpose } from '../pdpl/consent-api';
+import type { PrivacyNoticeTouchpoint } from '../pdpl/privacy-notice-api';
 import type {
   SlaDurationUnit,
   SlaSourceType,
@@ -498,7 +499,10 @@ export const ENUM_LABEL = {
     claims: 'pnTouchpointClaims',
     group_medical_life_motor_fleet: 'pnTouchpointGroupMedicalLifeMotorFleet',
     renewal_cross_sell: 'pnTouchpointRenewalCrossSell',
-  } satisfies Labels<string>,
+    // 🔴 Item 13: TIGHTENED from `Labels<string>`, which could not be checked for coverage. The
+    // union is the api client's own `as const` list, so an eighth touchpoint is a compile error
+    // here instead of a raw `lead_capture`-shaped token in the `/privacy-notices` table.
+  } satisfies Labels<PrivacyNoticeTouchpoint>,
   RiskRegisterType: {
     operational: 'rrTypeOperational',
     cyber: 'rrTypeCyber',

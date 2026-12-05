@@ -46,6 +46,7 @@ import {
 } from '../../../../components/ui';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { useLanguage } from '../../../../lib/i18n/language-context';
+import { formatDate, formatDateTime } from '../../../../lib/i18n/format';
 import {
   loadIndependently,
   namedFailures,
@@ -68,7 +69,7 @@ const labelStyle: CSSProperties = {
 };
 
 export default function EmployeeDetailPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const params = useParams<{ id: string }>();
@@ -350,13 +351,13 @@ export default function EmployeeDetailPage() {
               {t('empdLicensedRoleLabel')} {employee.licensedRole ?? '—'}
             </p>
             <p>
-              {t('empdHireDateLabel')} {employee.hireDate?.slice(0, 10) ?? '—'}
+              {t('empdHireDateLabel')} {employee.hireDate ? formatDate(employee.hireDate, language) : '—'}
             </p>
             <p>
               {t('empdStatusLabel')}{' '}
               {employee.terminationDate
                 ? t('empdTerminatedOn', {
-                    date: employee.terminationDate.slice(0, 10),
+                    date: formatDate(employee.terminationDate, language),
                   })
                 : t('empdActive')}
             </p>
@@ -606,10 +607,10 @@ export default function EmployeeDetailPage() {
                     <Tr key={training.id}>
                       <Td>{training.trainingName}</Td>
                       <Td>
-                        {training.dueAt?.slice(0, 10) ?? '—'}
+                        {training.dueAt ? formatDate(training.dueAt, language) : '—'}
                       </Td>
                       <Td>
-                        {training.completedAt?.slice(0, 10) ?? '—'}
+                        {training.completedAt ? formatDate(training.completedAt, language) : '—'}
                       </Td>
                       <Td>
                         {!training.completedAt ? (
@@ -634,9 +635,10 @@ export default function EmployeeDetailPage() {
               <h2>{t('empdDeprovisioningHeading')}</h2>
               <p style={{ opacity: 0.7, fontSize: '0.85rem' }}>
                 {t('empdDeprovisioningTriggered', {
-                  at: employee.deprovisioningChecklist.triggeredAt
-                    .replace('T', ' ')
-                    .slice(0, 16),
+                  at: formatDateTime(
+                    employee.deprovisioningChecklist.triggeredAt,
+                    language,
+                  ),
                 })}
               </p>
               <ul>
@@ -700,9 +702,10 @@ export default function EmployeeDetailPage() {
               {employee.deprovisioningChecklist.completedAt ? (
                 <p>
                   Completed{' '}
-                  {employee.deprovisioningChecklist.completedAt
-                    .replace('T', ' ')
-                    .slice(0, 16)}
+                  {formatDateTime(
+                    employee.deprovisioningChecklist.completedAt,
+                    language,
+                  )}
                   .
                 </p>
               ) : (

@@ -993,7 +993,11 @@ test('OWNER DECISION 43 — the extension register is the only place an extensio
   await expect(row).toBeVisible();
   await expect(row).toContainText('Receipt');
   // The date the EXTENDED clock elapses — the one fact that says when the same notice comes back.
-  await expect(row).toContainText('2029-03-31');
+  /* 🔴 CLOSURE B ITEM 14 (decision 191, decision 156 ruling 1) — this assertion PINNED THE
+     ISO SHAPE. The screen renders «31/03/2029» now; it used to render «2029-03-31», which is the
+     defect her row names. Corrected rather than loosened: a `toContainText` relaxed to the
+     year would pass against either shape and stop being an assertion about the date. */
+  await expect(row).toContainText('31/03/2029');
   // The basis as a WORD, through the total label map, not the stored member name.
   await expect(row).toContainText('A live legal hold or dispute');
   await expect(row).toContainText('Amman dispute, file 404 of 2026');
@@ -1002,7 +1006,10 @@ test('OWNER DECISION 43 — the extension register is the only place an extensio
   await expect(row).toContainText('Customer file — Al-Yarmouk');
   await expect(row).toContainText('Litigation reasonably in prospect');
   await expect(row).toContainText('Compliance Officer');
-  await expect(row).toContainText('2026-10-22');
+  /* 🔴 ITEM 14 — the SECOND date in this one test. The first correction passed and this one
+     still failed, which is the useful half: a test can pin the ISO shape more than once, so
+     fixing the date the run NAMED is how a second red run happens. */
+  await expect(row).toContainText('22/10/2026');
 
   /*
    * AND THE RECORD'S OWN ID IS NOT RENDERED — rule 2, and the honest limit of this register.

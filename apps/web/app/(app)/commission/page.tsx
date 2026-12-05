@@ -31,6 +31,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -272,9 +273,9 @@ export default function CommissionRatesPage() {
                     <Td numeric>
                       {pct(r.vatRatePercent)}
                     </Td>
-                    <Td>{r.effectiveFrom.slice(0, 10)}</Td>
+                    <Td>{formatDate(r.effectiveFrom, language)}</Td>
                     <Td>
-                      {r.effectiveTo ? r.effectiveTo.slice(0, 10) : '—'}
+                      {r.effectiveTo ? formatDate(r.effectiveTo, language) : '—'}
                     </Td>
                     <Td>
                       {/* DECISION 157 table ب row ٢-١٣. */}

@@ -11,6 +11,21 @@
 
 import { apiGet } from '../auth/api-client';
 
+/**
+ * 🔴 OWNER DECISION 191 — closure B items 13 and 22: this field was rendered AS STORED.
+ *
+ * `/provider-offices` printed `{office.organizationStatus}` into the «حالة المكتب» column, so the
+ * platform operator read `ACTIVE` — a database token — in an Arabic table. It was typed `string`
+ * here, which is why nothing could catch it: a bare `string` cannot be the key of a total map, so
+ * the compiler had no opinion about whether a word existed.
+ *
+ * NARROWED to the three members of `OrgStatus` in `schema.prisma`, which is a CLOSED set, so
+ * `ORGANIZATION_STATUS_LABEL` on the screen is a TOTAL `Record` and a fourth status is a compile
+ * error rather than a raw token at a reader. Same shape as `standing.status` below, and the same
+ * reason decision 49 gives: name a closed set, declare an open one.
+ */
+export type OrganizationStatus = 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
+
 export interface ProviderOfficeState {
   organizationId: string;
   legalName: string;
@@ -18,7 +33,7 @@ export interface ProviderOfficeState {
   subdomain: string;
   organizationType: string;
   brokerKind: string | null;
-  organizationStatus: string;
+  organizationStatus: OrganizationStatus;
   onboardedAt: string;
   licenseNumber: string | null;
   licenseIssuedAt: string | null;

@@ -38,7 +38,14 @@ import {
 } from '../../lib/supporting-operations/employee-api';
 import { actionErrorText } from '../../lib/i18n/action-error';
 
-/** `YYYY-MM-DD`, or '' when the record carries nothing. */
+/*
+ * `YYYY-MM-DD`, or '' when the record carries nothing.
+ *
+ * ⛔ ITEM 14 DOES NOT TOUCH THIS ONE. Every value it produces fills a `<input type="date">`, which
+ * accepts ONLY `yyyy-mm-dd` — `formatDate` would hand the browser «5/12/2026», which it silently
+ * rejects, so the field would render EMPTY and the stored date would look unset. The `''` branch is
+ * the tell: an empty string is an input's "nothing typed", never a thing a reader is shown.
+ */
 function dayOf(iso: string | null): string {
   return iso === null ? '' : iso.slice(0, 10);
 }

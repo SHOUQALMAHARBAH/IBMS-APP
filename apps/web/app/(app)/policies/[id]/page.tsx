@@ -14,6 +14,10 @@ import type {
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import { useLanguage } from '../../../../lib/i18n/language-context';
+import {
+  insurerDisplayName,
+  lineDisplayName,
+} from '../../../../lib/i18n/names';
 import { formatDate, formatMoney } from '../../../../lib/i18n/format';
 import { policyStatusLabelKey } from '../../../../lib/policy/policy-status';
 import { ApiError, apiGet } from '../../../../lib/auth/api-client';
@@ -220,6 +224,38 @@ export default function PolicyDetailPage() {
             <div style={profileFieldLabelStyle}>{t('poldStatus')}</div>
             <div style={profileFieldValueStyle}>
               <bdi>{displayStatus}</bdi>
+            </div>
+          </div>
+
+          {/*
+            🔴 CLOSURE B ITEM 40 (decision 191) — «صفحة الوثيقة بلا شركة التأمين وفرعها».
+            The policy file named neither the insurer it is placed with nor the insurance line it
+            covers, which are the two facts that say WHAT this policy IS. A reader had to open the
+            opportunity behind it to learn who carries the risk.
+
+            ⛔ NOT ONE WORD WAS WRITTEN AND NOTHING WAS ADDED TO THE WIRE. `poldInsurer`
+            («شركة التأمين») and `policiesLineLabel` («فرع التأمين») both ship, and
+            `insurer {name, nameAr}`, `insuranceLine` and `insuranceLineAr` have all been on this
+            read for as long as it has existed. ⚠️ `poldInsurer` was a DEAD KEY — written for this
+            cell and rendered nowhere — which is why the words needed no deciding.
+
+            ⚠️ The insurer is CONDITIONAL and the line is not: `insurer` is nullable on the wire
+            (`{...} | null`), and the nullish read is deliberate — Prisma sends an omitted relation
+            as `undefined`, the `=== null` trap this repository has now paid for four times.
+          */}
+          {policy.insurer && (
+            <div>
+              <div style={profileFieldLabelStyle}>{t('poldInsurer')}</div>
+              <div style={profileFieldValueStyle}>
+                <bdi>{insurerDisplayName(policy.insurer, language)}</bdi>
+              </div>
+            </div>
+          )}
+
+          <div>
+            <div style={profileFieldLabelStyle}>{t('policiesLineLabel')}</div>
+            <div style={profileFieldValueStyle}>
+              <bdi>{lineDisplayName(policy, language)}</bdi>
             </div>
           </div>
 

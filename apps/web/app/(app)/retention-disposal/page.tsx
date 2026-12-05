@@ -67,6 +67,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import {
   loadIndependently,
   namedFailures,
@@ -238,7 +239,7 @@ const basisMeaningStyle: CSSProperties = {
 export default function RetentionDisposalPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const canManageSchedule = hasAnyPermission(user, SCHEDULE_ROLES);
   const canManageHolds = hasAnyPermission(user, LEGAL_HOLD_ROLES);
   const canNominate = hasAnyPermission(user, DISPOSE_NOMINATE_ROLES);
@@ -1070,7 +1071,7 @@ export default function RetentionDisposalPage() {
                     <Td>{basisLabel(r.basis)}</Td>
                     <Td>{r.note}</Td>
                     <Td>{r.retrievedByName ?? t('commonNameNotResolved')}</Td>
-                    <Td>{r.retrievedAt.slice(0, 10)}</Td>
+                    <Td>{formatDate(r.retrievedAt, language)}</Td>
                   </Tr>
                 ))}
               </tbody>
@@ -1180,7 +1181,7 @@ export default function RetentionDisposalPage() {
                       )}
                     </Td>
                     <Td>{x.recordCategory}</Td>
-                    <Td>{x.extendedUntil.slice(0, 10)}</Td>
+                    <Td>{formatDate(x.extendedUntil, language)}</Td>
                     <Td>{t(EXTENSION_BASIS_LABEL[x.basis])}</Td>
                     <Td>{x.note}</Td>
                     {/*
@@ -1201,7 +1202,7 @@ export default function RetentionDisposalPage() {
                         : `${x.legalHold.scope} — ${x.legalHold.reason}`}
                     </Td>
                     <Td>{x.extendedByName ?? t('commonNameNotResolved')}</Td>
-                    <Td>{x.extendedAt.slice(0, 10)}</Td>
+                    <Td>{formatDate(x.extendedAt, language)}</Td>
                   </Tr>
                 ))}
               </tbody>
@@ -1602,7 +1603,7 @@ export default function RetentionDisposalPage() {
                         '—'
                       )}
                     </Td>
-                    <Td>{h.nextReviewDueAt.slice(0, 10)}</Td>
+                    <Td>{formatDate(h.nextReviewDueAt, language)}</Td>
                     <Td>{h.isActive ? t('rdHoldInForce') : t('rdReleased')}</Td>
                     <Td>
                       {canManageHolds && h.isActive ? (
@@ -1685,7 +1686,7 @@ export default function RetentionDisposalPage() {
                         testId={`combined-duty-disposal-${b.id}`}
                       />
                     </Td>
-                    <Td>{b.slaDueAt ? b.slaDueAt.slice(0, 10) : '—'}</Td>
+                    <Td>{b.slaDueAt ? formatDate(b.slaDueAt, language) : '—'}</Td>
                     <Td>{b.hasCertificateOfDestruction ? t('rdAttached') : '—'}</Td>
                     <Td>
                       {/* Owner decision 41 — this batch's state history, without a pasted uuid.

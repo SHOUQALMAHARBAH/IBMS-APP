@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
-import type { TranslationKey } from '../../../lib/i18n/translations';
+import type { Language, TranslationKey } from '../../../lib/i18n/translations';
 import { ApiError } from '../../../lib/auth/api-client';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { errorStyle } from '../../../components/auth/auth-form.styles';
@@ -17,9 +17,11 @@ import {
   getDeclaredActPlatformTotal,
   listProviderOffices,
   type DeclaredActPlatformTotal,
+  type OrganizationStatus,
   type ProviderOfficeState,
 } from '../../../lib/compliance-risk/provider-offices-api';
-import { formatNumber } from '../../../lib/i18n/format';
+import { formatDate, formatNumber } from '../../../lib/i18n/format';
+import { legalDisplayName } from '../../../lib/i18n/names';
 import { providerAggregateHeadingStyle } from '../../../components/compliance/legal-values.styles';
 import {
   inviteOrganizationAdministrator,
@@ -139,8 +141,30 @@ const PROVIDER_STANDING_LABEL = {
   TranslationKey
 >;
 
-function day(iso: string | null): string {
-  return iso === null ? '—' : iso.slice(0, 10);
+/**
+ * 🔴 OWNER DECISION 191 — closure B items 13 and 22: the «حالة المكتب» cell rendered the stored
+ * token. It printed `ACTIVE` at an Arabic reader, in the one table the platform operator works in.
+ *
+ * ⛔ IT IS NOT `PROVIDER_STANDING_LABEL` ABOVE, AND THE TWO MUST NOT BE MERGED. That map is the
+ * LICENCE standing — a regulatory reading derived from acts and dates — and this is the office's
+ * state ON THE PLATFORM, which decision 168 writes. One row carries both, and a reader has to be
+ * able to tell «the Central Bank suspended this licence» from «this office cannot sign in».
+ *
+ * A TOTAL `Record` over the narrowed union, so a fourth `OrgStatus` member is a compile error.
+ */
+const ORGANIZATION_STATUS_LABEL = {
+  ACTIVE: 'providerOfficesOrgStatusActive',
+  SUSPENDED: 'providerOfficesOrgStatusSuspended',
+  DEACTIVATED: 'providerOfficesOrgStatusDeactivated',
+} satisfies Record<OrganizationStatus, TranslationKey>;
+
+/*
+ * 🔴 ITEM 14 — one of the helper cases the census named. It is a RENDER helper (its null branch
+ * returns an em dash for a reader, not an empty input value), so the reader's language has to be
+ * threaded in: a module-level function has no `useLanguage()`.
+ */
+function day(iso: string | null, language: Language): string {
+  return iso === null ? '—' : formatDate(iso, language);
 }
 
 export default function ProviderOfficesPage() {
@@ -457,6 +481,9 @@ export default function ProviderOfficesPage() {
           <thead>
             <tr>
               <th style={cell}>{t('providerOfficesColOffice')}</th>
+              {/* 🔴 ITEM 22 — the column that makes a registered COMPANY findable in a
+                  table whose other rows are brokerage offices. */}
+              <th style={cell}>{t('providerOfficesColType')}</th>
               <th style={cell}>{t('providerOfficesColStatus')}</th>
               <th style={cell}>{t('providerOfficesColLicence')}</th>
               <th style={cell}>{t('providerOfficesColExpiry')}</th>
@@ -483,19 +510,31 @@ export default function ProviderOfficesPage() {
               return (
               <tr key={office.organizationId} data-office={office.subdomain}>
                 <td style={cell}>
-                  <bdi>
-                    {language === 'AR'
-                      ? (office.legalNameAr ?? office.legalName)
-                      : office.legalName}
-                  </bdi>
+                  {/* 🔴 ITEM 10 — through the ONE helper. This cell hand-rolled the rule, and
+                      so did the invitation panel below: a second and third home for «choose the
+                      Arabic name where there is one», each free to stop agreeing with
+                      `legalDisplayName`. ⚠️ `legalNameAr` is NULLABLE on an Organization (unlike
+                      `Customer.legalNameAr`), and the helper checks it for CONTENT rather than
+                      presence — a whitespace-only name is a blank cell, which the hand-rolled
+                      `??` would have printed. */}
+                  <bdi>{legalDisplayName(office, language)}</bdi>
                 </td>
-                <td style={cell}>{office.organizationStatus}</td>
+                <td style={cell}>
+                  {t(
+                    isOffice
+                      ? 'providerOfficesTypeBrokerageOffice'
+                      : 'providerOfficesTypeInsuranceCompany',
+                  )}
+                </td>
+                <td style={cell}>
+                  {t(ORGANIZATION_STATUS_LABEL[office.organizationStatus])}
+                </td>
                 <td style={cell}>
                   {isOffice
                     ? (office.licenseNumber ?? t('providerOfficesNoLicence'))
                     : '—'}
                 </td>
-                <td style={cell}>{isOffice ? day(office.licenseExpiresAt) : '—'}</td>
+                <td style={cell}>{isOffice ? day(office.licenseExpiresAt, language) : '—'}</td>
                 <td style={cell} data-standing={office.subdomain}>
                   {/*
                     🔴 THE FULL WALK §A ITEM 10 / DECISION 167/17 — THE SAME STANDING WORD THE
@@ -581,7 +620,7 @@ export default function ProviderOfficesPage() {
                       one, and the column heading says "office", not "user". */}
                   {office.lastActivityAt === null
                     ? t('providerOfficesNeverUsed')
-                    : day(office.lastActivityAt)}
+                    : day(office.lastActivityAt, language)}
                 </td>
                 <td style={cell} data-administrator={office.subdomain}>
                   {/*
@@ -813,11 +852,8 @@ export default function ProviderOfficesPage() {
         <section data-invite-form={inviteFor.subdomain} style={bannerStyle}>
           <h2>{t('providerOfficesInviteHeading')}</h2>
           <p>
-            <bdi>
-              {language === 'AR'
-                ? (inviteFor.legalNameAr ?? inviteFor.legalName)
-                : inviteFor.legalName}
-            </bdi>
+            {/* ITEM 10 — the same one helper. */}
+            <bdi>{legalDisplayName(inviteFor, language)}</bdi>
           </p>
 
           {/*

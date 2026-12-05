@@ -202,46 +202,53 @@ this must not do.
 
 ---
 
-## 🔴 THE STATE AFTER MESSAGE 67-B §2 — WHAT LANDED, AND WHAT IS OUTSTANDING AND NOT CLAIMED
+## 🔴 THE STATE AFTER MESSAGE 67-C — AND SIX ROWS THE EARLIER CENSUS HAD WRONG
 
-**Message 67-B §2 asked for every row to read `done`, `measure-only` or `confirm-only`. That is
-not what this table reads, and the honest account is below rather than a claim it does.**
+**Message 67-C §2 asked for every row to read `done`. Most now do. The rows that do not are named
+below with what is actually true of them, because a census that rounded them up would be the one
+defect this file exists to prevent.**
 
-### Settled — 21 of the 41
+🔴 **AND THE SHARPEST RESULT OF 67-C IS THAT SIX ROWS WERE ALREADY DONE, OR WERE NOT WHAT THE ROW
+SAID.** Each correction is evidenced; none is a claim.
 
-| Class | Rows |
+| Row | What the earlier census said | What 67-C MEASURED |
+|---|---|---|
+| **6** | still owes «the nine PDPL screens that print a code» | **DONE, and some since October.** Item 6's nine cells are decision 144 §٤'s own table. Measured: 240 catalogue codes against 4,978 Arabic strings, comments stripped ⟶ **0** Arabic strings carry a code. What was owed was «تعليم الحارس», now `check:permission-code-in-text.py` inside `check:guards` |
+| **8** | «the EN dictionaries carry the placeholders, so the ENGLISH halves exist and the Arabic does not» | **BACKWARDS.** All six Arabic halves exist (`customerPickerNonePlaceholder` «— اختر عميلاً —», `entitySearchActorNone`, `rcLineChoosePlaceholder`, `naNewProfileSelectPlaceholder`, `usrSelect`, `usrSelect2`). Only the licence screen's separating heading was owed, and it is built |
+| **11** | `commonNoResults` / `commonEmptyList` / `commonNothingHere` are absent (measured 2026-12-03) | **IT EXISTS UNDER ANOTHER NAME.** `commonNoMatches` ships in both languages (common.ts:217 / 605) with **ZERO consumers**, while 23 screen-specific no-match sentences do the work. That is `EmptyState`'s own documented rule («`title` says what belongs here, never "No data"») and 67-B item 19's lesson. Answered by what shipped |
+| **14** | «~45 of the ~50 render sites» remain | **DONE — 47 sites — AND THE GATE WAS THE REAL WORK.** `check:date-formatting` had a budget of ZERO and PASSED, because its `SLICE_SCOPE` was three directories; its own paragraph said widening it «is a DECISION, not a build». Item 14 + decision 190/2 is that decision. Scope is now all of `apps/web` |
+| **29** | the fifth payment method printed raw — UNMEASURED | **UNREACHABLE as at 2026-12-05, and the one raw site is out of scope.** Both write paths validate `@IsIn([...RECEIPT_METHODS])` (`record-receipt.dto.ts:44`, `create-payment-channel.dto.ts:47`) with exactly ONE writer each, so no fifth value can be stored. **No screen renders the method at all** — the only web site is a `<select>` over a 4-member const with a total label map. The sole raw print is `invoice-document.template.ts`, PRINTED CUSTOMER PAPER, which decision 191 ruling 3 excludes from the engineer's authorship and whose own comment argues the fallback is deliberate |
+| **10** | «the api is the blocker: `Customer.legalNameAr` is `String` NOT NULL, so every customer HAS one — 31 of 47 selects do not select it» | 🔴 **THAT MEASUREMENT WAS WRONG, AND IT WAS MY OWN.** Lines 232/241 of `schema.prisma` belong to **`model Organization`**, not `Customer` — the docblock above them merely MENTIONS `Customer.legalNameAr`, and I read the mention as the field. **MEASURED properly: `model Customer` has ZERO Arabic-name columns.** See row 10 below |
+
+### Done in 67-C — with the evidence in each commit
+
+| Row | What landed |
 |---|---|
-| **DONE before closure B** | 6 (the raw-code half) · 16 · 21 · 23 · 29 (the `FlaggedInsurerData` half) · 36 |
-| **BUILT by message 67 §4** | 1 · 2 · 3 · 4 · 5 · 27 · 33 · 35 (the UTC half) |
-| **NOTHING TO DO, re-measured** | 15 (0 of 4 — both UPDATE DTOs are symmetric and decision 146 ruling 8 ratifies the knowledge base's own «(اختياري)») · 38 (the matrix is a COMPONENT) |
-| **BUILT by message 67-B §2** | **7 · 9 (one of four sites) · 19 · 28 · 31 · 6 (the regulator-names half)** |
-| **MEASURE ONLY (§4's own instruction)** | 30 · 32 |
-| **CONFIRM ONLY** | 34 |
+| **6** | the guard («تعليم الحارس»); the nine cells were already done |
+| **8** | `rcRenewalFilingHeading`, separating the renewal filing from the regulator's recorded decisions; the «— اختر —» half was already done |
+| **13** | `/privacy-notices` printed `lead_capture` in its table while its own `<select>` translated it. Narrowed `PrivacyNotice.touchpoint` to the union and TIGHTENED `ENUM_LABEL` from `Labels<string>`. 🔴 Its Playwright spec had been ASSERTING the raw token |
+| **14** | 47 render sites, the stamp form included, and the gate's scope widened to the whole app. 9 sites are ISO on purpose, each DECLARED with its reason |
+| **17** | the 17 maker/checker PAIR labels. The «الثنائية» column printed a DATABASE COLUMN PAIR at a compliance officer and an external auditor |
+| **20** | the «بدها شغل» filter, derived from the NON-TERMINAL statuses — ⛔ not the bell's set, which excludes `DRAFT` and would have hidden exactly the «بانتظار» customers her row names |
+| **22** | the raw `organizationStatus` on `/provider-offices`, and the two hand-rolled language fallbacks there consolidated onto `legalDisplayName` |
+| **24** | both English halves. `customerCrmIntro`'s stale clause (decision 153 §٢ row ١٨ had already removed it from the Arabic); `rcNoticeFiled`'s MISSING REMEDY — the Arabic names two, the English named one |
+| **25** | the seconds in «صُدِّر في», via a minute-precision sibling used by `ReportProvenance` alone — ⛔ `formatDateTime` untouched, because `/audit-trail` needs its seconds |
+| **26** | the two barred licence states that reported the bar and not the remedy |
+| **37** | the review-list section gated, and the certain-to-403 request it fired on every page load stopped |
+| **40** | the policy file names its insurer and its insurance line. ⚠️ `poldInsurer` was a DEAD KEY, written for that cell and rendered nowhere |
+| **41** | 4 undeclared (ink, surface) pairs declared; two were UNMEASURABLE and are now COMPOSITED over a declared backdrop. Pairings 32 → 36 |
 
-### Outstanding — 20 rows, each named rather than rounded
+### Still outstanding, and not rounded up
 
-| Row | What is still owed, and what is now known about it |
+| Row | What is owed, and what is now known |
 |---|---|
-| 6 | ✅ **The two regulator NAMES are BUILT** (all three, sliced from decision 144 §٦). ⛔ **Still owed**: the nine PDPL screens that print a code, and the «تعليم الحارس» half |
-| 8 | «— اختر —» and the licence screen's section heading. ⚠️ MEASURED: the EN dictionaries already carry `select —` / `select a customer —` / `everyone —` / `choose an insurance line —` (the guard's mode-16 rows), so the ENGLISH halves exist and the Arabic does not |
-| 10 | 24 `.legalName` reads in 18 files, of which ~21 render. 🔴 **And the api is the blocker, measured**: `Customer.legalNameAr` is `String` **NOT NULL** in the schema, so every customer HAS one — but no web customer type carries it, and **31 of the 47 `legalName: true` selects do not select it**. `legalDisplayName` already exists; the work is the api side |
-| 11 | The generic empty-list sentence. MEASURED: `commonNoResults` / `commonEmptyList` / `commonNothingHere` are all absent |
-| 12 | The provider-account half of decision 144 §E (both names optional) — still UNMEASURED |
-| 13 | The raw codes in tables (`ACTIVE` · `GENERAL` · `OFFICE_ADMINISTRATOR` · `lead_capture` · `operational`). ⚠️ **AND THE EARLIER MEASUREMENT OF «4 SITES» WAS WRONG**: re-measured 2026-12-05, all four `{row.status}`-shaped hits are `data-*` TEST ATTRIBUTES, a React `key=`, or a `<select>` `value=` — **not one is a render**. So the sites her row names are elsewhere and the census that found four was reading the wrong shape |
-| 14 | ~45 of the ~50 render sites. Classified in the row above; the two helper-function cases (`fmtDate`, `day`, `dayOf`, `slaLabel`) need the reader's language threaded into a module-level function |
-| 17 | `/internal-controls`' one raw identifier render |
-| 18 | Which of the four MFA keys carries the contradicting English — still UNMEASURED |
-| 20 | The KYC queue's «بدها شغل» filter, and «بانتظار» customers appearing in it |
-| 22 | `/provider-offices`' raw status, `piCoverageLimit` and `iban` (both still the api's English), and the missing registered-companies screen |
-| 24 | Whether the English halves of `customerCrmIntro` and `rcNoticeFiled` match the Arabic — UNMEASURED |
-| 25 | The seconds in «صُدِّر في» |
-| 26 | The two licence-state sentences (decision 159) |
-| 29 | The fifth payment method printed raw — UNMEASURED |
-| 35 | The name-in-the-log vs name-on-the-screen half, and `User · uuid` / `PolicySearch`. ✅ The UTC half is done |
-| 37 | Whether `/access-recertification`'s «your review list» SECTION is gated — UNMEASURED |
-| 39 | Whether EVERY customer card on the finance account carries a refusal sentence — UNMEASURED |
-| 40 | `/policies/[id]` naming its insurer and that insurer's branch |
-| 41 | The dark theme on the older screens. MEASURED: `globals.css` carries 4 theme blocks; the per-screen pass is not done |
+| **10** | 🔴 **UNBUILDABLE AS WRITTEN, AND THE REASON IS A CORRECTED MEASUREMENT.** `model Customer` has **no Arabic-name column at all** — not an unselected one, none. So for a CUSTOMER there is nothing to choose BETWEEN: `legalName` holds whatever was entered, and for an individual it is COMPOSED server-side from the four Jordanian name parts, so it is frequently already Arabic. ⛔ Giving customers a second name is a MIGRATION plus a back-fill of names nobody has, which every standing rule here forbids. ⚠️ **AND A CONVERSION WAS WRITTEN AND THEN REVERTED**, which is the part worth keeping: `legalDisplayName`'s `legalNameAr` is OPTIONAL, so `legalDisplayName(customer, language)` COMPILES and always returns `legalName` — eleven screens would have looked converted and done nothing. ⟶ What WAS buildable is done: the entities that really do carry both names (`Organization`) now go through the one helper. **The customer half needs her word on whether a customer gets a second name at all** |
+| **12** | A CASCADE, not a text edit. `CreateOrgUnitDto` requires BOTH names and the form marks both `required`, while 151/3 wants English OPTIONAL — but the SCHEMA is the opposite of her ruling (`Branch.name`/`Department.name` NOT NULL, `nameAr` nullable). English-optional needs `DROP NOT NULL` on two columns plus every `.name` reader handling null; and `nameAr` cannot become NOT NULL because the DTO's own docblock records db-test holding 25 of 47 and 8 of 31 with no Arabic name. ⚠️ A THIRD hand-rolled bilingual fallback sits at `org-units/page.tsx:278` |
+| **18** | **NOT REPRODUCIBLE WITH THIS EVIDENCE, and that is reported rather than guessed.** The four MFA keys are AR/EN consistent (`secEnabled` «مُفعَّلة»/Enabled, `secEnabledMessage`, `secNotEnrolled`, `secHardwareKeyPending` — which says «فلا شيءَ عليك فعلُه»), as are `insMfaRequired` and `mfaBanner*`. A whole-dictionary scan for Latin inside Arabic values found only acronyms plus one deliberate Latin EXAMPLE. Her row names a juxtaposition from her walk that the dictionary does not contain |
+| **22** | the remaining halves: as at 2026-12-05 no screen LISTS the registered insurance companies — ⚠️ measured, `/provider-offices` DOES contain them (it branches on `organizationType` and renders `providerOfficesLicenceNotApplicable` for a company), but its heading says «مكاتب الوساطة على المنصّة», which is false of those rows, and the table has no type column. And the PI insurer is free text beside a company list. `piCoverageLimit`/`iban` are ENGLISH DTO messages reaching a reader as field errors (decision 172's mechanism) |
+| **35** | the ENTITY WORDS half. 🔴 **And the FIRST half must NOT be built:** «الاسم في السجل غير الاسم على الشاشة» is decision 48's documented boundary — `display-name.util.ts` states that a register uses the resolver and an audit row stays «raw, as stored», because «rewriting them through a display rule would make a historical entry change its answer whenever an HR record is corrected». Both sides are pinned by `conflict-of-interest.e2e-spec.ts` and by TWO COMMITTED PLANTS. 46 audit entityTypes are written through `audit.record`, of which 7 are SEARCHES |
+| **39** | 🔴 **A GRANT, WHICH IS HERS.** MEASURED: FINANCE holds `commission.calculate`, `commission.reconcile` and `commission-reversal.create`, while `/commission` is an ANY-OF on `commission-rate.read` (COMPLIANCE only) and `commission-rate.manage` (MANAGER only). **The role that calculates commission cannot open the screen showing the rates it calculates from.** One seed line fixes it, and decision 181 ruling 1's precedent is that a grant with no word behind it does not ship |
+| **21** | ⚠️ **NOT IN 67-C's TWENTY, AND HER OWN TEXT SAYS IT REMAINS.** Her item 21 reads «باقٍ: العربي أولاً في إشعار الخصوصية», and the earlier census lists 21 under «DONE before closure B». MEASURED: `/privacy-notices` renders `pnTextEnLabel` (line 143) BEFORE `pnTextArLabel` (line 154) |
 
-⛔ **Nothing above is recorded as done, measure-only or confirm-only, because none of it is.** A
-census that claimed otherwise would be exactly the defect this file was written to avoid.
+⛔ **Nothing above is recorded as done that is not done.** Where a row turned out to be already
+satisfied, the evidence is in the table rather than the word «done» alone.

@@ -1042,3 +1042,50 @@ test('decision 173 row 23 — and a stamped policy names the branch', async ({
   await expect(line).toContainText('Office branch at issue: Irbid branch');
   await expect(page.locator('[data-issued-from-branch="none"]')).toHaveCount(0);
 });
+
+test('closure B item 40 — the policy file names its insurer and its insurance line', async ({
+  page,
+}) => {
+  /*
+   * 🔴 ITEM 40 (decision 191) — «صفحة الوثيقة بلا شركة التأمين وفرعها».
+   *
+   * The two facts that say WHAT this policy IS were absent from its own file, so a reader had to
+   * open the opportunity behind it to learn who carries the risk. Nothing was added to the wire:
+   * `insurer`, `insuranceLine` and `insuranceLineAr` have always been on this read, and
+   * `poldInsurer` was a DEAD KEY written for exactly this cell.
+   *
+   * Asserted BY LABEL rather than by bare text, because «Jordan Insurance» also appears in this
+   * screen's other sections — a bare `getByText` would pass against a page that still omits the
+   * field it is supposed to be about.
+   */
+  await mockAuth(page, ['POLICY_CHECKING_OFFICER']);
+  await page.route('http://localhost:4000/policies/pol-1', (route) =>
+    route.fulfill({
+      status: 200,
+      json: policy({
+        insurer: { id: 'ins-1', name: 'Jordan Insurance', nameAr: 'الأردنية للتأمين' },
+        insuranceLine: 'Property All Risks',
+        insuranceLineAr: 'التأمين على الممتلكات ضد جميع الأخطار',
+      }),
+    }),
+  );
+  await page.route('http://localhost:4000/policies/pol-1/checking', (route) =>
+    route.fulfill({ status: 200, json: null }),
+  );
+
+  await page.goto('/policies/pol-1');
+
+  // The spec runs in ENGLISH, so each helper must fall back to the stored English name.
+  const insurerLabel = page.getByText('Insurer', { exact: true });
+  await expect(insurerLabel).toBeVisible();
+  const lineLabel = page.getByText('Insurance line', { exact: true });
+  await expect(lineLabel).toBeVisible();
+
+  // Anchored on the labels above, so these are about the two NEW cells and not the page at large.
+  await expect(
+    insurerLabel.locator('xpath=following-sibling::div[1]'),
+  ).toContainText('Jordan Insurance');
+  await expect(
+    lineLabel.locator('xpath=following-sibling::div[1]'),
+  ).toContainText('Property All Risks');
+});

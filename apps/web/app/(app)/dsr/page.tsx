@@ -43,6 +43,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import { DsrClockControl } from '../../../components/pdpl/DsrClockControl';
 import { CombinedDutyOnRecord } from '../../../components/ui/CombinedDutyOnRecord';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
@@ -62,7 +63,7 @@ const CLOSE_ROLES = [
 export default function DsrPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const canLog = hasAnyPermission(user, LOG_ROLES);
   const canHandle = hasAnyPermission(user, HANDLE_ROLES);
   const canClose = hasAnyPermission(user, CLOSE_ROLES);
@@ -268,7 +269,7 @@ export default function DsrPage() {
                     <Td>{t(ENUM_LABEL.DsrType[d.type])}</Td>
                     <Td>{t(ENUM_LABEL.DsrStatus[d.status])}</Td>
                     <Td>
-                      {d.slaDueAt.slice(0, 10)}
+                      {formatDate(d.slaDueAt, language)}
                       {d.isOverdue ? ` ${t('statusOverdue')}` : ''}
                     </Td>
                     <Td>

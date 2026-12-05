@@ -11,6 +11,7 @@ import {
 } from '../../lib/insurer/insurer-api';
 import type { InsuranceLine } from '../../lib/insurer/insurance-line-api';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { formatDate } from '../../lib/i18n/format';
 import { sectionStyle } from '../lead/lead.styles';
 import { editActionsStyle, editIntroStyle } from './insurer.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
@@ -113,6 +114,13 @@ function draftFrom(insurer: Insurer): Draft {
     creditTermsDays:
       insurer.creditTermsDays === null ? '' : String(insurer.creditTermsDays),
     financialStrengthRating: insurer.financialStrengthRating ?? '',
+    /*
+     * ⛔ ITEM 14 DOES NOT TOUCH THIS ONE, AND THE NEAR-MISS IS WORTH THE COMMENT.
+     * This value feeds a `<TextInput type="date">` (line ~326), and a date input accepts ONLY
+     * `yyyy-mm-dd`. Running it through `formatDate` would hand the browser «5/12/2026», which it
+     * silently rejects — the field would render EMPTY and the officer's stored date would look
+     * unset. An ISO slice is never a date ON A SCREEN; it is exactly right in an input's value.
+     */
     financialStrengthRatingAsOf:
       insurer.financialStrengthRatingAsOf === null
         ? ''

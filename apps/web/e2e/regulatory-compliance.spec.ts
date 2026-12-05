@@ -1288,3 +1288,76 @@ test('⚠️ decision 173 — a response with no suspensionState field degrades 
   ).toBeVisible();
   await expect(page.locator('[data-suspension-state-none]')).toBeVisible();
 });
+
+/* ─────────────────────────────────────────────────────────────────────────────────────────────
+ * 🔴 CLOSURE B ITEM 26 (decision 191, decision 159) — the two barred states that had no sentence.
+ *
+ * `license-standing.config.ts` says what is left past the printed expiry: «NOT_FILED_ON_TIME,
+ * NO_PROOF, ENDED_BY_ACT — is an office that genuinely may not practise, and the state is what
+ * lets a screen say WHICH». Only `AWAITING_DECLARATION` had a sentence, so for these two the
+ * screen reported the office barred and said nothing about what to do.
+ * ───────────────────────────────────────────────────────────────────────────────────────────── */
+
+/** Filed on time, no certificate attached — the office owes a document. */
+const STANDING_NO_PROOF = {
+  status: 'EXPIRED',
+  mayPractise: false,
+  standingActDecisionRef: null,
+  deemedCancelledUnderArticle14C: false,
+  renewalUnderStudy: { state: 'NO_PROOF' },
+};
+
+/** Ended by a regulatory act — nothing in this product lifts it. */
+const STANDING_ENDED_BY_ACT = {
+  status: 'EXPIRED',
+  mayPractise: false,
+  standingActDecisionRef: null,
+  deemedCancelledUnderArticle14C: false,
+  renewalUnderStudy: { state: 'ENDED_BY_ACT', kind: 'RENEWAL_REFUSAL' },
+};
+
+test('item 26 — «بلا إثبات» tells the employee which document is missing', async ({
+  page,
+}) => {
+  await mockAuth(page, ['COMPLIANCE_OFFICER'], 'AR');
+  await mockRegulatoryCompliance(page, {
+    licenseSeries: { ...LICENSE_SERIES, standing: STANDING_NO_PROOF },
+  });
+
+  await page.goto('/regulatory-compliance');
+  // POSITIVE FIRST, from the same render, or the absences below pass against an unhydrated page.
+  await expect(page.getByTestId('rc-standing')).toBeVisible();
+
+  const line = page.locator('[data-renewal-no-proof]');
+  await expect(line).toBeVisible();
+  await expect(line).toContainText('شهادة الترخيص الجديدة');
+  // ⛔ And the OTHER state's sentence is not also on screen — one state, one sentence.
+  await expect(page.locator('[data-renewal-ended-by-act]')).toHaveCount(0);
+  await expect(
+    page.locator('[data-renewal-awaiting-declaration]'),
+  ).toHaveCount(0);
+});
+
+test('item 26 — «انتهت بفعل» says no screen here lifts it, and does not name the act kind twice', async ({
+  page,
+}) => {
+  await mockAuth(page, ['COMPLIANCE_OFFICER'], 'AR');
+  await mockRegulatoryCompliance(page, {
+    licenseSeries: { ...LICENSE_SERIES, standing: STANDING_ENDED_BY_ACT },
+  });
+
+  await page.goto('/regulatory-compliance');
+  await expect(page.getByTestId('rc-standing')).toBeVisible();
+
+  const line = page.locator('[data-renewal-ended-by-act]');
+  await expect(line).toBeVisible();
+  await expect(line).toContainText('الجهة الرقابية');
+  await expect(page.locator('[data-renewal-no-proof]')).toHaveCount(0);
+
+  /*
+   * ⛔ ONE SENTENCE FOR BOTH `kind`s, asserted: the state carries RENEWAL_REFUSAL here and the
+   * sentence must not repeat it. What the reader must DO is identical either way, and the kind is
+   * already named in its own column — saying it twice is decision 153 ruling 1's defect.
+   */
+  await expect(line).not.toContainText('رفض التجديد');
+});

@@ -43,6 +43,7 @@ import {
 } from "../../../../components/ui";
 import { pageStackStyle } from "../../../../components/lead/lead.styles";
 import { useLanguage } from "../../../../lib/i18n/language-context";
+import { formatDate, formatDateTime } from "../../../../lib/i18n/format";
 import { permissionMayBeMissing, permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { actionErrorText } from "../../../../lib/i18n/action-error";
 import { refusalSentence } from "../../../../lib/i18n/field-error";
@@ -67,7 +68,7 @@ const DATA_SHARE_REASON_LABEL_KEY: Record<
 };
 
 export default function VendorDetailPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const { user, isLoading } = useAuth();
 
@@ -290,21 +291,19 @@ export default function VendorDetailPage() {
             <p>
               {t("vendAnnualReviewDue")}{" "}
               {vendor.annualReviewDueAt
-                ? vendor.annualReviewDueAt.replace("T", " ").slice(0, 16)
+                ? formatDateTime(vendor.annualReviewDueAt, language)
                 : t("vendNotScheduled")}
             </p>
             <p>
               {t("vendTerminationConfirmed")}{" "}
               {vendor.terminationDataReturnConfirmedAt
-                ? vendor.terminationDataReturnConfirmedAt
-                    .replace("T", " ")
-                    .slice(0, 16)
+                ? formatDateTime(vendor.terminationDataReturnConfirmedAt, language)
                 : t("vendNotTerminated")}
             </p>
             <p>
               {t("vendAccessRevoked")}{" "}
               {vendor.accessRevokedAt
-                ? vendor.accessRevokedAt.replace("T", " ").slice(0, 16)
+                ? formatDateTime(vendor.accessRevokedAt, language)
                 : t("vendNotRevoked")}
             </p>
           </section>
@@ -390,7 +389,7 @@ export default function VendorDetailPage() {
                     <Tr key={dpa.id}>
                       <Td>
                         {dpa.signedAt
-                          ? dpa.signedAt.slice(0, 10)
+                          ? formatDate(dpa.signedAt, language)
                           : t("vendUnsigned")}
                         {/* And WHO assessed the processor — the maker side of the same pair, so a
                             reader can see that two different people were involved rather than

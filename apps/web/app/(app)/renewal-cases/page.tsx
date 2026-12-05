@@ -25,6 +25,7 @@ import {
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { WorkflowHistoryLink } from '../../../components/ui/WorkflowHistoryLink';
@@ -157,7 +158,7 @@ export default function RenewalCasesPage() {
                     <Td>{r.customerLegalName}</Td>
                     <Td>{r.policyNumber ?? '—'}</Td>
                     <Td>{r.insuranceLine}</Td>
-                    <Td>{r.expiryDate?.slice(0, 10) ?? '—'}</Td>
+                    <Td>{r.expiryDate ? formatDate(r.expiryDate, language) : '—'}</Td>
                     <Td>{t(ENUM_LABEL.RenewalStatus[r.status])}</Td>
                     <Td>{r.lossRatio?.ratio ?? '—'}</Td>
                     <Td>
