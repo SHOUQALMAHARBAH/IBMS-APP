@@ -95,16 +95,28 @@ describe('decision 159 — the two ratified spans', () => {
     expect(value).toBe(fullTexts()[1]);
   });
 
-  it('⛔ neither English half changed — they are not ruled, and ONE IS NOW AN EMPTY CELL', () => {
+  it('`rcValidPendingRenewalDecision`s English is still untouched, and `rcNoticeFiled`s now names the declaration — closure B item 24', () => {
     /*
      * Decision 159's own words: «الواجهة الإنجليزية: كلماتها كما هي». The CONDITION moves with
      * the Arabic (a condition is not a word) and is asserted in Playwright, not here.
      *
-     * ⚠️ AND THE SECOND HALF IS REPORTED, NOT FIXED. The Arabic `rcNoticeFiled` now names the
-     * declaration as one of the two things that lift the block; the English still names only
-     * the new term and its certificate, which is the pre-159 text and is what her ruling leaves
-     * standing. Pinned in the NOT-TOUCHED direction, so a later batch has to move it
-     * deliberately rather than «finishing the sweep» on a half she did not rule.
+     * 🔴 AND THE SECOND HALF HAS NOW BEEN MOVED, DELIBERATELY, WHICH IS WHAT THIS ASSERTION WAS
+     * BUILT TO REQUIRE. Its previous wording pinned the English in the NOT-TOUCHED direction with
+     * the stated reason that a later batch «has to move it deliberately rather than "finishing the
+     * sweep" on a half she did not rule».
+     *
+     * ⟶ MESSAGE 67-C §2 ITEM 24 IS THAT DELIBERATE INSTRUCTION, and it names this key by name:
+     *   «النصف الإنجليزي من `customerCrmIntro` ومن `rcNoticeFiled` لا يطابق العربي». So the move
+     *   is her item, not a sweep.
+     *
+     * THE OLD EXPECTATION, KEPT AS HISTORY — the English said «what lifts the block is recording
+     * the new licence term together with its certificate», naming ONE remedy where the Arabic
+     * names TWO, and the one it dropped is the cheaper of them: recording the declaration needs no
+     * new certificate. An English reader was told the only way out was the expensive one.
+     *
+     * ⛔ `rcValidPendingRenewalDecision` IS STILL PINNED UNTOUCHED. Item 24 names two keys and
+     *   that is not one of them, so decision 159's «كلماتها كما هي» still governs it — which is
+     *   why this test keeps both halves rather than becoming a test about one.
      */
     expect(EN('rcValidPendingRenewalDecision')).toBe(
       "This term's printed expiry has passed, and the licence is treated as still valid " +
@@ -113,11 +125,12 @@ describe('decision 159 — the two ratified spans', () => {
     );
     expect(EN('rcNoticeFiled')).toBe(
       'A renewal application is on record. It does NOT lift the block and it does not stop ' +
-        'this notice: filing is not a decision, and what lifts the block is recording the new ' +
-        'licence term together with its certificate.',
+        'this notice: filing is not a decision, and what lifts the block is recording the ' +
+        'declaration, or recording the new licence term together with its certificate.',
     );
-    // The empty cell, stated as an assertion: the English names no declaration.
-    expect(EN('rcNoticeFiled')).not.toContain('declaration');
+    // The cell is FILLED now, asserted in the direction that was an empty cell before: the
+    // English names the declaration, as the Arabic has since decision 159.
+    expect(EN('rcNoticeFiled')).toContain('declaration');
   });
 });
 

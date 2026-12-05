@@ -192,3 +192,34 @@ export function formatDateTime(value: string | Date, language: Language): string
   const d = typeof value === 'string' ? new Date(value) : value;
   return d.toLocaleString(LOCALE_BY_LANGUAGE[language]);
 }
+
+/**
+ * 🔴 OWNER DECISION 191 — closure B item 25: the SECONDS in «صُدِّر في».
+ *
+ * A bare `toLocaleString()` includes seconds, so a report's provenance line read «صُدِّر في
+ * 5/12/2026, 4:31:07 PM». The second a report was generated in is not a fact anybody acts on, and
+ * it reads as a precision the figure above it does not have.
+ *
+ * ⛔ `formatDateTime` IS NOT CHANGED, AND THAT IS THE WHOLE DESIGN HERE. It has 50 call sites in
+ * 20+ files, and one of them is `/audit-trail` — where the subject IS «what happened and when»,
+ * where two acts a few seconds apart are a sequence somebody is reconciling, and where closure B
+ * item 35 has just moved that column onto this very helper. Dropping seconds globally to tidy one
+ * provenance line would take them off the one screen that needs them.
+ *
+ * ⟶ A SIBLING, used by `ReportProvenance` alone. Explicit fields rather than `timeStyle: 'short'`
+ *   so the absence of `second` is visible in the source: a reader asking "where did the seconds
+ *   go" can answer from this object.
+ */
+export function formatDateTimeToMinute(
+  value: string | Date,
+  language: Language,
+): string {
+  const d = typeof value === 'string' ? new Date(value) : value;
+  return d.toLocaleString(LOCALE_BY_LANGUAGE[language], {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}

@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
   formatDate,
-  formatDateTime,
+  formatDateTimeToMinute,
   formatPeriodLabel,
 } from '../../lib/i18n/format';
 
@@ -85,7 +85,7 @@ export function ReportProvenance(props: ReportProvenanceProps) {
     case 'generatedAt':
       return (
         <p style={lineStyle} data-testid="report-provenance">
-          {t('provGeneratedAt', { at: formatDateTime(props.at, language) })}
+          {t('provGeneratedAt', { at: formatDateTimeToMinute(props.at, language) })}
         </p>
       );
     case 'asOf':
@@ -98,7 +98,7 @@ export function ReportProvenance(props: ReportProvenanceProps) {
       return (
         <p style={lineStyle} data-testid="report-provenance">
           {t('provGeneratedAtWithPeriod', {
-            at: formatDateTime(props.at, language),
+            at: formatDateTimeToMinute(props.at, language),
             period: formatPeriodLabel(props.periodLabel, language),
           })}
         </p>

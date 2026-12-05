@@ -1398,8 +1398,18 @@ export const COMPLIANCE_RISK = {
       'Days since expiry',
     rcNoticeApplicationDueBy:
       'Renewal application due by (art. 11)',
+    /*
+     * 🔴 OWNER DECISION 191 — closure B item 24, and the English was MISSING A REMEDY.
+     *
+     * The Arabic names TWO things that lift the block — «تسجيلُ الإقرار، أو تدوينُ مدّةِ الترخيصِ
+     * الجديدةِ مع شهادتِها» — and the English named only the second. So an English reader was told
+     * there is one way out of a block when there are two, and the one it dropped is the CHEAPER
+     * one: recording the declaration needs no new certificate.
+     *
+     * ⛔ THE ARABIC IS NOT TOUCHED — it is ratified, diacritised, and it was the correct half.
+     */
     rcNoticeFiled:
-      'A renewal application is on record. It does NOT lift the block and it does not stop this notice: filing is not a decision, and what lifts the block is recording the new licence term together with its certificate.',
+      'A renewal application is on record. It does NOT lift the block and it does not stop this notice: filing is not a decision, and what lifts the block is recording the declaration, or recording the new licence term together with its certificate.',
     rcNoticeNotFiled:
       'No renewal application is on record.',
     rcNoticeNoSource:

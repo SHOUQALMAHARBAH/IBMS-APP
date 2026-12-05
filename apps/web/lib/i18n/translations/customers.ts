@@ -495,10 +495,23 @@ export const CUSTOMERS = {
     customerUpSellRefusalAct: "view this customer's up-sell recommendations",
 
     customerCrmHeading: "Relationship (CRM)",
+    /*
+     * 🔴 CLOSURE B ITEM 24 (decision 191) — AND THE AUTHORITY IS OWNER DECISION 153 §٢ ROW ١٨,
+     * WHICH HAD ALREADY REMOVED THIS CLAUSE FROM THE ARABIC.
+     *
+     * Row ١٨ dropped «the trailing parenthetical listing which modules the 360° timeline can reach
+     * yet» — `decision-150.strings.test.ts` applies that span to her decision-150 annex text at
+     * comparison time and says so in its own header. So the Arabic lost the clause by her ruling
+     * and THE ENGLISH WAS NEVER FOLLOWED THROUGH: «(interactions today, plus policies, claims and
+     * complaints once those modules exist)» was still here.
+     *
+     * ⚠️ And the clause had gone FALSE as well as unruled — Domains B, C and E are built, so it
+     * told an English reader those modules do not exist yet. Both reasons point the same way.
+     *
+     * ⛔ THE ARABIC IS NOT TOUCHED: it is the half that already obeys her.
+     */
     customerCrmIntro:
-      "Log every customer touchpoint and see the 360° " +
-      "timeline (interactions today, plus policies, claims and " +
-      "complaints once those modules exist).",
+      "Log every customer touchpoint and see the 360° timeline.",
     customerCrmOpenButton: "Open the relationship timeline",
     customerCrmRefusalAct: "view this customer's full history",
 

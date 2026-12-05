@@ -508,6 +508,49 @@ test("a reviewer who cannot start cycles is not shown the administrator record",
   await expect(page.getByTestId("admin-access-record")).toHaveCount(0);
 });
 
+/*
+ * 🔴 CLOSURE B ITEM 37 (decision 191, §R7-1) — «قسم «قائمة المراجعة الخاصة بك» يظهر لمن لا يراجع».
+ *
+ * MEASURED from `e2e/fixtures/role-permissions.ts`, which is generated from the SEEDED DATABASE:
+ * `access-recertification.cycle.start` is held by COMPLIANCE_OFFICER, OFFICE_ADMINISTRATOR and
+ * SYSTEM_SECURITY_ADMINISTRATOR, and `.review` by BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER and
+ * EXECUTIVE_MANAGEMENT. So TWO seeded roles hold the first and not the second — this was live for
+ * an office administrator and a security administrator, not a theoretical state.
+ *
+ * ⚠️ THE REQUEST ASSERTION IS THE HALF WORTH HAVING. The old screen called
+ * `listMyRecertificationItems()` unconditionally, so these readers sent a request CERTAIN to 403
+ * on every page load and then rendered the refusal it earned, under a heading calling the list
+ * theirs. Asserting the heading is gone would pass against a screen that still sends it.
+ */
+test("a cycle-starter who cannot review is shown no review queue, and no certain-403 request is sent", async ({
+  page,
+}) => {
+  let itemsRequests = 0;
+  await mockAuth(page, ["OFFICE_ADMINISTRATOR"]);
+  await page.route("**/access-recertification/items", (route) => {
+    itemsRequests += 1;
+    return route.fulfill({
+      status: 403,
+      json: { message: "You do not hold a permission required to perform this action" },
+    });
+  });
+  await mockAdminRecord(page, { "cycle-2": ADMIN_ITEMS });
+
+  await page.goto("/access-recertification");
+
+  // ANCHOR FIRST: their own control rendered, so the absences below are about a live page.
+  await expect(
+    page.getByRole("button", { name: "Start a cycle" }),
+  ).toBeVisible();
+
+  await expect(
+    page.getByRole("heading", { name: "Your review queue" }),
+  ).toHaveCount(0);
+  // ⛔ And no refusal either: a reader who may start a cycle is not being refused anything.
+  await expect(page.locator('main [role="alert"]')).toHaveCount(0);
+  expect(itemsRequests).toBe(0);
+});
+
 test("access-recertification page has no serious/critical accessibility violations @a11y", async ({
   page,
 }) => {
