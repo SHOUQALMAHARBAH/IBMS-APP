@@ -425,11 +425,17 @@ export const COMPLIANCE_RISK = {
      * in its own column by `rcActKind*` — a second telling would be decision 153 ruling 1's
      * said-twice defect.
      *
+     * ⚠️ AND THE KEY IS NOT CALLED `…EndedByAct`, WHICH IS A RECORDED TRAP RATHER THAN
+     * taste: `test/screen-copy.test.ts` reads a key ENDING IN `Act` as a permission-refusal
+     * ACT PHRASE — a fragment that must go through `permissionRefusal()` — and refuses it as
+     * rendered directly. It refused this one by name on the first run. `…ByRegulator` says
+     * the same thing and names WHO ended it, which the sentence is about.
+     *
      * Both are the engineer's, registered in `docs/arabic-written-by-engineer.md` §٧.
      */
     rcRenewalNoProof:
       'قُدّم طلب التجديد في موعده، ولم تُرفَق شهادة الترخيص الجديدة. والمنع قائم حتى تُدوَّن مدّة الترخيص الجديدة مع شهادتها.',
-    rcRenewalEndedByAct:
+    rcRenewalEndedByRegulator:
       'انتهى الترخيص بقرارٍ من الجهة الرقابية، ولا يرفعه شيءٌ في هذا النظام. وإذا صدر ترخيصٌ جديد فدوِّن مدّته مع شهادتها.',
     rcStandingExpired:
       'منتهي',
@@ -1400,7 +1406,7 @@ export const COMPLIANCE_RISK = {
     rcRenewalNoProof:
       'The renewal application was filed on time and no new licence certificate is attached. ' +
       'The block stands until the new licence term is recorded together with its certificate.',
-    rcRenewalEndedByAct:
+    rcRenewalEndedByRegulator:
       'The licence ended by a decision of the regulator, and nothing in this system lifts it. ' +
       'If a new licence is issued, record its term together with its certificate.',
     rcStandingExpired:

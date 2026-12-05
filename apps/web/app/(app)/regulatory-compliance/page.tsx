@@ -1040,7 +1040,7 @@ export default function RegulatoryCompliancePage() {
           ) : null}
           {standing?.renewalUnderStudy?.state === 'ENDED_BY_ACT' ? (
             <p style={warningStyle} role="status" data-renewal-ended-by-act="">
-              {t('rcRenewalEndedByAct')}
+              {t('rcRenewalEndedByRegulator')}
             </p>
           ) : null}
           {terms.length > 1 ? (
