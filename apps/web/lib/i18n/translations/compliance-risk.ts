@@ -146,6 +146,23 @@ export const COMPLIANCE_RISK = {
       'لا تُرجِع المنصّة أي مكتب، وهذه ليست نتيجة طبيعية — راجع الاتصال بقاعدة البيانات قبل الاعتماد على هذه الشاشة.',
     providerOfficesColOffice: 'المكتب',
     providerOfficesColStatus: 'حالة المكتب',
+    /*
+     * 🔴 OWNER DECISION 191 — closure B items 13 and 22. The «حالة المكتب» cell printed the stored
+     * token (`ACTIVE`) at an Arabic reader; these three words are the engineer's, registered in
+     * `docs/arabic-written-by-engineer.md` §٧.
+     *
+     * ⚠️ NONE OF THEM IS «موقوف» BARE, AND THAT IS THE CONSTRAINT THAT CHOSE THEM. The SAME ROW
+     * carries «الموقف» (`providerOfficesColStanding`), whose SUSPENDED word already IS «موقوف» —
+     * about the LICENCE, by an act of the regulator. A bare «موقوف» here would put the same word
+     * twice on one row meaning two different things, and the one a reader would act on is the
+     * licence. So this column says WHAT is stopped: the office's sign-in.
+     *
+     * Each word is the meaning `schema.prisma`'s own `OrgStatus` comments give:
+     * SUSPENDED «blocks login, data retained», DEACTIVATED «Office has left the platform».
+     */
+    providerOfficesOrgStatusActive: 'يعمل',
+    providerOfficesOrgStatusSuspended: 'الدخول موقوف',
+    providerOfficesOrgStatusDeactivated: 'غادر المنصّة',
     providerOfficesColLicence: 'رقم الترخيص',
     providerOfficesColExpiry: 'تاريخ الانتهاء',
     providerOfficesColStanding: 'الموقف',
@@ -1169,6 +1186,9 @@ export const COMPLIANCE_RISK = {
       'The platform returned no offices at all, which is not a normal result — check the database connection before relying on this screen.',
     providerOfficesColOffice: 'Office',
     providerOfficesColStatus: 'Office status',
+    providerOfficesOrgStatusActive: 'Working',
+    providerOfficesOrgStatusSuspended: 'Sign-in suspended',
+    providerOfficesOrgStatusDeactivated: 'Left the platform',
     providerOfficesColLicence: 'Licence number',
     providerOfficesColExpiry: 'Expires',
     providerOfficesColStanding: 'Standing',

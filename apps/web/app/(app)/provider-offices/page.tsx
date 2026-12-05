@@ -17,6 +17,7 @@ import {
   getDeclaredActPlatformTotal,
   listProviderOffices,
   type DeclaredActPlatformTotal,
+  type OrganizationStatus,
   type ProviderOfficeState,
 } from '../../../lib/compliance-risk/provider-offices-api';
 import { formatNumber } from '../../../lib/i18n/format';
@@ -138,6 +139,23 @@ const PROVIDER_STANDING_LABEL = {
   NonNullable<ProviderOfficeState['standing']>['status'],
   TranslationKey
 >;
+
+/**
+ * 🔴 OWNER DECISION 191 — closure B items 13 and 22: the «حالة المكتب» cell rendered the stored
+ * token. It printed `ACTIVE` at an Arabic reader, in the one table the platform operator works in.
+ *
+ * ⛔ IT IS NOT `PROVIDER_STANDING_LABEL` ABOVE, AND THE TWO MUST NOT BE MERGED. That map is the
+ * LICENCE standing — a regulatory reading derived from acts and dates — and this is the office's
+ * state ON THE PLATFORM, which decision 168 writes. One row carries both, and a reader has to be
+ * able to tell «the Central Bank suspended this licence» from «this office cannot sign in».
+ *
+ * A TOTAL `Record` over the narrowed union, so a fourth `OrgStatus` member is a compile error.
+ */
+const ORGANIZATION_STATUS_LABEL = {
+  ACTIVE: 'providerOfficesOrgStatusActive',
+  SUSPENDED: 'providerOfficesOrgStatusSuspended',
+  DEACTIVATED: 'providerOfficesOrgStatusDeactivated',
+} satisfies Record<OrganizationStatus, TranslationKey>;
 
 function day(iso: string | null): string {
   return iso === null ? '—' : iso.slice(0, 10);
@@ -489,7 +507,9 @@ export default function ProviderOfficesPage() {
                       : office.legalName}
                   </bdi>
                 </td>
-                <td style={cell}>{office.organizationStatus}</td>
+                <td style={cell}>
+                  {t(ORGANIZATION_STATUS_LABEL[office.organizationStatus])}
+                </td>
                 <td style={cell}>
                   {isOffice
                     ? (office.licenseNumber ?? t('providerOfficesNoLicence'))
