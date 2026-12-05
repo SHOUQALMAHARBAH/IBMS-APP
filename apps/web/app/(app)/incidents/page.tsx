@@ -28,6 +28,7 @@ import {
   notifyIncidentSeniorManagement,
   recoverIncident,
   CONTAINMENT_DESCRIPTION_MIN_LENGTH,
+  type IncidentRegulator,
   type IncidentReport,
 } from "../../../lib/compliance-risk/incident-api";
 import {
@@ -61,6 +62,7 @@ import { hasAnyPermission } from "../../../lib/auth/permissions";
 import { useLanguage } from "../../../lib/i18n/language-context";
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from "../../../lib/i18n/action-error";
+import type { TranslationKey } from '../../../lib/i18n/translations';
 
 const REPORT_ROLES = ["incident.report"];
 const CONTAIN_ROLES = ["incident.contain"];
@@ -131,6 +133,27 @@ const checkboxRowStyle: CSSProperties = {
   alignItems: "center",
   gap: "var(--space-2)",
   fontSize: "var(--text-sm)",
+};
+
+/**
+ * 🔴 CLOSURE B ITEM 6 (OWNER DECISION 190 RULING 2) — THE REGULATOR'S NAME, NOT ITS CODE.
+ *
+ * This screen rendered `INCIDENT_REGULATORS` AS STORED: «CBJ», «NCSC» and
+ * «Personal_Data_Protection_Council» — underscores and all — as the three checkbox labels on the
+ * control that notifies a regulator of a privacy or security incident, and inside each box's
+ * `aria-label`, so a screen reader announced the token too.
+ *
+ * Decision 144 §٦ ratifies all three Arabic names, and they are sliced from her paper at test
+ * time by `decision-144-regulators.strings.test.ts`.
+ *
+ * ⛔ A TOTAL `Record` over the closed union, which is the half that keeps it true: a fourth
+ * regulator added to `INCIDENT_REGULATORS` is a COMPILE ERROR here rather than a raw code
+ * rendered at a reader. The list gained `as const` in the same change for exactly that reason.
+ */
+const INCIDENT_REGULATOR_LABEL_KEY: Record<IncidentRegulator, TranslationKey> = {
+  CBJ: 'incRegulatorCbj',
+  NCSC: 'incRegulatorNcsc',
+  Personal_Data_Protection_Council: 'incRegulatorDataProtectionCouncil',
 };
 
 export default function IncidentsPage() {
@@ -900,13 +923,15 @@ export default function IncidentsPage() {
                                     <input
                                       type="checkbox"
                                       aria-label={t('incNotifyRoleAria', {
-                                        role: r,
+                                        // CLOSURE B ITEM 6 — the NAME in the accessible name too,
+                                        // or a screen reader announces the raw code.
+                                        role: t(INCIDENT_REGULATOR_LABEL_KEY[r]),
                                         id: inc.id,
                                       })}
                                       checked={(regulatorDrafts[inc.id] ?? []).includes(r)}
                                       onChange={() => toggleRegulator(inc.id, r)}
                                     />
-                                    {r}
+                                    {t(INCIDENT_REGULATOR_LABEL_KEY[r])}
                                   </label>
                                 ))}
                                 <Button

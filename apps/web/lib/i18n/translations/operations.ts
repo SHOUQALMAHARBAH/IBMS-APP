@@ -830,6 +830,14 @@ export const OPERATIONS = {
     roleSegregationWarning:
       'تنبيه: هذا الدور يجمع تصنيف الحوادث والتوقيع المزدوج عليه. سيُحفظ كما هو — وما زال النظام يمنع الشخص نفسه من التوقيع على تصنيفه — لكن استقلال الدورين يصبح خياراً اتخذته أنت.',
     roleMfaAlwaysLabel: 'تتطلّب المصادقة في كل مرة',
+    /* 🔴 OWNER DECISION 125 / 144 §٥ sites ٣ and ٤ — see the note in `rfq.ts` for why a
+       bare dash is a refusal to say WHICH absence. Site ٣ is the machine name before an
+       English name has been typed (it is DERIVED from the English, so the cell is empty
+       because there is nothing to derive from yet — which is an instruction, not a gap);
+       site ٤ is the MFA column for a role that does not demand a step-up every time.
+       ⛔ Sliced from her paper at test time, never retyped. */
+    roleMachineNameAwaitingEnglish: 'اكتب الاسم بالإنجليزية',
+    roleMfaNotAlwaysLabel: 'لا تتطلّب المصادقة في كل مرة',
     roleMfaHardwareLabel: 'تتطلّب مفتاح أمان',
     roleMfaHeading: 'خصائص الأمان',
     roleScopeHeading: 'نطاق فروع التأمين',
@@ -1562,6 +1570,8 @@ export const OPERATIONS = {
     roleSegregationWarning:
       'Heads up: this role both classifies an incident and co-signs that classification. It will save as-is — and the system still refuses a co-sign by whoever recorded the classification — but keeping the two on one role is now a choice you have made.',
     roleMfaAlwaysLabel: 'Always require MFA',
+    roleMachineNameAwaitingEnglish: 'Type the name in English',
+    roleMfaNotAlwaysLabel: 'Does not require MFA every time',
     roleMfaHardwareLabel: 'Require a hardware security key',
     roleMfaHeading: 'Security attributes',
     roleScopeHeading: 'Insurance-line scope',

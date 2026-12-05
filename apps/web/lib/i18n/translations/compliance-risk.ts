@@ -594,6 +594,17 @@ export const COMPLIANCE_RISK = {
     incClassNotYetClassified: 'لم يُصنَّف بعد',
     incRoleDpo: 'مسؤول حماية البيانات',
     incRoleExec: 'الإدارة التنفيذية',
+    /* 🔴 CLOSURE B ITEM 6 — THE THREE REGULATOR NAMES, RATIFIED IN DECISION 144 §٦ AND
+       SLICED FROM IT at test time by `decision-144-regulators.strings.test.ts`.
+
+       ⚠️ HER PAPER NAMES WHERE EACH COMES FROM, and two of the three are not from a page
+       image in her folders: `CBJ` is sliced from what already ships here (`cbjApprovalHeading`
+       carries it), while `NCSC` and the Council are from their own official sites —
+       «والاسمان الأخيران من موقعين رسميين، لا من صورة صفحة في مجلدات الإدارة. صادقت عليهما
+       الإدارة وهي تعلم ذلك.» ⛔ So they are HERS and are not in the engineer register. */
+    incRegulatorCbj: 'البنك المركزي الأردني',
+    incRegulatorNcsc: 'المركز الوطني للأمن السيبراني',
+    incRegulatorDataProtectionCouncil: 'مجلس حماية البيانات الشخصية',
     incNotifyRoleAria: 'إشعار {role} بخصوص {id}',
     incRootCauseAria: 'تحليل السبب الجذري',
 
@@ -909,8 +920,26 @@ export const COMPLIANCE_RISK = {
     consentTextRefusalAct: 'كتابة نصّ الموافقة',
     consentTextEnglishMissing: 'لم يُكتَب نصّ إنجليزي لهذا القسم.',
     /*
-     * 🔴 AND THE ADMIN NOTICE IS THE ENGINEER'S BECAUSE HER ROW 29 HAS A SLOT WITH NOTHING TO PUT
-     * IN IT — WHICH IS REPORTED RATHER THAN FILLED.
+     * ✅ AND THE ADMIN NOTICE IS HERS NOW — OWNER DECISION 190 RULING 5 RATIFIED IT BYTE FOR BYTE.
+     *
+     * It shipped in message 67 as an ENGINEER sentence, because her row 29 had a slot with nothing
+     * to put in it. Ruling 5 (3 December 2026) answers that slot: «سطر ١٧٣/٢٩ (تنبيه الأدمن): «لا
+     * يوجد نصّ موافقة منشور لمكتبك» — بلا خانة «{نقطة التماس}»، لأن النصّ واحد لكل مكتب (١٨٩/٣)».
+     *
+     * ⟶ So the value below is now entirely hers in two halves, and NEITHER was edited to make that
+     *   true: the first clause is ruling 5's own sentence, and the remainder — «. انشره ليتمكّن
+     *   الموظفون من تسجيل الموافقات.» — is her row 29's second sentence verbatim. The engineer's
+     *   reading of the empty cell was ratified rather than replaced, which is the one outcome that
+     *   needed no change here at all.
+     *
+     * ⛔ It is OUT of `docs/arabic-written-by-engineer.md` for that reason: a register that went on
+     *   claiming a sentence she has since ratified would be useless for the one thing decision 180
+     *   ruling 4 built it for.
+     *
+     * The account below is KEPT as history — it is why the sentence took this shape.
+     *
+     * 🔴 WHY IT WAS THE ENGINEER'S: HER ROW 29 HAD A SLOT WITH NOTHING TO PUT
+     * IN IT — WHICH WAS REPORTED RATHER THAN FILLED.
      *
      * Her row 29 reads «لا يوجد نصّ موافقة منشور لـ«{نقطة التماس}». انشره ليتمكّن الموظفون من
      * تسجيل الموافقات.» — and «{نقطة التماس}» is a TOUCHPOINT.
@@ -1462,6 +1491,9 @@ export const COMPLIANCE_RISK = {
     incClassNotYetClassified: 'Not yet classified',
     incRoleDpo: 'Data Protection Officer',
     incRoleExec: 'Executive Management',
+    incRegulatorCbj: 'Central Bank of Jordan',
+    incRegulatorNcsc: 'National Cyber Security Centre',
+    incRegulatorDataProtectionCouncil: 'Personal Data Protection Council',
     incNotifyRoleAria: 'Notify {role} for {id}',
     incRootCauseAria: 'Root cause analysis',
 

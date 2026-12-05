@@ -38,6 +38,7 @@ import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { formatDate } from '../../../lib/i18n/format';
 
 const REQUEST_ROLES = [
   'data-sharing.request',
@@ -50,7 +51,7 @@ const APPROVE_ROLES = [
 export default function DataSharingApprovalsPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const canRequest = hasAnyPermission(user, REQUEST_ROLES);
   const canApprove = hasAnyPermission(user, APPROVE_ROLES);
 
@@ -238,9 +239,23 @@ export default function DataSharingApprovalsPage() {
                     <Td>{r.description}</Td>
                     <Td>{t(ENUM_LABEL.DataClassification[r.classification])}</Td>
                     <Td>{t(ENUM_LABEL.DataSharingChannel[r.channel])}</Td>
-                    <Td>{r.slaDueAt.slice(0, 10)}</Td>
+                    {/* CLOSURE B ITEM 14 — decision 156's one date shape; the slice was
+                        both a second shape and the UTC day. */}
+                    <Td>{formatDate(r.slaDueAt, language)}</Td>
                     <Td>
-                      {r.isApproved ? 'Approved' : r.isDeclined ? 'Declined' : 'Pending'}
+                      {/* 🔴 CLOSURE B ITEM 31, AND IT IS ITEM 5's CLASS RATHER THAN A MISSING
+                          WORD. `dsaStatusApproved` / `dsaStatusDeclined` / `dsaStatusPending`
+                          have been in `translations/pdpl.ts` all along and were rendered
+                          NOWHERE — measured: zero references in `app/` or `components/`. So
+                          the ratified Arabic sat in the dictionary while this screen printed
+                          its own English beside it. ⛔ No new word was written here. */}
+                      {t(
+                        r.isApproved
+                          ? 'dsaStatusApproved'
+                          : r.isDeclined
+                            ? 'dsaStatusDeclined'
+                            : 'dsaStatusPending',
+                      )}
                       {/* Part 4 step 5 — in the STATUS cell, because "Approved" is the claim being
                           made and it is only true of a TWO-person decision. Shared renderer. */}
                       <CombinedDutyOnRecord

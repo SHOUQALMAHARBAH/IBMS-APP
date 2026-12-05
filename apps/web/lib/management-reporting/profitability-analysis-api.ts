@@ -8,6 +8,10 @@ import { apiGet } from '../auth/api-client';
 
 export interface ProfitabilityBreakdownRow {
   key: string;
+  /** The same key in Arabic, or `null` — populated for `byLine` only; `bySegment`'s key is an
+   *  enum this screen maps through `ENUM_LABEL.CustomerType`. See the api's own
+   *  `ProfitabilityBreakdownRow.keyAr` for why, and ⛔ `null` is not a cue to invent a name. */
+  keyAr: string | null;
   commissionIncomeJod: string;
   costToServeJod: string;
   netProfitabilityJod: string;
@@ -19,7 +23,7 @@ export interface ProfitabilityAnalysisSummary {
   generatedAt: string;
   byLine: ProfitabilityBreakdownRow[];
   bySegment: ProfitabilityBreakdownRow[];
-  totals: Omit<ProfitabilityBreakdownRow, 'key'>;
+  totals: Omit<ProfitabilityBreakdownRow, 'key' | 'keyAr'>;
 }
 
 export function getProfitabilityAnalysis(): Promise<ProfitabilityAnalysisSummary> {

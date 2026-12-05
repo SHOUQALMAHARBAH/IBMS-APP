@@ -106,8 +106,17 @@ const COMM_CHANNEL_LABEL_KEY: Record<(typeof COMM_CHANNELS)[number], Translation
   OTHER: 'rfqCommChannelOther',
 };
 
-function fmt(value: string | null, language: Language): string {
-  return value ? formatDate(value, language) : '—';
+/* 🔴 OWNER DECISION 144 §٥ SITE ٢ — «القرار: كلمة لكل عمود», a word per column.
+ *
+ * This helper served the three date columns below with ONE «—», which is what §٥ names:
+ * a reader could not tell «we have not sent it yet» from «they have not replied yet»
+ * from «no alert has gone out», because all three printed the same mark.
+ *
+ * ⛔ The empty word is a REQUIRED argument rather than a default. A default would have
+ *   put the shared dash back behind a parameter, and the next column added would have
+ *   inherited it silently — which is the defect, not a smaller version of it. */
+function fmt(value: string | null, language: Language, whenEmpty: string): string {
+  return value ? formatDate(value, language) : whenEmpty;
 }
 
 export default function RfqDetailPage() {
@@ -490,10 +499,10 @@ export default function RfqDetailPage() {
                         />
                       </div>
                     </Td>
-                    <Td>{fmt(submission.sentAt, language)}</Td>
-                    <Td>{fmt(submission.respondedAt, language)}</Td>
+                    <Td>{fmt(submission.sentAt, language, t('rfqInsurerNotSentYet'))}</Td>
+                    <Td>{fmt(submission.respondedAt, language, t('rfqInsurerNoResponseYet'))}</Td>
                     <Td>
-                      {fmt(submission.followUpAlertSentAt, language)}
+                      {fmt(submission.followUpAlertSentAt, language, t('rfqInsurerNoAlertSent'))}
                     </Td>
                     {isPlacement ? (
                       <Td>
@@ -527,7 +536,7 @@ export default function RfqDetailPage() {
                             if (next) void changeStatus(submission.id, next);
                           }}
                         >
-                          <option value="">—</option>
+                          <option value="">{t('rfqInsurerStatusChoose')}</option>
                           {RFQ_INSURER_TARGET_STATUSES.map((status) => (
                             <option key={status} value={status}>
                               {t(RFQ_INSURER_STATUS_LABEL_KEY[status])}

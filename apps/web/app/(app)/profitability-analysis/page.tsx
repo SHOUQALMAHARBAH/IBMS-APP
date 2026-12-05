@@ -22,15 +22,52 @@ import {
   Tr,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { formatMoney } from '../../../lib/i18n/format';
+import { lineDisplayName } from '../../../lib/i18n/names';
+import { lookupOptional } from '../../../lib/i18n/translations';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
 
-function BreakdownTable({ rows }: { rows: ProfitabilityBreakdownRow[] }) {
+/**
+ * 🔴 CLOSURE B ITEMS 9 AND 28 (OWNER DECISION 190 RULING 2) — THE SLICE KEY IS A WORD NOW.
+ *
+ * Both tables rendered `row.key` raw. By LINE that is the stored English name («Motor») at an
+ * Arabic reader, which is item 9's «اسم فرع التأمين بالعربي حيث لا يرسله الخادم … ربحية
+ * الفروع»; by SEGMENT it is a raw enum token («CORPORATE»), which is item 28.
+ *
+ * ⟶ TWO DIFFERENT MECHANISMS, because they are two different kinds of fact, and `keyKind` makes
+ *   the caller say which. A line name lives in the 32-row catalogue and comes FROM THE SERVER as
+ *   `keyAr` (the house rule — `lib/i18n/names.ts` records that the web never looks a line name
+ *   up, because `GET /insurance-lines` is gated on five codes that `policy.read` is not among).
+ *   A segment is a closed enum with a shipped label map, and the map belongs on the screen.
+ *
+ * ⛔ ONE mechanism for both would have been wrong in whichever direction it picked: a server
+ *   `keyAr` for the segment is a second home for a vocabulary the dictionary already owns, and
+ *   an `ENUM_LABEL` lookup for the line would be the web inventing names for catalogue rows.
+ */
+function BreakdownTable({
+  rows,
+  keyKind,
+}: {
+  rows: ProfitabilityBreakdownRow[];
+  keyKind: 'line' | 'segment';
+}) {
   const { language, t } = useLanguage();
+  const keyText = (row: ProfitabilityBreakdownRow): string =>
+    keyKind === 'line'
+      ? lineDisplayName(
+          { insuranceLine: row.key, insuranceLineAr: row.keyAr },
+          language,
+        )
+      : // A MISSING label renders NOTHING (`translate()` returns undefined), which is worse
+        // than a raw token — so the stored value is the fallback, never an empty cell.
+        (lookupOptional(language, ENUM_LABEL.CustomerType[
+          row.key as keyof typeof ENUM_LABEL.CustomerType
+        ]) ?? row.key);
   if (rows.length === 0) {
     return <EmptyState title={t('praNone')} />;
   }
@@ -51,7 +88,7 @@ function BreakdownTable({ rows }: { rows: ProfitabilityBreakdownRow[] }) {
         {rows.map((row) => (
           <Tr key={row.key}>
             <Td>
-              <bdi>{row.key}</bdi>
+              <bdi>{keyText(row)}</bdi>
             </Td>
             {/* ROW 69 — fixed 2026-11-06 (module 0-c batch 6), and NOT the half the brief named.
                  THE NAMING COMPLAINT IS DISPROVED BY MEASUREMENT: the brief said the repo declares
@@ -132,12 +169,12 @@ export default function ProfitabilityAnalysisPage() {
 
           <section style={sectionStyle}>
             <h2>{t('praByLine')}</h2>
-            <BreakdownTable rows={summary.byLine} />
+            <BreakdownTable rows={summary.byLine} keyKind="line" />
           </section>
 
           <section style={sectionStyle}>
             <h2>{t('praByClientSegment')}</h2>
-            <BreakdownTable rows={summary.bySegment} />
+            <BreakdownTable rows={summary.bySegment} keyKind="segment" />
           </section>
         </>
       ) : loadError ? null : (
