@@ -34,6 +34,8 @@ interface MfaEnrollBody {
   otpAuthUri: string;
 }
 interface ProfitabilityBreakdownRowBody {
+  /** Closure B items 9 and 28 — populated for `byLine`, null for `bySegment`. */
+  keyAr: string | null;
   key: string;
   commissionIncomeJod: string;
   costToServeJod: string;
@@ -45,7 +47,7 @@ interface ProfitabilityAnalysisSummaryBody {
   generatedAt: string;
   byLine: ProfitabilityBreakdownRowBody[];
   bySegment: ProfitabilityBreakdownRowBody[];
-  totals: Omit<ProfitabilityBreakdownRowBody, 'key'>;
+  totals: Omit<ProfitabilityBreakdownRowBody, 'key' | 'keyAr'>;
 }
 
 let sharedApp: INestApplication<App> | undefined;
@@ -216,6 +218,19 @@ describe('Profitability Analysis (e2e) — backlog Part C #63', () => {
     const lineRow = findRow(after.byLine, line);
     expect(lineRow).toEqual({
       key: line,
+      /*
+       * 🔴 CLOSURE B ITEMS 9 AND 28 — the row carries its Arabic key now, and `null` is the TRUE
+       * answer here: this spec creates its own `InsuranceLine` with no `nameAr`, so there is no
+       * catalogue name to send and the screen falls back to the stored English.
+       *
+       * ⛔ ASSERTED rather than omitted. `toMatchObject` would pass whether the field arrived or
+       * not, and this `toEqual` is the thing that caught the change — in CI step 29, which cannot
+       * run on the engineer's host (the recorded db-test credential failure). ⚠️ THE THIRD
+       * `toEqual` IN THIS BATCH to name the same wire change: two unit specs caught it locally and
+       * this one did not, because the api's OWN e2e specs are in the same population as every
+       * other fixture and a grep for the two that failed first does not find the third.
+       */
+      keyAr: null,
       commissionIncomeJod: '900.000',
       costToServeJod: '400.000',
       netProfitabilityJod: '500.000',
