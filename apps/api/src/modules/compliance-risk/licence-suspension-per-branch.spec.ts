@@ -40,7 +40,11 @@ const d = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 const MOTOR = 'line-motor';
 const MEDICAL = 'line-medical';
 const MOTOR_AR = 'تأمين المركبات';
-const MEDICAL_AR = 'التأمين الطبي';
+/* ⛔ THE SECOND LINE'S ARABIC NAME IS GONE, AND THE FIRST VERSION HAD ONE. The unblocked line is
+   PERMITTED, so no sentence ever names it and nothing read the constant —
+   `@typescript-eslint/no-unused-vars` said so in CI step 7. Deleting it rather than hunting for a
+   use is closure B item 31's own lesson, paid one workspace over in the same batch: a value
+   nothing reads is dead code, and translating or keeping it would only have hidden that. */
 
 type ScopeLine = {
   insuranceLineId: string | null;
@@ -122,10 +126,17 @@ async function refusalBody(run: Promise<unknown>): Promise<DomainRefusalBody> {
     const response = (err as { response?: unknown }).response;
     // NON-VACUITY: if the throw ever stops carrying a coded body, every `expect` below would be
     // reading `undefined` and `toBe(undefined)` would pass. This refuses that first.
+    /* ⚠️ `typeof` RATHER THAN `expect.any(String)`. That matcher returns `any`, which this
+       workspace lints as an error (`no-unsafe-assignment`) — the same rule message 66 §79 ran
+       into with `expect.any(Number)`, where naming the real value found a product defect. Here
+       the real property is that the body carries a NON-EMPTY string code, which is also a
+       stronger statement than the matcher made. */
+    const code = (response as { code?: unknown } | undefined)?.code;
     expect(
-      response,
+      typeof code,
       'the gate must throw a coded refusal body, not a bare string',
-    ).toMatchObject({ code: expect.any(String) });
+    ).toBe('string');
+    expect(code as string).not.toBe('');
     return response as DomainRefusalBody;
   }
   throw new Error('expected the gate to refuse, and it permitted the act');
