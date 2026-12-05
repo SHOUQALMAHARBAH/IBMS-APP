@@ -955,3 +955,44 @@ consent card are still untouched» — فلم تُمَسَّ الخانةُ ول
 ⛔ **ولم تُدمَج مع `PROVIDER_STANDING_LABEL`** في الملفِّ نفسِه: تلك موقفُ **الترخيص**، مشتقٌّ من
 أفعالٍ وتواريخ، وهذه حالةُ المكتبِ **على المنصّة** يكتبها القرارُ ١٦٨. والصفُّ يحملُهما معاً،
 وعلى القارئِ أن يميّزَ «أوقف المركزيُّ هذا الترخيص» من «هذا المكتبُ لا يستطيعُ الدخول».
+
+### البند ١٧ — ثنائيّاتُ فصلِ المهامِ السبعَ عشرةَ (`/internal-controls`)
+
+عمودُ «الثنائية» كان يطبع `pairLabel` **كما هو مخزَّن**، و`pairLabel` **زوجُ أعمدةٍ في قاعدةِ
+البيانات**: `createdByUserId / approvedByUserId` و`nominatedByUserId / dpoApprovedByUserId`
+وأمثالُهما. فيقرأ مسؤولُ الالتزامِ والمدقِّقُ الخارجيُّ — وهما الجمهورانِ اللذانِ تبلغُهما
+`internal-controls.view` — **أسماءَ حقولٍ برمجيّة**، والسؤالُ هو «أيُّ شخصَين، وما فعلَ كلٌّ منهما».
+
+⚠️ **و`pairLabel` لم يُقصَد به العرضُ أصلاً**، وتعليقُ واجهتِه يقولُ ذلك بنفسِه: «Distinguishes
+this pair when one entity has more than one (NeedsAssessment)» — مميِّزٌ لا نصُّ عرض. فطبعُه كان
+قراءةَ مفتاحٍ داخليٍّ بصوتٍ عالٍ.
+
+⛔ **وخريطةُ الكيانِ لم تكن هي العطل:** `MAKER_CHECKER_ENTITY_LABEL` تامّةٌ على السجلِّ وتحرسُها
+مواصفتُها، فعمودُ «الإجراء» كان يُظهِرُ كلمةً دائماً. الناقصُ كان هذه وحدَها.
+
+**المعيار (القرار ١٩١/٢):** كلُّ تسميةٍ تقولُ **ما فعلَه الشخصانِ**، الصانعُ ثمّ المدقِّقُ، بترتيبِ
+العمودَينِ المجاورَين نفسِه.
+
+| المفتاح | الكلمة | السبب |
+|---|---|---|
+| `icPairKycRecord` | من أنشأ الملف / من اعتمده | `createdByUserId / approvedByUserId` |
+| `icPairPolicyChecking` | من أبرم الوثيقة / من دقّقها | `placedByUserId / checkedByUserId` — «أبرم» لأنّ الإبرامَ هو فعلُ الإصدارِ هنا، و«دقّق» فعلُ المراجعةِ الفنّية |
+| `icPairRefund` | من طلب الاسترداد / من اعتمده | `raisedByUserId / approvedByUserId` |
+| `icPairDisposalBatch` | من رشّح للإتلاف / من اعتمده من حماية البيانات | `nominatedByUserId / dpoApprovedByUserId` — النصفُ الثاني **وظيفةٌ** لا شخصٌ عابر، فهي مذكورةٌ |
+| `icPairRetentionScheduleItem` | من ضبط مدّة الاحتفاظ / من أكّدها من المستشار القانوني | `setByUserId / confirmedByLegalCounselByUserId` |
+| `icPairDataSharingApproval` | من طلب المشاركة / من اعتمدها | `requestedByUserId / approvedByUserId` |
+| `icPairDataProcessingAgreement` | من قيّم المعالج / من اعتمده من حماية البيانات | `assessedByUserId / dpoApprovedByUserId` |
+| `icPairSettlement` | من اعتمد التسوية / من اعتمدها ثانياً | `approvedByUserId / secondApproverUserId` — النصفانِ **فعلٌ واحد** مرّتَين، وهذا ما تقولُه الكلمة |
+| `icPairCommissionLedgerEntry` | من طلب تجاوز العمولة / من اعتمد التجاوز | `overrideRequestedByUserId / overrideApprovedByUserId` |
+| `icPairRecommendation` | من صاغ التوصية / من اعتمدها | `draftedByUserId / approvedByUserId` |
+| `icPairAccessRecertificationItem` | صاحب الوصول المُراجَع / من راجعه | `subjectUserId / reviewerUserId`. 🔴 **والنصفُ الأوّلُ ليس «من…» عن قصد:** الصانعُ هنا هو **موضوعُ** المراجعةِ لا فاعلُها، والسجلُّ يقولُ إنّه لا صلاحيةَ لهذا النصفِ ولا يمكنُ أن تكونَ — «a person does not need a grant to be the one whose access is reviewed». فـ«من…» كانت ستنسبُ فعلاً لم يقع |
+| `icPairNeedsAssessmentReview` | من أعدّ التقييم / من راجعه | `createdByUserId / reviewedByUserId` |
+| `icPairNeedsAssessmentApproval` | من أعدّ التقييم / من اعتمده | `createdByUserId / approvedByUserId`. 🔴 **ويجبُ أن تختلفَ عن التي قبلَها** — تشتركانِ في الصانعِ، وقاعدةُ السجلِّ أنّ «مراجعةً مُعلَنةً مُدمَجةً لا تُعفي من اعتمادٍ ذاتي»، فكلمةٌ واحدةٌ للاثنتَينِ هي الدمجُ الذي يغيّرُ ما يستنتجُه المفتِّش |
+| `icPairComplaint` | من حلّ الشكوى / من اعتمد إغلاقها | `resolvedByUserId / closureApprovedByUserId` — «إغلاقها» لأنّ المعتمَدَ هو الإغلاقُ لا الحلّ |
+| `icPairDataSubjectRequest` | من نفّذ الطلب / من أغلقه | `processedByUserId / closedByUserId` |
+| `icPairIncidentReport` | من صنّف الحادث من حماية البيانات / من وقّع معه من الإدارة العليا | `classifiedByDpoUserId / seniorManagementCoSignUserId` — «وقّع معه» لأنّ `coSign` توقيعٌ مُرافِقٌ لا اعتمادٌ لاحق |
+| `icPairScreeningMatch` | من اقترح اعتماد المطابقة الخاطئة / من اعتمد الاقتراح | `clearanceProposedByUserId / reviewedByUserId` — والمقترَحُ هو **الاعتمادُ** لا المطابقة، وهذا ما يفصلُ النصفَين |
+
+⚠️ **والمفتاحُ هو الكيانُ *والثنائيةُ* معاً، لا الكيانُ وحدَه** — `NeedsAssessment` تحملُ ثنائيّتَين،
+فخريطةٌ مفاتيحُها الكياناتُ كانت ستدمجُ الصفَّينِ ١٢ و١٣ بالضبط. والمواصفةُ تقرأُ الأزواجَ
+**من الـapi** وتُثبِتُ أنّها سبعةَ عشرَ على ستةَ عشرَ كياناً، فثامنةَ عشرةَ تُسقِطُ الاختبارَ باسمِها.

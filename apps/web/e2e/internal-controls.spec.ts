@@ -57,7 +57,11 @@ const DIRTY_REPORT = {
   violations: [
     {
       entityType: "PolicyChecking",
-      pairLabel: "issuedByUserId (Policy) / checkedByUserId",
+      // 🔴 ITEM 17 — the REGISTRY's own pairLabel. This fixture carried
+      // "issuedByUserId (Policy) / checkedByUserId", which `maker-checker-pairs.config.ts`
+      // does not contain, so the row would have exercised the declared FALLBACK instead of
+      // the pair word — a fixture disagreeing with the api it stands in for.
+      pairLabel: "placedByUserId / checkedByUserId",
       entityId: "pc-1",
       makerField: "issuedByUserId",
       checkerField: "checkedByUserId",
@@ -270,4 +274,52 @@ test("internal-controls screen has no serious/critical accessibility violations 
       (v) => v.impact === "serious" || v.impact === "critical",
     ),
   ).toEqual([]);
+});
+
+test("closure B item 17 — the pair column names the two acts, never the two database columns", async ({
+  page,
+}) => {
+  /*
+   * 🔴 ITEM 17 (decision 191) — «شاشة الضوابط الداخلية بأسماء مفهومة».
+   *
+   * The «الثنائية» column printed `pairLabel` as stored, which is a DATABASE COLUMN PAIR, at the
+   * two audiences `internal-controls.view` reaches: a compliance officer and an external auditor.
+   *
+   * ⚠️ `pairLabel`'s own interface comment says it exists to DISAMBIGUATE a second pair on one
+   * entity, not to be displayed — so this was an internal key read out loud.
+   *
+   * Both tables are asserted, because each had its own cell and fixing one would have left the
+   * other printing columns.
+   */
+  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
+  await page.route(
+    "http://localhost:4000/internal-controls/self-approval-audit**",
+    (route) => route.fulfill({ status: 200, json: DIRTY_REPORT }),
+  );
+
+  await page.goto("/internal-controls");
+
+  // ANCHOR: the by-pair table rendered at all.
+  await expect(
+    page.getByText("Who created the file / who approved it"),
+  ).toBeVisible();
+  // And the violations table's own pair.
+  await expect(
+    page.getByText("Who placed the policy / who checked it"),
+  ).toBeVisible();
+
+  // ⛔ And not one stored column name survives anywhere on the screen.
+  for (const column of [
+    "createdByUserId",
+    "approvedByUserId",
+    "nominatedByUserId",
+    "dpoApprovedByUserId",
+    "placedByUserId",
+    "checkedByUserId",
+  ]) {
+    await expect(
+      page.getByText(column, { exact: false }),
+      `${column} is still rendered somewhere on /internal-controls`,
+    ).toHaveCount(0);
+  }
 });

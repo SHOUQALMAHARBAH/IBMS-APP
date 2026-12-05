@@ -152,3 +152,92 @@ export function slaEntityLabel(type: string): TranslationKey | null {
     ? SLA_ENTITY_LABEL[type as keyof typeof SLA_ENTITY_LABEL]
     : null;
 }
+
+/**
+ * 🔴 OWNER DECISION 191 — CLOSURE B ITEM 17: «شاشة الضوابط الداخلية بأسماء مفهومة».
+ *
+ * `/internal-controls` rendered `pairLabel` AS STORED into its «الثنائية» column, and
+ * `pairLabel` is a DATABASE COLUMN PAIR: `createdByUserId / approvedByUserId`,
+ * `nominatedByUserId / dpoApprovedByUserId`, and so on. So a compliance officer and an external
+ * auditor — the two audiences `internal-controls.view` reaches — read Prisma field names where
+ * the question is «which two people, and what did each of them do».
+ *
+ * ⚠️ AND `pairLabel` WAS NEVER MEANT TO BE READ. `MakerCheckerPair`'s own interface comment says
+ * what it is for: «Distinguishes this pair when one entity has more than one (NeedsAssessment)» —
+ * a disambiguator, not a display string. Rendering it was reading an internal key out loud.
+ *
+ * ⛔ AND THE ENTITY MAP ABOVE WAS NOT THE DEFECT. `MAKER_CHECKER_ENTITY_LABEL` is TOTAL over the
+ * registry and its spec enforces that, so the «الإجراء» column has always shown a word and the
+ * raw `entityType` fallbacks beside it are UNREACHABLE for a maker/checker pair. The missing
+ * words were only ever these.
+ *
+ * ## THE KEY IS THE ENTITY **AND** THE PAIR, NEVER THE ENTITY ALONE
+ *
+ * `NeedsAssessment` carries TWO pairs with the SAME maker (`createdByUserId`) and different
+ * checkers (`reviewedByUserId`, `approvedByUserId`), and the registry's header says they «must
+ * never be interchangeable — a declared combined REVIEW must not excuse a self-APPROVAL». An
+ * entity-keyed map would collapse exactly those two, which is the one collapse that changes what
+ * a reader concludes about a control.
+ *
+ * ## THE WORDS NAME WHAT EACH PERSON DID
+ *
+ * Decision 191 ruling 2's bar: «الجملة تطابق ما حدث فعلاً في ذلك الموضع وتلك الحالة». A pair is
+ * two acts, so each label is two acts, in the order the registry stores them (maker then checker)
+ * — which is the order the two columns beside it are already in.
+ *
+ * ⚠️ Row 11 is the exception and is worded as one: `AccessRecertificationItem`'s maker is the
+ * SUBJECT of the review, not an actor. The registry records that no permission exists for it and
+ * none CAN — «a person does not need a grant to be the one whose access is reviewed» — so its
+ * first half is «صاحب الوصول المُراجَع» and not «من…», which would assert an act nobody performed.
+ *
+ * Every one of the seventeen is engineer Arabic, registered in
+ * `docs/arabic-written-by-engineer.md` §٧ with its site and reason.
+ */
+export const MAKER_CHECKER_PAIR_LABEL = {
+  'KYCRecord::createdByUserId / approvedByUserId': 'icPairKycRecord',
+  'PolicyChecking::placedByUserId / checkedByUserId': 'icPairPolicyChecking',
+  'Refund::raisedByUserId / approvedByUserId': 'icPairRefund',
+  'DisposalBatch::nominatedByUserId / dpoApprovedByUserId':
+    'icPairDisposalBatch',
+  'RetentionScheduleItem::setByUserId / confirmedByLegalCounselByUserId':
+    'icPairRetentionScheduleItem',
+  'DataSharingApproval::requestedByUserId / approvedByUserId':
+    'icPairDataSharingApproval',
+  'DataProcessingAgreement::assessedByUserId / dpoApprovedByUserId':
+    'icPairDataProcessingAgreement',
+  'Settlement::approvedByUserId / secondApproverUserId': 'icPairSettlement',
+  'CommissionLedgerEntry::overrideRequestedByUserId / overrideApprovedByUserId':
+    'icPairCommissionLedgerEntry',
+  'Recommendation::draftedByUserId / approvedByUserId': 'icPairRecommendation',
+  'AccessRecertificationItem::subjectUserId / reviewerUserId':
+    'icPairAccessRecertificationItem',
+  'NeedsAssessment::createdByUserId / reviewedByUserId':
+    'icPairNeedsAssessmentReview',
+  'NeedsAssessment::createdByUserId / approvedByUserId':
+    'icPairNeedsAssessmentApproval',
+  'Complaint::resolvedByUserId / closureApprovedByUserId': 'icPairComplaint',
+  'DataSubjectRequest::processedByUserId / closedByUserId':
+    'icPairDataSubjectRequest',
+  'IncidentReport::classifiedByDpoUserId / seniorManagementCoSignUserId':
+    'icPairIncidentReport',
+  'ScreeningMatch::clearanceProposedByUserId / reviewedByUserId':
+    'icPairScreeningMatch',
+} as const satisfies Record<string, TranslationKey>;
+
+/**
+ * The word for one pair, or `null` where the registry has grown a pair nobody has worded.
+ *
+ * `null` rather than the stored `pairLabel`: a column-pair string is what item 17 removed from
+ * this screen, so falling back to it would put the defect back the first time an eighteenth pair
+ * lands. The spec beside this file fails by name instead, which is the only moment anybody knows
+ * which word is owed.
+ */
+export function makerCheckerPairLabel(
+  entityType: string,
+  pairLabel: string,
+): TranslationKey | null {
+  const key = `${entityType}::${pairLabel}`;
+  return Object.prototype.hasOwnProperty.call(MAKER_CHECKER_PAIR_LABEL, key)
+    ? MAKER_CHECKER_PAIR_LABEL[key as keyof typeof MAKER_CHECKER_PAIR_LABEL]
+    : null;
+}

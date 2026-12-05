@@ -660,6 +660,40 @@ export const COMPLIANCE_RISK = {
     icDormantNote: '(مُراقَب ولم يُستعمَل بعد)',
     icColEntity: 'الكيان',
     icColPair: 'الثنائية',
+    /*
+     * 🔴 OWNER DECISION 191 — CLOSURE B ITEM 17: «شاشة الضوابط الداخلية بأسماء مفهومة».
+     *
+     * Seventeen pair labels. The «الثنائية» column printed the DATABASE COLUMN PAIR
+     * (`createdByUserId / approvedByUserId`) at a compliance officer and an external auditor, and
+     * `pairLabel`'s own interface comment says it exists to DISAMBIGUATE a second pair on one
+     * entity rather than to be read.
+     *
+     * Each label names what the TWO PEOPLE DID, maker then checker, in the order the two columns
+     * beside it are already in. All seventeen are the engineer's, registered with their reasons.
+     *
+     * ⚠️ The two `NeedsAssessment` rows MUST differ and do: «راجعه» against «اعتمده». They share
+     * a maker and the registry forbids treating them as interchangeable.
+     */
+    icPairKycRecord: 'من أنشأ الملف / من اعتمده',
+    icPairPolicyChecking: 'من أبرم الوثيقة / من دقّقها',
+    icPairRefund: 'من طلب الاسترداد / من اعتمده',
+    icPairDisposalBatch: 'من رشّح للإتلاف / من اعتمده من حماية البيانات',
+    icPairRetentionScheduleItem:
+      'من ضبط مدّة الاحتفاظ / من أكّدها من المستشار القانوني',
+    icPairDataSharingApproval: 'من طلب المشاركة / من اعتمدها',
+    icPairDataProcessingAgreement:
+      'من قيّم المعالج / من اعتمده من حماية البيانات',
+    icPairSettlement: 'من اعتمد التسوية / من اعتمدها ثانياً',
+    icPairCommissionLedgerEntry: 'من طلب تجاوز العمولة / من اعتمد التجاوز',
+    icPairRecommendation: 'من صاغ التوصية / من اعتمدها',
+    icPairAccessRecertificationItem: 'صاحب الوصول المُراجَع / من راجعه',
+    icPairNeedsAssessmentReview: 'من أعدّ التقييم / من راجعه',
+    icPairNeedsAssessmentApproval: 'من أعدّ التقييم / من اعتمده',
+    icPairComplaint: 'من حلّ الشكوى / من اعتمد إغلاقها',
+    icPairDataSubjectRequest: 'من نفّذ الطلب / من أغلقه',
+    icPairIncidentReport:
+      'من صنّف الحادث من حماية البيانات / من وقّع معه من الإدارة العليا',
+    icPairScreeningMatch: 'من اقترح اعتماد المطابقة الخاطئة / من اعتمد الاقتراح',
     icColRecord: 'السجل',
     icColUser: 'المستخدم',
     icByPair: 'حسب الثنائية',
@@ -1535,6 +1569,33 @@ export const COMPLIANCE_RISK = {
     icDormantNote: '(watched, and not yet used)',
     icColEntity: 'Entity',
     icColPair: 'Pair',
+    icPairKycRecord: 'Who created the file / who approved it',
+    icPairPolicyChecking: 'Who placed the policy / who checked it',
+    icPairRefund: 'Who raised the refund / who approved it',
+    icPairDisposalBatch:
+      'Who nominated it for disposal / who approved it for data protection',
+    icPairRetentionScheduleItem:
+      'Who set the retention period / who confirmed it as legal counsel',
+    icPairDataSharingApproval: 'Who requested the sharing / who approved it',
+    icPairDataProcessingAgreement:
+      'Who assessed the processor / who approved it for data protection',
+    icPairSettlement: 'Who approved the settlement / who approved it second',
+    icPairCommissionLedgerEntry:
+      'Who requested the commission override / who approved the override',
+    icPairRecommendation: 'Who drafted the recommendation / who approved it',
+    icPairAccessRecertificationItem:
+      'Whose access is reviewed / who reviewed it',
+    icPairNeedsAssessmentReview:
+      'Who prepared the assessment / who reviewed it',
+    icPairNeedsAssessmentApproval:
+      'Who prepared the assessment / who approved it',
+    icPairComplaint: 'Who resolved the complaint / who approved its closure',
+    icPairDataSubjectRequest:
+      'Who carried out the request / who closed it',
+    icPairIncidentReport:
+      'Who classified the incident for data protection / who co-signed from senior management',
+    icPairScreeningMatch:
+      'Who proposed clearing it as a false match / who approved the proposal',
     icColRecord: 'Record',
     icColUser: 'User',
     icByPair: 'By pair',

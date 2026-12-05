@@ -5,6 +5,7 @@ import {
   MAKER_CHECKER_ENTITY_LABEL,
   SLA_ENTITY_LABEL,
   makerCheckerEntityLabel,
+  makerCheckerPairLabel,
   slaEntityLabel,
 } from './record-entity-types';
 import { LANGUAGES, lookupOptional } from '../i18n/translations';
@@ -156,5 +157,115 @@ describe('owner decision 53: every record type on both screens has a word', () =
         'A reader who sees both screens sees two names for one kind of record — decision 42 ' +
         'settled that exact divergence for endorsements. Point both rows at the same key.',
     ).toEqual([]);
+  });
+});
+
+/**
+ * 🔴 CLOSURE B ITEM 17 (decision 191) — THE PAIR LABEL, WHICH IS A DIFFERENT SET FROM THE ENTITY.
+ *
+ * The entity map above is total over SIXTEEN entity types. The pair map is total over SEVENTEEN
+ * PAIRS, and the difference is `NeedsAssessment`, which carries two. So a spec written over entity
+ * types cannot see a missing pair word — which is exactly how `pairLabel` went on rendering a
+ * database column pair while the screen beside it had a word for everything else.
+ *
+ * ⚠️ THE KEY IS PARSED AS A (entityType, pairLabel) COUPLE, from the api, for the same reason the
+ * entity list is: a hand-written list of seventeen couples here would be the second home, and the
+ * copy is the one that drifts.
+ */
+describe('closure B item 17: every maker/checker PAIR has a word', () => {
+  function pairsIn(): { entityType: string; pairLabel: string }[] {
+    const source = readFileSync(
+      join(API, 'common/maker-checker-pairs.config.ts'),
+      'utf8',
+    )
+      .replace(/\/\*[\s\S]*?\*\//g, ' ')
+      .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
+    return [
+      ...source.matchAll(
+        /entityType:\s*'([^']+)'\s*,\s*pairLabel:\s*'([^']+)'/g,
+      ),
+    ].map((m) => ({ entityType: m[1], pairLabel: m[2] }));
+  }
+
+  it('parses the seventeen pairs — a clean nothing here is a broken parser', () => {
+    const pairs = pairsIn();
+    expect(
+      pairs.length,
+      'No (entityType, pairLabel) couple parsed out of maker-checker-pairs.config.ts. That is ' +
+        'this parser breaking, not the pairs going away — there are SEVENTEEN.',
+    ).toBe(17);
+    // And the couple really is the identity: two pairs share an entity.
+    expect(
+      new Set(pairs.map((p) => p.entityType)).size,
+      'Sixteen DISTINCT entity types across seventeen pairs — NeedsAssessment carries two. If ' +
+        'this is 17, the duplicate went away and the key could have been the entity alone.',
+    ).toBe(16);
+  });
+
+  it('the pair map is TOTAL over the registry — nothing renders a column pair', () => {
+    const unworded = pairsIn().filter(
+      (p) => makerCheckerPairLabel(p.entityType, p.pairLabel) === null,
+    );
+    expect(
+      unworded,
+      'A maker/checker PAIR has no word, so `/internal-controls` would render its DATABASE ' +
+        'COLUMN PAIR — `createdByUserId / approvedByUserId` — at a compliance officer and an ' +
+        'external auditor. Add a key to MAKER_CHECKER_PAIR_LABEL and a line to ' +
+        'docs/arabic-written-by-engineer.md.',
+    ).toEqual([]);
+  });
+
+  it('every pair word resolves in BOTH languages', () => {
+    for (const pair of pairsIn()) {
+      const key = makerCheckerPairLabel(pair.entityType, pair.pairLabel);
+      expect(key, `${pair.entityType} has no key`).not.toBeNull();
+      for (const language of LANGUAGES) {
+        expect(
+          lookupOptional(language, key!),
+          `${key!} is missing its ${language} half`,
+        ).toBeTruthy();
+      }
+    }
+  });
+
+  it('⛔ no pair word IS or CONTAINS a column name — that is the defect it replaced', () => {
+    for (const pair of pairsIn()) {
+      const key = makerCheckerPairLabel(pair.entityType, pair.pairLabel)!;
+      for (const language of LANGUAGES) {
+        const value = String(lookupOptional(language, key));
+        expect(
+          value,
+          `${key}'s ${language} half still carries the stored column pair`,
+        ).not.toContain(pair.pairLabel);
+        // `UserId` is the tell: every maker and checker field in the registry ends in it.
+        expect(value, `${key}'s ${language} half names a column`).not.toMatch(
+          /UserId/,
+        );
+      }
+    }
+  });
+
+  it('the two NeedsAssessment pairs get DIFFERENT words', () => {
+    /*
+     * The registry's own rule: «a declared combined REVIEW must not excuse a self-APPROVAL». One
+     * word for both would be the collapse that makes those two indistinguishable on the screen an
+     * inspector reads.
+     */
+    const review = makerCheckerPairLabel(
+      'NeedsAssessment',
+      'createdByUserId / reviewedByUserId',
+    );
+    const approval = makerCheckerPairLabel(
+      'NeedsAssessment',
+      'createdByUserId / approvedByUserId',
+    );
+    expect(review).not.toBeNull();
+    expect(approval).not.toBeNull();
+    expect(review).not.toBe(approval);
+    for (const language of LANGUAGES) {
+      expect(lookupOptional(language, review!)).not.toBe(
+        lookupOptional(language, approval!),
+      );
+    }
   });
 });
