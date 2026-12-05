@@ -1,4 +1,5 @@
 import { Injectable, UnprocessableEntityException } from '@nestjs/common';
+import { refusal as codedRefusal } from '../../common/domain-refusal-codes';
 import { BrokerLicenseRepository } from '../../repositories/broker-license.repository';
 import { RegulatoryActionRepository } from '../../repositories/regulatory-action.repository';
 import { pickCurrentTerm } from './broker-license.config';
@@ -348,10 +349,43 @@ export class LicenseGateService {
     branch: InsuranceBranchSource,
     now: Date = new Date(),
   ): Promise<IssuanceStamp> {
-    const { standing, currentTermId, currentLicenseNumber } =
+    const { standing, currentTermId, currentLicenseNumber, branchNames } =
       await this.standingWithTerm(now);
     if (!standing.mayPractise) {
-      throw new UnprocessableEntityException(refusal(act, standing));
+      /*
+       * 🔴 MESSAGE 67-B §3 — THE REFUSAL CARRIES A CODE NOW, AND THAT IS A REPAIR RATHER THAN A
+       * DECORATION. `refusal()` below still builds the English `message` and still returns
+       * decision 136(ب)'s ARABIC early — ⛔ neither is changed — but since message 62 took the
+       * api's prose off every screen, that message has reached nobody: `rfqs/new/page.tsx` reads
+       * `refusalSentence(err, t) ?? t('rfqNewCreateError')`, so an uncoded refusal becomes
+       * «تعذّر إنشاء الطلب». The code is what carries the reason across that boundary.
+       *
+       * ⚠️ THREE CODES, NOT ONE, SPLIT BY WHAT THE READER MUST DO. The awaiting-declaration state
+       * is her own decision 136(ب) and has a one-grant way out; a missing or expired term is
+       * fixed by recording the term with its certificate; and a CBJ suspension or cancellation is
+       * not lifted by anything in this product, so telling that reader to record a term would
+       * send them to a screen that cannot help them.
+       *
+       * ⛔ AND NO `state` PARAMETER. The first version passed `standing.status` as a slot, and
+       * `domainRefusalParams` passes params through UNTOUCHED — so «EXPIRED» would have rendered
+       * at an Arabic reader, which is closure B item 13's defect appearing inside the machinery
+       * built to prevent it.
+       */
+      const awaitingDeclaration =
+        standing.renewalUnderStudy.state === 'AWAITING_DECLARATION';
+      throw new UnprocessableEntityException(
+        awaitingDeclaration
+          ? codedRefusal(
+              'LICENCE_RENEWAL_AWAITING_DECLARATION',
+              refusal(act, standing),
+            )
+          : codedRefusal(
+              standing.status === 'SUSPENDED' || standing.status === 'CANCELLED'
+                ? 'LICENCE_SUSPENDED_OR_CANCELLED_BY_CBJ'
+                : 'LICENCE_NOT_IN_FORCE',
+              refusal(act, standing),
+            ),
+      );
     }
     /*
      * 🔴 OWNER DECISION 128 — THE STAMP, decided ONCE, HERE, at the moment the act is
@@ -397,21 +431,43 @@ export class LicenseGateService {
     const key = resolved === null ? null : insuranceBranchKey(resolved);
     if (key === null) {
       throw new UnprocessableEntityException(
+        codedRefusal(
+          'LICENCE_INSURANCE_BRANCH_UNRESOLVED',
         `${LICENCE_GATED_ACTS[act]} is blocked — the CBJ has limited this office's licence to some ` +
           `insurance branches (art. 21/b/5), and this request does not say which branch it belongs ` +
           `to, so the limit cannot be applied to it. This is a gap in the request rather than a ` +
           `decision about the office: the act is refused rather than allowed through an unchecked ` +
           `licence limit.`,
+        ),
       );
     }
     if (blockedInsuranceBranchKeys(standing).includes(key)) {
+      /*
+       * 🔴 OWNER DECISION 126 CRITERION 4 — THE REFUSAL NAMES THE BRANCH.
+       *
+       * ⚠️ The name comes from `branchNames`, which `standingWithTerm` built from THE SAME READ as
+       * the acts — the ordering its own comment argues for. A second read for the name would ask
+       * at a second instant, and the recoveries from a key with no name are to print the id
+       * (decision 182 forbids it) or to drop the clause, which would make a specific refusal
+       * generic at the one moment it matters.
+       *
+       * ⛔ The fallback is the ACT's refusal without the branch clause rather than a raw key: a
+       * key cannot appear in a sentence a broker reads. It is unreachable — both scope FKs are
+       * `onDelete: Restrict` — and `blockedBranchesForScreen` above throws on the same condition
+       * rather than guessing, so this is belt and braces on a path that must never print a token.
+       */
+      const named = branchNames.get(key);
       throw new UnprocessableEntityException(
+        codedRefusal(
+          'LICENCE_BLOCKED_IN_THIS_INSURANCE_BRANCH',
         `${capitalise(LICENCE_GATED_ACTS[act])} is blocked — the CBJ has suspended or cancelled ` +
           `this office's licence in the insurance branch this request belongs to, while leaving the ` +
           `rest of the licence in force (CBJ Instructions No. 9 of 2026, art. 21/b/5). Practising in ` +
           `a branch the office is stopped in is a ground for administrative sanction (art. 21/a/9). ` +
           `Business in the office's other branches is not affected, and neither is work on existing ` +
           `business in this one — collection, claims, cancellations, reporting and compliance.`,
+          named === undefined ? undefined : { branch: named.nameAr },
+        ),
       );
     }
     return stamp;

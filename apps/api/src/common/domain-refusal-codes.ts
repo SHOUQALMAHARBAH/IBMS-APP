@@ -203,6 +203,69 @@ export const DOMAIN_REFUSAL_CODES = [
    * in exactly the conversation it exists for.
    */
   'CONSENT_TEXT_PUBLISH_CHANGES_NOTHING',
+
+  // ───────────────────────────────────────────────────────────────────────────────────────────
+  // 🔴 THE LICENCE GATE — OWNER DECISION 126 CRITERION 4, BUILT IN MESSAGE 67-B §3.
+  //
+  // ## WHY THESE FOUR ARRIVE LATE, WHICH IS THE FINDING RATHER THAN THE FIX
+  //
+  // `license-gate.service.ts` has refused an unlicensed act since art. 21/b/5's table landed,
+  // with a reasoned English sentence per state — and its own comment explained why English was
+  // acceptable: *«every screen that attempts an issuance renders `err.message` RAW from the
+  // api»*. That was TRUE when written.
+  //
+  // ⚠️ MESSAGE 62 MADE IT FALSE, and nothing failed. That batch took the api's prose off every
+  // screen (`raw-server-text` 281 → 0), so `rfqs/new/page.tsx` now reads
+  // `refusalSentence(err, t) ?? t('rfqNewCreateError')` — and a licence refusal carrying NO CODE
+  // falls through to the generic line. So since message 62 a broker stopped by the CBJ has been
+  // told «تعذّر إنشاء الطلب» and nothing else.
+  //
+  // 🔴 AND IT COST HER A RATIFIED SENTENCE. `RENEWAL_AWAITING_DECLARATION_REFUSAL_AR` is decision
+  // 136(ب)'s own Arabic, served as the `message` precisely so it would reach the reader. The same
+  // change silently stopped it reaching anybody — a ratified string removed from the product by a
+  // repair two modules away, with every gate green. `LICENCE_RENEWAL_AWAITING_DECLARATION` is
+  // what puts it back, and ⛔ the api keeps serving the Arabic in `message` too, so the one path
+  // that still reads it is unaffected.
+  // ───────────────────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * ART. 21/b/5 — the office is stopped in THIS insurance branch and trading in the rest.
+   *
+   * ⚠️ PARAMETRISED on the branch's own name, which is what makes the sentence specific rather
+   * than filler (decision 180 ruling 1's distinction): a reader told «your licence is limited»
+   * cannot act, and one told which branch can place the business in another.
+   */
+  'LICENCE_BLOCKED_IN_THIS_INSURANCE_BRANCH',
+
+  /**
+   * The same article, where the request does not say which insurance branch it belongs to.
+   *
+   * ⛔ A SEPARATE CODE, not a share with the one above, because the two say opposite things about
+   * the office: this one is a gap in the REQUEST and the office may well be free to act. The
+   * gate's own comment makes that distinction load-bearing, so the sentence must keep it.
+   */
+  'LICENCE_INSURANCE_BRANCH_UNRESOLVED',
+
+  /**
+   * Art. 21/a/9 — the licence is not in force at all.
+   *
+   * 🔴 TWO CODES, SPLIT BY WHAT THE READER MUST DO, which is decision 180 ruling 1's own test for
+   * whether a sentence is specific or filler. The five derived states collapse to two actions:
+   * a term that is missing or has run out is fixed BY THE OFFICE — record the current term with
+   * its certificate — while a CBJ suspension or cancellation is not something anything in this
+   * product lifts, and a sentence telling that reader to record a term would send them to a
+   * screen that cannot help them.
+   *
+   * ⛔ AND NEITHER IS PARAMETRISED ON THE STATE, which the first version was. `domainRefusalParams`
+   * passes params through UNTOUCHED by design, so a `state: 'EXPIRED'` slot renders the raw enum
+   * member at an Arabic reader — the exact defect closure B item 13 is about, arriving inside the
+   * machinery built to prevent it.
+   */
+  'LICENCE_NOT_IN_FORCE',
+  'LICENCE_SUSPENDED_OR_CANCELLED_BY_CBJ',
+
+  /** Decision 136(ب) — filed, proof attached, and only the standing declaration is missing. */
+  'LICENCE_RENEWAL_AWAITING_DECLARATION',
 ] as const;
 
 export type DomainRefusalCode = (typeof DOMAIN_REFUSAL_CODES)[number];
