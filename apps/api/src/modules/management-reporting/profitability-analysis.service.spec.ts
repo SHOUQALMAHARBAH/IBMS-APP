@@ -51,7 +51,10 @@ describe('ProfitabilityAnalysisService.summary', () => {
     // ⛔ And the SEGMENT row's Arabic key is null BY DESIGN, not for want of data: its key is
     // an enum the screen maps through `ENUM_LABEL.CustomerType`. Asserted, because a server
     // that started sending an Arabic segment name would be a second home for that vocabulary.
-    expect(summary.bySegment[0]).toMatchObject({ key: 'CORPORATE', keyAr: null });
+    expect(summary.bySegment[0]).toMatchObject({
+      key: 'CORPORATE',
+      keyAr: null,
+    });
     expect(summary.totals).toMatchObject({
       commissionIncomeJod: '1000.000',
       costToServeJod: '400.000',

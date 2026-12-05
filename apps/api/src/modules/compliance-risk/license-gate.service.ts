@@ -433,11 +433,11 @@ export class LicenseGateService {
       throw new UnprocessableEntityException(
         codedRefusal(
           'LICENCE_INSURANCE_BRANCH_UNRESOLVED',
-        `${LICENCE_GATED_ACTS[act]} is blocked — the CBJ has limited this office's licence to some ` +
-          `insurance branches (art. 21/b/5), and this request does not say which branch it belongs ` +
-          `to, so the limit cannot be applied to it. This is a gap in the request rather than a ` +
-          `decision about the office: the act is refused rather than allowed through an unchecked ` +
-          `licence limit.`,
+          `${LICENCE_GATED_ACTS[act]} is blocked — the CBJ has limited this office's licence to some ` +
+            `insurance branches (art. 21/b/5), and this request does not say which branch it belongs ` +
+            `to, so the limit cannot be applied to it. This is a gap in the request rather than a ` +
+            `decision about the office: the act is refused rather than allowed through an unchecked ` +
+            `licence limit.`,
         ),
       );
     }
@@ -460,12 +460,12 @@ export class LicenseGateService {
       throw new UnprocessableEntityException(
         codedRefusal(
           'LICENCE_BLOCKED_IN_THIS_INSURANCE_BRANCH',
-        `${capitalise(LICENCE_GATED_ACTS[act])} is blocked — the CBJ has suspended or cancelled ` +
-          `this office's licence in the insurance branch this request belongs to, while leaving the ` +
-          `rest of the licence in force (CBJ Instructions No. 9 of 2026, art. 21/b/5). Practising in ` +
-          `a branch the office is stopped in is a ground for administrative sanction (art. 21/a/9). ` +
-          `Business in the office's other branches is not affected, and neither is work on existing ` +
-          `business in this one — collection, claims, cancellations, reporting and compliance.`,
+          `${capitalise(LICENCE_GATED_ACTS[act])} is blocked — the CBJ has suspended or cancelled ` +
+            `this office's licence in the insurance branch this request belongs to, while leaving the ` +
+            `rest of the licence in force (CBJ Instructions No. 9 of 2026, art. 21/b/5). Practising in ` +
+            `a branch the office is stopped in is a ground for administrative sanction (art. 21/a/9). ` +
+            `Business in the office's other branches is not affected, and neither is work on existing ` +
+            `business in this one — collection, claims, cancellations, reporting and compliance.`,
           named === undefined ? undefined : { branch: named.nameAr },
         ),
       );
