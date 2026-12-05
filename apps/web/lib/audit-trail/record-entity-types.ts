@@ -241,3 +241,64 @@ export function makerCheckerPairLabel(
     ? MAKER_CHECKER_PAIR_LABEL[key as keyof typeof MAKER_CHECKER_PAIR_LABEL]
     : null;
 }
+
+/**
+ * 🔴 OWNER DECISION 191 — CLOSURE B ITEM 35: «`User · uuid` و`PolicySearch`».
+ *
+ * `/audit-trail` words the EIGHTEEN workflow entity types and renders everything else as its
+ * declared machine text — `{entityType} · {entityId}` in a monospace face under its own title.
+ * That fallback is OWNER DECISION 49's own ruling and it is kept: `AuditLogEntry.entityType` is a
+ * bare `String` with no enum, the set is OPEN, and «an honest number beats a name that quietly goes
+ * missing».
+ *
+ * ⟶ BUT `User` IS NOT AN OPEN-SET ACCIDENT. MEASURED: 46 distinct types are written through
+ *   `audit.record(...)`, and `User` is among the most frequent. A type that occurs constantly and
+ *   has a word shipping one screen away is not the case decision 49's fallback was written for.
+ *
+ * ## ⛔ AND `PolicySearch` IS NOT FIXED BY A WORD — THE CELL'S SHAPE IS WRONG FOR IT
+ *
+ * MEASURED across all SEVEN search types (`ClaimSearch`, `CustomerSearch`, `DocumentSearch`,
+ * `EmployeeSearch`, `PolicySearch`, `UserSearch`, `VendorSearch`): every one stores
+ * `entityId: actor.id`, and `policy.service.ts` says so in its own words — «The actor, not a
+ * policy: this row is about a person SEARCHING and there is no single policy it happened to».
+ *
+ * The cell renders `atEntityRef`, which is «{type} {ref}» — a RECORD REFERENCE. Giving a search a
+ * word would therefore print «بحث في الوثائق <uuid of the searcher>», asserting that the uuid
+ * identifies the record named beside it when it identifies the person who looked. That is a worse
+ * statement than the monospace fallback, which at least declares itself machine text.
+ *
+ * ⟶ So the search class is REPORTED, not worded: what it needs is a different RENDERING (an act
+ *   with no record reference), which is a screen decision rather than a missing word.
+ *
+ * ## NOT ONE ARABIC WORD IS WRITTEN HERE
+ *
+ * All seven entries POINT at a key already naming that thing on its own screen — the same
+ * mechanism, and the same stated reason, as the two maps above: «the word in the dropdown is the
+ * word at the top of the screen the reader came from». Several are BROADER than one record, which
+ * is decision 41's own precedent and is annotated per row.
+ */
+export const AUDIT_ENTITY_LABEL = {
+  /** BROADER — the users MODULE, from its own nav label. */
+  User: 'navUserAdmin',
+  Employee: 'empHeading',
+  Prospect: 'prosHeading',
+  /** BROADER — the documents screen, not one document. */
+  Document: 'docHeading',
+  /** BROADER — «الأدوار والصلاحيات», the screen a role is administered on. */
+  Role: 'roleHeading',
+  Insurer: 'insListHeading',
+  TrustedDevice: 'secDevicesHeading',
+} as const satisfies Record<string, TranslationKey>;
+
+/**
+ * The word for an audit row's type, or `null` to leave it as declared machine text.
+ *
+ * ⛔ CONSULTED AFTER `WORKFLOW_ENTITY_LABEL` AND NEVER INSTEAD OF IT. Where both could answer, the
+ * workflow map wins, so a type that gains a workflow screen does not acquire a second word — the
+ * property `record-entity-types.test.ts` already asserts for the other two maps.
+ */
+export function auditEntityLabel(type: string): TranslationKey | null {
+  return Object.prototype.hasOwnProperty.call(AUDIT_ENTITY_LABEL, type)
+    ? AUDIT_ENTITY_LABEL[type as keyof typeof AUDIT_ENTITY_LABEL]
+    : null;
+}

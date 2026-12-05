@@ -11,6 +11,7 @@ import {
   WORKFLOW_ENTITY_LABEL,
   WORKFLOW_ENTITY_TYPES,
 } from '../../../lib/audit-trail/workflow-entity-types';
+import { auditEntityLabel } from '../../../lib/audit-trail/record-entity-types';
 import { Pagination } from '../../../components/ui/Pagination';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
@@ -187,16 +188,33 @@ function AuditLogTable({ rows }: { rows: AuditLogEntry[] }) {
                   * and not theirs».
                   */}
                 <Td>
-                  {isWorkflowEntityType(r.entityType) ? (
+                  {/*
+                    🔴 CLOSURE B ITEM 35 (decision 191) — `User · uuid` HAS A WORD NOW.
+                    `auditEntityLabel` is consulted AFTER the workflow map and never instead of it,
+                    so a type that gains a workflow screen cannot acquire a second word. ⛔ And the
+                    declared monospace fallback STAYS for everything else: decision 49 ruled that an
+                    open set keeps «an honest number» rather than a name that quietly goes missing.
+                    ⛔ The seven SEARCH types are deliberately NOT worded — their `entityId` is the
+                    ACTOR, so a word in this record-reference cell would assert that the uuid
+                    identifies the thing named beside it. See the map's own header.
+                  */}
+                  {isWorkflowEntityType(r.entityType) ||
+                  auditEntityLabel(r.entityType) !== null ? (
                     (() => {
+                      const key = isWorkflowEntityType(r.entityType)
+                        ? WORKFLOW_ENTITY_LABEL[r.entityType]
+                        : auditEntityLabel(r.entityType)!;
                       const label = t('atEntityRef', {
-                        type: t(WORKFLOW_ENTITY_LABEL[r.entityType]),
+                        type: t(key),
                         ref: r.entityId,
                       });
-                      const href = workflowEntityRecordHref(
-                        r.entityType,
-                        r.entityId,
-                      );
+                      /* ⚠️ Only a WORKFLOW type can be linked: `workflowEntityRecordHref`
+                         answers for those eighteen and the new words name screens whose route
+                         does not take this id. A link built from them would be message 66 §31's
+                         dead link again, which reads as a MISSING RECORD. */
+                      const href = isWorkflowEntityType(r.entityType)
+                        ? workflowEntityRecordHref(r.entityType, r.entityId)
+                        : null;
                       return href === null ? (
                         label
                       ) : (

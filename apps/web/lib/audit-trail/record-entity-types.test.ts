@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  AUDIT_ENTITY_LABEL,
   MAKER_CHECKER_ENTITY_LABEL,
   SLA_ENTITY_LABEL,
+  auditEntityLabel,
   makerCheckerEntityLabel,
   makerCheckerPairLabel,
   slaEntityLabel,
 } from './record-entity-types';
+import { WORKFLOW_ENTITY_LABEL } from './workflow-entity-types';
 import { LANGUAGES, lookupOptional } from '../i18n/translations';
 
 /**
@@ -266,6 +269,83 @@ describe('closure B item 17: every maker/checker PAIR has a word', () => {
       expect(lookupOptional(language, review!)).not.toBe(
         lookupOptional(language, approval!),
       );
+    }
+  });
+});
+
+/**
+ * 🔴 CLOSURE B ITEM 35 (decision 191) — «`User · uuid` و`PolicySearch`».
+ *
+ * Two halves and they have DIFFERENT answers, which is the whole point of this block.
+ */
+describe('closure B item 35: the audit trail words `User`, and deliberately does not word a search', () => {
+  it('`User` has a word — it is not an open-set accident', () => {
+    const key = auditEntityLabel('User');
+    expect(
+      key,
+      '`User` is among the most frequent types written through audit.record and has a word ' +
+        'shipping one screen away. Leaving it to the monospace fallback was not decision 49 ' +
+        'working; it was a type nobody had looked at.',
+    ).not.toBeNull();
+    for (const language of LANGUAGES) {
+      expect(lookupOptional(language, key!)).toBeTruthy();
+    }
+  });
+
+  it('⛔ NOT ONE of the seven SEARCH types is worded, and the reason is the id', () => {
+    /*
+     * Every search stores `entityId: actor.id` — `policy.service.ts` says so itself: «The actor,
+     * not a policy: this row is about a person SEARCHING and there is no single policy it happened
+     * to». The cell renders `atEntityRef`, a RECORD REFERENCE, so a word would print
+     * «<the search> <uuid of the searcher>» and assert that the uuid identifies the thing named
+     * beside it.
+     *
+     * ⟶ Pinned in the NEGATIVE direction, because the tempting fix is exactly the wrong one. What
+     *   that class needs is a different RENDERING, which is a screen decision.
+     */
+    for (const type of [
+      'ClaimSearch',
+      'CustomerSearch',
+      'DocumentSearch',
+      'EmployeeSearch',
+      'PolicySearch',
+      'UserSearch',
+      'VendorSearch',
+    ]) {
+      expect(
+        auditEntityLabel(type),
+        `${type} must NOT have a word: its entityId is the ACTOR, so the record-reference cell ` +
+          'would make a false statement. Give the class its own rendering instead.',
+      ).toBeNull();
+    }
+  });
+
+  it('⛔ and no audit word collides with a WORKFLOW word — the workflow map wins', () => {
+    /*
+     * The same property the two maps above are held to: one entity, one word. The audit map is
+     * consulted AFTER the workflow map, so an overlap would be unreachable rather than wrong — but
+     * an unreachable entry is a second answer waiting for somebody to reorder the branches.
+     */
+    const workflow = new Set(Object.keys(WORKFLOW_ENTITY_LABEL));
+    const overlap = Object.keys(AUDIT_ENTITY_LABEL).filter((k) =>
+      workflow.has(k),
+    );
+    expect(
+      overlap,
+      'An audit word exists for a type the workflow map already names. Remove it: the workflow ' +
+        'map is consulted first, so this entry is dead and would become a disagreement the day ' +
+        'somebody reorders the branches.',
+    ).toEqual([]);
+  });
+
+  it('every audit word resolves in both languages', () => {
+    for (const [type, key] of Object.entries(AUDIT_ENTITY_LABEL)) {
+      for (const language of LANGUAGES) {
+        expect(
+          lookupOptional(language, key),
+          `${type} -> ${key} is missing its ${language} half`,
+        ).toBeTruthy();
+      }
     }
   });
 });
