@@ -65,6 +65,24 @@ export const CUSTOMERS = {
     customersRefusalAct: 'البحث في العملاء وعرض قائمتهم',
     customersNoneMatch: "لا يوجد عملاء مطابقون لبحثك.",
     customersNoneYet: "لا يوجد عملاء بعد.",
+    /* 🔴 CLOSURE B ITEM 19 (OWNER DECISION 190 RULING 2) — «لا يوجد عملاء» لمدير المكتب ⟵
+       «لا يوجد عملاء مسندون إليك».
+
+       ⚠️ HER WORDS, SLICED from `docs/closure-b-41-items-text.md` by
+       `closure-b-item-19.strings.test.ts` and never retyped — ruling 3 put that list in the
+       repository so an item's wording has one home.
+
+       🔴 AND THE OLD SENTENCE WAS NOT MERELY VAGUE, IT WAS FALSE FOR MOST READERS.
+       `/customers` renders one empty state for everybody, and `customers/page.tsx`'s own
+       comment records why that matters: without `customer.all-owners.read` **the api ALREADY
+       forces `ownerUserId` to the caller's own id**. So a sales officer in an office of nine
+       hundred customers, none of them theirs, was told «لا يوجد عملاء بعد.» — a claim about
+       the OFFICE, made to a reader who was shown a slice of it.
+
+       ⛔ AND THE OFFICE-WIDE SENTENCE IS KEPT RATHER THAN REPLACED: for a holder of that code
+       the list really is the office's, so «بعد» is true and the new sentence would be the
+       false one. Two readers, two true sentences — the screen already knows which it has. */
+    customersNoneAssignedToYou: 'لا يوجد عملاء مسندون إليك',
 
     customerTypeIndividual: "فرد",
     customerTypeCorporate: "شركة",
@@ -354,6 +372,7 @@ export const CUSTOMERS = {
     customersRefusalAct: 'find and list customers',
     customersNoneMatch: "No customers match your search.",
     customersNoneYet: "No customers yet.",
+    customersNoneAssignedToYou: 'No customers are assigned to you.',
 
     customerTypeIndividual: "Individual",
     customerTypeCorporate: "Corporate",

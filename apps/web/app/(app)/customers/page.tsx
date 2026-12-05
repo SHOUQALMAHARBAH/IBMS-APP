@@ -173,7 +173,19 @@ export default function CustomersPage() {
       {customers !== null && !loadError ? (
         customers.length === 0 ? (
           <p style={{ color: 'var(--ink-secondary)', marginTop: '1rem' }}>
-            {searchTerm ? t('customersNoneMatch') : t('customersNoneYet')}
+            {/* 🔴 CLOSURE B ITEM 19 — THREE EMPTY STATES, BECAUSE THERE ARE THREE TRUE
+                THINGS TO SAY. A search that matched nothing is its own case; and of the two
+                remaining, which is true depends on WHAT THE READER WAS SHOWN. Without
+                `customer.all-owners.read` the api forces the owner filter to the caller's own
+                id (see the note above), so «no customers yet» is a statement about the office
+                made to somebody who only ever saw their own slice of it.
+                ⛔ `canFilterByOwner` is REUSED rather than a second read of the same code:
+                one answer to «is this reader scoped to themselves» cannot drift from itself. */}
+            {searchTerm
+              ? t('customersNoneMatch')
+              : canFilterByOwner
+                ? t('customersNoneYet')
+                : t('customersNoneAssignedToYou')}
           </p>
         ) : (
           <div style={listGridStyle}>
