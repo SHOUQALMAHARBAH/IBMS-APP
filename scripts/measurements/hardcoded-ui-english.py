@@ -399,7 +399,13 @@ def widened(src):
 BARE_ENUM_TEXT = re.compile(r">\s*([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)\s*<")
 TERNARY_LITERAL = re.compile(r"'([A-Za-z]{3,}[A-Za-z ]{0,40})'")
 
-DECLARED_PARENTHETICALS = {
+# ⚠️ `set()` AND NOT `{...}`, AND THE SET IS EMPTY AGAIN AS OF 2026-12-05.
+#
+# An empty brace literal is a DICT in Python, so emptying this set turned the two set
+# operations below into a TypeError — which is the loud failure and the lucky one. The quiet
+# version would have been a dict that still supported `in`, leaving every declaration silently
+# true. Written as `set()` so the empty state is the SAME TYPE as the full one.
+DECLARED_PARENTHETICALS = set({
     # ------------------------------------------------------------------------------------------
     # THE COMPONENT ROOT'S FINDINGS, DECLARED 2026-10-26 — the owner's walk, module 0-c.
     #
@@ -468,7 +474,21 @@ DECLARED_PARENTHETICALS = {
     #
     # DELETING a row is how a translation gets recorded, and the gate fails on a STALE row
     # too. Adding a TWELFTH is not the ordinary fix: derive it, or it is hers.
-    'apps/web/components/pdpl/ConsentCaptureWidget.tsx|Previously withdrawn',
+    # ✅ ROW 4 (`Previously withdrawn`) IS PAID 2026-12-05 — message 67-B §2, closure B item 31,
+    #    and the note above said it STAYED because «`ConsentCaptureWidget` is suspended whole by
+    #    OWNER DECISION 154 and nobody touches it before module 11». That was true when written
+    #    and TWO decisions have since moved it:
+    #
+    #      * OWNER DECISION 189 (2 December) brought consent forward into closure A and rebuilt
+    #        these surfaces — the version field became a real `ConsentTextVersion` and the DTO
+    #        field was removed. So the widget is not waiting for module 11 any more.
+    #      * MESSAGE 67-B §2 orders item 31 built BY NAME: «each of the thirty English strings
+    #        gets its Arabic (write it per 180 where none exists, register it)», and this gate's
+    #        own report is the list that item names.
+    #
+    #    ⛔ AND 189's BOUNDARY IS RESPECTED: «outside §3 the field and the consent card are still
+    #    untouched». Neither was touched here — what changed is two ENGLISH SENTENCES becoming
+    #    dictionary keys, and a `.slice(0, 10)` date becoming `formatDate` (closure B item 14).
     # ------------------------------------------------------------------------------------------
     # THE TWELFTH WAS DECLARED HERE AND IS NOW DERIVED — the row is gone, and the
     # correction is recorded because it ran the wrong way for one commit.
@@ -509,13 +529,26 @@ DECLARED_PARENTHETICALS = {
     # failure mode 8's first version matched a PAIR of literals and lost the earliest branch of a
     # chained ternary, reporting two of the three. That is an under-count, which is the direction
     # that looks like a clean result.
-    'data-sharing-approvals|Approved',
-    'data-sharing-approvals|Declined',
-    'data-sharing-approvals|Pending',
-    'sales-performance|Revise',
-    'sales-performance|Set target',
-}
-# ^ THE NINE PARENTHETICALS ARE GONE FROM HERE, AND THESE FIVE ARE NOT THEM.
+    # ✅ THE FIVE ARE PAID 2026-12-05 — message 67-B §2, closure B item 31. Their reasons above
+    #    are kept, because both are still true about WHY they mattered: the data-sharing status
+    #    cell is the register that records whether sending personal data to a third party was
+    #    approved at all, and `Revise` / `Set target` is a BUTTON, the one kind of string a reader
+    #    must understand BEFORE acting.
+    #
+    # 🔴 AND THE THREE PDPL WORDS NEEDED NO WRITING AT ALL, WHICH IS THE SHARPER FINDING.
+    #    `dsaStatusApproved` / `dsaStatusDeclined` / `dsaStatusPending` have been in
+    #    `translations/pdpl.ts` the whole time and were rendered NOWHERE — measured: zero
+    #    references anywhere under `app/` or `components/`. So the ratified Arabic sat in the
+    #    dictionary while the screen printed its own English beside it, which is closure B item
+    #    5's class exactly (`/sla-policies` held a second hand-written copy that DISAGREED with
+    #    the dictionary). The declaration had put an errand on her list that was never hers —
+    #    the same correction the twelfth row above already records.
+    #
+    #    ⚠️ The two button verbs ARE engineer-written, DERIVED from the confirmations directly
+    #    beside them (`spTargetRevised` / `spTargetSet`) so the control and the message it
+    #    produces cannot describe one act in two sets of words. Registered in
+    #    `docs/arabic-written-by-engineer.md` per decision 180 ruling 4.
+})# ^ THE NINE PARENTHETICALS ARE GONE FROM HERE, AND THESE FIVE ARE NOT THEM.
 #
 # The set held NINE rows for exactly one batch. All eleven markers behind them were
 # translated on 2026-10-24 (owner decision 55) and those rows were emptied IN THE SAME

@@ -136,11 +136,18 @@ export interface PolicyChecking {
   combinedDutyAct: CombinedDutyActOnRecord | null;
 }
 
+/*
+ * 🔴 CLOSURE B ITEM 31 — the same dead-English case as `client-decision-api.ts`; see the note
+ * there. `PolicySection` renders `t(DELIVERY_METHOD_LABEL_KEY[o.value])` and its own comment
+ * already said the copy had moved — «the copy moves here and the option list keeps its shape».
+ * ⚠️ It kept the shape AND the stale copy, which is why the guard still listed three strings.
+ * ⛔ `DeliveryMethod` is derived from this array's `value`, so the values stay.
+ */
 export const DELIVERY_METHOD_OPTIONS = [
-  { value: 'email', label: 'Email' },
-  { value: 'portal', label: 'Client portal' },
-  { value: 'courier', label: 'Courier' },
-  { value: 'in_person', label: 'In person' },
+  { value: 'email' },
+  { value: 'portal' },
+  { value: 'courier' },
+  { value: 'in_person' },
 ] as const;
 export type DeliveryMethod = (typeof DELIVERY_METHOD_OPTIONS)[number]['value'];
 
