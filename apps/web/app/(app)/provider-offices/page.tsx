@@ -481,6 +481,9 @@ export default function ProviderOfficesPage() {
           <thead>
             <tr>
               <th style={cell}>{t('providerOfficesColOffice')}</th>
+              {/* 🔴 ITEM 22 — the column that makes a registered COMPANY findable in a
+                  table whose other rows are brokerage offices. */}
+              <th style={cell}>{t('providerOfficesColType')}</th>
               <th style={cell}>{t('providerOfficesColStatus')}</th>
               <th style={cell}>{t('providerOfficesColLicence')}</th>
               <th style={cell}>{t('providerOfficesColExpiry')}</th>
@@ -515,6 +518,13 @@ export default function ProviderOfficesPage() {
                       presence — a whitespace-only name is a blank cell, which the hand-rolled
                       `??` would have printed. */}
                   <bdi>{legalDisplayName(office, language)}</bdi>
+                </td>
+                <td style={cell}>
+                  {t(
+                    isOffice
+                      ? 'providerOfficesTypeBrokerageOffice'
+                      : 'providerOfficesTypeInsuranceCompany',
+                  )}
                 </td>
                 <td style={cell}>
                   {t(ORGANIZATION_STATUS_LABEL[office.organizationStatus])}

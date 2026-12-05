@@ -145,6 +145,30 @@ export const COMPLIANCE_RISK = {
     providerOfficesEmpty:
       'لا تُرجِع المنصّة أي مكتب، وهذه ليست نتيجة طبيعية — راجع الاتصال بقاعدة البيانات قبل الاعتماد على هذه الشاشة.',
     providerOfficesColOffice: 'المكتب',
+    /*
+     * 🔴 OWNER DECISION 191 — CLOSURE B ITEM 22: «لا شاشة تسرد شركات التأمين المسجّلة».
+     *
+     * ⚠️ MEASURED, AND THE ROW IS HALF RIGHT IN A WAY THAT MATTERS. `/provider-offices` DOES
+     * contain the registered insurance companies — it branches on `organizationType` and renders
+     * `providerOfficesLicenceNotApplicable` for them, deliberately, so a company is not reported
+     * as being in regulatory default. What was missing is any way to TELL: the table had no type
+     * column, so a company was distinguishable only by the dashes in four licence cells.
+     *
+     * ⟶ So the companies are listed and were unfindable, which is why her row reads as it does.
+     *
+     * ⛔ NEITHER WORD IS WRITTEN. «مكتب وساطة» is a run out of this screen's OWN
+     * `providerOfficesLicenceNotApplicable` («لا ينطبق — ليست مكتب وساطة»), and «شركة تأمين» is
+     * `vendTypeInsurer`'s whole value. `provider-office-type-words.test.ts` slices both at test
+     * time, so neither can drift from its source.
+     *
+     * ⚠️ AND THE HEADING IS REPORTED, NOT REWRITTEN. `providerOfficesHeading` says «مكاتب الوساطة
+     * على المنصّة», which is false of the company rows — but renaming a screen is a decision about
+     * what the screen IS, and her row asks for the companies to be findable rather than for the
+     * title to change. The column makes them findable; the heading is in the census.
+     */
+    providerOfficesColType: 'النوع',
+    providerOfficesTypeBrokerageOffice: 'مكتب وساطة',
+    providerOfficesTypeInsuranceCompany: 'شركة تأمين',
     providerOfficesColStatus: 'حالة المكتب',
     /*
      * 🔴 OWNER DECISION 191 — closure B items 13 and 22. The «حالة المكتب» cell printed the stored
@@ -1276,6 +1300,9 @@ export const COMPLIANCE_RISK = {
     providerOfficesEmpty:
       'The platform returned no offices at all, which is not a normal result — check the database connection before relying on this screen.',
     providerOfficesColOffice: 'Office',
+    providerOfficesColType: 'Type',
+    providerOfficesTypeBrokerageOffice: 'brokerage office',
+    providerOfficesTypeInsuranceCompany: 'Insurer',
     providerOfficesColStatus: 'Office status',
     providerOfficesOrgStatusActive: 'Working',
     providerOfficesOrgStatusSuspended: 'Sign-in suspended',
