@@ -17,25 +17,42 @@ import type { DutySegregationReadiness } from './role-admin-api';
  * `/needs-assessments/[id]` already shows beside the two people. The format
  * `dutySegPermissionQualified` carries a parenthesis and two placeholders and no word of its own.
  *
- * ⛔ THE QUALIFIER IS KEYED ON THE CHECKER FIELD, NEVER ON THE PERMISSION OR THE ENTITY. Both
- * rows share the permission AND the entity; the field is the one thing they differ by, and it is
- * the pair's identity in the registry — one escape column per constraint, which
- * `maker-checker-pairs.config.ts` calls load-bearing by name. ⛔ And never by splitting
- * `pairLabel`: that is prose, decision 157 ruling 11 took it off this table for being
- * programmatic, and a screen parsing it breaks the day somebody rewords it.
+ * ⛔ AND NEVER BY SPLITTING `pairLabel`: that is prose, decision 157 ruling 11 took it off this
+ * table for being programmatic, and a screen parsing it breaks the day somebody rewords it.
  *
- * ⛔ AND THE REGISTRY IS NOT DE-DUPLICATED. They are two different acts with two different
- * escape columns; collapsing them would let a declared combined REVIEW excuse a self-APPROVAL.
- * What changed is the DISPLAY.
+ * ⛔ AND THE REGISTRY IS NOT DE-DUPLICATED. They are different acts with different escape
+ * columns; collapsing them would let a declared combined REVIEW excuse a self-APPROVAL. What
+ * changed is the DISPLAY.
+ *
+ * ## 🔴 THE KEY IS THE CONSTRAINT NOW, NOT THE CHECKER FIELD — OWNER DECISION 193 RULING 1
+ *
+ * It was `checkerField`, under the reasoning that *«the field is the one thing they differ by,
+ * and it is the pair's identity in the registry»*. That was TRUE of two pairs and false the
+ * moment there were three: ruling 1's reviewer/approver pair carries `approvedByUserId` as its
+ * checker field — the SAME field as the capturer/approver pair — so two rows collided again,
+ * both reading «يعتمد تقييم حاجات العميل (اعتمده)», and `duty-segregation-rows.test.ts` caught
+ * it by name.
+ *
+ * ⟶ `dbCheckConstraint` is the pair's real identity: one constraint per pair, one escape column
+ * per constraint, which `maker-checker-pairs.config.ts` calls load-bearing by name. A field can
+ * be shared; a constraint cannot.
+ *
+ * ⚠️ AND THE THIRD WORD IS THE OWNER'S, GIVEN 6 DECEMBER 2026 — «(اعتمد مراجعته)», recorded in
+ * `docs/owner-words-message-68.md` with the question she was asked. ⛔ NOT «(راجعه واعتمده)»,
+ * which was offered and rejected: that is two shipped words joined, and decision 125's rule is
+ * that a third word is not made out of two shipped ones. Hers names what distinguishes the row —
+ * approving one's OWN review — rather than listing the halves.
  */
-const CHECKER_FIELD_QUALIFIER: Record<string, TranslationKey> = {
-  reviewedByUserId: 'nadReviewedBy',
-  approvedByUserId: 'nadApprovedBy',
+const PAIR_QUALIFIER: Record<string, TranslationKey> = {
+  NeedsAssessment_reviewer_maker_checker_distinct: 'nadReviewedBy',
+  NeedsAssessment_approver_maker_checker_distinct: 'nadApprovedBy',
+  NeedsAssessment_reviewer_approver_maker_checker_distinct:
+    'dutySegQualifierApprovedOwnReview',
 };
 
 type DutyRow = Pick<
   DutySegregationReadiness,
-  'checkerPermission' | 'checkerField'
+  'checkerPermission' | 'checkerField' | 'constraint'
 >;
 
 /**
@@ -55,10 +72,10 @@ export function dutyRowQualifierKey(
   const sharesName = rows.some(
     (other) =>
       other.checkerPermission === row.checkerPermission &&
-      other.checkerField !== row.checkerField,
+      other.constraint !== row.constraint,
   );
   if (!sharesName) return null;
-  return CHECKER_FIELD_QUALIFIER[row.checkerField] ?? null;
+  return row.constraint === null ? null : (PAIR_QUALIFIER[row.constraint] ?? null);
 }
 
 /**

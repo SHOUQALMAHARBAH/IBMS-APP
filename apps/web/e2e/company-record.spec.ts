@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { expectNone } from './support/anchored';
 
 /**
  * MODULE 0-ب ITEM (f), COMPANY HALF — the company's own registry record screen.
@@ -64,7 +65,9 @@ async function mockAuth(
         // DECISION 157 - the home page greets a person by their role's NAME, so
         // /auth/me carries the display names. Required of every spec that can reach `/`;
         // `home-shell-fixtures.test.ts` is the guard.
-        roleNames: [{ ar: 'مدير شركة التأمين', en: 'Insurance Company Administrator' }],
+        roleNames: [
+          { ar: 'مدير شركة التأمين', en: 'Insurance Company Administrator' },
+        ],
         permissions,
         organizationType,
       },
@@ -150,6 +153,32 @@ async function mockRecord(page: Page, body: unknown = RECORD) {
   );
 }
 
+/**
+ * 🔴 THE FIRST ANCHOR AFTER A NAVIGATION, WITH A BUDGET THAT SAYS WHAT IT IS WAITING FOR.
+ *
+ * Message 68 §3 row 6: two tests in this file stumbled under load. One cause was the nav absence
+ * below; the other is this assertion, which every test in the file makes and which the five-second
+ * `expect` DEFAULT has to cover three things for: the route being served, React hydrating, and the
+ * mocked `GET /company/registry-record` resolving into a render.
+ *
+ * ⚠️ NONE OF THOSE THREE IS A PROPERTY OF THE PRODUCT. A five-second ceiling on them is a
+ * statement about the MACHINE, so on a busy one it fails and reports a screen that renders
+ * perfectly as broken. That is the recorded host-pressure class — and the fix belongs on this one
+ * assertion rather than on `expect` globally, because every OTHER assertion in this suite is about
+ * a property and five seconds is a real signal for those.
+ *
+ * ⛔ AND IT IS NOT A `waitForTimeout`, which would slow every run to the worst case and still race.
+ * An auto-waiting matcher with a longer ceiling returns the instant the element is there.
+ */
+const FIRST_PAINT_MS = 20_000;
+
+async function anchorOnTheRecord(page: Page): Promise<void> {
+  await expect(
+    page.getByTestId('company-identity'),
+    'the record never painted — this budget covers hydration and the mocked read, not a product property',
+  ).toBeVisible({ timeout: FIRST_PAINT_MS });
+}
+
 test.describe('the company reads its own registry record', () => {
   test('renders identity, licensed lines, the certificate and the record state', async ({
     page,
@@ -219,14 +248,16 @@ test.describe('the company reads its own registry record', () => {
     await expect(certificate).toBeVisible();
     await expect(certificate).toContainText('a gap in OUR record');
     // It must NOT read as a compliance finding against the company.
-    await expect(certificate).not.toContainText(/breach|violation|non-complian/i);
+    await expect(certificate).not.toContainText(
+      /breach|violation|non-complian/i,
+    );
   });
 
   test('the four deliberate absences are absent', async ({ page }) => {
     await mockAuth(page, 'INSURANCE_COMPANY');
     await mockRecord(page);
     await page.goto('/company-record');
-    await expect(page.getByTestId('company-identity')).toBeVisible();
+    await anchorOnTheRecord(page);
 
     const body = page.locator('main');
     /*
@@ -236,7 +267,9 @@ test.describe('the company reads its own registry record', () => {
      */
     await expect(body).not.toContainText(/rating|financial strength/i);
     // NO LINKED OFFICES. Which offices work with this company is each office's own commercial fact.
-    await expect(body).not.toContainText(/linked offic|brokerage offices|offices working/i);
+    await expect(body).not.toContainText(
+      /linked offic|brokerage offices|offices working/i,
+    );
     /*
      * NO CUSTOMER, MONEY OR POLICY DATA — and the terms are chosen precisely rather than broadly.
      * `/claim/` would FAIL on "Claims email", which is a CONTACT field the insurer sheet requires
@@ -244,21 +277,25 @@ test.describe('the company reads its own registry record', () => {
      * the test. So this names the data that must never appear: a customer, a premium, a commission,
      * a policy number.
      */
-    await expect(body).not.toContainText(/customer|premium|commission|policy number|claim amount|claims paid/i);
+    await expect(body).not.toContainText(
+      /customer|premium|commission|policy number|claim amount|claims paid/i,
+    );
   });
 
   test('is READ-ONLY — no form and no save', async ({ page }) => {
     await mockAuth(page, 'INSURANCE_COMPANY');
     await mockRecord(page);
     await page.goto('/company-record');
-    await expect(page.getByTestId('company-identity')).toBeVisible();
+    await anchorOnTheRecord(page);
 
     // Anchored on a POSITIVE read from the same render, so an unhydrated page cannot satisfy these.
     await expect(page.locator('main form')).toHaveCount(0);
     await expect(
       page.getByRole('button', { name: /save|submit|update|correct/i }),
     ).toHaveCount(0);
-    await expect(page.locator('main input, main textarea, main select')).toHaveCount(0);
+    await expect(
+      page.locator('main input, main textarea, main select'),
+    ).toHaveCount(0);
   });
 
   test('a BROKERAGE OFFICE user is refused in words that name where their own licence lives', async ({
@@ -290,7 +327,7 @@ test.describe('the company reads its own registry record', () => {
     await mockAuth(page, 'INSURANCE_COMPANY');
     await mockRecord(page);
     await page.goto('/company-record');
-    await expect(page.getByTestId('company-identity')).toBeVisible();
+    await anchorOnTheRecord(page);
     /*
      * BY HREF, never by accessible role: a nav group is a `<details>` that collapses by default, so
      * `getByRole('link')` returns zero whether the entry is gated out or merely closed. That
@@ -307,16 +344,35 @@ test.describe('the company reads its own registry record', () => {
 
     await mockAuth(page, 'BROKERAGE_OFFICE', ['customer.read']);
     await page.goto('/customers');
-    // Anchored on a POSITIVE read of the same nav, so a zero below is a gate and not an unrendered page.
-    await expect(primary).toBeVisible();
-    await expect(primary.locator('a[href="/company-record"]')).toHaveCount(0);
+    /*
+     * 🔴 THE ANCHOR WAS THE NAV ITSELF, AND THAT IS WHY THIS TEST STUMBLED UNDER LOAD.
+     *
+     * It read `await expect(primary).toBeVisible()` under the note «anchored on a POSITIVE read of
+     * the same nav, so a zero below is a gate and not an unrendered page». ⚠️ The shell's nav
+     * ELEMENT renders before `/auth/me` resolves, and the links are what the permissions decide —
+     * so «the nav is visible» is satisfied by an EMPTY nav. Under load the window between those
+     * two widens, which is the whole of the flake: on a quiet machine the links happen to be
+     * there; on a busy one the absence is read against a nav that has not been populated yet.
+     *
+     * ⚠️ AND THE DIRECTION IT FAILS IN IS THE DANGEROUS ONE: it PASSES. An absence satisfied by a
+     * nav with no links cannot tell «the entry is correctly gated out» from «nothing rendered»,
+     * which is `expectNone`'s own documented reason for existing.
+     *
+     * ⟶ `expectNone`, with an anchor that is NOT the set under test: `/customers` is the link this
+     * reader's one permission DOES earn, from the same render. A zero now means the gate, because
+     * something the gate let through is on screen beside it.
+     */
+    await expectNone(
+      primary.locator('a[href="/company-record"]'),
+      primary.locator('a[href="/customers"]'),
+    );
   });
 
   test('@a11y the populated record has no violations', async ({ page }) => {
     await mockAuth(page, 'INSURANCE_COMPANY');
     await mockRecord(page);
     await page.goto('/company-record');
-    await expect(page.getByTestId('company-identity')).toBeVisible();
+    await anchorOnTheRecord(page);
 
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa'])
@@ -344,8 +400,12 @@ test('BATCH 5 GROUP 7d — shows the DERIVED licence standing with the term it w
   // AND THE TWO CLAUSES THAT STOP A READER INFERRING A GATE THEY CANNOT SEE.
   const note = page.getByTestId('company-license-standing-derived');
   await expect(note).toBeVisible();
-  await expect(note).toContainText('derived from the recorded expiry date, not stored');
-  await expect(note).toContainText('Nothing in the system is refused or warned about because of it');
+  await expect(note).toContainText(
+    'derived from the recorded expiry date, not stored',
+  );
+  await expect(note).toContainText(
+    'Nothing in the system is refused or warned about because of it',
+  );
 });
 
 test('BATCH 5 GROUP 7d — NO TERM ON RECORD is worded as a fact about our records, never as an expiry', async ({

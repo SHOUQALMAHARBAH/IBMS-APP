@@ -133,7 +133,8 @@ export const COMPLIANCE_RISK = {
      * `docs/arabic-written-by-engineer.md`: her row 22 gives one sentence for this block and no
      * words for its parts.
      */
-    providerDeclaredActTotalNote: 'رقم مجمّع من كل المكاتب، بلا أسماء ولا تفاصيل.',
+    providerDeclaredActTotalNote:
+      'رقم مجمّع من كل المكاتب، بلا أسماء ولا تفاصيل.',
     providerDeclaredActTotalHeading: 'إقرارات التعليمات على المنصّة',
     providerDeclaredActTotalDeclarations: 'إقرار',
     providerDeclaredActTotalActs: 'إجراء',
@@ -194,8 +195,7 @@ export const COMPLIANCE_RISK = {
     providerOfficesColUsers: 'المستخدمون',
     providerOfficesColLastUsed: 'آخر استخدام للمكتب',
     providerOfficesNoLicence: 'لا ترخيص مسجَّل',
-    providerOfficesMayNotIssue:
-      'ممنوعٌ من الإصدار',
+    providerOfficesMayNotIssue: 'ممنوعٌ من الإصدار',
     providerOfficesMayNotIssueNote:
       'يوجدُ قرارٌ رقابيٌّ قائمٌ يَمنعُ هذا المكتبَ من إصدارِ أعمالٍ جديدة. تفاصيلُ القرارِ تبقى لدى المكتبِ نفسِه ولا تَظهرُ هنا.',
     providerOfficesNoTermOnRecord:
@@ -255,7 +255,8 @@ export const COMPLIANCE_RISK = {
     providerOfficesStandingReasonHint:
       'اكتب لماذا. يُحفظ السبب في السجل مع من نفّذ ومتى، ولا يُحذف.',
     providerOfficesInviteHeading: 'دعوة المسؤول الأول لهذه المنظمة',
-    providerOfficesInviteEmailLabel: 'البريد الإلكتروني للعمل (يصبح هوية الدخول)',
+    providerOfficesInviteEmailLabel:
+      'البريد الإلكتروني للعمل (يصبح هوية الدخول)',
     providerOfficesInviteNameLabel: 'الاسم الكامل كما يظهر على الحساب',
     providerOfficesInviteReasonLabel:
       'سبب منح هذه المنظمة مسؤولاً أول (10 أحرف على الأقل)',
@@ -355,8 +356,7 @@ export const COMPLIANCE_RISK = {
     rcLoading: 'جارٍ التحميل…',
     rcLicenseLoadError: 'تعذّر تحميل ترخيص الوسيط — حاول مرة أخرى.',
     rcCalendarLoadError: 'تعذّر تحميل تقويم الالتزامات — حاول مرة أخرى.',
-    rcStandingHeading:
-      'حالةُ الترخيص',
+    rcStandingHeading: 'حالةُ الترخيص',
     /*
      * THE SIX DERIVED STANDINGS. ⛔ OWNER DECISION 128 — «ساري» AND «حكماً» NEVER DESCRIBE AN
      * OFFICE PAST ITS PRINTED EXPIRY, however good its renewal filing is.
@@ -373,12 +373,9 @@ export const COMPLIANCE_RISK = {
      * The decision says so in terms, and the map in `regulatory-compliance/page.tsx` is what keeps
      * the two apart: `ACTIVE` → this key, `RENEWAL_PENDING` → the other.
      */
-    rcStandingNoTerm:
-      'لا توجدُ مدّةُ ترخيصٍ مسجّلة',
-    rcStandingActive:
-      'ساري',
-    rcStandingRenewalPending:
-      'قيدَ التجديد',
+    rcStandingNoTerm: 'لا توجدُ مدّةُ ترخيصٍ مسجّلة',
+    rcStandingActive: 'ساري',
+    rcStandingRenewalPending: 'قيدَ التجديد',
     /*
      * 🔴 OWNER DECISION 133's «القرار ١٢٨» TABLE — SEVEN STRINGS, SLICED AND NEVER RETYPED.
      *
@@ -461,12 +458,9 @@ export const COMPLIANCE_RISK = {
       'قُدّم طلب التجديد في موعده، ولم تُرفَق شهادة الترخيص الجديدة. والمنع قائم حتى تُدوَّن مدّة الترخيص الجديدة مع شهادتها.',
     rcRenewalEndedByRegulator:
       'انتهى الترخيص بقرارٍ من الجهة الرقابية، ولا يرفعه شيءٌ في هذا النظام. وإذا صدر ترخيصٌ جديد فدوِّن مدّته مع شهادتها.',
-    rcStandingExpired:
-      'منتهي',
-    rcStandingSuspended:
-      'موقوف',
-    rcStandingCancelled:
-      'ملغى',
+    rcStandingExpired: 'منتهي',
+    rcStandingSuspended: 'موقوف',
+    rcStandingCancelled: 'ملغى',
     /*
      * 🔴 OWNER DECISION 159 RULING 3 — WHO DECLARED, AND WHEN, UNDER THE STANDING.
      *
@@ -481,18 +475,15 @@ export const COMPLIANCE_RISK = {
      * The NAME is `actorNameShown` — the name as it stood on the day of the declaration,
      * never the account's name today (decision 159 §٣).
      */
-    rcRenewalDeclaredBy:
-      'أقرّ به {who} في {when}',
+    rcRenewalDeclaredBy: 'أقرّ به {who} في {when}',
     rcStandingDerived:
       'هذه الحالةُ مُستنبَطةٌ من مدَدِ الترخيصِ المسجّلةِ ومن قراراتِ الجهةِ الرقابيةِ المدوَّنة. وهي نفسُ الحالةِ التي يَمنعُ النظامُ على أساسِها الأعمالَ الجديدة.',
     rcStandingMayNotPractise:
       'لا يجوزُ للمكتبِ مباشرةُ أعمالٍ جديدةٍ في هذه الحالة: إصدارُ وثيقةٍ جديدةٍ، أو تجديدُها، أو طلبُ عروضٍ من الشركات، أو إصدارُ توصيةٍ للعميل، أو ملحقٌ يزيدُ التغطية، أو إصدارُ شهادةِ تأمين. أمّا التحصيلُ والتوريدُ والمطالباتُ والإلغاءُ والتقاريرُ وأعمالُ الامتثالِ فتستمرُّ.',
-    rcStandingDecisionRef:
-      'رقمُ قرارِ الجهةِ الرقابية',
+    rcStandingDecisionRef: 'رقمُ قرارِ الجهةِ الرقابية',
     rcStandingDeemedCancelled:
       'عُدَّ الترخيصُ ملغىً بحكمِ المادة 14/ج: مضى على الإيقافِ بناءً على طلبِ الوسيطِ أكثرُ من سنتين. لم يَصدُر بذلك قرارٌ من الجهةِ الرقابية، وهذا ما استنبطَه النظامُ من التواريخِ المسجّلة.',
-    rcActionsHeading:
-      'قراراتُ الجهةِ الرقابيةِ المدوَّنة',
+    rcActionsHeading: 'قراراتُ الجهةِ الرقابيةِ المدوَّنة',
     /*
      * 🔴 OWNER DECISION 191 — CLOSURE B ITEM 8: «وعنوان يفصل قسمَي شاشة الترخيص».
      *
@@ -519,50 +510,32 @@ export const COMPLIANCE_RISK = {
      * not ask for in a place she has ruled on. Her item names ONE heading.
      */
     rcRenewalFilingHeading: 'تقديمُ طلبِ التجديد',
-    rcActionKind:
-      'نوعُ القرار',
-    rcActionKindSuspension:
-      'إيقاف',
-    rcActionKindCancellation:
-      'إلغاء',
-    rcActionKindReinstatement:
-      'إعادةُ تفعيل',
-    rcActionBasis:
-      'سندُ القرار',
-    rcActionBasisBrokerRequest:
-      'بناءً على طلبِ المكتب',
-    rcActionBasisSanction:
-      'عقوبةٌ مفروضة',
-    rcActionEffectiveFrom:
-      'تاريخُ نفاذِ القرار',
-    rcActionDecisionRef:
-      'رقمُ القرار',
-    rcActionSuspendedUntil:
-      'ينتهي الإيقافُ في (إن كان محدَّدًا)',
-    rcRecordActionButton:
-      'تدوينُ القرار',
+    rcActionKind: 'نوعُ القرار',
+    rcActionKindSuspension: 'إيقاف',
+    rcActionKindCancellation: 'إلغاء',
+    rcActionKindReinstatement: 'إعادةُ تفعيل',
+    rcActionBasis: 'سندُ القرار',
+    rcActionBasisBrokerRequest: 'بناءً على طلبِ المكتب',
+    rcActionBasisSanction: 'عقوبةٌ مفروضة',
+    rcActionEffectiveFrom: 'تاريخُ نفاذِ القرار',
+    rcActionDecisionRef: 'رقمُ القرار',
+    rcActionSuspendedUntil: 'ينتهي الإيقافُ في (إن كان محدَّدًا)',
+    rcRecordActionButton: 'تدوينُ القرار',
     rcActionReplacesMarker:
       'هنا يُدوَّنُ القرارُ كما وردَ في الكتاب: نوعُه وسندُه وتاريخُ نفاذِه ورقمُه.',
-    rcNoticeHeading:
-      'تنبيهُ تجديدِ الترخيص',
+    rcNoticeHeading: 'تنبيهُ تجديدِ الترخيص',
     rcNoticeFirst:
       'بقي على انتهاءِ مدّةِ الترخيصِ خمسةٌ وأربعون يومًا، وهو الموعدُ الذي يَجبُ أن يُقدَّمَ فيه طلبُ التجديد (المادة 11).',
-    rcNoticeSecond:
-      'بقي على انتهاءِ مدّةِ الترخيصِ ثلاثون يومًا.',
+    rcNoticeSecond: 'بقي على انتهاءِ مدّةِ الترخيصِ ثلاثون يومًا.',
     rcNoticeContinuing:
       'مدّةُ الترخيصِ على وشكِ الانتهاء، وسيَظهرُ هذا التنبيهُ في كلِّ مرّةٍ حتى يَمضيَ التاريخ.',
-    rcNoticeExpired:
-      'مضى تاريخُ انتهاءِ مدّةِ الترخيص.',
-    rcNoticeDays:
-      'الأيّامُ المتبقّية',
-    rcNoticeDaysSince:
-      'الأيّامُ المنقضيةُ على الانتهاء',
-    rcNoticeApplicationDueBy:
-      'آخرُ موعدٍ لتقديمِ طلبِ التجديد (المادة 11)',
+    rcNoticeExpired: 'مضى تاريخُ انتهاءِ مدّةِ الترخيص.',
+    rcNoticeDays: 'الأيّامُ المتبقّية',
+    rcNoticeDaysSince: 'الأيّامُ المنقضيةُ على الانتهاء',
+    rcNoticeApplicationDueBy: 'آخرُ موعدٍ لتقديمِ طلبِ التجديد (المادة 11)',
     rcNoticeFiled:
       'طلبُ التجديدِ مدوَّنٌ لدينا. وهذا لا يَرفعُ المنعَ ولا يُوقِفُ التنبيه: تقديمُ الطلبِ ليس قرارًا، والذي يَرفعُ المنعَ هو تسجيلُ الإقرار، أو تدوينُ مدّةِ الترخيصِ الجديدةِ مع شهادتِها.',
-    rcNoticeNotFiled:
-      'لا يوجدُ طلبُ تجديدٍ مدوَّنٌ لدينا.',
+    rcNoticeNotFiled: 'لا يوجدُ طلبُ تجديدٍ مدوَّنٌ لدينا.',
     rcNoticeNoSource:
       'موعدُ الخمسةِ والأربعين يومًا مأخوذٌ من المادة 11. أمّا موعدُ الثلاثين يومًا فهو تنبيهٌ داخليٌّ إضافيٌّ لا يَستندُ إلى نصٍّ.',
     rcActionError: 'تعذّر تنفيذ الإجراء — حاول مرة أخرى.',
@@ -770,11 +743,22 @@ export const COMPLIANCE_RISK = {
     icPairAccessRecertificationItem: 'صاحب الوصول المُراجَع / من راجعه',
     icPairNeedsAssessmentReview: 'من أعدّ التقييم / من راجعه',
     icPairNeedsAssessmentApproval: 'من أعدّ التقييم / من اعتمده',
+    /*
+     * ✍️ THE ENGINEER'S, closure B item 17's eighteenth phrase (decision 191 · decision 180
+     * ruling 1's register). Registered in `docs/arabic-written-by-engineer.md`.
+     *
+     * ⚠️ IT NAMES BOTH HALVES AS THE OTHER SEVENTEEN DO — «من <الأول> / من <الثاني>» — and both
+     * halves here are the MANAGER's, which is the fact the row exists to show. ⛔ Not «من اعتمد
+     * مراجعته»: that is the owner's TABLE QUALIFIER on `/settings/roles`, a different column on
+     * a different screen, and reusing it here would make one phrase answer two questions.
+     */
+    icPairNeedsAssessmentReviewApproval: 'من راجع التقييم / من اعتمده',
     icPairComplaint: 'من حلّ الشكوى / من اعتمد إغلاقها',
     icPairDataSubjectRequest: 'من نفّذ الطلب / من أغلقه',
     icPairIncidentReport:
       'من صنّف الحادث من حماية البيانات / من وقّع معه من الإدارة العليا',
-    icPairScreeningMatch: 'من اقترح اعتماد المطابقة الخاطئة / من اعتمد الاقتراح',
+    icPairScreeningMatch:
+      'من اقترح اعتماد المطابقة الخاطئة / من اعتمد الاقتراح',
     icColRecord: 'السجل',
     icColUser: 'المستخدم',
     icByPair: 'حسب الثنائية',
@@ -1178,7 +1162,8 @@ export const COMPLIANCE_RISK = {
      * the «الإجراء» column never shows one.
      */
     declaredActSiteArticle15D: 'طلب عروض وصل أقلّ من ثلاث شركات تأمين',
-    declaredActSiteArticle19A3: 'تسجيل قسط غير مسدَّد ديناً على الوسيط أو مقاصّته',
+    declaredActSiteArticle19A3:
+      'تسجيل قسط غير مسدَّد ديناً على الوسيط أو مقاصّته',
     declaredActSiteArticle16Y8: 'قبض قسط في الحالات الممنوعة',
     declaredActSitePractisingAfterWithdrawn: 'العمل بعد سحب التفويض',
     declaredActSiteStaffBelowMinimum: 'الإصدار بكادر أقلّ من الحدّ الأدنى',
@@ -1288,7 +1273,8 @@ export const COMPLIANCE_RISK = {
       'This screen crosses office boundaries — it shows other brokerage offices, not only yours. It contains no customer, policy, premium or commission data and nothing about any individual person; the last-used date is the office’s, not any user’s.',
     providerDeclaredActTotalNote:
       'An aggregate figure from every office, with no names and no detail.',
-    providerDeclaredActTotalHeading: 'Instruction declarations across the platform',
+    providerDeclaredActTotalHeading:
+      'Instruction declarations across the platform',
     providerDeclaredActTotalDeclarations: 'declarations',
     providerDeclaredActTotalActs: 'actions',
     providerDeclaredActTotalOffices: 'offices have declared',
@@ -1314,8 +1300,7 @@ export const COMPLIANCE_RISK = {
     providerOfficesColUsers: 'Users',
     providerOfficesColLastUsed: 'Office last used',
     providerOfficesNoLicence: 'no licence recorded',
-    providerOfficesMayNotIssue:
-      'May not issue',
+    providerOfficesMayNotIssue: 'May not issue',
     providerOfficesMayNotIssueNote:
       'A standing regulatory decision bars this office from issuing new business. The decision itself stays with the office and is not shown here.',
     providerOfficesNoTermOnRecord:
@@ -1340,9 +1325,12 @@ export const COMPLIANCE_RISK = {
     providerOfficesReactivate: 'Reactivate',
     providerOfficesStandingReasonHint:
       'Say why. The reason is kept on the record with who did it and when, and is never deleted.',
-    providerOfficesInviteHeading: 'Invite this organization its first administrator',
-    providerOfficesInviteEmailLabel: 'Work email (becomes the sign-in identity)',
-    providerOfficesInviteNameLabel: 'Full name, as it should appear on the account',
+    providerOfficesInviteHeading:
+      'Invite this organization its first administrator',
+    providerOfficesInviteEmailLabel:
+      'Work email (becomes the sign-in identity)',
+    providerOfficesInviteNameLabel:
+      'Full name, as it should appear on the account',
     providerOfficesInviteReasonLabel:
       'Why this organization is being given a first administrator (at least 10 characters)',
     providerOfficesInviteSubmit: 'Send the invitation',
@@ -1360,7 +1348,8 @@ export const COMPLIANCE_RISK = {
     providerOfficesInviteDone:
       'Invitation sent. The account {email} was created with the role {roleName}, and signs in by requesting a password reset.',
     providerOfficesInviteFailed: 'The invitation was not sent',
-    providerOfficesInviteNotSentHeading: 'The account was created and the invitation was NOT sent',
+    providerOfficesInviteNotSentHeading:
+      'The account was created and the invitation was NOT sent',
     providerOfficesInviteNotSentNoMailbox:
       'The account {email} was created with the role {roleName}, and the invitation did not reach them: the provider has connected no mailbox, so there is no address to send from. Nobody can enter this organization until an invitation arrives. Connect the provider mailbox at Settings → Email integration, then re-invite — that issues a fresh link and creates no second account.',
     providerOfficesInviteNotSentRejected:
@@ -1370,7 +1359,8 @@ export const COMPLIANCE_RISK = {
     providerOfficesInviteDevLinkNote:
       'Invitation mail is not wired on this machine. This link is shown only because the api was started with ENABLE_DEV_RESET_TOKEN for development and testing, and it never appears in production. It is a one-time token that expires in two hours, not a password — whoever opens it chooses their own.',
     providerOfficesInviteDevLinkLabel: 'Open the set-password link',
-    providerOfficesLicenceNotApplicable: 'not applicable — not a brokerage office',
+    providerOfficesLicenceNotApplicable:
+      'not applicable — not a brokerage office',
     rcStaffingHeading: 'Minimum approved staff',
     rcStaffingRequired: 'Required:',
     rcStaffingCurrent: 'Currently recorded:',
@@ -1428,14 +1418,10 @@ export const COMPLIANCE_RISK = {
     rcLoading: 'Loading…',
     rcLicenseLoadError: 'Could not load the broker license — try again.',
     rcCalendarLoadError: 'Could not load the compliance calendar — try again.',
-    rcStandingHeading:
-      'Licence standing',
-    rcStandingNoTerm:
-      'No licence term on record',
-    rcStandingActive:
-      'Current',
-    rcStandingRenewalPending:
-      'Renewal pending',
+    rcStandingHeading: 'Licence standing',
+    rcStandingNoTerm: 'No licence term on record',
+    rcStandingActive: 'Current',
+    rcStandingRenewalPending: 'Renewal pending',
     /* OWNER DECISION 128 + 133 + 136(ب) — the English mirror. The ARABIC is hers and is sliced
      * from her table; these are ours, and they are mirrors rather than translations of record:
      * where a word of hers is the ruling, the Arabic is what the test pins. */
@@ -1462,67 +1448,44 @@ export const COMPLIANCE_RISK = {
     rcRenewalEndedByRegulator:
       'The licence ended by a decision of the regulator, and nothing in this system lifts it. ' +
       'If a new licence is issued, record its term together with its certificate.',
-    rcStandingExpired:
-      'Expired',
-    rcStandingSuspended:
-      'Suspended',
-    rcStandingCancelled:
-      'Cancelled',
+    rcStandingExpired: 'Expired',
+    rcStandingSuspended: 'Suspended',
+    rcStandingCancelled: 'Cancelled',
     // OWNER DECISION 159 ruling 3. The English half is NOT ruled, so it takes the shipping
     // English of the same sentence, byte for byte, by the same slice.
-    rcRenewalDeclaredBy:
-      'Acknowledged by {who} on {when}',
+    rcRenewalDeclaredBy: 'Acknowledged by {who} on {when}',
     rcStandingDerived:
       'This standing is derived from the recorded licence terms and any recorded regulator decision, not stored as a field. It is the same answer the system blocks new business on.',
     rcStandingMayNotPractise:
       'In this state the office may not place new business: issuing a policy, renewing one, requesting quotes from insurers, issuing a recommendation to the customer, an endorsement that increases cover, or issuing an insurance certificate. Collection and remittance, claims, cancellations, reporting and compliance work all continue.',
-    rcStandingDecisionRef:
-      'Regulator decision reference',
+    rcStandingDecisionRef: 'Regulator decision reference',
     rcStandingDeemedCancelled:
       'Deemed cancelled under art. 14/c: a suspension made at the office own request has stood for more than two years. No regulator decision says so — the system derived it from the recorded dates.',
-    rcActionsHeading:
-      'Recorded regulator decisions',
+    rcActionsHeading: 'Recorded regulator decisions',
     rcRenewalFilingHeading: 'Renewal application',
-    rcActionKind:
-      'Decision',
-    rcActionKindSuspension:
-      'Suspension',
-    rcActionKindCancellation:
-      'Cancellation',
-    rcActionKindReinstatement:
-      'Reinstatement',
-    rcActionBasis:
-      'Basis',
-    rcActionBasisBrokerRequest:
-      'At the office own request',
-    rcActionBasisSanction:
-      'Imposed as a sanction',
-    rcActionEffectiveFrom:
-      'Takes effect from',
-    rcActionDecisionRef:
-      'Decision reference',
-    rcActionSuspendedUntil:
-      'Suspension ends on (if it is dated)',
-    rcRecordActionButton:
-      'Record the decision',
+    rcActionKind: 'Decision',
+    rcActionKindSuspension: 'Suspension',
+    rcActionKindCancellation: 'Cancellation',
+    rcActionKindReinstatement: 'Reinstatement',
+    rcActionBasis: 'Basis',
+    rcActionBasisBrokerRequest: 'At the office own request',
+    rcActionBasisSanction: 'Imposed as a sanction',
+    rcActionEffectiveFrom: 'Takes effect from',
+    rcActionDecisionRef: 'Decision reference',
+    rcActionSuspendedUntil: 'Suspension ends on (if it is dated)',
+    rcRecordActionButton: 'Record the decision',
     rcActionReplacesMarker:
       'Record the decision as the letter states it: its kind, its basis, the date it takes effect and its reference. This replaces a single button that marked the licence lapsed and stored none of that, so a suspension was recorded with nothing to cite.',
-    rcNoticeHeading:
-      'Licence renewal notice',
+    rcNoticeHeading: 'Licence renewal notice',
     rcNoticeFirst:
       'The licence term expires in 45 days, which is the day the renewal application falls due (art. 11).',
-    rcNoticeSecond:
-      'The licence term expires in 30 days.',
+    rcNoticeSecond: 'The licence term expires in 30 days.',
     rcNoticeContinuing:
       'The licence term is running out. This notice appears on every reading until the date passes.',
-    rcNoticeExpired:
-      'The licence term expiry date has passed.',
-    rcNoticeDays:
-      'Days remaining',
-    rcNoticeDaysSince:
-      'Days since expiry',
-    rcNoticeApplicationDueBy:
-      'Renewal application due by (art. 11)',
+    rcNoticeExpired: 'The licence term expiry date has passed.',
+    rcNoticeDays: 'Days remaining',
+    rcNoticeDaysSince: 'Days since expiry',
+    rcNoticeApplicationDueBy: 'Renewal application due by (art. 11)',
     /*
      * 🔴 OWNER DECISION 191 — closure B item 24, and the English was MISSING A REMEDY.
      *
@@ -1535,8 +1498,7 @@ export const COMPLIANCE_RISK = {
      */
     rcNoticeFiled:
       'A renewal application is on record. It does NOT lift the block and it does not stop this notice: filing is not a decision, and what lifts the block is recording the declaration, or recording the new licence term together with its certificate.',
-    rcNoticeNotFiled:
-      'No renewal application is on record.',
+    rcNoticeNotFiled: 'No renewal application is on record.',
     rcNoticeNoSource:
       'The 45-day point is art. 11s own deadline. The 30-day point is an additional internal reminder and rests on no provision.',
     rcActionError: 'That action failed — try again.',
@@ -1656,7 +1618,8 @@ export const COMPLIANCE_RISK = {
     icIntro:
       'Every maker/checker pair in the schema (Part A.5), scanned live for a row where the maker and checker resolve to the same person. Each pair is already backed by a database constraint that should make this impossible — a clean run is the expected outcome, not a surprise. This also runs automatically every night.',
     icViolationsHeading: 'Self-approval violations found',
-    icTruncatedNote: '(incomplete result — only the first 20,000 records were scanned)',
+    icTruncatedNote:
+      '(incomplete result — only the first 20,000 records were scanned)',
     icDormantNote: '(watched, and not yet used)',
     icColEntity: 'Entity',
     icColPair: 'Pair',
@@ -1680,9 +1643,10 @@ export const COMPLIANCE_RISK = {
       'Who prepared the assessment / who reviewed it',
     icPairNeedsAssessmentApproval:
       'Who prepared the assessment / who approved it',
+    icPairNeedsAssessmentReviewApproval:
+      'Who reviewed the assessment / who approved it',
     icPairComplaint: 'Who resolved the complaint / who approved its closure',
-    icPairDataSubjectRequest:
-      'Who carried out the request / who closed it',
+    icPairDataSubjectRequest: 'Who carried out the request / who closed it',
     icPairIncidentReport:
       'Who classified the incident for data protection / who co-signed from senior management',
     icPairScreeningMatch:
@@ -1806,8 +1770,10 @@ export const COMPLIANCE_RISK = {
     officeValuesReminderNote:
       'The office works before they are entered, but they are needed for the whole office to run on what it decided.',
     officeValueCommission: 'Commission calculation bases and ceilings',
-    officeValueProfessionalIndemnity: 'Professional indemnity contract conditions',
-    officeValueDefinedBenefit: 'List of contracts with defined benefits and coverages',
+    officeValueProfessionalIndemnity:
+      'Professional indemnity contract conditions',
+    officeValueDefinedBenefit:
+      'List of contracts with defined benefits and coverages',
     officeValuesRefusalAct: 'entering the figures your office decides',
     officeValuesLoadError: 'Could not load your office’s figures — try again.',
     officeValuesReference: 'Your office’s reference for the decision',
@@ -1833,7 +1799,8 @@ export const COMPLIANCE_RISK = {
     declaredActsColAcknowledgement: 'Acknowledgement',
     declaredActsEmptyInPeriod: 'No declarations were recorded in this period.',
     declaredActsRefusalAct: 'view the register of declarations',
-    declaredActsLoadError: 'Could not load the register of declarations — try again.',
+    declaredActsLoadError:
+      'Could not load the register of declarations — try again.',
     declaredActsFilterFrom: 'From',
     declaredActsFilterTo: 'To',
     declaredActsFilterEmployee: 'Employee',
@@ -1864,13 +1831,15 @@ export const COMPLIANCE_RISK = {
     consentTextPublish: 'Publish a new version',
     consentTextAllSectionsRequired:
       'All three Arabic sections are required before publishing: the purpose, the data categories, and the parties the data may be shared with.',
-    consentTextInForce: 'Version in force: {رقم} — published by {الاسم} on {التاريخ}',
+    consentTextInForce:
+      'Version in force: {رقم} — published by {الاسم} on {التاريخ}',
     consentTextSeriesHeading: 'Earlier versions',
     consentTextNoneYet:
       'Your office has not published a consent text yet, so no consents are recorded. Write the three sections and publish the first version.',
     consentTextLoadError: 'The consent text could not be loaded — try again.',
     consentTextRefusalAct: 'write the consent text',
-    consentTextEnglishMissing: 'No English text has been written for this section.',
+    consentTextEnglishMissing:
+      'No English text has been written for this section.',
     consentTextAdminNotice:
       'There is no published consent text for your office. Publish one so staff can record consents.',
     consentBoxProcessing:
@@ -1892,12 +1861,18 @@ export const COMPLIANCE_RISK = {
     declaredActsNetworkAddress: 'Network address',
     declaredActsTransactionRef: 'Transaction reference',
     declaredActsResponsibility: 'Responsibility',
-    declaredActSiteArticle15D: 'A quote request reached fewer than three insurance companies',
-    declaredActSiteArticle19A3: 'An unpaid premium booked as a debt on the broker, or set off',
+    declaredActSiteArticle15D:
+      'A quote request reached fewer than three insurance companies',
+    declaredActSiteArticle19A3:
+      'An unpaid premium booked as a debt on the broker, or set off',
     declaredActSiteArticle16Y8: 'A premium collected in the prohibited cases',
-    declaredActSitePractisingAfterWithdrawn: 'Practising after the authorisation was withdrawn',
-    declaredActSiteStaffBelowMinimum: 'Issuing with approved staff below the minimum',
-    declaredActSiteManagerIsDpo: 'The office manager also holds data protection',
-    declaredActSiteOnePersonLifeAndGeneral: 'One person for both life and general',
+    declaredActSitePractisingAfterWithdrawn:
+      'Practising after the authorisation was withdrawn',
+    declaredActSiteStaffBelowMinimum:
+      'Issuing with approved staff below the minimum',
+    declaredActSiteManagerIsDpo:
+      'The office manager also holds data protection',
+    declaredActSiteOnePersonLifeAndGeneral:
+      'One person for both life and general',
   },
 } as const;

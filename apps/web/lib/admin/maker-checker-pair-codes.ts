@@ -28,21 +28,28 @@
  *     167/6): a screening match is raised by a batch, so the proposal and the clearance are two
  *     acts of the same code. It stays, because it is exactly the case the line is about — one
  *     person holding the code can propose and another must approve.
+ *   * `needs-assessment.approve` appears as BOTH halves TOO, since owner decision 193 ruling 1 —
+ *     the EIGHTEENTH pair. Reviewing and approving a needs assessment are both the manager's act,
+ *     and nothing separated them until that ruling. ⚠️ It is a SECOND entry rather than a change
+ *     to the `needs-assessment.create → needs-assessment.approve` row above: two registry pairs
+ *     share that code couple and de-duplicate to one line here, and this is a different couple.
  */
-export const MAKER_CHECKER_PAIR_CODES: readonly (readonly [string, string])[] = [
-  ['kyc.capture', 'kyc.approve'],
-  ['policy.create', 'policy.check'],
-  ['endorsement.apply', 'refund.approve'],
-  ['retention.dispose.nominate', 'retention.dispose.approve'],
-  ['retention-schedule.update', 'retention-schedule.confirm'],
-  ['data-sharing.request', 'data-sharing.approve'],
-  ['vendor.update', 'dpa.approve'],
-  ['claim.settle.approve', 'claim.settle.second-approve'],
-  ['commission-override.raise', 'commission-override.approve'],
-  ['recommendation.draft', 'recommendation.approve'],
-  ['needs-assessment.create', 'needs-assessment.approve'],
-  ['complaint.log', 'complaint.close'],
-  ['dsr.handle', 'dsr.close'],
-  ['incident.classify', 'incident.classification.co-sign'],
-  ['sanctions-pep.screen', 'sanctions-pep.screen'],
-];
+export const MAKER_CHECKER_PAIR_CODES: readonly (readonly [string, string])[] =
+  [
+    ['kyc.capture', 'kyc.approve'],
+    ['policy.create', 'policy.check'],
+    ['endorsement.apply', 'refund.approve'],
+    ['retention.dispose.nominate', 'retention.dispose.approve'],
+    ['retention-schedule.update', 'retention-schedule.confirm'],
+    ['data-sharing.request', 'data-sharing.approve'],
+    ['vendor.update', 'dpa.approve'],
+    ['claim.settle.approve', 'claim.settle.second-approve'],
+    ['commission-override.raise', 'commission-override.approve'],
+    ['recommendation.draft', 'recommendation.approve'],
+    ['needs-assessment.create', 'needs-assessment.approve'],
+    ['complaint.log', 'complaint.close'],
+    ['dsr.handle', 'dsr.close'],
+    ['incident.classify', 'incident.classification.co-sign'],
+    ['sanctions-pep.screen', 'sanctions-pep.screen'],
+    ['needs-assessment.approve', 'needs-assessment.approve'],
+  ];

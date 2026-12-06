@@ -41,10 +41,15 @@ import { lookupOptional } from './translations';
  * uses — «(راجعه)» and «(اعتمده)» — and `lib/admin/duty-segregation-rows.test.ts` is what holds
  * that, in both directions.
  *
- * ⛔ THE ⛔ BELOW STILL STANDS, AND IS WHY THIS COUNT DID NOT MOVE: the registry is NOT
- * de-duplicated. They are two different acts with two different escape columns, and collapsing
- * them would let a declared combined REVIEW excuse a self-APPROVAL. What ruling 4 changed is the
- * DISPLAY, so the sentence still says «ستّ عشرة» and this file still measures sixteen.
+ * ⛔ THE ⛔ BELOW STILL STANDS: the registry is NOT de-duplicated. They are different acts with
+ * different escape columns, and collapsing them would let a declared combined REVIEW excuse a
+ * self-APPROVAL. What ruling 4 changed is the DISPLAY.
+ *
+ * 🔴 AND THERE ARE THREE OF THEM NOW — OWNER DECISION 193 RULING 1, 6 December 2026. Nothing
+ * separated the REVIEWER from the APPROVER, so one manager could record a review and then approve
+ * their own review. The third pair carries `approvedByUserId` as its checker field, the SAME as
+ * the second, so the display collided too — and she gave the qualifier «(اعتمد مراجعته)» for it
+ * along with the count word. ⟶ The sentence says «ثماني عشرة» and this file measures eighteen.
  */
 
 const REPO = join(__dirname, '..', '..', '..', '..');
@@ -57,17 +62,22 @@ const REGISTRY = join(
   'maker-checker-pairs.config.ts',
 );
 /*
- * 🔴 THE PAPER MOVED, AND THE REASON IS THE WHOLE POINT OF THIS FILE.
+ * 🔴 THE PAPER HAS MOVED TWICE, AND THE REASON IS THE WHOLE POINT OF THIS FILE.
  *
- * It read decision 157's table د, which ratified «ستّ عشرة عملية» for sixteen pairs. Decision
- * 180 ruling 5 ratifies the seventeenth's word, so THAT is the paper the sentence must now agree
- * with. Leaving the old one would have made this test green against a figure she has superseded.
+ * It read decision 157's table د, which ratified «ستّ عشرة عملية» for sixteen pairs; then
+ * decision 180 ruling 5, which ratified «سبع عشرة عملية» for seventeen. Leaving either behind
+ * would have made this test green against a figure she had superseded.
+ *
+ * 🔴 AND THE THIRD SOURCE IS NOT A `decision-*.md`, 2026-12-06. Decision 193 ruling 1 added the
+ * EIGHTEENTH pair, and her new word could NOT go into `docs/decision-193-before-msg-68.md`:
+ * `check:decision-index` pins that paper's own `## القرار بجملة` byte for byte, so adding a word
+ * to a document already copied verbatim fails that gate BY NAME — and is a falsification of a
+ * file whose entire claim is that it was transcribed.
+ *
+ * ⟶ `docs/owner-words-message-68.md`, which carries the QUESTION she was asked beside her answer,
+ * on the ground that an answer read a month later without its question is read as something else.
  */
-const PAPER = join(
-  REPO,
-  'docs',
-  'decision-180-engineer-writes-arabic-big-batches.md',
-);
+const PAPER = join(REPO, 'docs', 'owner-words-message-68.md');
 
 /** The number of pairs the api registers, parsed from the file that declares them. */
 function registeredPairCount(): number {
@@ -84,22 +94,23 @@ function registeredPairCount(): number {
   return [...body.matchAll(/^\s{4}entityType: '/gm)].length;
 }
 
-/**
- * The phrase decision 180 ruling 5 ratified for the sentence, SLICED from its own row.
- *
- * ⚠️ ANCHORED ON THE RULING NUMBER AND ON HER GUILLEMETS, never on a position. That row quotes
- * TWO spans — the count phrase and «وضع علامة أُرسل», which is ١٦٧/١١'s button — so the
- * count is identified by CONTAINING «عملية» rather than by being the first of them. Decision
- * 169's lesson: a row's span list grows, and an index silently re-points.
- */
+/** The count phrase the OWNER ratified, SLICED from the file that records her answer. */
 function ratifiedCountPhrase(): string {
   const body = readFileSync(PAPER, 'utf8');
+  /*
+   * ⚠️ ANCHORED ON HER OWN WORDS, not on a row number — the source is no longer a decision table.
+   * `docs/owner-words-message-68.md` quotes FOUR spans: her answer, the two SUPERSEDED words
+   * inside its own explanation of why they are superseded, and the spelling she was offered and
+   * REJECTED. So the answer line is identified by carrying «جوابُ الإدارة», and the span by
+   * naming «عملية». Decision 169's lesson: a span list grows and an index silently re-points.
+   */
   const rows = body
     .split('\n')
-    .filter((line) => line.startsWith('| ٥ |'));
-  expect(rows, 'decision 180 must carry exactly one ruling 5 row').toHaveLength(
-    1,
-  );
+    .filter((line) => line.includes('جوابُ الإدارة') && line.includes('عملية'));
+  expect(
+    rows,
+    'docs/owner-words-message-68.md must carry exactly one answer line naming «عملية»',
+  ).toHaveLength(1);
   const spans = [...rows[0].matchAll(/\u00ab([^\u00bb]*)\u00bb/g)].map(
     (m) => m[1],
   );
@@ -107,25 +118,25 @@ function ratifiedCountPhrase(): string {
   // undefined, and `toContain(undefined)` is not the failure anybody would read correctly.
   expect(
     spans.length,
-    'ruling 5 quotes no span in guillemets any more',
+    'her answer quotes no span in guillemets any more',
   ).toBeGreaterThan(0);
   const counts = spans.filter((x) => x.includes('عملية'));
   expect(
     counts,
-    'ruling 5 must quote exactly one span naming «عملية» — the count phrase',
+    'the answer line must quote exactly one span naming «عملية» — the count phrase',
   ).toHaveLength(1);
   return counts[0];
 }
 
 describe('owner decision 157 ruling 11 — the sentence counts the table', () => {
-  it('the registry holds exactly the seventeen pairs her word names', () => {
+  it('the registry holds exactly the eighteen pairs her word names', () => {
     expect(
       registeredPairCount(),
       'MAKER_CHECKER_REGISTRY has changed size. `dutySegIntro` states the count in WORDS, and a ' +
-        'number word is the owner\'s to give — it cannot be computed here. Ask her for the new ' +
+        "number word is the owner's to give — it cannot be computed here. Ask her for the new " +
         'word (decision 157 ruling 11; decision 180 ruling 5 is the last one she gave), then ' +
         'move this figure with it.',
-    ).toBe(17);
+    ).toBe(18);
   });
 
   it('and the shipping sentence carries that phrase', () => {
@@ -140,6 +151,10 @@ describe('owner decision 157 ruling 11 — the sentence counts the table', () =>
     const sentence = lookupOptional('AR', 'dutySegIntro');
     expect(sentence).not.toContain('ستّ عشرة');
     expect(sentence).not.toContain('خمس عشرة');
+    // 2026-12-06 — «سبع عشرة» joins them. Decision 193 ruling 1's eighteenth pair made it the
+    // superseded word, and a sentence carrying BOTH it and «ثماني عشرة» would satisfy the
+    // containment test above.
+    expect(sentence).not.toContain('سبع عشرة');
   });
 
   it('the parse is not vacuous — it finds rows, and comments are not rows', () => {
@@ -150,11 +165,19 @@ describe('owner decision 157 ruling 11 — the sentence counts the table', () =>
     expect(registeredPairCount()).toBeGreaterThan(0);
   });
 
-  it('⛔ the two NeedsAssessment rows are still two rows, as she ruled', () => {
-    // «عيب معلوم قبلته الإدارة» — review and approval are different acts that happen to share a
-    // checker permission. De-duplicating them would make the sentence right for the wrong reason.
+  it('⛔ the NeedsAssessment rows are THREE rows now, and still not de-duplicated', () => {
+    /*
+     * «عيب معلوم قبلته الإدارة» — these are different acts that happen to share a checker
+     * permission. De-duplicating them would make the sentence right for the wrong reason.
+     *
+     * 🔴 2 -> 3 ON 2026-12-06, OWNER DECISION 193 RULING 1. The reviewer and the approver are the
+     * third pair, and the point of this assertion is UNCHANGED by it: all three share
+     * `needs-assessment.approve` as the checker permission, and collapsing any two would let a
+     * declared combined act on one pair excuse a self-approval on another. The figure moves; the
+     * property does not.
+     */
     const source = readFileSync(REGISTRY, 'utf8');
     const needs = [...source.matchAll(/entityType: 'NeedsAssessment'/g)];
-    expect(needs).toHaveLength(2);
+    expect(needs).toHaveLength(3);
   });
 });
