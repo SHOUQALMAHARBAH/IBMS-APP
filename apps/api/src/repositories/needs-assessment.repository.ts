@@ -33,6 +33,9 @@ export interface NeedsAssessmentFilter {
 const NEEDS_ASSESSMENT_INCLUDE = {
   reviewerCombinedDutyAct: true,
   approverCombinedDutyAct: true,
+  // Decision 193 ruling 1 — the reviewer/approver pair's own act, read with the other two so a
+  // reader of the record sees WHICH two halves one person did rather than only that somebody did.
+  reviewerApproverCombinedDutyAct: true,
   /*
    * §W4 — WHICH CUSTOMER THIS ASSESSMENT IS FOR.
    *

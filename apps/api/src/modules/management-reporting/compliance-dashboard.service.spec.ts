@@ -92,7 +92,10 @@ describe('ComplianceDashboardService.summary', () => {
               // system, and this one would have told the next reader the registry holds 16 pairs.
               // Found by the register's own documented grep AFTER four pins had been fixed — the
               // rule earning its place on the day it was written.
-              pairsScanned: 17,
+              // 17 -> 18 on 2026-12-06, owner decision 193 ruling 1 (the needs assessment's
+              // reviewer and its approver). ⚠️ `pairsScanned` is the registry's own length plus
+              // the one cross-table scan, so it moves with every pair.
+              pairsScanned: 18,
               totalRowsChecked: 500,
               violationCount: 2,
             },

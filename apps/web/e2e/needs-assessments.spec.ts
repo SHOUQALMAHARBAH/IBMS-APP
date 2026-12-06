@@ -105,6 +105,7 @@ const DRAFT_ASSESSMENT = {
   // The endpoint returns both now. Null on a DRAFT: nothing has reviewed or approved it.
   reviewerCombinedDutyAct: null,
   approverCombinedDutyAct: null,
+  reviewerApproverCombinedDutyAct: null,
   createdAt: '2026-02-01T00:00:00.000Z',
   updatedAt: '2026-02-01T00:00:00.000Z',
 };
@@ -177,7 +178,7 @@ test('shows a friendly message when the user lacks read permission', async ({
 
   await page.goto('/needs-assessments');
   await expect(page.locator('main [role="alert"]')).toContainText(
-    "(needs-assessment.read)",
+    '(needs-assessment.read)',
   );
 });
 
@@ -364,6 +365,21 @@ const APPROVER_ACT = {
   hatAmbiguous: false,
 };
 
+/*
+ * 🔴 OWNER DECISION 193 RULING 1 — the THIRD act. One manager recorded the review and then
+ * approved it, in an office that has declared COMBINED, with a reason.
+ */
+const REVIEWER_APPROVER_ACT = {
+  id: 'cda-na-revapp',
+  at: '2026-02-05T00:00:00.000Z',
+  actorUserId: 'user-1',
+  reason:
+    'I reviewed this myself and approved it; the other manager is on leave all week.',
+  pair: 'NeedsAssessment_reviewer_approver_maker_checker_distinct',
+  roles: ['BRANCH_DEPARTMENT_MANAGER'],
+  hatAmbiguous: false,
+};
+
 async function openAssessment(page: Page, over: Record<string, unknown>) {
   const assessment = { ...DRAFT_ASSESSMENT, ...over };
   await mockQuestionnaire(page);
@@ -390,6 +406,7 @@ test('shows that one person both captured and reviewed an assessment, and why', 
     status: 'REVIEWED',
     reviewedByUserId: 'user-1',
     reviewerCombinedDutyAct: REVIEWER_ACT,
+    reviewerApproverCombinedDutyAct: null,
   });
 
   const declared = page.getByTestId('combined-duty-assessment-reviewer');
@@ -410,6 +427,7 @@ test('shows that one person both captured and approved an assessment, and why', 
     reviewedByUserId: 'user-9',
     approvedByUserId: 'user-1',
     approverCombinedDutyAct: APPROVER_ACT,
+    reviewerApproverCombinedDutyAct: null,
   });
 
   const declared = page.getByTestId('combined-duty-assessment-approver');
@@ -429,6 +447,7 @@ test('a declared REVIEW does not declare anything about the approval', async ({
     // The capturer reviewed her own assessment and said why; somebody ELSE approved it.
     reviewedByUserId: 'user-1',
     reviewerCombinedDutyAct: REVIEWER_ACT,
+    reviewerApproverCombinedDutyAct: null,
     approvedByUserId: 'user-9',
     // Decision 48's resolved name. The api sends it; the screen renders it INSTEAD of the
     // id, which is the whole of group 7.
@@ -463,6 +482,48 @@ test('a declared REVIEW does not declare anything about the approval', async ({
   // here, because the fixture's own `approvedByUserId` is still on the wire and a
   // page-wide match could find it in a `data-*` attribute rather than in the cell.
   await expectAbsentWithin(approverCell, (s) => s.getByText('user-9'));
+});
+
+test('193/1 — the reviewer approving their own review is declared on its OWN line', async ({
+  page,
+}) => {
+  await mockAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
+  await openAssessment(page, {
+    status: 'APPROVED',
+    // Somebody ELSE captured it, so the capturer pairs are satisfied. One manager did the two
+    // MANAGER halves, which is the only thing this act is about.
+    reviewedByUserId: 'user-1',
+    approvedByUserId: 'user-1',
+    approvedByName: 'Ahmad Al-Manager',
+    reviewerCombinedDutyAct: null,
+    approverCombinedDutyAct: null,
+    reviewerApproverCombinedDutyAct: REVIEWER_APPROVER_ACT,
+  });
+
+  const declared = page.getByTestId(
+    'combined-duty-assessment-reviewer-approver',
+  );
+  await expect(declared).toContainText('the other manager is on leave');
+  await expect(declared).toHaveAttribute(
+    'data-combined-duty-pair',
+    'NeedsAssessment_reviewer_approver_maker_checker_distinct',
+  );
+
+  /*
+   * ⛔ AND THE OTHER TWO LINES ARE ABSENT, WHICH IS WHY THERE ARE THREE COLUMNS AND NOT TWO.
+   *
+   * Before decision 193 ruling 1 this record would have carried no declaration at all — nothing
+   * separated the reviewer from the approver, so one manager doing both was the ordinary path and
+   * the record read as two signatures. A merged field would now say «somebody doubled up here»
+   * and leave a reader unable to tell this case from «the capturer approved her own assessment»,
+   * which is a different fact with a different remedy.
+   */
+  await expect(
+    page.getByTestId('combined-duty-assessment-reviewer'),
+  ).toHaveCount(0);
+  await expect(
+    page.getByTestId('combined-duty-assessment-approver'),
+  ).toHaveCount(0);
 });
 
 /*
@@ -620,7 +681,10 @@ test('§P2 — and with NO programme yet, the assemble button is what stands', a
   await mockAuth(page, ['PLACEMENT_TECHNICAL_OFFICER']);
   await mockQuestionnaire(page);
   await page.route('http://localhost:4000/needs-assessments/na-1', (route) =>
-    route.fulfill({ status: 200, json: { ...DRAFT_ASSESSMENT, status: 'APPROVED' } }),
+    route.fulfill({
+      status: 200,
+      json: { ...DRAFT_ASSESSMENT, status: 'APPROVED' },
+    }),
   );
   await page.route('http://localhost:4000/insurance-programs?**', (route) =>
     route.fulfill({ status: 200, json: listPage([]) }),

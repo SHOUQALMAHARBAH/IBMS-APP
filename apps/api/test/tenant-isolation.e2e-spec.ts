@@ -12,6 +12,7 @@ import {
   rawPrisma,
 } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { createUserInOrganization } from './utils/provider-user';
 
 /**
  * Part II §4.2.2 — provisioning now requires a Department, as a field distinct
@@ -191,6 +192,29 @@ let isolationAdmin: { accessToken: string; id: string };
 let sharedRoleUser: { accessToken: string; id: string };
 let customerAId: string;
 let customerBId: string;
+/*
+ * 🔴 OWNER DECISION 193 / MESSAGE 68 §3 ROW 1 — THE OFFICE-B ANCHOR, AND THE SECOND ISOLATION
+ * DIRECTION IT MAKES ASSERTABLE.
+ *
+ * ⚠️ EVERY HTTP ASSERTION IN THIS FILE USED `bearer(officeA.accessToken)`. Measured before this
+ * landed: the wire was probed in ONE direction only — office A reaching for office B's row — and
+ * the mirror was covered at the RAW SQL level alone (Part V item 2 points an unfiltered query at
+ * office B). So «two Organizations cannot reach each other» was half asserted on the wire, and
+ * the half that was missing is the one a NEW office's first administrator actually exercises.
+ *
+ * 🔴 AND WHAT KEPT IT MISSING WAS A COMMENT THAT HAD STOPPED BEING TRUE. Office B's user was
+ * written with `passwordHash: 'not-a-login-account'` under the note *«there is no authenticated
+ * path into office B yet (subdomain resolution is Phase 4)»*. That was right when written —
+ * and `test/utils/provider-user.ts#createUserInOrganization` has since built exactly such a path
+ * for the PROVIDER organization: it writes the user as the owner, grants a role, logs in and
+ * enrols MFA. ⟶ It takes an `organizationId` and never cared which office, so the path existed
+ * for any of them and the comment went on saying it did not.
+ *
+ * ⛔ The not-a-login account STAYS as well, and it is not redundant: `customerB.ownerUserId`
+ * points at it, so office A's probes keep asking about a row owned by somebody who cannot sign in
+ * — which is the shape of a real foreign row rather than of this anchor's own.
+ */
+let officeB: { accessToken: string; userId: string } | null = null;
 /* 🔴 OWNER DECISION 150 RULING 1 — office B's commercial chain, for the three book-wide lists. */
 let programBId: string;
 let opportunityBId: string;
@@ -357,11 +381,38 @@ beforeAll(async () => {
   // Every office needs a route to user administration — see
   // `ensureOfficeAdministratorFor`. A fixture office that skipped it would be
   // modelling an office nobody could provision a user in.
-  await ensureOfficeAdministratorFor(ORG_B_ID);
+  const officeBAdminRole = await ensureOfficeAdministratorFor(ORG_B_ID);
 
-  // Office B's customer, with the SAME legal name, written as the owner —
-  // there is no authenticated path into office B yet (subdomain resolution is
-  // Phase 4), and the point is to have a real foreign row to probe for.
+  /*
+   * THE ANCHOR. Created AFTER office B's own administrator role and BEFORE any assertion, through
+   * the same helper the provider organization uses.
+   *
+   * ⚠️ IT DOES NOT GO THROUGH `POST /auth/signup`, which is what the one-office rule in
+   * `test/utils/second-office.ts` is about: signup refuses to guess which office an account
+   * belongs to while two exist. This writes the row as the OWNER with the office stated, then
+   * logs in — and `login` resolves the organization from the USER, so two offices is not a
+   * problem for it.
+   */
+  officeB = await createUserInOrganization(app, {
+    organizationId: ORG_B_ID,
+    roleId: officeBAdminRole.id,
+    label: 'office-b-anchor',
+  });
+
+  /*
+   * Office B's customer, with the SAME legal name, written as the owner.
+   *
+   * 🔴 CORRECTED 2026-12-06 (message 68 §3 row 1). This note read *«there is no authenticated
+   * path into office B yet (subdomain resolution is Phase 4), and the point is to have a real
+   * foreign row to probe for»* — and the first half had stopped being true. `createUserInOrganization`
+   * takes an `organizationId` and never cared which office it was: it was built for the PROVIDER
+   * organization and works for any. ⟶ The anchor above is that path, and the SECOND isolation
+   * direction is asserted on the wire for the first time.
+   *
+   * ⛔ The not-a-login owner below STAYS, and it is not redundant. `customerB.ownerUserId` points
+   * at it, so office A's probes keep asking about a row owned by somebody who cannot sign in —
+   * which is the shape of a genuinely foreign row rather than of the anchor's own.
+   */
   const ownerB = await rawPrisma.user.create({
     data: {
       organizationId: ORG_B_ID,
@@ -703,6 +754,116 @@ describe('Part V — two Organizations cannot reach each other (item 1)', () => 
  * row count proves office B contributes nothing to the set at all — the arrangement the
  * customers list above already uses, and the only one that survives a cumulative database.
  */
+describe('MESSAGE 68 §3 row 1 — and the SECOND direction, from office B back at office A', () => {
+  /*
+   * ⛔ THE SAME FOUR PROBES AS ITEM 1 ABOVE, MIRRORED, AND NOT A WEAKER SET.
+   *
+   * A reader in office B is not a symmetric case for free: office B is the office this suite
+   * STANDS UP rather than seeds, its administrator role is mirrored from office A's template, and
+   * its reader holds the office-administrator code set rather than the sales one office A's
+   * reader holds. So «B cannot see A» is a different claim with a different gate behind it, and
+   * asserting one direction has never implied the other.
+   *
+   * ⚠️ NON-VACUITY FIRST, because every assertion below is an ABSENCE and an unauthenticated or
+   * mis-scoped anchor would satisfy all of them by reaching nothing at all.
+   */
+  it('the office-B anchor really is signed in, and really is in office B', async () => {
+    expect(officeB).not.toBeNull();
+
+    /*
+     * ⚠️ `organizationId` IS NOT ON `/auth/me`, WHICH THIS TEST FOUND OUT. The first version
+     * asserted `body.organizationId === ORG_B_ID`; measured, `me()` returns `organizationType`
+     * and `organizationName` and no id — deliberately, since a reader's own office id is not
+     * something a screen has any use for. An assertion on an absent field reads `undefined` and
+     * would have failed for the wrong reason, which is worse here than anywhere: this is the
+     * non-vacuity test, so a wrong failure in it discredits the four real absences below.
+     *
+     * ⟶ So the office is read from the DATABASE as the owner, which is where the fact lives,
+     * and `/auth/me` is asked only for what it does answer — that the session works at all.
+     */
+    const row = await rawPrisma.user.findUniqueOrThrow({
+      where: { id: officeB!.userId },
+      select: { organizationId: true },
+    });
+    expect(row.organizationId).toBe(ORG_B_ID);
+    expect(row.organizationId).not.toBe(TEST_ORGANIZATION_ID);
+
+    const me = await request(app!.getHttpServer())
+      .get('/auth/me')
+      .set(bearer(officeB!.accessToken))
+      .expect(200);
+    const body = me.body as { organizationName?: string | null };
+    expect(body.organizationName).toBe(
+      'Rawabi Insurance Brokerage (tenant-isolation e2e)',
+    );
+
+    // And it can read its OWN office's customer, or the four absences below prove nothing.
+    await request(app!.getHttpServer())
+      .get(`/customers/${customerBId}`)
+      .set(bearer(officeB!.accessToken))
+      .expect(200);
+  });
+
+  it("a direct GET on office A's real customer id is 404 for office B, NOT 403", async () => {
+    // The same distinction item 1 records: a 403 would confirm the id exists, which is the leak.
+    const res = await request(app!.getHttpServer())
+      .get(`/customers/${customerAId}`)
+      .set(bearer(officeB!.accessToken));
+    expect(res.status).toBe(404);
+    expect(res.status).not.toBe(403);
+  });
+
+  it("office A's customer never appears in office B's list", async () => {
+    const list = await request(app!.getHttpServer())
+      .get('/customers')
+      .set(bearer(officeB!.accessToken))
+      .expect(200);
+    const body = list.body as { items: { id: string }[]; total: number };
+    const ids = body.items.map((c) => c.id);
+    // THE ANCHOR FROM THE SAME READ: B's own row is present, so the absence is about scoping
+    // rather than about a list that failed to load.
+    expect(ids).toContain(customerBId);
+    expect(ids).not.toContain(customerAId);
+  });
+
+  it('searching the SHARED name from office B returns office B’s row only', async () => {
+    // Both offices hold a customer of this exact legal name — asserted by item 1's first test —
+    // so this is the probe that would catch a search path that bypasses the tenant filter.
+    const term = encodeURIComponent(SHARED_CUSTOMER_NAME);
+    const res = await request(app!.getHttpServer())
+      .get(`/customers?search=${term}`)
+      .set(bearer(officeB!.accessToken))
+      .expect(200);
+    const body = res.body as { items: { id: string }[] };
+    const ids = body.items.map((c) => c.id);
+    expect(ids).toContain(customerBId);
+    expect(ids).not.toContain(customerAId);
+  });
+
+  it("writing to office A's customer from office B is 404, not a silent success", async () => {
+    const res = await request(app!.getHttpServer())
+      .post(`/customers/${customerAId}/ubos`)
+      .set(bearer(officeB!.accessToken))
+      // The DTO's own field names, copied from item 1's mirror probe above rather than guessed —
+      // a 400 from a wrong body would be a 4xx that proves nothing about tenancy.
+      .send({
+        givenName: 'مقتحم',
+        familyName: 'من المكتب الثاني',
+        nationalId: '9901018888',
+        ownershipPercent: 10,
+        isPep: false,
+      });
+    expect([404, 403]).toContain(res.status);
+    expect(res.status).toBe(404);
+    // AND THE ROW IS UNTOUCHED, read as the OWNER: a 404 that had nonetheless written would be
+    // the worse of the two failures, and the status alone cannot tell them apart.
+    const ubos = await rawPrisma.ultimateBeneficialOwner.findMany({
+      where: { customerId: customerAId, familyName: 'من المكتب الثاني' },
+    });
+    expect(ubos).toHaveLength(0);
+  });
+});
+
 describe('OWNER DECISION 150 ruling 1 — the three book-wide lists carry no other office', () => {
   /*
    * ⚠️ `officeA` HOLDS `BRANCH_DEPARTMENT_MANAGER`, SO IT HOLDS `customer-file.all-owners.read`

@@ -306,6 +306,35 @@ export const MAKER_CHECKER_REGISTRY = [
     source: 'Domain A #5',
   },
   {
+    /*
+     * 🔴 OWNER DECISION 193 RULING 1 — THE THIRD PAIR ON THIS TABLE, AND THE ONE THAT WAS MISSING.
+     *
+     * The two above share `createdByUserId` as their maker, so the officer who captured the
+     * assessment can sign neither half. ⚠️ NOTHING SEPARATED THE TWO MANAGER HALVES FROM EACH
+     * OTHER: `needs-assessment.service.ts`'s own header said so — *«The manager who records the
+     * review and the one who approves MAY be the same person (no source requires them to …)»* —
+     * and that was true until her walk 3 found it. One manager could record a review and then
+     * approve their own review, and the record read as two signatures.
+     *
+     * ⛔ And it follows the office's duty-segregation MODE rather than refusing outright, like
+     * 167/6: separated ⟶ a second person is required; combined ⟶ the same person may do both
+     * with a written reason, recorded as a `CombinedDutyAct` and shown ON the record.
+     */
+    entityType: 'NeedsAssessment',
+    pairLabel: 'reviewedByUserId / approvedByUserId',
+    modelProperty: 'needsAssessment',
+    makerField: 'reviewedByUserId',
+    checkerField: 'approvedByUserId',
+    dbCheckConstraint: 'NeedsAssessment_reviewer_approver_maker_checker_distinct',
+    // Both halves are the manager's own act, so both name the same code — which is the honest
+    // shape here and not a collapse: the two FIELDS are what differ, and their escape columns
+    // stay separate so the self-approval report can say which pair was declared.
+    makerPermission: 'needs-assessment.approve',
+    checkerPermission: 'needs-assessment.approve',
+    dormant: false,
+    source: 'owner decision 193 ruling 1',
+  },
+  {
     entityType: 'Complaint',
     pairLabel: 'resolvedByUserId / closureApprovedByUserId',
     modelProperty: 'complaint',

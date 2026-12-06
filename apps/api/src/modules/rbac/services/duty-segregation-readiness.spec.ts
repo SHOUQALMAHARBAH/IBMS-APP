@@ -74,12 +74,22 @@ describe('duty-segregation readiness', () => {
     const { service } = makeService({});
     const rows = await service.dutySegregationReadiness();
     expect(rows).toHaveLength(MAKER_CHECKER_REGISTRY.length);
-    // NeedsAssessment contributes two rows sharing one permission — collapsing them would hide a pair.
+    /*
+     * NeedsAssessment contributes THREE rows sharing one permission — collapsing them would hide
+     * a pair, which is the whole claim this test makes.
+     *
+     * 🔴 2 -> 3 ON 2026-12-06, OWNER DECISION 193 RULING 1. The two it had were both against
+     * `createdByUserId`; the third is `reviewedByUserId / approvedByUserId`, and before it there
+     * was nothing separating the two MANAGER halves — one manager could record a review and then
+     * approve their own review. ⚠️ All three still share `needs-assessment.approve` as the
+     * checker permission, so the test below about asking each DISTINCT permission once is
+     * strengthened by this rather than disturbed: three pairs, one lookup.
+     */
     const needsAssessment = rows.filter(
       (r) => r.entityType === 'NeedsAssessment',
     );
-    expect(needsAssessment).toHaveLength(2);
-    expect(new Set(needsAssessment.map((r) => r.constraint)).size).toBe(2);
+    expect(needsAssessment).toHaveLength(3);
+    expect(new Set(needsAssessment.map((r) => r.constraint)).size).toBe(3);
   });
 
   it('asks each DISTINCT permission once, not once per pair', async () => {

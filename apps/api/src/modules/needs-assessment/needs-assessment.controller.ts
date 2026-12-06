@@ -39,9 +39,12 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * typecheck and to a mocked Playwright test; the proof against the real producer lives in
  * `duty-segregation-combined.e2e-spec.ts`.
  *
- * TWO acts, projected SEPARATELY and never merged. `NeedsAssessment` is the only one of the sixteen
- * carrying two pairs, and a single field would say "somebody doubled up here" without saying whether it
- * was the REVIEW or the APPROVAL — which is the distinction the two database columns exist to keep.
+ * THREE acts, projected SEPARATELY and never merged. `NeedsAssessment` is the only table carrying
+ * three pairs, and a single field would say "somebody doubled up here" without saying WHICH two
+ * halves one person did — which is the distinction the three database columns exist to keep.
+ *
+ * 🔴 THE THIRD ARRIVED WITH OWNER DECISION 193 RULING 1 (the reviewer and the approver). This
+ * comment said TWO and «the only one of the sixteen carrying two pairs» until 2026-12-06.
  *
  * Promise-taking, so each handler stays a one-line delegation.
  */
@@ -49,6 +52,7 @@ async function onWire<
   T extends {
     reviewerCombinedDutyAct: CombinedDutyAct | null;
     approverCombinedDutyAct: CombinedDutyAct | null;
+    reviewerApproverCombinedDutyAct: CombinedDutyAct | null;
   },
 >(pending: Promise<T>) {
   return project(await pending);
@@ -58,6 +62,7 @@ async function onWireMany<
   T extends {
     reviewerCombinedDutyAct: CombinedDutyAct | null;
     approverCombinedDutyAct: CombinedDutyAct | null;
+    reviewerApproverCombinedDutyAct: CombinedDutyAct | null;
   },
 >(pending: Promise<T[]>) {
   return (await pending).map(project);
@@ -67,12 +72,16 @@ function project<
   T extends {
     reviewerCombinedDutyAct: CombinedDutyAct | null;
     approverCombinedDutyAct: CombinedDutyAct | null;
+    reviewerApproverCombinedDutyAct: CombinedDutyAct | null;
   },
 >(row: T) {
   return {
     ...row,
     reviewerCombinedDutyAct: combinedDutyActView(row.reviewerCombinedDutyAct),
     approverCombinedDutyAct: combinedDutyActView(row.approverCombinedDutyAct),
+    reviewerApproverCombinedDutyAct: combinedDutyActView(
+      row.reviewerApproverCombinedDutyAct,
+    ),
   };
 }
 

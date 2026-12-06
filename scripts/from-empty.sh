@@ -296,6 +296,41 @@ check "NO completeness column on Organization" 0 \
 # way it loses its reader, so it is recorded here rather than quietly amended.
 check "RegulatoryAction RLS is ENABLEd and FORCEd" "true|true" \
   "$(psql_scratch 'SELECT relrowsecurity || '"'"'|'"'"' || relforcerowsecurity FROM pg_class WHERE oid = '"'"'"RegulatoryAction"'"'"'::regclass')"
+# ════════════════════════════════════════════════════════════════════════════════════════════════
+# 🔴 EVERY TENANT-SCOPED TABLE CARRIES RLS AND A POLICY — DERIVED, NOT LISTED.
+#
+# OWNER DECISION 193 RULING 2 (6 December 2026) ordered this check built here, after message 67-D
+# reported the gap and did not decide it: *«عمى `from-empty` عن ترحيل يصطدم بعزل المكاتب»* — this
+# script's blindness to a migration that collides with office isolation.
+#
+# ## THE BLINDNESS, IN ONE SENTENCE
+#
+# The line below this block checks RLS on `RegulatoryAction` BY NAME. It is the only RLS assertion
+# in the file. So a migration that creates a table with an `organizationId` column and forgets to
+# enable row-level security on it builds cleanly from empty, every pin passes, and the table is
+# readable across offices by any connection that is not the owner. ⚠️ `docs/multi-tenancy-rls.md`
+# calls RLS «layer 2» and says in as many words that layer 1 — Prisma's `where`-injection — is the
+# one a forgotten `SET LOCAL` defeats. A table with no policy has only layer 1.
+#
+# ## ⛔ WHY A DERIVED PAIR AND NOT A LIST OF TABLE NAMES
+#
+# A list is a thing somebody has to remember to add to, which is the failure this closes. Measured
+# on dev, 2026-12-06: **150 tables carry `organizationId`, 150 have RLS enabled, and 150 have at
+# least one policy.** So the invariant is already true and the gate is a RATCHET rather than a
+# repair — which is exactly when to write it, because the next table is the one at risk.
+#
+# ⚠️ AND IT IS `relrowsecurity` PLUS A POLICY, NOT `relforcerowsecurity`. Measured: only 24 of the
+# 150 are FORCED. That is correct and is not a gap — Postgres exempts a table's OWNER from its own
+# policies, the api connects as `ibms_app` which owns nothing, and the doc's own § layer 2 row says
+# the owner connection is the exemption. Pinning FORCE would fail 126 tables that are right.
+#
+# ⚠️ AND THE SECOND CHECK IS THE NON-VACUITY HALF. A matcher that stopped finding the column would
+# make the first check read `0 = 0` and pass — the clean-nothing shape this repository has paid for
+# repeatedly. The floor is pinned as an exact figure so it moves with a decision, not with drift.
+# ════════════════════════════════════════════════════════════════════════════════════════════════
+TENANT_TABLES_SQL='SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = '"'"'public'"'"' JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = '"'"'organizationId'"'"' AND a.attnum > 0 AND NOT a.attisdropped WHERE c.relkind = '"'"'r'"'"''
+check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = '"'"'public'"'"' JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = '"'"'organizationId'"'"' AND a.attnum > 0 AND NOT a.attisdropped WHERE c.relkind = '"'"'r'"'"' AND (NOT c.relrowsecurity OR NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid))')"
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 150   "$(psql_scratch "$TENANT_TABLES_SQL")"
 check "the one-provider partial unique still carries its WHERE" 1 \
   "$(psql_scratch 'SELECT count(*) FROM pg_indexes WHERE indexname = '"'"'Organization_one_provider'"'"' AND indexdef ILIKE '"'"'%WHERE%'"'"'')"
 # 13 -> 14, batch 5 group 7b: `RetentionExtension_legalHold_same_org_fkey`, so an extension cannot
@@ -374,7 +409,21 @@ check "the provider Arabic name" "جو جلوبال" \
 #
 # ⛔ THE CLEARANCE ALONE, which is her wording. A CONFIRMED match is the conservative outcome, and
 # requiring two people for it would leave a one-officer office unable to record a REAL hit.
-check "maker/checker CHECK constraints" 17 \
+#
+# 17 -> 18 ON 2026-12-06, BY OWNER DECISION 193 RULING 1, AND THE PIN ASKED FOR THIS REASON TOO.
+# The needs assessment's REVIEWER and its APPROVER — `NeedsAssessment_reviewer_approver_maker_
+# checker_distinct`, migration `20270105100000`. ⚠️ The two pairs that table already carried both
+# name `createdByUserId` as their maker, so the officer who captured it could sign neither half and
+# NOTHING separated the two MANAGER halves from each other: one manager could record a review and
+# then approve their own review, leaving a record that reads as two signatures.
+#
+# ⚠️ AND IT IS THE FIRST PAIR IN THIS LIST ADDED `NOT VALID`, which is why the pin is still the
+# right observer. Measured when it landed: **96 dev rows** already had one person as both, every
+# one written by a `demo.` account, and **0 on db-test**. A plain CHECK could not be added to a
+# populated database at all. `NOT VALID` binds every new write and leaves history unscanned — so
+# from EMPTY, which is what this script measures, the constraint is exactly as strong as the other
+# seventeen, and this pin is what proves the migration ran rather than silently skipped.
+check "maker/checker CHECK constraints" 18 \
   "$(psql_scratch "SELECT count(*) FROM pg_constraint WHERE conname LIKE '%maker%checker%'")"
 check "zero RegulatoryAction rows — no migration invents a regulator's act" 0 \
   "$(psql_scratch 'SELECT count(*) FROM "RegulatoryAction"')"

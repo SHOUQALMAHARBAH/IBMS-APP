@@ -708,13 +708,23 @@ def _web_sentence_map():
     if not os.path.exists(WEB_CODES_FILE):
         return None, None
     text = io.open(WEB_CODES_FILE, encoding='utf-8').read()
-    body = re.search(
-        r'DOMAIN_REFUSAL_SENTENCE:\s*Record<[^>]*>\s*=\s*\{(.*?)\n  \};', text, re.S
-    )
-    if body is None:
+    # ⚠️ THE OPENING BRACE IS FOUND, NOT MATCHED IN ONE REGEX. The first version read
+    # `Record<[^>]*>\s*=\s*\{` — and the moment the map grew past 54 entries `prettier` broke the
+    # type parameters across three lines, so `[^>]*` could not span them and the gate reported
+    # «DOMAIN_REFUSAL_SENTENCE is gone» about a file that had only been reformatted. A gate that
+    # cannot survive its own repository's formatter is a gate that goes red on a correct tree.
+    start = text.find('DOMAIN_REFUSAL_SENTENCE')
+    if start < 0:
         return None, None
+    brace = text.find('{', start)
+    if brace < 0:
+        return None, None
+    end = text.find('\n};', brace)
+    if end < 0:
+        return None, None
+    body_text = text[brace:end]
     pairs = dict(
-        re.findall(r"^\s*([A-Z][A-Z0-9_]*):\s*\n?\s*'([a-zA-Z][A-Za-z0-9]*)'", body.group(1), re.M)
+        re.findall(r"^\s*([A-Z][A-Z0-9_]*):\s*\n?\s*'([a-zA-Z][A-Za-z0-9]*)'", body_text, re.M)
     )
     rat = re.search(
         r'RATIFIED_REFUSAL_SENTENCES:\s*readonly DomainRefusalCode\[\]\s*=\s*\[(.*?)\n\];',

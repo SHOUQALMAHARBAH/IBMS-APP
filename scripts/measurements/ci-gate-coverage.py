@@ -78,3 +78,43 @@ print("leaf gates CI DOES NOT RUN   %3d" % len(missed))
 print()
 for name in missed:
     print("  %s" % name)
+
+# ---------------------------------------------------------------------------------------------
+# THE VERIFICATION SCRIPTS THAT ARE NOT NAMED `check:*` — MESSAGE 68 §3 ROW 7.
+#
+# The owner's sheet asks for `npm run test:security` to be IN the guard list. It already runs:
+# `ci.yml` invokes it twice, `--workspace web` in `frontend` and `--workspace api` in `backend`,
+# both under `if: ${{ !cancelled() }}`. What was missing is that NOTHING OBSERVED THAT. This
+# script's whole subject is "which gate does CI actually reach", and it matched `npm run check:`
+# only — so the one gate in the contract that is not spelled `check:*` was invisible to the
+# measurement written to find invisible gates.
+#
+# ⚠️ AND THAT IS THIS FILE'S OWN LESSON ONE LEVEL OUT. Its header records six notes claiming a
+# gate was «in `check:screen-pass` and so in CI» when no workflow invoked that bundle at all. The
+# shape «a gate is a `check:*` script» was true of 45 of 46, and the matcher built on the shape of
+# the good cases could not see the one exception.
+#
+# ⛔ STILL A MEASUREMENT AND NOT A GATE, for the reason stated above: the fix for a gap here is an
+# edit under `.github/`, which an engineering batch does not commit.
+# ---------------------------------------------------------------------------------------------
+CONTRACT_SCRIPTS = {
+    # name -> why it belongs in the verification contract rather than in a `check:` bundle
+    "test:security": "the SCA / known-CVE dependency audit (`scripts/audit-check.mjs`). It reads "
+    "the REGISTRY, so it cannot join a `check:` bundle that has to pass offline.",
+}
+other_invoked = set()
+for base, _dirs, files in os.walk(os.path.join(ROOT, ".github", "workflows")):
+    for fname in files:
+        with io.open(os.path.join(base, fname), encoding="utf-8") as fh:
+            body = fh.read()
+        for name in CONTRACT_SCRIPTS:
+            if re.search(r"npm run %s\b" % re.escape(name), body):
+                other_invoked.add(name)
+
+print()
+print("verification scripts NOT named `check:*`")
+for name, why in sorted(CONTRACT_SCRIPTS.items()):
+    assert name in scripts, "%s is declared here and not in package.json" % name
+    mark = "CI RUNS IT" if name in other_invoked else "⛔ CI DOES NOT RUN IT"
+    print("  %-16s %s" % (name, mark))
+    print("                   %s" % why)

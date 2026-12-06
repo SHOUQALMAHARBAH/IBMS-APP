@@ -2697,6 +2697,18 @@ model NeedsAssessment {
   reviewerCombinedDutyActId String?
   reviewerCombinedDutyAct   CombinedDutyAct? @relation("NeedsAssessmentReviewerCombinedDuty", fields: [reviewerCombinedDutyActId], references: [id], onDelete: Restrict)
 
+  /// OWNER DECISION 193 RULING 1 — the THIRD pair on this table: the manager who records the
+  /// review and the one who approves it. The other two share `createdByUserId` as their maker, so
+  /// the officer who captured the assessment could sign neither half — and nothing separated the
+  /// two manager halves from each other until this landed.
+  ///
+  /// ⛔ Its OWN column rather than a share with `approverCombinedDutyActId`: the escape column is
+  /// the evidence that somebody declared a reason for doing both halves of ONE pair, and a shared
+  /// column would let a declaration about «I captured this and I approved it» satisfy «I reviewed
+  /// this and I approved it» too. One column per constraint, never per table.
+  reviewerApproverCombinedDutyActId String?
+  reviewerApproverCombinedDutyAct   CombinedDutyAct? @relation("NeedsAssessmentReviewerApproverCombinedDuty", fields: [reviewerApproverCombinedDutyActId], references: [id], onDelete: Restrict)
+
   @@index([riskProfileId])
   @@index([status])
   @@index([createdByUserId])
@@ -8648,6 +8660,8 @@ model CombinedDutyAct {
   incidentReportClassifications IncidentReport[]            @relation("IncidentReportClassificationCombinedDuty")
   needsAssessmentApprovals      NeedsAssessment[]           @relation("NeedsAssessmentApproverCombinedDuty")
   needsAssessmentReviews        NeedsAssessment[]           @relation("NeedsAssessmentReviewerCombinedDuty")
+  /// Decision 193 ruling 1 — one person as both the reviewer and the approver.
+  needsAssessmentReviewApprovals NeedsAssessment[]          @relation("NeedsAssessmentReviewerApproverCombinedDuty")
   /// OWNER DECISION 167/6 — the seventeenth pair: a false-positive clearance of a sanctions match.
   screeningClearances           ScreeningMatch[]            @relation("ScreeningClearanceCombinedDuty")
 
