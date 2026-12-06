@@ -280,6 +280,14 @@ already give).
   `check:load-error-way-forward` exists here to say that an error which does not name what to fix is
   a dead end, and a gate's own output is held to the standard it enforces.
 
+  ⚠️ **AND CODING A REFUSAL CAN INVERT A TEST THAT ASSERTED ITS ABSENCE.**
+  `user-admin.e2e-spec.ts` asserted the unknown-branch 422 carried NO `code`, with a comment saying
+  the sentence «predates the coded census» — true when written, and false the moment §2 coded it.
+  Found by CI, corrected to `UNKNOWN_BRANCH`, and the test is stronger for it: its subject is that
+  the two 422s are each distinguishable, and two codes distinguish them better than one code and one
+  absence. ⟶ **When you code a refusal, grep the test tree for an assertion that its code is
+  absent** — `toBeUndefined()` on a `code` field is the shape to look for.
+
   The history is kept because the figure's value was making it visible. It read **461 refusals,
   26 coded, and 435 in 393 groups still reaching a reader as her #32** — 400, 403 and 422 all
   fall to `refusalSentence`'s `default` branch, while 401 and 404 have sentences and a 409 gets
