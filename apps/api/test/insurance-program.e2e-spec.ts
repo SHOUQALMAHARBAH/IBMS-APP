@@ -181,8 +181,31 @@ describe('Product Recommendation / Program Design (e2e) — backlog Part C #7', 
     return (res.body as IdBody).id;
   }
 
-  /** A DRAFT needs assessment with the given answers, submitted, reviewed and
-   * approved by `managerToken`. Returns the APPROVED assessment id. */
+  /*
+   * 🔴 THE APPROVER IS A SECOND MANAGER, PROVISIONED HERE — OWNER DECISION 193 RULING 1.
+   *
+   * This helper reviewed AND approved with `managerToken`, and the eighteenth maker/checker pair
+   * refuses exactly that: one person may not approve a review they recorded. `assertDifferentActors`
+   * answers 403, so all seven tests that reach an APPROVED assessment through this helper fell.
+   *
+   * ⛔ The second token is NOT threaded through the seven call sites. None of those tests is about
+   * who approved — they are about assembling, finalising, reopening and visibility — so putting the
+   * ruling's mechanics into their signatures would spread one rule across seven places that do not
+   * care. ⚠️ It is provisioned ONCE and memoised: a new user per call would be seven signups, seven
+   * logins and seven MFA enrolments for nothing.
+   */
+  let sharedApproverToken: string | null = null;
+  async function approverToken(): Promise<string> {
+    if (sharedApproverToken === null) {
+      sharedApproverToken = (
+        await makeUser(app, 'ip-approver', 'BRANCH_DEPARTMENT_MANAGER')
+      ).accessToken;
+    }
+    return sharedApproverToken;
+  }
+
+  /** A DRAFT needs assessment with the given answers, submitted and reviewed by `managerToken`,
+   * then approved by a SECOND manager (decision 193/1). Returns the APPROVED assessment id. */
   async function approvedNeedsAssessment(
     salesToken: string,
     managerToken: string,
@@ -205,7 +228,7 @@ describe('Product Recommendation / Program Design (e2e) — backlog Part C #7', 
       .expect(201);
     await request(app.getHttpServer())
       .post(`/needs-assessments/${id}/approve`)
-      .set(bearer(managerToken))
+      .set(bearer(await approverToken()))
       .expect(201);
     return id;
   }
