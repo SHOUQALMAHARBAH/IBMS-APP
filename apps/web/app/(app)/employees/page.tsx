@@ -34,12 +34,14 @@ import {
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import {
   loadIndependently,
   namedFailures,
 } from '../../../lib/load-independently';
 import { permissionRefusal, reducedCapability } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { orgUnitDisplayName } from '../../../lib/i18n/names';
 
 const formStyle: CSSProperties = { margin: '1rem 0', display: 'grid', gap: 'var(--space-2)', maxWidth: '26rem' };
 const labelStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' };
@@ -82,7 +84,7 @@ const hintStyle: CSSProperties = { color: 'var(--ink-secondary)', fontSize: '0.8
  * to disagree — which is better than being refused.
  */
 export default function EmployeesPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const { user, isLoading } = useAuth();
 
@@ -419,7 +421,7 @@ export default function EmployeesPage() {
                 <option value="">{t('empUnset')}</option>
                 {departments.map((d) => (
                   <option key={d.id} value={d.id}>
-                    {d.name}
+                    {orgUnitDisplayName(d, language) ?? t('commonNameNotResolved')}
                   </option>
                 ))}
               </select>
@@ -435,7 +437,7 @@ export default function EmployeesPage() {
                 <option value="">{t('empUnset')}</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.name}
+                    {orgUnitDisplayName(b, language) ?? t('commonNameNotResolved')}
                   </option>
                 ))}
               </select>
@@ -584,7 +586,7 @@ export default function EmployeesPage() {
                   </Td>
                   <Td>{row.position ?? '—'}</Td>
                   <Td>{row.licensedRole ?? '—'}</Td>
-                  <Td>{row.hireDate?.slice(0, 10) ?? '—'}</Td>
+                  <Td>{row.hireDate ? formatDate(row.hireDate, language) : '—'}</Td>
                   <Td>{row.terminationDate ? t('commonYes') : t('commonNo')}</Td>
                   <Td>
                     <Link href={`/employees/${row.id}`}>{t('empViewButton')}</Link>

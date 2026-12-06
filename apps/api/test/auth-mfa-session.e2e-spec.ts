@@ -166,9 +166,25 @@ afterAll(async () => {
 
 describe('Part V auth — provisioning (item 1)', () => {
   it('requires a Department AND at least one Role, as two distinct fields', async () => {
-    // Neither implies the other: one department holds several roles. The API
-    // refuses a payload missing either.
-    await request(app!.getHttpServer())
+    /*
+     * Neither implies the other: one department holds several roles. The API refuses a payload
+     * missing either.
+     *
+     * 🔴 THE DEPARTMENT AND BRANCH CASES READ 400 UNTIL 2026-12-05 AND ARE 422 NOW — owner
+     * decision 144 ruling 11 (closure B item 12), «القسم والفرع اختياريان لحساب المزوّد وحده،
+     * وإجباريان للمكاتب كما هما».
+     *
+     * ⛔ THE REQUIREMENT DID NOT GO AWAY; IT MOVED TO WHERE THE CALLER'S OFFICE IS KNOWN. A DTO
+     * cannot see which organization is provisioning, so both fields became `@IsOptional()` and
+     * `UserAdminService.provision` refuses an absent one for every BROKERAGE office — which is
+     * what this office is. A DTO refusal is 400 and a service refusal is 422, so the status
+     * changed and the rule did not.
+     *
+     * ⚠️ AND THE REFUSAL IS ASSERTED BY ITS CODE, not only its status: a 422 from somewhere else
+     * in this payload — an unknown role id, say — would satisfy a status-only expectation and
+     * this test would stop measuring the thing it is named after.
+     */
+    const noDepartment = await request(app!.getHttpServer())
       .post('/admin/users')
       .set(bearer(admin.accessToken))
       .send({
@@ -178,7 +194,10 @@ describe('Part V auth — provisioning (item 1)', () => {
         branchId,
         roleIds: [(await ensureRole('SALES_RELATIONSHIP_OFFICER')).id],
       })
-      .expect(400);
+      .expect(422);
+    expect((noDepartment.body as { code?: string }).code).toBe(
+      'PROVISION_NEEDS_A_DEPARTMENT',
+    );
 
     await request(app!.getHttpServer())
       .post('/admin/users')
@@ -192,9 +211,9 @@ describe('Part V auth — provisioning (item 1)', () => {
       })
       .expect(400);
 
-    // §4.2.2 names Branch alongside Department — a payload missing it is
-    // refused the same way.
-    await request(app!.getHttpServer())
+    // §4.2.2 names Branch alongside Department — a payload missing it is refused the same way,
+    // and for the same reason it is a 422 rather than a 400 since decision 144 ruling 11.
+    const noBranch = await request(app!.getHttpServer())
       .post('/admin/users')
       .set(bearer(admin.accessToken))
       .send({
@@ -204,7 +223,10 @@ describe('Part V auth — provisioning (item 1)', () => {
         departmentId,
         roleIds: [(await ensureRole('SALES_RELATIONSHIP_OFFICER')).id],
       })
-      .expect(400);
+      .expect(422);
+    expect((noBranch.body as { code?: string }).code).toBe(
+      'PROVISION_NEEDS_A_BRANCH',
+    );
 
     // Both present: accepted.
     const ok = await provision(`both-fields-${tag}`, [

@@ -15,12 +15,27 @@ const ME_BASE = {
   stepUpFresh: true,
 };
 
-async function mockAuth(page: Page, roles: string[]) {
+async function mockAuth(
+  page: Page,
+  roles: string[],
+  languagePreference: "AR" | "EN" = "EN",
+) {
   await page.route("**/auth/refresh", (route) =>
     route.fulfill({ status: 200, json: { accessToken: "fake-access-token" } }),
   );
   await page.route("**/auth/me", (route) =>
-    route.fulfill({ status: 200, json: { ...ME_BASE, roles, permissions: permissionsForRoles(roles) } }),
+    route.fulfill({
+      status: 200,
+      json: {
+        ...ME_BASE,
+        // `/auth/me`'s own `languagePreference` is the source of truth for the language the
+        // shell renders in — `language-context.tsx` says so in its own words, and localStorage
+        // is only a pre-auth guess. So this is what switches the screen to Arabic.
+        languagePreference,
+        roles,
+        permissions: permissionsForRoles(roles),
+      },
+    }),
   );
 }
 
@@ -29,6 +44,8 @@ const SUMMARY = {
   byLine: [
     {
       key: "Motor",
+      // CLOSURE B ITEM 9 — the server sends the line's Arabic name beside the stored English.
+      keyAr: "تأمين المركبات",
       commissionIncomeJod: "1000.000",
       costToServeJod: "5000.000",
       netProfitabilityJod: "-4000.000",
@@ -37,6 +54,10 @@ const SUMMARY = {
     },
     {
       key: "Property",
+      // ⚠️ DELIBERATELY NULL — a line with no catalogue Arabic name. The screen must fall back
+      // to the stored English rather than render an empty cell, and the assertions below pin
+      // both branches from one fixture.
+      keyAr: null,
       commissionIncomeJod: "9000.000",
       costToServeJod: "1000.000",
       netProfitabilityJod: "8000.000",
@@ -47,6 +68,8 @@ const SUMMARY = {
   bySegment: [
     {
       key: "CORPORATE",
+      // ⛔ NULL BY DESIGN: a segment key is an enum the SCREEN maps.
+      keyAr: null,
       commissionIncomeJod: "8000.000",
       costToServeJod: "3000.000",
       netProfitabilityJod: "5000.000",
@@ -55,6 +78,8 @@ const SUMMARY = {
     },
     {
       key: "INDIVIDUAL",
+      // ⛔ NULL BY DESIGN: a segment key is an enum the SCREEN maps.
+      keyAr: null,
       commissionIncomeJod: "2000.000",
       costToServeJod: "3000.000",
       netProfitabilityJod: "-1000.000",
@@ -88,10 +113,29 @@ test("renders both breakdowns", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Profitability Analysis" }),
   ).toBeVisible();
+  /*
+   * 🔴 CLOSURE B ITEMS 9 AND 28 (OWNER DECISION 190 RULING 2) — THIS BLOCK USED TO ASSERT THE
+   * DEFECT. It read `cell { name: "CORPORATE" }` and `cell { name: "INDIVIDUAL" }` — the RAW
+   * enum tokens — so it would have gone green for as long as the screen printed them.
+   *
+   * ⛔ Not deleted and not weakened: the property it tests is unchanged (both breakdowns render
+   *    a row per group), and what moved is the WORD in the cell.
+   */
+  // ⚠️ THIS TEST RUNS IN ENGLISH, so the LINE table correctly shows the stored English on both
+  // rows — `lineDisplayName` prefers the Arabic only for an Arabic reader. Item 9's own change
+  // is asserted in the Arabic test below; what is asserted HERE is item 28.
   await expect(page.getByRole("cell", { name: "Motor" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Property" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "CORPORATE" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "INDIVIDUAL" })).toBeVisible();
+  // The SEGMENT table: the mapped label, never the token.
+  await expect(page.getByRole("cell", { name: "Corporate" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Individual" })).toBeVisible();
+  // And the raw tokens are GONE — the half an updated expectation alone would not prove.
+  // ⚠️ `exact: true` IS LOAD-BEARING ON EVERY ONE OF THESE ABSENCES. Playwright's role `name`
+  // is case-INSENSITIVE and substring-matching by default, so `{ name: "CORPORATE" }` matches
+  // the mapped label «Corporate» — and these assertions failed on their first run for exactly
+  // that reason. Without it they would report the raw token absent while it was on screen.
+  await expect(page.getByRole("cell", { name: "CORPORATE", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("cell", { name: "INDIVIDUAL", exact: true })).toHaveCount(0);
   // RE-POINTED 2026-11-06 (module 0-c batch 6), and the reversal is the point: this asserted the
   // RAW api string "-4000.000", so it was pinning unformatted money as correct on the screen that
   // says whether a book makes money. All three money columns go through `formatMoney` now — the
@@ -102,6 +146,51 @@ test("renders both breakdowns", async ({ page }) => {
   ).toBeVisible();
   // And the raw form is GONE, which is the half an updated expectation alone would not prove.
   await expect(page.getByRole("cell", { name: "-4000.000" })).toHaveCount(0);
+});
+
+/**
+ * 🔴 CLOSURE B ITEM 9 (OWNER DECISION 190 RULING 2) — «اسم فرع التأمين بالعربي حيث لا يرسله
+ * الخادم … ربحية الفروع». An Arabic reader saw «Motor» on this screen.
+ *
+ * ⚠️ AND THE FALLBACK IS ASSERTED IN THE SAME TEST, which is the half that matters: the
+ * fixture's second line carries `keyAr: null` on purpose. A line with no catalogue Arabic name
+ * must render the STORED ENGLISH, never an empty cell — `lib/i18n/names.ts` says in its own
+ * words that a null «is not a cue to invent one», and an empty cell is what a reader would get
+ * from a lookup that returned undefined.
+ */
+test("an Arabic reader sees the line's Arabic name, and the English where there is none", async ({
+  page,
+}) => {
+  await mockAuth(page, ["EXECUTIVE_MANAGEMENT"], "AR");
+  // ⚠️ THE api ORIGIN IS NAMED, AND THAT IS NOT TIDINESS. A bare double-star glob ending in
+  // the path matches the PAGE NAVIGATION at port 3000 as well as the api call at 4000, so
+  // Playwright serves this JSON as the DOCUMENT: the first version of this test did exactly
+  // that and the browser rendered a page whose whole body was the payload. The tell was
+  // `<html lang>` reading null and `getByRole("cell")` finding ZERO elements — which reads
+  // like a screen that failed to render, not like a mocked route. The recorded lesson, and
+  // the test above this one already had it right.
+  //
+  // ⚠️ AND THE GLOB IS WRITTEN IN WORDS ABOVE ON PURPOSE: a star-star-slash inside a /* */
+  // block comment CLOSES it, so the first version of this note broke the file and Playwright
+  // reported «No tests found» rather than a parse error. Also a recorded fault.
+  await page.route("http://localhost:4000/profitability-analysis", (route) =>
+    route.fulfill({ status: 200, json: SUMMARY }),
+  );
+  await page.goto("/profitability-analysis");
+
+  // The catalogue HAS an Arabic name for this one.
+  await expect(page.getByRole("cell", { name: "تأمين المركبات" })).toBeVisible();
+  // NON-VACUOUS: the stored English for that same row is gone, so this is a substitution
+  // rather than an addition.
+  await expect(
+    page.getByRole("cell", { name: "Motor", exact: true }),
+  ).toHaveCount(0);
+  // And the row with no Arabic name keeps its stored English rather than going blank.
+  await expect(page.getByRole("cell", { name: "Property" })).toBeVisible();
+  // The segment labels are the Arabic ones here, and never the tokens.
+  await expect(page.getByRole("cell", { name: "شركة" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "فرد" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "CORPORATE", exact: true })).toHaveCount(0);
 });
 
 test("a user without the permission sees a friendly message", async ({

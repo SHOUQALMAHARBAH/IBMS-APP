@@ -693,7 +693,7 @@ export default function RoleAdminPage() {
             <label style={labelStyle}>
               {t('roleMachineNameLabel')}
               <output data-generated-machine-name style={generatedNameStyle}>
-                {generatedName || '—'}
+                {generatedName || t('roleMachineNameAwaitingEnglish')}
               </output>
               <small>{t('roleMachineNameHint')}</small>
             </label>
@@ -1118,7 +1118,9 @@ export default function RoleAdminPage() {
                   <Td>{role.holderCount}</Td>
                   <Td>{role.permissionCount}</Td>
                   <Td>
-                    {role.requiresMfaAlways ? t('roleMfaAlwaysLabel') : '—'}
+                    {role.requiresMfaAlways
+                      ? t('roleMfaAlwaysLabel')
+                      : t('roleMfaNotAlwaysLabel')}
                   </Td>
                   {canActOnRow ? (
                     <Td>

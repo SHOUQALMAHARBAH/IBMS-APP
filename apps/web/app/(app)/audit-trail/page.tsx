@@ -11,6 +11,7 @@ import {
   WORKFLOW_ENTITY_LABEL,
   WORKFLOW_ENTITY_TYPES,
 } from '../../../lib/audit-trail/workflow-entity-types';
+import { auditEntityLabel } from '../../../lib/audit-trail/record-entity-types';
 import { Pagination } from '../../../components/ui/Pagination';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
@@ -36,7 +37,8 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { refusalSentence } from '../../../lib/i18n/field-error';
-import { formatDateTime } from '../../../lib/i18n/format';
+import {
+  formatDate, formatDateTime } from '../../../lib/i18n/format';
 
 /**
  * Every action, ordered as the label map declares them rather than alphabetically.
@@ -186,16 +188,33 @@ function AuditLogTable({ rows }: { rows: AuditLogEntry[] }) {
                   * and not theirs».
                   */}
                 <Td>
-                  {isWorkflowEntityType(r.entityType) ? (
+                  {/*
+                    🔴 CLOSURE B ITEM 35 (decision 191) — `User · uuid` HAS A WORD NOW.
+                    `auditEntityLabel` is consulted AFTER the workflow map and never instead of it,
+                    so a type that gains a workflow screen cannot acquire a second word. ⛔ And the
+                    declared monospace fallback STAYS for everything else: decision 49 ruled that an
+                    open set keeps «an honest number» rather than a name that quietly goes missing.
+                    ⛔ The seven SEARCH types are deliberately NOT worded — their `entityId` is the
+                    ACTOR, so a word in this record-reference cell would assert that the uuid
+                    identifies the thing named beside it. See the map's own header.
+                  */}
+                  {isWorkflowEntityType(r.entityType) ||
+                  auditEntityLabel(r.entityType) !== null ? (
                     (() => {
+                      const key = isWorkflowEntityType(r.entityType)
+                        ? WORKFLOW_ENTITY_LABEL[r.entityType]
+                        : auditEntityLabel(r.entityType)!;
                       const label = t('atEntityRef', {
-                        type: t(WORKFLOW_ENTITY_LABEL[r.entityType]),
+                        type: t(key),
                         ref: r.entityId,
                       });
-                      const href = workflowEntityRecordHref(
-                        r.entityType,
-                        r.entityId,
-                      );
+                      /* ⚠️ Only a WORKFLOW type can be linked: `workflowEntityRecordHref`
+                         answers for those eighteen and the new words name screens whose route
+                         does not take this id. A link built from them would be message 66 §31's
+                         dead link again, which reads as a MISSING RECORD. */
+                      const href = isWorkflowEntityType(r.entityType)
+                        ? workflowEntityRecordHref(r.entityType, r.entityId)
+                        : null;
                       return href === null ? (
                         label
                       ) : (
@@ -271,7 +290,7 @@ function AuditLogTable({ rows }: { rows: AuditLogEntry[] }) {
 function AuditTrailScreen() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const searchParams = useSearchParams();
 
   const [browseUserId, setBrowseUserId] = useState('');
@@ -680,7 +699,7 @@ function AuditTrailScreen() {
                       <Td>
                         {v.uploadedByName ? <bdi>{v.uploadedByName}</bdi> : t('commonNameNotResolved')}
                       </Td>
-                      <Td>{v.createdAt.slice(0, 10)}</Td>
+                      <Td>{formatDate(v.createdAt, language)}</Td>
                     </Tr>
                   ))}
                 </tbody>

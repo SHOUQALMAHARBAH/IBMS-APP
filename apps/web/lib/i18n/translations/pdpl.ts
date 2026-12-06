@@ -42,6 +42,25 @@ export const PDPL = {
     pnNoneForTouchpoint: 'لم يُنشر إشعار خصوصية لنقطة التواصل هذه بعد.',
     consNoDecisionYet: 'لم يُسجَّل أي قرار بعد.',
     consPreviouslyDeclined: 'سبق الرفض.',
+    /* 🔴 CLOSURE B ITEM 31 — written by the engineer per decision 180 ruling 1 and registered
+       in `docs/arabic-written-by-engineer.md`. The widget rendered «Granted 2026-11-19 (v3)»
+       and «Previously withdrawn 2026-11-19.» in English, on SIX screens, on the control that
+       captures a real customer's consent.
+       ⚠️ «سبق السحب في …» takes its opening from `consPreviouslyDeclined` directly above —
+       the sibling state's own shipped words — and adds the date this one has and that one
+       does not. ⛔ The version stays in the line: a consent points AT a version (القرار ١٨٩), and one whose
+       version is invisible cannot be checked against the text that was shown.
+       ⚠️ HER DECISION NUMBER IS IN ARABIC DIGITS HERE ON PURPOSE, as the Arabic comments in these
+       dictionaries already write theirs. `check:legal-numbers` treats this whole 950-line object
+       as the VALUE of a `PDPL` declaration whose header cites the PDPL law, so ANY bare ASCII
+       number anywhere inside it reads as a hard-coded legal figure — it refused this file on a
+       plain ASCII one. ⚠️ And this very note quoted the digits once and tripped the gate AGAIN — the comment-quotes-the-pattern class, third time in this batch. ⛔ Declaring the figure would have been the wrong repair: there is no figure. */
+    consGrantedOn: 'مُنِحت في {التاريخ} (الإصدار {الإصدار})',
+    /* ⚠️ A SEPARATE SENTENCE FOR A MISSING DATE rather than a dash in the slot. The old line
+       printed «Granted — (v3)», and a dash inside a sentence is decision 125's defect in its
+       quietest form: the reader cannot tell a missing date from a date nobody recorded. */
+    consGrantedDateUnknown: 'مُنِحت، وتاريخها غير مسجَّل (الإصدار {الإصدار})',
+    consPreviouslyWithdrawn: 'سبق السحب في {التاريخ}.',
     consWithdrawing: 'جارٍ سحب الموافقة…',
     // SLICED from the line above — «سحب الموافقة» — rather than written. A verbal
     // noun is this dictionary's own convention for a button («تأكيد», «إزالة»,
@@ -526,6 +545,9 @@ export const PDPL = {
     pnNoneForTouchpoint: 'No privacy notice published for this touchpoint yet.',
     consNoDecisionYet: 'No decision captured yet.',
     consPreviouslyDeclined: 'Previously declined.',
+    consGrantedOn: 'Granted {التاريخ} (version {الإصدار})',
+    consGrantedDateUnknown: 'Granted, date not recorded (version {الإصدار})',
+    consPreviouslyWithdrawn: 'Previously withdrawn {التاريخ}.',
     consWithdrawing: 'Withdrawing…',
     consWithdrawButton: 'Withdraw consent',
     consCaptureFailed: 'The capture failed — try again.',

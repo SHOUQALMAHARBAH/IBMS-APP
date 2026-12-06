@@ -507,9 +507,15 @@ test("does NOT warn once the calendar has days in it", async ({ page }) => {
     "Independence Day",
   );
   await expect(page.getByTestId("sla-holidays-empty-warning")).toHaveCount(0);
-  // Rendered as the stored UTC day, never shifted by a local-time conversion.
+  /* 🔴 CLOSURE B ITEM 14 — AND THIS COMMENT WAS RIGHT ABOUT THE HAZARD AND WRONG ABOUT THE
+     SHAPE, exactly as the helper it was describing. «Rendered as the stored UTC day, never shifted
+     by a local-time conversion» is the real danger — a whole-day value parsed as midnight UTC
+     renders the PREVIOUS day in any negative offset. The old answer was to print the ISO slice,
+     which avoided the shift and left an ISO date on screen.
+     ⟶ `formatWholeDay` is BOTH halves: the reader's shape AND `timeZone: 'UTC'`, so the day is
+       still unshifted. The assertion moves to the shape and the guarantee is unchanged. */
   await expect(page.getByTestId("sla-holiday-hol-1")).toContainText(
-    "2026-05-25",
+    "25/05/2026",
   );
   await expect(page.getByTestId("sla-holiday-hol-1")).toContainText(
     "All calendars",

@@ -59,7 +59,13 @@ export class BranchRepository {
     });
   }
 
-  create(data: { name: string; nameAr?: string | null }): Promise<Branch> {
+  /** `name` (English) is OPTIONAL since decision 151/3 — closure B item 12. The ARABIC name
+   *  is the mandatory one and `CreateOrgUnitDto` enforces it; this column lost NOT NULL in
+   *  `20270104100000`. */
+  create(data: {
+    name?: string | null;
+    nameAr?: string | null;
+  }): Promise<Branch> {
     return this.prisma.client.branch.create({ data });
   }
 

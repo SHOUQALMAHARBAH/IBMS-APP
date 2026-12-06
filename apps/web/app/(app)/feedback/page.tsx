@@ -26,6 +26,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
@@ -41,7 +42,7 @@ const CONTEXT_LABEL_KEY: Record<string, TranslationKey> = {
 export default function FeedbackPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const canLog = hasPermission(user, 'feedback.log');
 
   const [rows, setRows] = useState<Feedback[] | null>(null);
@@ -206,7 +207,7 @@ export default function FeedbackPage() {
                     </Td>
                     <Td>{r.score ?? '—'}</Td>
                     <Td>{r.comments ?? '—'}</Td>
-                    <Td>{r.submittedAt.slice(0, 10)}</Td>
+                    <Td>{formatDate(r.submittedAt, language)}</Td>
                   </Tr>
                 ))}
               </tbody>

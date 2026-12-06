@@ -5,6 +5,8 @@ import {
 } from '@nestjs/common';
 import { RoleName } from '@ibms/db';
 import { UserAdminService } from './user-admin.service';
+import type { OrganizationRepository } from '../../../repositories/organization.repository';
+import type { OrgContextService } from '../../../common/org-context/org-context.service';
 import type { UserRepository } from '../../../repositories/user.repository';
 import type { PasswordService } from '../../auth/services/password.service';
 import type { PermissionsService } from './permissions.service';
@@ -122,7 +124,22 @@ function makeService(
     },
   };
 
+  /*
+   * OWNER DECISION 144 RULING 11 (closure B item 12) — provisioning reads the caller's
+   * organization TYPE to decide whether the department and branch are required. A BROKERAGE_OFFICE
+   * here, so these specs keep asserting the OFFICE rule, which is still «إجباريان للمكاتب كما
+   * هما». The provider waiver has its own spec: `user-admin.service.spec.ts`'s «OWNER DECISION 144 RULING 11» block.
+   */
+  const organizations = {
+    findById: vi
+      .fn()
+      .mockResolvedValue({ id: 'org-1', type: 'BROKERAGE_OFFICE' }),
+  };
+  const orgContext = { currentOrNull: vi.fn().mockReturnValue('org-1') };
+
   const service = new UserAdminService(
+    organizations as unknown as OrganizationRepository,
+    orgContext as unknown as OrgContextService,
     departments as unknown as DepartmentRepository,
     branches as unknown as BranchRepository,
     users as unknown as UserRepository,

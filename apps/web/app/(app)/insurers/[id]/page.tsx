@@ -39,6 +39,7 @@ import { DeactivatedInsurerBadge } from '../../../../components/insurer/Deactiva
 import { InsurerEditPanel } from '../../../../components/insurer/InsurerEditPanel';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { useLanguage } from '../../../../lib/i18n/language-context';
+import { formatDate } from '../../../../lib/i18n/format';
 import type { TranslationKey } from '../../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { insurerDisplayName } from '../../../../lib/i18n/names';
@@ -263,7 +264,7 @@ export default function InsurerDetailPage() {
           {field('insDetailAddressLabel', insurer.companyCorrespondenceAddress)}
           {field(
             'insDetailRegisteredLabel',
-            insurer.createdAt ? insurer.createdAt.slice(0, 10) : null,
+            insurer.createdAt ? formatDate(insurer.createdAt, language) : null,
           )}
         </div>
         <div style={{ marginTop: '0.75rem' }}>
@@ -325,7 +326,7 @@ export default function InsurerDetailPage() {
                   : insurer.financialStrengthRatingAsOf === null
                     ? insurer.financialStrengthRating
                     : `${insurer.financialStrengthRating} ${t('insDetailRatingAsOf', {
-                        at: insurer.financialStrengthRatingAsOf.slice(0, 10),
+                        at: formatDate(insurer.financialStrengthRatingAsOf, language),
                       })}`}
               </bdi>
             </div>

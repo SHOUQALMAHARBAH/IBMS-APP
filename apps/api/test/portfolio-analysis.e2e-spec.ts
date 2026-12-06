@@ -146,8 +146,13 @@ describe('Portfolio Analysis (e2e) — backlog Part C #62', () => {
     // byClientSegment (CORPORATE/INDIVIDUAL, a closed 2-value set shared by
     // the whole book) needs a before/after delta instead.
     const insurer = await makeInsurer(uniqueLabel('Portfolio E2E Insurer'));
+    // The label is held here rather than read back off the row: `Branch.name` is nullable since
+    // decision 151/3 (the Arabic name is the mandatory one), so `branch.name` is `string | null`
+    // and the geography key this test asserts on is a `string`. ⛔ Not a cast — the test is the
+    // thing that chose the name, so it is the thing that should state it.
+    const branchName = uniqueLabel('Portfolio E2E Branch');
     const branch = await prisma.branch.create({
-      data: { name: uniqueLabel('Portfolio E2E Branch') },
+      data: { name: branchName },
     });
     const line = uniqueLabel('portfolio-e2e-line');
 
@@ -234,9 +239,9 @@ describe('Portfolio Analysis (e2e) — backlog Part C #62', () => {
       totalIssuedPremiumJod: '3000.000',
     });
 
-    const geographyRow = findRow(after.byGeography, branch.name);
+    const geographyRow = findRow(after.byGeography, branchName);
     expect(geographyRow).toEqual({
-      key: branch.name,
+      key: branchName,
       policyCount: 2,
       totalIssuedPremiumJod: '3000.000',
     });

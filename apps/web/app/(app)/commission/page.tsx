@@ -31,6 +31,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -83,12 +84,18 @@ export default function CommissionRatesPage() {
       setRows(null);
       setLoadError(
         err instanceof ApiError && err.status === 403
-          ? // OWNER DECISION 167/7 — EITHER code opens this table, so the refusal must say so:
-            // naming the manage code alone would tell a reader to ask for the right to CHANGE a
-            // rate when the right to READ one is what they need.
+          ? // OWNER DECISION 167/7 — ANY of these codes opens this table, so the refusal must say
+            // so: naming the manage code alone would tell a reader to ask for the right to CHANGE
+            // a rate when the right to READ one is what they need.
+            //
+            // 🔴 AND THE TWO FINANCE CODES JOINED THE LIST under decision 192/7 (closure B item
+            // 39). The refusal lists every code the ROUTE accepts, or it sends a reader to ask
+            // for a code they do not need — which is the same defect one direction over.
             permissionRefusalAnyOf(t, 'crateRefusalAct', [
               'commission-rate.read',
               'commission-rate.manage',
+              'commission.calculate',
+              'commission.reconcile',
             ])
           : actionErrorText(err, t, 'crateLoadError'),
       );
@@ -272,9 +279,9 @@ export default function CommissionRatesPage() {
                     <Td numeric>
                       {pct(r.vatRatePercent)}
                     </Td>
-                    <Td>{r.effectiveFrom.slice(0, 10)}</Td>
+                    <Td>{formatDate(r.effectiveFrom, language)}</Td>
                     <Td>
-                      {r.effectiveTo ? r.effectiveTo.slice(0, 10) : '—'}
+                      {r.effectiveTo ? formatDate(r.effectiveTo, language) : '—'}
                     </Td>
                     <Td>
                       {/* DECISION 157 table ب row ٢-١٣. */}

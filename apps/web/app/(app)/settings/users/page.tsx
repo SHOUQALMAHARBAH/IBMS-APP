@@ -40,6 +40,7 @@ import {
   namedFailures,
 } from '../../../../lib/load-independently';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
+import { orgUnitDisplayName } from '../../../../lib/i18n/names';
 
 /** The keys `ENUM_LABEL.RoleName` actually has — the eleven seeded names. A role
  *  an office defines is deliberately NOT one of these. */
@@ -340,7 +341,7 @@ export default function UserAdminPage() {
               <option value="">{t('usrSelect')}</option>
               {departments.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {isArabic ? (d.nameAr ?? d.name) : d.name}
+                  {orgUnitDisplayName(d, language) ?? t('commonNameNotResolved')}
                 </option>
               ))}
             </select>
@@ -371,7 +372,7 @@ export default function UserAdminPage() {
               <option value="">{t('usrSelect2')}</option>
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
-                  {isArabic ? (b.nameAr ?? b.name) : b.name}
+                  {orgUnitDisplayName(b, language) ?? t('commonNameNotResolved')}
                 </option>
               ))}
             </select>

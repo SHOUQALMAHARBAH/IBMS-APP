@@ -137,6 +137,13 @@ export const DASHBOARDS = {
     spLoadError: 'تعذّر تحميل أداء المبيعات — حاول مرة أخرى.',
     spTargetRevised: 'جرى تعديل الحصة المستهدفة.',
     spTargetSet: 'جرى تحديد الحصة المستهدفة.',
+    /* 🔴 CLOSURE B ITEM 31 — the submit button read «Revise» / «Set target» in English.
+       ⚠️ DERIVED FROM THE TWO SENTENCES DIRECTLY ABOVE rather than composed freely: each
+       button takes its own confirmation's verbal noun and object, so the control and the
+       message it produces cannot describe the act with different words. Engineer-written per
+       decision 180 ruling 1, registered in `docs/arabic-written-by-engineer.md`. */
+    spReviseTarget: 'تعديل الحصة المستهدفة',
+    spSetTarget: 'تحديد الحصة المستهدفة',
     spSaveTargetError: 'تعذّر حفظ الحصة المستهدفة.',
     spReviseButton: 'تعديل الحصة',
     spSetButton: 'تحديد الحصة',
@@ -484,6 +491,8 @@ export const DASHBOARDS = {
     spLoadError: 'Could not load sales performance — try again.',
     spTargetRevised: 'Target revised.',
     spTargetSet: 'Target set.',
+    spReviseTarget: 'Revise the target',
+    spSetTarget: 'Set the target',
     spSaveTargetError: 'Could not save the target.',
     spReviseButton: 'Revise target',
     spSetButton: 'Set target',

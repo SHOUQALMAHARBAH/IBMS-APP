@@ -27,10 +27,32 @@ import { emptyStringToUndefined } from '../../../common/dto.util';
  * alone, deliberately, for this case.
  */
 export class CreateOrgUnitDto {
+  /**
+   * 🔴 OWNER DECISION 151/3 (closure B item 12) — OPTIONAL, AND THE ARABIC BELOW IS NOT.
+   *
+   * «القسم وفرع المكتب: العربي إجباري والإنجليزي اختياري.» This was `@IsString()` and required,
+   * so the two halves of her sentence were INVERTED at the only point where a person types: the
+   * Arabic name became mandatory on 2026-10-28 (the paragraph above) and the English one stayed
+   * mandatory beside it, which made BOTH mandatory and neither optional.
+   *
+   * `Branch.name` and `Department.name` lost NOT NULL in `20270104100000` so this can be absent
+   * rather than a blank string — a widening, proven in that migration's own DO block. ⛔ And
+   * nothing substitutes for it: an office with no English word for a branch has none, and copying
+   * the Arabic across would put Arabic text in the column every English screen renders as the
+   * English name.
+   */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
   @IsString()
   @Length(1, 100)
-  name!: string;
+  name?: string;
 
+  /**
+   * REQUIRED — see the paragraph at the head of this class for the 2026-10-28 decision and the
+   * measurement behind it. This is «العربي إجباري», and it is enforced HERE rather than by a NOT
+   * NULL on the column: existing rows with no Arabic name are repaired through the rename control,
+   * which a narrowed column would have made unrunnable.
+   */
   @IsString()
   @Length(1, 100)
   nameAr!: string;

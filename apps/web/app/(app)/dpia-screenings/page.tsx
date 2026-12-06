@@ -27,6 +27,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
@@ -61,7 +62,7 @@ const QUESTIONS: {
 export default function DpiaScreeningsPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const canManage = hasAnyPermission(user, ROLES);
 
   const [rows, setRows] = useState<DpiaScreening[] | null>(null);
@@ -184,7 +185,7 @@ export default function DpiaScreeningsPage() {
                   <Tr key={r.id}>
                     <Td>{r.subjectDescription}</Td>
                     <Td>{t(ENUM_LABEL.DpiaOutcome[r.outcome])}</Td>
-                    <Td>{r.dpoReviewDueAt ? r.dpoReviewDueAt.slice(0, 10) : '—'}</Td>
+                    <Td>{r.dpoReviewDueAt ? formatDate(r.dpoReviewDueAt, language) : '—'}</Td>
                     <Td>
                       {!canManage ? (
                         '—'

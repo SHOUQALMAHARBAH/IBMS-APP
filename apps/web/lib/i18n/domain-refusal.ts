@@ -93,6 +93,17 @@ export const DOMAIN_REFUSAL_CODES = [
   'LEGAL_VALUE_CODE_IS_NOT_THE_INSTRUMENT_S',
   'LEGAL_VALUE_IS_NOT_CORRECTABLE',
   'LEGAL_VALUE_CORRECTION_CHANGES_NOTHING',
+
+  // -- message 67-B section 3: the licence gate (owner decision 126 criterion 4) -----------
+  'LICENCE_BLOCKED_IN_THIS_INSURANCE_BRANCH',
+  'LICENCE_INSURANCE_BRANCH_UNRESOLVED',
+  'LICENCE_NOT_IN_FORCE',
+  'LICENCE_SUSPENDED_OR_CANCELLED_BY_CBJ',
+  'LICENCE_RENEWAL_AWAITING_DECLARATION',
+  // OWNER DECISION 144 RULING 11 — provisioning needs a department and a branch, and the
+  // PROVIDER's own account does not (closure B item 12, message 67-D).
+  'PROVISION_NEEDS_A_DEPARTMENT',
+  'PROVISION_NEEDS_A_BRANCH',
   /*
    * 🔴 OWNER DECISION 189 — the office has published no consent text, so no consent is recorded.
    *
@@ -205,6 +216,30 @@ export const DOMAIN_REFUSAL_SENTENCE: Record<DomainRefusalCode, TranslationKey> 
     LEGAL_VALUE_CODE_IS_NOT_THE_INSTRUMENT_S: 'drLegalValueNotInstrumentOwned',
     LEGAL_VALUE_IS_NOT_CORRECTABLE: 'drLegalValueNotCorrectable',
     LEGAL_VALUE_CORRECTION_CHANGES_NOTHING: 'drLegalValueCorrectionNoChange',
+
+    /*
+     * -- message 67-B section 3: the licence gate ---------------------------------------------
+     *
+     * 🔴 THESE FIVE RESCUE A REFUSAL THAT HAD STOPPED SPEAKING. The gate has refused an
+     * unlicensed act since art. 21/b/5's table landed, and its own comment said English was
+     * acceptable because «every screen that attempts an issuance renders `err.message` RAW».
+     * That was true then; message 62 made it false, and nothing failed — so a broker stopped by
+     * the CBJ has been reading «تعذّر إنشاء الطلب» ever since.
+     *
+     * ⚠️ AND IT HAD COST HER A RATIFIED SENTENCE: decision 136(ب)'s own Arabic was served as the
+     * api's `message` precisely so it would reach the reader, and the same change stopped it
+     * reaching anybody. `drLicenceRenewalAwaitingDeclaration` is that sentence, SLICED from the
+     * api's own constant at test time, and it is declared in `RATIFIED_REFUSAL_SENTENCES` below
+     * so the engineer's register cannot claim it.
+     */
+    LICENCE_BLOCKED_IN_THIS_INSURANCE_BRANCH: 'drLicenceBlockedInBranch',
+    LICENCE_INSURANCE_BRANCH_UNRESOLVED: 'drLicenceBranchUnresolved',
+    LICENCE_NOT_IN_FORCE: 'drLicenceNotInForce',
+    LICENCE_SUSPENDED_OR_CANCELLED_BY_CBJ: 'drLicenceSuspendedByCbj',
+    LICENCE_RENEWAL_AWAITING_DECLARATION:
+      'drLicenceRenewalAwaitingDeclaration',
+    PROVISION_NEEDS_A_DEPARTMENT: 'drProvisionNeedsDepartment',
+    PROVISION_NEEDS_A_BRANCH: 'drProvisionNeedsBranch',
   };
 
 /**
@@ -234,6 +269,16 @@ export const RATIFIED_REFUSAL_SENTENCES: readonly DomainRefusalCode[] = [
    * silently claimed a ratified sentence would be useless for the one thing ruling 4 built it for.
    */
   'CONSENT_TEXT_NOT_PUBLISHED',
+  /*
+   * decision 136(ب) — «الترخيص قيدَ التجديد، ولم يُسجَّل الإقرار بعد. راجع مسؤول النظام في مكتبك.»
+   *
+   * ⚠️ Three of its spans already shipped before she ratified it («قيدَ التجديد» from
+   * `rcStandingRenewalPending`, «راجع مسؤول النظام في مكتبك.» from the no-screen-assigned line),
+   * and `license-renewal.spec.ts` re-slices the whole sentence from her paper. ⛔ The web copy is
+   * sliced from the api's own constant by `licence-refusal-code.test.ts` rather than retyped, so
+   * there is no second home for her words that could drift.
+   */
+  'LICENCE_RENEWAL_AWAITING_DECLARATION',
 ];
 
 /** Is this a code the api declares? A type predicate, so the map cannot be indexed without it. */

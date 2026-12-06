@@ -14,6 +14,7 @@ import {
   OnboardingIncompleteException,
 } from '../auth.exceptions';
 import type { AuthenticatedUser } from '../auth.types';
+import { mfaIsActuallyEnabled } from '../mfa-readiness';
 
 /**
  * Part 10.1 — "MFA enrollment/verification per user, mandatory for
@@ -67,11 +68,15 @@ export class MfaRequiredGuard implements CanActivate {
     //
     // An INACTIVE credential (created by `enroll`, never confirmed by `verify`) deliberately does
     // not count: it has never proven the user holds the secret.
-    if (!user?.mfaEnabled) {
-      throw new MfaRequiredException();
-    }
-    const active = await this.mfaCredentials.findActiveByUser(user.id);
-    if (active.length === 0) {
+    // ONE PREDICATE, four sides — `mfa-readiness.ts`. This guard and `login` have asked the same
+    // question since the flag-without-credential state was found; closure B item 18 brought
+    // `me()` and `stepUp` in line, and the rule now has a single home rather than four spellings.
+    // The flag is still read FIRST so a cleared flag costs no query, which is what the two-step
+    // shape here was always for.
+    const active = user?.mfaEnabled
+      ? await this.mfaCredentials.findActiveByUser(user.id)
+      : [];
+    if (!mfaIsActuallyEnabled(user?.mfaEnabled ?? false, active.length)) {
       throw new MfaRequiredException();
     }
     return true;

@@ -118,7 +118,12 @@ test("four-state screenshots: /customers (item #6 search, item #3 bidi)", async 
     route.fulfill({ status: 200, json: paged([]) }),
   );
   await page.goto(page.url());
-  await expect(page.getByText("لا يوجد عملاء بعد.")).toBeVisible();
+  /* 🔴 CLOSURE B ITEM 19 — THIS RAN AS A SALES_RELATIONSHIP_OFFICER, so the mine-scoped
+     sentence is the correct one here: without `customer.all-owners.read` the api forces the
+     owner filter to the caller, and «لا يوجد عملاء بعد.» was a claim about the OFFICE.
+     ⚠️ FOUND BY CI STEP 26, not here — my full local Playwright run predates the item-19 change,
+     and a label change reaches fixtures in files named after something else. Recorded again. */
+  await expect(page.getByText("لا يوجد عملاء مسندون إليك")).toBeVisible();
   await capture(page, "customers", "empty");
   await page.unroute("http://localhost:4000/customers");
 

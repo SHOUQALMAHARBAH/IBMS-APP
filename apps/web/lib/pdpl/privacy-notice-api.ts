@@ -14,9 +14,25 @@ export const PRIVACY_NOTICE_TOUCHPOINTS = [
   'renewal_cross_sell',
 ] as const;
 
+/**
+ * 🔴 OWNER DECISION 191 — closure B item 13: `lead_capture` was printed AS STORED.
+ *
+ * `/privacy-notices` rendered `<Td>{n.touchpoint}</Td>` in its table, so the column showed
+ * `lead_capture` — while the `<select>` SEVENTY LINES ABOVE IT on the same screen rendered
+ * `t(ENUM_LABEL.PrivacyNoticeTouchpoint[opt])` and showed the Arabic. One screen, one vocabulary,
+ * two answers: you pick «التقاط عميل محتمل» and the row you created is labelled `lead_capture`.
+ *
+ * The words were never missing — all seven ship. What was missing is a TYPE: this field was
+ * `string`, and a `string` cannot index a total label map, so the compiler had no opinion.
+ * Narrowed to the union `PRIVACY_NOTICE_TOUCHPOINTS` already declares `as const`, which is the
+ * same repair item 22 needed for `organizationStatus` and the same reason.
+ */
+export type PrivacyNoticeTouchpoint =
+  (typeof PRIVACY_NOTICE_TOUCHPOINTS)[number];
+
 export interface PrivacyNotice {
   id: string;
-  touchpoint: string;
+  touchpoint: PrivacyNoticeTouchpoint;
   versionNumber: number;
   textAr: string;
   textEn: string;

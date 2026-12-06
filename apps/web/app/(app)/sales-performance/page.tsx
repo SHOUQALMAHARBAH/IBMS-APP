@@ -24,6 +24,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { formatDate } from '../../../lib/i18n/format';
 
 const statRow: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', margin: '1rem 0' };
 const formStyle: CSSProperties = { margin: '1rem 0', display: 'grid', gap: 'var(--space-2)', maxWidth: '26rem' };
@@ -49,7 +50,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
 }
 
 export default function SalesPerformancePage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const isManager = hasPermission(user, 'sales-target.manage');
@@ -211,8 +212,10 @@ export default function SalesPerformancePage() {
             <p style={{ opacity: 0.7, fontSize: '0.85rem' }}>
               {t('spPeriodRange', {
                 label: performance.target.periodLabel,
-                from: performance.target.periodStart.slice(0, 10),
-                to: performance.target.periodEnd.slice(0, 10),
+                // CLOSURE B ITEM 14 — these two reached a reader inside «{from} — {to}»,
+                // so the period a target is measured over printed in the ISO shape.
+                from: formatDate(performance.target.periodStart, language),
+                to: formatDate(performance.target.periodEnd, language),
               })}
             </p>
           ) : (
@@ -263,7 +266,12 @@ export default function SalesPerformancePage() {
                 />
               </label>
               <button type="submit">
-                {performance.target ? 'Revise' : 'Set target'}
+                {/* CLOSURE B ITEM 31 — English on an Arabic screen. The two words are
+                    DERIVED from her own shipped sentences rather than composed freely:
+                    `spTargetRevised` is «جرى تعديل الحصة المستهدفة.» and `spTargetSet` is
+                    «جرى تحديد الحصة المستهدفة.», so the button takes each one's verbal
+                    noun and its object. Registered per decision 180 ruling 4. */}
+                {performance.target ? t('spReviseTarget') : t('spSetTarget')}
               </button>
               {targetError ? (
                 <ErrorState title={targetError} />

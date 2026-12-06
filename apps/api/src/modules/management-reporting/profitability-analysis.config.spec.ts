@@ -41,6 +41,16 @@ describe('buildProfitabilityAnalysis', () => {
     expect(result.byLine).toEqual([
       {
         key: 'Motor',
+        /* 🔴 CLOSURE B ITEMS 9 AND 28 — AND THIS IS THE NON-VACUOUS HALF.
+           The fixture's `policy()` helper DOES carry `insuranceLineAr`, so this asserts the
+           Arabic name really travels from the line FK through `unanimousGroupName` into the
+           row the screen renders — not merely that the field exists. ⚠️ A first version of
+           this line expected `null` and the suite refuted it, which is the better outcome:
+           had the plumbing been broken, `null` would have passed and the screen would have
+           gone on showing «Motor» to an Arabic reader.
+           ⛔ The service spec asserts the OTHER direction — a row with no catalogue name is
+           `null` and the stored English is shown — so both branches are pinned. */
+        keyAr: 'تأمين المركبات',
         commissionIncomeJod: '1500.000',
         costToServeJod: '400.000',
         netProfitabilityJod: '1100.000',

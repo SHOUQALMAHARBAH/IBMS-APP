@@ -39,6 +39,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -56,7 +57,7 @@ const labelStyle: CSSProperties = { display: 'flex', flexDirection: 'column', ga
 export default function OperationalPiRiskPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const canManageRiskRegister = hasAnyPermission(user, RISK_REGISTER_ROLE);
   const canManagePiPolicy = hasAnyPermission(user, PI_POLICY_ROLE);
 
@@ -364,7 +365,7 @@ export default function OperationalPiRiskPage() {
                   <bdi>{p.insurerName}</bdi>
                 </Td>
                 <Td>{p.coverageLimit}</Td>
-                <Td>{p.expiresAt.slice(0, 10)}</Td>
+                <Td>{formatDate(p.expiresAt, language)}</Td>
                 <Td>{p.claimsHistorySummary ?? '—'}</Td>
                 <Td>
                   {/* OWNER DECISION 55's WORDING TRAP, and it must not be 'improved' away: a PI record

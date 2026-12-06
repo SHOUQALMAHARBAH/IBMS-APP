@@ -10,7 +10,7 @@ import { emptyStringToUndefined, trimIfString } from '../../../common/dto.util';
 
 /**
  * Process 35 — `POST /commission/agreements` (`commission-rate.manage` /
- * Compliance, Manager). Opens a governed commission-rate window for an
+ * Manager alone since decision 167/7). Opens a governed commission-rate window for an
  * (insurer, line); a still-open window for the same pair is superseded (its
  * `effectiveTo` stamped) at this window's `effectiveFrom`.
  */

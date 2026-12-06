@@ -71,8 +71,15 @@ const BLANK = '.'.repeat(64);
  *
  * A module missing here falls back to its slug rather than throwing: a new module should show up in
  * her file in English rather than making the generator refuse to run.
+ *
+ * ⚠️ AND THAT FALLBACK IS WHY THIS MAP NEEDS A TEST RATHER THAN A GUARD INSIDE THE GENERATOR.
+ * Its whole purpose is NOT to fail, so a wrong key is silent: two headings printed Latin for as
+ * long as they existed. `permission-descriptions.test.ts` measures this map against the catalogue
+ * in BOTH directions — a slug with no heading, and a heading keyed on no slug — which is the only
+ * thing that can see either. ⛔ Do not move that check in here: refusing to generate her document
+ * over a missing heading is the worse failure, which is what the fallback is for.
  */
-const MODULE_AR: Record<string, string> = {
+export const MODULE_AR: Record<string, string> = {
   admin: 'الإدارة والنظام',
   claims: 'المطالبات',
   'commercial-front-office': 'المكتب الأمامي التجاري',
@@ -81,8 +88,36 @@ const MODULE_AR: Record<string, string> = {
   'customer-service': 'خدمة العملاء',
   finance: 'المالية',
   'insurance-operations': 'العمليات التأمينية',
-  management: 'التقارير الإدارية',
+  /*
+   * 🔴 THE KEY IS `management-reporting`, AND IT READ `management` UNTIL 2026-12-05.
+   *
+   * `Permission.module` stores `management-reporting`, so this entry matched NOTHING and the
+   * slug fallback printed «MODULE: management-reporting — management-reporting» over THIRTEEN
+   * codes in the document she reads — the largest Latin block in it. The Arabic was never
+   * missing: it is the Role screen's own `roleModuleReporting`, keyed wrong by one word.
+   *
+   * Nothing could fail: the fallback is deliberately mild so a new module cannot stop the
+   * generator, and a map key that matches no slug is simply never read. `permission-descriptions
+   * .test.ts` now measures the map against the catalogue in BOTH directions, which is the only
+   * thing that can catch either half.
+   */
+  'management-reporting': 'التقارير الإدارية',
   pdpl: 'حماية البيانات',
+  /*
+   * ⚠️ THE THIRTEENTH MODULE, AND THE FALLBACK BELOW IS WHY IT WAS MISSED.
+   *
+   * `provider` holds the two PLATFORM-scoped codes (`provider.legal-value.declare`,
+   * `provider.organization.deactivate`). It is the one module that NEVER renders on the office Role
+   * screen — the matrix refuses a PLATFORM code there — so the Role screen's own dictionary has no
+   * heading for it and the slug fallback above printed «MODULE: provider — provider» in the document
+   * SHE READS, which is decision 160 ruling 2's defect (Latin where Arabic belongs) arriving through
+   * a deliberately mild fallback. The fallback is kept: refusing to generate would be worse.
+   *
+   * Engineer Arabic under decision 191, DERIVED rather than invented — «مشغّل المنصّة» is the
+   * shipped term, in `errors.ts` twice and `company.ts` once. Registered in
+   * `docs/arabic-written-by-engineer.md`.
+   */
+  provider: 'مشغّل المنصّة',
   sla: 'مستويات الخدمة',
   'supporting-operations': 'العمليات المساندة',
 };

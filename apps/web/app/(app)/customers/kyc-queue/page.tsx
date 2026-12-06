@@ -9,6 +9,8 @@ import {
   type KycQueueRecord,
   type KycRecord,
 } from '../../../../lib/kyc/kyc-api';
+import { KYC_NEEDS_WORK } from '../../../../lib/kyc/kyc-status-labels';
+import { kycNeedsWorkFilterStyle } from '../../../../components/customer/customer.styles';
 import { ApiError } from '../../../../lib/auth/api-client';
 import {
   ErrorState,
@@ -36,6 +38,20 @@ export default function KycQueuePage() {
 
   const [items, setItems] = useState<KycQueueRecord[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  /*
+   * 🔴 CLOSURE B ITEM 20 (decision 191) — «قائمة «اعرف عميلك» بفلتر «بدها شغل»».
+   *
+   * ⚠️ FILTERED ON THE CLIENT, DELIBERATELY. `GET /kyc-records` takes ONE `status`
+   * (`ListKycRecordsQueryDto`), and «بدها شغل» is SIX of the eight stages — so the query string
+   * cannot express it, and this list is unpaginated (a bare `KycQueueRecord[]`, no envelope), so
+   * every row is already here. Filtering what is already loaded needs no api change and no second
+   * request.
+   *
+   * ⛔ AND THE DEFAULT IS «الكل», NOT «بدها شغل». Arriving at a filtered list would silently hide
+   * approved and rejected files from a reader who did not choose that — 67-B item 19's lesson
+   * about a default that makes a claim nobody made.
+   */
+  const [onlyNeedsWork, setOnlyNeedsWork] = useState(false);
 
   const loadQueue = useCallback(async () => {
     try {
@@ -108,7 +124,27 @@ export default function KycQueuePage() {
         <ErrorState title={loadError} data-kyc-load-error="" />
       ) : null}
       {items !== null && !loadError ? (
-        <KycQueue items={items} onItemChanged={handleItemChanged} />
+        <>
+          {/* ITEM 20 — the filter. A checkbox rather than a two-option `<select>`: it is one
+              question with a yes/no answer, and a select arrives showing a value nobody chose. */}
+          <label style={kycNeedsWorkFilterStyle}>
+            <input
+              type="checkbox"
+              checked={onlyNeedsWork}
+              onChange={(event) => setOnlyNeedsWork(event.target.checked)}
+              data-kyc-needs-work-filter=""
+            />
+            {t('kycQueueOnlyNeedsWork')}
+          </label>
+          <KycQueue
+            items={
+              onlyNeedsWork
+                ? items.filter((item) => KYC_NEEDS_WORK.includes(item.status))
+                : items
+            }
+            onItemChanged={handleItemChanged}
+          />
+        </>
       ) : null}
     </main>
   );

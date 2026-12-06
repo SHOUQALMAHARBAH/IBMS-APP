@@ -28,6 +28,7 @@ import {
   type RoleSecurityAttributes,
 } from '../auth.types';
 import { TrustedDeviceService } from './trusted-device.service';
+import { mfaEnrolmentIsOwed, mfaIsActuallyEnabled } from '../mfa-readiness';
 import { PasswordHistoryRepository } from '../../../repositories/password-history.repository';
 import type { SignupDto } from '../dto/signup.dto';
 import type { LoginDto } from '../dto/login.dto';
@@ -267,7 +268,7 @@ export class AuthService {
       ? await this.mfaCredentials.findActiveByUser(user.id)
       : [];
 
-    if (user.mfaEnabled && activeCredentials.length === 0) {
+    if (mfaEnrolmentIsOwed(user.mfaEnabled, activeCredentials.length)) {
       await this.audit.record({
         userId: user.id,
         action: 'LOGIN',
@@ -278,7 +279,7 @@ export class AuthService {
       return this.issueSession(user, meta);
     }
 
-    if (user.mfaEnabled) {
+    if (mfaIsActuallyEnabled(user.mfaEnabled, activeCredentials.length)) {
       const security = roleSecurityAttributes(
         await this.users.getRoleRefs(user.id),
       );
@@ -806,13 +807,27 @@ export class AuthService {
     ) {
       throw new UnauthorizedException('Invalid password');
     }
-    if (user.mfaEnabled) {
+    /*
+     * 🔴 CLOSURE B ITEM 18 — THE CREDENTIAL IS READ BEFORE THE CODE IS DEMANDED, and it used to
+     * be the other way round.
+     *
+     * This keyed on `user.mfaEnabled` alone, so a flag-without-credential account was asked for a
+     * six digit code and then told «Invalid authentication code» for every one of them — the
+     * credential read two lines down could not succeed. That is the recorded complaint «I entered
+     * the correct code and it says the code is wrong», and the idle-lock overlay is a MODAL: there
+     * is no way past it, so the account was locked out of a session it already held.
+     *
+     * ⛔ ACCEPTING THE PASSWORD ALONE IN THAT STATE GRANTS NOTHING NEW. `login` already issues a
+     * session to this account on the password alone, by design, so the person can enrol; and
+     * `MfaRequiredGuard` still refuses every route but enrolment. See `mfa-readiness.ts`.
+     */
+    const credential = await this.mfaCredentials.findActiveByUserAndType(
+      userId,
+      'TOTP',
+    );
+    if (mfaIsActuallyEnabled(user.mfaEnabled, credential ? 1 : 0)) {
       if (!dto.code)
         throw new UnauthorizedException('Authentication code required');
-      const credential = await this.mfaCredentials.findActiveByUserAndType(
-        userId,
-        'TOTP',
-      );
       if (
         !credential?.secretEnc ||
         !this.mfa.verifyCode(dto.code, credential.secretEnc)
@@ -877,7 +892,24 @@ export class AuthService {
        */
       roleNames: roleRefs.map((r) => ({ ar: r.nameAr, en: r.nameEn })),
       permissions,
-      mfaEnabled: user.mfaEnabled,
+      /*
+       * 🔴 CLOSURE B ITEM 18 — THE FLAG AND THE FACT, AND THIS FIELD ANSWERED THE FLAG.
+       *
+       * `login` and `MfaRequiredGuard` both ask «is the flag set AND is there an active
+       * credential», and the paragraph in `login` says why in as many words. This returned
+       * `user.mfaEnabled` RAW, so for a flag-without-credential account `/settings/security`
+       * printed «الحالة: مُفعَّلة» while every other screen was refused, the shell's enrolment
+       * banner was suppressed, and that screen's own enrolment block — `mfaEnabled ? null : …` —
+       * rendered nothing. The status contradicted the refusal and there was no control to fix it.
+       *
+       * ⚠️ IT COSTS ONE QUERY on a path that already makes several, which is the same trade the
+       * `office` read above states. The alternative is a SECOND field beside this one, and two
+       * flags about one fact are two flags that can disagree.
+       */
+      mfaEnabled: mfaIsActuallyEnabled(
+        user.mfaEnabled,
+        (await this.mfaCredentials.findActiveByUser(user.id)).length,
+      ),
       mfaPolicySatisfied: this.mfaPolicySatisfied(
         user,
         roleSecurityAttributes(roleRefs),
@@ -1064,6 +1096,20 @@ export class AuthService {
         email: user.email,
         fullName: user.fullName,
         roles,
+        /*
+         * ⚠️ THE RAW FLAG HERE, AND DELIBERATELY — unlike `me()`, which closure B item 18 moved
+         * to the FACT (`mfa-readiness.ts`).
+         *
+         * MEASURED before leaving it: `auth-context.tsx` populates the shell's user from
+         * `fetchMe()` ALONE, so nothing on any screen renders this copy — the login response's
+         * `user` is read by `tsc` and by api tests and by no reader. Asking the credential
+         * question here would add a query to `login` AND to every token refresh, which is the
+         * hottest path in the api, to correct a field no screen shows.
+         *
+         * ⛔ So this is not a second answer to `me()`'s question; it is the stored flag, and the
+         * one place that question is asked for a reader is `me()`. If a screen is ever wired to
+         * this payload, it must come through `mfaIsActuallyEnabled` like the other four sides.
+         */
         mfaEnabled: user.mfaEnabled,
         mfaPolicySatisfied: this.mfaPolicySatisfied(
           user,

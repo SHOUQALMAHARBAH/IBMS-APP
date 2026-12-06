@@ -173,7 +173,19 @@ export default function CustomersPage() {
       {customers !== null && !loadError ? (
         customers.length === 0 ? (
           <p style={{ color: 'var(--ink-secondary)', marginTop: '1rem' }}>
-            {searchTerm ? t('customersNoneMatch') : t('customersNoneYet')}
+            {/* 🔴 CLOSURE B ITEM 19 — THREE EMPTY STATES, BECAUSE THERE ARE THREE TRUE
+                THINGS TO SAY. A search that matched nothing is its own case; and of the two
+                remaining, which is true depends on WHAT THE READER WAS SHOWN. Without
+                `customer.all-owners.read` the api forces the owner filter to the caller's own
+                id (see the note above), so «no customers yet» is a statement about the office
+                made to somebody who only ever saw their own slice of it.
+                ⛔ `canFilterByOwner` is REUSED rather than a second read of the same code:
+                one answer to «is this reader scoped to themselves» cannot drift from itself. */}
+            {searchTerm
+              ? t('customersNoneMatch')
+              : canFilterByOwner
+                ? t('customersNoneYet')
+                : t('customersNoneAssignedToYou')}
           </p>
         ) : (
           <div style={listGridStyle}>
@@ -223,28 +235,52 @@ export default function CustomersPage() {
                   {card}
                 </button>
               ) : (
+                /*
+                 * 🔴 CLOSURE B ITEM 39 — THE REFUSAL LEFT THE CARD, AND IT USED TO BE ON EVERY
+                 * ONE OF THEM.
+                 *
+                 * The sentence below this grid is the same sentence; what changed is that it is
+                 * said ONCE. Her item reads «كل بطاقة عميل تحمل جملة رفض» — "every customer card
+                 * carries a refusal sentence" — and a page of 25 customers printed one identical
+                 * refusal 25 times, which is decision 153 ruling 1's defect (a thing said twice)
+                 * at twenty-five.
+                 *
+                 * ⚠️ AND IT ARRIVED AS THE FIX FOR HER SECOND WALK, which reported a card that
+                 * looks clickable and refuses to open. That report was right and so is this one:
+                 * the reader still has to be told, and the answer was WHERE rather than WHETHER.
+                 *
+                 * ⛔ THE CONTROL IS STILL WITHHELD. The card is a plain div and not a pressable
+                 * control — spelled in words because `check:raw-controls` counts the token and
+                 * read this very sentence as a fourth raw control on the screen,
+                 * which is the frontend directive's rule and the whole point of the
+                 * `customer.read` / `customer.360-view.read` split.
+                 */
                 <div key={customer.id} style={{ ...cardStyle, textAlign: 'start', width: '100%' }}>
                   {card}
-                  {/*
-                    AND IT SAYS WHY, rather than being a card that quietly does nothing.
-
-                    The comment above explains that withholding the control is correct; what it
-                    did not do was tell the reader. The owner's second walk reported a row that
-                    looks exactly like the clickable one and refuses to open — which reads as a
-                    broken screen, not as a permission.
-
-                    ⛔ NO NEW SENTENCE IS WRITTEN. `permissionRefusal` is the one place a refusal
-                    is worded, and `customerCrmRefusalAct` + `customer.360-view.read` is the pair
-                    `/customers/[id]` already ships for this very code.
-                  */}
-                  <p style={cardMetaStyle} data-permission-refusal>
-                    {permissionRefusal(t, 'customerCrmRefusalAct', 'customer.360-view.read')}
-                  </p>
                 </div>
               );
             })}
           </div>
         )
+      ) : null}
+      {/*
+        ONCE FOR THE LIST — closure B item 39.
+
+        ⛔ NO NEW SENTENCE IS WRITTEN. `permissionRefusal` is the one place a refusal is worded,
+        and `customerCrmRefusalAct` + `customer.360-view.read` is the pair `/customers/[id]`
+        already ships for this very code; this is the same call that used to sit inside each card.
+
+        ⚠️ IT IS GATED ON THERE BEING A LIST TO EXPLAIN. With no rows the three empty states above
+        are the true thing to say, and a refusal under «لا يوجد عملاء» would tell a reader they
+        cannot open records that are not there.
+      */}
+      {/* NULLISH, not `customers.length`: the list is `Customer[] | null` and null is the
+          pre-load state, which is the `=== null` defect this repository has paid for four
+          times — a load error would otherwise throw here and unmount the whole screen. */}
+      {!canOpenProfile && (customers?.length ?? 0) > 0 ? (
+        <p style={cardMetaStyle} data-permission-refusal>
+          {permissionRefusal(t, 'customerCrmRefusalAct', 'customer.360-view.read')}
+        </p>
       ) : null}
       {/* Below the list, and it hides itself when everything fits on one
           page — see the component. The search term travels with the page so

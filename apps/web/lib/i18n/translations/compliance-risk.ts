@@ -145,7 +145,48 @@ export const COMPLIANCE_RISK = {
     providerOfficesEmpty:
       'لا تُرجِع المنصّة أي مكتب، وهذه ليست نتيجة طبيعية — راجع الاتصال بقاعدة البيانات قبل الاعتماد على هذه الشاشة.',
     providerOfficesColOffice: 'المكتب',
+    /*
+     * 🔴 OWNER DECISION 191 — CLOSURE B ITEM 22: «لا شاشة تسرد شركات التأمين المسجّلة».
+     *
+     * ⚠️ MEASURED, AND THE ROW IS HALF RIGHT IN A WAY THAT MATTERS. `/provider-offices` DOES
+     * contain the registered insurance companies — it branches on `organizationType` and renders
+     * `providerOfficesLicenceNotApplicable` for them, deliberately, so a company is not reported
+     * as being in regulatory default. What was missing is any way to TELL: the table had no type
+     * column, so a company was distinguishable only by the dashes in four licence cells.
+     *
+     * ⟶ So the companies are listed and were unfindable, which is why her row reads as it does.
+     *
+     * ⛔ NEITHER WORD IS WRITTEN. «مكتب وساطة» is a run out of this screen's OWN
+     * `providerOfficesLicenceNotApplicable` («لا ينطبق — ليست مكتب وساطة»), and «شركة تأمين» is
+     * `vendTypeInsurer`'s whole value. `provider-office-type-words.test.ts` slices both at test
+     * time, so neither can drift from its source.
+     *
+     * ⚠️ AND THE HEADING IS REPORTED, NOT REWRITTEN. `providerOfficesHeading` says «مكاتب الوساطة
+     * على المنصّة», which is false of the company rows — but renaming a screen is a decision about
+     * what the screen IS, and her row asks for the companies to be findable rather than for the
+     * title to change. The column makes them findable; the heading is in the census.
+     */
+    providerOfficesColType: 'النوع',
+    providerOfficesTypeBrokerageOffice: 'مكتب وساطة',
+    providerOfficesTypeInsuranceCompany: 'شركة تأمين',
     providerOfficesColStatus: 'حالة المكتب',
+    /*
+     * 🔴 OWNER DECISION 191 — closure B items 13 and 22. The «حالة المكتب» cell printed the stored
+     * token (`ACTIVE`) at an Arabic reader; these three words are the engineer's, registered in
+     * `docs/arabic-written-by-engineer.md` §٧.
+     *
+     * ⚠️ NONE OF THEM IS «موقوف» BARE, AND THAT IS THE CONSTRAINT THAT CHOSE THEM. The SAME ROW
+     * carries «الموقف» (`providerOfficesColStanding`), whose SUSPENDED word already IS «موقوف» —
+     * about the LICENCE, by an act of the regulator. A bare «موقوف» here would put the same word
+     * twice on one row meaning two different things, and the one a reader would act on is the
+     * licence. So this column says WHAT is stopped: the office's sign-in.
+     *
+     * Each word is the meaning `schema.prisma`'s own `OrgStatus` comments give:
+     * SUSPENDED «blocks login, data retained», DEACTIVATED «Office has left the platform».
+     */
+    providerOfficesOrgStatusActive: 'يعمل',
+    providerOfficesOrgStatusSuspended: 'الدخول موقوف',
+    providerOfficesOrgStatusDeactivated: 'غادر المنصّة',
     providerOfficesColLicence: 'رقم الترخيص',
     providerOfficesColExpiry: 'تاريخ الانتهاء',
     providerOfficesColStanding: 'الموقف',
@@ -389,6 +430,37 @@ export const COMPLIANCE_RISK = {
      */
     rcRenewalAwaitingDeclaration:
       'الترخيص قيدَ التجديد، ولم يُسجَّل الإقرار بعد. راجع مسؤول النظام في مكتبك.',
+    /*
+     * 🔴 OWNER DECISION 191 — CLOSURE B ITEM 26 (decision 159): «حالتا الترخيص «بلا إثبات»
+     * و«انتهت بفعل» بلا جملة تقول للموظف ماذا يفعل».
+     *
+     * MEASURED: `/regulatory-compliance` special-cases `AWAITING_DECLARATION` and NOTHING ELSE, so
+     * two of the three barred states reached the screen with the standing shown and no sentence —
+     * the reader is told they may not practise and not what to do about it.
+     *
+     * ⛔ SPLIT BY WHAT THE READER MUST DO, NOT PARAMETRISED ON THE STATE. Message 67-B §3's own
+     * lesson: `domainRefusalParams` passes params through untouched, so a sentence built around a
+     * state token renders the token. These are two sentences because they ask for two different
+     * things — one is a document the office already owes, the other is a decision no screen in
+     * this product can undo.
+     *
+     * ⚠️ AND `ENDED_BY_ACT` CARRIES A `kind` (DEFICIENCY_NOTICE | RENEWAL_REFUSAL) AND STILL GETS
+     * ONE SENTENCE. What the reader must DO is identical either way, and the kind is already named
+     * in its own column by `rcActKind*` — a second telling would be decision 153 ruling 1's
+     * said-twice defect.
+     *
+     * ⚠️ AND THE KEY IS NOT CALLED `…EndedByAct`, WHICH IS A RECORDED TRAP RATHER THAN
+     * taste: `test/screen-copy.test.ts` reads a key ENDING IN `Act` as a permission-refusal
+     * ACT PHRASE — a fragment that must go through `permissionRefusal()` — and refuses it as
+     * rendered directly. It refused this one by name on the first run. `…ByRegulator` says
+     * the same thing and names WHO ended it, which the sentence is about.
+     *
+     * Both are the engineer's, registered in `docs/arabic-written-by-engineer.md` §٧.
+     */
+    rcRenewalNoProof:
+      'قُدّم طلب التجديد في موعده، ولم تُرفَق شهادة الترخيص الجديدة. والمنع قائم حتى تُدوَّن مدّة الترخيص الجديدة مع شهادتها.',
+    rcRenewalEndedByRegulator:
+      'انتهى الترخيص بقرارٍ من الجهة الرقابية، ولا يرفعه شيءٌ في هذا النظام. وإذا صدر ترخيصٌ جديد فدوِّن مدّته مع شهادتها.',
     rcStandingExpired:
       'منتهي',
     rcStandingSuspended:
@@ -421,6 +493,32 @@ export const COMPLIANCE_RISK = {
       'عُدَّ الترخيصُ ملغىً بحكمِ المادة 14/ج: مضى على الإيقافِ بناءً على طلبِ الوسيطِ أكثرُ من سنتين. لم يَصدُر بذلك قرارٌ من الجهةِ الرقابية، وهذا ما استنبطَه النظامُ من التواريخِ المسجّلة.',
     rcActionsHeading:
       'قراراتُ الجهةِ الرقابيةِ المدوَّنة',
+    /*
+     * 🔴 OWNER DECISION 191 — CLOSURE B ITEM 8: «وعنوان يفصل قسمَي شاشة الترخيص».
+     *
+     * MEASURED: under the one `rcLicenseHeading` h2, `rcActionsHeading` names the REGULATOR's
+     * recorded decisions — and the renewal-FILING form sits directly beneath it with no heading of
+     * its own. Two different subjects under one heading: what the Central Bank decided about this
+     * office, and what the office itself filed. A reader scrolling cannot tell where one ends.
+     *
+     * ⛔ NOT A NEW WORD, AND THE EXACT RELATIONSHIP IS STATED RATHER THAN CLAIMED LOOSELY.
+     * The phrase is her own shipped `rcRecordRenewalButton` («تسجيل تقديم طلب التجديد») with its
+     * leading verbal noun dropped — so the section and the control that acts on it cannot drift
+     * into two names for one thing. ⛔ It is NOT composed from two strings, which decision 125
+     * forbids; it is one run out of one string.
+     *
+     * ⚠️ IT IS NOT A BYTE-LEVEL SUBSTRING, AND SAYING SO WOULD HAVE BEEN FALSE. This heading
+     * carries the diacritics its sibling `rcActionsHeading` carries and her button does not, so
+     * the containment holds only once diacritics are removed from both. That is a PRESENTATION
+     * convention rather than a different word — and `closure-b-item-8.strings.test.ts` checks the
+     * relationship in exactly those terms, so the claim is verified rather than asserted.
+     *
+     * ⚠️ AND THE DECLARATION BLOCK ABOVE IS DELIBERATELY LEFT UNHEADED. Decision 163 put that one
+     * FIRST in its region precisely so the presenter's single act is not «مدفون بين خانات تدوين
+     * القرار», and it already carries its own sentence; a heading over it would be a change she did
+     * not ask for in a place she has ruled on. Her item names ONE heading.
+     */
+    rcRenewalFilingHeading: 'تقديمُ طلبِ التجديد',
     rcActionKind:
       'نوعُ القرار',
     rcActionKindSuspension:
@@ -594,6 +692,17 @@ export const COMPLIANCE_RISK = {
     incClassNotYetClassified: 'لم يُصنَّف بعد',
     incRoleDpo: 'مسؤول حماية البيانات',
     incRoleExec: 'الإدارة التنفيذية',
+    /* 🔴 CLOSURE B ITEM 6 — THE THREE REGULATOR NAMES, RATIFIED IN DECISION 144 §٦ AND
+       SLICED FROM IT at test time by `decision-144-regulators.strings.test.ts`.
+
+       ⚠️ HER PAPER NAMES WHERE EACH COMES FROM, and two of the three are not from a page
+       image in her folders: `CBJ` is sliced from what already ships here (`cbjApprovalHeading`
+       carries it), while `NCSC` and the Council are from their own official sites —
+       «والاسمان الأخيران من موقعين رسميين، لا من صورة صفحة في مجلدات الإدارة. صادقت عليهما
+       الإدارة وهي تعلم ذلك.» ⛔ So they are HERS and are not in the engineer register. */
+    incRegulatorCbj: 'البنك المركزي الأردني',
+    incRegulatorNcsc: 'المركز الوطني للأمن السيبراني',
+    incRegulatorDataProtectionCouncil: 'مجلس حماية البيانات الشخصية',
     incNotifyRoleAria: 'إشعار {role} بخصوص {id}',
     incRootCauseAria: 'تحليل السبب الجذري',
 
@@ -632,6 +741,40 @@ export const COMPLIANCE_RISK = {
     icDormantNote: '(مُراقَب ولم يُستعمَل بعد)',
     icColEntity: 'الكيان',
     icColPair: 'الثنائية',
+    /*
+     * 🔴 OWNER DECISION 191 — CLOSURE B ITEM 17: «شاشة الضوابط الداخلية بأسماء مفهومة».
+     *
+     * Seventeen pair labels. The «الثنائية» column printed the DATABASE COLUMN PAIR
+     * (`createdByUserId / approvedByUserId`) at a compliance officer and an external auditor, and
+     * `pairLabel`'s own interface comment says it exists to DISAMBIGUATE a second pair on one
+     * entity rather than to be read.
+     *
+     * Each label names what the TWO PEOPLE DID, maker then checker, in the order the two columns
+     * beside it are already in. All seventeen are the engineer's, registered with their reasons.
+     *
+     * ⚠️ The two `NeedsAssessment` rows MUST differ and do: «راجعه» against «اعتمده». They share
+     * a maker and the registry forbids treating them as interchangeable.
+     */
+    icPairKycRecord: 'من أنشأ الملف / من اعتمده',
+    icPairPolicyChecking: 'من أبرم الوثيقة / من دقّقها',
+    icPairRefund: 'من طلب الاسترداد / من اعتمده',
+    icPairDisposalBatch: 'من رشّح للإتلاف / من اعتمده من حماية البيانات',
+    icPairRetentionScheduleItem:
+      'من ضبط مدّة الاحتفاظ / من أكّدها من المستشار القانوني',
+    icPairDataSharingApproval: 'من طلب المشاركة / من اعتمدها',
+    icPairDataProcessingAgreement:
+      'من قيّم المعالج / من اعتمده من حماية البيانات',
+    icPairSettlement: 'من اعتمد التسوية / من اعتمدها ثانياً',
+    icPairCommissionLedgerEntry: 'من طلب تجاوز العمولة / من اعتمد التجاوز',
+    icPairRecommendation: 'من صاغ التوصية / من اعتمدها',
+    icPairAccessRecertificationItem: 'صاحب الوصول المُراجَع / من راجعه',
+    icPairNeedsAssessmentReview: 'من أعدّ التقييم / من راجعه',
+    icPairNeedsAssessmentApproval: 'من أعدّ التقييم / من اعتمده',
+    icPairComplaint: 'من حلّ الشكوى / من اعتمد إغلاقها',
+    icPairDataSubjectRequest: 'من نفّذ الطلب / من أغلقه',
+    icPairIncidentReport:
+      'من صنّف الحادث من حماية البيانات / من وقّع معه من الإدارة العليا',
+    icPairScreeningMatch: 'من اقترح اعتماد المطابقة الخاطئة / من اعتمد الاقتراح',
     icColRecord: 'السجل',
     icColUser: 'المستخدم',
     icByPair: 'حسب الثنائية',
@@ -909,8 +1052,26 @@ export const COMPLIANCE_RISK = {
     consentTextRefusalAct: 'كتابة نصّ الموافقة',
     consentTextEnglishMissing: 'لم يُكتَب نصّ إنجليزي لهذا القسم.',
     /*
-     * 🔴 AND THE ADMIN NOTICE IS THE ENGINEER'S BECAUSE HER ROW 29 HAS A SLOT WITH NOTHING TO PUT
-     * IN IT — WHICH IS REPORTED RATHER THAN FILLED.
+     * ✅ AND THE ADMIN NOTICE IS HERS NOW — OWNER DECISION 190 RULING 5 RATIFIED IT BYTE FOR BYTE.
+     *
+     * It shipped in message 67 as an ENGINEER sentence, because her row 29 had a slot with nothing
+     * to put in it. Ruling 5 (3 December 2026) answers that slot: «سطر ١٧٣/٢٩ (تنبيه الأدمن): «لا
+     * يوجد نصّ موافقة منشور لمكتبك» — بلا خانة «{نقطة التماس}»، لأن النصّ واحد لكل مكتب (١٨٩/٣)».
+     *
+     * ⟶ So the value below is now entirely hers in two halves, and NEITHER was edited to make that
+     *   true: the first clause is ruling 5's own sentence, and the remainder — «. انشره ليتمكّن
+     *   الموظفون من تسجيل الموافقات.» — is her row 29's second sentence verbatim. The engineer's
+     *   reading of the empty cell was ratified rather than replaced, which is the one outcome that
+     *   needed no change here at all.
+     *
+     * ⛔ It is OUT of `docs/arabic-written-by-engineer.md` for that reason: a register that went on
+     *   claiming a sentence she has since ratified would be useless for the one thing decision 180
+     *   ruling 4 built it for.
+     *
+     * The account below is KEPT as history — it is why the sentence took this shape.
+     *
+     * 🔴 WHY IT WAS THE ENGINEER'S: HER ROW 29 HAD A SLOT WITH NOTHING TO PUT
+     * IN IT — WHICH WAS REPORTED RATHER THAN FILLED.
      *
      * Her row 29 reads «لا يوجد نصّ موافقة منشور لـ«{نقطة التماس}». انشره ليتمكّن الموظفون من
      * تسجيل الموافقات.» — and «{نقطة التماس}» is a TOUCHPOINT.
@@ -1139,7 +1300,13 @@ export const COMPLIANCE_RISK = {
     providerOfficesEmpty:
       'The platform returned no offices at all, which is not a normal result — check the database connection before relying on this screen.',
     providerOfficesColOffice: 'Office',
+    providerOfficesColType: 'Type',
+    providerOfficesTypeBrokerageOffice: 'brokerage office',
+    providerOfficesTypeInsuranceCompany: 'Insurer',
     providerOfficesColStatus: 'Office status',
+    providerOfficesOrgStatusActive: 'Working',
+    providerOfficesOrgStatusSuspended: 'Sign-in suspended',
+    providerOfficesOrgStatusDeactivated: 'Left the platform',
     providerOfficesColLicence: 'Licence number',
     providerOfficesColExpiry: 'Expires',
     providerOfficesColStanding: 'Standing',
@@ -1289,6 +1456,12 @@ export const COMPLIANCE_RISK = {
     rcRenewalAwaitingDeclaration:
       'The licence is under renewal and the declaration has not been recorded yet. Speak to ' +
       'your system administrator.',
+    rcRenewalNoProof:
+      'The renewal application was filed on time and no new licence certificate is attached. ' +
+      'The block stands until the new licence term is recorded together with its certificate.',
+    rcRenewalEndedByRegulator:
+      'The licence ended by a decision of the regulator, and nothing in this system lifts it. ' +
+      'If a new licence is issued, record its term together with its certificate.',
     rcStandingExpired:
       'Expired',
     rcStandingSuspended:
@@ -1309,6 +1482,7 @@ export const COMPLIANCE_RISK = {
       'Deemed cancelled under art. 14/c: a suspension made at the office own request has stood for more than two years. No regulator decision says so — the system derived it from the recorded dates.',
     rcActionsHeading:
       'Recorded regulator decisions',
+    rcRenewalFilingHeading: 'Renewal application',
     rcActionKind:
       'Decision',
     rcActionKindSuspension:
@@ -1349,8 +1523,18 @@ export const COMPLIANCE_RISK = {
       'Days since expiry',
     rcNoticeApplicationDueBy:
       'Renewal application due by (art. 11)',
+    /*
+     * 🔴 OWNER DECISION 191 — closure B item 24, and the English was MISSING A REMEDY.
+     *
+     * The Arabic names TWO things that lift the block — «تسجيلُ الإقرار، أو تدوينُ مدّةِ الترخيصِ
+     * الجديدةِ مع شهادتِها» — and the English named only the second. So an English reader was told
+     * there is one way out of a block when there are two, and the one it dropped is the CHEAPER
+     * one: recording the declaration needs no new certificate.
+     *
+     * ⛔ THE ARABIC IS NOT TOUCHED — it is ratified, diacritised, and it was the correct half.
+     */
     rcNoticeFiled:
-      'A renewal application is on record. It does NOT lift the block and it does not stop this notice: filing is not a decision, and what lifts the block is recording the new licence term together with its certificate.',
+      'A renewal application is on record. It does NOT lift the block and it does not stop this notice: filing is not a decision, and what lifts the block is recording the declaration, or recording the new licence term together with its certificate.',
     rcNoticeNotFiled:
       'No renewal application is on record.',
     rcNoticeNoSource:
@@ -1462,6 +1646,9 @@ export const COMPLIANCE_RISK = {
     incClassNotYetClassified: 'Not yet classified',
     incRoleDpo: 'Data Protection Officer',
     incRoleExec: 'Executive Management',
+    incRegulatorCbj: 'Central Bank of Jordan',
+    incRegulatorNcsc: 'National Cyber Security Centre',
+    incRegulatorDataProtectionCouncil: 'Personal Data Protection Council',
     incNotifyRoleAria: 'Notify {role} for {id}',
     incRootCauseAria: 'Root cause analysis',
 
@@ -1473,6 +1660,33 @@ export const COMPLIANCE_RISK = {
     icDormantNote: '(watched, and not yet used)',
     icColEntity: 'Entity',
     icColPair: 'Pair',
+    icPairKycRecord: 'Who created the file / who approved it',
+    icPairPolicyChecking: 'Who placed the policy / who checked it',
+    icPairRefund: 'Who raised the refund / who approved it',
+    icPairDisposalBatch:
+      'Who nominated it for disposal / who approved it for data protection',
+    icPairRetentionScheduleItem:
+      'Who set the retention period / who confirmed it as legal counsel',
+    icPairDataSharingApproval: 'Who requested the sharing / who approved it',
+    icPairDataProcessingAgreement:
+      'Who assessed the processor / who approved it for data protection',
+    icPairSettlement: 'Who approved the settlement / who approved it second',
+    icPairCommissionLedgerEntry:
+      'Who requested the commission override / who approved the override',
+    icPairRecommendation: 'Who drafted the recommendation / who approved it',
+    icPairAccessRecertificationItem:
+      'Whose access is reviewed / who reviewed it',
+    icPairNeedsAssessmentReview:
+      'Who prepared the assessment / who reviewed it',
+    icPairNeedsAssessmentApproval:
+      'Who prepared the assessment / who approved it',
+    icPairComplaint: 'Who resolved the complaint / who approved its closure',
+    icPairDataSubjectRequest:
+      'Who carried out the request / who closed it',
+    icPairIncidentReport:
+      'Who classified the incident for data protection / who co-signed from senior management',
+    icPairScreeningMatch:
+      'Who proposed clearing it as a false match / who approved the proposal',
     icColRecord: 'Record',
     icColUser: 'User',
     icByPair: 'By pair',

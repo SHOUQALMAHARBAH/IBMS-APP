@@ -15,6 +15,7 @@ import { ApiError } from '../../lib/auth/api-client';
 import { hasPermission } from '../../lib/auth/permissions';
 import { permissionRefusal } from '../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { formatDate } from '../../lib/i18n/format';
 import {
   getConsentText,
   type ConsentTextView,
@@ -48,7 +49,7 @@ export function ConsentCaptureWidget({
   customerId,
   insuredPersonId,
 }: Props) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { user } = useAuth();
   const canManage = hasPermission(user, 'consent.manage');
 
@@ -221,8 +222,20 @@ export function ConsentCaptureWidget({
           }}
         >
           <span>
-            Granted {record.grantedAt ? record.grantedAt.slice(0, 10) : '—'} (
-            {record.consentTextVersion})
+            {/* 🔴 CLOSURE B ITEMS 31 AND 14 ON ONE LINE, on the widget that captures a real
+                customer's consent — rendered on SIX screens. It read «Granted 2026-11-19
+                (v3)» at an Arabic reader: an English word, the ISO shape, and the UTC day.
+                ⚠️ The version is kept in the line because it is what the consent POINTS AT
+                (decision 189), and a consent record whose version is invisible cannot be
+                checked against the text that was shown. */}
+            {record.grantedAt
+              ? t('consGrantedOn', {
+                  التاريخ: formatDate(record.grantedAt, language),
+                  الإصدار: record.consentTextVersion,
+                })
+              : t('consGrantedDateUnknown', {
+                  الإصدار: record.consentTextVersion,
+                })}
           </span>
           <button type="button" disabled={busy} onClick={() => void withdraw()}>
             {busy ? t('consWithdrawing') : t('consWithdrawButton')}
@@ -232,7 +245,13 @@ export function ConsentCaptureWidget({
         <div style={{ display: 'grid', gap: '0.4rem', maxWidth: '24rem' }}>
           <p style={{ fontSize: '0.85rem', opacity: 0.7, margin: 0 }}>
             {record?.withdrawnAt
-              ? `Previously withdrawn ${record.withdrawnAt.slice(0, 10)}.`
+              ? /* CLOSURE B ITEMS 31 AND 14 — and it sits one line from
+                   `consPreviouslyDeclined` («سبق الرفض.»), which is where the new
+                   sentence's shape comes from: «سبق السحب في …» is that sibling's own
+                   opening with the date this one has and that one does not. */
+                t('consPreviouslyWithdrawn', {
+                  التاريخ: formatDate(record.withdrawnAt, language),
+                })
               : record
                 ? t('consPreviouslyDeclined')
                 : t('consNoDecisionYet')}

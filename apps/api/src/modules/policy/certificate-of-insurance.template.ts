@@ -34,6 +34,28 @@ import type { CoverageFigureEntry } from './policy.config';
  * joined by "; ") rather than a full table — this document is a short
  * proof of coverage, not an itemized breakdown.
  *
+ * ## ⛔ AND NO OFFICE BRANCH IS PRINTED HERE — OWNER DECISION 190 RULING 6
+ *
+ * Message 67 §2.5 put the branch stamp (`issuedFromBranchId`) on FOUR
+ * records — the policy, the quote request, the recommendation and the
+ * endorsement — and the open question was whether this paper should carry
+ * it as a fifth surface. **Ruling 6 (3 December 2026) answers no**, and
+ * gives the reason: «ختم الفرع على أربعة سجلات يكفي … الشهادة ملف من
+ * الوثيقة (١٤٢) فالمعلومة محفوظة معها. لا يُطبَع الفرع على ورقة الشهادة
+ * (محتواها ١٥٣ باقٍ)».
+ *
+ * ⟶ Two halves, and the second is the one that binds this file. Decision
+ *   142 makes the certificate a persisted FILE OF the policy, so the
+ *   branch that issued it is already stored against the record this paper
+ *   is derived from — printing it again would be a second home for one
+ *   fact, not a new one. And decision 153 settled this document's CONTENT:
+ *   adding a line to it is a content change, which is hers.
+ *
+ * ⚠️ So there is deliberately nothing to build, and this paragraph is the
+ * whole of the work — a question answered «no» leaves no code behind, and
+ * without it the next reader meets the same question and has no way to
+ * know it was asked.
+ *
  * Reuses the SAME `PolicyService.getByIdWithCustomer()` visibility read
  * and the SAME `schedules.length === 0` data-availability gate the
  * schedule-summary slice already established (`policy-schedule-summary-

@@ -16,6 +16,7 @@ import {
   type ScreeningReviewer,
 } from '../../lib/screening/screening-match-api';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { formatDate } from '../../lib/i18n/format';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { errorStyle } from '../auth/auth-form.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
@@ -83,7 +84,7 @@ export function ScreeningCasePanel({
   reviewers: ScreeningReviewer[];
   onChanged: () => void | Promise<void>;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [assignee, setAssignee] = useState('');
   const [escalateTo, setEscalateTo] = useState('');
   const [escalateReason, setEscalateReason] = useState('');
@@ -310,7 +311,7 @@ export function ScreeningCasePanel({
                   {notes.map((n) => (
                     <li key={n.id} style={{ fontSize: '0.85rem' }}>
                       {n.note}
-                      <span style={muted}> · {n.createdAt.slice(0, 10)}</span>
+                      <span style={muted}> · {formatDate(n.createdAt, language)}</span>
                     </li>
                   ))}
                 </ul>

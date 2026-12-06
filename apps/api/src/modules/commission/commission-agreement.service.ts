@@ -36,7 +36,16 @@ function isUniqueViolation(err: unknown): boolean {
 
 /**
  * Process 35 — the governed commission-rate table (`CommissionAgreement`).
- * `commission-rate.manage` is `[COMPLIANCE_OFFICER, BRANCH_DEPARTMENT_MANAGER]`
+ * `commission-rate.manage` is `[BRANCH_DEPARTMENT_MANAGER]`.
+ *
+ * ⚠️ IT READ `[COMPLIANCE_OFFICER, BRANCH_DEPARTMENT_MANAGER]` UNTIL 2026-12-05,
+ * and decision 167/7 removed Compliance from it on 30 November —
+ * «الالتزام يرى النسب ولا يغيّرها». Compliance holds `commission-rate.read`
+ * alone (decision 181 ruling 1), which reaches both GET routes and no write.
+ * Kept as history because a comment naming a grant that no longer exists is a
+ * false record where a reader looks first, and the seed never revokes, so the
+ * stale grant can survive in any database seeded before that date.
+ *
  * — Finance may *apply* the governed rate (`commission.calculate`) but never
  * *alter* the table (`roles-and-segregation-of-duties.md`: Finance "Cannot
  * alter commission rate tables without approval"). A rate change opens a new

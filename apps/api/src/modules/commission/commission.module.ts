@@ -13,8 +13,9 @@ import { PolicyModule } from '../policy/policy.module';
  *
  *   - `CommissionAgreementService` — the governed rate table
  *     (`CommissionAgreement`, by insurer + line, time-windowed);
- *     `commission-rate.manage` (Compliance / Manager — Finance may apply but
- *     not alter the table).
+ *     `commission-rate.manage` (MANAGER alone since decision 167/7 — Finance
+ *     may apply but not alter the table, and Compliance READS the rates
+ *     through `commission-rate.read` without altering them).
  *   - `CommissionLedgerService` — the `CommissionLedgerEntry` ledger:
  *     `calculate` at the governed rate (`commission.calculate` / Finance, no
  *     maker/checker, write-once per policy), and the manual-override

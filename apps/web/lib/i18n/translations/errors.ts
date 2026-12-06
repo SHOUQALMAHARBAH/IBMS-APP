@@ -230,6 +230,54 @@ export const ERRORS = {
       'تعطيل جهة أو إعادة تفعيلها من عمل مشغّل المنصّة وحده، ولا يملكه أي مكتب.',
     drRegistrationBranchNotLicensed:
       '«{الفرع}» ليس من فروع ترخيص هذا المكتب. اختر من فروعه المرخَّصة.',
+    /*
+     * -- message 67-B section 3: the licence gate -- OWNER DECISION 126 CRITERION 4 ------
+     *
+     * Engineer-written per decision 180 ruling 1 and registered in
+     * `docs/arabic-written-by-engineer.md`, EXCEPT `drLicenceRenewalAwaitingDeclaration`,
+     * which is HERS from decision 136(ب) and is sliced from the api's own constant at
+     * test time by `licence-refusal-code.test.ts`.
+     *
+     * ⚠️ «{الفرع}» IS THE INSURANCE BRANCH'S OWN ARABIC NAME, which the api reads
+     * from the SAME query as the acts. A reader told only that the licence is limited cannot
+     * act; one told WHICH branch can place the business in another -- and the clause saying
+     * the other branches are unaffected is what stops a partial suspension reading as a
+     * total one.
+     */
+    drLicenceBlockedInBranch:
+      'أوقف البنك المركزي ترخيص مكتبك في فرع التأمين «{الفرع}»، فلا يمكن إصدار عمل جديد فيه. وبقية فروع تأمين مكتبك تعمل كالمعتاد، والعمل على ما هو قائم في هذا الفرع لا يتأثّر: التحصيل والمطالبات والإلغاء والتقارير والالتزام.',
+    /*
+     * ⚠️ A SEPARATE SENTENCE, and it says the OPPOSITE thing about the office: the limit
+     * may not reach this act at all -- what is missing is the branch on the REQUEST. ⛔ It
+     * must not read like a refusal of the office, or a broker who is free to act stops
+     * working.
+     */
+    drLicenceBranchUnresolved:
+      'ترخيص مكتبك موقوف في بعض فروع التأمين، وهذا الطلب لا يذكر الفرع الذي يتبعه، فلا يمكن معرفة هل يسري عليه الإيقاف. أكمل فرع التأمين في الطلب ثم أعد المحاولة.',
+    drLicenceNotInForce:
+      'ترخيص مكتبك غير سارٍ الآن، فلا يمكن إصدار عمل جديد. سجّل مدّة الترخيص الحالية مع شهادتها، أو راجع مسؤول النظام في مكتبك. والعمل على ما هو قائم لا يتأثّر.',
+    /*
+     * ⛔ AND THIS ONE DOES NOT TELL THE READER TO RECORD A TERM. A CBJ suspension or
+     * cancellation is not lifted by anything in this product, and sending that reader to a
+     * screen that cannot help them is worse than saying so plainly.
+     */
+    drLicenceSuspendedByCbj:
+      'أوقف البنك المركزي ترخيص مكتبك أو ألغاه، فلا يمكن إصدار عمل جديد. لا يُرفع هذا من داخل النظام — راجع مسؤول النظام في مكتبك. والعمل على ما هو قائم لا يتأثّر.',
+    drLicenceRenewalAwaitingDeclaration:
+      'الترخيص قيدَ التجديد، ولم يُسجَّل الإقرار بعد. راجع مسؤول النظام في مكتبك.',
+    /*
+     * CLOSURE B ITEM 12 · OWNER DECISION 144 RULING 11 — engineer Arabic (decision 191).
+     *
+     * TWO sentences and not one, because the remedy is a different list in each case: an
+     * administrator told «something is missing» has to guess which of the two to go and fill.
+     * Each says WHAT is missing and WHERE it is made, which is decision 180 ruling 1's test.
+     * ⛔ Neither names a column or a route: «الأقسام» and «فروع المكتب» are the words those two
+     * screens already use for themselves (`orgUnitDepartments` / `orgUnitBranches`).
+     */
+    drProvisionNeedsDepartment:
+      'لكل حساب قسمٌ يُسجَّل فيه. اختر قسماً من قائمة أقسام مكتبك، أو أضف القسم أولاً من شاشة الأقسام وفروع المكتب.',
+    drProvisionNeedsBranch:
+      'لكل حساب فرعٌ يعمل فيه. اختر فرعاً من قائمة فروع مكتبك، أو أضف الفرع أولاً من شاشة الأقسام وفروع المكتب.',
     drRegistrationIdentifierTaken:
       '{الخانة} مسجّلة على المنصّة لـ«{الجهة}». راجع الرقم، فإن كان صحيحاً فالجهة مسجّلة أصلاً.',
     drRegistrationReservedToOperator:
@@ -392,6 +440,22 @@ export const ERRORS = {
     drRegistrationBranchNotLicensed:
       '“{الفرع}” is not one of this office’s licensed branches. Choose from the branches it is ' +
       'licensed for.',
+    drLicenceBlockedInBranch:
+      'The Central Bank has suspended your office’s licence in the «{الفرع}» insurance branch, so new business cannot be issued in it. Your office’s other insurance branches are unaffected, and so is work on existing business in this one: collection, claims, cancellations, reporting and compliance.',
+    drLicenceBranchUnresolved:
+      'Your office’s licence is suspended in some insurance branches, and this request does not say which branch it belongs to, so the limit cannot be applied to it. Complete the insurance branch on the request and try again.',
+    drLicenceNotInForce:
+      'Your office’s licence is not currently in force, so new business cannot be issued. Record the current licence term together with its certificate, or see your office’s system administrator. Work on existing business is unaffected.',
+    drLicenceSuspendedByCbj:
+      'The Central Bank has suspended or cancelled your office’s licence, so new business cannot be issued. This cannot be lifted from inside the system — see your office’s system administrator. Work on existing business is unaffected.',
+    drLicenceRenewalAwaitingDeclaration:
+      'Your office’s licence is under renewal and the standing declaration has not been recorded yet. See your office’s system administrator.',
+    drProvisionNeedsDepartment:
+      'Every account is filed under a department. Pick one of your office’s departments, or add ' +
+      'the department first on the departments and office branches screen.',
+    drProvisionNeedsBranch:
+      'Every account works at a branch. Pick one of your office’s branches, or add the branch ' +
+      'first on the departments and office branches screen.',
     drRegistrationIdentifierTaken:
       '{الخانة} is already registered on this platform to “{الجهة}”. Check the number — if it is ' +
       'right, that party is already registered.',

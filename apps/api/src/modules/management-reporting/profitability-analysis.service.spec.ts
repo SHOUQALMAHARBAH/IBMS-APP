@@ -35,6 +35,12 @@ describe('ProfitabilityAnalysisService.summary', () => {
     expect(summary.byLine).toEqual([
       {
         key: 'Motor',
+        // 🔴 CLOSURE B ITEMS 9 AND 28 — the row carries its Arabic key now. It was absent
+        // before, and this `toEqual` is what named the change: the Arabic name comes from the
+        // line FK and this fixture's row carries none, so `null` is the TRUE answer here and
+        // the screen falls back to the stored English. ⛔ It is asserted rather than omitted,
+        // because `toMatchObject` would pass whether the field arrived or not.
+        keyAr: null,
         commissionIncomeJod: '1000.000',
         costToServeJod: '400.000',
         netProfitabilityJod: '600.000',
@@ -42,7 +48,13 @@ describe('ProfitabilityAnalysisService.summary', () => {
         claimCount: 1,
       },
     ]);
-    expect(summary.bySegment[0]).toMatchObject({ key: 'CORPORATE' });
+    // ⛔ And the SEGMENT row's Arabic key is null BY DESIGN, not for want of data: its key is
+    // an enum the screen maps through `ENUM_LABEL.CustomerType`. Asserted, because a server
+    // that started sending an Arabic segment name would be a second home for that vocabulary.
+    expect(summary.bySegment[0]).toMatchObject({
+      key: 'CORPORATE',
+      keyAr: null,
+    });
     expect(summary.totals).toMatchObject({
       commissionIncomeJod: '1000.000',
       costToServeJod: '400.000',

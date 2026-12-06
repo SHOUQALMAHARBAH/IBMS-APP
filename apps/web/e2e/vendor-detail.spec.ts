@@ -188,7 +188,11 @@ test("creates and signs a Data Processing Agreement", async ({ page }) => {
   await page.getByRole("button", { name: "Create a new DPA" }).click();
   await expect(page.getByRole("cell", { name: "unsigned" })).toBeVisible();
   await page.getByRole("button", { name: "Sign", exact: true }).click();
-  await expect(page.getByRole("cell", { name: "2026-09-06" })).toBeVisible();
+  /* 🔴 CLOSURE B ITEM 14 (decision 191, decision 156 ruling 1) — this assertion PINNED THE
+     ISO SHAPE. The screen renders «06/09/2026» now; it used to render «2026-09-06», which is the
+     defect her row names. Corrected rather than loosened: a `toContainText` relaxed to the
+     year would pass against either shape and stop being an assertion about the date. */
+  await expect(page.getByRole("cell", { name: "06/09/2026" })).toBeVisible();
 });
 
 test("terminates a vendor and then revokes access", async ({ page }) => {
@@ -248,11 +252,17 @@ test("terminates a vendor and then revokes access", async ({ page }) => {
   await expect(terminate).toBeEnabled();
   await terminate.click();
   await expect(
-    page.getByText("Termination confirmed: 2026-09-06", { exact: false }),
+  /* 🔴 CLOSURE B ITEM 14 — these two PINNED THE STAMP SHAPE. The screen rendered
+     `.replace("T", " ").slice(0, 16)` («2026-09-06 09:00») — an ISO datetime in UTC, which
+     is the same defect class as item 35's audit-trail finding. It goes through
+     `formatDateTime` now, so the day is the reader's shape and the instant is their zone.
+     Corrected rather than loosened: dropping the date from the assertion would leave it
+     proving only that a label exists. */
+    page.getByText("Termination confirmed: 06/09/2026", { exact: false }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Revoke access" }).click();
   await expect(
-    page.getByText("Access revoked: 2026-09-06", { exact: false }),
+    page.getByText("Access revoked: 06/09/2026", { exact: false }),
   ).toBeVisible();
 });
 

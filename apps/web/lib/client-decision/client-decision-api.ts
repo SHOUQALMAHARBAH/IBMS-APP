@@ -17,22 +17,37 @@ export type ClientDecisionRoute = 'PLACEMENT' | 'CLOSED_LOST' | 'RENEGOTIATE';
 
 export type EvidenceType = 'signature' | 'e-signature' | 'email_confirmation';
 
+/*
+ * 🔴 CLOSURE B ITEM 31 — THESE LABELS WERE DEAD ENGLISH, AND REMOVING THEM BEATS TRANSLATING THEM.
+ *
+ * `hardcoded-ui-english.py` lists them under its `lib-label` mode, and the obvious repair is to
+ * give each a dictionary key. MEASURED FIRST: both consumers already translate. The screen reads
+ * `t(DECISION_TYPE_LABEL_KEY[o.value])` and `t(EVIDENCE_TYPE_LABEL_KEY[o.value])`, so NOTHING has
+ * rendered these strings — `grep` for a reader of `.label` on either array returns zero.
+ *
+ * ⟶ So the honest fix is deletion. Translating a field no screen reads would have put nine more
+ *   Arabic strings in the dictionary, left the English standing beside them, and made the guard
+ *   green while the dead copy stayed — which is the shape of a repair that fixes a report rather
+ *   than a product.
+ *
+ * ⛔ THE `value` SIDE STAYS, and it is the half that matters: it is the contract with the api, and
+ *   `ClientDecisionType` is declared from this array's own members.
+ */
 export const DECISION_TYPE_OPTIONS: {
   value: ClientDecisionType;
-  label: string;
 }[] = [
-  { value: 'ACCEPT', label: 'Accept as recommended' },
-  { value: 'REJECT', label: 'Reject' },
-  { value: 'REQUEST_FURTHER_NEGOTIATION', label: 'Request further negotiation' },
-  { value: 'REQUEST_ALTERNATIVE_OPTIONS', label: 'Request alternative options' },
-  { value: 'REQUEST_PRICE_REDUCTION', label: 'Request price reduction' },
-  { value: 'REQUEST_COVERAGE_INCREASE', label: 'Request coverage increase' },
+  { value: 'ACCEPT' },
+  { value: 'REJECT' },
+  { value: 'REQUEST_FURTHER_NEGOTIATION' },
+  { value: 'REQUEST_ALTERNATIVE_OPTIONS' },
+  { value: 'REQUEST_PRICE_REDUCTION' },
+  { value: 'REQUEST_COVERAGE_INCREASE' },
 ];
 
-export const EVIDENCE_TYPE_OPTIONS: { value: EvidenceType; label: string }[] = [
-  { value: 'e-signature', label: 'E-signature' },
-  { value: 'signature', label: 'Wet signature' },
-  { value: 'email_confirmation', label: 'Email confirmation' },
+export const EVIDENCE_TYPE_OPTIONS: { value: EvidenceType }[] = [
+  { value: 'e-signature' },
+  { value: 'signature' },
+  { value: 'email_confirmation' },
 ];
 
 export interface ClientDecision {

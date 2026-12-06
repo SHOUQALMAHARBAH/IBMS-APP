@@ -25,7 +25,12 @@ import {
   type ReferenceRow,
   type RegisteredOffice,
 } from '../../../lib/provider/office-registration-api';
-import { actionErrorText } from '../../../lib/i18n/action-error';
+import { useFieldErrors } from '../../../lib/i18n/use-field-errors';
+import {
+  listInsurerMasters,
+  type InsurerMaster,
+} from '../../../lib/insurer/insurer-master-api';
+import { legalDisplayName } from '../../../lib/i18n/names';
 
 /**
  * MODULE 0-ب ITEM (d) — THE REGISTRATION SCREEN, SECTIONED BY THE DICTIONARY'S OWN GROUPS.
@@ -70,6 +75,28 @@ const fieldRow: CSSProperties = {
   gap: 'var(--space-3)',
   marginBottom: '0.5rem',
 };
+/*
+ * THE THREE SHAPES EVERY FIELD ON THIS FORM REPEATS, hoisted 2026-12-05.
+ *
+ * Each was written inline FIVE times — `fieldBlockStyle` on every label, `fieldLabelStyle` on
+ * every label's caption, `fieldControlStyle` on every input and select. `check:inline-styles`
+ * counts object literals in JSX and this file carried 18 of them; closure B item 22 added four
+ * more (the field-error line and the new insurer picker) and the ratchet refused the batch.
+ *
+ * ⛔ THE BUDGET WAS NOT RAISED. Hoisting is the repair that gate's own text names, and it takes
+ * the file DOWN rather than back to level: one home for three shapes the form states fifteen
+ * times, so the next field added here costs nothing.
+ */
+const fieldBlockStyle: CSSProperties = { display: 'block' };
+const fieldLabelStyle: CSSProperties = { display: 'block', fontSize: '0.9rem' };
+const fieldControlStyle: CSSProperties = { width: '100%' };
+/** The sentence under a field that the server refused — closure B item 22. */
+const fieldErrorStyle: CSSProperties = {
+  display: 'block',
+  fontSize: '0.85rem',
+  color: 'var(--danger-ink)',
+};
+
 const noteStyle: CSSProperties = {
   fontSize: '0.85rem',
   color: 'var(--ink-muted)',
@@ -132,8 +159,19 @@ export default function RegisterBrokerageOfficePage() {
   const [lines, setLines] = useState<InsuranceLineOption[]>([]);
   const [form, setForm] = useState<Form>(EMPTY);
   const [selectedLines, setSelectedLines] = useState<string[]>([]);
+  const [insurerMasters, setInsurerMasters] = useState<InsurerMaster[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  /*
+   * Closure B item 22 — the two fields her item names, and ONLY those two. Each label is HERS
+   * (`regOfficePiLimit`, `regOfficeIban`) and goes into the «{الخانة}» slot of her own ratified
+   * sentence: `matches` → #17 `errFormat` for the JOD amount, `isLength` → #5/#6/#7
+   * `errLengthBetween` for the 15-34 character IBAN. ⛔ No new word on either side.
+   */
+  const errors = useFieldErrors({
+    piCoverageLimit: t('regOfficePiLimit'),
+    iban: t('regOfficeIban'),
+  });
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<RegisteredOffice | null>(null);
 
@@ -177,9 +215,24 @@ export default function RegisterBrokerageOfficePage() {
           label: t('regOfficeListLines'),
           load: listStandardInsuranceLines,
         },
+        /*
+         * 🔴 CLOSURE B ITEM 22 — the registered companies, for the professional-indemnity issuer.
+         *
+         * Through `loadIndependently` like the other two, which is the property that paragraph
+         * above is about: if this one read fails the rest of the form still loads and the reader
+         * is told WHICH list is missing. ⛔ A combined read would cost a whole registration for a
+         * list that fills one box.
+         */
+        {
+          key: 'insurerMasters',
+          label: t('regOfficeListInsurers'),
+          load: listInsurerMasters,
+        },
       ]);
       if (values.reference) setReference(values.reference as ReferenceData);
       if (values.lines) setLines(values.lines as InsuranceLineOption[]);
+      if (values.insurerMasters)
+        setInsurerMasters(values.insurerMasters as InsurerMaster[]);
       setLoadError(
         failures.length === 0
           ? null
@@ -202,24 +255,58 @@ export default function RegisterBrokerageOfficePage() {
   const set = (key: string) => (value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
 
+  /*
+   * 🔴 CLOSURE B ITEM 22 — THE FIELD SAYS WHAT IS WRONG WITH IT, IN ARABIC.
+   *
+   * Her item names two: «رسائل `piCoverageLimit` و`iban` إنجليزية». MEASURED first, and the state
+   * was worse than English prose rather than better: `refusalSentence` sends an UNCODED 422 to
+   * `default:` → her #32 «حدث خطأ ما — حاول مرة أخرى.», so the api's English never reached the
+   * screen AND neither did the fact. A broker who typed a four-decimal coverage limit or a
+   * 12-character IBAN was told something had gone wrong and not what.
+   *
+   * ⟶ Decision 172's own answer «أ»: the sentence goes under the field that is wrong, through
+   * `useFieldErrors`. ⛔ AND NO ARABIC IS WRITTEN — `errFormat` and `errLengthBetween` are her
+   * ratified sentences and `regOfficePiLimit` / `regOfficeIban` are her ratified labels, so both
+   * come out of the dictionary with her label in the slot.
+   *
+   * ⚠️ ONLY THE FIELDS IN THE LABELS MAP get their own sentence; the other 45 keep the banner they
+   * have today. That is safe rather than partial: `render()` refuses to name an unlabelled field
+   * and returns the generic sentence, «because «قيمة customerId غير صحيحة.» would put a column
+   * name on the screen, which is the one thing decision 172 forbids outright».
+   */
   const text = (
     key: string,
     label: string,
     opts: { type?: string; required?: boolean } = {},
-  ) => (
-    <label key={key} style={{ display: 'block' }}>
-      <span style={{ display: 'block', fontSize: '0.9rem' }}>{label}</span>
-      <input
-        name={key}
-        data-field={key}
-        type={opts.type ?? 'text'}
-        required={opts.required ?? false}
-        value={form[key]}
-        onChange={(e) => set(key)(e.target.value)}
-        style={{ width: '100%' }}
-      />
-    </label>
-  );
+  ) => {
+    const fieldError = errors.fieldError(key);
+    return (
+      <label key={key} style={fieldBlockStyle}>
+        <span style={fieldLabelStyle}>{label}</span>
+        <input
+          name={key}
+          data-field={key}
+          type={opts.type ?? 'text'}
+          required={opts.required ?? false}
+          value={form[key]}
+          onChange={(e) => set(key)(e.target.value)}
+          style={fieldControlStyle}
+          aria-invalid={fieldError ? true : undefined}
+          aria-describedby={fieldError ? `${key}-error` : undefined}
+        />
+        {fieldError ? (
+          <span
+            id={`${key}-error`}
+            role="alert"
+            data-field-error={key}
+            style={fieldErrorStyle}
+          >
+            {fieldError}
+          </span>
+        ) : null}
+      </label>
+    );
+  };
 
   const picker = (
     key: string,
@@ -227,15 +314,15 @@ export default function RegisterBrokerageOfficePage() {
     rows: ReferenceRow[],
     required = true,
   ) => (
-    <label key={key} style={{ display: 'block' }}>
-      <span style={{ display: 'block', fontSize: '0.9rem' }}>{label}</span>
+    <label key={key} style={fieldBlockStyle}>
+      <span style={fieldLabelStyle}>{label}</span>
       <select
         name={key}
         data-field={key}
         required={required}
         value={form[key]}
         onChange={(e) => set(key)(e.target.value)}
-        style={{ width: '100%' }}
+        style={fieldControlStyle}
       >
         <option value="">—</option>
         {rows.map((row) => (
@@ -253,7 +340,8 @@ export default function RegisterBrokerageOfficePage() {
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setSubmitting(true);
-    setSubmitError(null);
+    // Clears the banner AND every per-field sentence, in one call.
+    errors.clear();
     try {
       const optional = (key: string) =>
         form[key].trim() === '' ? undefined : form[key].trim();
@@ -313,9 +401,16 @@ export default function RegisterBrokerageOfficePage() {
       // The SERVER'S OWN SENTENCE, never a generic one. Four different refusals reach here and each
       // names what to do about it — a screen that replaced them with "could not register" would make
       // a duplicate establishment number indistinguishable from an art. 3/a breach.
-      setSubmitError(
-        actionErrorText(error, t, 'regOfficeLoadError'),
-      );
+      /*
+       * ⚠️ `errors.capture` RATHER THAN `actionErrorText`, AND `submitError` IS GONE WITH IT — it
+       * does both halves: it fills the per-field sentences the boxes render and it sets the banner
+       * from the same error, so the line above the form and the lines under the fields cannot
+       * disagree about one refusal. Keeping a second piece of state for the banner would be two
+       * answers to one question. The four domain refusals this screen's old comment names still
+       * reach the banner, because `capture` falls through to `refusalSentence` for anything that is
+       * not a field failure.
+       */
+      errors.capture(error, 'regOfficeLoadError');
     } finally {
       setSubmitting(false);
     }
@@ -465,8 +560,8 @@ export default function RegisterBrokerageOfficePage() {
         <fieldset style={sectionStyle}>
           <legend style={legendStyle}>{t('regOfficeSectionLicence')}</legend>
           <div style={fieldRow}>
-            <label style={{ display: 'block' }}>
-              <span style={{ display: 'block', fontSize: '0.9rem' }}>
+            <label style={fieldBlockStyle}>
+              <span style={fieldLabelStyle}>
                 {t('regOfficeBrokerageKind')}
               </span>
               <select
@@ -474,7 +569,7 @@ export default function RegisterBrokerageOfficePage() {
                 data-field="brokerageKind"
                 value={form.brokerageKind}
                 onChange={(e) => set('brokerageKind')(e.target.value)}
-                style={{ width: '100%' }}
+                style={fieldControlStyle}
               >
                 <option value="DIRECT">
                   {t(ENUM_LABEL.BrokerageKind.DIRECT)}
@@ -497,8 +592,8 @@ export default function RegisterBrokerageOfficePage() {
                 {t('regOfficeBrokerageKindNote')}
               </span>
             </label>
-            <label style={{ display: 'block' }}>
-              <span style={{ display: 'block', fontSize: '0.9rem' }}>
+            <label style={fieldBlockStyle}>
+              <span style={fieldLabelStyle}>
                 {t('regOfficeBrokerKind')}
               </span>
               <select
@@ -506,7 +601,7 @@ export default function RegisterBrokerageOfficePage() {
                 data-field="brokerKind"
                 value={form.brokerKind}
                 onChange={(e) => set('brokerKind')(e.target.value)}
-                style={{ width: '100%' }}
+                style={fieldControlStyle}
               >
                 <option value="CORPORATE">
                   {t(ENUM_LABEL.BrokerKind.CORPORATE)}
@@ -636,9 +731,53 @@ export default function RegisterBrokerageOfficePage() {
             {text('piPolicyNumber', t('regOfficePiPolicyNo'), {
               required: true,
             })}
-            {text('piInsurerName', t('regOfficePiInsurerName'), {
-              required: true,
-            })}
+{/*
+              🔴 CLOSURE B ITEM 22 — CHOSEN FROM THE REGISTERED COMPANIES, NOT TYPED.
+              «مُصدِر التأمين المهني كتابة حرّة مع وجود قائمة الشركات» — a free-text box beside a
+              list that exists. It was text, with a documented reason: «the office's PI insurer is
+              a company on the broker's own books, and at registration the office has no books».
+              ⚠️ TRUE OF THE WRONG LIST. That reasoning is about the tenant-scoped `Insurer` table,
+              which indeed does not exist yet for an office being created — and the GLOBAL
+              `InsurerMaster` registry, which the platform operator maintains and which this same
+              operator populates through `/provider-register-insurer`, does. Measured: 9 rows on
+              dev, 3 on db-test.
+
+              ⛔ THE STORED VALUE IS STILL THE NAME. `ProfessionalIndemnityPolicy.insurerName` is a
+              NOT NULL string that predates this module by a year; an FK would be a schema change
+              to a model whose own docblock explains why it holds text. So the OPTION's value is
+              the registry's `legalName` and nothing about the wire changed.
+
+              ⚠️ AND THE BOX FALLS BACK TO FREE TEXT WHEN THE REGISTRY IS EMPTY OR DID NOT LOAD.
+              A `<select>` with no options is a required field nobody can satisfy, which would
+              block every office registration behind one list read — the exact failure
+              `loadIndependently` exists upstairs to prevent.
+            */}
+            {insurerMasters.length === 0
+              ? text('piInsurerName', t('regOfficePiInsurerName'), {
+                  required: true,
+                })
+              : (
+                  <label key="piInsurerName" style={fieldBlockStyle}>
+                    <span style={fieldLabelStyle}>
+                      {t('regOfficePiInsurerName')}
+                    </span>
+                    <select
+                      name="piInsurerName"
+                      data-field="piInsurerName"
+                      required
+                      value={form.piInsurerName}
+                      onChange={(e) => set('piInsurerName')(e.target.value)}
+                      style={fieldControlStyle}
+                    >
+                      <option value="">—</option>
+                      {insurerMasters.map((m) => (
+                        <option key={m.id} value={m.legalName}>
+                          {legalDisplayName(m, language)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
             {text('piCoverageLimit', t('regOfficePiLimit'), { required: true })}
             {text('piExpiresAt', t('regOfficePiExpiry'), {
               type: 'date',
@@ -709,8 +848,8 @@ export default function RegisterBrokerageOfficePage() {
           <p style={noteStyle}>{t('regOfficeSubdomainHint')}</p>
         </fieldset>
 
-        {submitError && (
-          <ErrorState title={submitError} data-testid="submit-error" />
+        {errors.banner && (
+          <ErrorState title={errors.banner} data-testid="submit-error" />
         )}
 
         <button type="submit" disabled={submitting}>

@@ -65,10 +65,41 @@ export const CUSTOMERS = {
     customersRefusalAct: 'البحث في العملاء وعرض قائمتهم',
     customersNoneMatch: "لا يوجد عملاء مطابقون لبحثك.",
     customersNoneYet: "لا يوجد عملاء بعد.",
+    /* 🔴 CLOSURE B ITEM 19 (OWNER DECISION 190 RULING 2) — «لا يوجد عملاء» لمدير المكتب ⟵
+       «لا يوجد عملاء مسندون إليك».
+
+       ⚠️ HER WORDS, SLICED from `docs/closure-b-41-items-text.md` by
+       `closure-b-item-19.strings.test.ts` and never retyped — ruling 3 put that list in the
+       repository so an item's wording has one home.
+
+       🔴 AND THE OLD SENTENCE WAS NOT MERELY VAGUE, IT WAS FALSE FOR MOST READERS.
+       `/customers` renders one empty state for everybody, and `customers/page.tsx`'s own
+       comment records why that matters: without `customer.all-owners.read` **the api ALREADY
+       forces `ownerUserId` to the caller's own id**. So a sales officer in an office of nine
+       hundred customers, none of them theirs, was told «لا يوجد عملاء بعد.» — a claim about
+       the OFFICE, made to a reader who was shown a slice of it.
+
+       ⛔ AND THE OFFICE-WIDE SENTENCE IS KEPT RATHER THAN REPLACED: for a holder of that code
+       the list really is the office's, so «بعد» is true and the new sentence would be the
+       false one. Two readers, two true sentences — the screen already knows which it has. */
+    customersNoneAssignedToYou: 'لا يوجد عملاء مسندون إليك',
 
     customerTypeIndividual: "فرد",
     customerTypeCorporate: "شركة",
     customerStatusPendingKyc: "بانتظار اعرف عميلك",
+    /*
+     * 🔴 OWNER DECISION 191 — CLOSURE B ITEM 20: «قائمة «اعرف عميلك» بفلتر «بدها شغل»، والعملاء
+     * «بانتظار» يظهرون فيها».
+     *
+     * The engineer's, registered in `docs/arabic-written-by-engineer.md` §٧. «بدها شغل» is HER OWN
+     * phrase from the item, kept verbatim rather than reworded — it is the clearest statement of
+     * what the filter selects, and it is already her wording.
+     *
+     * ⚠️ The second half of her row is a PROPERTY, not a word: a customer «بانتظار اعرف عميلك»
+     * (the key directly above) carries a DRAFT file, and `KYC_NEEDS_WORK` includes DRAFT precisely
+     * so those customers appear here. Asserted in Playwright.
+     */
+    kycQueueOnlyNeedsWork: 'بدها شغل فقط',
     customerStatusActive: "نشط",
     customerStatusSuspended: "موقوف",
     customerStatusClosed: "مغلق",
@@ -354,10 +385,12 @@ export const CUSTOMERS = {
     customersRefusalAct: 'find and list customers',
     customersNoneMatch: "No customers match your search.",
     customersNoneYet: "No customers yet.",
+    customersNoneAssignedToYou: 'No customers are assigned to you.',
 
     customerTypeIndividual: "Individual",
     customerTypeCorporate: "Corporate",
     customerStatusPendingKyc: "Pending KYC",
+    kycQueueOnlyNeedsWork: 'Needs work only',
     customerStatusActive: "Active",
     customerStatusSuspended: "Suspended",
     customerStatusClosed: "Closed",
@@ -476,10 +509,23 @@ export const CUSTOMERS = {
     customerUpSellRefusalAct: "view this customer's up-sell recommendations",
 
     customerCrmHeading: "Relationship (CRM)",
+    /*
+     * 🔴 CLOSURE B ITEM 24 (decision 191) — AND THE AUTHORITY IS OWNER DECISION 153 §٢ ROW ١٨,
+     * WHICH HAD ALREADY REMOVED THIS CLAUSE FROM THE ARABIC.
+     *
+     * Row ١٨ dropped «the trailing parenthetical listing which modules the 360° timeline can reach
+     * yet» — `decision-150.strings.test.ts` applies that span to her decision-150 annex text at
+     * comparison time and says so in its own header. So the Arabic lost the clause by her ruling
+     * and THE ENGLISH WAS NEVER FOLLOWED THROUGH: «(interactions today, plus policies, claims and
+     * complaints once those modules exist)» was still here.
+     *
+     * ⚠️ And the clause had gone FALSE as well as unruled — Domains B, C and E are built, so it
+     * told an English reader those modules do not exist yet. Both reasons point the same way.
+     *
+     * ⛔ THE ARABIC IS NOT TOUCHED: it is the half that already obeys her.
+     */
     customerCrmIntro:
-      "Log every customer touchpoint and see the 360° " +
-      "timeline (interactions today, plus policies, claims and " +
-      "complaints once those modules exist).",
+      "Log every customer touchpoint and see the 360° timeline.",
     customerCrmOpenButton: "Open the relationship timeline",
     customerCrmRefusalAct: "view this customer's full history",
 

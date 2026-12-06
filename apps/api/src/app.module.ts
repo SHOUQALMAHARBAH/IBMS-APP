@@ -270,7 +270,9 @@ import { OrganizationModule } from './modules/organization/organization.module';
     FinanceModule,
     // Part C backlog #35 (Commission Calculation) — the governed
     // CommissionAgreement rate table (by insurer + line, time-windowed;
-    // commission-rate.manage / Compliance + Manager) and the
+    // commission-rate.manage / MANAGER ALONE — this read "Compliance +
+    // Manager" until 2026-12-05, a grant decision 167/7 removed on
+    // 30 November: «الالتزام يرى النسب ولا يغيّرها») and the
     // CommissionLedgerEntry ledger: calculate at the governed rate
     // (commission.calculate / Finance, write-once per policy) plus the
     // manual-override maker/checker pair (commission-override.raise / Finance
