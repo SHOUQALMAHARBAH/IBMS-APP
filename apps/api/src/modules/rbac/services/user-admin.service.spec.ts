@@ -7,6 +7,8 @@ import {
 } from '@nestjs/common';
 import { Prisma, RoleName } from '@ibms/db';
 import { UserAdminService } from './user-admin.service';
+import type { OrganizationRepository } from '../../../repositories/organization.repository';
+import type { OrgContextService } from '../../../common/org-context/org-context.service';
 import type { UserRepository } from '../../../repositories/user.repository';
 import type { PasswordService } from '../../auth/services/password.service';
 import type { PermissionsService } from './permissions.service';
@@ -144,7 +146,27 @@ function makeDeps(over: Record<string, unknown> = {}) {
     client: {},
     ...(over.prisma as object),
   };
+  /*
+   * OWNER DECISION 144 RULING 11 (closure B item 12) — provisioning reads the caller's
+   * organization TYPE to decide whether the department and branch are required. A BROKERAGE_OFFICE
+   * here, so these specs keep asserting the OFFICE rule, which is still «إجباريان للمكاتب كما
+   * هما». The provider waiver is proven in the «OWNER DECISION 144 RULING 11» block at the foot
+   * of this file, which overrides both stubs.
+   */
+  const organizations = {
+    findById: vi
+      .fn()
+      .mockResolvedValue({ id: 'org-1', type: 'BROKERAGE_OFFICE' }),
+    ...(over.organizations as object),
+  };
+  const orgContext = {
+    currentOrNull: vi.fn().mockReturnValue('org-1'),
+    ...(over.orgContext as object),
+  };
+
   const service = new UserAdminService(
+    organizations as unknown as OrganizationRepository,
+    orgContext as unknown as OrgContextService,
     departments as unknown as DepartmentRepository,
     branches as unknown as BranchRepository,
     users as unknown as UserRepository,
@@ -165,6 +187,8 @@ function makeDeps(over: Record<string, unknown> = {}) {
     audit,
     departments,
     branches,
+    organizations,
+    orgContext,
   };
 }
 
@@ -804,5 +828,133 @@ describe('UserAdminService — segregation-of-duties visibility', () => {
     await expect(
       deps.service.grantRole('u-1', COMPLIANCE_ROLE.id, actor.id),
     ).resolves.toBeDefined();
+  });
+});
+
+/*
+ * 🔴 OWNER DECISION 144 RULING 11 (closure B item 12) — THE DEPARTMENT AND THE BRANCH ARE OPTIONAL
+ * FOR THE PROVIDER'S ACCOUNT ALONE.
+ *
+ * «القسم والفرع اختياريان لحساب المزوّد وحده، وإجباريان للمكاتب كما هما» — and her ruling asks for
+ * the second half BY NAME: «باختبار يثبت أنهما ما زالا إجباريين لمكتب». So both directions are
+ * here, in one block, because a waiver proven in one direction is a waiver nobody has measured.
+ *
+ * It answers «المزوّد لا يقدر ينشئ مستخدماً»: platform staff do not sit in a brokerage office's
+ * org chart, and §4.2.2's Department/Branch are positions in exactly that chart.
+ */
+describe('OWNER DECISION 144 RULING 11 — the provider account alone may omit the department and branch', () => {
+  const PROVIDER_ORG = { id: 'org-provider', type: 'PROVIDER' };
+
+  function provisionInput(over: Record<string, unknown> = {}) {
+    return {
+      fullName: 'Platform Operator Two',
+      email: 'operator2@ibms.internal',
+      password: 'Sup3rSecret!Pass',
+      roleIds: [SALES_ROLE.id],
+      ...over,
+    };
+  }
+
+  it('is not vacuous — the office path still succeeds WITH both ids', async () => {
+    // Without this, every refusal below could be passing because `provision` refuses everything.
+    const deps = makeDeps();
+    await expect(
+      deps.service.provision(
+        provisionInput({ departmentId: 'dept-1', branchId: 'branch-1' }),
+        actor.id,
+      ),
+    ).resolves.toBeDefined();
+  });
+
+  it('lets the PROVIDER organization provision with neither, and writes NULL for both', async () => {
+    const deps = makeDeps({
+      organizations: { findById: vi.fn().mockResolvedValue(PROVIDER_ORG) },
+      orgContext: { currentOrNull: vi.fn().mockReturnValue(PROVIDER_ORG.id) },
+    });
+
+    await deps.service.provision(provisionInput(), actor.id);
+
+    // The WRITE, not merely the absence of a throw: a waiver that let the call through and then
+    // stamped a department id from somewhere would satisfy a status-only assertion.
+    // ⚠️ A FLAT OBJECT, not `{ person, account }` — that wrapper is the PAIRED person-and-account
+    // path's shape, and this is the account-only one. Measured from the call rather than assumed.
+    expect(deps.users.provision).toHaveBeenCalledWith(
+      expect.objectContaining({
+        departmentId: undefined,
+        branchId: undefined,
+        email: 'operator2@ibms.internal',
+      }),
+    );
+    // ⛔ And neither lookup is even attempted: there is nothing to resolve, and a tenant-scoped
+    // read of `undefined` is a query nobody should write.
+    expect(deps.departments.findById).not.toHaveBeenCalled();
+    expect(deps.branches.findById).not.toHaveBeenCalled();
+  });
+
+  it('records NULL rather than omitting the pair from the audit entry', async () => {
+    // The `IncidentReport` defect: a field present on one path and absent on another renders
+    // `undefined` to whoever reads the export years later. §4.2.4 names these four by name.
+    const deps = makeDeps({
+      organizations: { findById: vi.fn().mockResolvedValue(PROVIDER_ORG) },
+      orgContext: { currentOrNull: vi.fn().mockReturnValue(PROVIDER_ORG.id) },
+    });
+
+    await deps.service.provision(provisionInput(), actor.id);
+
+    const userRow = deps.audit.record.mock.calls
+      .map(
+        ([entry]: [
+          { entityType: string; afterValue?: Record<string, unknown> },
+        ]) => entry,
+      )
+      .find((entry) => entry.entityType === 'User');
+    expect(userRow?.afterValue).toMatchObject({
+      departmentId: null,
+      departmentName: null,
+      branchId: null,
+      branchName: null,
+    });
+  });
+
+  it('STILL REFUSES a brokerage office that omits the department, and names the route that creates one', async () => {
+    const deps = makeDeps();
+    await expect(
+      deps.service.provision(
+        provisionInput({ branchId: 'branch-1' }),
+        actor.id,
+      ),
+    ).rejects.toThrow(/department is required[\s\S]*POST \/admin\/departments/);
+  });
+
+  it('STILL REFUSES a brokerage office that omits the branch', async () => {
+    const deps = makeDeps();
+    await expect(
+      deps.service.provision(
+        provisionInput({ departmentId: 'dept-1' }),
+        actor.id,
+      ),
+    ).rejects.toThrow(/branch is required[\s\S]*POST \/admin\/branches/);
+  });
+
+  it('refuses an office that omits BOTH, rather than reporting only the first', async () => {
+    const deps = makeDeps();
+    await expect(
+      deps.service.provision(provisionInput(), actor.id),
+    ).rejects.toThrow(/department is required/);
+  });
+
+  it('⛔ KEYS THE WAIVER ON THE ORGANIZATION TYPE, NOT ON THE IDS BEING ABSENT', async () => {
+    /*
+     * The inversion that would have been easy to write: "absent means the provider". Any office
+     * administrator could then skip both by omitting them, which is her ruling exactly backwards.
+     * So an office with NO resolvable organization row is refused too — a null org is not the
+     * provider.
+     */
+    const deps = makeDeps({
+      organizations: { findById: vi.fn().mockResolvedValue(null) },
+    });
+    await expect(
+      deps.service.provision(provisionInput(), actor.id),
+    ).rejects.toThrow(/department is required/);
   });
 });

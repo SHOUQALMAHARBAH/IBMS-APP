@@ -54,6 +54,7 @@ import {
 import { CbjApprovalPanel } from '../../../../components/supporting-operations/CbjApprovalPanel';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
+import { orgUnitDisplayName } from '../../../../lib/i18n/names';
 
 const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
 const formStyle: CSSProperties = {
@@ -493,7 +494,7 @@ export default function EmployeeDetailPage() {
                     <option value="">{t('empUnset')}</option>
                     {departments.map((d) => (
                       <option key={d.id} value={d.id}>
-                        {d.name}
+                        {orgUnitDisplayName(d, language) ?? t('commonNameNotResolved')}
                       </option>
                     ))}
                   </select>
@@ -509,7 +510,7 @@ export default function EmployeeDetailPage() {
                     <option value="">{t('empUnset')}</option>
                     {branches.map((b) => (
                       <option key={b.id} value={b.id}>
-                        {b.name}
+                        {orgUnitDisplayName(b, language) ?? t('commonNameNotResolved')}
                       </option>
                     ))}
                   </select>

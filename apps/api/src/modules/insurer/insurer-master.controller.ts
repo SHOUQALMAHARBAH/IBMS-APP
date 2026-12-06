@@ -40,7 +40,24 @@ class CurrentFormQueryDto {
 export class InsurerMasterController {
   constructor(private readonly masters: InsurerMasterService) {}
 
-  @RequirePermissions('insurer.master.read')
+  /*
+   * 🔴 CLOSURE B ITEM 22 — THE PLATFORM OPERATOR READS THIS LIST, AND IT IS A ROUTE WIDENING
+   * AND NEVER A GRANT (decision 170 ruling 2).
+   *
+   * Her item: «مُصدِر التأمين المهني كتابة حرّة مع وجود قائمة الشركات» — the professional-indemnity
+   * issuer is typed by hand WHILE THE COMPANY LIST EXISTS. `/provider-register-office` is where
+   * that box is, it is gated on `provider.office.register`, and MEASURED against the fixture
+   * generated from the seeded database: PLATFORM_OPERATOR's fifteen codes do NOT include
+   * `insurer.master.read`. So a picker fed from this route would have been EMPTY — or a 403 — for
+   * the only role that opens that screen, which is decision 170's empty-beneath-its-own-gate
+   * defect arriving as a dropdown with nothing in it.
+   *
+   * ⛔ NO ROLE WAS GRANTED ANYTHING. The SCREEN's own code joins the route's any-of, which is
+   * what ruling 1 prescribes, and ruling 3's bound holds: this route serves the global registry's
+   * public half only — the commercially sensitive side of an insurer relationship lives on the
+   * tenant-scoped `Insurer` row, as the paragraph at the head of this file says.
+   */
+  @RequirePermissions('insurer.master.read', 'provider.office.register')
   @Get()
   list() {
     return this.masters.list();

@@ -17,7 +17,10 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * Process 35 (backlog Part C #35, Domain D) — Commission Calculation.
  *
  * The governed rate table (`/commission/agreements`, `commission-rate.manage` /
- * Compliance + Manager) and the commission ledger (`/commission/entries`).
+ * MANAGER alone since decision 167/7; Compliance reaches the two GETs through
+ * `commission-rate.read`, and Finance through `commission.calculate` /
+ * `commission.reconcile` since decision 192/7 — neither with any write) and
+ * the commission ledger (`/commission/entries`).
  * `POST /commission/entries` (`commission.calculate` / Finance) applies the
  * governed rate for a policy's insurer + line; `POST /commission/entries/:id/
  * override` (`commission-override.raise` / Finance) proposes a manual amount
@@ -50,13 +53,36 @@ export class CommissionController {
   }
 
   /*
-   * OWNER DECISION 167/7 — READING the rate table takes either code.
+   * OWNER DECISION 167/7 — READING the rate table takes any of these codes.
    *
-   * ⛔ `commission-rate.read` is ADDED to the any-of list rather than replacing the manage code,
-   * so nobody who can read the table today loses it. A read gated on the WRITE code alone is what
-   * made «compliance sees the rates and does not change them» unexpressible.
+   * ⛔ Each code is ADDED to the any-of list rather than replacing one, so nobody who can read
+   * the table today loses it. A read gated on the WRITE code alone is what made «compliance sees
+   * the rates and does not change them» unexpressible in the first place.
+   *
+   * 🔴 OWNER DECISION 192/7 — THE FINANCE OFFICER REACHES «حساب العمولة», AND THIS IS A ROUTE
+   * WIDENING AND NEVER A GRANT (decision 170 ruling 2).
+   *
+   * Closure B item 39's second half: «لا يصل وحده إلى «حساب العمولة»». MEASURED against the
+   * fixture generated from the seeded database — `commission-rate.read` reaches
+   * COMPLIANCE_OFFICER and `commission-rate.manage` reaches BRANCH_DEPARTMENT_MANAGER, while
+   * `commission.calculate` and `commission.reconcile` are FINANCE_COLLECTIONS_OFFICER's. So the
+   * one role whose whole job is computing commission could not open the table it computes at.
+   *
+   * ⛔ NO ROLE WAS GRANTED ANYTHING and no code was minted. The admitted set is asserted BY NAME
+   * in `owner-192-7-commission-reach.spec.ts`, because «it widens» is checkable and «nobody
+   * gained a code» is the half that a grant would silently break.
+   *
+   * ⛔ AND THE WRITE IS UNTOUCHED. `POST agreements` stays `commission-rate.manage` alone:
+   * `roles-and-segregation-of-duties.md` says Finance «Cannot alter commission rate tables
+   * without approval», and decision 167/7 is about who SEES the rates. Widening the write would
+   * answer a question nobody asked with the one answer that rule forbids.
    */
-  @RequirePermissions('commission-rate.manage', 'commission-rate.read')
+  @RequirePermissions(
+    'commission-rate.manage',
+    'commission-rate.read',
+    'commission.calculate',
+    'commission.reconcile',
+  )
   @Get('agreements')
   listAgreements(@Query() query: ListCommissionAgreementsQueryDto) {
     return this.agreements.list(query);
@@ -65,7 +91,14 @@ export class CommissionController {
   /** The insurer id + name list for the "add agreement" form. */
   // OWNER DECISION 167/7 — the picker that fills the «add agreement» form. Same pair as the
   // list above: it is a READ, and a reader who can see the table can see the names in it.
-  @RequirePermissions('commission-rate.manage', 'commission-rate.read')
+  // Decision 192/7 widens this with the list above, for the reason that paragraph gives: a picker
+  // that refuses the reader of the screen it fills is decision 170's own defect.
+  @RequirePermissions(
+    'commission-rate.manage',
+    'commission-rate.read',
+    'commission.calculate',
+    'commission.reconcile',
+  )
   @Get('insurers')
   listInsurers() {
     return this.agreements.listInsurers();

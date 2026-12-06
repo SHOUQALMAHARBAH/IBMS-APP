@@ -875,7 +875,10 @@ model Department {
   id             String       @id @default(uuid())
   organizationId String       @default(dbgenerated())
   organization   Organization @relation(fields: [organizationId], references: [id])
-  name           String
+  /// OWNER DECISION 151/3 (closure B item 12) — OPTIONAL, for the same reason as
+  /// `Branch.name`: the Arabic name is the mandatory one and this is the English word beside
+  /// it. Relaxed by `20270104100000`.
+  name           String?
   /// Arabic department name — the org chart renders in Arabic by default.
   nameAr         String?
   /// Set when the office RETIRES this unit. Not deleted: `User.departmentId` and
@@ -1652,7 +1655,11 @@ model Branch {
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
   organizationId         String           @default(dbgenerated())
   organization           Organization     @relation(fields: [organizationId], references: [id])
-  name                   String
+  /// OWNER DECISION 151/3 (closure B item 12) — OPTIONAL. The ARABIC name is the mandatory
+  /// one for an office's branches; this is the office's English word for the same branch and
+  /// an office need not have settled one. Relaxed by `20270104100000`, which widens only —
+  /// `nameAr` is NOT made NOT NULL, and that migration's own DO block refuses it.
+  name                   String?
   nameAr                 String?
   /// Set when the office RETIRES this unit. Not deleted: `User.departmentId` and
   /// `Employee.departmentId` point here, and a unit a person was once assigned to is

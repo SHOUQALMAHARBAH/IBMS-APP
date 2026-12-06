@@ -140,17 +140,25 @@ export default function PrivacyNoticesPage() {
               ))}
             </select>
           </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('pnTextEnLabel')}
-            <textarea
-              aria-label={t('pnTextEnLabel')}
-              value={textEn}
-              onChange={(e) => setTextEn(e.target.value)}
-              required
-              rows={3}
-              style={{ minWidth: '20rem' }}
-            />
-          </label>
+          {/*
+            * CLOSURE B ITEM 21 — THE ARABIC NOTICE IS WRITTEN FIRST, and these two blocks were
+            * the other way round until 2026-12-05.
+            *
+            * Her item reads «**باقٍ:** العربي أولاً في إشعار الخصوصية» — the confirm-dialog half
+            * shipped in message 65, and this is what was left of it. The screen that composes the
+            * notice a CUSTOMER reads put the English box first, so the person writing it typed
+            * English first and the Arabic second, on an Arabic-first platform.
+            *
+            * ⚠️ AND THE CENSUS HAD THIS ROW AS **DONE**, on the evidence «renders `textAr` first
+            * and the DTO has no English twin». Both halves were false: the form rendered `textEn`
+            * first and `submit()` sends both. The row is corrected in
+            * `closure-b-41-text-items-measured.md` with the measurement rather than the claim.
+            *
+            * ⛔ NEITHER FIELD'S `required` IS TOUCHED. Item 15 asks «العربي إجباري والإنجليزي
+            * اختياري» for four screens and was re-measured as nothing-to-do for this one; what
+            * item 21 asks for is the ORDER, and changing more than the order here would answer a
+            * different item with no measurement behind it.
+            */}
           <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
             {t('pnTextArLabel')}
             <textarea
@@ -158,6 +166,17 @@ export default function PrivacyNoticesPage() {
               dir="rtl"
               value={textAr}
               onChange={(e) => setTextAr(e.target.value)}
+              required
+              rows={3}
+              style={{ minWidth: '20rem' }}
+            />
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+            {t('pnTextEnLabel')}
+            <textarea
+              aria-label={t('pnTextEnLabel')}
+              value={textEn}
+              onChange={(e) => setTextEn(e.target.value)}
               required
               rows={3}
               style={{ minWidth: '20rem' }}

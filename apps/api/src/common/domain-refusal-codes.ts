@@ -266,6 +266,23 @@ export const DOMAIN_REFUSAL_CODES = [
 
   /** Decision 136(ب) — filed, proof attached, and only the standing declaration is missing. */
   'LICENCE_RENEWAL_AWAITING_DECLARATION',
+
+  /*
+   * OWNER DECISION 144 RULING 11 (closure B item 12) — provisioning an account needs a department
+   * and a branch, and the PROVIDER's own account does not.
+   *
+   * TWO codes, not one, because the remedy is a DIFFERENT route in each case: a missing department
+   * is created at `POST /admin/departments` and a missing branch at `POST /admin/branches`, and an
+   * administrator told «something is missing» has to guess which of the two lists to go and fill.
+   * The pair is the same shape the four transfer codes take, for the same reason.
+   *
+   * ⚠️ AND THEY EXIST BECAUSE THE DTO CANNOT ASK. The requirement moved out of
+   * `ProvisionUserDto` — which cannot see which organization is provisioning — into
+   * `UserAdminService.provision`, where `Organization.type` is known. A refusal raised in a
+   * service is one of the 4xx this census counts, so it carries a code or the reason is lost.
+   */
+  'PROVISION_NEEDS_A_DEPARTMENT',
+  'PROVISION_NEEDS_A_BRANCH',
 ] as const;
 
 export type DomainRefusalCode = (typeof DOMAIN_REFUSAL_CODES)[number];

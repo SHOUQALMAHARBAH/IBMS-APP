@@ -265,6 +265,19 @@ export const ERRORS = {
       'أوقف البنك المركزي ترخيص مكتبك أو ألغاه، فلا يمكن إصدار عمل جديد. لا يُرفع هذا من داخل النظام — راجع مسؤول النظام في مكتبك. والعمل على ما هو قائم لا يتأثّر.',
     drLicenceRenewalAwaitingDeclaration:
       'الترخيص قيدَ التجديد، ولم يُسجَّل الإقرار بعد. راجع مسؤول النظام في مكتبك.',
+    /*
+     * CLOSURE B ITEM 12 · OWNER DECISION 144 RULING 11 — engineer Arabic (decision 191).
+     *
+     * TWO sentences and not one, because the remedy is a different list in each case: an
+     * administrator told «something is missing» has to guess which of the two to go and fill.
+     * Each says WHAT is missing and WHERE it is made, which is decision 180 ruling 1's test.
+     * ⛔ Neither names a column or a route: «الأقسام» and «فروع المكتب» are the words those two
+     * screens already use for themselves (`orgUnitDepartments` / `orgUnitBranches`).
+     */
+    drProvisionNeedsDepartment:
+      'لكل حساب قسمٌ يُسجَّل فيه. اختر قسماً من قائمة أقسام مكتبك، أو أضف القسم أولاً من شاشة الأقسام وفروع المكتب.',
+    drProvisionNeedsBranch:
+      'لكل حساب فرعٌ يعمل فيه. اختر فرعاً من قائمة فروع مكتبك، أو أضف الفرع أولاً من شاشة الأقسام وفروع المكتب.',
     drRegistrationIdentifierTaken:
       '{الخانة} مسجّلة على المنصّة لـ«{الجهة}». راجع الرقم، فإن كان صحيحاً فالجهة مسجّلة أصلاً.',
     drRegistrationReservedToOperator:
@@ -437,6 +450,12 @@ export const ERRORS = {
       'The Central Bank has suspended or cancelled your office’s licence, so new business cannot be issued. This cannot be lifted from inside the system — see your office’s system administrator. Work on existing business is unaffected.',
     drLicenceRenewalAwaitingDeclaration:
       'Your office’s licence is under renewal and the standing declaration has not been recorded yet. See your office’s system administrator.',
+    drProvisionNeedsDepartment:
+      'Every account is filed under a department. Pick one of your office’s departments, or add ' +
+      'the department first on the departments and office branches screen.',
+    drProvisionNeedsBranch:
+      'Every account works at a branch. Pick one of your office’s branches, or add the branch ' +
+      'first on the departments and office branches screen.',
     drRegistrationIdentifierTaken:
       '{الخانة} is already registered on this platform to “{الجهة}”. Check the number — if it is ' +
       'right, that party is already registered.',

@@ -61,7 +61,13 @@ export interface AdminUser {
  * org-structure dropdowns see them. */
 export interface OrgUnit {
   id: string;
-  name: string;
+  /**
+   * 🔴 NULLABLE since owner decision 151/3 (closure B item 12) — «العربي إجباري والإنجليزي
+   * اختياري», so a unit may carry an Arabic name and no English one. Mirrors `OrgUnitView.name`
+   * on the api; ⛔ this file is hand-copied over HTTP and nothing type-checks it against the api,
+   * so a `string` here is how a screen comes to render `undefined` at a reader.
+   */
+  name: string | null;
   nameAr: string | null;
   /**
    * When this unit was retired, or null while it is live.
@@ -128,9 +134,15 @@ export function listDepartments(): Promise<OrgUnit[]> {
  * unit with no Arabic name on an Arabic-first platform, rendering as its Latin name to a reader who
  * does not read it. The api refuses a body without it, so the type is what stops that arriving as a
  * 400 the screen has to explain.
+ *
+ * 🔴 AND `name` IS OPTIONAL since owner decision 151/3 (closure B item 12) — the two halves of
+ * «العربي إجباري والإنجليزي اختياري» now read the way she wrote them, where both used to be
+ * required.
  */
 export function createDepartment(input: {
-  name: string;
+  /** 🔴 OPTIONAL since decision 151/3 — ⛔ OMIT it rather than sending `''`, which the api's
+   *  `@Length(1, 100)` refuses with a 400 the screen would have to explain. */
+  name?: string;
   nameAr: string;
 }): Promise<OrgUnit> {
   return apiPost('/admin/departments', input);
@@ -142,7 +154,8 @@ export function listBranches(): Promise<OrgUnit[]> {
 
 /** `nameAr` is REQUIRED — see `createDepartment`. */
 export function createBranch(input: {
-  name: string;
+  /** Optional since decision 151/3 — see `createDepartment`. */
+  name?: string;
   nameAr: string;
 }): Promise<OrgUnit> {
   return apiPost('/admin/branches', input);

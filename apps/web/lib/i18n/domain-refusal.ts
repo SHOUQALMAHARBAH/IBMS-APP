@@ -100,6 +100,10 @@ export const DOMAIN_REFUSAL_CODES = [
   'LICENCE_NOT_IN_FORCE',
   'LICENCE_SUSPENDED_OR_CANCELLED_BY_CBJ',
   'LICENCE_RENEWAL_AWAITING_DECLARATION',
+  // OWNER DECISION 144 RULING 11 — provisioning needs a department and a branch, and the
+  // PROVIDER's own account does not (closure B item 12, message 67-D).
+  'PROVISION_NEEDS_A_DEPARTMENT',
+  'PROVISION_NEEDS_A_BRANCH',
   /*
    * 🔴 OWNER DECISION 189 — the office has published no consent text, so no consent is recorded.
    *
@@ -234,6 +238,8 @@ export const DOMAIN_REFUSAL_SENTENCE: Record<DomainRefusalCode, TranslationKey> 
     LICENCE_SUSPENDED_OR_CANCELLED_BY_CBJ: 'drLicenceSuspendedByCbj',
     LICENCE_RENEWAL_AWAITING_DECLARATION:
       'drLicenceRenewalAwaitingDeclaration',
+    PROVISION_NEEDS_A_DEPARTMENT: 'drProvisionNeedsDepartment',
+    PROVISION_NEEDS_A_BRANCH: 'drProvisionNeedsBranch',
   };
 
 /**

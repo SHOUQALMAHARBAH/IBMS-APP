@@ -150,7 +150,9 @@ export interface PolicyView {
    * than hiding the row, which is her criterion 3's «يُسجَّل ناقصاً صريحاً»: a hidden row lets a
    * reader conclude the branch was never asked for.
    */
-  issuedFromBranch: { name: string; nameAr: string | null } | null;
+  /** `name` nullable since decision 151/3 — an office's branch may carry an Arabic name and
+   *  no English one. The screen picks by LANGUAGE, so it already handles an absent half. */
+  issuedFromBranch: { name: string | null; nameAr: string | null } | null;
   id: string;
   opportunityId: string;
   customerId: string;

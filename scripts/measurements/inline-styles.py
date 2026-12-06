@@ -132,12 +132,19 @@ SITE = re.compile(r"style=\{\{")
 #   figure fell by one rather than holding at 1024.
 #
 # 1023 -> 1022, 2026-12-05 (message 67-C, closure B item 8).
+# 1022 -> 1010, 2026-12-05 (message 67-D, closure B item 22). A FALL OF TWELVE FROM ONE FILE, and
+# it is this ratchet working rather than a sweep: `/provider-register-office` repeated three shapes
+# FIFTEEN times inline -- a block on every label, a caption size on every label's span, a full
+# width on every input -- and item 22 added four more objects, which pushed the figure to 1026 and
+# the gate refused the batch. Hoisting those three into named constants beside that screen's own
+# existing ones is the repair this file's text names, so the four new ones cost nothing and the
+# twelve old ones went away with them.
 #
 #   `/regulatory-compliance` gained the heading that separates the renewal-FILING form from the
 #   regulator's own recorded decisions, and this gate refused the batch at 1024. ⛔ The budget was
 #   not raised. The heading BESIDE it carried the same `margin` literal, so both read
 #   `licenceSubHeadingStyle` now and the figure fell by one instead of holding.
-SCREEN_BUDGET = 1022
+SCREEN_BUDGET = 1010
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
