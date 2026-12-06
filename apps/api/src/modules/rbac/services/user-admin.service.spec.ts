@@ -902,7 +902,11 @@ describe('OWNER DECISION 144 RULING 11 — the provider account alone may omit t
     await deps.service.provision(provisionInput(), actor.id);
 
     const userRow = deps.audit.record.mock.calls
-      .map(([entry]: [{ entityType: string; afterValue?: Record<string, unknown> }]) => entry)
+      .map(
+        ([entry]: [
+          { entityType: string; afterValue?: Record<string, unknown> },
+        ]) => entry,
+      )
       .find((entry) => entry.entityType === 'User');
     expect(userRow?.afterValue).toMatchObject({
       departmentId: null,
@@ -915,14 +919,20 @@ describe('OWNER DECISION 144 RULING 11 — the provider account alone may omit t
   it('STILL REFUSES a brokerage office that omits the department, and names the route that creates one', async () => {
     const deps = makeDeps();
     await expect(
-      deps.service.provision(provisionInput({ branchId: 'branch-1' }), actor.id),
+      deps.service.provision(
+        provisionInput({ branchId: 'branch-1' }),
+        actor.id,
+      ),
     ).rejects.toThrow(/department is required[\s\S]*POST \/admin\/departments/);
   });
 
   it('STILL REFUSES a brokerage office that omits the branch', async () => {
     const deps = makeDeps();
     await expect(
-      deps.service.provision(provisionInput({ departmentId: 'dept-1' }), actor.id),
+      deps.service.provision(
+        provisionInput({ departmentId: 'dept-1' }),
+        actor.id,
+      ),
     ).rejects.toThrow(/branch is required[\s\S]*POST \/admin\/branches/);
   });
 

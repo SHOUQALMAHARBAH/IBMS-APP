@@ -396,27 +396,47 @@ describe('departments and branches — the four-action pilot', () => {
   }, 300_000);
 
   /*
-   * `nameAr` IS REQUIRED ON CREATE — owner decision, 2026-10-28.
+   * `nameAr` IS REQUIRED ON CREATE AND `name` IS NOT — owner decision 2026-10-28, and OWNER
+   * DECISION 151/3 (closure B item 12) for the second half.
    *
-   * It was optional, and the consequence was a unit with no Arabic name on an Arabic-first
-   * platform: it rendered as its Latin name to a reader who does not read it, and the office that
-   * had not settled its wording was exactly the office that would never come back to it.
+   * The Arabic was optional once, and the consequence was a unit with no Arabic name on an
+   * Arabic-first platform: it rendered as its Latin name to a reader who does not read it, and the
+   * office that had not settled its wording was exactly the office that would never come back to
+   * it.
    *
-   * Asserted ONE FIELD AT A TIME. A single request missing both names would pass while only `name`
-   * was still enforced — the shape `customer.e2e-spec.ts` refuses six identifiers one at a time for.
+   * 🔴 CORRECTED 2026-12-05, NOT DELETED, AND IN BOTH DIRECTIONS. This asserted **400 for BOTH**
+   * under the title «…and one with no Latin name, separately» — so it pinned a state where both
+   * names were mandatory, which is «العربي إجباري والإنجليزي اختياري» satisfied in NEITHER half.
+   * The English name is optional now (`Branch.name` / `Department.name` lost NOT NULL in
+   * `20270104100000`), so a create without it answers **201**.
+   *
+   * ⛔ The Arabic half is asserted EXACTLY AS IT WAS — same body, same 400, same `nameAr` in the
+   * payload — because that half did not change and a correction that relaxed both would have
+   * removed the guard this test exists to be.
+   *
+   * ⚠️ AND THE 201 CASE ASSERTS THE STORED ROW, not just the status: a create that succeeded and
+   * silently substituted the Arabic into the English column would satisfy a status-only
+   * assertion, and that substitution is exactly what the migration header forbids.
    */
-  it('refuses a create with no Arabic name, and one with no Latin name, separately', async () => {
-    for (const [body, missing] of [
-      [{ name: `No Arabic ${tag}` }, 'nameAr'],
-      [{ nameAr: `المطالبات ${tag}` }, 'name'],
-    ] as const) {
-      const res = await request(app!.getHttpServer())
-        .post('/admin/departments')
-        .set(bearer(fullToken))
-        .send(body)
-        .expect(400);
-      expect(JSON.stringify(res.body)).toContain(missing);
-    }
+  it('refuses a create with no Arabic name, and ACCEPTS one with no Latin name (decision 151/3)', async () => {
+    const refused = await request(app!.getHttpServer())
+      .post('/admin/departments')
+      .set(bearer(fullToken))
+      .send({ name: `No Arabic ${tag}` })
+      .expect(400);
+    expect(JSON.stringify(refused.body)).toContain('nameAr');
+
+    const arabicOnly = `المطالبات ${tag}`;
+    const accepted = await request(app!.getHttpServer())
+      .post('/admin/departments')
+      .set(bearer(fullToken))
+      .send({ nameAr: arabicOnly })
+      .expect(201);
+    const created = accepted.body as { name: string | null; nameAr: string };
+    expect(created.nameAr).toBe(arabicOnly);
+    // ⛔ NULL, never the Arabic copied across: an office with no English word for a department has
+    // none, and a value here would be one nobody chose.
+    expect(created.name).toBeNull();
   }, 300_000);
 
   /*

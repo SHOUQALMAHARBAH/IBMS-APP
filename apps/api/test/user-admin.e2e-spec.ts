@@ -547,7 +547,22 @@ describe('User admin / provisioning (e2e)', () => {
       expect(row.branchId).toBe(branchBody.id);
     });
 
-    it('refuses an unknown branch with 422, and a missing one with 400', async () => {
+    /*
+     * 🔴 THE TITLE CHANGED WITH THE RULE — owner decision 144 ruling 11 (closure B item 12).
+     *
+     * It read «…and a missing one with 400». Both are 422 now, and the two are still DIFFERENT
+     * refusals: an UNKNOWN branch is a tenant-scoped read that found nothing, and a MISSING one is
+     * the requirement itself — which moved out of `ProvisionUserDto` (where it was a 400) into
+     * `UserAdminService.provision`, because a DTO cannot see whether the caller is the provider
+     * organization, for which both fields are optional.
+     *
+     * ⛔ A SHARED 422 IS WHY EACH IS NOW ASSERTED BY ITS CODE. With the statuses equal, a
+     * status-only pair would pass if BOTH requests hit the same branch of the service — which is
+     * exactly the thing this test exists to tell apart. The unknown-branch case deliberately
+     * carries NO code: it is the pre-existing «Unknown branch» sentence, and asserting its absence
+     * is what proves the two paths are still distinct.
+     */
+    it('refuses an unknown branch and a missing one, both 422 and each distinguishable', async () => {
       await appPromise;
       const admin = await makeUser(
         app,
@@ -567,9 +582,15 @@ describe('User admin / provisioning (e2e)', () => {
           branchId: '00000000-0000-0000-0000-0000000000ff',
           roleIds: [(await ensureRole('SALES_RELATIONSHIP_OFFICER')).id],
         })
-        .expect(422);
+        .expect(422)
+        .expect((res) => {
+          // The UNKNOWN case: no `refusal(...)` code, because this sentence predates the coded
+          // census and says what to do already. Asserted ABSENT so it cannot be confused with the
+          // missing-field case below.
+          expect((res.body as { code?: string }).code).toBeUndefined();
+        });
 
-      await request(app.getHttpServer())
+      const missing = await request(app.getHttpServer())
         .post('/admin/users')
         .set(bearer(admin.accessToken))
         .send({
@@ -579,7 +600,10 @@ describe('User admin / provisioning (e2e)', () => {
           departmentId: units.departmentId,
           roleIds: [(await ensureRole('SALES_RELATIONSHIP_OFFICER')).id],
         })
-        .expect(400);
+        .expect(422);
+      expect((missing.body as { code?: string }).code).toBe(
+        'PROVISION_NEEDS_A_BRANCH',
+      );
     });
 
     it('gates both endpoints behind user.manage', async () => {

@@ -85,7 +85,9 @@ function holdersOf(permissionCode: string): string[] {
 /** The codes one `@RequirePermissions(...)` above a given route names. */
 function anyOfAbove(route: string): string[] {
   const at = CONTROLLER.indexOf(route);
-  expect(at, `${route} is not in the commission controller`).toBeGreaterThan(-1);
+  expect(at, `${route} is not in the commission controller`).toBeGreaterThan(
+    -1,
+  );
   const before = CONTROLLER.slice(0, at);
   const decoratorAt = before.lastIndexOf('@RequirePermissions(');
   expect(
@@ -105,8 +107,13 @@ const READ_CODES = [
 
 describe('OWNER DECISION 192/7 — the two commission READ routes', () => {
   it('is not vacuous — the controller and the generated grid are both really being read', () => {
-    expect(CONTROLLER.length, 'the commission controller is unreadable').toBeGreaterThan(1000);
-    expect(FIXTURE.length, 'the role fixture is unreadable').toBeGreaterThan(1000);
+    expect(
+      CONTROLLER.length,
+      'the commission controller is unreadable',
+    ).toBeGreaterThan(1000);
+    expect(FIXTURE.length, 'the role fixture is unreadable').toBeGreaterThan(
+      1000,
+    );
     // A code nobody holds would make every `holdersOf` assertion below pass on an empty array.
     expect(holdersOf('commission.calculate').length).toBeGreaterThan(0);
   });
@@ -136,17 +143,27 @@ describe('OWNER DECISION 192/7 — the two commission READ routes', () => {
     // The whole point. Granting `commission-rate.read` to the finance role would open the screen
     // too and would pass every assertion above.
     expect(holdersOf('commission-rate.read')).toEqual(['COMPLIANCE_OFFICER']);
-    expect(holdersOf('commission-rate.manage')).toEqual(['BRANCH_DEPARTMENT_MANAGER']);
-    expect(holdersOf('commission.calculate')).toEqual(['FINANCE_COLLECTIONS_OFFICER']);
-    expect(holdersOf('commission.reconcile')).toEqual(['FINANCE_COLLECTIONS_OFFICER']);
+    expect(holdersOf('commission-rate.manage')).toEqual([
+      'BRANCH_DEPARTMENT_MANAGER',
+    ]);
+    expect(holdersOf('commission.calculate')).toEqual([
+      'FINANCE_COLLECTIONS_OFFICER',
+    ]);
+    expect(holdersOf('commission.reconcile')).toEqual([
+      'FINANCE_COLLECTIONS_OFFICER',
+    ]);
   });
 
   it('⛔ AND THE WRITE IS STILL `commission-rate.manage` ALONE', () => {
-    expect(anyOfAbove("@Post('agreements')")).toEqual(['commission-rate.manage']);
+    expect(anyOfAbove("@Post('agreements')")).toEqual([
+      'commission-rate.manage',
+    ]);
   });
 
   it('⛔ AND FINANCE STILL CANNOT ALTER A RATE, stated as the consequence rather than the rule', () => {
-    const writeHolders = anyOfAbove("@Post('agreements')").flatMap((c) => holdersOf(c));
+    const writeHolders = anyOfAbove("@Post('agreements')").flatMap((c) =>
+      holdersOf(c),
+    );
     expect(writeHolders).not.toContain('FINANCE_COLLECTIONS_OFFICER');
   });
 
