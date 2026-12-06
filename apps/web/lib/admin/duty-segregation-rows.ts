@@ -75,7 +75,9 @@ export function dutyRowQualifierKey(
       other.constraint !== row.constraint,
   );
   if (!sharesName) return null;
-  return row.constraint === null ? null : (PAIR_QUALIFIER[row.constraint] ?? null);
+  return row.constraint === null
+    ? null
+    : (PAIR_QUALIFIER[row.constraint] ?? null);
 }
 
 /**

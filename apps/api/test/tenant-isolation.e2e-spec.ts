@@ -13,6 +13,7 @@ import {
 } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
 import { createUserInOrganization } from './utils/provider-user';
+import { removeSecondOffice } from './utils/second-office';
 
 /**
  * Part II §4.2.2 — provisioning now requires a Department, as a field distinct
@@ -214,6 +215,24 @@ let customerBId: string;
  * points at it, so office A's probes keep asking about a row owned by somebody who cannot sign in
  * — which is the shape of a real foreign row rather than of this anchor's own.
  */
+/*
+ * 🔴 THE THREE CODES THE MIRROR DEPENDS ON, MEASURED FROM OFFICE A's OWN READER.
+ *
+ * `customer.read` gates `GET /customers` and `GET /customers/search`; `customer.360-view.read`
+ * gates `GET /customers/:id`; and WITHOUT `customer.all-owners.read` the api forces the owner
+ * filter to the caller, so B's own row would be absent from B's own list and the absence of
+ * office A's row would prove nothing. Office A's reader holds all three (SALES_RELATIONSHIP_OFFICER
+ * + BRANCH_DEPARTMENT_MANAGER, measured), which is what makes the two directions comparable.
+ *
+ * ⛔ Not a seeded role and not a grant to one: office B is stood up by this suite, and these three
+ * sit on a role this suite creates and removes.
+ */
+const OFFICE_B_READER_CODES = [
+  'customer.read',
+  'customer.360-view.read',
+  'customer.all-owners.read',
+] as const;
+
 let officeB: { accessToken: string; userId: string } | null = null;
 /* 🔴 OWNER DECISION 150 RULING 1 — office B's commercial chain, for the three book-wide lists. */
 let programBId: string;
@@ -240,83 +259,45 @@ let officeAChain: {
  * not just this one. Self-healing on entry makes that impossible.
  */
 async function removeOfficeB(): Promise<void> {
-  // Order matters: children before the rows they point at, and the
-  // Organization last. A leftover child row's foreign key would otherwise pin
-  // office B in place and defeat the self-heal entirely.
-  await rawPrisma.organizationEmailIntegration.deleteMany({
-    where: { organizationId: ORG_B_ID },
-  });
-  await rawPrisma.commissionAgreement.deleteMany({
-    where: { organizationId: ORG_B_ID },
-  });
-  // Before both the insurer and the office line it points at: every foreign key on
-  // `InsurerOfferedLine` is RESTRICT, so one of these rows pins two parents and, via
-  // them, the Organization itself.
-  await rawPrisma.insurerOfferedLine.deleteMany({
-    where: { organizationId: ORG_B_ID },
-  });
-  await rawPrisma.insurer.deleteMany({ where: { organizationId: ORG_B_ID } });
-  await rawPrisma.officeInsuranceLine.deleteMany({
-    where: { organizationId: ORG_B_ID },
-  });
-  // `InsurerMaster.legalName` is globally unique, so a master left behind by a
-  // crashed run would collide with the next run's fixture rather than simply
-  // taking up space. Masters are global and shared, so only the ones this
-  // suite names are removed — never a sweep of the table.
+  /*
+   * 🔴 THIS DELEGATES NOW, AND CI ROUND ONE OF MESSAGE 68 IS WHY.
+   *
+   * It used to be a hand-written list of sixteen `deleteMany` calls in dependency order. The
+   * office-B ANCHOR this message added (§3 row 1) provisions its reader through
+   * `createUserInOrganization`, which LOGS IN and ENROLS MFA — so office B's user acquired a
+   * session, a credential and a refresh token that the hand-written list did not name.
+   * `user.deleteMany` then hit a RESTRICT foreign key, the hook aborted part-way, **office B
+   * survived**, and the next sixty-odd spec files reported «2 Organizations exist in the database
+   * "ibms_test"» with nothing in any of them pointing back here.
+   *
+   * ⚠️ AND NOTHING LOCAL COULD HAVE SEEN IT: the api e2e suite does not run on the development
+   * host (the recorded db-test credential failure), so this file's teardown is CI's to exercise.
+   *
+   * ⟶ `removeSecondOffice` is the house answer and it already existed. Its own header records the
+   * three CI rounds the hand-written approach cost — «round 4 failed on `User`'s RESTRICT foreign
+   * keys; round 5 added the four auth artefacts I could name and failed on
+   * `RefreshToken_userId_fkey`; and `RefreshToken` is one of **23** models carrying both
+   * `organizationId` and a `User` relation» — and it asks `information_schema` which tables are
+   * tenant-scoped instead, sweeps them inside `session_replication_role = replica` (so neither
+   * triggers nor foreign keys are enforced and ORDER stops mattering), refuses to report a clean
+   * sweep on fewer than 50 tables, and **proves the Organization is gone** rather than trusting a
+   * silent `deleteMany`.
+   *
+   * ⛔ So this file no longer keeps a second copy of that sweep. What stays here is the one thing
+   * the sweep genuinely cannot see.
+   */
+  /* `InsurerMaster` is the GLOBAL catalogue and carries no `organizationId`, so it is invisible to
+   * a tenant-scoped sweep — and `legalName` is globally unique, so a master left behind by a
+   * crashed run COLLIDES with the next run's fixture rather than merely taking up space.
+   * ⛔ Only the names this suite writes, never a sweep of the table: the rows are shared. */
   await rawPrisma.insurerMaster.deleteMany({
     where: { legalName: { startsWith: 'Cross-Office Mapped Insurer ' } },
   });
   await rawPrisma.insurerMaster.deleteMany({
     where: { legalName: 'Shared Insurer plc' },
   });
-  await rawPrisma.ultimateBeneficialOwner.deleteMany({
-    where: { organizationId: ORG_B_ID },
-  });
-  /*
-   * 🔴 OWNER DECISION 150 RULING 1 — office B's COMMERCIAL CHAIN, planted so the three
-   * book-wide lists have a foreign row to fail to show. Children first, same rule as above:
-   * every one of these foreign keys would otherwise pin the Customer, and through it the
-   * Organization, and defeat the self-heal entirely.
-   */
-  await rawPrisma.rFQ.deleteMany({ where: { organizationId: ORG_B_ID } });
-  await rawPrisma.opportunity.deleteMany({
-    where: { organizationId: ORG_B_ID },
-  });
-  await rawPrisma.insuranceProgram.deleteMany({
-    where: { organizationId: ORG_B_ID },
-  });
-  await rawPrisma.riskProfile.deleteMany({
-    where: { organizationId: ORG_B_ID },
-  });
-  await rawPrisma.customer.deleteMany({
-    where: { organizationId: ORG_B_ID },
-  });
-  // `AuditLogEntry` carries a Part 10.3 immutability trigger that rejects
-  // every DELETE, so the rows this suite writes into office B would otherwise
-  // pin the Organization row forever via its foreign key. `SET LOCAL
-  // session_replication_role = replica` suspends user triggers for this
-  // transaction only, and reverts on COMMIT — the documented owner-role
-  // bypass the trigger's own migration comment names. It needs the OWNER
-  // connection: `ibms_app` is NOSUPERUSER and genuinely cannot do this, which
-  // is the point.
-  await rawPrisma.$transaction(async (tx) => {
-    await tx.$executeRawUnsafe(`SET LOCAL session_replication_role = replica`);
-    await tx.$executeRaw`DELETE FROM "AuditLogEntry" WHERE "organizationId" = ${ORG_B_ID}`;
-  });
-  await rawPrisma.userRoleAssignment.deleteMany({
-    where: { organizationId: ORG_B_ID },
-  });
-  await rawPrisma.user.deleteMany({ where: { organizationId: ORG_B_ID } });
-  // Roles became office-scoped, so office B now owns Role rows whose
-  // `organizationId` foreign key is ON DELETE RESTRICT — leave them and the
-  // Organization delete below fails, which is exactly how a crashed run would
-  // pin office B in place forever. Grants go first (above), then the grid, then
-  // the roles themselves.
-  await rawPrisma.rolePermission.deleteMany({
-    where: { organizationId: ORG_B_ID },
-  });
-  await rawPrisma.role.deleteMany({ where: { organizationId: ORG_B_ID } });
-  await rawPrisma.organization.deleteMany({ where: { id: ORG_B_ID } });
+
+  await removeSecondOffice(ORG_B_ID);
 }
 
 beforeAll(async () => {
@@ -381,21 +362,76 @@ beforeAll(async () => {
   // Every office needs a route to user administration — see
   // `ensureOfficeAdministratorFor`. A fixture office that skipped it would be
   // modelling an office nobody could provision a user in.
-  const officeBAdminRole = await ensureOfficeAdministratorFor(ORG_B_ID);
+  await ensureOfficeAdministratorFor(ORG_B_ID);
 
   /*
-   * THE ANCHOR. Created AFTER office B's own administrator role and BEFORE any assertion, through
-   * the same helper the provider organization uses.
+   * 🔴 THE ANCHOR'S ROLE IS OFFICE B's OWN, CARRYING THE THREE CODES THE MIRROR NEEDS — AND CI
+   * ROUND ONE OF MESSAGE 68 IS WHY IT IS NOT THE ADMINISTRATOR ROLE.
    *
-   * ⚠️ IT DOES NOT GO THROUGH `POST /auth/signup`, which is what the one-office rule in
-   * `test/utils/second-office.ts` is about: signup refuses to guess which office an account
-   * belongs to while two exist. This writes the row as the OWNER with the office stated, then
-   * logs in — and `login` resolves the organization from the USER, so two offices is not a
-   * problem for it.
+   * The first version handed the anchor `ensureOfficeAdministratorFor(ORG_B_ID)`, reasoning that
+   * every office has one. MEASURED afterwards from the fixture generated off the seeded database:
+   * OFFICE_ADMINISTRATOR holds `customer.read` and `customer.bulk-import` and **NOT**
+   * `customer.360-view.read`, while office A's reader — SALES_RELATIONSHIP_OFFICER +
+   * BRANCH_DEPARTMENT_MANAGER — holds `customer.read`, `customer.360-view.read` AND
+   * `customer.all-owners.read`.
+   *
+   * ⟶ So three of the four mirrored probes answered **403 for a permission reason** before
+   * scoping was ever reached, and one of them asserts «404, NOT 403» — meaning the test passed
+   * its own trap in the wrong direction. And B's own list came back EMPTY, because without
+   * `customer.all-owners.read` the api forces the owner filter to the caller while
+   * `customerB.ownerUserId` is the not-a-login owner below.
+   *
+   * ⛔ This is NOT the administrator role widened: office B's administrator keeps exactly what
+   * `ensureOfficeAdministratorFor` gives it, and this is a SECOND, separate role whose only job
+   * is to read customers — which is what office A's reader is too. The three codes are asserted
+   * BY NAME in the first test of the mirror block, so the file states what it depends on rather
+   * than inheriting it from whichever role was at hand.
+   *
+   * ⚠️ AND NEITHER THE ANCHOR NOR ITS ROLE GOES THROUGH `POST /auth/signup`, which is what the
+   * one-office rule in `test/utils/second-office.ts` is about: signup refuses to guess which
+   * office an account belongs to while two exist. The rows are written as the OWNER with the
+   * office stated, and then it logs in — `login` resolves the organization from the USER, so two
+   * offices is not a problem for it.
    */
+  const readerCodes = await rawPrisma.permission.findMany({
+    where: { code: { in: [...OFFICE_B_READER_CODES] } },
+    select: { id: true, code: true },
+  });
+  /* Non-vacuity, in the SETUP: a mistyped code is simply absent from the catalogue, the grant
+   * list comes back short, and every probe below then 403s for a reason that looks like scoping.
+   * `holdsAny` is false for a code nobody holds — the recorded «a missing control, no error,
+   * nothing in a log» class — so the count is checked here where it can still be read. */
+  if (readerCodes.length !== OFFICE_B_READER_CODES.length) {
+    const found = new Set(readerCodes.map((p) => p.code));
+    throw new Error(
+      'the office-B reader role names ' +
+        `${OFFICE_B_READER_CODES.length} codes and the catalogue holds ${readerCodes.length}: ` +
+        `${OFFICE_B_READER_CODES.filter((c) => !found.has(c)).join(', ')} do not exist. ` +
+        'Left unchecked, every mirrored probe below would 403 for a permission reason and read ' +
+        'exactly like a scoping refusal.',
+    );
+  }
+  const officeBReaderRole = await rawPrisma.role.create({
+    data: {
+      organizationId: ORG_B_ID,
+      name: 'TENANT_ISOLATION_E2E_B_READER',
+      nameAr: 'قارئ العملاء (اختبار العزل)',
+      nameEn: 'Customer reader (isolation e2e)',
+      /* `organizationId` named by hand on the nested grant: this is the RAW client, so nothing
+       * stamps it, and the column's default reads `app.current_org_id`, which is NULL outside a
+       * scoped request — the foreign key rejects that rather than storing an unattributed grant. */
+      permissions: {
+        create: readerCodes.map((p) => ({
+          organizationId: ORG_B_ID,
+          permissionId: p.id,
+        })),
+      },
+    },
+  });
+
   officeB = await createUserInOrganization(app, {
     organizationId: ORG_B_ID,
-    roleId: officeBAdminRole.id,
+    roleId: officeBReaderRole.id,
     label: 'office-b-anchor',
   });
 
@@ -521,18 +557,24 @@ beforeAll(async () => {
   };
 }, 120_000);
 
-// 120s, not vitest's 10s default for a hook, and the number is a measurement rather than
-// a guess. This teardown issues 16 sequential `deleteMany` calls plus a trigger-suspending
-// transaction against `db-test`, which is CUMULATIVE — 6,291 Insurer rows at the time of
-// writing — so its cost grows with the database. Measured across three runs on this host:
-// **15180ms, 21669ms, 50517ms** — already past the default it had quietly crossed, and with
-// enough variance under load that a tight budget would fail intermittently.
+// 120s, not vitest's 10s default for a hook, and the number is a measurement rather than a
+// guess. ⚠️ CORRECTED 2026-12-06: this said «16 sequential `deleteMany` calls plus a
+// trigger-suspending transaction», which was true until `removeOfficeB` started delegating to
+// `removeSecondOffice` — so the comment named a mechanism that is no longer here, which is how a
+// reader concludes the wrong thing about why the budget is what it is. What it delegates to now
+// sweeps ~150 tenant-scoped tables inside ONE transaction; the cost still grows with `db-test`,
+// which is CUMULATIVE (6,291 Insurer rows when first measured), and the measured figures that set
+// this budget stand: **15180ms, 21669ms, 50517ms** across three runs, already past the default it
+// had quietly crossed, with enough variance under load that a tight budget would fail
+// intermittently.
 //
 // A timeout here is not a cosmetic failure, which is why the budget is generous rather
 // than tight: the hook is aborted PARTWAY, office B survives, and then every spec file
 // that runs afterwards fails on the two-Organization guard. Measured once: one killed
 // sweep produced 36 failures across three unrelated spec files, all with the same
-// mystifying signature. See IMPROVEMENTS.md § 1.28 — if this figure ever grows again,
+// mystifying signature — and measured AGAIN on 2026-12-06, where a half-done sweep with no
+// timeout at all (a RESTRICT foreign key on the newly provisioned office-B user) cost 60-odd
+// files in CI steps 31 AND 32. See IMPROVEMENTS.md § 1.28 — if this figure ever grows again,
 // find out where the time goes rather than raising it a second time.
 afterAll(async () => {
   await app?.close();
@@ -792,9 +834,35 @@ describe('MESSAGE 68 §3 row 1 — and the SECOND direction, from office B back 
       .get('/auth/me')
       .set(bearer(officeB!.accessToken))
       .expect(200);
-    const body = me.body as { organizationName?: string | null };
-    expect(body.organizationName).toBe(
-      'Rawabi Insurance Brokerage (tenant-isolation e2e)',
+    /* ⚠️ AND `organizationName` IS BOTH FORMS, NOT A STRING — CI named this one too. `me()`
+     * answers `{ en, ar }` and says why in its own words: «`legalNameAr` is NOT NULL on
+     * `Organization` and the caller is the one that knows which language it is rendering».
+     * The first version asserted the English string and read an object, so BOTH halves are
+     * asserted now — which is also the stronger statement, since a mis-scoped session would
+     * have to get two fields right to pass. */
+    const body = me.body as {
+      organizationName?: { en: string; ar: string } | null;
+    };
+    expect(body.organizationName).toEqual({
+      en: 'Rawabi Insurance Brokerage (tenant-isolation e2e)',
+      ar: 'شركة الروابي لوساطة التأمين',
+    });
+
+    /* ⛔ AND THE THREE CODES ARE NAMED HERE, not left to whichever role the setup picked.
+     * CI round one of this message is the argument: the anchor first held office B's
+     * ADMINISTRATOR role, which does not carry `customer.360-view.read`, so the read below
+     * 403'd and the «404, not 403» probe answered 403 — passing its own trap backwards. */
+    const held = await rawPrisma.rolePermission.findMany({
+      where: {
+        role: {
+          organizationId: ORG_B_ID,
+          name: 'TENANT_ISOLATION_E2E_B_READER',
+        },
+      },
+      select: { permission: { select: { code: true } } },
+    });
+    expect(new Set(held.map((g) => g.permission.code))).toEqual(
+      new Set(OFFICE_B_READER_CODES),
     );
 
     // And it can read its OWN office's customer, or the four absences below prove nothing.

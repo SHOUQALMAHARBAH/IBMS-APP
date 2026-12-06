@@ -325,7 +325,8 @@ export const MAKER_CHECKER_REGISTRY = [
     modelProperty: 'needsAssessment',
     makerField: 'reviewedByUserId',
     checkerField: 'approvedByUserId',
-    dbCheckConstraint: 'NeedsAssessment_reviewer_approver_maker_checker_distinct',
+    dbCheckConstraint:
+      'NeedsAssessment_reviewer_approver_maker_checker_distinct',
     // Both halves are the manager's own act, so both name the same code — which is the honest
     // shape here and not a collapse: the two FIELDS are what differ, and their escape columns
     // stay separate so the self-approval report can say which pair was declared.
