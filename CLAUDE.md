@@ -61,6 +61,31 @@ cd ibms-brain && git pull origin main && cd ..
 git add ibms-brain && git commit -m "ibms-brain: sync to latest"
 ```
 
+### 🔴 PUSH THE SUBMODULE BEFORE YOU PUSH THE SUPERPROJECT, OR CI FAILS AT CHECKOUT
+
+A commit that moves the `ibms-brain` pointer is useless to CI until the commit it points AT is
+reachable from `ibms-brain`'s own remote. `actions/checkout@v4` initialises submodules, so an
+unpushed brain commit makes **every job fail at step 2 — `Run actions/checkout@v4`**, before a
+single test runs.
+
+```bash
+cd ibms-brain && git push origin "$(git branch --show-current)" && cd ..   # FIRST
+git push                                                                   # then the superproject
+# already pushed the superproject? push the submodule, then re-run the failed jobs:
+#   gh run rerun <run-id> --failed
+```
+
+⚠️ **The signature is the trap.** Four jobs read `failure` and one `cancelled`, all within a
+minute, with nothing in the logs about a submodule — it reads as a GitHub outage, and the obvious
+response is to re-run, which fails again identically. The one-command diagnosis is
+`cd ibms-brain && git branch -r --contains HEAD`: empty output means the commit the superproject
+pins exists on no remote branch. Measured 2026-12-05 (message 67-D), on a branch whose only
+submodule change was one index row.
+
+⛔ And it is the SUBMODULE'S OWN BRANCH, not `main` — `ibms-brain`'s decision rows land on
+`module-1/decisions-128-129` today, and pushing `main` would leave the pinned commit just as
+unreachable.
+
 ## What's here today
 
 Infrastructure (Part A + Part B), plus Part C **Domain A, Processes 1–10** — Lead
