@@ -602,8 +602,17 @@ def main():
               % len(payload['groups']))
         print('  because a committed copy of a measurement is the copy that goes stale.')
     print('')
-    print('  ⛔ NOTHING IS BUILT FROM THIS. Decision 178 ruling 3: the owner ratifies a sentence')
-    print('     per group on an answer sheet first, then ruling 4 gives each a stable code.')
+    # This paragraph read «NOTHING IS BUILT FROM THIS. Decision 178 ruling 3: the owner
+    # ratifies a sentence per group on an answer sheet first», and it was TRUE for five days.
+    # Decision 180 WITHDREW 178 ruling 3 after reading the engineer's own measurement of the
+    # sheet's size, and decision 191 then handed the writing to the engineer outright. So the
+    # instruction that stood here forbade exactly the work message 68 §2 did WITH THIS CENSUS,
+    # which is the stalest a sentence can get: a tool telling its own user not to use it.
+    print('  ⮟ EVERY GROUP HERE CARRIES A CODE AND A SENTENCE (decisions 180 · 191). The uncoded')
+    print('     budget is 0, so a NEW refusal without one fails this gate rather than reaching a')
+    print('     reader as «حدث خطأ ما». Add it to DOMAIN_REFUSAL_CODES on both sides of the wire,')
+    print('     write its Arabic from what the refusal IS, and register the sentence in')
+    print('     docs/arabic-written-by-engineer.md — which is what keeps the words hers (180/4).')
     return 0
 
 

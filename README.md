@@ -304,6 +304,17 @@ already give).
   `apps/web/lib/i18n/domain-refusal-slots.test.ts` checks both directions by shape — a slot the
   api never fills, and params sent for a sentence with no slot.
 
+  ⚠️ **AND AN ARTICLE NUMBER INSIDE A REFUSAL SENTENCE IS WRITTEN IN WESTERN DIGITS.**
+  `npm run check:eastern-digits` refused eight of message 68 §2's own sentences by name and line
+  — art. 15/d/4, 15/d, 15/d/5, 22/s, 4/a and CBJ Instructions No. 9 of 2026, every one a legal
+  citation written «المادة ١٥/د/٤» — against decision 146 ruling 1-أ, «كل رقم مكتوب في نصوص النظام غربي».
+  ⚠️ The measurement is what settles it rather than a reading of her ruling: the shipped corpus
+  already writes an article in Western digits at **fourteen** sites and «رقم 9 لسنة 2026» once, so
+  the eight Eastern ones were introduced by that batch alone. Replace the DIGIT character for
+  character and change no word, which is the gate's own instruction. ⛔ And the Arabic PROSE of
+  `docs/arabic-written-by-engineer.md` keeps its Eastern digits — that document is documentation,
+  not system text; only the quoted sentence cells must match what ships.
+
   ⚠️ **AND `scripts/from-empty.sh` PINS THE CATALOGUE TOTAL, THE PLATFORM-SCOPED COUNT AND THE
   MAKER/CHECKER CONSTRAINT COUNT — three figures one batch can move together.** It is the fifth
   place the total is fixed and the only one the others cannot see, because it counts what a
