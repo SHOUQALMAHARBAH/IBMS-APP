@@ -28,6 +28,8 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import type { Language } from '../../../lib/i18n/translations';
+import { formatDate } from '../../../lib/i18n/format';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 
@@ -49,17 +51,30 @@ const STATUS_LABEL_KEY: Record<string, TranslationKey> = {
   cancelled: 'srStatusCancelled',
 };
 
-function slaLabel(r: ServiceRequest): string {
+/*
+ * 🔴 ITEM 14 — one of the HELPER cases the census named: a module-level function with no
+ * `language` in scope, so the date could not be formatted without threading the reader's language
+ * through it. Threaded rather than moved into the component, because the map above it is
+ * module-level too and splitting the pair would put one SLA vocabulary in two places.
+ *
+ * ⚠️ AND READING IT FOUND A SEPARATE DEFECT THIS ITEM DOES NOT COVER: the three branches return
+ * RAW ENGLISH — «resolved», «BREACHED (due …)», «due …» — rendered into an Arabic table on
+ * `/service-requests`. That is closure B item 31's class (an English literal outside the dictionary)
+ * at a site item 31's own sweep did not reach, because the words are assembled in a helper rather
+ * than written in JSX. ⛔ NOT fixed here: it needs four dictionary keys and item 31 is recorded as
+ * settled, so inventing them under item 14 would hide the finding. REPORTED instead.
+ */
+function slaLabel(r: ServiceRequest, language: Language): string {
   if (!r.sla) return '—';
   if (r.sla.resolvedAt) return `resolved`;
-  if (r.sla.breached) return `BREACHED (due ${r.sla.dueAt.slice(0, 10)})`;
-  return `due ${r.sla.dueAt.slice(0, 10)}`;
+  if (r.sla.breached) return `BREACHED (due ${formatDate(r.sla.dueAt, language)})`;
+  return `due ${formatDate(r.sla.dueAt, language)}`;
 }
 
 export default function ServiceRequestsPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const canManage =
     !!user &&
     hasPermission(user, 'service-request.manage');
@@ -209,7 +224,7 @@ export default function ServiceRequestsPage() {
                     <Td>
                       {STATUS_LABEL_KEY[r.status] ? t(STATUS_LABEL_KEY[r.status]) : r.status}
                     </Td>
-                    <Td>{slaLabel(r)}</Td>
+                    <Td>{slaLabel(r, language)}</Td>
                     <Td>
                       {canManage && !r.isClosed ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>

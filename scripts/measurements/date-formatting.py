@@ -51,6 +51,41 @@ SCANNED = os.path.join("apps", "web")
 HOME = os.path.join("apps", "web", "lib", "i18n", "format.ts")
 EXCLUDED_DIR = os.path.join("apps", "web", "e2e") + os.sep
 
+#: ⛔ AND A UNIT TEST IS OUT OF SCOPE FOR THE SAME REASON AN e2e SPEC IS — exposed by item 14
+#: widening the slice scope to all of `apps/web`.
+#:
+#: `decision-156-date-shape.test.ts` is the spec FOR this ruling: it builds the shapes it is about,
+#: so it necessarily contains them. `design-system-pieces.test.ts` quotes one in an assertion. A
+#: test holding the pattern it tests is not a screen printing an ISO date at a reader, and failing
+#: it would mean deleting the test that proves the rule.
+#:
+#: ⚠️ Keyed on the FILENAME, not a directory: these two sit beside production source under
+#: `lib/` and `test/`, so a directory rule would have excluded real screens with them.
+TEST_SUFFIXES = (".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx")
+
+#: ⛔ THE FOUR SITES WHERE AN ISO STRING IS THE CORRECT ANSWER, DECLARED ONE BY ONE WITH ITS REASON.
+#:
+#: Every one of these produces a value for an `<input type="date">`, which accepts `YYYY-MM-DD` and
+#: nothing else — a formatted date there is not a style difference, it is a value the browser
+#: discards, leaving the control EMPTY and the stored date looking unset.
+#:
+#: ⛔ DECLARED PER SITE rather than matched by a regex, because the shapes differ (a module
+#: constant, a form-state mapper, a helper returning `''`) and a pattern loose enough to catch all
+#: three would also catch a rendered date. The list may only SHRINK.
+ISO_REQUIRED = {
+    os.path.join("apps", "web", "components", "customer", "CustomerOnboardingWizard.tsx"): (
+        "TODAY_ISO caps a date input at today"
+    ),
+    os.path.join("apps", "web", "components", "insurer", "InsurerEditPanel.tsx"): (
+        "the rating-as-of form field feeds a TextInput type=date"
+    ),
+    os.path.join(
+        "apps", "web", "components", "supporting-operations", "CorrectEmployeeRecord.tsx"
+    ): (
+        "dayOf() fills three date inputs, and `today` bounds them; the '' branch is the tell"
+    ),
+}
+
 CALL = re.compile(r"\.toLocale(?:Date|Time)?String\s*\(")
 
 #: 🔴 THE SECOND SHAPE — OWNER DECISION 156 RULING 1 (message 50).
@@ -73,6 +108,20 @@ SLICED = re.compile(r"\.slice\(\s*0\s*,\s*(?:10|16)\s*\)|\.replace\(\s*['\"]T['\
 #: renders — so the exemption is keyed on the assignment, not on the file.
 INPUT_FEEDER = re.compile(r"(?:^|[^A-Za-z0-9_])set[A-Z]\w*\(")
 
+#: ⛔ AND THE OTHER HALF OF THE SAME EXEMPTION, WHICH WIDENING THE SCOPE EXPOSED.
+#:
+#: `INPUT_FEEDER` covers a SETTER filling a date input's state. It does not cover the input's own
+#: BOUNDS — `max={new Date().toISOString().slice(0, 10)}` — and three screens cap a date picker at
+#: today that way (`/client-accounting`, `/financial-report`, `/insurer-accounting`). Those were
+#: invisible while the scope was three directories and became findings the moment item 14 widened
+#: it.
+#:
+#: They are the SAME real case: `max` and `min` on `<input type="date">` take `YYYY-MM-DD` and
+#: nothing else, so a formatted value there is not a different style — it is a bound the browser
+#: discards. ⟶ Keyed on the ATTRIBUTE, like the setter exemption is keyed on the assignment, so it
+#: cannot quietly cover a rendered date on the same line.
+INPUT_BOUND = re.compile(r"\b(?:max|min)=\{")
+
 #: ⛔ THE SLICE CLASS IS SCOPED TO WHAT DECISION 156 ACTUALLY RULED, AND THE REST IS REPORTED.
 #:
 #: Her ruling names the seven dashboards, the licence screen, and the two shared components that
@@ -84,11 +133,20 @@ INPUT_FEEDER = re.compile(r"(?:^|[^A-Za-z0-9_])set[A-Z]\w*\(")
 #: would be enforcing a ruling she has not made over screens she has not walked. ⛔ Widening this
 #: tuple is a decision, not a build: the report prints the out-of-scope count on every run so the
 #: debt stays visible instead of becoming a habit.
-SLICE_SCOPE = (
-    os.path.join("apps", "web", "app", "(app)", "dashboards") + os.sep,
-    os.path.join("apps", "web", "app", "(app)", "regulatory-compliance") + os.sep,
-    os.path.join("apps", "web", "components", "ui") + os.sep,
-)
+#: 🔴 WIDENED TO THE WHOLE OF `apps/web` — 5 December 2026, CLOSURE B ITEM 14 (decision 191),
+#: WHICH IS THE DECISION THE PARAGRAPH ABOVE WAS WAITING FOR.
+#:
+#: That paragraph said «Widening this tuple is a decision, not a build», and it was right to: the
+#: sixty out-of-scope sites were screens the owner had not walked. ⟶ She has walked them. Item 14
+#: names six screen groups by name — «سجل التدقيق · المورّدون · الموظفون · المهل · الفحص ·
+#: الإشعارات» — and «٧٣ موضع قصّ تاريخ» besides, and OWNER DECISION 190 RULING 2 says items 7, 10,
+#: 14 and 41 are done «في كل المواضع التي قيست»: in EVERY site measured, with no subset of hers to
+#: wait for.
+#:
+#: So the narrow tuple is now the thing that would be wrong. The scope is every file this gate
+#: scans, the out-of-scope count is 0 by construction, and the budget of zero finally means what it
+#: says.
+SLICE_SCOPE = (os.path.join("apps", "web") + os.sep,)
 
 
 def _strip_comments(text: str) -> str:
@@ -136,7 +194,12 @@ def measure(root: str) -> tuple[list[str], list[str]]:
     scanned = 0
     for rel in _files(root):
         norm = rel.replace("/", os.sep)
-        if norm == HOME or norm.startswith(EXCLUDED_DIR):
+        if (
+            norm == HOME
+            or norm.startswith(EXCLUDED_DIR)
+            or norm.endswith(TEST_SUFFIXES)
+            or norm in ISO_REQUIRED
+        ):
             continue
         try:
             with open(os.path.join(root, rel), "rb") as fh:
@@ -152,7 +215,11 @@ def measure(root: str) -> tuple[list[str], list[str]]:
                     f"toLocaleDateString under 'ar-JO' prints EASTERN digits, which owner "
                     f"decision 146 ruling 1 rules against"
                 )
-            elif SLICED.search(line) and not INPUT_FEEDER.search(line):
+            elif (
+                SLICED.search(line)
+                and not INPUT_FEEDER.search(line)
+                and not INPUT_BOUND.search(line)
+            ):
                 if not norm.startswith(SLICE_SCOPE):
                     out_of_scope.append(f"{rel}:{n}")
                     continue
@@ -261,10 +328,21 @@ def _self_test() -> int:
         ("⛔ a setter feeding an <input type=\"date\"> is NOT a finding",
          lambda t: _licence(t, b"setExpiresAt(license.expiresAt.slice(0, 10));\n"),
          None),
-        ("⛔ a slice OUTSIDE decision 156's scope is reported, not failed",
+        # 🔴 REVERSED 2026-12-05 BY CLOSURE B ITEM 14 (decision 191) + DECISION 190 RULING 2.
+        #
+        # This case used to read «⛔ a slice OUTSIDE decision 156's scope is reported, not failed»
+        # and expected `None` — no finding — for a slice on a screen outside the three scoped
+        # directories. That was correct while the scope was the seven dashboards, the licence
+        # screen and the shared components: failing elsewhere would have enforced a ruling she had
+        # not made over screens she had not walked.
+        #
+        # ⟶ She has walked them, and ruling 2 says «في كل المواضع التي قيست». So a slice ANYWHERE
+        #   under `apps/web` is a finding now, and this case asserts the new rule in the direction
+        #   the old one denied — which is what keeps the widening honest rather than silent.
+        ("a slice anywhere under apps/web is a finding now — item 14 widened the scope",
          lambda t: open(os.path.join(t, "apps", "web", "app", "p6.tsx"), "wb")
          .write(b"<span>{x.createdAt.slice(0, 10)}</span>\n"),
-         None),
+         "p6.tsx"),
         ("⛔ a COMMENT describing the slice is NOT a finding",
          lambda t: _dash(t, b"// it used to .slice(0, 10) here\n/* and .replace('T', ' ') */\n"),
          None),

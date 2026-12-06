@@ -10,6 +10,7 @@ import {
 } from '../../lib/compliance-risk/watchlist-sync-api';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { formatDate } from '../../lib/i18n/format';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { errorStyle } from '../auth/auth-form.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
@@ -58,7 +59,7 @@ const muted: CSSProperties = {
 
 export function WatchlistGenerations() {
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const [rows, setRows] = useState<WatchlistDatasetVersion[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -164,7 +165,7 @@ export function WatchlistGenerations() {
                     )}
                   </td>
                   <td style={cell}>{d.recordCount ?? '—'}</td>
-                  <td style={cell}>{d.downloadedAt.slice(0, 10)}</td>
+                  <td style={cell}>{formatDate(d.downloadedAt, language)}</td>
                   <td style={cell}>
                     {!datasetCanBeRestored(d) ? (
                       // Said rather than left as a missing button: "why can I not

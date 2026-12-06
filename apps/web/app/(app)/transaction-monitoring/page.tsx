@@ -34,13 +34,14 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 
 
 export default function TransactionMonitoringPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const canMonitor = hasPermission(user, 'aml.monitor');
 
   const [rows, setRows] = useState<TransactionMonitoringAlert[] | null>(null);
@@ -258,7 +259,7 @@ export default function TransactionMonitoringPage() {
                     <Td>{t(ENUM_LABEL.TransactionMonitoringStatus[r.status])}</Td>
                     <Td>{r.escalatedToSuspiciousActivity ? t('commonYes') : t('commonNo')}</Td>
                     <Td>{r.reportedToAuthorityAt ? t('commonYes') : t('commonNo')}</Td>
-                    <Td>{r.detectedAt.slice(0, 10)}</Td>
+                    <Td>{formatDate(r.detectedAt, language)}</Td>
                     <Td>
                       {canMonitor && !r.isClosed ? (
                         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>

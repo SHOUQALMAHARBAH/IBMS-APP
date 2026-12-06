@@ -31,7 +31,10 @@ import {
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDateTime, formatNumber } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
-import { makerCheckerEntityLabel } from '../../../lib/audit-trail/record-entity-types';
+import {
+  makerCheckerEntityLabel,
+  makerCheckerPairLabel,
+} from '../../../lib/audit-trail/record-entity-types';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /*
@@ -410,7 +413,19 @@ export default function InternalControlsPage() {
                           </span>
                         )}
                       </Td>
-                      <Td>{v.pairLabel}</Td>
+                      {/* 🔴 ITEM 17 — what the two people DID, not the two column names.
+                          The raw `pairLabel` fallback is deliberately NOT kept: a column-pair
+                          string is the defect this item removed, so an eighteenth pair fails
+                          `record-entity-types.test.ts` by name instead of silently printing one. */}
+                      <Td>
+                        {makerCheckerPairLabel(v.entityType, v.pairLabel) ? (
+                          t(makerCheckerPairLabel(v.entityType, v.pairLabel)!)
+                        ) : (
+                          <span title={t('atEntityTypeUnlabelled')} style={unlabelledStyle}>
+                            {v.pairLabel}
+                          </span>
+                        )}
+                      </Td>
                       {/* ITEM 1 — the colleague who did both halves, by NAME, resolved by the
                           api through decision 48's resolver. An em dash where the account is
                           gone: that is a real state here (this scan's actor has no protecting
@@ -456,7 +471,16 @@ export default function InternalControlsPage() {
                         </span>
                       ) : null}
                     </Td>
-                    <Td>{p.pairLabel}</Td>
+                    {/* 🔴 ITEM 17 — the same two acts, on the by-pair table. */}
+                    <Td>
+                      {makerCheckerPairLabel(p.entityType, p.pairLabel) ? (
+                        t(makerCheckerPairLabel(p.entityType, p.pairLabel)!)
+                      ) : (
+                        <span title={t('atEntityTypeUnlabelled')} style={unlabelledStyle}>
+                          {p.pairLabel}
+                        </span>
+                      )}
+                    </Td>
                     <Td numeric>
                       {formatNumber(p.rowsChecked, language)}
                       {/* OWNER DECISION 54 — a real sentence in both languages, because this

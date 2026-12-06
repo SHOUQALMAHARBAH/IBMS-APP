@@ -152,3 +152,153 @@ export function slaEntityLabel(type: string): TranslationKey | null {
     ? SLA_ENTITY_LABEL[type as keyof typeof SLA_ENTITY_LABEL]
     : null;
 }
+
+/**
+ * 🔴 OWNER DECISION 191 — CLOSURE B ITEM 17: «شاشة الضوابط الداخلية بأسماء مفهومة».
+ *
+ * `/internal-controls` rendered `pairLabel` AS STORED into its «الثنائية» column, and
+ * `pairLabel` is a DATABASE COLUMN PAIR: `createdByUserId / approvedByUserId`,
+ * `nominatedByUserId / dpoApprovedByUserId`, and so on. So a compliance officer and an external
+ * auditor — the two audiences `internal-controls.view` reaches — read Prisma field names where
+ * the question is «which two people, and what did each of them do».
+ *
+ * ⚠️ AND `pairLabel` WAS NEVER MEANT TO BE READ. `MakerCheckerPair`'s own interface comment says
+ * what it is for: «Distinguishes this pair when one entity has more than one (NeedsAssessment)» —
+ * a disambiguator, not a display string. Rendering it was reading an internal key out loud.
+ *
+ * ⛔ AND THE ENTITY MAP ABOVE WAS NOT THE DEFECT. `MAKER_CHECKER_ENTITY_LABEL` is TOTAL over the
+ * registry and its spec enforces that, so the «الإجراء» column has always shown a word and the
+ * raw `entityType` fallbacks beside it are UNREACHABLE for a maker/checker pair. The missing
+ * words were only ever these.
+ *
+ * ## THE KEY IS THE ENTITY **AND** THE PAIR, NEVER THE ENTITY ALONE
+ *
+ * `NeedsAssessment` carries TWO pairs with the SAME maker (`createdByUserId`) and different
+ * checkers (`reviewedByUserId`, `approvedByUserId`), and the registry's header says they «must
+ * never be interchangeable — a declared combined REVIEW must not excuse a self-APPROVAL». An
+ * entity-keyed map would collapse exactly those two, which is the one collapse that changes what
+ * a reader concludes about a control.
+ *
+ * ## THE WORDS NAME WHAT EACH PERSON DID
+ *
+ * Decision 191 ruling 2's bar: «الجملة تطابق ما حدث فعلاً في ذلك الموضع وتلك الحالة». A pair is
+ * two acts, so each label is two acts, in the order the registry stores them (maker then checker)
+ * — which is the order the two columns beside it are already in.
+ *
+ * ⚠️ Row 11 is the exception and is worded as one: `AccessRecertificationItem`'s maker is the
+ * SUBJECT of the review, not an actor. The registry records that no permission exists for it and
+ * none CAN — «a person does not need a grant to be the one whose access is reviewed» — so its
+ * first half is «صاحب الوصول المُراجَع» and not «من…», which would assert an act nobody performed.
+ *
+ * Every one of the seventeen is engineer Arabic, registered in
+ * `docs/arabic-written-by-engineer.md` §٧ with its site and reason.
+ */
+export const MAKER_CHECKER_PAIR_LABEL = {
+  'KYCRecord::createdByUserId / approvedByUserId': 'icPairKycRecord',
+  'PolicyChecking::placedByUserId / checkedByUserId': 'icPairPolicyChecking',
+  'Refund::raisedByUserId / approvedByUserId': 'icPairRefund',
+  'DisposalBatch::nominatedByUserId / dpoApprovedByUserId':
+    'icPairDisposalBatch',
+  'RetentionScheduleItem::setByUserId / confirmedByLegalCounselByUserId':
+    'icPairRetentionScheduleItem',
+  'DataSharingApproval::requestedByUserId / approvedByUserId':
+    'icPairDataSharingApproval',
+  'DataProcessingAgreement::assessedByUserId / dpoApprovedByUserId':
+    'icPairDataProcessingAgreement',
+  'Settlement::approvedByUserId / secondApproverUserId': 'icPairSettlement',
+  'CommissionLedgerEntry::overrideRequestedByUserId / overrideApprovedByUserId':
+    'icPairCommissionLedgerEntry',
+  'Recommendation::draftedByUserId / approvedByUserId': 'icPairRecommendation',
+  'AccessRecertificationItem::subjectUserId / reviewerUserId':
+    'icPairAccessRecertificationItem',
+  'NeedsAssessment::createdByUserId / reviewedByUserId':
+    'icPairNeedsAssessmentReview',
+  'NeedsAssessment::createdByUserId / approvedByUserId':
+    'icPairNeedsAssessmentApproval',
+  'Complaint::resolvedByUserId / closureApprovedByUserId': 'icPairComplaint',
+  'DataSubjectRequest::processedByUserId / closedByUserId':
+    'icPairDataSubjectRequest',
+  'IncidentReport::classifiedByDpoUserId / seniorManagementCoSignUserId':
+    'icPairIncidentReport',
+  'ScreeningMatch::clearanceProposedByUserId / reviewedByUserId':
+    'icPairScreeningMatch',
+} as const satisfies Record<string, TranslationKey>;
+
+/**
+ * The word for one pair, or `null` where the registry has grown a pair nobody has worded.
+ *
+ * `null` rather than the stored `pairLabel`: a column-pair string is what item 17 removed from
+ * this screen, so falling back to it would put the defect back the first time an eighteenth pair
+ * lands. The spec beside this file fails by name instead, which is the only moment anybody knows
+ * which word is owed.
+ */
+export function makerCheckerPairLabel(
+  entityType: string,
+  pairLabel: string,
+): TranslationKey | null {
+  const key = `${entityType}::${pairLabel}`;
+  return Object.prototype.hasOwnProperty.call(MAKER_CHECKER_PAIR_LABEL, key)
+    ? MAKER_CHECKER_PAIR_LABEL[key as keyof typeof MAKER_CHECKER_PAIR_LABEL]
+    : null;
+}
+
+/**
+ * 🔴 OWNER DECISION 191 — CLOSURE B ITEM 35: «`User · uuid` و`PolicySearch`».
+ *
+ * `/audit-trail` words the EIGHTEEN workflow entity types and renders everything else as its
+ * declared machine text — `{entityType} · {entityId}` in a monospace face under its own title.
+ * That fallback is OWNER DECISION 49's own ruling and it is kept: `AuditLogEntry.entityType` is a
+ * bare `String` with no enum, the set is OPEN, and «an honest number beats a name that quietly goes
+ * missing».
+ *
+ * ⟶ BUT `User` IS NOT AN OPEN-SET ACCIDENT. MEASURED: 46 distinct types are written through
+ *   `audit.record(...)`, and `User` is among the most frequent. A type that occurs constantly and
+ *   has a word shipping one screen away is not the case decision 49's fallback was written for.
+ *
+ * ## ⛔ AND `PolicySearch` IS NOT FIXED BY A WORD — THE CELL'S SHAPE IS WRONG FOR IT
+ *
+ * MEASURED across all SEVEN search types (`ClaimSearch`, `CustomerSearch`, `DocumentSearch`,
+ * `EmployeeSearch`, `PolicySearch`, `UserSearch`, `VendorSearch`): every one stores
+ * `entityId: actor.id`, and `policy.service.ts` says so in its own words — «The actor, not a
+ * policy: this row is about a person SEARCHING and there is no single policy it happened to».
+ *
+ * The cell renders `atEntityRef`, which is «{type} {ref}» — a RECORD REFERENCE. Giving a search a
+ * word would therefore print «بحث في الوثائق <uuid of the searcher>», asserting that the uuid
+ * identifies the record named beside it when it identifies the person who looked. That is a worse
+ * statement than the monospace fallback, which at least declares itself machine text.
+ *
+ * ⟶ So the search class is REPORTED, not worded: what it needs is a different RENDERING (an act
+ *   with no record reference), which is a screen decision rather than a missing word.
+ *
+ * ## NOT ONE ARABIC WORD IS WRITTEN HERE
+ *
+ * All seven entries POINT at a key already naming that thing on its own screen — the same
+ * mechanism, and the same stated reason, as the two maps above: «the word in the dropdown is the
+ * word at the top of the screen the reader came from». Several are BROADER than one record, which
+ * is decision 41's own precedent and is annotated per row.
+ */
+export const AUDIT_ENTITY_LABEL = {
+  /** BROADER — the users MODULE, from its own nav label. */
+  User: 'navUserAdmin',
+  Employee: 'empHeading',
+  Prospect: 'prosHeading',
+  /** BROADER — the documents screen, not one document. */
+  Document: 'docHeading',
+  /** BROADER — «الأدوار والصلاحيات», the screen a role is administered on. */
+  Role: 'roleHeading',
+  Insurer: 'insListHeading',
+  TrustedDevice: 'secDevicesHeading',
+} as const satisfies Record<string, TranslationKey>;
+
+/**
+ * The word for an audit row's type, or `null` to leave it as declared machine text.
+ *
+ * ⛔ CONSULTED AFTER `WORKFLOW_ENTITY_LABEL` AND NEVER INSTEAD OF IT. Where both could answer, the
+ * workflow map wins, so a type that gains a workflow screen does not acquire a second word — the
+ * property `record-entity-types.test.ts` already asserts for the other two maps.
+ */
+export function auditEntityLabel(type: string): TranslationKey | null {
+  return Object.prototype.hasOwnProperty.call(AUDIT_ENTITY_LABEL, type)
+    ? AUDIT_ENTITY_LABEL[type as keyof typeof AUDIT_ENTITY_LABEL]
+    : null;
+}

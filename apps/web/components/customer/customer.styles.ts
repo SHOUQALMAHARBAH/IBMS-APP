@@ -97,3 +97,16 @@ export const customerConsentWarningStyle: CSSProperties = {
   borderInlineStart: '4px solid var(--warning-ink)',
   borderRadius: '0.4rem',
 };
+
+/**
+ * Closure B item 20 — the «بدها شغل» filter on the KYC queue.
+ *
+ * In a `.styles.ts` file rather than inline, because `check:inline-styles` is a ratchet and a new
+ * object on a screen raises it. The gate deliberately does not read these files.
+ */
+export const kycNeedsWorkFilterStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 'var(--space-2)',
+  margin: '0 0 var(--space-3)',
+};

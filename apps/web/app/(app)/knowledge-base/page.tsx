@@ -26,6 +26,7 @@ import {
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -39,7 +40,7 @@ const formStyle: CSSProperties = { margin: '1rem 0', display: 'grid', gap: 'var(
 const labelStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' };
 
 export default function KnowledgeBasePage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const { user, isLoading } = useAuth();
 
@@ -225,7 +226,7 @@ export default function KnowledgeBasePage() {
                     )}
                   </Td>
                   <Td>{t(ENUM_LABEL.KbCategory[article.category])}</Td>
-                  <Td>{article.publishedAt.slice(0, 10)}</Td>
+                  <Td>{formatDate(article.publishedAt, language)}</Td>
                   <Td>
                     {editingId === article.id ? (
                       <button type="button" onClick={() => saveEdit(article.id)}>

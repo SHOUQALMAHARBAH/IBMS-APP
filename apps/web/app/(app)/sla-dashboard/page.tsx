@@ -13,7 +13,8 @@ import { ReportProvenance } from '../../../components/ui/ReportProvenance';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { useLanguage } from '../../../lib/i18n/language-context';
-import type { TranslationKey } from '../../../lib/i18n/translations';
+import type { Language, TranslationKey } from '../../../lib/i18n/translations';
+import { formatDate } from '../../../lib/i18n/format';
 import {
   formatSlaDuration,
   getSlaDashboardSummary,
@@ -77,8 +78,13 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-function fmtDate(iso: string): string {
-  return iso.slice(0, 10);
+/*
+ * 🔴 ITEM 14 — «المهل» is one of the six screen groups her row names. A module-level helper, so
+ * the language is threaded; an SLA due date is an INSTANT, so `formatDate` (the browser's zone) is
+ * the right one — ⛔ not `formatWholeDay`, which is for a stored whole day.
+ */
+function fmtDate(iso: string, language: Language): string {
+  return formatDate(iso, language);
 }
 
 export default function SlaDashboardPage() {
@@ -86,7 +92,7 @@ export default function SlaDashboardPage() {
   const { user, isLoading } = useAuth();
   // Aliased: this page already binds `t` to the per-workflow totals row
   // (`t!.onTrack`), so the translator cannot take that name here.
-  const { t: tr } = useLanguage();
+  const { t: tr, language } = useLanguage();
 
   const [summary, setSummary] = useState<SlaDashboardSummary | null>(null);
   const [timers, setTimers] = useState<SlaTimerRow[] | null>(null);
@@ -451,7 +457,7 @@ export default function SlaDashboardPage() {
                         {tr(STATE_FILTER_LABEL_KEY[r.state])}
                       </Td>
                       <Td>
-                        {fmtDate(r.dueAt)}
+                        {fmtDate(r.dueAt, language)}
                         {r.isRegulatory && (
                           <>
                             {' '}
@@ -480,7 +486,7 @@ export default function SlaDashboardPage() {
                           '—'
                         ) : (
                           <>
-                            {tr('slaDashPausedSince')} {fmtDate(r.pausedAt)}
+                            {tr('slaDashPausedSince')} {fmtDate(r.pausedAt, language)}
                             {r.pauseReason && (
                               <div style={{ opacity: 0.75 }}>
                                 {r.pauseReason}

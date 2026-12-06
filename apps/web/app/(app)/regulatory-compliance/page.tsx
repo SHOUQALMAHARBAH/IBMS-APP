@@ -41,7 +41,10 @@ import {
   type ComplianceCalendarItem,
 } from '../../../lib/compliance-risk/compliance-calendar-api';
 import { ApiError } from '../../../lib/auth/api-client';
-import { suspensionStateHeadingStyle } from '../../../components/compliance/legal-values.styles';
+import {
+  licenceSubHeadingStyle,
+  suspensionStateHeadingStyle,
+} from '../../../components/compliance/legal-values.styles';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -833,7 +836,7 @@ export default function RegulatoryCompliancePage() {
               style={{ marginTop: '0.75rem' }}
               data-regulatory-action-form=""
             >
-              <h3 style={{ margin: '0 0 0.25rem' }}>{t('rcActionsHeading')}</h3>
+              <h3 style={licenceSubHeadingStyle}>{t('rcActionsHeading')}</h3>
               <p style={noteStyle}>{t('rcActionReplacesMarker')}</p>
               <label style={labelStyle}>
                 {t('rcActionKind')}
@@ -929,6 +932,11 @@ export default function RegulatoryCompliancePage() {
               once one is recorded rather than offering an edit the API would refuse. */}
           {canManage && !license.renewalRequestedAt ? (
             <div style={{ marginTop: '0.5rem' }} data-renewal-filing="">
+              {/* 🔴 ITEM 8 — the heading that separates this section from the regulator's own
+                  recorded decisions above it. Two subjects, two headings. */}
+              <h3 style={licenceSubHeadingStyle}>
+                {t('rcRenewalFilingHeading')}
+              </h3>
               <label style={labelStyle}>
                 {t('rcRenewalRequestedAtLabel')}
                 <input
@@ -1011,6 +1019,36 @@ export default function RegulatoryCompliancePage() {
               data-renewal-awaiting-declaration=""
             >
               {t('rcRenewalAwaitingDeclaration')}
+            </p>
+          ) : null}
+          {/*
+            🔴 CLOSURE B ITEM 26 (decision 191, decision 159) — THE OTHER TWO BARRED STATES.
+            Past the printed expiry the four conditions decide, and `license-standing.config.ts`
+            says what is left: «NOT_FILED_ON_TIME, NO_PROOF, ENDED_BY_ACT — is an office that
+            genuinely may not practise, and the state is what lets a screen say WHICH». Only
+            `AWAITING_DECLARATION` had a sentence, so for these two the screen showed the standing
+            and left the reader with nothing to do about it.
+
+            ⛔ TWO SENTENCES, NOT ONE PARAMETRISED ON THE STATE. They ask for different things: one
+            is a document the office already owes, the other is a decision nothing here can undo.
+
+            ⚠️ AND THEY ARE NOT GATED ON `canDeclareRenewal`, unlike the pair above. That pair is
+            split by permission because one half offers a CONTROL and the other must not send a
+            reader to ask themselves for it. These offer no control at all — they are statements
+            about the office's own standing, and every reader of this section needs them.
+
+            ⛔ `NOT_FILED_ON_TIME` IS DELIBERATELY NOT GIVEN ONE HERE. Item 26 names two states and
+            that is not one of them, and the remedy for a renewal that was never filed in time is a
+            regulatory question rather than a screen instruction.
+          */}
+          {standing?.renewalUnderStudy?.state === 'NO_PROOF' ? (
+            <p style={warningStyle} role="status" data-renewal-no-proof="">
+              {t('rcRenewalNoProof')}
+            </p>
+          ) : null}
+          {standing?.renewalUnderStudy?.state === 'ENDED_BY_ACT' ? (
+            <p style={warningStyle} role="status" data-renewal-ended-by-act="">
+              {t('rcRenewalEndedByRegulator')}
             </p>
           ) : null}
           {terms.length > 1 ? (

@@ -27,6 +27,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDateTime } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -34,7 +35,7 @@ import { actionErrorText } from '../../../lib/i18n/action-error';
 export default function WatchlistSyncPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const { t, tPlural } = useLanguage();
+  const { t, tPlural, language } = useLanguage();
   const canManage = hasPermission(user, 'sanctions-pep.screen');
 
   const [runs, setRuns] = useState<WatchlistSyncRun[] | null>(null);
@@ -182,9 +183,9 @@ export default function WatchlistSyncPage() {
                   <Td>{t(ENUM_LABEL.WatchlistSource[r.source])}</Td>
                   <Td>{t(ENUM_LABEL.WatchlistSyncRunStatus[r.status])}</Td>
                   <Td>{r.recordCount ?? '—'}</Td>
-                  <Td>{r.startedAt.slice(0, 16).replace('T', ' ')}</Td>
+                  <Td>{formatDateTime(r.startedAt, language)}</Td>
                   <Td>
-                    {r.completedAt ? r.completedAt.slice(0, 16).replace('T', ' ') : '—'}
+                    {r.completedAt ? formatDateTime(r.completedAt, language) : '—'}
                   </Td>
                 </Tr>
               ))}

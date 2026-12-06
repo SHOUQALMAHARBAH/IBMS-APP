@@ -8,6 +8,7 @@ import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
@@ -252,7 +253,7 @@ export default function CompanyRecordPage() {
             )}
             {field(
               'companyRegisteredAt',
-              record.identity.registeredAt.slice(0, 10),
+              formatDate(record.identity.registeredAt, language),
             )}
           </section>
 
@@ -300,7 +301,7 @@ export default function CompanyRecordPage() {
                 )}
                 {field(
                   'companyCertificateRecordedAt',
-                  record.certificate.recordedAt.slice(0, 10),
+                  formatDate(record.certificate.recordedAt, language),
                 )}
               </>
             ) : (

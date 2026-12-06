@@ -490,7 +490,11 @@ test("OWNER DECISION 43 — the rating shows WHEN it was formed, and one control
   await expect(rating).toContainText("A-");
   // THE DATE, BESIDE THE RATING. Derived wording, not invented: the parentheses-and-placeholder
   // shape comes from `dcmpScanAsOf` and the words from `dashAsOf`.
-  await expect(rating).toContainText("(as of 2026-03-01)");
+  /* 🔴 CLOSURE B ITEM 14 (decision 191, decision 156 ruling 1) — this assertion PINNED THE
+     ISO SHAPE. The screen renders «(as of 01/03/2026)» now; it used to render «(as of 2026-03-01)», which is the
+     defect her row names. Corrected rather than loosened: a `toContainText` relaxed to the
+     year would pass against either shape and stop being an assertion about the date. */
+  await expect(rating).toContainText("(as of 01/03/2026)");
 
   // ---------------------------------------------- ONE CONTROL, AND IT CLEARS BOTH HALVES
   await page.getByTestId("insurer-clear-rating").click();

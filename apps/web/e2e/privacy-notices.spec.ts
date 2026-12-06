@@ -44,7 +44,25 @@ test("lists privacy notices with the publish form and legal-review action", asyn
 
   await page.goto("/privacy-notices");
   await expect(page.getByRole("heading", { name: "Notices" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "onboarding_kyc" })).toBeVisible();
+  /*
+   * 🔴 CLOSURE B ITEM 13 (decision 191) — THIS ASSERTION WAS PINNING THE DEFECT.
+   *
+   * It read `cell { name: "onboarding_kyc" }` and required the STORED TOKEN to be visible, so the
+   * raw-code render was not merely unnoticed: it was held in place by a passing test. Third time
+   * this class has appeared in two messages, after items 9/28's `cell { name: "CORPORATE" }` and
+   * item 19's false empty-state sentence.
+   *
+   * ⚠️ AND `exact: true` IS LOAD-BEARING ON THE ABSENCE. A role-name match is case-INSENSITIVE
+   * and SUBSTRING, so a bare `{ name: "onboarding_kyc" }` absence would also have to not-match
+   * «Onboarding / KYC» — and it does not, which is luck rather than design. The exact flag makes
+   * the absence about the token and nothing else.
+   */
+  await expect(
+    page.getByRole("cell", { name: "Onboarding / KYC" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "onboarding_kyc", exact: true }),
+  ).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Publish new version" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Record legal review" })).toBeVisible();
 });

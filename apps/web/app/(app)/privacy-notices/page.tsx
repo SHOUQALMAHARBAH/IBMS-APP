@@ -27,6 +27,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -38,7 +39,7 @@ const ROLES = [
 export default function PrivacyNoticesPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const canManage = hasAnyPermission(user, ROLES);
 
   const [rows, setRows] = useState<PrivacyNotice[] | null>(null);
@@ -210,10 +211,17 @@ export default function PrivacyNoticesPage() {
               <tbody>
                 {rows.map((n) => (
                   <Tr key={n.id}>
-                    <Td>{n.touchpoint}</Td>
+                    {/* 🔴 Item 13 — the word, not the stored token. The `<select>` above this
+                        table has always rendered it through this same map. */}
+                    <Td>{t(ENUM_LABEL.PrivacyNoticeTouchpoint[n.touchpoint])}</Td>
                     <Td>{n.versionNumber}</Td>
-                    <Td>{n.publishedAt.slice(0, 10)}</Td>
-                    <Td>{n.legallyReviewedAt ? n.legallyReviewedAt.slice(0, 10) : '—'}</Td>
+                    {/* 🔴 Item 14 — an ISO slice is never a date (decision 156 ruling 1). */}
+                    <Td>{formatDate(n.publishedAt, language)}</Td>
+                    <Td>
+                      {n.legallyReviewedAt
+                        ? formatDate(n.legallyReviewedAt, language)
+                        : '—'}
+                    </Td>
                     <Td>
                       {canManage && !n.legallyReviewedAt ? (
                         <button

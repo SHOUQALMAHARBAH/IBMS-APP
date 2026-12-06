@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { formatDate } from '../../lib/i18n/format';
 import { currentPrivacyNotice, type PrivacyNotice } from '../../lib/pdpl/privacy-notice-api';
 import { actionErrorText } from '../../lib/i18n/action-error';
 
@@ -19,7 +20,7 @@ interface Props {
 }
 
 export function PrivacyNoticeDisplay({ touchpoint, canRead }: Props) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [notice, setNotice] = useState<PrivacyNotice | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,7 +67,7 @@ export function PrivacyNoticeDisplay({ touchpoint, canRead }: Props) {
       ) : (
         <details>
           <summary>
-            v{notice.versionNumber} — published {notice.publishedAt.slice(0, 10)}
+            v{notice.versionNumber} — published {formatDate(notice.publishedAt, language)}
           </summary>
           <p style={{ marginTop: '0.5rem' }}>{notice.textEn}</p>
           <p dir="rtl" style={{ marginTop: '0.5rem' }}>

@@ -28,6 +28,7 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatDate } from '../../../lib/i18n/format';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
@@ -45,7 +46,7 @@ const CHANNEL_LABEL_KEY: Record<string, TranslationKey> = {
 export default function CommunicationsPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const canSend =
     hasPermission(user, 'communication.send');
 
@@ -272,7 +273,7 @@ export default function CommunicationsPage() {
                     <Td>{r.languageUsed ?? '—'}</Td>
                     <Td>{r.isMarketing ? t('commYes') : t('commNo')}</Td>
                     <Td>{r.subject ?? '—'}</Td>
-                    <Td>{r.sentAt.slice(0, 10)}</Td>
+                    <Td>{formatDate(r.sentAt, language)}</Td>
                   </Tr>
                 ))}
               </tbody>

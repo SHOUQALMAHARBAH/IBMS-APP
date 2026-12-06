@@ -51,6 +51,7 @@ import { ApiError, isMfaEnrolmentError } from '../../../../lib/auth/api-client';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import { useLanguage } from '../../../../lib/i18n/language-context';
+import { formatDate } from '../../../../lib/i18n/format';
 import { pageStackStyle, sectionStyle } from '../../../../components/lead/lead.styles';
 import {
   getImportBatch,
@@ -107,7 +108,7 @@ const ISSUE_KIND_LABEL = {
 } satisfies Record<ImportIssue['kind'], TranslationKey>;
 
 export default function CustomerImportPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const canImport = !!user && hasPermission(user, 'customer.bulk-import');
@@ -445,7 +446,7 @@ export default function CustomerImportPage() {
                   {b.fileName}
                 </button>{' '}
                 <span style={{ color: 'var(--ink-secondary)' }}>
-                  {b.startedAt.slice(0, 10)}
+                  {formatDate(b.startedAt, language)}
                 </span>
                 {/* THE SAME SENTENCES THE OFFICE SAW ON THE DAY. `refused` is the batch row's own
                     column name for what the import response calls `rejected`. */}
