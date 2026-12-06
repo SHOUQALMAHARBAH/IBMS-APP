@@ -216,7 +216,7 @@ let customerBId: string;
  * — which is the shape of a real foreign row rather than of this anchor's own.
  */
 /*
- * 🔴 THE THREE CODES THE MIRROR DEPENDS ON, MEASURED FROM OFFICE A's OWN READER.
+ * 🔴 THE FOUR CODES THE MIRROR DEPENDS ON, MEASURED FROM OFFICE A's OWN READER AND FROM THE ROUTES.
  *
  * `customer.read` gates `GET /customers` and `GET /customers/search`; `customer.360-view.read`
  * gates `GET /customers/:id`; and WITHOUT `customer.all-owners.read` the api forces the owner
@@ -231,6 +231,15 @@ const OFFICE_B_READER_CODES = [
   'customer.read',
   'customer.360-view.read',
   'customer.all-owners.read',
+  /* ⚠️ AND THE WRITE CODE, WHICH CI ROUND TWO ADDED — READ OFF THE ROUTE, NOT REASONED FROM THE
+   * VERB. The fourth probe writes to `POST /customers/:id/ubos`, and that route carries
+   * `@RequirePermissions('ubo.record')`; `customer.update` would have left it 403ing for exactly
+   * the reason it was already 403ing, one CI round later. Without this code the write is refused
+   * **403 for want of the code** before scoping is reached — and a probe that cannot reach the
+   * question it asks is worse than no probe, because it reads as a passing cross-office refusal
+   * while proving only that this reader may not write at all. ⟶ The identical write on office B's
+   * OWN customer is asserted to SUCCEED beside it, which is what makes the 404 mean scoping. */
+  'ubo.record',
 ] as const;
 
 let officeB: { accessToken: string; userId: string } | null = null;
@@ -286,6 +295,23 @@ async function removeOfficeB(): Promise<void> {
    * ⛔ So this file no longer keeps a second copy of that sweep. What stays here is the one thing
    * the sweep genuinely cannot see.
    */
+  /*
+   * 🔴 THE SWEEP FIRST, AND THE GLOBAL CATALOGUE AFTER IT — THE ONE ORDERING CONSTRAINT LEFT IN
+   * THIS FUNCTION, AND CI ROUND TWO OF MESSAGE 68 PAID FOR IT.
+   *
+   * The first version of this delegation put the two `InsurerMaster` deletes above the sweep and
+   * Postgres answered **23001, «update or delete on table "InsurerMaster" violates RESTRICT
+   * setting of foreign key constraint»**: office B's `Insurer` rows point AT the master, so the
+   * master cannot go until they have. The hand-written list had that order right and the
+   * delegation inverted it — and because this function is also the self-heal called on ENTRY, it
+   * threw at BOTH ends and office B survived a second time.
+   *
+   * ⚠️ So «delegating made order stop mattering» is true INSIDE `removeSecondOffice`, where
+   * replica mode suspends referential triggers, and FALSE across its boundary: these two calls
+   * are outside that transaction and the foreign key is enforced for them.
+   */
+  await removeSecondOffice(ORG_B_ID);
+
   /* `InsurerMaster` is the GLOBAL catalogue and carries no `organizationId`, so it is invisible to
    * a tenant-scoped sweep — and `legalName` is globally unique, so a master left behind by a
    * crashed run COLLIDES with the next run's fixture rather than merely taking up space.
@@ -296,8 +322,6 @@ async function removeOfficeB(): Promise<void> {
   await rawPrisma.insurerMaster.deleteMany({
     where: { legalName: 'Shared Insurer plc' },
   });
-
-  await removeSecondOffice(ORG_B_ID);
 }
 
 beforeAll(async () => {
@@ -365,7 +389,7 @@ beforeAll(async () => {
   await ensureOfficeAdministratorFor(ORG_B_ID);
 
   /*
-   * 🔴 THE ANCHOR'S ROLE IS OFFICE B's OWN, CARRYING THE THREE CODES THE MIRROR NEEDS — AND CI
+   * 🔴 THE ANCHOR'S ROLE IS OFFICE B's OWN, CARRYING THE FOUR CODES THE MIRROR NEEDS — AND CI
    * ROUND ONE OF MESSAGE 68 IS WHY IT IS NOT THE ADMINISTRATOR ROLE.
    *
    * The first version handed the anchor `ensureOfficeAdministratorFor(ORG_B_ID)`, reasoning that
@@ -383,7 +407,8 @@ beforeAll(async () => {
    *
    * ⛔ This is NOT the administrator role widened: office B's administrator keeps exactly what
    * `ensureOfficeAdministratorFor` gives it, and this is a SECOND, separate role whose only job
-   * is to read customers — which is what office A's reader is too. The three codes are asserted
+   * is to read customers and record a UBO — which is what office A's reader does too. The codes
+   * are asserted
    * BY NAME in the first test of the mirror block, so the file states what it depends on rather
    * than inheriting it from whichever role was at hand.
    *
@@ -848,7 +873,7 @@ describe('MESSAGE 68 §3 row 1 — and the SECOND direction, from office B back 
       ar: 'شركة الروابي لوساطة التأمين',
     });
 
-    /* ⛔ AND THE THREE CODES ARE NAMED HERE, not left to whichever role the setup picked.
+    /* ⛔ AND THE FOUR CODES ARE NAMED HERE, not left to whichever role the setup picked.
      * CI round one of this message is the argument: the anchor first held office B's
      * ADMINISTRATOR role, which does not carry `customer.360-view.read`, so the read below
      * 403'd and the «404, not 403» probe answered 403 — passing its own trap backwards. */
@@ -929,6 +954,22 @@ describe('MESSAGE 68 §3 row 1 — and the SECOND direction, from office B back 
       where: { customerId: customerAId, familyName: 'من المكتب الثاني' },
     });
     expect(ubos).toHaveLength(0);
+
+    /* ⚠️ AND THE ANCHOR, LAST SO IT CANNOT BE THE THING THAT MADE THE 404 — the IDENTICAL write
+     * on office B's OWN customer succeeds. Without this the 404 above is satisfied by a reader
+     * who may not write anywhere, which is the shape CI round two actually found (a 403 for want
+     * of `ubo.record`). */
+    await request(app!.getHttpServer())
+      .post(`/customers/${customerBId}/ubos`)
+      .set(bearer(officeB!.accessToken))
+      .send({
+        givenName: 'مالك',
+        familyName: 'في مكتبه',
+        nationalId: '9901017777',
+        ownershipPercent: 10,
+        isPep: false,
+      })
+      .expect(201);
   });
 });
 
