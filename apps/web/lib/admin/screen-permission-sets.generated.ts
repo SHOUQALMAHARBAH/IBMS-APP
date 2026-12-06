@@ -89,6 +89,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'commission-rate.manage',
       'commission-rate.read',
+      'commission.calculate',
+      'commission.reconcile',
     ],
   },
   '/communications': {

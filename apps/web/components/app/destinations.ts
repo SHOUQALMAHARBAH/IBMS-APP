@@ -299,8 +299,25 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
      * second code is the one the ROUTE now accepts for the two GET routes, so this is still «the
      * code the screen enforces» — there are two of them. The screen's own `canManage` already
      * gated the form separately, so a read-code holder sees the table and no «add» form.
+     *
+     * 🔴 AND WIDENED A THIRD TIME 2026-12-05 (owner decision 192/7 · closure B item 39). Her item
+     * reads «لا يصل وحده إلى «حساب العمولة»» — the FINANCE officer could not reach it. MEASURED:
+     * `commission.calculate` and `commission.reconcile` are FINANCE_COLLECTIONS_OFFICER's and
+     * neither `commission-rate` code is, so the role that computes commission could not open the
+     * governed table it computes at.
+     *
+     * ⛔ STILL «the codes the screen enforces», which is what keeps the 2026-11-06 narrowing
+     * intact: the api's two GET routes accept the same four, and `canManage` still gates the
+     * «add» form on the manage code alone — so Finance sees the table and cannot alter it, which
+     * is `roles-and-segregation-of-duties.md`'s own rule. ⛔ A ROUTE WIDENING, NEVER A GRANT
+     * (decision 170 ruling 2): no role received a code.
      */
-    permissions: ['commission-rate.manage', 'commission-rate.read'],
+    permissions: [
+      'commission-rate.manage',
+      'commission-rate.read',
+      'commission.calculate',
+      'commission.reconcile',
+    ],
       },
       {
         href: '/payment-channels',

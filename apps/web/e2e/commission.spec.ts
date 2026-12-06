@@ -126,7 +126,40 @@ test("shows the governed rate table with the open + closed windows", async ({
     page.getByRole("cell", { name: "Closed", exact: true }),
   ).toBeVisible();
 
-  // Compliance sees the add form
+  /*
+   * 🔴 OWNER DECISION 167/7 — COMPLIANCE SEES THE TABLE AND **NOT** THE ADD FORM.
+   *
+   * ⚠️ THIS READ «Compliance sees the add form» AND PASSED FOR FIVE DAYS AFTER HER RULING MADE IT
+   * FALSE, because the role fixture still carried `commission-rate.manage` on COMPLIANCE_OFFICER.
+   * Decision 167/7 removed that grant on 30 November; the fixture is generated from a DEV database
+   * and the seed is upsert-only, so it can never revoke — and the generated copy kept the grant.
+   * Closure B item 39's work regenerated the fixture from a database seeded the way CI seeds it
+   * (522 → 521 grants, the diff exactly that one line), and this assertion went red.
+   *
+   * ⛔ CORRECTED, NOT DELETED, and the old expectation is the sentence above: «يرى النسب ولا
+   * يغيّرها» is the whole of her ruling, and a screen that showed Compliance the add form was the
+   * half she removed. The form's own assertions moved to the MANAGER test below, which is the
+   * role that holds `commission-rate.manage` now.
+   */
+  await expect(page.getByLabel("Insurer")).toHaveCount(0);
+  await expect(page.getByLabel("Rate percent", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Insurance line")).toHaveCount(0);
+});
+
+test("🔴 decision 167/7 — the MANAGER holds the write code, so the add form is THEIRS", async ({
+  page,
+}) => {
+  // The other direction of the correction above, and the reason it is a separate test: «Compliance
+  // cannot» and «somebody can» are two facts, and asserting only the first would pass against a
+  // screen whose add form had been removed outright.
+  await mockAuth(page, ["BRANCH_DEPARTMENT_MANAGER"]);
+  await mockCommission(page);
+
+  await page.goto("/commission");
+  await expect(
+    page.getByRole("heading", { name: "Commission rates" }),
+  ).toBeVisible();
+
   await expect(page.getByLabel("Insurer")).toBeVisible();
   await expect(page.getByLabel("Rate percent", { exact: true })).toBeVisible();
   await expect(page.getByLabel("VAT rate percent")).toBeVisible();
@@ -145,8 +178,43 @@ test("shows the governed rate table with the open + closed windows", async ({
   await expect(line.getByText("Drone Hull")).toHaveCount(0);
 });
 
-test("a user without the permission sees a friendly message", async ({ page }) => {
+test("🔴 decision 192/7 — the FINANCE officer reaches the screen, and sees no add form", async ({
+  page,
+}) => {
+  /*
+   * Closure B item 39: «لا يصل وحده إلى «حساب العمولة»». The route and the sidebar now accept
+   * `commission.calculate` / `commission.reconcile`, which are FINANCE_COLLECTIONS_OFFICER's.
+   *
+   * ⛔ AND THE SECOND HALF IS WHAT MAKES IT SAFE: Finance reads the governed table and holds no
+   * write code, so the add form is absent for them exactly as it is for Compliance.
+   * `roles-and-segregation-of-duties.md` — Finance «cannot alter commission rate tables without
+   * approval».
+   */
   await mockAuth(page, ["FINANCE_COLLECTIONS_OFFICER"]);
+  await mockCommission(page);
+
+  await page.goto("/commission");
+  await expect(
+    page.getByRole("heading", { name: "Commission rates" }),
+  ).toBeVisible();
+  await expect(page.getByRole("cell", { name: "10.00%" })).toBeVisible();
+  await expect(page.getByLabel("Insurer")).toHaveCount(0);
+  await expect(page.getByLabel("Insurance line")).toHaveCount(0);
+});
+
+test("a user without the permission sees a friendly message", async ({ page }) => {
+  /*
+   * ⚠️ THE ROLE CHANGED HERE, AND THAT IS OWNER DECISION 192/7 RATHER THAN A TEST PREFERENCE.
+   *
+   * This mocked FINANCE_COLLECTIONS_OFFICER as «a user without the permission» — true until her
+   * ruling widened the route to `commission.calculate` / `commission.reconcile`, which is exactly
+   * what that role holds. Left as it was, this test would have asserted a refusal for the one
+   * reader closure B item 39 exists to admit.
+   *
+   * ⟶ SALES_RELATIONSHIP_OFFICER, measured against the fixture generated from the seeded
+   * database: it holds none of the four codes the route accepts.
+   */
+  await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
   await mockCommission(page, { status: 403 });
 
   await page.goto("/commission");
@@ -160,10 +228,15 @@ test("a user without the permission sees a friendly message", async ({ page }) =
    *
    * ⛔ The READ code is asserted FIRST, because that is the half the correction is about: a
    * sentence that listed only the manage code would still satisfy a `toContainText` on it.
+   *
+   * 🔴 AND THE TWO FINANCE CODES ARE ASSERTED TOO (decision 192/7): the refusal lists every code
+   * the ROUTE accepts, or it sends a reader to ask for a code they do not need.
    */
   const refusal = page.getByText("commission-rate.read", { exact: false });
   await expect(refusal).toBeVisible();
   await expect(refusal).toContainText("commission-rate.manage");
+  await expect(refusal).toContainText("commission.calculate");
+  await expect(refusal).toContainText("commission.reconcile");
 });
 
 test("commission rates screen has no serious/critical accessibility violations @a11y", async ({
