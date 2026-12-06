@@ -12,7 +12,8 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
+import { emptyStringToUndefined } from '../../../common/dto.util';
 import { PersonRecordDto } from '../../../common/person-record.dto';
 
 /**
@@ -120,9 +121,22 @@ export class ProvisionUserDto {
    * the Claims department holds both claims officers and their manager — so
    * neither implies the other, and the UI must not present them as one field.
    */
+  /*
+   * 🔴 OPTIONAL HERE AND REQUIRED IN THE SERVICE — owner decision 144 ruling 11 (closure B item
+   * 12). «القسم والفرع اختياريان لحساب المزوّد وحده، وإجباريان للمكاتب كما هما.»
+   *
+   * ⛔ THE REQUIREMENT DID NOT GO AWAY; IT MOVED TO WHERE THE CALLER'S OFFICE IS KNOWN. A DTO
+   * cannot see which organization is provisioning, and the waiver is keyed on
+   * `Organization.type === 'PROVIDER'` — so `UserAdminService.provision` refuses an absent
+   * department for every brokerage office, with a sentence naming the route that creates one.
+   * Leaving `@IsString()` here would have made her ruling unreachable; dropping the requirement
+   * altogether would have made an office's org chart optional.
+   */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
   @IsString()
   @Length(1, 100)
-  departmentId!: string;
+  departmentId?: string;
 
   /**
    * Part II §4.2.2 — the organizational LOCATION, the third of the form's
@@ -134,9 +148,13 @@ export class ProvisionUserDto {
    * nothing in the application able to set it. Create one first via
    * `POST /admin/branches`.
    */
+  /** Optional here and required in the service, exactly as `departmentId` above — decision 144
+   *  ruling 11. The two travel together: platform staff sit in neither. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
   @IsString()
   @Length(1, 100)
-  branchId!: string;
+  branchId?: string;
 
   /**
    * At least one role — provisioning a zero-role account is exactly the

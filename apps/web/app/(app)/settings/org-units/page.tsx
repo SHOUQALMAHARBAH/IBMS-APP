@@ -41,6 +41,7 @@ import {
 } from '../../../../components/admin/admin.styles';
 import { permissionRefusalAnyOf } from '../../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
+import { orgUnitDisplayName } from '../../../../lib/i18n/names';
 
 /**
  * Departments and branches — the smallest thing that makes the person form honest.
@@ -70,7 +71,6 @@ export default function OrgUnitsPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const { t, language } = useLanguage();
-  const isArabic = language === 'AR';
 
   const [departments, setDepartments] = useState<OrgUnit[] | null>(null);
   const [branches, setBranches] = useState<OrgUnit[] | null>(null);
@@ -188,13 +188,25 @@ export default function OrgUnitsPage() {
     return (e: FormEvent) => {
       e.preventDefault();
       const draft = kind === 'department' ? newDept : newBranch;
-      // BOTH names, 2026-10-28. The Arabic used to be omitted when blank, which left a unit with no
-      // Arabic name on an Arabic-first platform — it then rendered as its Latin name to a reader who
-      // does not read it. Guarded here as well as by the input's `required`, because a screen must
-      // not send a request it already knows the api will refuse.
-      if (!draft.name.trim() || !draft.nameAr.trim()) return;
+      /*
+       * THE ARABIC NAME, 2026-10-28. It used to be omitted when blank, which left a unit with no
+       * Arabic name on an Arabic-first platform — it then rendered as its Latin name to a reader
+       * who does not read it. Guarded here as well as by the input's `required`, because a screen
+       * must not send a request it already knows the api will refuse.
+       *
+       * 🔴 AND THE ENGLISH NAME IS OPTIONAL SINCE 2026-12-05 — owner decision 151/3, closure B
+       * item 12: «القسم وفرع المكتب: العربي إجباري والإنجليزي اختياري». It had `|| !draft.name
+       * .trim()` beside the Arabic, so BOTH were mandatory and her sentence was satisfied in
+       * neither half.
+       *
+       * ⛔ OMITTED rather than sent as `''`. `CreateOrgUnitDto.name` is `@Length(1, 100)` behind
+       * `@IsOptional()`, so an empty string is a 400 and `undefined` is the absence she ruled for;
+       * `Branch.name`/`Department.name` lost NOT NULL in `20270104100000` to hold it.
+       */
+      if (!draft.nameAr.trim()) return;
+      const english = draft.name.trim();
       const payload = {
-        name: draft.name.trim(),
+        name: english === '' ? undefined : english,
         nameAr: draft.nameAr.trim(),
       };
       void run(async () => {
@@ -231,16 +243,14 @@ export default function OrgUnitsPage() {
 
         {can.create ? (
           <form onSubmit={onCreate(kind)}>
-            <label style={labelStyle}>
-              {t('orgUnitNameEn')}
-              <input
-                value={draft.name}
-                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                required
-                style={inputStyle}
-                data-new-name={kind}
-              />
-            </label>
+            {/*
+              🔴 ARABIC FIRST AND `required`; ENGLISH SECOND AND NOT — owner decision 151/3,
+              closure B item 12. The two were the other way round, with `required` on BOTH.
+
+              ⛔ The `data-` hooks keep their names: they are what `org-units.spec.ts` addresses
+              these inputs by, and renaming a test hook to record a reordering would make the
+              reordering look like a rewrite.
+            */}
             <label style={labelStyle}>
               {t('orgUnitNameAr')}
               <input
@@ -249,6 +259,15 @@ export default function OrgUnitsPage() {
                 required
                 style={inputStyle}
                 data-new-name-ar={kind}
+              />
+            </label>
+            <label style={labelStyle}>
+              {t('orgUnitNameEn')}
+              <input
+                value={draft.name}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                style={inputStyle}
+                data-new-name={kind}
               />
             </label>
             <button
@@ -275,7 +294,7 @@ export default function OrgUnitsPage() {
             <div key={u.id} style={orgUnitRowStyle} data-org-unit={u.id}>
               {draft === undefined ? (
                 <span>
-                  <bdi>{isArabic ? (u.nameAr ?? u.name) : u.name}</bdi>
+                  <bdi>{orgUnitDisplayName(u, language) ?? t('commonNameNotResolved')}</bdi>
                 </span>
               ) : (
                 <span style={orgUnitRenameFieldsStyle}>
@@ -315,7 +334,10 @@ export default function OrgUnitsPage() {
                       // `?? ''` rather than `?? u.name`: a row with no Arabic name must open an
                       // EMPTY Arabic field, never one pre-filled with the Latin name, which a
                       // person would reasonably save as though it were the Arabic one.
-                      [u.id]: { name: u.name, nameAr: u.nameAr ?? '' },
+                      // `name` takes `?? ''` for the same reason, one column over: it is
+                      // nullable since decision 151/3, and the rename field is a text input
+                      // whose value cannot be null.
+                      [u.id]: { name: u.name ?? '', nameAr: u.nameAr ?? '' },
                     })
                   }
                   data-rename={u.id}

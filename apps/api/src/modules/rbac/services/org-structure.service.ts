@@ -18,7 +18,14 @@ import type {
 
 export interface OrgUnitView {
   id: string;
-  name: string;
+  /**
+   * 🔴 NULLABLE SINCE OWNER DECISION 151/3 (closure B item 12). «العربي إجباري والإنجليزي
+   * اختياري» — so an office's unit may have an Arabic name and no English one, and the column
+   * lost NOT NULL in `20270104100000`. ⛔ Do not substitute the Arabic here: a caller that wants
+   * one string picks by LANGUAGE, and an Arabic value arriving in a field every English screen
+   * renders as the English name is worse than an absent one.
+   */
+  name: string | null;
   nameAr: string | null;
   /**
    * When this unit was retired, or null while it is live.
@@ -37,7 +44,8 @@ export interface OrgUnitView {
  */
 export interface OrgUnitPickerResult {
   id: string;
-  name: string;
+  /** Nullable for the same reason as `OrgUnitView.name` — decision 151/3. */
+  name: string | null;
   nameAr: string | null;
 }
 
@@ -112,14 +120,20 @@ export class OrgStructureService {
    * IMPROVEMENTS § 1.11: a real database invariant, correctly enforced, arriving as an
    * indistinguishable server error.
    */
-  private asNameCollision(err: unknown, kind: string, name: string): unknown {
+  private asNameCollision(
+    err: unknown,
+    kind: string,
+    // Nullable since decision 151/3: the English name is optional, so a collision can be
+    // reported for a unit that has only an Arabic one.
+    name: string | null,
+  ): unknown {
     if (
       typeof err === 'object' &&
       err !== null &&
       (err as { code?: string }).code === 'P2002'
     ) {
       return new ConflictException(
-        `This office already has a ${kind.toLowerCase()} named ${name}. Retire the existing one first, or choose another name.`,
+        `This office already has a ${kind.toLowerCase()} named ${name ?? '(no English name)'}. Retire the existing one first, or choose another name.`,
       );
     }
     return err;
@@ -136,7 +150,7 @@ export class OrgStructureService {
         nameAr: dto.nameAr ?? null,
       });
     } catch (err) {
-      throw this.asNameCollision(err, 'Department', dto.name);
+      throw this.asNameCollision(err, 'Department', dto.name ?? null);
     }
     await this.safeAudit({
       userId: actorUserId,
@@ -342,7 +356,7 @@ export class OrgStructureService {
         nameAr: dto.nameAr ?? null,
       });
     } catch (err) {
-      throw this.asNameCollision(err, 'Branch', dto.name);
+      throw this.asNameCollision(err, 'Branch', dto.name ?? null);
     }
     await this.safeAudit({
       userId: actorUserId,
@@ -369,7 +383,8 @@ export class OrgStructureService {
 
 function toOrgUnitView(unit: {
   id: string;
-  name: string;
+  /** Nullable since decision 151/3 — see `OrgUnitView.name`. */
+  name: string | null;
   nameAr: string | null;
   deactivatedAt: Date | null;
 }): OrgUnitView {

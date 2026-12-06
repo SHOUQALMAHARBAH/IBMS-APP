@@ -34,6 +34,9 @@ import {
   type GrantedRole,
   type SegregationSignal,
 } from '../checker-roles.config';
+import { refusal } from '../../../common/domain-refusal-codes';
+import { OrganizationRepository } from '../../../repositories/organization.repository';
+import { OrgContextService } from '../../../common/org-context/org-context.service';
 import { DepartmentRepository } from '../../../repositories/department.repository';
 import { BranchRepository } from '../../../repositories/branch.repository';
 import { PICKER_MAX_RESULTS } from '../../../common/picker-search.config';
@@ -176,6 +179,15 @@ export class UserAdminService {
   }
 
   constructor(
+    /*
+     * OWNER DECISION 144 RULING 11 (closure B item 12) — the department/branch requirement is
+     * waived for the PROVIDER's own account, so provisioning needs the caller's organization TYPE.
+     * A shared REPOSITORY across the module boundary, which is the established shape here, and
+     * `RbacModule` already provides both — `role-admin.service.ts` takes the same pair for the
+     * PLATFORM-scope refusal.
+     */
+    private readonly organizations: OrganizationRepository,
+    private readonly orgContext: OrgContextService,
     private readonly departments: DepartmentRepository,
     private readonly branches: BranchRepository,
     private readonly users: UserRepository,
@@ -272,12 +284,49 @@ export class UserAdminService {
       );
     }
 
+    /*
+     * 🔴 OWNER DECISION 144 RULING 11 (closure B item 12) — THE DEPARTMENT AND THE BRANCH ARE
+     * OPTIONAL FOR THE PROVIDER'S ACCOUNT ALONE, AND STILL MANDATORY FOR AN OFFICE.
+     *
+     * «القسم والفرع اختياريان لحساب المزوّد وحده، وإجباريان للمكاتب كما هما» — her ruling 11,
+     * answering «المزوّد لا يقدر ينشئ مستخدماً». Platform staff do not sit in a brokerage office's
+     * org chart: a Department says where somebody sits and a Branch says which office location,
+     * and the provider organization has neither in the sense §4.2.2 means.
+     *
+     * ⛔ THE WAIVER IS KEYED ON `Organization.type`, never on the ids being absent. The DTO cannot
+     * see the caller's office, so the fields became `@IsOptional()` there and the REQUIREMENT
+     * moved here, where the org is known. Keying it the other way — "absent means the provider" —
+     * would let any office administrator skip both by omitting them, which is the whole rule
+     * inverted. `role-admin.service.ts` reads `org?.type !== 'PROVIDER'` for the PLATFORM-scope
+     * refusal and this is the same test.
+     *
+     * ⚠️ AND IT IS PROVEN IN BOTH DIRECTIONS, which her ruling asks for by name — «باختبار يثبت
+     * أنهما ما زالا إجباريين لمكتب». See `user-admin.service.spec.ts`'s «OWNER DECISION 144 RULING 11» block.
+     */
+    const callerOrganizationId = this.orgContext.currentOrNull();
+    const callerOrganization =
+      callerOrganizationId === null
+        ? null
+        : await this.organizations.findById(callerOrganizationId);
+    const orgUnitsAreOptional = callerOrganization?.type === 'PROVIDER';
+
     // Part II §4.2.2 — the Department must exist, and the tenant-scoped read
     // means it must exist in THIS office: an Office A admin naming an Office B
     // department id gets the same "unknown" answer as one naming a department
     // that does not exist anywhere, which is the only answer that leaks nothing.
-    const department = await this.departments.findById(dto.departmentId);
-    if (!department) {
+    if (dto.departmentId === undefined && !orgUnitsAreOptional) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'PROVISION_NEEDS_A_DEPARTMENT',
+          "A department is required. Pick one of this office's own departments, or create one first via POST /admin/departments.",
+        ),
+      );
+    }
+    const department =
+      dto.departmentId === undefined
+        ? null
+        : await this.departments.findById(dto.departmentId);
+    if (dto.departmentId !== undefined && !department) {
       throw new UnprocessableEntityException(
         "Unknown department. Pick one of this office's own departments.",
       );
@@ -286,8 +335,19 @@ export class UserAdminService {
     // §4.2.2 — Branch is validated exactly like Department, and for the same
     // reason: the tenant-scoped read means an Office A admin naming an Office B
     // branch id gets "unknown", never a hint that the row exists elsewhere.
-    const branch = await this.branches.findById(dto.branchId);
-    if (!branch) {
+    if (dto.branchId === undefined && !orgUnitsAreOptional) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'PROVISION_NEEDS_A_BRANCH',
+          "A branch is required. Pick one of this office's own branches, or create one first via POST /admin/branches.",
+        ),
+      );
+    }
+    const branch =
+      dto.branchId === undefined
+        ? null
+        : await this.branches.findById(dto.branchId);
+    if (dto.branchId !== undefined && !branch) {
       throw new UnprocessableEntityException(
         "Unknown branch. Pick one of this office's own branches.",
       );
@@ -360,8 +420,11 @@ export class UserAdminService {
           email: dto.email,
           passwordHash,
           languagePreference: dto.languagePreference,
-          departmentId: department.id,
-          branchId: branch.id,
+          // NULL where the provider's account carries neither — `User.departmentId` and
+          // `User.branchId` have always been nullable columns, so decision 144 ruling 11 needed
+          // no migration here. ⛔ No substitute value: an account with no department HAS none.
+          departmentId: department?.id,
+          branchId: branch?.id,
           employeeId: dto.employeeId,
           registrationType: dto.registrationType,
           roleIds: roles.map((r) => r.id),
@@ -401,10 +464,13 @@ export class UserAdminService {
         // later, and a rename would silently rewrite history if only the id
         // were kept. The Organization is not repeated here — every
         // AuditLogEntry row is already tenant-scoped by its own column.
-        departmentId: department.id,
-        departmentName: department.name,
-        branchId: branch.id,
-        branchName: branch.name,
+        // Null rather than omitted, for the reason the `IncidentReport` defect records: a field
+        // present on one path and absent on another renders `undefined` to whoever reads the
+        // export. The provider's own account genuinely has neither (decision 144 ruling 11).
+        departmentId: department?.id ?? null,
+        departmentName: department?.name ?? null,
+        branchId: branch?.id ?? null,
+        branchName: branch?.name ?? null,
         accessValidFrom: accessValidFrom?.toISOString() ?? null,
         accessValidUntil: accessValidUntil?.toISOString() ?? null,
       },
@@ -428,10 +494,13 @@ export class UserAdminService {
           position: person.input.position ?? null,
           // The account's, because that is what was written on the person too — one pair of values
           // used twice is the whole point of the unified form.
-          departmentId: department.id,
-          departmentName: department.name,
-          branchId: branch.id,
-          branchName: branch.name,
+          // Null rather than omitted, for the reason the `IncidentReport` defect records: a field
+          // present on one path and absent on another renders `undefined` to whoever reads the
+          // export. The provider's own account genuinely has neither (decision 144 ruling 11).
+          departmentId: department?.id ?? null,
+          departmentName: department?.name ?? null,
+          branchId: branch?.id ?? null,
+          branchName: branch?.name ?? null,
           hireDate: person.input.hireDate.toISOString(),
           // The account created in the same breath, so the pair is recoverable from either row.
           linkedUserId: user.id,

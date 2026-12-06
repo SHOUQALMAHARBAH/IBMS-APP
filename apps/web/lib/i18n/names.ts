@@ -150,3 +150,49 @@ export function legalDisplayName(
   }
   return row.legalName;
 }
+
+/**
+ * AN OFFICE'S OWN DEPARTMENT OR BRANCH, in the reader's language — the shape where BOTH halves
+ * are nullable, which no other helper in this file has to handle.
+ *
+ * ## Why it exists, measured
+ *
+ * Six render sites across four screens spelled this THREE different ways:
+ *   - `/settings/org-units` and `/settings/users` wrote `isArabic ? (nameAr ?? name) : name`, so
+ *     an Arabic reader got the Arabic name and an ENGLISH reader got nothing to fall back on;
+ *   - `/employees` and `/employees/[id]` rendered `{d.name}` RAW in a `<select>` option, so an
+ *     ARABIC reader read the English department name in a dropdown they have to choose from —
+ *     closure B item 10's defect in the one place it is hardest to notice, because an option
+ *     label looks like data rather than copy.
+ *
+ * Owner decision 151/3 then made `name` optional (closure B item 12), which turned both of those
+ * into a BLANK label rather than a wrong one. Three spellings of one rule is how that happens.
+ *
+ * ## The fallback goes BOTH ways here, and that is the difference from `legalDisplayName`
+ *
+ * `legalDisplayName` falls back one way because `legalName` is NOT NULL — there is always
+ * something to land on. Here either half may be absent: a unit created today has an Arabic name
+ * and may have no English one, and a legacy row may be the reverse (measured 2026-10-28: db-test
+ * held 25 of 47 branches and 8 of 31 departments with no Arabic name). So the reader's language
+ * wins, the other half is better than nothing, and ⛔ `null` is returned only when there is
+ * genuinely no name at all — the caller renders `commonNameNotResolved`, which is the house
+ * sentence for exactly that and is never invented at a call site.
+ */
+export interface BilingualOrgUnitName {
+  name: string | null;
+  nameAr: string | null;
+}
+
+export function orgUnitDisplayName(
+  unit: BilingualOrgUnitName,
+  language: Language,
+): string | null {
+  // ⚠️ EMPTY BECOMES undefined BEFORE THE `??` CHAIN. `''` is not nullish, so a column holding a
+  // blank string — which a legacy row can — would WIN over a real name on the other side and
+  // render an empty label that looks like a missing row rather than a missing translation.
+  const ar = unit.nameAr?.trim() || undefined;
+  const en = unit.name?.trim() || undefined;
+  const preferred = language === 'AR' ? ar : en;
+  const other = language === 'AR' ? en : ar;
+  return preferred ?? other ?? null;
+}
