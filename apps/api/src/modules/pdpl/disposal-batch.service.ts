@@ -25,6 +25,7 @@ import type { CreateDisposalBatchDto } from './dto/create-disposal-batch.dto';
 import type { RecordDisposalExecutionDto } from './dto/record-disposal-execution.dto';
 import type { ListDisposalBatchesQueryDto } from './dto/list-disposal-batches-query.dto';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 const P2002 = 'P2002';
 
@@ -104,7 +105,10 @@ export class DisposalBatchService {
       // the half that blocks acting on an UNconfirmed one, did not.
       if (item.confirmedByLegalCounselAt === null) {
         throw new UnprocessableEntityException(
-          `The retention period for "${item.recordCategory}" has not been confirmed by legal counsel, so records in it cannot be nominated for disposal. Confirm the period first — it is a draft until then, and destroying records against a draft cannot be undone.`,
+          refusal(
+            'RETENTION_PERIOD_NOT_CONFIRMED',
+            `The retention period for "${item.recordCategory}" has not been confirmed by legal counsel, so records in it cannot be nominated for disposal. Confirm the period first — it is a draft until then, and destroying records against a draft cannot be undone.`,
+          ),
         );
       }
     }
@@ -260,7 +264,10 @@ export class DisposalBatchService {
     const batch = await this.load(id);
     if (batch.status !== 'EXECUTED' && batch.status !== 'CLOSED') {
       throw new UnprocessableEntityException(
-        `DisposalBatch ${id} is ${batch.status} — a Certificate of Destruction can only be issued once destruction has been recorded (EXECUTED).`,
+        refusal(
+          'CERTIFICATE_NEEDS_EXECUTED_DISPOSAL',
+          `DisposalBatch ${id} is ${batch.status} — a Certificate of Destruction can only be issued once destruction has been recorded (EXECUTED).`,
+        ),
       );
     }
 
@@ -292,7 +299,10 @@ export class DisposalBatchService {
     const certificate = await this.repo.findCertificateByBatchId(id);
     if (!certificate) {
       throw new UnprocessableEntityException(
-        `DisposalBatch ${id} cannot be closed — no Certificate of Destruction is attached yet. Issue one first.`,
+        refusal(
+          'DISPOSAL_CLOSURE_NEEDS_A_CERTIFICATE',
+          `DisposalBatch ${id} cannot be closed — no Certificate of Destruction is attached yet. Issue one first.`,
+        ),
       );
     }
 
@@ -364,9 +374,12 @@ export class DisposalBatchService {
     const hold = await this.legalHolds.findActiveHold(retentionScheduleItemId);
     if (hold) {
       throw new UnprocessableEntityException(
-        `Retention schedule item ${retentionScheduleItemId} is under an active Legal Hold and is excluded from routine disposal. ` +
-          `The hold is ${hold.id}, placed ${hold.placedAt.toISOString().slice(0, 10)}, covering "${hold.scope}" — ${hold.reason}. ` +
-          'Release the hold deliberately, or extend the retention of these records on a basis that cites it.',
+        refusal(
+          'DISPOSAL_ITEM_UNDER_LEGAL_HOLD',
+          `Retention schedule item ${retentionScheduleItemId} is under an active Legal Hold and is excluded from routine disposal. ` +
+            `The hold is ${hold.id}, placed ${hold.placedAt.toISOString().slice(0, 10)}, covering "${hold.scope}" — ${hold.reason}. ` +
+            'Release the hold deliberately, or extend the retention of these records on a basis that cites it.',
+        ),
       );
     }
   }

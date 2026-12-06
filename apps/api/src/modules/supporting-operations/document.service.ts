@@ -24,6 +24,7 @@ import type { CreateDocumentVersionDto } from './dto/create-document-version.dto
 import type { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import type { SearchDocumentsDto } from '../../common/picker-search.dto';
 import { PICKER_MAX_RESULTS } from '../../common/picker-search.config';
+import { refusal } from '../../common/domain-refusal-codes';
 
 const P2002 = 'P2002';
 
@@ -153,7 +154,10 @@ export class DocumentService {
 
     if (await this.documents.hasSuccessor(id)) {
       throw new UnprocessableEntityException(
-        `Document ${id} has already been superseded — create a new version from its own latest version instead.`,
+        refusal(
+          'DOCUMENT_ALREADY_SUPERSEDED',
+          `Document ${id} has already been superseded — create a new version from its own latest version instead.`,
+        ),
       );
     }
 

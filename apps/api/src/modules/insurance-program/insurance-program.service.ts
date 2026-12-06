@@ -39,6 +39,7 @@ import type { ListInsuranceProgramsQueryDto } from './dto/list-insurance-program
 import type { AssembleInsuranceProgramDto } from './dto/assemble-insurance-program.dto';
 import { assertWithinRoleScope } from '../../common/role-scope';
 import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /** The derivation inputs echoed back on `GET /insurance-programs/:id` so the
  * Placement Officer can see *why* each line's Sum Insured basis is what it
@@ -319,12 +320,18 @@ export class InsuranceProgramService {
     const status: NeedsAssessmentStatus = assessment.status;
     if (status !== 'APPROVED') {
       throw new UnprocessableEntityException(
-        `NeedsAssessment ${assessment.id} is ${status}; a program can only be assembled from an APPROVED needs assessment.`,
+        refusal(
+          'PROGRAM_NEEDS_AN_APPROVED_ASSESSMENT',
+          `NeedsAssessment ${assessment.id} is ${status}; a program can only be assembled from an APPROVED needs assessment.`,
+        ),
       );
     }
     if (assessment.recommendedCoverageLines.length === 0) {
       throw new UnprocessableEntityException(
-        `NeedsAssessment ${assessment.id} recommends no coverage lines — there is nothing to assemble.`,
+        refusal(
+          'ASSESSMENT_RECOMMENDS_NO_LINES',
+          `NeedsAssessment ${assessment.id} recommends no coverage lines — there is nothing to assemble.`,
+        ),
       );
     }
   }
@@ -471,12 +478,18 @@ export class InsuranceProgramService {
     const program = await this.findVisibleProgram(id, actor);
     if (program.status !== 'DRAFT') {
       throw new UnprocessableEntityException(
-        `InsuranceProgram ${id}: only a DRAFT program can be re-assembled (this one is ${program.status}). Reopen it first.`,
+        refusal(
+          'PROGRAM_REASSEMBLE_NEEDS_DRAFT',
+          `InsuranceProgram ${id}: only a DRAFT program can be re-assembled (this one is ${program.status}). Reopen it first.`,
+        ),
       );
     }
     if (!program.needsAssessmentId) {
       throw new UnprocessableEntityException(
-        `InsuranceProgram ${id}: no source needs assessment recorded — cannot re-assemble.`,
+        refusal(
+          'PROGRAM_HAS_NO_SOURCE_ASSESSMENT',
+          `InsuranceProgram ${id}: no source needs assessment recorded — cannot re-assemble.`,
+        ),
       );
     }
     const assessment = await this.assessments.findById(
@@ -540,7 +553,10 @@ export class InsuranceProgramService {
     const program = await this.findVisibleProgram(id, actor);
     if (program.lines.length === 0) {
       throw new UnprocessableEntityException(
-        `InsuranceProgram ${id}: has no lines — re-assemble it before finalizing.`,
+        refusal(
+          'PROGRAM_HAS_NO_LINES',
+          `InsuranceProgram ${id}: has no lines — re-assemble it before finalizing.`,
+        ),
       );
     }
     await this.workflow.transition({

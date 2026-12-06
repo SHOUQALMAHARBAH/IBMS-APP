@@ -30,6 +30,7 @@ import type { EscalateComplaintDto } from './dto/escalate-complaint.dto';
 import type { ListComplaintsQueryDto } from './dto/list-complaints-query.dto';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { UserRepository } from '../../repositories/user.repository';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * Process 42 — Complaints Management (backlog Part C #42, Domain E). Logs a
@@ -145,7 +146,10 @@ export class ComplaintService {
     }
     if (ownerCustomerId !== customerId) {
       throw new UnprocessableEntityException(
-        `${label} ${id} does not belong to customer ${customerId}.`,
+        refusal(
+          'RECORD_NOT_THIS_CUSTOMERS',
+          `${label} ${id} does not belong to customer ${customerId}.`,
+        ),
       );
     }
   }
@@ -191,7 +195,10 @@ export class ComplaintService {
     this.assertNotClosed(complaint, 'reassigned');
     if (complaint.status === 'RESOLVED') {
       throw new UnprocessableEntityException(
-        `Complaint ${id} is RESOLVED — awaiting closure sign-off, nothing to assign.`,
+        refusal(
+          'COMPLAINT_RESOLVED_AWAITING_SIGNOFF_ASSIGN',
+          `Complaint ${id} is RESOLVED — awaiting closure sign-off, nothing to assign.`,
+        ),
       );
     }
     if (!(await this.repo.userExists(responsibleEmployeeUserId))) {
@@ -215,7 +222,10 @@ export class ComplaintService {
         this.assertNotClosed(now, 'reassigned');
         if (now.status === 'RESOLVED') {
           throw new UnprocessableEntityException(
-            `Complaint ${id} is RESOLVED — nothing to assign.`,
+            refusal(
+              'COMPLAINT_RESOLVED_NOTHING_TO_ASSIGN',
+              `Complaint ${id} is RESOLVED — nothing to assign.`,
+            ),
           );
         }
         throw new ConflictException(
@@ -238,12 +248,18 @@ export class ComplaintService {
     }
     if (isTerminalComplaintStatus(complaint.status)) {
       throw new UnprocessableEntityException(
-        `Complaint ${id} is CLOSED — it cannot be reopened.`,
+        refusal(
+          'COMPLAINT_CLOSED_CANNOT_REOPEN',
+          `Complaint ${id} is CLOSED — it cannot be reopened.`,
+        ),
       );
     }
     if (complaint.status === 'RESOLVED') {
       throw new UnprocessableEntityException(
-        `Complaint ${id} is RESOLVED — awaiting closure sign-off.`,
+        refusal(
+          'COMPLAINT_RESOLVED_AWAITING_SIGNOFF',
+          `Complaint ${id} is RESOLVED — awaiting closure sign-off.`,
+        ),
       );
     }
     // Engine validates LOGGED (-> must assign first) and drives ASSIGNED /
@@ -281,7 +297,10 @@ export class ComplaintService {
     const complaint = await this.load(id);
     if (isTerminalComplaintStatus(complaint.status)) {
       throw new UnprocessableEntityException(
-        `Complaint ${id} is CLOSED — no further actions.`,
+        refusal(
+          'COMPLAINT_CLOSED_NO_FURTHER_ACTION',
+          `Complaint ${id} is CLOSED — no further actions.`,
+        ),
       );
     }
 
@@ -325,7 +344,10 @@ export class ComplaintService {
     }
     if (isTerminalComplaintStatus(complaint.status)) {
       throw new UnprocessableEntityException(
-        `Complaint ${id} is already CLOSED.`,
+        refusal(
+          'COMPLAINT_ALREADY_CLOSED',
+          `Complaint ${id} is already CLOSED.`,
+        ),
       );
     }
 
@@ -360,12 +382,18 @@ export class ComplaintService {
     const complaint = await this.load(id);
     if (isTerminalComplaintStatus(complaint.status)) {
       throw new UnprocessableEntityException(
-        `Complaint ${id} is CLOSED — it cannot be escalated.`,
+        refusal(
+          'COMPLAINT_CLOSED_CANNOT_ESCALATE',
+          `Complaint ${id} is CLOSED — it cannot be escalated.`,
+        ),
       );
     }
     if (complaint.status === 'RESOLVED') {
       throw new UnprocessableEntityException(
-        `Complaint ${id} is RESOLVED — it was settled internally.`,
+        refusal(
+          'COMPLAINT_RESOLVED_INTERNALLY',
+          `Complaint ${id} is RESOLVED — it was settled internally.`,
+        ),
       );
     }
 
@@ -447,7 +475,10 @@ export class ComplaintService {
     }
     if (complaint.status !== 'RESOLVED') {
       throw new UnprocessableEntityException(
-        `Complaint ${id} is ${complaint.status} — it must be RESOLVED before closure.`,
+        refusal(
+          'COMPLAINT_CLOSURE_NEEDS_RESOLVED',
+          `Complaint ${id} is ${complaint.status} — it must be RESOLVED before closure.`,
+        ),
       );
     }
     // Mandatory supervisor sign-off (Part 5.2 / maker-checker-segregation.md).
@@ -459,7 +490,10 @@ export class ComplaintService {
     // if one ever does.
     if (!complaint.resolvedByUserId) {
       throw new UnprocessableEntityException(
-        `Complaint ${id} is RESOLVED but has no recorded resolver — closure sign-off cannot be verified.`,
+        refusal(
+          'COMPLAINT_HAS_NO_RESOLVER',
+          `Complaint ${id} is RESOLVED but has no recorded resolver — closure sign-off cannot be verified.`,
+        ),
       );
     }
     // resolvedByUserId is write-once once RESOLVED is reached (RESOLVED -> CLOSED
@@ -573,7 +607,10 @@ export class ComplaintService {
   private assertNotClosed(complaint: { status: string }, verb: string): void {
     if (isTerminalComplaintStatus(complaint.status)) {
       throw new UnprocessableEntityException(
-        `Complaint is CLOSED — it cannot be ${verb}.`,
+        refusal(
+          'COMPLAINT_CLOSED_ACT_REFUSED',
+          `Complaint is CLOSED — it cannot be ${verb}.`,
+        ),
       );
     }
   }

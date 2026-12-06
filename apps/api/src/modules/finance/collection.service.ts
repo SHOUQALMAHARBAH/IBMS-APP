@@ -26,6 +26,7 @@ import {
 import { parseHistoricalInstant } from '../../common/historical-instant.util';
 import type { RecordReceiptDto } from './dto/record-receipt.dto';
 import type { RecordRemittanceDto } from './dto/record-remittance.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 import {
   clientFundsLedgerAuditSnapshot,
   computeRemittanceAmount,
@@ -125,22 +126,34 @@ export class CollectionService {
       channel.customerId !== invoice.customerId
     ) {
       throw new UnprocessableEntityException(
-        `Payment channel ${channel.id} does not belong to this invoice's customer.`,
+        refusal(
+          'CHANNEL_NOT_THIS_CUSTOMERS',
+          `Payment channel ${channel.id} does not belong to this invoice's customer.`,
+        ),
       );
     }
     if (channel.status !== 'active') {
       throw new UnprocessableEntityException(
-        `Payment channel ${channel.id} is disabled.`,
+        refusal(
+          'CHANNEL_IS_DISABLED',
+          `Payment channel ${channel.id} is disabled.`,
+        ),
       );
     }
     if (channel.currency !== invoice.currency) {
       throw new UnprocessableEntityException(
-        `Payment channel ${channel.id} is a ${channel.currency} channel; this invoice is ${invoice.currency}.`,
+        refusal(
+          'CHANNEL_SIDE_DOES_NOT_MATCH_INVOICE',
+          `Payment channel ${channel.id} is a ${channel.currency} channel; this invoice is ${invoice.currency}.`,
+        ),
       );
     }
     if (callerMethod !== null && callerMethod !== channel.channelType) {
       throw new UnprocessableEntityException(
-        `method "${callerMethod}" conflicts with payment channel ${channel.id} (${channel.channelType}) — omit method, it is derived from the channel.`,
+        refusal(
+          'CHANNEL_DERIVES_THE_METHOD',
+          `method "${callerMethod}" conflicts with payment channel ${channel.id} (${channel.channelType}) — omit method, it is derived from the channel.`,
+        ),
       );
     }
   }
@@ -154,17 +167,26 @@ export class CollectionService {
   ): void {
     if (channel.ownerType !== 'insurer' || channel.insurerId !== insurerId) {
       throw new UnprocessableEntityException(
-        `Payment channel ${channel.id} does not belong to this policy's insurer.`,
+        refusal(
+          'CHANNEL_NOT_THIS_INSURERS',
+          `Payment channel ${channel.id} does not belong to this policy's insurer.`,
+        ),
       );
     }
     if (channel.status !== 'active') {
       throw new UnprocessableEntityException(
-        `Payment channel ${channel.id} is disabled.`,
+        refusal(
+          'CHANNEL_IS_DISABLED',
+          `Payment channel ${channel.id} is disabled.`,
+        ),
       );
     }
     if (channel.currency !== currency) {
       throw new UnprocessableEntityException(
-        `Payment channel ${channel.id} is a ${channel.currency} channel; this invoice is ${currency}.`,
+        refusal(
+          'CHANNEL_SIDE_DOES_NOT_MATCH_INVOICE',
+          `Payment channel ${channel.id} is a ${channel.currency} channel; this invoice is ${currency}.`,
+        ),
       );
     }
   }
@@ -212,22 +234,31 @@ export class CollectionService {
 
     if (invoice.status !== 'INVOICED' && invoice.status !== 'COLLECTED') {
       throw new UnprocessableEntityException(
-        `Invoice ${invoiceId} is ${invoice.status}; a collection receipt is recorded while it is INVOICED.`,
+        refusal(
+          'COLLECTION_NEEDS_AN_INVOICED_INVOICE',
+          `Invoice ${invoiceId} is ${invoice.status}; a collection receipt is recorded while it is INVOICED.`,
+        ),
       );
     }
 
     const collectedSoFar = sumMoney(invoice.receipts.map((r) => r.amount));
     if (compareMoney(collectedSoFar, invoice.totalAmount) >= 0) {
       throw new UnprocessableEntityException(
-        `Invoice ${invoiceId} is already collected in full (${formatMoney(
-          collectedSoFar,
-        )} of ${formatMoney(invoice.totalAmount)}). An over payment is a variance — record it through Process 39, not here.`,
+        refusal(
+          'INVOICE_ALREADY_COLLECTED_IN_FULL',
+          `Invoice ${invoiceId} is already collected in full (${formatMoney(
+            collectedSoFar,
+          )} of ${formatMoney(invoice.totalAmount)}). An over payment is a variance — record it through Process 39, not here.`,
+        ),
       );
     }
 
     if (compareMoney(amount, '0') <= 0) {
       throw new UnprocessableEntityException(
-        `amount (${formatMoney(amount)}) must be greater than zero.`,
+        refusal(
+          'COLLECTION_AMOUNT_NOT_POSITIVE',
+          `amount (${formatMoney(amount)}) must be greater than zero.`,
+        ),
       );
     }
 
@@ -281,11 +312,14 @@ export class CollectionService {
 
     if (written.outcome === 'exceeds_total') {
       throw new UnprocessableEntityException(
-        `amount (${formatMoney(amount)}) would take the collected total to more than the invoiced total (${formatMoney(
-          written.collectedBefore,
-        )} already collected of ${formatMoney(
-          written.totalAmount,
-        )}). An over payment is a variance — record it through Process 39, not here.`,
+        refusal(
+          'COLLECTION_WOULD_OVERPAY',
+          `amount (${formatMoney(amount)}) would take the collected total to more than the invoiced total (${formatMoney(
+            written.collectedBefore,
+          )} already collected of ${formatMoney(
+            written.totalAmount,
+          )}). An over payment is a variance — record it through Process 39, not here.`,
+        ),
       );
     }
 
@@ -411,7 +445,10 @@ export class CollectionService {
 
     if (invoice.status !== 'COLLECTED') {
       throw new UnprocessableEntityException(
-        `Invoice ${invoiceId} is ${invoice.status}; reconciliation follows a recorded collection (COLLECTED).`,
+        refusal(
+          'RECONCILE_NEEDS_A_COLLECTED_INVOICE',
+          `Invoice ${invoiceId} is ${invoice.status}; reconciliation follows a recorded collection (COLLECTED).`,
+        ),
       );
     }
 
@@ -420,9 +457,12 @@ export class CollectionService {
     const collected = sumMoney(invoice.receipts.map((r) => r.amount));
     if (compareMoney(collected, invoice.totalAmount) !== 0) {
       throw new UnprocessableEntityException(
-        `Collected ${formatMoney(collected)} does not reconcile to the invoiced ${formatMoney(
-          invoice.totalAmount,
-        )} — raise the variance through Process 39, never write it off here.`,
+        refusal(
+          'COLLECTED_DOES_NOT_RECONCILE',
+          `Collected ${formatMoney(collected)} does not reconcile to the invoiced ${formatMoney(
+            invoice.totalAmount,
+          )} — raise the variance through Process 39, never write it off here.`,
+        ),
       );
     }
 
@@ -458,13 +498,19 @@ export class CollectionService {
 
     if (invoice.policyId == null) {
       throw new UnprocessableEntityException(
-        `Invoice ${invoiceId} is not tied to a policy — there is no insurer to remit to.`,
+        refusal(
+          'INVOICE_HAS_NO_POLICY_TO_REMIT',
+          `Invoice ${invoiceId} is not tied to a policy — there is no insurer to remit to.`,
+        ),
       );
     }
     const policy = await this.policies.findById(invoice.policyId);
     if (!policy) {
       throw new UnprocessableEntityException(
-        `Invoice ${invoiceId}: its policy ${invoice.policyId} was not found.`,
+        refusal(
+          'INVOICE_POLICY_NOT_FOUND',
+          `Invoice ${invoiceId}: its policy ${invoice.policyId} was not found.`,
+        ),
       );
     }
     const insurerId = policy.insurerId;
@@ -474,7 +520,10 @@ export class CollectionService {
     );
     if (amount.lessThan(0)) {
       throw new UnprocessableEntityException(
-        `The net remittance would be negative (${formatMoney(amount)}) — check the commission.`,
+        refusal(
+          'REMITTANCE_WOULD_BE_NEGATIVE',
+          `The net remittance would be negative (${formatMoney(amount)}) — check the commission.`,
+        ),
       );
     }
 
@@ -488,7 +537,10 @@ export class CollectionService {
     const receipt = invoice.receipts[0];
     if (!receipt) {
       throw new UnprocessableEntityException(
-        `Invoice ${invoiceId} has no recorded collection — collect and reconcile it before remitting.`,
+        refusal(
+          'REMITTANCE_NEEDS_A_COLLECTION',
+          `Invoice ${invoiceId} has no recorded collection — collect and reconcile it before remitting.`,
+        ),
       );
     }
 
@@ -568,7 +620,10 @@ export class CollectionService {
     }
 
     throw new UnprocessableEntityException(
-      `Invoice ${invoiceId} is ${invoice.status}; a remittance follows reconciliation (RECONCILED).`,
+      refusal(
+        'REMITTANCE_NEEDS_RECONCILIATION',
+        `Invoice ${invoiceId} is ${invoice.status}; a remittance follows reconciliation (RECONCILED).`,
+      ),
     );
   }
 

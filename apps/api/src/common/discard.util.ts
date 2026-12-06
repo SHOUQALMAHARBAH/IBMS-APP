@@ -1,3 +1,4 @@
+import { refusal } from './domain-refusal-codes';
 import {
   ConflictException,
   UnprocessableEntityException,
@@ -57,12 +58,18 @@ export function assertDiscardable(
     // The reason is the only part of a discard nobody can reconstruct later: who and when are recoverable
     // from an audit row, "why this record should never have existed" is not.
     throw new UnprocessableEntityException(
-      `A discard needs a reason of at least ${DISCARD_REASON_MIN_LENGTH} characters saying why this record was raised in error. It stays on the record permanently and is what anybody reading it later has to go on.`,
+      refusal(
+        'DISCARD_REASON_TOO_SHORT',
+        `A discard needs a reason of at least ${DISCARD_REASON_MIN_LENGTH} characters saying why this record was raised in error. It stays on the record permanently and is what anybody reading it later has to go on.`,
+        { الأدنى: DISCARD_REASON_MIN_LENGTH },
+      ),
     );
   }
 
   if (!entity.discardableWhen(row)) {
-    throw new UnprocessableEntityException(entity.committedRefusal);
+    throw new UnprocessableEntityException(
+      refusal('DISCARD_RECORD_IS_COMMITTED', entity.committedRefusal),
+    );
   }
 }
 

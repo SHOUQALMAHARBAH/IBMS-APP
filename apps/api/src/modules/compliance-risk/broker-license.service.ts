@@ -27,6 +27,7 @@ import { LicenseGateService } from './license-gate.service';
 import { LegalValueService } from './legal-value.service';
 import { UserRepository } from '../../repositories/user.repository';
 import type { DerivedLicenseStanding } from './license-standing.config';
+import { refusal } from '../../common/domain-refusal-codes';
 import {
   deriveRenewalNotice,
   type RenewalNotice,
@@ -223,8 +224,11 @@ export class BrokerLicenseService {
     const referenceNumber = dto.referenceNumber;
     if ((proofDocumentId === undefined) !== (referenceNumber === undefined)) {
       throw new UnprocessableEntityException(
-        'A filing proof needs BOTH the document and the Central Bank reference number ' +
-          '(art. 11 / owner decision 128): one without the other is not evidence of a filing.',
+        refusal(
+          'BROKER_FILING_PROOF_NEEDS_BOTH',
+          'A filing proof needs BOTH the document and the Central Bank reference number ' +
+            '(art. 11 / owner decision 128): one without the other is not evidence of a filing.',
+        ),
       );
     }
     const proof =

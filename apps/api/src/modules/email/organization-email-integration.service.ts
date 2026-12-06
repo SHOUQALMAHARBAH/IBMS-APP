@@ -22,6 +22,7 @@ import {
   type EmailOAuthAppConfig,
 } from './email-provider.config';
 import type { EmailProviderHealth } from './email-provider.types';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /** What an administrator is allowed to see about their office's mailbox.
  * Deliberately never includes the token, encrypted or otherwise. */
@@ -243,8 +244,11 @@ export class OrganizationEmailIntegrationService {
       // The provider's error body can echo the code and the client secret, so
       // only the status is surfaced.
       throw new UnprocessableEntityException(
-        `The provider rejected the authorization code (HTTP ${response.status}). ` +
-          'Consent may have expired — start the connection again.',
+        refusal(
+          'MAILBOX_PROVIDER_REJECTED_THE_CODE',
+          `The provider rejected the authorization code (HTTP ${response.status}). ` +
+            'Consent may have expired — start the connection again.',
+        ),
       );
     }
 
@@ -254,8 +258,11 @@ export class OrganizationEmailIntegrationService {
     };
     if (!payload.refresh_token) {
       throw new UnprocessableEntityException(
-        'The provider returned no refresh token. For Google this usually means consent was ' +
-          'previously granted without offline access — revoke the app at the provider and reconnect.',
+        refusal(
+          'MAILBOX_NO_REFRESH_TOKEN',
+          'The provider returned no refresh token. For Google this usually means consent was ' +
+            'previously granted without offline access — revoke the app at the provider and reconnect.',
+        ),
       );
     }
 
@@ -370,7 +377,10 @@ export class OrganizationEmailIntegrationService {
     if (rows === 0) {
       // Part V item 6 — zero rows changed is a failure, never "already done".
       throw new UnprocessableEntityException(
-        'The mailbox could not be disconnected; nothing was changed.',
+        refusal(
+          'MAILBOX_DISCONNECT_FAILED',
+          'The mailbox could not be disconnected; nothing was changed.',
+        ),
       );
     }
     await this.audit.record({

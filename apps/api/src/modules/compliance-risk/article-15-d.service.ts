@@ -18,6 +18,7 @@ import { Article15DRepository } from '../../repositories/article-15-d.repository
 import { UserRepository } from '../../repositories/user.repository';
 import { DeclaredActService } from './declared-act.service';
 import { LegalValueService } from './legal-value.service';
+import { refusal } from '../../common/domain-refusal-codes';
 import {
   ARTICLE_15_D,
   DECLARED_ACT_REASON_MIN_LENGTH,
@@ -327,7 +328,10 @@ export class Article15DService {
     if (reachesEnoughInsurers(input.insurerCount, figures)) {
       if (input.choice.exemption || input.choice.declaration) {
         throw new UnprocessableEntityException(
-          `This request reaches ${input.insurerCount} insurance companies, which is ${figures.minInsurers} or more, so art. 15/d is satisfied and no exemption or declaration applies to it. Remove it rather than recording one that could never be needed.`,
+          refusal(
+            'A15D_PANEL_IS_LARGE_ENOUGH',
+            `This request reaches ${input.insurerCount} insurance companies, which is ${figures.minInsurers} or more, so art. 15/d is satisfied and no exemption or declaration applies to it. Remove it rather than recording one that could never be needed.`,
+          ),
         );
       }
       return { kind: 'nothing' };
@@ -385,7 +389,10 @@ export class Article15DService {
     const offered = availableExemptions(input.lineCode);
     if (!offered.some((o) => o.exemption === chosen)) {
       throw new UnprocessableEntityException(
-        `Exemption ${chosen} does not apply to a request on this insurance line. The exemptions available here are: ${offered.map((o) => o.exemption).join(', ') || 'none'}.`,
+        refusal(
+          'A15D_EXEMPTION_NOT_FOR_THIS_LINE',
+          `Exemption ${chosen} does not apply to a request on this insurance line. The exemptions available here are: ${offered.map((o) => o.exemption).join(', ') || 'none'}.`,
+        ),
       );
     }
 
@@ -396,7 +403,10 @@ export class Article15DService {
     if (chosen === 'LOW_PREMIUM_MOTOR_MEDICAL_OR_TRANSIT') {
       if (input.choice.declaredAnnualPremiumJod === undefined) {
         throw new BadRequestException(
-          'This exemption rests on the expected annual premium being at or below the ceiling, so the expected premium is required.',
+          refusal(
+            'A15D_EXPECTED_PREMIUM_REQUIRED',
+            'This exemption rests on the expected annual premium being at or below the ceiling, so the expected premium is required.',
+          ),
         );
       }
       declaredPremium = new Decimal(input.choice.declaredAnnualPremiumJod);
@@ -411,13 +421,19 @@ export class Article15DService {
        */
       if (!exemption4Applies(input.lineCode, declaredPremium, input.figures)) {
         throw new UnprocessableEntityException(
-          `An expected annual premium of ${declaredPremium.toString()} JOD is above art. 15/d/4's ceiling of ${ceiling.toString()} JOD, so that exemption does not apply to this request.`,
+          refusal(
+            'A15D_EXPECTED_PREMIUM_ABOVE_CEILING',
+            `An expected annual premium of ${declaredPremium.toString()} JOD is above art. 15/d/4's ceiling of ${ceiling.toString()} JOD, so that exemption does not apply to this request.`,
+          ),
         );
       }
     } else if (input.choice.declaredAnnualPremiumJod !== undefined) {
       // The database CHECK says the same thing. Refused here so the message names the field.
       throw new BadRequestException(
-        'An expected annual premium belongs only to art. 15/d/4. Recording one against another exemption would be a figure nobody can interpret.',
+        refusal(
+          'A15D_PREMIUM_BELONGS_TO_ONE_EXEMPTION',
+          'An expected annual premium belongs only to art. 15/d/4. Recording one against another exemption would be a figure nobody can interpret.',
+        ),
       );
     }
 
@@ -445,7 +461,10 @@ export class Article15DService {
             );
     } else if (input.choice.evidenceCommunicationLogId !== undefined) {
       throw new BadRequestException(
-        "Evidence of the customer's request belongs only to art. 15/d/5.",
+        refusal(
+          'A15D_EVIDENCE_BELONGS_TO_ONE_EXEMPTION',
+          "Evidence of the customer's request belongs only to art. 15/d/5.",
+        ),
       );
     }
 
@@ -552,7 +571,10 @@ export class Article15DService {
        * low-premium motor exemption would be a fact nobody can interpret.
        */
       throw new UnprocessableEntityException(
-        "Evidence of the customer's request belongs only to art. 15/d/5.",
+        refusal(
+          'A15D_EVIDENCE_BELONGS_TO_ONE_EXEMPTION',
+          "Evidence of the customer's request belongs only to art. 15/d/5.",
+        ),
       );
     }
     if (exemption.evidenceCommunicationLogId !== null) {
@@ -588,17 +610,26 @@ export class Article15DService {
     const log = await this.rows.findCommunicationLog(id);
     if (!log) {
       throw new UnprocessableEntityException(
-        `No communication with id ${id} is on file for this office.`,
+        refusal(
+          'A15D_COMMUNICATION_NOT_ON_FILE',
+          `No communication with id ${id} is on file for this office.`,
+        ),
       );
     }
     if (log.direction !== 'INBOUND') {
       throw new UnprocessableEntityException(
-        'The evidence has to be something the customer SENT. An outbound message is the office speaking, not the customer asking.',
+        refusal(
+          'A15D_EVIDENCE_MUST_BE_INBOUND',
+          'The evidence has to be something the customer SENT. An outbound message is the office speaking, not the customer asking.',
+        ),
       );
     }
     if (customerId === null || log.customerId !== customerId) {
       throw new UnprocessableEntityException(
-        "The evidence has to be a communication from this request's own customer.",
+        refusal(
+          'A15D_EVIDENCE_MUST_BE_SAME_CUSTOMER',
+          "The evidence has to be a communication from this request's own customer.",
+        ),
       );
     }
     /*
@@ -609,7 +640,10 @@ export class Article15DService {
      */
     if (!isApprovedMeans(log.channel, false)) {
       throw new UnprocessableEntityException(
-        `A request arriving by ${log.channel} is not one of art. 22/s's approved means of notification, so it cannot be the evidence for this exemption.`,
+        refusal(
+          'A15D_CHANNEL_NOT_APPROVED',
+          `A request arriving by ${log.channel} is not one of art. 22/s's approved means of notification, so it cannot be the evidence for this exemption.`,
+        ),
       );
     }
     return log;
@@ -637,14 +671,20 @@ export class Article15DService {
      */
     if (!input.grantedCodes.has(ARTICLE_15_D.permissionCode)) {
       throw new ForbiddenException(
-        `You do not hold permission to declare that a quote request is going to fewer than three insurance companies — ask whoever manages permissions in your office. (${ARTICLE_15_D.permissionCode})`,
+        refusal(
+          'A15D_DECLARATION_NEEDS_PERMISSION',
+          `You do not hold permission to declare that a quote request is going to fewer than three insurance companies — ask whoever manages permissions in your office. (${ARTICLE_15_D.permissionCode})`,
+        ),
       );
     }
 
     const declaration = input.choice.declaration;
     if (!declaration) {
       throw new BadRequestException(
-        'This request goes to fewer than three insurance companies and no exemption was chosen, so it needs a written declaration with its reason and the acknowledgement.',
+        refusal(
+          'A15D_DECLARATION_REQUIRED',
+          'This request goes to fewer than three insurance companies and no exemption was chosen, so it needs a written declaration with its reason and the acknowledgement.',
+        ),
       );
     }
 
@@ -663,12 +703,19 @@ export class Article15DService {
      */
     if (!declaration.acknowledged) {
       throw new BadRequestException(
-        'The declaration was not acknowledged. The acknowledgement is ticked by hand and the act cannot be recorded without it.',
+        refusal(
+          'A15D_ACKNOWLEDGEMENT_NOT_TICKED',
+          'The declaration was not acknowledged. The acknowledgement is ticked by hand and the act cannot be recorded without it.',
+        ),
       );
     }
     if (declaration.reason.trim().length < DECLARED_ACT_REASON_MIN_LENGTH) {
       throw new BadRequestException(
-        `A written reason of at least ${DECLARED_ACT_REASON_MIN_LENGTH} characters is required. The record has to say why, and «نعم» is not a reason.`,
+        refusal(
+          'A15D_REASON_TOO_SHORT',
+          `A written reason of at least ${DECLARED_ACT_REASON_MIN_LENGTH} characters is required. The record has to say why, and «نعم» is not a reason.`,
+          { الأدنى: DECLARED_ACT_REASON_MIN_LENGTH },
+        ),
       );
     }
 

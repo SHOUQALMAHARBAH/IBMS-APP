@@ -227,7 +227,10 @@ export class UserAdminService {
     actorRoleIds?: string[],
   ): Promise<AdminUserView> {
     const violations = this.passwords.validatePolicy(dto.password);
-    if (violations.length > 0) throw new BadRequestException(violations);
+    if (violations.length > 0)
+      throw new BadRequestException(
+        refusal('PASSWORD_DOES_NOT_MEET_POLICY', violations.join(' ')),
+      );
 
     if (dto.employee) {
       if (!actorRoleIds) {
@@ -238,17 +241,26 @@ export class UserAdminService {
       const granted = await this.permissions.getCodesForRoles(actorRoleIds);
       if (!granted.has(EMPLOYEE_CREATE_PERMISSION)) {
         throw new ForbiddenException(
-          'Creating a person record needs employee.create as well as user.manage. Your role can issue a login for someone who already has an HR record, but not create the record itself.',
+          refusal(
+            'PERSON_RECORD_NEEDS_ITS_OWN_PERMISSION',
+            'Creating a person record needs employee.create as well as user.manage. Your role can issue a login for someone who already has an HR record, but not create the record itself.',
+          ),
         );
       }
       if (dto.employeeId) {
         throw new UnprocessableEntityException(
-          'Send either employee (create the person here) or employeeId (link an HR record that already exists), not both.',
+          refusal(
+            'PERSON_OR_EXISTING_EMPLOYEE',
+            'Send either employee (create the person here) or employeeId (link an HR record that already exists), not both.',
+          ),
         );
       }
       if (dto.fullName) {
         throw new UnprocessableEntityException(
-          "Do not send fullName with a person block: the account's display name is composed from the person's own name parts, and two spellings of one person leave nothing to say which is right.",
+          refusal(
+            'DISPLAY_NAME_COMES_FROM_THE_PERSON',
+            "Do not send fullName with a person block: the account's display name is composed from the person's own name parts, and two spellings of one person leave nothing to say which is right.",
+          ),
         );
       }
     }
@@ -265,7 +277,10 @@ export class UserAdminService {
       accessValidFrom.getTime() >= accessValidUntil.getTime()
     ) {
       throw new UnprocessableEntityException(
-        'accessValidUntil must be after accessValidFrom.',
+        refusal(
+          'ACCESS_WINDOW_END_BEFORE_START',
+          'accessValidUntil must be after accessValidFrom.',
+        ),
       );
     }
 
@@ -276,11 +291,14 @@ export class UserAdminService {
     if (roles.length !== requested.length) {
       const found = new Set(roles.map((r) => r.id));
       throw new UnprocessableEntityException(
-        `Unknown role id(s): ${requested
-          .filter((id) => !found.has(id))
-          .join(
-            ', ',
-          )}. A role id belongs to one office; an id from another office reads as unknown here, which is deliberate.`,
+        refusal(
+          'UNKNOWN_ROLE_IDS',
+          `Unknown role id(s): ${requested
+            .filter((id) => !found.has(id))
+            .join(
+              ', ',
+            )}. A role id belongs to one office; an id from another office reads as unknown here, which is deliberate.`,
+        ),
       );
     }
 
@@ -328,7 +346,10 @@ export class UserAdminService {
         : await this.departments.findById(dto.departmentId);
     if (dto.departmentId !== undefined && !department) {
       throw new UnprocessableEntityException(
-        "Unknown department. Pick one of this office's own departments.",
+        refusal(
+          'UNKNOWN_DEPARTMENT',
+          "Unknown department. Pick one of this office's own departments.",
+        ),
       );
     }
 
@@ -349,7 +370,10 @@ export class UserAdminService {
         : await this.branches.findById(dto.branchId);
     if (dto.branchId !== undefined && !branch) {
       throw new UnprocessableEntityException(
-        "Unknown branch. Pick one of this office's own branches.",
+        refusal(
+          'UNKNOWN_BRANCH',
+          "Unknown branch. Pick one of this office's own branches.",
+        ),
       );
     }
 
@@ -367,7 +391,10 @@ export class UserAdminService {
       employeeName = employee?.fullName ?? null;
       if (!employee) {
         throw new UnprocessableEntityException(
-          "Unknown employee. Pick one of this office's own employee records.",
+          refusal(
+            'UNKNOWN_EMPLOYEE',
+            "Unknown employee. Pick one of this office's own employee records.",
+          ),
         );
       }
       // `User.employeeId` is @unique, so the database would refuse a second
@@ -407,7 +434,10 @@ export class UserAdminService {
     const displayName = person ? person.fullName : dto.fullName;
     if (!displayName) {
       throw new UnprocessableEntityException(
-        'fullName is required for an account with no person record — it is what every audit row of this account will be read by.',
+        refusal(
+          'ACCOUNT_WITHOUT_A_PERSON_NEEDS_A_NAME',
+          'fullName is required for an account with no person record — it is what every audit row of this account will be read by.',
+        ),
       );
     }
 
@@ -553,7 +583,9 @@ export class UserAdminService {
     // which is what stops this endpoint being a probe.
     const role = await this.users.findRoleById(roleId);
     if (!role) {
-      throw new UnprocessableEntityException(`Unknown role id ${roleId}.`);
+      throw new UnprocessableEntityException(
+        refusal('UNKNOWN_ROLE_ID', `Unknown role id ${roleId}.`),
+      );
     }
 
     await this.users.grantRole(userId, role.id);
@@ -595,7 +627,9 @@ export class UserAdminService {
 
     const role = await this.users.findRoleById(roleId);
     if (!role) {
-      throw new UnprocessableEntityException(`Unknown role id ${roleId}.`);
+      throw new UnprocessableEntityException(
+        refusal('UNKNOWN_ROLE_ID', `Unknown role id ${roleId}.`),
+      );
     }
 
     // Lockout guard: `user.manage` is what grants roles back, so removing the
@@ -635,7 +669,10 @@ export class UserAdminService {
             );
             if (remaining.size === 0) {
               throw new UnprocessableEntityException(
-                'Refusing to revoke the last active grant of user administration — nobody would be able to grant it back. Provision a second administrator first.',
+                refusal(
+                  'LAST_USER_ADMIN_GRANT',
+                  'Refusing to revoke the last active grant of user administration — nobody would be able to grant it back. Provision a second administrator first.',
+                ),
               );
             }
             return this.users.revokeRole(userId, role.id);
@@ -676,7 +713,10 @@ export class UserAdminService {
 
     if (!isActive && userId === actorUserId) {
       throw new UnprocessableEntityException(
-        'Refusing to deactivate your own administrator account.',
+        refusal(
+          'CANNOT_DEACTIVATE_YOUR_OWN_ACCOUNT',
+          'Refusing to deactivate your own administrator account.',
+        ),
       );
     }
 
@@ -704,7 +744,10 @@ export class UserAdminService {
               );
               if (remaining.size === 0) {
                 throw new UnprocessableEntityException(
-                  'Refusing to deactivate the last active user administrator — nobody would be able to sign in and grant the access back. Provision a second administrator first.',
+                  refusal(
+                    'LAST_ACTIVE_USER_ADMINISTRATOR',
+                    'Refusing to deactivate the last active user administrator — nobody would be able to sign in and grant the access back. Provision a second administrator first.',
+                  ),
                 );
               }
             }

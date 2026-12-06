@@ -26,6 +26,7 @@ import type { CreateSalesTargetDto } from './dto/create-sales-target.dto';
 import type { UpdateSalesTargetDto } from './dto/update-sales-target.dto';
 import type { ListSalesTargetQueryDto } from './dto/list-sales-target-query.dto';
 import type { SalesPerformanceQueryDto } from './dto/sales-performance-query.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * Process 59 — `SalesTarget` CRUD (`sales-target.manage`, Manager/Executive)
@@ -49,14 +50,20 @@ export class SalesPerformanceService {
   ): Promise<SalesTargetView> {
     if (!isExactlyOneScope(dto.ownerUserId, dto.branchId)) {
       throw new UnprocessableEntityException(
-        'exactly one of ownerUserId/branchId is required — an individual quota or a team quota, never both, never neither',
+        refusal(
+          'QUOTA_OWNER_OR_BRANCH',
+          'exactly one of ownerUserId/branchId is required — an individual quota or a team quota, never both, never neither',
+        ),
       );
     }
     const periodStart = parseCalendarDate(dto.periodStart, 'periodStart');
     const periodEnd = parseCalendarDate(dto.periodEnd, 'periodEnd');
     if (periodEnd.getTime() <= periodStart.getTime()) {
       throw new UnprocessableEntityException(
-        'periodEnd must be after periodStart',
+        refusal(
+          'PERIOD_END_BEFORE_START',
+          'periodEnd must be after periodStart',
+        ),
       );
     }
 
@@ -152,14 +159,20 @@ export class SalesPerformanceService {
     if (!canViewAllOwners) {
       if (query.branchId) {
         throw new ForbiddenException(
-          "only Branch/Department Manager or Executive Management may view a team's performance",
+          refusal(
+            'TEAM_PERFORMANCE_IS_A_MANAGERS',
+            "only Branch/Department Manager or Executive Management may view a team's performance",
+          ),
         );
       }
       scope = { ownerUserId: actor.id };
     } else {
       if (!isExactlyOneScope(query.ownerUserId, query.branchId)) {
         throw new UnprocessableEntityException(
-          'exactly one of ownerUserId/branchId is required',
+          refusal(
+            'QUOTA_OWNER_OR_BRANCH',
+            'exactly one of ownerUserId/branchId is required',
+          ),
         );
       }
       scope = query.ownerUserId

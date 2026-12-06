@@ -76,6 +76,24 @@ function stripComments(src: string): string {
   return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 }
 
+/*
+ * ⚠️ THE CAP WAS 900 AND IS 1600, AND IT MOVED BECAUSE MESSAGE 68 §2 GREW ALL FOUR BODIES.
+ *
+ * Each of these four methods raises a 4xx when the three period fields disagree, and §2 wrapped
+ * every such throw in `refusal('CODE', …)`. Measured after that pass: the four matched spans are
+ * **1023 / 1022 / 997 / 996** characters against a cap of 900 — so BOTH shape tests failed, and
+ * they failed on their own NON-VACUITY FLOOR rather than on a wrong default. That is the floor
+ * doing exactly what its message says: «the matcher broke, which reads exactly like a clean
+ * result». Without it, two readers would have silently become zero readers and the suite would
+ * have been green about a property it had stopped observing.
+ *
+ * ⛔ AND THE CAP IS NOT REMOVED, which was the first thing tried. The lazy `[\s\S]*?` stops at
+ * the FIRST `
+  }`, so an uncapped matcher is fine for a method that HAS one — and for a method
+ * that does not, it runs on to some later method's brace and can read ITS
+ * `previousUtcMonthRange` as this one's. The cap is what keeps a false FAILURE from a shape
+ * nobody wrote yet. 1600 is the measured 1023 plus about half again.
+ */
 describe('owner decision 58 — the two month defaults are not interchangeable', () => {
   it('the reader default and the scoring default are genuinely different months', () => {
     // A NON-VACUITY FLOOR, first. Every assertion below is about which of two
@@ -121,7 +139,7 @@ describe('owner decision 58 — the two month defaults are not interchangeable',
     for (const file of apiSources()) {
       const src = stripComments(readFileSync(file, 'utf8'));
       const m =
-        /resolvePeriod\s*\(\s*\w+\s*:\s*\w*QueryDto\s*\)[\s\S]{0,900}?\n {2}\}/.exec(
+        /resolvePeriod\s*\(\s*\w+\s*:\s*\w*QueryDto\s*\)[\s\S]{0,1600}?\n {2}\}/.exec(
           src,
         );
       if (m) readers.push({ file, body: m[0] });
@@ -155,7 +173,7 @@ describe('owner decision 58 — the two month defaults are not interchangeable',
     for (const file of apiSources()) {
       const src = stripComments(readFileSync(file, 'utf8'));
       const m =
-        /resolvePeriodFromDto\s*\(\s*\w+\s*:\s*Compute\w*Dto\s*\)[\s\S]{0,900}?\n {2}\}/.exec(
+        /resolvePeriodFromDto\s*\(\s*\w+\s*:\s*Compute\w*Dto\s*\)[\s\S]{0,1600}?\n {2}\}/.exec(
           src,
         );
       if (m) jobs.push({ file, body: m[0] });

@@ -20,6 +20,7 @@ import {
   resolutionFor,
 } from './retention-resolution.config';
 import { periodIsActionable } from './retention-template.config';
+import { refusal } from '../../common/domain-refusal-codes';
 import {
   assertExtensionBasis,
   type ExtensionBasisInput,
@@ -184,12 +185,18 @@ export class RetentionNoticeService {
     const resolution = resolutionFor(input.recordCategory);
     if (!resolution) {
       throw new UnprocessableEntityException(
-        `This system cannot resolve which records "${input.recordCategory}" means, so it raises no notice for it and there is nothing to extend. Extending a category the clock does not watch would record a decision about records nobody can enumerate.`,
+        refusal(
+          'CATEGORY_RAISES_NO_NOTICE',
+          `This system cannot resolve which records "${input.recordCategory}" means, so it raises no notice for it and there is nothing to extend. Extending a category the clock does not watch would record a decision about records nobody can enumerate.`,
+        ),
       );
     }
     if (input.recordIds.length === 0) {
       throw new UnprocessableEntityException(
-        'An extension names the records it covers. Extending nothing is not a decision.',
+        refusal(
+          'EXTENSION_NAMES_NO_RECORDS',
+          'An extension names the records it covers. Extending nothing is not a decision.',
+        ),
       );
     }
 

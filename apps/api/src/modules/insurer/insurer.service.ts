@@ -34,6 +34,7 @@ import type {
   UpdateInsurerDto,
 } from './dto/insurer-crud.dto';
 import { resolveInsurerNamePair } from '../../repositories/insurer-identity';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /** What the two status endpoints answer with: the record as it now stands, and what was
  *  outstanding at the moment it changed. Two named halves rather than extra keys on the
@@ -174,7 +175,9 @@ export class InsurerService {
   ): Promise<InsurerView> {
     const identity = resolveIdentityPath(dto);
     if ('error' in identity) {
-      throw new UnprocessableEntityException(identity.error);
+      throw new UnprocessableEntityException(
+        refusal('DISCARD_RECORD_IS_COMMITTED', identity.error),
+      );
     }
 
     if (identity.path === 'MASTER') {
@@ -184,7 +187,10 @@ export class InsurerService {
       const master = await this.masters.findMaster(identity.insurerMasterId);
       if (!master) {
         throw new UnprocessableEntityException(
-          'That company is not in the shared catalogue. Register it with legalName and legalNameAr instead.',
+          refusal(
+            'COMPANY_NOT_IN_SHARED_CATALOGUE',
+            'That company is not in the shared catalogue. Register it with legalName and legalNameAr instead.',
+          ),
         );
       }
     }
@@ -267,7 +273,10 @@ export class InsurerService {
       // deliberately cannot write it: the office-side insurer codes cover the
       // office's own record, never the platform's.
       throw new UnprocessableEntityException(
-        "This insurer's name comes from the shared catalogue and cannot be changed here. Only a company this office registered itself can be renamed.",
+        refusal(
+          'INSURER_NAME_COMES_FROM_CATALOGUE',
+          "This insurer's name comes from the shared catalogue and cannot be changed here. Only a company this office registered itself can be renamed.",
+        ),
       );
     }
 
@@ -308,7 +317,10 @@ export class InsurerService {
          * columns.
          */
         throw new UnprocessableEntityException(
-          `This insurer's record is linked to a registered insurance company, so the company's own details are answered by that company and cannot be edited here: ${touched.join(', ')}. The office's relationship terms are still editable. To take these details back under this office's control, unlink the record first.`,
+          refusal(
+            'INSURER_IS_LINKED_TO_ITS_COMPANY',
+            `This insurer's record is linked to a registered insurance company, so the company's own details are answered by that company and cannot be edited here: ${touched.join(', ')}. The office's relationship terms are still editable. To take these details back under this office's control, unlink the record first.`,
+          ),
         );
       }
     }
@@ -608,7 +620,10 @@ export class InsurerService {
     );
     if (unknown.length > 0) {
       throw new UnprocessableEntityException(
-        `These insurance line ids do not exist: ${unknown.join(', ')}. Pick from GET /insurance-lines, or add the type first.`,
+        refusal(
+          'INSURANCE_LINE_IDS_DO_NOT_EXIST',
+          `These insurance line ids do not exist: ${unknown.join(', ')}. Pick from GET /insurance-lines, or add the type first.`,
+        ),
       );
     }
     return {
@@ -727,11 +742,17 @@ export class InsurerService {
 
     if (hasRating) {
       throw new UnprocessableEntityException(
-        'A financial strength rating must carry the date it was as at. Enter the as-of date beside the rating, or clear the rating. A rating with no date is a claim rather than a record of the care taken in choosing this insurer.',
+        refusal(
+          'RATING_NEEDS_ITS_AS_OF_DATE',
+          'A financial strength rating must carry the date it was as at. Enter the as-of date beside the rating, or clear the rating. A rating with no date is a claim rather than a record of the care taken in choosing this insurer.',
+        ),
       );
     }
     throw new UnprocessableEntityException(
-      'An as-of date was given with no financial strength rating. Enter the rating beside it, or clear the date.',
+      refusal(
+        'AS_OF_DATE_NEEDS_A_RATING',
+        'An as-of date was given with no financial strength rating. Enter the rating beside it, or clear the date.',
+      ),
     );
   }
 

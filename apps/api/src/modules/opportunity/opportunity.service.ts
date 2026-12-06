@@ -24,6 +24,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import type { CreateOpportunityDto } from './dto/create-opportunity.dto';
 import type { ListOpportunitiesQueryDto } from './dto/list-opportunities-query.dto';
 import type { SetTargetPremiumThresholdDto } from './dto/set-target-premium-threshold.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /** The programme context echoed back on a create / get so the caller can see
  * which finalized Insurance Program this Opportunity was taken to market
@@ -243,7 +244,10 @@ export class OpportunityService {
 
     if (program.status !== 'FINALIZED') {
       throw new UnprocessableEntityException(
-        `InsuranceProgram ${program.id} is ${program.status}; finalize it before taking it to market.`,
+        refusal(
+          'MARKET_NEEDS_A_FINAL_PROGRAM',
+          `InsuranceProgram ${program.id} is ${program.status}; finalize it before taking it to market.`,
+        ),
       );
     }
 
@@ -413,7 +417,10 @@ export class OpportunityService {
     ];
     if (!OPEN_TO_THRESHOLD_CHANGE.includes(opportunity.status)) {
       throw new UnprocessableEntityException(
-        `Opportunity ${id} is ${opportunity.status}; the target premium threshold can only be changed before the recommendation is sent.`,
+        refusal(
+          'THRESHOLD_LOCKED_AFTER_SEND',
+          `Opportunity ${id} is ${opportunity.status}; the target premium threshold can only be changed before the recommendation is sent.`,
+        ),
       );
     }
 
@@ -423,7 +430,10 @@ export class OpportunityService {
         : quantizeMoney(dto.targetPremiumThreshold);
     if (value !== null && value.isNegative()) {
       throw new UnprocessableEntityException(
-        'targetPremiumThreshold cannot be negative.',
+        refusal(
+          'THRESHOLD_NEGATIVE',
+          'targetPremiumThreshold cannot be negative.',
+        ),
       );
     }
 

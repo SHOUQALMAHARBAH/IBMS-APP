@@ -1,6 +1,7 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import { MONEY_ROUNDING, toMoney } from '../../common/money.util';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * Process 14 — Quote Comparison (backlog Part C #14, Domain B). The pure,
@@ -76,7 +77,11 @@ function normalizeScore(
   const value = toMoney(raw, field).toDecimalPlaces(2, MONEY_ROUNDING);
   if (value.lessThan(MIN_SCORE) || value.greaterThan(MAX_SCORE)) {
     throw new UnprocessableEntityException(
-      `${field} must be between ${MIN_SCORE} and ${MAX_SCORE}`,
+      refusal(
+        'COMPARISON_SCORE_OUT_OF_RANGE',
+        `${field} must be between ${MIN_SCORE} and ${MAX_SCORE}`,
+        { الأدنى: MIN_SCORE, الأعلى: MAX_SCORE },
+      ),
     );
   }
   return value;
@@ -96,7 +101,10 @@ export function planComparison(
   const current = quotations.filter((q) => q.isCurrentVersion);
   if (current.length === 0) {
     throw new UnprocessableEntityException(
-      'No current-version quotations to compare — capture at least one quote first.',
+      refusal(
+        'COMPARISON_NEEDS_A_QUOTATION',
+        'No current-version quotations to compare — capture at least one quote first.',
+      ),
     );
   }
 
@@ -112,12 +120,18 @@ export function planComparison(
   for (const score of scores) {
     if (scoreByInsurer.has(score.insurerId)) {
       throw new UnprocessableEntityException(
-        `Duplicate score for insurer ${score.insurerId}.`,
+        refusal(
+          'COMPARISON_DUPLICATE_SCORE',
+          `Duplicate score for insurer ${score.insurerId}.`,
+        ),
       );
     }
     if (!quotedInsurerIds.has(score.insurerId)) {
       throw new UnprocessableEntityException(
-        `Insurer ${score.insurerId} has no current quotation on this RFQ — there is no comparison row to score.`,
+        refusal(
+          'COMPARISON_INSURER_HAS_NO_QUOTE',
+          `Insurer ${score.insurerId} has no current quotation on this RFQ — there is no comparison row to score.`,
+        ),
       );
     }
     scoreByInsurer.set(score.insurerId, {

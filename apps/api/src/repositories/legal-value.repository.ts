@@ -517,11 +517,14 @@ export function pickOneOwner(
 
   if (office.length > 0 && provider.length > 0) {
     throw new UnprocessableEntityException(
-      `Legal value "${code}" has BOTH an office-declared row and a provider row in force on the ` +
-        `same day. Decision 123 splits these by code — a figure the instrument states is the ` +
-        `provider's, and only a figure it defers to an unissued ruling is the office's — so one ` +
-        `of these two rows should not exist. The read is refused rather than picking a winner: a ` +
-        `figure whose authority depends on which row happened to exist is worse than no figure.`,
+      refusal(
+        'LEGAL_VALUE_TWO_OWNERS_IN_FORCE',
+        `Legal value "${code}" has BOTH an office-declared row and a provider row in force on the ` +
+          `same day. Decision 123 splits these by code — a figure the instrument states is the ` +
+          `provider's, and only a figure it defers to an unissued ruling is the office's — so one ` +
+          `of these two rows should not exist. The read is refused rather than picking a winner: a ` +
+          `figure whose authority depends on which row happened to exist is worse than no figure.`,
+      ),
     );
   }
 
@@ -532,9 +535,12 @@ export function pickOneOwner(
     // instead of letting `[0]` decide — the recorded `findActiveUserIdsWithPermission` shape,
     // where a missing `orderBy` passed at 46,153 rows and failed at 23.
     throw new UnprocessableEntityException(
-      `Legal value "${code}" has ${side.length} rows in force on the same day for one owner — ` +
-        `their effective windows overlap. A value is appended with a new effective date and the ` +
-        `row it supersedes gets an \`effectiveTo\`; two open windows for one code is a data fault.`,
+      refusal(
+        'LEGAL_VALUE_WINDOWS_OVERLAP',
+        `Legal value "${code}" has ${side.length} rows in force on the same day for one owner — ` +
+          `their effective windows overlap. A value is appended with a new effective date and the ` +
+          `row it supersedes gets an \`effectiveTo\`; two open windows for one code is a data fault.`,
+      ),
     );
   }
   return side[0];

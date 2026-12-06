@@ -39,6 +39,7 @@ import type { PartiallyFulfilDsrDto } from './dto/partially-fulfil-dsr.dto';
 import type { RejectDsrDto } from './dto/reject-dsr.dto';
 import type { ListDsrQueryDto } from './dto/list-dsr-query.dto';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /** Cap on a book-wide `DataSubjectRequest` list. */
 const DSR_READ_LIMIT = 5000;
@@ -108,7 +109,10 @@ export class DsrService {
   ): Promise<DataSubjectRequestView> {
     if (!hasExactlyOneOwner(dto)) {
       throw new UnprocessableEntityException(
-        'Exactly one of customerId / insuredPersonId must identify the data subject.',
+        refusal(
+          'DSR_SUBJECT_EXACTLY_ONE',
+          'Exactly one of customerId / insuredPersonId must identify the data subject.',
+        ),
       );
     }
     if (dto.customerId && !(await this.repo.customerExists(dto.customerId))) {
@@ -333,12 +337,18 @@ export class DsrService {
     this.assertNotProcessedOrClosed(dsr, 'extended');
     if (!canApplyDsrExtension(dsr.type)) {
       throw new UnprocessableEntityException(
-        `Data Subject Request ${id} is type ${dsr.type} — the +15 business-day extension is ACCESS-only.`,
+        refusal(
+          'DSR_EXTENSION_IS_ACCESS_ONLY',
+          `Data Subject Request ${id} is type ${dsr.type} — the +15 business-day extension is ACCESS-only.`,
+        ),
       );
     }
     if (dsr.accessExtensionAppliedAt !== null) {
       throw new UnprocessableEntityException(
-        `Data Subject Request ${id} has already used its one extension.`,
+        refusal(
+          'DSR_EXTENSION_ALREADY_USED',
+          `Data Subject Request ${id} has already used its one extension.`,
+        ),
       );
     }
 
@@ -413,7 +423,10 @@ export class DsrService {
       });
       if (hasActiveHold) {
         throw new UnprocessableEntityException(
-          `Data Subject Request ${id} cannot be marked fully fulfilled — an active Legal Hold names this data subject. Use partially-fulfil, referencing the hold, until it is released.`,
+          refusal(
+            'DSR_HOLD_BLOCKS_FULL_FULFILMENT',
+            `Data Subject Request ${id} cannot be marked fully fulfilled — an active Legal Hold names this data subject. Use partially-fulfil, referencing the hold, until it is released.`,
+          ),
         );
       }
       // CONDITION 4 OF THE ARCHIVED STATE (batch 5 group 7c) — ERASURE IS REFUSED IN THE BLOCKED
@@ -434,13 +447,19 @@ export class DsrService {
       });
       if (blocked.length > 0) {
         throw new UnprocessableEntityException(
-          erasureRefusedWhileBlocked({ dsrId: id, blocked }),
+          refusal(
+            'DISCARD_RECORD_IS_COMMITTED',
+            erasureRefusedWhileBlocked({ dsrId: id, blocked }),
+          ),
         );
       }
 
       if (dto.confirmNoOpenRetentionHold !== true) {
         throw new UnprocessableEntityException(
-          `Data Subject Request ${id} is a DELETION request — it cannot be marked fully fulfilled without confirming no retention hold applies (confirmNoOpenRetentionHold: true). Use partially-fulfil if one does.`,
+          refusal(
+            'DSR_DELETION_NEEDS_HOLD_CONFIRMATION',
+            `Data Subject Request ${id} is a DELETION request — it cannot be marked fully fulfilled without confirming no retention hold applies (confirmNoOpenRetentionHold: true). Use partially-fulfil if one does.`,
+          ),
         );
       }
     }
@@ -460,7 +479,10 @@ export class DsrService {
       const corrections = await this.customers.countCorrectionsForDsr(id);
       if (corrections === 0) {
         throw new UnprocessableEntityException(
-          `Data Subject Request ${id} is a CORRECTION request and no correction has been recorded against it. Correct the customer's details first (the correction records this request's id), or use partially-fulfil to say what was done and why the rest could not be.`,
+          refusal(
+            'DSR_CORRECTION_NOT_RECORDED',
+            `Data Subject Request ${id} is a CORRECTION request and no correction has been recorded against it. Correct the customer's details first (the correction records this request's id), or use partially-fulfil to say what was done and why the rest could not be.`,
+          ),
         );
       }
     }
@@ -607,7 +629,10 @@ export class DsrService {
     }
     if (!isDsrProcessed(dsr.status)) {
       throw new UnprocessableEntityException(
-        `Data Subject Request ${id} is ${dsr.status} — it must be FULFILLED, PARTIALLY_FULFILLED, or REJECTED before closure.`,
+        refusal(
+          'DSR_CLOSURE_NEEDS_AN_OUTCOME',
+          `Data Subject Request ${id} is ${dsr.status} — it must be FULFILLED, PARTIALLY_FULFILLED, or REJECTED before closure.`,
+        ),
       );
     }
     // Fail CLOSED, not open: a processed DSR with no recorded processor
@@ -619,7 +644,10 @@ export class DsrService {
     // close` precedent).
     if (!dsr.processedByUserId) {
       throw new UnprocessableEntityException(
-        `Data Subject Request ${id} is ${dsr.status} but has no recorded processor — closure sign-off cannot be verified.`,
+        refusal(
+          'DSR_HAS_NO_PROCESSOR',
+          `Data Subject Request ${id} is ${dsr.status} but has no recorded processor — closure sign-off cannot be verified.`,
+        ),
       );
     }
     const combinedDutyActId = await this.dutySegregation.resolve({
@@ -673,7 +701,10 @@ export class DsrService {
     const dsr = await this.load(id);
     if (dsr.closedAt !== null) {
       throw new UnprocessableEntityException(
-        `Request ${id} is closed. A closed request's clock has already stopped — there is nothing to pause.`,
+        refusal(
+          'DSR_CLOSED_CLOCK_ALREADY_STOPPED',
+          `Request ${id} is closed. A closed request's clock has already stopped — there is nothing to pause.`,
+        ),
       );
     }
     const result = await this.slaTimer.pauseForEntity(
@@ -684,7 +715,10 @@ export class DsrService {
     );
     if (result.open === 0) {
       throw new UnprocessableEntityException(
-        `Request ${id} has no running clock to pause.`,
+        refusal(
+          'DSR_HAS_NO_RUNNING_CLOCK',
+          `Request ${id} has no running clock to pause.`,
+        ),
       );
     }
     return result;
@@ -772,7 +806,10 @@ export class DsrService {
   ): void {
     if (isDsrClosed(dsr.status) || isDsrProcessed(dsr.status)) {
       throw new UnprocessableEntityException(
-        `Data Subject Request is ${dsr.status} — it cannot be ${verb}.`,
+        refusal(
+          'DSR_STATE_FORBIDS_THAT_STEP',
+          `Data Subject Request is ${dsr.status} — it cannot be ${verb}.`,
+        ),
       );
     }
   }

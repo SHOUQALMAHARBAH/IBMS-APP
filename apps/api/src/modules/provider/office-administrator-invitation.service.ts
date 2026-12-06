@@ -14,6 +14,7 @@ import { PasswordService } from '../auth/services/password.service';
 import { OFFICE_ADMINISTRATOR_ROLE_NAME } from './office-administrator-grants';
 import type { InviteOfficeAdministratorDto } from './dto/invite-office-administrator.dto';
 import type { EmailSendOutcome } from '../email/email-provider.types';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * MODULE 0-ب ITEM (f), BROKERAGE HALF — the provider gives a registered office its first account.
@@ -180,9 +181,12 @@ export class OfficeAdministratorInvitationService {
     }
     if (office.type !== 'BROKERAGE_OFFICE') {
       throw new ForbiddenException(
-        `Organization ${officeId} is a ${office.type}, and this route invites the first administrator of a BROKERAGE OFFICE. ` +
-          'The provider organization has its own operator, created by the seed. An insurance company administers itself through a different role with a different code set — ' +
-          'that is the company half of item (f), and it ships with the company-facing screen.',
+        refusal(
+          'INVITE_TARGET_IS_NOT_AN_OFFICE',
+          `Organization ${officeId} is a ${office.type}, and this route invites the first administrator of a BROKERAGE OFFICE. ` +
+            'The provider organization has its own operator, created by the seed. An insurance company administers itself through a different role with a different code set — ' +
+            'that is the company half of item (f), and it ships with the company-facing screen.',
+        ),
       );
     }
 
@@ -394,9 +398,12 @@ export class OfficeAdministratorInvitationService {
     });
     if (org?.type !== 'PROVIDER') {
       throw new ForbiddenException(
-        "Only the platform provider may invite an office's first administrator. This organization is " +
-          `a ${org?.type ?? 'unknown type'}, and the capability creates an account inside ANOTHER office — ` +
-          'which is why holding the permission is not enough on its own.',
+        refusal(
+          'OFFICE_INVITE_IS_THE_OPERATORS',
+          "Only the platform provider may invite an office's first administrator. This organization is " +
+            `a ${org?.type ?? 'unknown type'}, and the capability creates an account inside ANOTHER office — ` +
+            'which is why holding the permission is not enough on its own.',
+        ),
       );
     }
   }

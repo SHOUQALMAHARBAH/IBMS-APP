@@ -1,5 +1,6 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
+import { refusal } from '../../common/domain-refusal-codes';
 import {
   addMoney,
   applyPercentage,
@@ -61,7 +62,11 @@ export function normalizeRecommendationRationale(
   const rationale = (input.rationale ?? '').trim();
   if (rationale.length < MIN_RATIONALE_LENGTH) {
     throw new UnprocessableEntityException(
-      `rationale must be a written summary of at least ${MIN_RATIONALE_LENGTH} characters`,
+      refusal(
+        'RATIONALE_TOO_SHORT',
+        `rationale must be a written summary of at least ${MIN_RATIONALE_LENGTH} characters`,
+        { الأدنى: MIN_RATIONALE_LENGTH },
+      ),
     );
   }
 
@@ -70,7 +75,10 @@ export function normalizeRecommendationRationale(
     typeof input.rationaleFactors !== 'object'
   ) {
     throw new UnprocessableEntityException(
-      `rationaleFactors must be an object with a note for each of ${RATIONALE_FACTOR_KEYS.join(', ')}`,
+      refusal(
+        'RATIONALE_FACTORS_MISSING',
+        `rationaleFactors must be an object with a note for each of ${RATIONALE_FACTOR_KEYS.join(', ')}`,
+      ),
     );
   }
   const factorsIn = input.rationaleFactors as Record<string, unknown>;
@@ -79,7 +87,10 @@ export function normalizeRecommendationRationale(
   );
   if (unexpected.length > 0) {
     throw new UnprocessableEntityException(
-      `rationaleFactors has unknown key(s): ${unexpected.join(', ')} — expected exactly ${RATIONALE_FACTOR_KEYS.join(', ')}`,
+      refusal(
+        'RATIONALE_FACTORS_UNKNOWN_KEYS',
+        `rationaleFactors has unknown key(s): ${unexpected.join(', ')} — expected exactly ${RATIONALE_FACTOR_KEYS.join(', ')}`,
+      ),
     );
   }
 
@@ -88,7 +99,11 @@ export function normalizeRecommendationRationale(
     const raw = factorsIn[key];
     if (typeof raw !== 'string' || raw.trim().length < MIN_FACTOR_NOTE_LENGTH) {
       throw new UnprocessableEntityException(
-        `rationaleFactors.${key} must be a non-empty note (at least ${MIN_FACTOR_NOTE_LENGTH} characters) — the recommendation must address ${key}, not just price`,
+        refusal(
+          'RATIONALE_FACTOR_NOTE_TOO_SHORT',
+          `rationaleFactors.${key} must be a non-empty note (at least ${MIN_FACTOR_NOTE_LENGTH} characters) — the recommendation must address ${key}, not just price`,
+          { الأدنى: MIN_FACTOR_NOTE_LENGTH },
+        ),
       );
     }
     factors[key] = raw.trim();

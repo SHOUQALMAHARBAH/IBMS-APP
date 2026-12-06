@@ -17,6 +17,7 @@ import { canReadAllLeadOwners } from '../../common/rbac-visibility.util';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { CreateProspectDto } from './dto/create-prospect.dto';
 import type { ListProspectsQueryDto } from './dto/list-prospects-query.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /** Process 2 — Prospect Management (backlog Part C, Domain A #2):
  * qualifying a Lead into a Prospect. Ownership carries over from the Lead —
@@ -69,7 +70,10 @@ export class ProspectService {
     }
     if (lead.status !== 'QUALIFIED') {
       throw new UnprocessableEntityException(
-        `Lead ${dto.leadId}: cannot convert to a Prospect from status ${lead.status} (must be QUALIFIED)`,
+        refusal(
+          'PROSPECT_NEEDS_A_QUALIFIED_LEAD',
+          `Lead ${dto.leadId}: cannot convert to a Prospect from status ${lead.status} (must be QUALIFIED)`,
+        ),
       );
     }
 

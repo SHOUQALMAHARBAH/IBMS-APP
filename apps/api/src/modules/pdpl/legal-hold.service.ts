@@ -19,6 +19,7 @@ import {
 } from './legal-hold.config';
 import type { CreateLegalHoldDto } from './dto/create-legal-hold.dto';
 import type { ListLegalHoldsQueryDto } from './dto/list-legal-holds-query.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * M06 — Legal Hold (backlog Part D §5.1, Process #52). `legal-hold.manage`
@@ -55,7 +56,10 @@ export class LegalHoldService {
   ): Promise<LegalHoldView> {
     if (!hasAtMostOneSubjectReference(dto)) {
       throw new UnprocessableEntityException(
-        'At most one of customerId / insuredPersonId may identify the data subject this hold covers.',
+        refusal(
+          'HOLD_SUBJECT_AT_MOST_ONE',
+          'At most one of customerId / insuredPersonId may identify the data subject this hold covers.',
+        ),
       );
     }
     if (
@@ -131,7 +135,10 @@ export class LegalHoldService {
     const hold = await this.load(id);
     if (hold.releasedAt !== null) {
       throw new UnprocessableEntityException(
-        `Legal Hold ${id} has already been released — it needs no further review.`,
+        refusal(
+          'LEGAL_HOLD_ALREADY_RELEASED',
+          `Legal Hold ${id} has already been released — it needs no further review.`,
+        ),
       );
     }
 
@@ -144,7 +151,10 @@ export class LegalHoldService {
       const now = await this.load(id);
       if (now.releasedAt !== null) {
         throw new UnprocessableEntityException(
-          `Legal Hold ${id} has already been released — it needs no further review.`,
+          refusal(
+            'LEGAL_HOLD_ALREADY_RELEASED',
+            `Legal Hold ${id} has already been released — it needs no further review.`,
+          ),
         );
       }
       throw new ConflictException(

@@ -63,6 +63,7 @@ import type {
 import { LicenseGateService } from '../compliance-risk/license-gate.service';
 import type { IssuanceStamp } from '../compliance-risk/license-gate.service';
 import { BranchStampService } from '../../common/branch-stamp.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 export interface EndorsementView {
   id: string;
@@ -227,7 +228,10 @@ export class EndorsementService {
     const floor = policy.openScheduleFrom ?? policy.inceptionDate;
     if (floor && effectiveFrom.getTime() < floor.getTime()) {
       throw new UnprocessableEntityException(
-        `${label} ${effectiveFrom.toISOString()} is before the current coverage-schedule version began (${floor.toISOString()}).`,
+        refusal(
+          'ENDORSEMENT_DATE_BEFORE_SCHEDULE',
+          `${label} ${effectiveFrom.toISOString()} is before the current coverage-schedule version began (${floor.toISOString()}).`,
+        ),
       );
     }
     if (
@@ -235,7 +239,10 @@ export class EndorsementService {
       effectiveFrom.getTime() > policy.expiryDate.getTime()
     ) {
       throw new UnprocessableEntityException(
-        `${label} ${effectiveFrom.toISOString()} is after the policy expires (${policy.expiryDate.toISOString()}).`,
+        refusal(
+          'ENDORSEMENT_DATE_AFTER_EXPIRY',
+          `${label} ${effectiveFrom.toISOString()} is after the policy expires (${policy.expiryDate.toISOString()}).`,
+        ),
       );
     }
   }
@@ -267,7 +274,10 @@ export class EndorsementService {
     const rate = recommendation?.recommendedQuotation.commissionRatePercent;
     if (rate === null || rate === undefined) {
       throw new UnprocessableEntityException(
-        "The policy's quotation captured no commission rate — a commission reversal cannot be auto-computed. Capture the rate on the quotation first (Process 13).",
+        refusal(
+          'ENDORSEMENT_QUOTATION_HAS_NO_RATE',
+          "The policy's quotation captured no commission rate — a commission reversal cannot be auto-computed. Capture the rate on the quotation first (Process 13).",
+        ),
       );
     }
     return rate;
@@ -360,7 +370,10 @@ export class EndorsementService {
     const policy = await this.loadVisiblePolicy(policyId, actor);
     if (policy.status !== 'ACTIVE') {
       throw new UnprocessableEntityException(
-        `Policy ${policyId} is ${policy.status}; a mid-term endorsement is raised on an ACTIVE policy.`,
+        refusal(
+          'ENDORSEMENT_NEEDS_AN_ACTIVE_POLICY',
+          `Policy ${policyId} is ${policy.status}; a mid-term endorsement is raised on an ACTIVE policy.`,
+        ),
       );
     }
 
@@ -422,7 +435,10 @@ export class EndorsementService {
     const policy = await this.loadVisiblePolicy(policyId, actor);
     if (policy.status !== 'ACTIVE') {
       throw new UnprocessableEntityException(
-        `Policy ${policyId} is ${policy.status}; a cancellation is raised on an ACTIVE policy.`,
+        refusal(
+          'CANCELLATION_NEEDS_AN_ACTIVE_POLICY',
+          `Policy ${policyId} is ${policy.status}; a cancellation is raised on an ACTIVE policy.`,
+        ),
       );
     }
     if (
@@ -431,7 +447,10 @@ export class EndorsementService {
       policy.expiryDate === null
     ) {
       throw new UnprocessableEntityException(
-        `Policy ${policyId} has no issued premium / period on record — a cancellation return premium cannot be computed.`,
+        refusal(
+          'CANCELLATION_POLICY_HAS_NO_PREMIUM',
+          `Policy ${policyId} has no issued premium / period on record — a cancellation return premium cannot be computed.`,
+        ),
       );
     }
 
@@ -482,7 +501,10 @@ export class EndorsementService {
       // cancelled out or exceeded the issued premium, which is a data fault upstream. Computing a
       // pro-rata share of it would return a plausible number for an impossible policy.
       throw new UnprocessableEntityException(
-        `Policy ${policyId} has an issued premium of ${formatMoney(policy.issuedPremium)} and applied endorsement adjustments of ${formatMoney(appliedAdjustments)}, leaving a premium in force of ${formatMoney(premiumNow)} — a cancellation return premium cannot be computed from a non-positive premium.`,
+        refusal(
+          'CANCELLATION_PREMIUM_IN_FORCE_NOT_POSITIVE',
+          `Policy ${policyId} has an issued premium of ${formatMoney(policy.issuedPremium)} and applied endorsement adjustments of ${formatMoney(appliedAdjustments)}, leaving a premium in force of ${formatMoney(premiumNow)} — a cancellation return premium cannot be computed from a non-positive premium.`,
+        ),
       );
     }
     const { returnPremium } = cancellationReturnPremium({
@@ -595,7 +617,10 @@ export class EndorsementService {
         at.getTime() < e.submittedToInsurerAt.getTime()
       ) {
         throw new UnprocessableEntityException(
-          `occurredAt ${at.toISOString()} is before the submission to the insurer (${e.submittedToInsurerAt.toISOString()}).`,
+          refusal(
+            'ENDORSEMENT_OCCURRED_BEFORE_SUBMISSION',
+            `occurredAt ${at.toISOString()} is before the submission to the insurer (${e.submittedToInsurerAt.toISOString()}).`,
+          ),
         );
       }
       await this.transition(id, 'INSURER_CONFIRMED', actor.id, {
@@ -603,7 +628,10 @@ export class EndorsementService {
       });
     } else {
       throw new UnprocessableEntityException(
-        `Endorsement ${id} is ${e.status}; \`advance\` walks REQUESTED → SUBMITTED_TO_INSURER → INSURER_CONFIRMED only.`,
+        refusal(
+          'ENDORSEMENT_ADVANCE_OUT_OF_ORDER',
+          `Endorsement ${id} is ${e.status}; \`advance\` walks REQUESTED → SUBMITTED_TO_INSURER → INSURER_CONFIRMED only.`,
+        ),
       );
     }
 
@@ -622,7 +650,10 @@ export class EndorsementService {
       e.status !== 'FINANCIAL_ADJUSTMENT_CALCULATED'
     ) {
       throw new UnprocessableEntityException(
-        `Endorsement ${id} is ${e.status}; the financial adjustment is calculated from INSURER_CONFIRMED.`,
+        refusal(
+          'ENDORSEMENT_ADJUSTMENT_NEEDS_CONFIRMED',
+          `Endorsement ${id} is ${e.status}; the financial adjustment is calculated from INSURER_CONFIRMED.`,
+        ),
       );
     }
 
@@ -642,7 +673,10 @@ export class EndorsementService {
         await this.endorsements.updatePremiumAdjustment(id, premiumAdjustment);
       } else if (compareMoney(overridden, e.premiumAdjustment) !== 0) {
         throw new UnprocessableEntityException(
-          `Endorsement ${id} adjustment is already calculated at ${formatMoney(e.premiumAdjustment)}; a premium override must be supplied on the first calculate-adjustment call.`,
+          refusal(
+            'ENDORSEMENT_ADJUSTMENT_ALREADY_CALCULATED',
+            `Endorsement ${id} adjustment is already calculated at ${formatMoney(e.premiumAdjustment)}; a premium override must be supplied on the first calculate-adjustment call.`,
+          ),
         );
       }
     }
@@ -772,7 +806,10 @@ export class EndorsementService {
       e.refund.approvedByUserId === null
     ) {
       throw new UnprocessableEntityException(
-        `Endorsement ${e.id} has a return-premium refund of ${formatMoney(e.refund.amount)} at or above the approval threshold that has not been approved — approve it via \`POST /refunds/${e.refund.id}/approve\`.`,
+        refusal(
+          'ENDORSEMENT_REFUND_NEEDS_APPROVAL',
+          `Endorsement ${e.id} has a return-premium refund of ${formatMoney(e.refund.amount)} at or above the approval threshold that has not been approved — approve it via \`POST /refunds/${e.refund.id}/approve\`.`,
+        ),
       );
     }
 
@@ -867,7 +904,10 @@ export class EndorsementService {
     }
     if (e.status === 'REFUND_APPROVAL_PENDING') {
       throw new UnprocessableEntityException(
-        `Endorsement ${id} is pending refund approval — apply it via \`POST /refunds/:id/approve\`.`,
+        refusal(
+          'ENDORSEMENT_PENDING_REFUND_APPROVAL',
+          `Endorsement ${id} is pending refund approval — apply it via \`POST /refunds/:id/approve\`.`,
+        ),
       );
     }
     if (
@@ -875,7 +915,10 @@ export class EndorsementService {
       e.status !== 'APPLIED'
     ) {
       throw new UnprocessableEntityException(
-        `Endorsement ${id} is ${e.status}; it is applied once the financial adjustment is calculated.`,
+        refusal(
+          'ENDORSEMENT_APPLY_NEEDS_ADJUSTMENT',
+          `Endorsement ${id} is ${e.status}; it is applied once the financial adjustment is calculated.`,
+        ),
       );
     }
     await this.applyCore(e, actor);
@@ -910,7 +953,10 @@ export class EndorsementService {
     const e = refund.endorsement;
     if (e.status !== 'REFUND_APPROVAL_PENDING') {
       throw new UnprocessableEntityException(
-        `Endorsement ${e.id} is ${e.status}; there is no refund approval pending.`,
+        refusal(
+          'ENDORSEMENT_NO_REFUND_APPROVAL_PENDING',
+          `Endorsement ${e.id} is ${e.status}; there is no refund approval pending.`,
+        ),
       );
     }
     if (refund.approvedByUserId !== null) {
@@ -966,7 +1012,10 @@ export class EndorsementService {
     const e = await this.loadVisibleEndorsement(id, actor);
     if (e.status !== 'APPLIED') {
       throw new UnprocessableEntityException(
-        `Endorsement ${id} is ${e.status}; the client is notified once it is APPLIED.`,
+        refusal(
+          'ENDORSEMENT_NOTIFY_NEEDS_APPLIED',
+          `Endorsement ${id} is ${e.status}; the client is notified once it is APPLIED.`,
+        ),
       );
     }
     await this.transition(id, 'CLIENT_NOTIFIED', actor.id, {

@@ -9,6 +9,7 @@ import {
 } from '../../repositories/declared-act.repository';
 
 import { ARTICLE_15_D } from './declared-act.config';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /** What a CALLER supplies. Everything else — the article text, the acknowledgement, the
  *  responsibility sentence, the permission code — comes from the config for the site, because a
@@ -75,7 +76,10 @@ export class DeclaredActService {
     // until the box is ticked, so a request arriving without it did not come from that window.
     if (!input.acknowledged) {
       throw new BadRequestException(
-        'The declaration was not acknowledged. The acknowledgement is ticked by hand and the act cannot be recorded without it.',
+        refusal(
+          'A15D_ACKNOWLEDGEMENT_NOT_TICKED',
+          'The declaration was not acknowledged. The acknowledgement is ticked by hand and the act cannot be recorded without it.',
+        ),
       );
     }
 
@@ -87,7 +91,11 @@ export class DeclaredActService {
     const reason = input.reason.trim();
     if (reason.length < DECLARATION_REASON_MIN_LENGTH) {
       throw new BadRequestException(
-        `A written reason of at least ${DECLARATION_REASON_MIN_LENGTH} characters is required. The record has to say why, and «نعم» is not a reason — the legal adviser asked for the verbatim text of the reason, not a token.`,
+        refusal(
+          'DECLARED_ACT_REASON_TOO_SHORT',
+          `A written reason of at least ${DECLARATION_REASON_MIN_LENGTH} characters is required. The record has to say why, and «نعم» is not a reason — the legal adviser asked for the verbatim text of the reason, not a token.`,
+          { الأدنى: DECLARATION_REASON_MIN_LENGTH },
+        ),
       );
     }
 

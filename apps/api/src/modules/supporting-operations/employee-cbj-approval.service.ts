@@ -17,6 +17,7 @@ import {
 import type { SetCbjApprovalDto } from './dto/set-cbj-approval.dto';
 import type { AddCbjApprovalBranchDto } from './dto/add-cbj-approval-branch.dto';
 import { isCalendarDate } from '../../common/is-calendar-date.validator';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * MODULE 0 ITEM (g) — recording that the CBJ approved one person to act for this broker.
@@ -104,7 +105,10 @@ export class EmployeeCbjApprovalService {
       // typed. The shared validator is the one form that catches all three non-dates.
       if (!isCalendarDate(dto.approvalDate)) {
         throw new UnprocessableEntityException(
-          `approvalDate ${dto.approvalDate} is not a day that exists.`,
+          refusal(
+            'CBJ_APPROVAL_DATE_IS_NOT_A_DAY',
+            `approvalDate ${dto.approvalDate} is not a day that exists.`,
+          ),
         );
       }
       approvalDate = new Date(`${dto.approvalDate}T00:00:00.000Z`);
@@ -112,8 +116,11 @@ export class EmployeeCbjApprovalService {
 
     if (approvalDate !== null && status === null) {
       throw new UnprocessableEntityException(
-        'A CBJ approval date cannot be recorded without a status. Give the approval a status ' +
-          '(current, suspended or cancelled), or clear the date as well.',
+        refusal(
+          'CBJ_APPROVAL_DATE_NEEDS_A_STATUS',
+          'A CBJ approval date cannot be recorded without a status. Give the approval a status ' +
+            '(current, suspended or cancelled), or clear the date as well.',
+        ),
       );
     }
 
@@ -167,8 +174,11 @@ export class EmployeeCbjApprovalService {
     if (!employee) throw new NotFoundException('Employee not found');
     if (employee.cbjApprovalStatus === null) {
       throw new UnprocessableEntityException(
-        'This person holds no CBJ approval, so there is nothing for a branch to belong to. ' +
-          'Record the approval first.',
+        refusal(
+          'PERSON_HOLDS_NO_CBJ_APPROVAL',
+          'This person holds no CBJ approval, so there is nothing for a branch to belong to. ' +
+            'Record the approval first.',
+        ),
       );
     }
 
@@ -181,8 +191,11 @@ export class EmployeeCbjApprovalService {
     );
     if (named.length !== 1) {
       throw new UnprocessableEntityException(
-        'Name exactly one branch: either insuranceLineId (a standard catalogue line) or ' +
-          'officeInsuranceLineId (one of this office’s own lines).',
+        refusal(
+          'CBJ_BRANCH_NAME_EXACTLY_ONE',
+          'Name exactly one branch: either insuranceLineId (a standard catalogue line) or ' +
+            'officeInsuranceLineId (one of this office’s own lines).',
+        ),
       );
     }
 

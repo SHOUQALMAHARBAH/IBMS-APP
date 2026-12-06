@@ -23,6 +23,7 @@ import { PolicyService, type PolicyView } from './policy.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { RecordPolicyCheckingDto } from './dto/record-policy-checking.dto';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /** Statuses a check can start from: the first check off `ISSUED`, a re-check
  * off `DISCREPANCY`, or a resumed walk that stalled at `CHECKING_IN_PROGRESS`
@@ -160,7 +161,10 @@ export class PolicyCheckingService {
 
     if (policy.placedByUserId === null) {
       throw new UnprocessableEntityException(
-        `Policy ${policyId} has no recorded placing officer — maker/checker on the policy check cannot be enforced.`,
+        refusal(
+          'POLICY_HAS_NO_PLACING_OFFICER',
+          `Policy ${policyId} has no recorded placing officer — maker/checker on the policy check cannot be enforced.`,
+        ),
       );
     }
     // Maker/checker (Part 5.2 — "Policy Checking must be performed by someone
@@ -204,14 +208,20 @@ export class PolicyCheckingService {
 
     if (!CHECKABLE_FROM.includes(policy.status)) {
       throw new UnprocessableEntityException(
-        `Policy ${policyId} is ${policy.status}; a policy is checked from ISSUED (or re-checked from DISCREPANCY).`,
+        refusal(
+          'POLICY_CHECK_NEEDS_ISSUED',
+          `Policy ${policyId} is ${policy.status}; a policy is checked from ISSUED (or re-checked from DISCREPANCY).`,
+        ),
       );
     }
 
     const schedule = this.currentSchedule(policy);
     if (!schedule) {
       throw new UnprocessableEntityException(
-        `Policy ${policyId} has no issued coverage schedule to check against.`,
+        refusal(
+          'POLICY_HAS_NO_SCHEDULE_TO_CHECK',
+          `Policy ${policyId} has no issued coverage schedule to check against.`,
+        ),
       );
     }
 

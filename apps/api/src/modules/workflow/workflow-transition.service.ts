@@ -11,6 +11,7 @@ import {
   discardedRefusal,
 } from '../../common/discard.config';
 import { AuditService } from '../audit/audit.service';
+import { refusal } from '../../common/domain-refusal-codes';
 import {
   getWorkflowDelegate,
   isWorkflowTransitionAllowed,
@@ -87,7 +88,10 @@ export class WorkflowTransitionService {
         .discardedAt;
       if (discardedAt != null) {
         throw new UnprocessableEntityException(
-          discardedRefusal(entityType, entityId),
+          refusal(
+            'DISCARD_RECORD_IS_COMMITTED',
+            discardedRefusal(entityType, entityId),
+          ),
         );
       }
     }
@@ -96,16 +100,22 @@ export class WorkflowTransitionService {
 
     if (fromStatus === (toStatus as unknown as WorkflowStatusMap[E])) {
       throw new UnprocessableEntityException(
-        `${entityType} ${entityId}: already in status ${String(toStatus)}`,
+        refusal(
+          'WORKFLOW_ALREADY_IN_THAT_STATUS',
+          `${entityType} ${entityId}: already in status ${String(toStatus)}`,
+        ),
       );
     }
 
     if (!isWorkflowTransitionAllowed(entityType, fromStatus, toStatus)) {
       const allowed = allowedNextStatuses(entityType, fromStatus);
       throw new UnprocessableEntityException(
-        `${entityType} ${entityId}: cannot transition from ${String(fromStatus)} to ${String(toStatus)}. Allowed: ${
-          allowed.length ? allowed.join(', ') : '(terminal state)'
-        }`,
+        refusal(
+          'WORKFLOW_TRANSITION_NOT_ALLOWED',
+          `${entityType} ${entityId}: cannot transition from ${String(fromStatus)} to ${String(toStatus)}. Allowed: ${
+            allowed.length ? allowed.join(', ') : '(terminal state)'
+          }`,
+        ),
       );
     }
 

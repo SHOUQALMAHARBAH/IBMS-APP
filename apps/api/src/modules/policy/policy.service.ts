@@ -60,6 +60,7 @@ import { InsuranceLineRepository } from '../../repositories/insurance-line.repos
 import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
 import { UserRepository } from '../../repositories/user.repository';
 import { BranchStampService } from '../../common/branch-stamp.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 interface PolicyScheduleView {
   id: string;
@@ -677,7 +678,10 @@ export class PolicyService {
     );
     if (!decision || decision.decision !== PLACEMENT_DECISION) {
       throw new UnprocessableEntityException(
-        `Opportunity ${dto.opportunityId} has no ACCEPT client decision — a Policy is created once the client accepts the recommendation.`,
+        refusal(
+          'POLICY_NEEDS_AN_ACCEPT_DECISION',
+          `Opportunity ${dto.opportunityId} has no ACCEPT client decision — a Policy is created once the client accepts the recommendation.`,
+        ),
       );
     }
 
@@ -686,7 +690,10 @@ export class PolicyService {
     );
     if (!recommendation || recommendation.sentToClientAt === null) {
       throw new UnprocessableEntityException(
-        `Opportunity ${dto.opportunityId} has an ACCEPT decision but no sent recommendation to place.`,
+        refusal(
+          'POLICY_NEEDS_A_SENT_RECOMMENDATION',
+          `Opportunity ${dto.opportunityId} has an ACCEPT decision but no sent recommendation to place.`,
+        ),
       );
     }
     const quote = recommendation.recommendedQuotation;
@@ -717,7 +724,10 @@ export class PolicyService {
     // `isInsurerActive` returned `null` rather than `false` for that case.
     if (quote.insurer?.isActive === false) {
       throw new UnprocessableEntityException(
-        `Cannot place a policy with a deactivated insurer (${quote.insurerId}). Reactivate it from the insurer screen if this placement should go ahead — existing policies, claims and invoices with them are unaffected either way.`,
+        refusal(
+          'INSURER_IS_DEACTIVATED_FOR_PLACEMENT',
+          `Cannot place a policy with a deactivated insurer (${quote.insurerId}). Reactivate it from the insurer screen if this placement should go ahead — existing policies, claims and invoices with them are unaffected either way.`,
+        ),
       );
     }
 
@@ -736,7 +746,10 @@ export class PolicyService {
       : null;
     if (expiryDate && expiryDate.getTime() <= inceptionDate.getTime()) {
       throw new UnprocessableEntityException(
-        'expiryDate must be after the inception date.',
+        refusal(
+          'POLICY_EXPIRY_BEFORE_INCEPTION',
+          'expiryDate must be after the inception date.',
+        ),
       );
     }
 
@@ -826,7 +839,7 @@ export class PolicyService {
     const issuedPremium = quantizeMoney(dto.issuedPremium);
     if (issuedPremium.isNegative()) {
       throw new UnprocessableEntityException(
-        'issuedPremium cannot be negative.',
+        refusal('POLICY_PREMIUM_NEGATIVE', 'issuedPremium cannot be negative.'),
       );
     }
 
@@ -847,7 +860,10 @@ export class PolicyService {
       effectiveExpiry.getTime() <= effectiveInception.getTime()
     ) {
       throw new UnprocessableEntityException(
-        'The policy expiry date must be after its inception date.',
+        refusal(
+          'POLICY_EXPIRY_BEFORE_INCEPTION',
+          'The policy expiry date must be after its inception date.',
+        ),
       );
     }
 
@@ -926,7 +942,10 @@ export class PolicyService {
       );
     } else {
       throw new UnprocessableEntityException(
-        `Policy ${id} is ${policy.status}; issuance is recorded once, from PLACEMENT_CONFIRMED.`,
+        refusal(
+          'POLICY_ISSUANCE_NEEDS_CONFIRMED_PLACEMENT',
+          `Policy ${id} is ${policy.status}; issuance is recorded once, from PLACEMENT_CONFIRMED.`,
+        ),
       );
     }
 
@@ -1034,7 +1053,10 @@ export class PolicyService {
     );
     if (scopes.length > 1) {
       throw new UnprocessableEntityException(
-        'Provide at most one of opportunityId or customerId.',
+        refusal(
+          'POLICY_FILTER_OPPORTUNITY_OR_CUSTOMER',
+          'Provide at most one of opportunityId or customerId.',
+        ),
       );
     }
 

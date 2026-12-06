@@ -16,6 +16,7 @@ import {
 } from './retention-case.config';
 import type { CreateRetentionCaseDto } from './dto/create-retention-case.dto';
 import type { ListRetentionCasesQueryDto } from './dto/list-retention-cases-query.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 export interface RetentionSweepResult {
   scanned: number;
@@ -176,7 +177,10 @@ export class RetentionCaseService {
     }
     if (existing.status !== 'open') {
       throw new UnprocessableEntityException(
-        `Retention case ${id} is ${existing.status} — it cannot be closed.`,
+        refusal(
+          'RETENTION_CASE_CANNOT_BE_CLOSED',
+          `Retention case ${id} is ${existing.status} — it cannot be closed.`,
+        ),
       );
     }
 

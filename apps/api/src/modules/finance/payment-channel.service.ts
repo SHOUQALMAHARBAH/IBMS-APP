@@ -16,6 +16,7 @@ import type { CreatePaymentChannelDto } from './dto/create-payment-channel.dto';
 import type { ListPaymentChannelsQueryDto } from './dto/list-payment-channels-query.dto';
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { InsurerRepository } from '../../repositories/insurer.repository';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * Process 38 — the approved `PaymentChannel` list (`payment-channel.read`/`.create`/`.deactivate` /
@@ -52,7 +53,10 @@ export class PaymentChannelService {
     if (dto.ownerType === 'customer') {
       if (!customerId || insurerId) {
         throw new UnprocessableEntityException(
-          'A customer channel needs exactly a customerId (no insurerId).',
+          refusal(
+            'CHANNEL_CUSTOMER_SIDE_ONLY',
+            'A customer channel needs exactly a customerId (no insurerId).',
+          ),
         );
       }
       if (!(await this.channels.customerExists(customerId))) {
@@ -61,7 +65,10 @@ export class PaymentChannelService {
     } else {
       if (!insurerId || customerId) {
         throw new UnprocessableEntityException(
-          'An insurer channel needs exactly an insurerId (no customerId).',
+          refusal(
+            'CHANNEL_INSURER_SIDE_ONLY',
+            'An insurer channel needs exactly an insurerId (no customerId).',
+          ),
         );
       }
       if (!(await this.channels.insurerExists(insurerId))) {

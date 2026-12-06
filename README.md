@@ -268,17 +268,41 @@ already give).
 
   **And what falls through to «حدث خطأ ما» is counted, by owner decision 178 — and it is a
   GATE now rather than a measurement, by owner decision 180.**
-  `scripts/measurements/domain-refusals.py --check` is the inventory and the ratchet:
-  **461 refusals in the three statuses with no sentence, 26 carrying a code, and 435 in 393
-  groups still reaching a reader as her #32** — 400, 403 and 422 all fall to
-  `refusalSentence`'s `default` branch, while 401 and 404 have sentences and a 409 gets #29,
-  which is right for a concurrent edit and wrong for a duplicate. ⚠️ **390 of the 418 groups
-  are a SINGLE site and the hundred largest cover only 31%** — which is the measurement the
+  `scripts/measurements/domain-refusals.py --check` is the inventory and the ratchet, and
+  **the uncoded figure is ZERO as of message 68 §2 (6 December 2026)** — 475 refusals in the
+  three statuses with no sentence, **475 of them carrying a code**, `UNCODED_BUDGET = 0`, and
+  438 codes declared on each side of the wire. ⟶ **A new 4xx raised with a reason and no
+  `refusal('CODE', …)` wrap fails the gate by name.**
+
+  The history is kept because the figure's value was making it visible. It read **461 refusals,
+  26 coded, and 435 in 393 groups still reaching a reader as her #32** — 400, 403 and 422 all
+  fall to `refusalSentence`'s `default` branch, while 401 and 404 have sentences and a 409 gets
+  #29, which is right for a concurrent edit and wrong for a duplicate. ⚠️ **390 of the 418
+  groups were a SINGLE site and the hundred largest covered only 31%** — the measurement the
   owner read before WITHDRAWING decision 178's answer sheet: **decision 180 ruling 1 hands the
   refusal sentences to the engineer, per site, and ruling 4 records every one in
-  `docs/arabic-written-by-engineer.md`.** The uncoded figure **MAY ONLY FALL**, and the gate
-  also checks the api and web code lists against each other in BOTH directions and that the
-  register is in place.
+  `docs/arabic-written-by-engineer.md`.**
+
+  🔴 **AND THE LAST «435» WAS 432, BECAUSE THE MATCHER WAS CASE-SENSITIVE.** Its code test was
+  `refusal\(`, and `license-gate.service.ts` imports the helper as `refusal as codedRefusal` —
+  it owns a LOCAL `refusal(act, standing)` that composes the English. So message 67-B's three
+  licence codes were counted as UNCODED for a whole message: the gate green, the codes right,
+  the census saying their reason was lost. **Third instance of this file's own blindness class**
+  (`{ code: 'X' }`, then `@RequirePermissions(CONSTANT)` in the permission-mark spec, now an
+  ALIAS), and the matcher reads any identifier ENDING in `refusal`/`Refusal` now.
+
+  🔴 **AND THE REGISTER CHECK DECISION 180 RULING 4 RESTS ON WAS A CLAIM IN A COMMENT.** The
+  gate's own docstring said it checked that every engineer-written sentence is registered and no
+  ratified one is; the code read the file and printed two counts. It is built now — and on its
+  first run it read all six RATIFIED codes as claimed, because the register names them in prose
+  to DISCLAIM them, so it reads the first CELL of a table row, which is what that file's own
+  «كيف يُقرأ «الموضع»» section says a row is.
+
+  ⛔ **AND A SENTENCE CARRIES A SLOT ONLY FOR A FIGURE** — a bound or a minimum, which prints as
+  a number. ⛔ Never a state or an enum member: `domainRefusalParams` passes params through
+  untouched, so the token would reach an Arabic reader.
+  `apps/web/lib/i18n/domain-refusal-slots.test.ts` checks both directions by shape — a slot the
+  api never fills, and params sent for a sentence with no slot.
 
   ⚠️ **AND `scripts/from-empty.sh` PINS THE CATALOGUE TOTAL, THE PLATFORM-SCOPED COUNT AND THE
   MAKER/CHECKER CONSTRAINT COUNT — three figures one batch can move together.** It is the fifth

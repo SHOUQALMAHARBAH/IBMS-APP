@@ -29,6 +29,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import type { CreateNeedsAssessmentDto } from './dto/create-needs-assessment.dto';
 import type { UpdateNeedsAssessmentDto } from './dto/update-needs-assessment.dto';
 import type { ListNeedsAssessmentsQueryDto } from './dto/list-needs-assessments-query.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * Process 5 — Needs Assessment (backlog Part C #5, Domain A). A structured
@@ -265,7 +266,10 @@ export class NeedsAssessmentService {
     }
     if (assessment.status !== 'DRAFT') {
       throw new UnprocessableEntityException(
-        `NeedsAssessment ${id}: the questionnaire can only be edited while in DRAFT (this one is ${assessment.status}).`,
+        refusal(
+          'ASSESSMENT_EDIT_NEEDS_DRAFT',
+          `NeedsAssessment ${id}: the questionnaire can only be edited while in DRAFT (this one is ${assessment.status}).`,
+        ),
       );
     }
 
@@ -392,7 +396,10 @@ export class NeedsAssessmentService {
     await this.mustFind(id);
     if (!reason?.trim()) {
       throw new BadRequestException(
-        'Returning a Needs Assessment for changes requires a stated reason.',
+        refusal(
+          'ASSESSMENT_RETURN_NEEDS_A_REASON',
+          'Returning a Needs Assessment for changes requires a stated reason.',
+        ),
       );
     }
     await this.workflow.transition({
@@ -444,7 +451,10 @@ export class NeedsAssessmentService {
     });
     if (!reason?.trim()) {
       throw new BadRequestException(
-        'Rejecting a Needs Assessment requires a stated reason.',
+        refusal(
+          'ASSESSMENT_REJECTION_NEEDS_A_REASON',
+          'Rejecting a Needs Assessment requires a stated reason.',
+        ),
       );
     }
     await this.workflow.transition({

@@ -176,7 +176,9 @@ export function mapRows(
   mapping: Record<string, string>,
 ): ParsedLegacyImport {
   if (table.length === 0) {
-    throw new UnprocessableEntityException('The uploaded file is empty.');
+    throw new UnprocessableEntityException(
+      refusal('IMPORT_FILE_IS_EMPTY', 'The uploaded file is empty.'),
+    );
   }
 
   const header = table[0].map((h) => h.trim());

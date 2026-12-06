@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { InsuranceLineCategory } from '@ibms/db';
 import type { AuthenticatedUser } from '../modules/auth/auth.types';
+import { refusal } from './domain-refusal-codes';
 
 /**
  * MODULE 0 ITEM (h) — THE ONE PLACE A ROLE'S SCOPE IS DECIDED.
@@ -110,9 +111,12 @@ export function assertWithinRoleScope(
     )
     .join('; ');
   throw new ForbiddenException(
-    `Your role scope does not cover this insurance line, so you cannot ${what} in it. ` +
-      `Your roles are scoped to: ${described}. This line is ${resource.category}. ` +
-      'A permission grant will not change this — ask whoever manages roles in your office to widen ' +
-      'the role scope, or pass the work to somebody scoped for it.',
+    refusal(
+      'ROLE_SCOPE_EXCLUDES_THIS_LINE',
+      `Your role scope does not cover this insurance line, so you cannot ${what} in it. ` +
+        `Your roles are scoped to: ${described}. This line is ${resource.category}. ` +
+        'A permission grant will not change this — ask whoever manages roles in your office to widen ' +
+        'the role scope, or pass the work to somebody scoped for it.',
+    ),
   );
 }

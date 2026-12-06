@@ -8,6 +8,7 @@ import { buildPolicyScheduleSummaryHtml } from './policy-schedule-summary.templa
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { resolveInsurerNamePair } from '../../repositories/insurer-identity';
 import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
+import { refusal } from '../../common/domain-refusal-codes';
 
 const POLICY_SCHEDULE_SUMMARY_TEMPLATE_TYPE = 'policy_schedule_summary';
 
@@ -63,7 +64,10 @@ export class PolicyScheduleSummaryDocumentService {
     const schedule = policy.schedules[0];
     if (!schedule) {
       throw new UnprocessableEntityException(
-        `Policy ${policyId} has not yet been issued — there is no coverage schedule to summarize.`,
+        refusal(
+          'SUMMARY_NEEDS_AN_ISSUED_POLICY',
+          `Policy ${policyId} has not yet been issued — there is no coverage schedule to summarize.`,
+        ),
       );
     }
 

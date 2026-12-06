@@ -24,6 +24,7 @@ import {
 import type { CreateServiceRequestDto } from './dto/create-service-request.dto';
 import type { CloseServiceRequestDto } from './dto/close-service-request.dto';
 import type { ListServiceRequestsQueryDto } from './dto/list-service-requests-query.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * Process 41 — Customer Requests (backlog Part C #41, Domain E — Customer
@@ -69,7 +70,10 @@ export class ServiceRequestService {
       }
       if (policyCustomer !== dto.customerId) {
         throw new UnprocessableEntityException(
-          `Policy ${dto.policyId} does not belong to customer ${dto.customerId}.`,
+          refusal(
+            'RECORD_NOT_THIS_CUSTOMERS',
+            `Policy ${dto.policyId} does not belong to customer ${dto.customerId}.`,
+          ),
         );
       }
     }
@@ -152,7 +156,10 @@ export class ServiceRequestService {
     const request = await this.load(id);
     if (isTerminalServiceRequestStatus(request.status)) {
       throw new UnprocessableEntityException(
-        `Service request ${id} is ${request.status} — it cannot be reassigned.`,
+        refusal(
+          'SERVICE_REQUEST_CANNOT_BE_REASSIGNED',
+          `Service request ${id} is ${request.status} — it cannot be reassigned.`,
+        ),
       );
     }
     if (!(await this.repo.userExists(assignedToUserId))) {
@@ -164,7 +171,10 @@ export class ServiceRequestService {
       const now = await this.load(id);
       if (isTerminalServiceRequestStatus(now.status)) {
         throw new UnprocessableEntityException(
-          `Service request ${id} is ${now.status} — it cannot be reassigned.`,
+          refusal(
+            'SERVICE_REQUEST_CANNOT_BE_REASSIGNED',
+            `Service request ${id} is ${now.status} — it cannot be reassigned.`,
+          ),
         );
       }
       throw new ConflictException(
@@ -188,7 +198,10 @@ export class ServiceRequestService {
     // the 409 `assertTransition` would give — this is not a "reload and retry".
     if (isTerminalServiceRequestStatus(request.status)) {
       throw new UnprocessableEntityException(
-        `Service request ${id} is already ${request.status} — it cannot be started.`,
+        refusal(
+          'SERVICE_REQUEST_ALREADY_STARTED',
+          `Service request ${id} is already ${request.status} — it cannot be started.`,
+        ),
       );
     }
     this.assertTransition(request.status, 'in_progress');
@@ -244,7 +257,10 @@ export class ServiceRequestService {
     }
     if (isTerminalServiceRequestStatus(request.status)) {
       throw new UnprocessableEntityException(
-        `Service request ${id} is already ${request.status}.`,
+        refusal(
+          'SERVICE_REQUEST_ALREADY_IN_THAT_STATE',
+          `Service request ${id} is already ${request.status}.`,
+        ),
       );
     }
     this.assertTransition(request.status, toStatus);

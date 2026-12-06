@@ -3,7 +3,10 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { DOMAIN_REFUSAL_SENTENCE, RATIFIED_REFUSAL_SENTENCES } from './domain-refusal';
+import {
+  DOMAIN_REFUSAL_SENTENCE,
+  RATIFIED_REFUSAL_SENTENCES,
+} from './domain-refusal';
 import { lookupOptional } from './translations';
 
 /**
@@ -49,8 +52,9 @@ const CODES = join(
 /** Her sentence, read out of the api's own constant. */
 function ratifiedSentence(): string {
   const src = readFileSync(GATE, 'utf8');
-  const m =
-    /RENEWAL_AWAITING_DECLARATION_REFUSAL_AR =\s*\n?\s*'([^']+)'/.exec(src);
+  const m = /RENEWAL_AWAITING_DECLARATION_REFUSAL_AR =\s*\n?\s*'([^']+)'/.exec(
+    src,
+  );
   expect(
     m,
     'the api must still declare RENEWAL_AWAITING_DECLARATION_REFUSAL_AR — if it does not, the ' +
@@ -76,10 +80,30 @@ function apiLicenceCodes(): string[] {
   const found = [...stripped.matchAll(/'(LICENCE_[A-Z_]+)'/g)].map((m) => m[1]);
   // NON-VACUITY: a stripper that ate the whole file would yield zero and make every comparison
   // below vacuously true.
-  expect(found.length, 'the api must declare some LICENCE_* codes').toBeGreaterThan(0);
+  expect(
+    found.length,
+    'the api must declare some LICENCE_* codes',
+  ).toBeGreaterThan(0);
   return [...new Set(found)].sort();
 }
 
+/*
+ * 🔴 AND THE `LICENCE_` PREFIX IS RESERVED TO THIS FAMILY, WHICH THIS TEST FOUND OUT THE ONE WAY
+ * IT COULD — BY REFUSING A BATCH THAT REUSED IT.
+ *
+ * Message 68 §2 coded 391 refusal groups and four of its first names began `LICENCE_`:
+ * `LICENCE_SCOPE_NAME_EXACTLY_ONE_LINE`, `LICENCE_NATURAL_PERSON_ONE_TYPE`,
+ * `LICENCE_BOTH_TYPES_NEED_TWO_APPROVED` and `LICENCE_FILING_PROOF_NEEDS_BOTH`. All four are real
+ * and all four are about the office's licence SCOPE — which branches it may write, whether a
+ * filing proof is complete — raised in `broker-license-scope.service.ts` and
+ * `broker-license.service.ts`. ⛔ NONE is a refusal of the licence GATE, which is decision 126
+ * criterion 4's five and is what this file is about.
+ *
+ * ⟶ The four were RENAMED to `BROKER_*`, and the pin was NOT widened. The reason is this test's
+ * own second half: it asserts the set EXACTLY, in both directions, so «a sixth licence refusal
+ * must fail here until somebody words it». A prefix shared by two families makes that assertion
+ * unable to mean anything — it would be satisfied by any five of nine. The prefix is the family.
+ */
 const EXPECTED = [
   'LICENCE_BLOCKED_IN_THIS_INSURANCE_BRANCH',
   'LICENCE_INSURANCE_BRANCH_UNRESOLVED',
@@ -112,7 +136,10 @@ describe('the licence gate speaks Arabic (message 67-B §3)', () => {
 
   it('her decision-136(ب) sentence is carried BYTE FOR BYTE from the api', () => {
     expect(
-      lookupOptional('AR', DOMAIN_REFUSAL_SENTENCE.LICENCE_RENEWAL_AWAITING_DECLARATION),
+      lookupOptional(
+        'AR',
+        DOMAIN_REFUSAL_SENTENCE.LICENCE_RENEWAL_AWAITING_DECLARATION,
+      ),
     ).toBe(ratifiedSentence());
   });
 
@@ -151,7 +178,10 @@ describe('the licence gate speaks Arabic (message 67-B §3)', () => {
   });
 
   it('the two whole-licence sentences differ in WHAT TO DO, which is why they are two codes', () => {
-    const fixable = lookupOptional('AR', DOMAIN_REFUSAL_SENTENCE.LICENCE_NOT_IN_FORCE) as string;
+    const fixable = lookupOptional(
+      'AR',
+      DOMAIN_REFUSAL_SENTENCE.LICENCE_NOT_IN_FORCE,
+    ) as string;
     const notFixable = lookupOptional(
       'AR',
       DOMAIN_REFUSAL_SENTENCE.LICENCE_SUSPENDED_OR_CANCELLED_BY_CBJ,

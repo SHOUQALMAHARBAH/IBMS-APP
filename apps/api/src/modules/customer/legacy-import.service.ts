@@ -14,6 +14,7 @@ import type { LegacyImportIssueKind } from '@ibms/db';
 import { EncryptionService } from '../security/encryption.service';
 import { encryptEntityFields } from '../security/encrypted-fields';
 import { ScreeningService } from './screening.service';
+import { refusal } from '../../common/domain-refusal-codes';
 import {
   LEGACY_IMPORT_MAX_BYTES,
   mapRows,
@@ -88,7 +89,11 @@ export class LegacyImportService {
     // deploy away from not existing.
     if (file.size > LEGACY_IMPORT_MAX_BYTES) {
       throw new UnprocessableEntityException(
-        `The file is ${file.size} bytes; the limit is ${LEGACY_IMPORT_MAX_BYTES}.`,
+        refusal(
+          'IMPORT_FILE_TOO_LARGE',
+          `The file is ${file.size} bytes; the limit is ${LEGACY_IMPORT_MAX_BYTES}.`,
+          { الأعلى: LEGACY_IMPORT_MAX_BYTES },
+        ),
       );
     }
 

@@ -33,6 +33,7 @@ import type { ReviseQuotationDto } from './dto/revise-quotation.dto';
 import type { ListQuotationsQueryDto } from './dto/list-quotations-query.dto';
 import { insurerIdentity } from '../../repositories/insurer-identity';
 import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /** One insurer's full quotation history on one RFQ line — the shape every
  * quotation read returns. `current` is the live version (`isCurrentVersion`);
@@ -372,7 +373,10 @@ export class QuotationService {
     );
     if (!submission) {
       throw new UnprocessableEntityException(
-        `Insurer ${dto.insurerId} is not on RFQ ${dto.rfqId}'s shortlist — add it to the shortlist before capturing a quote.`,
+        refusal(
+          'INSURER_NOT_ON_THE_SHORTLIST',
+          `Insurer ${dto.insurerId} is not on RFQ ${dto.rfqId}'s shortlist — add it to the shortlist before capturing a quote.`,
+        ),
       );
     }
     /*
@@ -401,7 +405,10 @@ export class QuotationService {
     }
     if (submission.status === 'DECLINED') {
       throw new UnprocessableEntityException(
-        `Insurer ${dto.insurerId} has DECLINED RFQ ${dto.rfqId} — record a fresh RFQ submission before capturing a quote from them.`,
+        refusal(
+          'INSURER_HAS_DECLINED_THE_REQUEST',
+          `Insurer ${dto.insurerId} has DECLINED RFQ ${dto.rfqId} — record a fresh RFQ submission before capturing a quote from them.`,
+        ),
       );
     }
 
@@ -492,7 +499,10 @@ export class QuotationService {
 
     if (!current.isCurrentVersion) {
       throw new UnprocessableEntityException(
-        `Quotation ${id} is version ${current.versionNumber}, which has been superseded — revise the current version of this chain instead.`,
+        refusal(
+          'QUOTATION_VERSION_SUPERSEDED',
+          `Quotation ${id} is version ${current.versionNumber}, which has been superseded — revise the current version of this chain instead.`,
+        ),
       );
     }
 
@@ -586,7 +596,10 @@ export class QuotationService {
     );
     if (scopes.length !== 1) {
       throw new UnprocessableEntityException(
-        'Provide exactly one of rfqId, opportunityId or customerId.',
+        refusal(
+          'QUOTATION_FILTER_EXACTLY_ONE',
+          'Provide exactly one of rfqId, opportunityId or customerId.',
+        ),
       );
     }
 

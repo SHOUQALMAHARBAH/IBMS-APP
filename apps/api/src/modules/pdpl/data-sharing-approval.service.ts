@@ -21,6 +21,7 @@ import {
 import type { CreateDataSharingApprovalDto } from './dto/create-data-sharing-approval.dto';
 import type { ListDataSharingApprovalsQueryDto } from './dto/list-data-sharing-approvals-query.dto';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 const DEFAULT_LIST_TAKE = 200;
 
@@ -75,13 +76,15 @@ export class DataSharingApprovalService {
         );
         if (!readiness.ready) {
           throw new UnprocessableEntityException(
-            // ⚠️ THE CODES, and that is deliberate on a 422 whose Arabic the web owns.
-            // `readiness.reasons` carries codes now (owner decision 178/180), so this message
-            // reads e.g. «NO_SIGNED_DPA» rather than a sentence. It is the api's own log and
-            // developer-facing text; what a BROKER sees is the screen's sentence for the same
-            // code. ⛔ Re-deriving English here would put a second home for the words one layer
-            // from the one that was just removed.
-            `Vendor is not ready for a data share: ${readiness.reasons.join('; ')}`,
+            refusal(
+              'VENDOR_NOT_READY_FOR_A_DATA_SHARE', // ⚠️ THE CODES, and that is deliberate on a 422 whose Arabic the web owns.
+              // `readiness.reasons` carries codes now (owner decision 178/180), so this message
+              // reads e.g. «NO_SIGNED_DPA» rather than a sentence. It is the api's own log and
+              // developer-facing text; what a BROKER sees is the screen's sentence for the same
+              // code. ⛔ Re-deriving English here would put a second home for the words one layer
+              // from the one that was just removed.
+              `Vendor is not ready for a data share: ${readiness.reasons.join('; ')}`,
+            ),
           );
         }
       }
@@ -169,7 +172,10 @@ export class DataSharingApprovalService {
     );
     if (res.count === 0) {
       throw new UnprocessableEntityException(
-        `Data sharing request ${id} has already been decided.`,
+        refusal(
+          'DATA_SHARING_ALREADY_DECIDED',
+          `Data sharing request ${id} has already been decided.`,
+        ),
       );
     }
 
@@ -204,7 +210,10 @@ export class DataSharingApprovalService {
     const res = await this.repo.decline(id, decidedAt);
     if (res.count === 0) {
       throw new UnprocessableEntityException(
-        `Data sharing request ${id} has already been decided.`,
+        refusal(
+          'DATA_SHARING_ALREADY_DECIDED',
+          `Data sharing request ${id} has already been decided.`,
+        ),
       );
     }
 

@@ -17,6 +17,7 @@ import {
 } from './dpia-screening.config';
 import type { CreateDpiaScreeningDto } from './dto/create-dpia-screening.dto';
 import type { ListDpiaScreeningsQueryDto } from './dto/list-dpia-screenings-query.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 const DEFAULT_LIST_TAKE = 200;
 
@@ -99,7 +100,10 @@ export class DpiaScreeningService {
     const res = await this.repo.recordReview(id, dpoReviewedAt);
     if (res.count === 0) {
       throw new UnprocessableEntityException(
-        `DPIA screening ${id} is not awaiting review (already reviewed, escalated, or auto-approved).`,
+        refusal(
+          'DPIA_NOT_AWAITING_REVIEW',
+          `DPIA screening ${id} is not awaiting review (already reviewed, escalated, or auto-approved).`,
+        ),
       );
     }
 
@@ -130,7 +134,10 @@ export class DpiaScreeningService {
     const res = await this.repo.recordSpotCheck(id, new Date());
     if (res.count === 0) {
       throw new UnprocessableEntityException(
-        `DPIA screening ${id} is not an unspot-checked AUTO_APPROVED result.`,
+        refusal(
+          'DPIA_NOT_AN_UNCHECKED_AUTO_APPROVAL',
+          `DPIA screening ${id} is not an unspot-checked AUTO_APPROVED result.`,
+        ),
       );
     }
 
@@ -159,7 +166,10 @@ export class DpiaScreeningService {
     const res = await this.repo.escalateToFullDpia(id, escalatedToFullDpiaAt);
     if (res.count === 0) {
       throw new UnprocessableEntityException(
-        `DPIA screening ${id} cannot be escalated (not awaiting review, already reviewed, or already escalated).`,
+        refusal(
+          'DPIA_CANNOT_BE_ESCALATED',
+          `DPIA screening ${id} cannot be escalated (not awaiting review, already reviewed, or already escalated).`,
+        ),
       );
     }
 

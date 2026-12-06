@@ -23,6 +23,7 @@ import { RoleRepository } from '../../../repositories/role.repository';
 import { UserRepository } from '../../../repositories/user.repository';
 import { AuditService } from '../../audit/audit.service';
 import { SlaTimerService } from '../../sla/sla-timer.service';
+import { refusal } from '../../../common/domain-refusal-codes';
 
 export type RecertificationDecision = 'confirmed' | 'revoked' | 'changed';
 
@@ -410,7 +411,10 @@ export class AccessRecertificationService {
     }
     if (item.reviewerUserId !== reviewerUserId) {
       throw new ForbiddenException(
-        'You are not the assigned reviewer for this item',
+        refusal(
+          'NOT_THE_ASSIGNED_REVIEWER',
+          'You are not the assigned reviewer for this item',
+        ),
       );
     }
     // THE SECOND QUESTION, and the one the owner's decision is actually about.

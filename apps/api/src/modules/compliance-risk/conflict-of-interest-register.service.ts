@@ -4,6 +4,7 @@ import { ConflictOfInterestRegisterRepository } from '../../repositories/conflic
 import { DECLARATION_REASON_MIN_LENGTH } from '../../common/declaration-reason';
 import { UserRepository } from '../../repositories/user.repository';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { refusal } from '../../common/domain-refusal-codes';
 
 export interface ConflictOfInterestRegisterEntryView {
   id: string;
@@ -69,7 +70,11 @@ export class ConflictOfInterestRegisterService {
     const trimmed = disclosure.trim();
     if (trimmed.length < DECLARATION_REASON_MIN_LENGTH) {
       throw new UnprocessableEntityException(
-        `A disclosure must be at least ${DECLARATION_REASON_MIN_LENGTH} characters. It is kept permanently and is what answers "what was this office told, and when" — a word does not answer it.`,
+        refusal(
+          'DISCLOSURE_TOO_SHORT',
+          `A disclosure must be at least ${DECLARATION_REASON_MIN_LENGTH} characters. It is kept permanently and is what answers "what was this office told, and when" — a word does not answer it.`,
+          { الأدنى: DECLARATION_REASON_MIN_LENGTH },
+        ),
       );
     }
 

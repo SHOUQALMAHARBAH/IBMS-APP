@@ -16,6 +16,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { LegacyImportService } from './legacy-import.service';
 import { LegacyImportDto } from './dto/legacy-import.dto';
 import { LEGACY_IMPORT_MAX_BYTES } from './legacy-import.config';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * Part III §7 — load an office's legacy customer file.
@@ -79,7 +80,10 @@ export class LegacyImportController {
   ) {
     if (!file) {
       throw new UnprocessableEntityException(
-        'Attach the legacy export as a multipart field named "file".',
+        refusal(
+          'IMPORT_FILE_NOT_ATTACHED',
+          'Attach the legacy export as a multipart field named "file".',
+        ),
       );
     }
     return this.legacyImport.import({

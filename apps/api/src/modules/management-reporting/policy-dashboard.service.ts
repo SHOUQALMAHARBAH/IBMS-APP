@@ -18,6 +18,7 @@ import {
   type PolicyDashboardSummary,
 } from './policy-dashboard.config';
 import type { PolicyDashboardQueryDto } from './dto/policy-dashboard-query.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -50,14 +51,20 @@ export class PolicyDashboardService {
     if (provided === 0) return currentUtcMonthRange(new Date());
     if (provided !== 3) {
       throw new UnprocessableEntityException(
-        'periodLabel, periodStart, and periodEnd must all be supplied together, or all omitted for the current calendar month',
+        refusal(
+          'PERIOD_FIELDS_GO_TOGETHER',
+          'periodLabel, periodStart, and periodEnd must all be supplied together, or all omitted for the current calendar month',
+        ),
       );
     }
     const periodStart = parseCalendarDate(query.periodStart!, 'periodStart');
     const periodEnd = parseCalendarDate(query.periodEnd!, 'periodEnd');
     if (periodEnd.getTime() <= periodStart.getTime()) {
       throw new UnprocessableEntityException(
-        'periodEnd must be after periodStart',
+        refusal(
+          'PERIOD_END_BEFORE_START',
+          'periodEnd must be after periodStart',
+        ),
       );
     }
     return { periodLabel: query.periodLabel!, periodStart, periodEnd };

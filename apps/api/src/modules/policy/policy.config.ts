@@ -7,6 +7,7 @@ import {
 } from '@ibms/db';
 import { formatMoney, subtractMoney } from '../../common/money.util';
 import { parseCalendarDate } from '../../common/calendar-date.util';
+import { refusal } from '../../common/domain-refusal-codes';
 
 export { parseCalendarDate };
 
@@ -48,12 +49,20 @@ export function assertCoverageFigures(
   label: string,
 ): Prisma.InputJsonObject {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    throw new UnprocessableEntityException(`${label} must be a JSON object`);
+    throw new UnprocessableEntityException(
+      refusal(
+        'COVERAGE_SCHEDULE_WRONG_SHAPE',
+        `${label} must be a JSON object`,
+      ),
+    );
   }
   const entries = Object.entries(value as Record<string, unknown>);
   if (entries.length === 0) {
     throw new UnprocessableEntityException(
-      `${label} must have at least one entry`,
+      refusal(
+        'COVERAGE_SCHEDULE_IS_EMPTY',
+        `${label} must have at least one entry`,
+      ),
     );
   }
   for (const [key, v] of entries) {
@@ -63,7 +72,10 @@ export function assertCoverageFigures(
       (typeof v === 'number' && !Number.isFinite(v))
     ) {
       throw new UnprocessableEntityException(
-        `${label}.${key} must be a string or a finite number`,
+        refusal(
+          'COVERAGE_SCHEDULE_VALUE_WRONG_TYPE',
+          `${label}.${key} must be a string or a finite number`,
+        ),
       );
     }
   }

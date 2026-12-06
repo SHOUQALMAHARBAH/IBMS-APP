@@ -1,4 +1,5 @@
 import { UnprocessableEntityException } from '@nestjs/common';
+import { refusal } from './domain-refusal-codes';
 
 /**
  * Parses a client-supplied calendar date (a policy's inception/expiry, an
@@ -22,12 +23,17 @@ export function parseCalendarDate(raw: string, label: string): Date {
   const hasOffset = /(?:Z|[+-]\d{2}:?\d{2})$/.test(raw);
   if (hasTimeComponent && !hasOffset) {
     throw new UnprocessableEntityException(
-      `${label} must be a plain date (e.g. "2026-10-01") or carry an explicit timezone offset`,
+      refusal(
+        'DATE_NEEDS_A_PLAIN_DAY_OR_OFFSET',
+        `${label} must be a plain date (e.g. "2026-10-01") or carry an explicit timezone offset`,
+      ),
     );
   }
   const parsed = new Date(raw);
   if (Number.isNaN(parsed.getTime())) {
-    throw new UnprocessableEntityException(`${label} is not a valid date`);
+    throw new UnprocessableEntityException(
+      refusal('DATE_IS_NOT_A_DAY', `${label} is not a valid date`),
+    );
   }
   return parsed;
 }

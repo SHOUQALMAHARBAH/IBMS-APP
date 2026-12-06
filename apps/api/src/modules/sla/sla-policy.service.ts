@@ -21,6 +21,7 @@ import {
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { refusal } from '../../common/domain-refusal-codes';
 import type {
   CreateSlaPolicyDto,
   UpdateSlaPolicyDto,
@@ -163,10 +164,13 @@ export class SlaPolicyService {
       !actor.permissions.has('sla.policy.regulatory')
     ) {
       throw new UnprocessableEntityException(
-        'Creating an SLA policy marked REGULATORY requires the sla.policy.regulatory permission. ' +
-          'Asserting that a deadline is legally required is a different decision from defining ' +
-          'the deadline, and is controlled separately — record it as INTERNAL_POLICY instead, or ' +
-          'have somebody holding that permission create it.',
+        refusal(
+          'REGULATORY_SLA_NEEDS_PERMISSION',
+          'Creating an SLA policy marked REGULATORY requires the sla.policy.regulatory permission. ' +
+            'Asserting that a deadline is legally required is a different decision from defining ' +
+            'the deadline, and is controlled separately — record it as INTERNAL_POLICY instead, or ' +
+            'have somebody holding that permission create it.',
+        ),
       );
     }
 
@@ -238,7 +242,10 @@ export class SlaPolicyService {
     );
     if (touchesRegulatoryMetadata && !canChangeRegulatoryMetadata) {
       throw new UnprocessableEntityException(
-        "Changing an SLA policy's source type or citation requires the sla.policy.regulatory permission. Asserting that a deadline is legally required is a different decision from changing its duration, and is controlled separately.",
+        refusal(
+          'SLA_SOURCE_CHANGE_NEEDS_PERMISSION',
+          "Changing an SLA policy's source type or citation requires the sla.policy.regulatory permission. Asserting that a deadline is legally required is a different decision from changing its duration, and is controlled separately.",
+        ),
       );
     }
 
@@ -553,7 +560,10 @@ export class SlaPolicyService {
     const occasion = JORDAN_MOVING_HOLIDAYS.find((o) => o.key === occasionKey);
     if (!occasion) {
       throw new UnprocessableEntityException(
-        `Unknown occasion ${occasionKey}. Jordan's moving public holidays are: ${JORDAN_MOVING_HOLIDAYS.map((o) => o.key).join(', ')}.`,
+        refusal(
+          'UNKNOWN_HOLIDAY_OCCASION',
+          `Unknown occasion ${occasionKey}. Jordan's moving public holidays are: ${JORDAN_MOVING_HOLIDAYS.map((o) => o.key).join(', ')}.`,
+        ),
       );
     }
     const start = new Date(`${startDay}T00:00:00.000Z`);
@@ -606,7 +616,10 @@ function assertSourceTraceable(
   if (!fields.sourceDocument?.trim()) missing.push('sourceDocument');
   if (missing.length > 0) {
     throw new UnprocessableEntityException(
-      `A REGULATORY SLA must name the instrument that requires it — missing ${missing.join(' and ')}. If no authoritative source exists, classify this as INTERNAL_POLICY (or CONTRACTUAL/OPERATIONAL) instead; do not record an internal target as a legal requirement.`,
+      refusal(
+        'REGULATORY_SLA_NEEDS_ITS_INSTRUMENT',
+        `A REGULATORY SLA must name the instrument that requires it — missing ${missing.join(' and ')}. If no authoritative source exists, classify this as INTERNAL_POLICY (or CONTRACTUAL/OPERATIONAL) instead; do not record an internal target as a legal requirement.`,
+      ),
     );
   }
 }
