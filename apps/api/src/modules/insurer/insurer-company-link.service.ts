@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * MODULE 0-ب ITEM (e), DECISION 63 — LINKING AN OFFICE'S INSURER RECORD TO A REGISTERED COMPANY.
@@ -79,7 +80,10 @@ export class InsurerCompanyLinkService {
     });
     if (!company || company.type !== 'INSURANCE_COMPANY') {
       throw new UnprocessableEntityException(
-        `${insuranceCompanyId} is not an insurance company registered on this platform. Only a registered insurance company can answer for its own published details.`,
+        refusal(
+          'NOT_A_REGISTERED_INSURANCE_COMPANY',
+          `${insuranceCompanyId} is not an insurance company registered on this platform. Only a registered insurance company can answer for its own published details.`,
+        ),
       );
     }
 

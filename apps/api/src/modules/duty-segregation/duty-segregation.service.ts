@@ -9,6 +9,7 @@ import { CombinedDutyActRepository } from '../../repositories/combined-duty-act.
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { PermissionRepository } from '../../repositories/permission.repository';
 import { UserRepository } from '../../repositories/user.repository';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /** Matching the discard reason and the national-ID reveal justification. */
 /**
@@ -132,7 +133,11 @@ export class DutySegregationService {
       // The mode makes a self-approval possible, not silent. Without a reason the record would say only
       // "one person did both halves", which is the part anybody can already see from the two equal ids.
       throw new UnprocessableEntityException(
-        `${context}: this office has declared that one person may perform both halves of this operation, so the act has to be recorded. Give a reason of at least ${COMBINED_DUTY_REASON_MIN_LENGTH} characters saying why the same person did both — it is kept permanently and appears in the self-approval report.`,
+        refusal(
+          'COMBINED_DUTY_ACT_REASON_TOO_SHORT',
+          `${context}: this office has declared that one person may perform both halves of this operation, so the act has to be recorded. Give a reason of at least ${COMBINED_DUTY_REASON_MIN_LENGTH} characters saying why the same person did both — it is kept permanently and appears in the self-approval report.`,
+          { الأدنى: COMBINED_DUTY_REASON_MIN_LENGTH },
+        ),
       );
     }
 

@@ -68,6 +68,14 @@ export interface NeedsAssessment {
    */
   reviewerCombinedDutyAct: CombinedDutyActOnRecord | null;
   approverCombinedDutyAct: CombinedDutyActOnRecord | null;
+  /**
+   * Decision 193 ruling 1 — the reviewer and the approver being ONE person, declared.
+   *
+   * ⛔ A third field rather than a third state of one: the record has to say WHICH two halves
+   * were doubled up, and «somebody doubled up here» is the sentence the three columns exist to
+   * replace.
+   */
+  reviewerApproverCombinedDutyAct: CombinedDutyActOnRecord | null;
   createdAt: string;
   updatedAt: string;
   /** Resolved off the parent Risk Profile — Part D §5.1 touchpoint #3

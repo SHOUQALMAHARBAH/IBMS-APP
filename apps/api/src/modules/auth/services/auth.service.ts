@@ -122,11 +122,16 @@ export class AuthService {
      * not be able to probe the policy, or time it, through a door that is shut.
      */
     if (!selfSignupOpen()) {
-      throw new ForbiddenException(SELF_SIGNUP_CLOSED_MESSAGE);
+      throw new ForbiddenException(
+        refusal('SELF_SIGNUP_IS_CLOSED', SELF_SIGNUP_CLOSED_MESSAGE),
+      );
     }
 
     const violations = this.passwords.validatePolicy(dto.password);
-    if (violations.length > 0) throw new BadRequestException(violations);
+    if (violations.length > 0)
+      throw new BadRequestException(
+        refusal('PASSWORD_DOES_NOT_MEET_POLICY', violations.join(' ')),
+      );
 
     // Multi-tenancy Phase 2 — signup is the one anonymous path with no user to
     // read an Organization from, so it resolves the platform's SOLE
@@ -186,7 +191,10 @@ export class AuthService {
 
     if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
       throw new ForbiddenException(
-        'Account temporarily locked due to repeated failed sign-in attempts',
+        refusal(
+          'ACCOUNT_TEMPORARILY_LOCKED',
+          'Account temporarily locked due to repeated failed sign-in attempts',
+        ),
       );
     }
 
@@ -200,7 +208,9 @@ export class AuthService {
     }
 
     if (!user.isActive)
-      throw new ForbiddenException('This account is disabled');
+      throw new ForbiddenException(
+        refusal('ACCOUNT_IS_DISABLED', 'This account is disabled'),
+      );
 
     /*
      * 🔴 OWNER DECISION 168 — AN OFFICE OR COMPANY THE PLATFORM OPERATOR HAS DEACTIVATED
@@ -338,7 +348,9 @@ export class AuthService {
       );
     }
     if (!user.isActive)
-      throw new ForbiddenException('This account is disabled');
+      throw new ForbiddenException(
+        refusal('ACCOUNT_IS_DISABLED', 'This account is disabled'),
+      );
 
     await this.applyNewPassword(user, dto.newPassword);
 
@@ -657,18 +669,31 @@ export class AuthService {
       this.passwordResetTokens.findByHash(this.tokens.hash(dto.token)),
     );
     if (!stored || stored.usedAt || stored.expiresAt.getTime() < Date.now()) {
-      throw new BadRequestException('Invalid or expired reset token');
+      throw new BadRequestException(
+        refusal(
+          'PASSWORD_RESET_LINK_INVALID',
+          'Invalid or expired reset token',
+        ),
+      );
     }
     const resettingUser = await this.orgContext.runUnscoped(
       'auth-bootstrap',
       () => this.users.findById(stored.userId),
     );
     if (!resettingUser) {
-      throw new BadRequestException('Invalid or expired reset token');
+      throw new BadRequestException(
+        refusal(
+          'PASSWORD_RESET_LINK_INVALID',
+          'Invalid or expired reset token',
+        ),
+      );
     }
     this.orgContext.adopt(resettingUser.organizationId);
     const violations = this.passwords.validatePolicy(dto.newPassword);
-    if (violations.length > 0) throw new BadRequestException(violations);
+    if (violations.length > 0)
+      throw new BadRequestException(
+        refusal('PASSWORD_DOES_NOT_MEET_POLICY', violations.join(' ')),
+      );
 
     // Claim the token FIRST, before touching the password — this
     // status-conditional write (not the `stored.usedAt` read above) is what
@@ -677,7 +702,12 @@ export class AuthService {
     // already-used token (race-safe-invariants.md).
     const claimed = await this.passwordResetTokens.markUsed(stored.id);
     if (!claimed) {
-      throw new BadRequestException('Invalid or expired reset token');
+      throw new BadRequestException(
+        refusal(
+          'PASSWORD_RESET_LINK_INVALID',
+          'Invalid or expired reset token',
+        ),
+      );
     }
 
     const passwordHash = await this.passwords.hash(dto.newPassword);
@@ -729,7 +759,10 @@ export class AuthService {
         entityId: userId,
       });
       throw new BadRequestException(
-        'Invalid code — check your authenticator app and try again',
+        refusal(
+          'MFA_CODE_INVALID',
+          'Invalid code — check your authenticator app and try again',
+        ),
       );
     }
     // Part II §4.3.2.4 — only NOW is enrolment complete. The live code is what
@@ -782,7 +815,9 @@ export class AuthService {
       !credential?.secretEnc ||
       !this.mfa.verifyCode(dto.code, credential.secretEnc)
     ) {
-      throw new BadRequestException('Invalid code');
+      throw new BadRequestException(
+        refusal('MFA_CODE_INVALID', 'Invalid code'),
+      );
     }
     await this.mfaCredentials.deactivate(credential.id);
     const remaining = await this.mfaCredentials.findActiveByUser(userId);
@@ -1026,10 +1061,20 @@ export class AuthService {
   private assertAccessWindowActive(user: User): void {
     const now = Date.now();
     if (user.accessValidFrom && user.accessValidFrom.getTime() > now) {
-      throw new ForbiddenException('Your access window has not started yet');
+      throw new ForbiddenException(
+        refusal(
+          'ACCESS_WINDOW_NOT_STARTED',
+          'Your access window has not started yet',
+        ),
+      );
     }
     if (user.accessValidUntil && user.accessValidUntil.getTime() < now) {
-      throw new ForbiddenException('Your time-boxed access window has ended');
+      throw new ForbiddenException(
+        refusal(
+          'ACCESS_WINDOW_ENDED',
+          'Your time-boxed access window has ended',
+        ),
+      );
     }
   }
 

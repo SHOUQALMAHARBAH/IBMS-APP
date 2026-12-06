@@ -13,6 +13,7 @@ import { WatchlistDatasetVersionRepository } from '../../repositories/watchlist-
 import { AuditService } from '../audit/audit.service';
 import { validateDataset } from './watchlist-dataset.config';
 import { OfacSdnFetcher, UnConsolidatedFetcher } from './watchlist-fetchers';
+import { refusal } from '../../common/domain-refusal-codes';
 import {
   WATCHLIST_MIN_ACCEPTABLE_RATIO,
   WATCHLIST_MIN_ABSOLUTE_RECORDS,
@@ -259,14 +260,20 @@ export class WatchlistSyncService {
     }
     if (target.status !== 'SUPERSEDED') {
       throw new UnprocessableEntityException(
-        `Dataset generation ${target.version} is ${target.status}. Only a SUPERSEDED generation can be rolled back to.`,
+        refusal(
+          'WATCHLIST_ONLY_SUPERSEDED_ROLLS_BACK',
+          `Dataset generation ${target.version} is ${target.status}. Only a SUPERSEDED generation can be rolled back to.`,
+        ),
       );
     }
 
     const remaining = await this.entries.countByDatasetVersion(target.id);
     if (remaining === 0) {
       throw new UnprocessableEntityException(
-        `Dataset generation ${target.version} has no records left — it is past the retention window and cannot be restored. Run a fresh sync instead.`,
+        refusal(
+          'WATCHLIST_GENERATION_IS_EMPTY',
+          `Dataset generation ${target.version} has no records left — it is past the retention window and cannot be restored. Run a fresh sync instead.`,
+        ),
       );
     }
 

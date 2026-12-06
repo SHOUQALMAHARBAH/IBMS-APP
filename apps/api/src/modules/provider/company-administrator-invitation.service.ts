@@ -13,6 +13,7 @@ import { AuditService } from '../audit/audit.service';
 import { PasswordService } from '../auth/services/password.service';
 import { INSURANCE_COMPANY_ADMINISTRATOR_ROLE_NAME } from './insurance-company-administrator-grants';
 import type { InviteOfficeAdministratorDto } from './dto/invite-office-administrator.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * MODULE 0-ب ITEM (f), COMPANY HALF — the provider gives a registered insurance company its first
@@ -81,9 +82,12 @@ export class CompanyAdministratorInvitationService {
     }
     if (company.type !== 'INSURANCE_COMPANY') {
       throw new ForbiddenException(
-        `Organization ${companyId} is a ${company.type}, and this route invites the first administrator of an INSURANCE COMPANY. ` +
-          'A brokerage office is bootstrapped by POST /provider/brokerage-offices/:id/administrator, which grants that office its own 47-code administrator role. ' +
-          'The two are separate routes with separate codes because they hand over different things.',
+        refusal(
+          'INVITE_TARGET_IS_NOT_AN_INSURANCE_COMPANY',
+          `Organization ${companyId} is a ${company.type}, and this route invites the first administrator of an INSURANCE COMPANY. ` +
+            'A brokerage office is bootstrapped by POST /provider/brokerage-offices/:id/administrator, which grants that office its own 47-code administrator role. ' +
+            'The two are separate routes with separate codes because they hand over different things.',
+        ),
       );
     }
 
@@ -247,8 +251,11 @@ export class CompanyAdministratorInvitationService {
     });
     if (caller?.type !== 'PROVIDER') {
       throw new ForbiddenException(
-        'Only the platform provider may invite an insurance company administrator. ' +
-          'This is the second of two routes in this product that write into another tenant, and the provider is the only organization that may.',
+        refusal(
+          'COMPANY_INVITE_IS_THE_OPERATORS',
+          'Only the platform provider may invite an insurance company administrator. ' +
+            'This is the second of two routes in this product that write into another tenant, and the provider is the only organization that may.',
+        ),
       );
     }
   }

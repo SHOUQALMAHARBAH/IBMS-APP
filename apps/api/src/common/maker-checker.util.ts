@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import { refusal } from './domain-refusal-codes';
 import {
   pairByConstraint,
   type MakerCheckerConstraint,
@@ -90,7 +91,10 @@ export function assertDifferentActors(
         ' has to do it — Settings, Roles & permissions lists who does, under the operations that need two people.'
       : '';
     throw new ForbiddenException(
-      `${context}: the checker must be a different user than the maker (maker/checker segregation of duties — Part 5.2).${remedy}`,
+      refusal(
+        'SECOND_PERSON_REQUIRED',
+        `${context}: the checker must be a different user than the maker (maker/checker segregation of duties — Part 5.2).${remedy}`,
+      ),
     );
   }
 }

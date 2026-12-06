@@ -31,6 +31,7 @@ import {
 import { deriveRegistrationPackState } from './registration-pack.config';
 import type { RegisterBrokerageOfficeDto } from './dto/register-brokerage-office.dto';
 import { LegalValueService } from '../compliance-risk/legal-value.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * MODULE 0-ب ITEM (d) — REGISTERING A BROKERAGE OFFICE.
@@ -182,7 +183,10 @@ export class OfficeRegistrationService {
           const found = new Set(lines.map((l) => l.id));
           const missing = dto.licensedLineIds.filter((id) => !found.has(id));
           throw new UnprocessableEntityException(
-            `${missing.length} of the licensed lines do not exist in the standard catalogue: ${missing.join(', ')}. A licence scope is chosen from the 32 standard lines; an office's own additional lines are recorded after registration.`,
+            refusal(
+              'OFFICE_LINES_NOT_IN_CATALOGUE',
+              `${missing.length} of the licensed lines do not exist in the standard catalogue: ${missing.join(', ')}. A licence scope is chosen from the 32 standard lines; an office's own additional lines are recorded after registration.`,
+            ),
           );
         }
         const branches: ScopedBranch[] = lines.map((l) => ({
@@ -202,7 +206,10 @@ export class OfficeRegistrationService {
         if (breachesNaturalPersonOneTypeRule(dto.brokerKind, branches)) {
           const types = typesInScope(branches);
           throw new UnprocessableEntityException(
-            `a natural-person broker may be licensed for ONE insurance type (CBJ Instructions No. 9 of 2026, art. 3/a), and the branches chosen span ${types.length}: ${types.join(' and ')}. Register this office as CORPORATE, or choose branches within a single type.`,
+            refusal(
+              'NATURAL_PERSON_BRANCHES_SPAN_TWO_TYPES',
+              `a natural-person broker may be licensed for ONE insurance type (CBJ Instructions No. 9 of 2026, art. 3/a), and the branches chosen span ${types.length}: ${types.join(' and ')}. Register this office as CORPORATE, or choose branches within a single type.`,
+            ),
           );
         }
 
@@ -548,7 +555,10 @@ export class OfficeRegistrationService {
       const found = new Set(permissions.map((p) => p.code));
       const missing = OFFICE_ADMINISTRATOR_GRANTS.filter((c) => !found.has(c));
       throw new UnprocessableEntityException(
-        `the office administrator's grant set names ${missing.length} permission(s) the catalogue does not contain: ${missing.join(', ')}. The office is NOT registered — an administrator short of a capability is a defect nobody finds until somebody needs it.`,
+        refusal(
+          'OFFICE_ADMIN_GRANTS_UNKNOWN',
+          `the office administrator's grant set names ${missing.length} permission(s) the catalogue does not contain: ${missing.join(', ')}. The office is NOT registered — an administrator short of a capability is a defect nobody finds until somebody needs it.`,
+        ),
       );
     }
 
@@ -593,7 +603,10 @@ export class OfficeRegistrationService {
     });
     if (org?.type !== 'PROVIDER') {
       throw new ForbiddenException(
-        'registering an organization on this platform is reserved to the platform operator. This capability is not something an office can be granted: it creates a separate tenant, which is an effect no brokerage office may have on another.',
+        refusal(
+          'REGISTERING_AN_ORGANIZATION_IS_THE_OPERATORS',
+          'registering an organization on this platform is reserved to the platform operator. This capability is not something an office can be granted: it creates a separate tenant, which is an effect no brokerage office may have on another.',
+        ),
       );
     }
   }

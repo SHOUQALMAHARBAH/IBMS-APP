@@ -1,6 +1,7 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type { LegalValue } from '@ibms/db';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * THE LEGAL FIGURES THE LICENCE RULES READ — loaded from `LegalValue` rows, never declared here.
@@ -66,9 +67,12 @@ function requireRow(rows: readonly LegalValue[], code: string): LegalValue {
   const row = rows.find((r) => r.code === code);
   if (!row) {
     throw new UnprocessableEntityException(
-      `The legal value "${code}" has no row in force. Every licence answer in this product reads ` +
-        `it, and this system does not supply a legal figure it does not have. Run ` +
-        `the seed, or check whether the row was superseded without a replacement.`,
+      refusal(
+        'LEGAL_FIGURE_HAS_NO_ROW_IN_FORCE',
+        `The legal value "${code}" has no row in force. Every licence answer in this product reads ` +
+          `it, and this system does not supply a legal figure it does not have. Run ` +
+          `the seed, or check whether the row was superseded without a replacement.`,
+      ),
     );
   }
   return row;
@@ -81,9 +85,12 @@ export function requireNumeric(
   const row = requireRow(rows, code);
   if (row.numericValue === null) {
     throw new UnprocessableEntityException(
-      `The legal value "${code}" is in force but carries no figure. For a provider row that is a ` +
-        `data fault — a CHECK constraint refuses it — and for an office row it means DORMANT, ` +
-        `which nothing may rest on.`,
+      refusal(
+        'LEGAL_FIGURE_CARRIES_NO_NUMBER',
+        `The legal value "${code}" is in force but carries no figure. For a provider row that is a ` +
+          `data fault — a CHECK constraint refuses it — and for an office row it means DORMANT, ` +
+          `which nothing may rest on.`,
+      ),
     );
   }
   return row.numericValue;
@@ -104,9 +111,12 @@ export function requireWholeNumber(
   const value = requireNumeric(rows, code);
   if (!value.isInteger()) {
     throw new UnprocessableEntityException(
-      `The legal value "${code}" is ${value.toString()}, which is not a whole number. It is read ` +
-        `as a count of days, years or branches, and truncating it would move a statutory ` +
-        `threshold without saying so.`,
+      refusal(
+        'LEGAL_FIGURE_IS_NOT_A_WHOLE_NUMBER',
+        `The legal value "${code}" is ${value.toString()}, which is not a whole number. It is read ` +
+          `as a count of days, years or branches, and truncating it would move a statutory ` +
+          `threshold without saying so.`,
+      ),
     );
   }
   return value.toNumber();
@@ -127,9 +137,12 @@ export function licenceFiguresFrom(
   const band2Max = requireWholeNumber(rows, c.capitalBand2MaxBranches);
   if (band2Max <= band1Max) {
     throw new UnprocessableEntityException(
-      `Art. 4/a's capital bands are out of order: the second boundary (${band2Max}) is not above ` +
-        `the first (${band1Max}), so no branch count falls in the second band and every office ` +
-        `above the first boundary would be assessed at the top requirement.`,
+      refusal(
+        'LEGAL_FIGURE_CAPITAL_BANDS_OUT_OF_ORDER',
+        `Art. 4/a's capital bands are out of order: the second boundary (${band2Max}) is not above ` +
+          `the first (${band1Max}), so no branch count falls in the second band and every office ` +
+          `above the first boundary would be assessed at the top requirement.`,
+      ),
     );
   }
 

@@ -19,6 +19,7 @@ import { PolicyService, type PolicyView } from './policy.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { RecordPolicyDeliveryDto } from './dto/record-policy-delivery.dto';
 import type { AcknowledgeReceiptDto } from './dto/acknowledge-receipt.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * Process 21 — Policy Delivery (backlog Part C #21, Domain B).
@@ -141,7 +142,10 @@ export class PolicyDeliveryService {
       );
     } else {
       throw new UnprocessableEntityException(
-        `Policy ${policyId} is ${policy.status}; delivery is recorded once, from VERIFIED (after it passes checking).`,
+        refusal(
+          'DELIVERY_NEEDS_A_VERIFIED_POLICY',
+          `Policy ${policyId} is ${policy.status}; delivery is recorded once, from VERIFIED (after it passes checking).`,
+        ),
       );
     }
 
@@ -186,7 +190,10 @@ export class PolicyDeliveryService {
     const record = policy.deliveryRecord;
     if (!record) {
       throw new UnprocessableEntityException(
-        `Policy ${policyId} has no delivery on record — nothing to acknowledge.`,
+        refusal(
+          'POLICY_HAS_NO_DELIVERY',
+          `Policy ${policyId} has no delivery on record — nothing to acknowledge.`,
+        ),
       );
     }
 
@@ -207,7 +214,10 @@ export class PolicyDeliveryService {
       : new Date();
     if (acknowledgedAt.getTime() < record.deliveredAt.getTime()) {
       throw new UnprocessableEntityException(
-        'acknowledgedAt cannot be before the delivery date.',
+        refusal(
+          'ACKNOWLEDGEMENT_BEFORE_DELIVERY',
+          'acknowledgedAt cannot be before the delivery date.',
+        ),
       );
     }
 

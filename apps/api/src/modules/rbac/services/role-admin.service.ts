@@ -22,6 +22,7 @@ import type { SetRoleScopeDto } from '../dto/role-scope.dto';
 import { InsuranceLineRepository } from '../../../repositories/insurance-line.repository';
 import type { InsuranceLineCategory } from '@ibms/db';
 import { OrganizationRepository } from '../../../repositories/organization.repository';
+import { refusal } from '../../../common/domain-refusal-codes';
 
 /** What the Role screen renders for one row. */
 export interface RoleAdminView {
@@ -361,11 +362,14 @@ export class RoleAdminService {
       const org = await this.organizations.findById(organizationId);
       if (org?.type !== 'PROVIDER') {
         throw new UnprocessableEntityException(
-          `${platformCodes.join(', ')} ${platformCodes.length === 1 ? 'is a PLATFORM-scoped permission' : 'are PLATFORM-scoped permissions'}: ` +
-            'the effect reaches across offices, so it may only be granted to a role of the platform ' +
-            'operator organization. This office cannot grant it to itself, and no permission grant ' +
-            'will change that — it is a property of the code, not of your role. ' +
-            'See the header of packages/db/prisma/seed-data/permissions.ts.',
+          refusal(
+            'PLATFORM_SCOPED_CODE_CANNOT_BE_GRANTED',
+            `${platformCodes.join(', ')} ${platformCodes.length === 1 ? 'is a PLATFORM-scoped permission' : 'are PLATFORM-scoped permissions'}: ` +
+              'the effect reaches across offices, so it may only be granted to a role of the platform ' +
+              'operator organization. This office cannot grant it to itself, and no permission grant ' +
+              'will change that — it is a property of the code, not of your role. ' +
+              'See the header of packages/db/prisma/seed-data/permissions.ts.',
+          ),
         );
       }
     }
@@ -414,7 +418,10 @@ export class RoleAdminService {
       );
       if (remaining.size === 0) {
         throw new UnprocessableEntityException(
-          'Refusing to remove user administration from the last role whose holders have it — nobody would be able to grant it back. Give another role that permission, and somebody that role, first.',
+          refusal(
+            'LAST_ROLE_WITH_USER_ADMIN',
+            'Refusing to remove user administration from the last role whose holders have it — nobody would be able to grant it back. Give another role that permission, and somebody that role, first.',
+          ),
         );
       }
       return this.applyPermissions(
@@ -513,7 +520,10 @@ export class RoleAdminService {
     if (found.length !== wanted.length) {
       const known = new Set(found.map((p) => p.code));
       throw new UnprocessableEntityException(
-        `Unknown permission code(s): ${wanted.filter((c) => !known.has(c)).join(', ')}.`,
+        refusal(
+          'UNKNOWN_PERMISSION_CODES',
+          `Unknown permission code(s): ${wanted.filter((c) => !known.has(c)).join(', ')}.`,
+        ),
       );
     }
     return found.map((p) => p.id);
@@ -612,8 +622,11 @@ export class RoleAdminService {
       insuranceLineIds.length + officeInsuranceLineIds.length > 0
     ) {
       throw new UnprocessableEntityException(
-        'A role with no insurance type is unrestricted, so a branch list on it would describe a ' +
-          'narrowing that nothing enforces. Give the role an insurance type, or clear its branches.',
+        refusal(
+          'ROLE_BRANCHES_NEED_AN_INSURANCE_TYPE',
+          'A role with no insurance type is unrestricted, so a branch list on it would describe a ' +
+            'narrowing that nothing enforces. Give the role an insurance type, or clear its branches.',
+        ),
       );
     }
 
@@ -626,8 +639,11 @@ export class RoleAdminService {
       }
       if (actual !== category) {
         throw new UnprocessableEntityException(
-          `Insurance line ${id} is ${actual}, but this role is scoped to ${category}. A branch ` +
-            'outside the role’s own insurance type would be a scope that contradicts itself.',
+          refusal(
+            'ROLE_BRANCH_OUTSIDE_ITS_TYPE',
+            `Insurance line ${id} is ${actual}, but this role is scoped to ${category}. A branch ` +
+              'outside the role’s own insurance type would be a scope that contradicts itself.',
+          ),
         );
       }
     }
@@ -640,8 +656,11 @@ export class RoleAdminService {
       }
       if (actual !== category) {
         throw new UnprocessableEntityException(
-          `Insurance line ${id} is ${actual}, but this role is scoped to ${category}. A branch ` +
-            'outside the role’s own insurance type would be a scope that contradicts itself.',
+          refusal(
+            'ROLE_BRANCH_OUTSIDE_ITS_TYPE',
+            `Insurance line ${id} is ${actual}, but this role is scoped to ${category}. A branch ` +
+              'outside the role’s own insurance type would be a scope that contradicts itself.',
+          ),
         );
       }
     }
@@ -682,7 +701,10 @@ export class RoleAdminService {
     if (!role) throw new NotFoundException(`Role ${roleId} not found.`);
     if (role.deletedAt) {
       throw new UnprocessableEntityException(
-        `Role ${role.name} is already deleted.`,
+        refusal(
+          'ROLE_ALREADY_DELETED',
+          `Role ${role.name} is already deleted.`,
+        ),
       );
     }
     this.assertNotSystem(role, 'deleted');
@@ -705,7 +727,10 @@ export class RoleAdminService {
       );
       if (remaining.size === 0) {
         throw new UnprocessableEntityException(
-          'Refusing to delete the last role that grants user administration — nobody would be able to grant it back. Give another role that permission first.',
+          refusal(
+            'LAST_ROLE_WITH_USER_ADMIN_DELETE',
+            'Refusing to delete the last role that grants user administration — nobody would be able to grant it back. Give another role that permission first.',
+          ),
         );
       }
       await this.applyRemoval(role, actorUserId);
@@ -781,7 +806,10 @@ export class RoleAdminService {
       );
       if (remaining.size === 0) {
         throw new UnprocessableEntityException(
-          'Refusing to retire the last role that grants user administration — nobody would be able to grant it back. Give another role that permission first.',
+          refusal(
+            'LAST_ROLE_WITH_USER_ADMIN_RETIRE',
+            'Refusing to retire the last role that grants user administration — nobody would be able to grant it back. Give another role that permission first.',
+          ),
         );
       }
       return this.applyStatus(role, status, actorUserId);
@@ -802,7 +830,10 @@ export class RoleAdminService {
   private assertNotSystem(role: Role, attempted: string): void {
     if (role.isSystem) {
       throw new UnprocessableEntityException(
-        `Role ${role.name} is defined by the platform and cannot be ${attempted}. Create your own role instead.`,
+        refusal(
+          'ROLE_IS_DEFINED_BY_THE_PLATFORM',
+          `Role ${role.name} is defined by the platform and cannot be ${attempted}. Create your own role instead.`,
+        ),
       );
     }
   }

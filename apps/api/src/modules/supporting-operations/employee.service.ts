@@ -49,6 +49,7 @@ import {
   type MaskedEmployee,
 } from './employee.config';
 import { EmployeeCbjApprovalService } from './employee-cbj-approval.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 const TERMINATION_SLA_WORKFLOW = 'termination_access_revocation';
 
@@ -133,7 +134,10 @@ export class EmployeeService {
       const department = await this.departments.findById(dto.departmentId);
       if (!department) {
         throw new UnprocessableEntityException(
-          "Unknown department. Pick one of this office's own departments.",
+          refusal(
+            'UNKNOWN_DEPARTMENT',
+            "Unknown department. Pick one of this office's own departments.",
+          ),
         );
       }
     }
@@ -145,7 +149,10 @@ export class EmployeeService {
       const branch = await this.branches.findById(dto.branchId);
       if (!branch) {
         throw new UnprocessableEntityException(
-          "Unknown branch. Pick one of this office's own branches.",
+          refusal(
+            'UNKNOWN_BRANCH',
+            "Unknown branch. Pick one of this office's own branches.",
+          ),
         );
       }
     }
@@ -452,7 +459,9 @@ export class EmployeeService {
     if (dto.dueAt) {
       dueAt = new Date(dto.dueAt);
       if (Number.isNaN(dueAt.getTime())) {
-        throw new BadRequestException('dueAt is not a valid date');
+        throw new BadRequestException(
+          refusal('DUE_AT_IS_NOT_A_DATE', 'dueAt is not a valid date'),
+        );
       }
     }
     const completedAt = dto.completedAt
@@ -652,7 +661,10 @@ export class EmployeeService {
     }
     if (!isDeprovisioningChecklistFullyDone(checklist)) {
       throw new BadRequestException(
-        'Every checklist item (system access, physical access, device return, knowledge transfer) must be recorded before the checklist can be completed',
+        refusal(
+          'OFFBOARDING_CHECKLIST_INCOMPLETE',
+          'Every checklist item (system access, physical access, device return, knowledge transfer) must be recorded before the checklist can be completed',
+        ),
       );
     }
 

@@ -28,6 +28,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { SlaTimerService } from '../sla/sla-timer.service';
 import { KycRecordRepository } from '../../repositories/kyc-record.repository';
 import { WatchlistEntryRepository } from '../../repositories/watchlist-entry.repository';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /** Registry workflow for adjudicating a queued sanctions match. */
 const SANCTIONS_MATCH_REVIEW_WORKFLOW = 'sanctions_match_review';
@@ -192,7 +193,10 @@ export class ScreeningMatchService {
     }
     if (!canDecide(existing.caseStatus)) {
       throw new UnprocessableEntityException(
-        `Screening case ${id} is ${existing.caseStatus}. Assign it and start the review before proposing a false positive — a proposal on a case nobody picked up is not a review.`,
+        refusal(
+          'SCREENING_PROPOSAL_NEEDS_A_PICKED_UP_CASE',
+          `Screening case ${id} is ${existing.caseStatus}. Assign it and start the review before proposing a false positive — a proposal on a case nobody picked up is not a review.`,
+        ),
       );
     }
     if (existing.clearanceProposedByUserId !== null) {
@@ -321,7 +325,10 @@ export class ScreeningMatchService {
     // having been assigned, nobody having started, and no working record.
     if (!canDecide(existing.caseStatus)) {
       throw new UnprocessableEntityException(
-        `Screening case ${id} is ${existing.caseStatus}. Assign it and start the review before recording a decision — a decision on a case nobody picked up is not a review.`,
+        refusal(
+          'SCREENING_DECISION_NEEDS_A_PICKED_UP_CASE',
+          `Screening case ${id} is ${existing.caseStatus}. Assign it and start the review before recording a decision — a decision on a case nobody picked up is not a review.`,
+        ),
       );
     }
 

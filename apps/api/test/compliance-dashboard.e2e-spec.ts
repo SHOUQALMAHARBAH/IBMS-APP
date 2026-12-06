@@ -320,6 +320,14 @@ describe('Compliance Dashboard (e2e) — backlog Part E / Process #64', () => {
           generatedAt: '2036-01-01T00:00:00.000Z',
           // 16 same-table pairs + the one cross-table. 16 -> 17: module 0 close decision 3
           // registered the retention schedule as the sixteenth same-table pair.
+          //
+          // ⛔ AND THIS ONE DOES NOT MOVE WITH THE REGISTRY, which is the distinction worth
+          // writing down beside two sibling figures that do. This is a row this test WRITES into
+          // the audit log and then reads back: the whole point of the assertion is that the
+          // dashboard serves the most recent RECORDED scan rather than re-scanning, so the number
+          // here is a historical value and raising it with the registry would quietly turn the
+          // test into one about a live re-scan. Owner decisions 167/6 and 193/1 each added a pair
+          // and neither touches this literal.
           pairsScanned: 17,
           totalRowsChecked: 999,
           violationCount: 7,

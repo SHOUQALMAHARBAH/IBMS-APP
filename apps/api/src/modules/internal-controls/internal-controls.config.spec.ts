@@ -29,13 +29,13 @@ describe('MAKER_CHECKER_REGISTRY', () => {
      * THE SET, not the count — converted 2026-10-13 under the standing rule that wherever a number
      * stands in for a set of named values, the substitution passes.
      *
-     * `toHaveLength(17)` would be satisfied by any seventeen entries, including fifteen where one pair's
+     * `toHaveLength(18)` would be satisfied by any eighteen entries, including sixteen where one pair's
      * constraint was swapped for another table's. That matters more here than almost anywhere:
      * this registry is what `CHECKER_PERMISSIONS` now derives from, and it is what
      * `duty-segregation-schema.e2e-spec.ts` compares against `pg_constraint`. A silently wrong
      * entry would propagate into both.
      *
-     * ALL SEVENTEEN carry a constraint name — measured, zero nulls — so every registered pair has a
+     * ALL EIGHTEEN carry a constraint name — measured, zero nulls — so every registered pair has a
      * database backstop and not one is enforced in application code alone. That is worth pinning
      * as much as the names themselves: a future pair added with `dbCheckConstraint: null` would be
      * a maker/checker rule the database does not refuse, and it would fail here rather than slip in.
@@ -55,6 +55,8 @@ describe('MAKER_CHECKER_REGISTRY', () => {
         'IncidentReport_classification_maker_checker_distinct',
         'KYCRecord_maker_checker_distinct',
         'NeedsAssessment_approver_maker_checker_distinct',
+        // OWNER DECISION 193 RULING 1 — the eighteenth pair, and the third on this table.
+        'NeedsAssessment_reviewer_approver_maker_checker_distinct',
         'NeedsAssessment_reviewer_maker_checker_distinct',
         'PolicyChecking_maker_checker_distinct',
         'Recommendation_maker_checker_distinct',
@@ -89,17 +91,42 @@ describe('MAKER_CHECKER_REGISTRY', () => {
     expect(new Set(named).size).toBe(named.length);
   });
 
-  it('NeedsAssessment contributes two distinct pairs against the same maker field', () => {
+  it('NeedsAssessment contributes THREE distinct pairs, two of them against one maker field', () => {
+    /*
+     * 🔴 CORRECTED 2026-12-06, OWNER DECISION 193 RULING 1. This test read «two distinct pairs
+     * against the same maker field» and asserted `every(p => p.makerField === 'createdByUserId')`
+     * — which was TRUE and was the thing the owner's third walk found missing: both pairs took
+     * the CAPTURER as the maker, so the officer who captured an assessment could sign neither
+     * half, and NOTHING separated the two MANAGER halves from each other. One manager could
+     * record a review and then approve their own review.
+     *
+     * ⟶ The third pair's maker is `reviewedByUserId`, so the old `every(...)` is now FALSE by
+     * design. The old expectation is kept in this comment rather than deleted, because it is the
+     * record of what the registry asserted before the ruling.
+     */
     const needsAssessmentPairs = MAKER_CHECKER_REGISTRY.filter(
       (p) => p.entityType === 'NeedsAssessment',
     );
-    expect(needsAssessmentPairs).toHaveLength(2);
+    expect(needsAssessmentPairs).toHaveLength(3);
+    // The two capturer pairs are unchanged — exactly two, still on `createdByUserId`.
     expect(
-      needsAssessmentPairs.every((p) => p.makerField === 'createdByUserId'),
-    ).toBe(true);
-    expect(new Set(needsAssessmentPairs.map((p) => p.checkerField)).size).toBe(
-      2,
-    );
+      needsAssessmentPairs.filter((p) => p.makerField === 'createdByUserId'),
+    ).toHaveLength(2);
+    // And the third is the reviewer/approver one, whose maker is the FIRST manager half.
+    expect(
+      needsAssessmentPairs.filter((p) => p.makerField === 'reviewedByUserId'),
+    ).toHaveLength(1);
+    // THREE DISTINCT CHECKER FIELDS? No — and that is the point worth asserting rather than
+    // assuming: two pairs END at `approvedByUserId`, which is exactly why each needs its OWN
+    // escape column. A set of checker fields would read 2 and tell a reader nothing.
+    expect(
+      new Set(needsAssessmentPairs.map((p) => p.dbCheckConstraint)).size,
+    ).toBe(3);
+    expect(
+      new Set(
+        needsAssessmentPairs.map((p) => `${p.makerField}->${p.checkerField}`),
+      ).size,
+    ).toBe(3);
   });
 });
 

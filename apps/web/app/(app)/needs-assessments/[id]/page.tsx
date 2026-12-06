@@ -382,6 +382,16 @@ export default function NeedsAssessmentDetailPage() {
                   act={assessment.approverCombinedDutyAct}
                   testId="combined-duty-assessment-approver"
                 />
+                {/*
+                  Decision 193 ruling 1 — the THIRD pair, and it belongs under the APPROVER row
+                  because approving is the half that was performed second. A manager who recorded
+                  the review and then approved it reads here; one who captured AND approved reads
+                  on the line above this one. Two different facts, two lines, never merged.
+                */}
+                <CombinedDutyOnRecord
+                  act={assessment.reviewerApproverCombinedDutyAct}
+                  testId="combined-duty-assessment-reviewer-approver"
+                />
               </div>
             </div>
           </div>

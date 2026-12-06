@@ -24,6 +24,7 @@ import {
   type ResolvedOfficeForm,
 } from './office-insurer-form.config';
 import type { MapOfficeInsurerFormDto } from './dto/map-office-insurer-form.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * Q9 — this office's OWN mapped submission forms.
@@ -139,13 +140,19 @@ export class OfficeInsurerFormService {
     const duplicates = duplicateFieldKeys(dto.fields);
     if (duplicates.length > 0) {
       throw new UnprocessableEntityException(
-        `Duplicate field keys in this mapping: ${duplicates.join(', ')}`,
+        refusal(
+          'FORM_MAPPING_DUPLICATE_KEYS',
+          `Duplicate field keys in this mapping: ${duplicates.join(', ')}`,
+        ),
       );
     }
     const missingOptions = enumFieldsMissingOptions(dto.fields);
     if (missingOptions.length > 0) {
       throw new UnprocessableEntityException(
-        `ENUM fields need at least one option: ${missingOptions.join(', ')}`,
+        refusal(
+          'FORM_MAPPING_ENUM_NEEDS_OPTIONS',
+          `ENUM fields need at least one option: ${missingOptions.join(', ')}`,
+        ),
       );
     }
 
@@ -227,7 +234,10 @@ export class OfficeInsurerFormService {
       return { kind: 'OFFICE', officeInsuranceLineId: office.id };
     }
     throw new UnprocessableEntityException(
-      `Insurance line id does not exist: ${lineId}. Pick one from GET /insurance-lines — this office's own additions are listed there too and are valid for your own form mappings.`,
+      refusal(
+        'OFFICE_FORM_LINE_DOES_NOT_EXIST',
+        `Insurance line id does not exist: ${lineId}. Pick one from GET /insurance-lines — this office's own additions are listed there too and are valid for your own form mappings.`,
+      ),
     );
   }
 }

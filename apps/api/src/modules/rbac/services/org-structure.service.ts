@@ -11,6 +11,7 @@ import { BranchRepository } from '../../../repositories/branch.repository';
 import { PICKER_MAX_RESULTS } from '../../../common/picker-search.config';
 import type { SearchBranchesDto } from '../../../common/picker-search.dto';
 import { DepartmentRepository } from '../../../repositories/department.repository';
+import { refusal } from '../../../common/domain-refusal-codes';
 import type {
   CreateOrgUnitDto,
   RenameOrgUnitDto,
@@ -222,7 +223,10 @@ export class OrgStructureService {
   ): Promise<OrgUnitView> {
     if (dto.name === undefined && dto.nameAr === undefined) {
       throw new UnprocessableEntityException(
-        `${kind} rename: give a name, an Arabic name, or both — an empty rename would report success and change nothing.`,
+        refusal(
+          'RENAME_IS_EMPTY',
+          `${kind} rename: give a name, an Arabic name, or both — an empty rename would report success and change nothing.`,
+        ),
       );
     }
     const repo = kind === 'Department' ? this.departments : this.branches;
@@ -230,7 +234,10 @@ export class OrgStructureService {
     if (!before) throw new NotFoundException(`${kind} ${id} not found.`);
     if (before.deactivatedAt) {
       throw new UnprocessableEntityException(
-        `${kind} ${before.name} is retired; renaming it would change a label that existing records point at.`,
+        refusal(
+          'RETIRED_UNIT_CANNOT_BE_RENAMED',
+          `${kind} ${before.name} is retired; renaming it would change a label that existing records point at.`,
+        ),
       );
     }
     let after:
@@ -266,7 +273,10 @@ export class OrgStructureService {
     if (!before) throw new NotFoundException(`${kind} ${id} not found.`);
     if (before.deactivatedAt) {
       throw new UnprocessableEntityException(
-        `${kind} ${before.name} is already retired.`,
+        refusal(
+          'UNIT_ALREADY_RETIRED',
+          `${kind} ${before.name} is already retired.`,
+        ),
       );
     }
     const after = await repo.deactivate(id);
@@ -323,7 +333,10 @@ export class OrgStructureService {
       // service" are different facts, and a silent 200 on the first would make an administrator
       // believe they had changed something.
       throw new UnprocessableEntityException(
-        `${kind} ${before.name} is not retired, so there is nothing to bring back.`,
+        refusal(
+          'UNIT_IS_NOT_RETIRED',
+          `${kind} ${before.name} is not retired, so there is nothing to bring back.`,
+        ),
       );
     }
     let after:

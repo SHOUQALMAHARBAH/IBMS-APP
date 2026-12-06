@@ -30,6 +30,7 @@ import {
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { CaptureClientDecisionDto } from './dto/capture-client-decision.dto';
 import type { ListClientDecisionsQueryDto } from './dto/list-client-decisions-query.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /** A captured client decision as the API returns it. `route` is the single
  * Opportunity path this decision takes; `routingComplete` is whether the
@@ -254,7 +255,10 @@ export class ClientDecisionService {
     );
     if (!recommendation || recommendation.sentToClientAt === null) {
       throw new UnprocessableEntityException(
-        `No recommendation has been sent to the client for Opportunity ${dto.opportunityId} — there is nothing to decide on.`,
+        refusal(
+          'DECISION_NEEDS_A_SENT_RECOMMENDATION',
+          `No recommendation has been sent to the client for Opportunity ${dto.opportunityId} — there is nothing to decide on.`,
+        ),
       );
     }
 
@@ -326,7 +330,10 @@ export class ClientDecisionService {
     );
     if (scopes.length !== 1) {
       throw new UnprocessableEntityException(
-        'Provide exactly one of opportunityId or customerId.',
+        refusal(
+          'DECISION_FILTER_OPPORTUNITY_OR_CUSTOMER',
+          'Provide exactly one of opportunityId or customerId.',
+        ),
       );
     }
 

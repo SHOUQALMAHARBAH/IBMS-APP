@@ -27,6 +27,7 @@ import { insurerName } from '../../repositories/insurer-identity';
 import { assertWithinRoleScope } from '../../common/role-scope';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { InsuranceLineCategory } from '@ibms/db';
+import { refusal } from '../../common/domain-refusal-codes';
 
 function isUniqueViolation(err: unknown): boolean {
   return (
@@ -109,7 +110,10 @@ export class CommissionAgreementService {
     );
     if (!match) {
       throw new UnprocessableEntityException(
-        `"${typed}" is not a line in the managed catalogue, so a commission agreement cannot be recorded against it — this table decides what the broker is paid, and a rate on a line nothing else can match is a rate that will never be applied. Send a catalogue code (e.g. PROPERTY_ALL_RISKS) or a catalogue name in either language, exactly; GET /insurance-lines lists all 32 with both names. An office's own added line is not yet supported here.`,
+        refusal(
+          'COMMISSION_LINE_NOT_IN_CATALOGUE',
+          `"${typed}" is not a line in the managed catalogue, so a commission agreement cannot be recorded against it — this table decides what the broker is paid, and a rate on a line nothing else can match is a rate that will never be applied. Send a catalogue code (e.g. PROPERTY_ALL_RISKS) or a catalogue name in either language, exactly; GET /insurance-lines lists all 32 with both names. An office's own added line is not yet supported here.`,
+        ),
       );
     }
     return {
@@ -135,7 +139,11 @@ export class CommissionAgreementService {
     const rate = new Prisma.Decimal(dto.ratePercent);
     if (rate.lessThan(0) || rate.greaterThan(COMMISSION_MAX_RATE_PERCENT)) {
       throw new UnprocessableEntityException(
-        `ratePercent (${rate.toFixed(2)}%) is outside 0..${COMMISSION_MAX_RATE_PERCENT}.`,
+        refusal(
+          'COMMISSION_RATE_OUT_OF_RANGE',
+          `ratePercent (${rate.toFixed(2)}%) is outside 0..${COMMISSION_MAX_RATE_PERCENT}.`,
+          { الأعلى: COMMISSION_MAX_RATE_PERCENT },
+        ),
       );
     }
 
@@ -145,7 +153,11 @@ export class CommissionAgreementService {
       vatRate.greaterThan(COMMISSION_MAX_VAT_RATE_PERCENT)
     ) {
       throw new UnprocessableEntityException(
-        `vatRatePercent (${vatRate.toFixed(2)}%) is outside 0..${COMMISSION_MAX_VAT_RATE_PERCENT}.`,
+        refusal(
+          'COMMISSION_VAT_RATE_OUT_OF_RANGE',
+          `vatRatePercent (${vatRate.toFixed(2)}%) is outside 0..${COMMISSION_MAX_VAT_RATE_PERCENT}.`,
+          { الأعلى: COMMISSION_MAX_VAT_RATE_PERCENT },
+        ),
       );
     }
 
@@ -185,12 +197,15 @@ export class CommissionAgreementService {
     );
     if (open && open.effectiveFrom.getTime() > effectiveFrom.getTime()) {
       throw new UnprocessableEntityException(
-        `The open agreement for this insurer / line took effect ${open.effectiveFrom
-          .toISOString()
-          .slice(
-            0,
-            10,
-          )}; a superseding rate cannot take effect earlier than that.`,
+        refusal(
+          'COMMISSION_SUPERSEDING_RATE_TOO_EARLY',
+          `The open agreement for this insurer / line took effect ${open.effectiveFrom
+            .toISOString()
+            .slice(
+              0,
+              10,
+            )}; a superseding rate cannot take effect earlier than that.`,
+        ),
       );
     }
     if (
@@ -309,7 +324,10 @@ export class CommissionAgreementService {
     // calendar (IMPROVEMENTS § 1.64).
     if (!isCalendarDate(raw)) {
       throw new UnprocessableEntityException(
-        `effectiveFrom ${raw} is not a valid calendar date.`,
+        refusal(
+          'COMMISSION_EFFECTIVE_FROM_NOT_A_DATE',
+          `effectiveFrom ${raw} is not a valid calendar date.`,
+        ),
       );
     }
     return new Date(`${raw}T00:00:00.000Z`);

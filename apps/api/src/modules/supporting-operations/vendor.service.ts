@@ -26,6 +26,7 @@ import type { SearchVendorsDto } from './dto/search-vendors.dto';
 import type { SetVendorRiskTierDto } from './dto/set-vendor-risk-tier.dto';
 import type { TerminateVendorDto } from './dto/terminate-vendor.dto';
 import { DataProcessingAgreementRepository } from '../../repositories/data-processing-agreement.repository';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * WHAT THE VENDOR PICKER RETURNS — three fields, and the count is the enforcement.
@@ -234,7 +235,10 @@ export class VendorService {
     if (!existing) throw new NotFoundException('Vendor not found');
     if (!existing.annualReviewDueAt) {
       throw new UnprocessableEntityException(
-        `Vendor ${id} has no annual review currently scheduled.`,
+        refusal(
+          'VENDOR_HAS_NO_SCHEDULED_REVIEW',
+          `Vendor ${id} has no annual review currently scheduled.`,
+        ),
       );
     }
 
@@ -289,7 +293,10 @@ export class VendorService {
     if (!existing) throw new NotFoundException('Vendor not found');
     if (!dto.confirmDataReturnOrDestruction) {
       throw new UnprocessableEntityException(
-        'Terminating a vendor requires an explicit confirmDataReturnOrDestruction: true attestation.',
+        refusal(
+          'VENDOR_TERMINATION_NEEDS_ATTESTATION',
+          'Terminating a vendor requires an explicit confirmDataReturnOrDestruction: true attestation.',
+        ),
       );
     }
     if (existing.terminationDataReturnConfirmedAt) {
@@ -335,7 +342,10 @@ export class VendorService {
     if (!existing) throw new NotFoundException('Vendor not found');
     if (!existing.terminationDataReturnConfirmedAt) {
       throw new UnprocessableEntityException(
-        `Vendor ${id} has not been terminated yet — call terminate first.`,
+        refusal(
+          'VENDOR_NOT_TERMINATED_YET',
+          `Vendor ${id} has not been terminated yet — call terminate first.`,
+        ),
       );
     }
     if (existing.accessRevokedAt) {

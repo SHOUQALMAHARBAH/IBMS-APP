@@ -265,7 +265,7 @@ describe('Internal Controls — self-approval audit (e2e) — backlog Part C #56
    * first. «مطابقة خاطئة» follows the office's duty-segregation setting, so clearing a sanctions
    * match as a false positive is the seventeenth pair.
    */
-  it('gates the report behind internal-controls.view and returns the full 17-pair registry shape', async () => {
+  it('gates the report behind internal-controls.view and returns the full 18-pair registry shape', async () => {
     const app = await boot();
     const auditor = await makeUser(app, 'ic-auditor', 'EXTERNAL_AUDITOR');
     const outsider = await makeUser(
@@ -299,12 +299,17 @@ describe('Internal Controls — self-approval audit (e2e) — backlog Part C #56
      * not the registry's own length: `pairResults` is `MAKER_CHECKER_REGISTRY` PLUS
      * `scanPolicyCheckingIssuerPair()`, the pair whose maker is the ISSUING officer rather than a
      * permission holder. So 17 registry entries scan as 18.
+     *
+     * 🔴 AND 18 -> 19 BY OWNER DECISION 193 RULING 1 (6 December 2026) — the needs assessment's
+     * REVIEWER and its APPROVER, the eighteenth registry entry and the third pair on that one
+     * table. ⚠️ Both figures below move together for the reason the note under the first one
+     * already records, and that note is why this edit took one pass rather than two.
      */
-    expect(body.pairsScanned).toBe(18);
-    // ⚠️ AND `byPair` IS THE SAME 18. I moved only the first figure, reasoning that `byPair`
+    expect(body.pairsScanned).toBe(19);
+    // ⚠️ AND `byPair` IS THE SAME 19. I moved only the first figure once, reasoning that `byPair`
     // listed the REGISTRY; it lists what was SCANNED, which is the registry plus the issuer pair
     // — so the two are the same number by construction and always were.
-    expect(body.byPair).toHaveLength(18);
+    expect(body.byPair).toHaveLength(19);
     expect(typeof body.generatedAt).toBe('string');
     // DisposalBatch/DataSharingApproval/DataProcessingAgreement all gained a
     // real writer this session (M06/M07/M08) — none of the registry's pairs

@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import type { DataClassification, DataSharingChannel } from '@ibms/db';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * Part 10.6/M08 — the data-sharing channel picklist for `DataSharingApproval`
@@ -48,7 +49,10 @@ export function assertSecureChannel(
     !isSecureDataSharingChannel(channel)
   ) {
     throw new BadRequestException(
-      `${classification} data cannot be shared over ${channel} — choose a secure channel (${SECURE_DATA_SHARING_CHANNELS.join(', ')})`,
+      refusal(
+        'CHANNEL_IS_NOT_SECURE_ENOUGH',
+        `${classification} data cannot be shared over ${channel} — choose a secure channel (${SECURE_DATA_SHARING_CHANNELS.join(', ')})`,
+      ),
     );
   }
 }

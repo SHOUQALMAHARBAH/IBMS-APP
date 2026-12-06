@@ -23,6 +23,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import type { ScheduleReviewDto } from './dto/schedule-review.dto';
 import type { ListKycRecordsQueryDto } from './dto/list-kyc-records-query.dto';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 // Re-KYC cadence by risk level — DRAFT, UNSOURCED, same caveat as the SLA
 // durations in sla-registry.config.ts. See
@@ -108,7 +109,10 @@ export class KycService {
       !['APPROVED', 'REJECTED', 'PERIODIC_REVIEW_DUE'].includes(existing.status)
     ) {
       throw new UnprocessableEntityException(
-        `Customer ${customerId} already has an in-progress KYC file (${existing.id}, status ${existing.status}) — resolve it before starting another.`,
+        refusal(
+          'KYC_FILE_ALREADY_IN_PROGRESS',
+          `Customer ${customerId} already has an in-progress KYC file (${existing.id}, status ${existing.status}) — resolve it before starting another.`,
+        ),
       );
     }
 
@@ -205,7 +209,10 @@ export class KycService {
       ].filter((field): field is string => field !== null);
       if (missing.length > 0) {
         throw new UnprocessableEntityException(
-          `KYCRecord ${id}: cannot submit an individual's file without ${missing.join(' and ')}. Screening resolves a potential match on the name together with the date of birth and nationality (Jordan AMLU: "further search should be made with the other identifiers"), so a file submitted without them is checked on the name alone. Record the missing value with PATCH /customers/${kyc.customerId}/identifiers.`,
+          refusal(
+            'KYC_INDIVIDUAL_NEEDS_IDENTIFIERS',
+            `KYCRecord ${id}: cannot submit an individual's file without ${missing.join(' and ')}. Screening resolves a potential match on the name together with the date of birth and nationality (Jordan AMLU: "further search should be made with the other identifiers"), so a file submitted without them is checked on the name alone. Record the missing value with PATCH /customers/${kyc.customerId}/identifiers.`,
+          ),
         );
       }
     }
@@ -233,7 +240,10 @@ export class KycService {
     const kyc = await this.mustFind(id);
     if (kyc.status !== 'SUBMITTED') {
       throw new UnprocessableEntityException(
-        `KYCRecord ${id}: run-screening applies to a SUBMITTED file (this one is ${kyc.status}). Use rerun-screening for an APPROVED file.`,
+        refusal(
+          'KYC_RUN_SCREENING_NEEDS_SUBMITTED',
+          `KYCRecord ${id}: run-screening applies to a SUBMITTED file (this one is ${kyc.status}). Use rerun-screening for an APPROVED file.`,
+        ),
       );
     }
 
@@ -281,7 +291,10 @@ export class KycService {
     const kyc = await this.mustFind(id);
     if (!kyc.isEdd) {
       throw new UnprocessableEntityException(
-        `KYCRecord ${id}: no high-risk screening result to trigger EDD from`,
+        refusal(
+          'KYC_NO_HIGH_RISK_RESULT',
+          `KYCRecord ${id}: no high-risk screening result to trigger EDD from`,
+        ),
       );
     }
     await this.workflow.transition({
@@ -322,7 +335,10 @@ export class KycService {
     const kyc = await this.mustFind(id);
     if (!RERUN_SCREENING_STATUSES.includes(kyc.status)) {
       throw new UnprocessableEntityException(
-        `KYCRecord ${id}: can only rerun screening on a ${RERUN_SCREENING_STATUSES.join('/')} KYC file (this one is ${kyc.status})`,
+        refusal(
+          'KYC_RERUN_NEEDS_APPROVED',
+          `KYCRecord ${id}: can only rerun screening on a ${RERUN_SCREENING_STATUSES.join('/')} KYC file (this one is ${kyc.status})`,
+        ),
       );
     }
     return this.screening.run(id, actorUserId);
@@ -356,7 +372,10 @@ export class KycService {
 
     if (decision === 'REJECTED' && !reason?.trim()) {
       throw new BadRequestException(
-        'A KYC rejection requires a stated reason.',
+        refusal(
+          'KYC_REJECTION_NEEDS_A_REASON',
+          'A KYC rejection requires a stated reason.',
+        ),
       );
     }
 
@@ -378,7 +397,10 @@ export class KycService {
         kyc.nextReviewDueAt == null || customer?.status === 'PENDING_KYC';
       if (!tailUnfinished) {
         throw new UnprocessableEntityException(
-          `KYCRecord ${id}: cannot record a decision from status ${kyc.status}`,
+          refusal(
+            'KYC_DECISION_NOT_FROM_THIS_STATE',
+            `KYCRecord ${id}: cannot record a decision from status ${kyc.status}`,
+          ),
         );
       }
       // Deliberately NOT re-gated on the screening hold (§17): reaching
@@ -407,7 +429,10 @@ export class KycService {
 
     if (kyc.status === 'SCREENING' && kyc.isEdd) {
       throw new UnprocessableEntityException(
-        `KYCRecord ${id}: a high-risk result must go through the EDD path first (POST /kyc-records/${id}/trigger-edd) before a decision can be recorded.`,
+        refusal(
+          'KYC_HIGH_RISK_NEEDS_EDD_FIRST',
+          `KYCRecord ${id}: a high-risk result must go through the EDD path first (POST /kyc-records/${id}/trigger-edd) before a decision can be recorded.`,
+        ),
       );
     }
     // COMPLIANCE_REVIEW is accepted too: it is a transient state with no
@@ -420,7 +445,10 @@ export class KycService {
       kyc.status !== 'COMPLIANCE_REVIEW'
     ) {
       throw new UnprocessableEntityException(
-        `KYCRecord ${id}: cannot record a decision from status ${kyc.status}`,
+        refusal(
+          'KYC_DECISION_NOT_FROM_THIS_STATE',
+          `KYCRecord ${id}: cannot record a decision from status ${kyc.status}`,
+        ),
       );
     }
 
@@ -432,7 +460,10 @@ export class KycService {
       await this.kycRecords.findScreeningResultsByKycRecordId(id);
     if (screeningResults.length === 0) {
       throw new UnprocessableEntityException(
-        `KYCRecord ${id}: screening has not completed — run POST /kyc-records/${id}/run-screening first.`,
+        refusal(
+          'KYC_SCREENING_NOT_COMPLETED',
+          `KYCRecord ${id}: screening has not completed — run POST /kyc-records/${id}/run-screening first.`,
+        ),
       );
     }
 
@@ -572,7 +603,10 @@ export class KycService {
     const kyc = await this.mustFind(id);
     if (kyc.status !== 'APPROVED') {
       throw new UnprocessableEntityException(
-        `KYCRecord ${id}: can only schedule a review for an APPROVED KYC file (this one is ${kyc.status})`,
+        refusal(
+          'KYC_REVIEW_NEEDS_APPROVED',
+          `KYCRecord ${id}: can only schedule a review for an APPROVED KYC file (this one is ${kyc.status})`,
+        ),
       );
     }
 
@@ -584,7 +618,12 @@ export class KycService {
       // KycPeriodicReviewScheduler's very next daily sweep regardless of
       // the customer's actual risk-based cadence.
       if (nextReviewDueAt.getTime() <= Date.now()) {
-        throw new BadRequestException('nextReviewDueAt must be in the future.');
+        throw new BadRequestException(
+          refusal(
+            'KYC_NEXT_REVIEW_MUST_BE_FUTURE',
+            'nextReviewDueAt must be in the future.',
+          ),
+        );
       }
     } else {
       const riskRating = await this.kycRecords.findRiskRatingByKycRecordId(id);

@@ -20,6 +20,7 @@ import {
   type RenewalCaseView,
 } from './renewal.config';
 import { LicenseGateService } from '../compliance-risk/license-gate.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 export interface RenewalSweepResult {
   scanned: number;
@@ -312,12 +313,18 @@ export class RenewalService {
       flags.insurerTermsWorsened === undefined
     ) {
       throw new UnprocessableEntityException(
-        'Supply at least one of riskChangedSinceLastRenewal / insurerTermsWorsened.',
+        refusal(
+          'REMARKETING_NEEDS_A_TRIGGER',
+          'Supply at least one of riskChangedSinceLastRenewal / insurerTermsWorsened.',
+        ),
       );
     }
     if (!isOpenRenewalStatus(row.status)) {
       throw new UnprocessableEntityException(
-        `Renewal case ${id} is ${row.status}; the re-marketing triggers are set while the case is still open.`,
+        refusal(
+          'RENEWAL_CASE_IS_CLOSED',
+          `Renewal case ${id} is ${row.status}; the re-marketing triggers are set while the case is still open.`,
+        ),
       );
     }
 

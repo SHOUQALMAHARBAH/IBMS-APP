@@ -19,6 +19,7 @@ import {
 import type { ListEmployeePerformanceQueryDto } from './dto/list-employee-performance-query.dto';
 import type { ComputeEmployeePerformanceDto } from './dto/compute-employee-performance.dto';
 import { EmployeeRepository } from '../../repositories/employee.repository';
+import { refusal } from '../../common/domain-refusal-codes';
 
 export interface ComputeRecordsResult {
   periodLabel: string;
@@ -59,14 +60,20 @@ export class EmployeePerformanceService {
     if (provided === 0) return previousUtcMonthRange(new Date());
     if (provided !== 3) {
       throw new UnprocessableEntityException(
-        'periodLabel, periodStart, and periodEnd must all be supplied together, or all omitted for the previous calendar month',
+        refusal(
+          'PERIOD_FIELDS_GO_TOGETHER',
+          'periodLabel, periodStart, and periodEnd must all be supplied together, or all omitted for the previous calendar month',
+        ),
       );
     }
     const periodStart = parseCalendarDate(dto.periodStart!, 'periodStart');
     const periodEnd = parseCalendarDate(dto.periodEnd!, 'periodEnd');
     if (periodEnd.getTime() <= periodStart.getTime()) {
       throw new UnprocessableEntityException(
-        'periodEnd must be after periodStart',
+        refusal(
+          'PERIOD_END_BEFORE_START',
+          'periodEnd must be after periodStart',
+        ),
       );
     }
     return { periodLabel: dto.periodLabel!, periodStart, periodEnd };

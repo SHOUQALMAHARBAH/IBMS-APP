@@ -310,7 +310,17 @@ def collect_refusals():
             # The helper exists so `tsc` refuses an undeclared code, and the code is its FIRST
             # ARGUMENT rather than an object key — which this matcher read for `{ code: 'X' }`
             # only, and so scored every converted site as UNCODED while the gate read green.
-            cm = re.search(r"refusal\(\s*'([A-Z][A-Z0-9_]*)'", arg)
+            #
+            # 🔴 AND IT WAS CASE-SENSITIVE, WHICH HID THREE CODED REFUSALS FOR A WHOLE MESSAGE.
+            # `license-gate.service.ts` imports the helper as `refusal as codedRefusal` — it has
+            # a LOCAL `refusal(act, standing)` that composes the English — so its three calls read
+            # `codedRefusal('LICENCE_…'`, and `refusal\(` does not match `Refusal(`. The three
+            # licence codes message 67-B built were therefore counted UNCODED, and the budget of
+            # 435 absorbed them in silence: the gate was green, the codes were right, and the
+            # census said their reason was lost. ⟶ Any identifier ENDING in `refusal`/`Refusal`
+            # whose first argument is a quoted upper-snake literal is the helper under some name.
+            # The same class as this file's own `{ code: 'X' }` blindness, one alias further out.
+            cm = re.search(r"[A-Za-z]*[Rr]efusal\(\s*'([A-Z][A-Z0-9_]*)'", arg)
             if cm:
                 code = cm.group(1)
                 # ⚠️ AND THE MESSAGE IS THE SECOND LITERAL in that form. Taking the first would
@@ -592,8 +602,17 @@ def main():
               % len(payload['groups']))
         print('  because a committed copy of a measurement is the copy that goes stale.')
     print('')
-    print('  ⛔ NOTHING IS BUILT FROM THIS. Decision 178 ruling 3: the owner ratifies a sentence')
-    print('     per group on an answer sheet first, then ruling 4 gives each a stable code.')
+    # This paragraph read «NOTHING IS BUILT FROM THIS. Decision 178 ruling 3: the owner
+    # ratifies a sentence per group on an answer sheet first», and it was TRUE for five days.
+    # Decision 180 WITHDREW 178 ruling 3 after reading the engineer's own measurement of the
+    # sheet's size, and decision 191 then handed the writing to the engineer outright. So the
+    # instruction that stood here forbade exactly the work message 68 §2 did WITH THIS CENSUS,
+    # which is the stalest a sentence can get: a tool telling its own user not to use it.
+    print('  ⮟ EVERY GROUP HERE CARRIES A CODE AND A SENTENCE (decisions 180 · 191). The uncoded')
+    print('     budget is 0, so a NEW refusal without one fails this gate rather than reaching a')
+    print('     reader as «حدث خطأ ما». Add it to DOMAIN_REFUSAL_CODES on both sides of the wire,')
+    print('     write its Arabic from what the refusal IS, and register the sentence in')
+    print('     docs/arabic-written-by-engineer.md — which is what keeps the words hers (180/4).')
     return 0
 
 
@@ -617,8 +636,29 @@ def main():
 # because it looked for `{ code: 'X' }` and the helper puts the code in its FIRST ARGUMENT — so
 # every site this batch converted scored as uncoded while the gate read green. A gate that cannot
 # see the repair is a gate that will report the repair as the regression.
+#
 # ════════════════════════════════════════════════════════════════════════════════════════════════
-UNCODED_BUDGET = 435
+# 🔴 IT IS ZERO NOW — MESSAGE 68 §2, 6 DECEMBER 2026. And the paragraph above is KEPT as the
+# record of why it was not, because the figure's whole value was making that visible.
+#
+# The last pass read **432 refusals in 391 groups**, and all 391 now carry a code with a sentence
+# written for that site (384 new codes; four pairs of groups share one where the situation and the
+# remedy are the same thing said twice, and two reuse a code that already existed). 432 throw
+# sites across 103 files were wrapped.
+#
+# ⚠️ AND THE «BEFORE» FIGURE WAS 432 AND NOT THE 435 EVERY PREVIOUS REPORT CARRIED, FOR THE THIRD
+# INSTANCE OF THIS FILE'S OWN BLINDNESS CLASS. The code test was `refusal\(` — CASE-SENSITIVE —
+# and `license-gate.service.ts` imports the helper as `refusal as codedRefusal` because it owns a
+# local `refusal(act, standing)` that composes the English. So message 67-B's three licence codes
+# were counted as uncoded for a whole message: the gate was green, the codes were right, and the
+# census said their reason was lost. First it was `{ code: 'X' }` against the first argument; then
+# it was `@RequirePermissions(CONSTANT)` in the permission-mark spec; now it is an ALIAS. ⟶ The
+# matcher reads any identifier ending in `refusal`/`Refusal`.
+#
+# ⛔ A BUDGET OF ZERO MEANS A NEW UNCODED 4xx FAILS BY NAME, which is the whole point of it being
+# a figure rather than a wish. Raising it back is not a repair.
+# ════════════════════════════════════════════════════════════════════════════════════════════════
+UNCODED_BUDGET = 0
 
 LOST_STATUSES = (400, 403, 422)
 
@@ -646,13 +686,66 @@ def _codes_in(path, const_name):
 
 
 def _register_sentences():
-    """The dictionary KEYS named in the engineer's register, and the codes it names."""
+    """The dictionary KEYS and codes the engineer's register claims AS ROWS.
+
+    ⚠️ THE FIRST CELL ONLY, and that is load-bearing rather than tidy. The register's own
+    «كيف يُقرأ «الموضع»» section says the first column is the site — and its PROSE names ratified
+    codes precisely in order to DISCLAIM them («⛔ و`INSURANCE_COMPANY_ALREADY_IN_DIRECTORY` ليست
+    منّي», «⛔ هو ليس في هذا السجلِّ»). A matcher reading every backticked token in the file
+    therefore read all six disclaimers as claims and reported a correct register as broken — which
+    is the measured first result of the comparison below, and the reason it reads cells now.
+    """
     if not os.path.exists(REGISTER_FILE):
         return None, None
     text = io.open(REGISTER_FILE, encoding='utf-8').read()
-    keys = set(re.findall(r'`([a-z][A-Za-z0-9]+)`', text))
-    codes = set(re.findall(r'`([A-Z][A-Z0-9_]+)`', text))
+    keys, codes = set(), set()
+    for line in text.split('\n'):
+        if not line.startswith('|'):
+            continue
+        first = line.split('|')[1] if line.count('|') >= 2 else ''
+        for tok in re.findall(r'`([A-Za-z][A-Za-z0-9_]*)`', first):
+            (codes if tok[0].isupper() else keys).add(tok)
     return keys, codes
+
+
+def _web_sentence_map():
+    """`DOMAIN_REFUSAL_SENTENCE` as code -> key, plus the set declared RATIFIED.
+
+    Read as TEXT for the reason every mirror in this repository is: `scripts/` has no import path
+    into `apps/web`, and a second hand-written copy of either list is the copy that drifts.
+    """
+    if not os.path.exists(WEB_CODES_FILE):
+        return None, None
+    text = io.open(WEB_CODES_FILE, encoding='utf-8').read()
+    # ⚠️ THE OPENING BRACE IS FOUND, NOT MATCHED IN ONE REGEX. The first version read
+    # `Record<[^>]*>\s*=\s*\{` — and the moment the map grew past 54 entries `prettier` broke the
+    # type parameters across three lines, so `[^>]*` could not span them and the gate reported
+    # «DOMAIN_REFUSAL_SENTENCE is gone» about a file that had only been reformatted. A gate that
+    # cannot survive its own repository's formatter is a gate that goes red on a correct tree.
+    start = text.find('DOMAIN_REFUSAL_SENTENCE')
+    if start < 0:
+        return None, None
+    brace = text.find('{', start)
+    if brace < 0:
+        return None, None
+    end = text.find('\n};', brace)
+    if end < 0:
+        return None, None
+    body_text = text[brace:end]
+    pairs = dict(
+        re.findall(r"^\s*([A-Z][A-Z0-9_]*):\s*\n?\s*'([a-zA-Z][A-Za-z0-9]*)'", body_text, re.M)
+    )
+    rat = re.search(
+        r'RATIFIED_REFUSAL_SENTENCES:\s*readonly DomainRefusalCode\[\]\s*=\s*\[(.*?)\n\];',
+        text,
+        re.S,
+    )
+    ratified = set(re.findall(r"'([A-Z][A-Z0-9_]*)'", rat.group(1))) if rat else set()
+    # NON-VACUITY, because an empty map would make every later check pass by reading nothing —
+    # which is exactly how the missing comparison above went unnoticed for a whole message.
+    if len(pairs) < 50:
+        return None, None
+    return pairs, ratified
 
 
 def gate():
@@ -667,7 +760,14 @@ def gate():
         key = group_key(e)
         g = groups.setdefault(
             key,
-            {'count': 0, 'codes': set(), 'where': f"{e['file']}:{e['line']}"},
+            {
+                'count': 0,
+                'codes': set(),
+                'where': f"{e['file']}:{e['line']}",
+                # Carried so the FAILURE can name the sentence, not only the line — the file
+                # and line alone send a reader to a `throw` whose reason is three lines up.
+                'reason': e.get('reason') or e.get('message') or '',
+            },
         )
         g['count'] += 1
         if e.get('code'):
@@ -691,6 +791,24 @@ def gate():
             'service raises with a reason the server knows must carry a `refusal(...)` code, or '
             'the reason is lost and the reader gets «حدث خطأ ما» (owner decisions 178/180).'
         )
+        # ⚠️ AND IT NAMES THEM, which it did not until 6 December 2026. Proven by a plant: one
+        # `refusal(...)` wrapper removed, and the gate answered «1 uncoded refusals against a
+        # budget of 0» plus the rule — with no file, no line and no sentence, leaving the
+        # developer to find it across 103 files. `check:load-error-way-forward` exists in this
+        # repository to say that an error which does not name what to fix is a dead end, and a
+        # gate's own output is held to its own standard. Capped, with the remainder counted, so
+        # a large regression prints a list somebody can read.
+        SHOW = 20
+        for g in sorted(uncoded_groups, key=lambda x: x['where'])[:SHOW]:
+            problems.append(
+                '    uncoded: %s — %s'
+                % (g['where'], ' '.join(g['reason'].split())[:96])
+            )
+        if len(uncoded_groups) > SHOW:
+            problems.append(
+                '    … and %d more uncoded group(s) not listed; re-run without `--check` for '
+                'the full inventory.' % (len(uncoded_groups) - SHOW)
+            )
     elif uncoded < UNCODED_BUDGET:
         problems.append(
             f'UNCODED_BUDGET is {UNCODED_BUDGET} and the measured figure is {uncoded}. The budget '
@@ -734,6 +852,45 @@ def gate():
         )
     else:
         print(f'  register rows name {len(keys):>3} dictionary keys and {len(register_codes):>3} codes')
+        # 🔴 AND THIS COMPARISON DID NOT EXIST UNTIL MESSAGE 68 §2, THOUGH THIS FILE'S OWN
+        # DOCSTRING HAS CLAIMED IT SINCE IT BECAME A GATE: «3. EVERY ENGINEER-WRITTEN SENTENCE IS
+        # IN THE REGISTER … and ⛔ no RATIFIED sentence is». What the code did was read the file
+        # and PRINT two counts. So decision 180 ruling 4 — the one mechanism that keeps the words
+        # the owner's rather than the engineer's — rested on a claim in a comment.
+        #
+        # ⚠️ The same class as message 66 §21, where `domain-refusal.ts` named
+        # `domain-refusal-codes.test.ts` and there was no such file anywhere in the repository.
+        # A comment asserting a check is not a check, and this one guarded the register.
+        sentences, ratified = _web_sentence_map()
+        if sentences is None:
+            problems.append(
+                'DOMAIN_REFUSAL_SENTENCE is gone from %s, so the register cannot be checked '
+                'against it.' % WEB_CODES_FILE
+            )
+        else:
+            engineers = [c for c in sentences if c not in ratified]
+            unregistered = sorted(
+                c for c in engineers
+                if c not in register_codes and sentences[c] not in keys
+            )
+            claimed = sorted(
+                c for c in ratified
+                if c in register_codes or sentences.get(c) in keys
+            )
+            print(f'  engineer-written sentences {len(engineers):>3}   ratified {len(ratified):>3}')
+            if unregistered:
+                problems.append(
+                    'decision 180 ruling 4: %d engineer-written refusal sentence(s) have no row in '
+                    'docs/arabic-written-by-engineer.md, so the owner cannot read them in her final '
+                    'walk: %s' % (len(unregistered), ', '.join(unregistered[:12])
+                                  + (' …' if len(unregistered) > 12 else ''))
+                )
+            if claimed:
+                problems.append(
+                    "the engineer's register claims %d RATIFIED sentence(s), which makes it useless "
+                    'for the one thing ruling 4 built it for: %s'
+                    % (len(claimed), ', '.join(claimed))
+                )
     print()
 
     for e in problems:

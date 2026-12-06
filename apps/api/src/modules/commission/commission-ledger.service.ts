@@ -40,6 +40,7 @@ import type { ListCommissionEntriesQueryDto } from './dto/list-commission-entrie
 import type { RaiseCommissionOverrideDto } from './dto/raise-commission-override.dto';
 import type { SettleCommissionDto } from './dto/settle-commission.dto';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /** Cap on a book-wide commission-ledger read (the #30 / #33 precedent). */
 export const COMMISSION_LEDGER_READ_LIMIT = 5000;
@@ -99,7 +100,10 @@ export class CommissionLedgerService {
     if (policy.issuedPremium == null) {
       if (existing) return deriveLedgerEntryView(existing);
       throw new UnprocessableEntityException(
-        `Policy ${dto.policyId} has no issued premium yet — issue the policy (Process 19) before calculating commission.`,
+        refusal(
+          'COMMISSION_POLICY_HAS_NO_PREMIUM',
+          `Policy ${dto.policyId} has no issued premium yet — issue the policy (Process 19) before calculating commission.`,
+        ),
       );
     }
 
@@ -123,24 +127,33 @@ export class CommissionLedgerService {
       // later closed (the #31 recordSettlement / due-date ordering).
       if (existing) return deriveLedgerEntryView(existing);
       throw new UnprocessableEntityException(
-        `No commission agreement in force for insurer ${policy.insurerId} / line "${policy.insuranceLine}" at ${at
-          .toISOString()
-          .slice(0, 10)} — create one first (Process 35 rate table).`,
+        refusal(
+          'COMMISSION_NO_AGREEMENT_IN_FORCE',
+          `No commission agreement in force for insurer ${policy.insurerId} / line "${policy.insuranceLine}" at ${at
+            .toISOString()
+            .slice(0, 10)} — create one first (Process 35 rate table).`,
+        ),
       );
     }
 
     const rate = governed.ratePercent;
     if (rate.lessThan(0) || rate.greaterThan(COMMISSION_MAX_RATE_PERCENT)) {
       throw new UnprocessableEntityException(
-        `The governed commission rate (${rate.toFixed(2)}%) is outside 0..${COMMISSION_MAX_RATE_PERCENT} — the entry cannot be composed.`,
+        refusal(
+          'COMMISSION_GOVERNED_RATE_OUT_OF_RANGE',
+          `The governed commission rate (${rate.toFixed(2)}%) is outside 0..${COMMISSION_MAX_RATE_PERCENT} — the entry cannot be composed.`,
+        ),
       );
     }
     const amount = computeCommissionAmount(policy.issuedPremium, rate);
     if (compareMoney(amount, policy.issuedPremium) > 0) {
       throw new UnprocessableEntityException(
-        `The commission (${formatMoney(amount)}) would exceed the premium (${formatMoney(
-          policy.issuedPremium,
-        )}) — check the rate.`,
+        refusal(
+          'COMMISSION_WOULD_EXCEED_PREMIUM',
+          `The commission (${formatMoney(amount)}) would exceed the premium (${formatMoney(
+            policy.issuedPremium,
+          )}) — check the rate.`,
+        ),
       );
     }
     // Process 36 — snapshot the governed VAT rate onto the entry and stamp the
@@ -226,7 +239,10 @@ export class CommissionLedgerService {
     const entry = await this.loadEntry(entryId);
     if (entry.status !== 'outstanding') {
       throw new UnprocessableEntityException(
-        `Commission entry ${entryId} is ${entry.status}; only an outstanding entry can be overridden.`,
+        refusal(
+          'COMMISSION_ENTRY_NOT_OUTSTANDING',
+          `Commission entry ${entryId} is ${entry.status}; only an outstanding entry can be overridden.`,
+        ),
       );
     }
 
@@ -234,7 +250,10 @@ export class CommissionLedgerService {
     const reason = dto.reason.trim();
     if (overrideAmount.lessThan(0)) {
       throw new UnprocessableEntityException(
-        'overrideAmount cannot be negative.',
+        refusal(
+          'COMMISSION_OVERRIDE_NEGATIVE',
+          'overrideAmount cannot be negative.',
+        ),
       );
     }
     const policy = await this.policies.findById(entry.policyId);
@@ -248,9 +267,12 @@ export class CommissionLedgerService {
     }
     if (compareMoney(overrideAmount, policy.issuedPremium) > 0) {
       throw new UnprocessableEntityException(
-        `overrideAmount (${formatMoney(overrideAmount)}) exceeds the premium (${formatMoney(
-          policy.issuedPremium,
-        )}).`,
+        refusal(
+          'COMMISSION_OVERRIDE_ABOVE_PREMIUM',
+          `overrideAmount (${formatMoney(overrideAmount)}) exceeds the premium (${formatMoney(
+            policy.issuedPremium,
+          )}).`,
+        ),
       );
     }
 
@@ -311,7 +333,10 @@ export class CommissionLedgerService {
     const entry = await this.loadEntry(entryId);
     if (!entry.isManualOverride || entry.overrideAmount === null) {
       throw new UnprocessableEntityException(
-        `Commission entry ${entryId} has no override pending.`,
+        refusal(
+          'COMMISSION_NO_OVERRIDE_PENDING',
+          `Commission entry ${entryId} has no override pending.`,
+        ),
       );
     }
     if (entry.overrideApprovedByUserId !== null) {
@@ -432,12 +457,18 @@ export class CommissionLedgerService {
     }
     if (entry.status === 'reversed') {
       throw new UnprocessableEntityException(
-        `Commission entry ${entryId} was reversed; a reversed entry cannot be reconciled.`,
+        refusal(
+          'COMMISSION_ENTRY_WAS_REVERSED',
+          `Commission entry ${entryId} was reversed; a reversed entry cannot be reconciled.`,
+        ),
       );
     }
     if (entry.isManualOverride && entry.overrideApprovedByUserId === null) {
       throw new UnprocessableEntityException(
-        `Commission entry ${entryId} has a pending manual override — approve or resolve it before reconciling.`,
+        refusal(
+          'COMMISSION_OVERRIDE_PENDING_BLOCKS',
+          `Commission entry ${entryId} has a pending manual override — approve or resolve it before reconciling.`,
+        ),
       );
     }
     // The status move is `outstanding -> paid`; assert it against the lifecycle
@@ -457,18 +488,24 @@ export class CommissionLedgerService {
     });
     if (!isZeroMoney(reversedAmount)) {
       throw new UnprocessableEntityException(
-        `Commission entry ${entryId} has a commission reversal from a Process 22 endorsement (${formatMoney(
-          reversedAmount,
-        )}); it cannot be reconciled — resolve the reversal first.`,
+        refusal(
+          'COMMISSION_REVERSAL_BLOCKS_RECONCILE',
+          `Commission entry ${entryId} has a commission reversal from a Process 22 endorsement (${formatMoney(
+            reversedAmount,
+          )}); it cannot be reconciled — resolve the reversal first.`,
+        ),
       );
     }
 
     if (compareMoney(statementAmount, entry.amount) !== 0) {
       const variance = statementAmount.minus(entry.amount);
       throw new UnprocessableEntityException(
-        `Statement amount ${formatMoney(statementAmount)} does not match the recorded commission ${formatMoney(
-          entry.amount,
-        )} (variance ${formatMoney(variance)}); raise a reconciliation exception (Process 39) — a mismatch is never written off here.`,
+        refusal(
+          'COMMISSION_STATEMENT_DOES_NOT_MATCH',
+          `Statement amount ${formatMoney(statementAmount)} does not match the recorded commission ${formatMoney(
+            entry.amount,
+          )} (variance ${formatMoney(variance)}); raise a reconciliation exception (Process 39) — a mismatch is never written off here.`,
+        ),
       );
     }
 

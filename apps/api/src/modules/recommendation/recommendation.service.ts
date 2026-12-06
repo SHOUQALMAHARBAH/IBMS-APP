@@ -49,6 +49,7 @@ import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { LicenseGateService } from '../compliance-risk/license-gate.service';
 import { BranchStampService } from '../../common/branch-stamp.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * OWNER DECISION 178/180 — why a recommendation cannot be sent yet, as CODES.
@@ -297,7 +298,7 @@ export class RecommendationService {
   ): void {
     if (rec.discardedAt !== null) {
       throw new UnprocessableEntityException(
-        discardedRefusal('Recommendation', id),
+        refusal('RECORD_IS_DISCARDED', discardedRefusal('Recommendation', id)),
       );
     }
   }
@@ -551,7 +552,10 @@ export class RecommendationService {
 
     if (opportunity.status !== 'COMPARISON_BUILT') {
       throw new UnprocessableEntityException(
-        `Opportunity ${opportunity.id} is ${opportunity.status}; a recommendation is drafted once the comparison is built (COMPARISON_BUILT).`,
+        refusal(
+          'RECOMMENDATION_NEEDS_A_COMPARISON',
+          `Opportunity ${opportunity.id} is ${opportunity.status}; a recommendation is drafted once the comparison is built (COMPARISON_BUILT).`,
+        ),
       );
     }
 
@@ -560,12 +564,18 @@ export class RecommendationService {
     );
     if (!recommended || recommended.rfq.opportunityId !== opportunity.id) {
       throw new UnprocessableEntityException(
-        `Quotation ${dto.recommendedQuotationId} is not a quote on Opportunity ${opportunity.id}.`,
+        refusal(
+          'QUOTATION_NOT_ON_THIS_OPPORTUNITY',
+          `Quotation ${dto.recommendedQuotationId} is not a quote on Opportunity ${opportunity.id}.`,
+        ),
       );
     }
     if (!recommended.isCurrentVersion) {
       throw new UnprocessableEntityException(
-        `Quotation ${dto.recommendedQuotationId} is a superseded version — recommend the current version of its chain.`,
+        refusal(
+          'QUOTATION_IS_A_SUPERSEDED_VERSION',
+          `Quotation ${dto.recommendedQuotationId} is a superseded version — recommend the current version of its chain.`,
+        ),
       );
     }
 
@@ -676,7 +686,10 @@ export class RecommendationService {
 
     if (!gates.approvalRequired) {
       throw new UnprocessableEntityException(
-        `Recommendation ${id} is below the Opportunity's target premium threshold — it needs no senior-officer approval.`,
+        refusal(
+          'RECOMMENDATION_BELOW_THRESHOLD',
+          `Recommendation ${id} is below the Opportunity's target premium threshold — it needs no senior-officer approval.`,
+        ),
       );
     }
     if (rec.approvedAt !== null) {
@@ -730,7 +743,10 @@ export class RecommendationService {
 
     if (!gates.conflictOfInterestFlagged) {
       throw new UnprocessableEntityException(
-        `Recommendation ${id} was not flagged for a conflict of interest — no disclosure is required.`,
+        refusal(
+          'RECOMMENDATION_NOT_FLAGGED_FOR_CONFLICT',
+          `Recommendation ${id} was not flagged for a conflict of interest — no disclosure is required.`,
+        ),
       );
     }
     if (rec.conflictOfInterestDisclosure !== null) {
@@ -765,7 +781,10 @@ export class RecommendationService {
     if (dto.competingQuotationId) {
       if (dto.competingQuotationId === rec.recommendedQuotationId) {
         throw new UnprocessableEntityException(
-          'competingQuotationId cannot be the recommended quotation.',
+          refusal(
+            'COMPETING_QUOTE_IS_THE_RECOMMENDED_ONE',
+            'competingQuotationId cannot be the recommended quotation.',
+          ),
         );
       }
       const competing = await this.quotations.findById(
@@ -777,7 +796,10 @@ export class RecommendationService {
         !competing.isCurrentVersion
       ) {
         throw new UnprocessableEntityException(
-          `Quotation ${dto.competingQuotationId} is not a current-version quote on this Opportunity.`,
+          refusal(
+            'QUOTATION_NOT_A_CURRENT_VERSION',
+            `Quotation ${dto.competingQuotationId} is not a current-version quote on this Opportunity.`,
+          ),
         );
       }
       competingQuotationId = competing.id;
@@ -870,7 +892,9 @@ export class RecommendationService {
     const gates = await this.effectiveGates(rec);
     const blocked = this.computeBlocked(rec, gates);
     if (blocked.length > 0) {
-      throw new UnprocessableEntityException(blocked.join(' '));
+      throw new UnprocessableEntityException(
+        refusal('DISCARD_RECORD_IS_COMMITTED', blocked.join(' ')),
+      );
     }
 
     const updated = await this.recommendations.recordSent(
@@ -916,7 +940,10 @@ export class RecommendationService {
     );
     if (scopes.length !== 1) {
       throw new UnprocessableEntityException(
-        'Provide exactly one of opportunityId or customerId.',
+        refusal(
+          'DECISION_FILTER_OPPORTUNITY_OR_CUSTOMER',
+          'Provide exactly one of opportunityId or customerId.',
+        ),
       );
     }
 
@@ -973,7 +1000,9 @@ export class RecommendationService {
     );
     const view = await this.toView(recommendation);
     if (view.blockedFromSend.length > 0) {
-      throw new UnprocessableEntityException(view.blockedFromSend.join(' '));
+      throw new UnprocessableEntityException(
+        refusal('DISCARD_RECORD_IS_COMMITTED', view.blockedFromSend.join(' ')),
+      );
     }
     // The raw `recommendation` (real Prisma.Decimal fields on
     // `recommendedQuotation`) is also returned, alongside the already-

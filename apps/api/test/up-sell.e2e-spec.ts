@@ -209,9 +209,17 @@ describe('Up-Selling (e2e) — backlog Part C #9', () => {
       .post(`/needs-assessments/${naId}/review`)
       .set(bearer(managerToken))
       .expect(201);
+    /* 🔴 A SECOND MANAGER APPROVES — owner decision 193 ruling 1. This read `managerToken`, the
+     * same person who reviewed one call above, and the eighteenth maker/checker pair refuses it
+     * with a 403. ⛔ Nothing else in this file is about who approved. */
+    const approver = await makeUser(
+      app,
+      'us-approver',
+      'BRANCH_DEPARTMENT_MANAGER',
+    );
     await request(app.getHttpServer())
       .post(`/needs-assessments/${naId}/approve`)
-      .set(bearer(managerToken))
+      .set(bearer(approver.accessToken))
       .expect(201);
     await request(app.getHttpServer())
       .post('/insurance-programs')

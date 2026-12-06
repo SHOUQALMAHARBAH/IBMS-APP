@@ -8,6 +8,7 @@ import {
 import { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
 import { pageWindow, type Paginated } from '../../common/pagination';
 import type { ListInsurerDirectoryQueryDto } from './dto/insurer-directory.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * The cross-office insurer directory — a read-only lead list.
@@ -114,7 +115,10 @@ export class InsurerDirectoryService {
     const line = await this.lines.findStandardByCode(code);
     if (!line) {
       throw new UnprocessableEntityException(
-        `Unknown insurance line code "${code}". The directory filters on the platform catalogue — GET /insurance-lines lists every code. Refusing rather than returning an empty page, which would read as "no company writes this".`,
+        refusal(
+          'DIRECTORY_LINE_CODE_UNKNOWN',
+          `Unknown insurance line code "${code}". The directory filters on the platform catalogue — GET /insurance-lines lists every code. Refusing rather than returning an empty page, which would read as "no company writes this".`,
+        ),
       );
     }
     return { code: line.code, nameEn: line.nameEn, nameAr: line.nameAr };

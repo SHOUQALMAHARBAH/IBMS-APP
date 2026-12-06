@@ -49,6 +49,7 @@ import type { SearchCustomersDto } from './dto/search-customers.dto';
 import type { CreateUboDto } from './dto/create-ubo.dto';
 import type { CreateCustomerDocumentDto } from './dto/create-customer-document.dto';
 import type { RevealFieldDto } from './dto/reveal-field.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /** Part 10.2 — revealing a national ID is a separate decision from being able to
  *  open the customer's file, and only this field is behind it. See
@@ -731,7 +732,10 @@ export class CustomerService {
       !actor.permissions.has(CUSTOMER_NATIONAL_ID_REVEAL)
     ) {
       throw new ForbiddenException(
-        'Revealing a national ID requires the customer.national-id.reveal permission.',
+        refusal(
+          'NATIONAL_ID_REVEAL_NEEDS_PERMISSION',
+          'Revealing a national ID requires the customer.national-id.reveal permission.',
+        ),
       );
     }
     const customer = await this.findOwnedOrVisible(id, actor);
@@ -825,7 +829,10 @@ export class CustomerService {
       customer.customerType !== 'CORPORATE'
     ) {
       throw new UnprocessableEntityException(
-        `Customer ${customerId}: registeredAddress applies to a CORPORATE customer (this one is ${customer.customerType}). An individual's address is not a field this record has.`,
+        refusal(
+          'CUSTOMER_ADDRESS_IS_CORPORATE_ONLY',
+          `Customer ${customerId}: registeredAddress applies to a CORPORATE customer (this one is ${customer.customerType}). An individual's address is not a field this record has.`,
+        ),
       );
     }
 
@@ -834,7 +841,10 @@ export class CustomerService {
     ).filter((field) => dto[field] !== undefined);
     if (changed.length === 0) {
       throw new UnprocessableEntityException(
-        `Customer ${customerId}: nothing to correct — send at least one of contactPhone, contactEmail or registeredAddress.`,
+        refusal(
+          'CUSTOMER_CONTACT_NOTHING_TO_CORRECT',
+          `Customer ${customerId}: nothing to correct — send at least one of contactPhone, contactEmail or registeredAddress.`,
+        ),
       );
     }
 
@@ -1004,7 +1014,10 @@ export class CustomerService {
     // UBO records carry. Accepting them on a corporate customer would write two columns nothing screens.
     if (customer.customerType !== 'INDIVIDUAL') {
       throw new UnprocessableEntityException(
-        `Customer ${customerId}: dateOfBirth and nationality apply to an INDIVIDUAL customer (this one is ${customer.customerType}). A company's own identity discriminators are its beneficial owners' — correct those on the UBO record.`,
+        refusal(
+          'CUSTOMER_IDENTIFIERS_ARE_INDIVIDUAL_ONLY',
+          `Customer ${customerId}: dateOfBirth and nationality apply to an INDIVIDUAL customer (this one is ${customer.customerType}). A company's own identity discriminators are its beneficial owners' — correct those on the UBO record.`,
+        ),
       );
     }
 
@@ -1028,7 +1041,10 @@ export class CustomerService {
     );
     if (sent.length === 0) {
       throw new UnprocessableEntityException(
-        `Customer ${customerId}: nothing to correct — send dateOfBirth, nationality, or both.`,
+        refusal(
+          'CUSTOMER_IDENTIFIERS_NOTHING_TO_CORRECT',
+          `Customer ${customerId}: nothing to correct — send dateOfBirth, nationality, or both.`,
+        ),
       );
     }
     const changed = sent.filter((field) =>
@@ -1038,7 +1054,10 @@ export class CustomerService {
     );
     if (changed.length === 0) {
       throw new UnprocessableEntityException(
-        `Customer ${customerId}: every value sent is already the value on record (${sent.join(', ')}), so there is nothing to correct and nothing to re-screen.`,
+        refusal(
+          'CUSTOMER_CORRECTION_CHANGES_NOTHING',
+          `Customer ${customerId}: every value sent is already the value on record (${sent.join(', ')}), so there is nothing to correct and nothing to re-screen.`,
+        ),
       );
     }
 
@@ -1167,7 +1186,10 @@ export class CustomerService {
     const customer = await this.findOwnedOrVisible(customerId, actor);
     if (customer.customerType !== 'CORPORATE') {
       throw new UnprocessableEntityException(
-        `Customer ${customerId}: UBOs only apply to a CORPORATE customer (this one is ${customer.customerType})`,
+        refusal(
+          'CUSTOMER_UBO_IS_CORPORATE_ONLY',
+          `Customer ${customerId}: UBOs only apply to a CORPORATE customer (this one is ${customer.customerType})`,
+        ),
       );
     }
 

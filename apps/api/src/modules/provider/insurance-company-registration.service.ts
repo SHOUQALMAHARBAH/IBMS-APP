@@ -13,6 +13,7 @@ import { AuditService } from '../audit/audit.service';
 import { bestDirectoryMatch } from './insurance-company-directory-match.config';
 import { EncryptionService } from '../security/encryption.service';
 import type { RegisterInsuranceCompanyDto } from './dto/register-insurance-company.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 import {
   INSURANCE_COMPANY_ADMINISTRATOR_GRANTS,
   INSURANCE_COMPANY_ADMINISTRATOR_ROLE_NAME,
@@ -91,12 +92,18 @@ export class InsuranceCompanyRegistrationService {
      */
     if (dto.integrationMethod === 'API' && dto.apiEndpoint === undefined) {
       throw new UnprocessableEntityException(
-        'An API integration needs its endpoint. Enter the endpoint, or choose a different integration method.',
+        refusal(
+          'API_INTEGRATION_NEEDS_AN_ENDPOINT',
+          'An API integration needs its endpoint. Enter the endpoint, or choose a different integration method.',
+        ),
       );
     }
     if (dto.integrationMethod !== 'API' && dto.apiEndpoint !== undefined) {
       throw new UnprocessableEntityException(
-        `An API endpoint was given with a ${dto.integrationMethod} integration, which does not use one. Clear the endpoint, or choose API.`,
+        refusal(
+          'ENDPOINT_GIVEN_WITH_NO_API',
+          `An API endpoint was given with a ${dto.integrationMethod} integration, which does not use one. Clear the endpoint, or choose API.`,
+        ),
       );
     }
 
@@ -139,7 +146,10 @@ export class InsuranceCompanyRegistrationService {
           const found = new Set(lines.map((l) => l.id));
           const missing = dto.licensedLineIds.filter((id) => !found.has(id));
           throw new UnprocessableEntityException(
-            `${missing.length} of the licensed lines do not exist in the standard catalogue: ${missing.join(', ')}. A company's licensed lines are chosen from the 32 standard lines.`,
+            refusal(
+              'COMPANY_LINES_NOT_IN_CATALOGUE',
+              `${missing.length} of the licensed lines do not exist in the standard catalogue: ${missing.join(', ')}. A company's licensed lines are chosen from the 32 standard lines.`,
+            ),
           );
         }
 
@@ -492,7 +502,10 @@ export class InsuranceCompanyRegistrationService {
         (c) => !found.has(c),
       );
       throw new UnprocessableEntityException(
-        `the insurance company administrator's grant set names ${missing.length} permission(s) the catalogue does not contain: ${missing.join(', ')}. The company is NOT registered.`,
+        refusal(
+          'COMPANY_ADMIN_GRANTS_UNKNOWN',
+          `the insurance company administrator's grant set names ${missing.length} permission(s) the catalogue does not contain: ${missing.join(', ')}. The company is NOT registered.`,
+        ),
       );
     }
 
@@ -527,7 +540,10 @@ export class InsuranceCompanyRegistrationService {
     });
     if (org?.type !== 'PROVIDER') {
       throw new ForbiddenException(
-        'registering an organization on this platform is reserved to the platform operator. This capability is not something an office can be granted: it creates a separate tenant, which is an effect no brokerage office may have on another.',
+        refusal(
+          'REGISTERING_AN_ORGANIZATION_IS_THE_OPERATORS',
+          'registering an organization on this platform is reserved to the platform operator. This capability is not something an office can be granted: it creates a separate tenant, which is an effect no brokerage office may have on another.',
+        ),
       );
     }
   }

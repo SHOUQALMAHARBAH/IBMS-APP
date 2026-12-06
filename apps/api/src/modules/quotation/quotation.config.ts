@@ -1,5 +1,6 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
+import { refusal } from '../../common/domain-refusal-codes';
 import {
   compareMoney,
   formatMoney,
@@ -95,7 +96,9 @@ function requireNonNegativeMoney(
 ): Prisma.Decimal {
   const amount = quantizeMoney(value);
   if (compareMoney(amount, 0) < 0) {
-    throw new UnprocessableEntityException(`${field} cannot be negative`);
+    throw new UnprocessableEntityException(
+      refusal('QUOTATION_FIGURE_NEGATIVE', `${field} cannot be negative`),
+    );
   }
   return amount;
 }
@@ -125,14 +128,20 @@ export function normalizeQuotationTerms(
   const premium = requireNonNegativeMoney(input.premium, 'premium');
   if (compareMoney(premium, 0) === 0) {
     throw new UnprocessableEntityException(
-      'premium must be greater than zero — a quotation with no premium is not a quote',
+      refusal(
+        'QUOTATION_PREMIUM_NOT_POSITIVE',
+        'premium must be greater than zero — a quotation with no premium is not a quote',
+      ),
     );
   }
 
   const currency = (input.currency ?? MONEY_CURRENCY).toUpperCase();
   if (!CURRENCY_CODE.test(currency)) {
     throw new UnprocessableEntityException(
-      'currency must be a 3-letter code, e.g. "JOD"',
+      refusal(
+        'CURRENCY_MUST_BE_THREE_LETTERS',
+        'currency must be a 3-letter code, e.g. "JOD"',
+      ),
     );
   }
   // THE DOOR. Added 2026-11-06 (module 0-c batch 6): this accepted any well-formed 3-letter code
@@ -148,7 +157,10 @@ export function normalizeQuotationTerms(
   // stored figure.
   if (currency !== MONEY_CURRENCY) {
     throw new UnprocessableEntityException(
-      `currency must be ${MONEY_CURRENCY} — this system holds and totals money in ${MONEY_CURRENCY} fils only, and has no exchange-rate mechanism, so a quotation in ${currency} could not be summed into any premium figure without being silently wrong`,
+      refusal(
+        'CURRENCY_MUST_BE_THE_ONE_SUPPORTED',
+        `currency must be ${MONEY_CURRENCY} — this system holds and totals money in ${MONEY_CURRENCY} fils only, and has no exchange-rate mechanism, so a quotation in ${currency} could not be summed into any premium figure without being silently wrong`,
+      ),
     );
   }
 
@@ -160,7 +172,11 @@ export function normalizeQuotationTerms(
       input.biPeriodMonths > MAX_BI_PERIOD_MONTHS
     ) {
       throw new UnprocessableEntityException(
-        `biPeriodMonths must be a whole number of months between ${MIN_BI_PERIOD_MONTHS} and ${MAX_BI_PERIOD_MONTHS}`,
+        refusal(
+          'QUOTATION_BI_PERIOD_OUT_OF_RANGE',
+          `biPeriodMonths must be a whole number of months between ${MIN_BI_PERIOD_MONTHS} and ${MAX_BI_PERIOD_MONTHS}`,
+          { الأدنى: MIN_BI_PERIOD_MONTHS, الأعلى: MAX_BI_PERIOD_MONTHS },
+        ),
       );
     }
     biPeriodMonths = input.biPeriodMonths;
@@ -180,7 +196,11 @@ export function normalizeQuotationTerms(
       compareMoney(rate, MAX_COMMISSION_RATE_PERCENT) > 0
     ) {
       throw new UnprocessableEntityException(
-        `commissionRatePercent must be between 0 and ${MAX_COMMISSION_RATE_PERCENT}`,
+        refusal(
+          'QUOTATION_COMMISSION_RATE_OUT_OF_RANGE',
+          `commissionRatePercent must be between 0 and ${MAX_COMMISSION_RATE_PERCENT}`,
+          { الأعلى: MAX_COMMISSION_RATE_PERCENT },
+        ),
       );
     }
     commissionRatePercent = rate;

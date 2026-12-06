@@ -41,6 +41,16 @@ const PAPER = join(REPO, 'docs', 'decision-163-msg-53-five-answers.md');
 interface Row {
   checkerPermission: string;
   checkerField: string;
+  /*
+   * 🔴 ADDED 2026-12-06, OWNER DECISION 193 RULING 1 — AND IT IS WHY THE QUALIFIER MOVED.
+   *
+   * The qualifier keyed on `checkerField` under the reasoning that it was the pair's identity.
+   * Ruling 1's reviewer/approver pair carries `approvedByUserId` — the SAME field as the
+   * capturer/approver pair — so three rows shared one permission and two of them shared the
+   * field as well. The CONSTRAINT is the identity: one per pair, one escape column per
+   * constraint.
+   */
+  constraint: string;
 }
 
 /**
@@ -60,20 +70,39 @@ function registeredRows(): Row[] {
     .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
 
   const rows: Row[] = [];
+  /*
+   * ⚠️ `\s*` AFTER EVERY COLON, AND CI ROUND TWO OF MESSAGE 68 IS WHY. These three read a
+   * literal SPACE until 6 December 2026. `dbCheckConstraint`'s new value —
+   * `NeedsAssessment_reviewer_approver_maker_checker_distinct`, the longest in the registry —
+   * pushed the line past prettier's print width, so prettier broke it AFTER the colon and the
+   * regex matched nothing. The parse failure was loud (the assertion below demands the field)
+   * rather than silently reading a neighbouring value, which is the only reason it cost one CI
+   * round; the other two are one long value away from the same break.
+   */
   // One entry per `entityType:` line; the two fields are read from the same entry's span, so a
   // pair missing either is a parse failure rather than a silently dropped row.
   const entries = body.split(/^\s{4}entityType: '/m).slice(1);
   for (const entry of entries) {
-    const perm = /checkerPermission: '([^']*)'/.exec(entry);
-    const field = /checkerField: '([^']*)'/.exec(entry);
+    const perm = /checkerPermission:\s*'([^']*)'/.exec(entry);
+    const field = /checkerField:\s*'([^']*)'/.exec(entry);
+    const constraint = /dbCheckConstraint:\s*'([^']*)'/.exec(entry);
     expect(
       field,
       `a registry entry has no checkerField: ${entry.slice(0, 60)}`,
+    ).not.toBeNull();
+    // ⚠️ AND THE CONSTRAINT IS REQUIRED HERE, where `makerPermission` is not: the qualifier is
+    // keyed on it now, so a pair that reached this table with a null one would be unqualifiable
+    // and would collide silently. `AccessRecertificationItem` has a null MAKER and a real
+    // constraint, which is the distinction this assertion keeps.
+    expect(
+      constraint,
+      `a registry entry has no dbCheckConstraint: ${entry.slice(0, 60)}`,
     ).not.toBeNull();
     rows.push({
       // `makerPermission` may be null; the CHECKER half never is on a shipped pair.
       checkerPermission: perm ? perm[1] : '',
       checkerField: field![1],
+      constraint: constraint![1],
     });
   }
   return rows;
@@ -99,10 +128,27 @@ describe('decision 163 ruling 4 — the dual-control table', () => {
     const na = rows.filter(
       (r) => r.checkerPermission === 'needs-assessment.approve',
     );
+    /*
+     * 🔴 THREE NOW, NOT TWO — OWNER DECISION 193 RULING 1. And the sorted CHECKER FIELDS are no
+     * longer a distinguishing list: two of the three are `approvedByUserId`, which is exactly the
+     * collision that moved the qualifier onto the constraint. ⟶ So this asserts the CONSTRAINTS,
+     * which are three and distinct, and the field multiset BESIDE them — because «two rows end at
+     * the same field» is the fact a reader of this test needs, and the old assertion could not
+     * have expressed it.
+     */
     expect(
-      na.map((r) => r.checkerField).sort(),
-      'the two needs-assessment pairs are what this ruling is about',
-    ).toEqual(['approvedByUserId', 'reviewedByUserId']);
+      na.map((r) => r.constraint).sort(),
+      'the three needs-assessment pairs are what this ruling is about',
+    ).toEqual([
+      'NeedsAssessment_approver_maker_checker_distinct',
+      'NeedsAssessment_reviewer_approver_maker_checker_distinct',
+      'NeedsAssessment_reviewer_maker_checker_distinct',
+    ]);
+    expect(na.map((r) => r.checkerField).sort()).toEqual([
+      'approvedByUserId',
+      'approvedByUserId',
+      'reviewedByUserId',
+    ]);
   });
 
   it('shows no two rows under the same name, in either language', () => {
@@ -118,8 +164,9 @@ describe('decision 163 ruling 4 — the dual-control table', () => {
         repeated,
         `two rows of the dual-control table read alike in ${language}. ` +
           'Decision 163 ruling 4 qualifies a colliding row with a word ALREADY on the screen ' +
-          'that owns the act — add it to CHECKER_FIELD_QUALIFIER keyed on the checker FIELD. ' +
-          'An Arabic word that does not already ship is the owner’s to give: ask, do not compose.',
+          'that owns the act — add it to PAIR_QUALIFIER keyed on the dbCheckConstraint. ' +
+          'An Arabic word that does not already ship is the owner’s to give: ask, do not compose ' +
+          '(she gave «(اعتمد مراجعته)» for the third needs-assessment row on 2026-12-06).',
       ).toEqual([]);
     }
   });

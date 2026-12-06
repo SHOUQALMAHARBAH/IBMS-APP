@@ -315,7 +315,10 @@ export class LeadService {
     // this particular move; it calls WorkflowTransitionService directly.
     if (toStatus === 'CONVERTED_TO_PROSPECT') {
       throw new UnprocessableEntityException(
-        'Convert a Lead to a Prospect via POST /prospects (captures the qualification profile), not this generic transition endpoint.',
+        refusal(
+          'LEAD_QUALIFICATION_HAS_ITS_OWN_FORM',
+          'Convert a Lead to a Prospect via POST /prospects (captures the qualification profile), not this generic transition endpoint.',
+        ),
       );
     }
 

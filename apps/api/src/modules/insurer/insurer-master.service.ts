@@ -15,6 +15,7 @@ import {
   type InsurerMasterView,
 } from './insurer-master.config';
 import type { MapInsurerFormDto } from './dto/map-insurer-form.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * Part I §5 (multi-tenancy Phase 3 step 10) — the global insurer registry.
@@ -105,13 +106,19 @@ export class InsurerMasterService {
     const duplicates = duplicateFieldKeys(dto.fields);
     if (duplicates.length > 0) {
       throw new UnprocessableEntityException(
-        `Duplicate field keys in this mapping: ${duplicates.join(', ')}`,
+        refusal(
+          'FORM_MAPPING_DUPLICATE_KEYS',
+          `Duplicate field keys in this mapping: ${duplicates.join(', ')}`,
+        ),
       );
     }
     const missingOptions = enumFieldsMissingOptions(dto.fields);
     if (missingOptions.length > 0) {
       throw new UnprocessableEntityException(
-        `ENUM fields need at least one option: ${missingOptions.join(', ')}`,
+        refusal(
+          'FORM_MAPPING_ENUM_NEEDS_OPTIONS',
+          `ENUM fields need at least one option: ${missingOptions.join(', ')}`,
+        ),
       );
     }
 
@@ -180,11 +187,17 @@ export class InsurerMasterService {
     const office = await this.lines.findOfficeLineById(insuranceLineId);
     if (office !== null) {
       throw new UnprocessableEntityException(
-        `Insurance line "${office.nameEn}" is your office's own addition, and an insurer form mapping is read by every office on the platform — so it can only be mapped to a line from the shared catalogue. Pick one from GET /insurance-lines, or ask for this type to be added to the standard list.`,
+        refusal(
+          'MASTER_FORM_NEEDS_A_SHARED_LINE',
+          `Insurance line "${office.nameEn}" is your office's own addition, and an insurer form mapping is read by every office on the platform — so it can only be mapped to a line from the shared catalogue. Pick one from GET /insurance-lines, or ask for this type to be added to the standard list.`,
+        ),
       );
     }
     throw new UnprocessableEntityException(
-      `Insurance line id does not exist: ${insuranceLineId}. Pick one from GET /insurance-lines.`,
+      refusal(
+        'INSURANCE_LINE_ID_DOES_NOT_EXIST',
+        `Insurance line id does not exist: ${insuranceLineId}. Pick one from GET /insurance-lines.`,
+      ),
     );
   }
 }

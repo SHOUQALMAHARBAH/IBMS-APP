@@ -139,11 +139,11 @@ export const SLA_ENTITY_LABEL = {
  *
  * `hasOwnProperty` rather than `in`, so a member named `toString` cannot read as worded.
  */
-export function makerCheckerEntityLabel(
-  type: string,
-): TranslationKey | null {
+export function makerCheckerEntityLabel(type: string): TranslationKey | null {
   return Object.prototype.hasOwnProperty.call(MAKER_CHECKER_ENTITY_LABEL, type)
-    ? MAKER_CHECKER_ENTITY_LABEL[type as keyof typeof MAKER_CHECKER_ENTITY_LABEL]
+    ? MAKER_CHECKER_ENTITY_LABEL[
+        type as keyof typeof MAKER_CHECKER_ENTITY_LABEL
+      ]
     : null;
 }
 
@@ -215,6 +215,11 @@ export const MAKER_CHECKER_PAIR_LABEL = {
     'icPairNeedsAssessmentReview',
   'NeedsAssessment::createdByUserId / approvedByUserId':
     'icPairNeedsAssessmentApproval',
+  // OWNER DECISION 193 RULING 1 — the third pair on this table: the manager who recorded the
+  // review and the one who approved it. ⛔ Its own word, not a share with either row above: the
+  // register exists so an inspector reads WHICH two halves one person did.
+  'NeedsAssessment::reviewedByUserId / approvedByUserId':
+    'icPairNeedsAssessmentReviewApproval',
   'Complaint::resolvedByUserId / closureApprovedByUserId': 'icPairComplaint',
   'DataSubjectRequest::processedByUserId / closedByUserId':
     'icPairDataSubjectRequest',

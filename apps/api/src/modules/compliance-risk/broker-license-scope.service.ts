@@ -30,6 +30,7 @@ import {
 import { formatMoney } from '../../common/money.util';
 import type { AddScopeBranchDto } from './dto/add-scope-branch.dto';
 import { LegalValueService } from './legal-value.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 function isUniqueViolation(err: unknown): boolean {
   return (
@@ -129,8 +130,11 @@ export class BrokerLicenseScopeService {
     );
     if (named.length !== 1) {
       throw new BadRequestException(
-        'Name exactly one of insuranceLineId (a standard catalogue line) or officeInsuranceLineId' +
-          " (this office's own line) — not both, not neither.",
+        refusal(
+          'BROKER_SCOPE_NAME_EXACTLY_ONE_LINE',
+          'Name exactly one of insuranceLineId (a standard catalogue line) or officeInsuranceLineId' +
+            " (this office's own line) — not both, not neither.",
+        ),
       );
     }
 
@@ -156,10 +160,13 @@ export class BrokerLicenseScopeService {
       breachesNaturalPersonOneTypeRule(brokerKind, [...existing, { category }])
     ) {
       throw new UnprocessableEntityException(
-        'This office is registered as a sole establishment (natural person), which may be licensed' +
-          ' for ONE insurance type only — CBJ Instructions No. 9 of 2026, art. 3/a. It already holds' +
-          ` branches in ${typesInScope(existing).join(', ')}, so a ${category} branch cannot be added.` +
-          ' A corporate broker may hold both types.',
+        refusal(
+          'BROKER_NATURAL_PERSON_ONE_TYPE',
+          'This office is registered as a sole establishment (natural person), which may be licensed' +
+            ' for ONE insurance type only — CBJ Instructions No. 9 of 2026, art. 3/a. It already holds' +
+            ` branches in ${typesInScope(existing).join(', ')}, so a ${category} branch cannot be added.` +
+            ' A corporate broker may hold both types.',
+        ),
       );
     }
 
@@ -200,11 +207,14 @@ export class BrokerLicenseScopeService {
       !staffing.meetsRequirement
     ) {
       throw new UnprocessableEntityException(
-        `Adding a ${category} branch would make this office licensed for BOTH insurance types, ` +
-          'which requires at least 2 CBJ-approved people. This office currently records ' +
-          `${staffing.currentApprovedStaff}. Record the CBJ approval on each approved person first ` +
-          '— their employee record carries the status, the CBJ approval date and the approved ' +
-          'branches.',
+        refusal(
+          'BROKER_BOTH_TYPES_NEED_TWO_APPROVED',
+          `Adding a ${category} branch would make this office licensed for BOTH insurance types, ` +
+            'which requires at least 2 CBJ-approved people. This office currently records ' +
+            `${staffing.currentApprovedStaff}. Record the CBJ approval on each approved person first ` +
+            '— their employee record carries the status, the CBJ approval date and the approved ' +
+            'branches.',
+        ),
       );
     }
 

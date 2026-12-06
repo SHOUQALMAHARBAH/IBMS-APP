@@ -584,10 +584,15 @@ describe('User admin / provisioning (e2e)', () => {
         })
         .expect(422)
         .expect((res) => {
-          // The UNKNOWN case: no `refusal(...)` code, because this sentence predates the coded
-          // census and says what to do already. Asserted ABSENT so it cannot be confused with the
-          // missing-field case below.
-          expect((res.body as { code?: string }).code).toBeUndefined();
+          /*
+           * ⚠️ CORRECTED 2026-12-06 (message 68 §2). This asserted the code was **undefined**,
+           * with a comment saying the sentence «predates the coded census and says what to do
+           * already» — true when written, and §2 then gave every 4xx a service raises with a
+           * reason a code, this one included. ⟶ The test is STRONGER for it: its subject is that
+           * the two 422s are each distinguishable, and two codes distinguish them better than one
+           * code and one absence ever did.
+           */
+          expect((res.body as { code?: string }).code).toBe('UNKNOWN_BRANCH');
         });
 
       const missing = await request(app.getHttpServer())

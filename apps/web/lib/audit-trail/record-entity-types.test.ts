@@ -82,12 +82,14 @@ describe('owner decision 53: every record type on both screens has a word', () =
         '(the screen heading for that entity is the first place to look — decision 41 points at ' +
         'fifteen of them), add it to MAKER_CHECKER_ENTITY_LABEL, and if it is BROADER than the ' +
         'member then ship it and say so in a comment rather than narrowing it, because narrowing ' +
-        'means writing Arabic and that is the owner\'s.',
+        "means writing Arabic and that is the owner's.",
     ).toEqual([]);
     // And the other direction: a map entry for a pair that no longer exists is a stale row, which
     // would quietly stop being checked.
     expect(
-      Object.keys(MAKER_CHECKER_ENTITY_LABEL).filter((k) => !members.includes(k)),
+      Object.keys(MAKER_CHECKER_ENTITY_LABEL).filter(
+        (k) => !members.includes(k),
+      ),
       'MAKER_CHECKER_ENTITY_LABEL names an entity type the registry no longer has — remove the ' +
         'row rather than leaving it, or the map stops describing the set it claims to cover.',
     ).toEqual([]);
@@ -133,8 +135,8 @@ describe('owner decision 53: every record type on both screens has a word', () =
       expect(
         missing,
         `These keys are missing from the ${lang} dictionary. Fifteen of the sixteen ` +
-          'entries POINT AT another screen\'s heading rather than owning their own string, which ' +
-          'is decision 41\'s mechanism — so deleting that heading breaks a record label here. ' +
+          "entries POINT AT another screen's heading rather than owning their own string, which " +
+          "is decision 41's mechanism — so deleting that heading breaks a record label here. " +
           'Either restore the key or re-point the map row at a string that still exists.',
       ).toEqual([]);
     }
@@ -166,13 +168,13 @@ describe('owner decision 53: every record type on both screens has a word', () =
 /**
  * 🔴 CLOSURE B ITEM 17 (decision 191) — THE PAIR LABEL, WHICH IS A DIFFERENT SET FROM THE ENTITY.
  *
- * The entity map above is total over SIXTEEN entity types. The pair map is total over SEVENTEEN
- * PAIRS, and the difference is `NeedsAssessment`, which carries two. So a spec written over entity
- * types cannot see a missing pair word — which is exactly how `pairLabel` went on rendering a
+ * The entity map above is total over SIXTEEN entity types. The pair map is total over EIGHTEEN
+ * PAIRS, and the difference is `NeedsAssessment`, which carries THREE since owner decision 193
+ * ruling 1. So a spec written over entity types cannot see a missing pair word — which is exactly how `pairLabel` went on rendering a
  * database column pair while the screen beside it had a word for everything else.
  *
  * ⚠️ THE KEY IS PARSED AS A (entityType, pairLabel) COUPLE, from the api, for the same reason the
- * entity list is: a hand-written list of seventeen couples here would be the second home, and the
+ * entity list is: a hand-written list of eighteen couples here would be the second home, and the
  * copy is the one that drifts.
  */
 describe('closure B item 17: every maker/checker PAIR has a word', () => {
@@ -190,18 +192,18 @@ describe('closure B item 17: every maker/checker PAIR has a word', () => {
     ].map((m) => ({ entityType: m[1], pairLabel: m[2] }));
   }
 
-  it('parses the seventeen pairs — a clean nothing here is a broken parser', () => {
+  it('parses the eighteen pairs — a clean nothing here is a broken parser', () => {
     const pairs = pairsIn();
     expect(
       pairs.length,
       'No (entityType, pairLabel) couple parsed out of maker-checker-pairs.config.ts. That is ' +
-        'this parser breaking, not the pairs going away — there are SEVENTEEN.',
-    ).toBe(17);
+        'this parser breaking, not the pairs going away — there are EIGHTEEN.',
+    ).toBe(18);
     // And the couple really is the identity: two pairs share an entity.
     expect(
       new Set(pairs.map((p) => p.entityType)).size,
-      'Sixteen DISTINCT entity types across seventeen pairs — NeedsAssessment carries two. If ' +
-        'this is 17, the duplicate went away and the key could have been the entity alone.',
+      'Sixteen DISTINCT entity types across eighteen pairs — NeedsAssessment carries THREE. If ' +
+        'this is 18, the duplicates went away and the key could have been the entity alone.',
     ).toBe(16);
   });
 

@@ -12,6 +12,7 @@ import { AuditService } from '../audit/audit.service';
 import { UserRepository } from '../../repositories/user.repository';
 import { canTransitionCase, describeTransition } from './screening-case.config';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * Part B §16 — the workflow around a screening match: who owns it, whether
@@ -53,12 +54,18 @@ export class ScreeningCaseService {
     const assignee = await this.users.findById(assigneeUserId);
     if (!assignee) {
       throw new BadRequestException(
-        `Cannot assign screening case ${id}: user ${assigneeUserId} does not exist.`,
+        refusal(
+          'SCREENING_ASSIGNEE_DOES_NOT_EXIST',
+          `Cannot assign screening case ${id}: user ${assigneeUserId} does not exist.`,
+        ),
       );
     }
     if (!assignee.isActive) {
       throw new UnprocessableEntityException(
-        `Cannot assign screening case ${id}: that user is deactivated.`,
+        refusal(
+          'SCREENING_ASSIGNEE_IS_INACTIVE',
+          `Cannot assign screening case ${id}: that user is deactivated.`,
+        ),
       );
     }
 
@@ -104,7 +111,10 @@ export class ScreeningCaseService {
       current.escalatedToUserId !== actor.id
     ) {
       throw new UnprocessableEntityException(
-        `Screening case ${id} is assigned to another reviewer. Re-assign it before starting work, so the queue reflects who is actually on it.`,
+        refusal(
+          'SCREENING_CASE_IS_SOMEBODY_ELSES',
+          `Screening case ${id} is assigned to another reviewer. Re-assign it before starting work, so the queue reflects who is actually on it.`,
+        ),
       );
     }
 
@@ -139,13 +149,19 @@ export class ScreeningCaseService {
     const target = await this.users.findById(toUserId);
     if (!target || !target.isActive) {
       throw new BadRequestException(
-        `Cannot escalate screening case ${id}: the named user does not exist or is deactivated.`,
+        refusal(
+          'SCREENING_ESCALATION_TARGET_UNUSABLE',
+          `Cannot escalate screening case ${id}: the named user does not exist or is deactivated.`,
+        ),
       );
     }
     if (toUserId === actor.id) {
       // Escalating to yourself records a handover that did not happen.
       throw new UnprocessableEntityException(
-        `Cannot escalate screening case ${id} to yourself.`,
+        refusal(
+          'SCREENING_CANNOT_ESCALATE_TO_YOURSELF',
+          `Cannot escalate screening case ${id} to yourself.`,
+        ),
       );
     }
 
@@ -264,7 +280,10 @@ export class ScreeningCaseService {
   ): void {
     if (!canTransitionCase(from, to)) {
       throw new UnprocessableEntityException(
-        `Screening case ${id}: ${describeTransition(from, to)}`,
+        refusal(
+          'SCREENING_CASE_TRANSITION_REFUSED',
+          `Screening case ${id}: ${describeTransition(from, to)}`,
+        ),
       );
     }
   }

@@ -31,6 +31,7 @@ import type { CloseIncidentDto } from './dto/close-incident.dto';
 import type { ListIncidentsQueryDto } from './dto/list-incidents-query.dto';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 const INCIDENT_CONTAINMENT_WORKFLOW = 'incident_containment';
 const INCIDENT_SENIOR_MANAGEMENT_WORKFLOW =
@@ -364,7 +365,10 @@ export class IncidentService {
     const incident = await this.load(id);
     if (incident.classification !== 'MATERIAL') {
       throw new UnprocessableEntityException(
-        `Incident ${id} is ${incident.classification} — only a MATERIAL incident needs the Senior Management co-sign.`,
+        refusal(
+          'INCIDENT_COSIGN_ONLY_FOR_MATERIAL',
+          `Incident ${id} is ${incident.classification} — only a MATERIAL incident needs the Senior Management co-sign.`,
+        ),
       );
     }
     if (incident.seniorManagementCoSignUserId) {
@@ -375,7 +379,10 @@ export class IncidentService {
     // the segregation check has nothing to compare against.
     if (!incident.classifiedByDpoUserId) {
       throw new UnprocessableEntityException(
-        `Incident ${id} is classified but has no recorded classifier — co-sign segregation cannot be verified.`,
+        refusal(
+          'INCIDENT_HAS_NO_CLASSIFIER',
+          `Incident ${id} is classified but has no recorded classifier — co-sign segregation cannot be verified.`,
+        ),
       );
     }
     const combinedDutyActId = await this.dutySegregation.resolve({
@@ -409,7 +416,10 @@ export class IncidentService {
     const incident = await this.load(id);
     if (incident.classification !== 'MATERIAL') {
       throw new UnprocessableEntityException(
-        `Incident ${id} is ${incident.classification} — only a MATERIAL incident requires Senior Management notification.`,
+        refusal(
+          'INCIDENT_NOTIFICATION_ONLY_FOR_MATERIAL',
+          `Incident ${id} is ${incident.classification} — only a MATERIAL incident requires Senior Management notification.`,
+        ),
       );
     }
     if (incident.seniorManagementNotifiedAt) {
@@ -456,7 +466,10 @@ export class IncidentService {
       !incident.seniorManagementCoSignUserId
     ) {
       throw new UnprocessableEntityException(
-        `Incident ${id} is classified MATERIAL — the Senior Management co-sign must be recorded before regulators can be notified.`,
+        refusal(
+          'INCIDENT_REGULATOR_NEEDS_COSIGN',
+          `Incident ${id} is classified MATERIAL — the Senior Management co-sign must be recorded before regulators can be notified.`,
+        ),
       );
     }
 
@@ -513,7 +526,10 @@ export class IncidentService {
     const incident = await this.load(id);
     if (incident.classification === 'NOT_YET_CLASSIFIED') {
       throw new UnprocessableEntityException(
-        `Incident ${id} has not been classified yet — classify it before notifying affected data subjects.`,
+        refusal(
+          'INCIDENT_NEEDS_CLASSIFICATION',
+          `Incident ${id} has not been classified yet — classify it before notifying affected data subjects.`,
+        ),
       );
     }
     if (
@@ -521,7 +537,10 @@ export class IncidentService {
       !incident.seniorManagementCoSignUserId
     ) {
       throw new UnprocessableEntityException(
-        `Incident ${id} is classified MATERIAL — the Senior Management co-sign must be recorded before affected data subjects can be notified.`,
+        refusal(
+          'INCIDENT_SUBJECTS_NEED_COSIGN',
+          `Incident ${id} is classified MATERIAL — the Senior Management co-sign must be recorded before affected data subjects can be notified.`,
+        ),
       );
     }
     if (incident.affectedDataSubjectsNotifiedAt) {

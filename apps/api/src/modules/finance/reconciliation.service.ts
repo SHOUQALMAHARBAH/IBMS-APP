@@ -36,6 +36,7 @@ import {
 import type { DetectReconciliationDto } from './dto/detect-reconciliation.dto';
 import type { ResolveReconciliationDto } from './dto/resolve-reconciliation.dto';
 import type { ListReconciliationExceptionsQueryDto } from './dto/list-reconciliation-exceptions-query.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 function isUniqueViolation(err: unknown): boolean {
   return (
@@ -113,14 +114,21 @@ export class ReconciliationService {
   ): Promise<DetectReconciliationResult> {
     if (dto.lines.length > RECON_DETECT_MAX_LINES) {
       throw new UnprocessableEntityException(
-        `A statement batch cannot exceed ${RECON_DETECT_MAX_LINES} lines.`,
+        refusal(
+          'STATEMENT_BATCH_TOO_LARGE',
+          `A statement batch cannot exceed ${RECON_DETECT_MAX_LINES} lines.`,
+          { الأعلى: RECON_DETECT_MAX_LINES },
+        ),
       );
     }
     const seen = new Set<string>();
     for (const line of dto.lines) {
       if (seen.has(line.invoiceId)) {
         throw new UnprocessableEntityException(
-          `Duplicate statement line for invoice ${line.invoiceId}.`,
+          refusal(
+            'STATEMENT_DUPLICATE_LINE',
+            `Duplicate statement line for invoice ${line.invoiceId}.`,
+          ),
         );
       }
       seen.add(line.invoiceId);
@@ -316,7 +324,10 @@ export class ReconciliationService {
     if (ex.status === 'investigating') return deriveReconExceptionView(ex); // claim, idempotent
     if (ex.status === 'resolved') {
       throw new UnprocessableEntityException(
-        `Reconciliation exception ${id} is already resolved.`,
+        refusal(
+          'RECONCILIATION_EXCEPTION_RESOLVED',
+          `Reconciliation exception ${id} is already resolved.`,
+        ),
       );
     }
     this.assertTransition(ex.status, 'investigating');
@@ -447,7 +458,10 @@ export class ReconciliationService {
     }
     if (!resumeInvoiceAs) {
       throw new UnprocessableEntityException(
-        `Invoice ${invoiceId} is ${invoice.status}; resumeInvoiceAs is required (one of ${RECON_INVOICE_RESUME_STATUSES.join(', ')}).`,
+        refusal(
+          'RECONCILIATION_NEEDS_A_RESUME_STATE',
+          `Invoice ${invoiceId} is ${invoice.status}; resumeInvoiceAs is required (one of ${RECON_INVOICE_RESUME_STATUSES.join(', ')}).`,
+        ),
       );
     }
     if (invoice.status === 'EXCEPTION_RAISED') {

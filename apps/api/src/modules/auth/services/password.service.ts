@@ -1,6 +1,7 @@
 import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { validatePasswordPolicy } from '@ibms/db';
+import { refusal } from '../../../common/domain-refusal-codes';
 
 const BCRYPT_ROUNDS = 12;
 
@@ -37,7 +38,9 @@ export class PasswordService {
   assertMeetsPolicy(password: string): void {
     const violations = validatePasswordPolicy(password);
     if (violations.length > 0) {
-      throw new UnprocessableEntityException(violations.join(' '));
+      throw new UnprocessableEntityException(
+        refusal('DISCARD_RECORD_IS_COMMITTED', violations.join(' ')),
+      );
     }
   }
 }

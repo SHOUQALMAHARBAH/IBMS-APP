@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { EncryptionService } from './encryption.service';
 import { AuditService } from '../audit/audit.service';
 import { maskTrailing } from '../../common/masking.util';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /** A reveal justification shorter than this is not a real justification. */
 const MIN_REASON_LENGTH = 10;
@@ -51,7 +52,11 @@ export class SensitiveFieldRevealService {
   async reveal(input: RevealFieldInput): Promise<string> {
     if (!input.reason || input.reason.trim().length < MIN_REASON_LENGTH) {
       throw new BadRequestException(
-        `A drill-down reveal of ${input.field} requires a written justification of at least ${MIN_REASON_LENGTH} characters (Part 10.6)`,
+        refusal(
+          'REVEAL_NEEDS_A_JUSTIFICATION',
+          `A drill-down reveal of ${input.field} requires a written justification of at least ${MIN_REASON_LENGTH} characters (Part 10.6)`,
+          { الأدنى: MIN_REASON_LENGTH },
+        ),
       );
     }
     const plaintext = await this.encryption.decrypt(

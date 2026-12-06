@@ -331,18 +331,43 @@ describe('Needs Assessment (e2e) — backlog Part C #5', () => {
       // answer rather than an empty string or the id.
       expect((reviewed.body as NeedsAssessmentBody).approvedByName).toBeNull();
 
-      const approved = await request(app.getHttpServer())
+      /*
+       * 🔴 THE APPROVER IS A SECOND MANAGER SINCE OWNER DECISION 193 RULING 1.
+       *
+       * This read `.set(bearer(manager.accessToken))` — the SAME manager who reviewed — and
+       * passed for as long as the registry had two needs-assessment pairs. The eighteenth pair
+       * (`NeedsAssessment_reviewer_approver_maker_checker_distinct`) is exactly that act, and
+       * `assertDifferentActors` answers **403**. ⟶ So the one-manager path is asserted as the
+       * REFUSAL it now is, and the flow continues with a second manager — both directions, with
+       * every stamp assertion below unchanged.
+       */
+      await request(app.getHttpServer())
         .post(`/needs-assessments/${id}/approve`)
         .set(bearer(manager.accessToken))
+        .expect(403);
+
+      const approver = await makeUser(
+        app,
+        'na-flow-mgr2',
+        'BRANCH_DEPARTMENT_MANAGER',
+      );
+      const approved = await request(app.getHttpServer())
+        .post(`/needs-assessments/${id}/approve`)
+        .set(bearer(approver.accessToken))
         .expect(201);
       expect((approved.body as NeedsAssessmentBody).status).toBe('APPROVED');
       expect((approved.body as NeedsAssessmentBody).approvedByUserId).toBe(
+        approver.userId,
+      );
+      // ⚠️ AND THE REVIEWER'S STAMP IS STILL THE FIRST MANAGER'S — the two columns hold two
+      // different people now, which is the whole content of the ruling.
+      expect((approved.body as NeedsAssessmentBody).reviewedByUserId).toBe(
         manager.userId,
       );
       const approvedName = (approved.body as NeedsAssessmentBody)
         .approvedByName;
       expect(typeof approvedName).toBe('string');
-      expect(approvedName).not.toBe(manager.userId);
+      expect(approvedName).not.toBe(approver.userId);
 
       // APPROVED is terminal — a further move is rejected.
       await request(app.getHttpServer())

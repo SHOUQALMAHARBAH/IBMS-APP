@@ -3,6 +3,7 @@ import { AuditService } from '../audit/audit.service';
 import { UserRepository } from '../../repositories/user.repository';
 import { RetentionArchiveRepository } from '../../repositories/retention-archive.repository';
 import { resolutionFor } from './retention-resolution.config';
+import { refusal } from '../../common/domain-refusal-codes';
 import {
   ARCHIVE_RETRIEVAL_BASIS_DEFINITIONS,
   type ArchiveRetrievalBasis,
@@ -77,9 +78,12 @@ export class RetentionArchiveService {
     const resolution = resolutionFor(input.recordCategory);
     if (resolution === null) {
       throw new UnprocessableEntityException(
-        `"${input.recordCategory}" has no retention clock in this system, so no record in it can be ` +
-          `in the blocked phase and there is nothing to retrieve. See the retention and disposal ` +
-          `screen for which categories this system can watch and why the others cannot be watched.`,
+        refusal(
+          'CATEGORY_HAS_NO_RETENTION_CLOCK',
+          `"${input.recordCategory}" has no retention clock in this system, so no record in it can be ` +
+            `in the blocked phase and there is nothing to retrieve. See the retention and disposal ` +
+            `screen for which categories this system can watch and why the others cannot be watched.`,
+        ),
       );
     }
 
@@ -89,9 +93,12 @@ export class RetentionArchiveService {
     );
     if (exclusion === null) {
       throw new UnprocessableEntityException(
-        `No record in "${input.recordCategory}" is in the blocked phase right now — either no ` +
-          `retention period is set for it, or an active legal hold covers the whole category, in ` +
-          `which case the records are kept under that hold and not under a retention block.`,
+        refusal(
+          'CATEGORY_HAS_NOTHING_BLOCKED',
+          `No record in "${input.recordCategory}" is in the blocked phase right now — either no ` +
+            `retention period is set for it, or an active legal hold covers the whole category, in ` +
+            `which case the records are kept under that hold and not under a retention block.`,
+        ),
       );
     }
 
@@ -103,10 +110,13 @@ export class RetentionArchiveService {
     const notBlocked = input.recordIds.filter((id) => !blockedIds.includes(id));
     if (notBlocked.length > 0) {
       throw new UnprocessableEntityException(
-        `These records are not in the blocked phase, so retrieving them on a judicial or audit ` +
-          `basis would record a compulsion that did not apply: ${notBlocked.join(', ')}. The ` +
-          `register is append-only and a row cannot be taken back out. Read them through their own ` +
-          `screen instead.`,
+        refusal(
+          'RECORDS_ARE_NOT_BLOCKED',
+          `These records are not in the blocked phase, so retrieving them on a judicial or audit ` +
+            `basis would record a compulsion that did not apply: ${notBlocked.join(', ')}. The ` +
+            `register is append-only and a row cannot be taken back out. Read them through their own ` +
+            `screen instead.`,
+        ),
       );
     }
 

@@ -778,7 +778,19 @@ export const OPERATIONS = {
     roleNoRoles: 'لا توجد أدوار بعد.',
     dutySegHeading: 'عمليات تحتاج شخصين مختلفين',
     dutySegIntro:
-      'سبع عشرة عملية في هذا النظام لا يمكن أن ينفّذها شخص واحد: من يسجّل الإجراء لا يمكن أن يكون من يعتمده. هذه قائمة بها، ومعها ما إذا كان مكتبك يملك شخصاً ثانياً لكل منها اليوم.',
+      'ثماني عشرة عملية في هذا النظام لا يمكن أن ينفّذها شخص واحد: من يسجّل الإجراء لا يمكن أن يكون من يعتمده. هذه قائمة بها، ومعها ما إذا كان مكتبك يملك شخصاً ثانياً لكل منها اليوم.',
+    /*
+     * 🔴 HER WORD, GIVEN 6 DECEMBER 2026 — the qualifier for the dual-control table's THIRD
+     * needs-assessment row (decision 193 ruling 1's reviewer/approver pair).
+     *
+     * ⚠️ RATIFIED, NOT ENGINEER-WRITTEN, so it is NOT in `docs/arabic-written-by-engineer.md`:
+     * it is recorded in `docs/owner-words-message-68.md` with the question she was asked, and
+     * `duty-segregation-rows.test.ts` slices it from there rather than reading this literal.
+     *
+     * ⛔ NOT «(راجعه واعتمده)», which was offered and rejected — two shipped words joined, which
+     * decision 125 forbids. Hers names what makes the row different: approving one's OWN review.
+     */
+    dutySegQualifierApprovedOwnReview: 'اعتمد مراجعته',
     dutySegColPermission: 'صلاحية المعتمِد',
     /* 🔴 OWNER DECISION 163 RULING 4 — «يعتمد تقييم حاجات العميل (راجعه)» and «… (اعتمده)».
        `NeedsAssessment` carries TWO maker/checker pairs and both name one permission, so this
@@ -1531,6 +1543,9 @@ export const OPERATIONS = {
     dutySegHeading: 'Operations that need two different people',
     dutySegIntro:
       'Fifteen operations in this system cannot be done by one person: whoever records the action cannot be the one who approves it. This is the list, with whether your office has a second person for each of them today.',
+    /* Decision 127: no English permission name is ruled, so the English half is the engineer's.
+       «approved their own review» is what the Arabic says, in the voice the other two use. */
+    dutySegQualifierApprovedOwnReview: 'approved their own review',
     dutySegColPermission: "Approver's permission",
     dutySegPermissionQualified: '{name} ({qualifier})',
     dutySegColHolders: 'People who hold it',

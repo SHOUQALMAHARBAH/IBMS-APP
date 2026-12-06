@@ -29,6 +29,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import type { CreateNeedsAssessmentDto } from './dto/create-needs-assessment.dto';
 import type { UpdateNeedsAssessmentDto } from './dto/update-needs-assessment.dto';
 import type { ListNeedsAssessmentsQueryDto } from './dto/list-needs-assessments-query.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * Process 5 — Needs Assessment (backlog Part C #5, Domain A). A structured
@@ -51,9 +52,22 @@ import type { ListNeedsAssessmentsQueryDto } from './dto/list-needs-assessments-
  * approves, or rejects must be a different user than `createdByUserId` (the
  * Sales/Relationship Officer who captured it). `assertDifferentActors()` is
  * the application guard; a DB CHECK on both `reviewedByUserId` and
- * `approvedByUserId` is the backstop. The manager who records the review and
- * the one who approves MAY be the same person (no source requires them to
- * differ) — only the capturer is excluded from both.
+ * `approvedByUserId` is the backstop.
+ *
+ * 🔴 CORRECTED 2026-12-06, OWNER DECISION 193 RULING 1. This paragraph used to
+ * end: *«The manager who records the review and the one who approves MAY be
+ * the same person (no source requires them to differ) — only the capturer is
+ * excluded from both.»* That was true when written and the owner's third walk
+ * found what it cost: ONE manager could record a review and then approve their
+ * own review, leaving a record that reads as two signatures.
+ *
+ * ⟶ There is a THIRD pair now, `reviewedByUserId / approvedByUserId`, with its
+ * own CHECK (`NeedsAssessment_reviewer_approver_maker_checker_distinct`) and
+ * its own escape column. ⛔ And it follows the office's duty-segregation MODE
+ * rather than refusing outright, exactly as 167/6 does: separated ⟶ a second
+ * person; combined ⟶ the same person with a written reason, recorded and shown
+ * on the record. The old sentence is kept above because a reader who met it
+ * elsewhere needs to know it was answered rather than forgotten.
  *
  * Visibility: the Sales Officer who captured an assessment sees it;
  * Placement/Manager/Executive (`customer-file.all-owners.read`) see the
@@ -265,7 +279,10 @@ export class NeedsAssessmentService {
     }
     if (assessment.status !== 'DRAFT') {
       throw new UnprocessableEntityException(
-        `NeedsAssessment ${id}: the questionnaire can only be edited while in DRAFT (this one is ${assessment.status}).`,
+        refusal(
+          'ASSESSMENT_EDIT_NEEDS_DRAFT',
+          `NeedsAssessment ${id}: the questionnaire can only be edited while in DRAFT (this one is ${assessment.status}).`,
+        ),
       );
     }
 
@@ -357,6 +374,46 @@ export class NeedsAssessmentService {
       actorUserId: actor.id,
       reason: dto?.combinedDutyReason,
     });
+    /*
+     * 🔴 OWNER DECISION 193 RULING 1 — AND THE SECOND PAIR, WHICH IS THE ONE THIS METHOD'S OWN
+     * HEADER USED TO SAY DID NOT EXIST.
+     *
+     * The capturer/approver pair above has been checked since Domain A #5. The REVIEWER and the
+     * APPROVER are both the manager's act and nothing separated them, so one manager could record
+     * a review and then approve their own review — two stamps, one person, and a record that
+     * reads as two signatures.
+     *
+     * ⚠️ RESOLVED SEPARATELY rather than folded into the call above, and the reason is the escape
+     * column: each pair's declared act is the evidence for THAT pair, so one call resolving two
+     * constraints would write one act and let it answer for both. ⛔ And the order matters only
+     * in that the capturer pair is read first, which keeps the refusal a reader meets the same
+     * one they met before this landed when both are violated.
+     *
+     * ⚠️ AND THE NULL CASE IS WRITTEN OUT RATHER THAN WIDENING `makerId` TO `string | null`.
+     * `reviewedByUserId` is nullable, and `resolve`'s `makerId` is a `string` for every one of
+     * its seventeen other callers — loosening the shared type to spare one `if` would let a
+     * caller pass a maker it has not read yet and get a silent `null` back, which is the shape
+     * of a check that stops checking. An assessment with no recorded reviewer has no second half
+     * to be the same person as, and the CHECK's own second disjunct says the same thing.
+     */
+    const reviewerApproverCombinedDutyActId =
+      // ⚠️ NULLISH, NOT `=== null`. This repository has paid for that distinction four times —
+      // an omitted field arrives as `undefined`, a cleared column as `null`, and a strict
+      // comparison against one of the two passes the guard and reads `.id` off nothing. Here it
+      // would have sent `makerId: undefined` into `resolve`, where `checkerId !== makerId` is
+      // true and the answer is a silent `null`: the check stops checking and nothing says so.
+      assessment.reviewedByUserId == null
+        ? null
+        : await this.dutySegregation.resolve({
+            constraint:
+              'NeedsAssessment_reviewer_approver_maker_checker_distinct',
+            makerId: assessment.reviewedByUserId,
+            checkerId: actor.id,
+            entityId: id,
+            context: 'NeedsAssessment.approve',
+            actorUserId: actor.id,
+            reason: dto?.combinedDutyReason,
+          });
     await this.workflow.transition({
       entityType: 'NeedsAssessment',
       entityId: id,
@@ -369,6 +426,7 @@ export class NeedsAssessmentService {
       data: {
         approvedByUserId: actor.id,
         approverCombinedDutyActId: combinedDutyActId,
+        reviewerApproverCombinedDutyActId,
       },
     });
     await this.safeAudit({
@@ -392,7 +450,10 @@ export class NeedsAssessmentService {
     await this.mustFind(id);
     if (!reason?.trim()) {
       throw new BadRequestException(
-        'Returning a Needs Assessment for changes requires a stated reason.',
+        refusal(
+          'ASSESSMENT_RETURN_NEEDS_A_REASON',
+          'Returning a Needs Assessment for changes requires a stated reason.',
+        ),
       );
     }
     await this.workflow.transition({
@@ -444,7 +505,10 @@ export class NeedsAssessmentService {
     });
     if (!reason?.trim()) {
       throw new BadRequestException(
-        'Rejecting a Needs Assessment requires a stated reason.',
+        refusal(
+          'ASSESSMENT_REJECTION_NEEDS_A_REASON',
+          'Rejecting a Needs Assessment requires a stated reason.',
+        ),
       );
     }
     await this.workflow.transition({

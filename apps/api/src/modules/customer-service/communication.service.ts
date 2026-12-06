@@ -21,6 +21,7 @@ import {
 } from './communication.config';
 import type { CreateCommunicationDto } from './dto/create-communication.dto';
 import type { ListCommunicationsQueryDto } from './dto/list-communications-query.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 export interface MarketingConsentStatusView {
   customerId: string;
@@ -69,7 +70,9 @@ export class CommunicationService {
       customer.preferredContactChannel,
     );
     if (channelRes.error !== null) {
-      throw new UnprocessableEntityException(channelRes.error);
+      throw new UnprocessableEntityException(
+        refusal('DISCARD_RECORD_IS_COMMITTED', channelRes.error),
+      );
     }
     const channel = channelRes.value!;
 
@@ -78,7 +81,9 @@ export class CommunicationService {
       customer.languagePreference,
     );
     if (languageRes.error !== null) {
-      throw new UnprocessableEntityException(languageRes.error);
+      throw new UnprocessableEntityException(
+        refusal('DISCARD_RECORD_IS_COMMITTED', languageRes.error),
+      );
     }
     const languageUsed = languageRes.value!;
 
@@ -111,11 +116,14 @@ export class CommunicationService {
           }),
         });
         throw new UnprocessableEntityException(
-          `Marketing consent for customer ${dto.customerId} is ${
-            decision.reason === 'no_record'
-              ? 'not on record'
-              : decision.reason.replace('_', ' ')
-          } — a marketing communication cannot be sent (PDPL / PRIV-SOP-04). Record a granted MARKETING ConsentRecord first, or send this as a non-marketing (service) message.`,
+          refusal(
+            'MARKETING_CONSENT_NOT_GRANTED',
+            `Marketing consent for customer ${dto.customerId} is ${
+              decision.reason === 'no_record'
+                ? 'not on record'
+                : decision.reason.replace('_', ' ')
+            } — a marketing communication cannot be sent (PDPL / PRIV-SOP-04). Record a granted MARKETING ConsentRecord first, or send this as a non-marketing (service) message.`,
+          ),
         );
       }
       consentRecordId = decision.consentRecordId;

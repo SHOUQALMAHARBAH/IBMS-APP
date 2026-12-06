@@ -17,6 +17,7 @@ import {
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import type { LicenceLegalFigures } from './legal-figures.config';
 import { LegalValueService } from './legal-value.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * ⛔ THE ACTS THIS SCREEN MAY NOT SEE — register entry 97, closed by the owner on 2026-10-21.
@@ -429,11 +430,14 @@ export class ProviderOfficeStateService {
     const org = await this.organizations.findById(organizationId);
     if (org?.type !== 'PROVIDER') {
       throw new ForbiddenException(
-        'The provider dashboard reads every brokerage office on the platform, so it is served only ' +
-          'to the platform operator organization. Your organization is ' +
-          `${org?.type ?? 'of an unknown type'}, so this is refused — and NOT because the list is ` +
-          'empty. A permission grant will not change it: `provider.office-state.read` is a ' +
-          'PLATFORM-scoped code and cannot be granted to a brokerage office at all.',
+        refusal(
+          'PROVIDER_DASHBOARD_IS_THE_OPERATORS',
+          'The provider dashboard reads every brokerage office on the platform, so it is served only ' +
+            'to the platform operator organization. Your organization is ' +
+            `${org?.type ?? 'of an unknown type'}, so this is refused — and NOT because the list is ` +
+            'empty. A permission grant will not change it: `provider.office-state.read` is a ' +
+            'PLATFORM-scoped code and cannot be granted to a brokerage office at all.',
+        ),
       );
     }
   }

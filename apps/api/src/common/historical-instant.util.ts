@@ -1,4 +1,5 @@
 import { UnprocessableEntityException } from '@nestjs/common';
+import { refusal } from './domain-refusal-codes';
 
 /** ~1 minute of clock-skew tolerance on a backdated instant before it counts
  * as a (nonsensical) future instant. */
@@ -29,16 +30,24 @@ export function parseHistoricalInstant(
   const hasOffset = /(?:Z|[+-]\d{2}:?\d{2})$/.test(raw);
   if (hasTimeComponent && !hasOffset) {
     throw new UnprocessableEntityException(
-      `${label} must carry an explicit timezone offset (e.g. "2026-02-01T09:00:00Z" or "2026-02-01T09:00:00+03:00"), or be a plain date`,
+      refusal(
+        'INSTANT_NEEDS_AN_OFFSET',
+        `${label} must carry an explicit timezone offset (e.g. "2026-02-01T09:00:00Z" or "2026-02-01T09:00:00+03:00"), or be a plain date`,
+      ),
     );
   }
   const parsed = new Date(raw);
   if (Number.isNaN(parsed.getTime())) {
-    throw new UnprocessableEntityException(`${label} is not a valid date`);
+    throw new UnprocessableEntityException(
+      refusal('DATE_IS_NOT_A_DAY', `${label} is not a valid date`),
+    );
   }
   if (parsed.getTime() > Date.now() + HISTORICAL_INSTANT_FUTURE_SKEW_MS) {
     throw new UnprocessableEntityException(
-      `${label} cannot be in the future — it is a record of something that already happened`,
+      refusal(
+        'INSTANT_CANNOT_BE_IN_THE_FUTURE',
+        `${label} cannot be in the future — it is a record of something that already happened`,
+      ),
     );
   }
   return parsed;

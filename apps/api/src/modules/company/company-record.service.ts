@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { deriveCompanyLicenseStanding } from './insurance-company-license.config';
 import { AuditService } from '../audit/audit.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * MODULE 0-ب ITEM (f), COMPANY HALF — what an insurance company can see of itself.
@@ -111,8 +112,11 @@ export class CompanyRecordService {
      */
     if (company.type !== 'INSURANCE_COMPANY') {
       throw new ForbiddenException(
-        `This screen shows an insurance company its own registry record, and your organization is a ${company.type}. ` +
-          'A brokerage office sees its own licence and scope at /regulatory-compliance; the platform provider sees every office at /provider/offices.',
+        refusal(
+          'COMPANY_RECORD_IS_FOR_AN_INSURER',
+          `This screen shows an insurance company its own registry record, and your organization is a ${company.type}. ` +
+            'A brokerage office sees its own licence and scope at /regulatory-compliance; the platform provider sees every office at /provider/offices.',
+        ),
       );
     }
 

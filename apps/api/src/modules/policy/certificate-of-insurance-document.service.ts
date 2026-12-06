@@ -12,6 +12,7 @@ import { LicenseGateService } from '../compliance-risk/license-gate.service';
 import { createHash } from 'node:crypto';
 import { DocumentRepository } from '../../repositories/document.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
+import { refusal } from '../../common/domain-refusal-codes';
 
 const CERTIFICATE_OF_INSURANCE_TEMPLATE_TYPE = 'certificate_of_insurance';
 
@@ -217,7 +218,10 @@ export class CertificateOfInsuranceDocumentService {
     const schedule = policy.schedules[0];
     if (!schedule) {
       throw new UnprocessableEntityException(
-        `Policy ${policyId} has not yet been issued — there is no coverage to certify.`,
+        refusal(
+          'CERTIFICATE_NEEDS_AN_ISSUED_POLICY',
+          `Policy ${policyId} has not yet been issued — there is no coverage to certify.`,
+        ),
       );
     }
 
@@ -237,7 +241,10 @@ export class CertificateOfInsuranceDocumentService {
     // sourced meaning for a policy that no longer has any.
     if (policy.status === 'CANCELLED' || policy.status === 'EXPIRED') {
       throw new UnprocessableEntityException(
-        `Policy ${policyId} is ${policy.status} — coverage is no longer in force, so a certificate of insurance cannot be issued.`,
+        refusal(
+          'CERTIFICATE_COVERAGE_NOT_IN_FORCE',
+          `Policy ${policyId} is ${policy.status} — coverage is no longer in force, so a certificate of insurance cannot be issued.`,
+        ),
       );
     }
 
@@ -266,7 +273,10 @@ export class CertificateOfInsuranceDocumentService {
       // is the defect decision 153 ruling 2 exists to end, and silently producing one again
       // would be worse than refusing.
       throw new UnprocessableEntityException(
-        `The issuing office could not be read, so a certificate naming it cannot be produced.`,
+        refusal(
+          'ISSUING_OFFICE_COULD_NOT_BE_READ',
+          `The issuing office could not be read, so a certificate naming it cannot be produced.`,
+        ),
       );
     }
 

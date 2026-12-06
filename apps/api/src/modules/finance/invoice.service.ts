@@ -35,6 +35,7 @@ import {
   type InvoiceView,
 } from './finance.config';
 import { pageWindow, wholeSet, type Paginated } from '../../common/pagination';
+import { refusal } from '../../common/domain-refusal-codes';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -53,7 +54,10 @@ function parseDueDateInstant(dueDate: string): Date {
   const parsed = new Date(`${dueDate}T00:00:00.000Z`);
   if (Number.isNaN(parsed.getTime())) {
     throw new UnprocessableEntityException(
-      `dueDate ${dueDate} is not a valid calendar date.`,
+      refusal(
+        'INVOICE_DUE_DATE_IS_NOT_A_DAY',
+        `dueDate ${dueDate} is not a valid calendar date.`,
+      ),
     );
   }
   return parsed;
@@ -72,12 +76,19 @@ function assertDueDateInWindow(parsed: Date, raw: string): void {
   );
   if (parsed.getTime() < todayUtc) {
     throw new UnprocessableEntityException(
-      `dueDate ${raw} is in the past — an invoice is due today or later.`,
+      refusal(
+        'INVOICE_DUE_DATE_IN_THE_PAST',
+        `dueDate ${raw} is in the past — an invoice is due today or later.`,
+      ),
     );
   }
   if (parsed.getTime() > todayUtc + INVOICE_MAX_DUE_DAYS_AHEAD * DAY_MS) {
     throw new UnprocessableEntityException(
-      `dueDate ${raw} is more than ${INVOICE_MAX_DUE_DAYS_AHEAD} days ahead — check the date.`,
+      refusal(
+        'INVOICE_DUE_DATE_TOO_FAR_AHEAD',
+        `dueDate ${raw} is more than ${INVOICE_MAX_DUE_DAYS_AHEAD} days ahead — check the date.`,
+        { الأعلى: INVOICE_MAX_DUE_DAYS_AHEAD },
+      ),
     );
   }
 }
@@ -122,7 +133,10 @@ export class InvoiceService {
     }
     if (policy.issuedPremium == null) {
       throw new UnprocessableEntityException(
-        `Policy ${dto.policyId} has no issued premium yet — issue the policy (Process 19) before billing it.`,
+        refusal(
+          'INVOICE_POLICY_HAS_NO_PREMIUM',
+          `Policy ${dto.policyId} has no issued premium yet — issue the policy (Process 19) before billing it.`,
+        ),
       );
     }
     // The gate is "premium issued", not "policy still ACTIVE": a policy that
@@ -151,7 +165,10 @@ export class InvoiceService {
     );
     if (commissionRatePercent == null) {
       throw new UnprocessableEntityException(
-        'No commission rate found for this policy — either set a commission agreement (Process 35) or capture the rate on the quotation (Process 13).',
+        refusal(
+          'INVOICE_HAS_NO_COMMISSION_RATE',
+          'No commission rate found for this policy — either set a commission agreement (Process 35) or capture the rate on the quotation (Process 13).',
+        ),
       );
     }
 
@@ -190,19 +207,29 @@ export class InvoiceService {
     // --- new-invoice path: enforce every input bound here -------------------
     assertDueDateInWindow(dueDateInstant, dto.dueDate);
     if (taxAmount.lessThan(0)) {
-      throw new UnprocessableEntityException('taxAmount cannot be negative.');
+      throw new UnprocessableEntityException(
+        refusal('INVOICE_TAX_NEGATIVE', 'taxAmount cannot be negative.'),
+      );
     }
     if (feesAmount.lessThan(0)) {
-      throw new UnprocessableEntityException('feesAmount cannot be negative.');
+      throw new UnprocessableEntityException(
+        refusal('INVOICE_FEES_NEGATIVE', 'feesAmount cannot be negative.'),
+      );
     }
     if (compareMoney(taxAmount, premiumAmount) > 0) {
       throw new UnprocessableEntityException(
-        `taxAmount (${formatMoney(taxAmount)}) exceeds the premium (${formatMoney(premiumAmount)}) — check the figure.`,
+        refusal(
+          'INVOICE_TAX_ABOVE_PREMIUM',
+          `taxAmount (${formatMoney(taxAmount)}) exceeds the premium (${formatMoney(premiumAmount)}) — check the figure.`,
+        ),
       );
     }
     if (compareMoney(feesAmount, premiumAmount) > 0) {
       throw new UnprocessableEntityException(
-        `feesAmount (${formatMoney(feesAmount)}) exceeds the premium (${formatMoney(premiumAmount)}) — check the figure.`,
+        refusal(
+          'INVOICE_FEES_ABOVE_PREMIUM',
+          `feesAmount (${formatMoney(feesAmount)}) exceeds the premium (${formatMoney(premiumAmount)}) — check the figure.`,
+        ),
       );
     }
     // Billing-time backstop on the commission rate — the quotation-capture
@@ -215,12 +242,18 @@ export class InvoiceService {
       commissionRatePercent.greaterThan(MAX_COMMISSION_RATE_PERCENT)
     ) {
       throw new UnprocessableEntityException(
-        `The placed commission rate (${commissionRatePercent.toFixed(2)}%) is outside 0..${MAX_COMMISSION_RATE_PERCENT} — the invoice cannot be composed.`,
+        refusal(
+          'INVOICE_PLACED_RATE_OUT_OF_RANGE',
+          `The placed commission rate (${commissionRatePercent.toFixed(2)}%) is outside 0..${MAX_COMMISSION_RATE_PERCENT} — the invoice cannot be composed.`,
+        ),
       );
     }
     if (figures.totalAmount.lessThan(0)) {
       throw new UnprocessableEntityException(
-        `The invoice total would be negative (${formatMoney(figures.totalAmount)}) — check the commission rate and the figures.`,
+        refusal(
+          'INVOICE_TOTAL_WOULD_BE_NEGATIVE',
+          `The invoice total would be negative (${formatMoney(figures.totalAmount)}) — check the commission rate and the figures.`,
+        ),
       );
     }
 
@@ -311,7 +344,10 @@ export class InvoiceService {
   ): Promise<Paginated<InvoiceView | InvoiceListRowView>> {
     if (query.policyId && query.customerId) {
       throw new BadRequestException(
-        'Give policyId or customerId, not both — they are two different questions and answering one silently would be worse than refusing.',
+        refusal(
+          'INVOICE_FILTER_POLICY_OR_CUSTOMER',
+          'Give policyId or customerId, not both — they are two different questions and answering one silently would be worse than refusing.',
+        ),
       );
     }
 

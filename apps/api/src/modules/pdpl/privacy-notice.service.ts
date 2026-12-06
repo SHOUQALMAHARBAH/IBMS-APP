@@ -16,6 +16,7 @@ import {
 } from './privacy-notice.config';
 import type { CreatePrivacyNoticeDto } from './dto/create-privacy-notice.dto';
 import type { ListPrivacyNoticesQueryDto } from './dto/list-privacy-notices-query.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 const DEFAULT_LIST_TAKE = 500;
 const P2002 = 'P2002';
@@ -112,7 +113,10 @@ export class PrivacyNoticeService {
     const res = await this.repo.recordLegalReview(id, new Date());
     if (res.count === 0) {
       throw new UnprocessableEntityException(
-        `Privacy notice ${id} has already been legally reviewed.`,
+        refusal(
+          'PRIVACY_NOTICE_ALREADY_REVIEWED',
+          `Privacy notice ${id} has already been legally reviewed.`,
+        ),
       );
     }
 

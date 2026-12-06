@@ -88,7 +88,10 @@ export class ConsentService {
   ): Promise<ConsentRecordView> {
     if (!hasExactlyOneConsentOwner(dto)) {
       throw new UnprocessableEntityException(
-        'Exactly one of customerId / insuredPersonId / leadId must identify the data subject.',
+        refusal(
+          'CONSENT_SUBJECT_EXACTLY_ONE',
+          'Exactly one of customerId / insuredPersonId / leadId must identify the data subject.',
+        ),
       );
     }
     if (dto.customerId && !(await this.repo.customerExists(dto.customerId))) {
@@ -238,7 +241,10 @@ export class ConsentService {
 
     if (!record.granted) {
       throw new UnprocessableEntityException(
-        `Consent record ${id} was never granted — there is nothing to withdraw.`,
+        refusal(
+          'CONSENT_WAS_NEVER_GRANTED',
+          `Consent record ${id} was never granted — there is nothing to withdraw.`,
+        ),
       );
     }
     if (record.withdrawnAt !== null) {
@@ -329,12 +335,18 @@ export class ConsentService {
   private assertWithdrawable(record: ConsentRecordRow): void {
     if (!record.granted) {
       throw new UnprocessableEntityException(
-        `Consent record ${record.id} was never granted — there is nothing to withdraw.`,
+        refusal(
+          'CONSENT_WAS_NEVER_GRANTED',
+          `Consent record ${record.id} was never granted — there is nothing to withdraw.`,
+        ),
       );
     }
     if (record.withdrawnAt !== null) {
       throw new UnprocessableEntityException(
-        `Consent record ${record.id} is already withdrawn.`,
+        refusal(
+          'CONSENT_ALREADY_WITHDRAWN',
+          `Consent record ${record.id} is already withdrawn.`,
+        ),
       );
     }
   }

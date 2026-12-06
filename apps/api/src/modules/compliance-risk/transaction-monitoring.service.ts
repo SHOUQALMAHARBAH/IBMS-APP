@@ -28,6 +28,7 @@ import {
 } from './transaction-monitoring.config';
 import type { CreateTransactionMonitoringAlertDto } from './dto/create-transaction-monitoring-alert.dto';
 import type { ListTransactionMonitoringAlertsQueryDto } from './dto/list-transaction-monitoring-alerts-query.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 export interface TransactionMonitoringSweepResult {
   scanned: number;
@@ -326,7 +327,10 @@ export class TransactionMonitoringService {
     }
     if (existing.status !== 'open') {
       throw new UnprocessableEntityException(
-        `Transaction-monitoring alert ${id} is ${existing.status} — it cannot be escalated.`,
+        refusal(
+          'ALERT_CANNOT_BE_ESCALATED',
+          `Transaction-monitoring alert ${id} is ${existing.status} — it cannot be escalated.`,
+        ),
       );
     }
 
@@ -366,7 +370,10 @@ export class TransactionMonitoringService {
     const existing = await this.mustFind(id);
     if (!existing.escalatedToSuspiciousActivity) {
       throw new UnprocessableEntityException(
-        `Transaction-monitoring alert ${id} has not been escalated yet — escalate it before reporting to the authority.`,
+        refusal(
+          'ALERT_NEEDS_ESCALATION_FIRST',
+          `Transaction-monitoring alert ${id} has not been escalated yet — escalate it before reporting to the authority.`,
+        ),
       );
     }
     if (existing.reportedToAuthorityAt) {

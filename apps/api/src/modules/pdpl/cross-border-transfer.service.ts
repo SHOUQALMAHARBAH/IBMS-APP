@@ -15,6 +15,7 @@ import {
 } from './cross-border-transfer.config';
 import type { CreateCrossBorderTransferDto } from './dto/create-cross-border-transfer.dto';
 import type { ListCrossBorderTransfersQueryDto } from './dto/list-cross-border-transfers-query.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 const DEFAULT_LIST_TAKE = 200;
 
@@ -40,7 +41,10 @@ export class CrossBorderTransferService {
   ): Promise<CrossBorderTransferRecordView> {
     if (dto.destinationCountry.trim().toLowerCase() === 'jordan') {
       throw new BadRequestException(
-        'destinationCountry must be outside Jordan — this record type only covers cross-border transfers.',
+        refusal(
+          'TRANSFER_DESTINATION_MUST_BE_ABROAD',
+          'destinationCountry must be outside Jordan — this record type only covers cross-border transfers.',
+        ),
       );
     }
 

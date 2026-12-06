@@ -102,6 +102,14 @@ BY_CALL_SITE = {
         'needs-assessment.controller.ts',
         'row.approverCombinedDutyAct',
     ): 'NeedsAssessment_approver_maker_checker_distinct',
+    # OWNER DECISION 193 RULING 1 — the eighteenth pair, and the THIRD on this one table. The
+    # comment above said «the two pairs on one table»; `NeedsAssessment` carries three now, and
+    # the reason they stay three rows is the same: one person doubling up has to say WHICH two
+    # halves, and a merged field says only that somebody did.
+    (
+        'needs-assessment.controller.ts',
+        'row.reviewerApproverCombinedDutyAct',
+    ): 'NeedsAssessment_reviewer_approver_maker_checker_distinct',
     # TWO call sites for ONE pair, which is the opposite of the NeedsAssessment case above: this row has
     # two RELATIONS for one constraint — the act on the ARRANGEMENT (she was set to review her own access)
     # and the act on the DECISION (she did). Both map to the same pair, so either one alone counts it as

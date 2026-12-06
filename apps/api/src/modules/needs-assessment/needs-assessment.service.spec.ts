@@ -7,7 +7,10 @@ import {
 } from '@nestjs/common';
 import type { CoverageLineNamesRepository } from '../../repositories/coverage-line-names.repository';
 import type { UserRepository } from '../../repositories/user.repository';
-import { segregatedOfficeDutySegregation } from '../duty-segregation/duty-segregation.double';
+import {
+  combinedOfficeDutySegregation,
+  segregatedOfficeDutySegregation,
+} from '../duty-segregation/duty-segregation.double';
 import { NeedsAssessmentService } from './needs-assessment.service';
 import { NEEDS_ASSESSMENT_QUESTIONS } from './needs-assessment.config';
 import type { NeedsAssessmentRepository } from '../../repositories/needs-assessment.repository';
@@ -15,6 +18,7 @@ import type { RiskProfileRepository } from '../../repositories/risk-profile.repo
 import type { CustomerRepository } from '../../repositories/customer.repository';
 import type { AuditService } from '../audit/audit.service';
 import type { WorkflowTransitionService } from '../workflow/workflow-transition.service';
+import type { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { withDerivedPermissions } from '../../../test/fixtures/authenticated-user';
 
@@ -43,7 +47,7 @@ const MANAGER = makeUser({
   roles: ['BRANCH_DEPARTMENT_MANAGER'],
 });
 
-function makeDeps() {
+function makeDeps(duty?: DutySegregationService) {
   const createAssessment = vi
     .fn()
     .mockImplementation((input: Record<string, unknown>) =>
@@ -96,7 +100,11 @@ function makeDeps() {
   const workflow = { transition } as unknown as WorkflowTransitionService;
   // The SHARED double, not a local `mockResolvedValue(null)`: a permissive mock would make the
   // self-approval tests below pass on the mock rather than on the code.
-  const dutySegregation = segregatedOfficeDutySegregation();
+  // Decision 193 ruling 1 — the combined path has to be reachable from a unit test now, because
+  // `approve` resolves TWO pairs and the second one's whole subject is a manager doing both
+  // manager halves. ⛔ The default stays the SEGREGATED double, so every existing test is
+  // unchanged and a permissive mock cannot creep in as the default.
+  const dutySegregation = duty ?? segregatedOfficeDutySegregation();
 
   // Decision 48's resolver. A MAP, and deliberately one that does NOT hold every id the
   // tests pass: a double returning a name for everything could not tell a resolved name
@@ -443,11 +451,98 @@ describe('NeedsAssessmentService', () => {
           data: {
             approvedByUserId: 'manager-1',
             approverCombinedDutyActId: null,
+            // Decision 193 ruling 1 — the third pair's escape column. Null here because this
+            // fixture records no reviewer at all, which is the «no second half to be the same
+            // person as» case the service writes out explicitly.
+            reviewerApproverCombinedDutyActId: null,
           },
         }),
       );
       expect(mocks.record).toHaveBeenCalledWith(
         expect.objectContaining({ action: 'APPROVE' }),
+      );
+    });
+
+    /*
+     * 🔴 OWNER DECISION 193 RULING 1 — THE REVIEWER AND THE APPROVER, WHICH NOTHING SEPARATED
+     * UNTIL THIS BATCH.
+     *
+     * The three tests below are the ruling's two halves plus the case that proves the first two
+     * are about the RIGHT pair: in a SEGREGATED office a manager cannot approve their own review;
+     * in a COMBINED one they may, with a reason, and the act lands in the third column; and a
+     * DIFFERENT manager approving writes no act at all, which is what makes the first two
+     * assertions about this pair rather than about the service refusing everything.
+     */
+    it('193/1 — a SEGREGATED office refuses the reviewer approving their own review', async () => {
+      const { service, mocks } = makeDeps();
+      mocks.findAssessmentById.mockResolvedValue({
+        id: 'na-1',
+        recommendedCoverageLines: [],
+        status: 'REVIEWED',
+        // ⚠️ The capturer is somebody else, so the OTHER two pairs are satisfied and the only
+        // thing that can refuse here is the reviewer/approver pair this ruling adds.
+        createdByUserId: 'sales-1',
+        reviewedByUserId: 'manager-1',
+      });
+      await expect(service.approve('na-1', undefined, MANAGER)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(mocks.transition).not.toHaveBeenCalled();
+    });
+
+    it('193/1 — a COMBINED office allows it with a reason, and the act lands in its OWN column', async () => {
+      const { service, mocks } = makeDeps(
+        combinedOfficeDutySegregation('act-reviewer-approver'),
+      );
+      mocks.findAssessmentById.mockResolvedValue({
+        id: 'na-1',
+        recommendedCoverageLines: [],
+        status: 'REVIEWED',
+        createdByUserId: 'sales-1',
+        reviewedByUserId: 'manager-1',
+      });
+      await service.approve(
+        'na-1',
+        { combinedDutyReason: 'The only other manager is on leave this week.' },
+        MANAGER,
+      );
+      expect(mocks.transition).toHaveBeenCalledWith(
+        expect.objectContaining({
+          toStatus: 'APPROVED',
+          data: {
+            approvedByUserId: 'manager-1',
+            // ⛔ NULL on the capturer pair — that pair is satisfied, so declaring it would be
+            // recording an act nobody performed. The two columns are what keep the self-approval
+            // report able to say WHICH two halves one person did.
+            approverCombinedDutyActId: null,
+            reviewerApproverCombinedDutyActId: 'act-reviewer-approver',
+          },
+        }),
+      );
+    });
+
+    it('193/1 — a DIFFERENT manager approving writes no act at all', async () => {
+      // THE NON-VACUITY HALF. Without this, both tests above would pass against a service that
+      // declared an act on every approval, which is the opposite of what the ruling says.
+      const { service, mocks } = makeDeps(
+        combinedOfficeDutySegregation('act-reviewer-approver'),
+      );
+      mocks.findAssessmentById.mockResolvedValue({
+        id: 'na-1',
+        recommendedCoverageLines: [],
+        status: 'REVIEWED',
+        createdByUserId: 'sales-1',
+        reviewedByUserId: 'manager-2',
+      });
+      await service.approve('na-1', undefined, MANAGER);
+      expect(mocks.transition).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            approvedByUserId: 'manager-1',
+            approverCombinedDutyActId: null,
+            reviewerApproverCombinedDutyActId: null,
+          },
+        }),
       );
     });
   });

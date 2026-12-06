@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { DataClassification } from '@ibms/db';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * Part 10.6 — "any export, print, or download feature touching a Highly
@@ -47,7 +48,10 @@ export function assertExportAllowed(input: {
 }): void {
   if (requiresWatermark(input.classification) && !input.watermarkApplied) {
     throw new ForbiddenException(
-      `${input.classification} documents cannot be exported, printed, or downloaded without a watermark applied (Part 10.6)`,
+      refusal(
+        'EXPORT_NEEDS_A_WATERMARK',
+        `${input.classification} documents cannot be exported, printed, or downloaded without a watermark applied (Part 10.6)`,
+      ),
     );
   }
 }

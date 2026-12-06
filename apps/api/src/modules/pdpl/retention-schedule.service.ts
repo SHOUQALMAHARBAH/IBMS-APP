@@ -26,6 +26,7 @@ import {
 } from './retention-floors.config';
 import type { CreateRetentionScheduleItemDto } from './dto/create-retention-schedule-item.dto';
 import type { UpdateRetentionScheduleItemDto } from './dto/update-retention-schedule-item.dto';
+import { refusal } from '../../common/domain-refusal-codes';
 
 const P2002 = 'P2002';
 
@@ -199,7 +200,10 @@ export class RetentionScheduleService {
     const item = await this.load(id);
     if (item.confirmedByLegalCounselAt !== null) {
       throw new UnprocessableEntityException(
-        `Retention schedule item ${id} is already confirmed by Legal Counsel — it is no longer editable. Add a new item instead.`,
+        refusal(
+          'RETENTION_ITEM_IS_CONFIRMED',
+          `Retention schedule item ${id} is already confirmed by Legal Counsel — it is no longer editable. Add a new item instead.`,
+        ),
       );
     }
 
@@ -328,7 +332,10 @@ export class RetentionScheduleService {
       const now = await this.load(id);
       if (now.confirmedByLegalCounselAt !== null) {
         throw new UnprocessableEntityException(
-          `Retention schedule item ${id} is already confirmed by Legal Counsel.`,
+          refusal(
+            'RETENTION_ITEM_ALREADY_CONFIRMED',
+            `Retention schedule item ${id} is already confirmed by Legal Counsel.`,
+          ),
         );
       }
       throw new ConflictException(

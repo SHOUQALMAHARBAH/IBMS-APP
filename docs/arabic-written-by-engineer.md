@@ -1116,3 +1116,607 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 | `regOfficeListInsurers` | اسمُ القائمة في جملة «تعذّر تحميل …» على شاشة تسجيل مكتب، حيث صار مُصدِر التأمين المهني يُختار من سجلّ الشركات. **مقتطعة من كلامها:** «شركات التأمين المسجَّلة» من نصّ بندها ٢٢ نفسه («لا شاشة تسرد شركات التأمين المسجَّلة»)، و«قائمة» من المفتاح المجاور `regOfficeListLines` | **«قائمة شركات التأمين المسجَّلة»** |
 | `PROVISION_NEEDS_A_DEPARTMENT` (`drProvisionNeedsDepartment`) | أدمن المكتب ينشئ حساباً بلا قسم، والقسم إجباري لكل مكتب (القرار ١٤٤ الحكم ١١). الرفض كان بلا رمز، فكان يصل القارئ «حدث خطأ ما» بلا قول ما الناقص ولا أين يُصنَع. ⛔ ولا يسمّي عموداً ولا مساراً: «الأقسام» و«فروع المكتب» هما كلمتا الشاشة نفسها | **«لكل حساب قسمٌ يُسجَّل فيه. اختر قسماً من قائمة أقسام مكتبك، أو أضف القسم أولاً من شاشة الأقسام وفروع المكتب.»** |
 | `PROVISION_NEEDS_A_BRANCH` (`drProvisionNeedsBranch`) | كالذي قبله، وفرعٌ لا قسم — **جملتان لا جملة**، لأن العلاج قائمةٌ مختلفة في كل حالة، ومن يُقال له «ينقص شيء» يخمّن أيَّ القائمتين يفتح | **«لكل حساب فرعٌ يعمل فيه. اختر فرعاً من قائمة فروع مكتبك، أو أضف الفرع أولاً من شاشة الأقسام وفروع المكتب.»** |
+
+## §٩ — رسالة ٦٨: كلُّ رفضٍ من الخادم صار يقول سببه (القرارَان ١٧٨ و١٨٠، والقرار ١٩١)
+
+**٣٨٤ جملة، وهي آخرُ ما كان يصل القارئ «حدث خطأ ما».** قاس الفحص
+`npm run check:error-sentences` قبل هذه الرسالة **٤٣٢ رفضاً في ٣٩١ مجموعة** تصل القارئ بتلك
+الكلمات الست، فمن اختار شركةً موقوفة، ومن كتب تاريخ انتهاءٍ قبل تاريخ البدء، ومن حاول إغلاق شكوى
+مغلقة — ثلاثتهم يقرأون الجملة نفسها ولا يعرف أحدهم ما صنع. صارت **صفراً**، والميزانية صفر، فرفضٌ
+جديدٌ بلا رمز يُفشل الفحص بالاسم.
+
+**كيف تُقرأ هذه الجداول.** العمود الأول هو الموضع: رمزُ الرفض الذي يسافر على السلك ومعه مفتاحُ
+جملته في القاموس. العمود الثاني هو **شرطُ الخادم بحرفه** — متى يُرفَض الإجراء فعلاً، منقولاً من
+نصّ الخادم نفسه لا من ذاكرتي عنه، حتى تُقرأ الجملة بجانب الحالة التي تظهر فيها. العمود الثالث
+جملتي.
+
+**القاعدة التي كُتبت عليها كلُّ جملة** (القرار ١٨٠ الحكم ١): تقول **ما حدث** و**ما يصنعه القارئ
+بعدها**. ⛔ ولا رقمَ سجلٍّ، ولا اسمَ عمود، ولا رمزَ صلاحية، ولا عضوَ تعدادٍ خاماً.
+
+**⛔ ولا جملة عامّة واحدة.** كانت الأسهل أن تُجمَع المجموعات في ستّ عائلات مُعامَلة — «الحالة لا
+تسمح»، «ينقص شيء» — ولكن `domainRefusalParams` يمرّر المعاملات **كما هي**، فعائلةٌ معاملُها
+«الحالة» تطبع عضو التعداد الخام على قارئ عربي، وهو عطل البند ١٣ من إقفال ب يصل **داخل** الآلة
+المبنيّة لمنعه (رسالة ٦٧-ب §٦). ⟶ فكلُّ مجموعة لها رمزها وجملتُها، والجملةُ تامّةٌ بلا خانة؛
+والثماني عشرة التي تحمل خانة تحمل **حدّاً أو أدنى**، وهو رقمٌ يُطبَع رقماً.
+
+⚠️ **وأربع أزواجٍ من المجموعات تتقاسم رمزاً واحداً**، حيث الحالةُ والعلاجُ هما الشيء نفسه قيل
+مرّتين: رمزُ المصادقة الخاطئ في موضعين، و«ليس من سجلّات هذا العميل» في موضعين، وخانتا الفترة،
+وهدفُ الموظف أو الفرع. ⛔ ورمزان لا جملةَ جديدةَ لهما لأنهما قائمان من قبل
+(`IMPORT_FILE_TOO_LARGE` و`SECOND_PERSON_REQUIRED`، والثاني جملةُ الإدارة ١٧٢ #٢٧ نفسها — فحيث
+تصلح جملةٌ من ١٧٢ **تُستعمَل** ولا تُكتَب ثانية).
+
+
+### الأدوار والصلاحيات والحسابات — 28  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `PERMISSION_IS_NOT_HELD` (`drPermissionIsNotHeld`) — 2 موضعاً | You do not hold a permission required to perform this action | **«هذا الإجراء يحتاج صلاحية لا تحملها. راجع من يدير الصلاحيات في مكتبك.»** |
+| `NOT_THE_ASSIGNED_REVIEWER` (`drNotTheAssignedReviewer`) | You are not the assigned reviewer for this item | **«هذا البند مُسنَد إلى مراجع آخر، فلا تراجعه أنت. اقرأ اسم المراجع على البند.»** |
+| `RENAME_IS_EMPTY` (`drRenameIsEmpty`) | {} rename: give a name, an Arabic name, or both — an empty rename would report success and change nothing. | **«أعِد التسمية باسم عربي أو باسم إنجليزي أو بكليهما. حفظٌ بلا اسم يقول «تمّ» ولا يغيّر شيئاً.»** |
+| `RETIRED_UNIT_CANNOT_BE_RENAMED` (`drRetiredUnitNoRename`) | {} {} is retired; renaming it would change a label that existing records point at. | **«هذه الوحدة متوقّفة، وإعادة تسميتها تغيّر اسماً تشير إليه سجلّات قائمة. أعِد تفعيلها أولاً إن كانت عائدة للعمل.»** |
+| `UNIT_ALREADY_RETIRED` (`drUnitAlreadyRetired`) | {} {} is already retired. | **«هذه الوحدة متوقّفة أصلاً. لا شيء يُسجَّل مرّة ثانية.»** |
+| `UNIT_IS_NOT_RETIRED` (`drUnitIsNotRetired`) | {} {} is not retired, so there is nothing to bring back. | **«هذه الوحدة ليست متوقّفة، فلا شيء يُعاد. اقرأ حالتها على قائمة الوحدات.»** |
+| `PLATFORM_SCOPED_CODE_CANNOT_BE_GRANTED` (`drPlatformCodeNotGrantable`) | {} {}: | **«بعض الرموز التي اخترتها أثرُها يعبر المكاتب، فلا تُمنَح إلا لدور من مشغّل المنصّة. مكتبك لا يمنحها لنفسه، ولا تغيّر ذلك أي صلاحية — هي صفةُ الرمز لا صفةُ دورك.»** |
+| `LAST_ROLE_WITH_USER_ADMIN` (`drLastRoleWithUserAdmin`) | Refusing to remove user administration from the last role whose holders have it — nobody would be able to grant it back. Give another role that permission, and somebody that role, first. | **«هذا الدور الوحيد الذي يملك حاملوه إدارة المستخدمين، وسحبها منه يترك المكتب بلا من يعيدها. أعطِ دوراً آخر هذه الصلاحية، وأعطِ شخصاً ذاك الدور، أولاً.»** |
+| `UNKNOWN_PERMISSION_CODES` (`drUnknownPermissionCodes`) | Unknown permission code(s): {}. | **«بعض رموز الصلاحيات التي اخترتها غير معروفة. أعِد تحميل شاشة الأدوار واختر من مصفوفتها.»** |
+| `ROLE_BRANCHES_NEED_AN_INSURANCE_TYPE` (`drRoleBranchesNeedType`) | A role with no insurance type is unrestricted, so a branch list on it would describe a | **«الدور بلا نوع تأمين غيرُ مقيَّد، فقائمة فروع عليه تصف تضييقاً لا يفرضه شيء. أعطِ الدور نوع تأمين، أو امسح فروعه.»** |
+| `ROLE_BRANCH_OUTSIDE_ITS_TYPE` (`drRoleBranchOutsideType`) — 2 موضعاً | Insurance line {} is {}, but this role is scoped to {}. A branch | **«فرعٌ اخترته من نوع تأمين غير نوع هذا الدور، ونطاقٌ كهذا يناقض نفسه. اختر فروعاً من نوع الدور.»** |
+| `ROLE_ALREADY_DELETED` (`drRoleAlreadyDeleted`) | Role {} is already deleted. | **«هذا الدور محذوف أصلاً. لا شيء يُسجَّل مرّة ثانية.»** |
+| `LAST_ROLE_WITH_USER_ADMIN_DELETE` (`drLastRoleUserAdminDelete`) | Refusing to delete the last role that grants user administration — nobody would be able to grant it back. Give another role that permission first. | **«هذا الدور الوحيد الذي يمنح إدارة المستخدمين، وحذفه يترك المكتب بلا من يعيدها. أعطِ دوراً آخر هذه الصلاحية أولاً.»** |
+| `LAST_ROLE_WITH_USER_ADMIN_RETIRE` (`drLastRoleUserAdminRetire`) | Refusing to retire the last role that grants user administration — nobody would be able to grant it back. Give another role that permission first. | **«هذا الدور الوحيد الذي يمنح إدارة المستخدمين، وإيقافه يترك المكتب بلا من يعيدها. أعطِ دوراً آخر هذه الصلاحية أولاً.»** |
+| `ROLE_IS_DEFINED_BY_THE_PLATFORM` (`drRoleDefinedByPlatform`) | Role {} is defined by the platform and cannot be {}. Create your own role instead. | **«هذا الدور تعرّفه المنصّة ولا يُعدَّل من هنا. أنشئ دوراً خاصّاً بمكتبك بدلاً منه.»** |
+| `PERSON_RECORD_NEEDS_ITS_OWN_PERMISSION` (`drPersonRecordNeedsPermission`) | Creating a person record needs employee.create as well as user.manage. Your role can issue a login for someone who already has an HR record, but not create the record itself. | **«إنشاء سجلّ شخص يحتاج صلاحية إنشاء الموظفين مع إدارة المستخدمين. دورك يُصدِر دخولاً لمن له سجلّ موظف أصلاً، ولا يُنشئ السجلّ نفسه — اختر موظفاً موجوداً، أو راجع من يدير الصلاحيات.»** |
+| `PERSON_OR_EXISTING_EMPLOYEE` (`drPersonOrExistingEmployee`) | Send either employee (create the person here) or employeeId (link an HR record that already exists), not both. | **«أنشئ الشخص هنا أو اربط سجلّ موظف قائماً، واحداً منهما لا الاثنين.»** |
+| `DISPLAY_NAME_COMES_FROM_THE_PERSON` (`drDisplayNameFromPerson`) | Do not send fullName with a person block: the account's display name is composed from the person's own name parts, and two spellings of one person leave nothing to say which is right. | **«اسم الحساب يُركَّب من أجزاء اسم الشخص نفسه، فلا تكتب اسماً ثانياً معه — إملاءان لشخص واحد لا يَدَعان ما يقول أيّهما الصحيح.»** |
+| `ACCESS_WINDOW_END_BEFORE_START` (`drAccessWindowEndBeforeStart`) | accessValidUntil must be after accessValidFrom. | **«تاريخ انتهاء مدّة الدخول قبل تاريخ بدئها. راجع التاريخين.»** |
+| `UNKNOWN_ROLE_IDS` (`drUnknownRoleIds`) | Unknown role id(s): {}. A role id belongs to one office; an id from another office reads as unknown here, which is deliberate. | **«بعض الأدوار التي اخترتها غير معروفة في مكتبك — والدور يخصّ مكتباً واحداً، فدورُ مكتبٍ آخر يُقرأ هنا مجهولاً، وذلك مقصود. اختر من أدوار مكتبك.»** |
+| `UNKNOWN_DEPARTMENT` (`drUnknownDepartment`) — 2 موضعاً | Unknown department. Pick one of this office's own departments. | **«هذا القسم غير معروف. اختر من أقسام مكتبك.»** |
+| `UNKNOWN_BRANCH` (`drUnknownBranch`) — 2 موضعاً | Unknown branch. Pick one of this office's own branches. | **«هذا الفرع غير معروف. اختر من فروع مكتبك.»** |
+| `UNKNOWN_EMPLOYEE` (`drUnknownEmployee`) | Unknown employee. Pick one of this office's own employee records. | **«هذا الموظف غير معروف. اختر من سجلّات موظفي مكتبك.»** |
+| `ACCOUNT_WITHOUT_A_PERSON_NEEDS_A_NAME` (`drAccountNeedsAName`) | fullName is required for an account with no person record — it is what every audit row of this account will be read by. | **«الحساب الذي لا سجلّ شخص له يحتاج اسماً مكتوباً — هو ما يُقرأ به كلُّ سطر تدقيق لهذا الحساب.»** |
+| `UNKNOWN_ROLE_ID` (`drUnknownRoleId`) — 2 موضعاً | Unknown role id {}. | **«هذا الدور غير معروف في مكتبك — والدور يخصّ مكتباً واحداً. اختر من أدوار مكتبك.»** |
+| `LAST_USER_ADMIN_GRANT` (`drLastUserAdminGrant`) | Refusing to revoke the last active grant of user administration — nobody would be able to grant it back. Provision a second administrator first. | **«هذا آخرُ منحٍ ساري لإدارة المستخدمين، وسحبه يترك المكتب بلا من يعيده. أعطِ شخصاً ثانياً هذه الصلاحية أولاً.»** |
+| `CANNOT_DEACTIVATE_YOUR_OWN_ACCOUNT` (`drCannotDeactivateSelf`) | Refusing to deactivate your own administrator account. | **«لا توقف حسابك الإداري بنفسك. يوقفه مسؤولٌ ثانٍ إن كان ذلك المطلوب.»** |
+| `LAST_ACTIVE_USER_ADMINISTRATOR` (`drLastActiveUserAdmin`) | Refusing to deactivate the last active user administrator — nobody would be able to sign in and grant the access back. Provision a second administrator first. | **«هذا آخرُ مسؤولِ مستخدمين نشطٍ، وإيقافه يترك المكتب بلا من يدخل ويعيد الصلاحية. وفّر مسؤولاً ثانياً أولاً.»** |
+
+### الأمن (التصدير والقنوات وكشف الخانات الحسّاسة) — 3  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `EXPORT_NEEDS_A_WATERMARK` (`drExportNeedsWatermark`) | {} documents cannot be exported, printed, or downloaded without a watermark applied (Part 10.6) | **«هذه المستندات لا تُصدَّر ولا تُطبَع ولا تُنزَّل بلا علامة مائية. صدّرها من زرّ التصدير على الشاشة، فهو يضع العلامة.»** |
+| `CHANNEL_IS_NOT_SECURE_ENOUGH` (`drChannelNotSecureEnough`) | {} data cannot be shared over {} — choose a secure channel ({}) | **«بيانات بهذا التصنيف لا تُشارَك على هذه القناة. اختر قناة آمنة من القائمة.»** |
+| `REVEAL_NEEDS_A_JUSTIFICATION` (`drRevealNeedsJustification`) | A drill-down reveal of {} requires a written justification of at least {} characters (Part 10.6) | **«كشف هذه الخانة يحتاج تبريراً مكتوباً، {الأدنى} أحرف على الأقل. يُحفَظ دائماً وهو ما يجيب «لماذا احتاج أحدٌ قراءتها».»** |
+
+### الالتزام والمخاطر (المادة ١٥/د، الترخيص، الحوادث، الأرقام القانونية) — 35  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `A15D_PANEL_IS_LARGE_ENOUGH` (`drA15dPanelLargeEnough`) | This request reaches {} insurance companies, which is {} or more, so art. 15/d is satisfied and no exemption or declaration applies to it. Remove it rather than recording one that could never be needed. | **«هذا الطلب يذهب إلى ثلاث شركات أو أكثر، فالمادة 15/د محقَّقة ولا يلزمه استثناء ولا إقرار. أزِل الاستثناء بدل تسجيل واحد لا يُحتاج إليه.»** |
+| `A15D_EXEMPTION_NOT_FOR_THIS_LINE` (`drA15dExemptionNotForLine`) | Exemption {} does not apply to a request on this insurance line. The exemptions available here are: {}. | **«هذا الاستثناء لا ينطبق على طلب في هذا الفرع من فروع التأمين. الاستثناءات المتاحة هنا معروضة على القائمة.»** |
+| `A15D_EXPECTED_PREMIUM_REQUIRED` (`drA15dExpectedPremiumRequired`) | This exemption rests on the expected annual premium being at or below the ceiling, so the expected premium is required. | **«هذا الاستثناء يقوم على أن القسط السنوي المتوقَّع لا يفوق السقف، فاكتب القسط المتوقَّع.»** |
+| `A15D_EXPECTED_PREMIUM_ABOVE_CEILING` (`drA15dPremiumAboveCeiling`) | An expected annual premium of {} JOD is above art. 15/d/4's ceiling of {} JOD, so that exemption does not apply to this request. | **«القسط السنوي المتوقَّع فوق سقف المادة 15/د/4، فهذا الاستثناء لا ينطبق على الطلب. اختر استثناءً آخر أو سجّل إقراراً.»** |
+| `A15D_PREMIUM_BELONGS_TO_ONE_EXEMPTION` (`drA15dPremiumOneExemption`) | An expected annual premium belongs only to art. 15/d/4. Recording one against another exemption would be a figure nobody can interpret. | **«القسط السنوي المتوقَّع خاصٌّ بالمادة 15/د/4 وحدها. امسحه، أو اختر ذاك الاستثناء.»** |
+| `A15D_EVIDENCE_BELONGS_TO_ONE_EXEMPTION` (`drA15dEvidenceOneExemption`) — 2 موضعاً | Evidence of the customer's request belongs only to art. 15/d/5. | **«إثبات طلب العميل خاصٌّ بالمادة 15/د/5 وحدها. امسحه، أو اختر ذاك الاستثناء.»** |
+| `A15D_COMMUNICATION_NOT_ON_FILE` (`drA15dCommunicationNotOnFile`) | No communication with id {} is on file for this office. | **«لا مراسلة بهذا الرقم في ملفّات مكتبك. اختر المراسلة من سجلّ تواصل العميل.»** |
+| `A15D_EVIDENCE_MUST_BE_INBOUND` (`drA15dEvidenceMustBeInbound`) | The evidence has to be something the customer SENT. An outbound message is the office speaking, not the customer asking. | **«الإثبات يكون شيئاً أرسله العميل. الرسالة الصادرة هي المكتب يتكلّم، لا العميل يطلب. اختر رسالة واردة.»** |
+| `A15D_EVIDENCE_MUST_BE_SAME_CUSTOMER` (`drA15dEvidenceSameCustomer`) | The evidence has to be a communication from this request's own customer. | **«الإثبات يكون مراسلة من عميل هذا الطلب نفسه. اختر من سجلّ تواصله.»** |
+| `A15D_CHANNEL_NOT_APPROVED` (`drA15dChannelNotApproved`) | A request arriving by {} is not one of art. 22/s's approved means of notification, so it cannot be the evidence for this exemption. | **«طلبٌ وصل بهذه الوسيلة ليس من وسائل الإبلاغ المعتمدة في المادة 22/س، فلا يكون إثباتاً لهذا الاستثناء. اختر مراسلة بوسيلة معتمدة.»** |
+| `A15D_DECLARATION_NEEDS_PERMISSION` (`drA15dDeclarationNeedsPermission`) | You do not hold permission to declare that a quote request is going to fewer than three insurance companies — ask whoever manages permissions in your office. ({}) | **«الإقرار بأن طلب العروض يذهب إلى أقلّ من ثلاث شركات يحتاج صلاحية لا تحملها. راجع من يدير الصلاحيات في مكتبك.»** |
+| `A15D_DECLARATION_REQUIRED` (`drA15dDeclarationRequired`) | This request goes to fewer than three insurance companies and no exemption was chosen, so it needs a written declaration with its reason and the acknowledgement. | **«هذا الطلب يذهب إلى أقلّ من ثلاث شركات ولم يُختَر له استثناء، فيحتاج إقراراً مكتوباً بسببه مع التأشير عليه.»** |
+| `A15D_ACKNOWLEDGEMENT_NOT_TICKED` (`drA15dAckNotTicked`) — 2 موضعاً | The declaration was not acknowledged. The acknowledgement is ticked by hand and the act cannot be recorded without it. | **«لم يُؤشَّر على الإقرار. التأشير يدويّ ولا يُسجَّل الإجراء بدونه.»** |
+| `A15D_REASON_TOO_SHORT` (`drA15dReasonTooShort`) | A written reason of at least {} characters is required. The record has to say why, and «نعم» is not a reason. | **«السبب المكتوب يكون {الأدنى} أحرف على الأقل. السجلّ يقول لماذا، و«نعم» ليست سبباً.»** |
+| `BROKER_SCOPE_NAME_EXACTLY_ONE_LINE` (`drLicenceScopeOneLine`) | Name exactly one of insuranceLineId (a standard catalogue line) or officeInsuranceLineId | **«اختر فرعاً واحداً: إمّا من القائمة المشتركة أو من فروع مكتبك، لا الاثنين ولا بلا واحد.»** |
+| `BROKER_NATURAL_PERSON_ONE_TYPE` (`drLicenceNaturalPersonOneType`) | This office is registered as a sole establishment (natural person), which may be licensed | **«هذا المكتب مسجَّل مؤسسةً فردية، ولها نوع تأمين واحد فقط (تعليمات البنك المركزي رقم 9 لسنة 2026، م 3/أ). الفرع الذي تضيفه من النوع الآخر — سجّل المكتب شركةً، أو اختر فروعاً من نوع واحد.»** |
+| `BROKER_BOTH_TYPES_NEED_TWO_APPROVED` (`drLicenceBothTypesNeedTwo`) | Adding a {} branch would make this office licensed for BOTH insurance types, | **«إضافة هذا الفرع تجعل المكتب مرخَّصاً للنوعين، وذلك يحتاج شخصين معتمدَين من البنك المركزي على الأقل. سجّل اعتماد البنك المركزي على كل شخص معتمد في ملفّه أولاً.»** |
+| `BROKER_FILING_PROOF_NEEDS_BOTH` (`drLicenceFilingProofNeedsBoth`) | A filing proof needs BOTH the document and the Central Bank reference number | **«إثبات التقديم يحتاج المستند ورقم إشارة البنك المركزي معاً. واحدٌ بلا الآخر ليس إثبات تقديم.»** |
+| `DISCLOSURE_TOO_SHORT` (`drDisclosureTooShort`) | A disclosure must be at least {} characters. It is kept permanently and is what answers "what was this office told, and when" — a word does not answer it. | **«الإفصاح يكون {الأدنى} أحرف على الأقل. يُحفَظ دائماً وهو ما يجيب «بماذا أُبلغ هذا المكتب ومتى» — وكلمة واحدة لا تجيبه.»** |
+| `DECLARED_ACT_REASON_TOO_SHORT` (`drDeclaredActReasonTooShort`) | A written reason of at least {} characters is required. The record has to say why, and «نعم» is not a reason — the legal adviser asked for the verbatim text of the reason, not a token. | **«السبب المكتوب يكون {الأدنى} أحرف على الأقل. المستشار القانوني طلب نصّ السبب بحرفه لا كلمةً رمزية.»** |
+| `INCIDENT_COSIGN_ONLY_FOR_MATERIAL` (`drIncidentCosignOnlyMaterial`) | Incident {} is {} — only a MATERIAL incident needs the Senior Management co-sign. | **«التوقيع المزدوج من الإدارة العليا لا يلزم إلا للحادث الجوهري، وهذا الحادث ليس كذلك. اقرأ تصنيفه على الحادث.»** |
+| `INCIDENT_HAS_NO_CLASSIFIER` (`drIncidentHasNoClassifier`) | Incident {} is classified but has no recorded classifier — co-sign segregation cannot be verified. | **«هذا الحادث مصنَّف ولا يُعرَف من صنّفه، فلا يمكن التحقّق من فصل المهام في التوقيع المزدوج. راجع مسؤول النظام في مكتبك.»** |
+| `INCIDENT_NOTIFICATION_ONLY_FOR_MATERIAL` (`drIncidentNotifyOnlyMaterial`) | Incident {} is {} — only a MATERIAL incident requires Senior Management notification. | **«إبلاغ الإدارة العليا لا يلزم إلا للحادث الجوهري، وهذا الحادث ليس كذلك. اقرأ تصنيفه على الحادث.»** |
+| `INCIDENT_REGULATOR_NEEDS_COSIGN` (`drIncidentRegulatorNeedsCosign`) | Incident {} is classified MATERIAL — the Senior Management co-sign must be recorded before regulators can be notified. | **«هذا الحادث جوهري، فيُسجَّل توقيع الإدارة العليا المزدوج قبل إبلاغ الجهة الرقابية.»** |
+| `INCIDENT_NEEDS_CLASSIFICATION` (`drIncidentNeedsClassification`) | Incident {} has not been classified yet — classify it before notifying affected data subjects. | **«هذا الحادث لم يُصنَّف بعد. صنّفه أولاً، ثم يُبلَّغ أصحاب البيانات المتأثّرون.»** |
+| `INCIDENT_SUBJECTS_NEED_COSIGN` (`drIncidentSubjectsNeedCosign`) | Incident {} is classified MATERIAL — the Senior Management co-sign must be recorded before affected data subjects can be notified. | **«هذا الحادث جوهري، فيُسجَّل توقيع الإدارة العليا المزدوج قبل إبلاغ أصحاب البيانات المتأثّرين.»** |
+| `LEGAL_FIGURE_HAS_NO_ROW_IN_FORCE` (`drLegalFigureNoRowInForce`) | The legal value "{}" has no row in force. Every licence answer in this product reads | **«رقمٌ قانونيٌّ تقوم عليه إجابات الترخيص لا صفَّ ساري له، والنظام لا يفترض رقماً لا يملكه. راجع مسؤول النظام — ليس هذا خطأً منك.»** |
+| `LEGAL_FIGURE_CARRIES_NO_NUMBER` (`drLegalFigureNoNumber`) | The legal value "{}" is in force but carries no figure. For a provider row that is a | **«رقمٌ قانونيٌّ ساري ولا يحمل قيمة. راجع مسؤول النظام — ليس هذا خطأً منك.»** |
+| `LEGAL_FIGURE_IS_NOT_A_WHOLE_NUMBER` (`drLegalFigureNotWhole`) | The legal value "{}" is {}, which is not a whole number. It is read | **«رقمٌ قانونيٌّ يُقرأ عدداً من الأيام أو السنوات أو الفروع، وقيمته ليست عدداً صحيحاً. راجع مسؤول النظام — تقريبُه يحرّك حدّاً قانونياً بلا أن يقول.»** |
+| `LEGAL_FIGURE_CAPITAL_BANDS_OUT_OF_ORDER` (`drLegalFigureBandsOutOfOrder`) | Art. 4/a's capital bands are out of order: the second boundary ({}) is not above | **«شرائح رأس المال في المادة 4/أ غير مرتَّبة، فلا يقع أي عدد فروع في الشريحة الثانية. راجع مسؤول النظام — ليس هذا خطأً منك.»** |
+| `PROVIDER_DASHBOARD_IS_THE_OPERATORS` (`drProviderDashboardOperators`) | The provider dashboard reads every brokerage office on the platform, so it is served only | **«لوحة المنصّة تقرأ كل مكاتب الوساطة، فهي لمشغّل المنصّة وحده. هي ليست فارغة، ولا تفتحها صلاحية — الرمز لا يُمنَح لمكتب أصلاً.»** |
+| `ALERT_CANNOT_BE_ESCALATED` (`drAlertCannotBeEscalated`) | Transaction-monitoring alert {} is {} — it cannot be escalated. | **«حالة هذا التنبيه لا تسمح بتصعيده. اقرأ حالته على قائمة التنبيهات.»** |
+| `ALERT_NEEDS_ESCALATION_FIRST` (`drAlertNeedsEscalationFirst`) | Transaction-monitoring alert {} has not been escalated yet — escalate it before reporting to the authority. | **«صعّد هذا التنبيه أولاً، ثم يُبلَّغ به الجهة المختصّة.»** |
+| `WATCHLIST_ONLY_SUPERSEDED_ROLLS_BACK` (`drWatchlistOnlySuperseded`) | Dataset generation {} is {}. Only a SUPERSEDED generation can be rolled back to. | **«لا يُرجَع إلا إلى نسخة بيانات حلّت محلَّها نسخة أحدث. اقرأ حالة النسخ على شاشة مزامنة القوائم.»** |
+| `WATCHLIST_GENERATION_IS_EMPTY` (`drWatchlistGenerationEmpty`) | Dataset generation {} has no records left — it is past the retention window and cannot be restored. Run a fresh sync instead. | **«لم يبقَ في هذه النسخة سجلّ — مضت مدّة الاحتفاظ بها فلا تُستعاد. شغّل مزامنة جديدة.»** |
+
+### البرنامج التأميني — 5  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `PROGRAM_NEEDS_AN_APPROVED_ASSESSMENT` (`drProgramNeedsApprovedAssessment`) | NeedsAssessment {} is {}; a program can only be assembled from an APPROVED needs assessment. | **«يُركَّب البرنامج التأميني من تقييم احتياج معتمد. اعتمد التقييم أولاً.»** |
+| `ASSESSMENT_RECOMMENDS_NO_LINES` (`drAssessmentNoLines`) | NeedsAssessment {} recommends no coverage lines — there is nothing to assemble. | **«تقييم الاحتياج لا يوصي بأي فرع تغطية، فلا شيء يُركَّب. أعِد النظر في أجوبة التقييم.»** |
+| `PROGRAM_REASSEMBLE_NEEDS_DRAFT` (`drProgramReassembleNeedsDraft`) | InsuranceProgram {}: only a DRAFT program can be re-assembled (this one is {}). Reopen it first. | **«لا يُعاد تركيب إلا برنامجٍ مسوَّدة. أعِد فتح البرنامج أولاً.»** |
+| `PROGRAM_HAS_NO_SOURCE_ASSESSMENT` (`drProgramNoSourceAssessment`) | InsuranceProgram {}: no source needs assessment recorded — cannot re-assemble. | **«لا تقييم احتياج مسجَّلاً كمصدر لهذا البرنامج، فلا يُعاد تركيبه. ركّب برنامجاً جديداً من التقييم.»** |
+| `PROGRAM_HAS_NO_LINES` (`drProgramHasNoLines`) | InsuranceProgram {}: has no lines — re-assemble it before finalizing. | **«لا فروع على هذا البرنامج. أعِد تركيبه قبل أن تُثبِّته.»** |
+
+### التجديد — 2  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `REMARKETING_NEEDS_A_TRIGGER` (`drRemarketingNeedsTrigger`) | Supply at least one of riskChangedSinceLastRenewal / insurerTermsWorsened. | **«أشّر سبباً واحداً على الأقل: تغيّرُ الخطر عن التجديد السابق، أو سوءُ شروط الشركة.»** |
+| `RENEWAL_CASE_IS_CLOSED` (`drRenewalCaseIsClosed`) | Renewal case {} is {}; the re-marketing triggers are set while the case is still open. | **«تُحدَّد أسبابُ إعادة التسويق وحالةُ التجديد ما زالت مفتوحة. اقرأ حالتها عليها.»** |
+
+### التقارير الإدارية — 6  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `PERIOD_FIELDS_GO_TOGETHER` (`drPeriodFieldsGoTogether`) — 2 موضعاً | periodLabel, periodStart, and periodEnd must all be supplied together, or all omitted for the previous calendar month | **«اسم الفترة وتاريخ بدئها وتاريخ انتهائها تُكتَب كلها أو لا يُكتَب منها شيء، فتُقرأ الفترة الافتراضية. أكمل الناقص، أو امسح الثلاثة.»** |
+| `PERIOD_END_BEFORE_START` (`drPeriodEndBeforeStart`) — 5 موضعاً | periodEnd must be after periodStart | **«تاريخ انتهاء الفترة قبل تاريخ بدئها. راجع التاريخين.»** |
+| `PERIOD_FIELDS_GO_TOGETHER` (`drPeriodFieldsGoTogether`) — 2 موضعاً | periodLabel, periodStart, and periodEnd must all be supplied together, or all omitted for the current calendar month | **«اسم الفترة وتاريخ بدئها وتاريخ انتهائها تُكتَب كلها أو لا يُكتَب منها شيء، فتُقرأ الفترة الافتراضية. أكمل الناقص، أو امسح الثلاثة.»** |
+| `QUOTA_OWNER_OR_BRANCH` (`drQuotaOwnerOrBranch`) | exactly one of ownerUserId/branchId is required — an individual quota or a team quota, never both, never neither | **«الهدف يكون لموظف أو لفرع، واحداً منهما لا الاثنين ولا بلا واحد. اختر أحدهما.»** |
+| `TEAM_PERFORMANCE_IS_A_MANAGERS` (`drTeamPerformanceIsManagers`) | only Branch/Department Manager or Executive Management may view a team's performance | **«أداء الفريق يقرؤه مديرُ الفرع أو القسم أو الإدارة التنفيذية. راجع من يدير الصلاحيات في مكتبك.»** |
+| `QUOTA_OWNER_OR_BRANCH` (`drQuotaOwnerOrBranch`) | exactly one of ownerUserId/branchId is required | **«الهدف يكون لموظف أو لفرع، واحداً منهما لا الاثنين ولا بلا واحد. اختر أحدهما.»** |
+
+### التوصية — 12  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `RATIONALE_TOO_SHORT` (`drRationaleTooShort`) | rationale must be a written summary of at least {} characters | **«مبرّر التوصية يكون {الأدنى} أحرف على الأقل. اكتب لماذا هذه الشركة وهذا العرض.»** |
+| `RATIONALE_FACTORS_MISSING` (`drRationaleFactorsMissing`) | rationaleFactors must be an object with a note for each of {} | **«مبرّر التوصية يعالج كل عامل من عوامله، لا السعر وحده. اكتب ملاحظة لكل عامل على النموذج.»** |
+| `RATIONALE_FACTORS_UNKNOWN_KEYS` (`drRationaleFactorsUnknown`) | rationaleFactors has unknown key(s): {} — expected exactly {} | **«في عوامل المبرّر عوامل ليست من عوامله. أعِد تحميل الصفحة واكتبها من النموذج.»** |
+| `RATIONALE_FACTOR_NOTE_TOO_SHORT` (`drRationaleFactorTooShort`) | rationaleFactors.{} must be a non-empty note (at least {} characters) — the recommendation must address {}, not just price | **«ملاحظةُ هذا العامل تكون {الأدنى} أحرف على الأقل — التوصية تعالجه لا السعر وحده.»** |
+| `RECORD_IS_DISCARDED` (`drRecordIsDiscarded`) | Recommendation | **«هذا السجلّ مُلغى لأنه سُجِّل خطأً، فلا يُعمل عليه. سبب الإلغاء مكتوب عليه.»** |
+| `RECOMMENDATION_NEEDS_A_COMPARISON` (`drRecommendationNeedsComparison`) | Opportunity {} is {}; a recommendation is drafted once the comparison is built (COMPARISON_BUILT). | **«تُصاغ التوصية بعد بناء المقارنة على الفرصة. ابنِ المقارنة أولاً.»** |
+| `QUOTATION_NOT_ON_THIS_OPPORTUNITY` (`drQuotationNotOnOpportunity`) | Quotation {} is not a quote on Opportunity {}. | **«هذا العرض ليس من عروض هذه الفرصة. اختر من عروضها.»** |
+| `QUOTATION_IS_A_SUPERSEDED_VERSION` (`drQuotationSupersededVersion`) | Quotation {} is a superseded version — recommend the current version of its chain. | **«هذا العرض نسخة حلّت محلَّها نسخة أحدث. أوصِ بالنسخة الحالية من سلسلته.»** |
+| `RECOMMENDATION_BELOW_THRESHOLD` (`drRecommendationBelowThreshold`) | Recommendation {} is below the Opportunity's target premium threshold — it needs no senior-officer approval. | **«هذه التوصية تحت حدّ القسط المستهدَف على الفرصة، فلا تحتاج اعتماد موظف أعلى. أرسلها.»** |
+| `RECOMMENDATION_NOT_FLAGGED_FOR_CONFLICT` (`drRecommendationNoConflictFlag`) | Recommendation {} was not flagged for a conflict of interest — no disclosure is required. | **«لم تُؤشَّر على هذه التوصية حالةُ تعارض مصالح، فلا إفصاح يلزمها.»** |
+| `COMPETING_QUOTE_IS_THE_RECOMMENDED_ONE` (`drCompetingQuoteIsRecommended`) | competingQuotationId cannot be the recommended quotation. | **«العرض المنافس يكون غير العرض الموصى به. اختر عرضاً آخر.»** |
+| `QUOTATION_NOT_A_CURRENT_VERSION` (`drQuotationNotCurrentVersion`) | Quotation {} is not a current-version quote on this Opportunity. | **«هذا العرض ليس النسخة الحالية من عروض هذه الفرصة. اختر النسخة الحالية.»** |
+
+### الدخول والمصادقة — 9  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `SELF_SIGNUP_IS_CLOSED` (`drSelfSignupClosed`) | (no literal message: ForbiddenException) | **«إنشاء حساب بنفسك مغلق على هذا التركيب. يفتح لك حساباً مسؤولُ النظام في مكتبك.»** |
+| `PASSWORD_DOES_NOT_MEET_POLICY` (`drPasswordDoesNotMeetPolicy`) — 3 موضعاً | (no literal message: BadRequestException) | **«كلمة المرور لا تحقّق الشروط. الشروط مكتوبة تحت الخانة، ويُعلَّم كلُّ شرط يتحقّق وأنت تكتب.»** |
+| `ACCOUNT_TEMPORARILY_LOCKED` (`drAccountTemporarilyLocked`) | Account temporarily locked due to repeated failed sign-in attempts | **«أُقفل الحساب مؤقتاً بعد محاولات دخول خاطئة متتابعة. انتظر قليلاً ثم أعد المحاولة، أو استعد كلمة المرور.»** |
+| `ACCOUNT_IS_DISABLED` (`drAccountIsDisabled`) — 2 موضعاً | This account is disabled | **«هذا الحساب موقوف. راجع مسؤول النظام في مكتبك ليعيد تفعيله.»** |
+| `PASSWORD_RESET_LINK_INVALID` (`drPasswordResetLinkInvalid`) — 3 موضعاً | Invalid or expired reset token | **«رابط استعادة كلمة المرور لم يعد صالحاً — انتهت مدّته أو استُعمل مرّة. اطلب رابطاً جديداً من «نسيت كلمة المرور».»** |
+| `MFA_CODE_INVALID` (`drMfaCodeInvalid`) | Invalid code — check your authenticator app and try again | **«الرمز غير مطابق. افتح تطبيق المصادقة واكتب الرمز الظاهر الآن — يتغيّر كل ثلاثين ثانية.»** |
+| `MFA_CODE_INVALID` (`drMfaCodeInvalid`) | Invalid code | **«الرمز غير مطابق. افتح تطبيق المصادقة واكتب الرمز الظاهر الآن — يتغيّر كل ثلاثين ثانية.»** |
+| `ACCESS_WINDOW_NOT_STARTED` (`drAccessWindowNotStarted`) | Your access window has not started yet | **«مدّة دخولك لم تبدأ بعد. حسابك مفتوح من تاريخ لاحق — راجع مسؤول النظام في مكتبك إن كان التاريخ خطأ.»** |
+| `ACCESS_WINDOW_ENDED` (`drAccessWindowEnded`) | Your time-boxed access window has ended | **«انتهت مدّة دخولك المحدَّدة. راجع مسؤول النظام في مكتبك ليمدّها إن كان العمل ما زال قائماً.»** |
+
+### العروض — 10  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `QUOTATION_FIGURE_NEGATIVE` (`drQuotationFigureNegative`) | {} cannot be negative | **«هذا الرقم لا يكون بالسالب. اكتبه صفراً إن لم يكن على هذا العرض.»** |
+| `QUOTATION_PREMIUM_NOT_POSITIVE` (`drQuotationPremiumNotPositive`) | premium must be greater than zero — a quotation with no premium is not a quote | **«القسط يكون أكبر من صفر — عرضٌ بلا قسط ليس عرضاً. اكتب القسط كما عرضته الشركة.»** |
+| `CURRENCY_MUST_BE_THREE_LETTERS` (`drCurrencyThreeLetters`) | currency must be a 3-letter code, e.g. "JOD" | **«رمز العملة ثلاثة أحرف. اختر العملة من القائمة.»** |
+| `CURRENCY_MUST_BE_THE_ONE_SUPPORTED` (`drCurrencyMustBeSupported`) | currency must be {} — this system holds and totals money in {} fils only, and has no exchange-rate mechanism, so a quotation in {} could not be summed into any premium figure without being silently wrong | **«هذا النظام يحفظ المبالغ ويجمعها بالدينار الأردني وحده ولا يحمل أسعار صرف، فعرضٌ بعملة أخرى لا يُجمَع في أي رقم قسط بلا أن يكون خطأً صامتاً. اكتب العرض بالدينار.»** |
+| `QUOTATION_BI_PERIOD_OUT_OF_RANGE` (`drQuotationBiPeriodOutOfRange`) | biPeriodMonths must be a whole number of months between {} and {} | **«مدّة تعويض توقّف العمل عدد أشهر صحيح بين {الأدنى} و{الأعلى}. اكتب عدداً داخل المدى.»** |
+| `QUOTATION_COMMISSION_RATE_OUT_OF_RANGE` (`drQuotationCommissionOutOfRange`) | commissionRatePercent must be between 0 and {} | **«نسبة العمولة على العرض خارج المدى المسموح، والأعلى {الأعلى}%. اكتب النسبة كما عرضتها الشركة.»** |
+| `INSURER_NOT_ON_THE_SHORTLIST` (`drInsurerNotOnShortlist`) | Insurer {} is not on RFQ {}'s shortlist — add it to the shortlist before capturing a quote. | **«هذه الشركة ليست على قائمة هذا الطلب القصيرة، فلا يُسجَّل عرضها. أضفها إلى القائمة أولاً.»** |
+| `INSURER_HAS_DECLINED_THE_REQUEST` (`drInsurerHasDeclined`) | Insurer {} has DECLINED RFQ {} — record a fresh RFQ submission before capturing a quote from them. | **«اعتذرت هذه الشركة عن هذا الطلب. سجّل إرسالاً جديداً إليها قبل أن تسجّل عرضها.»** |
+| `QUOTATION_VERSION_SUPERSEDED` (`drQuotationVersionSuperseded`) | Quotation {} is version {}, which has been superseded — revise the current version of this chain instead. | **«هذه النسخة من العرض حلّت محلَّها نسخة أحدث. عدّل النسخة الحالية من سلسلته.»** |
+| `QUOTATION_FILTER_EXACTLY_ONE` (`drQuotationFilterExactlyOne`) | Provide exactly one of rfqId, opportunityId or customerId. | **«صفِّ العروض بطلب العروض أو بالفرصة أو بالعميل، واحداً منها لا أكثر. أزل الزائد.»** |
+
+### العملاء المحتملون — 1  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `LEAD_QUALIFICATION_HAS_ITS_OWN_FORM` (`drLeadQualificationOwnForm`) | Convert a Lead to a Prospect via POST /prospects (captures the qualification profile), not this generic transition endpoint. | **«تحويل العميل المحتمل إلى مرتقب يأخذ ملفَّ تأهيله، فيُعمل من زرّ التأهيل لا من خطوة الحالة العامّة.»** |
+
+### العملاء المرتقبون — 1  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `PROSPECT_NEEDS_A_QUALIFIED_LEAD` (`drProspectNeedsQualifiedLead`) | Lead {}: cannot convert to a Prospect from status {} (must be QUALIFIED) | **«لا يُحوَّل إلى مرتقب إلا عميلٌ محتملٌ مؤهَّل. اقرأ حالة المحتمل عليه.»** |
+
+### العملاء و«اعرف عميلك» وفحص العقوبات — 28  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `NATIONAL_ID_REVEAL_NEEDS_PERMISSION` (`drNationalIdRevealNeedsPermission`) | Revealing a national ID requires the customer.national-id.reveal permission. | **«كشف الرقم الوطني يحتاج صلاحية لا تحملها. راجع من يدير الصلاحيات في مكتبك.»** |
+| `CUSTOMER_ADDRESS_IS_CORPORATE_ONLY` (`drCustomerAddressCorporateOnly`) | Customer {}: registeredAddress applies to a CORPORATE customer (this one is {}). An individual's address is not a field this record has. | **«العنوان المسجَّل خانةُ عميلٍ شركة، وهذا العميل فرد — ولا عنوان مسجَّل على سجلّ الفرد.»** |
+| `CUSTOMER_CONTACT_NOTHING_TO_CORRECT` (`drCustomerContactNothingToFix`) | Customer {}: nothing to correct — send at least one of contactPhone, contactEmail or registeredAddress. | **«لم تكتب شيئاً يُصحَّح. اكتب الهاتف أو البريد أو العنوان المسجَّل، واحداً منها على الأقل.»** |
+| `CUSTOMER_IDENTIFIERS_ARE_INDIVIDUAL_ONLY` (`drCustomerIdentifiersIndividual`) | Customer {}: dateOfBirth and nationality apply to an INDIVIDUAL customer (this one is {}). A company's own identity discriminators are its beneficial owners' — correct those on the UBO record. | **«تاريخ الميلاد والجنسية خانتا عميلٍ فرد، وهذا العميل شركة. مميِّزات هوية الشركة على سجلّات أصحاب المصلحة المنتفعين — صحّحها هناك.»** |
+| `CUSTOMER_IDENTIFIERS_NOTHING_TO_CORRECT` (`drCustomerIdentifiersNothingToFix`) | Customer {}: nothing to correct — send dateOfBirth, nationality, or both. | **«لم تكتب شيئاً يُصحَّح. اكتب تاريخ الميلاد أو الجنسية أو كليهما.»** |
+| `CUSTOMER_CORRECTION_CHANGES_NOTHING` (`drCustomerCorrectionNoChange`) | Customer {}: every value sent is already the value on record ({}), so there is nothing to correct and nothing to re-screen. | **«كل قيمة كتبتها هي القيمة المسجَّلة أصلاً، فلا شيء يُصحَّح ولا شيء يُعاد فحصه.»** |
+| `CUSTOMER_UBO_IS_CORPORATE_ONLY` (`drCustomerUboCorporateOnly`) | Customer {}: UBOs only apply to a CORPORATE customer (this one is {}) | **«أصحاب المصلحة المنتفعون لعميلٍ شركة، وهذا العميل فرد.»** |
+| `KYC_FILE_ALREADY_IN_PROGRESS` (`drKycFileAlreadyInProgress`) | Customer {} already has an in-progress KYC file ({}, status {}) — resolve it before starting another. | **«لهذا العميل ملفُّ «اعرف عميلك» قائمٌ لم يُنهَ. أنهِ القائم قبل أن تبدأ ملفاً آخر — الملف مفتوح على سجلّ العميل.»** |
+| `KYC_INDIVIDUAL_NEEDS_IDENTIFIERS` (`drKycIndividualNeedsIdentifiers`) | KYCRecord {}: cannot submit an individual's file without {}. Screening resolves a potential match on the name together with the date of birth and nationality (Jordan AMLU: "further search should be made with the other identifiers"), so a file submitted without them is checked on the name alone. Record the missing value with PATCH /customers/{}/identifiers. | **«لا يُرسَل ملفُّ فردٍ بلا تاريخ ميلاده وجنسيته: الفحص يحلّ المطابقة بالاسم مع هذين، وملفٌّ بدونهما يُفحَص بالاسم وحده. سجّل الناقص على سجلّ العميل أولاً.»** |
+| `KYC_RUN_SCREENING_NEEDS_SUBMITTED` (`drKycRunScreeningNeedsSubmitted`) | KYCRecord {}: run-screening applies to a SUBMITTED file (this one is {}). Use rerun-screening for an APPROVED file. | **«فحصُ ملفٍّ لأوّل مرّة يكون وهو «مُرسَل». الملف المعتمد يُعاد فحصه من زرّ إعادة الفحص.»** |
+| `KYC_NO_HIGH_RISK_RESULT` (`drKycNoHighRiskResult`) | KYCRecord {}: no high-risk screening result to trigger EDD from | **«لا نتيجة فحص عالية الخطورة على هذا الملف تبدأ منها العناية الواجبة المعزَّزة. اقرأ نتيجة الفحص على الملف.»** |
+| `KYC_RERUN_NEEDS_APPROVED` (`drKycRerunNeedsApproved`) | KYCRecord {}: can only rerun screening on a {} KYC file (this one is {}) | **«إعادة الفحص تكون على ملفٍّ معتمد. اقرأ حالة الملف عليه.»** |
+| `KYC_REJECTION_NEEDS_A_REASON` (`drKycRejectionNeedsAReason`) | A KYC rejection requires a stated reason. | **«رفض ملفِّ «اعرف عميلك» يحتاج سبباً مكتوباً. اكتب السبب ثم سجّل الرفض.»** |
+| `KYC_DECISION_NOT_FROM_THIS_STATE` (`drKycDecisionNotFromThisState`) — 2 موضعاً | KYCRecord {}: cannot record a decision from status {} | **«حالة هذا الملف لا يُسجَّل منها قرار. اقرأ حالته عليه.»** |
+| `KYC_HIGH_RISK_NEEDS_EDD_FIRST` (`drKycHighRiskNeedsEdd`) | KYCRecord {}: a high-risk result must go through the EDD path first (POST /kyc-records/{}/trigger-edd) before a decision can be recorded. | **«نتيجة الفحص عالية الخطورة، فتمرّ على العناية الواجبة المعزَّزة قبل أن يُسجَّل قرار. ابدأ العناية المعزَّزة من زرّها على الملف.»** |
+| `KYC_SCREENING_NOT_COMPLETED` (`drKycScreeningNotCompleted`) | KYCRecord {}: screening has not completed — run POST /kyc-records/{}/run-screening first. | **«لم يكتمل فحص هذا الملف. شغّل الفحص أولاً، ثم يُسجَّل القرار.»** |
+| `KYC_REVIEW_NEEDS_APPROVED` (`drKycReviewNeedsApproved`) | KYCRecord {}: can only schedule a review for an APPROVED KYC file (this one is {}) | **«موعد المراجعة الدورية يُحدَّد لملفٍّ معتمد. اقرأ حالة الملف عليه.»** |
+| `KYC_NEXT_REVIEW_MUST_BE_FUTURE` (`drKycNextReviewFuture`) | nextReviewDueAt must be in the future. | **«موعد المراجعة القادمة يكون في المستقبل. اختر تاريخاً لاحقاً لليوم.»** |
+| `IMPORT_FILE_IS_EMPTY` (`drImportFileIsEmpty`) | The uploaded file is empty. | **«الملف المرفوع فارغ. ارفع ملف التصدير نفسه من نظامك القديم.»** |
+| `IMPORT_FILE_NOT_ATTACHED` (`drImportFileNotAttached`) | Attach the legacy export as a multipart field named "file". | **«لم يُرفَق ملف. اختر ملف التصدير من زرّ الرفع.»** |
+| `SCREENING_ASSIGNEE_DOES_NOT_EXIST` (`drScreeningAssigneeMissing`) | Cannot assign screening case {}: user {} does not exist. | **«الموظف الذي اخترته غير موجود. اختر من قائمة الموظفين.»** |
+| `SCREENING_ASSIGNEE_IS_INACTIVE` (`drScreeningAssigneeInactive`) | Cannot assign screening case {}: that user is deactivated. | **«هذا الموظف موقوف، فلا تُسنَد إليه حالة. اختر موظفاً نشطاً.»** |
+| `SCREENING_CASE_IS_SOMEBODY_ELSES` (`drScreeningCaseSomebodyElses`) | Screening case {} is assigned to another reviewer. Re-assign it before starting work, so the queue reflects who is actually on it. | **«هذه الحالة مُسنَدة إلى مراجع آخر. أعِد إسنادها إليك قبل أن تبدأ العمل، فتبقى القائمة تقول من يعمل عليها فعلاً.»** |
+| `SCREENING_ESCALATION_TARGET_UNUSABLE` (`drScreeningEscalationTarget`) | Cannot escalate screening case {}: the named user does not exist or is deactivated. | **«الموظف الذي اخترته للتصعيد غير موجود أو موقوف. اختر موظفاً نشطاً من القائمة.»** |
+| `SCREENING_CANNOT_ESCALATE_TO_YOURSELF` (`drScreeningEscalateToSelf`) | Cannot escalate screening case {} to yourself. | **«التصعيد يكون إلى شخص آخر. اختر موظفاً غيرك.»** |
+| `SCREENING_CASE_TRANSITION_REFUSED` (`drScreeningCaseTransitionRefused`) | Screening case {}: {} | **«حالة هذه الحالة الآن لا تسمح بهذه الخطوة. حدّث الصفحة واقرأ حالتها، فالخطوات المتاحة معروضة عليها.»** |
+| `SCREENING_PROPOSAL_NEEDS_A_PICKED_UP_CASE` (`drScreeningProposalNeedsPickup`) | Screening case {} is {}. Assign it and start the review before proposing a false positive — a proposal on a case nobody picked up is not a review. | **«أسنِد هذه الحالة وابدأ مراجعتها قبل أن تقترح أنها مطابقة خاطئة — اقتراحٌ على حالة لم يأخذها أحد ليس مراجعة.»** |
+| `SCREENING_DECISION_NEEDS_A_PICKED_UP_CASE` (`drScreeningDecisionNeedsPickup`) | Screening case {} is {}. Assign it and start the review before recording a decision — a decision on a case nobody picked up is not a review. | **«أسنِد هذه الحالة وابدأ مراجعتها قبل أن تسجّل قراراً — قرارٌ على حالة لم يأخذها أحد ليس مراجعة.»** |
+
+### العمليات المساندة (المستندات والموظفون والمورّدون) — 10  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `DOCUMENT_ALREADY_SUPERSEDED` (`drDocumentAlreadySuperseded`) | Document {} has already been superseded — create a new version from its own latest version instead. | **«حلّت محلَّ هذا المستند نسخة أحدث. أنشئ النسخة الجديدة من أحدث نسخة في سلسلته.»** |
+| `CBJ_APPROVAL_DATE_IS_NOT_A_DAY` (`drCbjApprovalDateNotADay`) | approvalDate {} is not a day that exists. | **«تاريخ اعتماد البنك المركزي ليس يوماً موجوداً. اختره من منتقي التاريخ.»** |
+| `CBJ_APPROVAL_DATE_NEEDS_A_STATUS` (`drCbjApprovalNeedsStatus`) | A CBJ approval date cannot be recorded without a status. Give the approval a status | **«تاريخُ اعتمادِ البنك المركزي لا يُسجَّل بلا حالة. أعطِ الاعتماد حالته (ساري أو موقوف أو ملغى)، أو امسح التاريخ معه.»** |
+| `PERSON_HOLDS_NO_CBJ_APPROVAL` (`drPersonNoCbjApproval`) | This person holds no CBJ approval, so there is nothing for a branch to belong to. | **«هذا الشخص لا يحمل اعتماد البنك المركزي، فلا شيء ينتسب إليه فرعٌ. سجّل الاعتماد أولاً.»** |
+| `CBJ_BRANCH_NAME_EXACTLY_ONE` (`drCbjBranchExactlyOne`) | Name exactly one branch: either insuranceLineId (a standard catalogue line) or | **«اختر فرعاً واحداً: إمّا من القائمة المشتركة أو من فروع مكتبك.»** |
+| `DUE_AT_IS_NOT_A_DATE` (`drDueAtIsNotADate`) | dueAt is not a valid date | **«تاريخ الاستحقاق ليس تاريخاً. اختره من منتقي التاريخ.»** |
+| `OFFBOARDING_CHECKLIST_INCOMPLETE` (`drOffboardingChecklistIncomplete`) | Every checklist item (system access, physical access, device return, knowledge transfer) must be recorded before the checklist can be completed | **«كل بنود قائمة إنهاء الخدمة تُسجَّل قبل إتمامها: الدخول إلى الأنظمة، والدخول المادّي، وإعادة الأجهزة، ونقل المعرفة. الناقص منها مُعلَّم على القائمة.»** |
+| `VENDOR_HAS_NO_SCHEDULED_REVIEW` (`drVendorNoScheduledReview`) | Vendor {} has no annual review currently scheduled. | **«لا مراجعة سنوية محدَّدة لهذا المورّد الآن. حدّد موعد المراجعة أولاً.»** |
+| `VENDOR_TERMINATION_NEEDS_ATTESTATION` (`drVendorTerminationNeedsAttestation`) | Terminating a vendor requires an explicit confirmDataReturnOrDestruction: true attestation. | **«إنهاءُ التعامل مع مورّد يحتاج إقراراً صريحاً بأن بياناتنا عنده أُعيدت أو أُتلفت. أشّر الإقرار ثم سجّل الإنهاء.»** |
+| `VENDOR_NOT_TERMINATED_YET` (`drVendorNotTerminatedYet`) | Vendor {} has not been terminated yet — call terminate first. | **«لم يُنهَ التعامل مع هذا المورّد بعد. سجّل الإنهاء أولاً.»** |
+
+### العمولات — 17  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `COMMISSION_LINE_NOT_IN_CATALOGUE` (`drCommissionLineNotInCatalogue`) | "{}" is not a line in the managed catalogue, so a commission agreement cannot be recorded against it — this table decides what the broker is paid, and a rate on a line nothing else can match is a rate that will never be applied. Send a catalogue code (e.g. PROPERTY_ALL_RISKS) or a catalogue name in either language, exactly; GET /insurance-lines lists all 32 with both names. An office's own added line is not yet supported here. | **«هذا الفرع ليس من فروع التأمين في القائمة المشتركة، واتفاق العمولة لا يُسجَّل على فرع لا يطابقه شيء آخر. اختر فرعاً من القائمة.»** |
+| `COMMISSION_RATE_OUT_OF_RANGE` (`drCommissionRateOutOfRange`) | ratePercent ({}%) is outside 0..{}. | **«نسبة العمولة خارج المدى المسموح، والأعلى {الأعلى}%. اكتب النسبة كما في الاتفاق.»** |
+| `COMMISSION_VAT_RATE_OUT_OF_RANGE` (`drCommissionVatRateOutOfRange`) | vatRatePercent ({}%) is outside 0..{}. | **«نسبة ضريبة المبيعات خارج المدى المسموح، والأعلى {الأعلى}%. راجع النسبة.»** |
+| `COMMISSION_SUPERSEDING_RATE_TOO_EARLY` (`drCommissionSupersedingTooEarly`) | The open agreement for this insurer / line took effect {}; a superseding rate cannot take effect earlier than that. | **«الاتفاق المفتوح لهذه الشركة وهذا الفرع بدأ في تاريخ لاحق لما كتبت، والنسبة الجديدة لا تبدأ قبل التي تحلّ مكانها. اختر تاريخاً لا يسبقه.»** |
+| `COMMISSION_EFFECTIVE_FROM_NOT_A_DATE` (`drCommissionEffectiveFromNotADate`) | effectiveFrom {} is not a valid calendar date. | **«تاريخ بدء السريان ليس يوماً موجوداً. اكتبه من منتقي التاريخ.»** |
+| `COMMISSION_POLICY_HAS_NO_PREMIUM` (`drCommissionPolicyHasNoPremium`) | Policy {} has no issued premium yet — issue the policy (Process 19) before calculating commission. | **«لم يُسجَّل قسط مُصدَر على هذه الوثيقة، والعمولة تُحسَب على القسط. سجّل الإصدار أولاً.»** |
+| `COMMISSION_NO_AGREEMENT_IN_FORCE` (`drCommissionNoAgreementInForce`) | No commission agreement in force for insurer {} / line "{}" at {} — create one first (Process 35 rate table). | **«لا اتفاق عمولة سارياً لهذه الشركة وهذا الفرع في ذلك التاريخ. سجّل الاتفاق على جدول النسب أولاً.»** |
+| `COMMISSION_GOVERNED_RATE_OUT_OF_RANGE` (`drCommissionGovernedRateOutOfRange`) | The governed commission rate ({}%) is outside 0..{} — the entry cannot be composed. | **«النسبة التي يحكمها الاتفاق خارج المدى المسموح، فلا يُركَّب القيد. صحّح النسبة على الاتفاق.»** |
+| `COMMISSION_WOULD_EXCEED_PREMIUM` (`drCommissionWouldExceedPremium`) | The commission ({}) would exceed the premium ({}) — check the rate. | **«العمولة المحسوبة أكبر من القسط. راجع النسبة على الاتفاق.»** |
+| `COMMISSION_ENTRY_NOT_OUTSTANDING` (`drCommissionEntryNotOutstanding`) | Commission entry {} is {}; only an outstanding entry can be overridden. | **«لا يُعدَّل يدوياً إلا قيدُ عمولة ما زال مستحقاً. اقرأ حالة القيد على كشف العمولات.»** |
+| `COMMISSION_OVERRIDE_NEGATIVE` (`drCommissionOverrideNegative`) | overrideAmount cannot be negative. | **«مبلغ التعديل اليدوي لا يكون بالسالب. اكتب المبلغ الصحيح للعمولة.»** |
+| `COMMISSION_OVERRIDE_ABOVE_PREMIUM` (`drCommissionOverrideAbovePremium`) | overrideAmount ({}) exceeds the premium ({}). | **«مبلغ التعديل اليدوي أكبر من القسط. راجع المبلغ.»** |
+| `COMMISSION_NO_OVERRIDE_PENDING` (`drCommissionNoOverridePending`) | Commission entry {} has no override pending. | **«لا تعديل يدوي معلَّقاً على هذا القيد، فلا شيء يُعتمَد. اقرأ القيد على كشف العمولات.»** |
+| `COMMISSION_ENTRY_WAS_REVERSED` (`drCommissionEntryWasReversed`) | Commission entry {} was reversed; a reversed entry cannot be reconciled. | **«هذا القيد مردود، والمردود لا يُسوّى. اقرأ قيد الردّ المقابل له.»** |
+| `COMMISSION_OVERRIDE_PENDING_BLOCKS` (`drCommissionOverridePendingBlocks`) | Commission entry {} has a pending manual override — approve or resolve it before reconciling. | **«على هذا القيد تعديل يدوي معلَّق. اعتمده أو ارفضه، ثم سوِّ القيد.»** |
+| `COMMISSION_REVERSAL_BLOCKS_RECONCILE` (`drCommissionReversalBlocks`) | Commission entry {} has a commission reversal from a Process 22 endorsement ({}); it cannot be reconciled — resolve the reversal first. | **«على هذا القيد ردُّ عمولة ناشئ عن ملحق على الوثيقة. أنهِ الردّ أولاً، ثم سوِّ القيد.»** |
+| `COMMISSION_STATEMENT_DOES_NOT_MATCH` (`drCommissionStatementMismatch`) | Statement amount {} does not match the recorded commission {} (variance {}); raise a reconciliation exception (Process 39) — a mismatch is never written off here. | **«مبلغ كشف الشركة لا يطابق العمولة المسجَّلة. سجّل الفرق كحالة تسوية — الفرق لا يُشطَب من هنا.»** |
+
+### الفرص — 3  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `MARKET_NEEDS_A_FINAL_PROGRAM` (`drMarketNeedsFinalProgram`) | InsuranceProgram {} is {}; finalize it before taking it to market. | **«يُؤخَذ البرنامج التأميني إلى السوق بعد تثبيته. ثبّته أولاً.»** |
+| `THRESHOLD_LOCKED_AFTER_SEND` (`drThresholdLockedAfterSend`) | Opportunity {} is {}; the target premium threshold can only be changed before the recommendation is sent. | **«لا يُغيَّر حدُّ القسط المستهدَف بعد إرسال التوصية. اقرأ حالة الفرصة عليها.»** |
+| `THRESHOLD_NEGATIVE` (`drThresholdNegative`) | targetPremiumThreshold cannot be negative. | **«حدُّ القسط المستهدَف لا يكون بالسالب. اكتبه صفراً إن لم يكن على هذه الفرصة حدّ.»** |
+
+### المالية (الفواتير والتحصيل والتوريد والتسوية) — 36  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `CHANNEL_NOT_THIS_CUSTOMERS` (`drChannelNotThisCustomers`) | Payment channel {} does not belong to this invoice's customer. | **«قناة الدفع التي اخترتها ليست من قنوات عميل هذه الفاتورة. اختر من قنواته.»** |
+| `CHANNEL_IS_DISABLED` (`drChannelIsDisabled`) — 2 موضعاً | Payment channel {} is disabled. | **«قناة الدفع هذه موقوفة. أعِد تفعيلها من شاشة قنوات الدفع، أو اختر غيرها.»** |
+| `CHANNEL_SIDE_DOES_NOT_MATCH_INVOICE` (`drChannelSideMismatch`) — 2 موضعاً | Payment channel {} is a {} channel; this invoice is {}. | **«قناة الدفع هذه لجهة غير جهة هذه الفاتورة — قناة العميل للتحصيل منه، وقناة الشركة للتوريد إليها. اختر القناة المناسبة.»** |
+| `CHANNEL_DERIVES_THE_METHOD` (`drChannelDerivesMethod`) | method "{}" conflicts with payment channel {} ({}) — omit method, it is derived from the channel. | **«وسيلة الدفع تُشتَقّ من القناة، والوسيلة التي اخترتها تخالف قناتها. أزل الوسيلة واترك القناة تحدّدها.»** |
+| `CHANNEL_NOT_THIS_INSURERS` (`drChannelNotThisInsurers`) | Payment channel {} does not belong to this policy's insurer. | **«قناة الدفع التي اخترتها ليست من قنوات شركة تأمين هذه الوثيقة. اختر من قنواتها.»** |
+| `COLLECTION_NEEDS_AN_INVOICED_INVOICE` (`drCollectionNeedsInvoiced`) | Invoice {} is {}; a collection receipt is recorded while it is INVOICED. | **«يُسجَّل سند التحصيل على فاتورة مُصدَرة لم تُحصَّل بعد. اقرأ حالة الفاتورة عليها.»** |
+| `INVOICE_ALREADY_COLLECTED_IN_FULL` (`drInvoiceAlreadyCollected`) | Invoice {} is already collected in full ({} of {}). An over payment is a variance — record it through Process 39, not here. | **«هذه الفاتورة محصَّلة بالكامل. الزيادة فرقٌ يُسجَّل كحالة تسوية، لا تحصيلاً آخر.»** |
+| `COLLECTION_AMOUNT_NOT_POSITIVE` (`drCollectionAmountNotPositive`) | amount ({}) must be greater than zero. | **«المبلغ المحصَّل يكون أكبر من صفر. اكتب المبلغ كما وصل.»** |
+| `COLLECTION_WOULD_OVERPAY` (`drCollectionWouldOverpay`) | amount ({}) would take the collected total to more than the invoiced total ({} already collected of {}). An over payment is a variance — record it through Process 39, not here. | **«هذا المبلغ يرفع المحصَّل فوق قيمة الفاتورة. سجّل المبلغ المستحقّ الباقي، والزيادة فرقٌ يُسجَّل كحالة تسوية.»** |
+| `RECONCILE_NEEDS_A_COLLECTED_INVOICE` (`drReconcileNeedsCollected`) | Invoice {} is {}; reconciliation follows a recorded collection (COLLECTED). | **«تأتي التسوية بعد تحصيل مسجَّل. سجّل التحصيل أولاً.»** |
+| `COLLECTED_DOES_NOT_RECONCILE` (`drCollectedDoesNotReconcile`) | Collected {} does not reconcile to the invoiced {} — raise the variance through Process 39, never write it off here. | **«المحصَّل لا يطابق المفوتَر. سجّل الفرق كحالة تسوية — الفرق لا يُشطَب من هنا.»** |
+| `INVOICE_HAS_NO_POLICY_TO_REMIT` (`drInvoiceNoPolicyToRemit`) | Invoice {} is not tied to a policy — there is no insurer to remit to. | **«هذه الفاتورة غير مرتبطة بوثيقة، فلا شركة تأمين تُورَّد إليها. اقرأ الفاتورة.»** |
+| `INVOICE_POLICY_NOT_FOUND` (`drInvoicePolicyNotFound`) | Invoice {}: its policy {} was not found. | **«وثيقة هذه الفاتورة غير موجودة. راجع مسؤول النظام في مكتبك.»** |
+| `REMITTANCE_WOULD_BE_NEGATIVE` (`drRemittanceWouldBeNegative`) | The net remittance would be negative ({}) — check the commission. | **«صافي التوريد يصير بالسالب. راجع عمولة هذه الوثيقة.»** |
+| `REMITTANCE_NEEDS_A_COLLECTION` (`drRemittanceNeedsCollection`) | Invoice {} has no recorded collection — collect and reconcile it before remitting. | **«لا تحصيل مسجَّلاً على هذه الفاتورة. حصّلها وسوِّها قبل التوريد.»** |
+| `REMITTANCE_NEEDS_RECONCILIATION` (`drRemittanceNeedsReconcile`) | Invoice {} is {}; a remittance follows reconciliation (RECONCILED). | **«يأتي التوريد بعد التسوية. سوِّ الفاتورة أولاً.»** |
+| `INVOICE_DUE_DATE_IS_NOT_A_DAY` (`drInvoiceDueDateNotADay`) | dueDate {} is not a valid calendar date. | **«تاريخ الاستحقاق ليس يوماً موجوداً. اختره من منتقي التاريخ.»** |
+| `INVOICE_DUE_DATE_IN_THE_PAST` (`drInvoiceDueDateInPast`) | dueDate {} is in the past — an invoice is due today or later. | **«تاريخ الاستحقاق في الماضي، والفاتورة تُستحقّ اليوم أو بعده. اختر تاريخاً لاحقاً.»** |
+| `INVOICE_DUE_DATE_TOO_FAR_AHEAD` (`drInvoiceDueDateTooFar`) | dueDate {} is more than {} days ahead — check the date. | **«تاريخ الاستحقاق أبعد من {الأعلى} يوماً. راجع التاريخ.»** |
+| `INVOICE_POLICY_HAS_NO_PREMIUM` (`drInvoicePolicyNoPremium`) | Policy {} has no issued premium yet — issue the policy (Process 19) before billing it. | **«لم يُسجَّل قسط مُصدَر على هذه الوثيقة، والفاتورة تُبنى على القسط. سجّل الإصدار أولاً.»** |
+| `INVOICE_HAS_NO_COMMISSION_RATE` (`drInvoiceNoCommissionRate`) | No commission rate found for this policy — either set a commission agreement (Process 35) or capture the rate on the quotation (Process 13). | **«لا نسبة عمولة لهذه الوثيقة. سجّل اتفاق عمولة على جدول النسب، أو سجّل النسبة على العرض.»** |
+| `INVOICE_TAX_NEGATIVE` (`drInvoiceTaxNegative`) | taxAmount cannot be negative. | **«الضريبة لا تكون بالسالب. اكتبها صفراً إن لم تكن على هذه الفاتورة ضريبة.»** |
+| `INVOICE_FEES_NEGATIVE` (`drInvoiceFeesNegative`) | feesAmount cannot be negative. | **«الرسوم لا تكون بالسالب. اكتبها صفراً إن لم تكن على هذه الفاتورة رسوم.»** |
+| `INVOICE_TAX_ABOVE_PREMIUM` (`drInvoiceTaxAbovePremium`) | taxAmount ({}) exceeds the premium ({}) — check the figure. | **«الضريبة أكبر من القسط. راجع الرقم.»** |
+| `INVOICE_FEES_ABOVE_PREMIUM` (`drInvoiceFeesAbovePremium`) | feesAmount ({}) exceeds the premium ({}) — check the figure. | **«الرسوم أكبر من القسط. راجع الرقم.»** |
+| `INVOICE_PLACED_RATE_OUT_OF_RANGE` (`drInvoicePlacedRateOutOfRange`) | The placed commission rate ({}%) is outside 0..{} — the invoice cannot be composed. | **«نسبة العمولة المسجَّلة على التغطية خارج المدى المسموح، فلا تُركَّب الفاتورة. صحّح النسبة على العرض أو على الاتفاق.»** |
+| `INVOICE_TOTAL_WOULD_BE_NEGATIVE` (`drInvoiceTotalNegative`) | The invoice total would be negative ({}) — check the commission rate and the figures. | **«مجموع الفاتورة يصير بالسالب. راجع نسبة العمولة والأرقام.»** |
+| `INVOICE_FILTER_POLICY_OR_CUSTOMER` (`drInvoiceFilterPolicyOrCustomer`) | Give policyId or customerId, not both — they are two different questions and answering one silently would be worse than refusing. | **«صفِّ الفواتير بالوثيقة أو بالعميل، لا بالاثنين — هما سؤالان مختلفان. أزل أحد المرشِّحين.»** |
+| `CHANNEL_CUSTOMER_SIDE_ONLY` (`drChannelCustomerSideOnly`) | A customer channel needs exactly a customerId (no insurerId). | **«قناة العميل تحمل العميل وحده ولا تحمل شركة تأمين. اختر العميل، وامسح الشركة.»** |
+| `CHANNEL_INSURER_SIDE_ONLY` (`drChannelInsurerSideOnly`) | An insurer channel needs exactly an insurerId (no customerId). | **«قناة الشركة تحمل شركة التأمين وحدها ولا تحمل عميلاً. اختر الشركة، وامسح العميل.»** |
+| `STATEMENT_BATCH_TOO_LARGE` (`drStatementBatchTooLarge`) | A statement batch cannot exceed {} lines. | **«دفعة الكشف لا تزيد على {الأعلى} سطر. اقسم الكشف وارفعه على دفعات.»** |
+| `STATEMENT_DUPLICATE_LINE` (`drStatementDuplicateLine`) | Duplicate statement line for invoice {}. | **«في هذا الكشف سطران لفاتورة واحدة. أبقِ واحداً.»** |
+| `RECONCILIATION_EXCEPTION_RESOLVED` (`drReconExceptionResolved`) | Reconciliation exception {} is already resolved. | **«حالة التسوية هذه مُنهاة أصلاً. لا شيء يُسجَّل مرّة ثانية.»** |
+| `RECONCILIATION_NEEDS_A_RESUME_STATE` (`drReconNeedsResumeState`) | Invoice {} is {}; resumeInvoiceAs is required (one of {}). | **«أعادةُ فتح هذه الفاتورة تحتاج أن تقول بأي حالة تعود. اختر الحالة من القائمة.»** |
+| `REFUND_NEEDS_AN_APPLIED_ENDORSEMENT` (`drRefundNeedsAppliedEndorsement`) | Endorsement {} is {}; a refund is disbursed only once its premium adjustment has been APPLIED to the policy. | **«يُصرَف المبلغ المرتجَع بعد تطبيق تسوية الملحق على الوثيقة. طبّق الملحق أولاً.»** |
+| `REFUND_NEEDS_APPROVAL` (`drRefundNeedsApproval`) | Refund {} ({}) is at or above the approval threshold and has not been approved. Approve it via POST /refunds/{}/approve first (maker/checker: never the raiser). | **«هذا المبلغ المرتجَع بلغ حدَّ الاعتماد ولم يُعتمَد. يعتمده شخص ثانٍ — ولا يعتمده من سجّله.»** |
+
+### المطالبات — 27  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `CLAIM_ESTIMATED_LOSS_NOT_POSITIVE` (`drClaimEstimatedLossNotPositive`) | estimatedLoss must be greater than zero. | **«قيمة الخسارة المقدَّرة تكون أكبر من صفر. اكتب المبلغ المقدَّر كما بلّغ عنه العميل.»** |
+| `CLAIM_THIRD_PARTY_FLAG_MISSING` (`drClaimThirdPartyFlagMissing`) | thirdParty details were supplied but isThirdPartyInvolved is not set — set the flag or omit the details. | **«كتبت بيانات طرف ثالث ولم تؤشّر أن في المطالبة طرفاً ثالثاً. أشّر الخانة، أو امسح البيانات.»** |
+| `CLAIM_REGISTRATION_NEEDS_NOTIFIED` (`drClaimRegistrationNeedsNotified`) | Claim {} is {}; registration moves a claim from NOTIFIED. | **«لا تُسجَّل المطالبة عند الشركة إلا وهي «مُبلَّغ عنها». حدّث الصفحة واقرأ حالتها الحالية.»** |
+| `CLAIM_DOCUMENTS_NEED_REGISTRATION` (`drClaimDocumentsNeedRegistration`) | Claim {} is NOTIFIED; register it with the insurer (POST /claims/{}/registration) before attaching documentation. | **«سجّل المطالبة عند شركة التأمين أولاً، ثم أرفق مستنداتها.»** |
+| `CLAIM_MEDICAL_REPORT_NEEDS_TOP_CLASSIFICATION` (`drClaimMedicalReportClassification`) | A {} is Sensitive Personal Data under PDPL and must be classified HIGHLY_CONFIDENTIAL (got {}). | **«التقرير الطبي بيانات شخصية حسّاسة، فيُصنَّف «سري جداً» ولا شيء أدنى من ذلك. غيّر التصنيف ثم أرفقه.»** |
+| `CLAIM_HAS_NO_LOSS_ADJUSTER` (`drClaimHasNoLossAdjuster`) | Claim {} has no loss adjuster yet — register it with the insurer (POST /claims/{}/registration) first. | **«لم يُسجَّل خبير معاينة على هذه المطالبة. سجّلها عند شركة التأمين أولاً — الخبير يُسجَّل مع التسجيل.»** |
+| `CLAIM_ASSESSMENT_PHASE_CLOSED` (`drClaimAssessmentPhaseClosed`) | Claim {} is {}; the assessment phase is closed — adjuster progress can no longer be recorded. | **«انتهت مرحلة التقدير على هذه المطالبة، فلا يُسجَّل تقدّم الخبير بعدها. اقرأ قرار التقدير على المطالبة.»** |
+| `CLAIM_ADJUSTER_PROGRESS_EMPTY` (`drClaimAdjusterProgressEmpty`) | Provide surveyCompletedAt and/or investigationCompletedAt. | **«اكتب تاريخ إتمام المعاينة أو تاريخ إتمام التحقيق أو كليهما. حفظٌ بلا تاريخ لا يسجّل شيئاً.»** |
+| `CLAIM_ADJUSTER_DATE_BEFORE_LOSS` (`drClaimAdjusterDateBeforeLoss`) | {} ({}) is before the loss date ({}) — the adjuster cannot have surveyed a loss that had not happened. | **«التاريخ الذي كتبته قبل تاريخ الحادث، ولا يُعايَن حادث لم يقع بعد. راجع التاريخين.»** |
+| `CLAIM_ASSESSMENT_ALREADY_CONCLUDED` (`drClaimAssessmentAlreadyConcluded`) | Claim {} is {}; the assessment is already concluded. | **«صدر قرار التقدير على هذه المطالبة. اقرأه على المطالبة، ولتصحيحه راجع شركة التأمين.»** |
+| `CLAIM_DOCUMENTATION_INCOMPLETE` (`drClaimDocumentationIncomplete`) | Claim {} cannot be submitted for assessment — the mandatory documentation is incomplete. Missing: {}. | **«المستندات المطلوبة لهذه المطالبة ناقصة، والناقص منها مُعلَّم على قائمة المستندات. أرفقه ثم أعد الإرسال للتقدير.»** |
+| `CLAIM_VERDICT_NEEDS_SUBMISSION` (`drClaimVerdictNeedsSubmission`) | Claim {} is {}; submit it for assessment (POST /claims/{}/assessment/submit) before recording a verdict. | **«أرسل المطالبة للتقدير أولاً، ثم يُسجَّل قرار التقدير عليها.»** |
+| `CLAIM_VERDICT_NEEDS_ADJUSTER_PROGRESS` (`drClaimVerdictNeedsAdjusterProgress`) | Claim {}: the loss adjuster has not completed the survey and investigation — record those (POST /claims/{}/assessment/adjuster-progress) before the assessment verdict. | **«لم يُتِمّ خبير المعاينة المعاينة والتحقيق. سجّل تاريخَي إتمامهما على المطالبة قبل قرار التقدير.»** |
+| `CLAIM_SETTLEMENT_NEEDS_APPROVAL` (`drClaimSettlementNeedsApproval`) | Claim {} is {}; a settlement is recorded from APPROVED / PARTIALLY_APPROVED (a DECLINED claim has no payout; a SETTLED / CLOSED one is done). | **«تُسجَّل التسوية على مطالبة معتمدة كلياً أو جزئياً. المرفوضة لا تسوية لها، والمسوّاة أو المغلقة انتهت.»** |
+| `CLAIM_APPROVED_AMOUNT_NOT_POSITIVE` (`drClaimApprovedAmountNotPositive`) | approvedAmount must be greater than zero. | **«المبلغ المعتمد يكون أكبر من صفر. اكتب المبلغ كما اعتمدته شركة التأمين.»** |
+| `CLAIM_APPROVED_ABOVE_ESTIMATE` (`drClaimApprovedAboveEstimate`) | approvedAmount ({}) exceeds the estimated loss ({}) — the insurer cannot approve more than the claimed amount. | **«المبلغ المعتمد أكبر من الخسارة المقدَّرة، والشركة لا تعتمد أكثر من المطلوب. راجع الرقمين.»** |
+| `CLAIM_DEDUCTIBLE_NEGATIVE` (`drClaimDeductibleNegative`) | deductible cannot be negative. | **«التحمّل لا يكون بالسالب. اكتبه صفراً إن لم يكن على هذه المطالبة تحمّل.»** |
+| `CLAIM_DEDUCTIBLE_ABOVE_APPROVED` (`drClaimDeductibleAboveApproved`) | deductible ({}) exceeds the approved amount ({}) — the net settlement would be negative. | **«التحمّل أكبر من المبلغ المعتمد، فيصير الصافي بالسالب. راجع الرقمين.»** |
+| `CLAIM_SECOND_APPROVER_NOT_REQUIRED` (`drClaimSecondApproverNotRequired`) | Claim {}: this settlement does not require a second approver (approved {}, not broker-processed). Record it via POST /claims/{}/settlement. | **«هذه التسوية لا تحتاج معتمِداً ثانياً، فسجّلها من زرّ التسوية نفسه.»** |
+| `CLAIM_SETTLEMENT_IN_BLOCKED_RETENTION` (`drClaimSettlementBlockedRetention`) | Claim {}: this settlement is in the blocked retention phase — its retention period has | **«انتهت مدّة الاحتفاظ بهذه التسوية فصارت في مرحلة الحجب، ولا يُعمل عليها. راجع شاشة الاحتفاظ والإتلاف.»** |
+| `CLAIM_NEEDS_SECOND_APPROVER` (`drClaimNeedsSecondApprover`) | Claim {}: this settlement requires a second approver (POST /claims/{}/settlement/second-approve) before it can be marked SETTLED. | **«هذه التسوية تحتاج معتمِداً ثانياً قبل أن تُعَدّ مسوّاة. يعتمدها شخص ثانٍ من حَمَلة الصلاحية.»** |
+| `CLAIM_DECLINED_HAS_NO_PAYMENT` (`drClaimDeclinedHasNoPayment`) | Claim {} is DECLINED — there is no settlement payment to confirm. Close it with no body. | **«هذه المطالبة مرفوضة فلا دفعة تسوية تُؤكَّد. أغلقها بلا تأكيد دفعة.»** |
+| `CLAIM_CLOSURE_NEEDS_SETTLED_OR_DECLINED` (`drClaimClosureNeedsSettledOrDeclined`) | Claim {} is {}; a claim is closed from SETTLED (after the client's payment is confirmed) or DECLINED. | **«تُغلق المطالبة بعد تسويتها وتأكيد استلام العميل دفعتَها، أو إن كانت مرفوضة. اقرأ حالتها على المطالبة.»** |
+| `CLAIM_SETTLED_WITHOUT_SETTLEMENT_ROW` (`drClaimSettledWithoutSettlementRow`) | Claim {} is SETTLED but has no Settlement row — cannot confirm the client payment. | **«المطالبة مسوّاة ولا سجلّ تسوية عليها، فلا شيء تُؤكَّد دفعتُه. راجع مسؤول النظام في مكتبك.»** |
+| `CLAIM_CLOSURE_NEEDS_PAYMENT_CONFIRMED` (`drClaimClosureNeedsPaymentConfirmed`) | Claim {}: confirm the client's receipt of the settlement payment (send clientPaymentConfirmedAt) before closing. | **«أكّد استلام العميل دفعة التسوية أولاً، ثم تُغلق المطالبة.»** |
+| `CLAIM_PAYMENT_DATE_BEFORE_LOSS` (`drClaimPaymentDateBeforeLoss`) | clientPaymentConfirmedAt cannot be earlier than the loss date ({}). | **«تاريخ استلام الدفعة قبل تاريخ الحادث. راجع التاريخ.»** |
+| `CLAIM_FILTER_POLICY_OR_CUSTOMER` (`drClaimFilterPolicyOrCustomer`) | Provide at most one of policyId or customerId. | **«صفِّ المطالبات بالوثيقة أو بالعميل، لا بالاثنين. أزل أحد المرشِّحين.»** |
+
+### الملاحق والإلغاء — 17  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `ENDORSEMENT_POLICY_PERIOD_UNUSABLE` (`drEndorsementPeriodUnusable`) | The policy period (inception → expiry) is zero or unset — a cancellation return premium cannot be computed. | **«مدّة الوثيقة (من تاريخ البدء إلى الانتهاء) صفر أو غير مسجَّلة، فلا يُحسَب قسطُ إلغاءٍ مُرتجَع. سجّل تاريخَي الوثيقة أولاً.»** |
+| `ENDORSEMENT_DATE_BEFORE_SCHEDULE` (`drEndorsementDateBeforeSchedule`) | {} {} is before the current coverage-schedule version began ({}). | **«التاريخ الذي كتبته قبل بداية نسخة جدول التغطية الحالية. اختر تاريخاً داخل المدّة السارية.»** |
+| `ENDORSEMENT_DATE_AFTER_EXPIRY` (`drEndorsementDateAfterExpiry`) | {} {} is after the policy expires ({}). | **«التاريخ الذي كتبته بعد انتهاء الوثيقة. اختر تاريخاً قبل الانتهاء.»** |
+| `ENDORSEMENT_QUOTATION_HAS_NO_RATE` (`drEndorsementNoQuotedRate`) | The policy's quotation captured no commission rate — a commission reversal cannot be auto-computed. Capture the rate on the quotation first (Process 13). | **«عرضُ هذه الوثيقة لم يحمل نسبة عمولة، فلا يُحسَب ردُّ العمولة آلياً. سجّل النسبة على العرض أولاً.»** |
+| `ENDORSEMENT_NEEDS_AN_ACTIVE_POLICY` (`drEndorsementNeedsActivePolicy`) | Policy {} is {}; a mid-term endorsement is raised on an ACTIVE policy. | **«يُسجَّل الملحق على وثيقة سارية. اقرأ حالة الوثيقة عليها.»** |
+| `CANCELLATION_NEEDS_AN_ACTIVE_POLICY` (`drCancellationNeedsActivePolicy`) | Policy {} is {}; a cancellation is raised on an ACTIVE policy. | **«يُسجَّل الإلغاء على وثيقة سارية. اقرأ حالة الوثيقة عليها.»** |
+| `CANCELLATION_POLICY_HAS_NO_PREMIUM` (`drCancellationNoPremium`) | Policy {} has no issued premium / period on record — a cancellation return premium cannot be computed. | **«لم يُسجَّل على هذه الوثيقة قسطٌ مُصدَر ولا مدّة، فلا يُحسَب قسطُ إلغاءٍ مُرتجَع. سجّل الإصدار أولاً.»** |
+| `CANCELLATION_PREMIUM_IN_FORCE_NOT_POSITIVE` (`drCancellationPremiumNotPositive`) | Policy {} has an issued premium of {} and applied endorsement adjustments of {}, leaving a premium in force of {} — a cancellation return premium cannot be computed from a non-positive premium. | **«القسط الساري على هذه الوثيقة بعد ملاحقها المطبَّقة ليس موجَباً، فلا يُحسَب قسطُ إلغاءٍ مُرتجَع. راجع ملاحق الوثيقة.»** |
+| `ENDORSEMENT_OCCURRED_BEFORE_SUBMISSION` (`drEndorsementBeforeSubmission`) | occurredAt {} is before the submission to the insurer ({}). | **«وقتُ الحدوث قبل إرسال الملحق إلى شركة التأمين. راجع التاريخين.»** |
+| `ENDORSEMENT_ADVANCE_OUT_OF_ORDER` (`drEndorsementAdvanceOutOfOrder`) | Endorsement {} is {}; \`advance\` walks REQUESTED → SUBMITTED_TO_INSURER → INSURER_CONFIRMED only. | **«خطوات الملحق تمشي: مطلوب، ثم مُرسَل إلى الشركة، ثم مؤكَّد منها. اقرأ حالته عليه.»** |
+| `ENDORSEMENT_ADJUSTMENT_NEEDS_CONFIRMED` (`drEndorsementAdjNeedsConfirmed`) | Endorsement {} is {}; the financial adjustment is calculated from INSURER_CONFIRMED. | **«تُحسَب التسوية المالية بعد تأكيد شركة التأمين للملحق. سجّل التأكيد أولاً.»** |
+| `ENDORSEMENT_ADJUSTMENT_ALREADY_CALCULATED` (`drEndorsementAdjCalculated`) | Endorsement {} adjustment is already calculated at {}; a premium override must be supplied on the first calculate-adjustment call. | **«حُسبت تسوية هذا الملحق أصلاً، وتعديل القسط يدوياً يكون في أوّل حساب لها. اقرأ التسوية على الملحق.»** |
+| `ENDORSEMENT_REFUND_NEEDS_APPROVAL` (`drEndorsementRefundNeedsApproval`) | Endorsement {} has a return-premium refund of {} at or above the approval threshold that has not been approved — approve it via \`POST /refunds/{}/approve\`. | **«على هذا الملحق قسطٌ مُرتجَع بلغ حدَّ الاعتماد ولم يُعتمَد. يعتمده شخص ثانٍ من شاشة المبالغ المرتجعة، ثم يُطبَّق الملحق.»** |
+| `ENDORSEMENT_PENDING_REFUND_APPROVAL` (`drEndorsementPendingRefund`) | Endorsement {} is pending refund approval — apply it via \`POST /refunds/:id/approve\`. | **«هذا الملحق ينتظر اعتماد المبلغ المرتجَع. اعتمده من شاشة المبالغ المرتجعة أولاً.»** |
+| `ENDORSEMENT_APPLY_NEEDS_ADJUSTMENT` (`drEndorsementApplyNeedsAdj`) | Endorsement {} is {}; it is applied once the financial adjustment is calculated. | **«يُطبَّق الملحق بعد حساب تسويته المالية. احسبها أولاً.»** |
+| `ENDORSEMENT_NO_REFUND_APPROVAL_PENDING` (`drEndorsementNoRefundPending`) | Endorsement {} is {}; there is no refund approval pending. | **«لا اعتماد مبلغ مرتجَع معلَّقاً على هذا الملحق. اقرأ حالته عليه.»** |
+| `ENDORSEMENT_NOTIFY_NEEDS_APPLIED` (`drEndorsementNotifyNeedsApplied`) | Endorsement {} is {}; the client is notified once it is APPLIED. | **«يُبلَّغ العميل بعد تطبيق الملحق على الوثيقة. طبّقه أولاً.»** |
+
+### المهل — 4  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `REGULATORY_SLA_NEEDS_PERMISSION` (`drRegulatorySlaNeedsPermission`) | Creating an SLA policy marked REGULATORY requires the sla.policy.regulatory permission. | **«وسمُ مهلةٍ بأنها «نظامية» يحتاج صلاحية لا تحملها. راجع من يدير الصلاحيات في مكتبك، أو صنّفها سياسةً داخلية.»** |
+| `SLA_SOURCE_CHANGE_NEEDS_PERMISSION` (`drSlaSourceChangeNeedsPermission`) | Changing an SLA policy's source type or citation requires the sla.policy.regulatory permission. Asserting that a deadline is legally required is a different decision from changing its duration, and is controlled separately. | **«تغييرُ مصدرِ المهلة أو سندِها يحتاج صلاحية لا تحملها — الدعوى بأن مهلةً مطلوبةٌ قانوناً قرارٌ غير تغييرِ مدّتها، ويُضبَط وحده. راجع من يدير الصلاحيات في مكتبك.»** |
+| `UNKNOWN_HOLIDAY_OCCASION` (`drUnknownHolidayOccasion`) | Unknown occasion {}. Jordan's moving public holidays are: {}. | **«هذه المناسبة ليست من عطل الأردن المتحرّكة. اختر من قائمة المناسبات.»** |
+| `REGULATORY_SLA_NEEDS_ITS_INSTRUMENT` (`drRegulatorySlaNeedsInstrument`) | A REGULATORY SLA must name the instrument that requires it — missing {}. If no authoritative source exists, classify this as INTERNAL_POLICY (or CONTRACTUAL/OPERATIONAL) instead; do not record an internal target as a legal requirement. | **«المهلة النظامية تسمّي السند الذي يوجبها. اكتب السند، أو صنّفها سياسةً داخلية أو تعاقدية أو تشغيلية — ولا يُسجَّل هدفٌ داخليٌّ على أنه مطلبٌ قانوني.»** |
+
+### الوثائق والفحص والتسليم — 21  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `CERTIFICATE_NEEDS_AN_ISSUED_POLICY` (`drCertificateNeedsIssuedPolicy`) | Policy {} has not yet been issued — there is no coverage to certify. | **«لم تُصدَر هذه الوثيقة بعد، فلا تغطية تُشهَد. سجّل الإصدار أولاً.»** |
+| `CERTIFICATE_COVERAGE_NOT_IN_FORCE` (`drCertificateCoverageNotInForce`) | Policy {} is {} — coverage is no longer in force, so a certificate of insurance cannot be issued. | **«تغطية هذه الوثيقة لم تبقَ سارية، فلا تُصدَر شهادة تأمين عليها. اقرأ حالة الوثيقة عليها.»** |
+| `ISSUING_OFFICE_COULD_NOT_BE_READ` (`drIssuingOfficeUnreadable`) | The issuing office could not be read, so a certificate naming it cannot be produced. | **«لم يُقرَأ المكتب المُصدِر، فلا تُنتَج شهادة تسمّيه. راجع مسؤول النظام في مكتبك.»** |
+| `POLICY_HAS_NO_PLACING_OFFICER` (`drPolicyNoPlacingOfficer`) | Policy {} has no recorded placing officer — maker/checker on the policy check cannot be enforced. | **«لا يُعرَف من سجّل تغطية هذه الوثيقة، فلا يمكن فرض فصل المهام على فحصها. راجع مسؤول النظام في مكتبك.»** |
+| `POLICY_CHECK_NEEDS_ISSUED` (`drPolicyCheckNeedsIssued`) | Policy {} is {}; a policy is checked from ISSUED (or re-checked from DISCREPANCY). | **«تُفحَص الوثيقة بعد إصدارها، أو يُعاد فحصها إن سُجِّل عليها اختلاف. اقرأ حالتها عليها.»** |
+| `POLICY_HAS_NO_SCHEDULE_TO_CHECK` (`drPolicyNoScheduleToCheck`) | Policy {} has no issued coverage schedule to check against. | **«لا جدول تغطية مُصدَراً على هذه الوثيقة يُفحَص عليه. سجّل الإصدار أولاً.»** |
+| `DELIVERY_NEEDS_A_VERIFIED_POLICY` (`drDeliveryNeedsVerified`) | Policy {} is {}; delivery is recorded once, from VERIFIED (after it passes checking). | **«يُسجَّل التسليم مرّة واحدة بعد أن تجتاز الوثيقة الفحص. اقرأ حالتها عليها.»** |
+| `POLICY_HAS_NO_DELIVERY` (`drPolicyHasNoDelivery`) | Policy {} has no delivery on record — nothing to acknowledge. | **«لا تسليم مسجَّلاً على هذه الوثيقة، فلا شيء يُقَرّ باستلامه. سجّل التسليم أولاً.»** |
+| `ACKNOWLEDGEMENT_BEFORE_DELIVERY` (`drAcknowledgementBeforeDelivery`) | acknowledgedAt cannot be before the delivery date. | **«تاريخ الإقرار بالاستلام قبل تاريخ التسليم. راجع التاريخين.»** |
+| `SUMMARY_NEEDS_AN_ISSUED_POLICY` (`drSummaryNeedsIssuedPolicy`) | Policy {} has not yet been issued — there is no coverage schedule to summarize. | **«لم تُصدَر هذه الوثيقة بعد، فلا جدول تغطية يُلخَّص. سجّل الإصدار أولاً.»** |
+| `COVERAGE_SCHEDULE_WRONG_SHAPE` (`drCoverageScheduleWrongShape`) | {} must be a JSON object | **«جدول التغطية يُحفَظ من الشاشة نفسها. أعِد تحميل الصفحة واكتبه من النموذج بدل كتابته بيدك.»** |
+| `COVERAGE_SCHEDULE_IS_EMPTY` (`drCoverageScheduleIsEmpty`) | {} must have at least one entry | **«جدول التغطية بلا بند واحد. اكتب بنوده على النموذج.»** |
+| `COVERAGE_SCHEDULE_VALUE_WRONG_TYPE` (`drCoverageScheduleValueType`) | {}.{} must be a string or a finite number | **«قيمةٌ في جدول التغطية ليست نصّاً ولا رقماً. اكتبها من النموذج.»** |
+| `POLICY_NEEDS_AN_ACCEPT_DECISION` (`drPolicyNeedsAcceptDecision`) | Opportunity {} has no ACCEPT client decision — a Policy is created once the client accepts the recommendation. | **«لا قرار قبولٍ من العميل على هذه الفرصة، والوثيقة تُنشَأ بعد قبوله التوصية. سجّل قراره أولاً.»** |
+| `POLICY_NEEDS_A_SENT_RECOMMENDATION` (`drPolicyNeedsSentRecommendation`) | Opportunity {} has an ACCEPT decision but no sent recommendation to place. | **«على هذه الفرصة قرار قبول ولا توصية مُرسَلة تُغطَّى. أرسل التوصية أولاً.»** |
+| `INSURER_IS_DEACTIVATED_FOR_PLACEMENT` (`drInsurerDeactivatedPlacement`) | Cannot place a policy with a deactivated insurer ({}). Reactivate it from the insurer screen if this placement should go ahead — existing policies, claims and invoices with them are unaffected either way. | **«هذه الشركة موقوفة، فلا تُغطَّى عندها وثيقة. أعِد تفعيلها من شاشة الشركات إن كانت التغطية ماضية، أو اختر غيرها — وثائقها ومطالباتها وفواتيرها القائمة لا تتأثّر في الحالتين.»** |
+| `POLICY_EXPIRY_BEFORE_INCEPTION` (`drPolicyExpiryBeforeInception`) | expiryDate must be after the inception date. | **«تاريخ انتهاء الوثيقة قبل تاريخ بدئها. راجع التاريخين.»** |
+| `POLICY_PREMIUM_NEGATIVE` (`drPolicyPremiumNegative`) | issuedPremium cannot be negative. | **«القسط المُصدَر لا يكون بالسالب. اكتب القسط كما أصدرته الشركة.»** |
+| `POLICY_EXPIRY_BEFORE_INCEPTION` (`drPolicyExpiryBeforeInception`) | The policy expiry date must be after its inception date. | **«تاريخ انتهاء الوثيقة قبل تاريخ بدئها. راجع التاريخين.»** |
+| `POLICY_ISSUANCE_NEEDS_CONFIRMED_PLACEMENT` (`drPolicyIssuanceNeedsPlacement`) | Policy {} is {}; issuance is recorded once, from PLACEMENT_CONFIRMED. | **«يُسجَّل الإصدار مرّة واحدة بعد تأكيد التغطية عند الشركة. اقرأ حالة الوثيقة عليها.»** |
+| `POLICY_FILTER_OPPORTUNITY_OR_CUSTOMER` (`drPolicyFilterOppOrCustomer`) — 2 موضعاً | Provide at most one of opportunityId or customerId. | **«صفِّ الوثائق بالفرصة أو بالعميل، لا بالاثنين. أزل أحد المرشِّحين.»** |
+
+### تقييم الاحتياج — 8  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `ANSWERS_MUST_BE_KEYED_BY_QUESTION` (`drAnswersKeyedByQuestion`) | questionnaireAnswers must be an object keyed by question id. | **«أجوبة الاستبيان تُحفَظ من الشاشة نفسها. أعِد تحميل الصفحة وأجب من النموذج بدل كتابتها بيدك.»** |
+| `ANSWERS_HAVE_UNKNOWN_QUESTIONS` (`drAnswersUnknownQuestions`) | questionnaireAnswers has unknown question id(s): {} | **«في الأجوبة أسئلة ليست من هذا الاستبيان، وقد يكون تغيّر بعد أن فتحت الصفحة. أعِد تحميل الصفحة وأجب من جديد.»** |
+| `ANSWER_IS_MISSING` (`drAnswerIsMissing`) | questionnaireAnswers is missing an answer for "{}". | **«سؤالٌ في الاستبيان بلا جواب. أجب كل الأسئلة — الناقص منها مُعلَّم على النموذج.»** |
+| `ANSWER_MUST_BE_YES_OR_NO` (`drAnswerMustBeYesOrNo`) | questionnaireAnswers["{}"] must be a boolean. | **«هذا السؤال جوابه نعم أو لا. اختر أحدهما من النموذج.»** |
+| `ANSWER_MUST_BE_A_WHOLE_NUMBER` (`drAnswerMustBeWholeNumber`) | questionnaireAnswers["{}"] must be a whole number between 0 and {}. | **«هذا السؤال جوابه عدد صحيح لا يزيد على {الأعلى}. اكتب عدداً داخل المدى.»** |
+| `ASSESSMENT_EDIT_NEEDS_DRAFT` (`drAssessmentEditNeedsDraft`) | NeedsAssessment {}: the questionnaire can only be edited while in DRAFT (this one is {}). | **«لا يُعدَّل الاستبيان إلا والتقييم مسوَّدة. اقرأ حالة التقييم عليه.»** |
+| `ASSESSMENT_RETURN_NEEDS_A_REASON` (`drAssessmentReturnNeedsReason`) | Returning a Needs Assessment for changes requires a stated reason. | **«إعادة تقييم الاحتياج للتعديل تحتاج سبباً مكتوباً. اكتب ما يُصحَّح فيه.»** |
+| `ASSESSMENT_REJECTION_NEEDS_A_REASON` (`drAssessmentRejectNeedsReason`) | Rejecting a Needs Assessment requires a stated reason. | **«رفض تقييم الاحتياج يحتاج سبباً مكتوباً. اكتب السبب ثم سجّل الرفض.»** |
+
+### حماية البيانات (الموافقات والطلبات والاحتفاظ والإتلاف) — 34  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `CONSENT_SUBJECT_EXACTLY_ONE` (`drConsentSubjectExactlyOne`) | Exactly one of customerId / insuredPersonId / leadId must identify the data subject. | **«الموافقة تُسجَّل لصاحب بيانات واحد: عميل أو شخص مؤمَّن عليه أو عميل محتمل. اختر واحداً.»** |
+| `CONSENT_WAS_NEVER_GRANTED` (`drConsentWasNeverGranted`) — 2 موضعاً | Consent record {} was never granted — there is nothing to withdraw. | **«هذه الموافقة لم تُمنَح أصلاً، فلا شيء يُسحَب. اقرأ حالتها على سجلّ الموافقات.»** |
+| `CONSENT_ALREADY_WITHDRAWN` (`drConsentAlreadyWithdrawn`) | Consent record {} is already withdrawn. | **«هذه الموافقة مسحوبة أصلاً. لا شيء يُسجَّل مرّة ثانية.»** |
+| `TRANSFER_DESTINATION_MUST_BE_ABROAD` (`drTransferDestinationAbroad`) | destinationCountry must be outside Jordan — this record type only covers cross-border transfers. | **«هذا السجلّ لنقل البيانات خارج الأردن، فبلد المقصد يكون خارجه. اختر بلداً آخر، أو سجّل المشاركة داخل الأردن على شاشة مشاركة البيانات.»** |
+| `VENDOR_NOT_READY_FOR_A_DATA_SHARE` (`drVendorNotReadyForShare`) | Vendor is not ready for a data share: {} | **«هذا المورّد غير جاهز لمشاركة بيانات، وأسباب عدم جاهزيته معروضة على سجلّه. أكملها أولاً.»** |
+| `DATA_SHARING_ALREADY_DECIDED` (`drDataSharingAlreadyDecided`) — 2 موضعاً | Data sharing request {} has already been decided. | **«صدر القرار على طلب مشاركة البيانات هذا. اقرأه على الطلب.»** |
+| `RETENTION_PERIOD_NOT_CONFIRMED` (`drRetentionPeriodNotConfirmed`) | The retention period for "{}" has not been confirmed by legal counsel, so records in it cannot be nominated for disposal. Confirm the period first — it is a draft until then, and destroying records against a draft cannot be undone. | **«لم يُصدِّق المستشار القانوني مدّة الاحتفاظ بهذه الفئة، فلا تُرشَّح سجلّاتها للإتلاف. صدِّق المدّة أولاً — هي مسوَّدة حتى ذلك، والإتلاف على مسوَّدة لا يُرَدّ.»** |
+| `CERTIFICATE_NEEDS_EXECUTED_DISPOSAL` (`drCertificateNeedsExecuted`) | DisposalBatch {} is {} — a Certificate of Destruction can only be issued once destruction has been recorded (EXECUTED). | **«تُصدَر شهادة الإتلاف بعد تسجيل تنفيذ الإتلاف. سجّل التنفيذ أولاً.»** |
+| `DISPOSAL_CLOSURE_NEEDS_A_CERTIFICATE` (`drDisposalClosureNeedsCert`) | DisposalBatch {} cannot be closed — no Certificate of Destruction is attached yet. Issue one first. | **«لا شهادة إتلاف مرفقة على هذه الدفعة، فلا تُغلق. أصدِر الشهادة أولاً.»** |
+| `DISPOSAL_ITEM_UNDER_LEGAL_HOLD` (`drDisposalItemUnderHold`) | Retention schedule item {} is under an active Legal Hold and is excluded from routine disposal. | **«هذا البند تحت حجز قانوني ساري، فهو مستثنى من الإتلاف الدوري. أنهِ الحجز أولاً إن انقضى سببه.»** |
+| `DPIA_NOT_AWAITING_REVIEW` (`drDpiaNotAwaitingReview`) | DPIA screening {} is not awaiting review (already reviewed, escalated, or auto-approved). | **«هذا الفحص المبدئي لا ينتظر مراجعة — رُوجِع أو صُعِّد أو قُبِل آلياً. اقرأ حالته عليه.»** |
+| `DPIA_NOT_AN_UNCHECKED_AUTO_APPROVAL` (`drDpiaNotUncheckedAuto`) | DPIA screening {} is not an unspot-checked AUTO_APPROVED result. | **«المراجعة بالعيّنة تكون على فحص قُبِل آلياً ولم تُراجَع عيّنته بعد. اقرأ حالة الفحص عليه.»** |
+| `DPIA_CANNOT_BE_ESCALATED` (`drDpiaCannotBeEscalated`) | DPIA screening {} cannot be escalated (not awaiting review, already reviewed, or already escalated). | **«حالة هذا الفحص لا تسمح بتصعيده. اقرأ حالته عليه.»** |
+| `DSR_SUBJECT_EXACTLY_ONE` (`drDsrSubjectExactlyOne`) | Exactly one of customerId / insuredPersonId must identify the data subject. | **«الطلب يكون لصاحب بيانات واحد: عميل أو شخص مؤمَّن عليه. اختر واحداً.»** |
+| `DSR_EXTENSION_IS_ACCESS_ONLY` (`drDsrExtensionAccessOnly`) | Data Subject Request {} is type {} — the +15 business-day extension is ACCESS-only. | **«تمديد الخمسة عشر يوم عملٍ لطلبات الوصول وحدها، وهذا الطلب من نوع آخر. اقرأ نوعه عليه.»** |
+| `DSR_EXTENSION_ALREADY_USED` (`drDsrExtensionAlreadyUsed`) | Data Subject Request {} has already used its one extension. | **«استُعمل تمديد هذا الطلب الواحد. لا تمديد ثانياً.»** |
+| `DSR_HOLD_BLOCKS_FULL_FULFILMENT` (`drDsrHoldBlocksFull`) | Data Subject Request {} cannot be marked fully fulfilled — an active Legal Hold names this data subject. Use partially-fulfil, referencing the hold, until it is released. | **«حجزٌ قانونيٌّ ساري يسمّي صاحب البيانات هذا، فلا يُعَدّ الطلب منفَّذاً بالكامل. سجّله منفَّذاً جزئياً مع الإشارة إلى الحجز، حتى يُنهى.»** |
+| `DSR_DELETION_NEEDS_HOLD_CONFIRMATION` (`drDsrDeletionNeedsHoldCheck`) | Data Subject Request {} is a DELETION request — it cannot be marked fully fulfilled without confirming no retention hold applies (confirmNoOpenRetentionHold: true). Use partially-fulfil if one does. | **«هذا طلب حذف، فلا يُعَدّ منفَّذاً بالكامل قبل أن تؤكّد أنه لا حجز احتفاظ ينطبق. أشّر التأكيد، أو سجّله منفَّذاً جزئياً إن كان هناك حجز.»** |
+| `DSR_CORRECTION_NOT_RECORDED` (`drDsrCorrectionNotRecorded`) | Data Subject Request {} is a CORRECTION request and no correction has been recorded against it. Correct the customer's details first (the correction records this request's id), or use partially-fulfil to say what was done and why the rest could not be. | **«هذا طلب تصحيح ولم يُسجَّل عليه تصحيح. صحّح بيانات العميل أولاً — التصحيح يسجّل رقم هذا الطلب — أو سجّله منفَّذاً جزئياً مع ما تمّ وما لم يتمّ.»** |
+| `DSR_CLOSURE_NEEDS_AN_OUTCOME` (`drDsrClosureNeedsOutcome`) | Data Subject Request {} is {} — it must be FULFILLED, PARTIALLY_FULFILLED, or REJECTED before closure. | **«يُغلق الطلب بعد أن يُسجَّل منفَّذاً أو منفَّذاً جزئياً أو مرفوضاً. سجّل النتيجة أولاً.»** |
+| `DSR_HAS_NO_PROCESSOR` (`drDsrHasNoProcessor`) | Data Subject Request {} is {} but has no recorded processor — closure sign-off cannot be verified. | **«هذا الطلب لا يُعرَف من نفّذه، فلا يمكن التحقّق من فصل المهام في اعتماد الإغلاق. راجع مسؤول النظام في مكتبك.»** |
+| `DSR_CLOSED_CLOCK_ALREADY_STOPPED` (`drDsrClosedClockStopped`) | Request {} is closed. A closed request's clock has already stopped — there is nothing to pause. | **«هذا الطلب مغلق ومهلته توقّفت أصلاً، فلا شيء يُوقَف. اقرأ حالته عليه.»** |
+| `DSR_HAS_NO_RUNNING_CLOCK` (`drDsrNoRunningClock`) | Request {} has no running clock to pause. | **«لا مهلة جارية على هذا الطلب تُوقَف. اقرأ حالته عليه.»** |
+| `DSR_STATE_FORBIDS_THAT_STEP` (`drDsrStateForbidsStep`) | Data Subject Request is {} — it cannot be {}. | **«حالة الطلب الآن لا تسمح بهذه الخطوة. حدّث الصفحة واقرأ حالته، فالخطوات المتاحة معروضة عليه.»** |
+| `HOLD_SUBJECT_AT_MOST_ONE` (`drHoldSubjectAtMostOne`) | At most one of customerId / insuredPersonId may identify the data subject this hold covers. | **«الحجز يسمّي صاحب بيانات واحداً على الأكثر: عميلاً أو شخصاً مؤمَّناً عليه. أزل أحدهما.»** |
+| `LEGAL_HOLD_ALREADY_RELEASED` (`drLegalHoldAlreadyReleased`) — 2 موضعاً | Legal Hold {} has already been released — it needs no further review. | **«هذا الحجز مُنهى أصلاً، فلا يحتاج مراجعة. اقرأ حالته على قائمة الحجوزات.»** |
+| `PRIVACY_NOTICE_ALREADY_REVIEWED` (`drPrivacyNoticeAlreadyReviewed`) | Privacy notice {} has already been legally reviewed. | **«رُوجِع هذا الإشعار قانونياً أصلاً. اقرأ المراجعة عليه.»** |
+| `CATEGORY_HAS_NO_RETENTION_CLOCK` (`drCategoryNoRetentionClock`) | "{}" has no retention clock in this system, so no record in it can be | **«هذه الفئة لا مهلة احتفاظ لها في النظام، فلا سجلّ فيها في مرحلة الحجب ولا شيء يُستخرَج. شاشة الاحتفاظ والإتلاف تقول أي الفئات يراقبها النظام ولماذا لا يراقب غيرها.»** |
+| `CATEGORY_HAS_NOTHING_BLOCKED` (`drCategoryNothingBlocked`) | No record in "{}" is in the blocked phase right now — either no | **«لا سجلّ في هذه الفئة في مرحلة الحجب الآن — إمّا لا مدّة احتفاظ محدَّدة لها، أو حجزٌ قانونيٌّ ساري يغطّيها كلها فتُحفَظ تحته لا تحت حجب الاحتفاظ.»** |
+| `RECORDS_ARE_NOT_BLOCKED` (`drRecordsAreNotBlocked`) | These records are not in the blocked phase, so retrieving them on a judicial or audit | **«هذه السجلّات ليست في مرحلة الحجب، فاستخراجها بأمر قضائي أو تدقيقي يسجّل إلزاماً لم ينطبق. السجلّ يُضاف ولا يُسحَب — اقرأها من شاشتها نفسها.»** |
+| `CATEGORY_RAISES_NO_NOTICE` (`drCategoryRaisesNoNotice`) | This system cannot resolve which records "{}" means, so it raises no notice for it and there is nothing to extend. Extending a category the clock does not watch would record a decision about records nobody can enumerate. | **«النظام لا يحلّ أي سجلّات تعنيها هذه الفئة، فلا يرفع لها تنبيهاً ولا شيء يُمَدّ. تمديد فئة لا تراقبها المهلة يسجّل قراراً عن سجلّات لا يستطيع أحد عدَّها.»** |
+| `EXTENSION_NAMES_NO_RECORDS` (`drExtensionNamesNoRecords`) | An extension names the records it covers. Extending nothing is not a decision. | **«التمديد يسمّي السجلّات التي يغطّيها. اختر السجلّات — تمديد لا شيء ليس قراراً.»** |
+| `RETENTION_ITEM_IS_CONFIRMED` (`drRetentionItemConfirmed`) | Retention schedule item {} is already confirmed by Legal Counsel — it is no longer editable. Add a new item instead. | **«صدّق المستشار القانوني هذا البند، فلم يبقَ قابلاً للتعديل. أضف بنداً جديداً بدلاً من تعديله.»** |
+| `RETENTION_ITEM_ALREADY_CONFIRMED` (`drRetentionItemAlreadyConfirmed`) | Retention schedule item {} is already confirmed by Legal Counsel. | **«صدّق المستشار القانوني هذا البند أصلاً. لا شيء يُسجَّل مرّة ثانية.»** |
+
+### خدمة العملاء (الشكاوى والطلبات والمراسلات) — 18  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `MARKETING_CONSENT_NOT_GRANTED` (`drMarketingConsentNotGranted`) | Marketing consent for customer {} is {} — a marketing communication cannot be sent (PDPL / PRIV-SOP-04). Record a granted MARKETING ConsentRecord first, or send this as a non-marketing (service) message. | **«لا موافقة تسويق سارية لهذا العميل، فلا تُرسَل إليه رسالة تسويقية. سجّل موافقته أولاً، أو أرسلها رسالة خدمة لا تسويقاً.»** |
+| `RECORD_NOT_THIS_CUSTOMERS` (`drRecordNotThisCustomers`) | {} {} does not belong to customer {}. | **«السجلّ الذي اخترته ليس لهذا العميل. اختر من سجلّات هذا العميل.»** |
+| `COMPLAINT_RESOLVED_AWAITING_SIGNOFF_ASSIGN` (`drComplaintResolvedAwaitSignoffAssign`) | Complaint {} is RESOLVED — awaiting closure sign-off, nothing to assign. | **«هذه الشكوى معالَجة وتنتظر اعتماد الإغلاق، فلا تُسنَد إلى أحد. اعتمد إغلاقها أو أعِد فتحها.»** |
+| `COMPLAINT_RESOLVED_NOTHING_TO_ASSIGN` (`drComplaintResolvedNothingToAssign`) | Complaint {} is RESOLVED — nothing to assign. | **«هذه الشكوى معالَجة، فلا تُسنَد إلى أحد. أعِد فتحها إن بقي فيها عمل.»** |
+| `COMPLAINT_CLOSED_CANNOT_REOPEN` (`drComplaintClosedNoReopen`) | Complaint {} is CLOSED — it cannot be reopened. | **«هذه الشكوى مغلقة، والمغلقة لا تُعاد فتحها. سجّل شكوى جديدة إن عاد العميل بالموضوع نفسه.»** |
+| `COMPLAINT_RESOLVED_AWAITING_SIGNOFF` (`drComplaintResolvedAwaitSignoff`) | Complaint {} is RESOLVED — awaiting closure sign-off. | **«هذه الشكوى معالَجة وتنتظر اعتماد الإغلاق. اعتمد إغلاقها أو أعِد فتحها.»** |
+| `COMPLAINT_CLOSED_NO_FURTHER_ACTION` (`drComplaintClosedNoAction`) | Complaint {} is CLOSED — no further actions. | **«هذه الشكوى مغلقة، فلا إجراء عليها بعد ذلك.»** |
+| `COMPLAINT_ALREADY_CLOSED` (`drComplaintAlreadyClosed`) | Complaint {} is already CLOSED. | **«هذه الشكوى مغلقة أصلاً. لا شيء يُسجَّل مرّة ثانية.»** |
+| `COMPLAINT_CLOSED_CANNOT_ESCALATE` (`drComplaintClosedNoEscalate`) | Complaint {} is CLOSED — it cannot be escalated. | **«هذه الشكوى مغلقة، فلا تُصعَّد. سجّل شكوى جديدة إن ظهر ما يُصعَّد.»** |
+| `COMPLAINT_RESOLVED_INTERNALLY` (`drComplaintResolvedInternally`) | Complaint {} is RESOLVED — it was settled internally. | **«هذه الشكوى عُولجت داخلياً، فلا تُصعَّد. أعِد فتحها إن لم يقبل العميل المعالجة.»** |
+| `COMPLAINT_CLOSURE_NEEDS_RESOLVED` (`drComplaintClosureNeedsResolved`) | Complaint {} is {} — it must be RESOLVED before closure. | **«تُغلق الشكوى بعد معالجتها. سجّل المعالجة أولاً.»** |
+| `COMPLAINT_HAS_NO_RESOLVER` (`drComplaintHasNoResolver`) | Complaint {} is RESOLVED but has no recorded resolver — closure sign-off cannot be verified. | **«هذه الشكوى معالَجة ولا يُعرَف من عالجها، فلا يمكن التحقّق من فصل المهام في اعتماد الإغلاق. راجع مسؤول النظام في مكتبك.»** |
+| `COMPLAINT_CLOSED_ACT_REFUSED` (`drComplaintClosedActRefused`) | Complaint is CLOSED — it cannot be {}. | **«هذه الشكوى مغلقة، فلا تُعدَّل. سجّل شكوى جديدة إن ظهر موضوع جديد.»** |
+| `RETENTION_CASE_CANNOT_BE_CLOSED` (`drRetentionCaseCannotClose`) | Retention case {} is {} — it cannot be closed. | **«حالة حالة الاستبقاء هذه لا تسمح بإغلاقها. اقرأ حالتها على الحالة نفسها.»** |
+| `RECORD_NOT_THIS_CUSTOMERS` (`drRecordNotThisCustomers`) | Policy {} does not belong to customer {}. | **«السجلّ الذي اخترته ليس لهذا العميل. اختر من سجلّات هذا العميل.»** |
+| `SERVICE_REQUEST_CANNOT_BE_REASSIGNED` (`drServiceRequestNoReassign`) — 2 موضعاً | Service request {} is {} — it cannot be reassigned. | **«حالة هذا الطلب لا تسمح بإعادة إسناده. اقرأ حالته على الطلب.»** |
+| `SERVICE_REQUEST_ALREADY_STARTED` (`drServiceRequestAlreadyStarted`) | Service request {} is already {} — it cannot be started. | **«هذا الطلب بُدئ العمل فيه أصلاً. اقرأ حالته على الطلب.»** |
+| `SERVICE_REQUEST_ALREADY_IN_THAT_STATE` (`drServiceRequestAlreadyInState`) | Service request {} is already {}. | **«هذا الطلب في هذه الحالة أصلاً. لا شيء يُسجَّل مرّة ثانية.»** |
+
+### ربط صندوق البريد — 3  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `MAILBOX_PROVIDER_REJECTED_THE_CODE` (`drMailboxProviderRejectedCode`) | The provider rejected the authorization code (HTTP {}). | **«رفض مزوّد البريد رمز التفويض. أعِد الربط من البداية — الرمز يُستعمَل مرّة واحدة ومدّته قصيرة.»** |
+| `MAILBOX_NO_REFRESH_TOKEN` (`drMailboxNoRefreshToken`) | The provider returned no refresh token. For Google this usually means consent was | **«لم يُعِد المزوّد رمزَ تجديد، وغالباً لأن الإذن أُعطي سابقاً بلا وصول دون اتصال. اسحب إذن التطبيق عند المزوّد ثم أعِد الربط.»** |
+| `MAILBOX_DISCONNECT_FAILED` (`drMailboxDisconnectFailed`) | The mailbox could not be disconnected; nothing was changed. | **«لم يُفصَل صندوق البريد ولم يتغيّر شيء. أعد المحاولة، وإن تكرّر راجع مسؤول النظام في مكتبك.»** |
+
+### سجلّ شركة التأمين — 1  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `COMPANY_RECORD_IS_FOR_AN_INSURER` (`drCompanyRecordIsForInsurer`) | This screen shows an insurance company its own registry record, and your organization is a {}. | **«هذه الشاشة تعرض لشركة التأمين سجلَّها على المنصّة، وجهتك ليست شركة تأمين. هي ليست فارغة — هي ليست لك.»** |
+
+### شركات التأمين والنماذج — 13  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `NOT_A_REGISTERED_INSURANCE_COMPANY` (`drNotRegisteredInsuranceCompany`) | {} is not an insurance company registered on this platform. Only a registered insurance company can answer for its own published details. | **«هذه الجهة ليست شركة تأمين مسجَّلة على المنصّة، والشركة المسجَّلة وحدها تجيب عن تفاصيلها المنشورة.»** |
+| `DIRECTORY_LINE_CODE_UNKNOWN` (`drDirectoryLineCodeUnknown`) | Unknown insurance line code "{}". The directory filters on the platform catalogue — GET /insurance-lines lists every code. Refusing rather than returning an empty page, which would read as "no company writes this". | **«رمز فرع التأمين غير معروف في القائمة المشتركة التي يُصفّى عليها الدليل. اختر فرعاً من القائمة — الصفحة الفارغة ستُقرأ «لا شركة تكتب هذا الفرع» وهي ليست كذلك.»** |
+| `FORM_MAPPING_DUPLICATE_KEYS` (`drFormMappingDuplicateKeys`) — 2 موضعاً | Duplicate field keys in this mapping: {} | **«في جدول المطابقة أكثر من خانة بالمفتاح نفسه. أبقِ واحدة لكل مفتاح.»** |
+| `FORM_MAPPING_ENUM_NEEDS_OPTIONS` (`drFormMappingEnumNeedsOptions`) — 2 موضعاً | ENUM fields need at least one option: {} | **«خانة الاختيار من قائمة تحتاج خياراً واحداً على الأقل. اكتب خياراتها، أو غيّر نوع الخانة.»** |
+| `MASTER_FORM_NEEDS_A_SHARED_LINE` (`drMasterFormNeedsSharedLine`) | Insurance line "{}" is your office's own addition, and an insurer form mapping is read by every office on the platform — so it can only be mapped to a line from the shared catalogue. Pick one from GET /insurance-lines, or ask for this type to be added to the standard list. | **«هذا الفرع من إضافات مكتبك، وجدول نموذج الشركة تقرؤه كل مكاتب المنصّة — فلا يُربَط إلا بفرع من القائمة المشتركة. اختر من القائمة، أو اطلب إضافة هذا النوع إليها.»** |
+| `INSURANCE_LINE_ID_DOES_NOT_EXIST` (`drInsuranceLineIdMissing`) | Insurance line id does not exist: {}. Pick one from GET /insurance-lines. | **«فرع التأمين الذي اخترته غير موجود. اختر من قائمة الفروع.»** |
+| `COMPANY_NOT_IN_SHARED_CATALOGUE` (`drCompanyNotInSharedCatalogue`) | That company is not in the shared catalogue. Register it with legalName and legalNameAr instead. | **«هذه الشركة ليست في القائمة المشتركة. سجّلها باسمها العربي واسمها الإنجليزي بدلاً من اختيارها.»** |
+| `INSURER_NAME_COMES_FROM_CATALOGUE` (`drInsurerNameFromCatalogue`) | This insurer's name comes from the shared catalogue and cannot be changed here. Only a company this office registered itself can be renamed. | **«اسم هذه الشركة من القائمة المشتركة ولا يُغيَّر من هنا. الشركة التي سجّلها مكتبك بنفسه هي التي يُغيَّر اسمها.»** |
+| `INSURER_IS_LINKED_TO_ITS_COMPANY` (`drInsurerIsLinkedToCompany`) | This insurer's record is linked to a registered insurance company, so the company's own details are answered by that company and cannot be edited here: {}. The office's relationship terms are still editable. To take these details back under this office's control, unlink the record first. | **«سجلُّ هذه الشركة مربوط بشركة تأمين مسجَّلة، فتفاصيلها الخاصّة تجيب عنها هي ولا تُعدَّل من هنا. شروط تعاملك معها ما زالت قابلة للتعديل، ولإعادة التفاصيل إلى مكتبك افصل الربط أولاً.»** |
+| `INSURANCE_LINE_IDS_DO_NOT_EXIST` (`drInsuranceLineIdsMissing`) | These insurance line ids do not exist: {}. Pick from GET /insurance-lines, or add the type first. | **«بعض فروع التأمين التي اخترتها غير موجودة. اختر من قائمة الفروع، أو أضف النوع أولاً.»** |
+| `RATING_NEEDS_ITS_AS_OF_DATE` (`drRatingNeedsAsOfDate`) | A financial strength rating must carry the date it was as at. Enter the as-of date beside the rating, or clear the rating. A rating with no date is a claim rather than a record of the care taken in choosing this insurer. | **«التصنيف المالي يحمل التاريخ الذي كان عليه. اكتب التاريخ بجانب التصنيف، أو امسح التصنيف — تصنيفٌ بلا تاريخ دعوى لا سجلُّ عنايةٍ في اختيار هذه الشركة.»** |
+| `AS_OF_DATE_NEEDS_A_RATING` (`drAsOfDateNeedsRating`) | An as-of date was given with no financial strength rating. Enter the rating beside it, or clear the date. | **«كتبت تاريخاً بلا تصنيف مالي. اكتب التصنيف بجانبه، أو امسح التاريخ.»** |
+| `OFFICE_FORM_LINE_DOES_NOT_EXIST` (`drOfficeFormLineMissing`) | Insurance line id does not exist: {}. Pick one from GET /insurance-lines — this office's own additions are listed there too and are valid for your own form mappings. | **«فرع التأمين الذي اخترته غير موجود. اختر من قائمة الفروع — وإضافات مكتبك مدرَجة فيها وتصلح لنماذج مكتبك.»** |
+
+### طلبات العروض — 6  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `RFQ_PARENT_OPPORTUNITY_IS_CLOSED` (`drRfqParentOppClosed`) | The parent Opportunity is {}; its RFQs can no longer be changed. | **«حالة الفرصة الأمّ لا تسمح بتغيير طلبات العروض عليها. اقرأ حالتها عليها.»** |
+| `SHORTLIST_IS_EMPTY` (`drShortlistIsEmpty`) | Select at least one insurer for the shortlist. | **«اختر شركة تأمين واحدة على الأقل للقائمة القصيرة.»** |
+| `SHORTLISTED_INSURERS_DO_NOT_EXIST` (`drShortlistedInsurersMissing`) | One or more shortlisted insurers do not exist. | **«بعض الشركات التي اخترتها غير موجودة. اختر من قائمة شركات مكتبك.»** |
+| `INSURER_IS_DEACTIVATED_FOR_SHORTLIST` (`drInsurerDeactivatedShortlist`) | Cannot shortlist a deactivated insurer ({}). Reactivate it from the insurer screen, or choose another — its existing policies, claims and invoices are unaffected either way. | **«هذه الشركة موقوفة، فلا تُضاف إلى القائمة القصيرة. أعِد تفعيلها من شاشة الشركات، أو اختر غيرها — وثائقها ومطالباتها وفواتيرها القائمة لا تتأثّر في الحالتين.»** |
+| `LINE_NOT_ON_THE_PROGRAM` (`drLineNotOnTheProgram`) | "{}" is not a line on this Opportunity's Insurance Program. Designed lines: {}. | **«هذا الفرع ليس من فروع البرنامج التأميني لهذه الفرصة. اختر من فروعه المصمَّمة، أو أضفه إلى البرنامج أولاً.»** |
+| `SUBMISSION_NOT_ON_THIS_REQUEST` (`drSubmissionNotOnRequest`) | Submission {} is not on RFQ {} — omit rfqInsurerId to address the whole panel, or pass one of this RFQ's shortlisted insurers. | **«هذا الإرسال ليس من إرسالات هذا الطلب. اترك الخانة فارغة لتخاطب كل الشركات، أو اختر شركة من قائمته القصيرة.»** |
+
+### فصل المهام — 2  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `DUTY_SEGREGATION_MODE_REASON_TOO_SHORT` (`drDutySegModeReasonTooShort`) | Changing how this office separates duties needs a reason of at least {} characters. It is kept permanently in the audit trail and is what answers "who decided this, and when". | **«تغيير طريقة فصل المهام في مكتبك يحتاج سبباً مكتوباً، {الأدنى} أحرف على الأقل. يبقى في سجلّ التدقيق دائماً وهو ما يجيب «من قرّر هذا ومتى».»** |
+| `COMBINED_DUTY_ACT_REASON_TOO_SHORT` (`drCombinedDutyReasonTooShort`) | {}: this office has declared that one person may perform both halves of this operation, so the act has to be recorded. Give a reason of at least {} characters saying why the same person did both — it is kept permanently and appears in the self-approval report. | **«مكتبك أعلن أن شخصاً واحداً قد يؤدّي نصفَي هذا الإجراء، فيُسجَّل الإجراء بسبب مكتوب، {الأدنى} أحرف على الأقل، يقول لماذا أدّاهما الشخص نفسه. يُحفَظ دائماً ويظهر في تقرير الاعتماد الذاتي.»** |
+
+### قرار العميل — 2  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `DECISION_NEEDS_A_SENT_RECOMMENDATION` (`drDecisionNeedsSentRecommendation`) | No recommendation has been sent to the client for Opportunity {} — there is nothing to decide on. | **«لم تُرسَل توصية إلى العميل على هذه الفرصة، فلا شيء يقرّر فيه. أرسل التوصية أولاً.»** |
+| `DECISION_FILTER_OPPORTUNITY_OR_CUSTOMER` (`drDecisionFilterOppOrCustomer`) — 2 موضعاً | Provide exactly one of opportunityId or customerId. | **«صفِّ قرارات العميل بالفرصة أو بالعميل، واحداً منهما لا الاثنين ولا بلا واحد.»** |
+
+### محرّك الحالات — 2  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `WORKFLOW_ALREADY_IN_THAT_STATUS` (`drWorkflowAlreadyInStatus`) | {} {}: already in status {} | **«هذا السجلّ في هذه الحالة أصلاً. حدّث الصفحة واقرأ حالته.»** |
+| `WORKFLOW_TRANSITION_NOT_ALLOWED` (`drWorkflowTransitionNotAllowed`) | {} {}: cannot transition from {} to {}. Allowed: {} | **«حالة هذا السجلّ الآن لا تسمح بهذه الخطوة. حدّث الصفحة واقرأ حالته، فالخطوات المتاحة معروضة عليه.»** |
+
+### مستودعات البيانات (الأرقام القانونية) — 2  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `LEGAL_VALUE_TWO_OWNERS_IN_FORCE` (`drLegalValueTwoOwners`) | Legal value "{}" has BOTH an office-declared row and a provider row in force on the | **«هذا الرقم القانوني له صفّان ساريان في اليوم نفسه، أحدهما من المنصّة والآخر من المكتب، وواحد منهما لا يجب أن يكون موجوداً. القراءة مرفوضة بدل اختيار أحدهما — راجع مسؤول النظام.»** |
+| `LEGAL_VALUE_WINDOWS_OVERLAP` (`drLegalValueWindowsOverlap`) | Legal value "{}" has {} rows in force on the same day for one owner — | **«هذا الرقم القانوني له أكثر من صفّ ساري في اليوم نفسه لمالك واحد، ومدَد سريانها متقاطعة. راجع مسؤول النظام — الرقم لا يُقرأ وفيه صفّان مفتوحان.»** |
+
+### مشتركات (التواريخ، الإلغاء، فصل المهام، نطاق الدور) — 7  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `DATE_NEEDS_A_PLAIN_DAY_OR_OFFSET` (`drDateNeedsPlainDayOrOffset`) | {} must be a plain date (e.g. "2026-10-01") or carry an explicit timezone offset | **«هذا التاريخ مكتوب بصيغة لا تحدّد يومه. اختره من منتقي التاريخ بدل كتابته بيدك.»** |
+| `DATE_IS_NOT_A_DAY` (`drDateIsNotADay`) — 2 موضعاً | {} is not a valid date | **«هذا التاريخ ليس يوماً موجوداً. اختره من منتقي التاريخ.»** |
+| `DISCARD_REASON_TOO_SHORT` (`drDiscardReasonTooShort`) | A discard needs a reason of at least {} characters saying why this record was raised in error. It stays on the record permanently and is what anybody reading it later has to go on. | **«إلغاء السجلّ يحتاج سبباً مكتوباً، {الأدنى} أحرف على الأقل، يقول لماذا سُجِّل خطأً. يبقى على السجلّ دائماً وهو كل ما يقرؤه من يعود إليه.»** |
+| `DISCARD_RECORD_IS_COMMITTED` (`drDiscardRecordIsCommitted`) — 11 موضعاً | (no literal message: UnprocessableEntityException) | **«هذا السجلّ مضى عن الحدّ الذي يُلغى قبله، فلا يُلغى بعده. اقرأ ما بُني عليه على الشاشة نفسها.»** |
+| `INSTANT_NEEDS_AN_OFFSET` (`drInstantNeedsAnOffset`) | {} must carry an explicit timezone offset (e.g. "2026-02-01T09:00:00Z" or "2026-02-01T09:00:00+03:00"), or be a plain date | **«هذا الوقت مكتوب بلا منطقة زمنية، فلا تُعرَف اللحظة التي يقصدها. اختره من منتقي الوقت.»** |
+| `INSTANT_CANNOT_BE_IN_THE_FUTURE` (`drInstantCannotBeFuture`) | {} cannot be in the future — it is a record of something that already happened | **«هذا الوقت في المستقبل، وهو سجلُّ شيء وقع فعلاً. اكتب وقت وقوعه.»** |
+| `ROLE_SCOPE_EXCLUDES_THIS_LINE` (`drRoleScopeExcludesLine`) | Your role scope does not cover this insurance line, so you cannot {} in it. | **«نطاق دورك لا يشمل هذا الفرع من فروع التأمين، فلا تعمل فيه. راجع من يدير الصلاحيات في مكتبك.»** |
+
+### مشغّل المنصّة (تسجيل الجهات ودعوة المسؤولين) — 12  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `INVITE_TARGET_IS_NOT_AN_INSURANCE_COMPANY` (`drInviteTargetNotCompany`) | Organization {} is a {}, and this route invites the first administrator of an INSURANCE COMPANY. | **«هذا الطريق يدعو أوّل مسؤول لشركة تأمين، والجهة التي اخترتها من نوع آخر. اختر شركة تأمين، أو ادعُ مسؤول مكتب من شاشته.»** |
+| `COMPANY_INVITE_IS_THE_OPERATORS` (`drCompanyInviteIsOperators`) | Only the platform provider may invite an insurance company administrator. | **«دعوة مسؤول شركة تأمين من عمل مشغّل المنصّة وحده.»** |
+| `API_INTEGRATION_NEEDS_AN_ENDPOINT` (`drApiIntegrationNeedsEndpoint`) | An API integration needs its endpoint. Enter the endpoint, or choose a different integration method. | **«الربط البرمجي يحتاج عنوانه. اكتب العنوان، أو اختر طريقة ربط أخرى.»** |
+| `ENDPOINT_GIVEN_WITH_NO_API` (`drEndpointWithNoApi`) | An API endpoint was given with a {} integration, which does not use one. Clear the endpoint, or choose API. | **«كتبت عنوان ربط برمجي مع طريقة ربط لا تستعمله. امسح العنوان، أو اختر الربط البرمجي.»** |
+| `COMPANY_LINES_NOT_IN_CATALOGUE` (`drCompanyLinesNotInCatalogue`) | {} of the licensed lines do not exist in the standard catalogue: {}. A company's licensed lines are chosen from the 32 standard lines. | **«بعض الفروع المرخَّصة للشركة ليست من القائمة المشتركة، وفروعها تُختار من الفروع القياسية. اختر من القائمة.»** |
+| `COMPANY_ADMIN_GRANTS_UNKNOWN` (`drCompanyAdminGrantsUnknown`) | the insurance company administrator's grant set names {} permission(s) the catalogue does not contain: {}. The company is NOT registered. | **«مجموعة صلاحيات مسؤول الشركة تسمّي رموزاً ليست في القائمة، فلم تُسجَّل الشركة. راجع مجموعة الصلاحيات.»** |
+| `REGISTERING_AN_ORGANIZATION_IS_THE_OPERATORS` (`drRegisterOrgIsOperators`) — 2 موضعاً | registering an organization on this platform is reserved to the platform operator. This capability is not something an office can be granted: it creates a separate tenant, which is an effect no brokerage office may have on another. | **«تسجيل جهة على هذه المنصّة من عمل مشغّل المنصّة وحده، ولا يُمنَح لمكتب: هو ينشئ مستأجراً مستقلاً، وذلك أثرٌ لا يملكه مكتب وساطة على آخر.»** |
+| `INVITE_TARGET_IS_NOT_AN_OFFICE` (`drInviteTargetNotOffice`) | Organization {} is a {}, and this route invites the first administrator of a BROKERAGE OFFICE. | **«هذا الطريق يدعو أوّل مسؤول لمكتب وساطة، والجهة التي اخترتها من نوع آخر. اختر مكتباً، أو ادعُ مسؤول شركة تأمين من شاشته.»** |
+| `OFFICE_INVITE_IS_THE_OPERATORS` (`drOfficeInviteIsOperators`) | Only the platform provider may invite an office's first administrator. This organization is | **«دعوة أوّل مسؤول لمكتب من عمل مشغّل المنصّة وحده — الفعل ينشئ حساباً داخل مكتب آخر، ولهذا لا تكفيه الصلاحية.»** |
+| `OFFICE_LINES_NOT_IN_CATALOGUE` (`drOfficeLinesNotInCatalogue`) | {} of the licensed lines do not exist in the standard catalogue: {}. A licence scope is chosen from the 32 standard lines; an office's own additional lines are recorded after registration. | **«بعض الفروع المرخَّصة ليست من القائمة المشتركة، ونطاق الترخيص يُختار من الفروع القياسية. اختر من القائمة — وفروع المكتب الإضافية تُسجَّل بعد التسجيل.»** |
+| `NATURAL_PERSON_BRANCHES_SPAN_TWO_TYPES` (`drNaturalPersonTwoTypes`) | a natural-person broker may be licensed for ONE insurance type (CBJ Instructions No. 9 of 2026, art. 3/a), and the branches chosen span {}: {}. Register this office as CORPORATE, or choose branches within a single type. | **«الوسيط الشخص الطبيعي يُرخَّص لنوع تأمين واحد (تعليمات البنك المركزي رقم 9 لسنة 2026، م 3/أ)، والفروع التي اخترتها من النوعين. سجّل المكتب شركةً، أو اختر فروعاً من نوع واحد.»** |
+| `OFFICE_ADMIN_GRANTS_UNKNOWN` (`drOfficeAdminGrantsUnknown`) | the office administrator's grant set names {} permission(s) the catalogue does not contain: {}. The office is NOT registered — an administrator short of a capability is a defect nobody finds until somebody needs it. | **«مجموعة صلاحيات مسؤول المكتب تسمّي رموزاً ليست في القائمة، فلم يُسجَّل المكتب — مسؤولٌ ناقصُ قدرةٍ عطلٌ لا يجده أحد حتى يحتاجها أحد. راجع مجموعة الصلاحيات.»** |
+
+### مقارنة العروض — 4  ·  مقيسة 2026-12-06
+
+| الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
+|---|---|---|
+| `COMPARISON_SCORE_OUT_OF_RANGE` (`drComparisonScoreOutOfRange`) | {} must be between {} and {} | **«الدرجة خارج المدى المسموح، وهو من {الأدنى} إلى {الأعلى}. اكتب درجة داخله.»** |
+| `COMPARISON_NEEDS_A_QUOTATION` (`drComparisonNeedsAQuotation`) | No current-version quotations to compare — capture at least one quote first. | **«لا عروض حالية على هذا الطلب تُقارَن. سجّل عرضاً واحداً على الأقل أولاً.»** |
+| `COMPARISON_DUPLICATE_SCORE` (`drComparisonDuplicateScore`) | Duplicate score for insurer {}. | **«أعطيت هذه الشركة درجتين في المقارنة نفسها. أبقِ واحدة.»** |
+| `COMPARISON_INSURER_HAS_NO_QUOTE` (`drComparisonInsurerNoQuote`) | Insurer {} has no current quotation on this RFQ — there is no comparison row to score. | **«لا عرض حالياً من هذه الشركة على هذا الطلب، فلا صفّ لها في المقارنة. سجّل عرضها أولاً.»** |
+
+## §١٠ — رسالة ٦٨ §٣: جملةٌ واحدةٌ للزوجِ الثامنَ عشر (القرار ١٩٣ الحكم ١ · القرار ١٩١)
+
+**جملةٌ واحدة، وهي الثامنةَ عشرةَ في عبارات أزواج الرقابةِ المزدوجةِ التي طلبها البندُ ١٧ من
+إقفال ب.** أضاف الحكمُ ١ من القرار ١٩٣ زوجاً ثالثاً على `NeedsAssessment` — **مراجِعُ التقييمِ
+ومعتمِده** — وعبارةُ الزوجِ تُعرَض على `/internal-controls` لضابطِ الالتزامِ وللمدقِّقِ الخارجيّ،
+و`record-entity-types.test.ts` يرفض زوجاً بلا كلمةٍ بالاسمِ لأنّ البديلَ أن يُطبَع **زوجُ أعمدةِ
+قاعدةِ البيانات** في مكانِها.
+
+| الموضع (المفتاح) | السبب | الجملة |
+|---|---|---|
+| `icPairNeedsAssessmentReviewApproval` | عبارةُ الزوجِ الثامنِ عشر: من راجع تقييمَ الاحتياجِ ومن اعتمده. **وكلا النصفَين فعلُ المديرِ نفسِه**، وهذا بعينِه ما يجعل الصفَّ موجوداً — فلم يكن شيءٌ يفصل بينهما قبل الحكم. **على شكلِ السبعةَ عشرَ الأخرى**: «من <الأوّل> / من <الثاني>». ⛔ وليست «من اعتمد مراجعته»: ذاك **وسمُ الإدارة** لجدولٍ آخرَ على شاشةٍ أخرى (`/settings/roles`)، وإعادةُ استعمالِه هنا تجعل عبارةً واحدةً تجيب سؤالَين | **«من راجع التقييم / من اعتمده»** |
+
+⛔ **وكلمتانِ من هذه الرسالةِ ليستا في هذا السجلِّ، وهما للإدارة**: كلمةُ العددِ «ثماني عشرة عملية»
+ووسمُ الصفِّ «(اعتمد مراجعته)». الاثنتانِ مسجَّلتانِ في `docs/owner-words-message-68.md` مع السؤالِ
+الذي طُرِح، ويقتطعهما الفحصُ من هناك — فالسجلُّ هذا لا ينسب لنفسه كلمةً لها.

@@ -11,6 +11,7 @@ import { EndorsementRepository } from '../../repositories/endorsement.repository
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { formatMoney, quantizeMoney } from '../../common/money.util';
 import { refundNeedsApproval } from '../endorsement/endorsement.config';
+import { refusal } from '../../common/domain-refusal-codes';
 
 export interface RefundDisbursementView {
   id: string;
@@ -74,14 +75,20 @@ export class RefundService {
       endorsement.status !== 'CLIENT_NOTIFIED'
     ) {
       throw new UnprocessableEntityException(
-        `Endorsement ${endorsement.id} is ${endorsement.status}; a refund is disbursed only once its premium adjustment has been APPLIED to the policy.`,
+        refusal(
+          'REFUND_NEEDS_AN_APPLIED_ENDORSEMENT',
+          `Endorsement ${endorsement.id} is ${endorsement.status}; a refund is disbursed only once its premium adjustment has been APPLIED to the policy.`,
+        ),
       );
     }
 
     const amount = quantizeMoney(refund.amount);
     if (refundNeedsApproval(amount) && refund.approvedByUserId === null) {
       throw new UnprocessableEntityException(
-        `Refund ${refundId} (${formatMoney(amount)}) is at or above the approval threshold and has not been approved. Approve it via POST /refunds/${refundId}/approve first (maker/checker: never the raiser).`,
+        refusal(
+          'REFUND_NEEDS_APPROVAL',
+          `Refund ${refundId} (${formatMoney(amount)}) is at or above the approval threshold and has not been approved. Approve it via POST /refunds/${refundId}/approve first (maker/checker: never the raiser).`,
+        ),
       );
     }
 

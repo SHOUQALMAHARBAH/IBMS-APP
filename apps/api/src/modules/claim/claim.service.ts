@@ -84,6 +84,7 @@ import { LossRatioService } from '../loss-ratio/loss-ratio.service';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { RetentionArchiveRepository } from '../../repositories/retention-archive.repository';
 import { UserRepository } from '../../repositories/user.repository';
+import { refusal } from '../../common/domain-refusal-codes';
 
 function isUniqueViolation(err: unknown): boolean {
   return (
@@ -729,7 +730,10 @@ export class ClaimService {
     const estimatedLoss = quantizeMoney(dto.estimatedLoss);
     if (estimatedLoss.lessThanOrEqualTo(0)) {
       throw new UnprocessableEntityException(
-        'estimatedLoss must be greater than zero.',
+        refusal(
+          'CLAIM_ESTIMATED_LOSS_NOT_POSITIVE',
+          'estimatedLoss must be greater than zero.',
+        ),
       );
     }
 
@@ -743,17 +747,23 @@ export class ClaimService {
     });
     if (!coverage.ok) {
       throw new UnprocessableEntityException(
-        coverageGapMessage(coverage.reason, {
-          lossDate,
-          expiryDate: policy.expiryDate,
-        }),
+        refusal(
+          'DISCARD_RECORD_IS_COMMITTED',
+          coverageGapMessage(coverage.reason, {
+            lossDate,
+            expiryDate: policy.expiryDate,
+          }),
+        ),
       );
     }
 
     const thirdPartyInvolved = dto.isThirdPartyInvolved === true;
     if (dto.thirdParty && !thirdPartyInvolved) {
       throw new UnprocessableEntityException(
-        'thirdParty details were supplied but isThirdPartyInvolved is not set — set the flag or omit the details.',
+        refusal(
+          'CLAIM_THIRD_PARTY_FLAG_MISSING',
+          'thirdParty details were supplied but isThirdPartyInvolved is not set — set the flag or omit the details.',
+        ),
       );
     }
 
@@ -935,7 +945,10 @@ export class ClaimService {
   ): Promise<ClaimView> {
     if (claim.status !== 'REGISTERED') {
       throw new UnprocessableEntityException(
-        `Claim ${claim.id} is ${claim.status}; registration moves a claim from NOTIFIED.`,
+        refusal(
+          'CLAIM_REGISTRATION_NEEDS_NOTIFIED',
+          `Claim ${claim.id} is ${claim.status}; registration moves a claim from NOTIFIED.`,
+        ),
       );
     }
 
@@ -1033,7 +1046,10 @@ export class ClaimService {
     const claim = await this.loadVisibleClaim(id, actor);
     if (claim.status === 'NOTIFIED') {
       throw new UnprocessableEntityException(
-        `Claim ${id} is NOTIFIED; register it with the insurer (POST /claims/${id}/registration) before attaching documentation.`,
+        refusal(
+          'CLAIM_DOCUMENTS_NEED_REGISTRATION',
+          `Claim ${id} is NOTIFIED; register it with the insurer (POST /claims/${id}/registration) before attaching documentation.`,
+        ),
       );
     }
 
@@ -1043,7 +1059,10 @@ export class ClaimService {
         doc.classification !== 'HIGHLY_CONFIDENTIAL'
       ) {
         throw new UnprocessableEntityException(
-          `A ${MEDICAL_REPORT_DOC_TYPE} is Sensitive Personal Data under PDPL and must be classified HIGHLY_CONFIDENTIAL (got ${doc.classification}).`,
+          refusal(
+            'CLAIM_MEDICAL_REPORT_NEEDS_TOP_CLASSIFICATION',
+            `A ${MEDICAL_REPORT_DOC_TYPE} is Sensitive Personal Data under PDPL and must be classified HIGHLY_CONFIDENTIAL (got ${doc.classification}).`,
+          ),
         );
       }
     }
@@ -1144,12 +1163,18 @@ export class ClaimService {
     const claim = await this.loadVisibleClaim(id, actor);
     if (!claim.adjuster) {
       throw new UnprocessableEntityException(
-        `Claim ${id} has no loss adjuster yet — register it with the insurer (POST /claims/${id}/registration) first.`,
+        refusal(
+          'CLAIM_HAS_NO_LOSS_ADJUSTER',
+          `Claim ${id} has no loss adjuster yet — register it with the insurer (POST /claims/${id}/registration) first.`,
+        ),
       );
     }
     if (isAssessmentConcluded(claim.status)) {
       throw new UnprocessableEntityException(
-        `Claim ${id} is ${claim.status}; the assessment phase is closed — adjuster progress can no longer be recorded.`,
+        refusal(
+          'CLAIM_ASSESSMENT_PHASE_CLOSED',
+          `Claim ${id} is ${claim.status}; the assessment phase is closed — adjuster progress can no longer be recorded.`,
+        ),
       );
     }
 
@@ -1158,7 +1183,10 @@ export class ClaimService {
       dto.investigationCompletedAt === undefined
     ) {
       throw new UnprocessableEntityException(
-        'Provide surveyCompletedAt and/or investigationCompletedAt.',
+        refusal(
+          'CLAIM_ADJUSTER_PROGRESS_EMPTY',
+          'Provide surveyCompletedAt and/or investigationCompletedAt.',
+        ),
       );
     }
 
@@ -1175,7 +1203,10 @@ export class ClaimService {
       const parsed = parseHistoricalInstant(raw, field);
       if (parsed.getTime() < lossAt) {
         throw new UnprocessableEntityException(
-          `${field} (${parsed.toISOString()}) is before the loss date (${claim.lossDate.toISOString()}) — the adjuster cannot have surveyed a loss that had not happened.`,
+          refusal(
+            'CLAIM_ADJUSTER_DATE_BEFORE_LOSS',
+            `${field} (${parsed.toISOString()}) is before the loss date (${claim.lossDate.toISOString()}) — the adjuster cannot have surveyed a loss that had not happened.`,
+          ),
         );
       }
       const existing = claim.adjuster[field];
@@ -1264,9 +1295,12 @@ export class ClaimService {
 
     if (claim.status !== 'DOCUMENTATION_IN_PROGRESS') {
       throw new UnprocessableEntityException(
-        isAssessmentConcluded(claim.status)
-          ? `Claim ${id} is ${claim.status}; the assessment is already concluded.`
-          : `Claim ${id} is ${claim.status}; it must be DOCUMENTATION_IN_PROGRESS (register it and file the mandatory documents) before it can be submitted for assessment.`,
+        refusal(
+          'CLAIM_ASSESSMENT_ALREADY_CONCLUDED',
+          isAssessmentConcluded(claim.status)
+            ? `Claim ${id} is ${claim.status}; the assessment is already concluded.`
+            : `Claim ${id} is ${claim.status}; it must be DOCUMENTATION_IN_PROGRESS (register it and file the mandatory documents) before it can be submitted for assessment.`,
+        ),
       );
     }
 
@@ -1281,7 +1315,10 @@ export class ClaimService {
     );
     if (!documentationComplete) {
       throw new UnprocessableEntityException(
-        `Claim ${id} cannot be submitted for assessment — the mandatory documentation is incomplete. Missing: ${missing.join(', ')}.`,
+        refusal(
+          'CLAIM_DOCUMENTATION_INCOMPLETE',
+          `Claim ${id} cannot be submitted for assessment — the mandatory documentation is incomplete. Missing: ${missing.join(', ')}.`,
+        ),
       );
     }
 
@@ -1363,7 +1400,10 @@ export class ClaimService {
 
     if (claim.status !== 'UNDER_ASSESSMENT') {
       throw new UnprocessableEntityException(
-        `Claim ${id} is ${claim.status}; submit it for assessment (POST /claims/${id}/assessment/submit) before recording a verdict.`,
+        refusal(
+          'CLAIM_VERDICT_NEEDS_SUBMISSION',
+          `Claim ${id} is ${claim.status}; submit it for assessment (POST /claims/${id}/assessment/submit) before recording a verdict.`,
+        ),
       );
     }
 
@@ -1372,7 +1412,10 @@ export class ClaimService {
       !claim.adjuster?.investigationCompletedAt
     ) {
       throw new UnprocessableEntityException(
-        `Claim ${id}: the loss adjuster has not completed the survey and investigation — record those (POST /claims/${id}/assessment/adjuster-progress) before the assessment verdict.`,
+        refusal(
+          'CLAIM_VERDICT_NEEDS_ADJUSTER_PROGRESS',
+          `Claim ${id}: the loss adjuster has not completed the survey and investigation — record those (POST /claims/${id}/assessment/adjuster-progress) before the assessment verdict.`,
+        ),
       );
     }
 
@@ -1758,28 +1801,42 @@ export class ClaimService {
 
     if (!isSettleableStatus(claim.status)) {
       throw new UnprocessableEntityException(
-        isAssessmentConcluded(claim.status)
-          ? `Claim ${id} is ${claim.status}; a settlement is recorded from APPROVED / PARTIALLY_APPROVED (a DECLINED claim has no payout; a SETTLED / CLOSED one is done).`
-          : `Claim ${id} is ${claim.status}; record the insurer's assessment verdict (POST /claims/${id}/assessment/decision) before settling.`,
+        refusal(
+          'CLAIM_SETTLEMENT_NEEDS_APPROVAL',
+          isAssessmentConcluded(claim.status)
+            ? `Claim ${id} is ${claim.status}; a settlement is recorded from APPROVED / PARTIALLY_APPROVED (a DECLINED claim has no payout; a SETTLED / CLOSED one is done).`
+            : `Claim ${id} is ${claim.status}; record the insurer's assessment verdict (POST /claims/${id}/assessment/decision) before settling.`,
+        ),
       );
     }
 
     if (approvedAmount.lessThanOrEqualTo(0)) {
       throw new UnprocessableEntityException(
-        'approvedAmount must be greater than zero.',
+        refusal(
+          'CLAIM_APPROVED_AMOUNT_NOT_POSITIVE',
+          'approvedAmount must be greater than zero.',
+        ),
       );
     }
     if (compareMoney(approvedAmount, claim.estimatedLoss) > 0) {
       throw new UnprocessableEntityException(
-        `approvedAmount (${formatMoney(approvedAmount)}) exceeds the estimated loss (${formatMoney(claim.estimatedLoss)}) — the insurer cannot approve more than the claimed amount.`,
+        refusal(
+          'CLAIM_APPROVED_ABOVE_ESTIMATE',
+          `approvedAmount (${formatMoney(approvedAmount)}) exceeds the estimated loss (${formatMoney(claim.estimatedLoss)}) — the insurer cannot approve more than the claimed amount.`,
+        ),
       );
     }
     if (deductible.lessThan(0)) {
-      throw new UnprocessableEntityException('deductible cannot be negative.');
+      throw new UnprocessableEntityException(
+        refusal('CLAIM_DEDUCTIBLE_NEGATIVE', 'deductible cannot be negative.'),
+      );
     }
     if (compareMoney(deductible, approvedAmount) > 0) {
       throw new UnprocessableEntityException(
-        `deductible (${formatMoney(deductible)}) exceeds the approved amount (${formatMoney(approvedAmount)}) — the net settlement would be negative.`,
+        refusal(
+          'CLAIM_DEDUCTIBLE_ABOVE_APPROVED',
+          `deductible (${formatMoney(deductible)}) exceeds the approved amount (${formatMoney(approvedAmount)}) — the net settlement would be negative.`,
+        ),
       );
     }
 
@@ -1865,7 +1922,10 @@ export class ClaimService {
       })
     ) {
       throw new UnprocessableEntityException(
-        `Claim ${id}: this settlement does not require a second approver (approved ${formatMoney(s.approvedAmount)}, not broker-processed). Record it via POST /claims/${id}/settlement.`,
+        refusal(
+          'CLAIM_SECOND_APPROVER_NOT_REQUIRED',
+          `Claim ${id}: this settlement does not require a second approver (approved ${formatMoney(s.approvedAmount)}, not broker-processed). Record it via POST /claims/${id}/settlement.`,
+        ),
       );
     }
 
@@ -1920,10 +1980,13 @@ export class ClaimService {
       !settlementBlocked.extendedRecordIds.includes(s.id)
     ) {
       throw new UnprocessableEntityException(
-        `Claim ${id}: this settlement is in the blocked retention phase — its retention period has ` +
-          `elapsed, so it is kept and not processed. It cannot be second-approved. A blocked record ` +
-          `is retrievable only on a judicial request or an official CBJ audit, which is recorded at ` +
-          `Settings -> Retention and disposal.`,
+        refusal(
+          'CLAIM_SETTLEMENT_IN_BLOCKED_RETENTION',
+          `Claim ${id}: this settlement is in the blocked retention phase — its retention period has ` +
+            `elapsed, so it is kept and not processed. It cannot be second-approved. A blocked record ` +
+            `is retrievable only on a judicial request or an official CBJ audit, which is recorded at ` +
+            `Settings -> Retention and disposal.`,
+        ),
       );
     }
     const combinedDutyActId = await this.dutySegregation.resolve({
@@ -1996,7 +2059,10 @@ export class ClaimService {
       s.secondApproverUserId == null
     ) {
       throw new UnprocessableEntityException(
-        `Claim ${id}: this settlement requires a second approver (POST /claims/${id}/settlement/second-approve) before it can be marked SETTLED.`,
+        refusal(
+          'CLAIM_NEEDS_SECOND_APPROVER',
+          `Claim ${id}: this settlement requires a second approver (POST /claims/${id}/settlement/second-approve) before it can be marked SETTLED.`,
+        ),
       );
     }
 
@@ -2056,7 +2122,10 @@ export class ClaimService {
     if (claim.status === 'DECLINED') {
       if (confirmedRaw) {
         throw new UnprocessableEntityException(
-          `Claim ${id} is DECLINED — there is no settlement payment to confirm. Close it with no body.`,
+          refusal(
+            'CLAIM_DECLINED_HAS_NO_PAYMENT',
+            `Claim ${id} is DECLINED — there is no settlement payment to confirm. Close it with no body.`,
+          ),
         );
       }
       await this.closeCore(id, claim.policyId, 'DECLINED', actor);
@@ -2065,7 +2134,10 @@ export class ClaimService {
 
     if (claim.status !== 'SETTLED') {
       throw new UnprocessableEntityException(
-        `Claim ${id} is ${claim.status}; a claim is closed from SETTLED (after the client's payment is confirmed) or DECLINED.`,
+        refusal(
+          'CLAIM_CLOSURE_NEEDS_SETTLED_OR_DECLINED',
+          `Claim ${id} is ${claim.status}; a claim is closed from SETTLED (after the client's payment is confirmed) or DECLINED.`,
+        ),
       );
     }
 
@@ -2073,14 +2145,20 @@ export class ClaimService {
     const s = claim.settlement;
     if (!s) {
       throw new UnprocessableEntityException(
-        `Claim ${id} is SETTLED but has no Settlement row — cannot confirm the client payment.`,
+        refusal(
+          'CLAIM_SETTLED_WITHOUT_SETTLEMENT_ROW',
+          `Claim ${id} is SETTLED but has no Settlement row — cannot confirm the client payment.`,
+        ),
       );
     }
 
     if (s.clientPaymentConfirmedAt == null) {
       if (!confirmedRaw) {
         throw new UnprocessableEntityException(
-          `Claim ${id}: confirm the client's receipt of the settlement payment (send clientPaymentConfirmedAt) before closing.`,
+          refusal(
+            'CLAIM_CLOSURE_NEEDS_PAYMENT_CONFIRMED',
+            `Claim ${id}: confirm the client's receipt of the settlement payment (send clientPaymentConfirmedAt) before closing.`,
+          ),
         );
       }
       const instant = parseHistoricalInstant(
@@ -2094,7 +2172,10 @@ export class ClaimService {
       // latitude as #21's `deliveredAt`).
       if (instant.getTime() < claim.lossDate.getTime()) {
         throw new UnprocessableEntityException(
-          `clientPaymentConfirmedAt cannot be earlier than the loss date (${claim.lossDate.toISOString()}).`,
+          refusal(
+            'CLAIM_PAYMENT_DATE_BEFORE_LOSS',
+            `clientPaymentConfirmedAt cannot be earlier than the loss date (${claim.lossDate.toISOString()}).`,
+          ),
         );
       }
       const { wrote, settlement } = await this.claims.confirmSettlementPayment(
@@ -2197,7 +2278,10 @@ export class ClaimService {
     const scopes = [query.policyId, query.customerId].filter((v) => v != null);
     if (scopes.length > 1) {
       throw new UnprocessableEntityException(
-        'Provide at most one of policyId or customerId.',
+        refusal(
+          'CLAIM_FILTER_POLICY_OR_CUSTOMER',
+          'Provide at most one of policyId or customerId.',
+        ),
       );
     }
 

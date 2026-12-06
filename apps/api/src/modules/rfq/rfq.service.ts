@@ -54,6 +54,7 @@ import { PermissionsService } from '../rbac/services/permissions.service';
 import type { Article15DOptions } from '../compliance-risk/article-15-d.service';
 import type { Article15DOptionsQueryDto } from './dto/article-15-d-options-query.dto';
 import { BranchStampService } from '../../common/branch-stamp.service';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * 🔴 THE INSURER'S NAME, RESOLVED BEFORE THE RFQ LEAVES THIS SERVICE — AND IT WAS A LIVE DEFECT.
@@ -373,7 +374,10 @@ export class RfqService {
   private assertOpportunityInMarketPhase(status: OpportunityStatus): void {
     if (status !== 'NEEDS_CONFIRMED' && status !== 'RFQ_ISSUED') {
       throw new UnprocessableEntityException(
-        `The parent Opportunity is ${status}; its RFQs can no longer be changed.`,
+        refusal(
+          'RFQ_PARENT_OPPORTUNITY_IS_CLOSED',
+          `The parent Opportunity is ${status}; its RFQs can no longer be changed.`,
+        ),
       );
     }
   }
@@ -541,19 +545,28 @@ export class RfqService {
   private async assertInsurersSelectable(insurerIds: string[]): Promise<void> {
     if (insurerIds.length === 0) {
       throw new UnprocessableEntityException(
-        'Select at least one insurer for the shortlist.',
+        refusal(
+          'SHORTLIST_IS_EMPTY',
+          'Select at least one insurer for the shortlist.',
+        ),
       );
     }
     const { inactiveIds, unknownIds } =
       await this.rfqs.classifyInsurersByIds(insurerIds);
     if (unknownIds.length > 0) {
       throw new UnprocessableEntityException(
-        'One or more shortlisted insurers do not exist.',
+        refusal(
+          'SHORTLISTED_INSURERS_DO_NOT_EXIST',
+          'One or more shortlisted insurers do not exist.',
+        ),
       );
     }
     if (inactiveIds.length > 0) {
       throw new UnprocessableEntityException(
-        `Cannot shortlist a deactivated insurer (${inactiveIds.join(', ')}). Reactivate it from the insurer screen, or choose another — its existing policies, claims and invoices are unaffected either way.`,
+        refusal(
+          'INSURER_IS_DEACTIVATED_FOR_SHORTLIST',
+          `Cannot shortlist a deactivated insurer (${inactiveIds.join(', ')}). Reactivate it from the insurer screen, or choose another — its existing policies, claims and invoices are unaffected either way.`,
+        ),
       );
     }
   }
@@ -590,7 +603,10 @@ export class RfqService {
     if (!matched) {
       const lines = programme.lines.map((l) => l.insuranceLine);
       throw new UnprocessableEntityException(
-        `"${insuranceLine}" is not a line on this Opportunity's Insurance Program. Designed lines: ${lines.join(', ') || '(none)'}.`,
+        refusal(
+          'LINE_NOT_ON_THE_PROGRAM',
+          `"${insuranceLine}" is not a line on this Opportunity's Insurance Program. Designed lines: ${lines.join(', ') || '(none)'}.`,
+        ),
       );
     }
     return {
@@ -1185,7 +1201,10 @@ export class RfqService {
     const { opportunityId, customerId } = query;
     if (opportunityId && customerId) {
       throw new UnprocessableEntityException(
-        'Provide at most one of opportunityId or customerId.',
+        refusal(
+          'POLICY_FILTER_OPPORTUNITY_OR_CUSTOMER',
+          'Provide at most one of opportunityId or customerId.',
+        ),
       );
     }
     if (!opportunityId && !customerId) {
@@ -1444,7 +1463,10 @@ export class RfqService {
       !rfq.insurerSubmissions.some((s) => s.id === dto.rfqInsurerId)
     ) {
       throw new UnprocessableEntityException(
-        `Submission ${dto.rfqInsurerId} is not on RFQ ${rfqId} — omit rfqInsurerId to address the whole panel, or pass one of this RFQ's shortlisted insurers.`,
+        refusal(
+          'SUBMISSION_NOT_ON_THIS_REQUEST',
+          `Submission ${dto.rfqInsurerId} is not on RFQ ${rfqId} — omit rfqInsurerId to address the whole panel, or pass one of this RFQ's shortlisted insurers.`,
+        ),
       );
     }
 

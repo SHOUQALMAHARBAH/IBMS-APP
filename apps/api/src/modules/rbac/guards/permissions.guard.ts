@@ -9,6 +9,7 @@ import type { Request } from 'express';
 import { REQUIRE_PERMISSIONS_KEY } from '../decorators/require-permissions.decorator';
 import { PermissionsService } from '../services/permissions.service';
 import type { AuthenticatedUser } from '../../auth/auth.types';
+import { refusal } from '../../../common/domain-refusal-codes';
 
 /** Part 5.1 / Process #40 — the permission-check middleware. Mirrors
  * auth/guards/roles.guard.ts's shape, but resolves the caller's roles to
@@ -35,7 +36,10 @@ export class PermissionsGuard implements CanActivate {
     const user = request.user;
     if (!user) {
       throw new ForbiddenException(
-        'You do not hold a permission required to perform this action',
+        refusal(
+          'PERMISSION_IS_NOT_HELD',
+          'You do not hold a permission required to perform this action',
+        ),
       );
     }
 
@@ -47,7 +51,10 @@ export class PermissionsGuard implements CanActivate {
     const hasPermission = required.some((code) => granted.has(code));
     if (!hasPermission) {
       throw new ForbiddenException(
-        'You do not hold a permission required to perform this action',
+        refusal(
+          'PERMISSION_IS_NOT_HELD',
+          'You do not hold a permission required to perform this action',
+        ),
       );
     }
     return true;

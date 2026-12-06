@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /**
  * Process 5 — the structured "what risks do you face" questionnaire and the
@@ -198,7 +199,10 @@ export type QuestionnaireAnswers = Record<string, boolean | number>;
 export function parseQuestionnaireAnswers(raw: unknown): QuestionnaireAnswers {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     throw new BadRequestException(
-      'questionnaireAnswers must be an object keyed by question id.',
+      refusal(
+        'ANSWERS_MUST_BE_KEYED_BY_QUESTION',
+        'questionnaireAnswers must be an object keyed by question id.',
+      ),
     );
   }
   const input = raw as Record<string, unknown>;
@@ -206,7 +210,10 @@ export function parseQuestionnaireAnswers(raw: unknown): QuestionnaireAnswers {
   const unknownKeys = Object.keys(input).filter((k) => !QUESTIONS_BY_ID.has(k));
   if (unknownKeys.length > 0) {
     throw new BadRequestException(
-      `questionnaireAnswers has unknown question id(s): ${unknownKeys.join(', ')}`,
+      refusal(
+        'ANSWERS_HAVE_UNKNOWN_QUESTIONS',
+        `questionnaireAnswers has unknown question id(s): ${unknownKeys.join(', ')}`,
+      ),
     );
   }
 
@@ -215,13 +222,19 @@ export function parseQuestionnaireAnswers(raw: unknown): QuestionnaireAnswers {
     const value = input[question.id];
     if (value === undefined || value === null) {
       throw new BadRequestException(
-        `questionnaireAnswers is missing an answer for "${question.id}".`,
+        refusal(
+          'ANSWER_IS_MISSING',
+          `questionnaireAnswers is missing an answer for "${question.id}".`,
+        ),
       );
     }
     if (question.type === 'boolean') {
       if (typeof value !== 'boolean') {
         throw new BadRequestException(
-          `questionnaireAnswers["${question.id}"] must be a boolean.`,
+          refusal(
+            'ANSWER_MUST_BE_YES_OR_NO',
+            `questionnaireAnswers["${question.id}"] must be a boolean.`,
+          ),
         );
       }
       answers[question.id] = value;
@@ -234,7 +247,11 @@ export function parseQuestionnaireAnswers(raw: unknown): QuestionnaireAnswers {
         value > MAX_EMPLOYEE_COUNT
       ) {
         throw new BadRequestException(
-          `questionnaireAnswers["${question.id}"] must be a whole number between 0 and ${MAX_EMPLOYEE_COUNT}.`,
+          refusal(
+            'ANSWER_MUST_BE_A_WHOLE_NUMBER',
+            `questionnaireAnswers["${question.id}"] must be a whole number between 0 and ${MAX_EMPLOYEE_COUNT}.`,
+            { الأعلى: MAX_EMPLOYEE_COUNT },
+          ),
         );
       }
       answers[question.id] = value;

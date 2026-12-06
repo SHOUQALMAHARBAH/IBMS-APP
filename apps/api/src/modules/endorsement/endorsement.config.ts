@@ -1,6 +1,7 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type { EndorsementType } from '@ibms/db';
+import { refusal } from '../../common/domain-refusal-codes';
 import {
   addMoney,
   applyPercentage,
@@ -136,7 +137,10 @@ export function cancellationReturnPremium(input: {
   const totalDays = daysBetween(input.inceptionDate, input.expiryDate);
   if (totalDays <= 0) {
     throw new UnprocessableEntityException(
-      'The policy period (inception → expiry) is zero or unset — a cancellation return premium cannot be computed.',
+      refusal(
+        'ENDORSEMENT_POLICY_PERIOD_UNUSABLE',
+        'The policy period (inception → expiry) is zero or unset — a cancellation return premium cannot be computed.',
+      ),
     );
   }
   const cancelFrom =

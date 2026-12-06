@@ -66,6 +66,7 @@
 
 import { UnprocessableEntityException } from '@nestjs/common';
 import { DECLARATION_REASON_MIN_LENGTH } from '../../common/declaration-reason';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /** One year in months, so the two floors read as the statute states them rather than as 60 and 120. */
 const MONTHS_PER_YEAR = 12;
@@ -217,7 +218,10 @@ export function assertMeetsStatutoryFloor(
   const floor = floorForCategory(recordCategory);
   if (floor && retentionPeriodMonths < floor.floorMonths) {
     throw new UnprocessableEntityException(
-      statutoryFloorRefusal(floor, recordCategory, retentionPeriodMonths),
+      refusal(
+        'DISCARD_RECORD_IS_COMMITTED',
+        statutoryFloorRefusal(floor, recordCategory, retentionPeriodMonths),
+      ),
     );
   }
   return floor;

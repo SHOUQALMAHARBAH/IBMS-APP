@@ -8,6 +8,7 @@ import { AuditService } from '../audit/audit.service';
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { UserRepository } from '../../repositories/user.repository';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { refusal } from '../../common/domain-refusal-codes';
 
 /** Matching every other mandatory reason in this system. */
 export const MODE_DECLARATION_REASON_MIN_LENGTH = 10;
@@ -71,7 +72,11 @@ export class DutySegregationModeService {
     const trimmed = reason.trim();
     if (trimmed.length < MODE_DECLARATION_REASON_MIN_LENGTH) {
       throw new UnprocessableEntityException(
-        `Changing how this office separates duties needs a reason of at least ${MODE_DECLARATION_REASON_MIN_LENGTH} characters. It is kept permanently in the audit trail and is what answers "who decided this, and when".`,
+        refusal(
+          'DUTY_SEGREGATION_MODE_REASON_TOO_SHORT',
+          `Changing how this office separates duties needs a reason of at least ${MODE_DECLARATION_REASON_MIN_LENGTH} characters. It is kept permanently in the audit trail and is what answers "who decided this, and when".`,
+          { الأدنى: MODE_DECLARATION_REASON_MIN_LENGTH },
+        ),
       );
     }
 

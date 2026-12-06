@@ -201,11 +201,14 @@ describe('owner decision 153 §٢ — the rows message 51 built', () => {
 });
 
 describe('owner decision 157 — tables أ, ب and ج', () => {
-  it.each(FROM_157_A)('%s carries her amended text, byte for byte', (key, id) => {
-    expect(lookupOptional('AR', key)).toBe(
-      withLatinSlots(row(P157, SEC_A, 4, id)[3]),
-    );
-  });
+  it.each(FROM_157_A)(
+    '%s carries her amended text, byte for byte',
+    (key, id) => {
+      expect(lookupOptional('AR', key)).toBe(
+        withLatinSlots(row(P157, SEC_A, 4, id)[3]),
+      );
+    },
+  );
 
   it.each(FROM_157_B)('%s carries her text, byte for byte', (key, id) => {
     expect(lookupOptional('AR', key)).toBe(
@@ -263,7 +266,13 @@ describe('owner decision 157 — tables أ, ب and ج', () => {
  * other being «وضع علامة أُرسل» (١٦٧/١١'s button). Decision 169's lesson — a row's span list grows
  * and an index silently re-points at the wrong one.
  */
-function currentCountPhrase(): string {
+/**
+ * Decision 180 ruling 5's span — «سبع عشرة عملية» — SLICED from its own row.
+ *
+ * ⚠️ A READER RATHER THAN A LITERAL, because this is a NOT-PRESENT pin now: a retyped span would
+ * go stale in silence, matching nothing and passing while proving nothing.
+ */
+function decision180Phrase(): string {
   const body = readFileSync(
     join(REPO, 'docs', 'decision-180-engineer-writes-arabic-big-batches.md'),
     'utf8',
@@ -275,7 +284,43 @@ function currentCountPhrase(): string {
   const spans = [...rows[0].matchAll(/«([^»]*)»/g)].map((m) => m[1]);
   expect(spans.length, 'ruling 5 quotes no span any more').toBeGreaterThan(0);
   const counts = spans.filter((x) => x.includes('عملية'));
-  expect(counts, 'ruling 5 must quote exactly one count phrase').toHaveLength(1);
+  expect(counts, 'ruling 5 must quote exactly one count phrase').toHaveLength(
+    1,
+  );
+  return counts[0];
+}
+
+/**
+ * The count phrase that SHIPS, sliced from the file recording the owner's latest word.
+ *
+ * 🔴 THE SOURCE MOVED A THIRD TIME, 2026-12-06 — AND IT IS NO LONGER A DECISION PAPER. Decision
+ * 193 ruling 1 added the EIGHTEENTH maker/checker pair, so decision 180 ruling 5's «سبع عشرة
+ * عملية» became history like 157's two before it. Her new word could NOT be written into
+ * `docs/decision-193-before-msg-68.md`: `check:decision-index` pins that paper's own
+ * `## القرار بجملة` byte for byte, so editing a document already copied verbatim fails that gate
+ * BY NAME and falsifies a file whose whole claim is transcription.
+ *
+ * ⟶ `docs/owner-words-message-68.md`, which records the question beside the answer.
+ */
+function currentCountPhrase(): string {
+  const body = readFileSync(
+    join(REPO, 'docs', 'owner-words-message-68.md'),
+    'utf8',
+  );
+  const rows = body
+    .split('\n')
+    .filter((line) => line.includes('جوابُ الإدارة') && line.includes('عملية'));
+  expect(
+    rows,
+    'owner-words-message-68.md must carry exactly one count answer',
+  ).toHaveLength(1);
+  const spans = [...rows[0].matchAll(/«([^»]*)»/g)].map((m) => m[1]);
+  expect(spans.length, 'her answer quotes no span any more').toBeGreaterThan(0);
+  const counts = spans.filter((x) => x.includes('عملية'));
+  expect(
+    counts,
+    'the answer line must quote exactly one count phrase',
+  ).toHaveLength(1);
   return counts[0];
 }
 
@@ -285,9 +330,13 @@ describe('owner decision 157 table د — the dual-control sentence', () => {
    *
    * Decision 157 table د moved «خمس عشرة عملية» to «ستّ عشرة عملية». OWNER DECISION 167/6 then made
    * the false-positive clearance of a sanctions match the SEVENTEENTH pair, and DECISION 180
-   * RULING 5 gave the word for it: «سبع عشرة عملية». So this test asserting «ستّ عشرة» is PRESENT
-   * would now be asserting a superseded figure — a test named for a ruling, pinning a number its
-   * own author has replaced.
+   * RULING 5 gave the word for it: «سبع عشرة عملية». Then OWNER DECISION 193 RULING 1 added the
+   * EIGHTEENTH — the needs assessment's reviewer and its approver — and she gave «ثماني عشرة
+   * عملية» on 6 December 2026. So a test asserting any of the three earlier spans is PRESENT
+   * would be pinning a number its own author has replaced.
+   *
+   * ⚠️ AND THE NOT-PRESENT ASSERTIONS COVER THREE SPANS NOW, not two. The third is SLICED from
+   * decision 180 rather than retyped, for the same reason the other two are.
    *
    * ⛔ WHAT IT IS FOR SURVIVES INTACT, AND IS STRONGER NOW. Her clause «ولا تتغيّر كلمة أخرى في
    * الجملة» is the real subject, and the invariance below now reaches across BOTH changes: put
@@ -295,20 +344,23 @@ describe('owner decision 157 table د — the dual-control sentence', () => {
    * byte-for-byte the sentence she first ratified. That catches a reword smuggled in beside either
    * number, which asserting the presence of a span never could.
    */
-  it('carries decision 180 ruling 5 s word, and not one other word moved since 157', () => {
+  it('carries the word she gave on 2026-12-06, and not one other word moved since 157', () => {
     const r = [...section(P157, SEC_D).matchAll(/^\|([^\n]*)\|\s*$/gm)]
       .map((m) => m[1].split('|').map((c) => c.trim()))
       .filter((c) => c.length === 4 && c[0].includes('dutySegIntro'));
-    expect(r, 'table د must carry exactly one dutySegIntro row').toHaveLength(1);
+    expect(r, 'table د must carry exactly one dutySegIntro row').toHaveLength(
+      1,
+    );
     const [, , original, supersededBy180] = r[0];
 
     const sentence = lookupOptional('AR', 'dutySegIntro');
     expect(sentence).toBeTruthy();
 
-    // Both of decision 157's own spans are now history — pinned in the NOT-PRESENT direction,
-    // because a sentence that somehow carried two counts would satisfy any presence check.
+    // All THREE earlier spans are history — pinned in the NOT-PRESENT direction, because a
+    // sentence that somehow carried two counts would satisfy any presence check.
     expect(sentence).not.toContain(original);
     expect(sentence).not.toContain(supersededBy180);
+    expect(sentence).not.toContain(decision180Phrase());
 
     // The phrase that DOES ship is decision 180 ruling 5's, sliced from its own row rather than
     // retyped. `duty-segregation-count.test.ts` is where that slice and the registry size are
@@ -320,7 +372,9 @@ describe('owner decision 157 table د — the dual-control sentence', () => {
      * ⚠️ ALL THREE SPANS ARE THE SAME SHAPE, so a length check proves nothing. This compares
      * content, and it reaches back to the FIRST ratified sentence rather than the previous one.
      */
-    expect(new Set([original, supersededBy180, current]).size).toBe(3);
+    expect(
+      new Set([original, supersededBy180, decision180Phrase(), current]).size,
+    ).toBe(4);
     expect(sentence?.split(current).join(original)).toBe(
       'خمس عشرة عملية في هذا النظام لا يمكن أن ينفّذها شخص واحد: من يسجّل الإجراء لا يمكن أن يكون من يعتمده. هذه قائمة بها، ومعها ما إذا كان مكتبك يملك شخصاً ثانياً لكل منها اليوم.',
     );
