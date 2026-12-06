@@ -760,7 +760,14 @@ def gate():
         key = group_key(e)
         g = groups.setdefault(
             key,
-            {'count': 0, 'codes': set(), 'where': f"{e['file']}:{e['line']}"},
+            {
+                'count': 0,
+                'codes': set(),
+                'where': f"{e['file']}:{e['line']}",
+                # Carried so the FAILURE can name the sentence, not only the line — the file
+                # and line alone send a reader to a `throw` whose reason is three lines up.
+                'reason': e.get('reason') or e.get('message') or '',
+            },
         )
         g['count'] += 1
         if e.get('code'):
@@ -784,6 +791,24 @@ def gate():
             'service raises with a reason the server knows must carry a `refusal(...)` code, or '
             'the reason is lost and the reader gets «حدث خطأ ما» (owner decisions 178/180).'
         )
+        # ⚠️ AND IT NAMES THEM, which it did not until 6 December 2026. Proven by a plant: one
+        # `refusal(...)` wrapper removed, and the gate answered «1 uncoded refusals against a
+        # budget of 0» plus the rule — with no file, no line and no sentence, leaving the
+        # developer to find it across 103 files. `check:load-error-way-forward` exists in this
+        # repository to say that an error which does not name what to fix is a dead end, and a
+        # gate's own output is held to its own standard. Capped, with the remainder counted, so
+        # a large regression prints a list somebody can read.
+        SHOW = 20
+        for g in sorted(uncoded_groups, key=lambda x: x['where'])[:SHOW]:
+            problems.append(
+                '    uncoded: %s — %s'
+                % (g['where'], ' '.join(g['reason'].split())[:96])
+            )
+        if len(uncoded_groups) > SHOW:
+            problems.append(
+                '    … and %d more uncoded group(s) not listed; re-run without `--check` for '
+                'the full inventory.' % (len(uncoded_groups) - SHOW)
+            )
     elif uncoded < UNCODED_BUDGET:
         problems.append(
             f'UNCODED_BUDGET is {UNCODED_BUDGET} and the measured figure is {uncoded}. The budget '

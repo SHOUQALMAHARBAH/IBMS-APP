@@ -274,6 +274,12 @@ already give).
   438 codes declared on each side of the wire. ⟶ **A new 4xx raised with a reason and no
   `refusal('CODE', …)` wrap fails the gate by name.**
 
+  ⚠️ **AND IT NAMES THE SITE IT REFUSES ON** — file, line and the start of the sentence, capped at
+  twenty with the remainder counted. It did not until 6 December 2026: a planted uncoded refusal got
+  «1 uncoded refusals against a budget of 0» and the rule, with nothing to go on across 103 files.
+  `check:load-error-way-forward` exists here to say that an error which does not name what to fix is
+  a dead end, and a gate's own output is held to the standard it enforces.
+
   The history is kept because the figure's value was making it visible. It read **461 refusals,
   26 coded, and 435 in 393 groups still reaching a reader as her #32** — 400, 403 and 422 all
   fall to `refusalSentence`'s `default` branch, while 401 and 404 have sentences and a 409 gets
