@@ -159,6 +159,13 @@ export const PROVIDER = {
     regOfficeLoadError: 'تعذّر تحميل القوائم المرجعية — حاول مرة أخرى.',
     regOfficeListReference: 'القوائم المرجعية (الشكل القانوني، الجهة المرخِّصة، الدولة، المدينة، البنك، العملة، نموذج العمل)',
     regOfficeListLines: 'قائمة فروع التأمين',
+    /*
+     * CLOSURE B ITEM 22 — engineer Arabic (decision 191), DERIVED rather than invented:
+     * «شركات التأمين المسجَّلة» is HER OWN phrase, from item 22 of her 41-item list («لا شاشة
+     * تسرد شركات التأمين المسجَّلة»), and «قائمة» is the sibling key one line above.
+     * Registered in `docs/arabic-written-by-engineer.md`.
+     */
+    regOfficeListInsurers: 'قائمة شركات التأمين المسجَّلة',
     regOfficeSuccessHeading: 'تمّ تسجيل المكتب',
     regOfficeSuccessAdministrator:
       'أُنشئ دور «مدير المكتب» بـ{count} صلاحية، محسوبةً من كتالوج الصلاحيات.',
@@ -380,6 +387,7 @@ export const PROVIDER = {
     regOfficeLoadError: 'Could not load the reference lists — try again.',
     regOfficeListReference: 'the reference lists (legal form, licensing authority, country, city, bank, currency, business model)',
     regOfficeListLines: 'the insurance-branches list',
+    regOfficeListInsurers: 'the registered insurance companies list',
     regOfficeSuccessHeading: 'Office registered',
     regOfficeSuccessAdministrator:
       'An Office administrator role was created with {count} permissions, computed from the permission catalogue.',
