@@ -2979,6 +2979,13 @@ async function runFullPipeline(
     quotationId: string;
     premium: number;
   }[] = [];
+  /*
+   * The limits the insurers QUOTE — owner decision 175 ruling 3, message 68 §4 row 9. Drawn here,
+   * before the loop, because the quotation POST below reads it inside a callback `attempt` invokes
+   * immediately: declared after that point it would be in its temporal dead zone and every seeded
+   * quotation would raise, from a line `tsc` accepts.
+   */
+  const quotedCoverage = buildCoverageFigures();
   for (const target of shortlist) {
     const premium = randomInt(500, 45_000);
     const quoted = await attempt(tally, 'quotation', () =>
@@ -2993,6 +3000,41 @@ async function runFullPipeline(
           currency: 'JOD',
           deductible: money(Math.max(50, Math.round(premium * 0.05))),
           commissionRatePercent: '12.50',
+          /*
+           * 🔴 OWNER DECISION 175 RULING 3 — THE QUOTE CARRIES ITS LIMITS, SO THE POLICY-CHECK
+           * FORM HAS SOMETHING TO PREFILL WITH. Message 68 §4 row 9.
+           *
+           * Her ruling's third half is *«الزرع يعبّي الحدود في العروض المقبولة، فتظهر تعبئة فحص
+           * الوثيقة»* — the seed fills the limits in the accepted quotations so the policy-check
+           * form's prefill shows.
+           *
+           * ## WHY IT WAS EMPTY, AND WHY NOTHING NOTICED
+           *
+           * `QuotationTermsDto.limits` has always existed and this POST never sent it, so every
+           * seeded quotation carried `{}`. Measured by `policy-check-form-population.ts`, which
+           * message 60 wrote for exactly this question: the limits were **empty in 225 of 225
+           * quotations** on dev. ⟶ So the prefilled table message 60 built could be demonstrated
+           * on no row in the database, and decision 188 recorded that the fix belongs to the
+           * SEED rather than to the screen.
+           *
+           * ⛔ AND THE SAME SHAPE AS THE COVERAGE, NOT AN INVENTED ONE. `buildCoverageFigures`
+           * is the one place those keys are written, so the prefill matches what the officer is
+           * checking against instead of being a second vocabulary.
+           *
+           * ⚠️ AND ITS OWN CALL, NOT THE SCHEDULE'S OBJECT, FOR TWO REASONS — AND THE FIRST IS A
+           * BUG `tsc` COULD NOT SEE. The first version wrote `coverage.limits`, and `const
+           * coverage` is declared **135 lines BELOW this point** in the same function: the
+           * reference sits inside the `attempt(... () => …)` callback, so TypeScript allows it
+           * (it cannot know when a callback runs) while at runtime `attempt` invokes it
+           * immediately and the const is still in its temporal dead zone — a `ReferenceError`
+           * on every seeded quotation, from a line that type-checks.
+           *
+           * ⟶ The second reason is why it is not simply hoisted: a quote is the INSURER'S OFFER
+           * and the schedule is WHAT WAS ISSUED, and a seed in which the two always agree could
+           * not demonstrate a variance at all — which is the state the policy check exists to
+           * find. Two independent draws differ, which is the honest shape.
+           */
+          limits: quotedCoverage.limits,
         },
       ),
     );
@@ -3914,34 +3956,50 @@ async function seedVendors(
   count: number,
   tally: Tally,
 ): Promise<void> {
-  const types = [
-    'reinsurer',
-    'loss_adjuster',
-    'it_cloud',
-    'printing_archiving',
-    'marketing_call_centre',
-    'other',
-  ];
-  const names = [
-    'المكتب الإقليمي لتسوية الخسائر',
-    'السحابة الآمنة لخدمات الاستضافة',
-    'النخبة للطباعة والأرشفة',
-    'الأفق للتسويق ومركز الاتصال',
-    'مجمّع إعادة التأمين الأردني',
-    'القمّة للوازم المكتبية',
-  ];
+  /*
+   * 🔴 ONE LIST OF COUPLES, NOT TWO PARALLEL ARRAYS — MESSAGE 68 §4 ROW 3.
+   *
+   * The owner's sheet: *«أنواع المورّدين مزاحة بخطوة»* — the vendor types are shifted by one.
+   * And they were, exactly: `names` began with the loss adjuster while `types` began with the
+   * reinsurer, and the two were indexed independently, so FIVE of the six vendors carried the
+   * wrong type and only the last one («القمّة للوازم المكتبية» / `other`) happened to line up:
+   *
+   *   المكتب الإقليمي لتسوية الخسائر   was `reinsurer`             → is `loss_adjuster`
+   *   السحابة الآمنة لخدمات الاستضافة  was `loss_adjuster`         → is `it_cloud`
+   *   النخبة للطباعة والأرشفة          was `it_cloud`              → is `printing_archiving`
+   *   الأفق للتسويق ومركز الاتصال      was `printing_archiving`    → is `marketing_call_centre`
+   *   مجمّع إعادة التأمين الأردني       was `marketing_call_centre` → is `reinsurer`
+   *
+   * ⚠️ AND NOTHING COULD HAVE CAUGHT IT. Both arrays were the right length, both held the right
+   * VALUES, `tsc` is happy with two `string[]`, and every vendor was created successfully with a
+   * valid type. The only reader who could see it is a person looking at `/vendors` and knowing
+   * what a reinsurance pool is — which is how she found it.
+   *
+   * ⟶ The couple is the fix: a name and its type cannot be indexed apart when they are one
+   * object, and ⛔ the two `i % length` reads that allowed the drift are gone.
+   */
+  const vendors = [
+    { name: 'المكتب الإقليمي لتسوية الخسائر', type: 'loss_adjuster' },
+    { name: 'السحابة الآمنة لخدمات الاستضافة', type: 'it_cloud' },
+    { name: 'النخبة للطباعة والأرشفة', type: 'printing_archiving' },
+    { name: 'الأفق للتسويق ومركز الاتصال', type: 'marketing_call_centre' },
+    { name: 'مجمّع إعادة التأمين الأردني', type: 'reinsurer' },
+    { name: 'القمّة للوازم المكتبية', type: 'other' },
+  ] as const;
   for (let i = 0; i < count; i += 1) {
     await attempt(tally, 'vendor', () =>
       postAs(app, actors.compliance.token, '/vendors', {
         /*
          * ⚠️ THE SAME «#NN» ON A SECOND SCREEN, FOUND RATHER THAN NAMED. Message 53 §2 item 3
          * names the customer cards; `/vendors` carried it too. Measured: there are six names
-         * and `NUM.vendorsPerOrg` is six, so `i % names.length` hands each out exactly once per
+         * and `NUM.vendorsPerOrg` is six, so `i % vendors.length` hands each out exactly once per
          * office, and `Vendor.name` carries no unique constraint — the suffix was distinguishing
          * nothing.
          */
-        name: names[i % names.length],
-        vendorType: types[i % types.length],
+        name: vendors[i % vendors.length].name,
+        // ⚠️ ONE index into ONE list — see the note above. Two `i % length` reads over parallel
+        // arrays is what let the pairing drift by a step with nothing failing.
+        vendorType: vendors[i % vendors.length].type,
       }),
     );
   }
@@ -3966,6 +4024,83 @@ async function preflight(): Promise<void> {
     throw new Error(
       'No RBAC permissions found. Run `npm run db:seed` first — it seeds Roles/Permissions before this ' +
         'script can grant any of them to the demo actor accounts.',
+    );
+  }
+
+  /*
+   * ═════════════════════════════════════════════════════════════════════════════════════════
+   * 🔴 AND IT REFUSES TO RUN TWICE ON ONE DATABASE — MESSAGE 68 §4 ROW 1.
+   *
+   * ## WHAT HAPPENED, IN THE OWNER'S OWN WORDS
+   *
+   * *«الزرع يرفض أن يشتغل مرّتين على القاعدة نفسها (هكذا صار عندك ٥١٢ عميلاً مكرّراً)»* — the
+   * seed must refuse a second run on the same database; that is how she ended up with 512
+   * duplicate customers.
+   *
+   * ## ⛔ AND IT IS A REFUSAL RATHER THAN «MAKE IT IDEMPOTENT», WHICH WAS CONSIDERED
+   *
+   * Everything this script creates it creates through the real HTTP API as a real officer —
+   * `POST /customers`, `POST /leads`, the whole pipeline — which is the entire point of it: the
+   * data is reachable because the product put it there. ⛔ There is no `where` to upsert on: two
+   * customers of the same name in one office is a LEGITIMATE state the product allows (and the
+   * walkthrough deliberately asks her to meet the refusal for a duplicate REGISTRATION NUMBER,
+   * which is a different uniqueness). ⟶ So a second run cannot recognise its own first run's
+   * rows, and the honest control is to refuse before writing anything.
+   *
+   * ## WHAT IT COUNTS, AND WHY THIS COUNT
+   *
+   * The customers of office A whose OWNER is one of this script's own `demo.*` actor accounts.
+   *
+   * ⛔ NOT «any customer»: a developer who created one by hand through the UI must not be told the
+   * demo seed has already run. ⛔ And not the ORGANIZATION's existence, which the base seed
+   * creates. ⛔ And not an id prefix — the ids are the API's own and carry no marker, which the
+   * first version of this guard assumed and was wrong about.
+   *
+   * ⚠️ `demo.` IS THE RIGHT MARKER AND THIS FILE ALREADY SAYS SO: `actorEmail` carries a note
+   * that `releaseActorsForHumanLogin` finds the accounts again by that exact name, *«so a rename
+   * cannot leave the release hunting for accounts that no longer answer to that name»*. The same
+   * property is what makes it a reliable signature here.
+   *
+   * ⚠️ AND THE WAY FORWARD IS NAMED, because a refusal that does not say what to do next is the
+   * defect `check:load-error-way-forward` exists for — one gate over, in the product, for exactly
+   * this reason.
+   * ═════════════════════════════════════════════════════════════════════════════════════════
+   */
+  /*
+   * ⚠️ TWO READS, NOT A NESTED `where`. `Customer.ownerUserId` is a BARE COLUMN with no Prisma
+   * relation — the schema says so and message 65 §8 recorded why — so `owner: { email: … }` does
+   * not compile. The first version wrote exactly that.
+   */
+  const demoActorIds = (
+    await rawPrisma.user.findMany({
+      where: { organizationId: ORG_A_ID, email: { startsWith: 'demo.' } },
+      select: { id: true },
+    })
+  ).map((u) => u.id);
+  const alreadySeeded =
+    demoActorIds.length === 0
+      ? 0
+      : await rawPrisma.customer.count({
+          where: {
+            organizationId: ORG_A_ID,
+            ownerUserId: { in: demoActorIds },
+          },
+        });
+  if (alreadySeeded > 0 && process.env.DEMO_SEED_AGAIN !== 'yes') {
+    throw new Error(
+      `REFUSED: this database already holds ${alreadySeeded} demo customer(s) in office A, so ` +
+        'the demo seed has run here before. Running it again would not update them — every row ' +
+        'is created through the real API and a second run creates a SECOND set, which is how a ' +
+        'database ends up with 512 duplicate customers.\n' +
+        '\n' +
+        'What to do:\n' +
+        '  * to start clean — reset the database, re-migrate, run `npm run db:seed`, then this ' +
+        'script. That is the only path that gives the figures `docs/first-run.md` promises.\n' +
+        '  * to release demo logins from an MFA prompt without re-seeding — ' +
+        '`npm run demo:release -w api` (and `sample:release` for the sample.* accounts).\n' +
+        '  * if you really do want a second set on purpose, set DEMO_SEED_AGAIN=yes. ⛔ Nothing ' +
+        'in the walkthrough needs that, and the duplicate rows are not distinguishable from the ' +
+        'first set afterwards.',
     );
   }
 }

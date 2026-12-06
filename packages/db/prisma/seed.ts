@@ -1272,6 +1272,108 @@ async function main() {
   }
   console.log(`Seeded ${PERMISSIONS.length} permissions.`);
 
+  /*
+   * ═══════════════════════════════════════════════════════════════════════════════════════════
+   * 🔴 AND A GRANT THE GRID NO LONGER GIVES IS REVOKED — MESSAGE 68 §4, 6 DECEMBER 2026.
+   *
+   * ## THE DEFECT, MEASURED BY MESSAGE 67-D BEFORE THIS EXISTED
+   *
+   * Everything above is `upsert`, and until now this file held **zero `deleteMany` and zero
+   * `delete`** — a property earlier batches checked deliberately, because it is what makes
+   * running the seed against a live office safe. The cost was measured in message 67-D: the
+   * role/permission FIXTURE is generated from the DEV database, and it carried
+   * `commission-rate.manage` on COMPLIANCE_OFFICER — a grant **owner decision 167/7 removed on
+   * 30 November** («الالتزام يرى النسب ولا يغيّرها»). The grid had stopped giving it; the
+   * database still held it; and nothing could ever take it back. Dev read **522** grants against
+   * a fresh seed's **521**, the difference exactly that one line, and CI's step 29 went red on a
+   * fixture that was faithfully reporting a database the seed could not repair.
+   *
+   * ⟶ So the seed removes a grant that is no longer in the grid. It is the only way a ruling that
+   * TAKES a permission away can reach a database that was seeded before it.
+   *
+   * ## ⛔ AND THE SCOPE IS THE WHOLE OF THE SAFETY, IN FOUR PARTS
+   *
+   *   1. `organizationId: DEFAULT_ORGANIZATION_ID` — the demo office alone. Another office's
+   *      grants are that office's, and decision 131 is explicit that a new office starts with
+   *      `OFFICE_ADMINISTRATOR` and whatever it then grants itself.
+   *   2. `role.isSystem` AND the role's name in the seeded set — so an office's OWN role is never
+   *      touched even inside the demo office. `isSystem` alone would not be enough: the Role
+   *      screen cannot set it, but a future seed could, and the name list is what ties the
+   *      deletion to THIS file's own grid.
+   *   3. ONLY grants whose `(role, code)` couple the grid does not contain. ⛔ Never a sweep of a
+   *      role's grants followed by a re-grant: that would delete and recreate 521 rows on every
+   *      run, moving every `grantedAt`, and would leave a window in which the office has no
+   *      administrator.
+   *   4. It REPORTS what it removed, by name. A silent revocation is indistinguishable from a
+   *      grant that was never there.
+   *
+   * ⚠️ AND IT IS NOT A `deleteMany` ON A `where` THAT COULD MATCH TOO MUCH. The couples are
+   * computed in memory from the grid and the database, and the delete names the exact row ids —
+   * so a bug in the predicate cannot widen into somebody else's office.
+   * ═══════════════════════════════════════════════════════════════════════════════════════════
+   */
+  const grantedByGrid = new Set<string>();
+  for (const permission of PERMISSIONS) {
+    for (const roleName of permission.roles) {
+      grantedByGrid.add(`${roleName}|${permission.code}`);
+    }
+  }
+  const seededRoleNames = new Set<string>([
+    ...ROLES.map((r) => r.name as string),
+    OFFICE_ADMINISTRATOR_ROLE.name as string,
+  ]);
+  const liveGrants = await prisma.rolePermission.findMany({
+    where: {
+      organizationId: DEFAULT_ORGANIZATION_ID,
+      role: { isSystem: true, name: { in: [...seededRoleNames] } },
+    },
+    select: {
+      id: true,
+      role: { select: { name: true } },
+      permission: { select: { code: true } },
+    },
+  });
+  const stale = liveGrants.filter(
+    (g) => !grantedByGrid.has(`${g.role.name}|${g.permission.code}`),
+  );
+  if (stale.length === 0) {
+    console.log(
+      `No stale grants: all ${liveGrants.length} grants on the ${seededRoleNames.size} seeded roles are in the grid.`,
+    );
+  } else {
+    /*
+     * ⚠️ A CEILING, BECAUSE THE DANGEROUS FAILURE IS THIS LIST BEING TOO LONG. If the grid were
+     * ever read as empty — a bad import, a renamed export — every one of the 521 grants would
+     * look stale and this would strip the demo office bare. A seed that can do that once is a
+     * seed nobody can run.
+     *
+     * 🔴 AND IT IS A TENTH OF THE GRID, NOT A TENTH OF WHAT THE DATABASE HOLDS — WHICH THE PLANT
+     * THAT PROVED THIS FOUND. The first version read `liveGrants.length / 10`, so the 54 stale
+     * grants planted to trip it RAISED the ceiling to 57 and were all revoked without a word: a
+     * database with many stale grants was granted a proportionally higher licence to delete, which
+     * is exactly backwards. ⟶ `grantedByGrid.size` is the authoritative figure and cannot be
+     * inflated by the thing being measured.
+     */
+    const ceiling = Math.max(5, Math.floor(grantedByGrid.size / 10));
+    if (stale.length > ceiling) {
+      throw new Error(
+        `REFUSED: ${stale.length} of ${liveGrants.length} grants on the seeded roles are not in ` +
+          `the grid, which is above the ceiling of ${ceiling}. A ruling removes a grant or two; ` +
+          `this many means the grid was read wrong, and stripping a live office's roles on that ` +
+          `basis is not something a seed may do. Investigate before re-running.`,
+      );
+    }
+    for (const g of stale) {
+      await prisma.rolePermission.delete({ where: { id: g.id } });
+      console.log(
+        `Revoked ${g.permission.code} from ${g.role.name} — the grid no longer grants it.`,
+      );
+    }
+    console.log(
+      `Revoked ${stale.length} grant(s) the grid no longer gives (the default organization's seeded roles only).`,
+    );
+  }
+
   // The standard insurance-line vocabulary. GLOBAL — no Organization column, and
   // this is the ONLY writer of the table anywhere: no service, endpoint or
   // repository writes it, which is what keeps "no code has an effect outside the
