@@ -490,6 +490,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run db:seed
 
+      - name: The Arabic permission-description mirror is not stale
+        if: ${{ !cancelled() }}
+        run: npm run db:permission-descriptions:check
+
+      - name: The role/permission fixture still matches the seeded database
+        if: ${{ !cancelled() }}
+        run: npm run db:fixture:permissions:check
+
       - name: Install Chromium for PdfRendererService (Part F item #7)
         # `!cancelled()` for the same reason as the seed step above, and it was MISSING here while
         # every neighbouring step had it — which is not a symmetry point but a measured defect.
