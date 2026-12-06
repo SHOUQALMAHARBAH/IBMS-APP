@@ -7,6 +7,7 @@ import { PERMISSIONS } from '../i18n/translations/permissions';
 import { OPERATIONS } from '../i18n/translations/operations';
 import { codeFromPermissionKey, permissionDescriptionKey } from '../i18n/permission-key';
 import { describePermission, hasWrittenDescription } from './permission-descriptions';
+import { MODULE_AR } from './permission-descriptions-input';
 
 /*
  * THE COVERAGE OF THE PERMISSION DESCRIPTIONS, in both directions.
@@ -580,5 +581,54 @@ describe('OWNER DECISION 134 — both ratified strings, byte for byte', () => {
       "declared-act.article-15-d.declare carries the owner's own sentence now (decision 134), so " +
         'it must not be declared as awaiting her review.',
     ).not.toContain('declared-act.article-15-d.declare');
+  });
+});
+
+/*
+ * THE MODULE HEADINGS, IN BOTH DIRECTIONS — the half of this document that is not a code's line.
+ *
+ * `MODULE_AR` is keyed by the slug stored on `Permission.module`, and `render` falls back to the
+ * slug when a module is missing. THAT FALLBACK IS DELIBERATE AND STAYS: a new module should reach
+ * her file in English rather than stopping the generator. But nothing failed when a key was WRONG,
+ * and two headings printed in Latin for as long as they existed — `management-reporting`, keyed
+ * `management` by one word, over THIRTEEN codes, and `provider`, which never renders on the office
+ * Role screen so its heading had no other home to be copied from.
+ *
+ * So the gap is measured HERE, where a failure names it, rather than left to a fallback whose whole
+ * purpose is not to fail.
+ */
+describe('the module headings cover the catalogue, in both directions', () => {
+  const SLUGS = [...new Set(PERMISSION_CATALOGUE.map((perm) => perm.module))].sort();
+
+  it('is not vacuous — the catalogue and the heading map are both really being read', () => {
+    expect(SLUGS.length, 'the catalogue has no modules or is unreadable').toBeGreaterThan(10);
+    expect(Object.keys(MODULE_AR).length, 'the heading map is empty').toBeGreaterThan(10);
+  });
+
+  it('every module in the catalogue has an Arabic heading, so none falls back to its slug', () => {
+    const latin = SLUGS.filter((slug) => MODULE_AR[slug] === undefined);
+    expect(
+      latin,
+      'these modules print their Latin slug as the heading of a section in the ARABIC document the ' +
+        'owner reads, which is decision 160 ruling 2. Add each one to MODULE_AR.',
+    ).toEqual([]);
+  });
+
+  it('and every heading is keyed on a module that exists, so no entry is dead', () => {
+    const dead = Object.keys(MODULE_AR).filter((key) => !SLUGS.includes(key));
+    expect(
+      dead,
+      'these headings are keyed on a slug no permission carries, so they are never read — which is ' +
+        'exactly how `management` sat beside a `management-reporting` catalogue printing Latin.',
+    ).toEqual([]);
+  });
+
+  it('and no heading is its own slug restated, which would satisfy the check above and still print Latin', () => {
+    const restated = SLUGS.filter((slug) => MODULE_AR[slug] === slug);
+    expect(
+      restated,
+      'a heading equal to its own slug is the fallback written out by hand, which passes the ' +
+        'presence check while changing nothing in the document.',
+    ).toEqual([]);
   });
 });
