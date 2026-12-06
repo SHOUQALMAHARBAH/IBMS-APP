@@ -387,7 +387,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run check:screen-pass
 
-      - name: The five screen gates no bundle covers
+      - name: The six screen gates no bundle covers
         if: ${{ !cancelled() }}
         run: |
           npm run check:absence
@@ -395,6 +395,7 @@ jobs:
           npm run check:raw-values
           npm run check:screen-route-fit
           npm run check:seed-sweeps
+          npm run check:screen-permissions
 
       - name: Database schema (prisma validate)
         if: ${{ !cancelled() }}
@@ -476,7 +477,7 @@ jobs:
       # "the ninth of the same family") and the sixteen maker/checker constraints (a seventeenth pair).
       # When either fails, the figure MOVED: record the decision and move the pin. Do not bump it to
       # make the build green.
-      - name: Database from empty — every migration from nothing, then the seed, then nineteen pins
+      - name: Database from empty — every migration from nothing, then the seed, then 28 pins
         if: ${{ !cancelled() }}
         env:
           # CI's postgres is a SERVICE container on 5432 with no name to `docker exec` into; the
