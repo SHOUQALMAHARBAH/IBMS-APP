@@ -70,13 +70,22 @@ function registeredRows(): Row[] {
     .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
 
   const rows: Row[] = [];
+  /*
+   * ⚠️ `\s*` AFTER EVERY COLON, AND CI ROUND TWO OF MESSAGE 68 IS WHY. These three read a
+   * literal SPACE until 6 December 2026. `dbCheckConstraint`'s new value —
+   * `NeedsAssessment_reviewer_approver_maker_checker_distinct`, the longest in the registry —
+   * pushed the line past prettier's print width, so prettier broke it AFTER the colon and the
+   * regex matched nothing. The parse failure was loud (the assertion below demands the field)
+   * rather than silently reading a neighbouring value, which is the only reason it cost one CI
+   * round; the other two are one long value away from the same break.
+   */
   // One entry per `entityType:` line; the two fields are read from the same entry's span, so a
   // pair missing either is a parse failure rather than a silently dropped row.
   const entries = body.split(/^\s{4}entityType: '/m).slice(1);
   for (const entry of entries) {
-    const perm = /checkerPermission: '([^']*)'/.exec(entry);
-    const field = /checkerField: '([^']*)'/.exec(entry);
-    const constraint = /dbCheckConstraint: '([^']*)'/.exec(entry);
+    const perm = /checkerPermission:\s*'([^']*)'/.exec(entry);
+    const field = /checkerField:\s*'([^']*)'/.exec(entry);
+    const constraint = /dbCheckConstraint:\s*'([^']*)'/.exec(entry);
     expect(
       field,
       `a registry entry has no checkerField: ${entry.slice(0, 60)}`,
