@@ -31,7 +31,9 @@ import { describe, expect, it } from 'vitest';
  * every assertion names a couple, and the ORDER of the list is deliberately not asserted.
  */
 
-const SEEDER = join(__dirname, 'seed-demo.script.ts');
+// Message 69 — the couples moved to the core when the seeder was split into a library and a
+// vitest harness. ⛔ The assertions are untouched: same list, new path.
+const SEEDER = join(__dirname, 'seed-demo-core.ts');
 
 /** The `vendors` couples, read out of the seeder's own source. */
 function vendorCouples(): { name: string; type: string }[] {

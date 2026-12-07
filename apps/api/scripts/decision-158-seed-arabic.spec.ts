@@ -28,7 +28,15 @@ import { describe, expect, it } from 'vitest';
 
 const REPO = join(__dirname, '..', '..', '..');
 const PAPER = join(REPO, 'docs', 'decision-158-seed-arabic.md');
-const SEED = join(REPO, 'apps', 'api', 'scripts', 'seed-demo.script.ts');
+/*
+ * Message 69 — `seed-demo-core.ts`, not `seed-demo.script.ts`.
+ *
+ * The seeder was split: the vitest harness stayed behind and every string her paper ratifies
+ * moved into the core, because a vitest file cannot be imported without running. ⛔ Not one
+ * assertion below changed — the ratified text is the same text at a new path, and this spec reads
+ * it as TEXT, so the path is the only thing a split can break.
+ */
+const SEED = join(REPO, 'apps', 'api', 'scripts', 'seed-demo-core.ts');
 
 const paper = readFileSync(PAPER, 'utf8');
 const seed = readFileSync(SEED, 'utf8');

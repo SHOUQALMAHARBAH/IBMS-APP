@@ -15,6 +15,29 @@ import { RoleName } from "@prisma/client";
  */
 export const SAMPLE_USER_PASSWORD = "SampleUser#2026!";
 
+/**
+ * 🔴 THE ARABIC NAMES — OWNER DECISION 194 RULING 2.
+ *
+ * These eleven accounts read «Sample Claims Officer» and the like: English, on an Arabic-first
+ * product, on the `fullName` the screens render. `docs/message-68-seed-measured.md` row 5 carried
+ * it as outstanding and could not close it, because decision 180 ruling 3 bounds the engineer's
+ * Arabic to REFUSALS and ERRORS and a name is neither.
+ *
+ * Ruling 2 settles exactly that: «أسماء حسابات `sample.` العربية يكتبها المهندس بحسب الدور،
+ * ويسجّلها. بيانات تجربة لا نصّ قانوني» — the engineer writes them, by role, and registers them.
+ *
+ * ⟶ AND ONLY ONE PHRASE HERE IS WRITTEN BY THE ENGINEER: «(حساب تجربة)». Everything before it is
+ * the role's OWN ratified Arabic name, copied from `apps/web/lib/i18n/translations/enums.ts`
+ * (`roleNameClaimsOfficer` and its ten siblings) — which is decision 180 ruling 1's instruction
+ * applied to a name: where a ratified string fits, USE it rather than writing a second one.
+ *
+ * ⚠️ They are COPIED rather than imported, because a `packages/db` seed must not depend on
+ * `apps/web`. That makes this a second home for eleven ratified strings, so
+ * `sample-users.spec.ts` reads the dictionary and asserts both directions — a role name edited
+ * there and not here fails by name instead of drifting.
+ *
+ * The one engineer-written phrase is registered in `docs/arabic-written-by-engineer.md`.
+ */
 export interface SampleUserSeed {
   email: string;
   fullName: string;
@@ -24,57 +47,57 @@ export interface SampleUserSeed {
 export const SAMPLE_USERS: SampleUserSeed[] = [
   {
     email: "sample.sales@ibms.internal",
-    fullName: "Sample Sales & Relationship Officer",
+    fullName: "موظف المبيعات وعلاقات العملاء (حساب تجربة)",
     role: RoleName.SALES_RELATIONSHIP_OFFICER,
   },
   {
     email: "sample.placement@ibms.internal",
-    fullName: "Sample Placement & Technical Officer",
+    fullName: "موظف الاكتتاب والتنسيب (حساب تجربة)",
     role: RoleName.PLACEMENT_TECHNICAL_OFFICER,
   },
   {
     email: "sample.policy-checking@ibms.internal",
-    fullName: "Sample Policy Checking Officer",
+    fullName: "موظف تدقيق الوثائق (حساب تجربة)",
     role: RoleName.POLICY_CHECKING_OFFICER,
   },
   {
     email: "sample.claims@ibms.internal",
-    fullName: "Sample Claims Officer",
+    fullName: "موظف المطالبات (حساب تجربة)",
     role: RoleName.CLAIMS_OFFICER,
   },
   {
     email: "sample.finance@ibms.internal",
-    fullName: "Sample Finance & Collections Officer",
+    fullName: "موظف المالية والتحصيل (حساب تجربة)",
     role: RoleName.FINANCE_COLLECTIONS_OFFICER,
   },
   {
     email: "sample.compliance@ibms.internal",
-    fullName: "Sample Compliance Officer",
+    fullName: "موظف الالتزام (حساب تجربة)",
     role: RoleName.COMPLIANCE_OFFICER,
   },
   {
     email: "sample.manager@ibms.internal",
-    fullName: "Sample Branch/Department Manager",
+    fullName: "مدير فرع المكتب أو القسم (حساب تجربة)",
     role: RoleName.BRANCH_DEPARTMENT_MANAGER,
   },
   {
     email: "sample.dpo@ibms.internal",
-    fullName: "Sample Data Protection Officer",
+    fullName: "مسؤول حماية البيانات (حساب تجربة)",
     role: RoleName.DATA_PROTECTION_OFFICER,
   },
   {
     email: "sample.sysadmin@ibms.internal",
-    fullName: "Sample System/Security Administrator",
+    fullName: "مدير النظام والأمن (حساب تجربة)",
     role: RoleName.SYSTEM_SECURITY_ADMINISTRATOR,
   },
   {
     email: "sample.exec@ibms.internal",
-    fullName: "Sample Executive Management",
+    fullName: "الإدارة التنفيذية (حساب تجربة)",
     role: RoleName.EXECUTIVE_MANAGEMENT,
   },
   {
     email: "sample.auditor@ibms.internal",
-    fullName: "Sample External Auditor",
+    fullName: "مدقق خارجي (حساب تجربة)",
     role: RoleName.EXTERNAL_AUDITOR,
   },
 ];

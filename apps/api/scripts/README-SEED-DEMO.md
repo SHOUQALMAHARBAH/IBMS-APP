@@ -6,6 +6,50 @@ here is a shortcut around business validation: every row it creates passed
 the same DTO checks, permission checks and workflow rules a real user's click
 would trigger.
 
+## Two scripts, and where the code lives — message 69
+
+| | |
+|---|---|
+| `npm run seed:demo` | Seeds a database **from nothing**. Refuses a second run on one it has already seeded. |
+| `npm run seed:demo:topup` | **Additive.** Runs once on a database `seed:demo` has already seeded, to add what is missing. |
+
+🔴 **And the seeder's body is `seed-demo-core.ts`, not `seed-demo.script.ts`.** The latter is the
+vitest harness and nothing else — boot the app, preflight, seed both offices, write the report,
+release the logins. Everything it drives moved into the core, because **a vitest file cannot be
+imported without running it**, and the top-up had to reuse this machinery rather than keep a
+second hand-maintained copy of a 650-line chain carrying art. 15/d, the maker/checker pairs and
+five deliberate halt stages. The move was mechanical, and proven so by rebuilding the original
+from the two halves to a byte-identical sha256.
+
+⚠️ **Both scripts re-hash every demo password.** `ensureActor` resets each actor to
+`DEMO_PASSWORD` and deletes its MFA credential on every run, so running either with a different
+value silently changes all 20 demo logins. Use the password the office already uses.
+
+### Why the top-up exists
+
+The owner reset and reseeded on 2026-12-06, after decision 193 ruling 1 shipped. Measured on her
+database afterwards:
+
+```
+Customer 512 · Lead 40 · KYC approved 358 · Vendor 12 · Complaint 12 · Insurer 19   OK
+InsuranceProgram 0 · Opportunity 0 · RFQ 0 · Quotation 0 · Policy 0 · Claim 0 · Invoice 0
+```
+
+All 48 needs assessments sat at `REVIEWED`, and the run's own report named the cause **48 times**:
+`SECOND_PERSON_REQUIRED`. The eighteenth maker/checker pair forbids one manager recording a review
+and then approving it, and this script passed `actors.manager.token` to **both** `/review` and
+`/approve`. Every chain died at that one call, and the whole commercial half of the demo was
+missing.
+
+⟶ The seeder now approves as `actors.managerApprover`, a second account on the **same role** — not
+a grant (`needs-assessment.approve` is `roles: [MANAGER]`) and not a declared merger of duties.
+The top-up carries the 48 stalled chains forward **from exactly where they stopped**, rather than
+starting a second chain on the same customer and leaving an orphan `REVIEWED` row behind each one.
+
+⚠️ **The lesson worth keeping:** message 68 swept this rule *by route* across `apps/api/test` and
+`apps/web`. `apps/api/scripts/` was a third population that sweep never opened — and a sweep is
+only as wide as the directories it reads.
+
 ## What it creates
 
 - A second Organization ("Office B") alongside the default one.
