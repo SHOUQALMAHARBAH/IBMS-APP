@@ -4,23 +4,9 @@ import type { App } from 'supertest/types';
 import { prisma as rawPrisma } from '@ibms/db';
 import { createTestApp } from '../test/utils/test-app';
 import { haltedChainSchedule } from './demo-chain-plan';
-/*
- * The eleven Arabic names, from the file that owns them.
- *
- * ⚠️ A STATIC import, not `await import(...)`: an extensionless dynamic import fails `tsc` under
- * `moduleResolution: nodenext` while vitest and eslint both pass it — a recorded trap in this
- * repository, and one that only `tsc` catches.
- *
- * ⛔ And an import rather than a copy of the eleven strings, which would be a THIRD home for
- * names that already live in two (`sample-users.ts` and the web dictionary it mirrors).
- * `sample-users.ts` is pure data with no side effects on import, unlike `seed.ts` beside it —
- * which is why the seeder keeps `DEFAULT_ORGANIZATION_ID` as a literal and this does not.
- */
-import { SAMPLE_USERS } from '../../../packages/db/prisma/seed-data/sample-users';
 import {
   DEMO_ORGS,
   NUM,
-  ORG_A_ID,
   attempt,
   bump,
   driveIssuedPolicies,
@@ -65,8 +51,10 @@ import {
  * the seeder itself uses, so the five deliberate halt stages still exist.
  *
  * PART B seeds the rows `docs/message-68-seed-measured.md` listed as not seeded: payment channels,
- * audit findings, insurer performance scores, the office manager's name, and the `sample.`
- * accounts' Arabic names.
+ * audit findings, insurer performance scores, and the office manager's name.
+ *
+ * ⛔ IT DOES NOT TOUCH THE `sample.` ACCOUNTS' NAMES. Those are built, and the BASE SEED applies
+ * them — `npm run db:seed`. The note further down says why this script tried to and must not.
  *
  * ⛔ IT SEEDS NO CONSENT TEXT AND NO PRIVACY NOTICE — decision 194 ruling 4. Those are legal texts
  * each office writes (189/3), «لا يوجد نصّ منشور» is the day-one state ON PURPOSE, and the owner
@@ -497,47 +485,36 @@ async function seedGeneralManagerName(
   return name;
 }
 
-/**
- * The `sample.` accounts' Arabic names — decision 194 ruling 2.
+/*
+ * 🔴 THE `sample.` ACCOUNTS' ARABIC NAMES ARE NOT APPLIED HERE, AND THAT IS A CORRECTION.
  *
- * The names themselves live in `packages/db/prisma/seed-data/sample-users.ts`, composed from each
- * role's ratified Arabic name plus one engineer-written phrase, and `sample-users.spec.ts` pins
- * them against the dictionary in both directions. ⟶ So the base seed writes them from now on
- * (`ensureSampleUsers` updates `fullName` on every run); this applies them to the rows the owner's
- * database ALREADY holds, which that seed run created with the old English names.
+ * The names themselves are built: they live in `packages/db/prisma/seed-data/sample-users.ts`,
+ * each one its role's ratified Arabic name plus the single engineer-written «(حساب تجربة)», with
+ * `sample-users.spec.ts` pinning all eleven against the web dictionary in both directions
+ * (decision 194 ruling 2).
  *
- * ⛔ Prisma, because there is no HTTP route by which anybody renames another office's user, and
- * ⛔ it updates ONLY the `fullName` of accounts whose email starts `sample.` — no password, no
- * role, no grant, nothing else on the row.
+ * What this script tried to do was APPLY them to rows an earlier seed had already created with
+ * the old English names — by importing `SAMPLE_USERS` from `packages/db`. ⟶ **CI refused it, and
+ * it was right twice over:**
+ *
+ *   `scripts/seed-demo-topup.script.ts:19:30 - error TS6059: File
+ *    '.../packages/db/prisma/seed-data/sample-users.ts' is not under 'rootDir' '.../apps/api'`
+ *
+ * ⚠️ AND `npx tsc -p apps/api/tsconfig.json --noEmit` PASSED IT LOCALLY, every time. `rootDir` is
+ * only enforced when the compiler EMITS, so `--noEmit` is structurally blind to this whole class
+ * of error — and CI's own «Typecheck» step runs `npm run build`, which emits. A local `--noEmit`
+ * is not the same check as the build, and this is the difference.
+ *
+ * ⛔ And the fix is NOT a copy of the eleven strings into this file, which would be a THIRD home
+ * for names that already live in two.
+ *
+ * ⟶ **The base seed owns this.** `ensureSampleUsers` in `packages/db/prisma/seed.ts` already
+ * writes `update: { fullName: sampleUser.fullName }` on EVERY run, by design — so
+ * `npm run db:seed` applies the Arabic names to existing rows with nothing new built. That is
+ * also the right layer: these are base-seed accounts, not demo data, and a demo top-up reaching
+ * across a workspace boundary to rename them was wrong about ownership as well as about
+ * `rootDir`.
  */
-async function applySampleUserNames(tally: Tally): Promise<number> {
-  let renamed = 0;
-  for (const sample of SAMPLE_USERS) {
-    const rows = await rawPrisma.user.updateMany({
-      where: {
-        /*
-         * SCOPED TO THE OFFICE THESE ACCOUNTS LIVE IN, and that is not tidiness.
-         *
-         * `rawPrisma` is the OWNER connection, which Postgres exempts from every RLS policy, so
-         * an unscoped `updateMany` reaches across every Organization in the database. `User`
-         * carries `@@unique([organizationId, email])` — the email alone is unique per OFFICE,
-         * not globally — so an office that happens to hold a `sample.sales@ibms.internal` of its
-         * own would have its user renamed by a script that is about the base seed's accounts.
-         * `ensureSampleUsers` seats all eleven in `DEFAULT_ORGANIZATION_ID`, which is office A.
-         */
-        organizationId: ORG_A_ID,
-        email: sample.email,
-        fullName: { not: sample.fullName },
-      },
-      data: { fullName: sample.fullName },
-    });
-    if (rows.count > 0) {
-      renamed += rows.count;
-      bump(tally, 'created', 'sampleUserRenamed');
-    }
-  }
-  return renamed;
-}
 
 // ---------------------------------------------------------------------------
 // Main
@@ -636,8 +613,6 @@ it(
             `${scores} insurer score(s) · general manager ${manager ? 'recorded' : 'NOT recorded'}`,
         );
       }
-      const renamed = await applySampleUserNames(tally);
-      console.log(`- ${renamed} sample account(s) renamed into Arabic (194/2)`);
 
       console.log('');
       console.log('=== WHAT THIS RUN WROTE ===');

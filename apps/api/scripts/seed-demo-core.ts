@@ -37,6 +37,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import * as bcrypt from 'bcryptjs';
+import { randomInt as cryptoRandomInt } from 'node:crypto';
 import { authenticator } from 'otplib';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -231,22 +232,64 @@ export function nextSeq(): number {
   return seq;
 }
 
+/*
+ * 🔴 THE GENERATORS DRAW FROM `node:crypto`, AND CODE SCANNING IS WHAT ASKED FOR IT.
+ *
+ * These four read `Math.random()` until 2026-12-07, and had done since the seeder was written.
+ * Splitting the seeder into a library and a vitest harness surfaced three HIGH
+ * `js/insecure-randomness` alerts on the identical, relocated lines — because CodeQL classifies a
+ * file that imports `vitest` as TEST code and suppresses the rule there, and the library no
+ * longer imports it. Measured: the alert's own `classifications` is `[]`.
+ *
+ * ⚠️ SO THE ALERTS WERE ALWAYS TRUE OF THIS CODE, and the only thing that changed is that
+ * something could finally see them. A suppression that depends on which file a function happens
+ * to live in is not a security argument.
+ *
+ * ⟶ `crypto.randomInt` instead, which in a seed script costs nothing measurable: this makes a few
+ * thousand draws by hand, once, against a dev database. ⛔ Not a dismissal of the three alerts:
+ * the engineer cannot substantiate «false positive» about a taint path he cannot see, and a HIGH
+ * alert waved away on a guess is exactly the record this repository keeps so nobody has to guess.
+ * ⛔ And not a `paths-ignore` in `.github/`, which this message forbids touching and which would
+ * silence the rule for every future file in the directory.
+ *
+ * ⚠️ `crypto.randomInt(min, max)` is HALF-OPEN where this `randomInt` is INCLUSIVE, so the `+ 1`
+ * is load-bearing; and it THROWS on an empty range where `Math.random()` quietly returned
+ * `undefined`, which is why `pick` now states what it does with an empty list instead of
+ * returning a value whose type lies.
+ *
+ * ⛔ The 14 remaining `Math.random() < p` share decisions are NOT converted, and that is
+ * deliberate rather than overlooked: none is flagged, none feeds a value anything reads as
+ * sensitive, each is a «what fraction of policies get an invoice» demonstration choice, and
+ * rewriting them would be unverified churn in a script this host cannot run. Reported, not swept.
+ */
 export function pick<T>(arr: readonly T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)];
+  // An empty list has nothing to pick. `crypto.randomInt` refuses a zero-width range outright,
+  // where `Math.random()` indexed past the end and handed back `undefined` typed as `T` — so the
+  // old shape could put `undefined` into a request body and fail two layers away.
+  if (arr.length === 0) {
+    throw new Error('pick() was given an empty list — nothing to choose from');
+  }
+  return arr[cryptoRandomInt(0, arr.length)];
 }
 
 export function pickN<T>(arr: readonly T[], n: number): T[] {
   const copy = [...arr];
   const out: T[] = [];
   while (out.length < n && copy.length > 0) {
-    const i = Math.floor(Math.random() * copy.length);
+    const i = cryptoRandomInt(0, copy.length);
     out.push(copy.splice(i, 1)[0]);
   }
   return out;
 }
 
 export function randomInt(min: number, max: number): number {
-  return Math.floor(min + Math.random() * (max - min + 1));
+  // Inclusive of `max`, which is what every call site here assumes — hence `max + 1`.
+  return cryptoRandomInt(min, max + 1);
+}
+
+/** A coin weighted `percentTrue` out of 100, drawn from the same CSPRNG as the rest. */
+export function chance(percentTrue: number): boolean {
+  return cryptoRandomInt(0, 100) < percentTrue;
 }
 
 export function money(n: number): string {
@@ -942,14 +985,18 @@ export function personName(): {
   gender: 'M' | 'F';
 } {
   for (let attempt = 0; attempt < 200; attempt += 1) {
-    const gender: 'M' | 'F' = Math.random() < 0.6 ? 'M' : 'F';
+    // 60% male, from the CSPRNG — see `chance`. A demo person's NAME is identity-shaped, so it
+    // draws from the same source as everything else rather than from `Math.random()`.
+    const gender: 'M' | 'F' = chance(60) ? 'M' : 'F';
     const given = gender === 'M' ? pick(GIVEN_NAMES_M) : pick(GIVEN_NAMES_F);
     const father = pick(MIDDLE_NAMES);
     // A person is not their own father's namesake twice over: "X Y Y Z" reads as a data error rather
     // than a name, and it halves the usable space for no gain.
-    const grandfather = MIDDLE_NAMES.filter((n) => n !== father)[
-      Math.floor(Math.random() * (MIDDLE_NAMES.length - 1))
-    ] as string;
+    const withoutFather = MIDDLE_NAMES.filter((n) => n !== father);
+    // The bound is the FILTERED length, which is what `MIDDLE_NAMES.length - 1` was computing —
+    // written out, because `crypto.randomInt` throws on a zero-width range where the old index
+    // would have read past the end and produced `undefined`.
+    const grandfather = withoutFather[cryptoRandomInt(0, withoutFather.length)];
     const family = pick(FAMILY_NAMES);
     const key = [given, father, grandfather, family].join(' ');
     if (!USED_PERSON_NAMES.has(key)) {
@@ -960,7 +1007,7 @@ export function personName(): {
   // The pool is exhausted rather than unlucky. A DISTINGUISHING FAMILY NAME beats a silent duplicate:
   // the demo data stays plausible, the uniqueness holds, and the suffix says plainly that the generator
   // ran out rather than pretending it did not.
-  const gender: 'M' | 'F' = Math.random() < 0.6 ? 'M' : 'F';
+  const gender: 'M' | 'F' = chance(60) ? 'M' : 'F';
   const given = gender === 'M' ? pick(GIVEN_NAMES_M) : pick(GIVEN_NAMES_F);
   const father = pick(MIDDLE_NAMES);
   const grandfather = pick(MIDDLE_NAMES);
@@ -994,7 +1041,9 @@ export function companyName(): string {
 }
 
 export function randomQuestionnaire(): Record<string, boolean | number> {
-  const yes = () => Math.random() < 0.55;
+  // 55%, from the CSPRNG — see `chance`. This was `Math.random() < 0.55` and is one of the
+  // three lines code scanning named.
+  const yes = () => chance(55);
   return {
     ownsOrLeasesPremises: yes(),
     holdsPhysicalStock: yes(),
