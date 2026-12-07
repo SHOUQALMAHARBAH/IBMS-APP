@@ -120,11 +120,15 @@ async function assertOneOrganization(): Promise<void> {
       'FIX (engineer): re-run the spec that owns that id — it sweeps on entry, BEFORE',
       'createTestApp, so it heals itself — or remove the row, then run again. See',
       'docs/findings-register.md § 1.11, § 1.22 and § 1.31.',
-      // The second line the first real reader needed and did not get. `seed-demo.script.ts`
-      // no longer routes here at all (it passes `multipleOrganizationsAreExpected`), so this
-      // is now a backstop rather than her likely path — but a shared entry point should never
-      // again hand a non-engineer a remedy only an engineer can perform.
-      'IF YOU WERE RUNNING THE DEMO SEED (`npm run seed:demo -w api`) AND SEE THIS: you have',
+      // The second line the first real reader needed and did not get. NEITHER demo-database
+      // script routes here any more — `seed-demo.script.ts` and `seed-demo-topup.script.ts`
+      // both pass `multipleOrganizationsAreExpected` — so this is a backstop rather than her
+      // likely path. ⚠️ It was her path twice: once for the seed, and again on 2026-12-07 for
+      // the top-up, which is why this paragraph names both commands rather than the first one
+      // somebody happened to hit. A shared entry point should never hand a non-engineer a
+      // remedy only an engineer can perform.
+      'IF YOU WERE RUNNING THE DEMO SEED OR ITS TOP-UP (`npm run seed:demo -w api` or',
+      '`npm run seed:demo:topup -w api`) AND SEE THIS: you have',
       'hit a bug, not a mistake of your own, and there is nothing safe for you to do here —',
       'the row named above may be real data. Do not delete anything. Send this whole message',
       'to an engineer.',
@@ -134,14 +138,24 @@ async function assertOneOrganization(): Promise<void> {
 
 export interface CreateTestAppOptions {
   /**
-   * Skips the one-Organization check. There is exactly ONE legitimate caller:
-   * `scripts/seed-demo.script.ts`, whose whole purpose is two offices.
+   * Skips the one-Organization check. The legitimate callers are the TWO scripts that run
+   * against the demo database, where two brokerage offices are the designed state:
+   * `scripts/seed-demo.script.ts`, whose whole purpose is two offices, and
+   * `scripts/seed-demo-topup.script.ts`, which runs after it and therefore meets both.
+   *
+   * ⚠️ **This said «exactly ONE legitimate caller» until 2026-12-07, and the top-up was the
+   * second one arriving.** It called `createTestApp()` bare and the owner's first run of
+   * `npm run seed:demo:topup -w api` died here in 246ms on her own freshly seeded database,
+   * naming office B as a «Leftover». The refusal was correct; the caller asked the wrong
+   * question. `scripts/demo-seed-boot-guard.spec.ts` is what stops a third script repeating it,
+   * because a count in a sentence cannot enforce itself.
    *
    * It is safe there for a specific reason, not as a favour: the guard exists to catch a
-   * caller that will hit `POST /auth/signup`, and the demo seed never calls it — it creates
+   * caller that will hit `POST /auth/signup`, and neither script ever does — both create
    * Office B and every account through `rawPrisma`, deliberately, BECAUSE signup refuses once
-   * a second Organization exists (see that script's own comment on direct-Prisma account
-   * creation). The guard's premise is simply absent there.
+   * a second Organization exists (see `seed-demo-core.ts`'s own comment on direct-Prisma
+   * account creation, which both scripts route through). The guard's premise is simply absent
+   * there.
    *
    * Without this the demo seed was a ONE-SHOT: the first run created Office B and every run
    * after it was refused by its own bootstrap, which is how the owner's first attempt at

@@ -523,7 +523,30 @@ async function seedGeneralManagerName(
 it(
   'tops up the demo data this database is missing, without resetting anything',
   async () => {
-    const app = await createTestApp();
+    /*
+     * TWO OFFICES ARE THE EXPECTED STATE HERE, exactly as in `seed-demo.script.ts` — and this
+     * call is the one line that refused the owner's first run of the top-up.
+     *
+     * Measured 2026-12-07 on her freshly seeded database: this failed in 246ms at
+     * `createTestApp`, BEFORE writing anything, with «2 Organizations exist in the database
+     * "ibms" … Leftover: Al-Hayat Insurance Office (demo-office-b)». The guard was right and the
+     * question was wrong: `seed:demo` creates office A AND office B by design, so a top-up that
+     * runs after it meets two offices by construction. ⛔ Al-Hayat is not a leak and must never
+     * be deleted to make this pass.
+     *
+     * It is safe for the SAME reason it is safe in the seeder, not as a favour: the guard exists
+     * to catch a caller that will hit `POST /auth/signup`, and nothing on this path does. Every
+     * account here comes from `ensureActor` in `seed-demo-core.ts`, which creates through
+     * `rawPrisma` precisely BECAUSE signup refuses once a second Organization exists. The
+     * guard's premise is absent, so skipping it conceals nothing.
+     *
+     * ⚠️ AND THE POSITION OF THIS LINE IS LOAD-BEARING, which is why it is not inside the `try`
+     * below. A refusal here propagates out of the test body before the run-once guard, before
+     * `ensureActors` re-hashes a password or clears an MFA credential, and before any write —
+     * which is why the owner's failed run changed nothing at all. Anything moved above it would
+     * run on a database the boot is about to refuse.
+     */
+    const app = await createTestApp({ multipleOrganizationsAreExpected: true });
     const tally = newTally();
     let fatal: Error | null = null;
 
