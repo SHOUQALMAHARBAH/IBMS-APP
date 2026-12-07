@@ -1,0 +1,699 @@
+import { it } from 'vitest';
+import type { INestApplication } from '@nestjs/common';
+import type { App } from 'supertest/types';
+import { prisma as rawPrisma } from '@ibms/db';
+import { createTestApp } from '../test/utils/test-app';
+import { haltedChainSchedule } from './demo-chain-plan';
+/*
+ * The eleven Arabic names, from the file that owns them.
+ *
+ * ⚠️ A STATIC import, not `await import(...)`: an extensionless dynamic import fails `tsc` under
+ * `moduleResolution: nodenext` while vitest and eslint both pass it — a recorded trap in this
+ * repository, and one that only `tsc` catches.
+ *
+ * ⛔ And an import rather than a copy of the eleven strings, which would be a THIRD home for
+ * names that already live in two (`sample-users.ts` and the web dictionary it mirrors).
+ * `sample-users.ts` is pure data with no side effects on import, unlike `seed.ts` beside it —
+ * which is why the seeder keeps `DEFAULT_ORGANIZATION_ID` as a literal and this does not.
+ */
+import { SAMPLE_USERS } from '../../../packages/db/prisma/seed-data/sample-users';
+import {
+  DEMO_ORGS,
+  NUM,
+  ORG_A_ID,
+  attempt,
+  bump,
+  driveIssuedPolicies,
+  ensureActors,
+  ensureInsurersForOrg,
+  findLockedDemoActors,
+  isHalted,
+  isoDateDaysAgo,
+  newTally,
+  personName,
+  postAs,
+  randomInt,
+  releaseActorsForHumanLogin,
+  runFullPipeline,
+  type Actors,
+  type PipelineResult,
+  type Tally,
+} from './seed-demo-core';
+
+/**
+ * THE DEMO TOP-UP — message 69. Additive, run once, on a database `seed:demo` has already seeded.
+ *
+ * ## 🔴 WHY IT EXISTS: THE OWNER'S SEED RUN BUILT NO POLICIES AT ALL
+ *
+ * She reset and reseeded on 2026-12-06. Measured on her database afterwards:
+ *
+ *   Customer 512 · Lead 40 · KYC approved 358 · Vendor 12 · Complaint 12 · Insurer 19   ✅
+ *   InsuranceProgram 0 · Opportunity 0 · RFQ 0 · Quotation 0 · Policy 0 · Claim 0 · Invoice 0
+ *
+ * All 48 needs assessments sat at `REVIEWED`, and the run's own report named the cause 48 times:
+ * `SECOND_PERSON_REQUIRED`. Decision 193 ruling 1 — the eighteenth maker/checker pair, merged in
+ * #97 — forbids one manager recording a review and then approving it, and the seeder handed both
+ * halves to `actors.manager`. Every chain died at that one call. See `ActorKey`'s
+ * `managerApprover` member in `seed-demo-core.ts` for the fix and why it is a second PERSON rather
+ * than a grant or a declared merger of duties.
+ *
+ * ## WHAT THIS SCRIPT DOES, AND WHAT IT REFUSES TO DO
+ *
+ * PART A carries those 48 chains forward from exactly where they stopped — approve as the second
+ * manager, then programme, opportunity, RFQ, quotations, policy, check, delivery, invoice,
+ * receipt, claim, settlement, commission — honouring the same 15-full / 9-halted split per office
+ * the seeder itself uses, so the five deliberate halt stages still exist.
+ *
+ * PART B seeds the rows `docs/message-68-seed-measured.md` listed as not seeded: payment channels,
+ * audit findings, insurer performance scores, the office manager's name, and the `sample.`
+ * accounts' Arabic names.
+ *
+ * ⛔ IT SEEDS NO CONSENT TEXT AND NO PRIVACY NOTICE — decision 194 ruling 4. Those are legal texts
+ * each office writes (189/3), «لا يوجد نصّ منشور» is the day-one state ON PURPOSE, and the owner
+ * publishes one by hand in her walk. ⛔ No grant of `consent-text.publish`.
+ *
+ * ⛔ IT DROPS, RESETS AND EMPTIES NOTHING. Every write is an insert or a field update; there is no
+ * `delete` and no `deleteMany` in this file. The owner had just reseeded, and the one thing a
+ * top-up must not do is cost her that.
+ *
+ * ## IT REFUSES A SECOND RUN
+ *
+ * Keyed on `PaymentChannel` in the demo offices — the one row class only this script writes. The
+ * refusal names the way forward, because `check:load-error-way-forward`'s rule («an error message
+ * that does not say what to fix is a dead end») is held against a gate's own output too.
+ *
+ * ⚠️ `DEMO_TOPUP_AGAIN=yes` overrides it. Part A is naturally safe to repeat — it only picks up
+ * assessments still sitting at `REVIEWED` — but part B would write a SECOND set of channels,
+ * findings and scores, so the override is for somebody who has read this paragraph.
+ *
+ * Run: `npm run seed:demo:topup -w api`, with the same `DEMO_PASSWORD` the seed used.
+ */
+
+/** Jordanian banks — real institutions, so no Arabic name is invented for one. */
+const DEMO_BANKS = [
+  'البنك العربي',
+  'بنك الإسكان للتجارة والتمويل',
+  'البنك الأهلي الأردني',
+  'بنك القاهرة عمّان',
+  'بنك الاتحاد',
+] as const;
+
+/**
+ * The internal-audit observations — message 69, engineer-written DEMO CONTENT.
+ *
+ * ⚠️ These are test data, not system text: the same class as this script's existing
+ * `priorClaimsHistorySummary` («لا مطالبات سابقة في السنوات الثلاث الماضية.»), its insurer
+ * deactivation reason and its `siteLabel` — all engineer-written Arabic demo content that has
+ * shipped in the seeder for messages. Decision 194 ruling 2 states the principle for the
+ * `sample.` names in as many words: «بيانات تجربة لا نصّ قانوني».
+ *
+ * ⛔ NOT a refusal and NOT an error, so decision 180's amendment is not what licenses them — and
+ * they are registered in `docs/arabic-written-by-engineer.md` §١١ all the same, because the
+ * register is the mechanism that keeps the words hers to change.
+ *
+ * Each names something an internal auditor in a brokerage would actually write, so the register
+ * screen and the findings list read as a real audit rather than as filler.
+ */
+const AUDIT_FINDINGS = [
+  {
+    finding:
+      'تأخّر إغلاق ثلاث مطالبات عن المدّة المعتمدة في اتفاقية مستوى الخدمة، دون سبب مسجّل على الملفّ.',
+    remediationAction:
+      'تذكير أسبوعي لموظّف المطالبات، ومراجعة شهريّة من مدير القسم للملفّات المتجاوزة.',
+    close: true,
+  },
+  {
+    finding:
+      'ملفّان من ملفّات اعرف عميلك جرى تحديثهما بعد انتهاء مدّة المراجعة الدوريّة المقرّرة.',
+    remediationAction:
+      'جدولة المراجعة الدوريّة قبل شهر من استحقاقها، وإدراجها في تقرير الالتزام الشهري.',
+    close: false,
+  },
+  {
+    finding:
+      'لم يُرفَق إثبات إرسال طلب عرض السعر إلى إحدى الشركات المدرجة في القائمة المختصرة.',
+    remediationAction: null,
+    close: false,
+  },
+  {
+    finding:
+      'صلاحيّة واحدة يحملها شخصان في القسم نفسه، وهو ما يضعف الفصل بين المهام في عمليّة الاعتماد.',
+    remediationAction:
+      'مراجعة مصفوفة الصلاحيّات مع مدير النظام، وسحب الصلاحيّة من أحدهما.',
+    close: false,
+  },
+] as const;
+
+/** The office's own collection account, and the mailbox money goes out on. */
+const CHANNEL_LABELS = {
+  customerCollection: 'حساب التحصيل من العملاء',
+  customerCheque: 'شيكات مستلمة من العملاء',
+  insurerRemittance: 'حساب تحويل الأقساط إلى الشركة',
+} as const;
+
+// ---------------------------------------------------------------------------
+// Part A — carry the halted chains forward
+// ---------------------------------------------------------------------------
+
+interface CarriedForward {
+  orgSlug: string;
+  resumed: number;
+  policies: PipelineResult[];
+  halted: number;
+}
+
+/**
+ * Resume every chain the seeder left at `REVIEWED`, in the order it created them.
+ *
+ * 🔴 THE ORDER IS THE WHOLE DESIGN, and it is recovered rather than guessed. `seedOrganization`
+ * takes `standaloneCustomers.slice(0, NUM.fullPipelinePerOrg)` for the full chains and the NEXT
+ * `schedule.length` for the ones that stop on purpose — so the assessments were created in that
+ * same order, and `orderBy: createdAt` hands them back in it. ⟶ The first 15 run to a delivered
+ * policy and the next 9 stop at their intended stage, which is the split the seeder would have
+ * produced if decision 193/1 had not refused it.
+ *
+ * ⛔ It does NOT re-derive the split from scratch or run all 48 to completion: the five halt
+ * stages are a deliberate demonstration (message 46 §2.1) and finishing them would delete it.
+ */
+async function carryForwardOneOffice(
+  app: INestApplication<App>,
+  orgId: string,
+  orgSlug: string,
+  tally: Tally,
+): Promise<CarriedForward & { actors: Actors }> {
+  const actors = await ensureActors(app, orgId, orgSlug, tally);
+  const insurers = await ensureInsurersForOrg(orgId, tally);
+
+  const waiting = await rawPrisma.needsAssessment.findMany({
+    where: { organizationId: orgId, status: 'REVIEWED' },
+    orderBy: { createdAt: 'asc' },
+    select: {
+      id: true,
+      riskProfile: {
+        select: { customer: { select: { id: true, legalName: true } } },
+      },
+    },
+  });
+  console.log(
+    `- ${orgSlug}: ${waiting.length} assessment(s) waiting at REVIEWED (decision 193/1 stopped them here)`,
+  );
+
+  const schedule = haltedChainSchedule();
+  const policies: PipelineResult[] = [];
+  let halted = 0;
+  let resumed = 0;
+
+  for (let i = 0; i < waiting.length; i += 1) {
+    const customer = waiting[i].riskProfile?.customer;
+    if (!customer) {
+      // Counted and named rather than skipped: an assessment whose risk profile has no customer
+      // is a data fault worth seeing, not a row to step over quietly.
+      bump(tally, 'failed', 'resumeNoCustomer');
+      tally.errors.push(
+        `[resumeNoCustomer] needs assessment ${waiting[i].id} has no customer through its risk profile`,
+      );
+      continue;
+    }
+    const isFullChain = i < NUM.fullPipelinePerOrg;
+    const stage = isFullChain
+      ? undefined
+      : schedule[i - NUM.fullPipelinePerOrg];
+    if (!isFullChain && !stage) {
+      // More assessments than the plan accounts for. Named, because silently running them to a
+      // policy would change the demo's shape without saying so.
+      bump(tally, 'failed', 'resumeBeyondPlan');
+      tally.errors.push(
+        `[resumeBeyondPlan] ${orgSlug} has assessment ${i + 1} of ${waiting.length}, past ` +
+          `${NUM.fullPipelinePerOrg} full chains + ${schedule.length} halted ones — not resumed`,
+      );
+      continue;
+    }
+
+    const result = await runFullPipeline(
+      app,
+      actors,
+      orgSlug,
+      insurers,
+      customer.id,
+      tally,
+      stage,
+      customer.legalName,
+      {
+        resumeFrom: { needsAssessmentId: waiting[i].id },
+        // The same every-third share `seedOrganization` uses, and only among the chains that
+        // reach a policy at all — a halted chain has no expiry date to put inside the window.
+        expiringSoon: isFullChain && i % 3 === 0,
+      },
+    );
+    resumed += 1;
+    if (result && !isHalted(result)) {
+      policies.push(result);
+      console.log(`  ...${i + 1}/${waiting.length} -> ${result.policyNumber}`);
+    } else if (result && isHalted(result)) {
+      halted += 1;
+      console.log(`  ...${i + 1}/${waiting.length} halted at ${result.halted}`);
+    } else {
+      console.log(
+        `  ...${i + 1}/${waiting.length} stopped early (see the error tally)`,
+      );
+    }
+  }
+
+  return { orgSlug, resumed, policies, halted, actors };
+}
+
+// ---------------------------------------------------------------------------
+// Part B — the rows message 68 §4 measured as not seeded
+// ---------------------------------------------------------------------------
+
+/**
+ * Approved payment channels — the customer accounts money comes IN on and the insurer accounts it
+ * goes OUT on. `Receipt.paymentChannelId` and `Remittance.paymentChannelId` both point here
+ * (Process 38), and both read «—» on a seeded database because nothing created one.
+ *
+ * ⛔ `accountLast4` ONLY, never a full account number: the DTO refuses one in `label` and
+ * `bankName` by validator, and `sensitive-data-handling.md` is why the column is four digits wide.
+ */
+async function seedPaymentChannels(
+  app: INestApplication<App>,
+  actors: Actors,
+  orgId: string,
+  tally: Tally,
+): Promise<number> {
+  if (!actors.finance) {
+    tally.errors.push(
+      "[paymentChannels] no finance actor — `payment-channel.create` is FINANCE's alone (measured), so nothing was created",
+    );
+    return 0;
+  }
+  let created = 0;
+
+  // Customers that actually have receipts to attribute — the channel is worth seeing on a file
+  // where money moved. Ordered, so a re-read of this script's output is reproducible.
+  const customers = await rawPrisma.customer.findMany({
+    where: { organizationId: orgId },
+    select: { id: true },
+    orderBy: { createdAt: 'asc' },
+    take: 6,
+  });
+  for (let i = 0; i < customers.length; i += 1) {
+    const bank = DEMO_BANKS[i % DEMO_BANKS.length];
+    const cheque = i % 3 === 2;
+    const ok = await attempt(tally, 'paymentChannelCustomer', () =>
+      postAs(app, actors.finance.token, '/payment-channels', {
+        ownerType: 'customer',
+        customerId: customers[i].id,
+        channelType: cheque ? 'cheque' : 'bank_transfer',
+        label: cheque
+          ? CHANNEL_LABELS.customerCheque
+          : CHANNEL_LABELS.customerCollection,
+        ...(cheque ? {} : { bankName: bank }),
+        ...(cheque
+          ? {}
+          : { accountLast4: String(randomInt(1000, 9999)).slice(0, 4) }),
+        currency: 'JOD',
+      }),
+    );
+    if (ok) created += 1;
+  }
+
+  const insurers = await rawPrisma.insurer.findMany({
+    where: { organizationId: orgId, isActive: true },
+    select: { id: true },
+    orderBy: { createdAt: 'asc' },
+    take: 4,
+  });
+  for (let i = 0; i < insurers.length; i += 1) {
+    const ok = await attempt(tally, 'paymentChannelInsurer', () =>
+      postAs(app, actors.finance.token, '/payment-channels', {
+        ownerType: 'insurer',
+        insurerId: insurers[i].id,
+        channelType: 'bank_transfer',
+        label: CHANNEL_LABELS.insurerRemittance,
+        bankName: DEMO_BANKS[(i + 2) % DEMO_BANKS.length],
+        accountLast4: String(randomInt(1000, 9999)).slice(0, 4),
+        currency: 'JOD',
+      }),
+    );
+    if (ok) created += 1;
+  }
+  return created;
+}
+
+/**
+ * Internal-audit findings (Process 57) — `/internal-audit-findings`, as the COMPLIANCE actor.
+ *
+ * ⛔ No grant: measured, `internal-audit.record` is COMPLIANCE's alone and `internal-audit.close`
+ * is COMPLIANCE + MANAGER, both of which this script already has actors for.
+ *
+ * ⚠️ One finding is CLOSED and the rest stay open, for the reason the seeder leaves a third of its
+ * invoices uncollected: a register where everything is closed shows neither the open list nor the
+ * closure path.
+ */
+async function seedAuditFindings(
+  app: INestApplication<App>,
+  actors: Actors,
+  tally: Tally,
+): Promise<number> {
+  if (!actors.compliance) {
+    tally.errors.push(
+      "[auditFindings] no compliance actor — `internal-audit.record` is COMPLIANCE's alone, so nothing was recorded",
+    );
+    return 0;
+  }
+  let created = 0;
+  for (const row of AUDIT_FINDINGS) {
+    const finding = await attempt(
+      tally,
+      'internalAuditFinding',
+      (): Promise<{ id: string }> =>
+        postAs<{ id: string }>(
+          app,
+          actors.compliance.token,
+          '/internal-audit-findings',
+          {
+            // Western digits — decision 146 ruling 1-أ, and `check:eastern-digits` enforces it.
+            auditPeriodLabel: '2026-H2',
+            finding: row.finding,
+            ...(row.remediationAction
+              ? { remediationAction: row.remediationAction }
+              : {}),
+            loggedAt: isoDateDaysAgo(randomInt(10, 90)),
+          },
+        ),
+    );
+    if (!finding) continue;
+    created += 1;
+    if (row.close) {
+      await attempt(tally, 'internalAuditFindingClosed', () =>
+        postAs(
+          app,
+          actors.compliance.token,
+          `/internal-audit-findings/${finding.id}/close`,
+          {},
+        ),
+      );
+    }
+  }
+  return created;
+}
+
+/**
+ * Insurer performance scores (Process 60) — through `POST /insurer-performance/compute`, the route
+ * the screen's own control calls, as the MANAGER who holds `insurer-performance.view` (measured:
+ * MANAGER and EXEC).
+ *
+ * ⛔ The figures are COMPUTED from this office's own quotations and claims, never written in: a
+ * seeded score is a number nobody can trace, and the screen exists to show a derivation. ⟶ Which
+ * is also why this runs AFTER part A: a compute over an office with no quotations and no claims
+ * scores nothing.
+ */
+async function seedInsurerScores(
+  app: INestApplication<App>,
+  actors: Actors,
+  orgId: string,
+  tally: Tally,
+): Promise<number> {
+  if (!actors.manager) {
+    tally.errors.push(
+      '[insurerScores] no manager actor — `insurer-performance.view` is MANAGER/EXEC, so nothing was computed',
+    );
+    return 0;
+  }
+  const insurers = await rawPrisma.insurer.findMany({
+    where: { organizationId: orgId },
+    select: { id: true },
+    orderBy: { createdAt: 'asc' },
+  });
+  let computed = 0;
+  for (const insurer of insurers) {
+    const ok = await attempt(tally, 'insurerPerformanceScore', () =>
+      postAs(app, actors.manager.token, '/insurer-performance/compute', {
+        insurerId: insurer.id,
+        periodLabel: '2026-H2',
+      }),
+    );
+    if (ok) computed += 1;
+  }
+  return computed;
+}
+
+/**
+ * The office's general manager — `Organization.generalManagerName`.
+ *
+ * 🔴 WRITTEN WITH PRISMA, AND THE REASON IS NAMED RATHER THAN ASSUMED. Measured: the field is
+ * required in `RegisterBrokerageOfficeDto`, so the PROVIDER supplies it when it registers an
+ * office — and the provider module has no update route at all (`register`, `administrator`,
+ * `deactivate`, `reactivate`, and nothing else). The demo offices were created by the base seed
+ * rather than through that route, so there is no HTTP path to this field for a row that already
+ * exists. That is this script's own documented rule: HTTP where an endpoint exists, Prisma where
+ * none does, with the reason stated — as it already does for `Opportunity.isRenewal` and for the
+ * first account in an Organization.
+ *
+ * 🔴 AND IT IS NOT A COSMETIC FIELD. `dpo-designation.config.ts` compares this name against
+ * `dataProtectionOfficerName` through `canonicalNameKey`, and a MATCH means the office manager
+ * also holds data protection — an arrangement that is permitted but must be acknowledged with a
+ * written reason (decision 167/2). ⟶ So a name is only written where the DPO field is empty or
+ * different, and a collision REFUSES rather than silently putting the office into a declared-duty
+ * state nobody declared. An empty key is not a match, which is why the measured `dpo=null` on
+ * both offices makes this safe today.
+ *
+ * The name comes from `personName()`, which draws the four parts from the seeder's own Jordanian
+ * name pools — so no Arabic name is invented here.
+ */
+async function seedGeneralManagerName(
+  orgId: string,
+  orgSlug: string,
+  tally: Tally,
+): Promise<string | null> {
+  const org = await rawPrisma.organization.findUnique({
+    where: { id: orgId },
+    select: { generalManagerName: true, dataProtectionOfficerName: true },
+  });
+  if (!org) return null;
+  if (org.generalManagerName) {
+    console.log(`- ${orgSlug}: general manager already recorded — left alone`);
+    return org.generalManagerName;
+  }
+  const parts = personName();
+  const name = `${parts.given} ${parts.father} ${parts.family}`;
+  if (
+    org.dataProtectionOfficerName &&
+    org.dataProtectionOfficerName.trim() === name
+  ) {
+    bump(tally, 'failed', 'generalManagerNameCollidesWithDpo');
+    tally.errors.push(
+      `[generalManagerName] ${orgSlug}: the drawn name equals the recorded data-protection ` +
+        'officer, which would put the office into the combined-duty state of decision 167/2 ' +
+        'with no acknowledgement and no written reason. Nothing written — re-run to draw again.',
+    );
+    return null;
+  }
+  await rawPrisma.organization.update({
+    where: { id: orgId },
+    data: { generalManagerName: name },
+  });
+  bump(tally, 'created', 'generalManagerName');
+  return name;
+}
+
+/**
+ * The `sample.` accounts' Arabic names — decision 194 ruling 2.
+ *
+ * The names themselves live in `packages/db/prisma/seed-data/sample-users.ts`, composed from each
+ * role's ratified Arabic name plus one engineer-written phrase, and `sample-users.spec.ts` pins
+ * them against the dictionary in both directions. ⟶ So the base seed writes them from now on
+ * (`ensureSampleUsers` updates `fullName` on every run); this applies them to the rows the owner's
+ * database ALREADY holds, which that seed run created with the old English names.
+ *
+ * ⛔ Prisma, because there is no HTTP route by which anybody renames another office's user, and
+ * ⛔ it updates ONLY the `fullName` of accounts whose email starts `sample.` — no password, no
+ * role, no grant, nothing else on the row.
+ */
+async function applySampleUserNames(tally: Tally): Promise<number> {
+  let renamed = 0;
+  for (const sample of SAMPLE_USERS) {
+    const rows = await rawPrisma.user.updateMany({
+      where: {
+        /*
+         * SCOPED TO THE OFFICE THESE ACCOUNTS LIVE IN, and that is not tidiness.
+         *
+         * `rawPrisma` is the OWNER connection, which Postgres exempts from every RLS policy, so
+         * an unscoped `updateMany` reaches across every Organization in the database. `User`
+         * carries `@@unique([organizationId, email])` — the email alone is unique per OFFICE,
+         * not globally — so an office that happens to hold a `sample.sales@ibms.internal` of its
+         * own would have its user renamed by a script that is about the base seed's accounts.
+         * `ensureSampleUsers` seats all eleven in `DEFAULT_ORGANIZATION_ID`, which is office A.
+         */
+        organizationId: ORG_A_ID,
+        email: sample.email,
+        fullName: { not: sample.fullName },
+      },
+      data: { fullName: sample.fullName },
+    });
+    if (rows.count > 0) {
+      renamed += rows.count;
+      bump(tally, 'created', 'sampleUserRenamed');
+    }
+  }
+  return renamed;
+}
+
+// ---------------------------------------------------------------------------
+// Main
+// ---------------------------------------------------------------------------
+
+it(
+  'tops up the demo data this database is missing, without resetting anything',
+  async () => {
+    const app = await createTestApp();
+    const tally = newTally();
+    let fatal: Error | null = null;
+
+    try {
+      /*
+       * THE GUARD — refuse a second run before writing a single row.
+       *
+       * ⛔ Not «make it idempotent»: everything this script creates goes through the real API as a
+       * real employee, so there is no key to make idempotent — two payment channels with the same
+       * label on one customer is a legitimate state the product allows. The honest control is to
+       * refuse before writing, which is what `seed:demo`'s own guard does and for the same reason.
+       */
+      const demoOrgIds = DEMO_ORGS.map((o) => o.orgId);
+      const alreadyToppedUp = await rawPrisma.paymentChannel.count({
+        where: { organizationId: { in: demoOrgIds } },
+      });
+      if (alreadyToppedUp > 0 && process.env.DEMO_TOPUP_AGAIN !== 'yes') {
+        throw new Error(
+          [
+            `This database already holds ${alreadyToppedUp} payment channel(s) in the demo offices,`,
+            'which only this script creates — so the top-up has run here before.',
+            '',
+            'Running it again would add a SECOND set of payment channels, audit findings and',
+            'insurer scores. The way forward, depending on what you want:',
+            '',
+            '  • Nothing to do — the top-up is already applied. Sign in and look.',
+            '  • You reset the database and re-ran `npm run seed:demo -w api`: that seed now',
+            '    approves needs assessments as a second manager, so it builds the policies',
+            '    itself and only part B of this script is still wanted.',
+            '  • You really do want a second set: DEMO_TOPUP_AGAIN=yes',
+          ].join('\n'),
+        );
+      }
+
+      console.log('');
+      console.log('=== PART A — carrying forward the chains 193/1 stopped ===');
+      const carried: (CarriedForward & { actors: Actors })[] = [];
+      for (const { orgId, orgSlug } of DEMO_ORGS) {
+        const one = await carryForwardOneOffice(app, orgId, orgSlug, tally);
+        carried.push(one);
+        if (one.policies.length > 0) {
+          console.log(
+            `- ${orgSlug}: invoices/claims/commission on ${one.policies.length} issued policies...`,
+          );
+          const counts = await driveIssuedPolicies(
+            app,
+            one.actors,
+            one.policies,
+            tally,
+          );
+          console.log(
+            `  commission ${counts.commissionRecorded} · invoices ${counts.invoicesCreated} ` +
+              `· receipts ${counts.receiptsRecorded} · claims ${counts.claimsCreated} ` +
+              `· settled ${counts.claimsSettled}`,
+          );
+          /*
+           * The follow-up sweep is otherwise NIGHTLY, so without this the SLA screens hold no
+           * alert on a database minutes old. ⛔ After the claims, never before: a sweep run first
+           * has nothing to scan. Idempotent by its own design.
+           */
+          if (one.actors.claims) {
+            await attempt(tally, 'claimFollowUpSweep', () =>
+              postAs(
+                app,
+                one.actors.claims.token,
+                '/claims/follow-up-sweep',
+                {},
+              ),
+            );
+          }
+        }
+      }
+
+      console.log('');
+      console.log(
+        '=== PART B — the rows message 68 §4 measured as missing ===',
+      );
+      for (let i = 0; i < DEMO_ORGS.length; i += 1) {
+        const { orgId, orgSlug } = DEMO_ORGS[i];
+        const actors = carried[i].actors;
+        const channels = await seedPaymentChannels(app, actors, orgId, tally);
+        const findings = await seedAuditFindings(app, actors, tally);
+        const scores = await seedInsurerScores(app, actors, orgId, tally);
+        const manager = await seedGeneralManagerName(orgId, orgSlug, tally);
+        console.log(
+          `- ${orgSlug}: ${channels} payment channel(s) · ${findings} audit finding(s) · ` +
+            `${scores} insurer score(s) · general manager ${manager ? 'recorded' : 'NOT recorded'}`,
+        );
+      }
+      const renamed = await applySampleUserNames(tally);
+      console.log(`- ${renamed} sample account(s) renamed into Arabic (194/2)`);
+
+      console.log('');
+      console.log('=== WHAT THIS RUN WROTE ===');
+      for (const [key, n] of Object.entries(tally.created).sort()) {
+        console.log(`  ${key.padEnd(34)} ${n}`);
+      }
+      if (Object.keys(tally.failed).length > 0) {
+        console.log('--- failed ---');
+        for (const [key, n] of Object.entries(tally.failed).sort()) {
+          console.log(`  ${key.padEnd(34)} ${n}`);
+        }
+      }
+      console.log('');
+      for (const one of carried) {
+        console.log(
+          `  ${one.orgSlug}: resumed ${one.resumed} · policies ${one.policies.length} · halted ${one.halted}`,
+        );
+      }
+      if (tally.errors.length > 0) {
+        console.log('');
+        console.log(`--- ${tally.errors.length} error(s) ---`);
+        for (const err of tally.errors.slice(0, 40)) console.log(`  ${err}`);
+        if (tally.errors.length > 40) {
+          console.log(`  ... and ${tally.errors.length - 40} more`);
+        }
+      }
+    } catch (err) {
+      fatal = err instanceof Error ? err : new Error(String(err));
+    }
+
+    /*
+     * Reached on every path — see `seed-demo.script.ts`'s own note on why this is not a `finally`.
+     * The logins are released because part A signs in as every actor, and an actor this script
+     * enrolled in MFA is an actor nobody can sign in as afterwards.
+     */
+    console.log('');
+    console.log('Releasing actor logins for human sign-in (MFA reset)...');
+    await releaseActorsForHumanLogin();
+    const stillLocked = await findLockedDemoActors();
+    console.log(
+      stillLocked.length === 0
+        ? 'All demo accounts released — password-only sign-in, MFA enrolment on first login.'
+        : `!!! ${stillLocked.length} demo account(s) STILL LOCKED: ${stillLocked.join(', ')}`,
+    );
+
+    await app.close();
+    await rawPrisma.$disconnect();
+
+    if (fatal) throw fatal;
+    if (stillLocked.length > 0) {
+      throw new Error(
+        `The top-up finished, but ${stillLocked.length} demo account(s) are behind a six-digit ` +
+          `prompt nobody can answer: ${stillLocked.join(', ')}. Their TOTP secret was generated ` +
+          'in this process and never shown to anyone. Run `npm run demo:release -w api`.',
+      );
+    }
+  },
+  30 * 60_000,
+);
