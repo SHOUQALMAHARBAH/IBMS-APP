@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectNone } from "./support/anchored";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 
@@ -63,7 +64,23 @@ test("renders all four breakdowns", async ({ page }) => {
   await expect(
     page.getByRole("cell", { name: "Jordan Insurance Co" }),
   ).toBeVisible();
-  await expect(page.getByRole("cell", { name: "CORPORATE" })).toBeVisible();
+  /*
+   * 🔴 THIS ASSERTED THE DEFECT, AND IT WENT ON PASSING AFTER THE FIX — WHICH IS THE WORSE HALF.
+   *
+   * It required the cell named «CORPORATE» to be VISIBLE: the raw enum token the owner's walk
+   * reports («و بتطلع في عمود المفتاح انجليزي»). The screen words it «Corporate» / «شركة» now, and
+   * this assertion STILL PASSED — because `getByRole`'s name match is case-INSENSITIVE and a
+   * substring, so «Corporate» satisfies a query for «CORPORATE». The recorded `exact: true` trap,
+   * and it is why a fix can land under a green test that claims to be about the thing fixed.
+   *
+   * ⟶ The worded label is pinned with `exact`, and the token asserted ABSENT — which is the only
+   *   pair of assertions that can tell the two states apart.
+   */
+  const wordedSegment = page.getByRole("cell", { name: "Corporate", exact: true });
+  await expect(wordedSegment).toBeVisible();
+  // `expectNone` with the worded cell as the anchor — see `information-assets.spec.ts` for why a
+  // bare `toHaveCount(0)` is satisfied by a blank page. `check:absence` refused the bare form.
+  await expectNone(page.getByText("CORPORATE", { exact: true }), wordedSegment);
   await expect(page.getByRole("cell", { name: "Amman Branch" })).toBeVisible();
 });
 

@@ -45,7 +45,10 @@ import {
   navSearchWrapStyle,
   brandStyle,
   navLinkLabelStyle,
+  navScrollStyle,
+  railFootStyle,
   railStyle,
+  railToggleLabelStyle,
   railToggleStyle,
   sidebarFooterStyle,
 } from './app.styles';
@@ -282,6 +285,18 @@ export function AppNav() {
    */
   const closedChevronDeg = language === 'AR' ? 180 : 0;
 
+  /*
+   * THE TOGGLE'S WORD, RESOLVED ONCE — it is read in three places (the accessible name, the
+   * tooltip and the visible label) and they must never disagree about which act is on offer.
+   *
+   * ⚠️ IT IS HOISTED OUT OF THE JSX RATHER THAN REPEATED, and `check:hardcoded-english` is what
+   * asked for that: a ternary of two quoted KEYS inside a JSX child reads to its matcher as two
+   * English strings being rendered, and it failed by name on `navExpandRail`/`navCollapseRail`.
+   * The matcher is right to be suspicious — a quoted literal in a JSX child usually IS untranslated
+   * copy — so the answer is to put the choice where it belongs rather than to declare an exception.
+   */
+  const railToggleLabel = t(collapsed ? 'navExpandRail' : 'navCollapseRail');
+
   return (
     <nav
       aria-label={t('navPrimaryAria')}
@@ -332,6 +347,14 @@ export function AppNav() {
         ) : null}
       </div>
 
+      {/*
+        🔴 THE LINKS SCROLL, THE RAIL DOES NOT — owner decision 195, and the reason is in
+        `app.styles.ts` beside `sidebarStyle`: the collapse control had been built in message 65
+        §3 and was below the fold for every broadly-permissioned role, which is why her walk
+        reports it as missing. This wrapper is the scroller, so the foot below it is always
+        on screen.
+      */}
+      <div style={navScrollStyle} data-nav-scroll>
       {renderLink(HOME)}
 
       {/*
@@ -426,8 +449,11 @@ export function AppNav() {
           </div>
         );
       })}
+      </div>
 
       {/*
+        THE PINNED FOOT. Everything above scrolls; these two never leave the screen.
+
         Identity and sign-out moved to the navbar's profile menu, which now
         shows the same name plus the department and owns the sign-out. Leaving
         a second copy here would be the duplicate-brand-mark problem again,
@@ -438,6 +464,7 @@ export function AppNav() {
         until a user enrols — and it is now reachable two ways, which for the
         one route that can strand a user is a feature rather than a duplicate.
       */}
+      <div style={railFootStyle} data-rail-foot>
       <div style={sidebarFooterStyle}>{renderLink(SECURITY, 'lock')}</div>
 
       {/*
@@ -455,8 +482,8 @@ export function AppNav() {
       <button
         type="button"
         onClick={() => setRailCollapsed(!collapsed)}
-        aria-label={t(collapsed ? 'navExpandRail' : 'navCollapseRail')}
-        title={t(collapsed ? 'navExpandRail' : 'navCollapseRail')}
+        aria-label={railToggleLabel}
+        title={railToggleLabel}
         style={railToggleStyle}
         data-rail-toggle
       >
@@ -467,7 +494,20 @@ export function AppNav() {
              sign the group chevrons use. */
           style={chevronStyle(collapsed ? closedChevronDeg : closedChevronDeg + 180, true)}
         />
+        {/*
+          🔴 THE WORDS ARE ON SCREEN NOW. The control had only a chevron, with «طيّ القائمة» in
+          `aria-label` and `title` — so a sighted reader scanning the rail for it found nothing,
+          which is what the walk reports. It fades with the rail exactly as a nav item's label
+          does, leaving the chevron as the affordance in the narrow state.
+
+          ⚠️ `aria-hidden` because the BUTTON already carries this text as its accessible name
+          (`aria-label` above). Without it a screen reader would hear the name twice.
+        */}
+        <span style={railToggleLabelStyle(collapsed)} aria-hidden="true">
+          {railToggleLabel}
+        </span>
       </button>
+      </div>
     </nav>
   );
 }

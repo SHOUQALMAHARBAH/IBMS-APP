@@ -108,30 +108,100 @@ interface Conflict {
 
 /** Every `const x: CSSProperties = { … }` in a file, by name. ONE HOME for the pattern,
  *  shared with the non-vacuity floor — a second copy over there is exactly how the floor
- *  came to be independent of the parser it was supposed to be a floor for. */
+ *  came to be independent of the parser it was supposed to be a floor for.
+ *
+ *  🔴 AND `Record<…, CSSProperties>` TOO, WHICH IS HALF OF WHY THE FIFTH INSTANCE GOT THROUGH.
+ *  `STEP_NODE_BY_STATE` in `design-system.styles.ts` is declared
+ *  `Record<StepStateName, CSSProperties>` and holds the `borderColor` override that produced the
+ *  owner's console error on `/claims` (her walk, 10 December, pasted in full). A matcher anchored
+ *  on the bare `CSSProperties` annotation could not see that object AT ALL — the same class as
+ *  this repository's three recorded matcher blindnesses: a pattern built on the shape of the
+ *  KNOWN cases walks past a different shape and reports a clean tree.
+ *
+ *  ⟶ A keyed record is registered under `NAME.key` as well, so a conflict names the member
+ *    rather than the record. */
 function parsedObjects(src: string): Map<string, string> {
   const objects = new Map<string, string>();
   const decl = /(?:export )?const (\w+): CSSProperties = \{([\s\S]*?)\n\};/g;
   for (let m = decl.exec(src); m !== null; m = decl.exec(src)) {
     objects.set(m[1], m[2]);
   }
+  const keyed = /(?:export )?const (\w+): Record<[^>]*CSSProperties> = \{([\s\S]*?)\n\};/g;
+  for (let m = keyed.exec(src); m !== null; m = keyed.exec(src)) {
+    const name = m[1];
+    const body = m[2];
+    objects.set(name, body);
+    const member = /(\w+):\s*\{([\s\S]*?)\n\s*\},/g;
+    for (let mm = member.exec(body); mm !== null; mm = member.exec(body)) {
+      objects.set(`${name}.${mm[1]}`, mm[2]);
+    }
+  }
   return objects;
+}
+
+/** The members of a keyed record, or the object itself when it is not one. */
+function membersOf(objects: Map<string, string>, name: string): [string, string][] {
+  const keyed = [...objects.entries()].filter(([k]) => k.startsWith(`${name}.`));
+  if (keyed.length > 0) return keyed;
+  const own = objects.get(name);
+  return own === undefined ? [] : [[name, own]];
+}
+
+/** Every (shorthand, longhand) pair where `base` sets the shorthand and `body` the longhand. */
+function conflicting(base: string, body: string): [string, string][] {
+  const out: [string, string][] = [];
+  for (const [shorthand, longhands] of Object.entries(SHORTHANDS)) {
+    if (!new RegExp(`^\\s*${shorthand}:`, 'm').test(base)) continue;
+    for (const longhand of longhands) {
+      if (new RegExp(`^\\s*${longhand}:`, 'm').test(body)) out.push([shorthand, longhand]);
+    }
+  }
+  return out;
 }
 
 function conflictsIn(src: string, file: string): Conflict[] {
   const objects = parsedObjects(src);
   const found: Conflict[] = [];
+
+  // (1) The declaration shape: `const derived: CSSProperties = { ...base, longhand: … }`.
   for (const [derived, body] of objects) {
     const spread = /\.\.\.(\w+),/.exec(body);
     if (!spread) continue;
     const base = objects.get(spread[1]);
     if (base === undefined) continue; // spread from another module — out of reach here
-    for (const [shorthand, longhands] of Object.entries(SHORTHANDS)) {
-      if (!new RegExp(`^\\s*${shorthand}:`, 'm').test(base)) continue;
-      for (const longhand of longhands) {
-        if (new RegExp(`^\\s*${longhand}:`, 'm').test(body)) {
-          found.push({ file, base: spread[1], derived, shorthand, longhand });
-        }
+    for (const [shorthand, longhand] of conflicting(base, body)) {
+      found.push({ file, base: spread[1], derived, shorthand, longhand });
+    }
+  }
+
+  /*
+   * (2) 🔴 THE COMPOSED-IN-A-FUNCTION SHAPE — the other half of why the fifth instance got
+   * through, and the more worrying half, because it is the shape this codebase RECOMMENDS.
+   *
+   *     export function stepNode(state: StepStateName): CSSProperties {
+   *       return { ...STEP_NODE, ...STEP_NODE_BY_STATE[state] };
+   *     }
+   *
+   * There is no derived DECLARATION anywhere, so loop (1) has nothing to iterate over.
+   * `design-system.styles.ts`'s own header states the convention — *«a composed style (a base
+   * plus a state) is a small FUNCTION rather than a spread at the call site»* — so every style
+   * written the recommended way was outside this guard.
+   *
+   * ⚠️ IT DOES NOT RESOLVE THE SUBSCRIPT, DELIBERATELY. The key is `[state]`, a variable, so
+   * there is nothing to resolve: EVERY member of the record is a reachable second operand and
+   * each is checked. That over-approximates on purpose — a conflict on any reachable state is a
+   * conflict — and ⛔ it is the opposite of the failure mode that matters here, which is
+   * reporting a clean tree.
+   */
+  const composed = /\{\s*\.\.\.(\w+),\s*\.\.\.(\w+)(?:\[[^\]]*\])?\s*\}/g;
+  for (let m = composed.exec(src); m !== null; m = composed.exec(src)) {
+    const baseName = m[1];
+    const otherName = m[2];
+    const base = objects.get(baseName);
+    if (base === undefined) continue;
+    for (const [memberName, body] of membersOf(objects, otherName)) {
+      for (const [shorthand, longhand] of conflicting(base, body)) {
+        found.push({ file, base: baseName, derived: memberName, shorthand, longhand });
       }
     }
   }

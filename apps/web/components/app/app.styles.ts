@@ -237,7 +237,72 @@ export const sidebarStyle: CSSProperties = {
   // the shell as the viewport the rail is simply a full-height cell in a row that cannot scroll,
   // so the offset and the subtraction are both gone: `height: 100%` is the whole of it.
   height: '100%',
+  /*
+   * 🔴 THE RAIL ITSELF NO LONGER SCROLLS, AND THAT IS WHY THE COLLAPSE CONTROL WAS UNREACHABLE.
+   *
+   * This was `overflowY: 'auto'`. The owner's walk of 10 December says the rail does not collapse
+   * at all — *«لسا السايد بار الي فيه القوائم ما بينطوي مثل ما طلبت»* — and the control had been
+   * built and shipped in message 65 §3. ⟶ **It was built and it was invisible.**
+   *
+   * The mechanism, measured: with the whole rail as the scroller, the toggle is the LAST child of
+   * a flex column holding 43 links and eleven group headings for a broadly-permissioned role, so
+   * it sits below the fold. That batch's own note recorded the symptom without reading it as one
+   * — *«the collapse toggle is the LAST focusable thing in it»* — and raised a keyboard walk's
+   * budget to 240 presses so a test could reach it. **A test that has to walk 240 steps to find a
+   * control is telling you the reader cannot find it either.**
+   *
+   * ⚠️ AND THE TWO `auto` MARGINS MADE IT WORSE RATHER THAN BETTER. `sidebarFooterStyle` carried
+   * `margin-top: auto` and `railToggleStyle` carried `margin-block-start: auto`, so two siblings
+   * both claimed the push-to-the-bottom slot: with room to spare the free space SPLIT between
+   * them, and once the links overflowed both collapsed to zero and the pair simply trailed the
+   * list. So the control's position was never pinned in either case.
+   *
+   * ⟶ The rail is a fixed frame now (`overflow: hidden`), `navScrollStyle` is the one thing in it
+   *   that scrolls, and the footer is a real block after it. The toggle is on screen at every
+   *   scroll position and at every permission level.
+   */
+  overflow: 'hidden',
+};
+
+/**
+ * THE ONE THING INSIDE THE RAIL THAT SCROLLS — the links.
+ *
+ * ## WHAT IS LOAD-BEARING HERE, MEASURED WITH FOUR PLANTS RATHER THAN REASONED
+ *
+ * **It is the EXISTENCE of this element, not any one of its declarations.** Three separate
+ * single-property plants were tried and all three left the toggle on screen and the geometry test
+ * green; only removing the wrapper itself — putting the links back as direct children of the rail,
+ * which is what `main` does — reproduced the defect. Measured at that point: the toggle's bottom
+ * edge at **914.8px against a 720px viewport**, with the rail's `scrollHeight` 2616 against a
+ * `clientHeight` of 664. ⟶ **The control was about 195px below the fold.**
+ *
+ * Why the single-property plants did not bite, because each is a thing worth knowing once:
+ *
+ *   · `minHeight: 0` removed — no effect. A flex item's automatic minimum size (`min-height: auto`
+ *     in a column) applies **only while `overflow` is `visible`**, so declaring a scroller here
+ *     already zeroes it. The line is KEPT as a statement of intent, not deleted: it is what a
+ *     later reader needs if they change the overflow. But it is belt-and-braces.
+ *   · `overflowY: 'auto'` removed — no effect either, and this one is a genuine CSS trap:
+ *     `overflowX: 'hidden'` is still declared below, and when one axis is `hidden` the other
+ *     cannot stay `visible` — it **computes to `auto`**. Measured in the browser: `overflow-y`
+ *     read back `auto` with the declaration gone.
+ *   · the rail's own `overflow: hidden` put back to `auto` — no effect while this wrapper exists,
+ *     because the wrapper bounds the links whatever the parent does.
+ *
+ * ⟶ So the fix is STRUCTURAL and has redundant guarantees, which is why it is hard to break by
+ *   accident — and why the test that guards it measures the toggle's position against the
+ *   viewport rather than asserting any of these properties.
+ */
+export const navScrollStyle: CSSProperties = {
+  flex: '1 1 auto',
+  minHeight: 0,
   overflowY: 'auto',
+  // The rail's own gap, repeated here because this element is now the links' parent.
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '0.1rem',
+  // A collapsed rail must not show a horizontal bar while the labels fade out.
+  overflowX: 'hidden',
 };
 
 /*
@@ -401,12 +466,32 @@ export const contentStyle: CSSProperties = {
 };
 
 export const sidebarFooterStyle: CSSProperties = {
-  marginTop: 'auto',
-  paddingTop: 'var(--space-4)',
+  /*
+   * ⛔ `marginTop: 'auto'` IS GONE. `navScrollStyle`'s `flex: 1 1 auto` is what pushes this to the
+   * bottom now, and it does it at every content height — where an `auto` margin only works while
+   * there is free space to absorb, which for a broadly-permissioned role there never is. Two
+   * siblings both carrying `auto` was the bug; see `sidebarStyle`.
+   */
+  paddingTop: 'var(--space-3)',
   marginInline: 'var(--space-2)',
   borderTop: '1px solid var(--nav-divider)',
   fontSize: 'var(--text-xs)',
   color: 'var(--nav-ink-muted)',
+  flex: 'none',
+};
+
+/**
+ * The pinned foot of the rail: the Security link and the collapse control, below the scroller.
+ *
+ * `flex: none` so it keeps its height while `navScrollStyle` takes the rest — without it the
+ * footer would be a flex item competing for space with the links and would shrink instead of
+ * holding its ground.
+ */
+export const railFootStyle: CSSProperties = {
+  flex: 'none',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 'var(--space-2)',
 };
 
 
@@ -604,20 +689,49 @@ export const navGroupRegionInnerStyle: CSSProperties = {
 };
 
 /** The collapse control, pinned to the foot of the rail like the design system's own. */
+/*
+ * THE COLLAPSE CONTROL — and it is a labelled button now, not a bare 36px chevron.
+ *
+ * The board (`docs/design-system/templates/Main.dc.html`) draws it as a full-width bordered
+ * control carrying the words «طيّ القائمة» at a 44px minimum, and three separate things were
+ * wrong with the old one, all of them reasons the owner could not find it:
+ *
+ *   1. ⛔ `marginBlockStart: 'auto'` — the second of the two competing `auto` margins. Gone;
+ *      `railFootStyle` holds it now. (See `sidebarStyle` for what the pair did.)
+ *   2. ⚠️ 2.25rem is 36px, UNDER the 44px touch floor every other control in these templates
+ *      clears. A control that is hard to hit is a control that gets reported as not working.
+ *   3. 🔴 It had no visible text at all — only a chevron, with the words in `aria-label` and
+ *      `title`. So a sighted reader scanning the rail for «طيّ القائمة» found nothing, which is
+ *      precisely the report. ⟶ The label is on screen, and `railToggleLabelStyle` fades it with
+ *      the rest when the rail narrows, leaving the chevron as the affordance.
+ *
+ * ⛔ Still no `aria-expanded`: that attribute describes a control revealing its OWN related
+ * content, and this one changes the width of the thing it is inside. The two names are the state.
+ */
 export const railToggleStyle: CSSProperties = {
-  marginBlockStart: 'auto',
-  alignSelf: 'flex-start',
-  border: 0,
-  background: 'var(--nav-item-hover)',
-  color: 'var(--nav-ink)',
+  display: 'flex',
+  alignItems: 'center',
+  gap: 'var(--space-2)',
+  border: '1px solid var(--nav-divider)',
+  background: 'transparent',
+  color: 'var(--nav-ink-muted)',
   borderRadius: 'var(--radius-md)',
-  inlineSize: '2.25rem',
-  blockSize: '2.25rem',
-  display: 'grid',
-  placeItems: 'center',
+  padding: 'var(--space-2)',
+  minBlockSize: '2.75rem',
   cursor: 'pointer',
+  font: 'inherit',
+  fontSize: 'var(--text-sm)',
   flex: 'none',
+  inlineSize: '100%',
+  textAlign: 'start',
 };
+
+/** The toggle's own words, fading with the rail exactly as a nav item's label does. */
+export const railToggleLabelStyle = (collapsed: boolean): CSSProperties => ({
+  opacity: collapsed ? 0 : 1,
+  whiteSpace: 'nowrap',
+  transition: 'opacity var(--transition-open)',
+});
 
 /**
  * A label that fades out when the rail collapses.

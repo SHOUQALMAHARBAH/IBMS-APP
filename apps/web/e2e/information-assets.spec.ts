@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectNone } from "./support/anchored";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 
@@ -61,9 +62,23 @@ test("renders the information asset list with the create form", async ({ page })
     page.getByRole("cell", { name: "user-2", exact: true }),
   ).toHaveCount(0);
 
-  await expect(
-    page.getByRole("heading", { name: "Record a new information asset" }),
-  ).toBeVisible();
+  /*
+   * 🔴 THE CREATE FORM IS BEHIND A NAMED BUTTON NOW — owner decision 195 ruling 2, and this
+   * assertion is STRONGER than the one it replaces rather than merely different.
+   *
+   * It used to assert the create heading was VISIBLE ON LOAD, which is the defect her walk
+   * reports: *«الشاشات بتستنى انا اعمل اشي عشان تتعبى»*. ⟶ So the absence is asserted FIRST — the
+   * form is not on the page — and then that the named button opens it. The old expectation is
+   * kept, inverted, which is what makes this a test of the change and not a test rewritten to
+   * agree with it.
+   */
+  const createHeading = page.getByRole("heading", {
+    name: "Record a new information asset",
+  });
+  await expect(createHeading).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Record a new information asset" }).click();
+  await expect(createHeading).toBeVisible();
 });
 
 test("a user without the permission sees a friendly message", async ({ page }) => {
@@ -94,11 +109,34 @@ test("renames an information asset inline", async ({ page }) => {
 
   await page.goto("/information-assets");
   await expect(page.getByRole("cell", { name: "Customer Data Warehouse" })).toBeVisible();
+
+  /*
+   * ⚠️ AND THE OLD LOCATOR WAS ASSERTING A DEFECT, which is why it had to change. It addressed the
+   * row by the accessible name «Customer Data Warehouse customer_data» — and `customer_data` is the
+   * RAW ENUM, which this screen was rendering in its type column while its own create `<select>`
+   * translated the identical values. The row cannot be found that way any more BECAUSE the token
+   * is gone, so the assertion below pins the translated word instead and the raw one is asserted
+   * absent. Third instance of this class recorded in this repository.
+   */
+  const wordedType = page.getByRole("cell", { name: "Customer data", exact: true });
+  await expect(wordedType).toBeVisible();
+  /*
+   * ⚠️ `expectNone`, NOT A BARE `toHaveCount(0)` — and `check:absence` refused this by name,
+   * correctly, taking the page-wide text-locator class 42 -> 44 on CI (a step `check:screen-pass`
+   * does not cover, which is why it was green locally).
+   *
+   * A bare absence is satisfied by a BLANK PAGE, so it cannot tell "the raw token is gone" from
+   * "the screen never rendered". The anchor is the WORDED cell from the same render — deliberately
+   * something other than the set under test — so the absence is proven against a page that is
+   * really there.
+   */
+  await expectNone(page.getByText("customer_data", { exact: true }), wordedType);
+
+  // The rename opens the row's own panel — decision 195 ruling 2's «السطر يُضغَط فتفتح تفاصيله».
   await page.getByRole("button", { name: "Rename" }).click();
-  await page
-    .getByRole("row", { name: "Customer Data Warehouse customer_data" })
-    .getByRole("textbox")
-    .fill("Customer Data Lake");
+  const panel = page.locator("[data-rename-asset]");
+  await expect(panel).toBeVisible();
+  await panel.getByRole("textbox").fill("Customer Data Lake");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("cell", { name: "Customer Data Lake" })).toBeVisible();
 });

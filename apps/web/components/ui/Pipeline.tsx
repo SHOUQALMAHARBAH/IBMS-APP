@@ -20,6 +20,7 @@ import {
   pipelineLegend,
   pipelineNameLink,
   pipelineNamePlain,
+  pipelinePagingAbove,
   pipelineRowActions,
   pipelineStaleMark,
   pipelineStrip,
@@ -265,30 +266,65 @@ export function Pipeline({
         </div>
       ) : null}
 
-      <div style={pipelineStrip} data-pipeline-strip>
-        <div style={pipelineStripGroup(open.length)}>
-          <Stepper
-            steps={stripSteps(open, selected, onSelectStage)}
-            stateLabels={labels.stageStates}
-            pathLabel={labels.stripLabel}
-          />
+      {/*
+        ⚠️ NO STAGES MEANS NO STRIP — AND THAT IS WHAT LETS ONE LIST SHAPE SERVE BOTH KINDS.
+        Decision 195's `ListPage` has the strip as OPTIONAL: «leads · claims · policies» walk a
+        path and show one, «employees · vendors · users» do not. Before this, `stages: []` built
+        a strip containing an empty `Stepper` — a bordered band with nothing in it, above every
+        plain list that adopted the piece. ⟶ An empty path is not a path, so it draws nothing.
+      */}
+      {stages.length === 0 ? null : (
+        <div style={pipelineStrip} data-pipeline-strip>
+          <div style={pipelineStripGroup(open.length)}>
+            <Stepper
+              steps={stripSteps(open, selected, onSelectStage)}
+              stateLabels={labels.stageStates}
+              pathLabel={labels.stripLabel}
+            />
+          </div>
+          {terminal.length === 0 ? null : (
+            <>
+              <span aria-hidden="true" style={pipelineStripDivider} />
+              <div style={pipelineStripGroup(terminal.length)}>
+                <Stepper
+                  steps={stripSteps(terminal, selected, onSelectStage)}
+                  stateLabels={labels.stageStates}
+                  pathLabel={labels.terminalStripLabel}
+                />
+              </div>
+            </>
+          )}
         </div>
-        {terminal.length === 0 ? null : (
-          <>
-            <span aria-hidden="true" style={pipelineStripDivider} />
-            <div style={pipelineStripGroup(terminal.length)}>
-              <Stepper
-                steps={stripSteps(terminal, selected, onSelectStage)}
-                stateLabels={labels.stageStates}
-                pathLabel={labels.terminalStripLabel}
-              />
-            </div>
-          </>
-        )}
-      </div>
+      )}
 
       <div style={pipelineTableFrame}>
         {filters ? <FilterBar data-pipeline-filters="">{filters}</FilterBar> : null}
+
+        {/*
+          THE RANGE SITS ABOVE THE ROWS — owner decision 195 ruling 2, and her walk asked for it
+          by name: *«"عرض 1–50 من 256 السابق التالي" خليه فوق الجدول مش اخر الشاشة»*.
+
+          ⚠️ IT IS GUARDED ON THE SAME CONDITION THE BELOW-TABLE ONE WAS, and that is load-bearing
+          rather than tidy: on a first load `rows` is `null` and the skeleton stands in for the
+          table, so a range reading «عرض ١–٢٥ من ٠» above it would be a measured claim about a
+          list nobody has counted yet. On a load ERROR the sentence replaces the table entirely,
+          and a page control above a refusal offers to page through nothing.
+
+          ⛔ And it is NOT also left below. Two copies of one figure is decision 153 ruling 1's
+          defect — the reader cannot tell whether the second is the same number or another one.
+        */}
+        {loadError || rows === null ? null : (
+          <div style={pipelinePagingAbove} data-pipeline-paging="above">
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              total={total}
+              onPageChange={onPageChange}
+              busy={busy}
+              placement="above"
+            />
+          </div>
+        )}
 
         {/*
           ⚠️ THE FOUR STATES, AND THEY ARE ORDERED. A refusal or a failure replaces the table
@@ -393,14 +429,17 @@ export function Pipeline({
         )}
       </div>
 
+      {/*
+        THE LEGEND STAYS BELOW AND THE PAGING LEFT. A legend explains a mark the reader has just
+        met in the rows, so it belongs after them; the range answers "how much is there", which
+        is asked before. They were one block because they were both "the stuff under the table",
+        which is a position rather than a reason.
+      */}
       {loadError || rows === null ? null : (
-        <>
-          <Pagination page={page} pageSize={pageSize} total={total} onPageChange={onPageChange} busy={busy} />
-          <div style={pipelineLegend} data-pipeline-legend>
-            {labels.staleLegend ? <span>{labels.staleLegend}</span> : null}
-            <span>{labels.orderLegend}</span>
-          </div>
-        </>
+        <div style={pipelineLegend} data-pipeline-legend>
+          {labels.staleLegend ? <span>{labels.staleLegend}</span> : null}
+          <span>{labels.orderLegend}</span>
+        </div>
       )}
 
       {panel ? (

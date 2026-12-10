@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>قالب اللوحة — المبيعات</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&amp;display=swap">
+<style>
+body{margin:0;background:#f4f6fa}
+.grow{transform-origin:bottom;animation:grow 640ms cubic-bezier(0.2,0.8,0.2,1) both}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.growx{transform-origin:right;animation:growx 640ms cubic-bezier(0.2,0.8,0.2,1) both}
+@keyframes growx{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.draw{stroke-dasharray:240;stroke-dashoffset:240;animation:draw 900ms ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.ring{animation:ring 900ms cubic-bezier(0.2,0.8,0.2,1) both}
+@keyframes ring{from{stroke-dasharray:0 302}}
+.tile{transition:transform 180ms, box-shadow 180ms}.tile:hover{transform:translateY(-2px);box-shadow:0 1px 3px rgba(38,48,62,.08),0 4px 12px rgba(38,48,62,.06)}
+@media (prefers-reduced-motion: reduce){.grow,.growx,.draw,.ring{animation:none;stroke-dashoffset:0}.tile{transition:none}}
+</style>
+</helmet>
+<div dir="rtl" style="font-family: Tajawal, system-ui, sans-serif; color: #26303e; display: flex; min-height: 960px; background: #f4f6fa">
+  <nav aria-label="القائمة الرئيسية" style="width: 4.5rem; flex: 0 0 auto; background: linear-gradient(180deg,#1a3e66,#15314f); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 0">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#eaf1f8" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="2.6" fill="#f4a921" stroke="none"></circle></svg>
+    <span style="height: 18px"></span>
+    <a href="Main.dc.html" aria-label="المطالبات" style="width: 44px; height: 44px; border-radius: 6px; display: grid; place-items: center; color: #eaf1f8"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"></rect></svg></a>
+    <a href="Record.dc.html" aria-label="العملاء" style="width: 44px; height: 44px; border-radius: 6px; display: grid; place-items: center; color: #eaf1f8"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c1.5-4 14.5-4 16 0"></path></svg></a>
+    <a href="#" aria-label="اللوحات" style="width: 44px; height: 44px; border-radius: 6px; display: grid; place-items: center; color: #eaf1f8; background: rgba(255,255,255,0.09); border-inline-start: 3px solid #f4a921"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-7"></path></svg></a>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 16px; max-width: 80rem; box-sizing: border-box">
+    <div style="display: flex; align-items: end; gap: 12px; flex-wrap: wrap">
+      <div style="flex: 1; min-width: 240px">
+        <h1 style="margin: 0; font-size: 28px; color: #1a3e66">لوحة المبيعات</h1>
+        <p style="margin: 4px 0 0; font-size: 13px; color: #656d7b">كما في 10/12/2026</p>
+      </div>
+      <div role="group" aria-label="الفترة" style="display: flex; background: #fff; border: 1px solid #dadee4; border-radius: 6px; padding: 3px; gap: 2px">
+        <sc-for list="{{periods}}" as="p" hint-placeholder-count="3">
+          <button onClick="{{p.pick}}" aria-pressed="{{p.sel}}" style="border: 0; border-radius: 4px; padding: 0 14px; min-height: 36px; font: inherit; font-size: 13px; cursor: pointer; background: {{p.bg}}; color: {{p.ink}}">{{p.label}}</button>
+        </sc-for>
+      </div>
+      <select aria-label="الموظف المسؤول" style="height: 42px; border: 1px solid #dadee4; border-radius: 6px; padding: 0 12px; font: inherit; font-size: 14px; background: #fff"><option>كل الموظفين</option></select>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 16px">
+      <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+        <a href="Main.dc.html" class="tile" style="text-decoration: none; color: inherit; background: {{k.bg}}; border: 1px solid #dadee4; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; color: {{k.labelInk}}">{{k.label}}</span>
+          <span style="font-size: {{k.size}}; font-weight: 800; color: {{k.ink}}; font-variant-numeric: tabular-nums; line-height: 1.1">{{k.value}}</span>
+          <svg viewBox="0 0 120 28" width="100%" height="28" aria-hidden="true"><polyline class="draw" points="{{k.spark}}" fill="none" stroke="{{k.line}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></polyline></svg>
+          <span style="font-size: 12px; color: {{k.deltaInk}}">{{k.delta}}</span>
+        </a>
+      </sc-for>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px">
+      <section style="background: #fff; border: 1px solid #dadee4; border-radius: 8px; padding: 16px 18px">
+        <h2 style="margin: 0 0 4px; font-size: 18px; color: #1a3e66">الأقساط المكتتبة شهرياً</h2>
+        <p style="margin: 0 0 14px; font-size: 12px; color: #656d7b">بالدينار، آخر ستة أشهر</p>
+        <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; align-items: end; height: 200px; border-bottom: 1px solid #e6e9ef">
+          <sc-for list="{{bars}}" as="b" hint-placeholder-count="6">
+            <div style="display: flex; flex-direction: column; align-items: center; justify-content: end; height: 100%; gap: 6px">
+              <span style="font-size: 12px; color: #525e6f; font-variant-numeric: tabular-nums">{{b.v}}</span>
+              <span class="grow" style="width: 70%; height: {{b.h}}; background: {{b.c}}; border-radius: 4px 4px 0 0; animation-delay: {{b.d}}"></span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-top: 6px">
+          <sc-for list="{{bars}}" as="b" hint-placeholder-count="6"><span style="text-align: center; font-size: 12px; color: #656d7b">{{b.m}}</span></sc-for>
+        </div>
+      </section>
+
+      <section style="background: #fff; border: 1px solid #dadee4; border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 18px; color: #1a3e66">نسبة الفوز بالعروض</h2>
+        <div style="display: grid; place-items: center; position: relative">
+          <svg width="140" height="140" viewBox="0 0 120 120" role="img" aria-label="٦٢٪ من العروض المرسلة صارت وثائق">
+            <circle cx="60" cy="60" r="48" fill="none" stroke="#e6ecf3" stroke-width="12"></circle>
+            <circle class="ring" cx="60" cy="60" r="48" fill="none" stroke="#2072b8" stroke-width="12" stroke-linecap="round" stroke-dasharray="187 302" transform="rotate(-90 60 60)"></circle>
+          </svg>
+          <span style="position: absolute; font-size: 30px; font-weight: 800; color: #1a3e66">٦٢٪</span>
+        </div>
+        <p style="margin: 0; font-size: 13px; color: #525e6f; text-align: center">٢٣ وثيقة من ٣٧ عرضاً أُرسل للعملاء</p>
+      </section>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
+      <section style="background: #fff; border: 1px solid #dadee4; border-radius: 8px; padding: 16px 18px">
+        <h2 style="margin: 0 0 12px; font-size: 18px; color: #1a3e66">حسب فرع التأمين</h2>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <sc-for list="{{lines}}" as="l" hint-placeholder-count="4">
+            <div style="display: grid; grid-template-columns: 9rem 1fr 6rem; gap: 10px; align-items: center; font-size: 13px">
+              <span>{{l.name}}</span>
+              <span style="height: 10px; background: #e6ecf3; border-radius: 999px; overflow: hidden"><span class="growx" style="display: block; height: 100%; width: {{l.w}}; background: {{l.c}}; border-radius: 999px"></span></span>
+              <span style="text-align: end; font-variant-numeric: tabular-nums; color: #525e6f">{{l.v}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+      <section style="background: #fff; border: 1px solid #dadee4; border-radius: 8px; padding: 16px 18px">
+        <h2 style="margin: 0 0 12px; font-size: 18px; color: #1a3e66">أفضل الموظفين</h2>
+        <sc-for list="{{people}}" as="p" hint-placeholder-count="4">
+          <div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #e6e9ef; font-size: 14px">
+            <span style="width: 32px; height: 32px; border-radius: 999px; background: #e8f1f9; color: #1a5e99; display: grid; place-items: center; font-weight: 700; font-size: 13px">{{p.i}}</span>
+            <span style="flex: 1">{{p.name}}</span>
+            <span style="color: #525e6f; font-variant-numeric: tabular-nums">{{p.v}}</span>
+          </div>
+        </sc-for>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { period: 'm' }; }
+  renderVals() {
+    const per = this.state.period;
+    const spark = (a) => a.map((v, i) => (i * 120 / (a.length - 1)).toFixed(1) + ',' + (26 - v * 24).toFixed(1)).join(' ');
+    const kpis = [
+      ['الأقساط المكتتبة هذا الشهر','JOD 184,320','2.25rem','+١٢٪ عن الشهر الماضي','#1f6b3f',[.3,.35,.32,.5,.48,.62,.7,.85]],
+      ['الفرص المفتوحة','41','1.75rem','+٥ هذا الأسبوع','#1f6b3f',[.5,.45,.55,.6,.58,.7,.66,.72]],
+      ['طلبات عروض بانتظار رد','9','1.75rem','٣ تجاوزت ٥ أيام','#8a5a10',[.4,.5,.45,.6,.55,.5,.62,.58]],
+      ['وثائق تنتهي خلال ٦٠ يوماً','14','1.75rem','للتجديد','#525e6f',[.2,.25,.3,.28,.4,.45,.42,.5]]
+    ].map((k, i) => ({ label: k[0], value: k[1], size: k[2], delta: k[3], deltaInk: k[4], spark: spark(k[5]),
+      bg: i === 0 ? '#1a3e66' : '#fff', ink: i === 0 ? '#ffffff' : '#1a3e66', labelInk: i === 0 ? '#c4dbee' : '#525e6f',
+      line: i === 0 ? '#f4a921' : '#2072b8' }));
+    if (kpis[0]) kpis[0].deltaInk = '#bfdccb';
+    const months = [['تموز',92],['آب',105],['أيلول',98],['تشرين ١',131],['تشرين ٢',164],['كانون ١',184]];
+    const max = 184;
+    const bars = months.map((m, i) => ({ m: m[0], v: m[1] + 'k', h: Math.round(m[1] / max * 85) + '%', c: i === months.length - 1 ? '#1a3e66' : '#2072b8', d: (i * 80) + 'ms' }));
+    const lineData = [['المركبات',72,'JOD 61,200'],['جميع أخطار الممتلكات',58,'JOD 49,300'],['إصابات العمل',34,'JOD 28,900'],['الحريق',22,'JOD 18,700']];
+    const cols = ['#2072b8','#17804a','#6b5ca5','#a43a5e'];
+    return {
+      periods: [['m','هذا الشهر'],['q','هذا الربع'],['y','هذه السنة']].map(p => ({ label: p[1], sel: per === p[0] ? 'true' : 'false',
+        bg: per === p[0] ? '#1a3e66' : 'transparent', ink: per === p[0] ? '#fff' : '#525e6f', pick: () => this.setState({ period: p[0] }) })),
+      kpis, bars,
+      lines: lineData.map((l, i) => ({ name: l[0], w: l[1] + '%', v: l[2], c: cols[i] })),
+      people: [['ر','رامي الخوالدة','JOD 52,400'],['ل','لينا القاسم','JOD 47,100'],['م','محمد الحسن','JOD 39,800'],['س','سارة العمري','JOD 31,200']].map(p => ({ i: p[0], name: p[1], v: p[2] }))
+    };
+  }
+}
+</script>
+</body>
+</html>

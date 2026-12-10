@@ -139,7 +139,31 @@ const STEP_NODE: CSSProperties = {
   inlineSize: '1.625rem',
   blockSize: '1.625rem',
   borderRadius: '50%',
-  border: '2px solid var(--border-strong)',
+  /*
+   * 🔴 LONGHANDS, AND THIS WAS THE `border` SHORTHAND UNTIL 10 DECEMBER.
+   *
+   * The owner hit React's own warning on `/claims`, pasted in full in her walk:
+   *
+   *     Removing a style property during rerender (borderColor) when a conflicting property is
+   *     set (border) can lead to styling bugs. … components/ui/Stepper.tsx (104:13)
+   *
+   * `STEP_NODE_BY_STATE` overrides `borderColor` for `done` and `current` and sets NOTHING for
+   * `todo` — so clicking a stage on the pipeline strip moves a node from `current` to `todo`,
+   * React removes the longhand while the shorthand is still declared, and the order the two are
+   * applied in is not guaranteed. ⚠️ Not cosmetic: on a node whose whole state signal IS its
+   * border, the ring can paint with the previous value, so the strip shows the wrong stage
+   * selected.
+   *
+   * ⟶ `app.styles.ts` already carries this exact fix with this exact reasoning on
+   *   `navbarToggleStyle`, and `test/style-shorthand-conflict.test.ts` exists to keep the fifth
+   *   instance out. **This is the fifth, and that guard could not see it** — for two independent
+   *   reasons, both now closed there: the longhand lives inside a `Record<…, CSSProperties>`
+   *   rather than a `const … : CSSProperties`, and the spread happens inside a FUNCTION rather
+   *   than in an object literal. See that file's header.
+   */
+  borderWidth: '2px',
+  borderStyle: 'solid',
+  borderColor: 'var(--border-strong)',
   background: 'var(--surface-card)',
   color: 'var(--ink-muted)',
   display: 'grid',
@@ -791,6 +815,20 @@ export const pipelineTableFrame: CSSProperties = {
   border: '1px solid var(--border-subtle)',
   borderRadius: 'var(--radius-md)',
   overflow: 'hidden',
+};
+
+/**
+ * The strip that holds the range above the rows — decision 195 ruling 2.
+ *
+ * It sits on the sunken surface and carries the same padding as `FilterBar`, so where a screen has
+ * both the two read as ONE control strip with a rule between them rather than as two bands of
+ * different heights. ⚠️ No top margin: `Pagination placement="above"` has already dropped its own,
+ * and a margin here would put the gap back one element further out.
+ */
+export const pipelinePagingAbove: CSSProperties = {
+  padding: 'var(--space-2) var(--space-4)',
+  background: 'var(--surface-sunken)',
+  borderBottom: '1px solid var(--border-subtle)',
 };
 
 /**

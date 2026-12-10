@@ -15,11 +15,15 @@ export { Badge, type BadgeTone } from './Badge';
 export { Card, PageHeader } from './Card';
 export { EmptyState, ErrorState } from './EmptyState';
 export { DateEcho, Field, Hint, Select, TextArea, TextInput } from './Field';
+/* Decision 172 #3 — the browser's «Please fill out this field» replaced by her own sentence. */
+export { Form, type FormProps } from './Form';
+export { useClearFieldError, useFieldError } from './form-errors';
 export { FigurePeriod } from './FigurePeriod';
 export { ReportProvenance } from './ReportProvenance';
 export { SelectedValueDescription } from './SelectedValueDescription';
 export { Skeleton, SkeletonList } from './Skeleton';
 export { Table, Td, Th, Tr } from './Table';
+export { Tabs, type TabItem, type TabsProps } from './Tabs';
 export { Toast, TOAST_DISMISS_MS } from './Toast';
 
 /* --- the design-system batch (owner decision 183 ruling 5) -------------------------------- */

@@ -28,6 +28,21 @@ const barStyle: CSSProperties = {
   flexWrap: 'wrap',
 };
 
+/*
+ * THE SAME CONTROL, ABOVE THE TABLE — and the only difference is the margin.
+ *
+ * Owner decision 195 ruling 2 puts the range above the rows: «عرض ١–٢٥ من …» فوق الجدول. Her walk
+ * asked for it twice by name, on two different screens — *«هذا القسم "عرض 1–50 من 256 السابق
+ * التالي" خليه فوق الجدول مش اخر الشاشة»* — because the range answers "how much is there", and a
+ * reader asks that BEFORE reading the rows, not after scrolling past them.
+ *
+ * ⛔ Not a second component and ⛔ not a copy of the range arithmetic: a second home for
+ * «١–٥٠ من ٢٥٦» is a second thing to get wrong, and the arithmetic is the half that would drift.
+ * `marginTop` is dropped because above the table the gap belongs to the strip that holds it, and
+ * a `space-between` row with no top margin is exactly the template's last filter cell.
+ */
+const barStyleAbove: CSSProperties = { ...barStyle, marginTop: 0 };
+
 const buttonStyle: CSSProperties = {
   fontFamily: 'inherit',
   fontSize: 'var(--text-sm)',
@@ -54,12 +69,19 @@ export function Pagination({
   total,
   onPageChange,
   busy = false,
+  placement = 'below',
 }: {
   page: number;
   pageSize: number;
   total: number;
   onPageChange: (next: number) => void;
   busy?: boolean;
+  /**
+   * Where the control sits relative to the rows it pages. `'above'` is the template's position
+   * (decision 195 ruling 2) and drops the top margin; `'below'` is the historical one and stays
+   * the default so no existing caller moves without deciding to.
+   */
+  placement?: 'above' | 'below';
 }) {
   const { language, t } = useLanguage();
 
@@ -73,7 +95,7 @@ export function Pagination({
   const isLast = to >= total;
 
   return (
-    <nav aria-label={t('pagingAria')} style={barStyle}>
+    <nav aria-label={t('pagingAria')} style={placement === 'above' ? barStyleAbove : barStyle}>
       <span aria-live="polite" style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-secondary)' }}>
         {t('pagingRange', {
           from: formatNumber(from, language),
