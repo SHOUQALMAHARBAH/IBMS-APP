@@ -1470,8 +1470,41 @@ const complianceRisk: PermissionSeed[] = [
      * of decision 131. ⛔ Not granted to COMPLIANCE_OFFICER or the DPO even though both hold
      * `privacy-notice.publish` and both are the obvious audience: decision 181 ruling 1's precedent
      * is that a grant with no word behind it does not ship.
+     *
+     * ## ⚠️ AND SINCE OWNER DECISION 196 IT REACHES THE DEMO OFFICES' ADMINISTRATOR — NOBODY ELSE
+     *
+     * Her ruling: *«grant `consent-text.publish` to the office administrator role in the two demo
+     * offices' seed only (the `customer.owner.transfer` precedent). No real office, no other
+     * role.»* It unblocks decision 195 ruling 3's sample consent text, which
+     * `CONSENT_TEXT_NOT_PUBLISHED` makes impossible until some role can publish one.
+     *
+     * ## 🔴 AND «NO REAL OFFICE» IS WHY THIS GRANT IS A DECLARED DIVERGENCE RATHER THAN A COPY
+     *
+     * The administrator's grant set is declared in TWO places, and they mean different things:
+     * this `roles` array is what the SEED writes, and
+     * `apps/api/src/modules/provider/office-administrator-grants.ts` is what a REGISTRATION writes
+     * for a new office. `office-administrator-grants.parity.spec.ts` normally asserts they are
+     * identical, so that a seeded office and a registered office have the same administrator.
+     *
+     * ⟶ Her ruling deliberately breaks that parity: the DEMO office's administrator can publish a
+     *   consent text so the demo shows content, and a REAL office's administrator still cannot
+     *   until that office grants it. So the code goes in the seed grid and ⛔ **NOT** in the
+     *   registration list, and the divergence is DECLARED in that spec with this decision as its
+     *   reason — checked in both directions, so a second divergence fails by name.
+     *
+     * ⚠️ AND IT HAD TO BE THE GRID RATHER THAN A GRANT BESIDE IT. Measured: `seed.ts` revokes any
+     * `(seeded isSystem role, code)` couple the grid no longer gives (message 68 §4 row 23), so a
+     * grant written outside the grid would be revoked by the next `db:seed`. The grid is the only
+     * home a demo-office grant survives in.
+     *
+     * ⟶ And office B needs no second grant: `ensureRoleMirroringDefaultOffice` copies the default
+     *   office's grants when it mirrors the role, so «the two demo offices» follows from this one.
+     *
+     * ⛔ THE ADMINISTRATOR AND NOT THE COMPLIANCE OFFICER OR THE DPO, which is her ruling and also
+     * the only reading that leaves the paragraph above standing: those two are the obvious AUTHORS
+     * and granting them would be the «grant with no word behind it» decision 181 ruling 1 refuses.
      */
-    roles: [],
+    roles: [OFFICE_ADMIN],
   },
   {
     /*

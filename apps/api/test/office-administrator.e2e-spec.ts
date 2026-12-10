@@ -76,6 +76,36 @@ async function removeHollowRoles(): Promise<void> {
  *  empty-diff property. They arrive as a PAIR for the same reason `role.read` and
  *  the role write codes do: a write permission is useless on a screen the holder
  *  cannot render. `insurer.office-form.map` is the 25th, from Q9. */
+/**
+ * 🔴 THE ONE CODE THE DEMO OFFICE'S ADMINISTRATOR HOLDS AND A REGISTERED OFFICE'S DOES NOT —
+ * OWNER DECISION 196.
+ *
+ * Her ruling: *«grant `consent-text.publish` to the office administrator role in the two demo
+ * offices' seed only (the `customer.owner.transfer` precedent). No real office, no other role.»*
+ * It unblocks decision 195 ruling 3's sample consent text, which `CONSENT_TEXT_NOT_PUBLISHED`
+ * makes impossible while nobody can publish one.
+ *
+ * ## ⚠️ THIS FILE'S OWN PREMISE CHANGED, AND THE TEST IS STRONGER FOR IT
+ *
+ * It asserted that EVERY administrator row anywhere holds exactly one list — *«so a drifted copy
+ * in any office fails here»*. Decision 196 makes that false BY DESIGN: the demo office's
+ * administrator holds one code more than a registered office's. ⟶ So the expectation is per
+ * OFFICE now, which asserts the boundary her ruling draws **on real rows** rather than asserting
+ * a uniformity that no longer exists. **A registered office gaining this code fails here**, which
+ * is the half that matters.
+ *
+ * ⛔ It is NOT added to `OFFICE_ADMINISTRATOR_CODES`. That list is what a REGISTRATION writes, and
+ * `office-administrator-grants.parity.spec.ts` pins it against the api's own declaration.
+ */
+const DEMO_OFFICE_ONLY_CODES = ['consent-text.publish'] as const;
+
+/** What an administrator in `organizationId` must hold — decision 196's boundary, in one place. */
+function expectedCodesFor(organizationId: string): string[] {
+  return organizationId === DEFAULT_ORGANIZATION_ID
+    ? [...OFFICE_ADMINISTRATOR_CODES, ...DEMO_OFFICE_ONLY_CODES].sort()
+    : [...OFFICE_ADMINISTRATOR_CODES].sort();
+}
+
 const OFFICE_ADMINISTRATOR_CODES = [
   'user.manage',
   // Part 4 step 4 — declaring whether this office separates the two halves of a maker/checker pair. This role
@@ -567,7 +597,15 @@ describe('every office has a route to user administration', () => {
       expect(role.nameEn.length).toBeGreaterThan(0);
 
       const codes = role.permissions.map((p) => p.permission.code).sort();
-      expect(codes).toEqual([...OFFICE_ADMINISTRATOR_CODES].sort());
+      /*
+       * PER OFFICE — owner decision 196. The seeded DEMO office holds one code more than a
+       * registered office, deliberately, and asserting one list for both would either refuse the
+       * demo office or stop noticing a real office that gained the code.
+       */
+      expect(
+        codes,
+        `${role.organizationId}: the administrator's codes are not what this office should hold (decision 196 gives the demo office consent-text.publish and no real office)`,
+      ).toEqual(expectedCodesFor(role.organizationId));
       for (const withheld of WITHHELD_CODES) {
         expect(
           codes,
@@ -675,7 +713,8 @@ describe('the office administrator reaches exactly its 25 codes', () => {
   it('provisions a user and reads the role catalogue, holding no legacy role', async () => {
     const role = await prisma.role.findFirstOrThrow({
       where: { name: 'OFFICE_ADMINISTRATOR' },
-      select: { id: true },
+      // `organizationId` because the expected code set is per OFFICE since decision 196.
+      select: { id: true, organizationId: true },
     });
     const admin = await makeUserWithRole(`oa-${tag}`, role.id);
 
@@ -686,7 +725,7 @@ describe('the office administrator reaches exactly its 25 codes', () => {
     const body = me.body as { roles: string[]; permissions: string[] };
     expect(body.roles).toEqual(['OFFICE_ADMINISTRATOR']);
     expect([...body.permissions].sort()).toEqual(
-      [...OFFICE_ADMINISTRATOR_CODES].sort(),
+      expectedCodesFor(role.organizationId),
     );
 
     // The two capabilities the role exists for, through the real guard chain.
