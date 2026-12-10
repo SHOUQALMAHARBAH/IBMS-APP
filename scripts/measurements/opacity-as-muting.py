@@ -68,7 +68,14 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # 104 -> 103 on 2026-12-02 (message 66 §5): `/dashboards/executive`'s own `Stat` helper carried
 #   `opacity: 0.75` on every one of its labels, and the helper went when the page was composed
 #   against the design source — `KpiTile` reads `--ink-secondary` for the same job.
-BUDGET = 103
+# 🔴 103 -> 102 on 2026-12-10 (owner decision 195, §5): `/kpi-dashboard`'s OWN `Stat` helper
+#   carried `opacity: 0.7` on every label — **the identical defect as the row above, in a second
+#   hand-rolled copy of the same component**, and it stood for the eight days after the first was
+#   fixed. Two screens had each declared a private figure box, so repairing one said nothing
+#   about the other; both are `KpiTile` now, which reads `--ink-secondary`. ⚠️ And this gate is
+#   the only thing that would have reported it: the a11y suite's run on this page is
+#   computed-only, and `opacity` on an ancestor is invisible to a computed-colour check.
+BUDGET = 102
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

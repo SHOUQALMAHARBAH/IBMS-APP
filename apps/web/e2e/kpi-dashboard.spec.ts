@@ -92,10 +92,30 @@ test("renders the cross-module summary with per-domain stats and status tables",
     s.getByText("JOD 128", { exact: false }),
   );
   await expect(page.getByRole("cell", { name: "NEW" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Finance" })).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Compliance & Risk" }),
-  ).toBeVisible();
+
+  /*
+   * ALL SIX DOMAIN HEADINGS SURVIVED THE RESTRUCTURE, ASSERTED BY NAME — owner decision 195 §5.
+   *
+   * This screen is the one her walk is harshest about («شكلها عرة و بيخزي … كل وحدة تصميم ومش ع
+   * قريد واحد») and it was six stacked `<section>`s. They are cards on one grid inside
+   * `DashboardPage` now, in three rows of differing widths.
+   *
+   * ⚠️ WIDENED FROM TWO HEADINGS TO SIX BECAUSE THE OLD PAIR CAUGHT A REAL MISTAKE OF MINE: my
+   * first restructure put the four open-work counts in one unheaded grid, which dropped
+   * «Compliance & Risk» from the screen altogether, and this file's existing assertion named it.
+   * A layout change is exactly where a section goes missing quietly, so the other four are
+   * pinned too rather than left to the next attempt.
+   */
+  for (const domain of [
+    "Sales",
+    "Policy",
+    "Claims",
+    "Finance",
+    "Customer Service",
+    "Compliance & Risk",
+  ]) {
+    await expect(page.getByRole("heading", { name: domain, exact: true })).toBeVisible();
+  }
 });
 
 test("a user without the permission sees a friendly message", async ({

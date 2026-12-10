@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ReportProvenance } from '../../../components/ui/ReportProvenance';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -13,13 +13,19 @@ import {
   Card,
   EmptyState,
   ErrorState,
-  PageHeader,
+  KpiTile,
   SkeletonList,
   Table,
   Td,
   Th,
   Tr,
 } from '../../../components/ui';
+import { DashboardPage } from '../../../components/templates';
+import {
+  dashChartRow,
+  dashHalfRow,
+  dashSupportGrid,
+} from '../../../components/templates/templates.styles';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatMoney } from '../../../lib/i18n/format';
@@ -31,30 +37,21 @@ import { INVOICE_STATUS_LABEL_KEY } from '../../../lib/finance/invoice-status';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
-const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
-const statRow: CSSProperties = {
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: 'var(--space-3)',
-};
-
-function Stat({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div
-      style={{
-        border: '1px solid var(--border-subtle)',
-        borderRadius: 8,
-        padding: '0.6rem 0.9rem',
-        minWidth: '9rem',
-      }}
-    >
-      <div style={{ fontSize: '0.8rem', opacity: 0.7 }}>{label}</div>
-      <div style={{ fontSize: '1.35rem', fontVariantNumeric: 'tabular-nums' }}>
-        {value}
-      </div>
-    </div>
-  );
-}
+/*
+ * 🔴 `Stat` IS GONE, AND IT IS THE SCREEN HER WALK IS HARSHEST ABOUT: *«شكلها عرة و
+ * بيخزي … اغلبها فاضي بس المعلومات ع طرف واحد من الشاشة و مش متسقات يعني فش مسافة
+ * موحدة معهم كل وحدة تصميم ومش ع قريد واحد»*. It was a figure box declared HERE, in one file,
+ * drawing its own border, radius, padding and two font sizes — so this screen's figures agreed
+ * with no other screen's, which is «كل وحدة تصميم» exactly.
+ *
+ * ⚠️ AND ITS LABEL WAS MUTED WITH `opacity: 0.7`, which is this repository's own recorded
+ * contrast-regression class — `--ink-muted` is the token and opacity-as-muting is what broke the
+ * a11y gate once before. `KpiTile` uses the token, so the replacement closes a second defect that
+ * nothing on this page could have reported: the axe run here is computed-only.
+ *
+ * ⛔ And `statRow` went with it. A wrapping flex row cannot hold a level — `FilterBar`'s own
+ * header records why — and that is the other half of «مش ع قريد واحد».
+ */
 
 /**
  * 🔴 OWNER DECISION 153 §M1 — THE STATUS IS A STORED VALUE, AND IT WAS RENDERED RAW.
@@ -139,146 +136,163 @@ export default function KpiDashboardPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      <DashboardPage
         title={t('kpiHeading')}
         description={t('kpiIntro')}
-      />
-
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {summary ? (
-        <>
-          <ReportProvenance kind="generatedAt" at={summary.generatedAt} />
-
-          <section style={sectionStyle}>
-            <h2>{t('kpiSales')}</h2>
-            <div style={statRow}>
-              <Stat
-                label={t('kpiCustomers')}
-                value={summary.sales.totalCustomers}
-              />
-            </div>
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '2rem',
-                marginTop: '0.75rem',
-              }}
-            >
-              <div>
-                <h3>{t('kpiLeads')}</h3>
-                <StatusTable
-                  counts={summary.sales.leadsByStatus}
-                  vocabulary={LEAD_STATUS_LABEL_KEY}
-                />
-              </div>
-              <div>
-                <h3>{t('kpiProspects')}</h3>
-                <StatusTable
-                  counts={summary.sales.prospectsByStatus}
-                  vocabulary={ENUM_LABEL.ProspectStatus}
-                />
-              </div>
-              <div>
-                <h3>{t('kpiOpportunities')}</h3>
-                <StatusTable
-                  counts={summary.sales.opportunitiesByStatus}
-                  vocabulary={OPPORTUNITY_STATUS_LABEL_KEY}
-                />
-              </div>
-            </div>
-          </section>
-
-          <section style={sectionStyle}>
-            <h2>{t('kpiPolicy')}</h2>
-            <div style={statRow}>
-              <Stat
+        /*
+         * ⛔ NEITHER CONTROL, MEASURED: `getKpiDashboardSummary()` takes no argument and the
+         * payload carries a `generatedAt` and nothing else about a window, so every figure is
+         * as-of-now. `DashboardPage` skips the whole row rather than drawing it empty, which
+         * matters here because an empty grid row still costs its gap — one of the uneven spaces
+         * she names.
+         */
+        periodControl={null}
+        filters={null}
+        kpis={
+          /*
+           * THE EIGHT FIGURES WERE SCATTERED ACROSS SIX SECTIONS, one or three at a time, each
+           * group in its own wrapping flex row. The four that say how big the book is come to
+           * the top in the board's own `1.4fr 1fr 1fr 1fr`.
+           *
+           * ⚠️ THE HERO IS THE PREMIUM AND NOT THE COMMISSION, for the reason the executive
+           * dashboard records in its own source: commission reads zero on the seed, and a hero
+           * tile reading zero at a demonstration is worse than one reading the size of the book.
+           */
+          summary ? (
+            <>
+              <KpiTile
                 label={t('kpiTotalIssuedPremium')}
                 value={formatMoney(summary.policy.totalIssuedPremiumJod, language)}
+                data-kpi-hero=""
               />
-            </div>
-            <div style={{ marginTop: '0.75rem' }}>
-              <StatusTable
-                counts={summary.policy.policiesByStatus}
-                vocabulary={ENUM_LABEL.PolicyStatus}
+              <KpiTile
+                label={t('kpiCustomers')}
+                value={String(summary.sales.totalCustomers)}
               />
-            </div>
-          </section>
-
-          <section style={sectionStyle}>
-            <h2>{t('kpiClaims')}</h2>
-            <StatusTable
-              counts={summary.claims.claimsByStatus}
-              vocabulary={ENUM_LABEL.ClaimStatus}
-            />
-          </section>
-
-          <section style={sectionStyle}>
-            <h2>{t('kpiFinance')}</h2>
-            <div style={statRow}>
-              <Stat
+              <KpiTile
                 label={t('kpiOutstandingInvoiced')}
-                value={formatMoney(
-                  summary.finance.outstandingInvoicedJod,
-                  language,
-                )}
+                value={formatMoney(summary.finance.outstandingInvoicedJod, language)}
               />
-              <Stat
+              <KpiTile
                 label={t('kpiCommissionThisMonth')}
-                value={formatMoney(
-                  summary.finance.commissionThisMonthJod,
-                  language,
-                )}
+                value={formatMoney(summary.finance.commissionThisMonthJod, language)}
               />
-            </div>
-            <div style={{ marginTop: '0.75rem' }}>
-              <StatusTable
-                counts={summary.finance.invoicesByStatus}
-                vocabulary={INVOICE_STATUS_LABEL_KEY}
-              />
-            </div>
-          </section>
+            </>
+          ) : null
+        }
+        provenance={
+          summary ? <ReportProvenance kind="generatedAt" at={summary.generatedAt} /> : null
+        }
+      >
+        {loadError ? <ErrorState title={loadError} /> : null}
 
-          <section style={sectionStyle}>
-            <h2>{t('kpiCustomerService')}</h2>
-            <div style={statRow}>
-              <Stat
-                label={t('kpiOpenServiceRequests')}
-                value={summary.customerService.openServiceRequests}
-              />
-            </div>
-            <div style={{ marginTop: '0.75rem' }}>
-              <StatusTable
-                counts={summary.customerService.complaintsByStatus}
-                vocabulary={ENUM_LABEL.ComplaintStatus}
-              />
-            </div>
-          </section>
+        {summary ? (
+          <>
+            {/*
+              THE SEVEN STATUS BREAKDOWNS, IN CARDS OF DIFFERENT WIDTHS — «كل وحدة تصميم ومش
+              ع قريد واحد» is answered by them all being on ONE grid, and the differing widths
+              are what stop the page reading as a column of identical boxes.
 
-          <section style={sectionStyle}>
-            <h2>{t('kpiComplianceRisk')}</h2>
-            <div style={statRow}>
-              <Stat
-                label={t('kpiOpenRiskItems')}
-                value={summary.complianceRisk.openRiskRegisterItems}
-              />
-              <Stat
-                label={t('kpiOpenIncidents')}
-                value={summary.complianceRisk.openIncidents}
-              />
-              <Stat
-                label={t('kpiOpenAuditFindings')}
-                value={summary.complianceRisk.openInternalAuditFindings}
-              />
+              ⚠️ The three sales breakdowns stay in ONE card, because that is what they were: a
+              lead becomes a prospect becomes an opportunity, so they are three views of one
+              funnel rather than three unrelated tables. Splitting them into three cards would
+              have been the restructure saying something the data does not.
+            */}
+            <div style={dashChartRow}>
+              <Card title={t('kpiSales')}>
+                <div style={dashSupportGrid}>
+                  <div>
+                    <h3>{t('kpiLeads')}</h3>
+                    <StatusTable
+                      counts={summary.sales.leadsByStatus}
+                      vocabulary={LEAD_STATUS_LABEL_KEY}
+                    />
+                  </div>
+                  <div>
+                    <h3>{t('kpiProspects')}</h3>
+                    <StatusTable
+                      counts={summary.sales.prospectsByStatus}
+                      vocabulary={ENUM_LABEL.ProspectStatus}
+                    />
+                  </div>
+                  <div>
+                    <h3>{t('kpiOpportunities')}</h3>
+                    <StatusTable
+                      counts={summary.sales.opportunitiesByStatus}
+                      vocabulary={OPPORTUNITY_STATUS_LABEL_KEY}
+                    />
+                  </div>
+                </div>
+              </Card>
+              <Card title={t('kpiPolicy')} padded={false}>
+                <StatusTable
+                  counts={summary.policy.policiesByStatus}
+                  vocabulary={ENUM_LABEL.PolicyStatus}
+                />
+              </Card>
             </div>
-          </section>
-        </>
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('dashLoading')} />
-      )}
+
+            <div style={dashHalfRow}>
+              <Card title={t('kpiClaims')} padded={false}>
+                <StatusTable
+                  counts={summary.claims.claimsByStatus}
+                  vocabulary={ENUM_LABEL.ClaimStatus}
+                />
+              </Card>
+              <Card title={t('kpiFinance')} padded={false}>
+                <StatusTable
+                  counts={summary.finance.invoicesByStatus}
+                  vocabulary={INVOICE_STATUS_LABEL_KEY}
+                />
+              </Card>
+            </div>
+
+            {/*
+              ⚠️ THE FOUR OPEN-WORK COUNTS STAY UNDER THE TWO HEADINGS THEY HAD, and my first
+              attempt got this wrong: it put all four in one unheaded `dashSupportGrid`, which
+              dropped «الالتزام والمخاطر» from the screen entirely — the spec caught it by name,
+              because it asserts that heading. ⟶ They are grouped by DOMAIN, exactly as the six
+              `<section>`s grouped them: a reader who wants to know what compliance is carrying
+              reads one card, not three tiles out of four in a row that also holds a service
+              figure.
+
+              ⛔ And they are NOT in the hero row either: that grid's first track is `1.4fr`, so a
+              fifth tile would land in it and read as a second hero — a figure made to look more
+              important by where it happened to fall.
+            */}
+            <div style={dashHalfRow}>
+              <Card title={t('kpiCustomerService')}>
+                <KpiTile
+                  label={t('kpiOpenServiceRequests')}
+                  value={String(summary.customerService.openServiceRequests)}
+                />
+                <StatusTable
+                  counts={summary.customerService.complaintsByStatus}
+                  vocabulary={ENUM_LABEL.ComplaintStatus}
+                />
+              </Card>
+              <Card title={t('kpiComplianceRisk')}>
+                <div style={dashSupportGrid} data-kpi-open-work>
+                  <KpiTile
+                    label={t('kpiOpenRiskItems')}
+                    value={String(summary.complianceRisk.openRiskRegisterItems)}
+                  />
+                  <KpiTile
+                    label={t('kpiOpenIncidents')}
+                    value={String(summary.complianceRisk.openIncidents)}
+                  />
+                  <KpiTile
+                    label={t('kpiOpenAuditFindings')}
+                    value={String(summary.complianceRisk.openInternalAuditFindings)}
+                  />
+                </div>
+              </Card>
+            </div>
+          </>
+        ) : loadError ? null : (
+          <SkeletonList rows={4} label={t('dashLoading')} />
+        )}
+      </DashboardPage>
     </main>
   );
 }

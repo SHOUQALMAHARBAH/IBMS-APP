@@ -155,7 +155,13 @@ SITE = re.compile(r"style=\{\{")
 # `DashboardPage`, and its group-by control's hand-written `display: inline-flex` with its
 # own vertical margins went with it. `FilterBar` is the grid now, which is the «ع قريد» her
 # note on this screen asks for by name.
-SCREEN_BUDGET = 1004
+# 1004 -> 997 on 2026-12-10 (owner decision 195, §5): `/kpi-dashboard`, the screen her walk is
+# harshest about — «شكلها عرة و بيخزي … كل وحدة تصميم ومش ع قريد واحد» — moved onto
+# `DashboardPage`. SEVEN sites went with one local component: a figure box declared in this one
+# file, drawing its own border, radius, padding and two font sizes, plus `statRow` and three
+# differently-spelled `marginTop` wrappers. ⚠️ And its label was muted with `opacity: 0.7`,
+# this repository's own recorded contrast-regression class, which `KpiTile`'s token closes.
+SCREEN_BUDGET = 997
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
