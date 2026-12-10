@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectNone } from "./support/anchored";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 
@@ -117,8 +118,19 @@ test("renames an information asset inline", async ({ page }) => {
    * is gone, so the assertion below pins the translated word instead and the raw one is asserted
    * absent. Third instance of this class recorded in this repository.
    */
-  await expect(page.getByRole("cell", { name: "Customer data", exact: true })).toBeVisible();
-  await expect(page.getByText("customer_data", { exact: true })).toHaveCount(0);
+  const wordedType = page.getByRole("cell", { name: "Customer data", exact: true });
+  await expect(wordedType).toBeVisible();
+  /*
+   * ⚠️ `expectNone`, NOT A BARE `toHaveCount(0)` — and `check:absence` refused this by name,
+   * correctly, taking the page-wide text-locator class 42 -> 44 on CI (a step `check:screen-pass`
+   * does not cover, which is why it was green locally).
+   *
+   * A bare absence is satisfied by a BLANK PAGE, so it cannot tell "the raw token is gone" from
+   * "the screen never rendered". The anchor is the WORDED cell from the same render — deliberately
+   * something other than the set under test — so the absence is proven against a page that is
+   * really there.
+   */
+  await expectNone(page.getByText("customer_data", { exact: true }), wordedType);
 
   // The rename opens the row's own panel — decision 195 ruling 2's «السطر يُضغَط فتفتح تفاصيله».
   await page.getByRole("button", { name: "Rename" }).click();

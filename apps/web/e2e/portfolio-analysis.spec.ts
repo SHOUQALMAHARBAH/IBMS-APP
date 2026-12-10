@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectNone } from "./support/anchored";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 
@@ -75,8 +76,11 @@ test("renders all four breakdowns", async ({ page }) => {
    * ⟶ The worded label is pinned with `exact`, and the token asserted ABSENT — which is the only
    *   pair of assertions that can tell the two states apart.
    */
-  await expect(page.getByRole("cell", { name: "Corporate", exact: true })).toBeVisible();
-  await expect(page.getByText("CORPORATE", { exact: true })).toHaveCount(0);
+  const wordedSegment = page.getByRole("cell", { name: "Corporate", exact: true });
+  await expect(wordedSegment).toBeVisible();
+  // `expectNone` with the worded cell as the anchor — see `information-assets.spec.ts` for why a
+  // bare `toHaveCount(0)` is satisfied by a blank page. `check:absence` refused the bare form.
+  await expectNone(page.getByText("CORPORATE", { exact: true }), wordedSegment);
   await expect(page.getByRole("cell", { name: "Amman Branch" })).toBeVisible();
 });
 
