@@ -116,11 +116,11 @@ WORKLIST: list[tuple[str, str, str]] = [
     ('/dashboards/compliance', 'DashboardPage', 'كلها بدها تغيير … ما فيها ذرة ui/ux'),
     ('/dashboards/executive', 'DashboardPage', 'مقبولة نوعا ما بس برضو بدها كمان تعديل بسيط'),
     ('/kpi-dashboard', 'DashboardPage', 'DONE — شكلها عرة و بيخزي … اغلبها فاضي'),
-    ('/sla-dashboard', 'DashboardPage', 'بس الشاشة بتكبر بننزل لتحت لتحتتتتت'),
+    ('/sla-dashboard', 'DashboardPage', 'DONE — بس الشاشة بتكبر بننزل لتحت لتحتتتتت'),
     ('/screening-health', 'DashboardPage', 'اوف شو طويلة الصفحة و كلها أقسام و جداول'),
     ('/portfolio-analysis', 'DashboardPage', 'DONE — و بتطلع في عمود المفتاح انجليزي'),
     ('/claims-analytics', 'DashboardPage', 'DONE — ممتازة … بس زر الفرز تاعها بده يمشي ع قريد'),
-    ('/sales-performance', 'DashboardPage', 'one performance dashboard with tabs — sales half'),
+    ('/sales-performance', 'DashboardPage', 'DONE — one performance dashboard with tabs — sales half'),
     ('/employee-performance', 'DashboardPage', 'DONE — one performance dashboard with tabs — employees half'),
     ('/insurer-performance', 'DashboardPage', 'DONE — one performance dashboard with tabs — insurers half'),
     # ---- SettingsPage ------------------------------------------------------------------

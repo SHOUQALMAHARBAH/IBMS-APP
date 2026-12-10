@@ -118,7 +118,12 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # 391 -> 389 on 2026-12-10 (owner decision 195, §5): `/employee-performance`'s two raw submits,
 # the twin of `/insurer-performance`'s — the two screens' compute forms were the same markup
 # written out twice, down to the shared `ipPeriod*` dictionary keys one of them borrows.
-SCREEN_BUDGET = 389
+# 389 -> 387 on 2026-12-10 (owner decision 195, §5): `/sales-performance`'s lookup submit and its
+# set-target submit. ⚠️ The second is the one that mattered: BOTH period bounds there are
+# `required`, so a manager who left one blank was answered by the browser's own English «Please
+# fill out this field» — the exact case decision 172 #3 exists to replace, on a form only a
+# manager can see and therefore the least-walked path on the screen.
+SCREEN_BUDGET = 387
 UI_BUDGET = 12
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button

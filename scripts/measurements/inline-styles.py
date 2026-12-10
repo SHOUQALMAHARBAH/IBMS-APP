@@ -167,7 +167,11 @@ SITE = re.compile(r"style=\{\{")
 # 993 -> 988 on 2026-12-10 (owner decision 195, §5): `/employee-performance`, the sixth and last
 # private `Stat` box reached in this pass — byte-identical to `/insurer-performance`'s, proven by
 # hashing the helper out of each file. `formStyle` and `labelStyle` went with it.
-SCREEN_BUDGET = 988
+# 988 -> 979 on 2026-12-10 (owner decision 195, §5): `/sales-performance` and `/sla-dashboard`,
+# which close the private-`Stat` class at SIX screens. ⚠️ `/sla-dashboard` also had a bare `<h1>`
+# with a faded `<p style={{ maxWidth: '46rem' }}>` beside it instead of `PageHeader`, so its head
+# agreed with no other screen's — the template owns both now.
+SCREEN_BUDGET = 979
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

@@ -85,7 +85,12 @@ ROOTS = ("apps/web/app", "apps/web/components")
 #   cannot do without — which period the five figures are for, AND what an em dash among them
 #   means — so **the legend explaining the absent values was itself the least legible thing on
 #   the screen**. `Hint` reads `--ink-muted`, which passes contrast.
-BUDGET = 96
+# 96 -> 91 on 2026-12-10 (owner decision 195, §5): `/sales-performance`'s two and
+#   `/sla-dashboard`'s three. ⚠️ `/sales-performance`'s second is the same shape as
+#   `/employee-performance`'s: the faded sentence was «no target is set for this period», which
+#   is the line EXPLAINING why all four figures above it read as an em dash. **Three screens in
+#   one pass had faded the one sentence that made their own absent values legible.**
+BUDGET = 91
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
