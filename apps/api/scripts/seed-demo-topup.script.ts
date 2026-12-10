@@ -3,6 +3,8 @@ import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
 import { prisma as rawPrisma } from '@ibms/db';
 import { createTestApp } from '../test/utils/test-app';
+import { PRIVACY_NOTICE_TOUCHPOINTS } from '../src/modules/pdpl/privacy-notice.config';
+import { SAMPLE_CONSENT_TEXT, sampleNoticeFor } from './seed-demo-sample-texts';
 import { haltedChainSchedule } from './demo-chain-plan';
 import {
   DEMO_ORGS,
@@ -470,6 +472,90 @@ async function seedInsurerScores(
  * The name comes from `personName()`, which draws the four parts from the seeder's own Jordanian
  * name pools — so no Arabic name is invented here.
  */
+/**
+ * The two «تجريبي» texts — owner decision 195 ruling 3, unblocked by decision 196.
+ *
+ * ## 🔴 WHY THIS COULD NOT BE WRITTEN BEFORE DECISION 196
+ *
+ * `CONSENT_TEXT_NOT_PUBLISHED` makes consent capture impossible until an office publishes a text,
+ * and `consent-text.publish` was held by **ZERO of the twelve seeded roles** — made true on
+ * purpose in message 67 §56 so decision 173's rows 28/29 would be the day-one state. ⟶ So the
+ * demo could not publish one at all, and the consent card was empty on every walk. Decision 196
+ * grants the code to `OFFICE_ADMINISTRATOR` **in the demo offices' seed only**, on the
+ * `customer.owner.transfer` precedent, and ⛔ decision 131 is untouched: the seeded roles live in
+ * `DEFAULT_ORGANIZATION_ID` alone, so a real new office still starts with the administrator and
+ * nothing else.
+ *
+ * ## ⚠️ TWO ACTORS, BECAUSE THEY ARE TWO DIFFERENT PERMISSIONS
+ *
+ * The consent text goes through `actors.officeAdmin` — the role decision 196 names. The privacy
+ * notices go through `actors.compliance`, because `privacy-notice.publish` is COMPLIANCE_OFFICER's
+ * and the DPO's **already** (measured against the regenerated fixture). ⛔ No second grant was
+ * needed or taken for the notices.
+ *
+ * ## ⛔ AND IT IS IDEMPOTENT BY READ, NOT BY A FLAG
+ *
+ * A consent text is APPEND-ONLY by design — every publish is a new immutable version (189) — so a
+ * second run would stack a second identical version rather than fail. It reads what is there
+ * first and skips, which is the only shape that is safe on a database somebody has already topped
+ * up. The run-once guard above is about the whole script; this is about this row class.
+ */
+async function seedSampleTexts(
+  app: INestApplication<App>,
+  actors: Actors,
+  orgId: string,
+  tally: Tally,
+): Promise<{ consent: boolean; notices: number }> {
+  let consent = false;
+  if (!actors.officeAdmin) {
+    tally.errors.push(
+      '[sampleTexts] no officeAdmin actor — `consent-text.publish` is that role alone (decision 196), so no consent text was published',
+    );
+  } else {
+    const existing = await rawPrisma.consentTextVersion.count({
+      where: { organizationId: orgId },
+    });
+    if (existing > 0) {
+      console.log(
+        `- consent text: ${existing} version(s) already published in this office — left alone`,
+      );
+    } else {
+      consent = Boolean(
+        await attempt(tally, 'sampleConsentText', () =>
+          postAs(
+            app,
+            actors.officeAdmin.token,
+            '/consent-text',
+            SAMPLE_CONSENT_TEXT,
+          ),
+        ),
+      );
+    }
+  }
+
+  let notices = 0;
+  if (!actors.compliance) {
+    tally.errors.push(
+      '[sampleTexts] no compliance actor — `privacy-notice.publish` is COMPLIANCE/DPO (measured), so no notice was published',
+    );
+    return { consent, notices };
+  }
+  for (const touchpoint of PRIVACY_NOTICE_TOUCHPOINTS) {
+    const already = await rawPrisma.privacyNotice.count({
+      where: { organizationId: orgId, touchpoint },
+    });
+    if (already > 0) continue;
+    const ok = await attempt(tally, 'samplePrivacyNotice', () =>
+      postAs(app, actors.compliance.token, '/privacy-notices', {
+        touchpoint,
+        ...sampleNoticeFor(touchpoint),
+      }),
+    );
+    if (ok) notices += 1;
+  }
+  return { consent, notices };
+}
+
 async function seedGeneralManagerName(
   orgId: string,
   orgSlug: string,
@@ -652,9 +738,12 @@ it(
         const findings = await seedAuditFindings(app, actors, tally);
         const scores = await seedInsurerScores(app, actors, orgId, tally);
         const manager = await seedGeneralManagerName(orgId, orgSlug, tally);
+        const texts = await seedSampleTexts(app, actors, orgId, tally);
         console.log(
           `- ${orgSlug}: ${channels} payment channel(s) · ${findings} audit finding(s) · ` +
-            `${scores} insurer score(s) · general manager ${manager ? 'recorded' : 'NOT recorded'}`,
+            `${scores} insurer score(s) · general manager ${manager ? 'recorded' : 'NOT recorded'} · ` +
+            `consent text ${texts.consent ? 'published' : 'not published'} · ` +
+            `${texts.notices} privacy notice(s)`,
         );
       }
 

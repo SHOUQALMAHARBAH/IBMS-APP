@@ -46,6 +46,35 @@ const API_GRANTS_FILE = join(
 
 const ROLE = "OFFICE_ADMINISTRATOR";
 
+/**
+ * 🔴 THE ONE CODE THE SEED GRANTS THIS ROLE AND A REGISTRATION DELIBERATELY DOES NOT — OWNER
+ * DECISION 196.
+ *
+ * Her ruling: *«grant `consent-text.publish` to the office administrator role in the two demo
+ * offices' seed only (the `customer.owner.transfer` precedent). No real office, no other role.»*
+ *
+ * ## WHY A DIVERGENCE IS THE CORRECT IMPLEMENTATION HERE RATHER THAN A FAILURE TO COPY
+ *
+ * The parity this file asserts exists so that an office built by the seed and an office REGISTERED
+ * through the application have the same administrator. Decision 196 breaks that ON PURPOSE and in
+ * one direction only: the DEMO office's administrator can publish a consent text, so the demo
+ * shows real content on the consent card and the notices screen (decision 195 ruling 3's sample
+ * texts), and a REAL office's administrator still cannot until that office grants it — which keeps
+ * decision 131 and decision 173's day-one rows 28/29 exactly as they were.
+ *
+ * ⚠️ AND IT HAD TO BE THE SEED GRID. Measured: `seed.ts` revokes any `(seeded isSystem role, code)`
+ * couple the grid no longer gives (message 68 §4 row 23), so a grant written beside the grid would
+ * be revoked by the next `db:seed`. ⟶ The grid is the only home it survives in, which is what makes
+ * this a declared divergence rather than a choice between two tidy options.
+ *
+ * ## ⛔ IT IS CHECKED IN BOTH DIRECTIONS, WHICH IS WHAT KEEPS IT ONE CODE
+ *
+ * A bare "ignore differences" would let the next divergence in silently. So: every code here must
+ * be on the SEED side and must NOT be on the API side, and anything else must match exactly. A
+ * stale entry fails too, so the day a real office is meant to get it this declaration has to go.
+ */
+const DEMO_OFFICE_ONLY: readonly string[] = ["consent-text.publish"];
+
 /** What the SEED grants: every catalogue entry whose `roles` array names the role. */
 const seedGrants = PERMISSIONS.filter((p) => p.roles.includes(ROLE))
   .map((p) => p.code)
@@ -101,10 +130,26 @@ describe("the office administrator's grant set, declared in two places", () => {
      * four instances.
      */
     const api = parseApiGrants(readFileSync(API_GRANTS_FILE, "utf8"));
+
+    /*
+     * BOTH DIRECTIONS ON THE DECLARED SET FIRST, so the equality below cannot be satisfied by a
+     * declaration that has gone stale or by a code that drifted onto the wrong side.
+     */
+    for (const code of DEMO_OFFICE_ONLY) {
+      expect(
+        seedGrants,
+        `${code} is declared demo-office-only (owner decision 196) but the SEED grid does not grant it — the declaration is stale, or the grant was lost`,
+      ).toContain(code);
+      expect(
+        api,
+        `${code} is declared demo-office-only (owner decision 196) and the REGISTRATION list now grants it — that reaches every REAL office, which her ruling forbids by name`,
+      ).not.toContain(code);
+    }
+
     expect(
       api,
-      "the seed grid and the registration grant list disagree. An office built by the seed and an office REGISTERED through the application would then have different administrators — fix whichever is wrong, deliberately, rather than making one follow the other",
-    ).toEqual(seedGrants);
+      "the seed grid and the registration grant list disagree. An office built by the seed and an office REGISTERED through the application would then have different administrators — fix whichever is wrong, deliberately, rather than making one follow the other. If the difference is intended and demo-only, declare it in DEMO_OFFICE_ONLY with its decision",
+    ).toEqual(seedGrants.filter((c) => !DEMO_OFFICE_ONLY.includes(c)));
   });
 
   it("every code in the api list is a real permission in the catalogue", () => {

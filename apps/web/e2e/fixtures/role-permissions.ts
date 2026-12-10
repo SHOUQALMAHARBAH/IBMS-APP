@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 521 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 522 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -353,6 +353,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'branch.deactivate',
     'branch.read',
     'branch.update',
+    'consent-text.publish',
     'customer.bulk-import',
     'customer.read',
     'department.create',

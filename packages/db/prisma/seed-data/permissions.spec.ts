@@ -698,7 +698,7 @@ describe("permission grid — owner decision 57, the customer register's empty s
 describe("permission grid — the office administrator", () => {
   const OFFICE_ADMIN = OFFICE_ADMINISTRATOR_ROLE.name;
 
-  it("holds exactly 47 codes", () => {
+  it("holds exactly 48 codes", () => {
     // The count is asserted as well as the membership so that adding a code
     // without deciding about it is impossible: both this number and the list in
     // `office-administrator.e2e-spec.ts` (an independent copy, deliberately) have
@@ -727,6 +727,13 @@ describe("permission grid — the office administrator", () => {
     // The TITLE said 25 while the assertion held 26 — stale by one, and harmless only because the
     // list is what actually runs. Corrected while adding to it: a title that disagrees with its own
     // assertion is the thing a reader trusts and the thing nothing checks.
+    //
+    // 48 with OWNER DECISION 196's `consent-text.publish`, which DOES add a capability and is
+    // therefore declared in ADDED_AFTER_THE_MIGRATION below. ⚠️ It is also the FIRST code this
+    // role holds that a REGISTERED office's administrator does not — her ruling is «the two demo
+    // offices' seed only … no real office» — so it is declared in
+    // `office-administrator-grants.parity.spec.ts` too, and that is the only intended divergence
+    // between the two declarations of this role's grants.
     expect(codesGrantedTo(OFFICE_ADMIN).sort()).toEqual(
       [
         "access-recertification.cycle.start",
@@ -736,6 +743,7 @@ describe("permission grid — the office administrator", () => {
         "branch.deactivate",
         "branch.read",
         "branch.update",
+        "consent-text.publish",
         "customer.bulk-import",
         "customer.read",
         "department.create",
@@ -859,6 +867,14 @@ describe("permission grid — the office administrator", () => {
       // reviews the acts it permits — Compliance, Executive Management and the external auditor hold
       // `internal-controls.view`, which is the self-approval report, and the office administrator does not.
       "duty-segregation.mode.declare",
+      // OWNER DECISION 196 — the demo offices' administrator publishes the sample consent text
+      // decision 195 ruling 3 orders. A genuine addition: the code did not exist at the migration,
+      // so it belongs here rather than in the "moved but added nothing" group above.
+      //
+      // ⚠️ AND IT IS THE ONE CODE THIS ROLE HOLDS THAT A REGISTERED OFFICE'S ADMINISTRATOR DOES
+      // NOT — «the two demo offices' seed only … no real office». The divergence is declared in
+      // `office-administrator-grants.parity.spec.ts`, which checks it in both directions.
+      "consent-text.publish",
       "department.create",
       "department.update",
       "department.deactivate",
