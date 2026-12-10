@@ -38,6 +38,23 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import * as bcrypt from 'bcryptjs';
 import { randomInt as cryptoRandomInt } from 'node:crypto';
+
+/*
+ * THE PURE LAYER, WHICH DELIBERATELY LIVES OUTSIDE THIS FILE — see `seed-draw.ts` for why.
+ *
+ * ⚠️ RE-EXPORTED rather than merely imported, so that every existing caller is untouched:
+ * `seed-demo-topup.script.ts` imports `randomInt` and `isoDateDaysAgo` from HERE and still does.
+ * Moving them without the re-export would have been a rename of this module's public surface
+ * dressed up as a refactor.
+ */
+import {
+  adjusterProgressDates,
+  isoDateDaysAgo,
+  isoDateDaysFromNow,
+  randomInt,
+} from './seed-draw';
+
+export { adjusterProgressDates, isoDateDaysAgo, isoDateDaysFromNow, randomInt };
 import { authenticator } from 'otplib';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -282,11 +299,6 @@ export function pickN<T>(arr: readonly T[], n: number): T[] {
   return out;
 }
 
-export function randomInt(min: number, max: number): number {
-  // Inclusive of `max`, which is what every call site here assumes — hence `max + 1`.
-  return cryptoRandomInt(min, max + 1);
-}
-
 /** A coin weighted `percentTrue` out of 100, drawn from the same CSPRNG as the rest. */
 export function chance(percentTrue: number): boolean {
   return cryptoRandomInt(0, 100) < percentTrue;
@@ -451,16 +463,6 @@ export function deliveryRecipient(
       // `portal` and `in_person` are both a PERSON taking the document.
       return who;
   }
-}
-
-export function isoDateDaysFromNow(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
-export function isoDateDaysAgo(days: number): string {
-  return isoDateDaysFromNow(-days);
 }
 
 export function bearer(token: string): { Authorization: string } {
@@ -3995,13 +3997,28 @@ export async function maybeClaimPolicy(
   inceptionDaysAgo: number,
   insuranceLine: string,
   tally: Tally,
-): Promise<{ id: string; estimatedLoss: number } | undefined> {
+): Promise<
+  { id: string; estimatedLoss: number; lossDaysAgo: number } | undefined
+> {
   const estimatedLoss = randomInt(500, 30_000);
+  /*
+   * 🔴 HOISTED, AND RETURNED, BECAUSE THE ADJUSTER'S DATES HAVE TO BE AFTER IT.
+   *
+   * It was computed inline in the request body and thrown away. `settleClaim` then posted
+   * `surveyCompletedAt: isoDateDaysAgo(randomInt(2, 10))` with no knowledge of it — so a loss
+   * recorded ONE day ago could carry a survey completed TEN days ago, i.e. **the adjuster
+   * surveyed the damage before it happened**. That is the date the owner's walk reports, and it
+   * is a draw rather than a constant: most runs look fine, which is why it survived.
+   *
+   * ⟶ The figure is the claim's now, so the posted date and everything derived from it cannot
+   *   disagree. See `settleClaim`.
+   */
+  const lossDaysAgo = randomInt(1, Math.max(1, inceptionDaysAgo - 1));
   const claim = await attempt(tally, 'claim', () =>
     postAs<{ id: string }>(app, actors.claims.token, '/claims', {
       policyId,
       // Strictly inside cover: after inception, and never in the future.
-      lossDate: isoDateDaysAgo(randomInt(1, Math.max(1, inceptionDaysAgo - 1))),
+      lossDate: isoDateDaysAgo(lossDaysAgo),
       causeOfLoss: causeOfLossFor(insuranceLine),
       lossLocation: pick(CITIES),
       estimatedLoss: money(estimatedLoss),
@@ -4017,7 +4034,7 @@ export async function maybeClaimPolicy(
       },
     }),
   );
-  return registered ? { id: claim.id, estimatedLoss } : undefined;
+  return registered ? { id: claim.id, estimatedLoss, lossDaysAgo } : undefined;
 }
 
 /**
@@ -4039,7 +4056,7 @@ export async function maybeClaimPolicy(
 export async function settleClaim(
   app: INestApplication<App>,
   actors: Actors,
-  claim: { id: string; estimatedLoss: number },
+  claim: { id: string; estimatedLoss: number; lossDaysAgo: number },
   tally: Tally,
 ): Promise<boolean> {
   /*
@@ -4112,10 +4129,7 @@ export async function settleClaim(
       app,
       actors.claims.token,
       `/claims/${claim.id}/assessment/adjuster-progress`,
-      {
-        surveyCompletedAt: isoDateDaysAgo(randomInt(2, 10)),
-        investigationCompletedAt: isoDateDaysAgo(randomInt(1, 2)),
-      },
+      adjusterProgressDates(claim.lossDaysAgo),
     ),
   );
   if (!surveyed) return false;

@@ -415,10 +415,31 @@ async function seedInsurerScores(
   });
   let computed = 0;
   for (const insurer of insurers) {
+    /*
+     * 🔴 NO PERIOD FIELDS AT ALL, AND THE PREVIOUS VERSION 422'd ON EVERY INSURER.
+     *
+     * It sent `periodLabel: '2026-H2'` and nothing else. `ComputeInsurerPerformanceDto`'s own
+     * docblock says what that does: *«Supply all three to recompute an explicit window … the
+     * controller 422s a PARTIAL override (some but not all three fields), since a custom range
+     * with no label to store it under (or a label with no range) is incoherent.»* ⟶ So one of
+     * three was a partial override, every call was refused, and **no insurer score was ever
+     * computed by this top-up** — which is the empty «شركة التأمين» performance screen the
+     * owner's walk reports.
+     *
+     * ⛔ AND THE FIX IS NOT TO ADD THE OTHER TWO. Omitting all three takes the documented default,
+     * «score the UTC calendar month that just ended», which is exactly what
+     * `InsurerPerformanceScheduler` itself does — so the label this writes is the same shape the
+     * real monthly job writes, and the screen shows ONE period format rather than two.
+     *
+     * ⚠️ A second reason, from her own walk: `2026-H2` is the shape she names as unreadable —
+     * *«فترة التدقيق ما بتطلع تاريخ بكون هيك شكلها 2026-H2 و مش مفهوم»*. `InsurerPerformanceScore`
+     * stores ONLY `periodLabel` (no start/end columns, measured), so that string IS what a reader
+     * sees. ⟶ Inventing a half-year label here would have shipped the defect she named into a
+     * second screen.
+     */
     const ok = await attempt(tally, 'insurerPerformanceScore', () =>
       postAs(app, actors.manager.token, '/insurer-performance/compute', {
         insurerId: insurer.id,
-        periodLabel: '2026-H2',
       }),
     );
     if (ok) computed += 1;
