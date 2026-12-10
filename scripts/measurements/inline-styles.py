@@ -243,7 +243,12 @@ SCREEN_BUDGET = 970
 #   AND IT FELL RATHER THAN HOLDING, by one, which nobody planned: moving the batch's styles out
 #   meant `VISUALLY_HIDDEN` got a home, and `Skeleton.tsx` had been carrying the ONLY copy of
 #   that block inline. Eleven new primitives, and the count went DOWN.
-UI_BUDGET = 125
+# 125 -> 124 on 2026-12-10 (§3 finding 3): `Tile` gained `onOpen` and its one style object
+# became a named `shell` const, because a button and a div must render IDENTICALLY — a user
+# agent's own font and centre alignment on the button would otherwise make the same tile look
+# different depending on whether a caller passed a destination, which is «كل وحدة تصميم»
+# arriving from inside a shared component.
+UI_BUDGET = 124
 
 UI_DIR = pathlib.Path("apps/web/components/ui")
 

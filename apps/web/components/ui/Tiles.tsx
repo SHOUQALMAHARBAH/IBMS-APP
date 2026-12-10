@@ -56,6 +56,8 @@ export function Tile({
   label,
   meta,
   tone = 'plain',
+  onOpen,
+  openLabel,
   style,
   ...dataAttributes
 }: {
@@ -72,24 +74,57 @@ export function Tile({
    * never carries the amber as a ground: `--accent` on a light surface is 1.99:1.
    */
   tone?: 'plain' | 'alarm';
+  /**
+   * Makes the whole tile the control that opens what the figure counts.
+   *
+   * ## 🔴 OWNER WALK FINDING 3 — THE TILES LOOKED PRESSABLE AND WERE NOT
+   *
+   * *«و زي ما احكيت الكاردز الي فيها ما بتفتح هي بس شكل وفيها رقم لما اضغط عليها ما بصير شي»* —
+   * the cards do not open, they are just a shape with a number in it, and pressing one does
+   * nothing. And on `/incidents`, where four of these are drawn in a row that reads as a path
+   * of stages: *«السلسلة الي فيه ما بقدر اضغط عليها بس هيك شكل موجودة»*.
+   *
+   * ⟶ Measured, this was a PRIMITIVE-level gap and not a per-screen one: `Tile` had no `onOpen`
+   * and no `href`, so **every figure tile on every screen was unpressable** — five screens, and
+   * `KpiTile` beside it has carried `onOpen`/`openLabel` all along. Fixing the screens one at a
+   * time would have been five answers to one question.
+   *
+   * ⛔ Optional, never always-on. Decision 182 ruling 6 applied to a figure: a tile with nothing
+   * behind it stays a `div`, because a control that focuses and does nothing is worse than plain
+   * text.
+   */
+  onOpen?: () => void;
+  /** The sentence that control is announced with. Required when `onOpen` is given. */
+  openLabel?: string;
   style?: CSSProperties;
 } & DataAttributes) {
   const alarm = tone === 'alarm';
-  return (
-    <div
-      {...dataAttributes}
-      style={{
-        background: alarm ? 'var(--warning-bg)' : 'var(--surface-card)',
-        border: `1px solid ${alarm ? 'var(--warning-border)' : 'var(--border-default)'}`,
-        borderRadius: 'var(--radius-xl)',
-        padding: 'var(--space-4)',
-        display: 'flex',
-        gap: 'var(--space-3)',
-        alignItems: 'flex-start',
-        minWidth: 0,
-        ...style,
-      }}
-    >
+  /*
+   * ⚠️ `inherit`, and it is load-bearing rather than tidy. A button element carries the user agent's
+   * own font and centre alignment, so the identical markup renders as a different tile depending
+   * on whether a caller passed `onOpen` — which is the «كل وحدة تصميم» defect arriving from
+   * inside a shared component. `text-align: start` rather than `left`, because half of this
+   * product reads right to left.
+   */
+  const shell: CSSProperties = {
+    background: alarm ? 'var(--warning-bg)' : 'var(--surface-card)',
+    border: `1px solid ${alarm ? 'var(--warning-border)' : 'var(--border-default)'}`,
+    borderRadius: 'var(--radius-xl)',
+    padding: 'var(--space-4)',
+    display: 'flex',
+    gap: 'var(--space-3)',
+    alignItems: 'flex-start',
+    minWidth: 0,
+    font: 'inherit',
+    color: 'inherit',
+    textAlign: 'start',
+    width: '100%',
+    cursor: onOpen ? 'pointer' : undefined,
+    ...style,
+  };
+
+  const body = (
+    <>
       <IconBadge name={icon} tone={alarm ? 'warning' : 'brand'} />
       <span style={{ minWidth: 0 }}>
         <span
@@ -125,6 +160,22 @@ export function Tile({
           </span>
         ) : null}
       </span>
+    </>
+  );
+
+  /*
+   * ⚠️ A TILE THAT OPENS SOMETHING IS A BUTTON, ONE THAT DOES NOT IS A `div` — the same rule
+   * `KpiTile` already states, and COPIED from it rather than re-reasoned. ⛔ Not a `div` with an
+   * `onClick`: that is unreachable by keyboard and invisible to a screen reader, so it would
+   * answer her complaint for a mouse and leave it standing for everybody else.
+   */
+  return onOpen ? (
+    <button type="button" onClick={onOpen} aria-label={openLabel} style={shell} {...dataAttributes}>
+      {body}
+    </button>
+  ) : (
+    <div style={shell} {...dataAttributes}>
+      {body}
     </div>
   );
 }

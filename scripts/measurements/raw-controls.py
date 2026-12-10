@@ -125,8 +125,16 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # manager can see and therefore the least-walked path on the screen.
 # 387 -> 386 on 2026-12-10 (owner decision 195, §5): `/dashboards/compliance`'s filter submit.
 # 386 -> 385 on 2026-12-10 (owner decision 195, §5): `/dashboards/policy`'s filter submit.
-SCREEN_BUDGET = 385
-UI_BUDGET = 12
+# 🔴 385 -> 383 on 2026-12-10 (§3 finding 1): `IdleLockOverlay`'s two raw submits, and the
+# reason they mattered more than their count. BOTH its fields are `required` and the form was a
+# bare `<form>` with bare `<input>`s — so an empty field was answered by the browser's own
+# «Please fill out this field», in English, **on the one screen a reader cannot navigate away
+# from**. `Form` is the mechanism decision 172 #3 asks for.
+SCREEN_BUDGET = 383
+# 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
+# this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
+# drew no control at all, which is the defect. See its row in `UI_SITES`.
+UI_BUDGET = 13
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button
 # appearing in a new primitive fails by name even if another primitive lost one the same day.
@@ -147,6 +155,14 @@ UI_SITES: dict[str, str] = {
     "apps/web/components/ui/SentenceWithLink.tsx": (
         "the one inline control inside a ratified sentence, which cannot carry a Button's "
         "padding without breaking the line"
+    ),
+    "apps/web/components/ui/Tiles.tsx": (
+        "🔴 OWNER WALK FINDING 3 FORCED THIS ONE INTO EXISTENCE. `Tile` had NO `onOpen` at "
+        "all -- «الكاردز الي فيها ما بتفتح هي بس شكل وفيها رقم لما اضغط عليها ما بصير شي» -- so "
+        "every figure tile on five screens was unpressable. It is the same case as `KpiTile` "
+        "directly below: the WHOLE tile is the control, a card-sized button `Button` cannot be, "
+        "and it is a button only when there IS a destination. ⛔ The alternative was five "
+        "screens each hand-rolling a wrapper, which is one question answered five ways."
     ),
     "apps/web/components/ui/KpiTile.tsx": (
         "owner decision 182 ruling 1 has every figure opening the list behind it, so the WHOLE "

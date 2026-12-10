@@ -6,6 +6,7 @@ import { SessionService } from '../services/session.service';
 import type { AccessTokenPayload } from '../services/token.service';
 import type { AuthenticatedUser } from '../auth.types';
 import { SessionRevokedException } from '../auth.exceptions';
+import { RESUME_LOCKED_SESSION_REQUEST_FLAG } from '../decorators/resume-locked-session.decorator';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -14,6 +15,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
       secretOrKey: jwtSecret(),
+      /*
+       * ⚠️ The request is needed for ONE question and `JwtAuthGuard` has already answered it:
+       * may this handler run on a session whose idle ceiling has passed? See
+       * `resume-locked-session.decorator.ts` for the defect that question exists to close.
+       * ⛔ Nothing else is read off the request here — a strategy that starts inspecting the
+       * request is a strategy that starts making routing decisions.
+       */
+      passReqToCallback: true,
     });
   }
 
@@ -21,7 +30,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   // JwtAuthGuard#handleRequest, which re-throws it — that's how a specific
   // CodedUnauthorizedException (idle timeout vs access-window vs revoked)
   // survives instead of collapsing into a generic 401.
-  async validate(payload: AccessTokenPayload): Promise<AuthenticatedUser> {
+  async validate(
+    request: Record<string, unknown>,
+    payload: AccessTokenPayload,
+  ): Promise<AuthenticatedUser> {
     // `validateAndTouch` establishes the Organization itself: it resolves the
     // session unscoped (the one lookup that cannot already know the org), then
     // adopts that session's Organization for the rest of the request. Wrapping
@@ -38,6 +50,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     const user = await this.sessionService.validateAndTouch(
       payload.sub,
       payload.sid,
+      {
+        resumeLockedSession:
+          request[RESUME_LOCKED_SESSION_REQUEST_FLAG] === true,
+      },
     );
 
     // Part II §4.10.2 — the token's own Organization claim must agree with the

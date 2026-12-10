@@ -90,6 +90,7 @@
     "check:literal-colours": "python scripts/measurements/literal-colours.py --check",
     "check:rendered-identifiers": "python scripts/measurements/rendered-identifiers.py --check",
     "check:typed-identifiers": "python scripts/measurements/typed-identifier-inputs.py --check",
+    "check:section-3-defects": "python scripts/measurements/section-3-defects.py --check",
     "check:section-5-worklist": "python scripts/measurements/section-5-worklist.py --check",
     "measure:template-adoption": "python scripts/measurements/template-adoption.py",
     "check:form-first-viewport": "python scripts/measurements/form-first-viewport.py --self-test && python scripts/measurements/form-first-viewport.py --check",

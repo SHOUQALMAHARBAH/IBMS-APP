@@ -268,10 +268,24 @@ export default function ClaimsDashboardPage() {
           {/* THE REMAINING HEADLINE FIGURES. Open and closed moved into the ring above, which is
               where a proportion belongs; what is left is a money figure, which is not one. */}
           <Tiles>
+              {/*
+                🔴 OWNER WALK FINDING 3 — *«الكاردز الي فيها ما بتفتح هي بس شكل وفيها رقم لما اضغط
+                عليها ما بصير شي»*. Measured, `Tile` had no `onOpen` at all, so this was a primitive gap
+                and not a per-screen one — five screens drew unpressable figures.
+
+                ⚠️ IT OPENS THE PLAIN LIST, AND THE NARROWER THING IS REPORTED RATHER THAN FAKED:
+                neither `/policies` nor `/claims` reads a query parameter today (measured — no
+                `useSearchParams` in either), so a tile claiming to open «the expiring ones» would
+                land on an unfiltered list and quietly mean something it does not. Preselecting a
+                stage needs the LIST side to accept one, which is §5's work on those routes.
+              */}
             <Tile
               icon="coins"
               value={formatMoney(summary.outstandingClaimsValueJod, language)}
               label={t('dclmOutstandingValue')}
+              onOpen={() => router.push('/claims')}
+              openLabel={t('dclmOutstandingValue')}
+              data-dclm-tile="outstanding"
             />
           </Tiles>
 

@@ -45,6 +45,7 @@ import {
 } from './dto/mfa.dto';
 import { ForgotPasswordDto, ResetPasswordDto } from './dto/password-reset.dto';
 import { StepUpDto } from './dto/step-up.dto';
+import { ResumeLockedSession } from './decorators/resume-locked-session.decorator';
 import { SecurityConfigUpdateDto } from './dto/security-config-update.dto';
 import { UpdateLanguagePreferenceDto } from './dto/update-language-preference.dto';
 import type { AuthenticatedUser } from './auth.types';
@@ -279,6 +280,16 @@ export class AuthController {
     return this.auth.disableTotp(user.id, dto);
   }
 
+  /*
+   * 🔴 THE ONE HANDLER REACHABLE ON A LOCKED SESSION. Owner walk finding 1 — the step-up
+   * request was itself what revoked the session, so the idle lock could never be unlocked and
+   * «ما بخليني ادخل الا اعمل تسجيل خروج» was the only way out. The argument, the bound and
+   * the reason this is not a wider ceiling are in `resume-locked-session.decorator.ts`.
+   *
+   * ⛔ It stays GUARDED: the marker widens WHICH sessions reach this handler, never whether a
+   * caller must present a session at all.
+   */
+  @ResumeLockedSession()
   @Post('step-up')
   @HttpCode(200)
   stepUp(@CurrentUser() user: AuthenticatedUser, @Body() dto: StepUpDto) {

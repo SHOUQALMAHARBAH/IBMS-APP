@@ -92,7 +92,9 @@ ROOTS = ("apps/web/app", "apps/web/components")
 #   one pass had faded the one sentence that made their own absent values legible.**
 # 91 -> 90 on 2026-12-10 (owner decision 195, §5): `/dashboards/policy`'s faded intro `<p>`,
 #   which sat beside a bare `<h1>` instead of `PageHeader`. Two dashboards had this exact head.
-BUDGET = 90
+# 90 -> 89 on 2026-12-10 (§3 finding 1): `IdleLockOverlay`'s prompt `<p style={{ opacity: 0.8 }}>`
+#   — the sentence explaining WHY the screen is locked, faded on a modal. `--ink-secondary`.
+BUDGET = 89
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

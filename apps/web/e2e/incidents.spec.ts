@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { expectNone } from "./support/anchored";
 
 const ME_BASE = {
   id: "user-1",
@@ -107,6 +108,70 @@ test("lists incidents with the classification state and the log form", async ({
   await expect(
     page.getByRole("button", { name: "Co-sign (Senior Management)" }),
   ).not.toBeVisible();
+});
+
+test("🔴 the figure tiles are pressable and each one filters the table — walk finding 3", async ({
+  page,
+}) => {
+  /*
+   * HER WORDS, ON THIS SCREEN: *«شاشة إدارة الحوادث السلسلة الي فيه ما بقدر اضغط عليها بس هيك
+   * شكل موجودة … و يكون كل جزء بالسلسلة ينضغط و يتفاعل لما احط عليه اكشن و يفتحلي صفحة بهذا
+   * القسم»* — the row of four counts reads as a path of stages and nothing happened when she
+   * pressed one.
+   *
+   * ⟶ Measured, `Tile` had no `onOpen` at all, so this was a PRIMITIVE gap and five screens drew
+   * unpressable figures. The two assertions that matter are that they are CONTROLS and that
+   * pressing one changes what the table shows — a tile that focuses and does nothing would pass
+   * the first alone.
+   */
+  await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
+  await mockIncidents(page, {
+    incidents: [
+      INCIDENTS[0],
+      {
+        ...INCIDENTS[0],
+        id: "incident-2",
+        title: "Mislaid claim file in the branch",
+        status: "REPORTED",
+        classification: null,
+        isContainmentOverdue: false,
+      },
+    ],
+  });
+
+  await page.goto("/incidents");
+
+  const material = page.getByRole("cell", {
+    name: "Ransomware on a claims workstation",
+  });
+  const reported = page.getByRole("cell", {
+    name: "Mislaid claim file in the branch",
+  });
+  await expect(material).toBeVisible();
+  await expect(reported).toBeVisible();
+
+  // All four are BUTTONS, not divs with a click. A clickable div would be unreachable by
+  // keyboard and invisible to a screen reader — answering her complaint for a mouse alone.
+  const tiles = page.locator("[data-inc-tile]");
+  await expect(tiles).toHaveCount(4);
+  for (const kind of ["reported", "overdue", "material", "closed"]) {
+    await expect(
+      page.locator(`button[data-inc-tile="${kind}"]`),
+      `the ${kind} tile must be a control`,
+    ).toHaveCount(1);
+  }
+
+  // Pressing «material» shows what it counts and hides what it does not. `expectNone` is
+  // anchored on the row that MUST still be there: a bare count of zero cannot tell «filtered
+  // correctly» from «the table stopped rendering».
+  await page.locator('[data-inc-tile="material"]').click();
+  await expect(material).toBeVisible();
+  await expectNone(reported, material);
+
+  // And pressing it again clears the filter, so a reader is never stuck inside a subset with no
+  // way back to the whole list.
+  await page.locator('[data-inc-tile="material"]').click();
+  await expect(reported).toBeVisible();
 });
 
 test("only Executive Management sees the Co-sign control", async ({ page }) => {
@@ -411,7 +476,13 @@ test("containment is PLURAL — the control is still there on a contained incide
   // gated on REPORTED alone would make every action after the first unreachable.
   await expect(describe).toBeVisible();
 
-  const button = page.getByRole("button", { name: "Contain" });
+  /*
+   * ⚠️ `exact` IS LOAD-BEARING, AND §3 FINDING 3 IS WHAT MADE IT SO. Playwright's name match
+   * is case-INSENSITIVE and a SUBSTRING, so once the overdue figure tile became a control its
+   * `aria-label` «containment deadline passed» matched «Contain» too and this resolved to TWO
+   * elements. ⛔ The shipped label was not renamed to suit the locator — the recorded rule.
+   */
+  const button = page.getByRole("button", { name: "Contain", exact: true });
   // The server refuses a blank description, so the screen does not offer to send one.
   await expect(button).toBeDisabled();
   // Nine characters, not zero — a test that only types nothing cannot tell a

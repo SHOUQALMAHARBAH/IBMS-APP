@@ -236,12 +236,25 @@ export default function PolicyDashboardPage() {
          */
         kpiLayout="peers"
         kpis={
+          /*
+           * 🔴 OWNER WALK FINDING 3 — *«الكاردز الي فيها ما بتفتح هي بس شكل وفيها رقم لما اضغط عليها
+           * ما بصير شي»*. `Tile` had no `onOpen` at all, so every figure on five screens was
+           * unpressable — a primitive gap, not a per-screen one.
+           *
+           * ⚠️ ALL THREE OPEN THE PLAIN LIST, and the narrower thing is REPORTED rather than
+           * faked: `/policies` reads no query parameter today (measured — no `useSearchParams`),
+           * so a tile claiming to open «the expiring ones» would land on an unfiltered list and
+           * mean something it does not. Preselecting a stage is §5's work on that route.
+           */
           summary ? (
             <>
               <Tile
                 icon="file"
                 value={formatNumber(summary.activePoliciesCount, language)}
                 label={t('dpolActivePolicies')}
+                onOpen={() => router.push('/policies')}
+                openLabel={t('dpolActivePolicies')}
+                data-dpol-tile="active"
                 meta={
                   <FigurePeriod
                     scope={summary.metricScope.activePoliciesCount}
@@ -256,6 +269,9 @@ export default function PolicyDashboardPage() {
                 tone="alarm"
                 value={formatNumber(summary.expiringPoliciesCount, language)}
                 label={t('dpolExpiringPolicies')}
+                onOpen={() => router.push('/policies')}
+                openLabel={t('dpolExpiringPolicies')}
+                data-dpol-tile="expiring"
                 meta={
                   <FigurePeriod
                     scope={summary.metricScope.expiringPoliciesCount}
@@ -269,6 +285,9 @@ export default function PolicyDashboardPage() {
                 icon="plus"
                 value={formatNumber(summary.newPoliciesIssuedCount, language)}
                 label={t('dpolNewIssued')}
+                onOpen={() => router.push('/policies')}
+                openLabel={t('dpolNewIssued')}
+                data-dpol-tile="new-issued"
                 meta={
                   <FigurePeriod
                     scope={summary.metricScope.newPoliciesIssuedCount}

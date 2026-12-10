@@ -205,6 +205,15 @@ export default function IncidentsPage() {
   // build the sentence from strings ALREADY on the screen, so the outcome names a
   // real state and not one word of it is newly written.
   const [outcomes, setOutcomes] = useState<Record<string, string>>({});
+  /*
+   * ⚠️ DECLARED WITH THE OTHER STATE, ABOVE THE EARLY RETURN. My first attempt put it beside
+   * the filter it drives, 40 lines below `if (isLoading || !user) return null` — and
+   * `react-hooks/rules-of-hooks` refused it by name: a hook after a conditional return is called
+   * in a different order on the first render than on the rest.
+   */
+  const [tileFilter, setTileFilter] = useState<
+    'reported' | 'overdue' | 'material' | 'closed' | null
+  >(null);
   // Which row is in flight. `busy` is screen-level here (twelve `disabled={busy}`
   // sites) and a screen-level pending line would claim every row is working.
   const [actingId, setActingId] = useState<string | null>(null);
@@ -322,6 +331,34 @@ export default function IncidentsPage() {
         };
 
   /*
+   * 🔴 OWNER WALK FINDING 3 — PRESSING A TILE SHOWS WHAT IT COUNTS.
+   *
+   * *«شاشة إدارة الحوادث السلسلة الي فيه ما بقدر اضغط عليها بس هيك شكل موجودة … و يكون كل جزء
+   * بالسلسلة ينضغط و يتفاعل لما احط عليه اكشن و يفتحلي صفحة بهذا القسم»* — the four tiles above
+   * read as a path of stages and nothing happened when she pressed one.
+   *
+   * ⟶ The press FILTERS THE TABLE ALREADY ON SCREEN. ⛔ Not a navigation to a fifth screen: these
+   * four counts are four readings of the same list, the list is right below them, and a new
+   * route would be a new nav destination and a new gating decision for a filter.
+   *
+   * ⚠️ AND THE FILTER IS CLIENT-SIDE BECAUSE THE COUNTS ARE. `tiles` is computed from the rows
+   * already fetched, so a tile and the table it filters read the SAME array — a server filter
+   * would make the figure and the rows two queries that can disagree, which is the defect
+   * `Pipeline` keeps the stage counts on the server to avoid.
+   */
+  const visibleIncidents = (incidents ?? []).filter((i) => {
+    if (tileFilter === null) return true;
+    if (tileFilter === 'reported') return i.status === 'REPORTED';
+    if (tileFilter === 'overdue') return i.isContainmentOverdue;
+    if (tileFilter === 'material') return i.classification === 'MATERIAL';
+    return i.status === 'CLOSED';
+  });
+
+  /** Pressing the tile that is already open clears it, so the reader is never stuck in a subset. */
+  const toggleTile = (next: typeof tileFilter) => () =>
+    setTileFilter((current) => (current === next ? null : next));
+
+  /*
    * THE SEVERITY BAR — a state read by its SHAPE before its colour, which is the reference
    * screen's own treatment and WCAG 1.4.1 besides: colour never carries the meaning alone, and the
    * word is right beside it in every case.
@@ -344,26 +381,44 @@ export default function IncidentsPage() {
 
       {tiles && incidents && incidents.length > 0 ? (
         <Tiles>
+          {/*
+            ⚠️ `openLabel` IS THE TILE'S OWN LABEL, not a sentence composed around it. The tile's
+            whole text is already «{count} {state}», so a screen reader hearing the label hears
+            what pressing it will show — and composing «open the N reported incidents» would be
+            engineer Arabic written where a ratified word already says it.
+          */}
           <Tile
             icon="clock"
             value={formatNumber(tiles.reported, language)}
             label={t('incStatusReported')}
+            onOpen={toggleTile('reported')}
+            openLabel={t('incStatusReported')}
+            data-inc-tile="reported"
           />
           <Tile
             icon="alert"
             tone={tiles.overdue > 0 ? 'alarm' : 'plain'}
             value={formatNumber(tiles.overdue, language)}
             label={t('statusContainmentOverdueTile')}
+            onOpen={toggleTile('overdue')}
+            openLabel={t('statusContainmentOverdueTile')}
+            data-inc-tile="overdue"
           />
           <Tile
             icon="check"
             value={formatNumber(tiles.material, language)}
             label={t('incClassMaterial')}
+            onOpen={toggleTile('material')}
+            openLabel={t('incClassMaterial')}
+            data-inc-tile="material"
           />
           <Tile
             icon="calendar"
             value={formatNumber(tiles.closed, language)}
             label={t('incStatusClosed')}
+            onOpen={toggleTile('closed')}
+            openLabel={t('incStatusClosed')}
+            data-inc-tile="closed"
           />
         </Tiles>
       ) : null}
@@ -452,7 +507,7 @@ export default function IncidentsPage() {
               </Tr>
             </thead>
             <tbody>
-              {incidents.map((inc) => (
+              {visibleIncidents.map((inc) => (
                 <Fragment key={inc.id}>
                   <Tr>
                     <Td>
