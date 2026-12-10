@@ -15,6 +15,9 @@ export { Badge, type BadgeTone } from './Badge';
 export { Card, PageHeader } from './Card';
 export { EmptyState, ErrorState } from './EmptyState';
 export { DateEcho, Field, Hint, Select, TextArea, TextInput } from './Field';
+/* Decision 172 #3 — the browser's «Please fill out this field» replaced by her own sentence. */
+export { Form, type FormProps } from './Form';
+export { useClearFieldError, useFieldError } from './form-errors';
 export { FigurePeriod } from './FigurePeriod';
 export { ReportProvenance } from './ReportProvenance';
 export { SelectedValueDescription } from './SelectedValueDescription';

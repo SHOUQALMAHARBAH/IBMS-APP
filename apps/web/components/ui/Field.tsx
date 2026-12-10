@@ -6,6 +6,7 @@ import type { CSSProperties, InputHTMLAttributes, ReactNode, SelectHTMLAttribute
 import { formatDate } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { fieldErrorStyle } from './field.styles';
+import { useFieldError } from './form-errors';
 
 /*
  * Form field primitives.
@@ -150,6 +151,7 @@ export function Field({
   label,
   hint,
   error,
+  name,
   required,
   children,
   style,
@@ -158,14 +160,29 @@ export function Field({
   /** Guidance shown before the user makes a mistake — cheaper than an error. */
   hint?: ReactNode;
   error?: ReactNode;
+  /**
+   * The control's `name`, which makes this field self-wiring inside a `Form`.
+   *
+   * Given it, the field renders the browser-side sentence `Form` collected for that control —
+   * decision 172 #3's «{الخانة} مطلوبة.» and its siblings — with no error state threaded through
+   * the screen. ⚠️ It must match the `name` on the control this field wraps, because that is what
+   * `nativeFieldErrors` keys on; a mismatch shows no sentence rather than the wrong one.
+   *
+   * ⛔ An explicit `error` prop still WINS. A server refusal is more specific than anything the
+   * browser could know (a duplicate licence number, a date the api refuses), so a screen that has
+   * one must not have it replaced by a generic required-field line.
+   */
+  name?: string;
   required?: boolean;
   /** Receives `id`, `aria-invalid` and `aria-describedby`. */
   children: (props: { id: string; 'aria-invalid': boolean; 'aria-describedby': string | undefined }) => ReactNode;
   style?: CSSProperties;
 }) {
   const id = useId();
+  const fromForm = useFieldError(name);
+  const shown = error ?? fromForm;
   const hintId = hint ? `${id}-hint` : undefined;
-  const errorId = error ? `${id}-error` : undefined;
+  const errorId = shown ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
 
   return (
@@ -185,13 +202,21 @@ export function Field({
           </span>
         ) : null}
       </label>
-      {children({ id, 'aria-invalid': Boolean(error), 'aria-describedby': describedBy })}
+      {children({ id, 'aria-invalid': Boolean(shown), 'aria-describedby': describedBy })}
       {hint && hintId ? <Hint id={hintId}>{hint}</Hint> : null}
-      {error ? (
-        <p id={errorId} style={fieldErrorStyle}>
-          {error}
-        </p>
-      ) : null}
+      {/*
+       * ⚠️ `FieldError`, NOT A LOCAL `<p>` — AND THE DIFFERENCE IS `role="alert"`.
+       *
+       * This rendered its own paragraph with the same style and no role, while `FieldError` three
+       * functions up — extracted from this very component so raw forms could match it — carries
+       * the role and says in its own header why: *«a refusal is the reason the reader's action did
+       * not happen, and waiting for a pause to mention it is how somebody presses the button a
+       * second time»*. ⟶ So the hand-rolled forms announced their errors and the ones using the
+       * primitive did not, which is the opposite of the intended direction.
+       *
+       * Found while wiring decision 172 #3's browser half; fixed here under decision 195 ruling 6.
+       */}
+      {shown && errorId ? <FieldError id={errorId}>{shown}</FieldError> : null}
     </div>
   );
 }

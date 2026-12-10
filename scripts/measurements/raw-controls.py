@@ -92,7 +92,12 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 #   padding, height and radius. ⚠️ AND THE GATE IS WHY IT IS A PRIMITIVE AT ALL: the strip was
 #   hand-rolled in `RecordPage` and again in `SettingsPage`, which took SCREEN 406 -> 408 and
 #   failed by name. One component, one site, and the duplication went with it.
-SCREEN_BUDGET = 406
+# ⟶ SCREEN 406 -> 403 on 2026-12-10 (owner decision 195, §3 item 4 + §5): `/information-assets`
+#   moved onto `ListPage`. Its three raw buttons — the create form's submit and the inline
+#   rename/save pair — are `Button` now, and the inline rename itself became the row's own side
+#   panel, which is where decision 195 ruling 2 puts a row's detail. ⚠️ The fall is a CONVERSION
+#   rather than a sweep: one screen adopting the template took three sites with it.
+SCREEN_BUDGET = 403
 UI_BUDGET = 12
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button

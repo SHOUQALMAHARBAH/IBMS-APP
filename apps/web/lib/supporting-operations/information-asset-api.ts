@@ -26,7 +26,23 @@ export type DataClassification = (typeof DATA_CLASSIFICATIONS)[number];
 export interface InformationAsset {
   id: string;
   name: string;
-  assetType: string;
+  /**
+   * ⚠️ `AssetType`, NOT `string` — AND ITS SIBLING TWO LINES DOWN IS THE ARGUMENT.
+   *
+   * `classification` is declared as the `DataClassification` enum on exactly the same guarantee:
+   * `CreateInformationAssetDto` pins this field with `@IsIn(ASSET_TYPES)`, so the column can only
+   * ever hold one of the six. Declaring one of the pair loosely and the other tightly is two
+   * descriptions of one fact, and the loose one is what let the screen render `customer_data` raw
+   * at an Arabic reader while the form's own `<select>` translated the identical values.
+   *
+   * ⟶ Tightening it makes `ENUM_LABEL.InformationAssetType` a TOTAL lookup, so a seventh asset
+   *   type is a COMPILE ERROR until somebody gives it a word — which is the failure this product
+   *   wants (message 66 §36's own lesson) rather than a raw token on screen.
+   *
+   * ⚠️ `apiGet<T>` is a CAST and not a check, so this is a claim about the api rather than a
+   * runtime guarantee — the same standing as `classification`'s, and the DTO is what backs both.
+   */
+  assetType: AssetType;
   ownerUserId: string;
   /* Item 1 — the accountable colleague's NAME, resolved by the api through decision 48's resolver.
    * NULL means that account has since been deleted — `ownerUserId` carries no foreign key on this

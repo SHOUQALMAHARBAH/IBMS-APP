@@ -654,6 +654,7 @@ export function EntitySearch({
   onChange,
   label,
   required = false,
+  name,
 }: {
   kind: EntityKind;
   /** The selected entity's id, or '' for none. */
@@ -662,6 +663,16 @@ export function EntitySearch({
   /** The label on the field, which is the caller's words — "Customer", "Actor", "Data subject". */
   label: string;
   required?: boolean;
+  /**
+   * The control's form field `name`, which is what makes this picker's refusal reach the reader.
+   *
+   * ⚠️ WITHOUT IT THE FIELD IS INVISIBLE TO `nativeFieldErrors`, which keys on `name` — so a
+   * picker that the browser refuses would be skipped and the reader would see a summary line
+   * above the form with no sentence under the one box that is wrong. Pass the DTO property the
+   * server would name (`ownerUserId`, `customerId`), so the browser half and the 422 half agree
+   * on the key.
+   */
+  name?: string;
 }) {
   const { t, language } = useLanguage();
   const source = ENTITY_SOURCES[kind];
@@ -941,8 +952,11 @@ export function EntitySearch({
             describedBy.length ? describedBy.join(' ') : undefined
           }
           // `required` on the INPUT, not on a hidden mirror of the id: the browser then points its
-          // own validation message at the control a person is looking at.
+          // own validation message at the control a person is looking at. ⚠️ A `type="hidden"`
+          // mirror is barred from constraint validation entirely, so that alternative does not
+          // merely read worse — it does not work.
           required={required && value === ''}
+          name={name}
           value={shown}
           onChange={(e) => {
             // Typing after choosing starts a new search rather than editing the chosen name into

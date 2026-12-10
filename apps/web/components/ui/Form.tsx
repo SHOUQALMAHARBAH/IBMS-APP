@@ -1,0 +1,168 @@
+'use client';
+
+import { useCallback, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+
+import { useLanguage } from '../../lib/i18n/language-context';
+import {
+  fieldSummaryLine,
+  focusFirstInvalidField,
+  nativeFieldErrors,
+  type FieldLabels,
+} from '../../lib/i18n/field-error';
+import { Note } from './Panels';
+import { FormErrors, type FormErrorState } from './form-errors';
+import type { DataAttributes } from './data-attributes';
+
+/*
+ * THE FORM, AND IT EXISTS TO KILL ONE ENGLISH SENTENCE — «Please fill out this field».
+ *
+ * Owner decision 172 #3 ratified the replacement and names the bubble in its own row:
+ * *«خانة إجبارية فاضية (ومكان «Please fill out this field»)»* → **«{الخانة} مطلوبة.»** Her walk of
+ * 10 December reports it still showing: *«و لسا بتطلع رسالة please fill out this field. لما ما
+ * اعبي اي خانة»*.
+ *
+ * ## 🔴 WHY THE RATIFIED SENTENCE NEVER REACHED A READER, MEASURED
+ *
+ * `lib/i18n/field-error.ts` has translated field refusals since message 62 — but only ones that
+ * came back from the SERVER as a 422. The browser's own constraint validation fires BEFORE the
+ * request: a form with a `required` control and no `noValidate` never reaches its `onSubmit`
+ * handler at all. Measured across the tree: **111 form elements, 0 with `noValidate`, 312
+ * `required` sites, and 0 `.tsx` files reading `errRequired`.** ⟶ The sentence shipped and the
+ * browser's English is what every reader actually got.
+ *
+ * ## WHAT IT DOES, IN HER OWN RULING'S ORDER
+ *
+ * Decision 172 question أ.1, answer أ (her recommendation): *«تحت الخانة الغلط نفسها، ولو في أكثر
+ * من خانة غلط، سطر فوق النموذج «في خانات تحتاج تصحيح»»*.
+ *
+ *   1. `noValidate`, so the browser raises nothing.
+ *   2. On submit it asks the browser whether the form is valid anyway — ⚠️ `checkValidity()` still
+ *      WORKS under `noValidate`; that attribute suppresses the UI and the automatic blocking, not
+ *      the validity state. So the rules stay declared in the markup where they belong, and only
+ *      the words change hands.
+ *   3. Each failing control gets her sentence under it, keyed on the control's `name`.
+ *   4. TWO OR MORE failing, and a line goes above the form — `fieldSummaryLine`'s own threshold,
+ *      which is already decision 176's.
+ *   5. Focus moves to the first invalid control, through `focusFirstInvalidField`, which keys on
+ *      `aria-invalid` and centres the control so its label and its sentence stay together.
+ *
+ * ⚠️ AND THE SUMMARY SENTENCE IS NOT «في خانات تحتاج تصحيح». That phrase is from her QUESTION;
+ * what she ratified is «بعض الخانات تحتاج تصحيحاً.», which `errSomeFieldsNeedCorrecting` already
+ * carries and `decision-176.strings.test.ts` pins. A guess at the question's wording would have
+ * shipped a sentence she did not write — that file's own comment records it.
+ *
+ * ## ⛔ WHAT IT DOES NOT DO
+ *
+ * It writes no Arabic — every sentence comes from `field-error.ts`, which renders decision 172's
+ * ratified rows. And it does not validate anything itself: the rules are `required`, `minlength`,
+ * `type="email"` and the rest, declared on the controls, so there is no second set of rules to
+ * drift from the markup. ⛔ It is NOT a replacement for the server's validation either — the
+ * server refuses independently, and this only stops a reader being told off in English before the
+ * request is even sent.
+ */
+
+export interface FormProps extends DataAttributes {
+  /**
+   * Field name → the reader's own label for it, for «{الخانة} مطلوبة.».
+   *
+   * ⚠️ REQUIRED, and a field missing from it gets the generic refusal rather than its column name
+   * — `field-error.ts`'s `render` refuses to humanise `requestedPremium` into "Requested Premium",
+   * because that is still our column in English on an Arabic screen.
+   */
+  labels: FieldLabels;
+  /** Called only when the browser considers every control valid. */
+  onValidSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  /**
+   * The SERVER half, where the screen already has it — pass `useFieldErrors().fieldError`.
+   *
+   * ⛔ This does NOT make `Form` a replacement for `useFieldErrors`: that hook owns the 422, its
+   * summary banner and its focus move, and it is used by twelve screens already. What `Form` adds
+   * is the half that fires BEFORE the request, and composing them means a `Field` carrying a
+   * `name` renders whichever sentence applies without the screen choosing. ⚠️ A server sentence
+   * WINS over a browser one — see `useFieldError`.
+   */
+  serverError?: (field: string) => string | undefined;
+  children: ReactNode;
+}
+
+export function Form({
+  labels,
+  onValidSubmit,
+  serverError,
+  children,
+  ...dataAttributes
+}: FormProps) {
+  const { t } = useLanguage();
+  const ref = useRef<HTMLFormElement>(null);
+  const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
+
+  const clear = useCallback((name: string) => {
+    setErrors((prev) => {
+      if (!(name in prev)) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
+  }, []);
+
+  const value = useMemo<FormErrorState>(
+    () => ({ errors, serverError, clear }),
+    [errors, serverError, clear],
+  );
+
+  const submit = (event: FormEvent<HTMLFormElement>): void => {
+    const form = ref.current;
+    /*
+     * `checkValidity()` under `noValidate` reports validity WITHOUT raising the browser's bubble —
+     * which is the whole mechanism. If the form has no controls with constraints it is trivially
+     * valid and this costs nothing.
+     */
+    if (form && !form.checkValidity()) {
+      event.preventDefault();
+      const next = nativeFieldErrors(form, t, labels);
+      setErrors(next);
+      /*
+       * ⚠️ THE FOCUS MOVE IS DEFERRED BY A FRAME, and it has to be: `focusFirstInvalidField` keys
+       * on `aria-invalid="true"`, which React only writes once this state change has rendered.
+       * Calling it synchronously would search the PREVIOUS DOM and find nothing — a silent
+       * no-op that reads as "focus management does not work".
+       */
+      requestAnimationFrame(() => {
+        focusFirstInvalidField(form);
+      });
+      return;
+    }
+    setErrors({});
+    onValidSubmit(event);
+  };
+
+  const summary = fieldSummaryLine(errors, t);
+
+  return (
+    <FormErrors.Provider value={value}>
+      <form ref={ref} noValidate onSubmit={submit} {...dataAttributes}>
+        {/*
+          Her ruling's «سطر فوق النموذج» — above the form, and only from the second failing field.
+          One wrong box already says so under itself; a summary over one error is the same fact
+          twice, which is decision 153 ruling 1.
+        */}
+        {/*
+          ⚠️ `warning`, NOT a danger tone — and `Note` has no danger tone to reach for anyway.
+          «بعض الخانات تحتاج تصحيحاً.» is a correction PROMPT, not a failure: nothing has gone
+          wrong on the office's side and nothing was refused by anybody. ⛔ So no fourth `Note`
+          tone was added to paint it red; the sentence is the signal.
+
+          `role="alert"` because it appears in response to the reader pressing submit, and a
+          sentence that arrives silently above a form they are looking away from is one they will
+          not find — which is the whole complaint this change answers.
+        */}
+        {summary ? (
+          <Note tone="warning" role="alert" data-form-summary="">
+            {summary}
+          </Note>
+        ) : null}
+        {children}
+      </form>
+    </FormErrors.Provider>
+  );
+}

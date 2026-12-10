@@ -83,10 +83,16 @@ DEFAULT_EXPORT = re.compile(r'^export default function\s+\w+', re.M)
 
 """THE INHERITED POPULATION, AND IT MAY ONLY FALL.
 
-🔴 THE SEVEN ARE NOT A SAMPLE — THE GATE FOUND THE SAME SCREENS THE OWNER DID. Measured on the
-branch that introduced it, and every single one is a screen her walk names, in most cases as the
-worst thing she saw. That agreement is the gate's own validation: it was written from her closing
-summary and it independently reproduced her list, so what it measures is what she was looking at.
+🔴 IT STARTED AT SEVEN, AND THOSE SEVEN WERE NOT A SAMPLE — THE GATE FOUND THE SAME SCREENS THE
+OWNER DID. Measured on the branch that introduced it, every one was a screen her walk names, in
+most cases as the worst thing she saw. That agreement is the gate's own validation: it was written
+from her closing summary and it independently reproduced her list, so what it measures is what she
+was actually looking at.
+
+⟶ **It is SIX now.** `/information-assets` left the list by being fixed — the list first, the
+  create form in a `SidePanel` behind a named button, and its «حدث خطأ ما» replaced by decision
+  172's own field sentences. The figure falls here in the same commit, which `--check` enforces
+  from the other direction by refusing a stale entry.
 
 ⛔ A SCREEN LEAVES THIS LIST BY BEING FIXED — the form moved into a `SidePanel` behind a named
 button — NEVER by being re-declared. And ⛔ nothing may be ADDED to it: a violation on a screen not
@@ -103,8 +109,6 @@ KNOWN: dict[str, str] = {
     '/employees': 'the list comes first; the invite form moves into a panel',
     # Same screen family — the training form sits above its own table.
     '/employees/[id]': 'the record goes on RecordPage; each tab owns its named create button',
-    # «لشو شو فايدتها لاني مش عارفة استعملها … و لما حاولت اسجل اصل طلعلي «حدث خطأ ما»»
-    '/information-assets': 'needs a purpose line, the list first, and its refusal coded (§3 item 4)',
     # «بدها تصميم ثاني كامل مع بيانات فيها حتى اشوف شكلها»
     '/knowledge-base': 'the articles come first; the create form moves into a panel',
     # «تصميمها بيخزي بتعمل اكسباند لتحت ولازم انزل بالشاشة عشان اشوف ايش في تحت»

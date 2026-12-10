@@ -521,3 +521,128 @@ export function focusFirstInvalidField(scope?: ParentNode | null): boolean {
   }
   return true;
 }
+
+/* =======================================================================================
+ * THE BROWSER'S HALF — owner decision 172 #3, and the defect it names BY NAME.
+ *
+ * Her row 3 reads: *«خانة إجبارية فاضية (ومكان «Please fill out this field»)»* → **«{الخانة}
+ * مطلوبة.»** — the sentence exists to REPLACE the browser's English bubble. And her walk of
+ * 10 December reports the bubble still showing: *«و لسا بتطلع رسالة please fill out this field.
+ * لما ما اعبي اي خانة»*.
+ *
+ * ## 🔴 WHY IT WAS STILL THERE, MEASURED
+ *
+ * Everything above this line translates a SERVER refusal — a 422 that has already crossed the
+ * wire. The browser's constraint validation fires BEFORE any request is made: a form with a
+ * `required` control and no `noValidate` never reaches `onSubmit` at all, so none of this code
+ * runs. Measured across the tree: **111 form elements, 0 carrying `noValidate`, 312 `required`
+ * sites, and 0 `.tsx` files consuming `errRequired`.** ⟶ So the ratified sentence shipped in the
+ * dictionary and the browser's English was what every reader actually saw.
+ *
+ * ## ⛔ IT REUSES `BY_RULE` AND `render`, AND THAT IS THE WHOLE DESIGN
+ *
+ * A native `ValidityState` is translated into the class-validator rule NAME for the same failure,
+ * and then rendered by the function the server path already uses. So the client and the server say
+ * **the identical sentence for the identical failure** — where a second table would have been a
+ * second set of words to keep in step, and the two would disagree the first time one moved. It is
+ * the same argument `fieldSummaryLine` makes one function up for taking the rendered map rather
+ * than re-deriving it.
+ * ======================================================================================= */
+
+/**
+ * A native validity failure as the rule name the server would have sent for it.
+ *
+ * ⚠️ `valueMissing` IS FIRST AND THE ORDER MATTERS. A `required` control that is empty also fails
+ * `tooShort` when it carries a `minlength`, and «الاسم ٣ أحرف على الأقل.» under an empty box
+ * answers a question the reader has not reached yet — they have not typed anything. The server
+ * path has the same rule for the same reason (the first failure per field wins, in decorator
+ * order, and `@IsNotEmpty` is declared before `@MinLength`).
+ *
+ * Returns `null` for a control that is valid, so a caller can ask one question per element.
+ */
+function ruleForValidity(el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement):
+  | { rule: string; params?: readonly (string | number)[] }
+  | null {
+  const v = el.validity;
+  if (v.valid) return null;
+
+  if (v.valueMissing) return { rule: 'isNotEmpty' };
+
+  const minLength = 'minLength' in el ? el.minLength : -1;
+  const maxLength = 'maxLength' in el ? el.maxLength : -1;
+  if (v.tooShort && minLength >= 0) return { rule: 'minLength', params: [minLength] };
+  if (v.tooLong && maxLength >= 0) return { rule: 'maxLength', params: [maxLength] };
+
+  if (v.rangeUnderflow && 'min' in el && el.min !== '') return { rule: 'min', params: [el.min] };
+  if (v.rangeOverflow && 'max' in el && el.max !== '') return { rule: 'max', params: [el.max] };
+
+  if (v.typeMismatch) {
+    // `type="email"` is the only one of these this product uses; anything else falls to #4.
+    return { rule: el.getAttribute('type') === 'email' ? 'isEmail' : 'matches' };
+  }
+  if (v.patternMismatch) return { rule: 'matches' };
+
+  /*
+   * `badInput` and `stepMismatch` fall to decision 172 #4, «قيمة {الخانة} غير صحيحة.», DELIBERATELY.
+   * ⛔ Neither has a ratified sentence of its own, and #4 is the row she wrote for exactly this —
+   * *«قيمة بشكل غلط ما إلها جملة خاصّة»*. Inventing one would be writing Arabic she has not decided.
+   */
+  return { rule: '__invalid__' };
+}
+
+/**
+ * Every control the BROWSER would refuse, as her sentences, keyed by the control's `name`.
+ *
+ * The shape is identical to `fieldErrors`', so a screen holds ONE `Record<string, string>` of
+ * field sentences whether they came from the browser or the server and renders it one way.
+ *
+ * ⚠️ KEYED ON `name`, WHICH IS THEREFORE LOAD-BEARING MARKUP. A control with no `name` cannot be
+ * matched to a label in `labels` and is SKIPPED rather than guessed at — which would mean a
+ * reader seeing no sentence under the one box that is wrong. `components/ui/Form.tsx` asserts
+ * every invalid control has one in development, so the omission is loud where it is cheap to fix.
+ *
+ * ⛔ A disabled or unnamed control is not validated by the browser either, so this cannot report a
+ * field the form would have submitted happily.
+ */
+export function nativeFieldErrors(
+  form: HTMLFormElement,
+  t: Translate,
+  labels: FieldLabels,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const el of Array.from(form.elements)) {
+    if (
+      !(el instanceof HTMLInputElement) &&
+      !(el instanceof HTMLSelectElement) &&
+      !(el instanceof HTMLTextAreaElement)
+    ) {
+      continue;
+    }
+    if (!el.name || el.disabled) continue;
+    if (el.name in out) continue; // The first failure per field wins — two sentences is noise.
+
+    /*
+     * 🔴 A CUSTOM VALIDITY CARRIES ITS OWN SENTENCE, AND IT IS ALREADY HERS.
+     *
+     * `EntitySearch` calls `setCustomValidity` with decision 172 #8's «اختر {الخانة} من القائمة.»
+     * for the typed-but-not-chosen case — the state where the box shows a name the reader typed
+     * and the form holds no id. ⟶ Re-deriving a sentence from `customError` would throw that away
+     * and replace a specific, already-ratified line with a generic one. So the control's own
+     * message wins, which is also the only branch where the component knows more than this
+     * function does.
+     */
+    if (el.validity.customError && el.validationMessage) {
+      out[el.name] = el.validationMessage;
+      continue;
+    }
+
+    const failure = ruleForValidity(el);
+    if (!failure) continue;
+    out[el.name] = render(
+      { field: el.name, rule: failure.rule, params: failure.params },
+      t,
+      labels,
+    );
+  }
+  return out;
+}
