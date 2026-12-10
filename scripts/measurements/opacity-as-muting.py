@@ -75,7 +75,17 @@ ROOTS = ("apps/web/app", "apps/web/components")
 #   about the other; both are `KpiTile` now, which reads `--ink-secondary`. ⚠️ And this gate is
 #   the only thing that would have reported it: the a11y suite's run on this page is
 #   computed-only, and `opacity` on an ancestor is invisible to a computed-colour check.
-BUDGET = 102
+# 🔴 102 -> 99 on 2026-12-10 (owner decision 195, §5): `/insurer-performance` carried THREE —
+#   its own `Stat` helper's label, and TWO muted `<p>` sentences. The second of those is the
+#   finding: the line being faded was «the most recent period, computed at …», which is the one
+#   sentence saying WHICH period the four scores on screen belong to. A figure whose period is
+#   illegible is a figure with no period. It is a `Hint` on the token now.
+# 🔴 99 -> 96 on 2026-12-10 (owner decision 195, §5): `/employee-performance`'s three, and one of
+#   them is the sharpest instance of this whole class. The faded `<p>` carried TWO facts a reader
+#   cannot do without — which period the five figures are for, AND what an em dash among them
+#   means — so **the legend explaining the absent values was itself the least legible thing on
+#   the screen**. `Hint` reads `--ink-muted`, which passes contrast.
+BUDGET = 96
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 
 import { PageHeader } from '../ui/Card';
 import type { DataAttributes } from '../ui/data-attributes';
-import { dashControlRow, dashKpiRow } from './templates.styles';
+import { dashControlRow, dashKpiRow, dashSupportGrid } from './templates.styles';
 
 /*
  * TEMPLATE 3 OF 4 — «قالب اللوحة». Owner decision 195 ruling 1; the board is
@@ -66,6 +66,21 @@ export interface DashboardPageProps extends DataAttributes {
    * a field.
    */
   kpis: ReactNode;
+  /**
+   * `'hero'` (the default) is the board's own `1.4fr 1fr 1fr 1fr`: the first tile is what the
+   * screen is about and the three beside it support it.
+   *
+   * ⚠️ `'peers'` IS NOT A STYLE CHOICE, AND IT WAS ADDED BECAUSE A MEASUREMENT DEMANDED IT.
+   * Four of §5's dashboards show figures with NO hero among them — an insurer's four service
+   * scores, an employee's five rates — and under `'hero'` the first of four peers is rendered
+   * 40% wider than the rest, which asserts an importance nobody decided. ⟶ `dashSupportGrid`,
+   * whose own comment already said it was for «a dashboard whose figures are peers» and which
+   * no caller could reach.
+   *
+   * ⛔ It is NOT a way to avoid choosing a hero. Where one figure IS the subject, `'hero'` is
+   * the shape the owner approved and the hero is the screen's own answer to «what is this about».
+   */
+  kpiLayout?: 'hero' | 'peers';
   /** The chart cards, laid out by the caller with `dashChartRow` / `dashHalfRow`. */
   children?: ReactNode;
   /** Where the figures came from and as of when, composed per figure. */
@@ -78,6 +93,7 @@ export function DashboardPage({
   periodControl,
   filters,
   kpis,
+  kpiLayout = 'hero',
   children,
   provenance,
   ...dataAttributes
@@ -99,9 +115,17 @@ export function DashboardPage({
         </div>
       ) : null}
 
-      <div style={dashKpiRow} data-dash-kpis>
-        {kpis}
-      </div>
+      {/*
+        ⚠️ SKIPPED ENTIRELY WHEN THERE ARE NO FIGURES, for the same reason the control row is: an
+        empty grid still costs its `gap`, and a page with one inexplicably larger space in it is
+        what the walk complains about. A dashboard whose figures arrive after a lookup renders
+        this row only once they have.
+      */}
+      {kpis ? (
+        <div style={kpiLayout === 'peers' ? dashSupportGrid : dashKpiRow} data-dash-kpis>
+          {kpis}
+        </div>
+      ) : null}
 
       {children}
 

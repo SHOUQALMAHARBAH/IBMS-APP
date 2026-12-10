@@ -110,7 +110,15 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 #   `SettingsPage` with the five scenarios as a `Stepper` chain — the shape the owner specified
 #   herself («سلسلة في بداية الصفحة … و يكون كل جزء بالسلسلة ينضغط»). Its three raw buttons — the
 #   create submit and the record-test/save pair — are `Button` now.
-SCREEN_BUDGET = 393
+# 393 -> 391 on 2026-12-10 (owner decision 195, §5): `/insurer-performance`'s two raw submits
+# — the lookup and the compute — are `Button` now, inside `Form`. ⚠️ And the compute form was
+# the sharper half: two bare `<input>`s under hand-written `<label>`s, so a missing field was
+# answered by the browser's own English «Please fill out this field», which decision 172 #3
+# exists to replace and which `Form` is the mechanism for.
+# 391 -> 389 on 2026-12-10 (owner decision 195, §5): `/employee-performance`'s two raw submits,
+# the twin of `/insurer-performance`'s — the two screens' compute forms were the same markup
+# written out twice, down to the shared `ipPeriod*` dictionary keys one of them borrows.
+SCREEN_BUDGET = 389
 UI_BUDGET = 12
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button

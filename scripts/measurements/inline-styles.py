@@ -161,7 +161,13 @@ SITE = re.compile(r"style=\{\{")
 # file, drawing its own border, radius, padding and two font sizes, plus `statRow` and three
 # differently-spelled `marginTop` wrappers. ⚠️ And its label was muted with `opacity: 0.7`,
 # this repository's own recorded contrast-regression class, which `KpiTile`'s token closes.
-SCREEN_BUDGET = 997
+# 997 -> 993 on 2026-12-10 (owner decision 195, §5): `/insurer-performance` moved onto
+# `DashboardPage`. Its private `Stat` box went with the fifth copy of that component, and so did
+# `formStyle` and `labelStyle` — the lookup is `FilterBar` and the compute form is `FormGrid`.
+# 993 -> 988 on 2026-12-10 (owner decision 195, §5): `/employee-performance`, the sixth and last
+# private `Stat` box reached in this pass — byte-identical to `/insurer-performance`'s, proven by
+# hashing the helper out of each file. `formStyle` and `labelStyle` went with it.
+SCREEN_BUDGET = 988
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

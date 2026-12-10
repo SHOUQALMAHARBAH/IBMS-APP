@@ -121,8 +121,8 @@ WORKLIST: list[tuple[str, str, str]] = [
     ('/portfolio-analysis', 'DashboardPage', 'DONE — و بتطلع في عمود المفتاح انجليزي'),
     ('/claims-analytics', 'DashboardPage', 'DONE — ممتازة … بس زر الفرز تاعها بده يمشي ع قريد'),
     ('/sales-performance', 'DashboardPage', 'one performance dashboard with tabs — sales half'),
-    ('/employee-performance', 'DashboardPage', 'one performance dashboard with tabs — employees half'),
-    ('/insurer-performance', 'DashboardPage', 'one performance dashboard with tabs — insurers half'),
+    ('/employee-performance', 'DashboardPage', 'DONE — one performance dashboard with tabs — employees half'),
+    ('/insurer-performance', 'DashboardPage', 'DONE — one performance dashboard with tabs — insurers half'),
     # ---- SettingsPage ------------------------------------------------------------------
     ('/settings/roles', 'SettingsPage', 'merge users + roles + duty segregation on ONE page'),
     ('/settings/duty-segregation', 'SettingsPage', 'تصميمها بيخزي نفس الادوار و الصلاحيات'),
