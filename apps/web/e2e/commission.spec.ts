@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { expectNone } from "./support/anchored";
 
 const ME_BASE = {
   id: "user-1",
@@ -15,12 +16,26 @@ const ME_BASE = {
   stepUpFresh: true,
 };
 
-async function mockAuth(page: Page, roles: string[]) {
+/*
+ * ⚠️ THE LANGUAGE IS A `/auth/me` PARAMETER, not a `localStorage` seed — the recorded lesson
+ * from §5: `languagePreference` on this response WINS over an init script, so a test that needs
+ * Arabic must say so here. §3 finding 10's line column is only testable in Arabic, because in
+ * English `lineDisplayName` returns the stored string either way.
+ */
+async function mockAuth(page: Page, roles: string[], language = "EN") {
   await page.route("**/auth/refresh", (route) =>
     route.fulfill({ status: 200, json: { accessToken: "fake-access-token" } }),
   );
   await page.route("**/auth/me", (route) =>
-    route.fulfill({ status: 200, json: { ...ME_BASE, roles, permissions: permissionsForRoles(roles) } }),
+    route.fulfill({
+      status: 200,
+      json: {
+        ...ME_BASE,
+        languagePreference: language,
+        roles,
+        permissions: permissionsForRoles(roles),
+      },
+    }),
   );
 }
 
@@ -30,6 +45,7 @@ const AGREEMENTS = [
     insurerId: "ins-1",
     insurerName: "Acme Insurance",
     insuranceLine: "Property All Risks",
+    insuranceLineAr: "التأمين على الممتلكات ضد كل الأخطار",
     ratePercent: "10.00",
     vatRatePercent: "16.00",
     effectiveFrom: "2026-06-01T00:00:00.000Z",
@@ -41,6 +57,7 @@ const AGREEMENTS = [
     insurerId: "ins-1",
     insurerName: "Acme Insurance",
     insuranceLine: "Property All Risks",
+    insuranceLineAr: "التأمين على الممتلكات ضد كل الأخطار",
     ratePercent: "15.00",
     vatRatePercent: "0.00",
     effectiveFrom: "2026-01-01T00:00:00.000Z",
@@ -200,6 +217,65 @@ test("🔴 decision 192/7 — the FINANCE officer reaches the screen, and sees n
   await expect(page.getByRole("cell", { name: "10.00%" })).toBeVisible();
   await expect(page.getByLabel("Insurer")).toHaveCount(0);
   await expect(page.getByLabel("Insurance line")).toHaveCount(0);
+});
+
+test("🔴 the line column reads Arabic for an Arabic reader — walk finding 10", async ({
+  page,
+}) => {
+  /*
+   * HER WORDS: *«معدلات العمولة كل الجدول بالانجليزي و مش مفهموم هو هذا للعرض ولا بيقدر الشخص
+   * يعدل عليه؟»*
+   *
+   * ⟶ The line column rendered `insuranceLine`, the STORED ENGLISH catalogue string. ⛔ And the
+   * web may NOT look the Arabic up: `lib/i18n/names.ts` records that the catalogue sits behind
+   * `GET /insurance-lines`, gated on five codes a commission reader need not hold — so the
+   * SERVER sends it, which is the shape `/profitability-analysis` already settled.
+   *
+   * ⚠️ TESTED IN ARABIC, because that is the only run in which it is testable: in English
+   * `lineDisplayName` returns the stored string either way, so an English assertion would pass
+   * against the defect AND against the fix. That is the `vendUnassigned` lesson from §5.
+   */
+  await mockAuth(page, ["BRANCH_DEPARTMENT_MANAGER"], "AR");
+  await mockCommission(page);
+
+  await page.goto("/commission");
+
+  await expect(
+    page.getByRole("cell", { name: "التأمين على الممتلكات ضد كل الأخطار" }).first(),
+  ).toBeVisible();
+
+  // ⛔ AND THE ENGLISH STRING IS GONE from that column, anchored on the Arabic cell from the same
+  // render — a bare count of zero cannot tell «translated» from «the table never rendered».
+  await expectNone(
+    page.getByRole("cell", { name: "Property All Risks", exact: true }),
+    page.getByRole("cell", { name: "التأمين على الممتلكات ضد كل الأخطار" }).first(),
+  );
+});
+
+test("🔴 the intro says who may CHANGE the table, which decision 167/7 made true — walk finding 10", async ({
+  page,
+}) => {
+  /*
+   * THE SECOND HALF OF HER QUESTION — *«هو هذا للعرض ولا بيقدر الشخص يعدل عليه؟»* — had an answer
+   * on the screen and it was the WRONG one: the intro ended «ويعدّل الجدولَ الالتزامُ والمديرون»,
+   * and **decision 167/7 removed `commission-rate.manage` from COMPLIANCE_OFFICER** on 30
+   * November («الالتزام يرى النسب ولا يغيّرها»).
+   *
+   * ⟶ Measured against the fixture generated from the seeded database: that code is held by
+   * BRANCH_DEPARTMENT_MANAGER alone, and COMPLIANCE_OFFICER holds `commission-rate.read`.
+   *
+   * ⚠️ The same stale claim message 67-D found in this very file, where a test had asserted
+   * «Compliance sees the add form» and passed for five days after the ruling made it false. One
+   * ruling, two places still describing the world before it.
+   */
+  await mockAuth(page, ["COMPLIANCE_OFFICER"], "AR");
+  await mockCommission(page);
+
+  await page.goto("/commission");
+
+  await expect(
+    page.getByText("ويرى الالتزامُ النسبَ ولا يغيّرها", { exact: false }),
+  ).toBeVisible();
 });
 
 test("a user without the permission sees a friendly message", async ({ page }) => {

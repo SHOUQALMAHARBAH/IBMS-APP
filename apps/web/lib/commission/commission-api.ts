@@ -13,6 +13,14 @@ export interface CommissionAgreement {
   insurerId: string;
   insurerName: string;
   insuranceLine: string;
+  /**
+   * 🔴 §3 FINDING 10 — «معدلات العمولة كل الجدول بالانجليزي و مش مفهموم».
+   *
+   * The line's Arabic name, FROM THE SERVER — ⛔ the web may not look it up, because the
+   * catalogue sits behind a route gated on five codes a commission reader need not hold
+   * (`lib/i18n/names.ts` records the measurement). `lineDisplayName` is the one reader.
+   */
+  insuranceLineAr: string | null;
   ratePercent: string;
   vatRatePercent: string;
   effectiveFrom: string;

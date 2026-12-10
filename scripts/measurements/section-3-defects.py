@@ -168,9 +168,21 @@ DEFECTS: list[tuple[int, str, str, str, str]] = [
     (
         10,
         'معدلات العمولة كل الجدول بالانجليزي و مش مفهموم هو هذا للعرض ولا بيقدر الشخص يعدل عليه؟',
-        'Not yet measured.',
-        OPEN,
-        '',
+        'TWO HALVES, AND THE SECOND WAS A STALE CLAIM IN THE SCREEN OWN COPY. (a) The line column '
+        'rendered `insuranceLine`, the STORED ENGLISH catalogue string, and the web may NOT look '
+        'the Arabic up (the catalogue is behind a route gated on five codes a commission reader '
+        'need not hold). The debt was ONE `include` wide: `insuranceLineId` is a real foreign key '
+        'the repository simply did not select, and bilingual-names.py had predicted the day. '
+        'Measured: all 42 agreements are mapped and InsuranceLine.nameAr is NOT NULL. '
+        '(b) «is it display-only or can I edit it?» had an answer on screen and it was WRONG: the '
+        'intro said «ويعدّل الجدولَ الالتزامُ والمديرون» and decision 167/7 removed '
+        'commission-rate.manage from COMPLIANCE_OFFICER on 30 November. Measured: that code is '
+        'BRANCH_DEPARTMENT_MANAGER alone; Compliance holds commission-rate.read.',
+        FIXED,
+        'e2e/commission.spec.ts — the Arabic cell asserted IN ARABIC (the only run in which it is '
+        'testable) with the English token absent, plus the corrected intro read as a compliance '
+        'officer; with a plant. bilingual-names.py stale declaration removed, which that gate '
+        'demanded by name.',
     ),
     (
         11,

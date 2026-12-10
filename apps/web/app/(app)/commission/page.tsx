@@ -32,6 +32,7 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate } from '../../../lib/i18n/format';
+import { lineDisplayName } from '../../../lib/i18n/names';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -271,7 +272,21 @@ export default function CommissionRatesPage() {
                       <bdi>{r.insurerName}</bdi>
                     </Td>
                     <Td>
-                      <bdi>{r.insuranceLine}</bdi>
+                      {/*
+                        🔴 §3 FINDING 10 — «كل الجدول بالانجليزي». This rendered
+                        `insuranceLine`, the STORED ENGLISH catalogue string, at an Arabic reader.
+                        ⛔ And the web may NOT look the Arabic up: `lib/i18n/names.ts` records
+                        that the 32-row catalogue is behind `GET /insurance-lines`, gated on five
+                        codes a commission reader need not hold — so the SERVER sends it now, the
+                        shape `/profitability-analysis` already settled. ⚠️ Measured: all 42
+                        agreements on the owner's database are mapped to a catalogue row and
+                        `InsuranceLine.nameAr` is NOT NULL, so every row can carry a name; the
+                        null branch stays and falls back to the stored English rather than
+                        inventing one.
+
+                        ⚠️ The insurer's name BESIDE this stays as entered — decision 192/6.
+                      */}
+                      <bdi>{lineDisplayName(r, language)}</bdi>
                     </Td>
                     <Td numeric>
                       {pct(r.ratePercent)}

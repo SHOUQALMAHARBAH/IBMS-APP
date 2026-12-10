@@ -113,8 +113,19 @@ DECLARED: dict[str, str] = {
 # ⟶ So every row here is a DEBT ON THE API rather than on the screen, and it is reported as one.
 #   The day a payload gains `insuranceLineAr`, its row comes off this list and the call goes in.
 LINE_DECLARED: dict[str, str] = {
-    os.path.join("apps", "web", "app", "(app)", "commission", "page.tsx"):
-        "a commission entry's line. `GET /commission/entries` sends no `insuranceLineAr`.",
+    # 🔴 PAID 2026-12-10 (§3 FINDING 10), AND THIS GATE'S OWN COMMENT PREDICTED THE DAY:
+    # «The day a payload gains `insuranceLineAr`, its row comes off this list and the call goes in.»
+    #
+    # `/commission` was here with the reason «the commission wire sends no `insuranceLineAr`». The
+    # owner's walk read «معدلات العمولة كل الجدول بالانجليزي» off that screen, and the measurement was
+    # that `CommissionAgreement.insuranceLineId` is a real FOREIGN KEY which the repository simply
+    # did not select — so the debt was one `include` wide, not a payload redesign. All 42
+    # agreements on the owner's own database are mapped and `InsuranceLine.nameAr` is NOT NULL,
+    # so the row came off and `lineDisplayName` went in.
+    #
+    # ⚠️ AND THE STALE DIRECTION IS WHAT FORCED THE DELETION INTO THIS COMMIT: this gate refuses
+    # a declaration whose screen no longer reads the field, so leaving the row would have been a
+    # red gate rather than a dormant exemption. That is the half that makes the list trustworthy.
     os.path.join("apps", "web", "app", "(app)", "dashboards", "policy", "page.tsx"):
         "the policy dashboard's cancellation rows. That aggregate sends no `insuranceLineAr`.",
     os.path.join("apps", "web", "app", "(app)", "renewal-cases", "page.tsx"):

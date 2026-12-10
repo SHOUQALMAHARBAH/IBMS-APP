@@ -225,6 +225,7 @@ export class CommissionAgreementService {
         return deriveAgreementView({
           ...existing,
           insurerName: insurerName(existing.insurer),
+          insuranceLineAr: CommissionAgreementService.lineAr(existing),
         });
     }
 
@@ -283,7 +284,22 @@ export class CommissionAgreementService {
     return deriveAgreementView({
       ...created,
       insurerName: insurerName(created.insurer),
+      insuranceLineAr: CommissionAgreementService.lineAr(created),
     });
+  }
+
+  /**
+   * 🔴 §3 FINDING 10 — the line's Arabic name, pulled off the relation the repository now selects.
+   *
+   * ⚠️ ONE HELPER AND NOT THREE EXPRESSIONS. `deriveAgreementView` is called from three places
+   * here, and the compiler named all three the moment the field became required — which is the
+   * point of making it required. Three copies of `?? null` would be three chances to disagree
+   * about what an unmapped line renders as.
+   */
+  private static lineAr(row: {
+    insuranceLine_managed?: { nameAr: string } | null;
+  }): string | null {
+    return row.insuranceLine_managed?.nameAr ?? null;
   }
 
   async list(
@@ -294,7 +310,11 @@ export class CommissionAgreementService {
       insuranceLine: query.insuranceLine,
     });
     return rows.map((r) =>
-      deriveAgreementView({ ...r, insurerName: insurerName(r.insurer) }),
+      deriveAgreementView({
+        ...r,
+        insurerName: insurerName(r.insurer),
+        insuranceLineAr: CommissionAgreementService.lineAr(r),
+      }),
     );
   }
 
