@@ -41,7 +41,23 @@ test("home page greets the signed-in user and shows the primary nav", async ({ p
 
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "Welcome, Sales Officer" })).toBeVisible();
+  /*
+   * 🔴 RE-POINTED FOR §3 FINDING 13 — THE GREETING CARRIES NO NAME NOW, WHICH IS HER OWN
+   * SENTENCE: «ما بدي هذا الاسم يظهر هيك مرحباً، Platform Operator بدي اياه "مرحبا، كيفك
+   * يا هندسة"». `{name}` interpolated `user.fullName`, which on the platform and sample
+   * accounts is an ENGLISH ROLE LABEL rather than a person's name.
+   *
+   * ⚠️ AND THIS IS THE ASSERTION I FAILED TO SWEEP, caught by CI's a11y step — which `npm run
+   * e2e` EXCLUDES, so a per-file Playwright run of the screens I changed could not see it. The
+   * recorded lesson, paid again: a dictionary change reaches fixtures in files named after
+   * something else.
+   *
+   * ⟶ The reader's NAME is asserted where it actually lives now — the navbar, on every screen —
+   * which is a stronger statement than the old one: it proves the account is still identifiable
+   * after the greeting stopped naming it.
+   */
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(page.getByText("Sales Officer").first()).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Primary" });
   await expect(nav).toBeVisible();
 
@@ -77,7 +93,23 @@ test("home page has no serious/critical accessibility violations @a11y", async (
   await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Welcome, Sales Officer" })).toBeVisible();
+  /*
+   * 🔴 RE-POINTED FOR §3 FINDING 13 — THE GREETING CARRIES NO NAME NOW, WHICH IS HER OWN
+   * SENTENCE: «ما بدي هذا الاسم يظهر هيك مرحباً، Platform Operator بدي اياه "مرحبا، كيفك
+   * يا هندسة"». `{name}` interpolated `user.fullName`, which on the platform and sample
+   * accounts is an ENGLISH ROLE LABEL rather than a person's name.
+   *
+   * ⚠️ AND THIS IS THE ASSERTION I FAILED TO SWEEP, caught by CI's a11y step — which `npm run
+   * e2e` EXCLUDES, so a per-file Playwright run of the screens I changed could not see it. The
+   * recorded lesson, paid again: a dictionary change reaches fixtures in files named after
+   * something else.
+   *
+   * ⟶ The reader's NAME is asserted where it actually lives now — the navbar, on every screen —
+   * which is a stronger statement than the old one: it proves the account is still identifiable
+   * after the greeting stopped naming it.
+   */
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(page.getByText("Sales Officer").first()).toBeVisible();
 
   const results = await new AxeBuilder({ page }).analyze();
   if (results.violations.length > 0) {
