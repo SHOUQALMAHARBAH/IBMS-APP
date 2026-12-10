@@ -144,7 +144,11 @@ SITE = re.compile(r"style=\{\{")
 #   regulator's own recorded decisions, and this gate refused the batch at 1024. ⛔ The budget was
 #   not raised. The heading BESIDE it carried the same `margin` literal, so both read
 #   `licenceSubHeadingStyle` now and the figure fell by one instead of holding.
-SCREEN_BUDGET = 1010
+# 1010 -> 1006 on 2026-12-10 (owner decision 195, §5): `/vendors` moved onto `ListPage`, and its
+# four local style objects went with it — the bare search form's inline margins, the create form's
+# `formStyle`/`labelStyle`, and the table's `head` cell. The template and `FilterBar` own that
+# geometry now, which is the whole point of a template.
+SCREEN_BUDGET = 1006
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

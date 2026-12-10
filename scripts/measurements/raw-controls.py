@@ -97,7 +97,12 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 #   rename/save pair — are `Button` now, and the inline rename itself became the row's own side
 #   panel, which is where decision 195 ruling 2 puts a row's detail. ⚠️ The fall is a CONVERSION
 #   rather than a sweep: one screen adopting the template took three sites with it.
-SCREEN_BUDGET = 403
+# ⟶ SCREEN 403 -> 399 on 2026-12-10 (owner decision 195, §5): `/vendors` moved onto `ListPage`.
+#   Its four raw buttons — the search submit, the create submit, and the inline rename/save pair —
+#   are `Button` now, and the inline rename became the row's own side panel. ⚠️ The search BUTTON
+#   was kept rather than replaced by Enter-to-search: dropping a control a reader has learned to
+#   press is a behaviour change nobody asked for, and `vendors.spec.ts` failed on its absence.
+SCREEN_BUDGET = 399
 UI_BUDGET = 12
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button

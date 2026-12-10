@@ -29,6 +29,10 @@ import {
   type Vendor,
 } from "../../../../lib/supporting-operations/vendor-api";
 import { ApiError } from "../../../../lib/auth/api-client";
+import {
+  vendorRiskTierWord,
+  vendorTypeWord,
+} from "../../../../lib/supporting-operations/vendor-words";
 import { hasPermission } from "../../../../lib/auth/permissions";
 import { attestationRowStyle } from "../../../../components/prospect/prospect.styles";
 import { CombinedDutyOnRecord } from "../../../../components/ui/CombinedDutyOnRecord";
@@ -282,11 +286,14 @@ export default function VendorDetailPage() {
               <bdi>{vendor.name}</bdi>
             </h2>
             <p>
-              {t("vendTypeLabel")} {vendor.vendorType}
+              {/* 195/6 — the stored enum was rendered raw here too, beside a tier that was. */}
+              {t("vendTypeLabel")} {vendorTypeWord(vendor.vendorType, language)}
             </p>
             <p>
               {t("vendRiskTierLabel")}{" "}
-              <strong>{vendor.riskTier ?? t("vendUnassigned")}</strong>
+              <strong>
+                {vendorRiskTierWord(vendor.riskTier, language, t("vendUnassigned"))}
+              </strong>
             </p>
             <p>
               {t("vendAnnualReviewDue")}{" "}

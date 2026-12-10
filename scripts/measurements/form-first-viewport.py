@@ -89,7 +89,7 @@ most cases as the worst thing she saw. That agreement is the gate's own validati
 from her closing summary and it independently reproduced her list, so what it measures is what she
 was actually looking at.
 
-⟶ **It is SIX now.** `/information-assets` left the list by being fixed — the list first, the
+⟶ **It is FIVE now.** `/information-assets` and `/vendors` left the list by being fixed — the list first, the
   create form in a `SidePanel` behind a named button, and its «حدث خطأ ما» replaced by decision
   172's own field sentences. The figure falls here in the same commit, which `--check` enforces
   from the other direction by refusing a stale entry.
@@ -113,8 +113,6 @@ KNOWN: dict[str, str] = {
     '/knowledge-base': 'the articles come first; the create form moves into a panel',
     # «تصميمها بيخزي بتعمل اكسباند لتحت ولازم انزل بالشاشة عشان اشوف ايش في تحت»
     '/settings/roles': 'merges with users on SettingsPage, master/detail, create in a panel',
-    # «مصيبة كبرى التصميم تاعها بخز … التصميم عشوائي بشكل رهيب و أبدا مش متناسق ولا سهل الاستعمال»
-    '/vendors': 'the list first; the create form moves into a panel',
 }
 
 
