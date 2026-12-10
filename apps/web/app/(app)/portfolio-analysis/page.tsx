@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ReportProvenance } from '../../../components/ui/ReportProvenance';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -14,21 +14,20 @@ import {
   Card,
   EmptyState,
   ErrorState,
-  PageHeader,
   SkeletonList,
   Table,
   Td,
   Th,
   Tr,
 } from '../../../components/ui';
+import { DashboardPage } from '../../../components/templates';
+import { dashHalfRow } from '../../../components/templates/templates.styles';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { lookupOptional } from '../../../lib/i18n/translations';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
-
-const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
 
 /*
  * 🔴 «و بتطلع في عمود المفتاح انجليزي» — HER WALK, ON THIS SCREEN, AND IT IS FOUR DIFFERENT FACTS
@@ -140,42 +139,67 @@ export default function PortfolioAnalysisPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      <DashboardPage
         title={t('paHeading')}
         description={t('paIntro')}
-      />
+        /*
+         * ⛔ NEITHER CONTROL. `GET /portfolio-analysis` takes no argument at all — measured, its
+         * client is `getPortfolioAnalysis()` with an empty signature — so there is nothing to
+         * choose and nothing to filter. `DashboardPage` skips the control row entirely rather
+         * than drawing it empty, because an empty grid row still costs its gap and that is one of
+         * the uneven spaces her walk complains about.
+         */
+        periodControl={null}
+        filters={null}
+        /*
+         * ⛔ AND NO FIGURE TILES, WHICH IS A MEASUREMENT RATHER THAN A GAP IN THE WORK.
+         *
+         * `PortfolioAnalysisSummary` carries four breakdowns and a `generatedAt` and NO totals.
+         * The obvious move is to sum one breakdown for a headline — and that would be inventing a
+         * figure: nothing on the wire says a partition is complete, and `byGeography` is known to
+         * carry an `Unassigned` bucket, so «total premium» derived here could disagree with the
+         * same total on `/profitability-analysis`, which reads it from the service that owns it.
+         * ⟶ The totals are the api's to send. Reported, not computed.
+         */
+        kpis={null}
+        provenance={summary ? <ReportProvenance kind="generatedAt" at={summary.generatedAt} /> : null}
+      >
+        {loadError ? <ErrorState title={loadError} /> : null}
 
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {summary ? (
-        <>
-          <ReportProvenance kind="generatedAt" at={summary.generatedAt} />
-
-          <section style={sectionStyle}>
-            <h2>{t('paByLine')}</h2>
-            <BreakdownTable rows={summary.byLine} keyKind="name" />
-          </section>
-
-          <section style={sectionStyle}>
-            <h2>{t('paByInsurer')}</h2>
-            <BreakdownTable rows={summary.byInsurer} keyKind="name" />
-          </section>
-
-          <section style={sectionStyle}>
-            <h2>{t('paByClientSegment')}</h2>
-            <BreakdownTable rows={summary.byClientSegment} keyKind="segment" />
-          </section>
-
-          <section style={sectionStyle}>
-            <h2>{t('paByGeography')}</h2>
-            <BreakdownTable rows={summary.byGeography} keyKind="name" />
-          </section>
-        </>
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('dashLoading')} />
-      )}
+        {summary ? (
+          /*
+           * 🔴 «بدي اضل انززززززززل لتحت» — AND ON THIS SCREEN THAT WAS FOUR FULL-WIDTH TABLES
+           * STACKED, each in a `<section>` carrying its own `1.75rem` margins.
+           *
+           * The four breakdowns are PEERS — the same two measures over four different partitions
+           * of one book — so they are a 2×2 and not a column. That is half the scrolling, and
+           * `dashHalfRow` is the approved board's own track pair rather than a new grid declared
+           * here. ⚠️ And each table keeps its own `Card` title, which is what it had as an `<h2>`:
+           * the heading is what tells a reader which partition they are looking at, and four
+           * tables of identical columns with no headings would be unreadable.
+           */
+          <>
+            <div style={dashHalfRow}>
+              <Card title={t('paByLine')} padded={false}>
+                <BreakdownTable rows={summary.byLine} keyKind="name" />
+              </Card>
+              <Card title={t('paByInsurer')} padded={false}>
+                <BreakdownTable rows={summary.byInsurer} keyKind="name" />
+              </Card>
+            </div>
+            <div style={dashHalfRow}>
+              <Card title={t('paByClientSegment')} padded={false}>
+                <BreakdownTable rows={summary.byClientSegment} keyKind="segment" />
+              </Card>
+              <Card title={t('paByGeography')} padded={false}>
+                <BreakdownTable rows={summary.byGeography} keyKind="name" />
+              </Card>
+            </div>
+          </>
+        ) : loadError ? null : (
+          <SkeletonList rows={4} label={t('dashLoading')} />
+        )}
+      </DashboardPage>
     </main>
   );
 }

@@ -105,10 +105,27 @@ test("shows the loss-ratio breakdown and switches grouping", async ({ page }) =>
   await expect(page.getByRole("cell", { name: "Property All Risks" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "83.3%" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "JOD 50,000.000" }).first()).toBeVisible();
-  // totals row
-  await expect(page.getByRole("cell", { name: "71.4%" })).toBeVisible();
+  // RE-POINTED for owner decision 195 §5, and the old assertion was pinning the shape her
+  // dashboard complaint names: the whole-set ratio was the LAST ROW OF THE TABLE, so a reader had
+  // to reach the bottom to learn what the screen was about — «لازم انزل لاخر الشاشة ٩ متر عشان
+  // اعرف شو البيانات الي فيها». It is the hero tile now.
+  const heroRatio = page.locator("[data-cla-total-ratio]");
+  await expect(heroRatio).toContainText("71.4%");
 
-  // switch to by-customer
+  // ⛔ AND EXACTLY ONCE ON THE SCREEN — decision 153 ruling 1. The totals row was REMOVED rather
+  // than left beside the tiles, so this count is what would catch a future batch putting the
+  // figure back under its column while the tile still carries it. A reader comparing the two
+  // would be comparing a number with itself.
+  await expect(page.getByText("71.4%")).toHaveCount(1);
+
+  // The denominator rides under the hero rather than in a fifth tile: the approved board draws a
+  // hero and three supporting figures and has no fifth slot, and a figure dropped to make a
+  // layout fit is a figure nobody decided to stop showing.
+  await expect(heroRatio).toContainText("Policies: 3");
+
+  // switch to by-customer. The control is a `Field` inside `FilterBar` now — a GRID with
+  // `align-items: end`, which is «بس زر الفرز تاعها بده يمشي ع قريد», her one note on this screen.
+  await expect(page.locator("[data-cla-filters]").getByLabel("Group by")).toBeVisible();
   await page.getByLabel("Group by").selectOption("customer");
   await expect(page.getByRole("cell", { name: "Beta Co" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "150.0%" })).toBeVisible();

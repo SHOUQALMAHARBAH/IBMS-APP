@@ -25,6 +25,7 @@ Run:  python scripts/measurements/section-5-worklist.py              # the table
       python scripts/measurements/section-5-worklist.py --markdown   # for docs/
       python scripts/measurements/section-5-worklist.py --check      # every row names a route
 """
+import io
 import importlib.util
 import os
 import pathlib
@@ -117,8 +118,8 @@ WORKLIST: list[tuple[str, str, str]] = [
     ('/kpi-dashboard', 'DashboardPage', 'شكلها عرة و بيخزي … اغلبها فاضي'),
     ('/sla-dashboard', 'DashboardPage', 'بس الشاشة بتكبر بننزل لتحت لتحتتتتت'),
     ('/screening-health', 'DashboardPage', 'اوف شو طويلة الصفحة و كلها أقسام و جداول'),
-    ('/portfolio-analysis', 'DashboardPage', 'DONE (key column) — message 70 §3; layout outstanding'),
-    ('/claims-analytics', 'DashboardPage', 'ممتازة … بس زر الفرز تاعها بده يمشي ع قريد'),
+    ('/portfolio-analysis', 'DashboardPage', 'DONE — و بتطلع في عمود المفتاح انجليزي'),
+    ('/claims-analytics', 'DashboardPage', 'DONE — ممتازة … بس زر الفرز تاعها بده يمشي ع قريد'),
     ('/sales-performance', 'DashboardPage', 'one performance dashboard with tabs — sales half'),
     ('/employee-performance', 'DashboardPage', 'one performance dashboard with tabs — employees half'),
     ('/insurer-performance', 'DashboardPage', 'one performance dashboard with tabs — insurers half'),
@@ -165,13 +166,36 @@ def main(argv: list[str]) -> int:
     print()
 
     if '--markdown' in argv:
-        print('| route | template | on it | lines | raw renders | her walk |')
-        print('|---|---|---|---|---|---|')
+        rows = ['| route | template | on it | lines | raw renders | her walk |',
+                '|---|---|---|---|---|---|']
         for route, template, note in WORKLIST:
             m = measured.get(route, {})
             on = 'yes' if m.get('template', '-') == template.rstrip('+') else '—'
-            print(f'| `{route}` | {template} | {on} | {m.get("lines", "?")} '
-                  f'| {m.get("rawEnum", "?")} | {note} |')
+            rows.append(f'| `{route}` | {template} | {on} | {m.get("lines", "?")} '
+                        f'| {m.get("rawEnum", "?")} | {note} |')
+        table = '\n'.join(rows) + '\n'
+        #
+        # ⚠️ WRITTEN AS BYTES, NEVER PRINTED — and this is a defect this script shipped with.
+        #
+        # Every one of the 76 notes is the owner's own Arabic sentence about that screen, and this
+        # host's stdout is cp1252: `print` raised `UnicodeEncodeError` on row three and took the
+        # whole run with it, so `--markdown` could not regenerate the table it exists to
+        # regenerate. ⛔ Not fixed by re-encoding stdout, which would leave the next reader of
+        # this file to discover the same thing on a different console: the table is a FILE, so it
+        # is written as one, with the encoding stated at the write.
+        #
+        # ⚠️ And the write is temp-file-then-replace, because `write_text` TRUNCATES BEFORE IT
+        # ENCODES — a raising write leaves the destination empty, which is how 876 lines of
+        # `deferred-register.md` were lost once.
+        out = argv[argv.index('--markdown') + 1] if len(argv) > argv.index('--markdown') + 1 else None
+        if out and not out.startswith('--'):
+            tmp = out + '.tmp'
+            with io.open(tmp, 'w', encoding='utf-8', newline='\n') as fh:
+                fh.write(table)
+            os.replace(tmp, out)
+            print(f'  wrote {len(rows) - 2} rows to {out}')
+        else:
+            sys.stdout.buffer.write(table.encode('utf-8'))
     elif '--check' not in argv:
         print('  %-34s %-13s %-6s %6s %5s' % ('route', 'template', 'on it', 'lines', 'raw'))
         for route, template, _note in WORKLIST:

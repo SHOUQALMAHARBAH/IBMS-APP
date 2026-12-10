@@ -64,6 +64,25 @@ test("renders all four breakdowns", async ({ page }) => {
   await expect(
     page.getByRole("cell", { name: "Jordan Insurance Co" }),
   ).toBeVisible();
+
+  /*
+   * ALL FOUR PARTITIONS SURVIVED THE RESTRUCTURE, ASSERTED BY NAME (owner decision 195 §5).
+   *
+   * The screen was four full-width tables stacked in `<section>`s — «بدي اضل
+   * انزززززززززل لتحت» — and it is a 2×2 of `Card`s inside `DashboardPage` now. A layout
+   * change is exactly where a section goes missing quietly, and each heading is what tells a
+   * reader which partition they are looking at: four tables of identical columns with three
+   * headings would be worse than the stack it replaced.
+   */
+  for (const partition of [
+    "By line",
+    "By insurer",
+    "By client segment",
+    "By geography (branch)",
+  ]) {
+    await expect(page.getByRole("heading", { name: partition, exact: true })).toBeVisible();
+  }
+
   /*
    * 🔴 THIS ASSERTED THE DEFECT, AND IT WENT ON PASSING AFTER THE FIX — WHICH IS THE WORSE HALF.
    *
