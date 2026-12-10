@@ -194,6 +194,8 @@
 
 ⚠️ **والعمودُ «lines» مؤشّرٌ لا حكم** — «ولا صفحة أطول من شاشة ونصف» (١٩٥/٢). أطولُ ثلاثِ شاشاتٍ اليوم: `/retention-disposal` **١٨٠٧** سطراً، و`/settings/roles` **١٢١٣**، و`/audit-trail` **٧٣٠** — وهي بالزبطِ الثلاثُ التي تقول عنها مشيتُها «بدي اضل انززززززززل لتحت».
 
+✅ **الحالةُ المقيسةُ اليوم: ١٣ من ٧٦ على قالبِها، و٦٣ باقية.** والرقمُ يُقرأ من عمودِ «on it» نفسِه — لا يُكتبُ باليد، ولا يُعدُّ من ملخّص.
+
 | route | template | on it | lines | raw renders | her walk |
 |---|---|---|---|---|---|
 | `/leads` | ListPage+ | — | 616 | 1 | already wears Pipeline (message 66 §3) |
@@ -248,19 +250,19 @@
 | `/vendors/[id]` | RecordPage | — | 550 | 0 | بيطلعلك التسجيل ناقص و تحت في أقسام |
 | `/risk-profiles/[id]` | RecordPage | — | 87 | 0 |  |
 | `/dashboards/sales` | DashboardPage | — | 409 | 0 | كارثة بس معلومات مبعثرة فيها وما فيها تصميم موحد |
-| `/dashboards/policy` | DashboardPage | — | 311 | 0 | بدها تمشي ع قريد واحد و مستوى واحد |
+| `/dashboards/policy` | DashboardPage | yes | 368 | 0 | DONE — بدها تمشي ع قريد واحد و مستوى واحد |
 | `/dashboards/claims` | DashboardPage | — | 345 | 1 | بدها تمشي ع قريد واحد و الشاشة اطول مني |
 | `/dashboards/financial` | DashboardPage | — | 351 | 1 | لازم انزل لتحتتتتت عشان اكتشف ايش بهاي الشاشة |
-| `/dashboards/compliance` | DashboardPage | — | 276 | 0 | كلها بدها تغيير … ما فيها ذرة ui/ux |
+| `/dashboards/compliance` | DashboardPage | yes | 306 | 0 | DONE — كلها بدها تغيير … ما فيها ذرة ui/ux |
 | `/dashboards/executive` | DashboardPage | — | 384 | 0 | مقبولة نوعا ما بس برضو بدها كمان تعديل بسيط |
-| `/kpi-dashboard` | DashboardPage | — | 285 | 0 | شكلها عرة و بيخزي … اغلبها فاضي |
-| `/sla-dashboard` | DashboardPage | — | 599 | 0 | بس الشاشة بتكبر بننزل لتحت لتحتتتتت |
+| `/kpi-dashboard` | DashboardPage | yes | 299 | 0 | DONE — شكلها عرة و بيخزي … اغلبها فاضي |
+| `/sla-dashboard` | DashboardPage | yes | 606 | 0 | DONE — بس الشاشة بتكبر بننزل لتحت لتحتتتتت |
 | `/screening-health` | DashboardPage | — | 669 | 2 | اوف شو طويلة الصفحة و كلها أقسام و جداول |
-| `/portfolio-analysis` | DashboardPage | — | 182 | 1 | DONE (key column) — message 70 §3; layout outstanding |
-| `/claims-analytics` | DashboardPage | — | 182 | 1 | ممتازة … بس زر الفرز تاعها بده يمشي ع قريد |
-| `/sales-performance` | DashboardPage | — | 291 | 0 | one performance dashboard with tabs — sales half |
-| `/employee-performance` | DashboardPage | — | 266 | 0 | one performance dashboard with tabs — employees half |
-| `/insurer-performance` | DashboardPage | — | 235 | 0 | one performance dashboard with tabs — insurers half |
+| `/portfolio-analysis` | DashboardPage | yes | 206 | 1 | DONE — و بتطلع في عمود المفتاح انجليزي |
+| `/claims-analytics` | DashboardPage | yes | 223 | 1 | DONE — ممتازة … بس زر الفرز تاعها بده يمشي ع قريد |
+| `/sales-performance` | DashboardPage | yes | 348 | 0 | DONE — one performance dashboard with tabs — sales half |
+| `/employee-performance` | DashboardPage | yes | 320 | 0 | DONE — one performance dashboard with tabs — employees half |
+| `/insurer-performance` | DashboardPage | yes | 294 | 0 | DONE — one performance dashboard with tabs — insurers half |
 | `/settings/roles` | SettingsPage | — | 1213 | 2 | merge users + roles + duty segregation on ONE page |
 | `/settings/duty-segregation` | SettingsPage | — | 274 | 0 | تصميمها بيخزي نفس الادوار و الصلاحيات |
 | `/settings/security` | SettingsPage | — | 522 | 0 | الاقسام تحت بعض … لكل النظام هاي الصفحة |
@@ -269,6 +271,6 @@
 | `/provider-legal-values` | SettingsPage | — | 622 | 0 | عمود الرقم و المادة مش واضحين أبدا |
 | `/settings/email` | SettingsPage | — | 551 | 0 | الشاشة مش مرتبة و مش معروف كيف المستخدم رح يربط البريد |
 | `/retention-disposal` | SettingsPage | — | 1807 | 0 | تعذّر تحميل بعض القوائم … بدي اضل انززززززززل لتحت |
-| `/bcp-dr-plans` | SettingsPage | — | 272 | 0 | بدنا نعملها سلسلة … و يكون كل جزء بالسلسلة ينضغط |
+| `/bcp-dr-plans` | SettingsPage | yes | 417 | 0 | بدنا نعملها سلسلة … و يكون كل جزء بالسلسلة ينضغط |
 | `/regulatory-compliance` | SettingsPage | — | 1579 | 1 | كثير طويلة و فيها اقسام كثيرة و لازم انزل كثيرررررر |
 | `/internal-controls` | SettingsPage | — | 509 | 0 | مش مفهومة هاي الصفحة بدها تصميم جديد كامل |
