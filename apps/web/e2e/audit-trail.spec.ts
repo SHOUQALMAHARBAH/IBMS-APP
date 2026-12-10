@@ -194,6 +194,47 @@ test("browses the audit log, looks up workflow history, and looks up document hi
   await expect(page.getByTitle("record type as stored").first()).toBeVisible();
 });
 
+test("🔴 the entity-type field suggests the worded types and still takes anything — walk finding 9", async ({
+  page,
+}) => {
+  /*
+   * HER WORDS, on this screen: *«سجل التدقيق عجيب بيخزي … ولسا في حقول بتطلب معرفات للكيانات»*.
+   *
+   * ⚠️ MEASURED FIRST, AND THE MEASUREMENT IS WHY ONLY ONE OF THE THREE FIELDS MOVED: of the two
+   * roles that can read this screen, NEITHER holds `policy.read`, `claim.read` or
+   * `claim.all-owners.read` — so a Policy or Claim picker would be a control whose every search
+   * 403s (decision 170's empty-beneath-its-own-gate defect), and ⛔ granting a code to make a
+   * field work is forbidden (131). `picker-search.config.ts` says it itself: «the audit trail's
+   * three are each a different kind of gap that must not be closed».
+   *
+   * ⟶ What CAN be helped is the entity TYPE, which needs no route and no code.
+   */
+  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
+  await page.route("http://localhost:4000/audit-trail?**", (route) =>
+    route.fulfill({ status: 200, json: paged(AUDIT_ROWS) }),
+  );
+
+  await page.goto("/audit-trail");
+
+  const entityType = page.getByLabel("Entity type").first();
+  await expect(entityType).toBeVisible();
+
+  // THE SUGGESTIONS ARE OFFERED, and they are the eighteen WORDED workflow types — every word
+  // from `WORKFLOW_ENTITY_LABEL`, which this screen's Entity column already renders.
+  const suggestions = page.locator("#audit-entity-types option");
+  await expect(suggestions).toHaveCount(18);
+  await expect(suggestions.filter({ hasText: "Leads" })).toHaveCount(1);
+
+  /*
+   * ⛔ AND THE FIELD STILL TAKES ANYTHING, which is why it is a `datalist` and not a `<select>`.
+   * `AuditLogEntry.entityType` is a bare `String` with no enum — an OPEN set — so a closed list
+   * would HIDE every type the eighteen do not cover and make the field narrower than the data it
+   * searches. A type outside the eighteen must still be typeable.
+   */
+  await entityType.fill("SomeTypeNobodyWorded");
+  await expect(entityType).toHaveValue("SomeTypeNobodyWorded");
+});
+
 test("an action-and-date browse sends all three filters, and `to` covers the WHOLE last day", async ({
   page,
 }) => {

@@ -150,9 +150,20 @@ DEFECTS: list[tuple[int, str, str, str, str]] = [
     (
         9,
         'سجل التدقيق … ولسا في حقول بتطلب معرفات للكيانات',
-        'Not yet measured. /audit-trail asks a reader to type an entity id.',
-        OPEN,
-        '',
+        'THREE FIELDS, AND THE MEASUREMENT SETTLES WHICH ONE COULD MOVE. Of the two roles that '
+        'can read this screen (COMPLIANCE_OFFICER, EXTERNAL_AUDITOR), NEITHER holds policy.read, '
+        'claim.read or claim.all-owners.read — so a Policy or Claim picker would be a control '
+        'whose every search 403s, which is decision 170 empty-beneath-its-own-gate defect, and '
+        'granting a code to make a field work is forbidden (131). picker-search.config.ts says '
+        'it itself: «the audit trail three are each a different kind of gap that must not be '
+        'closed». The workflow-history section already has a Customer picker and the document '
+        'section a document one, both gated. What CAN be helped without a route or a code is the '
+        'entity TYPE — and a `datalist` rather than a `select`, because AuditLogEntry.entityType '
+        'is a bare String with no enum, an OPEN set, so a closed list would make the field '
+        'NARROWER than the data it searches.',
+        FIXED,
+        'e2e/audit-trail.spec.ts — the eighteen worded suggestions are offered AND a type outside '
+        'them is still typeable, which is what makes the datalist the honest shape',
     ),
     (
         10,

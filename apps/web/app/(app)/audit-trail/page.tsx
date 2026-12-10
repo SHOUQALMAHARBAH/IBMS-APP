@@ -460,11 +460,40 @@ function AuditTrailScreen() {
           />
           <label>
             {t('atEntityTypeLabel')}{' '}
+            {/*
+              🔴 §3 FINDING 9 — «ولسا في حقول بتطلب معرفات للكيانات», AND THIS IS THE ONE OF THE
+              THREE THAT CAN BE HELPED WITHOUT A ROUTE OR A PERMISSION.
+              ⚠️ MEASURED FIRST, AND THE MEASUREMENT IS WHY THE OTHER TWO ARE LEFT: of the two
+              roles that can read this screen, NEITHER holds `policy.read`, `claim.read` or
+              `claim.all-owners.read` — so a Policy or Claim picker would be a control whose every
+              search 403s, which is decision 170's empty-beneath-its-own-gate defect, and ⛔
+              granting a code to make a field work is forbidden (131). `picker-search.config.ts`
+              says so itself: «the audit trail's three are each a different kind of gap that must
+              not be closed».
+              ⟶ A `<datalist>`, NOT a `<select>`. `AuditLogEntry.entityType` is a bare `String`
+              with no enum — an OPEN set, as this screen's own comment above records — so a closed
+              list would HIDE every type the eighteen do not cover and make the field narrower
+              than the data. A datalist suggests the eighteen worded workflow types and still
+              accepts anything typed, which is the only shape that is both helpful and honest.
+              ⛔ No new Arabic: every word comes from `WORKFLOW_ENTITY_LABEL`, which this screen
+              already renders in its Entity column.
+            */}
             <input
               aria-label={t('atEntityTypeLabel')}
+              list="audit-entity-types"
               value={browseEntityType}
               onChange={(e) => setBrowseEntityType(e.target.value)}
             />
+            <datalist id="audit-entity-types">
+              {WORKFLOW_ENTITY_TYPES.map((type) => {
+                const key = WORKFLOW_ENTITY_LABEL[type];
+                return (
+                  <option key={type} value={type}>
+                    {key ? t(key) : type}
+                  </option>
+                );
+              })}
+            </datalist>
           </label>
           <label>
             {t('atEntityIdLabel')}{' '}
