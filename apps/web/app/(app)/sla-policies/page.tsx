@@ -30,6 +30,7 @@ import { SlaHolidayCalendar } from '../../../components/sla/SlaHolidayCalendar';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from "../../../lib/i18n/action-error";
 import type { TranslationKey } from '../../../lib/i18n/translations';
+import { slaProcessName } from '../../../lib/sla/sla-process-names';
 
 const STATUSES: (SlaPolicyStatus | "ALL")[] = [
   "ALL",
@@ -52,6 +53,18 @@ function sourceBadgeStyle(isRegulatory: boolean): CSSProperties {
     opacity: isRegulatory ? 1 : 0.75,
   };
 }
+
+/**
+ * §3 finding 12 — the one declaration for the two muted lines under a process name.
+ *
+ * ⚠️ `--ink-muted` AND NOT `opacity`. Both lines carried `opacity: 0.7`, which is this
+ * repository's recorded contrast-regression class and which `check:opacity-muting` counts — and
+ * one of them is the policy CODE, the thing an inspector cites.
+ */
+const slaMetaStyle: CSSProperties = {
+  fontSize: 'var(--text-sm)',
+  color: 'var(--ink-muted)',
+};
 
 export default function SlaPoliciesPage() {
   const router = useRouter();
@@ -226,14 +239,35 @@ export default function SlaPoliciesPage() {
                 {rows.map((p) => (
                   <Tr key={p.id}>
                     <Td>
-                      <div style={{ fontWeight: 600 }}>{p.policyName}</div>
-                      <div style={{ fontSize: "0.8rem", opacity: 0.7 }}>
-                        {p.policyCode}
+                      {/*
+                        🔴 §3 FINDING 12 — «عمود العملية بطلع انجليزي مش بالعربي».
+
+                        Measured, the WHOLE first column was English and not one cell of it:
+                        `policyName` an English sentence, `policyCode` a machine code, and
+                        `processType` a `snake_case` identifier. ⟶ The process NAME leads now,
+                        from `slaProcessName` — twenty names written under decision 191 from the
+                        product's OWN nouns and registered in §١٥.
+
+                        ⛔ `policyName` IS NOT RENDERED BESIDE IT. The two say the same thing in
+                        two languages (the English half of each new key IS that column's own
+                        wording), so showing both would be decision 153 ruling 1's two-copies
+                        defect — and in Arabic the second copy would be the English one.
+
+                        ⚠️ The CODE stays, because it is what an inspector cites and what the api
+                        is filtered by; it is machine text and reads as such (decision 49).
+                      */}
+                      <div style={{ fontWeight: 600 }}>
+                        {slaProcessName(p.processType, t)}
                       </div>
-                      <div style={{ fontSize: "0.8rem", opacity: 0.7 }}>
-                        {p.processType}
-                        {p.workflowState ? ` · ${p.workflowState}` : ""}
-                      </div>
+                      <div style={slaMetaStyle}>{p.policyCode}</div>
+                      {/*
+                        ⚠️ `workflowState` IS NULL ON ALL TWENTY ROWS — measured — so this line never
+                        rendered anything. It is kept and now renders ONLY when there is a state,
+                        rather than drawing an empty muted line under every row.
+                      */}
+                      {p.workflowState ? (
+                        <div style={slaMetaStyle}>{p.workflowState}</div>
+                      ) : null}
                     </Td>
                     <Td>
                       {canUpdate ? (

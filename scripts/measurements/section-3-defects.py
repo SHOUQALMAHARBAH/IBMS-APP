@@ -200,9 +200,21 @@ DEFECTS: list[tuple[int, str, str, str, str]] = [
     (
         12,
         'سياسات مستوى الخدمة … عمود العملية بطلع انجليزي مش بالعربي … و لسا بطلع في عواميد انجليزي',
-        'Not yet measured. Several screens still render a stored enum raw.',
-        OPEN,
-        '',
+        'MEASURED ON HER OWN DATABASE, AND IT WAS THE WHOLE COLUMN RATHER THAN ONE CELL: twenty '
+        'SlaPolicy rows, every processType a snake_case identifier AND every policyName an '
+        'English sentence beside it, with workflowState NULL on all twenty so the third line '
+        'never rendered anything. The twenty Arabic names are WRITTEN under decision 191, not '
+        'sliced: Arabic for several of these processes does exist but is scattered through '
+        'PERMISSION DESCRIPTIONS, and composing a label out of fragments of those is decision '
+        '125 own prohibition — a permission description is a sentence about who may act, not a '
+        'name for the act. Every NOUN was checked to ship already, so a reader meets the same '
+        'word here as on the screen that owns each subject.',
+        FIXED,
+        'lib/sla/sla-process-names.ts + 20 registered pairs (register §١٥) + '
+        'e2e/sla-policies.spec.ts asserted IN ARABIC with the identifier AND the English '
+        'policyName both absent, 27/27, with a plant. check:inline-styles SCREEN 962 -> 960 and '
+        'check:opacity-muting 89 -> 87, because both muted lines under the name — one of them the '
+        'policy CODE an inspector cites — were faded with opacity.',
     ),
     (
         13,

@@ -214,13 +214,74 @@ async function captureHolidayPosts(page: Page, status = 201) {
  * drive it through exact permission sets rather than role names.
  */
 
+test("🔴 the operation column reads the process in Arabic — walk finding 12", async ({
+  page,
+}) => {
+  /*
+   * HER WORDS: *«سياسات مستوى الخدمة هاي الشاشة فيها سبعة مليون معلومة و معجقة بيانات عمود
+   * العملية بطلع انجليزي مش بالعربي»*.
+   *
+   * ⟶ MEASURED ON HER OWN DATABASE: twenty `SlaPolicy` rows, every `processType` a `snake_case`
+   * identifier AND **every `policyName` an English sentence beside it** — so the whole first
+   * column was English, not one cell of it. And `workflowState` is NULL on all twenty, so the
+   * third line never rendered anything.
+   *
+   * ⚠️ TESTED IN ARABIC, because that is where the defect is visible: in English the column
+   * already read as a sentence, so an English assertion would be about wording rather than about
+   * her complaint. That is the `vendUnassigned` lesson from §5 applied — pick the run in which
+   * the fix and the defect differ.
+   *
+   * ⚠️ AND A CORRECTION TO MY OWN FIRST CLAIM: the English half of each key is `policyName`'s
+   * wording for MOST of the twenty but not all — the two DSR rows expand «DSR» to «Data subject
+   * request», because an abbreviation is not a name to a reader meeting it for the first time.
+   * Two existing tests anchored on the old string and failed here; they anchor on the CODE now.
+   */
+  await mockAuth(page, ["COMPLIANCE_OFFICER"], "AR");
+  await mockPolicies(page, [policy()]);
+
+  await page.goto("/sla-policies");
+
+  // The process, named — «طلب صاحب البيانات — الوصول أو الحذف».
+  const named = page.getByText("طلب صاحب البيانات — الوصول أو الحذف", {
+    exact: true,
+  });
+  await expect(named).toBeVisible();
+
+  /*
+   * ⛔ AND THE IDENTIFIER IS GONE. `expectNone` anchored on the named cell from the same render:
+   * a bare count of zero cannot tell «named correctly» from «the table never rendered», which is
+   * the defect this assertion exists to prove absent.
+   */
+  await expectNone(page.getByText("dsr_access_deletion", { exact: true }), named);
+
+  /*
+   * ⛔ AND `policyName` IS NOT RENDERED BESIDE IT. The two say the same thing in two languages, so
+   * showing both is decision 153 ruling 1's two-copies defect — and in Arabic the second copy
+   * would be the ENGLISH one, which is the complaint.
+   */
+  await expectNone(page.getByText("DSR — Access / Deletion", { exact: true }), named);
+
+  // ⚠️ AND THE CODE STAYS, because it is what an inspector cites and what the api filters by.
+  // It is machine text and reads as such (decision 49).
+  await expect(
+    page.getByText("SLA-DSR-ACCESS-DELETION", { exact: true }),
+  ).toBeVisible();
+});
 test("offers the create form only where sla.policy.create is held", async ({ page }) => {
   await mockAuthWithCodes(page, ["sla.policy.read"]);
   await mockPolicies(page, [policy()]);
   await page.goto("/sla-policies");
 
   // Anchored on the list rendering, so the absence is not satisfied by a page that never mounted.
-  await expect(page.getByText("DSR — Access / Deletion")).toBeVisible();
+  /*
+   * ⚠️ RE-POINTED TO THE POLICY CODE FOR §3 FINDING 12, and the code is a BETTER anchor than
+   * what it replaced: the column used to render `policyName` and now renders the process NAME in
+   * the reader's language, so a display string anchors differently per language. The code does
+   * not — it is what an inspector cites and what the api filters by, identical in both runs.
+   */
+  await expect(
+    page.getByText("SLA-DSR-ACCESS-DELETION", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByTestId("new-sla-policy-open")).toHaveCount(0);
 
   await mockAuthWithCodes(page, ["sla.policy.read", "sla.policy.create"]);
@@ -411,7 +472,15 @@ test("a read-only role sees the policies but cannot edit them", async ({
 
   await page.goto("/sla-policies");
 
-  await expect(page.getByText("DSR — Access / Deletion")).toBeVisible();
+  /*
+   * ⚠️ RE-POINTED TO THE POLICY CODE FOR §3 FINDING 12, and the code is a BETTER anchor than
+   * what it replaced: the column used to render `policyName` and now renders the process NAME in
+   * the reader's language, so a display string anchors differently per language. The code does
+   * not — it is what an inspector cites and what the api filters by, identical in both runs.
+   */
+  await expect(
+    page.getByText("SLA-DSR-ACCESS-DELETION", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("Read only")).toBeVisible();
   await expect(page.getByRole("button", { name: "Deactivate" })).toHaveCount(0);
 });

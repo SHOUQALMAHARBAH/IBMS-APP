@@ -94,7 +94,11 @@ ROOTS = ("apps/web/app", "apps/web/components")
 #   which sat beside a bare `<h1>` instead of `PageHeader`. Two dashboards had this exact head.
 # 90 -> 89 on 2026-12-10 (§3 finding 1): `IdleLockOverlay`'s prompt `<p style={{ opacity: 0.8 }}>`
 #   — the sentence explaining WHY the screen is locked, faded on a modal. `--ink-secondary`.
-BUDGET = 89
+# 89 -> 87 on 2026-12-10 (§3 finding 12): `/sla-policies`' two faded lines under a process
+#   name — and one of them is the policy CODE, the string an inspector cites. «عمود العملية
+#   بطلع انجليزي» was her complaint about that column; the fade was the other half of why it
+#   is hard to read. `--ink-muted` passes contrast where `opacity` on an ancestor does not.
+BUDGET = 87
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

@@ -193,7 +193,10 @@ SITE = re.compile(r"style=\{\{")
 # ⟶ ONE wrapper owns the spacing now, which is a `gap`: a gap applies BETWEEN children only,
 # so the stack spaces itself correctly whichever one or two of the three are on screen —
 # exactly what per-child margins could not do.
-SCREEN_BUDGET = 962
+# 962 -> 960 on 2026-12-10 (§3 finding 12): `/sla-policies`' two muted lines under a process
+# name, which were two copies of `fontSize: '0.8rem', opacity: 0.7` — `slaMetaStyle` now, on
+# `--ink-muted`. ⚠️ And one of the two is the policy CODE, the thing an inspector cites.
+SCREEN_BUDGET = 960
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
