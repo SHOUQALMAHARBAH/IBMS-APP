@@ -175,8 +175,8 @@ already give).
     that NAMES its object («+ مطالبة جديدة», never «+ جديد»).
     `npm run check:form-first-viewport` declares the screens that still open on a form and
     refuses a new one by name; a screen leaves that list by being FIXED, never re-declared.
-    It started at seven — every one a screen the owner's walk names — and is **five** since
-    `/information-assets` and `/vendors` moved onto `ListPage`.
+    It started at seven — every one a screen the owner's walk names — and is **four** since
+    `/information-assets`, `/vendors` and `/knowledge-base` moved onto `ListPage`.
 * **Two `.styles.ts` modules are the app's chokepoints** — `components/lead/lead.styles.ts`
   (imported by 83 pages) and `components/auth/auth-form.styles.ts` (87). They became the
   de-facto design system by accident, so a customers page importing `cardStyle` from a
