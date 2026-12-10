@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { expectNone } from "./support/anchored";
 import { expectAbsentWithin } from "./support/anchored";
 
 const ME_BASE = {
@@ -29,6 +30,14 @@ const FINDINGS = [
   {
     id: "finding-1",
     auditPeriodLabel: "Q3 2026 Internal Audit",
+    /*
+     * 🔴 §3 FINDING 8 — `null` BOTH, which is what the EIGHT rows already on the owner's
+     * database look like: a label and no dates. A MOCKED ENDPOINT CANNOT DROP A FIELD THE API
+     * SENDS, and this is the row that proves the screen's «label where the dates do not exist»
+     * branch is reachable.
+     */
+    auditPeriodStart: null,
+    auditPeriodEnd: null,
     finding: "Two officers shared a login during a system outage.",
     remediationAction: null,
     status: "open",
@@ -37,12 +46,15 @@ const FINDINGS = [
   },
 ];
 
-async function mockFindings(page: Page, opts: { status?: number } = {}) {
+async function mockFindings(
+  page: Page,
+  opts: { status?: number; findings?: unknown[] } = {},
+) {
   await page.route("http://localhost:4000/internal-audit-findings**", (route) => {
     if (opts.status && opts.status !== 200) {
       return route.fulfill({ status: opts.status, json: { message: "no" } });
     }
-    return route.fulfill({ status: 200, json: FINDINGS });
+    return route.fulfill({ status: 200, json: opts.findings ?? FINDINGS });
   });
 }
 
@@ -59,9 +71,75 @@ test("lists internal audit findings with the record form for Compliance", async 
   await expect(
     page.getByRole("cell", { name: "Q3 2026 Internal Audit" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Audit period")).toBeVisible();
+  /*
+   * ⚠️ `exact` IS LOAD-BEARING, AND §3 FINDING 8 IS WHAT MADE IT SO. Playwright's label match
+   * is a SUBSTRING, so once the period became two dates this resolved to THREE controls —
+   * «Audit period», «Audit period from» and «Audit period to». ⛔ No shipped label was renamed
+   * to suit the locator; the recorded rule.
+   */
+  await expect(
+    page.getByLabel("Audit period", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Record finding" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Save remediation" })).toBeVisible();
+});
+
+test("🔴 the audit period is two dates, and an old row still reads its label — walk finding 8", async ({
+  page,
+}) => {
+  /*
+   * HER WORDS: *«نتائج التدقيق الداخلي فترة التدقيق ما بتطلع تاريخ بكون هيك شكلها 2026-H2 و مش
+   * مفهوم بالزبط شو يسجل الموظف»* — the audit period does not come out as a date, it looks like
+   * that, and it is not clear what the employee is meant to record.
+   *
+   * ⟶ Measured, `auditPeriodLabel` is free text (`@IsString() @Length(1, 300)`) and **all eight
+   * rows on her own database carried the exact string `2026-H2`** — her screenshot is every row,
+   * not an outlier. Migration `20270106110000` adds the period as two dates.
+   *
+   * The two halves asserted here are the two that matter: a NEW finding gets date CONTROLS (so
+   * «what do I record» is answered by the control itself), and an OLD row still reads its label
+   * rather than an invented range.
+   */
+  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
+  await mockFindings(page, {
+    findings: [
+      FINDINGS[0],
+      {
+        ...FINDINGS[0],
+        id: "finding-2",
+        auditPeriodLabel: "ignored when the dates are there",
+        auditPeriodStart: "2026-07-01T00:00:00.000Z",
+        auditPeriodEnd: "2026-09-30T00:00:00.000Z",
+        finding: "A disposal certificate was filed after the batch closed.",
+      },
+    ],
+  });
+
+  await page.goto("/internal-audit-findings");
+
+  // THE DATE CONTROLS, which are what answer «مش مفهوم شو يسجل الموظف»: a box labelled «period»
+  // accepts anything; two date fields say exactly what is wanted.
+  await expect(page.getByLabel("Audit period from")).toBeVisible();
+  await expect(page.getByLabel("Audit period to")).toBeVisible();
+
+  // ⟶ A ROW WITH DATES READS AS A FORMATTED RANGE, day-first (`EN_LOCALE` is 'en-GB' — measured,
+  // not predicted; this repository has got that wrong once by reasoning from en-US).
+  await expect(
+    page.getByRole("cell", { name: "01/07/2026 — 30/09/2026" }),
+  ).toBeVisible();
+
+  // ⛔ AND THE LABEL IS NOT RENDERED BESIDE IT. The stored label on that row is deliberately a
+  // different string, so a screen showing both would fail here — one period, one place.
+  await expectNone(
+    page.getByText("ignored when the dates are there"),
+    page.getByRole("cell", { name: "01/07/2026 — 30/09/2026" }),
+  );
+
+  // ⟶ AND AN OLD ROW STILL READS ITS LABEL. «2026-H2» cannot be turned into a range without
+  // guessing the office's fiscal calendar, so nothing was back-filled and nothing is invented.
+  await expect(
+    page.getByRole("cell", { name: "Q3 2026 Internal Audit" }),
+  ).toBeVisible();
 });
 
 test("a Branch/Department Manager can see and close a finding but not record one", async ({

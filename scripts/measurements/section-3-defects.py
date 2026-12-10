@@ -105,8 +105,16 @@ DEFECTS: list[tuple[int, str, str, str, str]] = [
     (
         6,
         'حسابات العملاء و شركات التأمين بدهم ارقام العمويد بتطلع أصفار فيهم',
-        'Not yet measured.',
-        OPEN,
+        'MEASURED ON HER OWN DEV DATABASE, AND THE ZEROS ARE CORRECT ARITHMETIC ON ABSENT DATA '
+        'rather than a computation defect. /client-accounting: 10 invoices, 7 receipts, 3 '
+        'genuinely outstanding — and all three are due 2027-01-06, which is 27 days in the '
+        'FUTURE, so every OVERDUE bucket is zero by construction and the money sits in the '
+        '`current` bucket that AR_AGEING_BUCKET_KEYS already carries. /insurer-accounting: the '
+        '`Remittance` table holds ZERO rows, so «remitted to date» and «remittances» are zero '
+        'for the same reason. The raw query, the HAVING clause and the bucketing were all read '
+        'and are right. The remedy is the section-4 seed («بدي بيانات لكل المراحل و اليوزكيسيز»), '
+        'which the OWNER runs — ⛔ not a change to a correct computation.',
+        REPORTED,
         '',
     ),
     (
@@ -122,9 +130,14 @@ DEFECTS: list[tuple[int, str, str, str, str]] = [
         8,
         'نتائج التدقيق الداخلي فترة التدقيق ما بتطلع تاريخ بكون هيك شكلها 2026-H2 و مش مفهوم '
         'بالزبط شو يسجل الموظف',
-        'Not yet measured.',
-        OPEN,
-        '',
+        'MEASURED: `auditPeriodLabel` is free text (@IsString() @Length(1, 300)) and ALL EIGHT '
+        'rows on her own dev database carry the exact string 2026-H2 — her screenshot is every '
+        'row, not an outlier. A period is two DATES, which also answers the second half of her '
+        'sentence: a box labelled «period» accepts anything and says nothing about what to enter.',
+        FIXED,
+        'migration 20270106110000 (both-or-neither and end-not-before-start CHECKs, with a '
+        'non-vacuity probe) + two coded refusals + e2e/internal-audit-findings.spec.ts (the date '
+        'controls, a formatted range, and an OLD row still reading its label), with a plant',
     ),
     (
         9,
@@ -143,9 +156,15 @@ DEFECTS: list[tuple[int, str, str, str, str]] = [
     (
         11,
         'شاشة فروع التامين الي بهذا الحساب بتطلع انجليزي في خانة الفئة. و عمود الإجرارءات كيف يعني',
-        'Not yet measured.',
-        OPEN,
-        '',
+        '`l.category` rendered the STORED ENUM (GENERAL / LIFE) at an Arabic reader, FOUR LINES '
+        'from the <select> above it that translates the identical two values — the same shape as '
+        '/vendors. ⛔ No new Arabic: ENUM_LABEL.InsuranceLineCategory already carried both. ⚠️ A '
+        'DIRECT lookup rather than lookupOptional, which is stronger and is a property of the '
+        'type: `category` is the narrow union and the map is TOTAL over it, so a third category '
+        'is a compile error rather than a blank cell.',
+        FIXED,
+        'tsc (the total Record over the narrow union is the check) + '
+        'e2e/insurance-lines.spec.ts asserts the worded cell',
     ),
     (
         12,
@@ -157,9 +176,17 @@ DEFECTS: list[tuple[int, str, str, str, str]] = [
     (
         13,
         'ما بدي هذا الاسم يظهر هيك مرحباً، Platform Operator بدي اياه " مرحبا، كيفك يا هندسة"',
-        'Not yet measured. The home greeting interpolates the account name as stored.',
-        OPEN,
-        '',
+        'The greeting interpolated `user.fullName`, and for the platform and sample accounts '
+        'that is an ENGLISH ROLE LABEL rather than a person\'s name — so an Arabic reader was '
+        'greeted «مرحباً، Platform Operator». ⟶ HER OWN SENTENCE, given verbatim, which carries no '
+        'name slot. ⚠️ And nothing is lost, checked rather than assumed: AppNavbar renders the '
+        'name AND its initials on every screen, and homeSignedInAs names the reader\'s ROLES one '
+        'line below — which is the fact a home screen owes. ⛔ The name was NOT moved into that '
+        'line instead: it reads «تسجيل الدخول باسم …», so it would place the exact string she '
+        'objected to one line lower.',
+        FIXED,
+        'the dictionary pair plus the removed parameter; screen-copy.test.ts and the 39 i18n '
+        'files pass (515 tests). The sentence is HERS and is NOT in the engineer register.',
     ),
     (
         14,

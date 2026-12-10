@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { expectNone } from "./support/anchored";
 
 /*
  * THE OFFICE'S OWN ADDITIONS TO THE INSURANCE-LINE VOCABULARY — `/settings/insurance-lines`.
@@ -117,6 +118,48 @@ test("lists standard lines and this office's own additions, distinguishing them"
   );
   // An office addition has no code, so none is shown.
   await expect(page.getByTestId("line-line-own")).not.toContainText("MOTOR");
+});
+
+test("🔴 the category column is worded, not the stored enum — walk finding 11", async ({
+  page,
+}) => {
+  /*
+   * HER WORDS: *«شاشة فروع التامين الي بهذا الحساب بتطلع انجليزي في خانة الفئة»* — the category
+   * box comes out in English on this screen.
+   *
+   * ⟶ Measured, `l.category` rendered the STORED ENUM — `GENERAL` — **four lines from the
+   * `<select>` above it that translates the identical two values**. The same shape as /vendors'
+   * two raw renders.
+   *
+   * ⛔ No new Arabic: `ENUM_LABEL.InsuranceLineCategory` already carried both words.
+   */
+  await mockAuth(page, ["OFFICE_ADMINISTRATOR"]);
+  await mockLines(page);
+
+  await page.goto("/settings/insurance-lines");
+
+  /*
+   * ⚠️ `getByText` WITH `exact`, NOT `getByRole('cell', { name })` — and that distinction is the
+   * recorded trap from `/portfolio-analysis`: a role-NAME match is case-INSENSITIVE, so
+   * `{ name: "General", exact: true }` matches «GENERAL» too and the assertion would pass
+   * against the very defect it is written to catch. `getByText` with `exact: true` is case
+   * SENSITIVE, so «General» and «GENERAL» are two different results.
+   */
+  /*
+   * ⚠️ SCOPED TO THE ROW, and the first attempt taught why: unscoped, `getByText('General')`
+   * resolved to the `<option>` inside the create form's closed `<select>` — which is HIDDEN, so
+   * the assertion failed against correct code. The create form translates these two values and
+   * always did; the defect was in the TABLE, so the table is where it is asserted.
+   */
+  const standardRow = page.getByTestId("line-line-std");
+  await expect(standardRow.getByText("General", { exact: true })).toBeVisible();
+
+  // AND THE TOKEN IS ABSENT FROM THAT ROW, anchored on the worded cell from the same render — a
+  // bare count of zero cannot tell «worded correctly» from «the table never rendered».
+  await expectNone(
+    standardRow.getByText("GENERAL", { exact: true }),
+    standardRow.getByText("General", { exact: true }),
+  );
 });
 
 test("adds a line, requiring BOTH names", async ({ page }) => {

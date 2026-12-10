@@ -9,6 +9,12 @@ import {
 const row: InternalAuditFindingRow = {
   id: 'finding-1',
   auditPeriodLabel: 'Q3 2026 Internal Audit',
+  /*
+   * §3 finding 8 — the period as two DATES, which is what a period is. The LABEL stays beside
+   * them because the eight rows already recorded have one and no dates.
+   */
+  auditPeriodStart: new Date('2026-07-01T00:00:00.000Z'),
+  auditPeriodEnd: new Date('2026-09-30T00:00:00.000Z'),
   finding: 'Two officers shared a login during a system outage.',
   remediationAction: 'Rotated the shared credential and retrained staff.',
   status: 'open',
@@ -27,6 +33,14 @@ describe('deriveInternalAuditFindingView', () => {
     expect(deriveInternalAuditFindingView(row)).toEqual({
       id: 'finding-1',
       auditPeriodLabel: 'Q3 2026 Internal Audit',
+      /*
+       * §3 finding 8 — ADDED HERE because both expectations are `toEqual`, which is EXHAUSTIVE
+       * and is exactly what they should be: a new field on the view or the audit snapshot fails
+       * these two by name rather than slipping onto the wire unnoticed. That is why they were
+       * red the moment the columns landed.
+       */
+      auditPeriodStart: '2026-07-01T00:00:00.000Z',
+      auditPeriodEnd: '2026-09-30T00:00:00.000Z',
       finding: 'Two officers shared a login during a system outage.',
       remediationAction: 'Rotated the shared credential and retrained staff.',
       status: 'open',
@@ -52,6 +66,8 @@ describe('internalAuditFindingAuditSnapshot', () => {
     expect(internalAuditFindingAuditSnapshot(row)).toEqual({
       internalAuditFindingId: 'finding-1',
       auditPeriodLabel: 'Q3 2026 Internal Audit',
+      auditPeriodStart: '2026-07-01T00:00:00.000Z',
+      auditPeriodEnd: '2026-09-30T00:00:00.000Z',
       finding: 'Two officers shared a login during a system outage.',
       remediationAction: 'Rotated the shared credential and retrained staff.',
       status: 'open',

@@ -473,7 +473,29 @@ export const OPERATIONS = {
     navGroupAccount: 'حسابك',
     homeNoDestinations:
       'لا توجد شاشة متاحة لحسابك حالياً — لم تُسند إليك أي صلاحية بعد. راجع مسؤول النظام في مكتبك.',
-    homeWelcome: 'مرحباً، {name}',
+    /**
+     * 🔴 §3 FINDING 13 — HER OWN SENTENCE, GIVEN VERBATIM, AND IT CARRIES NO NAME SLOT.
+     *
+     * Her walk, on the `operator` account: *«ما بدي هذا الاسم يظهر هيك مرحباً، Platform
+     * Operator بدي اياه " مرحبا، كيفك يا هندسة"»* — she does not want the name to appear like
+     * that, and she wrote what she wants instead.
+     *
+     * ⟶ Measured, the offending half was `{name}`: it interpolates `user.fullName`, and for the
+     * platform and sample accounts that is an ENGLISH ROLE LABEL rather than a person's name, so
+     * an Arabic reader was greeted «مرحباً، Platform Operator».
+     *
+     * ⛔ THE SENTENCE IS HERS AND IS NOT IN THE ENGINEER REGISTER. It was given directly rather
+     * than written here, which is the opposite of what decision 191 authorises; the register is
+     * for sentences the ENGINEER composed.
+     *
+     * ⚠️ AND NOTHING IS LOST BY DROPPING THE NAME, which was checked rather than assumed:
+     * `AppNavbar` renders `user.fullName` AND its initials in the chrome on every screen, and
+     * `homeSignedInAs` right below this line names the reader's ROLES — which is the fact a
+     * reader needs on a home screen («what may I do here»). ⛔ And the name was NOT moved into
+     * that line instead: it reads «تسجيل الدخول باسم …», so putting «Platform Operator» there
+     * would place the exact string she objected to one line lower.
+     */
+    homeWelcome: 'مرحبا، كيفك يا هندسة',
 
     /*
      * ---- THE HOME SCREEN'S THREE LAYERS — owner decisions 182 و183 ----------------------
@@ -1285,7 +1307,14 @@ export const OPERATIONS = {
     navGroupAccount: 'Your account',
     homeNoDestinations:
       'No screen is available to your account yet — no permissions have been granted to it. Ask your office administrator.',
-    homeWelcome: 'Welcome, {name}',
+    /*
+     * ⚠️ THE ENGLISH IS NOT A TRANSLATION OF HER COLLOQUIAL ARABIC, and that is deliberate.
+     * «كيفك يا هندسة» is a warm Levantine address with no English equivalent that is not either
+     * stilted or wrong; rendering it word for word would produce a sentence no English reader
+     * would write. ⟶ The English keeps the register of the Arabic — a greeting with no name —
+     * rather than its idiom.
+     */
+    homeWelcome: 'Welcome back',
 
     /* ---- the home screen's three layers (owner decisions 182/183) ---- */
     homeFiguresHeading: 'Figures',

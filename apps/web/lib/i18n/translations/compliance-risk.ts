@@ -810,6 +810,19 @@ export const COMPLIANCE_RISK = {
       'تسجيل ملاحظات التدقيق، ومتابعة مسار المعالجة، والإغلاق عند الانتهاء. ولا يجوز إلا للالتزام تسجيل ملاحظة أو تعديل خطة معالجتها؛ ويجوز للالتزام أو لمدير فرع المكتب/الدائرة إغلاقها.',
     iafAuditPeriodLabel: 'الفترة التدقيقية',
     iafAuditPeriodFieldLabel: 'فترة التدقيق',
+    /**
+     * 🔴 §3 FINDING 8 — «فترة التدقيق ما بتطلع تاريخ بكون هيك شكلها 2026-H2 و مش مفهوم
+     * بالزبط شو يسجل الموظف».
+     *
+     * ⚠️ «من» and «إلى» are the words this product already uses for a period's bounds —
+     * `dashPeriodStart` and `dashPeriodEnd` carry them — so these three keys are the SAME
+     * vocabulary at a new site rather than a second one. Engineer-written under decision 191 and
+     * registered in `docs/arabic-written-by-engineer.md` §١٤.
+     */
+    iafAuditPeriodStartLabel: 'بداية فترة التدقيق',
+    iafAuditPeriodEndLabel: 'نهاية فترة التدقيق',
+    /** ⚠️ The em dash is INSIDE the Arabic, so the order reads correctly right to left. */
+    iafAuditPeriodRange: '{from} — {to}',
     iafFindingLabel: 'الملاحظة',
     iafColFinding: 'الملاحظة',
     iafColRemediation: 'المعالجة',
@@ -1697,6 +1710,9 @@ export const COMPLIANCE_RISK = {
       'Record audit findings, track the remediation path, and close once resolved. Only Compliance may record a finding or update its remediation plan; Compliance or a Branch/Department Manager may close it.',
     iafAuditPeriodLabel: 'Audit period label',
     iafAuditPeriodFieldLabel: 'Audit period',
+    iafAuditPeriodStartLabel: 'Audit period from',
+    iafAuditPeriodEndLabel: 'Audit period to',
+    iafAuditPeriodRange: '{from} — {to}',
     iafFindingLabel: 'Finding',
     iafColFinding: 'Finding',
     iafColRemediation: 'Remediation',

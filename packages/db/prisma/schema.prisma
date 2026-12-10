@@ -5460,7 +5460,19 @@ model InternalAuditFinding {
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
   organizationId    String       @default(dbgenerated())
   organization      Organization @relation(fields: [organizationId], references: [id])
+  /// 🔴 §3 FINDING 8 — «فترة التدقيق ما بتطلع تاريخ بكون هيك شكلها 2026-H2 و مش مفهوم
+  /// بالزبط شو يسجل الموظف» — the period was free text, so it read as an identifier.
+  ///
+  /// KEPT AND STILL NOT NULL: the eight existing rows have one and no dates, and `2026-H2`
+  /// cannot be parsed into a range without guessing a fiscal calendar nobody recorded. ⛔ Nothing
+  /// was back-filled; the screen renders the DATES where they exist and this where they do not,
+  /// so a reader is never shown an invented range.
   auditPeriodLabel  String
+  /// The period as two dates, which is what a period IS. BOTH or NEITHER, and the end not before
+  /// the start — `InternalAuditFinding_period_both_or_neither` in `20270106110000`, because half
+  /// a range would make the screen's own branch render half a period.
+  auditPeriodStart  DateTime?
+  auditPeriodEnd    DateTime?
   finding           String
   remediationAction String?
   status            String       @default("open")

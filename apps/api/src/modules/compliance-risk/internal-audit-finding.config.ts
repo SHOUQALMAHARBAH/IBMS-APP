@@ -30,6 +30,18 @@ export const INTERNAL_AUDIT_FINDING_READ_LIMIT = 5000;
 export interface InternalAuditFindingRow {
   id: string;
   auditPeriodLabel: string;
+  /**
+   * 🔴 §3 FINDING 8 — the period as two DATES, which is what a period is.
+   *
+   * `auditPeriodLabel` is free text and every one of the eight rows on the owner's own database
+   * carried the exact string `2026-H2` — «فترة التدقيق ما بتطلع تاريخ بكون هيك شكلها 2026-H2 و
+   * مش مفهوم بالزبط شو يسجل الموظف».
+   *
+   * ⚠️ NULLABLE TOGETHER, never one alone: the database CHECK enforces both-or-neither so the
+   * screen's «render the dates where they exist» branch can never meet half a range.
+   */
+  auditPeriodStart: Date | null;
+  auditPeriodEnd: Date | null;
   finding: string;
   remediationAction: string | null;
   status: string;
@@ -40,6 +52,9 @@ export interface InternalAuditFindingRow {
 export interface InternalAuditFindingView {
   id: string;
   auditPeriodLabel: string;
+  /** §3 finding 8 — ISO on the wire, formatted by the screen. Both or neither. */
+  auditPeriodStart: string | null;
+  auditPeriodEnd: string | null;
   finding: string;
   remediationAction: string | null;
   status: string;
@@ -53,6 +68,12 @@ export function deriveInternalAuditFindingView(
   return {
     id: row.id,
     auditPeriodLabel: row.auditPeriodLabel,
+    auditPeriodStart: row.auditPeriodStart
+      ? row.auditPeriodStart.toISOString()
+      : null,
+    auditPeriodEnd: row.auditPeriodEnd
+      ? row.auditPeriodEnd.toISOString()
+      : null,
     finding: row.finding,
     remediationAction: row.remediationAction,
     status: row.status,
@@ -72,6 +93,14 @@ export function internalAuditFindingAuditSnapshot(
   return {
     internalAuditFindingId: input.id,
     auditPeriodLabel: input.auditPeriodLabel,
+    // §3 finding 8 — the audit row carries the dates too, or a reader of the trail would see a
+    // period change and no record of what it changed to.
+    auditPeriodStart: input.auditPeriodStart
+      ? input.auditPeriodStart.toISOString()
+      : null,
+    auditPeriodEnd: input.auditPeriodEnd
+      ? input.auditPeriodEnd.toISOString()
+      : null,
     finding: input.finding,
     remediationAction: input.remediationAction,
     status: input.status,

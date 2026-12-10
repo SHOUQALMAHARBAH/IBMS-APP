@@ -305,7 +305,20 @@ export default function InsuranceLinesPage() {
                         </option>
                       </select>
                     ) : (
-                      l.category
+                      /*
+                       * 🔴 §3 FINDING 11 — *«شاشة فروع التامين الي بهذا الحساب بتطلع انجليزي في خانة
+                       * الفئة»*. This rendered the STORED ENUM — `GENERAL` / `LIFE` — at an Arabic
+                       * reader, **four lines from the `<select>` above that translates the
+                       * identical two values**. The same shape as `/vendors`' two raw renders.
+                       *
+                       * ⛔ NO NEW ARABIC: `ENUM_LABEL.InsuranceLineCategory` already carries both.
+                       * ⚠️ And a DIRECT lookup rather than `lookupOptional`, which is stronger here
+                       * and is a property of the type: `category` is the narrow union
+                       * `'GENERAL' | 'LIFE'` and the map is a TOTAL `Record` over it, so a third
+                       * category is a compile error rather than a blank cell. `lookupOptional` is
+                       * for a column typed `String`, which this is not.
+                       */
+                      t(ENUM_LABEL.InsuranceLineCategory[l.category])
                     )}
                   </Td>
                   <Td>

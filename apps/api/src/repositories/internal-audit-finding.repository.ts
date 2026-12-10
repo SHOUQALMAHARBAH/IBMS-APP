@@ -4,6 +4,9 @@ import { PrismaService } from '../prisma/prisma.service';
 
 export interface CreateInternalAuditFindingInput {
   auditPeriodLabel: string;
+  /** §3 finding 8 — both or neither; the database CHECK refuses one alone. */
+  auditPeriodStart: Date | null;
+  auditPeriodEnd: Date | null;
   finding: string;
   remediationAction: string | null;
   loggedAt: Date;
@@ -29,6 +32,8 @@ export class InternalAuditFindingRepository {
     return this.prisma.client.internalAuditFinding.create({
       data: {
         auditPeriodLabel: input.auditPeriodLabel,
+        auditPeriodStart: input.auditPeriodStart,
+        auditPeriodEnd: input.auditPeriodEnd,
         finding: input.finding,
         remediationAction: input.remediationAction,
         loggedAt: input.loggedAt,

@@ -11,6 +11,16 @@ export type InternalAuditFindingStatus = 'open' | 'closed';
 export interface InternalAuditFinding {
   id: string;
   auditPeriodLabel: string;
+  /**
+   * 🔴 §3 FINDING 8 — the period as two dates.
+   *
+   * ISO on the wire, formatted by the screen. ⚠️ `null` on the EIGHT rows already recorded,
+   * which carry only a label — the screen renders the dates where they exist and the label
+   * where they do not, because `2026-H2` cannot be turned into a range without guessing a
+   * fiscal calendar nobody recorded.
+   */
+  auditPeriodStart: string | null;
+  auditPeriodEnd: string | null;
   finding: string;
   remediationAction: string | null;
   status: InternalAuditFindingStatus;
@@ -29,6 +39,9 @@ export function listInternalAuditFindings(
 
 export function createInternalAuditFinding(body: {
   auditPeriodLabel: string;
+  /** §3 finding 8 — both or neither; the api refuses one alone by name. */
+  auditPeriodStart?: string;
+  auditPeriodEnd?: string;
   finding: string;
   remediationAction?: string;
 }): Promise<InternalAuditFinding> {

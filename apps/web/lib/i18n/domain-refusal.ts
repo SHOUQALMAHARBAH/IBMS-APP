@@ -510,6 +510,9 @@ export const DOMAIN_REFUSAL_CODES = [
   'WATCHLIST_ONLY_SUPERSEDED_ROLLS_BACK',
   'WORKFLOW_ALREADY_IN_THAT_STATUS',
   'WORKFLOW_TRANSITION_NOT_ALLOWED',
+  // §3 finding 8 — the two ways a caller can hand over something that is not a period.
+  'AUDIT_PERIOD_NEEDS_BOTH_BOUNDS',
+  'AUDIT_PERIOD_ENDS_BEFORE_IT_STARTS',
 ] as const;
 
 export type DomainRefusalCode = (typeof DOMAIN_REFUSAL_CODES)[number];
@@ -1022,6 +1025,8 @@ export const DOMAIN_REFUSAL_SENTENCE: Record<
   WATCHLIST_ONLY_SUPERSEDED_ROLLS_BACK: 'drWatchlistOnlySuperseded',
   WORKFLOW_ALREADY_IN_THAT_STATUS: 'drWorkflowAlreadyInStatus',
   WORKFLOW_TRANSITION_NOT_ALLOWED: 'drWorkflowTransitionNotAllowed',
+  AUDIT_PERIOD_NEEDS_BOTH_BOUNDS: 'drAuditPeriodNeedsBothBounds',
+  AUDIT_PERIOD_ENDS_BEFORE_IT_STARTS: 'drAuditPeriodEndsBeforeStart',
 };
 
 /**

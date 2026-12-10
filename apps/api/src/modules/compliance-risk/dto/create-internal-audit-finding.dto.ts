@@ -1,4 +1,10 @@
-import { IsOptional, IsString, Length, Matches } from 'class-validator';
+import {
+  IsISO8601,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+} from 'class-validator';
 import { Transform } from 'class-transformer';
 import {
   emptyStringToUndefined,
@@ -18,6 +24,28 @@ export class CreateInternalAuditFindingDto {
   @IsString()
   @Length(1, 300)
   auditPeriodLabel!: string;
+
+  /**
+   * 🔴 §3 FINDING 8 — the period as two DATES.
+   *
+   * ⚠️ OPTIONAL ON THE DTO AND REQUIRED ON THE SCREEN, which is not a contradiction: the eight
+   * rows already recorded have a label and no dates, and `POST` is also how a backdated finding
+   * discussed before today gets entered. Making them required here would refuse a caller that
+   * has only what those rows have.
+   *
+   * ⛔ The database refuses ONE of them: `InternalAuditFinding_period_both_or_neither`. The
+   * service reads both or neither, so a caller sending one gets the field refusal rather than a
+   * half-stored period.
+   */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsISO8601()
+  auditPeriodStart?: string;
+
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsISO8601()
+  auditPeriodEnd?: string;
 
   @Transform(trimIfString)
   @IsString()
