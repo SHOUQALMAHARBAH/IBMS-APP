@@ -134,9 +134,31 @@ export const COMMON = {
     commonTryAgain: 'تعذر تحميل البيانات — حاول مرة أخرى.',
 
     /* ITEM 8 — the sentence a screen shows when SOME of its lists did not arrive, and the
-     * names of the lists that recur across screens. One home: nine screens say this. */
+     * names of the lists that recur across screens. One home: thirteen screens say this.
+     *
+     * 🔴 §3 FINDING 7 — AND HER QUESTION ABOUT IT WAS «WHAT DO YOU MEAN BY IT?»
+     *
+     * On `/retention-disposal`: *«تعذّر تحميل بعض القوائم، وما ظهر منها صالحٌ للاستخدام. القوائم
+     * التي لم تُحمَّل: الحجوزات القانونية · دفعات الإتلاف — بتطلع هاي الرسالة شو قصدك فيها؟»*
+     *
+     * ⟶ Read against this repository's own rule, she is right and the sentence was wrong: it
+     * named WHAT failed and never WHAT TO DO. `check:load-error-way-forward`'s whole subject is
+     * that *«an error message that does not say what to fix is a dead end»*, and its own printed
+     * instruction gives the house form — the sentence plus a way forward, «— حاول مرة أخرى.»,
+     * which **114 keys already carry**. ⚠️ That gate never caught this one because it reads the
+     * `*LoadError` family and this key is named for what it IS rather than for its class, so it
+     * sat outside a population written to find exactly this.
+     *
+     * ⛔ THE CLAUSE IS COPIED FROM A SIBLING, NOT COMPOSED. Decision 180 ruling 1 says to USE a
+     * sentence that already fits rather than write a second one, and `commonTryAgain` three
+     * lines above carries this exact wording.
+     *
+     * ⚠️ And the «what you can see is usable» half STAYS. It is the one thing that stops a
+     * reader abandoning a screen that is working — which is what she describes doing on the
+     * retention screen — and it is the distinction a bare load error cannot make.
+     */
     commonListsMissing:
-      'تعذّر تحميل بعض القوائم، وما ظهر منها صالحٌ للاستخدام. القوائم التي لم تُحمَّل:',
+      'تعذّر تحميل بعض القوائم، وما ظهر منها صالحٌ للاستخدام. حدّث الصفحة لإعادة المحاولة. القوائم التي لم تُحمَّل:',
     commonListDepartments: 'قائمة الأقسام',
     commonListBranches: 'قائمة فروع المكتب',
     commonListRoles: 'قائمة الأدوار',
@@ -573,9 +595,9 @@ export const COMMON = {
     commonStatus: 'Status',
     commonTryAgain: 'Could not load this — try again.',
 
-    /* ITEM 8 — see the Arabic above. */
+    /* ITEM 8 — see the Arabic above, including §3 finding 7's way forward. */
     commonListsMissing:
-      'Some lists did not load. What you can see is usable. Did not load:',
+      'Some lists did not load. What you can see is usable. Refresh the page to try again. Did not load:',
     commonListDepartments: 'the departments list',
     commonListBranches: 'the branches list',
     commonListRoles: 'the roles list',

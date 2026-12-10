@@ -121,10 +121,18 @@ DEFECTS: list[tuple[int, str, str, str, str]] = [
         7,
         'تعذّر تحميل بعض القوائم، وما ظهر منها صالحٌ للاستخدام. القوائم التي لم تُحمَّل: الحجوزات '
         'القانونية · دفعات الإتلاف — بتطلع هاي الرسالة شو قصدك فيها؟',
-        'Not yet measured. /retention-disposal reports a partial load in a sentence that does not '
-        'say what to do about it.',
-        OPEN,
-        '',
+        'SHE IS RIGHT BY THIS REPOSITORY OWN RULE. `commonListsMissing` — the sentence THIRTEEN '
+        'screens show — named WHAT failed and never WHAT TO DO, and check:load-error-way-forward '
+        'exists to refuse exactly that: «an error message that does not say what to fix is a dead '
+        'end». ⚠️ AND THAT GATE COULD NOT SEE IT: its population was keys whose NAME ends in a '
+        'load-error word, and this one is named for what it IS rather than for its class — so a '
+        'sentence in the shape the gate bans sat outside the population written to find it. '
+        '⛔ The clause is COPIED from `commonTryAgain` three lines above rather than composed '
+        '(decision 180 ruling 1), and the «what you can see is usable» half STAYS — it is the one '
+        'thing that stops a reader abandoning a screen that works.',
+        FIXED,
+        'check:load-error-way-forward, population widened 122 -> 123 keys so the class is covered '
+        'next time, with a plant: the original sentence restored FAILS it by name',
     ),
     (
         8,

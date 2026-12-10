@@ -27,8 +27,22 @@ import sys
 
 TRANSLATIONS = os.path.join('apps', 'web', 'lib', 'i18n', 'translations')
 
+#
+# 🔴 `ListsMissing` WAS ADDED ON 2026-12-10 (§3 finding 7), AND THE BLINDNESS IS THE FINDING.
+#
+# `commonListsMissing` is the sentence THIRTEEN screens show when some of their lists did not
+# arrive, and it said what failed and never what to do — which is the one thing this gate exists
+# to refuse. The owner met it on `/retention-disposal` and asked «بتطلع هاي الرسالة شو قصدك
+# فيها؟», and she was right.
+#
+# ⚠️ This gate could not see it: the population was keys whose NAME ends in a load-error word,
+# and that key is named for what it IS rather than for its class. So a sentence in exactly the
+# shape the gate bans sat outside the population written to find it. ⟶ Any key whose name says
+# «a list is missing» is in scope now.
+#
 ENTRY = re.compile(
-    r"^[ \t]*(\w*(?:LoadError|LoadFailed|loadError)\w*)\s*:\s*(?:\n[ \t]*)?(['\"])(.*?)\2,",
+    r"^[ \t]*(\w*(?:LoadError|LoadFailed|loadError|ListsMissing)\w*)\s*:\s*"
+    r"(?:\n[ \t]*)?(['\"])(.*?)\2,",
     re.M | re.S,
 )
 WAY_EN = re.compile(r'try again|try once more|retry|reload|refresh|contact|ask ', re.I)
