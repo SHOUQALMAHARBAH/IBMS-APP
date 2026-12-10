@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import {
@@ -9,14 +9,22 @@ import {
 } from '../../../../lib/management-reporting/compliance-dashboard-api';
 import { ApiError } from '../../../../lib/auth/api-client';
 import {
+  Button,
   Card,
   ErrorState,
-  PageHeader,
+  FilterBar,
+  Form,
+  KpiTile,
   SkeletonList,
   Table,
   Td,
   Tr,
 } from '../../../../components/ui';
+import { DashboardPage } from '../../../../components/templates';
+import {
+  dashChartRow,
+  dashHalfRow,
+} from '../../../../components/templates/templates.styles';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatDate } from '../../../../lib/i18n/format';
@@ -27,8 +35,14 @@ import { KYC_STATUS_LABEL_KEY } from '../../../../lib/kyc/kyc-status-labels';
 import type { TranslationKey } from '../../../../lib/i18n/translations';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 
-const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
-const statStyle: CSSProperties = { fontSize: '1.4rem', fontWeight: 600 };
+/*
+ * 🔴 `statStyle` IS GONE, AND IT HAD BEEN WRITTEN OUT NINE TIMES ON THIS ONE SCREEN.
+ *
+ * Her walk on `/dashboards/compliance`: *«كلها بدها تغيير … ما فيها ذرة ui/ux»*. Measured, that
+ * is a figure declared as `fontSize: '1.4rem', fontWeight: 600` and a `<div>` under it for the
+ * label — a `KpiTile` hand-rolled nine times without the tile. ⟶ The eight counts a compliance
+ * officer acts on are the figure row now, and the seven breakdowns are cards on a grid.
+ */
 
 /**
  * 🔴 OWNER DECISION 153 §C1 — A BREAKDOWN'S KEY IS A STORED VALUE, AND IT WAS RENDERED RAW.
@@ -61,8 +75,12 @@ function BreakdownTable({
   const { t } = useLanguage();
   const entries = Object.entries(rows);
   return (
-    <section style={sectionStyle}>
-      <h3>{title}</h3>
+    /*
+     * ⚠️ A `Card`, NOT A `<section>` WITH ITS OWN MARGINS. Seven of these were stacked down the
+     * page, each spacing itself — which is «فش مسافة موحدة معهم كل وحدة تصميم» on one screen. As a
+     * card it can sit in a grid track, and `DashboardPage`'s rows then give it a width.
+     */
+    <Card title={title} padded={false}>
       <Table>
         <tbody>
           {entries.map(([key, count]) => (
@@ -73,7 +91,7 @@ function BreakdownTable({
           ))}
         </tbody>
       </Table>
-    </section>
+    </Card>
   );
 }
 
@@ -87,6 +105,12 @@ export default function ComplianceDashboardPage() {
   );
   const [loadError, setLoadError] = useState<string | null>(null);
   const [branchId, setBranchId] = useState('');
+
+  /* The one field name in the reader's own words, for decision 172 #3's sentence. */
+  const labels = useMemo(
+    () => ({ branchId: t('dashBranchCustomerFileOwnerLabel') }),
+    [t],
+  );
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -128,148 +152,154 @@ export default function ComplianceDashboardPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader title={t('dcmpHeading')} description={t('dcmpIntro')} />
-
-      <form
-        onSubmit={applyFilters}
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '0.5rem',
-          alignItems: 'flex-end',
-          margin: '0.75rem 0',
-        }}
-      >
-        <EntitySearch
-          kind="branch"
-          value={branchId}
-          onChange={setBranchId}
-          label={t('dashBranchCustomerFileOwnerLabel')}
-        />
-        <button type="submit">{t('dashApplyFilters')}</button>
-      </form>
-
-      {loadError ? <ErrorState title={loadError} /> : null}
-
-      {summary ? (
-        <>
-          <BreakdownTable
-            title={t('dcmpKycStatus')}
-            rows={summary.kyc.byStatus}
-            vocabulary={KYC_STATUS_LABEL_KEY}
-          />
-
-          <BreakdownTable
-            title={t('dcmpComplaintsByStatus')}
-            rows={summary.complaints.byStatus}
-            vocabulary={ENUM_LABEL.ComplaintStatus}
-          />
-          <BreakdownTable
-            title={t('dcmpComplaintsByCategory')}
-            rows={summary.complaints.byCategory}
-            vocabulary={ENUM_LABEL.ComplaintCategory}
-          />
-
-          <Card title={t('dcmpExceptions')}>
-            <div
-              style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start' }}
-            >
-              <div>
-                <div style={statStyle}>
-                  {summary.complianceExceptions.openAmlAlertsCount}
-                </div>
-                <div>{t('dcmpOpenAmlAlerts')}</div>
-              </div>
-              <div>
-                <div style={statStyle}>
-                  {summary.complianceExceptions.lastSelfApprovalScan
-                    ?.violationCount ?? '—'}
-                </div>
-                {/*
-                  Item 5 batch 1. THREE hardcoded English strings here, found by the provenance guard and
-                  missed by every grep I wrote, because the date sits in a TEMPLATE LITERAL rather than in
-                  JSX text. The parenthetical is worth keeping as it is: "no scan has run yet" is the right
-                  four-states behaviour — it distinguishes a scan that found nothing from no scan at all,
-                  which is precisely the distinction this batch is about. It was simply only in English.
-                */}
-                <div>
-                  {t('dcmpSelfApprovalViolations')}
-                  {summary.complianceExceptions.lastSelfApprovalScan
-                    ? ` ${t('dcmpScanAsOf', {
+      <DashboardPage
+        title={t('dcmpHeading')}
+        description={t('dcmpIntro')}
+        periodControl={null}
+        filters={
+          /*
+           * THE FILTER WAS A WRAPPING FLEX ROW WITH ITS OWN MARGINS, which is the defect
+           * `FilterBar`'s own header records: a wrapping flex row cannot hold a level, so the
+           * picker and its button sat at whatever heights their own content gave them. It is a
+           * grid with `align-items: end` now — «ع قريد واحد».
+           */
+          <Form labels={labels} onValidSubmit={applyFilters} data-dcmp-filters="">
+            <FilterBar columns="minmax(16rem, auto) auto 1fr">
+              <EntitySearch
+                kind="branch"
+                name="branchId"
+                value={branchId}
+                onChange={setBranchId}
+                label={t('dashBranchCustomerFileOwnerLabel')}
+              />
+              <Button type="submit">{t('dashApplyFilters')}</Button>
+            </FilterBar>
+          </Form>
+        }
+        /*
+         * ⚠️ `peers`, AND EIGHT OF THEM. These are the eight counts a compliance officer acts
+         * on, and no one of them is the subject: an overdue regulatory filing is not ranked
+         * against an open breach. ⛔ Choosing a hero here would be the screen asserting a
+         * priority order over statutory obligations, which is not a layout decision.
+         */
+        kpiLayout="peers"
+        kpis={
+          summary ? (
+            <>
+              <KpiTile
+                label={t('dcmpOpenAmlAlerts')}
+                value={String(summary.complianceExceptions.openAmlAlertsCount)}
+              />
+              <KpiTile
+                label={t('dcmpSelfApprovalViolations')}
+                value={String(
+                  summary.complianceExceptions.lastSelfApprovalScan?.violationCount ?? '—',
+                )}
+                /*
+                  Item 5 batch 1's sentence, kept and moved rather than rewritten. «no scan has run
+                  yet» is the right four-states behaviour — it distinguishes a scan that found
+                  nothing from no scan at all — and `KpiTile.provenance` is the slot for exactly
+                  this: the «as of …» line under a figure.
+                */
+                provenance={
+                  summary.complianceExceptions.lastSelfApprovalScan
+                    ? t('dcmpScanAsOf', {
                         at: formatDate(
-                          summary.complianceExceptions.lastSelfApprovalScan
-                            .asOf,
+                          summary.complianceExceptions.lastSelfApprovalScan.asOf,
                           language,
                         ),
-                      })}`
-                    : ` ${t('dcmpNoScanYet')}`}
-                </div>
-              </div>
-            </div>
-            <BreakdownTable
-              title={t('dcmpAmlByPattern')}
-              rows={summary.complianceExceptions.amlByPatternType}
-              vocabulary={ENUM_LABEL.TransactionMonitoringPattern}
-            />
-          </Card>
+                      })
+                    : t('dcmpNoScanYet')
+                }
+              />
+              <KpiTile
+                label={t('dcmpSubmitted')}
+                value={String(summary.regulatoryFilings.submittedCount)}
+              />
+              <KpiTile
+                label={t('dcmpPending')}
+                value={String(summary.regulatoryFilings.pendingCount)}
+              />
+              <KpiTile
+                label={t('dcmpOverdue')}
+                value={String(summary.regulatoryFilings.overdueCount)}
+              />
+              <KpiTile label={t('dcmpOpenDsrs')} value={String(summary.dsr.openCount)} />
+              <KpiTile
+                label={t('dcmpBreachRegister')}
+                value={tPlural('dcmpBreachesOpen', summary.breachRegister.openCount)}
+              />
+              <KpiTile
+                label={t('dcmpDpiaBacklog')}
+                value={String(summary.dpiaBacklog.pendingReviewCount)}
+              />
+            </>
+          ) : null
+        }
+      >
+        {loadError ? <ErrorState title={loadError} /> : null}
 
-          <Card title={t('dcmpRegulatoryFiling')}>
-            <div style={{ display: 'flex', gap: '2rem' }}>
-              <div>
-                <div style={statStyle}>
-                  {summary.regulatoryFilings.submittedCount}
-                </div>
-                <div>{t('dcmpSubmitted')}</div>
-              </div>
-              <div>
-                <div style={statStyle}>
-                  {summary.regulatoryFilings.pendingCount}
-                </div>
-                <div>{t('dcmpPending')}</div>
-              </div>
-              <div>
-                <div style={statStyle}>
-                  {summary.regulatoryFilings.overdueCount}
-                </div>
-                <div>{t('dcmpOverdue')}</div>
-              </div>
+        {summary ? (
+          /*
+            SEVEN BREAKDOWNS, IN CARDS OF DIFFERING WIDTHS. They were seven `<section>`s and
+            three `Card`s stacked down the page, so a compliance officer scrolled past all of
+            them to reach the DPIA backlog. ⚠️ Each keeps its own title: these are SEVEN
+            different vocabularies (KYC stages, complaint states, complaint categories, AML
+            pattern types, DSR states, incident states, DPIA outcomes) and a reader cannot tell
+            two two-column tables apart without them.
+          */
+          <>
+            <div style={dashChartRow}>
+              <BreakdownTable
+                title={t('dcmpKycStatus')}
+                rows={summary.kyc.byStatus}
+                vocabulary={KYC_STATUS_LABEL_KEY}
+              />
+              <BreakdownTable
+                title={t('dcmpComplaintsByStatus')}
+                rows={summary.complaints.byStatus}
+                vocabulary={ENUM_LABEL.ComplaintStatus}
+              />
             </div>
-          </Card>
 
-          <Card title={t('dcmpOpenDsrs')}>
-            <div style={statStyle}>{summary.dsr.openCount}</div>
-            <BreakdownTable
-              title={t('dcmpByStatus')}
-              rows={summary.dsr.byStatus}
-              vocabulary={ENUM_LABEL.DsrStatus}
-            />
-          </Card>
-
-          <Card title={t('dcmpBreachRegister')}>
-            <div style={statStyle}>
-              {tPlural('dcmpBreachesOpen', summary.breachRegister.openCount)}
+            <div style={dashHalfRow}>
+              <BreakdownTable
+                title={t('dcmpComplaintsByCategory')}
+                rows={summary.complaints.byCategory}
+                vocabulary={ENUM_LABEL.ComplaintCategory}
+              />
+              <BreakdownTable
+                title={t('dcmpAmlByPattern')}
+                rows={summary.complianceExceptions.amlByPatternType}
+                vocabulary={ENUM_LABEL.TransactionMonitoringPattern}
+              />
             </div>
-            <BreakdownTable
-              title={t('dcmpByStatus')}
-              rows={summary.breachRegister.byStatus}
-              vocabulary={ENUM_LABEL.IncidentStatus}
-            />
-          </Card>
 
-          <Card title={t('dcmpDpiaBacklog')}>
-            <div style={statStyle}>
-              {summary.dpiaBacklog.pendingReviewCount}
+            <div style={dashChartRow}>
+              <BreakdownTable
+                title={t('dcmpOpenDsrs')}
+                rows={summary.dsr.byStatus}
+                vocabulary={ENUM_LABEL.DsrStatus}
+              />
+              <BreakdownTable
+                title={t('dcmpBreachRegister')}
+                rows={summary.breachRegister.byStatus}
+                vocabulary={ENUM_LABEL.IncidentStatus}
+              />
             </div>
-            <BreakdownTable
-              title={t('dcmpByOutcome')}
-              rows={summary.dpiaBacklog.byOutcome}
-              vocabulary={ENUM_LABEL.DpiaOutcome}
-            />
-          </Card>
-        </>
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('dashLoading')} />
-      )}
+
+            <div style={dashHalfRow}>
+              <BreakdownTable
+                title={t('dcmpDpiaBacklog')}
+                rows={summary.dpiaBacklog.byOutcome}
+                vocabulary={ENUM_LABEL.DpiaOutcome}
+              />
+            </div>
+          </>
+        ) : loadError ? null : (
+          <SkeletonList rows={4} label={t('dashLoading')} />
+        )}
+      </DashboardPage>
     </main>
   );
 }

@@ -113,7 +113,7 @@ WORKLIST: list[tuple[str, str, str]] = [
     ('/dashboards/policy', 'DashboardPage', 'بدها تمشي ع قريد واحد و مستوى واحد'),
     ('/dashboards/claims', 'DashboardPage', 'بدها تمشي ع قريد واحد و الشاشة اطول مني'),
     ('/dashboards/financial', 'DashboardPage', 'لازم انزل لتحتتتتت عشان اكتشف ايش بهاي الشاشة'),
-    ('/dashboards/compliance', 'DashboardPage', 'كلها بدها تغيير … ما فيها ذرة ui/ux'),
+    ('/dashboards/compliance', 'DashboardPage', 'DONE — كلها بدها تغيير … ما فيها ذرة ui/ux'),
     ('/dashboards/executive', 'DashboardPage', 'مقبولة نوعا ما بس برضو بدها كمان تعديل بسيط'),
     ('/kpi-dashboard', 'DashboardPage', 'DONE — شكلها عرة و بيخزي … اغلبها فاضي'),
     ('/sla-dashboard', 'DashboardPage', 'DONE — بس الشاشة بتكبر بننزل لتحت لتحتتتتت'),

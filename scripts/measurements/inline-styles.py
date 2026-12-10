@@ -171,7 +171,12 @@ SITE = re.compile(r"style=\{\{")
 # which close the private-`Stat` class at SIX screens. ⚠️ `/sla-dashboard` also had a bare `<h1>`
 # with a faded `<p style={{ maxWidth: '46rem' }}>` beside it instead of `PageHeader`, so its head
 # agreed with no other screen's — the template owns both now.
-SCREEN_BUDGET = 979
+# 979 -> 976 on 2026-12-10 (owner decision 195, §5): `/dashboards/compliance`, which her walk
+# calls «ما فيها ذرة ui/ux». 🔴 Measured, that is a figure declared as
+# `fontSize: '1.4rem', fontWeight: 600` and **written out NINE times on one screen** — a
+# `KpiTile` hand-rolled without the tile — plus a wrapping flex filter row and two more flex
+# rows holding the figures. The eight counts an officer acts on are the figure row now.
+SCREEN_BUDGET = 976
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
