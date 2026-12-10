@@ -72,6 +72,22 @@ export const CUSTOMER_SERVICE = {
     // ---- Communications (#44) ------------------------------------------
     commHeading: 'المراسلات',
     commCustomerIdLabel: 'العميل',
+    /**
+     * 🔴 §3 FINDING 5 — «بسجل مراسلة و لما اروح بدي اسندها عند الفرص ما بلاقيها اصلا».
+     *
+     * Two words written by the engineer under decision 191 and registered in
+     * `docs/arabic-written-by-engineer.md` §١٣. ⚠️ «الفرصة» is HER OWN noun for this object —
+     * her sentence says «عند الفرص» and the screen it names is «الفرص/السوق» — so the label is
+     * her word in the singular rather than a term chosen for it.
+     */
+    commOpportunityLabel: 'الفرصة',
+    /**
+     * The empty first option. ⚠️ «دون ربط بفرصة» and not «لا يوجد»: most correspondence
+     * belongs to a customer rather than to one piece of work, so the empty choice is a DECISION
+     * the reader is making and not an absence being reported. The parentheses match
+     * `commChannelDefaultOption` beside it, which is the same kind of option.
+     */
+    commOpportunityNoneOption: '(دون ربط بفرصة)',
     commChannelLabel: 'القناة (اتركها فارغة لاستخدام القناة المفضّلة المسجّلة للعميل)',
     commMarketingLabel: 'مراسلة تسويقية (مشروطة بموافقة العميل)',
     commSubjectLabel: 'الموضوع (اختياري)',
@@ -255,6 +271,8 @@ export const CUSTOMER_SERVICE = {
 
     commHeading: 'Communications',
     commCustomerIdLabel: 'Customer',
+    commOpportunityLabel: 'Opportunity',
+    commOpportunityNoneOption: '(not linked to an opportunity)',
     commChannelLabel: "Channel (blank = the customer's recorded preference)",
     commMarketingLabel: 'Marketing communication (consent-gated)',
     commSubjectLabel: 'Subject (optional)',

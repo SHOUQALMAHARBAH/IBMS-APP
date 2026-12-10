@@ -97,6 +97,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navCommunications',
     codes: [
       'communication.send',
+      'opportunity.read',
     ],
   },
   '/company-record': {

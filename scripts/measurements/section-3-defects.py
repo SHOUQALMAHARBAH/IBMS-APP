@@ -91,9 +91,16 @@ DEFECTS: list[tuple[int, str, str, str, str]] = [
         5,
         'المراسلات لما اسجل مراسلة ما بتنحفظ باسم العميل يعني بسجل مراسلة و لما اروح بدي اسندها '
         'عند الفرص ما بلاقيها اصلا في مشكلة ولا ايش؟',
-        'Not yet measured.',
-        OPEN,
-        '',
+        'TWO HALVES. (a) The same class as finding 4: `CreateCommunicationDto.customerId` is '
+        '@IsUUID() and REQUIRED, the picker had no form name, the form was bare, and the screen '
+        'worded that FIELD refusal with actionErrorText — one line for a whole act — so a reader '
+        'who typed a name without choosing it got «حدث خطأ ما» and no row was written. '
+        '(b) MEASURED, `CommunicationLog` had NO opportunity column at all (only customerId, '
+        'rfqId, rfqInsurerId), so «اسندها عند الفرص» had nothing to address.',
+        FIXED,
+        'migration 20270106100000 (3 properties proven in its own DO block) + '
+        'e2e/communications.spec.ts (the chosen opportunity reaches the REQUEST, and the field is '
+        'withheld from the 2 of 4 roles lacking opportunity.read), with a plant',
     ),
     (
         6,

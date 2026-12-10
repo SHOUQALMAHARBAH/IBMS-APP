@@ -130,7 +130,12 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # bare `<form>` with bare `<input>`s — so an empty field was answered by the browser's own
 # «Please fill out this field», in English, **on the one screen a reader cannot navigate away
 # from**. `Form` is the mechanism decision 172 #3 asks for.
-SCREEN_BUDGET = 383
+# 383 -> 381 on 2026-12-10 (§3 finding 5): `/communications`' two raw buttons. ⚠️ And the form
+# they sat in is the finding: its picker is `required` and `CreateCommunicationDto.customerId`
+# is `@IsUUID()`, yet the screen worded that FIELD refusal with `actionErrorText` — one line
+# for a whole act — so a reader who typed a customer's name without choosing it from the list
+# got «حدث خطأ ما» and no row was written. That IS «ما بتنحفظ باسم العميل».
+SCREEN_BUDGET = 381
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

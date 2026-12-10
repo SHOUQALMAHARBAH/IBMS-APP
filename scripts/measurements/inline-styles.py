@@ -182,7 +182,11 @@ SITE = re.compile(r"style=\{\{")
 # `flexDirection: 'column'` label stack**, so each sized itself and a two-line label made its
 # neighbour ride high. A grid with `align-items: end` is the only thing that fixes it: a
 # wrapping flex row cannot hold a level, which `FilterBar`'s own header records.
-SCREEN_BUDGET = 970
+# 970 -> 964 on 2026-12-10 (§3 finding 5): `/communications`' bare form — its own `margin`,
+# `display: grid` and `maxWidth`, plus three `flexDirection: 'column'` label stacks. `Form` +
+# `FormGrid` own that geometry, and the two rows that are genuinely rows (the checkbox and the
+# action pair) are named consts rather than repeated literals.
+SCREEN_BUDGET = 964
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

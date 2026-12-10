@@ -136,6 +136,17 @@ export class CommunicationService {
 
     const row = await this.repo.create({
       customerId: dto.customerId,
+      /*
+       * 🔴 §3 FINDING 5, SECOND HALF — *«لما اروح بدي اسندها عند الفرص ما بلاقيها اصلا»*.
+       * The column did not exist, so there was nothing to assign.
+       *
+       * ⚠️ PASSED THROUGH, and the FOREIGN KEY is what refuses a bad one — not a lookup here.
+       * The client is tenant-scoped by `tenantScopeExtension`, so an opportunity belonging to
+       * another office is not visible to this write at all and the insert is refused by the key;
+       * a service-level `findFirst` would be a SECOND answer to the same question, and the two
+       * could disagree the day the scoping changes.
+       */
+      opportunityId: dto.opportunityId ?? null,
       channel,
       templateId: dto.templateId ?? null,
       languageUsed,

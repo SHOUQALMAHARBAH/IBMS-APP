@@ -31,6 +31,7 @@ export interface CommunicationCustomer {
 
 export interface CreateCommunicationInput {
   customerId: string;
+  opportunityId?: string | null;
   channel: InteractionChannel;
   templateId: string | null;
   languageUsed: LanguagePreference;
@@ -127,6 +128,9 @@ export class CommunicationRepository {
     return this.prisma.client.communicationLog.create({
       data: {
         customerId: input.customerId,
+        // §3 finding 5 — the opportunity this correspondence belongs to, where it belongs to
+        // one. The column did not exist until 20270106100000; nothing is back-filled.
+        opportunityId: input.opportunityId ?? null,
         channel: input.channel,
         templateId: input.templateId,
         languageUsed: input.languageUsed,

@@ -34,6 +34,24 @@ export class CreateCommunicationDto {
   @IsUUID()
   customerId!: string;
 
+  /**
+   * The opportunity this correspondence belongs to, where it belongs to one.
+   *
+   * 🔴 §3 FINDING 5, SECOND HALF — *«بسجل مراسلة و لما اروح بدي اسندها عند الفرص ما بلاقيها
+   * اصلا»*. Measured, `CommunicationLog` had no such column at all — only `customerId`,
+   * `rfqId` and `rfqInsurerId` — so a correspondence could be filed against the RFQ that came
+   * OUT of an opportunity and never against the opportunity itself.
+   *
+   * ⚠️ OPTIONAL, because most correspondence belongs to a customer rather than to one piece
+   * of work; and `emptyStringToUndefined` because a picker a reader left alone sends `''`, which
+   * `@IsUUID()` refuses with a sentence about a format nobody typed. That is the defect
+   * §3 finding 4 closed on `/information-assets`, and it would have arrived here on day one.
+   */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsUUID()
+  opportunityId?: string;
+
   @IsOptional()
   @Transform(emptyStringToUndefined)
   @IsIn([...COMMUNICATION_CHANNELS], {

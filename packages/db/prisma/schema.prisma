@@ -2830,13 +2830,16 @@ model Opportunity {
   createdAt              DateTime          @default(now())
   updatedAt              DateTime          @updatedAt
 
-  rfqs            RFQ[]
+  rfqs              RFQ[]
   /// One-to-MANY since the discard: an opportunity can carry one LIVE recommendation and any number of
   /// discarded ones. A partial unique index (live rows only) is what keeps "one live" true; the relation
   /// can no longer claim at most one row, because that is no longer the case.
-  recommendations Recommendation[]
-  clientDecision  ClientDecision?
-  policy          Policy?
+  recommendations   Recommendation[]
+  clientDecision    ClientDecision?
+  policy            Policy?
+  /// 🔴 §3 finding 5 — correspondence filed against this opportunity. The column did not
+  /// exist, so «بدي اسندها عند الفرص» had nothing to address.
+  communicationLogs CommunicationLog[]
 
   // "At most one live Opportunity per InsuranceProgram" is enforced by a
   // partial UNIQUE index (insuranceProgramId WHERE status <> 'CLOSED_LOST')
@@ -4655,6 +4658,25 @@ model CommunicationLog {
   templateId              String?
   languageUsed            LanguagePreference?
   direction               CommunicationDirection   @default(OUTBOUND)
+  /// 🔴 §3 FINDING 5, SECOND HALF — the owner's walk: «المراسلات لما اسجل مراسلة ما بتنحفظ
+  /// باسم العميل يعني بسجل مراسلة و لما اروح بدي اسندها عند الفرص ما بلاقيها اصلا في مشكلة
+  /// ولا ايش؟» — she records a correspondence and then cannot find it to file against an
+  /// opportunity.
+  ///
+  /// ⟶ MEASURED, THE COLUMN DID NOT EXIST. This model carried `customerId`, `rfqId` and
+  /// `rfqInsurerId` and nothing for an Opportunity, so there was no «assign it at the
+  /// opportunities» to find: the correspondence could be filed against the RFQ that came OUT of
+  /// an opportunity and never against the opportunity itself.
+  ///
+  /// NULLABLE, because most correspondence belongs to a customer rather than to one piece of
+  /// work — and ⛔ nothing is back-filled: a log written before this column existed names no
+  /// opportunity, and guessing one from its customer would invent a link nobody made.
+  ///
+  /// ON DELETE SET NULL, matching `customerId` and `consentRecordId` above and for the same
+  /// stated reason: the log row outlives what it referenced. CASCADE would destroy PDPL send
+  /// evidence when an opportunity is tidied away.
+  opportunityId           String?
+  opportunity             Opportunity?             @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
   rfqId                   String?
   rfq                     RFQ?                     @relation(fields: [rfqId], references: [id])
   rfqInsurerId            String?
@@ -4676,6 +4698,12 @@ model CommunicationLog {
   rfqArticle15DExemptions RfqArticle15DExemption[]
 
   @@index([customerId, sentAt])
+  /// §3 finding 5 — «show me this opportunity's correspondence» is the read the screen makes.
+  /// ⚠️ DECLARED HERE as well as created in `20270106100000`: `db:divergence` printed
+  /// `DROP INDEX "CommunicationLog_opportunityId_idx"` as what the next `migrate dev` would
+  /// generate, which is this repository's recorded `_idx` trap — an index created by a migration
+  /// and absent from the schema is an index the next migration removes.
+  @@index([opportunityId])
   @@index([rfqId])
   @@index([rfqInsurerId])
   @@index([consentRecordId])
