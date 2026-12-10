@@ -186,7 +186,14 @@ SITE = re.compile(r"style=\{\{")
 # `display: grid` and `maxWidth`, plus three `flexDirection: 'column'` label stacks. `Form` +
 # `FormGrid` own that geometry, and the two rows that are genuinely rows (the checkbox and the
 # action pair) are named consts rather than repeated literals.
-SCREEN_BUDGET = 964
+# 🔴 964 -> 962 on 2026-12-10 (§3 finding 14): «عمود الحالة الازرار الي فيه ملزقة في بعض».
+# `InvoiceCollectionControls` drew its three controls as SIBLINGS, two of them spacing
+# themselves with their own `marginTop` and nothing between the status WORD and the first — so
+# whichever pair an invoice's status showed sat at whatever distance its own margin gave it.
+# ⟶ ONE wrapper owns the spacing now, which is a `gap`: a gap applies BETWEEN children only,
+# so the stack spaces itself correctly whichever one or two of the three are on screen —
+# exactly what per-child margins could not do.
+SCREEN_BUDGET = 962
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

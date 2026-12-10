@@ -211,6 +211,38 @@ test('a finance officer records a REMITTANCE once the invoice is RECONCILED', as
   await expect.poll(() => called).toBe(true);
 });
 
+test('🔴 the status column\'s controls share ONE spacing container — walk finding 14', async ({
+  page,
+}) => {
+  /*
+   * HER WORDS: *«الفواتير منيحة وبدها تعديلات بسيطة للجدول … بس عمود الحالة الازرار الي فيه
+   * ملزقة في بعض»* — the invoices screen is good and the status column's buttons are stuck
+   * together.
+   *
+   * ⟶ Measured, they really were: the three controls were SIBLINGS with no container, two
+   * spacing themselves with their own `marginTop` and nothing between the status WORD and the
+   * first. So whichever pair a given invoice's status showed sat at whatever distance its own
+   * margin gave it.
+   *
+   * ⚠️ THE ASSERTION IS STRUCTURAL, NOT A COMPUTED GAP. A pixel measurement would pin a token's
+   * current value and break the day `--space-3` is retuned, which is the opposite of what a
+   * design system is for. What matters — and what was wrong — is that ONE element owns the
+   * spacing, so there is one declaration to get right rather than three that can disagree.
+   */
+  await mockAuth(page, ['FINANCE_COLLECTIONS_OFFICER']);
+  await mockInvoices(page, [{ ...INVOICE, status: 'RECONCILED' }]);
+
+  await page.goto('/invoices');
+
+  const stack = page.locator('[data-invoice-controls="inv-1"]');
+  await expect(stack).toBeVisible();
+
+  // The control really is INSIDE it — a wrapper that does not contain the buttons spaces nothing.
+  await expect(
+    stack.locator('[data-record-remittance="inv-1"]'),
+  ).toHaveCount(1);
+});
+
 test('⛔ each act is gated on its OWN code — the read alone offers neither', async ({
   page,
 }) => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import {
   recordReceipt,
   recordRemittance,
@@ -110,14 +110,26 @@ export function InvoiceCollectionControls({
   const [paymentReference, setPaymentReference] = useState('');
 
   return (
-    <>
+    /*
+     * 🔴 §3 FINDING 14 — «عمود الحالة الازرار الي فيه ملزقة في بعض».
+     *
+     * Measured, the buttons really were stuck together: the three controls were SIBLINGS with no
+     * container, each spacing itself — a `marginTop: '0.75rem'` on two of them and none between
+     * the status WORD and the first — so whichever pair a given invoice's status happened to show
+     * sat at whatever distance its own margin gave it, and the status word had none at all.
+     *
+     * ⟶ ONE wrapper that owns the spacing, which is the same repair `FilterBar` is for a filter
+     * row: the container spaces its children, and no child declares its own gap. ⛔ Not a bigger
+     * margin on each button — that is three places to disagree, and at most two of the three are
+     * ever on screen at once so no single one of them can be tuned against the others.
+     */
+    <div style={controlStackStyle} data-invoice-controls={invoice.id}>
       {canRecordReceipt && invoice.status === 'INVOICED' ? (
         <div
           style={{
             display: 'grid',
-            gap: '0.5rem',
+            gap: 'var(--space-2)',
             maxWidth: '22rem',
-            marginTop: '0.75rem',
           }}
           data-collection-form={invoice.id}
         >
@@ -204,7 +216,7 @@ export function InvoiceCollectionControls({
             }, t('financeCreateError'))
           }
           disabled={busy}
-          style={{ ...buttonStyle, marginTop: '0.75rem' }}
+          style={buttonStyle}
         >
           {t(reconcileLabelKey)}
         </button>
@@ -225,7 +237,7 @@ export function InvoiceCollectionControls({
             }, t('financeCreateError'))
           }
           disabled={busy}
-          style={{ ...buttonStyle, marginTop: '0.75rem' }}
+          style={buttonStyle}
         >
           {t(remitLabelKey, {
             amount: formatMoney(
@@ -236,6 +248,20 @@ export function InvoiceCollectionControls({
           })}
         </button>
       ) : null}
-    </>
+    </div>
   );
 }
+
+/**
+ * §3 finding 14 — the one place the three controls' spacing is declared.
+ *
+ * `gap` and not margins: a gap applies BETWEEN children only, so the stack spaces itself
+ * correctly whichever one or two of the three a given invoice's status shows — which is exactly
+ * what per-child margins could not do.
+ */
+const controlStackStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-3)',
+  marginTop: 'var(--space-2)',
+  justifyItems: 'start',
+};

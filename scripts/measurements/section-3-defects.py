@@ -223,11 +223,23 @@ DEFECTS: list[tuple[int, str, str, str, str]] = [
         14,
         'الفواتير … عمود الحالة الازرار الي فيه ملزقة في بعض و ضيف داتا ع عمود تم تحويله الى '
         'المؤمن … بس زر الفرز تاعها بده يمشي ع قريد و مستوى مع الليبل الي جنبها',
-        "The claims-analytics half is closed: its group-by control was a bare <label> carrying "
-        'display: inline-flex and is a Field inside FilterBar now. The invoice-status buttons are '
-        'not yet measured.',
-        OPEN,
-        '',
+        'THREE HALVES, TWO CLOSED AND ONE MEASURED AS SEED WORK. (a) claims-analytics: its '
+        'group-by control was a bare <label> carrying display: inline-flex and its own vertical '
+        'margins, so it sat on no line; it is a Field inside FilterBar now (message 70 section 5). '
+        '(b) MEASURED, the invoice buttons really were stuck together: InvoiceCollectionControls '
+        'drew its three controls as SIBLINGS, two spacing themselves with their own marginTop and '
+        'nothing between the status WORD and the first — so whichever pair an invoice status '
+        'showed sat at whatever distance its own margin gave it. ONE wrapper owns the spacing now, '
+        'and a `gap` rather than margins because a gap applies BETWEEN children only, which is '
+        'what per-child margins could not do when at most two of three are ever on screen. '
+        '(c) «add data to the remitted column» is SEED work: 7 invoices sit at RECONCILED — the '
+        'exact status the remit control needs — with ZERO Remittance rows, and remittance.record '
+        'IS held by FINANCE_COLLECTIONS_OFFICER, so the seeder can press it and simply stops at '
+        'RECONCILED. That is a precise, actionable note for the section-4 seed the OWNER runs.',
+        FIXED,
+        'e2e/invoices.spec.ts — the assertion is STRUCTURAL (one element owns the spacing) rather '
+        'than a computed gap, which would pin a token value and break when it is retuned; with a '
+        'plant. check:inline-styles SCREEN 964 -> 962.',
     ),
 ]
 
