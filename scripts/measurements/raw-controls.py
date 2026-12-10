@@ -124,7 +124,8 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # fill out this field» — the exact case decision 172 #3 exists to replace, on a form only a
 # manager can see and therefore the least-walked path on the screen.
 # 387 -> 386 on 2026-12-10 (owner decision 195, §5): `/dashboards/compliance`'s filter submit.
-SCREEN_BUDGET = 386
+# 386 -> 385 on 2026-12-10 (owner decision 195, §5): `/dashboards/policy`'s filter submit.
+SCREEN_BUDGET = 385
 UI_BUDGET = 12
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button

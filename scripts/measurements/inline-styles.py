@@ -176,7 +176,13 @@ SITE = re.compile(r"style=\{\{")
 # `fontSize: '1.4rem', fontWeight: 600` and **written out NINE times on one screen** — a
 # `KpiTile` hand-rolled without the tile — plus a wrapping flex filter row and two more flex
 # rows holding the figures. The eight counts an officer acts on are the figure row now.
-SCREEN_BUDGET = 976
+# 🔴 976 -> 970 on 2026-12-10 (owner decision 195, §5): `/dashboards/policy`, which is the
+# archetypal `FilterBar` case and her note names it — «بدها تمشي ع قريد واحد و مستوى
+# واحد». SEVEN controls in a `flex-wrap` row and **FIVE of them declared their own
+# `flexDirection: 'column'` label stack**, so each sized itself and a two-line label made its
+# neighbour ride high. A grid with `align-items: end` is the only thing that fixes it: a
+# wrapping flex row cannot hold a level, which `FilterBar`'s own header records.
+SCREEN_BUDGET = 970
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

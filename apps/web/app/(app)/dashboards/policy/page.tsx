@@ -1,17 +1,22 @@
 'use client';
 
 import {
+  Button,
   Card,
   EmptyState,
   ErrorState,
+  Field,
+  FilterBar,
+  Form,
   SkeletonList,
   Table,
   Td,
   Th,
+  TextInput,
   Tile,
-  Tiles,
   Tr,
 } from '../../../../components/ui';
+import { DashboardPage } from '../../../../components/templates';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import {
   formatDate,
@@ -19,7 +24,7 @@ import {
   formatPeriodEndInclusive,
   formatPeriodLabel,
 } from '../../../../lib/i18n/format';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import {
@@ -48,6 +53,20 @@ export default function PolicyDashboardPage() {
   const [periodStart, setPeriodStart] = useState('');
   const [periodEnd, setPeriodEnd] = useState('');
   const [renewalWindowDays, setRenewalWindowDays] = useState('');
+
+  /* The seven filter names in the reader's own words, for decision 172 #3's sentence. */
+  const labels = useMemo(
+    () => ({
+      branchId: t('dashBranchPlacingOfficerLabel'),
+      insuranceLine: t('dashInsuranceLineLabel'),
+      insurerId: t('dashInsurerIdLabel'),
+      periodLabel: t('dashPeriodLabel'),
+      periodStart: t('dashPeriodStart'),
+      periodEnd: t('dashPeriodEnd'),
+      renewalWindowDays: t('dpolRenewalWindowLabel'),
+    }),
+    [t],
+  );
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -106,91 +125,167 @@ export default function PolicyDashboardPage() {
 
   return (
     <main style={pageStackStyle}>
-      <h1>{t('dpolHeading')}</h1>
-      <p style={{ opacity: 0.75, maxWidth: '46rem' }}>{t('dpolIntro')}</p>
-
-      <form
-        onSubmit={applyFilters}
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '0.5rem',
-          alignItems: 'flex-end',
-          margin: '0.75rem 0',
-        }}
+      <DashboardPage
+        title={t('dpolHeading')}
+        /*
+         * ⚠️ A BARE `<h1>` WITH A FADED `<p style={{ maxWidth: '46rem' }}>` BESIDE IT. Two
+         * dashboards did this — this one and `/sla-dashboard` — so neither head agreed with any
+         * other screen's. `PageHeader` inside the template owns both.
+         */
+        description={t('dpolIntro')}
+        periodControl={null}
+        filters={
+          /*
+           * 🔴 THE ARCHETYPAL CASE FOR `FilterBar`, AND HER NOTE ON THIS SCREEN NAMES IT
+           * EXACTLY: *«بدها تمشي ع قريد واحد و مستوى واحد»*.
+           *
+           * SEVEN controls in a `flex-wrap` row, and **five of them declared their own
+           * `flexDirection: 'column'` label stack** — so each sized itself, a two-line label made
+           * its neighbour ride high, and wrapping broke the row into ragged lines. `FilterBar`'s
+           * own header records why that cannot be fixed with a flex row: it cannot hold a level.
+           * ⟶ A grid with `align-items: end`, three tracks wide, so the seven controls land on
+           * three lines at ONE level instead of wherever their content put them.
+           *
+           * ⚠️ AND THE TWO PERIOD BOUNDS ARE STILL TEXT INPUTS, REPORTED AND NOT CHANGED: they
+           * carry `dashDatePlaceholder` rather than `type="date"`, and switching them would change
+           * what the api receives and what `formatPeriodEndInclusive` is given. That is a wire
+           * question, not a layout one.
+           */
+          <Form labels={labels} onValidSubmit={applyFilters} data-dpol-filters="">
+            <FilterBar columns="repeat(3, minmax(12rem, 1fr)) auto">
+              <EntitySearch
+                kind="branch"
+                name="branchId"
+                value={branchId}
+                onChange={setBranchId}
+                label={t('dashBranchPlacingOfficerLabel')}
+              />
+              <Field label={t('dashInsuranceLineLabel')} name="insuranceLine">
+                {(fieldProps) => (
+                  <TextInput
+                    {...fieldProps}
+                    name="insuranceLine"
+                    dir="auto"
+                    value={insuranceLine}
+                    onChange={(e) => setInsuranceLine(e.target.value)}
+                  />
+                )}
+              </Field>
+              <EntitySearch
+                kind="insurer"
+                name="insurerId"
+                value={insurerId}
+                onChange={setInsurerId}
+                label={t('dashInsurerIdLabel')}
+              />
+              <Field label={t('dashPeriodLabel')} name="periodLabel">
+                {(fieldProps) => (
+                  <TextInput
+                    {...fieldProps}
+                    name="periodLabel"
+                    placeholder={t('dashPeriodLabelPlaceholder')}
+                    value={periodLabel}
+                    onChange={(e) => setPeriodLabel(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field label={t('dashPeriodStart')} name="periodStart">
+                {(fieldProps) => (
+                  <TextInput
+                    {...fieldProps}
+                    name="periodStart"
+                    placeholder={t('dashDatePlaceholder')}
+                    value={periodStart}
+                    onChange={(e) => setPeriodStart(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field label={t('dashPeriodEnd')} name="periodEnd">
+                {(fieldProps) => (
+                  <TextInput
+                    {...fieldProps}
+                    name="periodEnd"
+                    placeholder={t('dashDatePlaceholder')}
+                    value={periodEnd}
+                    onChange={(e) => setPeriodEnd(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field label={t('dpolRenewalWindowLabel')} name="renewalWindowDays">
+                {(fieldProps) => (
+                  <TextInput
+                    {...fieldProps}
+                    name="renewalWindowDays"
+                    placeholder="90"
+                    value={renewalWindowDays}
+                    onChange={(e) => setRenewalWindowDays(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Button type="submit">{t('dashApplyFilters')}</Button>
+            </FilterBar>
+          </Form>
+        }
+        /*
+         * ⚠️ `peers`, AND `Tiles` IS WHAT PROVES IT IS THE RIGHT CALL: this screen's own figure
+         * wrapper is already an `auto-fit` grid with a floor — the same shape as `dashSupportGrid`
+         * — so the board's peer row reproduces exactly what shipped. ⛔ `Tile` is KEPT rather than
+         * swapped for `KpiTile`: the expiring-policies tile carries `tone="alarm"`, a signal
+         * `KpiTile` has no equivalent for, and dropping it to adopt a component would have cost
+         * the screen a warning colour to gain nothing.
+         */
+        kpiLayout="peers"
+        kpis={
+          summary ? (
+            <>
+              <Tile
+                icon="file"
+                value={formatNumber(summary.activePoliciesCount, language)}
+                label={t('dpolActivePolicies')}
+                meta={
+                  <FigurePeriod
+                    scope={summary.metricScope.activePoliciesCount}
+                    periodLabel={summary.periodLabel}
+                    generatedAt={summary.generatedAt}
+                    testId="dpol-active"
+                  />
+                }
+              />
+              <Tile
+                icon="clock"
+                tone="alarm"
+                value={formatNumber(summary.expiringPoliciesCount, language)}
+                label={t('dpolExpiringPolicies')}
+                meta={
+                  <FigurePeriod
+                    scope={summary.metricScope.expiringPoliciesCount}
+                    periodLabel={summary.periodLabel}
+                    generatedAt={summary.generatedAt}
+                    testId="dpol-expiring"
+                  />
+                }
+              />
+              <Tile
+                icon="plus"
+                value={formatNumber(summary.newPoliciesIssuedCount, language)}
+                label={t('dpolNewIssued')}
+                meta={
+                  <FigurePeriod
+                    scope={summary.metricScope.newPoliciesIssuedCount}
+                    periodLabel={summary.periodLabel}
+                    generatedAt={summary.generatedAt}
+                    testId="dpol-new-issued"
+                  />
+                }
+              />
+            </>
+          ) : null
+        }
       >
-        <EntitySearch
-          kind="branch"
-          value={branchId}
-          onChange={setBranchId}
-          label={t('dashBranchPlacingOfficerLabel')}
-        />
-        <label
-          style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}
-        >
-          {t('dashInsuranceLineLabel')}
-          <input
-            dir="auto"
-            value={insuranceLine}
-            onChange={(e) => setInsuranceLine(e.target.value)}
-          />
-        </label>
-        <EntitySearch
-          kind="insurer"
-          value={insurerId}
-          onChange={setInsurerId}
-          label={t('dashInsurerIdLabel')}
-        />
-        <label
-          style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}
-        >
-          {t('dashPeriodLabel')}
-          <input
-            aria-label={t('dashPeriodLabel')}
-            placeholder={t('dashPeriodLabelPlaceholder')}
-            value={periodLabel}
-            onChange={(e) => setPeriodLabel(e.target.value)}
-          />
-        </label>
-        <label
-          style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}
-        >
-          {t('dashPeriodStart')}
-          <input
-            aria-label={t('dashPeriodStart')}
-            placeholder={t('dashDatePlaceholder')}
-            value={periodStart}
-            onChange={(e) => setPeriodStart(e.target.value)}
-          />
-        </label>
-        <label
-          style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}
-        >
-          {t('dashPeriodEnd')}
-          <input
-            aria-label={t('dashPeriodEnd')}
-            placeholder={t('dashDatePlaceholder')}
-            value={periodEnd}
-            onChange={(e) => setPeriodEnd(e.target.value)}
-          />
-        </label>
-        <label
-          style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}
-        >
-          {t('dpolRenewalWindowLabel')}
-          <input
-            placeholder="90"
-            value={renewalWindowDays}
-            onChange={(e) => setRenewalWindowDays(e.target.value)}
-          />
-        </label>
-        <button type="submit">{t('dashApplyFilters')}</button>
-      </form>
+        {loadError ? <ErrorState title={loadError} /> : null}
 
-      {loadError ? <ErrorState title={loadError} /> : null}
-
-      {summary ? (
-        <>
+        {summary ? (
+          <>
           <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}>
             {t('dpolPeriodRange', {
               label: formatPeriodLabel(summary.periodLabel, language),
@@ -207,49 +302,10 @@ export default function PolicyDashboardPage() {
               `Tile`'s `meta` slot is where that clause belongs — owner decision 58 says a figure
               carries its own period because two of this screen's four metrics ignore the filter,
               and every `scope`, `periodLabel`, `generatedAt` and `testId` is passed through
-              unchanged. Nothing about WHICH figure is shown or what it is scoped to has moved. */}
-          <Tiles>
-            <Tile
-              icon="file"
-              value={formatNumber(summary.activePoliciesCount, language)}
-              label={t('dpolActivePolicies')}
-              meta={
-                <FigurePeriod
-                  scope={summary.metricScope.activePoliciesCount}
-                  periodLabel={summary.periodLabel}
-                  generatedAt={summary.generatedAt}
-                  testId="dpol-active"
-                />
-              }
-            />
-            <Tile
-              icon="clock"
-              tone="alarm"
-              value={formatNumber(summary.expiringPoliciesCount, language)}
-              label={t('dpolExpiringPolicies')}
-              meta={
-                <FigurePeriod
-                  scope={summary.metricScope.expiringPoliciesCount}
-                  periodLabel={summary.periodLabel}
-                  generatedAt={summary.generatedAt}
-                  testId="dpol-expiring"
-                />
-              }
-            />
-            <Tile
-              icon="plus"
-              value={formatNumber(summary.newPoliciesIssuedCount, language)}
-              label={t('dpolNewIssued')}
-              meta={
-                <FigurePeriod
-                  scope={summary.metricScope.newPoliciesIssuedCount}
-                  periodLabel={summary.periodLabel}
-                  generatedAt={summary.generatedAt}
-                  testId="dpol-new-issued"
-                />
-              }
-            />
-          </Tiles>
+              unchanged. Nothing about WHICH figure is shown or what it is scoped to has moved.
+
+              ⟶ They are the template's figure row now (`kpis` above), which is the same
+              `auto-fit` grid `Tiles` drew. */}
 
           <Card title={t('dpolCancelled')} padded={false}>
             {summary.cancelledPolicies.length === 0 ? (
@@ -302,9 +358,10 @@ export default function PolicyDashboardPage() {
             )}
           </Card>
         </>
-      ) : loadError ? null : (
-        <SkeletonList rows={3} label={t('dashLoading')} />
-      )}
+        ) : loadError ? null : (
+          <SkeletonList rows={3} label={t('dashLoading')} />
+        )}
+      </DashboardPage>
     </main>
   );
 }

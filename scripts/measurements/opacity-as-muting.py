@@ -90,7 +90,9 @@ ROOTS = ("apps/web/app", "apps/web/components")
 #   `/employee-performance`'s: the faded sentence was «no target is set for this period», which
 #   is the line EXPLAINING why all four figures above it read as an em dash. **Three screens in
 #   one pass had faded the one sentence that made their own absent values legible.**
-BUDGET = 91
+# 91 -> 90 on 2026-12-10 (owner decision 195, §5): `/dashboards/policy`'s faded intro `<p>`,
+#   which sat beside a bare `<h1>` instead of `PageHeader`. Two dashboards had this exact head.
+BUDGET = 90
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
