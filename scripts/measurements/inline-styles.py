@@ -148,7 +148,10 @@ SITE = re.compile(r"style=\{\{")
 # four local style objects went with it — the bare search form's inline margins, the create form's
 # `formStyle`/`labelStyle`, and the table's `head` cell. The template and `FilterBar` own that
 # geometry now, which is the whole point of a template.
-SCREEN_BUDGET = 1006
+# 1006 -> 1005 on 2026-12-10 (owner decision 195, §5): `/bcp-dr-plans` moved onto `SettingsPage`,
+# and the five stacked per-scenario sections it drew by hand went with them. What is left is the
+# one `overdueStyle` the overdue date genuinely needs, which is a MEANING and not a layout.
+SCREEN_BUDGET = 1005
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

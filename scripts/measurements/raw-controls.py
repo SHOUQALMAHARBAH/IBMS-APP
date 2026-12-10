@@ -106,7 +106,11 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 #   `ListPage`. Its three raw buttons — the publish submit and the inline edit/save pair — are
 #   `Button` now, and the inline edit became the row's own side panel, which is also where BOTH
 #   titles are editable under their own ratified labels.
-SCREEN_BUDGET = 396
+# ⟶ SCREEN 396 -> 393 on 2026-12-10 (owner decision 195, §5): `/bcp-dr-plans` moved onto
+#   `SettingsPage` with the five scenarios as a `Stepper` chain — the shape the owner specified
+#   herself («سلسلة في بداية الصفحة … و يكون كل جزء بالسلسلة ينضغط»). Its three raw buttons — the
+#   create submit and the record-test/save pair — are `Button` now.
+SCREEN_BUDGET = 393
 UI_BUDGET = 12
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button

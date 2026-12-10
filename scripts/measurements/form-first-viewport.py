@@ -89,7 +89,7 @@ most cases as the worst thing she saw. That agreement is the gate's own validati
 from her closing summary and it independently reproduced her list, so what it measures is what she
 was actually looking at.
 
-⟶ **It is FOUR now.** `/information-assets`, `/vendors` and `/knowledge-base` left by being fixed — the list first, the
+⟶ **It is THREE now.** `/information-assets`, `/vendors`, `/knowledge-base` and `/bcp-dr-plans` left by being fixed — the list first, the
   create form in a `SidePanel` behind a named button, and its «حدث خطأ ما» replaced by decision
   172's own field sentences. The figure falls here in the same commit, which `--check` enforces
   from the other direction by refusing a stale entry.
@@ -103,8 +103,6 @@ that earns it rather than drifting out of date.
 ⚠️ There is deliberately NO exceptions list. Every row is a debt with her sentence attached.
 """
 KNOWN: dict[str, str] = {
-    # «بدنا نعملها سلسلة بدل مهي بهذا الشكل المخربط سلسلة في بداية الصفحة و تحت قسم التسجيل»
-    '/bcp-dr-plans': 'the five scenarios become a clickable chain at the top, the plan in a panel',
     # «بتحس مش عملي اني انزل كثير عشان اشوف الجدول … و كمان كلو ماخذ الايمنت ع الجنب و باقي الصفحة فاضية»
     '/employees': 'the list comes first; the invite form moves into a panel',
     # Same screen family — the training form sits above its own table.
