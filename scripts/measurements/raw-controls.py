@@ -86,13 +86,25 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 #   by one however many rows the office has.
 # ⟶ SCREEN 407 -> 406 on 2026-12-02 (message 66 §5): `/dashboards/executive`'s «apply filters»
 #   submit is `Button` now, with the whole filter strip on the design source's 12-column grid.
+# ⟶ UI 11 -> 12 on 2026-12-10 (owner decision 195, §2): `Tabs.tsx`, the counted tab strip the
+#   four page templates are built on. Its control is a transparent ground with a 3px rule on one
+#   edge and no radius — ⛔ none of `Button`'s four variants, each of which owns its own fill,
+#   padding, height and radius. ⚠️ AND THE GATE IS WHY IT IS A PRIMITIVE AT ALL: the strip was
+#   hand-rolled in `RecordPage` and again in `SettingsPage`, which took SCREEN 406 -> 408 and
+#   failed by name. One component, one site, and the duplication went with it.
 SCREEN_BUDGET = 406
-UI_BUDGET = 11
+UI_BUDGET = 12
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button
 # appearing in a new primitive fails by name even if another primitive lost one the same day.
 UI_SITES: dict[str, str] = {
     "apps/web/components/ui/Button.tsx": "the primitive itself -- it has to render one",
+    "apps/web/components/ui/Tabs.tsx": (
+        "a tab: `role=\"tab\"` on a transparent ground with a 3px rule on one edge and no "
+        "radius. `Button` owns its own fill, padding, height and radius, so every one of those "
+        "would have to be overridden -- and the shape is a DECLARED one, drawn by the boards "
+        "owner decision 195 ruling 1 adopts, rather than an invented variant"
+    ),
     "apps/web/components/ui/DiscardControl.tsx": (
         "a confirm-in-place control: a trigger and two answers, all three needing their own "
         "element because the middle state is a form"

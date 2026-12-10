@@ -20,6 +20,7 @@ export { ReportProvenance } from './ReportProvenance';
 export { SelectedValueDescription } from './SelectedValueDescription';
 export { Skeleton, SkeletonList } from './Skeleton';
 export { Table, Td, Th, Tr } from './Table';
+export { Tabs, type TabItem, type TabsProps } from './Tabs';
 export { Toast, TOAST_DISMISS_MS } from './Toast';
 
 /* --- the design-system batch (owner decision 183 ruling 5) -------------------------------- */

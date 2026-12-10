@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { permissionsForRoles } from './fixtures/role-permissions';
 import { mockEmptyLeadPipeline } from './support/leads-pipeline-fixture';
+import { anchoredCount } from './support/anchored';
 
 /*
  * THE COLLAPSIBLE RAIL AND ITS ANIMATED GROUPS — owner message 65 §3, decision 183 ruling 5.
@@ -97,6 +98,101 @@ test.describe('the rail collapses and remembers it', () => {
     await expect(rail(page)).toHaveAttribute('data-rail-collapsed', 'false');
     await page.reload();
     await expect(rail(page)).toHaveAttribute('data-rail-collapsed', 'false');
+  });
+
+  /*
+   * 🔴 THE TEST THAT CATCHES WHAT THE OTHER ELEVEN MISSED — owner decision 195, §2 item 6.
+   *
+   * The owner's walk of 10 December reports the rail does not collapse at all — *«لسا السايد بار
+   * الي فيه القوائم ما بينطوي مثل ما طلبت»* — and every test in this file passed throughout.
+   * ⟶ **The control worked and was off the screen.** The rail was the scroller, the toggle was
+   * its last child, and a Branch/Department Manager's rail is 43 links plus eleven headings, so
+   * the control sat below the fold at the initial scroll position.
+   *
+   * ⚠️ `toBeVisible()` CANNOT SEE THIS, which is why the existing tests are no help: Playwright's
+   * visibility is "has a non-empty bounding box and is not `visibility:hidden`", and an element
+   * scrolled out of its container's view has both. Its own click would have SCROLLED IT INTO VIEW
+   * first, so even the click-through tests passed.
+   *
+   * ⟶ So this measures GEOMETRY: the toggle's box against the viewport's, at the scroll position
+   *   the reader arrives at. That is the only question the report is about.
+   *
+   * ⚠️ AND THE ROLE IS LOAD-BEARING. `ME` is a BRANCH_DEPARTMENT_MANAGER precisely because that
+   * is the rail that overflows; a narrowly-permissioned fixture has a short rail and would pass
+   * against the defect. The link count is asserted FIRST for that reason — without it this test
+   * could go quietly vacuous the day the nav is pruned, and report a fixed control on a rail that
+   * never overflowed.
+   */
+  test('the collapse control is on screen without scrolling the rail', async ({ page }) => {
+    await openApp(page);
+
+    /*
+     * NON-VACUITY, AND IT IS COUNTED RATHER THAN MEASURED — which is the difference between a
+     * floor that survives the plant and one that fires in its place.
+     *
+     * The first version asked whether `[data-nav-scroll]` overflows. ⚠️ That is a property of the
+     * FIX, not of the defect: plant the old layout back and that element does not exist at all, so
+     * the floor failed and the geometry assertion below never ran — the test would have reported
+     * «the fixture role must have a rail that overflows» for a defect that is nothing of the kind.
+     * ⟶ A non-vacuity floor must hold under the plant, or it fires in place of the assertion it
+     *   was written to protect.
+     *
+     * ⟶ The precondition that actually makes this defect possible is "enough items that the foot
+     *   of the rail is past the fold", and the item COUNT says that without depending on which
+     *   element is the scroller.
+     *
+     * ⚠️ AND IT IS A CSS LOCATOR, NOT `getByRole('link')` — measured, that reads **12** here and
+     * not 43. A closed group keeps its links in the DOM and marks the wrapper `inert`, which
+     * takes them out of the accessibility tree, so a role query counts only the open group's. The
+     * links are all still laid out and all still contribute the height this test is about, so
+     * `a[href]` is the honest denominator. 30 is well under the Manager's measured 43 and well
+     * over any narrow role, so a nav prune moves the figure rather than silently voiding the test.
+     */
+    const links = rail(page).locator('a[href]');
+    // `anchoredCount`, not `.count()` — `test/e2e-anchored-reads.test.ts` refuses the bare read by
+    // name, because before render it answers 0 and a floor of 30 would then fail for the wrong
+    // reason. The anchor is the rail's own brand link, which is up before any group is.
+    const linkCount = await anchoredCount(links, rail(page).getByRole('link').first());
+    expect(linkCount, 'the fixture role must have a long rail for this to prove anything')
+      .toBeGreaterThanOrEqual(30);
+
+    /*
+     * 🔴 AND THE GROUPS HAVE TO BE OPEN, WHICH IS THE SECOND THING THE FIRST VERSION GOT WRONG.
+     *
+     * Planted the old layout back (the rail as the scroller, the links region not a scroller),
+     * rebuilt, and this test still PASSED — because a closed group's region is
+     * `grid-template-rows: 0fr`, so it contributes NO height. In the default state one group is
+     * open and the rail fits inside 720px either way.
+     *
+     * ⟶ So the defect only appears in the state the owner was actually in: a manager who has
+     *   opened the groups to find their way around. Opening them is the reproduction, not setup.
+     */
+    const headings = rail(page).locator('[data-nav-group-toggle]');
+    const groupCount = await anchoredCount(headings);
+    expect(groupCount, 'the fixture role must have groups to open').toBeGreaterThanOrEqual(5);
+    for (let i = 0; i < groupCount; i += 1) {
+      const heading = headings.nth(i);
+      if ((await heading.getAttribute('aria-expanded')) === 'false') await heading.click();
+    }
+    // Every group really is open, or the height this test depends on was never added.
+    await expect(rail(page).locator('[data-nav-group-toggle][aria-expanded="false"]')).toHaveCount(0);
+
+    const box = await toggle(page).boundingBox();
+    const viewport = page.viewportSize();
+    expect(box).not.toBeNull();
+    expect(viewport).not.toBeNull();
+    if (!box || !viewport) throw new Error('no box');
+
+    // The whole control, inside the viewport, before anybody scrolls anything.
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+
+    /*
+     * And the words are on screen, not only in `aria-label`. A sighted reader scanning the rail
+     * for «طيّ القائمة» found nothing before this, which is what the walk reports — so the
+     * accessible-name test two cases down is not sufficient on its own.
+     */
+    await expect(toggle(page)).toContainText('Collapse the sidebar');
   });
 
   test('the control says what pressing it will do, in each state', async ({ page }) => {

@@ -17,25 +17,65 @@ import { Icon, type IconName } from './Icon';
  * padding is the same number. Siblings are laid out with `gap`, never with a per-element margin.
  */
 
-/** The filter row above a list. Sits on the sunken surface so it reads as a control strip. */
+/**
+ * The filter row above a list. Sits on the sunken surface so it reads as a control strip.
+ *
+ * ## 🔴 IT IS A GRID, NOT A WRAPPING FLEX ROW — AND THAT IS THE OWNER'S SECOND SYSTEMIC FINDING
+ *
+ * This was `display: flex; flex-wrap: wrap; align-items: flex-end`, and the full walk of
+ * 10 December named what that produces on screen after screen, in these words:
+ *
+ *   *«عوامل التصنيف الحقول الي فيها مش ع قريد واحد يعني مش ع مستوى واحد في حقول طالعة و حقول
+ *   نازلة بدها تعديل كل الشاشات هيك بدهن مسافات و مستويات واضحة»* — the fields are not on one
+ *   grid, so some ride high and some ride low.
+ *
+ * ⟶ **A wrapping flex row cannot hold a level.** Each child sizes itself, so a `<label>` whose
+ *   text runs to two lines is taller than its neighbour, the row's cross-axis grows, and
+ *   `flex-end` aligns the BOTTOMS of boxes of different heights — which is why a field with a
+ *   long label appeared to sit lower than the one beside it. Wrapping then breaks the row into
+ *   ragged lines whose column edges do not agree.
+ *
+ * A grid fixes both at once: the tracks are declared, so every control in a column shares one
+ * left and right edge, and `align-items: end` puts every control's own bottom on one line
+ * regardless of how tall its label grew. **This is the «قريد» her note asks for by name.**
+ *
+ * `columns` is the caller's, because the approved template states a real one —
+ * `2fr 1fr 1fr 1fr auto` for search · two selects · period · the paging cell — and a filter row's
+ * tracks are a property of what it filters. The default is the responsive form for a screen that
+ * has not stated one, and it still holds a level.
+ *
+ * ⛔ `actions` is NOT `margin-inline-start: auto` any more. That was the flex idiom for "push to
+ * the far end", and in a grid it would push the cell's CONTENT inside its own track while the
+ * track itself stayed where auto-placement put it. `justify-self: end` on a final auto track is
+ * the grid answer, and it is the one that actually reaches the edge.
+ *
+ * Owner decision 195 ruling 2 — «الفلاتر بسطر واحد بنفس المستوى».
+ */
 export function FilterBar({
   children,
   actions,
+  columns,
   style,
   ...dataAttributes
 }: {
   children: ReactNode;
   /** Controls that act on the filtered set rather than define it — Apply, Clear. */
   actions?: ReactNode;
+  /**
+   * The grid tracks. Default is the responsive form; a screen matching the approved template
+   * states its own, e.g. `'minmax(14rem, 2fr) 1fr 1fr 1fr auto'`.
+   */
+  columns?: string;
   style?: CSSProperties;
 } & DataAttributes) {
   return (
     <div
       {...dataAttributes}
       style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'flex-end',
+        display: 'grid',
+        gridTemplateColumns: columns ?? 'repeat(auto-fit, minmax(11rem, 1fr))',
+        // The level. Every control's own bottom edge lands on one line, however tall its label.
+        alignItems: 'end',
         gap: 'var(--space-3)',
         padding: 'var(--space-3) var(--space-4)',
         background: 'var(--surface-sunken)',
@@ -45,7 +85,9 @@ export function FilterBar({
     >
       {children}
       {actions ? (
-        <div style={{ marginInlineStart: 'auto', display: 'flex', gap: 'var(--space-2)' }}>{actions}</div>
+        <div style={{ justifySelf: 'end', display: 'flex', alignItems: 'end', gap: 'var(--space-2)' }}>
+          {actions}
+        </div>
       ) : null}
     </div>
   );

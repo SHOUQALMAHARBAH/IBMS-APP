@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>قالب الإعدادات — المستخدمون والأدوار</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&amp;display=swap">
+<style>
+body{margin:0;background:#f4f6fa}
+a{color:#1a5e99}
+.row:hover{background:#f7f9fc}
+.ease{transition:all 320ms cubic-bezier(0.2,0.8,0.2,1)}
+.panel-in{animation:slide 320ms cubic-bezier(0.2,0.8,0.2,1)}
+@keyframes slide{from{transform:translateX(-24px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.ease,.panel-in{transition:none;animation:none}}
+</style>
+</helmet>
+<div dir="rtl" style="font-family: Tajawal, system-ui, sans-serif; color: #26303e; display: flex; min-height: 900px; background: #f4f6fa">
+  <nav aria-label="القائمة الرئيسية" style="width: 4.5rem; flex: 0 0 auto; background: linear-gradient(180deg,#1a3e66,#15314f); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 0">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#eaf1f8" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="2.6" fill="#f4a921" stroke="none"></circle></svg>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 16px; max-width: 78rem; box-sizing: border-box">
+    <div>
+      <h1 style="margin: 0; font-size: 28px; color: #1a3e66">الفريق والصلاحيات</h1>
+      <p style="margin: 4px 0 0; font-size: 14px; color: #525e6f">من يعمل في مكتبك، وما يستطيع كل واحد أن يفعله.</p>
+    </div>
+
+    <div role="tablist" aria-label="الفريق والصلاحيات" style="display: flex; gap: 4px; border-bottom: 1px solid #dadee4">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+        <button role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" class="ease" style="background: none; border: 0; border-bottom: 3px solid {{t.under}}; padding: 12px 14px; font: inherit; font-size: 14px; color: {{t.ink}}; font-weight: {{t.weight}}; cursor: pointer; min-height: 44px">{{t.label}}</button>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{isUsers}}" hint-placeholder-val="{{ true }}">
+      <div style="display: grid; grid-template-columns: 2fr 1fr auto auto; gap: 12px; align-items: end">
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #525e6f">بحث<input placeholder="الاسم أو البريد" style="height: 42px; border: 1px solid #dadee4; border-radius: 6px; padding: 0 12px; font: inherit; font-size: 14px"></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #525e6f">الدور<select style="height: 42px; border: 1px solid #dadee4; border-radius: 6px; padding: 0 10px; font: inherit; font-size: 14px; background: #fff"><option>كل الأدوار</option></select></label>
+        <span style="height: 42px; display: flex; align-items: center; font-size: 13px; color: #525e6f">عرض ١–٥ من ١٢</span>
+        <button onClick="{{openUser}}" style="background: #2072b8; color: #fff; border: 0; border-radius: 6px; padding: 0 18px; min-height: 42px; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer">+ دعوة مستخدم جديد</button>
+      </div>
+      <div style="background: #fff; border: 1px solid #dadee4; border-radius: 8px; overflow: hidden">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px">
+          <thead><tr style="background: #eef1f6; color: #525e6f">
+            <th style="text-align: start; padding: 10px 16px; font-weight: 500">المستخدم</th>
+            <th style="text-align: start; padding: 10px 16px; font-weight: 500">الدور</th>
+            <th style="text-align: start; padding: 10px 16px; font-weight: 500">الفرع</th>
+            <th style="text-align: start; padding: 10px 16px; font-weight: 500">الحالة</th>
+            <th style="text-align: end; padding: 10px 16px; font-weight: 500"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">إجراءات</span></th>
+          </tr></thead>
+          <tbody>
+            <sc-for list="{{users}}" as="u" hint-placeholder-count="5">
+              <tr class="row" style="border-top: 1px solid #e6e9ef">
+                <td style="padding: 12px 16px"><div style="font-weight: 500">{{u.name}}</div><div style="font-size: 12px; color: #656d7b">{{u.mail}}</div></td>
+                <td style="padding: 12px 16px">{{u.role}}</td>
+                <td style="padding: 12px 16px; color: #525e6f">{{u.branch}}</td>
+                <td style="padding: 12px 16px"><span style="padding: 2px 10px; border-radius: 999px; font-size: 12px; background: {{u.bg}}; color: {{u.ink}}">{{u.status}}</span></td>
+                <td style="padding: 12px 16px; text-align: end"><button onClick="{{openUser}}" style="background: #fff; border: 1px solid #dadee4; border-radius: 6px; padding: 0 12px; min-height: 36px; font: inherit; font-size: 13px; cursor: pointer">تغيير الدور</button></td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isRoles}}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: 18rem 1fr; gap: 16px; align-items: start">
+        <div style="background: #fff; border: 1px solid #dadee4; border-radius: 8px; overflow: hidden">
+          <sc-for list="{{roles}}" as="r" hint-placeholder-count="5">
+            <button onClick="{{r.pick}}" class="ease" style="display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: start; border: 0; border-top: 1px solid #e6e9ef; background: {{r.bg}}; padding: 12px 16px; font: inherit; font-size: 14px; cursor: pointer; min-height: 48px; border-inline-start: 3px solid {{r.mark}}">
+              <span>{{r.name}}</span><span style="font-size: 12px; color: #656d7b">{{r.n}} مستخدم</span>
+            </button>
+          </sc-for>
+          <button style="width: 100%; border: 0; border-top: 1px solid #e6e9ef; background: #fff; color: #1a5e99; padding: 12px 16px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; min-height: 48px; text-align: start">+ إنشاء دور جديد</button>
+        </div>
+        <div style="background: #fff; border: 1px solid #dadee4; border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <h2 style="margin: 0; font-size: 18px; color: #1a3e66; flex: 1">صلاحيات «{{roleName}}»</h2>
+            <span style="font-size: 12px; padding: 2px 10px; border-radius: 999px; background: #e8f3ec; color: #1f6b3f">٢ صلاحية جديدة</span>
+          </div>
+          <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+            <div style="border: 1px solid #e6e9ef; border-radius: 8px; padding: 12px 14px">
+              <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px"><strong style="flex: 1; font-size: 14px">{{g.title}}</strong><button style="background: none; border: 0; color: #1a5e99; font: inherit; font-size: 13px; cursor: pointer">أعطِ الشاشة كاملة</button></div>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px">
+                <sc-for list="{{g.items}}" as="i" hint-placeholder-count="4">
+                  <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; min-height: 32px"><input type="checkbox" checked="{{i.on}}"> {{i.name}}</label>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isSeg}}" hint-placeholder-val="{{ false }}">
+      <div style="background: #fff; border: 1px solid #dadee4; border-radius: 8px; padding: 22px; color: #525e6f; font-size: 14px">الفصل بين المهام: ثماني عشرة عملية، كل واحدة سطر واحد، والإعداد فوقها.</div>
+    </sc-if>
+  </main>
+
+  <sc-if value="{{panel}}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{close}}" style="position: fixed; inset: 0; background: rgba(21,49,79,0.28)"></div>
+    <aside class="panel-in" aria-label="دعوة مستخدم جديد" style="position: fixed; top: 0; bottom: 0; left: 0; width: 440px; max-width: 100%; background: #fff; box-shadow: 0 8px 28px rgba(38,48,62,0.12); display: flex; flex-direction: column">
+      <div style="display: flex; align-items: center; padding: 18px 22px; border-bottom: 1px solid #e6e9ef"><h2 style="margin: 0; font-size: 20px; color: #1a3e66; flex: 1">دعوة مستخدم جديد</h2><button onClick="{{close}}" aria-label="إغلاق" style="width: 44px; height: 44px; border: 0; background: #eef1f6; border-radius: 6px; cursor: pointer; font-size: 18px">×</button></div>
+      <div style="padding: 22px; display: flex; flex-direction: column; gap: 12px">
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #525e6f">الاسم الكامل<input style="height: 42px; border: 1px solid #dadee4; border-radius: 6px; padding: 0 12px; font: inherit"></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #525e6f">البريد الإلكتروني<input style="height: 42px; border: 1px solid #dadee4; border-radius: 6px; padding: 0 12px; font: inherit"></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #525e6f">الدور<select style="height: 42px; border: 1px solid #dadee4; border-radius: 6px; padding: 0 10px; font: inherit; background: #fff"><option>موظف المبيعات والعلاقات</option></select></label>
+        <button style="align-self: start; background: none; border: 0; color: #1a5e99; font: inherit; font-size: 14px; cursor: pointer; padding: 0">+ إنشاء دور جديد من هنا</button>
+      </div>
+      <div style="flex: 1"></div>
+      <div style="display: flex; gap: 8px; padding: 16px 22px; border-top: 1px solid #e6e9ef"><button style="flex: 1; background: #2072b8; color: #fff; border: 0; border-radius: 6px; min-height: 44px; font: inherit; font-weight: 700; cursor: pointer">إرسال الدعوة</button><button onClick="{{close}}" style="background: #fff; border: 1px solid #dadee4; border-radius: 6px; min-height: 44px; padding: 0 18px; font: inherit; cursor: pointer">إلغاء</button></div>
+    </aside>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { tab: 'users', role: 0, panel: false }; }
+  renderVals() {
+    const s = this.state;
+    const roleList = [['مدير المكتب',1],['مدير الفرع أو القسم',2],['موظف المبيعات والعلاقات',4],['موظف الاكتتاب والتنسيب',3],['موظف الالتزام',2]];
+    const ok = ['#e8f3ec','#1f6b3f'], wait = ['#fdf3e3','#8a5a10'];
+    const users = [['رامي الخوالدة','rami@office.jo','موظف المبيعات والعلاقات','عمّان',ok,'نشط'],['لينا القاسم','lina@office.jo','موظف الاكتتاب والتنسيب','عمّان',ok,'نشط'],['محمد الحسن','m.hassan@office.jo','مدير الفرع أو القسم','إربد',ok,'نشط'],['سارة العمري','sara@office.jo','موظف الالتزام','عمّان',wait,'الدعوة مرسلة'],['يزن الطراونة','yazan@office.jo','موظف المبيعات والعلاقات','الزرقاء',ok,'نشط']];
+    return {
+      tabs: [['users','المستخدمون'],['roles','الأدوار والصلاحيات'],['seg','الفصل بين المهام']].map(t => ({ label: t[1], sel: s.tab === t[0] ? 'true' : 'false',
+        under: s.tab === t[0] ? '#2072b8' : 'transparent', ink: s.tab === t[0] ? '#1a5e99' : '#525e6f', weight: s.tab === t[0] ? 700 : 500, pick: () => this.setState({ tab: t[0] }) })),
+      isUsers: s.tab === 'users', isRoles: s.tab === 'roles', isSeg: s.tab === 'seg',
+      users: users.map(u => ({ name: u[0], mail: u[1], role: u[2], branch: u[3], bg: u[4][0], ink: u[4][1], status: u[5] })),
+      roles: roleList.map((r, i) => ({ name: r[0], n: r[1], bg: s.role === i ? '#e8f1f9' : '#fff', mark: s.role === i ? '#2072b8' : 'transparent', pick: () => this.setState({ role: i }) })),
+      roleName: roleList[s.role][0],
+      groups: [['العملاء',['يبحث عن عميل ويفتح هويته','يسجّل عميلاً جديداً','يصحّح بيانات التواصل','يفتح سجل العميل الكامل']],['الفرص وطلبات العروض',['يرى الفرص','يُنشئ طلب عرض أسعار','يسجّل عرضاً مستلماً','يبني المقارنة']],['الوثائق',['يرى الوثائق','يصدر وثيقة']]]
+        .map((g, gi) => ({ title: g[0], items: g[1].map((n, i) => ({ name: n, on: (gi + i) % 3 !== 2 })) })),
+      panel: s.panel, openUser: () => this.setState({ panel: true }), close: () => this.setState({ panel: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

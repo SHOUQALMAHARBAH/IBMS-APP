@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>تسجيل الدخول — وسيط 360</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&amp;display=swap">
+<style>
+body{margin:0}
+.orbit{transform-origin:200px 200px;animation:spin 38s linear infinite}
+.orbit2{transform-origin:200px 200px;animation:spin 60s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.logo-draw{stroke-dasharray:180;stroke-dashoffset:180;animation:ld 1600ms cubic-bezier(0.2,0.8,0.2,1) 200ms forwards}
+@keyframes ld{to{stroke-dashoffset:0}}
+.hub{transform-origin:200px 200px;animation:pop 600ms cubic-bezier(0.2,0.8,0.2,1) 1500ms both}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+.drift{animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0)}to{transform:translate(-40px,30px)}}
+.rise{animation:rise 700ms cubic-bezier(0.2,0.8,0.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.field:focus{outline:2px solid #2072b8;outline-offset:2px;border-color:#2072b8}
+.go{transition:transform 180ms, box-shadow 180ms}.go:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(32,114,184,.35)}
+@media (prefers-reduced-motion: reduce){.orbit,.orbit2,.drift,.rise,.hub,.logo-draw{animation:none;stroke-dashoffset:0}}
+</style>
+</helmet>
+<div dir="rtl" style="font-family: Tajawal, system-ui, sans-serif; display: flex; flex-wrap: wrap; min-height: 900px; background: #f4f6fa">
+  <section aria-hidden="true" style="flex: 1 1 560px; position: relative; overflow: hidden; background: radial-gradient(120% 90% at 80% 10%, #2a4d70 0%, #1a3e66 40%, #0e1f33 100%); display: grid; place-items: center; min-height: 420px">
+    <div class="drift" style="position: absolute; width: 520px; height: 520px; border-radius: 999px; background: radial-gradient(circle, rgba(47,131,198,0.35), transparent 65%); top: -120px; left: -80px"></div>
+    <div class="drift" style="position: absolute; width: 420px; height: 420px; border-radius: 999px; background: radial-gradient(circle, rgba(244,169,33,0.18), transparent 65%); bottom: -120px; right: -60px; animation-duration: 18s"></div>
+    <svg width="400" height="400" viewBox="0 0 400 400" style="position: relative">
+      <g class="orbit2"><circle cx="200" cy="200" r="170" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1" stroke-dasharray="2 8"></circle></g>
+      <g class="orbit"><circle cx="200" cy="200" r="130" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1"></circle><circle cx="330" cy="200" r="5" fill="#f4a921"></circle><circle cx="70" cy="200" r="3" fill="#9bc5e7"></circle></g>
+      <circle class="logo-draw" cx="200" cy="200" r="56" fill="none" stroke="#eaf1f8" stroke-width="5" stroke-linecap="round"></circle>
+      <circle class="hub" cx="200" cy="200" r="15" fill="#f4a921"></circle>
+    </svg>
+    <div style="position: absolute; bottom: 48px; inset-inline: 0; text-align: center; color: #eaf1f8">
+      <div class="rise" style="font-size: 34px; font-weight: 800; animation-delay: 900ms">وسيط 360</div>
+      <div class="rise" style="font-size: 15px; color: #9fbbd6; margin-top: 6px; animation-delay: 1100ms">إدارة مكتب الوساطة، من العميل الأول حتى التسوية</div>
+    </div>
+  </section>
+
+  <section style="flex: 1 1 440px; display: grid; place-items: center; padding: 40px 22px; background: #fff">
+    <form onSubmit="{{submit}}" style="width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 16px">
+      <div class="rise" style="animation-delay: 300ms">
+        <h1 style="margin: 0; font-size: 28px; color: #1a3e66">أهلاً بعودتك</h1>
+        <p style="margin: 6px 0 0; font-size: 14px; color: #525e6f">سجّل دخولك إلى مكتبك.</p>
+      </div>
+      <sc-if value="{{codeStep}}" hint-placeholder-val="{{ false }}">
+        <label class="rise" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #525e6f">رمز التحقق من تطبيق المصادقة
+          <input class="field" inputmode="numeric" maxlength="6" placeholder="٦ أرقام" style="height: 52px; border: 1px solid #dadee4; border-radius: 8px; padding: 0 14px; font: inherit; font-size: 22px; letter-spacing: 8px; text-align: center">
+        </label>
+      </sc-if>
+      <sc-if value="{{pwStep}}" hint-placeholder-val="{{ true }}">
+        <label class="rise" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #525e6f; animation-delay: 420ms">البريد الإلكتروني
+          <input class="field" type="email" autocomplete="username" style="height: 48px; border: 1px solid #dadee4; border-radius: 8px; padding: 0 14px; font: inherit; font-size: 15px">
+        </label>
+        <label class="rise" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #525e6f; animation-delay: 520ms">كلمة المرور
+          <input class="field" type="password" autocomplete="current-password" style="height: 48px; border: 1px solid #dadee4; border-radius: 8px; padding: 0 14px; font: inherit; font-size: 15px">
+        </label>
+      </sc-if>
+      <button type="submit" class="go rise" style="animation-delay: 620ms; background: #2072b8; color: #fff; border: 0; border-radius: 8px; min-height: 50px; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer">{{cta}}</button>
+      <p class="rise" style="margin: 0; font-size: 12px; color: #656d7b; text-align: center; animation-delay: 720ms">نظام خاص بمكاتب الوساطة المرخّصة. كل دخول يُسجَّل.</p>
+    </form>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { step: 'pw' }; }
+  renderVals() {
+    const s = this.state.step;
+    return {
+      pwStep: s === 'pw', codeStep: s === 'code',
+      cta: s === 'pw' ? 'متابعة' : 'دخول',
+      submit: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ step: s === 'pw' ? 'code' : 'pw' }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
