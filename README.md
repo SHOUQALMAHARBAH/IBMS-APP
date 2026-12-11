@@ -186,6 +186,12 @@ already give).
       asserting a fact the data does not carry.
     * ⚠️ **And omit `orderLegend` there too** — every shipped one says «longest in stage
       first», which is a sentence about a stage the list does not have.
+  * **`ListPage.description` is OPTIONAL, and omitting it is a decision** — decision 169
+    ruling 2 rules `/invoices` has no intro paragraph. ⛔ Every other caller passes one; a
+    screen with no sentence saying what it is for is a screen nobody can place.
+  * ⚠️ **`Pipeline` wraps every row name in its own `<bdi>` and publishes
+    `data-pipeline-name`** — so a screen's own name-cell hook is redundant, and the spec
+    reads the primitive's.
   * ⚠️ **`SidePanel` is a `role="dialog"`** — so an absence assertion about a
     CONFIRMATION dialog on a list screen must address it by its own test id, or it reads
     the panel it has just opened.

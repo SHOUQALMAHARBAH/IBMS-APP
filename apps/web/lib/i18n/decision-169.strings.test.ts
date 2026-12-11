@@ -159,23 +159,44 @@ describe('decision 169 ruling 2 — the intro paragraph is REMOVED, not filled',
     expect(EN('invIntro')).toBeUndefined();
   });
 
-  it('⛔ the screen passes NO description to `PageHeader`', () => {
+  it('⛔ the screen passes NO description to its page header', () => {
     /*
      * Read off the source, because there is nothing in the rendered DOM to assert the ABSENCE of a
      * paragraph nobody wrote — and an absence satisfied by a blank page proves nothing (decision
-     * 13). The header is matched as a whole tag so a `description` added on a second line is still
-     * caught.
+     * 13). The element is matched as a whole tag so a `description` added on a second line is
+     * still caught.
+     *
+     * ⚠️ IT READS `<ListPage>` SINCE MESSAGE 70 §5, AND THIS PIN IS WHAT CAUGHT THE MOVE.
+     * Putting `/invoices` on its template made the header `ListPage`'s rather than `PageHeader`'s,
+     * and this assertion failed by name on a screen that still obeys the ruling perfectly — which
+     * is the right failure: the CLAIM is unchanged and only the component drawing the header moved.
+     *
+     * 🔴 AND THE MOVE REQUIRED `ListPage.description` TO BECOME OPTIONAL, which is recorded in
+     * that file: a REQUIRED description made this ruled shape inexpressible, so the two ways out
+     * were to compose a paragraph she ruled against or to pass an empty string — the empty cell
+     * message 57 reported and she closed. The template was also narrower than the `PageHeader` it
+     * wraps, whose own `description` has always been optional.
+     *
+     * ⛔ And it still refuses a `description` written on any line of the tag, so the ruling is
+     * enforced on the new shape rather than merely re-pointed.
      */
     const src = readFileSync(PAGE, 'utf8');
-    const headers = [...src.matchAll(/<PageHeader[\s\S]*?\/>/g)].map(
+    const headers = [...src.matchAll(/<ListPage[\s\S]*?^      \/>/gm)].map(
       (m) => m[0],
     );
     expect(
       headers,
-      'the screen must render exactly one PageHeader',
+      'the screen must render exactly one ListPage',
     ).toHaveLength(1);
     expect(headers[0]).toContain("title={t('invHeading')}");
     expect(headers[0]).not.toContain('description');
+
+    /*
+     * ⚠️ AND `PageHeader` IS NOT RENDERED DIRECTLY ANY MORE, asserted so that a future version
+     * cannot satisfy the lines above with a `ListPage` while quietly drawing a second header of
+     * its own with a paragraph in it.
+     */
+    expect(src).not.toContain('<PageHeader');
   });
 });
 

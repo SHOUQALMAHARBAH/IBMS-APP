@@ -136,7 +136,7 @@ test('⛔ the row NAMES its customer, policy and insurer — no uuid is a displa
   await page.goto('/invoices');
   await expect(page.getByRole('heading', { name: 'Invoices' })).toBeVisible();
 
-  await expect(page.locator('[data-invoice-customer="inv-1"]')).toHaveText(
+  await expect(page.locator('[data-pipeline-name="inv-1"]')).toHaveText(
     'Nasser Trading Co',
   );
   await expect(page.locator('[data-invoice-policy="inv-1"]')).toHaveText(
@@ -211,7 +211,7 @@ test('a finance officer records a REMITTANCE once the invoice is RECONCILED', as
   await expect.poll(() => called).toBe(true);
 });
 
-test('🔴 the status column\'s controls share ONE spacing container — walk finding 14', async ({
+test('🔴 the row\'s acts share ONE spacing container — walk finding 14', async ({
   page,
 }) => {
   /*
@@ -228,6 +228,12 @@ test('🔴 the status column\'s controls share ONE spacing container — walk fi
    * current value and break the day `--space-3` is retuned, which is the opposite of what a
    * design system is for. What matters — and what was wrong — is that ONE element owns the
    * spacing, so there is one declaration to get right rather than three that can disagree.
+   *
+   * ⚠️ AND THE CONTROLS ARE NO LONGER IN THE STATUS COLUMN AT ALL, which is why this test's
+   * TITLE changed in message 70 §5 while its assertion did not. Putting this screen on `ListPage`
+   * moved them into the list's own action column — where they belonged: the column headed
+   * «الحالة» was carrying a state AND two controls. Her finding is unchanged and so is the
+   * claim; what would have rotted is a title naming a column these buttons are not in.
    */
   await mockAuth(page, ['FINANCE_COLLECTIONS_OFFICER']);
   await mockInvoices(page, [{ ...INVOICE, status: 'RECONCILED' }]);
@@ -259,7 +265,7 @@ test('⛔ each act is gated on its OWN code — the read alone offers neither', 
 
   await page.goto('/invoices');
   // The row still RENDERS: the read is what they hold.
-  const customer = page.locator('[data-invoice-customer="inv-1"]');
+  const customer = page.locator('[data-pipeline-name="inv-1"]');
   await expect(customer).toHaveText('Nasser Trading Co');
   // AND NEITHER ACT IS OFFERED. Anchored on the row, which is outside the set asserted absent.
   await expectNone(page.locator('[data-record-receipt="inv-1"]'), customer);
@@ -290,7 +296,7 @@ test('🔴 the REMIT control needs `remittance.record`, not the receipt code', a
   await mockInvoices(page, [{ ...INVOICE, status: 'RECONCILED' }]);
 
   await page.goto('/invoices');
-  const customer = page.locator('[data-invoice-customer=\"inv-1\"]');
+  const customer = page.locator('[data-pipeline-name=\"inv-1\"]');
   await expect(customer).toHaveText('Nasser Trading Co');
 
   // ⛔ NO REMIT BUTTON. Gated on the receipt code it would render here and 403 on press.
@@ -405,11 +411,13 @@ test('🔴 the screen REFUSES by naming ITS OWN act, not the ageing report (deci
   await expect(alert).not.toContainText('client accounting report');
   /*
    * ⛔ And the table is not there, so this is a refusal rather than a screen that loaded empty.
-   * ⚠️ `[data-invoice-customer]` is a selector the screen REALLY carries — my first version wrote
+   * ⚠️ `[data-pipeline-name]` is a selector the screen REALLY carries — it was
+   * `[data-invoice-customer]` until §5 put this screen on `ListPage`, and `Pipeline` publishes
+   * the row's id under its own name. My first version wrote
    * `[data-invoice-row]`, which exists nowhere, so the absence would have been satisfied by any
    * page at all. An absence is only evidence when the thing absent is a thing that can be present.
    */
-  await expectNone(page.locator('[data-invoice-customer]'), alert);
+  await expectNone(page.locator('[data-pipeline-name]'), alert);
 });
 
 test('… and the Arabic reader is refused with her own «عرض الفواتير»', async ({

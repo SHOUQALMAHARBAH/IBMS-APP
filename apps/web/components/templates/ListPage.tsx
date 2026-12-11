@@ -52,8 +52,21 @@ export interface ListPageProps extends DataAttributes {
    * ⚠️ Not decoration. The walk found three screens a reader could not place at all — *«شاشة
    * الاصول المعلوماتية لشو شو فايدتها لاني مش عارفة استعملها»*, and «قنوات الدفع شاشتهم مش
    * مفهومة … فهمني اكثر عنها». A screen whose purpose is not on it is a screen nobody can use.
+   *
+   * ⚠️ OPTIONAL SINCE MESSAGE 70 §5, AND THE REASON IS A RULING RATHER THAN A CONVENIENCE.
+   * **Decision 169 ruling 2 says `/invoices` has no intro paragraph** — «لا فقرة. الخانة
+   * تُشال، لا تُملأ» — so a REQUIRED description made that screen's ruled shape
+   * inexpressible, and the two ways out were both wrong: compose a paragraph she ruled against,
+   * or pass an empty string, which is the empty cell message 57 reported and she closed.
+   *
+   * ⚠️ It also made this template NARROWER than the `PageHeader` it wraps, whose own
+   * `description` has always been optional — a template that cannot express what its own
+   * primitive can is a template that will be worked around.
+   *
+   * ⛔ Omitting it is a DECISION about a screen, not a default: every other caller passes one,
+   * and a screen with no sentence saying what it is for is the defect the paragraph above records.
    */
-  description: ReactNode;
+  description?: ReactNode;
   /**
    * The named create control, or `null` where this reader may not create.
    *
