@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { OPPORTUNITY_STATUS_LABEL_KEY } from '../../../lib/opportunity/opportunity-status';
@@ -21,21 +21,22 @@ import {
 import { ApiError } from '../../../lib/auth/api-client';
 import {
   Button,
-  Card,
-  EmptyState,
   ErrorState,
   Field,
   Form,
   FormGrid,
   Note,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
+  Select,
+  TextArea,
   TextInput,
-  Tr,
 } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
+import {
+  checkboxRowStyle,
+  commActionRowStyle,
+  consentAllowedStyle,
+  consentBlockedStyle,
+} from '../../../components/customer-service/communications.styles';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -55,16 +56,6 @@ const CHANNEL_LABEL_KEY: Record<string, TranslationKey> = {
 };
 
 
-const checkboxRowStyle: CSSProperties = {
-  display: 'flex',
-  gap: 'var(--space-2)',
-  alignItems: 'center',
-};
-const actionRowStyle: CSSProperties = {
-  display: 'flex',
-  gap: 'var(--space-2)',
-  alignItems: 'center',
-};
 
 export default function CommunicationsPage() {
   const router = useRouter();
@@ -88,6 +79,7 @@ export default function CommunicationsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const [customerId, setCustomerId] = useState('');
   const [channel, setChannel] = useState('');
@@ -215,8 +207,10 @@ export default function CommunicationsPage() {
     }
   }
 
-  async function submit(ev: React.FormEvent) {
-    ev.preventDefault();
+  /* ⚠️ NO `FormEvent`: `components/ui/Form.tsx` prevents the browser's own submit for every
+   * submit now, so a handler taking an event only to prevent it is a handler the next caller
+   * writes without one. */
+  async function submit() {
     setBusy(true);
     setActionError(null);
     refusal.clear();
@@ -233,6 +227,9 @@ export default function CommunicationsPage() {
       });
       setSubject('');
       setBody('');
+      /* ⚠️ THE PANEL CLOSES ONLY ON SUCCESS. A failed send keeps it open with the reader's own
+         typing in it, which is the whole reason the refusal is worded under the field. */
+      setPanelOpen(false);
       await load();
     } catch (err) {
       /*
@@ -250,206 +247,241 @@ export default function CommunicationsPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1.
+        *
+        * ## 🔴 THE LOG FORM WAS THE FIRST THING IN THE VIEWPORT
+        *
+        * A `Card` of six controls sat above the register, so an officer opening the screen to READ
+        * what has been sent met the form for sending something. ⟶ The register first, «تسجيل
+        * مراسلة» opening the form in the row panel — ⛔ an EXISTING key, and it names its object.
+        *
+        * ⚠️ AND `check:form-first-viewport` NEVER SAW IT, which is worth recording: that gate's
+        * population is forms whose submit WRITES, and this one is wrapped in `{canSend ? … }` with
+        * its own `Card` between the guard and the `Form`. So a screen that opened on a six-control
+        * create form sat outside the measurement written to find exactly that — the same
+        * structural blindness `/privacy-notices` recorded for a different reason.
+        *
+        * ⛔ NO STAGES, measured: `GET /communications` takes no status filter and a logged
+        * correspondence has no position anybody walks it along — it was sent, and the date is the
+        * fact a reader scans by. The channel, the language and whether it was marketing are
+        * columns.
+        */}
+      <ListPage
         title={t('commHeading')}
         description={t('commIntro')}
-      />
+        createAction={
+          canSend ? (
+            <Button onClick={() => setPanelOpen(true)} data-testid="comm-new">
+              {t('commLogButton')}
+            </Button>
+          ) : null
+        }
+        above={actionError ? <ErrorState title={actionError} /> : null}
+        list={{
+          testId: 'communications',
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            t('commColChannel'),
+            t('commColLang'),
+            t('commColMarketing'),
+            t('commColSubject'),
+            t('commColSent'),
+          ],
+          rows:
+            rows === null
+              ? []
+              : rows.map((r) => ({
+                  id: r.id,
+                  /* RULE 2 — the name, never the id. The em dash covers a log against no customer
+                     AND one whose `customerId` resolves to nothing: this is the one model in the
+                     group whose column has no foreign key, so both are reachable, and a LIST cell
+                     cannot usefully tell them apart.
+                     ⚠️ No `<bdi>` here — `Pipeline` wraps every name in its own. */
+                  name: r.customerName ?? t('commonEmptyField'),
+                  cells: [
+                    CHANNEL_LABEL_KEY[r.channel]
+                      ? t(CHANNEL_LABEL_KEY[r.channel])
+                      : r.channel,
+                    r.languageUsed ?? t('commonEmptyField'),
+                    r.isMarketing ? t('commYes') : t('commNo'),
+                    r.subject ?? t('commonEmptyField'),
+                    formatDate(r.sentAt, language),
+                  ],
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /communications` returns the array. */
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          panel: {
+            open: panelOpen,
+            heading: t('commLogButton'),
+            closeLabel: t('commonClose'),
+            onClose: () => setPanelOpen(false),
+            children: (
+              <>
+                {/*
+                  🔴 §3 FINDING 5, FIRST HALF — «المراسلات لما اسجل مراسلة ما بتنحفظ باسم العميل».
+                  Measured, this is the SAME CLASS as finding 4 on `/information-assets`:
+                  `CreateCommunicationDto.customerId` is `@IsUUID()` and REQUIRED, the picker
+                  carried no form `name`, the form was a bare `<form>`, and the screen worded the
+                  FIELD refusal with `actionErrorText` — which returns one line for a whole act and
+                  whose own header says a form calling it shows «حدث خطأ ما» over perfectly
+                  nameable bad fields. So a reader who typed a customer's name without choosing it
+                  from the list got that line, no row was written, and the correspondence really
+                  was not saved under the customer.
 
-      {canSend ? (
-        <Card title={t('commLogButton')}>
-          {/*
-            🔴 §3 FINDING 5, FIRST HALF — «المراسلات لما اسجل مراسلة ما بتنحفظ باسم العميل».
-            Measured, this is the SAME CLASS as finding 4 on `/information-assets`:
-            `CreateCommunicationDto.customerId` is `@IsUUID()` and REQUIRED, the picker carried no
-            form `name`, the form was a bare `<form>`, and the screen worded the FIELD refusal
-            with `actionErrorText` — which returns one line for a whole act and whose own header
-            says a form calling it shows «حدث خطأ ما» over perfectly nameable bad fields. So a
-            reader who typed a customer's name without choosing it from the list got that line,
-            no row was written, and the correspondence really was not saved under the customer.
-
-            ⟶ `name` is what `nativeFieldErrors` keys on, and `EntitySearch` already sets
-            decision 172 #8's own «اختر {الخانة} من القائمة.» as its custom validity — so inside
-            `Form` the typed-but-unchosen case is refused BEFORE the request, under the field,
-            with the sentence that says what to do.
-          */}
-          <Form
-            labels={labels}
-            serverError={refusal.fieldError}
-            onValidSubmit={(e) => void submit(e)}
-            data-comm-form=""
-          >
-            {refusal.banner ? <Note tone="warning">{refusal.banner}</Note> : null}
-            <FormGrid>
-              <EntitySearch
-                kind="customer"
-                name="customerId"
-                value={customerId}
-                onChange={setCustomerId}
-                label={t('commCustomerIdLabel')}
-                required
-              />
-              <Field label={t('commChannelLabel')} name="channel">
-                {(fieldProps) => (
-                  <select
-                    {...fieldProps}
-                    name="channel"
-                    value={channel}
-                    onChange={(e) => setChannel(e.target.value)}
-                  >
-                    <option value="">{t('commChannelDefaultOption')}</option>
-                    {COMMUNICATION_CHANNELS.map((c) => (
-                      <option key={c} value={c}>
-                        {t(ENUM_LABEL.CommunicationChannel[c])}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
-              {canFileAgainstOpportunity ? (
-                <Field label={t('commOpportunityLabel')} name="opportunityId">
-                  {(fieldProps) => (
-                    <select
-                      {...fieldProps}
-                      name="opportunityId"
-                      value={chosenOpportunityId}
-                      onChange={(e) => setOpportunityId(e.target.value)}
-                    >
-                      {/* ⛔ EMPTY FIRST AND SELECTED BY DEFAULT. Most correspondence belongs to a
-                          customer rather than to one piece of work, so a pre-chosen opportunity
-                          would file messages against work nobody meant. */}
-                      <option value="">{t('commOpportunityNoneOption')}</option>
-                      {(opportunities ?? []).map((o) => (
-                        /*
-                          ⚠️ IDENTIFIED BY ITS STATUS AND ITS DATE, which is what the row actually
-                          carries — `OpportunityListRow` has no insurance-line field (measured;
-                          `tsc` refused my first attempt at one). ⛔ And never by its id: an
-                          opportunity is named to a reader, not addressed.
-                        */
-                        <option key={o.id} value={o.id}>
-                          {`${t(OPPORTUNITY_STATUS_LABEL_KEY[o.status])} — ${formatDate(o.createdAt, language)}`}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </Field>
-              ) : null}
-              <Field label={t('commSubjectLabel')} name="subject">
-                {(fieldProps) => (
-                  <TextInput
-                    {...fieldProps}
-                    name="subject"
-                    value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
-                  />
-                )}
-              </Field>
-            </FormGrid>
-            <label style={checkboxRowStyle}>
-              <input
-                type="checkbox"
-                aria-label={t('commColMarketing')}
-                checked={isMarketing}
-                onChange={(e) => setIsMarketing(e.target.checked)}
-              />
-              {t('commMarketingLabel')}
-            </label>
-            <Field label={t('commMessageLabel')} name="body" required>
-              {(fieldProps) => (
-                <textarea
-                  {...fieldProps}
-                  name="body"
-                  value={body}
-                  onChange={(e) => setBody(e.target.value)}
-                  required
-                  rows={3}
-                />
-              )}
-            </Field>
-            <div style={actionRowStyle}>
-              <Button type="submit" variant="primary" disabled={busy}>
-                {busy ? t('commSendingButton') : t('commLogButton')}
-              </Button>
-              <Button variant="secondary" onClick={() => void checkConsent()}>
-                {t('commCheckConsentButton')}
-              </Button>
-            </div>
-          {consent ? (
-            <p
-              style={{
-                opacity: 0.8,
-                color: consent.marketing.allowed
-                  ? 'var(--success-ink)'
-                  : 'var(--warning-ink)',
-              }}
-            >
-              {t('commConsentLabel')}{' '}
-              {consent.marketing.allowed
-                ? t('commConsentAllowed')
-                : t('commConsentBlocked', {
-                    reason: consent.marketing.reason.replace('_', ' '),
-                  })}
-            </p>
-          ) : null}
-          {consentError ? (
-            <ErrorState title={consentError} />
-          ) : null}
-          </Form>
-        </Card>
-      ) : null}
-
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {rows ? (
-        rows.length === 0 ? (
-          <EmptyState title={t('commNone')} />
-        ) : (
-          <Card padded={false}>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('commColCustomer')}</Th>
-                  <Th>{t('commColChannel')}</Th>
-                  <Th>{t('commColLang')}</Th>
-                  <Th>{t('commColMarketing')}</Th>
-                  <Th>{t('commColSubject')}</Th>
-                  <Th>{t('commColSent')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <Tr key={r.id}>
-                    <Td>
-                      {/* RULE 2 — the name, never the id. The em dash covers a log against
-                          no customer AND one whose customerId resolves to nothing: this is
-                          the one model in the group whose column has no foreign key, so both
-                          are reachable, and a LIST cell cannot usefully tell them apart. */}
-                      {r.customerName === null ? (
-                        '—'
-                      ) : (
-                        <bdi>{r.customerName}</bdi>
+                  ⟶ `name` is what `nativeFieldErrors` keys on, and `EntitySearch` already sets
+                  decision 172 #8's own «اختر {الخانة} من القائمة.» as its custom validity — so
+                  inside `Form` the typed-but-unchosen case is refused BEFORE the request, under the
+                  field, with the sentence that says what to do.
+                */}
+                <Form
+                  labels={labels}
+                  serverError={refusal.fieldError}
+                  onValidSubmit={() => void submit()}
+                  data-comm-form=""
+                >
+                  {refusal.banner ? <Note tone="warning">{refusal.banner}</Note> : null}
+                  <FormGrid>
+                    <EntitySearch
+                      kind="customer"
+                      name="customerId"
+                      value={customerId}
+                      onChange={setCustomerId}
+                      label={t('commCustomerIdLabel')}
+                      required
+                    />
+                    <Field label={t('commChannelLabel')} name="channel">
+                      {(fieldProps) => (
+                        <Select
+                          {...fieldProps}
+                          name="channel"
+                          value={channel}
+                          onChange={(e) => setChannel(e.target.value)}
+                        >
+                          <option value="">{t('commChannelDefaultOption')}</option>
+                          {COMMUNICATION_CHANNELS.map((c) => (
+                            <option key={c} value={c}>
+                              {t(ENUM_LABEL.CommunicationChannel[c])}
+                            </option>
+                          ))}
+                        </Select>
                       )}
-                    </Td>
-                    <Td>
-                      {CHANNEL_LABEL_KEY[r.channel] ? t(CHANNEL_LABEL_KEY[r.channel]) : r.channel}
-                    </Td>
-                    <Td>{r.languageUsed ?? '—'}</Td>
-                    <Td>{r.isMarketing ? t('commYes') : t('commNo')}</Td>
-                    <Td>{r.subject ?? '—'}</Td>
-                    <Td>{formatDate(r.sentAt, language)}</Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card>
-        )
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('commLoading')} />
-      )}
+                    </Field>
+                    {canFileAgainstOpportunity ? (
+                      <Field label={t('commOpportunityLabel')} name="opportunityId">
+                        {(fieldProps) => (
+                          <Select
+                            {...fieldProps}
+                            name="opportunityId"
+                            value={chosenOpportunityId}
+                            onChange={(e) => setOpportunityId(e.target.value)}
+                          >
+                            {/* ⛔ EMPTY FIRST AND SELECTED BY DEFAULT. Most correspondence belongs
+                                to a customer rather than to one piece of work, so a pre-chosen
+                                opportunity would file messages against work nobody meant. */}
+                            <option value="">{t('commOpportunityNoneOption')}</option>
+                            {(opportunities ?? []).map((o) => (
+                              /*
+                                ⚠️ IDENTIFIED BY ITS STATUS AND ITS DATE, which is what the row
+                                actually carries — `OpportunityListRow` has no insurance-line field
+                                (measured; `tsc` refused my first attempt at one). ⛔ And never by
+                                its id: an opportunity is named to a reader, not addressed.
+                              */
+                              <option key={o.id} value={o.id}>
+                                {`${t(OPPORTUNITY_STATUS_LABEL_KEY[o.status])} — ${formatDate(o.createdAt, language)}`}
+                              </option>
+                            ))}
+                          </Select>
+                        )}
+                      </Field>
+                    ) : null}
+                    <Field label={t('commSubjectLabel')} name="subject">
+                      {(fieldProps) => (
+                        <TextInput
+                          {...fieldProps}
+                          name="subject"
+                          value={subject}
+                          onChange={(e) => setSubject(e.target.value)}
+                        />
+                      )}
+                    </Field>
+                  </FormGrid>
+                  <label style={checkboxRowStyle}>
+                    <input
+                      type="checkbox"
+                      aria-label={t('commColMarketing')}
+                      checked={isMarketing}
+                      onChange={(e) => setIsMarketing(e.target.checked)}
+                    />
+                    {t('commMarketingLabel')}
+                  </label>
+                  <Field label={t('commMessageLabel')} name="body" required>
+                    {(fieldProps) => (
+                      <TextArea
+                        {...fieldProps}
+                        name="body"
+                        value={body}
+                        onChange={(e) => setBody(e.target.value)}
+                        required
+                        rows={3}
+                      />
+                    )}
+                  </Field>
+                  <div style={commActionRowStyle}>
+                    <Button type="submit" variant="primary" disabled={busy}>
+                      {busy ? t('commSendingButton') : t('commLogButton')}
+                    </Button>
+                    <Button variant="secondary" onClick={() => void checkConsent()}>
+                      {t('commCheckConsentButton')}
+                    </Button>
+                  </div>
+                  {/* 🔴 THE CONSENT ANSWER WAS FADED WITH `opacity: 0.8` — the one line telling a
+                      sender whether they may lawfully send, made the least legible thing in the
+                      block. ⛔ The COLOUR stays, being a meaning rather than decoration; see
+                      `communications.styles.ts` for why it is two named styles and not `Note`. */}
+                  {consent ? (
+                    <p
+                      style={
+                        consent.marketing.allowed
+                          ? consentAllowedStyle
+                          : consentBlockedStyle
+                      }
+                    >
+                      {t('commConsentLabel')}{' '}
+                      {consent.marketing.allowed
+                        ? t('commConsentAllowed')
+                        : t('commConsentBlocked', {
+                            reason: consent.marketing.reason.replace('_', ' '),
+                          })}
+                    </p>
+                  ) : null}
+                  {consentError ? <ErrorState title={consentError} /> : null}
+                </Form>
+              </>
+            ),
+          },
+          labels: {
+            name: t('commColCustomer'),
+            /* ⛔ NO `stage`, NO `daysInStage` AND NO `action`: a logged correspondence is an event
+               that already happened, and there is no per-row act on this screen. */
+            empty: t('commNone'),
+            stripLabel: t('commHeading'),
+            terminalStripLabel: t('commHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('commLoading'),
+          },
+        }}
+      />
     </main>
   );
 }

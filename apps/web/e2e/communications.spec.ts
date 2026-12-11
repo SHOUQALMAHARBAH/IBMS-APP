@@ -93,11 +93,21 @@ test("lists communications with the marketing flag and the send form", async ({
   // the column is genuinely exercised, not just present.
   await expect(page.getByRole("cell", { name: "Phone call", exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Email", exact: true })).toBeVisible();
+
+  // 🔴 A PAIR, NOT A PRESENCE — message 70 §5 put this screen on `ListPage` and its six-control
+  // log form into the row panel, because the form was the first thing in the viewport on a screen
+  // an officer opens to READ what has been sent.
+  //
+  // Either half alone is satisfied by the wrong screen: the absence passes against a screen with
+  // no create form at all, and the presence passed against the defect this conversion fixed. So
+  // both are asserted, in order, and the absence is anchored on a row that must be there.
+  await expectNone(
+    page.getByLabel("Channel"),
+    page.getByRole("cell", { name: "Your renewal documents" }),
+  );
+  await page.getByTestId("comm-new").click();
   await expect(page.getByLabel("Channel")).toBeVisible();
   await expect(page.getByLabel("Marketing")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Log communication" }),
-  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Check marketing consent" }),
   ).toBeVisible();
@@ -179,6 +189,9 @@ test("🔴 a correspondence can be filed against an opportunity — walk finding
 
   await page.goto("/communications");
 
+  // The log form lives in the row panel since message 70 §5, so the act starts by opening it.
+  await page.getByTestId("comm-new").click();
+
   // ⛔ ABSENT UNTIL A CUSTOMER IS CHOSEN, and anchored on a control that IS there: an
   // opportunity belongs to a customer, so offering the list before one is picked would be
   // offering every opportunity in the office.
@@ -199,7 +212,14 @@ test("🔴 a correspondence can be filed against an opportunity — walk finding
   await opportunity.selectOption("opp-7");
 
   await page.getByLabel("Message").fill("Following up on the quote.");
-  await page.getByRole("button", { name: "Log communication" }).click();
+  // ⚠️ SCOPED TO THE PANEL. «Log communication» names both the header control that OPENS this form
+  // and the submit inside it — the act has one name, and that is right — so a page-wide locator is
+  // ambiguous and Playwright says so in strict mode. ⛔ Not `.first()`: an index into a list of
+  // identically-named controls is the shape this repository has recorded pointing at the wrong one.
+  await page
+    .getByTestId("communications-panel")
+    .getByRole("button", { name: "Log communication" })
+    .click();
 
   // 🔴 THE HALF THAT MATTERS: the chosen opportunity reaches the REQUEST. A select that renders
   // and sends nothing would look exactly like a working field, and would leave her complaint
@@ -223,6 +243,10 @@ test("⛔ the opportunity field is withheld from a reader who cannot read opport
   await mockCommunications(page);
 
   await page.goto("/communications");
+
+  // The log form lives in the row panel since message 70 §5, so the form is opened first — this
+  // reader DOES hold `communication.send`, and what they must not get is the opportunity field.
+  await page.getByTestId("comm-new").click();
 
   // ANCHORED on the form this reader DOES get, so the absence cannot pass against a screen that
   // failed to render — which is the whole point of `expectNone`.
