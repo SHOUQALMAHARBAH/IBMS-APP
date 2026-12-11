@@ -2,26 +2,26 @@
 
 import { type CSSProperties, useCallback, useEffect, useState } from "react";
 import { NewSlaPolicyForm } from '../../../components/sla/NewSlaPolicyForm';
+import {
+  SlaDurationField,
+  SlaRowActions,
+} from '../../../components/sla/SlaPolicyRowControls';
+import { ListPage } from '../../../components/templates';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../../lib/auth/auth-context";
 import { ApiError } from "../../../lib/auth/api-client";
-import {
-  Card,
-  ConfirmButton,
-  ErrorState,
-  Table,
-  Td,
-  Th,
-  Tr,
-} from "../../../components/ui";
+import { Button, ErrorState } from '../../../components/ui';
 import { pageStackStyle } from "../../../components/lead/lead.styles";
 import { useLanguage } from "../../../lib/i18n/language-context";
+/*
+ * ⚠️ THE THREE WRITE CALLS MOVED WITH THE CONTROLS THAT MAKE THEM — `activateSlaPolicy`,
+ * `deactivateSlaPolicy` and `updateSlaPolicy` are `SlaPolicyRowControls`' imports now. eslint named
+ * all three as unused, which is the right way to find out: an import left behind reads as «this
+ * screen still writes» to the next person deciding what it can do.
+ */
 import {
-  activateSlaPolicy,
-  deactivateSlaPolicy,
   listSlaPolicies,
-  updateSlaPolicy,
   type SlaPolicy,
   type SlaPolicyStatus,
 } from "../../../lib/sla/sla-policy-api";
@@ -75,6 +75,15 @@ export default function SlaPoliciesPage() {
   // capabilities. There is no create control on this screen to gate; see IMPROVEMENTS § 1.57.
   const canUpdate = hasPermission(user, 'sla.policy.update');
   const canDeactivate = hasPermission(user, 'sla.policy.deactivate');
+  /*
+   * ⚠️ THE PAGE READS `sla.policy.create` TOO, which it did not before — `NewSlaPolicyForm`
+   * gated itself and returned `null`. That was right while the form was an always-present block;
+   * it is wrong behind a button, because a reader without the code would meet a named create
+   * control that opens an EMPTY panel, which is decision 170's empty-beneath-its-own-gate defect.
+   * ⛔ The form KEEPS its own gate: a second caller must not be able to render it ungated.
+   */
+  const canCreate = hasPermission(user, 'sla.policy.create');
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const [status, setStatus] = useState<SlaPolicyStatus | "ALL">("ACTIVE");
   const [rows, setRows] = useState<SlaPolicy[] | null>(null);
@@ -185,206 +194,192 @@ export default function SlaPoliciesPage() {
 
   return (
     <main style={pageStackStyle}>
-      <h1>{t('slapSlaPolicies')}</h1>
-      <p style={{ opacity: 0.75, maxWidth: "50rem" }}>
-        {t('slapEveryDeadlineInTheSystem')}
-      </p>
-
-      <div style={{ display: "flex", gap: 'var(--space-2)', margin: "1rem 0" }}>
-        {STATUSES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => setStatus(s)}
-            disabled={busy}
-            style={{ fontWeight: s === status ? 700 : 400 }}
-          >
-            {s === 'ALL'
-              ? t('slaPolFilterAll')
-              : t(ENUM_LABEL.SlaPolicyStatus[s])}
-          </button>
-        ))}
-      </div>
-
-      {/* ABOVE the list, per B.7 rule 1: a create form below the table it adds to is a control
-          the reader scrolls past. Gated internally on `sla.policy.create`. */}
-      <NewSlaPolicyForm onCreated={() => void load(status)} />
-
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {rows ? (
-        rows.length === 0 ? (
-          <p style={{ color: 'var(--ink-secondary)' }}>
-            {t('slapNoPolicies')}
-          </p>
-        ) : (
-          <Card padded={false}>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('slapProcess')}</Th>
-                  <Th>{t('slapDuration')}</Th>
-                  <Th>{t('slapSource')}</Th>
-                  <Th>{t('slapCalendar')}</Th>
-                  <Th>{t('slapStatus')}</Th>
-                  <Th>{t('slapAction')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((p) => (
-                  <Tr key={p.id}>
-                    <Td>
-                      {/*
-                        🔴 §3 FINDING 12 — «عمود العملية بطلع انجليزي مش بالعربي».
-
-                        Measured, the WHOLE first column was English and not one cell of it:
-                        `policyName` an English sentence, `policyCode` a machine code, and
-                        `processType` a `snake_case` identifier. ⟶ The process NAME leads now,
-                        from `slaProcessName` — twenty names written under decision 191 from the
-                        product's OWN nouns and registered in §١٥.
-
-                        ⛔ `policyName` IS NOT RENDERED BESIDE IT. The two say the same thing in
-                        two languages (the English half of each new key IS that column's own
-                        wording), so showing both would be decision 153 ruling 1's two-copies
-                        defect — and in Arabic the second copy would be the English one.
-
-                        ⚠️ The CODE stays, because it is what an inspector cites and what the api
-                        is filtered by; it is machine text and reads as such (decision 49).
-                      */}
-                      <div style={{ fontWeight: 600 }}>
-                        {slaProcessName(p.processType, t)}
-                      </div>
-                      <div style={slaMetaStyle}>{p.policyCode}</div>
-                      {/*
-                        ⚠️ `workflowState` IS NULL ON ALL TWENTY ROWS — measured — so this line never
-                        rendered anything. It is kept and now renders ONLY when there is a state,
-                        rather than drawing an empty muted line under every row.
-                      */}
-                      {p.workflowState ? (
-                        <div style={slaMetaStyle}>{p.workflowState}</div>
-                      ) : null}
-                    </Td>
-                    <Td>
-                      {canUpdate ? (
-                        <div style={{ display: "flex", gap: 'var(--space-2)' }}>
-                          <input
-                            aria-label={t('slapDurationAria', { name: p.policyName })}
-                            type="number"
-                            min={0}
-                            value={drafts[p.id] ?? String(p.durationValue)}
-                            onChange={(e) =>
-                              setDrafts((d) => ({
-                                ...d,
-                                [p.id]: e.target.value,
-                              }))
-                            }
-                            style={{ width: "5rem" }}
-                          />
-                          <span>{unitLabel(p.durationUnit)}</span>
-                        </div>
-                      ) : (
-                        <span>
-                          {p.durationValue} {unitLabel(p.durationUnit)}
-                        </span>
-                      )}
-                    </Td>
-                    <Td>
+      {/*
+        * `ListPage` — owner decision 195 ruling 1, and this one gets a REAL STAGE STRIP.
+        *
+        * ## ⚠️ THE STATUS FILTER WAS A HAND-ROLLED STRIP, WHICH IS WHAT `Pipeline` DRAWS
+        *
+        * It was a flex row of bare `<button>`s, each setting its own `fontWeight` inline to say
+        * which one is selected — so the selected state was a weight nobody could see at a glance
+        * and the row sized itself. ⟶ These three really ARE this list's stages: the api takes the
+        * status as its filter, every row carries exactly one, and the counts come off the same
+        * response. ⛔ Not a `FilterBar` select, which would hide the chosen state inside a closed
+        * control on the one screen whose whole subject is which deadlines are live.
+        *
+        * ## 🔴 AND THE CREATE FORM WAS ABOVE THE TABLE, UNDER A COMMENT CITING THE RULE THAT HAS
+        * SINCE BEEN REVERSED
+        *
+        * Its note read «ABOVE the list, per B.7 rule 1: a create form below the table it adds to is
+        * a control the reader scrolls past» — true of the choice it was defending, and **decision
+        * 195 ruling 2 settles the question the other way**: «المعلومات قبل النموذج», the form in a
+        * side panel behind a button that names its object. ⟶ The form moved into the panel and the
+        * stale citation is CORRECTED rather than left standing beside the opposite behaviour.
+        *
+        * ## ⚠️ AND THE HEAD WAS A BARE `<h1>` WITH A FADED `<p>`
+        *
+        * `opacity: 0.75` on the one sentence explaining what the screen is — the fifth screen in
+        * this message wearing that shape, and the class `check:opacity-muting` exists for.
+        */}
+      <ListPage
+        title={t('slapSlaPolicies')}
+        description={t('slapEveryDeadlineInTheSystem')}
+        createAction={
+          canCreate ? (
+            <Button onClick={() => setPanelOpen(true)} data-testid="new-sla-policy">
+              {t('slapCreateOpen')}
+            </Button>
+          ) : null
+        }
+        above={actionError ? <ErrorState title={actionError} /> : null}
+        list={{
+          testId: 'sla-policies',
+          stages: STATUSES.map((s) => ({
+            key: s,
+            label:
+              s === 'ALL'
+                ? t('slaPolFilterAll')
+                : t(ENUM_LABEL.SlaPolicyStatus[s]),
+          })),
+          selected: status,
+          onSelectStage: (key) => setStatus(key as (typeof STATUSES)[number]),
+          columns: [
+            t('slapDuration'),
+            t('slapSource'),
+            t('slapCalendar'),
+            t('slapStatus'),
+          ],
+          rows:
+            rows === null
+              ? null
+              : rows.map((p) => ({
+                  id: p.id,
+                  /*
+                   * 🔴 §3 FINDING 12 — «عمود العملية بطلع انجليزي مش بالعربي».
+                   *
+                   * Measured, the WHOLE first column was English and not one cell of it:
+                   * `policyName` an English sentence, `policyCode` a machine code, and
+                   * `processType` a `snake_case` identifier. ⟶ The process NAME leads, from
+                   * `slaProcessName` — twenty names written under decision 191 from the product's
+                   * OWN nouns and registered in §١٥.
+                   *
+                   * ⛔ `policyName` IS NOT RENDERED BESIDE IT. The two say the same thing in two
+                   * languages, so showing both would be decision 153 ruling 1's two-copies defect
+                   * — and in Arabic the second copy would be the English one.
+                   */
+                  name: slaProcessName(p.processType, t),
+                  /*
+                   * ⚠️ THE CODE AND THE STATE ARE `meta` NOW, not two hand-styled `<div>`s under
+                   * the name. The code stays because it is what an inspector cites and what the api
+                   * filters by; it is machine text and reads as such (decision 49). And
+                   * `workflowState` IS NULL ON ALL TWENTY ROWS — measured — so it renders only
+                   * where there is one, rather than drawing an empty muted line under every row.
+                   */
+                  meta: p.workflowState
+                    ? `${p.policyCode} · ${p.workflowState}`
+                    : p.policyCode,
+                  cells: [
+                    canUpdate ? (
+                      <SlaDurationField
+                        key="duration"
+                        policy={p}
+                        draft={drafts[p.id]}
+                        onDraft={(value) =>
+                          setDrafts((d) => ({ ...d, [p.id]: value }))
+                        }
+                        unitLabel={unitLabel(p.durationUnit)}
+                        label={t('slapDurationAria', { name: p.policyName })}
+                      />
+                    ) : (
+                      `${String(p.durationValue)} ${unitLabel(p.durationUnit)}`
+                    ),
+                    <span key="source">
                       <span
                         style={sourceBadgeStyle(p.isRegulatory)}
-                        data-regulatory={p.isRegulatory ? "true" : "false"}
+                        data-regulatory={p.isRegulatory ? 'true' : 'false'}
                       >
                         {sourceText(p)}
                       </span>
                       {!p.isRegulatory ? (
-                        <div style={{ fontSize: "0.78rem", opacity: 0.7 }}>
+                        <span style={slaMetaStyle}>
+                          {' '}
                           {t('slapNotALegalRequirement')}
-                        </div>
-                      ) : null}
-                    </Td>
-                    <Td>
-                      {p.calendarType === "CONTINUOUS_24_7"
-                        ? t('slap247')
-                        : p.calendarType === "CUSTOM"
-                          ? t('slapCustom')
-                          : t('slapJordanWorkingDays')}
-                    </Td>
-                    <Td>{t(ENUM_LABEL.SlaPolicyStatus[p.status])}</Td>
-                    <Td>
-                      {canUpdate || canDeactivate ? (
-                        <div style={{ display: "flex", gap: 'var(--space-2)' }}>
-                          {canUpdate ? (
-                          <button
-                            type="button"
-                            disabled={
-                              busy ||
-                              (drafts[p.id] ?? String(p.durationValue)) ===
-                                String(p.durationValue)
-                            }
-                            onClick={() =>
-                              void run(async () => {
-                                await updateSlaPolicy(p.id, {
-                                  durationValue: Number(drafts[p.id]),
-                                });
-                                setDrafts((d) => {
-                                  const next = { ...d };
-                                  delete next[p.id];
-                                  return next;
-                                });
-                              })
-                            }
-                          >
-                            {t('slapSave')}
-                          </button>
-                          ) : null}
-                          {!canDeactivate ? null : p.status === "ACTIVE" ? (
-                            <ConfirmButton
-                              variant="secondary"
-                              size="sm"
-                              disabled={busy}
-                              onConfirm={() => run(() => deactivateSlaPolicy(p.id))}
-                              triggerLabel={t('slapDeactivate')}
-                              confirmLabel={t('slapDeactivate')}
-                              cancelLabel={t('commonCancel')}
-                              heading={t('commonConfirmHeading')}
-                              body={p.policyName}
-                              irreversibleNote={t('commonIrreversible')}
-                              testId="sla-policy-deactivate"
-                            />
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                void run(() => activateSlaPolicy(p.id))
-                              }
-                            >
-                              {t('slapActivate')}
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        <span style={{ color: 'var(--ink-secondary)' }}>
-                          {t('slapReadOnly')}
                         </span>
-                      )}
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card>
-        )
-      ) : loadError ? null : (
-        // The loading state directive §2 requires; this page rendered
-        // nothing at all while fetching. Guarded on loadError so an error
-        // and a "Loading…" line never appear together.
-        <p>{t('slapLoading')}</p>
-      )}
+                      ) : null}
+                    </span>,
+                    p.calendarType === 'CONTINUOUS_24_7'
+                      ? t('slap247')
+                      : p.calendarType === 'CUSTOM'
+                        ? t('slapCustom')
+                        : t('slapJordanWorkingDays'),
+                    t(ENUM_LABEL.SlaPolicyStatus[p.status]),
+                  ],
+                  action:
+                    canUpdate || canDeactivate ? (
+                      <SlaRowActions
+                        policy={p}
+                        draft={drafts[p.id]}
+                        busy={busy}
+                        canUpdate={canUpdate}
+                        canDeactivate={canDeactivate}
+                        onSaved={() =>
+                          setDrafts((d) => {
+                            const next = { ...d };
+                            delete next[p.id];
+                            return next;
+                          })
+                        }
+                        run={run}
+                      />
+                    ) : (
+                      /* ⚠️ A SENTENCE AND NOT AN EMPTY CELL: a reader holding only the read needs
+                         to know the figures are not editable, rather than meeting a blank column
+                         that reads as a control that failed to draw. */
+                      <span style={{ color: 'var(--ink-secondary)' }}>
+                        {t('slapReadOnly')}
+                      </span>
+                    ),
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /sla-policies` returns the array for the chosen status. */
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          panel: {
+            open: panelOpen,
+            heading: t('slapCreateOpen'),
+            closeLabel: t('commonClose'),
+            onClose: () => setPanelOpen(false),
+            children: (
+              <NewSlaPolicyForm
+                onCreated={() => {
+                  setPanelOpen(false);
+                  void load(status);
+                }}
+                onCancel={() => setPanelOpen(false)}
+              />
+            ),
+          },
+          labels: {
+            name: t('slapProcess'),
+            /* ⛔ NO `stage` COLUMN, and that is not an oversight: the STRIP above is the status,
+               and a column repeating it would be decision 153 ruling 1's two copies in one
+               viewport. The `slapStatus` column stays because it is the row's own stored status
+               while the strip is the FILTER — and with `ALL` selected those are different facts.
+               ⛔ And no `daysInStage`: an SLA policy has no stage-entry timestamp. */
+            action: t('slapAction'),
+            empty: t('slapNoPolicies'),
+            stripLabel: t('slapStatus'),
+            terminalStripLabel: t('slapStatus'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('commonLoading'),
+          },
+        }}
+      />
 
       {/* The calendar every BUSINESS_DAYS policy above is counted against. On
         * this screen rather than its own, because every role holding

@@ -962,6 +962,20 @@ export const pipelineNameLink: CSSProperties = {
 };
 
 /** ⛔ NOT A CONTROL — decision 182 ruling 6: a name this reader cannot open is plain text. */
+/**
+ * The quiet line under a row's name — a machine code, or a short fact that identifies the row.
+ *
+ * ⚠️ `--ink-secondary` AND NOT `opacity`. Twelve screens draw this line today and several fade
+ * it with `opacity`, which `check:opacity-muting` refuses: opacity on an ancestor is invisible to a
+ * computed-colour contrast check, so an axe run reports nothing while the text is genuinely too
+ * faint. A declared ink token is measurable, and `check:token-contrast` measures it.
+ */
+export const pipelineRowMeta: CSSProperties = {
+  display: 'block',
+  fontSize: '0.78rem',
+  color: 'var(--ink-secondary)',
+};
+
 export const pipelineNamePlain: CSSProperties = {
   color: 'var(--ink-primary)',
   fontWeight: 'var(--weight-medium)' as CSSProperties['fontWeight'],

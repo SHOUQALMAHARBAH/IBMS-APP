@@ -684,6 +684,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/sla-policies': {
     labelKey: 'navSlaPolicies',
     codes: [
+      'sla.policy.create',
       'sla.policy.deactivate',
       'sla.policy.read',
       'sla.policy.update',

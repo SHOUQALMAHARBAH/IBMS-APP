@@ -186,6 +186,11 @@ already give).
       asserting a fact the data does not carry.
     * ⚠️ **And omit `orderLegend` there too** — every shipped one says «longest in stage
       first», which is a sentence about a stage the list does not have.
+  * **A row's machine identifier is `PipelineRow.meta`, never part of its name** — a code
+    inside the name's link joins the link's accessible name, so the row can only be
+    addressed by «name + code».
+  * **`PipelineStage.count` is optional** — ⛔ never compute one client-side: a figure
+    derived in the component will eventually disagree with the server.
   * **`ListPage.description` is OPTIONAL, and omitting it is a decision** — decision 169
     ruling 2 rules `/invoices` has no intro paragraph. ⛔ Every other caller passes one; a
     screen with no sentence saying what it is for is a screen nobody can place.

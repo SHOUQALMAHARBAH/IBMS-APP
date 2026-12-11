@@ -20,6 +20,7 @@ import {
   pipelineLegend,
   pipelineNameLink,
   pipelineNamePlain,
+  pipelineRowMeta,
   pipelinePagingAbove,
   pipelineRowActions,
   pipelineStaleMark,
@@ -79,7 +80,21 @@ export interface PipelineStage {
   /** The stage's own word, from the dictionary. ⛔ Never written in this file. */
   label: string;
   /** How many records are in it, from the SERVER — ⛔ never `rows.length`, which is one page. */
-  count: number;
+  /**
+   * A count beside the word, from the SERVER.
+   *
+   * ⚠️ OPTIONAL SINCE MESSAGE 70 §5, FOR A MEASURED REASON. `/sla-policies`' three statuses are
+   * genuinely this list's stages — the api takes the status as its filter and every row carries
+   * exactly one — but the response holds only the rows for the status ASKED FOR, so there is no
+   * count for the other two. ⛔ Computing one client-side would be a figure the server never
+   * sent, and `Pipeline`'s own header is explicit that a figure derived here «would eventually
+   * disagree with the server».
+   *
+   * ⚠️ And `Stepper.count`, which this maps onto, has ALWAYS been optional — so the requirement
+   * made this component narrower than the primitive it renders, which is the same defect
+   * `ListPage.description` carried until this message.
+   */
+  count?: number;
   /**
    * A stage with nothing after it (converted, excluded, closed).
    *
@@ -115,6 +130,23 @@ export interface PipelineRow {
    */
   onOpen?: () => void;
   /** The caller's own middle columns, in the order `columns` declares them. */
+  /**
+   * A second, quieter line under the name: the record's machine identifier, or any short fact
+   * that identifies the row rather than describing it.
+   *
+   * ⚠️ ADDED IN MESSAGE 70 §5 ON A MEASUREMENT, NOT A PREFERENCE. Twelve screens under
+   * `app/(app)/` already draw exactly this — a `metaStyle`/`cardMetaStyle` line beneath a record's
+   * name — and SIX of them are §5 list rows still to convert (`/customers`, `/opportunities`,
+   * `/policies`, `/rfqs`, `/insurance-programs`, `/needs-assessments`). Without a slot each of
+   * those would declare its own muted style, which is precisely the private-`Stat` class this
+   * message closed on six dashboards.
+   *
+   * ⛔ It is NOT a second name. `/sla-policies` is the clearest case: the policy CODE is what an
+   * inspector cites and the api filters by, so it is machine text that reads as such (decision
+   * 49) — while the process NAME is what the reader looks for. Rendering the code as the name was
+   * §3 finding 12.
+   */
+  meta?: ReactNode;
   cells: readonly ReactNode[];
   /**
    * The record's stage word, as the caller renders it (usually a `Badge`).
@@ -456,6 +488,18 @@ export function Pipeline({
                         ) : (
                           <span style={pipelineNamePlain} data-pipeline-name={row.id}>
                             <bdi>{row.name}</bdi>
+                          </span>
+                        )}
+                        {/*
+                         * ⚠️ THE QUIET LINE IS A SIBLING OF THE NAME, NOT INSIDE ITS LINK. A
+                         * machine code inside the `<a>` would become part of the link's accessible
+                         * name, so a row addressed by name would have to be addressed by «name +
+                         * code» — which is exactly the shape five specs in this repository were
+                         * found asserting a raw token through.
+                         */}
+                        {row.meta === undefined ? null : (
+                          <span style={pipelineRowMeta} data-pipeline-meta={row.id}>
+                            <bdi>{row.meta}</bdi>
                           </span>
                         )}
                       </Td>

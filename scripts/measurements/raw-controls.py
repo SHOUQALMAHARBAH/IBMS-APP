@@ -149,7 +149,11 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # 373 -> 372 on 2026-12-11 (§5, `/privacy-notices`): the bare `<select>` and the two bare
 # `<textarea>`s in its publish form became `Select`/`TextArea` inside `Field`, and the form
 # itself moved into the row panel behind the create button.
-SCREEN_BUDGET = 372
+# 372 -> 368 on 2026-12-11 (§5, `/sla-policies`): the hand-rolled status strip's three bare
+# buttons became `Pipeline`'s own stage strip, and the row's save/activate pair plus the create
+# form's disclosure became `Button`s — the disclosure is gone entirely, the panel being the
+# disclosure now.
+SCREEN_BUDGET = 368
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

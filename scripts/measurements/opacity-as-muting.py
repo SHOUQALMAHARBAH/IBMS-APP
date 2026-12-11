@@ -98,7 +98,15 @@ ROOTS = ("apps/web/app", "apps/web/components")
 #   name — and one of them is the policy CODE, the string an inspector cites. «عمود العملية
 #   بطلع انجليزي» was her complaint about that column; the fade was the other half of why it
 #   is hard to read. `--ink-muted` passes contrast where `opacity` on an ancestor does not.
-BUDGET = 87
+# 87 -> 85 on 2026-12-11 (§5, `/sla-policies`): TWO sites, both in the page and measured site
+# by site rather than assumed -- the gate read 2 for this file before the conversion and 0 after.
+# (1) the screen's intro `<p>`, faded with `opacity: 0.75`, the fifth screen in this message
+# wearing a bare `<h1>` + faded paragraph instead of `PageHeader`; and (2) the table's own
+# source column, whose `slapNotALegalRequirement` line was faded with `opacity: 0.7` -- the
+# sentence telling a reader an SLA is NOT a legal requirement, which is the least safe
+# sentence on the screen to make the hardest to read. Both are the declared `--ink-secondary`
+# now, which a contrast check can see.
+BUDGET = 85
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
