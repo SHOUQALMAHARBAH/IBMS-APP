@@ -307,6 +307,13 @@ already give).
   ride high, and wrapping goes ragged — «بدها تمشي ع قريد واحد و مستوى واحد». ⛔ And a
   control inside a `Field` carries NO `aria-label`: the field owns the accessible name,
   and an `aria-label` replaces it rather than adding to it.
+* **⚠️ Gates that read source strip comments first — three of them learnt it the hard
+  way.** `check:raw-controls` has been tripped five times by a comment quoting `<button>`;
+  `template-adoption.py` read a comment naming a template as using one, in both
+  directions; and `check:css-properties` refused a branch over a comment explaining that a
+  token's value «can be `var(--other)`». The first two were fixed per-site by rewording,
+  which is a fix for one comment rather than for the class. The last two now strip, and
+  ⛔ the stripper keeps every newline, because both gates report LINE NUMBERS.
 * **Two `.styles.ts` modules are the app's chokepoints** — `components/lead/lead.styles.ts`
   (imported by 83 pages) and `components/auth/auth-form.styles.ts` (87). They became the
   de-facto design system by accident, so a customers page importing `cardStyle` from a
