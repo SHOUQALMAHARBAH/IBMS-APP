@@ -186,6 +186,12 @@ already give).
       asserting a fact the data does not carry.
     * ⚠️ **And omit `orderLegend` there too** — every shipped one says «longest in stage
       first», which is a sentence about a stage the list does not have.
+  * 🔴 **A gate that matches a LIST OF FIELD NAMES is blind to the next spelling** —
+    `check:rendered-stored-values` matched whole names, so `{r.riskType}` slipped past
+    `type` for a whole message. It matches any field ending in the word now.
+  * ⚠️ **A gate must print its findings through the console's own encoding** — cp1252
+    here, and a source line containing U+2212 crashed the run with a traceback instead of
+    a finding.
   * 🔴 **A matcher over SOURCE must tolerate `prettier`** — it wraps a long call and adds a
     trailing comma, so a LINE-ORIENTED scan can never see
     `.slice(`␣`0,`␣`10,`␣`)`. Scan the whole body and count the offset back to a line.

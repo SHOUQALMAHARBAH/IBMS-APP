@@ -68,6 +68,7 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate } from '../../../lib/i18n/format';
+import { machineTextStyle } from '../../../components/compliance/audit-finding.styles';
 import {
   loadIndependently,
   namedFailures,
@@ -778,7 +779,15 @@ export default function RetentionDisposalPage() {
                   <tbody>
                     {notices.map((n) => (
                       <Tr key={n.recordCategory} data-notice-for={n.recordCategory}>
-                        <Td>{n.recordCategory}</Td>
+                        {/* ⛔ THE RECORD CATEGORY IS MACHINE TEXT, measured: `RetentionScheduleItem.recordCategory`
+                            is a bare `String` whose values are DATABASE MODEL NAMES (`AuditLogEntry`,
+                            `ClaimFile`…) and the set is OPEN — any model can gain a retention row.
+                            There is no label map and inventing Arabic for every Prisma model would be a
+                            vocabulary nobody decided. ⟶ Decision 49's declared fallback: rendered AS
+                            STORED, in monospace, visibly machine text rather than dressed up as a name. */}
+                        <Td>
+                          <span style={machineTextStyle}>{n.recordCategory}</span>
+                        </Td>
                         <Td>
                           {/*
                             AN UNRESOLVABLE CATEGORY SAYS SO, LOUDLY, ON ITS OWN ROW — decision 28's
@@ -1132,7 +1141,9 @@ export default function RetentionDisposalPage() {
                   <tbody>
                     {retrievals.map((r) => (
                       <Tr key={r.id} data-retrieval-for={r.recordId}>
-                        <Td>{r.recordCategory}</Td>
+                        <Td>
+                          <span style={machineTextStyle}>{r.recordCategory}</span>
+                        </Td>
                         {/*
                           THE RECORD'S OWN ID IS NOT RENDERED, and that is rule 2 rather than an
                           omission. The identifier-budget guard fired on the first version (29 -> 30)
@@ -1276,7 +1287,9 @@ export default function RetentionDisposalPage() {
                             t('rdExtRecordGone')
                           )}
                         </Td>
-                        <Td>{x.recordCategory}</Td>
+                        <Td>
+                          <span style={machineTextStyle}>{x.recordCategory}</span>
+                        </Td>
                         <Td>{formatDate(x.extendedUntil, language)}</Td>
                         <Td>{t(EXTENSION_BASIS_LABEL[x.basis])}</Td>
                         <Td>{x.note}</Td>
@@ -1458,7 +1471,9 @@ export default function RetentionDisposalPage() {
                   <tbody>
                     {schedule.map((s) => (
                       <Tr key={s.id}>
-                        <Td>{s.recordCategory}</Td>
+                        <Td>
+                          <span style={machineTextStyle}>{s.recordCategory}</span>
+                        </Td>
                         <Td>
                           {canManageSchedule && !s.isConfirmed ? (
                             <input

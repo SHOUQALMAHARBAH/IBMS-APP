@@ -247,7 +247,11 @@ SITE = re.compile(r"style=\{\{")
 # `legendStyle` and the raw table's `tableStyle`/`thStyle`/`tdStyle` — and ONE arrived, the
 # derived-standing note's colour, which was stated inline. The four sections are
 # `RecordPage`'s tabs and the table is `Table`.
-SCREEN_BUDGET = 878
+# 878 -> 862 on 2026-12-11 (§5, `/dpo-workspace` + the stored-value sweep): `/dpo-workspace`'s
+# six self-spacing `sectionStyle` sections and its five raw tables' own `borderCollapse`/
+# `minWidth`/`overflowX` wrappers went with the tab strip — fifteen sites from one screen — and
+# `/screening-matches`' faded source line became a declared shape.
+SCREEN_BUDGET = 862
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

@@ -114,7 +114,11 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # which is the one line telling a reviewer WHICH person's access they are about to confirm or
 # revoke. It is the row's `meta` line now, at the declared `--ink-secondary`. Same class as the
 # three dashboards in this message that had faded the legend explaining their own blanks.
-BUDGET = 82
+# 82 -> 81 on 2026-12-11 (§5's stored-value sweep, `/screening-matches`): the list-source line
+# under a matched name was faded with `opacity: 0.7` — on a sanctions queue, the line saying
+# WHICH list an entry came from, made the least legible thing in the cell. `--ink-secondary`
+# now, declared in `components/compliance/audit-finding.styles.ts` as `matchSourceStyle`.
+BUDGET = 81
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

@@ -11,6 +11,11 @@ import {
 } from '../../../components/ui';
 import { useCallback, useEffect, useState } from "react";
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
+import { watchlistSourceWord } from '../../../lib/i18n/stored-value-words';
+import {
+  machineTextStyle,
+  matchSourceStyle,
+} from '../../../components/compliance/audit-finding.styles';
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../../lib/auth/auth-context";
 import {
@@ -316,8 +321,16 @@ export default function ScreeningMatchesPage() {
                   </Td>
                   <Td>
                     {r.listEntryName}
-                    <div style={{ fontSize: "0.8rem", opacity: 0.7 }}>
-                      {r.listSource}
+                    {/* 🔴 WHICH LIST, IN THE READER'S OWN LANGUAGE. This printed the
+                        stored source (`OFAC_SDN`, `UN_CONSOLIDATED`…) while
+                        `ENUM_LABEL.WatchlistSource` has carried both languages all along.
+
+                        ⚠️ AND IT WAS FADED WITH `opacity: 0.7` — on a sanctions queue, the
+                        line saying WHICH list an entry came from, made the least legible
+                        thing in the cell. `--ink-secondary` is measurable; opacity on an
+                        ancestor is invisible to a contrast check. */}
+                    <div style={matchSourceStyle}>
+                      {watchlistSourceWord(r.listSource, language)}
                     </div>
                     {r.listEntryDelisted ? (
                       <div style={{ fontSize: "0.8rem", opacity: 0.7 }}>
@@ -325,7 +338,16 @@ export default function ScreeningMatchesPage() {
                       </div>
                     ) : null}
                   </Td>
-                  <Td>{r.matchType}</Td>
+                  {/* ⛔ THE MATCH TYPE IS MACHINE TEXT, AND THAT IS A MEASUREMENT RATHER
+                      THAN A GAP. `ScreeningMatch.matchType` is a bare `string` with NO
+                      label map and no enum behind it — the matcher writes what it matched
+                      on — so there is nothing to look up and a word invented here would
+                      be the product naming somebody else's algorithm. ⟶ Decision 49's
+                      declared fallback: rendered AS STORED, in monospace, visibly machine
+                      text rather than dressed up as a name. */}
+                  <Td>
+                    <span style={machineTextStyle}>{r.matchType}</span>
+                  </Td>
                   <Td>{formatDate(r.detectedAt, language)}</Td>
                   <Td>
                     {canReview && r.status === "pending" ? (

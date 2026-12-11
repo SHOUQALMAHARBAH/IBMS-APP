@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
+import { legalBasisWord } from '../../../lib/i18n/stored-value-words';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
@@ -189,7 +190,12 @@ export default function CrossBorderTransfersPage() {
                 {records.map((r) => (
                   <Tr key={r.id}>
                     <Td>{r.destinationCountry}</Td>
-                    <Td>{r.legalBasis}</Td>
+                    {/* 🔴 THE BASIS'S OWN WORD. This rendered the stored enum
+                        (`ADEQUACY_DECISION`, `EXPLICIT_CONSENT`…) at an Arabic reader
+                        while `ENUM_LABEL.CrossBorderLegalBasis` has carried both
+                        languages all along — and `/dpo-workspace` carried the identical
+                        raw render, which is why the lookup has ONE home. */}
+                    <Td>{legalBasisWord(r.legalBasis, language)}</Td>
                     <Td>{r.description}</Td>
                     {/*
                       * RULE 2 — WHO approved this transfer, by name. It rendered eight characters

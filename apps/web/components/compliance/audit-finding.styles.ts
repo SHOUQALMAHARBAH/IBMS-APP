@@ -46,3 +46,16 @@ export const machineTextStyle: CSSProperties = {
   fontFamily: 'var(--font-mono, monospace)',
   color: 'var(--ink-secondary)',
 };
+
+/**
+ * A sanctions match's list-source line, under the matched name.
+ *
+ * ⚠️ `--ink-secondary` AND NOT `opacity: 0.7`, which is where it was: on a sanctions queue the line
+ * saying WHICH list an entry came from was the least legible thing in the cell. Opacity on an
+ * ancestor is invisible to a computed-colour contrast check, so an axe run reports nothing while
+ * the text is genuinely too faint — the class `check:opacity-muting` exists for.
+ */
+export const matchSourceStyle: CSSProperties = {
+  fontSize: '0.8rem',
+  color: 'var(--ink-secondary)',
+};

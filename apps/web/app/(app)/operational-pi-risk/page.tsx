@@ -3,6 +3,7 @@
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import type { RiskRegisterType } from '../../../lib/compliance-risk/risk-register-api';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
+import { riskRegisterTypeWord } from '../../../lib/i18n/stored-value-words';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
@@ -252,7 +253,13 @@ export default function OperationalPiRiskPage() {
             ) : null}
             {risks.map((r) => (
               <Tr key={r.id}>
-                <Td>{r.riskType}</Td>
+                {/* 🔴 THE TYPE'S OWN WORD, AND THE DEFECT WAS FOUR LINES FROM ITS CURE:
+                    the create form's `<select>` above this table translates the identical
+                    values through `ENUM_LABEL.RiskRegisterType`, and this cell printed the
+                    stored member. The same shape as `/vendors`, `/settings/insurance-lines`
+                    and `/transaction-monitoring` — and the one the gate's closed field-name
+                    list could not see, because `riskType` is not the word `type`. */}
+                <Td>{riskRegisterTypeWord(r.riskType, language)}</Td>
                 <Td>{r.description}</Td>
                 <Td>{r.mitigationAction ?? '—'}</Td>
                 <Td>{t(ENUM_LABEL.TransactionMonitoringStatus[r.status])}</Td>
