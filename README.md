@@ -258,6 +258,22 @@ already give).
     figure row between the head and the list. ⛔ Not `Pipeline`'s `loadError` (an act was
     refused, the list loaded fine) and ⛔ never a create form, which is the defect the
     template exists to prevent.
+  * **🔴 `check:typed-identifiers` READ AN ELEMENT AS 8 LINES AND AN ARROW FUNCTION
+    TRUNCATED IT.** Measured 2026-12-11: `/consent`'s data-subject id field spread its
+    `aria-label` ternary over five lines, so the self-closing bracket fell outside the
+    window and the fallback `>` matched the one inside `onChange={(e) =>` — cutting the
+    element off before its own `required`, so the REQUIRED budget read 0 while a required
+    typed identifier was on screen. **Converting the screen SHORTENED the element, which
+    is the only reason it surfaced** — the mirror of that gate's own recorded fear. It
+    reads 16 lines now and skips a `>` preceded by `=`; ⛔ still a matcher, not a JSX
+    parser. And a site whose reason is already measured in
+    `typed-identifier-sources.py`'s `PARTLY_CLOSED` is IMPORTED from there rather than
+    re-declared, so the judgement has one home and a stale excuse cannot outlive its fix.
+  * **⚠️ MOVING A ROW'S ACTS INTO A COMPONENT CAN DROP A `trim()`.** `/dsr`'s page held
+    `val`/`ref` accessors that trimmed before BOTH the guard and the send; reading the raw
+    prop in the component would have enabled seven buttons on a whitespace-only entry and
+    then sent the spaces. eslint found it by naming the two helpers unused — **an unused
+    helper after a move is a behaviour question, not a tidy-up.**
   * **⚠️ A `cells` ARRAY LITERAL NEEDS A `key` PER JSX ELEMENT.** `Pipeline` wraps every
     cell in its own keyed `<Td>`, so the runtime is fine — but `react/jsx-key` is static and
     reads the array, and a FRAGMENT takes a key only as `<Fragment key=…>`, which the `<>`

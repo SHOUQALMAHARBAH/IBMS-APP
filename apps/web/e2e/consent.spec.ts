@@ -117,6 +117,9 @@ test("lists consent records with the capture form and withdrawal actions", async
   await expect(
     page.getByRole("heading", { name: "Consent management" }),
   ).toBeVisible();
+  // The capture form lives in the row panel since message 70 §5, so reaching it starts by
+  // opening it — the register is what the screen shows first now.
+  await page.getByTestId("consent-new").click();
   // RE-POINTED, decision 59, and the reversal is real: both lines asserted the raw ENUM
   // MEMBER in a Purpose cell, which was correct until the labels arrived. Asserted as a
   // PAIR now — the label present AND the member name gone — because the first of the two
@@ -140,9 +143,19 @@ test("lists consent records with the capture form and withdrawal actions", async
    * record, and the rule is per ROLE rather than per file.
    */
   await expect(page.getByLabel("Purpose", { exact: true })).toBeVisible();
+  // ⚠️ SCOPED TO THE PANEL. «Record decision» names both the header control that OPENS this
+  // form and the submit inside it — the act has one name, and that is right — so a page-wide
+  // locator is ambiguous and Playwright says so in strict mode.
   await expect(
-    page.getByRole("button", { name: "Record decision" }),
+    page.getByTestId("consent-panel").getByRole("button", { name: "Record decision" }),
   ).toBeVisible();
+  // ⚠️ AND THE PANEL IS CLOSED BEFORE THE ROW'S OWN ACTS ARE READ: `SidePanel` is a modal, so
+  // its backdrop covers the table — a count would still pass against the DOM, but what this half
+  // of the test is about is what a reader can PRESS.
+  await page
+    .getByTestId("consent-panel")
+    .getByRole("button", { name: "Close" })
+    .click();
   // only the active (granted, not withdrawn) row gets withdrawal actions
   await expect(
     page.getByRole("button", { name: "Request withdrawal" }),
@@ -276,6 +289,9 @@ test("a failed consent-text read shows the load error, not the never-published s
   await expect(
     page.getByRole("heading", { name: "Consent management" }),
   ).toBeVisible();
+  // The capture form lives in the row panel since message 70 §5, so reaching it starts by
+  // opening it — the register is what the screen shows first now.
+  await page.getByTestId("consent-new").click();
 
   /*
    * ⚠️ HER #32, NOT THE SCREEN'S OWN KEY — measured rather than assumed. A 500 is an

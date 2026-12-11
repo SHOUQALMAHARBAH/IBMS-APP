@@ -17,16 +17,17 @@ import {
 import { ApiError } from '../../../lib/auth/api-client';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import {
-  Card,
-  EmptyState,
+  ActionStatus,
+  Button,
   ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
+  Field,
+  FilterBar,
+  Form,
+  Select,
+  TextInput,
 } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
+import { ConsentRowActions } from '../../../components/pdpl/ConsentRowActions';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -55,6 +56,7 @@ export default function ConsentPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const [ownerKind, setOwnerKind] = useState<
     'customer' | 'insuredPerson' | 'lead'
@@ -151,8 +153,10 @@ export default function ConsentPage() {
     })();
   }, [user, load, loadText, t]);
 
-  async function submit(ev: React.FormEvent) {
-    ev.preventDefault();
+  /* ⚠️ NO `FormEvent`: `components/ui/Form.tsx` prevents the browser's own submit for
+   * every submit now, so a handler taking an event only to prevent it is a handler the
+   * next caller writes without one. */
+  async function submit() {
     setBusy(true);
     setActionError(null);
     try {
@@ -241,8 +245,10 @@ export default function ConsentPage() {
     }
   }
 
-  async function onFilter(ev: React.FormEvent) {
-    ev.preventDefault();
+  /* ⚠️ NO `FormEvent`: `components/ui/Form.tsx` prevents the browser's own submit for
+   * every submit now, so a handler taking an event only to prevent it is a handler the
+   * next caller writes without one. */
+  async function onFilter() {
     await load(filterCustomerId.trim() || undefined);
   }
 
@@ -250,322 +256,369 @@ export default function ConsentPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1. Her note is «بدي فيها بيانات».
+        *
+        * ## 🔴 THE CAPTURE FORM WAS THE FIRST THING IN THE VIEWPORT, AND SO WAS A SECOND FORM
+        *
+        * A six-control capture form in its own `maxWidth: 30rem` grid, then a SEPARATE filter
+        * `<form>` in a flex row with its own margins — so an officer opening the screen to READ the
+        * register scrolled past two forms at two different levels to reach it. Every control was a
+        * hand-drawn `<label>` declaring its own `flexDirection: 'column'` stack.
+        *
+        * ⟶ The register first; the capture form in the row panel behind «تسجيل موافقة»; the filter
+        * on ONE grid line as the list's own filter.
+        *
+        * ⛔ NO STAGES, measured: a consent is granted or declined and then possibly withdrawn —
+        * `GET /consent` takes a customer filter and no status, so a strip would promise a switch
+        * nothing answers. The decision and the standing are columns.
+        */}
+      <ListPage
         title={t('consHeading')}
         description={t('consIntro')}
-      />
+        createAction={
+          canManage ? (
+            <Button onClick={() => setPanelOpen(true)} data-testid="consent-new">
+              {t('consRecordButton')}
+            </Button>
+          ) : null
+        }
+        above={
+          <>
+            {/* 🔴 FADED WITH `opacity: 0.8` — the line confirming what was just recorded, on the
+                screen whose whole subject is proving a consent exists. `ActionStatus` is the
+                primitive for exactly this. */}
+            {notice ? <ActionStatus outcome={notice} /> : null}
+            {actionError ? <ErrorState title={actionError} /> : null}
+          </>
+        }
+        list={{
+          testId: 'consent',
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            t('consPurposeLabel'),
+            t('consColMarketing'),
+            t('consDecisionLabel'),
+            t('consColStatus'),
+            t('consColTextVersion'),
+          ],
+          rows:
+            rows === null
+              ? []
+              : rows.map((r) => ({
+                  id: r.id,
+                  /*
+                   * RULE 2 — WHOSE consent, by name. This rendered `Lead <8 chars of a uuid>` or a
+                   * bare sliced uuid on the one screen whose whole subject is who agreed to what.
+                   * ⚠️ No `<bdi>` here — `Pipeline` wraps every name in its own.
+                   */
+                  name: r.subjectName ?? t('commonEmptyField'),
+                  /*
+                   * AND THE KIND MARKER IS BACK — OWNER DECISION 51, «عميل محتمل», the singular of
+                   * the «العملاء المحتملون» that already ships in `leadsHeading` and `navLeads`.
+                   * Removing the old `Lead ` prefix was right (it was hardcoded ENGLISH inside a
+                   * template literal, so an Arabic reader saw it too) but it left the register
+                   * unable to distinguish a lead from a customer, and that distinction is
+                   * PDPL-significant: consent captured at lead capture pre-dates the customer
+                   * record. The kind is derived from the id the api already sends, never from a
+                   * second wire field.
+                   *
+                   * ⚠️ IT IS THE ROW'S `meta` LINE NOW rather than a parenthetical beside the
+                   * name, which is what the slot is for — and it keeps `--ink-secondary` without
+                   * this screen declaring the colour itself.
+                   */
+                  ...(r.subjectName && r.leadId
+                    ? { meta: t('consSubjectLead') }
+                    : {}),
+                  cells: [
+                    /*
+                      Decision 59 — PURE OVERSIGHT, zero Arabic. `ConsentRecord.purpose` is a
+                      `ConsentPurpose` ENUM and `ENUM_LABEL.ConsentPurpose` has shipped all six
+                      members all along; this cell rendered the stored value beside two cells that
+                      were already translated.
 
-      {canManage ? (
-        <form
-          /*
-           * ⚠️ A TEST HOOK, the `[data-pipeline-table]` pattern: this screen has TWO forms, so a
-           * spec scoping an absence to the capture surface cannot say `locator('form')` without
-           * depending on document order. `check:absence` refuses a page-wide absence and is right
-           * to — a page-wide `toHaveCount(0)` passes on its first poll against a tree that has
-           * not re-rendered.
-           */
-          data-consent-capture
-          onSubmit={submit}
-          style={{
-            margin: '1rem 0',
-            display: 'grid',
-            gap: 'var(--space-2)',
-            maxWidth: '30rem',
-          }}
-        >
-          <label
-            style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}
-          >
-            {t('consDataSubjectKindLabel')}
-            <select
-              value={ownerKind}
-              onChange={(e) =>
-                setOwnerKind(
-                  e.target.value as 'customer' | 'insuredPerson' | 'lead',
-                )
-              }
+                      NOT the same field as `/ropa-entries`' `purpose`, which is a free `String` a
+                      human typed and is CORRECT rendered raw. Same name, two models, opposite
+                      answers — which is why `raw-stored-values.py` calls this field AMBIGUOUS BY
+                      TYPE and why each site is read, not counted.
+                    */
+                    t(ENUM_LABEL.ConsentPurpose[r.purpose]),
+                    r.isMarketing ? t('commonYes') : t('commonNo'),
+                    r.granted ? t('consStatusGranted') : t('consStatusDeclined'),
+                    /*
+                     * 🔴 TWO OF THESE THREE BRANCHES WERE HARDCODED ENGLISH — `'Active'` and
+                     * `` `Withdrawn ${date}` `` as LITERALS, beside a third branch that called
+                     * `t()`, on the PDPL consent register.
+                     *
+                     * ⛔ The withdrawn branch needed NO new Arabic: `consPreviouslyWithdrawn` is a
+                     * ratified sentence already carrying the date slot, and 180/1 says to USE one
+                     * before writing one. Only «سارية» is new, and its value is copied from two
+                     * shipped siblings.
+                     */
+                    r.withdrawnAt
+                      ? t('consPreviouslyWithdrawn', {
+                          التاريخ: formatDate(r.withdrawnAt, language),
+                        })
+                      : r.isActive
+                        ? t('consStatusActive')
+                        : t('consStatusNeverGranted'),
+                    r.consentTextVersion,
+                  ],
+                  action: (
+                    <ConsentRowActions
+                      record={r}
+                      canManage={canManage}
+                      busyId={busyId}
+                      onRequestWithdrawal={(id) => void onRequestWithdrawal(id)}
+                      onConfirmWithdrawal={(id) => void onConfirmWithdrawal(id)}
+                    />
+                  ),
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /consent` returns the array. */
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          filters: (
+            <Form
+              labels={{ filterCustomerId: t('consFilterLabel') }}
+              onValidSubmit={() => void onFilter()}
             >
-              <option value="customer">{t('consKindCustomer')}</option>
-              <option value="insuredPerson">{t('consKindInsuredPerson')}</option>
-              <option value="lead">{t('consKindLead')}</option>
-            </select>
-          </label>
-          {/* Only the customer branch gets a picker. An InsuredPerson has no
-              list endpoint and a Lead's is a different search entirely, so
-              those two keep the id field rather than get a picker that cannot
-              search anything. */}
-          {ownerKind === 'customer' ? (
-            <EntitySearch
-            kind="customer"
-              value={ownerId}
-              onChange={setOwnerId}
-              label={t('consCustomerIdLabel')}
-              required
-            />
-          ) : (
-            <label
-              style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}
-            >
-              {ownerKind === 'insuredPerson'
-                ? t('consInsuredPersonIdLabel')
-                : t('consLeadIdLabel')}
-              <input
-                aria-label={
-                  ownerKind === 'insuredPerson'
-                    ? t('consInsuredPersonIdLabel')
-                    : t('consLeadIdLabel')
+              <FilterBar
+                actions={
+                  <Button type="submit" variant="primary">
+                    {t('consFilterButton')}
+                  </Button>
                 }
-                value={ownerId}
-                onChange={(e) => setOwnerId(e.target.value)}
-                required
-              />
-            </label>
-          )}
-          <label
-            style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}
-          >
-            {t('consPurposeLabel')}
-            {/* The cast below is this codebase's own convention for a `<select>`
-                whose options are GENERATED from the union — `NewSlaPolicyForm`
-                does the same — and it is sound because the option set IS the
-                union: every value the handler can receive came from
-                `CONSENT_PURPOSES`. */}
-            <select
-              aria-label={t('consPurposeLabel')}
-              value={purpose}
-              onChange={(e) => setPurpose(e.target.value as ConsentPurpose)}
-            >
-              {CONSENT_PURPOSES.map((p) => (
-                <option key={p} value={p}>
-                  {t(ENUM_LABEL.ConsentPurpose[p])}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label
-            style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}
-          >
-            {t('consDecisionLabel')}
-            <select
-              aria-label={t('consDecisionLabel')}
-              value={decision}
-              onChange={(e) => setDecision(e.target.value as 'grant' | 'decline')}
-            >
-              <option value="grant">{t('consGrant')}</option>
-              <option value="decline">{t('consDecline')}</option>
-            </select>
-          </label>
-          {/*
-            🔴 OWNER DECISION 189 RULING 1 — THE HAND-TYPED VERSION INPUT IS GONE.
-
-            It was a free-text field with a placeholder, and the officer typed whatever the
-            placeholder suggested: her ruling is «لا كتابة يدوية لرقم الإصدار». The version is now
-            the office's own published text, read by the server at capture, and this screen SHOWS
-            the text rather than asking anybody to name it.
-
-            ⛔ And `consTextVersionLabel` / `consTextVersionPlaceholder` stay in the dictionary
-            unrendered — the `oppListCustomerLabel` precedent: her Arabic is not deleted because a
-            field was removed.
-          */}
-          {/*
-            🔴 AND A FAILED READ IS NOT «NOTHING IS PUBLISHED» — the sentence captured by
-            `loadText` is RENDERED, in place of the component rather than beside it.
-
-            `ConsentTextShown`'s two branches are «here is the text» and «the office has published
-            none», and NEITHER is true when the read failed. Showing the second would make a false
-            statement about the office and send an officer to an administrator to publish a text
-            that already exists — while the grant button is inert either way, so nothing on the
-            screen would contradict it. ⚠️ Found by eslint naming the captured sentence as
-            assigned-and-never-read.
-          */}
-          {textLoadError === null ? (
-            <ConsentTextShown text={consentText} />
-          ) : (
-            <ErrorState title={textLoadError} />
-          )}
-
-          {/*
-            🔴 OWNER DECISION 173 §و ROWS 17, 24, 25 AND 26 — TWO SEPARATE, UNTICKED BOXES.
-
-            The privacy standard's §6.3, which she read before ruling 189: «لا تجميع: موافقة العقد
-            لا تُدمَج مع موافقة التسويق في مربّع واحد», and consent is «بإجراء إيجابي واضح» — «مربّع
-            غير محدَّد مسبقاً».
-
-            ⛔ BOTH START UNTICKED and neither is `required`: a pre-ticked box is not consent, and a
-            REQUIRED marketing box is the bundling the standard forbids by name. The database says
-            the same thing — `ConsentRecord.granted` defaults false with the comment «pre-ticked
-            boxes prohibited».
-
-            ⚠️ AND THEY ARE TWO SEPARATE CONSENTS, not two fields of one. Pressing record with both
-            ticked writes TWO rows, because `purpose` and `isMarketing` are per row and her note
-            under box 1 says the two «لا يجوز دمجهما» — one row carrying both would be exactly the
-            merge.
-          */}
-          <ConsentBoxes
-            officeName={officeName}
-            processing={grantProcessing}
-            marketing={grantMarketing}
-            onProcessing={setGrantProcessing}
-            onMarketing={setGrantMarketing}
-          />
-
-          {/*
-            🔴 OWNER DECISION 173 ROW 27 / 189 RULING 2 — THE CHANNEL, BY ONE PRESS.
-
-            «القناة بكبسة» (her ruling 1). Three buttons rather than a `<select>`: a select's
-            default is a value nobody chose, and «how was this consent obtained» has no safe
-            default — guessing «حضورياً» for a telephone sale puts a false statement into the one
-            record that exists to prove the consent.
-
-            ⛔ AND `PHONE` RECORDS A CHANNEL AND NOTHING ELSE. Her ruling 2: «ما النا دخل تسجيل
-            المكالمات عندهم هما ع اجهزتهم نظامنا ما اله دخل بالتسجيل». There is no upload, no
-            reference field and no prompt for one, here or on the wire.
-          */}
-          <ConsentChannelChoice value={channel} onChange={setChannel} />
-
-          <button
-            type="submit"
-            disabled={busy || consentText?.inForce == null || channel === null}
-            style={{ marginTop: '0.3rem' }}
-          >
-            {busy ? t('consSavingButton') : t('consRecordButton')}
-          </button>
-        </form>
-      ) : null}
-
-      <form
-        onSubmit={onFilter}
-        style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end', margin: '1rem 0' }}
-      >
-        <label
-          style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}
-        >
-          {t('consFilterLabel')}
-          <input
-            aria-label={t('consFilterLabel')}
-            value={filterCustomerId}
-            onChange={(e) => setFilterCustomerId(e.target.value)}
-          />
-        </label>
-        <button type="submit">{t('consFilterButton')}</button>
-      </form>
-
-      {notice ? <p style={{ opacity: 0.8 }}>{notice}</p> : null}
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {rows ? (
-        rows.length === 0 ? (
-          <EmptyState title={t('consNone')} />
-        ) : (
-          <Card padded={false}>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('consDataSubjectLabel')}</Th>
-                  <Th>{t('consPurposeLabel')}</Th>
-                  <Th>{t('consColMarketing')}</Th>
-                  <Th>{t('consDecisionLabel')}</Th>
-                  <Th>{t('consColStatus')}</Th>
-                  <Th>{t('consColTextVersion')}</Th>
-                  <Th>{t('consColActions')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <Tr key={r.id}>
-                    <Td>
-                      {/*
-                        * RULE 2 — WHOSE consent, by name. This rendered `Lead <8 chars of a uuid>`
-                        * or a bare sliced uuid on the one screen whose whole subject is who agreed
-                        * to what.
-                        *
-                        * AND THE KIND MARKER IS BACK — OWNER DECISION 51, «عميل محتمل», the
-                        * singular of the «العملاء المحتملون» that already ships in `leadsHeading`
-                        * and `navLeads`. Removing the old `Lead ` prefix was right (it was
-                        * hardcoded ENGLISH inside a template literal, so an Arabic reader saw it
-                        * too) but it left the register unable to distinguish a lead from a
-                        * customer, and that distinction is PDPL-significant: consent captured at
-                        * lead capture pre-dates the customer record. The kind is derived from the
-                        * id the api already sends, never from a second wire field.
-                        */}
-                      {r.subjectName ? (
-                        r.leadId ? (
-                          <>
-                            <bdi>{r.subjectName}</bdi>{' '}
-                            <span style={{ color: 'var(--ink-secondary)' }}>
-                              ({t('consSubjectLead')})
-                            </span>
-                          </>
-                        ) : (
-                          <bdi>{r.subjectName}</bdi>
+              >
+                <Field label={t('consFilterLabel')} name="filterCustomerId">
+                  {(fp) => (
+                    <TextInput
+                      {...fp}
+                      name="filterCustomerId"
+                      value={filterCustomerId}
+                      onChange={(e) => setFilterCustomerId(e.target.value)}
+                    />
+                  )}
+                </Field>
+              </FilterBar>
+            </Form>
+          ),
+          panel: {
+            open: panelOpen,
+            heading: t('consRecordButton'),
+            closeLabel: t('commonClose'),
+            onClose: () => setPanelOpen(false),
+            children: (
+              /*
+               * ⚠️ THE TEST HOOK SURVIVES THE MOVE, for the reason it was added: this screen has
+               * TWO forms, so a spec scoping an absence to the capture surface cannot say
+               * `locator('form')` without depending on document order. `check:absence` refuses a
+               * page-wide absence and is right to — a page-wide `toHaveCount(0)` passes on its
+               * first poll against a tree that has not re-rendered.
+               */
+              <Form
+                data-consent-capture
+                labels={{
+                  ownerKind: t('consDataSubjectKindLabel'),
+                  ownerId:
+                    ownerKind === 'customer'
+                      ? t('consCustomerIdLabel')
+                      : ownerKind === 'insuredPerson'
+                        ? t('consInsuredPersonIdLabel')
+                        : t('consLeadIdLabel'),
+                  purpose: t('consPurposeLabel'),
+                  decision: t('consDecisionLabel'),
+                }}
+                onValidSubmit={() => void submit()}
+              >
+                <Field label={t('consDataSubjectKindLabel')} name="ownerKind">
+                  {(fp) => (
+                    <Select
+                      {...fp}
+                      name="ownerKind"
+                      value={ownerKind}
+                      onChange={(e) =>
+                        setOwnerKind(
+                          e.target.value as 'customer' | 'insuredPerson' | 'lead',
                         )
-                      ) : (
-                        '—'
-                      )}
-                    </Td>
-                    {/*
-                      Decision 59 — PURE OVERSIGHT, zero Arabic. `ConsentRecord.purpose`
-                      is a `ConsentPurpose` ENUM and `ENUM_LABEL.ConsentPurpose` has
-                      shipped all six members all along; this cell rendered the stored
-                      value beside two cells that were already translated.
+                      }
+                    >
+                      <option value="customer">{t('consKindCustomer')}</option>
+                      <option value="insuredPerson">
+                        {t('consKindInsuredPerson')}
+                      </option>
+                      <option value="lead">{t('consKindLead')}</option>
+                    </Select>
+                  )}
+                </Field>
+                {/* Only the customer branch gets a picker. An InsuredPerson has no list endpoint
+                    and a Lead's is a different search entirely, so those two keep the id field
+                    rather than get a picker that cannot search anything. */}
+                {ownerKind === 'customer' ? (
+                  <EntitySearch
+                    kind="customer"
+                    name="ownerId"
+                    value={ownerId}
+                    onChange={setOwnerId}
+                    label={t('consCustomerIdLabel')}
+                    required
+                  />
+                ) : (
+                  <Field
+                    label={
+                      ownerKind === 'insuredPerson'
+                        ? t('consInsuredPersonIdLabel')
+                        : t('consLeadIdLabel')
+                    }
+                    name="ownerId"
+                    required
+                  >
+                    {(fp) => (
+                      <TextInput
+                        {...fp}
+                        name="ownerId"
+                        value={ownerId}
+                        onChange={(e) => setOwnerId(e.target.value)}
+                        required
+                      />
+                    )}
+                  </Field>
+                )}
+                <Field label={t('consPurposeLabel')} name="purpose">
+                  {/* The cast below is this codebase's own convention for a `<select>` whose
+                      options are GENERATED from the union — `NewSlaPolicyForm` does the same — and
+                      it is sound because the option set IS the union: every value the handler can
+                      receive came from `CONSENT_PURPOSES`. */}
+                  {(fp) => (
+                    <Select
+                      {...fp}
+                      name="purpose"
+                      value={purpose}
+                      onChange={(e) => setPurpose(e.target.value as ConsentPurpose)}
+                    >
+                      {CONSENT_PURPOSES.map((p) => (
+                        <option key={p} value={p}>
+                          {t(ENUM_LABEL.ConsentPurpose[p])}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+                <Field label={t('consDecisionLabel')} name="decision">
+                  {(fp) => (
+                    <Select
+                      {...fp}
+                      name="decision"
+                      value={decision}
+                      onChange={(e) =>
+                        setDecision(e.target.value as 'grant' | 'decline')
+                      }
+                    >
+                      <option value="grant">{t('consGrant')}</option>
+                      <option value="decline">{t('consDecline')}</option>
+                    </Select>
+                  )}
+                </Field>
+                {/*
+                  🔴 OWNER DECISION 189 RULING 1 — THE HAND-TYPED VERSION INPUT IS GONE.
 
-                      NOT the same field as `/ropa-entries`' `purpose`, which is a free
-                      `String` a human typed and is CORRECT rendered raw. Same name, two
-                      models, opposite answers — which is why `raw-stored-values.py` calls
-                      this field AMBIGUOUS BY TYPE and why each site is read, not counted.
-                    */}
-                    <Td>
-                      {t(ENUM_LABEL.ConsentPurpose[r.purpose])}
-                    </Td>
-                    <Td>{r.isMarketing ? t('commonYes') : t('commonNo')}</Td>
-                    <Td>{r.granted ? t('consStatusGranted') : t('consStatusDeclined')}</Td>
-                    <Td>
-                      {r.withdrawnAt
-                        ? `Withdrawn ${formatDate(r.withdrawnAt, language)}`
-                        : r.isActive
-                          ? 'Active'
-                          : t('consStatusNeverGranted')}
-                    </Td>
-                    <Td>{r.consentTextVersion}</Td>
-                    <Td>
-                      {canManage && r.isActive ? (
-                        <div style={{ display: 'flex', gap: '0.35rem' }}>
-                          <button
-                            type="button"
-                            disabled={busyId === r.id}
-                            onClick={() => void onRequestWithdrawal(r.id)}
-                          >
-                            {t('consRequestWithdrawal')}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyId === r.id}
-                            onClick={() => void onConfirmWithdrawal(r.id)}
-                          >
-                            {t('consConfirmWithdrawal')}
-                          </button>
-                        </div>
-                      ) : (
-                        '—'
-                      )}
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card>
-        )
-      ) : loadError ? null : (
-        // This page previously rendered NOTHING while fetching — one of the
-        // four states directive §2 requires. Guarded on loadError so the
-        // error and a "Loading…" line cannot appear together.
-        <SkeletonList rows={4} label={t('consLoading')} />
-      )}
+                  It was a free-text field with a placeholder, and the officer typed whatever the
+                  placeholder suggested: her ruling is «لا كتابة يدوية لرقم الإصدار». The version is
+                  now the office's own published text, read by the server at capture, and this
+                  screen SHOWS the text rather than asking anybody to name it.
+
+                  ⛔ And `consTextVersionLabel` / `consTextVersionPlaceholder` stay in the
+                  dictionary unrendered — the `oppListCustomerLabel` precedent: her Arabic is not
+                  deleted because a field was removed.
+                */}
+                {/*
+                  🔴 AND A FAILED READ IS NOT «NOTHING IS PUBLISHED» — the sentence captured by
+                  `loadText` is RENDERED, in place of the component rather than beside it.
+
+                  `ConsentTextShown`'s two branches are «here is the text» and «the office has
+                  published none», and NEITHER is true when the read failed. Showing the second
+                  would make a false statement about the office and send an officer to an
+                  administrator to publish a text that already exists — while the grant button is
+                  inert either way, so nothing on the screen would contradict it. ⚠️ Found by
+                  eslint naming the captured sentence as assigned-and-never-read.
+                */}
+                {textLoadError === null ? (
+                  <ConsentTextShown text={consentText} />
+                ) : (
+                  <ErrorState title={textLoadError} />
+                )}
+
+                {/*
+                  🔴 OWNER DECISION 173 §و ROWS 17, 24, 25 AND 26 — TWO SEPARATE, UNTICKED BOXES.
+
+                  The privacy standard's §6.3, which she read before ruling 189: «لا تجميع: موافقة
+                  العقد لا تُدمَج مع موافقة التسويق في مربّع واحد», and consent is «بإجراء إيجابي
+                  واضح» — «مربّع غير محدَّد مسبقاً».
+
+                  ⛔ BOTH START UNTICKED and neither is `required`: a pre-ticked box is not consent,
+                  and a REQUIRED marketing box is the bundling the standard forbids by name. The
+                  database says the same thing — `ConsentRecord.granted` defaults false with the
+                  comment «pre-ticked boxes prohibited».
+
+                  ⚠️ AND THEY ARE TWO SEPARATE CONSENTS, not two fields of one. Pressing record
+                  with both ticked writes TWO rows, because `purpose` and `isMarketing` are per row
+                  and her note under box 1 says the two «لا يجوز دمجهما» — one row carrying both
+                  would be exactly the merge.
+                */}
+                <ConsentBoxes
+                  officeName={officeName}
+                  processing={grantProcessing}
+                  marketing={grantMarketing}
+                  onProcessing={setGrantProcessing}
+                  onMarketing={setGrantMarketing}
+                />
+
+                {/*
+                  🔴 OWNER DECISION 173 ROW 27 / 189 RULING 2 — THE CHANNEL, BY ONE PRESS.
+
+                  «القناة بكبسة» (her ruling 1). Three buttons rather than a `<select>`: a select's
+                  default is a value nobody chose, and «how was this consent obtained» has no safe
+                  default — guessing «حضورياً» for a telephone sale puts a false statement into the
+                  one record that exists to prove the consent.
+
+                  ⛔ AND `PHONE` RECORDS A CHANNEL AND NOTHING ELSE. Her ruling 2: «ما النا دخل
+                  تسجيل المكالمات عندهم هما ع اجهزتهم نظامنا ما اله دخل بالتسجيل». There is no
+                  upload, no reference field and no prompt for one, here or on the wire.
+                */}
+                <ConsentChannelChoice value={channel} onChange={setChannel} />
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={
+                    busy || consentText?.inForce == null || channel === null
+                  }
+                >
+                  {busy ? t('consSavingButton') : t('consRecordButton')}
+                </Button>
+              </Form>
+            ),
+          },
+          labels: {
+            name: t('consDataSubjectLabel'),
+            /* ⛔ NO `stage` AND NO `daysInStage` — see `stages` above. */
+            action: t('consColActions'),
+            empty: t('consNone'),
+            stripLabel: t('consHeading'),
+            terminalStripLabel: t('consHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('consLoading'),
+          },
+        }}
+      />
     </main>
   );
 }

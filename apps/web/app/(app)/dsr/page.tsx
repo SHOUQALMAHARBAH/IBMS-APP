@@ -2,15 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
-import { WorkflowHistoryLink } from '../../../components/ui/WorkflowHistoryLink';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
-import {
-  CombinedDutyReasonField,
-  combinedDutyTooShort,
-  needsCombinedDutyDeclaration,
-} from '../../../components/ui/CombinedDutyReasonField';
 import {
   applyDsrExtension,
   assignDsr,
@@ -30,22 +24,19 @@ import {
 } from '../../../lib/pdpl/dsr-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
-  Card,
-  EmptyState,
+  Button,
   ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
+  Field,
+  Form,
+  Select,
+  TextArea,
 } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
+import { DsrRowActions } from '../../../components/pdpl/DsrRowActions';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate } from '../../../lib/i18n/format';
-import { DsrClockControl } from '../../../components/pdpl/DsrClockControl';
-import { CombinedDutyOnRecord } from '../../../components/ui/CombinedDutyOnRecord';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -72,6 +63,7 @@ export default function DsrPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
   // Part 4 — the combined-duty reason, keyed by record so two rows cannot share one box.
   const [declarations, setDeclarations] = useState<Record<string, string>>({});
 
@@ -124,8 +116,10 @@ export default function DsrPage() {
     }
   }
 
-  async function submit(ev: React.FormEvent) {
-    ev.preventDefault();
+  /* ⚠️ NO `FormEvent`: `components/ui/Form.tsx` prevents the browser's own submit for every
+   * submit now, so a handler taking an event only to prevent it is a handler the next caller
+   * writes without one. */
+  async function submit() {
     await run(async () => {
       await createDsr({
         customerId: customerId.trim(),
@@ -138,9 +132,7 @@ export default function DsrPage() {
     });
   }
 
-  const val = (id: string) => (text[id] ?? '').trim();
   const setVal = (id: string, v: string) => setText((t) => ({ ...t, [id]: v }));
-  const ref = (id: string) => (reference[id] ?? '').trim();
   const setRef = (id: string, v: string) =>
     setReference((t) => ({ ...t, [id]: v }));
 
@@ -148,333 +140,219 @@ export default function DsrPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1. Her note is «بحس الشكل بيخزي و بده اشي ثاني».
+        *
+        * ## 🔴 THE INTAKE FORM WAS THE FIRST THING IN THE VIEWPORT
+        *
+        * Four controls in their own `maxWidth: 30rem` grid above the register, each one a
+        * hand-drawn `<label>` declaring its own `flexDirection: 'column'` stack — so a data
+        * protection officer opening the screen to WORK the queue met the form for logging a new
+        * request, and every field sized itself. ⟶ The register first, «تسجيل طلب» opening the form
+        * in the row panel, every control a `Field`.
+        *
+        * ⚠️ AND IT WAS A BARE `<form>` WITH THREE `required` CONTROLS, so an empty submit handed a
+        * DPO «Please fill out this field» in English — on a statutory PDPL queue.
+        *
+        * ⛔ NO STAGES, measured: `GET /dsr` takes no status filter, and a request walks SEVEN
+        * statuses that the row's own acts move it through one at a time. A strip would promise a
+        * switch nothing answers; the status is a column, and the statutory deadline is the one
+        * beside it, which is what a DPO actually sorts by.
+        */}
+      <ListPage
         title={t('dsrHeading')}
         description={t('dsrIntro')}
+        createAction={
+          canLog ? (
+            <Button onClick={() => setPanelOpen(true)} data-testid="dsr-new">
+              {t('dsrLogButton')}
+            </Button>
+          ) : null
+        }
+        above={actionError ? <ErrorState title={actionError} /> : null}
+        list={{
+          testId: 'dsr',
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [t('dsrTypeLabel'), t('dsrColStatus'), t('dsrColSlaDue')],
+          rows:
+            rows === null
+              ? []
+              : rows.map((d) => ({
+                  id: d.id,
+                  /*
+                   * DOOR FOUR'S WAY IN, for the DPO. An open DSR he is handling opens that
+                   * customer's RFQ chain, and until this link existed the system admitted him to a
+                   * record no screen told him the id of.
+                   *
+                   * ⚠️ `href` CONDITIONAL ON THERE BEING A CUSTOMER: `customerId` is nullable and
+                   * an insured-person request names none, so a request about nobody links nowhere
+                   * — decision 182 ruling 6's own shape, and `Pipeline` renders the name as plain
+                   * text when no `href` is given.
+                   *
+                   * ⛔ And it goes to the customer-FILTERED list, never to `/customers/[id]`: the
+                   * customer page is not what the anchor opens, so linking it would answer 404
+                   * from the ownership layer about a record that exists.
+                   */
+                  name: d.customerId
+                    ? t('dsrViewCustomerRfqs')
+                    : `${(d.insuredPersonId ?? t('commonEmptyField')).slice(0, 8)}…`,
+                  ...(d.customerId
+                    ? {
+                        href: `/rfqs?customerId=${encodeURIComponent(d.customerId)}`,
+                      }
+                    : {}),
+                  cells: [
+                    t(ENUM_LABEL.DsrType[d.type]),
+                    t(ENUM_LABEL.DsrStatus[d.status]),
+                    `${formatDate(d.slaDueAt, language)}${d.isOverdue ? ` ${t('statusOverdue')}` : ''}`,
+                  ],
+                  action: (
+                    <DsrRowActions
+                      request={d}
+                      canHandle={canHandle}
+                      canClose={canClose}
+                      busy={busy}
+                      viewer={user}
+                      text={text[d.id] ?? ''}
+                      onText={(value) => setVal(d.id, value)}
+                      reference={reference[d.id] ?? ''}
+                      onReference={(value) => setRef(d.id, value)}
+                      confirmNoHold={confirmNoHold[d.id] ?? false}
+                      onConfirmNoHold={(value) =>
+                        setConfirmNoHold((c) => ({ ...c, [d.id]: value }))
+                      }
+                      declaration={declarations[d.id] ?? ''}
+                      onDeclaration={(value) =>
+                        setDeclarations((prev) => ({ ...prev, [d.id]: value }))
+                      }
+                      run={run}
+                      act={{
+                        verifyIdentity: verifyDsrIdentity,
+                        start: startDsr,
+                        assign: assignDsr,
+                        extend: applyDsrExtension,
+                        fulfil: fulfilDsr,
+                        partiallyFulfil: partiallyFulfilDsr,
+                        reject: rejectDsr,
+                        close: closeDsr,
+                      }}
+                    />
+                  ),
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /dsr` returns the array. */
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          panel: {
+            open: panelOpen,
+            heading: t('dsrLogButton'),
+            closeLabel: t('commonClose'),
+            onClose: () => setPanelOpen(false),
+            children: (
+              <Form
+                labels={{
+                  customerId: t('dsrCustomerIdLabel'),
+                  type: t('dsrTypeLabel'),
+                  requestText: t('dsrRequestTextLabel'),
+                  intakeChannel: t('dsrChannelLabel'),
+                }}
+                onValidSubmit={() => void submit()}
+                data-testid="dsr-form"
+              >
+                <EntitySearch
+                  kind="customer"
+                  name="customerId"
+                  value={customerId}
+                  onChange={setCustomerId}
+                  label={t('dsrCustomerIdLabel')}
+                  required
+                />
+                <Field label={t('dsrTypeLabel')} name="type">
+                  {(fp) => (
+                    <Select
+                      {...fp}
+                      name="type"
+                      value={type}
+                      onChange={(e) => setType(e.target.value)}
+                    >
+                      {DSR_TYPES.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {t(ENUM_LABEL.DsrType[opt])}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+                {/*
+                  WHAT WAS ASKED FOR, and HOW IT ARRIVED — both REQUIRED by the api's DTO.
+
+                  These two inputs ship with the api rather than with the design batch, and that is
+                  a stated departure: a required field with no input is not a deferred screen, it
+                  is a create path that 400s on every submit. Their PLACEMENT, wording polish and
+                  the deadline-and-conditions line that belongs at intake are still the design
+                  batch's.
+                */}
+                <Field
+                  label={t('dsrRequestTextLabel')}
+                  name="requestText"
+                  required
+                >
+                  {(fp) => (
+                    <TextArea
+                      {...fp}
+                      name="requestText"
+                      value={requestText}
+                      onChange={(e) => setRequestText(e.target.value)}
+                      rows={3}
+                      required
+                      minLength={DSR_REQUEST_TEXT_MIN_LENGTH}
+                      maxLength={DSR_REQUEST_TEXT_MAX_LENGTH}
+                    />
+                  )}
+                </Field>
+                <Field label={t('dsrChannelLabel')} name="intakeChannel">
+                  {(fp) => (
+                    <Select
+                      {...fp}
+                      name="intakeChannel"
+                      value={intakeChannel}
+                      onChange={(e) => setIntakeChannel(e.target.value)}
+                    >
+                      {DSR_INTAKE_CHANNELS.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {t(ENUM_LABEL.DsrIntakeChannel[opt])}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+                <Button type="submit" variant="primary" disabled={busy}>
+                  {busy ? t('dsrSavingButton') : t('dsrLogButton')}
+                </Button>
+              </Form>
+            ),
+          },
+          labels: {
+            name: t('dsrColCustomer'),
+            /* ⛔ NO `stage` AND NO `daysInStage` — see `stages` above. The statutory deadline is
+               its own column and says more than a day count in a status would. */
+            action: t('dsrColAction'),
+            empty: t('dsrNone'),
+            stripLabel: t('dsrHeading'),
+            terminalStripLabel: t('dsrHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('dsrLoading'),
+          },
+        }}
       />
-
-      {canLog ? (
-        <form
-          onSubmit={submit}
-          style={{ margin: '1rem 0', display: 'grid', gap: 'var(--space-2)', maxWidth: '30rem' }}
-        >
-          <EntitySearch
-            kind="customer"
-            value={customerId}
-            onChange={setCustomerId}
-            label={t('dsrCustomerIdLabel')}
-            required
-          />
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('dsrTypeLabel')}
-            <select
-              aria-label={t('dsrTypeLabel')}
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-            >
-              {DSR_TYPES.map((opt) => (
-                <option key={opt} value={opt}>
-                  {t(ENUM_LABEL.DsrType[opt])}
-                </option>
-              ))}
-            </select>
-          </label>
-          {/*
-            WHAT WAS ASKED FOR, and HOW IT ARRIVED — both REQUIRED by the api's DTO.
-
-            These two inputs ship with the api rather than with the design batch, and that is a
-            stated departure: a required field with no input is not a deferred screen, it is a
-            create path that 400s on every submit. Their PLACEMENT, wording polish and the
-            deadline-and-conditions line that belongs at intake are still the design batch's.
-          */}
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('dsrRequestTextLabel')}
-            <textarea
-              aria-label={t('dsrRequestTextLabel')}
-              value={requestText}
-              onChange={(e) => setRequestText(e.target.value)}
-              rows={3}
-              required
-              minLength={DSR_REQUEST_TEXT_MIN_LENGTH}
-              maxLength={DSR_REQUEST_TEXT_MAX_LENGTH}
-            />
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('dsrChannelLabel')}
-            <select
-              aria-label={t('dsrChannelLabel')}
-              value={intakeChannel}
-              onChange={(e) => setIntakeChannel(e.target.value)}
-            >
-              {DSR_INTAKE_CHANNELS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {t(ENUM_LABEL.DsrIntakeChannel[opt])}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" disabled={busy} style={{ marginTop: '0.3rem' }}>
-            {busy ? t('dsrSavingButton') : t('dsrLogButton')}
-          </button>
-        </form>
-      ) : null}
-
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {rows ? (
-        rows.length === 0 ? (
-          <EmptyState title={t('dsrNone')} />
-        ) : (
-          <Card padded={false}>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('dsrColCustomer')}</Th>
-                  <Th>{t('dsrTypeLabel')}</Th>
-                  <Th>{t('dsrColStatus')}</Th>
-                  <Th>{t('dsrColSlaDue')}</Th>
-                  <Th>{t('dsrColAction')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((d) => (
-                  <Tr key={d.id}>
-                    <Td>
-                      {/*
-                        DOOR FOUR'S WAY IN, for the DPO. An open DSR he is handling opens that
-                        customer's RFQ chain, and until this link existed the system admitted him to
-                        a record no screen told him the id of.
-                        CONDITIONAL ON THERE BEING A CUSTOMER: `customerId` is nullable and an
-                        insured-person request names none, so a request about nobody links nowhere.
-                        And it goes to the customer-FILTERED list, never to `/customers/[id]` —
-                        the customer page is not what the anchor opens, so linking it would answer
-                        404 from the ownership layer about a record that exists.
-                      */}
-                      {d.customerId ? (
-                        <a
-                          href={`/rfqs?customerId=${encodeURIComponent(d.customerId)}`}
-                          data-customer-rfqs={d.customerId}
-                        >
-                          {t('dsrViewCustomerRfqs')}
-                        </a>
-                      ) : (
-                        `${(d.insuredPersonId ?? '—').slice(0, 8)}…`
-                      )}
-                    </Td>
-                    <Td>{t(ENUM_LABEL.DsrType[d.type])}</Td>
-                    <Td>{t(ENUM_LABEL.DsrStatus[d.status])}</Td>
-                    <Td>
-                      {formatDate(d.slaDueAt, language)}
-                      {d.isOverdue ? ` ${t('statusOverdue')}` : ''}
-                    </Td>
-                    <Td>
-                      {/* Owner decision 41 — carries this request's id into `/audit-trail`'s
-                          workflow-history fields. Renders nothing without `workflow-history.read`,
-                          which the DPO does not hold, so on this screen it is for the compliance
-                          officer and the external auditor. */}
-                      <div style={{ marginBottom: '0.4rem' }}>
-                        <WorkflowHistoryLink
-                          entityType="DataSubjectRequest"
-                          entityId={d.id}
-                        />
-                      </div>
-                      {d.status === 'CLOSED' ? (
-                        /* A closed request has no actions left, so this cell held a bare em-dash.
-                           Part 4 step 5 — if ONE person both logged and closed it, that is the one
-                           thing still worth saying here, and `closedByUserId` alone cannot say it.
-                           Renders the em-dash when there is no act, which is every ordinary
-                           closure. */
-                        d.combinedDutyAct ? (
-                          <CombinedDutyOnRecord
-                            act={d.combinedDutyAct}
-                            testId={`combined-duty-dsr-${d.id}`}
-                          />
-                        ) : (
-                          '—'
-                        )
-                      ) : (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', minWidth: '18rem' }}>
-                          {canHandle ? (
-                            <input
-                              aria-label={t('dsrTextAria')}
-                              placeholder={t('dsrTextPlaceholder')}
-                              value={text[d.id] ?? ''}
-                              onChange={(e) => setVal(d.id, e.target.value)}
-                            />
-                          ) : null}
-                          {canHandle && d.status === 'IN_PROGRESS' ? (
-                            <input
-                              aria-label={t('dsrRetentionRefAria')}
-                              placeholder={t('dsrRetentionRefPlaceholder')}
-                              value={reference[d.id] ?? ''}
-                              onChange={(e) => setRef(d.id, e.target.value)}
-                            />
-                          ) : null}
-                          {canHandle && d.type === 'DELETION' && d.status === 'IN_PROGRESS' ? (
-                            <label style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
-                              <input
-                                type="checkbox"
-                                aria-label={t('dsrNoRetentionHoldAria')}
-                                checked={confirmNoHold[d.id] ?? false}
-                                onChange={(e) =>
-                                  setConfirmNoHold((c) => ({
-                                    ...c,
-                                    [d.id]: e.target.checked,
-                                  }))
-                                }
-                              />
-                              {t('dsrNoRetentionHold')}
-                            </label>
-                          ) : null}
-                          {/* The statutory clock, controlled from the request itself —
-                            * the DPO holds `sla.timer.pause` and cannot open the
-                            * deadlines dashboard (IMPROVEMENTS § 1.61). Gated on that
-                            * permission inside the component, not on `dsr.handle`:
-                            * stopping a compliance clock is the same act here as
-                            * anywhere else. */}
-                          <DsrClockControl
-                            requestId={d.id}
-                            closed={d.closedAt !== null}
-                          />
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
-                            {canHandle && d.status === 'RECEIVED' ? (
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() => void run(() => verifyDsrIdentity(d.id))}
-                              >
-                                {t('dsrVerifyIdentity')}
-                              </button>
-                            ) : null}
-                            {canHandle && d.status === 'IDENTITY_VERIFIED' ? (
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() => void run(() => startDsr(d.id))}
-                              >
-                                {t('dsrStartButton')}
-                              </button>
-                            ) : null}
-                            {canHandle &&
-                            ['RECEIVED', 'IDENTITY_VERIFIED', 'IN_PROGRESS'].includes(
-                              d.status,
-                            ) ? (
-                              <button
-                                type="button"
-                                disabled={busy || !val(d.id)}
-                                onClick={() => void run(() => assignDsr(d.id, val(d.id)))}
-                              >
-                                {t('dsrAssignButton')}
-                              </button>
-                            ) : null}
-                            {canHandle && d.type === 'ACCESS' && d.status === 'IN_PROGRESS' && !d.accessExtensionAppliedAt ? (
-                              <button
-                                type="button"
-                                disabled={busy || !val(d.id)}
-                                onClick={() =>
-                                  void run(() => applyDsrExtension(d.id, val(d.id)))
-                                }
-                              >
-                                {t('dsrExtendButton')}
-                              </button>
-                            ) : null}
-                            {canHandle && d.status === 'IN_PROGRESS' ? (
-                              <button
-                                type="button"
-                                disabled={busy || (d.type === 'DELETION' && !confirmNoHold[d.id])}
-                                onClick={() =>
-                                  void run(() => fulfilDsr(d.id, confirmNoHold[d.id]))
-                                }
-                              >
-                                {t('dsrFulfilButton')}
-                              </button>
-                            ) : null}
-                            {canHandle && d.status === 'IN_PROGRESS' ? (
-                              <button
-                                type="button"
-                                disabled={busy || !ref(d.id) || !val(d.id)}
-                                onClick={() =>
-                                  void run(() =>
-                                    partiallyFulfilDsr(d.id, {
-                                      retentionScheduleReference: ref(d.id),
-                                      partialFulfilmentJustification: val(d.id),
-                                    }),
-                                  )
-                                }
-                              >
-                                {t('dsrPartiallyFulfilButton')}
-                              </button>
-                            ) : null}
-                            {canHandle &&
-                            ['RECEIVED', 'IDENTITY_VERIFIED', 'IN_PROGRESS'].includes(
-                              d.status,
-                            ) ? (
-                              <button
-                                type="button"
-                                disabled={busy || !val(d.id)}
-                                onClick={() => void run(() => rejectDsr(d.id, val(d.id)))}
-                              >
-                                {t('dsrRejectButton')}
-                              </button>
-                            ) : null}
-                            {canClose &&
-                            ['FULFILLED', 'PARTIALLY_FULFILLED', 'REJECTED'].includes(
-                              d.status,
-                            ) ? (
-                              (() => {
-                                // Part 4 — the person who performed the first half may complete it themselves in an office
-                                // that has declared COMBINED, only by saying why. Every other case is unchanged.
-                                const needs = needsCombinedDutyDeclaration({
-                                  mode: user.dutySegregationMode,
-                                  makerUserId: d.processedByUserId,
-                                  currentUserId: user.id,
-                                  alreadyDecided: d.closedByUserId != null,
-                                });
-                                const declaration = declarations[d.id] ?? '';
-                                return (
-                                  <>
-                                    {needs ? (
-                                      <CombinedDutyReasonField
-                                        id={d.id}
-                                        value={declaration}
-                                        onChange={(next) =>
-                                          setDeclarations((prev) => ({ ...prev, [d.id]: next }))
-                                        }
-                                      />
-                                    ) : null}
-                                    <button
-                                      type="button"
-                                      disabled={busy || (needs && combinedDutyTooShort(declaration))}
-                                      onClick={() =>
-                                        void run(() =>
-                                          closeDsr(d.id, needs ? declaration.trim() : undefined),
-                                        )
-                                      }
-                                    >
-                                      {t('dsrCloseButton')}
-                                    </button>
-                                  </>
-                                );
-                              })()
-                            ) : null}
-                          </div>
-                        </div>
-                      )}
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card>
-        )
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('dsrLoading')} />
-      )}
     </main>
   );
 }
