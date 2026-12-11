@@ -285,6 +285,22 @@ already give).
   * ⚠️ **And the dictionary is clean**: 5,175 Arabic keys, 9 whose Arabic equals its
     English — em dashes, pure interpolations, product names, and the language switcher
     naming each language in its own.
+* **Every route is reached by some spec — `npm run check:route-coverage`, budget ZERO.**
+  §8's own figure started at 109 of 111, and the two it named — `/cross-sell/[id]` and
+  `/up-sell/[id]` — had no spec at all, sitting behind list specs that stopped at the
+  list. ⚠️ It reads every path LITERAL rather than `goto(` arguments: a spec driving its
+  routes from a loop variable covers them, and a matcher anchored on the call site
+  measures how a test is written rather than what it visits.
+* **`e2e/every-route-both-themes.spec.ts` is the both-themes proof.** It walks the route
+  list off the FILESYSTEM and asserts, per route per theme, that the shell renders and
+  that no control paints a colour in no token.
+  * ⚠️ **A hard-coded UA-colour list is the wrong shape** — it has to know each element's
+    UA default and know it per theme. Two detectors built that way both passed against a
+    plant. Resolve the tokens at runtime and ask whether the painted colour is among them.
+  * ⚠️ **The DARK run is the one that can tell the difference**: in light,
+    `--surface-card` resolves to the same white the UA paints an `<input>` with.
+  * ⛔ **And it cannot see a surface that only renders with data** — the fixtures are
+    empty by design. That half is `check:ua-default-surfaces`, which reads the source.
 * **Two `.styles.ts` modules are the app's chokepoints** — `components/lead/lead.styles.ts`
   (imported by 83 pages) and `components/auth/auth-form.styles.ts` (87). They became the
   de-facto design system by accident, so a customers page importing `cardStyle` from a
