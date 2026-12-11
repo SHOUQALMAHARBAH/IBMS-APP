@@ -34,6 +34,10 @@ import { useLanguage } from "../../lib/i18n/language-context";
 import { formatDate } from "../../lib/i18n/format";
 import { errorStyle } from "../auth/auth-form.styles";
 import {
+  adminRecordIntroStyle,
+  adminRecordSectionStyle,
+} from "./access-recertification.styles";
+import {
   listAdminRecertificationItems,
   listRecertificationCycles,
   type RecertificationCycle,
@@ -114,9 +118,20 @@ export function AdminAccessRecord() {
   }, [cycleId, loadItems]);
 
   return (
-    <section style={{ marginTop: "2rem" }} data-testid="admin-access-record">
+    /*
+      ⚠️ IT KEEPS ITS OWN HEADING, AND THAT IS A REVERSAL WORTH RECORDING. Message 70 §5 first
+      made this a disclosure opened from a control in the page header — which would have put the
+      heading's word in two places (decision 153 ruling 1) — and the MEASUREMENT reversed it:
+      `/access-recertification` has three readers, and one of them holds `cycle.start` and NOT
+      `review`, so they get no queue at all. For that reader this record is the only content on the
+      screen, and behind a button their screen would open empty.
+
+      ⛔ So it renders whenever the reader may open a cycle, as it shipped, and the heading stays
+      because nothing else on the screen names it.
+    */
+    <section style={adminRecordSectionStyle} data-testid="admin-access-record">
       <h2>{t("acrAdminHeading")}</h2>
-      <p style={{ color: "var(--ink-secondary)", fontSize: "0.85rem" }}>
+      <p style={adminRecordIntroStyle}>
         {t("acrAdminIntro")}
       </p>
 

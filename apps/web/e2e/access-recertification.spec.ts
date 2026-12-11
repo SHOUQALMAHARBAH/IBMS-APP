@@ -186,12 +186,24 @@ test("shows the start-cycle form for a Compliance Officer, but not for a Sales O
     route.fulfill({ status: 200, json: [] }),
   );
   await page.goto("/access-recertification");
+
+  /*
+   * ⚠️ THE CONTROL FIRST, THEN THE FORM. Message 70 §5 put the start-cycle form in the list's
+   * side panel (195/2), so what a Compliance Officer meets is the named control — and the form is
+   * what it opens. The test's subject is unchanged: one role may start a cycle and the other may
+   * not.
+   */
+  await expect(page.getByTestId("acr-new")).toBeVisible();
+  await page.getByTestId("acr-new").click();
   await expect(
     page.getByRole("heading", { name: "Start a new recertification cycle" }),
   ).toBeVisible();
 
   await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
   await page.goto("/access-recertification");
+  /* ⛔ AND THE SALES OFFICER GETS NEITHER — the control as well as the form, which is stronger:
+     before the conversion a missing form could have coexisted with a control that opened nothing. */
+  await expect(page.getByTestId("acr-new")).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Start a new recertification cycle" }),
   ).toHaveCount(0);

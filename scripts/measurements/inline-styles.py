@@ -235,7 +235,12 @@ SITE = re.compile(r"style=\{\{")
 # wrapping flex row and its five `flexDirection: 'column'` label stacks — the defect `FilterBar`'s
 # own header says a flex row cannot fix — plus `/payment-channels`' `auto-fit` form grid, which is
 # the panel's business now.
-SCREEN_BUDGET = 891
+# 891 -> 883 on 2026-12-11 (§5, `/bank-reconciliation` + `/access-recertification`): the
+# statement form's margins, the exception row's column flex and its `0.35rem` literal, the
+# submit's `marginTop`; and the recertification table's caption, its `<th>`/`<td>` styles, the
+# subject e-mail's two properties and the admin record's two — declared once in each screen's
+# own `.styles.ts` now.
+SCREEN_BUDGET = 883
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

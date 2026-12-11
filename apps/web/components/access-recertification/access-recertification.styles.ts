@@ -98,3 +98,47 @@ export const emptyStateStyle: CSSProperties = {
  * this declaration now, so the figure FELL rather than holding.
  */
 export const acrSectionStyle: CSSProperties = { marginTop: '2rem' };
+
+/**
+ * The subject's role badges, on one line that wraps.
+ *
+ * ⚠️ A `gap` rather than each badge spacing itself — the badges were siblings with no container,
+ * so the distance between them came from whatever margin each carried.
+ */
+export const recertBadgeRowStyle: CSSProperties = {
+  display: 'inline-flex',
+  flexWrap: 'wrap',
+  gap: 'var(--space-1)',
+};
+
+/**
+ * The row's three decision acts, its combined-duty reason box where one is owed, and its own
+ * refusal sentence.
+ *
+ * ⚠️ ONE DECLARATION AND A `gap`: the reason field appears only for a reviewer deciding their OWN
+ * access, so a gap — which applies BETWEEN children only — is the one thing that spaces this
+ * correctly whether or not it is showing.
+ */
+export const recertDecisionStackStyle: CSSProperties = {
+  display: 'inline-flex',
+  flexDirection: 'column',
+  alignItems: 'flex-start',
+  gap: 'var(--space-2)',
+  minWidth: '13rem',
+};
+
+/** The administrator-access record, as a disclosure under the page header's controls. */
+export const adminRecordSectionStyle: CSSProperties = {
+  marginTop: 'var(--space-4)',
+};
+
+/**
+ * What the administrator record is evidence OF.
+ *
+ * ⚠️ `--ink-secondary`, which is what it already used — recorded here only because the two
+ * properties were stated inline and this file is where this screen's shapes live.
+ */
+export const adminRecordIntroStyle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+  fontSize: '0.85rem',
+};

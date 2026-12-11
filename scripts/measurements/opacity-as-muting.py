@@ -109,7 +109,12 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # 85 -> 84 on 2026-12-11 (§5, `/transaction-monitoring`): the sweep's own result line was a `<p>`
 # faded with `opacity: 0.75` — the sentence reporting how many alerts a detection sweep raised,
 # made the least legible thing on the screen. It is `ActionStatus` now.
-BUDGET = 84
+# 84 -> 82 on 2026-12-11 (§5, `/access-recertification`): TWO sites in the recertification
+# queue, both `opacity: 0.75` — the table's own caption, and **every subject's e-mail address**,
+# which is the one line telling a reviewer WHICH person's access they are about to confirm or
+# revoke. It is the row's `meta` line now, at the declared `--ink-secondary`. Same class as the
+# three dashboards in this message that had faded the legend explaining their own blanks.
+BUDGET = 82
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

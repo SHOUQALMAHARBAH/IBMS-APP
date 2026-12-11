@@ -1,11 +1,7 @@
 'use client';
 
 import { pageStackStyle } from '../../../components/lead/lead.styles';
-import {
-  ErrorState,
-  PageHeader,
-  SkeletonList,
-} from '../../../components/ui';
+import { Button, ErrorState } from '../../../components/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -16,8 +12,11 @@ import {
 } from '../../../lib/access-recertification/access-recertification-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import { StartCyclePanel } from '../../../components/access-recertification/StartCyclePanel';
-import { acrSectionStyle } from '../../../components/access-recertification/access-recertification.styles';
-import { RecertificationItemsTable } from '../../../components/access-recertification/RecertificationItemsTable';
+import {
+  RecertificationDecisionCell,
+  RecertificationRoles,
+} from '../../../components/access-recertification/RecertificationItemsTable';
+import { ListPage } from '../../../components/templates';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { AdminAccessRecord } from '../../../components/access-recertification/AdminAccessRecord';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -36,6 +35,7 @@ export default function AccessRecertificationPage() {
 
   const [items, setItems] = useState<RecertificationItem[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const loadItems = useCallback(async () => {
     // Item 37: guarded HERE rather than at the effect, because `StartCyclePanel`'s
@@ -101,74 +101,192 @@ export default function AccessRecertificationPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1, on a STAGE-LESS review queue.
+        *
+        * ## 🔴 THE QUEUE WAS THIRD ON THE PAGE AND WAS A RAW `<table>`
+        *
+        * Two gated panels came first — starting a cycle, and the administrator-access record — and
+        * only below them, under an `<h2>` the page drew itself, the list of people this reviewer
+        * has to decide about. ⟶ The queue IS the list; «بدء دورة» opens the cycle form in the row
+        * panel, and the administrator record is a second header action.
+        *
+        * ⚠️ AND BOTH REMAIN GATED ON `cycle.start`, WHICH IS THE SAME ROUTE'S PERMISSION:
+        * `access-recertification.cycle.start` gates both `POST /cycles` and
+        * `GET /cycles/:id/admin-items`. Whoever opens a cycle is who has to be able to show the
+        * administrator accounts were covered by it.
+        *
+        * ## 🔴 ITEM 37 IS UNCHANGED AND IS WHY `labels.name` IS CONDITIONAL
+        *
+        * «قائمة المراجعة الخاصة بك» IS THE REVIEWER'S, so the queue renders for a reviewer and for
+        * nobody else — the heading claims the list belongs to the reader, and showing it to
+        * somebody who reviews nothing made that claim false and then explained itself with a
+        * refusal.
+        *
+        * ⚠️ THREE READERS, NOT TWO, because this screen's permission set is an ANY-OF:
+        *
+        *   holds `review`            ⟶ the queue; the list really is theirs
+        *   holds `cycle.start` ONLY  ⟶ no queue (ITEM 37), and their two controls are in the header
+        *   holds NEITHER             ⟶ the refusal below
+        *
+        * The third reader gets no sidebar link and arrives by typing the URL, so they are not owed
+        * a review list — but they ARE owed a reason, which is the permission-refusal state of the
+        * four. ⛔ ONE CODE NAMED, NOT BOTH: this screen's subject is reviewing, and
+        * `permissionRefusalAnyOf` would list both codes in one parenthesis — a reader with neither
+        * is not helped by being told there are two ways in.
+        */}
+      <ListPage
         title={t('acrHeading')}
         description={t('acrIntro')}
-      />
+        createAction={
+          canStartCycle ? (
+            <>
+              <Button onClick={() => setPanelOpen(true)} data-testid="acr-new">
+                {t('acrStartCycleButton')}
+              </Button>
+            </>
+          ) : null
+        }
+        above={
+          <>
+            {/*
+              ⚠️ THE ADMINISTRATOR RECORD RENDERS WHENEVER THE READER MAY OPEN A CYCLE, which is
+              where it shipped — and the first version of this conversion put it behind a header
+              control instead. The measurement reversed that: one of this screen's three readers
+              holds `cycle.start` and NOT `review`, so they get no queue, and behind a button their
+              screen would open with nothing on it.
 
-      {canStartCycle ? <StartCyclePanel onCycleStarted={() => void loadItems()} /> : null}
-
-      {/*
-        Gated on the SAME code as the start-cycle panel, because it is the same route's
-        permission: `access-recertification.cycle.start` gates both POST /cycles and
-        GET /cycles/:id/admin-items. Whoever opens a cycle is who has to be able to show the
-        administrator accounts were covered by it.
-      */}
-      {canStartCycle ? <AdminAccessRecord /> : null}
-
-      {/*
-        🔴 ITEM 37 — «قائمة المراجعة الخاصة بك» IS THE REVIEWER'S, so it renders for a reviewer
-        and for nobody else. The heading claims the list belongs to the reader; showing it to
-        somebody who reviews nothing made that claim false and then explained itself with a
-        refusal.
-
-        ⚠️ A reader who holds NEITHER code still gets the page head and its intro, which is
-        correct: the screen's own gate is what decides whether they arrive at all, and a page that
-        renders only a title is a truthful answer to "you can see this screen and act on nothing
-        in it" — the four-states rule's own empty case, not a blank.
-      */}
-      {canReview ? (
-        <section style={acrSectionStyle}>
-          <h2>{t('acrQueueHeading')}</h2>
-          {items === null && !loadError ? <SkeletonList rows={4} label={t('acrLoading')} /> : null}
-          {loadError ? (
-            <ErrorState title={loadError} />
-          ) : null}
-          {items !== null && !loadError ? (
-            <RecertificationItemsTable items={items} onItemDecided={handleItemDecided} />
-          ) : null}
-        </section>
-      ) : canStartCycle ? null : (
-        /*
-         * ⚠️ THE THIRD READER, AND WHY THIS BRANCH EXISTS RATHER THAN A BLANK.
-         *
-         * This screen's permission set is an ANY-OF — `screen-permission-sets.generated.ts` lists
-         * `cycle.start` and `review` — so there are THREE readers, not two, and item 37 is only
-         * about the middle one:
-         *
-         *   holds `review`              -> the queue above; the list really is theirs
-         *   holds `cycle.start` ONLY    -> no queue (ITEM 37), and their own two panels are above
-         *   holds NEITHER               -> here
-         *
-         * The third reader gets no sidebar link and arrives by typing the URL, so they are not
-         * owed a review list — but they ARE owed a reason, which is the permission-refusal state
-         * of the four. Gating the section without this branch would have left them a page with a
-         * heading and nothing under it, which reads as a broken screen rather than a refused one.
-         *
-         * ⛔ ONE CODE NAMED, NOT BOTH: this screen's subject is reviewing, and
-         * `permissionRefusalAnyOf` would list both codes in one parenthesis — a reader with
-         * neither is not helped by being told there are two ways in.
-         */
-        <section style={acrSectionStyle}>
-          <ErrorState
-            title={permissionRefusal(
-              t,
-              'acrRefusalAct',
-              'access-recertification.review',
+              ⛔ It is also not a side panel: it is EVIDENCE read beside the queue, and a panel
+              would put it over the list it is evidence about.
+            */}
+            {canStartCycle ? <AdminAccessRecord /> : null}
+            {canReview || canStartCycle ? null : (
+              <ErrorState
+                title={permissionRefusal(
+                  t,
+                  'acrRefusalAct',
+                  'access-recertification.review',
+                )}
+              />
             )}
-          />
-        </section>
-      )}
+          </>
+        }
+        list={
+          canReview
+            ? {
+                testId: 'recertification-items',
+                stages: [],
+                selected: '',
+                onSelectStage: () => undefined,
+                columns: [
+                  t('acrCurrentRoles'),
+                  t('acrColCycle'),
+                  t('acrStatusDecision'),
+                ],
+                rows:
+                  items === null
+                    ? null
+                    : items.map((item) => ({
+                        id: item.id,
+                        name: item.subjectFullName,
+                        /*
+                         * 🔴 THE E-MAIL IS THE `meta` LINE AND IS NO LONGER FADED. It was
+                         * `opacity: 0.75` — the one line telling a reviewer WHICH person's access
+                         * they are about to confirm or revoke, made the faintest thing in the row.
+                         */
+                        meta: item.subjectEmail,
+                        cells: [
+                          <RecertificationRoles key="roles" item={item} />,
+                          item.cycleLabel,
+                          <RecertificationDecisionCell
+                            key="decision"
+                            item={item}
+                            onItemDecided={handleItemDecided}
+                          />,
+                        ],
+                      })),
+                loadError,
+                /* ⚠️ ONE PAGE, STATED: the route returns this reviewer's whole queue. */
+                page: 0,
+                pageSize: items?.length ?? 0,
+                total: items?.length ?? 0,
+                onPageChange: () => undefined,
+                panel: {
+                  open: panelOpen,
+                  heading: t('acrStartCycleButton'),
+                  closeLabel: t('commonClose'),
+                  onClose: () => setPanelOpen(false),
+                  children: (
+                    <StartCyclePanel
+                      onCycleStarted={() => {
+                        setPanelOpen(false);
+                        void loadItems();
+                      }}
+                    />
+                  ),
+                },
+                labels: {
+                  name: t('acrColSubject'),
+                  /* ⛔ NO `stage`, NO `daysInStage` AND NO `action`: an item is decided or it is
+                     not, and the DECISION column holds both the tag and the three acts — they
+                     belong together because the tag is what replaces them. */
+                  empty: t('acrNone'),
+                  stripLabel: t('acrQueueHeading'),
+                  terminalStripLabel: t('acrQueueHeading'),
+                  stageStates: {
+                    done: t('commonStageDone'),
+                    current: t('commonStageCurrent'),
+                    todo: t('commonStageTodo'),
+                  },
+                  busy: t('acrLoading'),
+                }
+              }
+            : /*
+               * ⚠️ A READER WHO REVIEWS NOTHING GETS NO LIST AT ALL — item 37 — and `Pipeline`
+               * cannot express «no list», so the EMPTY shape is passed with its sentence being
+               * this screen's own absence word. ⛔ Their two controls are in the header above and
+               * the administrator record opens there, so the screen is not blank for them.
+               */
+              {
+                testId: 'recertification-items',
+                stages: [],
+                selected: '',
+                onSelectStage: () => undefined,
+                columns: [],
+                rows: [],
+                page: 0,
+                pageSize: 0,
+                total: 0,
+                onPageChange: () => undefined,
+                panel: {
+                  open: panelOpen,
+                  heading: t('acrStartCycleButton'),
+                  closeLabel: t('commonClose'),
+                  onClose: () => setPanelOpen(false),
+                  children: (
+                    <StartCyclePanel
+                      onCycleStarted={() => {
+                        setPanelOpen(false);
+                        void loadItems();
+                      }}
+                    />
+                  ),
+                },
+                labels: {
+                  name: t('acrColSubject'),
+                  empty: t('acrNone'),
+                  stripLabel: t('acrQueueHeading'),
+                  terminalStripLabel: t('acrQueueHeading'),
+                  stageStates: {
+                    done: t('commonStageDone'),
+                    current: t('commonStageCurrent'),
+                    todo: t('commonStageTodo'),
+                  },
+                  busy: t('acrLoading'),
+                }
+              }
+        }
+      />
     </main>
   );
 }

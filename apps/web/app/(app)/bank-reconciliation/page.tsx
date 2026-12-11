@@ -1,34 +1,30 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
+/*
+ * ⚠️ THE TWO EXCEPTION WRITES MOVED WITH THE CONTROLS THAT MAKE THEM — they are
+ * `ReconciliationControls`' imports now, and `ENUM_LABEL`/`formatMoney` went with the two tables.
+ * eslint named all four, which is the right way to find out.
+ */
 import {
   detectReconciliation,
-  investigateReconciliationException,
   listReconciliationExceptions,
-  resolveReconciliationException,
   type DetectResult,
   type ReconciliationException,
 } from '../../../lib/finance/reconciliation-api';
 import { ApiError } from '../../../lib/auth/api-client';
+import { ActionStatus, Button } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
 import {
-  Card,
-  EmptyState,
-  ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
-} from '../../../components/ui';
+  ExceptionActions,
+  StatementEntryForm,
+  exceptionStatusLabel,
+} from '../../../components/finance/ReconciliationControls';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
-import { formatMoney } from '../../../lib/i18n/format';
-import { EntitySearch } from '../../../components/ui/EntitySearch';
 import {
   listInvoices,
   type InvoiceListRow,
@@ -57,7 +53,7 @@ export default function BankReconciliationPage() {
   const { user, isLoading } = useAuth();
   /* `language` ADDED — decision 167/13: the open-invoice table formats money through
    * `formatMoney`, which renders in the reader's locale. */
-  const { t, tPlural, language } = useLanguage();
+  const { t, tPlural } = useLanguage();
   const canReconcile =
     !!user &&
     hasPermission(user, 'reconciliation-exception.investigate');
@@ -77,6 +73,7 @@ export default function BankReconciliationPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [resumes, setResumes] = useState<Record<string, string>>({});
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -163,8 +160,12 @@ export default function BankReconciliationPage() {
     })();
   }, [user, load, t]);
 
-  async function runDetect(ev: React.FormEvent) {
-    ev.preventDefault();
+  /*
+   * ⚠️ NO `FormEvent`: `components/ui/Form.tsx` prevents the browser's submit for every submit
+   * now, so a handler taking an event only to prevent it is a handler the next caller writes
+   * without one — which three shipped screens already had.
+   */
+  async function runDetect() {
     setBusy(true);
     setActionError(null);
     try {
@@ -198,244 +199,159 @@ export default function BankReconciliationPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1, on a STAGE-LESS exception register.
+        *
+        * ## 🔴 THE SCREEN OPENED ON A FORM THAT WAS ITSELF A TABLE, ABOVE A BARE `<h2>`
+        *
+        * An insurer picker, then a four-column table of every open invoice with an amount box per
+        * row, then a bare submit — and only BELOW all of that, under an `<h2>` the page drew
+        * itself, the exceptions the last run had raised. So an officer opening the screen to work
+        * the exceptions scrolled past the whole statement-entry sheet to reach them.
+        *
+        * ⟶ The exceptions ARE the list; the statement entry is a create form (it writes a
+        * reconciliation run) and opens in the row panel behind «تشغيل التسوية». ⛔ No new Arabic:
+        * `brRunButton` already names the act.
+        *
+        * ⚠️ AND THE `<h2>` GOES WITH IT. A panel heading repeating what the page is about is
+        * decision 153 ruling 1's two copies in one viewport — the page title already says this
+        * screen is bank reconciliation, and `brOpenExceptions` was a second heading over the only
+        * table left.
+        *
+        * ⚠️ AND THE RUN'S RESULT LINE IS `ActionStatus`, where it was a bare `<p>` composed of
+        * three sentences and a `<strong>`. It reports an ACT, so it belongs in the slot for one.
+        */}
+      <ListPage
         title={t('brHeading')}
         description={t('brIntro')}
-      />
-
-      {canReconcile ? (
-        <form onSubmit={runDetect} style={{ margin: '1rem 0' }}>
-          {/*
-            THE INSURER, PICKED. `EntitySearch`'s insurer kind reads `GET /insurers/search`, which
-            is gated on an ANY-OF including `dashboard.financial.view` — measured 2026-11-28: the
-            FINANCE role holds that, so the one role that holds
-            `reconciliation-exception.investigate` reaches this picker with ⛔ no widening and no
-            code granted.
-          */}
-          <EntitySearch
-            kind="insurer"
-            /* «شركة التأمين» — `invColInsurer`, which this batch sliced from `iaColInsurer`. */
-            label={t('invColInsurer')}
-            value={insurerId ?? ''}
-            onChange={(id) => {
-              setInsurerId(id === '' ? null : id);
-              // The amounts belong to the PREVIOUS insurer's invoices. Keeping them would submit
-              // one insurer's statement figures against another's rows.
-              setAmounts({});
-            }}
+        createAction={
+          canReconcile ? (
+            <Button onClick={() => setPanelOpen(true)} data-testid="br-new">
+              {t('brRunButton')}
+            </Button>
+          ) : null
+        }
+        above={
+          <ActionStatus
+            outcome={
+              detectResult
+                ? `${tPlural('brDetectLines', detectResult.lineCount)}: ${t(
+                    'brDetectReconciled',
+                    { count: detectResult.reconciled },
+                  )}, ${tPlural(
+                    'brDetectExceptions',
+                    detectResult.exceptionsRaised,
+                  )}.`
+                : undefined
+            }
+            error={actionError ?? undefined}
+            testId="br-action"
           />
+        }
+        list={{
+          testId: 'reconciliation-exceptions',
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            t('brColStatement'),
+            t('brColBroker'),
+            t('brColVariance'),
+            t('brColStatus'),
+          ],
+          rows:
+            rows === null
+              ? null
+              : rows.map((r) => ({
+                  id: r.id,
+                  /*
+                    🔴 THE WALK'S OWN FINDING — this printed `r.invoiceId`, a bare uuid, unlinked
+                    and with nothing beside it. Nothing in the product resolves one for a reader.
 
-          {insurerId === null ? null : openInvoices === null ? (
-            <SkeletonList rows={3} label={t('commonLoading')} />
-          ) : openInvoices.length === 0 ? (
-            <EmptyState title={t('smNoRecords')} />
-          ) : (
-            <Card padded={false}>
-              <Table>
-                <thead>
-                  <tr>
-                    <Th>{t('invColPolicy')}</Th>
-                    <Th>{t('invColCustomer')}</Th>
-                    <Th numeric>{t('invColTotal')}</Th>
-                    <Th numeric>{t('brColStatement')}</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {openInvoices.map((invoice) => (
-                    <Tr key={invoice.id}>
-                      {/* ⛔ NO INVOICE ID, TYPED OR SHOWN — the whole of this item. The row is
-                          identified by what is on the paper in the officer's hand. */}
-                      <Td>
-                        <bdi data-recon-policy={invoice.id}>
-                          {invoice.policyNumber ?? '—'}
-                        </bdi>
-                      </Td>
-                      <Td>
-                        <bdi>{invoice.customerLegalName}</bdi>
-                      </Td>
-                      <Td numeric>
-                        {formatMoney(
-                          invoice.totalAmount,
-                          language,
-                          invoice.currency,
-                        )}
-                      </Td>
-                      <Td numeric>
-                        <input
-                          value={amounts[invoice.id] ?? ''}
-                          onChange={(e) =>
-                            setAmounts((prev) => ({
-                              ...prev,
-                              [invoice.id]: e.target.value,
-                            }))
-                          }
-                          inputMode="decimal"
-                          data-recon-amount={invoice.id}
-                          aria-label={t('brColStatement')}
-                        />
-                      </Td>
-                    </Tr>
-                  ))}
-                </tbody>
-              </Table>
-            </Card>
-          )}
-
-          {/* ONLY THE ROWS THAT WERE FILLED are submitted — a blank is «not on this statement»,
-              not «zero», and sending zero would raise a variance for the whole invoice. */}
-          <button
-            type="submit"
-            disabled={busy || filledLines().length === 0}
-            style={{ marginTop: '0.5rem' }}
-          >
-            {busy ? t('brRunningButton') : t('brRunButton')}
-          </button>
-        </form>
-      ) : null}
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {detectResult ? (
-        <p>
-          {tPlural('brDetectLines', detectResult.lineCount)}:{' '}
-          {t('brDetectReconciled', { count: detectResult.reconciled })},{' '}
-          <strong>
-            {tPlural('brDetectExceptions', detectResult.exceptionsRaised)}
-          </strong>
-          .
-        </p>
-      ) : null}
-
-      <h2>{t('brOpenExceptions')}</h2>
-      {rows ? (
-        rows.length === 0 ? (
-          <EmptyState title={t('brNone')} />
-        ) : (
-          <Card padded={false}>
-            <Table>
-              <thead>
-                <tr>
-                  {/* The column names the POLICY, because that is what the cell now carries.
-                      `brColInvoice` is left in the dictionary unread — its Arabic is hers. */}
-                  <Th>{t('invColPolicy')}</Th>
-                  <Th numeric>
-                    {t('brColStatement')}
-                  </Th>
-                  <Th numeric>{t('brColBroker')}</Th>
-                  <Th numeric>
-                    {t('brColVariance')}
-                  </Th>
-                  <Th>{t('brColStatus')}</Th>
-                  <Th>{t('brColAction')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <Tr key={r.id}>
-                    {/*
-                      🔴 THE WALK'S OWN FINDING — this printed `r.invoiceId`, a bare uuid, unlinked
-                      and with nothing beside it. Nothing in the product resolves one for a reader.
-
-                      ⟶ It names the POLICY now, looked up among the invoices already on this
-                        screen. ⚠️ And where it is not among them — an exception on another insurer's
-                        invoice, or one raised before this insurer was picked — it is an ABSENCE
-                        rather than the uuid: a reader who cannot act on an id is not helped by
-                        seeing it, and the row's variance and status still say what happened.
-                    */}
-                    <Td>
-                      <bdi data-exception-policy={r.id}>
-                        {(r.invoiceId === null
-                          ? null
-                          : (openInvoices ?? []).find(
-                              (i) => i.id === r.invoiceId,
-                            )?.policyNumber) ?? '—'}
-                      </bdi>
-                    </Td>
-                    <Td numeric>
-                      {r.insurerStatementAmount}
-                    </Td>
-                    <Td numeric>
-                      {r.brokerRecordAmount}
-                    </Td>
-                    <Td numeric>
-                      <strong>{r.varianceAmount}</strong>
-                    </Td>
-                    <Td>{t(ENUM_LABEL.ReconciliationExceptionStatus[r.status])}</Td>
-                    <Td>
-                      {canReconcile ? (
-                        <div
-                          style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '0.35rem',
-                          }}
-                        >
-                          {r.status === 'open' ? (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                void run(() =>
-                                  investigateReconciliationException(r.id),
-                                )
-                              }
-                            >
-                              {t('brInvestigateButton')}
-                            </button>
-                          ) : null}
-                          <input
-                            aria-label={t('brResolutionNoteRowAria')}
-                            placeholder={t('brResolutionNoteAria')}
-                            value={notes[r.id] ?? ''}
-                            onChange={(e) =>
-                              setNotes((n) => ({ ...n, [r.id]: e.target.value }))
-                            }
-                          />
-                          <select
-                            aria-label={t('brResumeInvoiceRowAria')}
-                            value={resumes[r.id] ?? ''}
-                            onChange={(e) =>
-                              setResumes((s) => ({
-                                ...s,
-                                [r.id]: e.target.value,
-                              }))
-                            }
-                          >
-                            <option value="">{t('brResumeInvoiceAs')}</option>
-                            <option value="RECONCILED">{t('brResumeReconciled')}</option>
-                          </select>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() =>
-                              void run(() =>
-                                resolveReconciliationException(r.id, {
-                                  resolutionNote: (notes[r.id] ?? '').trim(),
-                                  ...(resumes[r.id]
-                                    ? { resumeInvoiceAs: resumes[r.id] }
-                                    : {}),
-                                }),
-                              )
-                            }
-                          >
-                            {t('brResolveButton')}
-                          </button>
-                        </div>
-                      ) : null}
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card>
-        )
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('brLoading')} />
-      )}
+                    ⟶ It names the POLICY, looked up among the invoices already on this screen.
+                      ⚠️ And where it is not among them — an exception on another insurer's invoice,
+                      or one raised before this insurer was picked — it is an ABSENCE rather than
+                      the uuid: a reader who cannot act on an id is not helped by seeing it, and the
+                      row's variance and status still say what happened.
+                  */
+                  name:
+                    (r.invoiceId === null
+                      ? null
+                      : (openInvoices ?? []).find((i) => i.id === r.invoiceId)
+                          ?.policyNumber) ?? t('commonEmptyField'),
+                  cells: [
+                    r.insurerStatementAmount,
+                    r.brokerRecordAmount,
+                    <strong key="variance">{r.varianceAmount}</strong>,
+                    exceptionStatusLabel(r.status, t),
+                  ],
+                  action: canReconcile ? (
+                    <ExceptionActions
+                      exception={r}
+                      note={notes[r.id] ?? ''}
+                      onNote={(value) =>
+                        setNotes((n) => ({ ...n, [r.id]: value }))
+                      }
+                      resume={resumes[r.id] ?? ''}
+                      onResume={(value) =>
+                        setResumes((x) => ({ ...x, [r.id]: value }))
+                      }
+                      busy={busy}
+                      run={run}
+                    />
+                  ) : undefined,
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /reconciliation-exceptions` returns the array. */
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          panel: {
+            open: panelOpen,
+            heading: t('brRunButton'),
+            closeLabel: t('commonClose'),
+            onClose: () => setPanelOpen(false),
+            children: (
+              <StatementEntryForm
+                insurerId={insurerId}
+                onInsurerId={(id) => {
+                  setInsurerId(id);
+                  /* The amounts belong to the PREVIOUS insurer's invoices. Keeping them would
+                     submit one insurer's statement figures against another's rows. */
+                  setAmounts({});
+                }}
+                openInvoices={openInvoices}
+                amounts={amounts}
+                onAmount={(invoiceId, value) =>
+                  setAmounts((prev) => ({ ...prev, [invoiceId]: value }))
+                }
+                filledCount={filledLines().length}
+                busy={busy}
+                onSubmit={() => void runDetect()}
+              />
+            ),
+          },
+          labels: {
+            /* ⚠️ THE COLUMN NAMES THE POLICY, because that is what the cell carries.
+               `brColInvoice` is left in the dictionary unread — its Arabic is hers. */
+            name: t('invColPolicy'),
+            /* ⛔ NO `stage` AND NO `daysInStage`: an exception is open, under investigation or
+               resolved, which the status column carries, and nothing records when it entered any
+               of the three. */
+            action: canReconcile ? t('brColAction') : undefined,
+            empty: t('brNone'),
+            stripLabel: t('brOpenExceptions'),
+            terminalStripLabel: t('brOpenExceptions'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('brLoading'),
+          },
+        }}
+      />
     </main>
   );
 }

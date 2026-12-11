@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectNone } from "./support/anchored";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 
@@ -79,8 +80,20 @@ test("lists open exceptions with the exact variance amount", async ({
    * ⟶ The insurer is PICKED now and its open invoices listed, so what is asserted is the picker.
    *   The per-row actions assertion is unchanged.
    */
-  await expect(page.getByLabel("Insurer")).toBeVisible();
+  /*
+   * ⚠️ AND THE STATEMENT SHEET IS IN THE LIST'S SIDE PANEL SINCE MESSAGE 70 §5 — the exceptions
+   * come first (195/2), so the picker is asked for rather than met. Asserted as a PAIR: absent at
+   * load, present after the named control, because either half alone is satisfied by a screen
+   * with no statement sheet at all.
+   */
+  await expectNone(
+    page.getByLabel("Insurer"),
+    page.getByRole("cell", { name: "5000.000" }),
+  );
   await expect(page.getByRole("button", { name: "Investigate" })).toBeVisible();
+
+  await page.getByTestId("br-new").click();
+  await expect(page.getByLabel("Insurer")).toBeVisible();
 });
 
 test("a user without the permission sees a friendly message", async ({
