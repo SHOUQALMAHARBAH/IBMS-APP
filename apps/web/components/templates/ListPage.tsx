@@ -60,11 +60,32 @@ export interface ListPageProps extends DataAttributes {
    * ⛔ Never «+ جديد» — decision 195 ruling 2 wants the object named.
    */
   createAction: ReactNode;
+  /**
+   * Anything the screen shows BETWEEN its head and its list.
+   *
+   * ⚠️ ADDED FOR A MEASURED NEED RATHER THAN FOR GENERALITY, and the three callers are named so a
+   * fourth has to justify itself: `/leads` and `/incidents` each render an action-failure banner
+   * there (an act was refused — which is not the LOAD failing, so `Pipeline`'s own `loadError` is
+   * the wrong slot and would say the wrong thing), and `/incidents` also puts its four figure tiles
+   * there, which are four readings of the list below rather than a second screen.
+   *
+   * ⛔ IT IS NOT A SECOND CREATE FORM AND NOT A SECOND LIST. The whole point of this template is
+   * that the data comes first and the create form opens in a panel; a form here would put it back
+   * above the table, which is the defect `check:form-first-viewport` exists to refuse.
+   */
+  above?: ReactNode;
   /** Everything about the list itself. */
   list: Omit<PipelineProps, 'newAction'>;
 }
 
-export function ListPage({ title, description, createAction, list, ...dataAttributes }: ListPageProps) {
+export function ListPage({
+  title,
+  description,
+  createAction,
+  above,
+  list,
+  ...dataAttributes
+}: ListPageProps) {
   return (
     <>
       {/*
@@ -79,6 +100,7 @@ export function ListPage({ title, description, createAction, list, ...dataAttrib
         mistake, so the header is the only home for it.
       */}
       <PageHeader title={title} description={description} actions={createAction} {...dataAttributes} />
+      {above}
       <Pipeline {...list} />
     </>
   );

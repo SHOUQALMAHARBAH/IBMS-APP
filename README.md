@@ -190,9 +190,16 @@ already give).
     because a row of the staged-list primitive requires a name, a stage and a
     days-in-stage figure and an audit entry has none of the three. ⛔ A correction states
     its measurement in the row; her note about the screen is never edited.
-  * **⚠️ And a comment naming a template decides which one the gate thinks you used.**
-    `template-adoption.py` searches the SOURCE for the four names, so a comment explaining
-    why `ListPage` does *not* fit makes the worklist report that it does. Write it in words.
+  * **⚠️ `template-adoption.py` strips comments before it matches** — it used to read a
+    comment NAMING a template as using one, in both directions: a screen that merely
+    mentioned the staged-list primitive read as wearing it, and `/audit-trail`'s comment
+    explaining why the list template does *not* fit made the worklist report that it did.
+    ⛔ The stripper keeps every newline, because that gate's form-first measurement
+    compares the LINE of a create form against the line of a table.
+  * **`ListPage` has ONE optional slot, `above`** — for an action-failure banner or a
+    figure row between the head and the list. ⛔ Not `Pipeline`'s `loadError` (an act was
+    refused, the list loaded fine) and ⛔ never a create form, which is the defect the
+    template exists to prevent.
   * **⚠️ A layout claim needs a test that reads the COMPUTED layout.** `/screening-health`'s
     ten cards were moved onto a grid, the grid was then planted away, and all 25 of that
     screen's tests passed — they are about content. Assert the computed

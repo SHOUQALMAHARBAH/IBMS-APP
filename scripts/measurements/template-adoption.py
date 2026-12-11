@@ -114,7 +114,37 @@ def routes() -> dict[str, str]:
     return out
 
 
-def row_for(src: str) -> dict[str, object]:
+def _strip_comments(text: str) -> str:
+    """Blank out comments, so a comment DISCUSSING a template is not read as using one.
+
+    🔴 THIS GATE READ TWO COMMENTS AS CODE, AND BOTH TIMES IT REPORTED THE OPPOSITE OF THE TRUTH.
+    `/incidents` mentions the staged-list primitive in ONE sentence explaining what it keeps on the
+    server, and this file reported the screen as wearing it. And `/audit-trail`'s comment explaining
+    why the LIST template does not fit named that template, so the §5 worklist read «yes» against
+    the one template the screen is not on — a reading that would have been silently wrong in the
+    direction that hides unfinished work as finished.
+
+    ⚠️ The first of those was rewritten in words to get round it. That is a per-site fix for a
+    per-file problem: the next comment to name a template would do it again. ⟶ The population is
+    the CODE, which is what this does.
+
+    ⚠️ AND EVERY NEWLINE IS KEPT. Blanking a block comment to one long line of spaces collapses the
+    file's line numbering, and this file's `form_first` measurement compares the LINE of a create
+    form against the line of a table — `bilingual-names.py` records fourteen findings reported at
+    line numbers that pointed somewhere else, from exactly that mistake.
+    """
+    def blank(m: "re.Match[str]") -> str:
+        return "".join("\n" if c == "\n" else " " for c in m.group(0))
+
+    out = re.sub(r"/\*.*?\*/", blank, text, flags=re.S)
+    out = re.sub(r"//[^\n]*", blank, out)
+    return out
+
+
+def row_for(raw: str) -> dict[str, object]:
+    # ⚠️ `raw` is kept for the LINE COUNT alone: that figure is about the file a reader opens, and
+    # blanking its comments would not change it anyway. Everything else reads the stripped source.
+    src = _strip_comments(raw)
     found = [t for t in TEMPLATES if re.search(r'\b' + t + r'\b', src)]
     m = DEFAULT_EXPORT.search(src)
     body = src[m.start():] if m else src
@@ -130,7 +160,7 @@ def row_for(src: str) -> dict[str, object]:
         'template': found[0] if found else '-',
         'pipeline': 'yes' if re.search(r'\bPipeline\b', src) else '-',
         'formFirst': 'YES' if form_first else '-',
-        'lines': src.count('\n') + 1,
+        'lines': raw.count('\n') + 1,
         'rawEnum': len(RAW_ENUM.findall(src)),
     }
 

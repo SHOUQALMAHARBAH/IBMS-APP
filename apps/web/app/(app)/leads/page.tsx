@@ -37,14 +37,13 @@ import {
   Button,
   EmptyState,
   Field,
-  PageHeader,
-  Pipeline,
   Select,
   TextInput,
   TimelineLog,
   type PipelineRow,
   type PipelineStage,
 } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 
@@ -428,32 +427,21 @@ export default function LeadsPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader title={t('leadsHeading')} description={t('leadsProcessIntro')} />
-
-      {actionError ? (
-        <p role="alert" data-lead-action-error="">
-          {actionError}
-        </p>
-      ) : null}
-
-      <Pipeline
-        testId="leads"
-        stages={stages}
-        selected={stage}
-        onSelectStage={(key) => {
-          setStage(key as LeadStage);
-          setPage(0);
-          setExcluding(null);
-        }}
-        columns={[t('leadsColSource'), t('commonResponsibleEmployee')]}
-        rows={rows}
-        loadError={loadError}
-        page={data?.page ?? page}
-        pageSize={LEAD_PIPELINE_PAGE_SIZE}
-        total={data?.total ?? 0}
-        onPageChange={setPage}
-        busy={busy && data !== null}
-        newAction={
+      {/*
+        * `ListPage` — owner decision 195 ruling 1. This screen was already `PageHeader` +
+        * `Pipeline`, which is the template's shape; what the component adds is the guarantee. The
+        * create control moves into the PAGE HEADER's actions, on the far edge («يكون زي زر بأول
+        * الصفحة ع الطرف»), and `Pipeline` is then given no `newAction` at all —
+        * `Omit<PipelineProps, 'newAction'>` makes a second create button UNEXPRESSIBLE.
+        *
+        * ⚠️ AND THE ACTION-FAILURE BANNER GOES IN `above`, which is why that slot exists. It is NOT
+        * `Pipeline`'s `loadError`: an act was refused, the list loaded fine, and putting the one in
+        * the other's slot would tell the reader the list failed.
+        */}
+      <ListPage
+        title={t('leadsHeading')}
+        description={t('leadsProcessIntro')}
+        createAction={
           /* ⛔ ABSENT, never disabled, for a reader without `lead.create`. */
           canCreate ? (
             <Button variant="primary" onClick={() => setPanel({ kind: 'new' })} data-lead-new="">
@@ -461,7 +449,31 @@ export default function LeadsPage() {
             </Button>
           ) : undefined
         }
-        filters={
+        above={
+          actionError ? (
+            <p role="alert" data-lead-action-error="">
+              {actionError}
+            </p>
+          ) : null
+        }
+        list={{
+        testId: 'leads',
+        stages,
+        selected: stage,
+        onSelectStage: (key: string) => {
+          setStage(key as LeadStage);
+          setPage(0);
+          setExcluding(null);
+        },
+        columns: [t('leadsColSource'), t('commonResponsibleEmployee')],
+        rows,
+        loadError,
+        page: data?.page ?? page,
+        pageSize: LEAD_PIPELINE_PAGE_SIZE,
+        total: data?.total ?? 0,
+        onPageChange: setPage,
+        busy: busy && data !== null,
+        filters: (
           <>
             <Field label={t('commonSearch')} style={{ minWidth: '15rem' }}>
               {(props) => (
@@ -513,8 +525,8 @@ export default function LeadsPage() {
               </div>
             ) : null}
           </>
-        }
-        labels={{
+        ),
+        labels: {
           name: t('leadsColName'),
           stage: t('leadsColStage'),
           daysInStage: t('leadsColDaysInStage'),
@@ -537,8 +549,8 @@ export default function LeadsPage() {
             todo: t('commonStageTodo'),
           },
           busy: t('commonLoading'),
-        }}
-        panel={{
+        },
+        panel: {
           open: panel.kind !== 'none',
           heading:
             panel.kind === 'detail' ? panel.name : t('leadsNewLeadHeading'),
@@ -589,6 +601,7 @@ export default function LeadsPage() {
                 )}
               </section>
             ) : null,
+        },
         }}
       />
     </main>

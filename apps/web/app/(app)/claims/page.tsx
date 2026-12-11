@@ -9,14 +9,13 @@ import {
   Button,
   Field,
   Icon,
-  PageHeader,
-  Pipeline,
   Select,
   TextInput,
   TimelineLog,
   type PipelineRow,
   type PipelineStage,
 } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
 import {
   listClaims,
   type Claim,
@@ -246,33 +245,18 @@ export default function ClaimsQueuePage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1. This screen was already `PageHeader` +
+        * `Pipeline`, which is the template's own shape; what the component adds is the one thing
+        * the shape alone cannot guarantee. The create control moves into the PAGE HEADER's
+        * actions, on the far edge («يكون زي زر بأول الصفحة ع الطرف»), and `Pipeline` is then given
+        * no `newAction` at all — `Omit<PipelineProps, 'newAction'>` makes a second create button
+        * on one screen UNEXPRESSIBLE rather than merely discouraged.
+        */}
+      <ListPage
         title={t('claimsQueueHeading')}
         description={t('claimsQueueIntro')}
-      />
-
-      <Pipeline
-        testId="claims"
-        stages={stages}
-        selected={stage}
-        onSelectStage={(key) => {
-          setStage(key as ClaimStage);
-          setPage(0);
-        }}
-        columns={[
-          t('policiesCustomerLabel'),
-          t('claimsQueuePolicyLabel'),
-          t('claimsQueueLossDateLabel'),
-          t('claimsQueueEstimatedLabel'),
-        ]}
-        rows={rows}
-        loadError={loadError}
-        page={page}
-        pageSize={pageSize}
-        total={total}
-        onPageChange={setPage}
-        busy={busy && claims !== null}
-        newAction={
+        createAction={
           /* ⛔ ABSENT, never disabled, for a reader without `claim.register` — message 66 §4's
              «+ New where the reader holds the report-claim permission». It goes to the claim
              NOTIFICATION form on the opportunity screen, which is where a claim is raised; ⛔ no
@@ -290,7 +274,28 @@ export default function ClaimsQueuePage() {
             </Button>
           ) : undefined
         }
-        filters={
+        list={{
+        testId: 'claims',
+        stages,
+        selected: stage,
+        onSelectStage: (key: string) => {
+          setStage(key as ClaimStage);
+          setPage(0);
+        },
+        columns: [
+          t('policiesCustomerLabel'),
+          t('claimsQueuePolicyLabel'),
+          t('claimsQueueLossDateLabel'),
+          t('claimsQueueEstimatedLabel'),
+        ],
+        rows,
+        loadError,
+        page,
+        pageSize,
+        total,
+        onPageChange: setPage,
+        busy: busy && claims !== null,
+        filters: (
           <>
             <Field label={t('claimsQueueSearchLabel')} style={{ minWidth: '15rem' }}>
               {(props) => (
@@ -324,8 +329,8 @@ export default function ClaimsQueuePage() {
               )}
             </Field>
           </>
-        }
-        labels={{
+        ),
+        labels: {
           name: t('claimsQueueColNumber'),
           stage: t('claimsQueueColStage'),
           daysInStage: t('leadsColDaysInStage'),
@@ -343,8 +348,8 @@ export default function ClaimsQueuePage() {
             todo: t('commonStageTodo'),
           },
           busy: t('commonLoading'),
-        }}
-        panel={{
+        },
+        panel: {
           open: openClaim !== null,
           heading:
             openClaim?.claimNumber ??
@@ -375,6 +380,7 @@ export default function ClaimsQueuePage() {
               />
             </section>
           ) : null,
+        },
         }}
       />
     </main>
