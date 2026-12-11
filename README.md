@@ -186,6 +186,11 @@ already give).
       asserting a fact the data does not carry.
     * ⚠️ **And omit `orderLegend` there too** — every shipped one says «longest in stage
       first», which is a sentence about a stage the list does not have.
+  * **A list that ends in a totals row uses `Pipeline`'s `totals` slot** — the caller
+    supplies every figure already formatted. ⛔ Never summed in the primitive: that would
+    be a second arithmetic for a figure the server owns, free to disagree with it.
+  * ⚠️ **`Pipeline` publishes its `testId` as `data-pipeline` and `data-pipeline-table`**,
+    not as `data-testid` — a spec scoped to the old hook finds nothing.
   * **The data comes first and the create form opens in a side panel** behind a button
     that NAMES its object («+ مطالبة جديدة», never «+ جديد»).
     `npm run check:form-first-viewport` declares the screens that still open on a form and

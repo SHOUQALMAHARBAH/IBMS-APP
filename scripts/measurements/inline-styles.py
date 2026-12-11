@@ -209,7 +209,9 @@ SITE = re.compile(r"style=\{\{")
 # inline flex declarations.
 # 950 -> 945 on 2026-12-11 (§5, `/prospects`): the card grid's five declarations — the grid, the
 # card, its two meta lines and the bare search form — all went with the conversion to `ListPage`.
-SCREEN_BUDGET = 945
+# 945 -> 943 on 2026-12-11 (§5): `/watchlist-sync`'s hand-spaced button row and
+# `/client-accounting`'s `inline-flex` «as of» row, both gone with their conversions to `ListPage`.
+SCREEN_BUDGET = 943
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

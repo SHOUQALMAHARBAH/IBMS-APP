@@ -2,14 +2,9 @@
 
 import {
   DateEcho,
-  EmptyState,
-  ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
+  Field,
+  FilterBar,
+  TextInput,
 } from '../../../components/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -21,6 +16,7 @@ import {
   type ReceivablesAgeingReport,
 } from '../../../lib/client-accounting/ageing-api';
 import { ApiError } from '../../../lib/auth/api-client';
+import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate, formatMoney } from '../../../lib/i18n/format';
@@ -116,104 +112,114 @@ export default function ClientAccountingPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1, on a STAGE-LESS list with a TOTALS row.
+        *
+        * 🔴 THE TOTALS ROW IS WHY THIS SCREEN COULD NOT ADOPT THE TEMPLATE UNTIL NOW. Its table
+        * ends with the ageing buckets summed across the book, and `Pipeline` had no slot for one —
+        * so the only two answers were «drop the row», which is a figure nobody decided to stop
+        * showing, or «leave this screen off its template». ⟶ `Pipeline` has a `totals` slot now,
+        * and the caller supplies every figure already formatted, because the primitive does not
+        * know a currency and must not sum anything the server already owns.
+        *
+        * ⚠️ THE «as of» DATE IS THE FILTER ROW, where it was a hand-spaced `inline-flex` with a
+        * bare `<label>` and a bare `<input type="date">`.
+        *
+        * ⚠️ AND HER SENTENCE STAYS ABOVE THE TABLE, in `above`, with the same departure recorded
+        * as before: decision 146 ruling 7 says «تحت», and an ageing column reads as «30 days» —
+        * the reader needs to know from WHEN before they read the number, not after. Hers to
+        * reverse.
+        */}
+      <ListPage
         title={t('caHeading')}
         description={t('caIntro')}
+        createAction={null}
+        above={
+          <p style={ageingFromWhenStyle} data-ageing-from-when="">
+            {t('caAgeingFromWhen')}
+          </p>
+        }
+        list={{
+          testId: 'client-accounting',
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            ...AR_AGEING_BUCKET_KEYS.map((k) => t(AR_AGEING_BUCKET_LABEL_KEY[k])),
+            t('caColOutstanding'),
+            t('caColInvoices'),
+            t('caColOldest'),
+          ],
+          rows:
+            data === null
+              ? null
+              : data.rows.map((r) => ({
+                  id: r.customerId,
+                  name: r.customerLegalName,
+                  /* ⛔ NO `href`: `/customers/[id]` is gated on codes this screen's readers do not
+                     all hold, and decision 182 ruling 6 keeps a name plain rather than making it a
+                     control that refuses. */
+                  cells: [
+                    ...AR_AGEING_BUCKET_KEYS.map((k) => formatMoney(r[k], language)),
+                    formatMoney(r.outstandingTotal, language),
+                    r.invoiceCount,
+                    oldest(r.oldestDaysOverdue, r.oldestDueDate, language, t),
+                  ],
+                })),
+          totals:
+            data === null
+              ? null
+              : {
+                  label: t('caColTotal'),
+                  cells: [
+                    ...AR_AGEING_BUCKET_KEYS.map((k) =>
+                      formatMoney(data.totals[k], language),
+                    ),
+                    formatMoney(data.totals.outstandingTotal, language),
+                    data.totals.invoiceCount,
+                    '',
+                  ],
+                },
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: this report returns the whole book as of a date. */
+          page: 0,
+          pageSize: data?.rows.length ?? 0,
+          total: data?.rows.length ?? 0,
+          onPageChange: () => undefined,
+          filters: (
+            <FilterBar>
+              <Field label={t('caAsOf')}>
+                {(fieldProps) => (
+                  <>
+                    <TextInput
+                      {...fieldProps}
+                      type="date"
+                      value={asOf}
+                      max={new Date().toISOString().slice(0, 10)}
+                      onChange={(ev) => setAsOf(ev.target.value)}
+                    />
+                    <DateEcho value={asOf} />
+                  </>
+                )}
+              </Field>
+            </FilterBar>
+          ),
+          labels: {
+            name: t('caColClient'),
+            /* ⛔ NO stage, days-in-stage or order legend: an ageing report has no pipeline. */
+            action: t('leadsColAction'),
+            empty: t('caNone'),
+            stripLabel: t('caHeading'),
+            terminalStripLabel: t('caHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('commonLoading'),
+          },
+        }}
       />
-
-      <div
-        style={{ display: 'inline-flex', gap: '0.5rem', margin: '0.75rem 0', alignItems: 'baseline' }}
-      >
-        <label htmlFor="ca-as-of">{t('caAsOf')}</label>
-        <input
-          id="ca-as-of"
-          type="date"
-          value={asOf}
-          max={new Date().toISOString().slice(0, 10)}
-          onChange={(ev) => setAsOf(ev.target.value)}
-        />
-        <DateEcho value={asOf} />
-      </div>
-
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {data ? (
-        data.rows.length === 0 ? (
-          <EmptyState title={t('caNone')} />
-        ) : (
-          <>
-            {/*
-              🔴 OWNER DECISION 146 RULING 7 — «جملة تحت جدول أعمار الذمم (من تاريخ استحقاق
-              الفاتورة)», her words sliced from the annex §٨.
-              ⚠️ ABOVE the table rather than below it, which is the one departure and is stated: an
-              ageing column reads as «30 days» and the reader needs to know from WHEN before they
-              read the number, not after. Her word is «تحت» and this is the engineer's judgement
-              about placement rather than about the sentence — hers to reverse.
-            */}
-            <p style={ageingFromWhenStyle} data-ageing-from-when="">
-              {t('caAgeingFromWhen')}
-            </p>
-            <Table>
-            <thead>
-              <tr>
-                <Th>{t('caColClient')}</Th>
-                {AR_AGEING_BUCKET_KEYS.map((k) => (
-                  <Th key={k}>
-                    {t(AR_AGEING_BUCKET_LABEL_KEY[k])}
-                  </Th>
-                ))}
-                <Th>{t('caColOutstanding')}</Th>
-                <Th>{t('caColInvoices')}</Th>
-                <Th>{t('caColOldest')}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.rows.map((r) => (
-                <Tr key={r.customerId}>
-                  <Td>
-                    <bdi>{r.customerLegalName}</bdi>
-                  </Td>
-                  {AR_AGEING_BUCKET_KEYS.map((k) => (
-                    <Td key={k}>
-                      {formatMoney(r[k], language)}
-                    </Td>
-                  ))}
-                  <Td>{formatMoney(r.outstandingTotal, language)}</Td>
-                  <Td>{r.invoiceCount}</Td>
-                  <Td>
-                    {oldest(r.oldestDaysOverdue, r.oldestDueDate, language, t)}
-                  </Td>
-                </Tr>
-              ))}
-              {/* THE TOTALS ROW IS A ROW, not eight bold cells. It carried
-                  `{ ...cellStyle, fontWeight: 600 }` once per column — eight inline style
-                  objects all saying one thing about the row they are in — and `Tr`'s `total`
-                  variant says it once, with the rule and the sunken ground that tell a reader
-                  this line is not one of the things in the list. */}
-              <Tr variant="total">
-                <Td>{t('caColTotal')}</Td>
-                {AR_AGEING_BUCKET_KEYS.map((k) => (
-                  <Td key={k} numeric>
-                    {formatMoney(data.totals[k], language)}
-                  </Td>
-                ))}
-                <Td numeric>
-                  {formatMoney(data.totals.outstandingTotal, language)}
-                </Td>
-                <Td numeric>
-                  {data.totals.invoiceCount}
-                </Td>
-                <Td />
-              </Tr>
-            </tbody>
-          </Table>
-          </>
-        )
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('caLoading')} />
-      )}
     </main>
   );
 }

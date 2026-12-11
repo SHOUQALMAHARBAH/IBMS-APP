@@ -235,6 +235,25 @@ export interface PipelineProps extends DataAttributes {
   filters?: ReactNode;
   /** «+ جديد». ⛔ Absent when this reader may not create — never rendered disabled. */
   newAction?: ReactNode;
+  /**
+   * A totals line under the rows, as the caller renders its cells.
+   *
+   * 🔴 ADDED BECAUSE A SCREEN COULD NOT ADOPT THE TEMPLATE WITHOUT IT, AND THE ALTERNATIVE WAS TO
+   * DROP A FIGURE. `/client-accounting` and `/insurer-accounting` each end their table with a
+   * `<Tr variant="total">` — the ageing buckets summed across the book — and a template with no
+   * slot for it would have forced one of two bad answers: drop the row, which is «a figure nobody
+   * decided to stop showing», or leave those two screens off their template for ever.
+   *
+   * ⚠️ IT IS A ROW OF CELLS AND NOT A FLAG. The caller supplies the label and every figure already
+   * formatted, because this primitive does not know a currency — the same reason `row.cells` are
+   * nodes. ⛔ And it is NOT summed here: a total computed in the component would be a second
+   * arithmetic for a figure the server already owns, free to disagree with it.
+   *
+   * ⚠️ `Tr`'s own `total` variant draws it — a rule, a heavier weight and the sunken ground that
+   * tell a reader this line is not one of the things in the list. That decision is already made
+   * once, in `Table`, and this slot reuses it rather than restating it.
+   */
+  totals?: { label: ReactNode; cells: readonly ReactNode[] } | null;
   panel?: PipelinePanel;
 
   labels: PipelineLabels;
@@ -277,6 +296,7 @@ export function Pipeline({
   busy = false,
   filters,
   newAction,
+  totals,
   panel,
   labels,
   testId,
@@ -460,6 +480,19 @@ export function Pipeline({
                     </Tr>
                   ))
                 )}
+                {/* ⛔ AFTER the rows and INSIDE the same `<tbody>`: a totals line in its own
+                    `<tfoot>` would be read by a screen reader as a separate table section, and it
+                    is the last row of this one. */}
+                {totals && rows !== null && rows.length > 0 ? (
+                  <Tr variant="total" data-pipeline-totals="">
+                    <Td>{totals.label}</Td>
+                    {totals.cells.map((cell, i) => (
+                      <Td key={`totals-${String(i)}`} numeric>
+                        {cell}
+                      </Td>
+                    ))}
+                  </Tr>
+                ) : null}
               </tbody>
             </Table>
             {busy ? (
