@@ -183,7 +183,12 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # 339 -> 336 on 2026-12-11 (§5, `/insurance-programs` + `/rfqs`): the two search submits and
 # `/insurance-programs`' card-shaped `<button>` per row — and each screen shared ONE card
 # component across its two branches, so one conversion served two lists on each.
-SCREEN_BUDGET = 336
+# 336 -> 334 on 2026-12-11 (§5, `/customers` + `/customers/kyc-queue`): `/customers`' bare
+# onboard button and its search submit — the first is the page header's own action now and the
+# second is `FilterBar`'s. Its per-row `<button>` went too, the name being an `<a href>` where
+# this reader may open the record; the KYC queue's four row acts are still `<button>`s inside
+# `KycQueue`, which this gate counts under its own file rather than a screen's.
+SCREEN_BUDGET = 334
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

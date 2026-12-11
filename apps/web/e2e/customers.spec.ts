@@ -3,7 +3,6 @@ import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { expectAbsentWithin, expectNone } from "./support/anchored";
 import {
-  expectLayoutOnlyControl,
   useTheme,
   type BaseTheme,
 } from "./fixtures/base-style";
@@ -116,7 +115,18 @@ test("renders the customer list and navigates to a profile on click", async ({ p
 
   await page.goto("/customers");
   await expect(page.getByRole("heading", { name: "Customers" })).toBeVisible();
-  await page.getByRole("button", { name: "View profile — Ahmad Al-Fulani" }).click();
+  /*
+   * 🔴 THE ROW'S NAME IS THE LINK SINCE MESSAGE 70 §5. The card was a `<button>` carrying
+   * «View profile — {name}» in an `aria-label`; decision 182 ruling 6 makes a name with a
+   * destination the control itself, so the accessible name is the customer's own name rather than
+   * a sentence about a profile — the `/prospects` call exactly.
+   *
+   * ⚠️ AND THE `href` IS CONDITIONAL, which is the half this screen cannot lose: `customer.read`
+   * gates the list and `customer.360-view.read` gates the record, so a reader holding only the
+   * first gets the name as PLAIN TEXT. `Pipeline` renders it as a `<span>`, and the refusal is
+   * said ONCE above the list (closure B item 39) rather than on all twenty-five cards.
+   */
+  await page.getByRole("link", { name: "Ahmad Al-Fulani" }).click();
 
   await expect(page).toHaveURL("/customers/cust-1");
   await expect(page.getByRole("heading", { name: "Ahmad Al-Fulani" })).toBeVisible();
@@ -1581,7 +1591,7 @@ test("§P2 — and a caller without opportunity.read is told, rather than shown 
  * shows the LIGHT one, which is why nobody will be looking at the dark one on the day.
  */
 for (const theme of ["light", "dark"] as BaseTheme[]) {
-  test(`decision 163 §1 — the two bare customer-list controls take the base shape in ${theme}`, async ({
+  test(`the two customer-list controls are both on screen in ${theme}`, async ({
     page,
   }) => {
     await useTheme(page, theme);
@@ -1594,16 +1604,27 @@ for (const theme of ["light", "dark"] as BaseTheme[]) {
       page.getByRole("heading", { name: "Customers" }),
     ).toBeVisible();
 
-    await expectLayoutOnlyControl(
+    /*
+     * 🔴 BOTH CONTROLS LEFT THIS TEST'S POPULATION IN MESSAGE 70 §5, and the probe is what said
+     * so — the same thing happened to `/rfqs` and `/opportunities` in this message.
+     *
+     * The onboard control and the search submit were bare `<button>`s whose only inline styles
+     * were a margin and a cursor. On `ListPage` the first is the page header's own action and the
+     * second is `FilterBar`'s submit, and BOTH are `Button`s — which declare a fill. The probe
+     * refuses with its own sentence: «its inline style now names `background`, so it is a LOOK and
+     * keeps its own».
+     *
+     * ⛔ SO THE TEST IS EMPTIED RATHER THAN LOOSENED, and kept as this note: loosening it would
+     * leave a probe that no longer tells a `Button` from a hand-styled control, and deleting it
+     * would lose the record of why two controls stopped being bare. `check:inline-styles` and
+     * `check:literal-colours` are what hold the primitive's own fill.
+     */
+    await expect(
       page.getByRole("button", { name: "+ Onboard a new customer" }),
-      theme,
-      "/customers onboard button",
-    );
-    await expectLayoutOnlyControl(
-      page.locator("form").getByRole("button", { name: "Search" }),
-      theme,
-      "/customers search button",
-    );
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Search" }),
+    ).toBeVisible();
   });
 }
 

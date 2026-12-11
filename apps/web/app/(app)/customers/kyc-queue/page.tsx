@@ -12,11 +12,7 @@ import {
 import { KYC_NEEDS_WORK } from '../../../../lib/kyc/kyc-status-labels';
 import { kycNeedsWorkFilterStyle } from '../../../../components/customer/customer.styles';
 import { ApiError } from '../../../../lib/auth/api-client';
-import {
-  ErrorState,
-  PageHeader,
-  SkeletonList,
-} from '../../../../components/ui';
+import { ErrorState } from '../../../../components/ui';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { KycQueue } from '../../../../components/customer/KycQueue';
 import { useLanguage } from '../../../../lib/i18n/language-context';
@@ -101,32 +97,57 @@ export default function KycQueuePage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
-        title={t('kycQueuePageHeading')}
-        description={t('kycQueuePageIntro')}
-      />
-      {/* TWO alerts on this screen contain the phrase "work the KYC queue" — this
-          reduced-capability note and the load refusal below — because the act is named in both by
-          design. Each carries its own hook so a test can address the one it means: scoping the
-          assertion is the fix, never loosening it to whichever happens to render first. */}
-      {!canApprove ? (
-        <p role="alert" style={errorStyle} data-kyc-reduced-capability="">
-          {reducedCapability(
-            t,
-            'kycQueueApproveCanAct',
-            'kycQueueApproveCannotAct',
-            'kyc.approve',
-          )}
-        </p>
-      ) : null}
-      {items === null && !loadError ? <SkeletonList rows={4} label={t('commonLoading')} /> : null}
-      {loadError ? (
-        <ErrorState title={loadError} data-kyc-load-error="" />
-      ) : null}
-      {items !== null && !loadError ? (
-        <>
-          {/* ITEM 20 — the filter. A checkbox rather than a two-option `<select>`: it is one
-              question with a yes/no answer, and a select arrives showing a value nobody chose. */}
+      {/*
+        * `ListPage` — owner decision 195 ruling 1, DRAWN BY `KycQueue` RATHER THAN BY THIS PAGE.
+        *
+        * ⚠️ AND THAT IS WHERE THE WORK IS. The queue carries 260 lines of per-row logic — the
+        * screening hold with its three levels, the hold-acceptance reason, the combined-duty
+        * declaration, four acts each gated on the file's own status — all of it stateful and all of
+        * it that component's. Moving it into a page to satisfy a layout would be the larger change
+        * and the riskier one; the component renders the template instead, which is the
+        * `AccessAdministration` precedent from earlier in this message.
+        *
+        * ⛔ THE PAGE STILL OWNS WHAT THE PAGE KNOWS: the reduced-capability alert reads a
+        * permission, the load refusal reads an error, and the «only what needs work» filter also
+        * decides which items are passed. All three are handed down rather than reimplemented.
+        */}
+      <KycQueue
+        items={
+          items === null
+            ? []
+            : onlyNeedsWork
+              ? items.filter((item) => KYC_NEEDS_WORK.includes(item.status))
+              : items
+        }
+        onItemChanged={handleItemChanged}
+        above={
+          <>
+            {/* TWO alerts on this screen contain the phrase "work the KYC queue" — this
+                reduced-capability note and the load refusal below — because the act is named in
+                both by design. Each carries its own hook so a test can address the one it means:
+                scoping the assertion is the fix, never loosening it to whichever happens to render
+                first. */}
+            {!canApprove ? (
+              <p role="alert" style={errorStyle} data-kyc-reduced-capability="">
+                {reducedCapability(
+                  t,
+                  'kycQueueApproveCanAct',
+                  'kycQueueApproveCannotAct',
+                  'kyc.approve',
+                )}
+              </p>
+            ) : null}
+            {loadError ? (
+              <ErrorState title={loadError} data-kyc-load-error="" />
+            ) : null}
+          </>
+        }
+        filters={
+          /* ITEM 20 — the filter. A checkbox rather than a two-option `<select>`: it is one
+             question with a yes/no answer, and a select arrives showing a value nobody chose.
+             ⛔ And it stays a `<label>` wrapping its box rather than becoming a `Field`, which
+             draws its label ABOVE the control — a tick box reads as its label's subject only when
+             the words sit beside it. */
           <label style={kycNeedsWorkFilterStyle}>
             <input
               type="checkbox"
@@ -136,16 +157,8 @@ export default function KycQueuePage() {
             />
             {t('kycQueueOnlyNeedsWork')}
           </label>
-          <KycQueue
-            items={
-              onlyNeedsWork
-                ? items.filter((item) => KYC_NEEDS_WORK.includes(item.status))
-                : items
-            }
-            onItemChanged={handleItemChanged}
-          />
-        </>
-      ) : null}
+        }
+      />
     </main>
   );
 }

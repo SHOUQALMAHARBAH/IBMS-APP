@@ -118,7 +118,11 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # under a matched name was faded with `opacity: 0.7` — on a sanctions queue, the line saying
 # WHICH list an entry came from, made the least legible thing in the cell. `--ink-secondary`
 # now, declared in `components/compliance/audit-finding.styles.ts` as `matchSourceStyle`.
-BUDGET = 81
+# 81 -> 80 on 2026-12-11 (§5, `/customers/kyc-queue`): the customer's TYPE under their name was
+# faded with `opacity: 0.7` — on a KYC queue, the line saying whether this is a natural person
+# or a company, which is what decides half the checks. It is the row's `meta` line at the
+# declared `--ink-secondary` now.
+BUDGET = 80
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

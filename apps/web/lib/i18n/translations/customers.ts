@@ -63,6 +63,8 @@ export const CUSTOMERS = {
     customersSearchLabel: "بحث",
     customersViewProfileAria: "عرض الملف الشخصي — {name}",
     customersRefusalAct: 'البحث في العملاء وعرض قائمتهم',
+    customersColName: 'العميل',
+    customersColType: 'النوع',
     customersNoneMatch: "لا يوجد عملاء مطابقون لبحثك.",
     customersNoneYet: "لا يوجد عملاء بعد.",
     /* 🔴 CLOSURE B ITEM 19 (OWNER DECISION 190 RULING 2) — «لا يوجد عملاء» لمدير المكتب ⟵
@@ -383,6 +385,8 @@ export const CUSTOMERS = {
     customersSearchLabel: "Search",
     customersViewProfileAria: "View profile — {name}",
     customersRefusalAct: 'find and list customers',
+    customersColName: 'Customer',
+    customersColType: 'Type',
     customersNoneMatch: "No customers match your search.",
     customersNoneYet: "No customers yet.",
     customersNoneAssignedToYou: 'No customers are assigned to you.',

@@ -255,7 +255,10 @@ SITE = re.compile(r"style=\{\{")
 # and their label stacks, `/policies`' per-card style spread and its two muted `<p>`s, and
 # `/opportunities`' card header row — the cap notice is the one shape that remains and it is
 # declared.
-SCREEN_BUDGET = 855
+# 855 -> 846 on 2026-12-11 (§5, `/customers` + `/customers/kyc-queue`): `/customers`' two
+# control wrappers with their own margins, its per-card style spread (twice — the pressable and
+# the plain branch), its empty-state paragraph; and the KYC queue's raw table frame and cells.
+SCREEN_BUDGET = 846
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
