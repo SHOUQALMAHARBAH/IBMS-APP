@@ -99,7 +99,28 @@ CALL = re.compile(r"\.toLocale(?:Date|Time)?String\s*\(")
 #: ⚠️ AND IT IS NOT ONLY A SECOND SHAPE, IT IS A SECOND DAY. A slice prints the UTC day, and
 #: Amman is UTC+3 — measured, `2026-11-20T01:30:00Z` slices to «2026-11-19» while Amman is
 #: already on the 20th.
-SLICED = re.compile(r"\.slice\(\s*0\s*,\s*(?:10|16)\s*\)|\.replace\(\s*['\"]T['\"]")
+#: 🔴 AND IT ALLOWS A TRAILING COMMA AND A LINE BREAK, WHICH IS A BLINDNESS THIS GATE CARRIED FROM
+#: THE DAY IT WAS WRITTEN — found 2026-12-11 while converting `/company-record` in message 70 §5.
+#:
+#: `prettier` wraps a long call, and when it does it adds a TRAILING COMMA:
+#:
+#:     record.identity.licenseStanding.currentTerm.expiresAt.slice(
+#:       0,
+#:       10,
+#:     )
+#:
+#: `(?:10|16)\s*\)` cannot match `10,` followed by a newline — so THREE live slices on that
+#: screen's identity block sat outside a gate whose budget is ZERO, and the gate reported 0 while
+#: the screen printed the UTC day in a second date shape.
+#:
+#: ⚠️ SECOND INSTANCE OF PRETTIER'S WRAPPING DEFEATING A MATCHER OF OURS. Message 68 recorded the
+#: first: `dbCheckConstraint: '…'` became the longest value in a registry, prettier broke the line
+#: after the colon, and a matcher written with a LITERAL SPACE matched nothing. The lesson is the
+#: same — a matcher over SOURCE must tolerate the formatter, because the formatter moves when
+#: something nearby gets longer.
+SLICED = re.compile(
+    r"\.slice\(\s*0\s*,\s*(?:10|16)\s*,?\s*\)|\.replace\(\s*['\"]T['\"]"
+)
 
 #: ⛔ WHERE THE SLICE IS CORRECT, AND IT IS A REAL CASE RATHER THAN AN AMNESTY.
 #:
@@ -215,20 +236,40 @@ def measure(root: str) -> tuple[list[str], list[str]]:
                     f"toLocaleDateString under 'ar-JO' prints EASTERN digits, which owner "
                     f"decision 146 ruling 1 rules against"
                 )
-            elif (
-                SLICED.search(line)
-                and not INPUT_FEEDER.search(line)
-                and not INPUT_BOUND.search(line)
-            ):
-                if not norm.startswith(SLICE_SCOPE):
-                    out_of_scope.append(f"{rel}:{n}")
-                    continue
-                sliced.append(
-                    f"{rel}:{n}: cuts a date out of its ISO string -- call formatDate / "
-                    f"formatDateTime from lib/i18n/format.ts. Owner decision 156 ruling 1: one "
-                    f"date shape on screens. A slice is also the UTC day, so in Amman it prints "
-                    f"YESTERDAY between midnight and 03:00"
-                )
+        # 🔴 THE SLICE SCAN IS OVER THE WHOLE BODY, NOT LINE BY LINE — corrected 2026-12-11
+        # (message 70 §5), and the line-oriented version was BLIND BY CONSTRUCTION.
+        #
+        # `prettier` wraps a long call across four lines and adds a trailing comma:
+        #
+        #     record.identity.licenseStanding.currentTerm.expiresAt.slice(
+        #       0,
+        #       10,
+        #     )
+        #
+        # No single line of that contains the pattern, so `SLICED.search(line)` could never match
+        # it however the regex was written. Found while converting `/company-record`, whose
+        # identity block carried TWO such slices while this gate — budget ZERO — reported none.
+        #
+        # ⚠️ THE LINE NUMBER IS STILL REPORTED, which is why `_strip_comments` keeps every newline:
+        # the offset of the match counts back to a line. ⛔ And the two exemptions are tested
+        # against the line the slice STARTS on, which is where `max=`/`min=` and an input feeder
+        # are written; testing the whole matched span would let a `max=` on a neighbouring line
+        # excuse a render.
+        stripped = _strip_comments(body)
+        for match in SLICED.finditer(stripped):
+            n = stripped.count("\n", 0, match.start()) + 1
+            own_line = stripped.split("\n")[n - 1]
+            if INPUT_FEEDER.search(own_line) or INPUT_BOUND.search(own_line):
+                continue
+            if not norm.startswith(SLICE_SCOPE):
+                out_of_scope.append(f"{rel}:{n}")
+                continue
+            sliced.append(
+                f"{rel}:{n}: cuts a date out of its ISO string -- call formatDate / "
+                f"formatDateTime from lib/i18n/format.ts. Owner decision 156 ruling 1: one "
+                f"date shape on screens. A slice is also the UTC day, so in Amman it prints "
+                f"YESTERDAY between midnight and 03:00"
+            )
     lines = [
         f"  files scanned under apps/web (excl. e2e)     {scanned}",
         f"  self-formatted dates (budget 0)              {len(findings)}",

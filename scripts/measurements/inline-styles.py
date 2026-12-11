@@ -243,7 +243,11 @@ SITE = re.compile(r"style=\{\{")
 # 883 -> 879 on 2026-12-11 (§5, `/employees`): `formStyle` and `labelStyle` are gone — the panel
 # owns the first and `Field` the second — and the two tick-box rows, the roles fieldset's frame
 # and the lists-missing status line are declared once each at the top of the file.
-SCREEN_BUDGET = 879
+# 879 -> 878 on 2026-12-11 (§5, `/company-record`): FIVE shapes went — `sectionStyle`,
+# `legendStyle` and the raw table's `tableStyle`/`thStyle`/`tdStyle` — and ONE arrived, the
+# derived-standing note's colour, which was stated inline. The four sections are
+# `RecordPage`'s tabs and the table is `Table`.
+SCREEN_BUDGET = 878
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

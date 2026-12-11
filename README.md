@@ -186,6 +186,10 @@ already give).
       asserting a fact the data does not carry.
     * ⚠️ **And omit `orderLegend` there too** — every shipped one says «longest in stage
       first», which is a sentence about a stage the list does not have.
+  * 🔴 **A matcher over SOURCE must tolerate `prettier`** — it wraps a long call and adds a
+    trailing comma, so a LINE-ORIENTED scan can never see
+    `.slice(`␣`0,`␣`10,`␣`)`. Scan the whole body and count the offset back to a line.
+    Twice now: `check:date-formatting` here, and message 68's `dbCheckConstraint` matcher.
   * ⚠️ **`Pipeline` keeps its `filters` slot rendered on a load error** — it replaces the
     TABLE with the error sentence and nothing else. A screen that deliberately withholds its
     filter after a failed read must pass `filters: undefined` itself.

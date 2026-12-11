@@ -187,16 +187,35 @@ test.describe('the company reads its own registry record', () => {
     await mockRecord(page);
     await page.goto('/company-record');
 
+    /*
+     * ⚠️ THE HEADING IS THE RECORD'S OWN NAME SINCE MESSAGE 70 §5, which is what `RecordPage`
+     * draws — the company's legal name, not a page title.
+     *
+     * ⛔ AND THE SCREEN'S TITLE IS NOT LOST: `AppNavbar` renders «‹section› · ‹screen›» on every
+     * screen (measured — the shell's own body text reads «Administration · …»), so an `<h1>`
+     * repeating it was decision 153 ruling 1's two copies in one viewport. A record file is
+     * headed by the record.
+     */
     await expect(
-      page.getByRole('heading', { name: /your company record/i }),
+      page.getByRole('heading', { name: 'Jordan Insurance Company' }),
     ).toBeVisible();
 
+    /*
+     * ⚠️ A TAB WALK SINCE MESSAGE 70 §5. The four sections were four stacked `<section>`s, each
+     * with its own `<h2>` — four scrolls of page for four questions a reader asks one at a time —
+     * and they are `RecordPage`'s tabs now. The CLAIM is unchanged: all four exist and carry these
+     * facts. What changed is that only one is on screen at a time, which is the whole point.
+     *
+     * ⛔ EACH TAB IS PRESSED BY ITS OWN NAME, never by an index: a position in a strip is the shape
+     * this repository has recorded silently pointing at the wrong control.
+     */
     const identity = page.getByTestId('company-identity');
     await expect(identity).toContainText('Jordan Insurance Company');
     await expect(identity).toContainText('IL-1');
     await expect(identity).toContainText('Central Bank of Jordan');
     await expect(identity).toContainText('Public shareholding company');
 
+    await page.getByRole('tab', { name: 'Licensed insurance lines' }).click();
     const lines = page.getByTestId('company-licensed-lines');
     await expect(lines).toContainText('MOTOR_COMPREHENSIVE');
     await expect(lines).toContainText('GROUP_LIFE');
@@ -204,10 +223,12 @@ test.describe('the company reads its own registry record', () => {
     await expect(lines).toContainText('GENERAL');
     await expect(lines).toContainText('LIFE');
 
+    await page.getByRole('tab', { name: 'Licence certificate' }).click();
     await expect(page.getByTestId('company-certificate')).toContainText(
       'licence.pdf',
     );
 
+    await page.getByRole('tab', { name: 'Record state' }).click();
     const state = page.getByTestId('company-record-state');
     await expect(state).toContainText('Licence certificate recorded');
     await expect(state).toContainText('Yes');
@@ -225,6 +246,9 @@ test.describe('the company reads its own registry record', () => {
      * collapsed block would still satisfy a text assertion — which is exactly how the office's
      * registration-pack marker was once "asserted" without being shown.
      */
+    // The clause lives on the record-state tab since §5 — pressed by name.
+    await page.getByRole('tab', { name: 'Record state' }).click();
+
     const scope = page.getByTestId('company-record-state-scope');
     await expect(scope).toBeVisible();
     await expect(scope).toContainText('what the system records');
@@ -243,6 +267,8 @@ test.describe('the company reads its own registry record', () => {
       recordState: { certificateOnRecord: false, licensedLineCount: 2 },
     });
     await page.goto('/company-record');
+
+    await page.getByRole('tab', { name: 'Licence certificate' }).click();
 
     const certificate = page.getByTestId('company-certificate');
     await expect(certificate).toBeVisible();
@@ -390,11 +416,28 @@ test('BATCH 5 GROUP 7d — shows the DERIVED licence standing with the term it w
   await page.goto('/company-record');
 
   const main = page.locator('main');
-  await expect(main).toContainText('Licence standing');
+  /*
+   * ⚠️ THE STANDING IS THE RECORD'S STATUS BADGE SINCE MESSAGE 70 §5, beside the company's name,
+   * where it was a field among thirty. ⛔ So the LABEL «Licence standing» is gone and is not
+   * asserted: a record's status badge is the record's status, and repeating the words beside it
+   * would be decision 153 ruling 1's two copies in one viewport.
+   */
   await expect(main).toContainText('Current');
-  // THE TERM IT WAS DERIVED FROM, so a reader can check the arithmetic rather than trust a label.
-  await expect(main).toContainText('2099-12-31');
-  await expect(main).toContainText('2024-01-15');
+
+  /*
+   * 🔴 AND THE TWO DATES WERE ASSERTED IN ISO, WHICH WAS ASSERTING THE DEFECT.
+   *
+   * This screen SLICED both out of their ISO strings — `.slice(0, 10)` — so the test required
+   * «2099-12-31» and passed. `check:date-formatting` has a budget of ZERO and reported zero,
+   * because it scanned LINE BY LINE and prettier had wrapped the slice across four lines: no
+   * single line held the pattern. The gate reads the whole body now and named both.
+   *
+   * ⟶ `formatDate` renders the reader's own shape, which under `EN_LOCALE` ('en-GB' — measured,
+   * not predicted) is day-first. The claim is unchanged and stronger: a reader can still check the
+   * arithmetic behind the badge, in the one date shape decision 156 ruling 1 allows.
+   */
+  await expect(main).toContainText('31/12/2099');
+  await expect(main).toContainText('15/01/2024');
   await expect(main).toContainText('Licence terms on record');
 
   // AND THE TWO CLAUSES THAT STOP A READER INFERRING A GATE THEY CANNOT SEE.
@@ -433,9 +476,15 @@ test('BATCH 5 GROUP 7d — NO TERM ON RECORD is worded as a fact about our recor
 
   const main = page.locator('main');
   await expect(main).toContainText('We hold no licence term on record');
-  // THE ANCHOR FIRST, from the same render — without it the absence below is satisfied by a page
-  // that has not hydrated.
-  await expect(main).toContainText('Licence standing');
+  /*
+   * THE ANCHOR FIRST, from the same render — without it the absence below is satisfied by a page
+   * that has not hydrated.
+   *
+   * ⚠️ RE-POINTED IN MESSAGE 70 §5: the anchor was the field LABEL «Licence standing», which is
+   * gone now that the standing is the record's status badge. The company's own name is the better
+   * anchor anyway — it is what `RecordPage` draws first and it does not move when a field does.
+   */
+  await expect(main).toContainText('Jordan Insurance Company');
   await expect(main).not.toContainText('Expired');
   // And with no term there is nothing to show the arithmetic from, so those rows are absent.
   await expect(main).not.toContainText('Licence terms on record');
@@ -465,7 +514,9 @@ test('BATCH 5 GROUP 7d — EXPIRED reads as expired, and still shows the term be
 
   const main = page.locator('main');
   await expect(main).toContainText('Expired');
-  await expect(main).toContainText('2020-12-31');
+  /* ⚠️ The reader's own date shape, not the ISO slice this screen used to print — see the
+     derived-standing test above for why the ISO form was asserting the defect. */
+  await expect(main).toContainText('31/12/2020');
   // A NULL issue date does not blank the whole block — the expiry is the only date the standing
   // needs, which is why `issuedAt` is nullable.
   await expect(main).toContainText('Licence terms on record');

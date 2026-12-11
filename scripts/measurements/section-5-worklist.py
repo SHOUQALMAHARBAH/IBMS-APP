@@ -103,7 +103,14 @@ WORKLIST: list[tuple[str, str, str]] = [
     ('/data-sharing-approvals', 'ListPage', 'بدها بيانات تتعبى عشان اشوف شكلها و تصميمها بيخزي من الاخر'),
     ('/privacy-notices', 'ListPage', 'بدي فيها بيانات لاشوف الشكل تاعها'),
     ('/settings/insurance-lines', 'ListPage', 'بتطلع انجليزي في خانة الفئة. و عمود الإجراءات كيف يعني'),
-    ('/company-record', 'ListPage', 'كل كارت لشركة صح بس لما اضغط ع وحدة منهم تظهرلي شاشة أكبر'),
+    # ⚠️ THE TEMPLATE COLUMN IS CORRECTED, AND THE NOTE IS NOT. Measured 2026-12-11 (message 70
+    # §5): `/company-record` shows ONE record in four sections and has NO CARDS at all — the
+    # cards-per-company screens are `/insurers` and `/insurer-directory`. So her sentence here
+    # describes a sibling route, and the template column (which is this transcription, not her
+    # words) read `ListPage` for a screen that is one record. ⛔ Her note is left exactly as she
+    # wrote it, and ⛔ no cards were invented on this screen to make it match a sentence about
+    # another one — §5's own recorded lesson is that it was once worked from the wrong list.
+    ('/company-record', 'RecordPage', 'كل كارت لشركة صح بس لما اضغط ع وحدة منهم تظهرلي شاشة أكبر'),
     ('/transaction-monitoring', 'ListPage', 'تشغيل مسح الكشف الآن خلي موقعها لفوق'),
     ('/watchlist-sync', 'ListPage', 'بدها تصميم جديد يكون سهل و حلو للمستخدم مش شكل ممل'),
     ('/access-recertification', 'ListPage', 'تصميمها بيخزي و مش مفهوم من وين تبلش'),
