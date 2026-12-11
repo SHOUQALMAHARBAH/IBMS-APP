@@ -122,7 +122,10 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # faded with `opacity: 0.7` — on a KYC queue, the line saying whether this is a natural person
 # or a company, which is what decides half the checks. It is the row's `meta` line at the
 # declared `--ink-secondary` now.
-BUDGET = 80
+# 80 -> 79 on 2026-12-11 (§5, `/renewal-cases`): the sweep's result line was a `<p>` faded with
+# `opacity: 0.75` — the sentence saying how many renewal cases a sweep opened. `ActionStatus`
+# now, which is the same repair `/transaction-monitoring` needed in this message.
+BUDGET = 79
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

@@ -4,27 +4,27 @@ import { useCallback, useEffect, useState } from 'react';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
+/*
+ * ⚠️ THE THREE ROW WRITES MOVED WITH THE CONTROLS THAT MAKE THEM — `startServiceRequest`,
+ * `fulfilServiceRequest` and `cancelServiceRequest` are `ServiceRequestActions`' imports now.
+ */
 import {
-  cancelServiceRequest,
   createServiceRequest,
-  fulfilServiceRequest,
   listServiceRequests,
-  startServiceRequest,
   type ServiceRequest,
 } from '../../../lib/customer-service/service-request-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import {
-  Card,
-  EmptyState,
+  Button,
   ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
+  Field,
+  Form,
+  Select,
+  TextInput,
 } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
+import { ServiceRequestActions } from '../../../components/customer-service/ServiceRequestActions';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -87,6 +87,7 @@ export default function ServiceRequestsPage() {
   const [requestType, setRequestType] = useState('certificate');
   const [detail, setDetail] = useState('');
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -127,8 +128,12 @@ export default function ServiceRequestsPage() {
     }
   }
 
-  async function submit(ev: React.FormEvent) {
-    ev.preventDefault();
+  /*
+   * ⚠️ NO `FormEvent`: `components/ui/Form.tsx` prevents the browser's submit for every submit
+   * now, so a handler taking an event only to prevent it is a handler the next caller writes
+   * without one.
+   */
+  async function submit() {
     await run(async () => {
       await createServiceRequest({
         customerId: customerId.trim(),
@@ -144,145 +149,160 @@ export default function ServiceRequestsPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1.
+        *
+        * ## 🔴 THE LOG FORM WAS THE FIRST THING IN THE VIEWPORT
+        *
+        * Three controls in their own `maxWidth: 30rem` grid above the queue, so an officer opening
+        * the screen to WORK the requests met the form for logging one. ⟶ The queue first, «تسجيل
+        * طلب» opening the form in the row panel.
+        *
+        * ⛔ NO STAGES, measured: `GET /service-requests` takes no status filter, and a request is
+        * open, in progress, fulfilled or cancelled — four states the row's own acts move it
+        * through. The status is a column and the SLA is the one beside it, which is what an
+        * officer actually sorts by.
+        */}
+      <ListPage
         title={t('srHeading')}
         description={t('srIntro')}
+        createAction={
+          canManage ? (
+            <Button onClick={() => setPanelOpen(true)} data-testid="sr-new">
+              {t('srLogButton')}
+            </Button>
+          ) : null
+        }
+        above={actionError ? <ErrorState title={actionError} /> : null}
+        list={{
+          testId: 'service-requests',
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            t('srColType'),
+            t('srColDetail'),
+            t('srColStatus'),
+            t('srColSla'),
+          ],
+          rows:
+            rows === null
+              ? null
+              : rows.map((r) => ({
+                  id: r.id,
+                  /* RULE 2 — the name, never the id. */
+                  name: r.customerName,
+                  cells: [
+                    /*
+                     * ⚠️ BOTH LOOKUPS KEEP THEIR FALLBACK TO THE STORED VALUE, which is decision
+                     * 49's declared shape: `requestType` and `status` are free `String`s on the
+                     * row, so `t()` on a missing key would render NOTHING and an empty cell reads
+                     * as «this request has no type».
+                     */
+                    TYPE_LABEL_KEY[r.requestType as keyof typeof TYPE_LABEL_KEY]
+                      ? t(
+                          TYPE_LABEL_KEY[
+                            r.requestType as keyof typeof TYPE_LABEL_KEY
+                          ],
+                        )
+                      : r.requestType,
+                    r.detail ?? t('commonEmptyField'),
+                    STATUS_LABEL_KEY[r.status]
+                      ? t(STATUS_LABEL_KEY[r.status])
+                      : r.status,
+                    slaLabel(r, language),
+                  ],
+                  action: (
+                    <ServiceRequestActions
+                      request={r}
+                      note={notes[r.id] ?? ''}
+                      onNote={(value) =>
+                        setNotes((n) => ({ ...n, [r.id]: value }))
+                      }
+                      canManage={canManage}
+                      busy={busy}
+                      run={run}
+                    />
+                  ),
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /service-requests` returns the array. */
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          panel: {
+            open: panelOpen,
+            heading: t('srLogButton'),
+            closeLabel: t('commonClose'),
+            onClose: () => setPanelOpen(false),
+            children: (
+              <Form
+                labels={{
+                  customerId: t('srCustomerIdLabel'),
+                  requestType: t('srTypeLabel'),
+                  detail: t('srDetailLabel'),
+                }}
+                onValidSubmit={() => void submit()}
+                data-testid="sr-form"
+              >
+                <EntitySearch
+                  kind="customer"
+                  name="customerId"
+                  value={customerId}
+                  onChange={setCustomerId}
+                  label={t('srCustomerIdLabel')}
+                  required
+                />
+                <Field label={t('srTypeLabel')} name="requestType">
+                  {(fp) => (
+                    <Select
+                      {...fp}
+                      name="requestType"
+                      value={requestType}
+                      onChange={(e) => setRequestType(e.target.value)}
+                    >
+                      {REQUEST_TYPES.map((rt) => (
+                        <option key={rt} value={rt}>
+                          {t(TYPE_LABEL_KEY[rt])}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+                <Field label={t('srDetailLabel')} name="detail">
+                  {(fp) => (
+                    <TextInput
+                      {...fp}
+                      name="detail"
+                      value={detail}
+                      onChange={(e) => setDetail(e.target.value)}
+                    />
+                  )}
+                </Field>
+                <Button type="submit" variant="primary" loading={busy}>
+                  {busy ? t('srSavingButton') : t('srLogButton')}
+                </Button>
+              </Form>
+            ),
+          },
+          labels: {
+            name: t('srColCustomer'),
+            /* ⛔ NO `stage` AND NO `daysInStage`: the SLA column is the time fact this queue is
+               sorted by, and nothing records when a request entered its status. */
+            action: t('srColAction'),
+            empty: t('srNone'),
+            stripLabel: t('srHeading'),
+            terminalStripLabel: t('srHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('srLoading'),
+          },
+        }}
       />
-
-      {canManage ? (
-        <form onSubmit={submit} style={{ margin: '1rem 0', display: 'grid', gap: 'var(--space-2)', maxWidth: '30rem' }}>
-          <EntitySearch
-            kind="customer"
-            value={customerId}
-            onChange={setCustomerId}
-            label={t('srCustomerIdLabel')}
-            required
-          />
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('srTypeLabel')}
-            <select
-              aria-label={t('srTypeLabel')}
-              value={requestType}
-              onChange={(e) => setRequestType(e.target.value)}
-            >
-              {REQUEST_TYPES.map((rt) => (
-                <option key={rt} value={rt}>
-                  {t(TYPE_LABEL_KEY[rt])}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('srDetailLabel')}
-            <input
-              value={detail}
-              onChange={(e) => setDetail(e.target.value)}
-            />
-          </label>
-          <button type="submit" disabled={busy} style={{ marginTop: '0.3rem' }}>
-            {busy ? t('srSavingButton') : t('srLogButton')}
-          </button>
-        </form>
-      ) : null}
-
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {rows ? (
-        rows.length === 0 ? (
-          <EmptyState title={t('srNone')} />
-        ) : (
-          <Card padded={false}>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('srColCustomer')}</Th>
-                  <Th>{t('srColType')}</Th>
-                  <Th>{t('srColDetail')}</Th>
-                  <Th>{t('srColStatus')}</Th>
-                  <Th>{t('srColSla')}</Th>
-                  <Th>{t('srColAction')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <Tr key={r.id}>
-                    {/* RULE 2 — the name, never the id. */}
-                    <Td>
-                      <bdi>{r.customerName}</bdi>
-                    </Td>
-                    <Td>
-                      {TYPE_LABEL_KEY[r.requestType as keyof typeof TYPE_LABEL_KEY]
-                        ? t(TYPE_LABEL_KEY[r.requestType as keyof typeof TYPE_LABEL_KEY])
-                        : r.requestType}
-                    </Td>
-                    <Td>{r.detail ?? '—'}</Td>
-                    <Td>
-                      {STATUS_LABEL_KEY[r.status] ? t(STATUS_LABEL_KEY[r.status]) : r.status}
-                    </Td>
-                    <Td>{slaLabel(r, language)}</Td>
-                    <Td>
-                      {canManage && !r.isClosed ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-                          {r.status === 'open' ? (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => void run(() => startServiceRequest(r.id))}
-                            >
-                              {t('srStartButton')}
-                            </button>
-                          ) : null}
-                          <input
-                            aria-label={t('srOutcomeNoteLabel')}
-                            placeholder={t('srOutcomeNoteLabel')}
-                            value={notes[r.id] ?? ''}
-                            onChange={(e) =>
-                              setNotes((n) => ({ ...n, [r.id]: e.target.value }))
-                            }
-                          />
-                          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                void run(() =>
-                                  fulfilServiceRequest(r.id, (notes[r.id] ?? '').trim()),
-                                )
-                              }
-                            >
-                              {t('srFulfilButton')}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                void run(() =>
-                                  cancelServiceRequest(r.id, (notes[r.id] ?? '').trim()),
-                                )
-                              }
-                            >
-                              {t('commonCancel')}
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        (r.outcomeNote ?? '—')
-                      )}
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card>
-        )
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('srLoading')} />
-      )}
     </main>
   );
 }

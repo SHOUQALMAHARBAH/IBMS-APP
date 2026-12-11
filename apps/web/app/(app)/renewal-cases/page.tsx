@@ -4,31 +4,24 @@ import { useCallback, useEffect, useState } from 'react';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
+/*
+ * ⚠️ THE THREE WRITE CALLS AND THE TRANSITION MAP MOVED WITH THE CONTROLS THAT USE THEM — they
+ * are `RenewalRowActions`' imports now.
+ */
 import {
-  RENEWAL_NEXT_STATUSES,
   listRenewalCases,
   runRenewalSweep,
-  setRenewalFlags,
-  transitionRenewalCase,
   type RenewalCase,
 } from '../../../lib/renewal/renewal-api';
 import { ApiError } from '../../../lib/auth/api-client';
-import {
-  Card,
-  ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
-} from '../../../components/ui';
+import { ActionStatus, Button } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
+import { RenewalRowActions } from '../../../components/renewal/RenewalRowActions';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate } from '../../../lib/i18n/format';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
-import { WorkflowHistoryLink } from '../../../components/ui/WorkflowHistoryLink';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
 
@@ -105,138 +98,110 @@ export default function RenewalCasesPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1.
+        *
+        * ⚠️ THE SWEEP IS A HEADER ACTION, not a create: it opens renewal cases for every policy
+        * inside the window, so putting it behind a create panel would say it is a way of making
+        * ONE case. ⛔ And its result line was a `<p>` faded with `opacity: 0.75` — the sentence
+        * saying how many cases a sweep opened, made the least legible thing on the screen, which
+        * is the same defect `/transaction-monitoring` carried. `ActionStatus` now.
+        *
+        * ⛔ AND NO CREATE BUTTON AT ALL: this screen's own intro says a renewal case «opens
+        * automatically», so there is no «+ new case» act to name.
+        *
+        * ⛔ NO STAGES, measured: `GET /renewal-cases` takes no status filter, and the allowed next
+        * statuses are per CASE (`RENEWAL_NEXT_STATUSES[row.status]`) rather than a path this
+        * screen walks — so a strip would promise a switch nothing answers.
+        */}
+      <ListPage
         title={t('renRenewalCases')}
         description={t('renARenewalCaseOpensAutomatically')}
+        createAction={
+          canManage ? (
+            <Button
+              variant="secondary"
+              loading={busy}
+              onClick={() => void sweep()}
+              data-testid="renewal-sweep"
+            >
+              {t('renRunRenewalSweepNow')}
+            </Button>
+          ) : null
+        }
+        above={
+          <ActionStatus
+            outcome={sweepMessage ?? undefined}
+            error={actionError ?? undefined}
+            testId="renewal-action"
+          />
+        }
+        list={{
+          testId: 'renewal-cases',
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            t('renPolicy'),
+            t('renLine'),
+            t('renExpires'),
+            t('renStatus'),
+            t('renLossRatio'),
+            t('renReMarketing'),
+          ],
+          rows:
+            rows === null
+              ? null
+              : rows.map((r) => ({
+                  id: r.id,
+                  name: r.customerLegalName,
+                  cells: [
+                    r.policyNumber ?? t('commonEmptyField'),
+                    /* ⚠️ THE LINE IS THE STORED ENGLISH NAME, and that is DECLARED rather than
+                       overlooked: `bilingual-names.py` carries this exact site with its reason —
+                       «GET /renewal-cases sends no `insuranceLineAr`» — so wording it needs the
+                       SERVICE to send the Arabic, which is the `/commission` shape. */
+                    r.insuranceLine,
+                    r.expiryDate
+                      ? formatDate(r.expiryDate, language)
+                      : t('commonEmptyField'),
+                    t(ENUM_LABEL.RenewalStatus[r.status]),
+                    r.lossRatio?.ratio ?? t('commonEmptyField'),
+                    r.requiresRemarketing
+                      ? t('renRequired')
+                      : t('commonEmptyField'),
+                  ],
+                  action: (
+                    <RenewalRowActions
+                      row={r}
+                      canManage={canManage}
+                      busy={busy}
+                      run={run}
+                    />
+                  ),
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /renewal-cases` returns the array. */
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          labels: {
+            name: t('renCustomer'),
+            /* ⛔ NO `stage` AND NO `daysInStage` — see the note above. */
+            action: t('renAction'),
+            empty: t('renNoRenewalCasesNothingIs'),
+            stripLabel: t('renRenewalCases'),
+            terminalStripLabel: t('renRenewalCases'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('renLoading'),
+          },
+        }}
       />
-
-      {canManage ? (
-        <>
-          <button type="button" disabled={busy} onClick={() => void sweep()}>
-            {t('renRunRenewalSweepNow')}
-          </button>
-          {sweepMessage ? (
-            <p style={{ opacity: 0.75 }}>{sweepMessage}</p>
-          ) : null}
-        </>
-      ) : null}
-
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {rows ? (
-        rows.length === 0 ? (
-          <p style={{ color: 'var(--ink-secondary)' }}>
-            {t('renNoRenewalCasesNothingIs')}
-          </p>
-        ) : (
-          <Card padded={false}>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('renCustomer')}</Th>
-                  <Th>{t('renPolicy')}</Th>
-                  <Th>{t('renLine')}</Th>
-                  <Th>{t('renExpires')}</Th>
-                  <Th>{t('renStatus')}</Th>
-                  <Th>
-                    {t('renLossRatio')}
-                  </Th>
-                  <Th>
-                    {t('renReMarketing')}
-                  </Th>
-                  <Th>{t('renAction')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <Tr key={r.id}>
-                    <Td>{r.customerLegalName}</Td>
-                    <Td>{r.policyNumber ?? '—'}</Td>
-                    <Td>{r.insuranceLine}</Td>
-                    <Td>{r.expiryDate ? formatDate(r.expiryDate, language) : '—'}</Td>
-                    <Td>{t(ENUM_LABEL.RenewalStatus[r.status])}</Td>
-                    <Td>{r.lossRatio?.ratio ?? '—'}</Td>
-                    <Td>
-                      {r.requiresRemarketing
-                        ? t('renRequired')
-                        : '—'}
-                    </Td>
-                    <Td>
-                      {/* Owner decision 41 — this case's state history, without a pasted uuid.
-                          Renders nothing without `workflow-history.read`. */}
-                      <div style={{ marginBottom: '0.4rem' }}>
-                        <WorkflowHistoryLink
-                          entityType="RenewalCase"
-                          entityId={r.id}
-                        />
-                      </div>
-                      {canManage && r.open ? (
-                        <div
-                          style={{
-                            display: 'flex',
-                            gap: 'var(--space-2)',
-                            flexWrap: 'wrap',
-                          }}
-                        >
-                          {RENEWAL_NEXT_STATUSES[r.status].map((next) => (
-                            <button
-                              key={next}
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                void run(() => transitionRenewalCase(r.id, next))
-                              }
-                            >
-                              {t(ENUM_LABEL.RenewalStatus[next])}
-                            </button>
-                          ))}
-                          {!r.insurerTermsWorsened ? (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                void run(() =>
-                                  setRenewalFlags(r.id, {
-                                    insurerTermsWorsened: true,
-                                  }),
-                                )
-                              }
-                            >
-                              {t('renInsurerTermsWorsened')}
-                            </button>
-                          ) : null}
-                          {!r.riskChangedSinceLastRenewal ? (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                void run(() =>
-                                  setRenewalFlags(r.id, {
-                                    riskChangedSinceLastRenewal: true,
-                                  }),
-                                )
-                              }
-                            >
-                              {t('renRiskChanged')}
-                            </button>
-                          ) : null}
-                        </div>
-                      ) : null}
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card>
-        )
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('renLoading')} />
-      )}
     </main>
   );
 }

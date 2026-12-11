@@ -258,7 +258,11 @@ SITE = re.compile(r"style=\{\{")
 # 855 -> 846 on 2026-12-11 (§5, `/customers` + `/customers/kyc-queue`): `/customers`' two
 # control wrappers with their own margins, its per-card style spread (twice — the pressable and
 # the plain branch), its empty-state paragraph; and the KYC queue's raw table frame and cells.
-SCREEN_BUDGET = 846
+# 846 -> 836 on 2026-12-11 (§5, `/renewal-cases` + `/service-requests`): the renewal row's two
+# wrappers and the history link's `marginBottom`, its empty-state paragraph; the log form's
+# `maxWidth: 30rem` grid, its two label stacks, the submit's `marginTop` and the request row's
+# two stacks — declared once each in the two new `.styles.ts` files.
+SCREEN_BUDGET = 836
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
