@@ -29,6 +29,18 @@ export const AUTH = {
     authPasswordLabel: 'كلمة المرور',
     authSigningIn: 'جارٍ تسجيل الدخول…',
     authSignInButton: 'تسجيل الدخول',
+    /*
+     * HER OWN BOARD'S LINE, SLICED FROM `docs/design-system/templates/Login.dc.html` rather than
+     * retyped — `signin-board-strings.test.ts` reads it out of that file and compares.
+     *
+     * ⛔ IT IS NOT IN `docs/arabic-written-by-engineer.md`, and that is a boundary rather than an
+     * omission: the Arabic is hers, from a board decision 195 ruling 1 approved. The ENGLISH half
+     * is the engineer's, which that register does not cover.
+     *
+     * ⚠️ And it says two things, both of which a reader of a system they did not choose needs: who
+     * this is for, and that the act they are about to perform is recorded.
+     */
+    authSignInFootnote: 'نظام خاص بمكاتب الوساطة المرخّصة. كل دخول يُسجَّل.',
     authForgotLink: 'هل نسيت كلمة المرور؟',
     authNoAccount: 'ليس لديك حساب؟',
     authSignUpLink: 'إنشاء حساب',
@@ -116,6 +128,8 @@ export const AUTH = {
     authPasswordLabel: 'Password',
     authSigningIn: 'Signing in…',
     authSignInButton: 'Sign in',
+    authSignInFootnote:
+      'A system for licensed insurance brokerage offices. Every sign-in is recorded.',
     authForgotLink: 'Forgot your password?',
     authNoAccount: 'No account?',
     authSignUpLink: 'Sign up',

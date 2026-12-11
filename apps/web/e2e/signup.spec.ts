@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { waitForEntrance } from "./support/entrance";
 
 /*
  * ROW 66 — THE ROUTE IS CLOSED, AND THIS FILE IS WHAT KEEPS IT CLOSED.
@@ -77,6 +78,12 @@ test("signup route has no serious/critical accessibility violations @a11y", asyn
   // scans is the screen a reader actually lands on from that URL.
   await page.goto("/signup");
   await expect(page).toHaveURL(/\/login$/);
+  /*
+   * ⚠️ AND THAT IS WHY THIS SCAN NEEDS THE ENTRANCE WAIT TOO: what it is looking at is `/login`,
+   * whose fields are held at `opacity: 0` for up to 720ms by the board's own stagger. This test
+   * passed ALONE and failed in a combined run — see `support/entrance.ts`.
+   */
+  await waitForEntrance(page);
   const results = await new AxeBuilder({ page }).analyze();
   const serious = results.violations.filter(
     (v) => v.impact === "serious" || v.impact === "critical",

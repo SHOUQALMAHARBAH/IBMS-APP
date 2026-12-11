@@ -162,8 +162,14 @@ already give).
   addressed; do not self-select them.
 * **`components/ui/`** is the primitive set — `Button`, `Card`/`PageHeader`, `Table`,
   `Field` (+ `TextInput`/`Select`/`TextArea`), `Badge`, `EmptyState`, `ErrorState`,
-  `Skeleton`/`SkeletonList`, `Tabs`, `Pipeline`, `SidePanel`. New screens compose these;
-  they cover the four states (loading / empty / error / populated) every data screen owes.
+  `Skeleton`/`SkeletonList`, `Tabs`, `Pipeline`, `SidePanel`, `CodeInput`. New screens
+  compose these; they cover the four states (loading / empty / error / populated) every
+  data screen owes.
+  * **`CodeInput` is the authenticator code, everywhere it is asked for.** Three screens
+    drew their own box for the same six digits — `/login`'s MFA step with a clock icon,
+    `/settings/security`'s enrolment as a bare `<input>`, and `IdleLockOverlay` as a
+    `Field` + `TextInput`. It fixes the ATTRIBUTES as well as the shape, and that is the
+    half that matters: `autoComplete="one-time-code"` was on none of the three.
 * **`components/templates/` is the PAGE layer, and every screen is one of its four shapes
   — owner decision 195 ruling 1.** `ListPage` · `RecordPage` · `DashboardPage` ·
   `SettingsPage` (+ `SettingsMasterDetail`), each measured against a working board
@@ -175,8 +181,34 @@ already give).
     that NAMES its object («+ مطالبة جديدة», never «+ جديد»).
     `npm run check:form-first-viewport` declares the screens that still open on a form and
     refuses a new one by name; a screen leaves that list by being FIXED, never re-declared.
-    It started at seven — every one a screen the owner's walk names — and is **four** since
-    `/information-assets`, `/vendors` and `/knowledge-base` moved onto `ListPage`.
+    It started at seven — every one a screen the owner's walk names — and is **three** since
+    `/information-assets`, `/vendors`, `/knowledge-base` and `/bcp-dr-plans` moved onto
+    their templates.
+  * **Motion is specified, and §2 of message 70 built the four pieces that were not.**
+    A side panel slides in (two keyframes — `translateX` does NOT follow the writing
+    direction, only `inset-inline-end` mirrors); a hero figure counts up in 700ms through
+    `KpiTile`'s `countTo`/`formatValue`; a pressable surface lifts 2px on hover; and the
+    sign-in screen's blocks rise in on the board's own 300/420/520/620/720ms stagger
+    behind two counter-rotating orbit rings.
+    * **🔴 A hover is a stylesheet class, never an inline style.** `:hover` is not
+      expressible in an inline style object, which is why `grep ":hover" globals.css`
+      returned exactly ONE match before §2 — a fallback for unstyled buttons — while the
+      design system specified a hover for cards, tiles, rows, rail items and inputs.
+      `.ws-lift` and `.ws-nav-item` are that layer. ⛔ **And an inline declaration beats a
+      stylesheet rule**, so a hover may only touch properties the element does not declare
+      inline: the lift is `transform` + `box-shadow` for exactly that reason, and the
+      primary button's specified hover COLOUR is still unbuilt because `Button` sets its
+      `background` inline.
+    * **🔴 An entrance that holds `opacity: 0` makes every axe run racy.** `.ws-rise` plus
+      `animation-fill-mode: both` held the sign-in fields invisible for their own delay,
+      and axe reported **58 serious contrast violations on a correct screen** — at zero
+      opacity the ratio is 1:1. Wait with `e2e/support/entrance.ts`, which keys on
+      `ws-rise` BY NAME because the orbit rings are infinite and «all animations finished»
+      would hang. ⚠️ It is shared because **`/signup` resolves to `/login`**.
+    * ⛔ **Under `prefers-reduced-motion` all of it is instant, not absent** — the global
+      block in `globals.css` collapses every duration, and the only piece that has to ask
+      `matchMedia` itself is the count-up, because a `requestAnimationFrame` loop has no
+      CSS duration to collapse.
 * **Two `.styles.ts` modules are the app's chokepoints** — `components/lead/lead.styles.ts`
   (imported by 83 pages) and `components/auth/auth-form.styles.ts` (87). They became the
   de-facto design system by accident, so a customers page importing `cardStyle` from a

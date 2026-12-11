@@ -272,7 +272,24 @@ SCREEN_BUDGET = 960
 # direction-aware: `inset-inline-end` mirrors, `transform` does not, so one keyframe would slide
 # the panel in from the wrong edge in Arabic. `e2e/panel-motion.spec.ts` asserts both directions
 # and the reduced-motion case, and a plant proves the shipped transition animated nothing.
-UI_BUDGET = 125
+# 🔴 125 -> 127 on 2026-12-11 (§2, the animated sign-in): `codeInput` and the orbit layer's own
+# box in `AuthFrame`, and both are what this budget's own instruction permits — a NEW PRIMITIVE, in
+# the commit that adds it.
+#   - `codeInput` is `docs/design-system/templates/Login.dc.html`'s authenticator box: 52px tall,
+#     22px, 8px of letter-spacing, centred. MEASURED, the same six digits were asked for in THREE
+#     places in three different boxes — `/login`'s MFA step with a clock icon, `/settings/security`
+#     as a bare `<input>` on `inputStyle`, and `IdleLockOverlay` as a `Field` + `TextInput`. So this
+#     one site REPLACES three, on the one control a reader meets while they cannot get in.
+#   - `CodeInput` merges that object with any caller style, which is the second site: a primitive
+#     taking a `style` has to compose it somewhere, and `TextInput`'s own `controlStyle` is the
+#     shape every sibling control already uses.
+#   - `AuthFrame`'s orbit `<svg>` positions a decorative layer behind the brand panel. It cannot be
+#     a class: the two rings are the board's own motion and the positioning is this panel's alone.
+# ⚠️ All three are RISES, which this gate normally refuses, and all three are sites that did not
+# exist to be declared rather than a screen's styling absorbed into the primitive set.
+# ⚠️ And the figure was 127 for one run of this gate, which refused it: the merge literal above is
+# a SECOND site in `CodeInput` and I had counted the file once. Measured rather than estimated.
+UI_BUDGET = 128
 
 UI_DIR = pathlib.Path("apps/web/components/ui")
 

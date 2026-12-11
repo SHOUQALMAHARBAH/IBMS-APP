@@ -1,6 +1,14 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
@@ -82,6 +90,16 @@ export interface FormProps extends DataAttributes {
    * WINS over a browser one — see `useFieldError`.
    */
   serverError?: (field: string) => string | undefined;
+  /*
+   * The form element's own layout.
+   *
+   * ⚠️ ADDED FOR THE SIGN-IN SCREEN, AND THE ALTERNATIVE IS WHY. `Form` rendered a `<form>` with
+   * no style, so a caller needing one had to wrap its children in a `<div>` — an extra node
+   * between the form and its fields, present for a `gap`. ⛔ And `FormGrid` is not the answer
+   * here: that is a twelve-column grid for a form with columns, and the sign-in has two fields in
+   * one column.
+   */
+  style?: CSSProperties;
   children: ReactNode;
 }
 
@@ -89,6 +107,7 @@ export function Form({
   labels,
   onValidSubmit,
   serverError,
+  style,
   children,
   ...dataAttributes
 }: FormProps) {
@@ -140,7 +159,7 @@ export function Form({
 
   return (
     <FormErrors.Provider value={value}>
-      <form ref={ref} noValidate onSubmit={submit} {...dataAttributes}>
+      <form ref={ref} noValidate onSubmit={submit} style={style} {...dataAttributes}>
         {/*
           Her ruling's «سطر فوق النموذج» — above the form, and only from the second failing field.
           One wrong box already says so under itself; a summary over one error is the same fact

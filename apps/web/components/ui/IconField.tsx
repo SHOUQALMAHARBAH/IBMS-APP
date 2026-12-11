@@ -1,5 +1,7 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
+import { FieldError } from './Field';
+import { useFieldError } from './form-errors';
 
 /*
  * A LABELLED FIELD WITH ITS ICON INSIDE THE CONTROL — the pre-sign-in form's field shape, and the
@@ -20,11 +22,28 @@ import { Icon, type IconName } from './Icon';
  * authenticator code is also Latin. Guessing from the interface language would put the cursor at
  * the wrong end of an email field for every Arabic reader.
  */
+/*
+ * ## 🔴 IT CONSUMES `Form`'s ERROR CONTEXT NOW, AND THE REASON IS THE SIGN-IN SCREEN ITSELF
+ *
+ * `/login`'s email and password are `IconField`s, and that screen was a BARE `<form>` carrying
+ * `required` on both — so the FIRST screen in this product handed its reader «Please fill out this
+ * field», in English, which decision 172 #3 exists to replace. Converting it to
+ * `components/ui/Form.tsx` supplies `noValidate` and the Arabic sentence, and the sentence then has
+ * to be able to RENDER under the control it is about: `Field` reads `useFieldError(name)` and this
+ * did not, so the summary line would have appeared above a form with no field marked.
+ *
+ * ⚠️ THE ERROR IS KEYED ON `name`, NEVER ON `id`. `nativeFieldErrors` walks the form's own
+ * elements, so a control with an `id` and no `name` is a field whose refusal cannot reach its
+ * reader — the `EntitySearch` finding of message 70 §3, one component over. An `IconField` with no
+ * `name` simply shows no sentence, which is the state it was in before this.
+ */
 export function IconField({
   id,
   label,
   icon,
   hint,
+  className,
+  style,
   ...input
 }: {
   id: string;
@@ -33,8 +52,26 @@ export function IconField({
   /** Guidance shown before the reader makes a mistake — cheaper than an error. */
   hint?: ReactNode;
 } & InputHTMLAttributes<HTMLInputElement>) {
+  const name = typeof input.name === 'string' ? input.name : undefined;
+  const error = useFieldError(name);
+  const errorId = error && name ? `${id}-error` : undefined;
   return (
-    <div style={{ display: 'grid', gap: 'var(--space-1)', minWidth: 0 }}>
+    /*
+     * ⚠️ `className` AND `style` ARE PULLED OUT AND LAND ON THE WRAPPER, NOT IN THE SPREAD.
+     *
+     * They used to fall into `...input`, where two things happened and neither was visible: the
+     * class went onto the borderless `<input>` INSIDE the bordered wrapper, and the style was
+     * silently discarded because the input's own `style={{…}}` is written AFTER the spread. ⟶ The
+     * sign-in screen's entrance animation landed on the text box and its delay landed nowhere, and
+     * a Playwright assertion reading the computed delay is the only thing that said so.
+     *
+     * ⟶ A FIELD IS THE LABEL, THE BOX AND ITS ERROR. Anything positioning or animating one is
+     * positioning all three, so the wrapper is the only correct home for either.
+     */
+    <div
+      className={className}
+      style={{ display: 'grid', gap: 'var(--space-1)', minWidth: 0, ...style }}
+    >
       <label htmlFor={id} style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-secondary)' }}>
         {label}
       </label>
@@ -55,6 +92,8 @@ export function IconField({
         <input
           {...input}
           id={id}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={errorId}
           style={{
             border: 'none',
             background: 'none',
@@ -71,6 +110,9 @@ export function IconField({
       {hint ? (
         <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>{hint}</span>
       ) : null}
+      {/* `FieldError` and not a local paragraph: it carries `role="alert"`, which is the
+          difference between a sentence a screen reader announces and one it does not. */}
+      {error && errorId ? <FieldError id={errorId}>{error}</FieldError> : null}
     </div>
   );
 }

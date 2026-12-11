@@ -6,11 +6,23 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { isMustChangePassword, login, verifyMfaChallenge } from '../../../lib/auth/auth-api';
 import { useAuth } from '../../../lib/auth/auth-context';
-import { AuthFrame, BrandPitch, Button, IconField } from '../../../components/ui';
+import {
+  AuthFrame,
+  BrandPitch,
+  Button,
+  CodeInput,
+  Field,
+  Form,
+  IconField,
+} from '../../../components/ui';
 import {
   authFormStyle,
-  authHeadingStyle,
+  authFootnoteStyle,
   authPromptStyle,
+  authRiseFirstFieldStyle,
+  authRiseHeadingStyle,
+  authRiseSecondFieldStyle,
+  authRiseSubmitStyle,
   errorStyle,
   helperLinkStyle,
 } from '../../../components/auth/auth-form.styles';
@@ -31,6 +43,27 @@ import { authErrorText } from '../../../lib/i18n/action-error';
  * THE PANEL'S PROSE ARRIVED AFTER THE PILOT and is the owner's own brand pack rather than words
  * written here — see `BrandPitch`. The pilot shipped this panel deliberately wordless and said so;
  * that was correct then and is no longer the state.
+ *
+ * ## 🔴 AND MESSAGE 70 §2 FOUND THAT THE FIRST SCREEN IN THE PRODUCT SPOKE ENGLISH
+ *
+ * Both forms here were a BARE `<form>` carrying `required` on every control — so submitting an
+ * empty one raised the browser's own «Please fill out this field», in English, on the one screen
+ * every reader starts at. That is the exact string decision 172 #3 exists to replace, and
+ * `components/ui/Form.tsx` is the mechanism built for it in message 70 §3: `noValidate`, then
+ * `checkValidity()`, then her sentence under each failing box.
+ *
+ * ⚠️ IT COST `IconField` A CHANGE TOO, and the reason is worth keeping: `Form` keys its sentences
+ * on each control's `name`, and these fields had an `id` and no `name`. A `name` alone would have
+ * put the sentence in the form's state with nothing rendering it, because `IconField` did not read
+ * the error context. Both halves are done — the names here, the reading there.
+ *
+ * ## ⟶ AND THE BOARD'S OWN MOTION, which is decision 195 ruling 1
+ *
+ * `docs/design-system/templates/Login.dc.html` staggers the heading, the fields, the button and
+ * its footnote in from below at 300/420/520/620/720ms (`.ws-rise`), draws the code step as one
+ * large centred box (`CodeInput`), and closes the form with the line about every sign-in being
+ * recorded. ⛔ The board's two-step shape is what already shipped — credentials, then the code —
+ * so nothing about the flow changed to match it.
  */
 export default function LoginPage() {
   const { t } = useLanguage();
@@ -94,45 +127,66 @@ export default function LoginPage() {
 
   return (
     <AuthFrame pitch={<BrandPitch />}>
-      <h1 style={authHeadingStyle}>{t('authSignInHeading')}</h1>
+      <h1 style={authRiseHeadingStyle} className="ws-rise">
+        {t('authSignInHeading')}
+      </h1>
 
       {mfaChallengeToken ? (
-        <form
-          onSubmit={(e) => void handleMfaSubmit(e)}
+        <Form
+          labels={{ code: t('authMfaCodeLabel') }}
+          onValidSubmit={(e) => void handleMfaSubmit(e)}
           style={authFormStyle}
         >
           {/* `--ink-secondary`, not `opacity: 0.8` — globals.css forbids muting text with opacity,
               because it composites toward whatever is behind and axe measures the blend. */}
           <p style={authPromptStyle}>{t('authMfaPrompt')}</p>
-          <IconField
-            id="code"
-            label={t('authMfaCodeLabel')}
-            icon="clock"
-            inputMode="numeric"
-            pattern="[0-9]{6}"
-            maxLength={6}
-            dir="ltr"
-            autoFocus
-            required
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-          />
+          {/*
+            * `Field` + `CodeInput` AND NOT THE `IconField` THAT WAS HERE. The board draws the code
+            * step as one large centred box with no icon beside it, and `CodeInput` is that box —
+            * shared with the enrolment screen and the idle overlay, which each drew their own.
+            * ⛔ The clock icon is not kept: it said nothing the prompt above does not, and the
+            * board's box is wide enough that an icon inside it reads as decoration.
+            */}
+          <Field label={t('authMfaCodeLabel')} name="code" required>
+            {(fieldProps) => (
+              <CodeInput
+                {...fieldProps}
+                name="code"
+                autoFocus
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            )}
+          </Field>
           {error ? (
             <p role="alert" style={errorStyle}>
               {error}
             </p>
           ) : null}
-          <Button type="submit" variant="primary" loading={isSubmitting} fullWidth>
+          <Button
+            type="submit"
+            variant="primary"
+            loading={isSubmitting}
+            fullWidth
+            className="ws-rise ws-lift"
+            style={authRiseSubmitStyle}
+          >
             {isSubmitting ? t('authVerifying') : t('authVerifyButton')}
           </Button>
-        </form>
+        </Form>
       ) : (
-        <form
-          onSubmit={(e) => void handleCredentialsSubmit(e)}
+        <Form
+          labels={{
+            email: t('authEmailLabel'),
+            password: t('authPasswordLabel'),
+          }}
+          onValidSubmit={(e) => void handleCredentialsSubmit(e)}
           style={authFormStyle}
         >
           <IconField
             id="email"
+            name="email"
             label={t('authEmailLabel')}
             icon="mail"
             type="email"
@@ -141,9 +195,12 @@ export default function LoginPage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            className="ws-rise"
+            style={authRiseFirstFieldStyle}
           />
           <IconField
             id="password"
+            name="password"
             label={t('authPasswordLabel')}
             icon="lock"
             type="password"
@@ -152,13 +209,34 @@ export default function LoginPage() {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            className="ws-rise"
+            style={authRiseSecondFieldStyle}
           />
           {error ? (
             <p role="alert" style={errorStyle}>
               {error}
             </p>
           ) : null}
-          <Button type="submit" variant="primary" loading={isSubmitting} fullWidth>
+          {/*
+            * `.ws-lift` IS THE BOARD'S OWN `.go:hover`, which lifts the submit on hover. ⚠️ The
+            * board lifts it 1px and the shared class lifts 2px: the SHARED rule wins, because a
+            * second lift distance would be the same decision written twice and the design system
+            * states one figure for it.
+            *
+            * ⛔ AND THE PRIMARY BUTTON'S HOVER COLOUR IS REPORTED, NOT BUILT. `bundle.css` says a
+            * primary button goes to `--brand-700` on hover, and `Button` sets its `background`
+            * INLINE — which beats a stylesheet rule. Changing it needs the four variant fills to
+            * leave inline styles, across every button in the product; a `!important` here would
+            * then win over the resting colour too.
+            */}
+          <Button
+            type="submit"
+            variant="primary"
+            loading={isSubmitting}
+            fullWidth
+            className="ws-rise ws-lift"
+            style={authRiseSubmitStyle}
+          >
             {isSubmitting ? t('authSigningIn') : t('authSignInButton')}
           </Button>
           <p style={helperLinkStyle}>
@@ -183,8 +261,16 @@ export default function LoginPage() {
             * four tests, and its refusal text — corrected this module — now names the provider
             * routes rather than claiming no office can be onboarded at all.
             */}
-        </form>
+        </Form>
       )}
+
+      {/*
+        * THE BOARD'S CLOSING LINE, and it is on BOTH steps because it is true of both: whichever
+        * box is on screen, the next press is a recorded sign-in attempt.
+        */}
+      <p style={authFootnoteStyle} className="ws-rise" data-auth-footnote>
+        {t('authSignInFootnote')}
+      </p>
     </AuthFrame>
   );
 }

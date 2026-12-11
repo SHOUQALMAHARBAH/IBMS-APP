@@ -132,6 +132,41 @@ export function kpiShell(interactive: boolean, extra?: CSSProperties): CSSProper
   };
 }
 
+/*
+ * THE AUTHENTICATOR CODE'S OWN SHAPE — `docs/design-system/templates/Login.dc.html`, which draws
+ * it `height: 52px; font-size: 22px; letter-spacing: 8px; text-align: center`.
+ *
+ * ## 🔴 MEASURED: ONE CONTROL, THREE RENDERINGS, AND IT IS THE PRODUCT'S MOST GUARDED INPUT
+ *
+ * The same six-digit code from the same authenticator app is asked for in three places and each
+ * drew its own box:
+ *
+ *   - `/login`'s MFA step — an `IconField` with a CLOCK icon beside it
+ *   - `/settings/security`'s enrolment — a bare `<input>` on `inputStyle`, inside a bare `<form>`
+ *   - `IdleLockOverlay`'s step-up — a `Field` + `TextInput`
+ *
+ * ⟶ «كل وحدة تصميم» on the one control a reader meets while locked out, and the board draws it
+ * once. ⛔ The LABEL is not shared with it: those three sites carry two different ratified keys
+ * («رمز المصادقة» and the enrolment's own), and collapsing them would replace a decided word.
+ *
+ * ## ⛔ AND NO PLACEHOLDER, WHICH IS A DEPARTURE FROM THE BOARD AND IS MEASURED
+ *
+ * The board's box carries «٦ أرقام». Two reasons it does not ship. Its digits are EASTERN, and
+ * decision 146 ruling 1-أ puts every number in this system's text in Western digits — a ruling
+ * beats a draft's placeholder, which is the «راكد» over «واقف» precedent. And `authMfaPrompt`
+ * already says «أدخل الرمز المكوَّن من 6 أرقام من تطبيق المصادقة.» one line above it, so the
+ * placeholder would be the same fact twice in one viewport (decision 153 ruling 1).
+ */
+export const codeInput: CSSProperties = {
+  // The board's 52px, 22px and 8px, in the system's own units.
+  minHeight: '3.25rem',
+  fontSize: 'var(--text-xl)',
+  letterSpacing: '0.5em',
+  textAlign: 'center',
+  // ⚠️ The letter-spacing adds a trailing gap after the last digit, which reads as off-centre.
+  textIndent: '0.5em',
+};
+
 export function kpiSparkLine(len: number | null): CSSProperties | undefined {
   return len ? { strokeDasharray: len, animation: 'ws-draw 900ms var(--ease-out) both' } : undefined;
 }

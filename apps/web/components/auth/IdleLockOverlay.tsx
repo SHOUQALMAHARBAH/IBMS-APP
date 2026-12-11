@@ -7,7 +7,7 @@ import { useIdleTimer } from '../../lib/auth/use-idle-timer';
 import { logout, stepUp, type MeResponse } from '../../lib/auth/auth-api';
 import { ApiError } from '../../lib/auth/api-client';
 import { actionErrorText } from '../../lib/i18n/action-error';
-import { Button, Field, Form, TextInput } from '../ui';
+import { Button, CodeInput, Field, Form, TextInput } from '../ui';
 
 interface IdleLockOverlayProps {
   user: MeResponse;
@@ -131,12 +131,9 @@ export function IdleLockOverlay({ user, onLockedOut }: IdleLockOverlayProps) {
           {user.mfaEnabled ? (
             <Field label={t('authMfaCodeLabel')} name="code" required>
               {(fieldProps) => (
-                <TextInput
+                <CodeInput
                   {...fieldProps}
                   name="code"
-                  inputMode="numeric"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
                   required
                   value={code}
                   onChange={(e) => setCode(e.target.value)}

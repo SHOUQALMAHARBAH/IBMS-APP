@@ -941,6 +941,65 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
   to { transform: none; }
 }
 
+/*
+ * THE SIGN-IN FORM'S STAGGERED ENTRANCE — `docs/design-system/templates/Login.dc.html`'s own
+ * `.rise`, which that board applies to the heading, each field, the button and the footnote with
+ * delays of 300, 420, 520, 620 and 720ms.
+ *
+ * ⛔ NOT `ws-unfold`, AND THE DIFFERENCE IS MEASURED RATHER THAN STYLISTIC. That keyframe comes
+ * from ABOVE (`translateY(-6px)`) at HALF opacity, which is a disclosure opening downward into
+ * place. This comes from BELOW at ZERO opacity, which is a thing arriving. `ws-delay-in`'s own
+ * header already records what reusing `ws-unfold` for a different intent cost: its 0.5 starting
+ * opacity held a spinner at half brightness for its whole delay.
+ *
+ * ⚠️ THE DELAY IS INLINE, PER ELEMENT, and that is correct where the hover layer's was not: a
+ * delay is a per-site value like a `width`, and five classes differing only in a number would be
+ * the same decision written five times. `:hover` had to leave the inline world because it is not
+ * expressible there at all.
+ */
+@keyframes ws-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ws-rise {
+  animation: ws-rise 700ms var(--ease-out) both;
+}
+
+/*
+ * The two orbit rings behind the sign-in brand panel — the board's `.orbit` (38s) and `.orbit2`
+ * (60s, reversed). ⚠️ They are the board's one distinctive piece of motion that this screen did
+ * not have, and they are a DECORATIVE LAYER rather than part of the mark: the logo is redrawn from
+ * the real file and ⛔ does not gain rings.
+ *
+ * ⚠️ AND THEY ARE THE ONLY ADDITION TO THE «nothing loops» RULE THAT THIS FILE ALREADY ALLOWS
+ * HERE. `AuthFrame`'s header states the exception in its own words — the two glows «are the only
+ * continuously-moving thing in the whole product and are confined to this screen» — and the rings
+ * join them on the same screen under the same reasoning, which the global reduced-motion block
+ * stops for any reader who asked.
+ */
+@keyframes ws-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ws-orbit {
+  transform-origin: 50% 50%;
+  animation: ws-orbit 38s linear infinite;
+}
+
+.ws-orbit-outer {
+  transform-origin: 50% 50%;
+  animation: ws-orbit 60s linear infinite reverse;
+}
+
 /* The busy indicator. */
 @keyframes ws-spin {
   to { transform: rotate(360deg); }

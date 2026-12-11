@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { waitForEntrance } from "./support/entrance";
 
 // These four screens render pre-authentication, so there is no
 // `user.languagePreference` to read and `LanguageProvider` falls back to the
@@ -96,6 +97,7 @@ test("switches to the MFA challenge step when the server requires it", async ({ 
 
 test("login page has no serious/critical accessibility violations @a11y", async ({ page }) => {
   await page.goto("/login");
+  await waitForEntrance(page);
   const results = await new AxeBuilder({ page }).analyze();
   const seriousOrCritical = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(seriousOrCritical).toEqual([]);

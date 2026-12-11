@@ -30,7 +30,7 @@ import {
   PasswordRequirements,
   meetsPasswordPolicy,
 } from '../../../../components/auth/PasswordRequirements';
-import { ConfirmButton } from '../../../../components/ui';
+import { CodeInput, ConfirmButton } from '../../../../components/ui';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatDateTime } from '../../../../lib/i18n/format';
 import { actionErrorText, authErrorText } from '../../../../lib/i18n/action-error';
@@ -279,15 +279,16 @@ export default function SecuritySettingsPage() {
               <label htmlFor="code" style={labelStyle}>
                 {t('secAuthCodeLabel')}
               </label>
-              <input
+              {/*
+                * `CodeInput` — the board's own box, and this site is why it is a primitive: this
+                * was a bare `<input>` on `inputStyle` while `/login` drew the same six digits with
+                * a clock icon beside them and the idle overlay drew them a third way.
+                */}
+              <CodeInput
                 id="code"
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                maxLength={6}
                 required
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                style={inputStyle}
               />
               {error ? (
                 <p role="alert" style={errorStyle}>

@@ -159,6 +159,22 @@ export const successStyle: CSSProperties = {
   fontSize: 'var(--text-sm)',
 };
 
+/*
+ * THE SIGN-IN SCREEN'S CLOSING LINE — `docs/design-system/templates/Login.dc.html`, which draws it
+ * `font-size: 12px; color: #656d7b; text-align: center` under the button at a 720ms delay.
+ *
+ * ⚠️ `--ink-muted` AND NOT AN `opacity`, which is this product's standing rule for muted text: an
+ * opacity composites toward whatever is behind and axe measures the blend, so a faded sentence is
+ * the one thing on a screen whose contrast cannot be checked. `check:opacity-muting` is the gate.
+ */
+export const authFootnoteStyle: CSSProperties = {
+  margin: 0,
+  fontSize: 'var(--text-xs)',
+  color: 'var(--ink-muted)',
+  textAlign: 'center',
+  animationDelay: '720ms',
+};
+
 export const helperLinkStyle: CSSProperties = {
   marginTop: 'var(--space-4)',
   fontSize: 'var(--text-sm)',
@@ -202,6 +218,33 @@ export const authFormStyle: CSSProperties = {
 export const authHeadingStyle: CSSProperties = {
   fontSize: 'var(--text-xl)',
 };
+
+/*
+ * THE BOARD'S STAGGER, AS FOUR DECLARED SLOTS — `docs/design-system/templates/Login.dc.html`
+ * applies its `.rise` with `animation-delay` 300ms on the heading, 420 and 520 on the two fields,
+ * 620 on the button and 720 on the footnote (which carries its own, above).
+ *
+ * ⛔ NOT WRITTEN INLINE AT THE FIVE SITES, which is what `check:inline-styles` refused and was
+ * right to: five bare `{ animationDelay: '…ms' }` literals on one screen is the board's one
+ * decision about pacing, spelled five times, with nothing holding them in order.
+ *
+ * ⚠️ AND THE HEADING'S SLOT IS COMPOSED HERE for the same reason — merging it at the call site
+ * would put an object literal back on the screen to carry a value this file already owns.
+ */
+export const authRiseHeadingStyle: CSSProperties = {
+  ...authHeadingStyle,
+  animationDelay: '300ms',
+};
+
+export const authRiseFirstFieldStyle: CSSProperties = {
+  animationDelay: '420ms',
+};
+
+export const authRiseSecondFieldStyle: CSSProperties = {
+  animationDelay: '520ms',
+};
+
+export const authRiseSubmitStyle: CSSProperties = { animationDelay: '620ms' };
 
 /** A line of guidance above a field — never `opacity`, which globals.css forbids for text. */
 export const authPromptStyle: CSSProperties = {

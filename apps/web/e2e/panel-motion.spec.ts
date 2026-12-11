@@ -255,31 +255,30 @@ test("🔴 the hero figure COUNTS UP and settles on the real value — §2 motio
   ).toHaveCount(0);
 
   const frames = await framesOf(page);
-  const distinct = new Set(frames);
+
   /*
-   * ⚠️ THREE AND NOT SIX, AND THE FIGURE IS A HOST MEASUREMENT RATHER THAN A PROPERTY OF THE
-   * COMPONENT. At 60fps a 700ms count renders about forty distinct figures, and the first floor
-   * here was «more than five» — which flaked ONCE on a run that began the moment a production
-   * build finished, because a loaded host drops frames. ⟶ The claim being made is «it
-   * interpolates», and a count rendering three different figures has interpolated; the plant (the
-   * figure rendered plain) produces exactly ONE, so the margin costs nothing in refusing power.
+   * ⚠️ TWO ASSERTIONS, AND NEITHER COUNTS FRAMES — WHICH IS THE THIRD CORRECTION THIS TEST HAS
+   * TAKEN AND THE ONE WORTH READING.
+   *
+   * It began as «more than five DISTINCT intermediate figures», then «more than two», and the
+   * plant run reduced it to exactly **2** — on a correct component. At 60fps a 700ms count renders
+   * about forty figures; on a host that has just finished a production build it renders two or
+   * three. ⟶ A frame count is a measurement OF THE HOST, so no threshold over it can be both
+   * robust and meaningful, and each lowering was buying flake-resistance with refusing power.
+   *
+   * ⟶ What is actually being claimed is «the figure interpolated rather than appearing final», and
+   * that is a statement about the FIRST frame, which is frame-rate-independent: the marker element
+   * comes into existence on the first `setCounting`, so the recorder catches it carrying the figure
+   * at t≈0. The plant — `{value}` rendered plain — produces exactly one frame and it IS the final
+   * figure, so both of these refuse it.
    */
   expect(
-    distinct.size,
-    "the hero must render DIFFERENT intermediate figures — one, or none, is not a count-up",
-  ).toBeGreaterThan(2);
-  /*
-   * ⚠️ AND THE FIRST FRAME, NOT «no frame equals the final figure» — WHICH WAS MY THIRD WRONG
-   * VERSION OF THIS ASSERTION AND IS A FINDING ABOUT FORMATTING RATHER THAN ABOUT THE COMPONENT.
-   * Eased, at t=0.999 the figure is 124,999.999875, and `toFixed(3)` prints that as «125,000.000»
-   * — so the last frame before the settle legitimately ROUNDS to the final string, and whether a
-   * run lands on it is a matter of frame timing. ⟶ The first frame is deterministic: the marker
-   * element comes into existence on the first `setCounting`, so the observer catches it carrying
-   * the figure at t≈0, which is the one thing a tile rendering plain can never produce.
-   */
+    frames.length,
+    "the hero must interpolate at all — no frames means no count-up",
+  ).toBeGreaterThan(0);
   expect(
     frames[0],
-    "the count must START somewhere other than its own answer",
+    "and the count must START somewhere other than its own answer",
   ).not.toBe("JOD 125,000.000");
 });
 
@@ -415,4 +414,141 @@ test("🔴 a rail link tints on hover, which `--nav-item-hover` was declared for
   await expect
     .poll(() => link.evaluate((el) => getComputedStyle(el).backgroundColor))
     .not.toBe(before);
+});
+
+/* ------------------------------------------------------------------------------------------
+ * THE ANIMATED SIGN-IN — `docs/design-system/templates/Login.dc.html`, which decision 195 ruling 1
+ * makes «شكل كل شاشة» for this screen.
+ *
+ * ⚠️ NO `mockAuth` HERE, and that is the point: `/login` renders BEFORE there is anyone to
+ * authenticate, so this is one of the four screens in the product with no session behind it.
+ * `test/signin-board.test.ts` holds the board's own figures; this holds what reaches the browser.
+ * ------------------------------------------------------------------------------------------ */
+
+test("🔴 the sign-in form RISES in, staggered, and closes with her own line — §2", async ({
+  page,
+}) => {
+  await page.goto("/login");
+
+  const footnote = page.locator("[data-auth-footnote]");
+  await expect(footnote).toBeVisible();
+
+  /*
+   * ⚠️ THE ANIMATION NAME AND THE DELAY, read off the COMPUTED style. A `className` assertion
+   * would pass against a stylesheet that had lost the rule — which is exactly the state this
+   * screen was in for the hover layer, where `transition: background` was declared for a change
+   * nothing made.
+   */
+  const rising = await footnote.evaluate((el) => ({
+    name: getComputedStyle(el).animationName,
+    delay: getComputedStyle(el).animationDelay,
+    fill: getComputedStyle(el).animationFillMode,
+  }));
+  expect(rising.name).toBe("ws-rise");
+  expect(rising.delay, "the board's 720ms slot").toBe("0.72s");
+  /*
+   * ⚠️ `both` IS LOAD-BEARING AND NOT A DETAIL: without it the element is VISIBLE at full opacity
+   * during its own delay and then jumps to the start of the keyframe. `ws-delay-in`'s own header
+   * records what the wrong fill mode cost one component over.
+   */
+  expect(rising.fill).toBe("both");
+
+  /* ⟶ And the four slots above it, each on the control the board puts it on. */
+  for (const [selector, delay] of [
+    ["h1.ws-rise", "0.3s"],
+    ["#email", "0.42s"],
+    ["#password", "0.52s"],
+    ['button[type="submit"]', "0.62s"],
+  ] as const) {
+    const at = page.locator(selector).first();
+    await expect(at, selector).toBeVisible();
+    /*
+     * ⚠️ The delay is read from the element the class is ON. `#email` is the INPUT and the class is
+     * on the `IconField` wrapper, so this walks up — which is also the assertion that the wrapper
+     * is what carries it, rather than the borderless input inside.
+     */
+    const found = await at.evaluate((el) => {
+      let node: Element | null = el;
+      while (node !== null) {
+        if (node.classList.contains("ws-rise")) {
+          return getComputedStyle(node).animationDelay;
+        }
+        node = node.parentElement;
+      }
+      return null;
+    });
+    expect(found, `${selector} rises at ${delay}`).toBe(delay);
+  }
+});
+
+test("🔴 the two orbit rings turn behind the brand panel, counter to each other — §2", async ({
+  page,
+}) => {
+  await page.goto("/login");
+
+  const orbits = page.locator("[data-auth-orbits]");
+  await expect(orbits).toBeAttached();
+
+  const rings = await orbits.evaluate((el) => {
+    const read = (cls: string) => {
+      const g = el.querySelector(`.${cls}`);
+      if (g === null) return null;
+      const cs = getComputedStyle(g);
+      return {
+        name: cs.animationName,
+        duration: cs.animationDuration,
+        direction: cs.animationDirection,
+        count: cs.animationIterationCount,
+      };
+    };
+    return { inner: read("ws-orbit"), outer: read("ws-orbit-outer") };
+  });
+
+  /* The board's own figures: 38s forward, 60s reversed, both looping. */
+  expect(rings.inner).toEqual({
+    name: "ws-orbit",
+    duration: "38s",
+    direction: "normal",
+    count: "infinite",
+  });
+  expect(rings.outer).toEqual({
+    name: "ws-orbit",
+    duration: "60s",
+    direction: "reverse",
+    count: "infinite",
+  });
+});
+
+test("⛔ the sign-in screen is still motionless under prefers-reduced-motion — §2", async ({
+  browser,
+}) => {
+  /*
+   * ⚠️ THE RINGS LOOP, AND A LOOP IS THE ONE THING A READER WHO ASKED FOR LESS MOTION CANNOT GET
+   * AWAY FROM — it never finishes. `globals.css`'s global block collapses every duration to
+   * 0.01ms, so this asserts that the block really does reach a CLASS added later rather than only
+   * the keyframes that existed when it was written.
+   */
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  try {
+    await page.goto("/login");
+    await expect(page.locator("[data-auth-footnote]")).toBeVisible();
+
+    const durations = await page.evaluate(() =>
+      [".ws-orbit", ".ws-orbit-outer", "[data-auth-footnote]"].map((sel) => {
+        const el = document.querySelector(sel);
+        return el === null ? null : getComputedStyle(el).animationDuration;
+      }),
+    );
+    /*
+     * ⚠️ `1e-05s` AND NOT `0.01ms`, WHICH IS A SERIALISATION AND NOT A VALUE. `globals.css` writes
+     * `animation-duration: 0.01ms !important`; Chromium's computed style returns it in SECONDS in
+     * exponential form. ⟶ My first expectation was the declaration's own text and the code was
+     * already right — so this is pinned as the browser reports it, with the declaration named here
+     * so the next reader is not sent looking for `1e-05s` in the stylesheet.
+     */
+    expect(durations).toEqual(["1e-05s", "1e-05s", "1e-05s"]);
+  } finally {
+    await context.close();
+  }
 });
