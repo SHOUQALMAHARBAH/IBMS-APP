@@ -240,7 +240,10 @@ SITE = re.compile(r"style=\{\{")
 # submit's `marginTop`; and the recertification table's caption, its `<th>`/`<td>` styles, the
 # subject e-mail's two properties and the admin record's two — declared once in each screen's
 # own `.styles.ts` now.
-SCREEN_BUDGET = 883
+# 883 -> 879 on 2026-12-11 (§5, `/employees`): `formStyle` and `labelStyle` are gone — the panel
+# owns the first and `Field` the second — and the two tick-box rows, the roles fieldset's frame
+# and the lists-missing status line are declared once each at the top of the file.
+SCREEN_BUDGET = 879
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

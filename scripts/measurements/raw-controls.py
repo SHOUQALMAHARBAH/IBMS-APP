@@ -170,7 +170,11 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # statement sheet's bare submit and the exception row's investigate/resolve pair; and the
 # recertification queue's three decision buttons, which were raw `<button>`s carrying their own
 # `inlineButtonStyle`. All `Button`s in the components that own them now.
-SCREEN_BUDGET = 346
+# 346 -> 345 on 2026-12-11 (§5, `/employees`): the create form's bare submit, now a `Button`
+# inside the `Form` in the row panel. The twenty raw `<input>`/`<select>` controls became
+# `Field` + `TextInput`/`Select`, which this gate does not count — `check:inline-styles` is
+# where that shows.
+SCREEN_BUDGET = 345
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

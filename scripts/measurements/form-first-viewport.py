@@ -103,8 +103,12 @@ that earns it rather than drifting out of date.
 ⚠️ There is deliberately NO exceptions list. Every row is a debt with her sentence attached.
 """
 KNOWN: dict[str, str] = {
-    # «بتحس مش عملي اني انزل كثير عشان اشوف الجدول … و كمان كلو ماخذ الايمنت ع الجنب و باقي الصفحة فاضية»
-    '/employees': 'the list comes first; the invite form moves into a panel',
+    # ✅ `/employees` LEFT THIS LIST ON 2026-12-11 (message 70 §5), 2 -> 1. Her note was
+    # «بتحس مش عملي اني انزل كثير عشان اشوف الجدول … و كمان كلو ماخذ الايمنت ع الجنب و باقي الصفحة فاضية», and the
+    # screen is on `ListPage` now: a twenty-field form in four sections moved into the row panel
+    # behind «تسجيل موظف جديد», so the register is what the screen opens on. The gate REFUSED the
+    # branch until this line went, which is the mechanism working: a screen leaves this list by
+    # being fixed and never by being re-declared.
     # Same screen family — the training form sits above its own table.
     '/employees/[id]': 'the record goes on RecordPage; each tab owns its named create button',
     # ✅ `/settings/roles` LEFT THIS LIST ON 2026-12-11 (message 70 §5), 3 -> 2. Her note was
