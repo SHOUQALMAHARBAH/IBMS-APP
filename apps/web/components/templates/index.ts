@@ -30,6 +30,7 @@ export { SettingsPage, SettingsMasterDetail, type SettingsPageProps, type Settin
  * the provenance, and the cards between them differ per dashboard.
  */
 export {
+  dashCardGrid,
   dashChartRow,
   dashControlRow,
   dashHalfRow,

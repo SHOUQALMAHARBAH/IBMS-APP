@@ -193,6 +193,13 @@ already give).
   * **⚠️ And a comment naming a template decides which one the gate thinks you used.**
     `template-adoption.py` searches the SOURCE for the four names, so a comment explaining
     why `ListPage` does *not* fit makes the worklist report that it does. Write it in words.
+  * **⚠️ A layout claim needs a test that reads the COMPUTED layout.** `/screening-health`'s
+    ten cards were moved onto a grid, the grid was then planted away, and all 25 of that
+    screen's tests passed — they are about content. Assert the computed
+    `grid-template-columns` track count at a wide AND a narrow viewport: that proves the
+    columns, the collapse, and that `auto-fit` rather than a media query is doing it.
+    `dashCardGrid` is the table-sized grid (26rem floor); `dashSupportGrid`'s 13rem is for
+    a figure and `dashHalfRow`'s two fixed tracks put two tables side by side on a phone.
   * **🔴 A page that only MOUNTS a component is invisible to every gate that reads page
     files — three of them, one cause.** Message 70 §5 merged `/settings/users`,
     `/settings/roles` and `/settings/duty-segregation` onto one page, and the three

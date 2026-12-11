@@ -196,7 +196,10 @@ SITE = re.compile(r"style=\{\{")
 # 962 -> 960 on 2026-12-10 (§3 finding 12): `/sla-policies`' two muted lines under a process
 # name, which were two copies of `fontSize: '0.8rem', opacity: 0.7` — `slaMetaStyle` now, on
 # `--ink-muted`. ⚠️ And one of the two is the policy CODE, the thing an inspector cites.
-SCREEN_BUDGET = 960
+# 960 -> 959 on 2026-12-11 (§5, `/screening-health`): the faded intro `<p>` whose own inline style
+# went with it when `PageHeader` replaced the bare `<h1>` that screen wore. Lowered in the commit
+# that earned it, which is what this ratchet asks for.
+SCREEN_BUDGET = 959
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

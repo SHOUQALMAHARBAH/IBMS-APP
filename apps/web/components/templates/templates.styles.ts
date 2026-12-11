@@ -166,6 +166,25 @@ export const dashSupportGrid: CSSProperties = {
   minWidth: 0,
 };
 
+/*
+ * A GRID OF CARDS THAT EACH HOLD A TABLE — two across where there is room, one where there is not.
+ *
+ * ⚠️ `dashSupportGrid`'s 13rem floor is for a FIGURE; a card carrying a table needs about twice
+ * that before its columns start wrapping, and `dashHalfRow`'s two fixed tracks would put two
+ * tables side by side on a phone. ⟶ `auto-fit` with a table-sized floor: two columns on a desktop,
+ * one on a narrow screen, and no media query anywhere.
+ *
+ * Added for `/screening-health` (message 70 §5), whose ten full-width cards in one column are the
+ * «اوف شو طويلة الصفحة و كلها أقسام و جداول» her walk names.
+ */
+export const dashCardGrid: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(26rem, 1fr))',
+  gap: 'var(--space-4)',
+  alignItems: 'start',
+  minWidth: 0,
+};
+
 /** Two cards of equal width — the board's lower row. */
 export const dashHalfRow: CSSProperties = {
   display: 'grid',
