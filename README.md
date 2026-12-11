@@ -274,6 +274,17 @@ already give).
     why `pcBankNameLabel` is `blocked` — and measured, not for the reason first written:
     the register IS in the product (`GET /reference-data`'s `banks`), but that route is
     gated on `provider.office.register`, which a broker does not hold.
+* **No stored value is rendered raw — `npm run check:rendered-stored-values`, budget
+  ZERO.** Her walk said it once («و بتطلع في عمود المفتاح انجليزي»), it was fixed on
+  `/portfolio-analysis`, and §7's sweep found the SAME column raw on `/planning-export` —
+  the identical four breakdowns from the identical api shape. A repair on one screen says
+  nothing about its sibling, so the sweep is a gate.
+  * ⚠️ **It is not `template-adoption.py`'s column**, which over-reports by design: 9 of
+    its 11 hits were a `data-*` test hook, a `<select>`'s `value`, or a React key in a
+    template literal. A render is `{x.field}` NOT preceded by `=`.
+  * ⚠️ **And the dictionary is clean**: 5,175 Arabic keys, 9 whose Arabic equals its
+    English — em dashes, pure interpolations, product names, and the language switcher
+    naming each language in its own.
 * **Two `.styles.ts` modules are the app's chokepoints** — `components/lead/lead.styles.ts`
   (imported by 83 pages) and `components/auth/auth-form.styles.ts` (87). They became the
   de-facto design system by accident, so a customers page importing `cardStyle` from a

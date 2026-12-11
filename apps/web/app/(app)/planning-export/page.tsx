@@ -22,6 +22,8 @@ import {
   Tr,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
+import { lookupOptional } from '../../../lib/i18n/translations';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
@@ -39,8 +41,47 @@ const labelStyle: CSSProperties = {
   gap: 'var(--space-1)',
 };
 
-function BreakdownTable({ rows }: { rows: PlanningExportBreakdownRow[] }) {
-  const { t } = useLanguage();
+/*
+ * 🔴 §7's ARABIC SWEEP FOUND THIS: THE SAME FOUR BREAKDOWNS, ONE SCREEN WORDED AND THIS ONE NOT.
+ *
+ * All four tables here rendered `row.key` raw — and they are the IDENTICAL four
+ * `/portfolio-analysis` carries, which earlier in this same message gained `keyKind` for exactly
+ * this defect («و بتطلع في عمود المفتاح انجليزي»). One of the two screens over one set of
+ * breakdowns was fixed and the other left, which is the private-`Stat`-helper class again: a
+ * repair on one screen says nothing about its sibling.
+ *
+ * ⟶ `keyKind` is COPIED from that screen rather than re-invented, and so is its reasoning:
+ *
+ *   byLine          the STORED ENGLISH line name   — needs `keyAr` from the server (reported there)
+ *   byClientSegment a raw ENUM token               — the screen words it  ← FIXED HERE
+ *   byInsurer       the insurer's own NAME         — correct as entered (192/6)
+ *   byGeography     a branch NAME, or the api's `'Unassigned'` — reported there
+ *
+ * ⚠️ AND THE TWO REPORTED HALVES ARE THE SAME TWO, for the same reasons: the web may NOT look an
+ * insurance-line name up (`GET /insurance-lines` is gated on five codes `policy.read` is not among)
+ * and `UNASSIGNED_GEOGRAPHY_LABEL` is the api sending an English word as data. ⛔ So this screen
+ * does not invent a second mechanism for either — it fixes the one that is the web's to fix.
+ */
+function BreakdownTable({
+  rows,
+  keyKind,
+}: {
+  rows: PlanningExportBreakdownRow[];
+  /** `'segment'` is a closed enum the screen words; `'name'` is a proper name, shown as entered. */
+  keyKind: 'segment' | 'name';
+}) {
+  const { language, t } = useLanguage();
+  const keyText = (row: PlanningExportBreakdownRow): string =>
+    keyKind === 'name'
+      ? row.key
+      : // A MISSING label renders NOTHING (`translate()` returns undefined), which is worse than a
+        // raw token — so the stored value is the fallback, never an empty cell.
+        (lookupOptional(
+          language,
+          ENUM_LABEL.CustomerType[
+            row.key as keyof typeof ENUM_LABEL.CustomerType
+          ],
+        ) ?? row.key);
   if (rows.length === 0) {
     return (
       <EmptyState title={t('pexNoPolicies')} />
@@ -59,7 +100,7 @@ function BreakdownTable({ rows }: { rows: PlanningExportBreakdownRow[] }) {
       <tbody>
         {rows.map((row) => (
           <Tr key={row.key}>
-            <Td>{row.key}</Td>
+            <Td>{keyText(row)}</Td>
             <Td>{row.policyCount}</Td>
             <Td>{row.totalIssuedPremiumJod}</Td>
           </Tr>
@@ -142,22 +183,22 @@ export default function PlanningExportPage() {
 
           <section style={sectionStyle}>
             <h2>{t('pexPortfolioByLine')}</h2>
-            <BreakdownTable rows={summary.portfolio.byLine} />
+            <BreakdownTable rows={summary.portfolio.byLine} keyKind="name" />
           </section>
 
           <section style={sectionStyle}>
             <h2>{t('pexPortfolioByInsurer')}</h2>
-            <BreakdownTable rows={summary.portfolio.byInsurer} />
+            <BreakdownTable rows={summary.portfolio.byInsurer} keyKind="name" />
           </section>
 
           <section style={sectionStyle}>
             <h2>{t('pexPortfolioBySegment')}</h2>
-            <BreakdownTable rows={summary.portfolio.byClientSegment} />
+            <BreakdownTable rows={summary.portfolio.byClientSegment} keyKind="segment" />
           </section>
 
           <section style={sectionStyle}>
             <h2>{t('pexPortfolioByGeography')}</h2>
-            <BreakdownTable rows={summary.portfolio.byGeography} />
+            <BreakdownTable rows={summary.portfolio.byGeography} keyKind="name" />
           </section>
 
           <section style={sectionStyle}>
