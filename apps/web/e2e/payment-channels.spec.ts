@@ -104,6 +104,20 @@ test("lists customer + insurer channels with masked account fragments", async ({
   ).toBeVisible();
 
   await expect(page.getByRole("cell", { name: "••••4321" })).toBeVisible();
+
+  /*
+   * ⚠️ THE FORM'S OWN FIELDS ARE NOT ON SCREEN AT LOAD SINCE MESSAGE 70 §5, and that is this
+   * screen's whole §5 finding: a seven-control form for adding a destination for CLIENT MONEY was
+   * the first thing on a screen her walk already said she could not understand («قنوات الدفع
+   * شاشتهم مش مفهومة»). The register comes first (195/2).
+   *
+   * ⚠️ Anchored on the masked account fragment above, so the absence cannot be satisfied by a
+   * screen that never loaded.
+   */
+  await expectNone(
+    page.getByLabel("Owner"),
+    page.getByRole("cell", { name: "••••4321" }),
+  );
   await expect(
     page.getByRole("cell", { name: "Active", exact: true }),
   ).toBeVisible();
@@ -136,7 +150,14 @@ test("lists customer + insurer channels with masked account fragments", async ({
     page.getByRole("cell", { name: "ins-1", exact: true }),
   ).toHaveCount(0);
 
-  // Finance sees the add form
+  /*
+   * ⚠️ AND FINANCE CAN STILL OPEN THE ADD FORM — asked for, not met. The absence above and these
+   * two assertions are the pair that makes the §5 claim: the form's fields are NOT on screen at
+   * load AND the named control brings them. Either alone would be satisfied by a screen with no
+   * create form at all.
+   */
+  await page.getByTestId("pc-new").click();
+
   // RE-POINTED by the design pass: the select carried `aria-label="Owner type"` over a visible
   // label reading "Owner", and an aria-label REPLACES the accessible name. The key was a
   // character-for-character duplicate of the column heading and is withdrawn; the control is now
@@ -192,6 +213,14 @@ test("the create code adds the form back without the disable button", async ({
   await mockChannels(page);
 
   await page.goto("/payment-channels");
+
+  /*
+   * ⚠️ THE CREATE CONTROL IS THE CLAIM NOW, AND THE FORM IS WHAT IT OPENS. The test's subject is
+   * unchanged — a create code must not quietly carry the deactivate, which is the umbrella
+   * surviving under a narrower name — and the form moved into the list's side panel in §5.
+   */
+  await expect(page.getByTestId("pc-new")).toBeVisible();
+  await page.getByTestId("pc-new").click();
   await expect(page.getByLabel("Account (last 2–4 digits)")).toBeVisible();
   await expectNone(
     page.getByRole("button", { name: "Deactivate" }),

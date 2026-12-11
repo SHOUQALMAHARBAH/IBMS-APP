@@ -20,21 +20,15 @@ import { EntitySearch } from '../../../components/ui/EntitySearch';
 import {
   Badge,
   Button,
-  Card,
-  EmptyState,
   ErrorState,
   Field,
-  PageHeader,
+  Form,
   Select,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
   TextInput,
   Tile,
   Tiles,
-  Tr,
 } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { useFieldErrors } from '../../../lib/i18n/use-field-errors';
 
@@ -102,6 +96,7 @@ export default function PaymentChannelsPage() {
   const [label, setLabel] = useState('');
   const [bankName, setBankName] = useState('');
   const [accountLast4, setAccountLast4] = useState('');
+  const [panelOpen, setPanelOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -159,8 +154,12 @@ export default function PaymentChannelsPage() {
     accountLast4: t('pcAccountLabel'),
   });
 
-  async function submit(ev: React.FormEvent) {
-    ev.preventDefault();
+  /*
+   * ⚠️ NO `FormEvent`: `components/ui/Form.tsx` prevents the browser's submit for every submit
+   * now, so a handler taking an event only to prevent it is a handler the next caller writes
+   * without one — which three shipped screens already had.
+   */
+  async function submit() {
     setBusy(true);
     setFormError(null);
     addErrors.clear();
@@ -239,208 +238,261 @@ export default function PaymentChannelsPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader title={t('pcHeading')} description={t('pcIntro')} />
-
-      {rows && rows.length > 0 ? (
-        <Tiles>
-          <Tile icon="coins" value={formatNumber(counts.active, language)} label={t('pcActive')} />
-          <Tile
-            icon="clock"
-            value={formatNumber(counts.disabled, language)}
-            label={t('pcDisabled')}
-          />
-        </Tiles>
-      ) : null}
-
-      {canCreate ? (
-        <Card title={t('pcAddButton')}>
-          <form
-            onSubmit={submit}
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))',
-              gap: 'var(--space-3)',
-              alignItems: 'end',
-            }}
-          >
-            <Field label={t('pcOwnerFieldLabel')}>
-              {(p) => (
-                <Select {...p} value={ownerType} onChange={(e) => setOwnerType(e.target.value)}>
-                  <option value="customer">{t('pcCustomer')}</option>
-                  <option value="insurer">{t('pcInsurer')}</option>
-                </Select>
-              )}
-            </Field>
-            {/* ONE FIELD ON EITHER BRANCH, as of 2026-10-02. This used to say the insurer branch keeps a
-                raw id field because "insurers are a different list with a different search" — true when
-                written and false now that `GET /insurers/search` exists. The two branches point at
-                different SOURCES, which is exactly what a source is for; neither is a uuid box. */}
-            {ownerType === 'customer' ? (
-              <EntitySearch
-                kind="customer"
-                value={ownerId}
-                onChange={setOwnerId}
-                label={t('pcCustomerIdLabel')}
-                required
-              />
-            ) : (
-              <EntitySearch
-                kind="insurer"
-                value={ownerId}
-                onChange={setOwnerId}
-                label={t('pcInsurerIdLabel')}
-                required
-              />
-            )}
-            <Field label={t('pcChannelTypeLabel')} error={addErrors.fieldError('channelType')}>
-              {(p) => (
-                <Select
-                  {...p}
-                  value={channelType}
-                  onChange={(e) => setChannelType(e.target.value)}
-                >
-                  {CHANNEL_TYPES.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {t(ENUM_LABEL.PaymentChannelType[opt])}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Field label={t('pcLabelLabel')} required error={addErrors.fieldError('label')}>
-              {(p) => (
-                <TextInput
-                  {...p}
-                  value={label}
-                  onChange={(e) => setLabel(e.target.value)}
-                  placeholder={t('pcBankPlaceholder')}
-                  required
-                />
-              )}
-            </Field>
-            <Field label={t('pcBankNameLabel')} error={addErrors.fieldError('bankName')}>
-              {(p) => (
-                <TextInput {...p} value={bankName} onChange={(e) => setBankName(e.target.value)} />
-              )}
-            </Field>
-            {/*
-              TWO ARIA-LABEL KEYS WERE WITHDRAWN HERE, AND ONE OF THEM WAS LESS ACCURATE THAN THE
-              VISIBLE LABEL IT OVERRODE.
-
-              This input carried `aria-label={t('pcAccountAria')}` — "Account last 4" — over a
-              visible label reading "Account (last 2–4 digits)". An `aria-label` REPLACES the
-              accessible name, so a screen-reader user was told the field wants four digits while a
-              sighted reader was told two to four, and the sighted one was right. The select above
-              carried `pcOwnerTypeAria`, whose value is character-for-character `pcColOwnerType` —
-              a second home for one string.
-
-              Both keys are gone in both languages and `Field` supplies the association through
-              `htmlFor`, so the accessible name IS the visible words. That is the general rule: an
-              `aria-label` on a control that already has a visible label is a second answer to what
-              the control is called, and the copy nobody proof-reads is the one that drifts.
-            */}
-            <Field label={t('pcAccountLabel')} error={addErrors.fieldError('accountLast4')}>
-              {(p) => (
-                <TextInput
-                  {...p}
-                  value={accountLast4}
-                  onChange={(e) => setAccountLast4(e.target.value)}
-                  inputMode="numeric"
-                  maxLength={4}
-                />
-              )}
-            </Field>
-            <Button type="submit" variant="primary" loading={busy}>
-              {busy ? t('pcSavingButton') : t('pcAddButton')}
-            </Button>
-          </form>
-        </Card>
-      ) : null}
-
       {/*
-        OWNER DECISION 176 RULING 2 — the line above the form when two or more fields are wrong, a
-        business refusal where the server named no field, and nothing where exactly one is wrong.
-        `formError` comes FIRST because the DISABLE action sets it and carries no fields at all.
-      */}
-      {formError ?? addErrors.banner ? (
-        <ErrorState title={(formError ?? addErrors.banner) as string} />
-      ) : null}
-
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : rows === null ? (
-        <SkeletonList rows={4} label={t('pcLoading')} />
-      ) : rows.length === 0 ? (
-        <EmptyState title={t('pcNone')} />
-      ) : (
-        <Card padded={false}>
-          <Table>
-            <thead>
-              <Tr>
-                {/* Item 1 — the second column holds the owner's NAME now, so the headings
-                    swap roles: the first says what KIND of owner, the second says who. */}
-                <Th>{t('pcColOwnerType')}</Th>
-                <Th>{t('pcOwnerLabel')}</Th>
-                <Th>{t('pcColType')}</Th>
-                <Th>{t('pcLabelLabel')}</Th>
-                <Th>{t('pcColBank')}</Th>
-                <Th>{t('pcColAccount')}</Th>
-                <Th>{t('pcColStatus')}</Th>
-                <Th />
-              </Tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <Tr key={r.id}>
-                  <Td>{ownerKindLabel(r.ownerType)}</Td>
-                  {/* ITEM 1 — the owner's name, whichever kind of owner it is, resolved by
-                      the api through each entity's own resolver. `PaymentChannel` carries no FK to
-                      either kind, so the owning row being GONE is a real state — and "we hold no
-                      name" is still never "the name is this uuid".
-
-                      Owner decision 60 gives that state its word: the id is HELD and does not
-                      resolve, which is the third of her three cases exactly. */}
-                  <Td>
-                    {r.ownerName ? <bdi>{r.ownerName}</bdi> : t('commonNameNotResolved')}
-                  </Td>
-                  <Td>{channelTypeLabel(r.channelType)}</Td>
-                  <Td>{r.label}</Td>
-                  <Td>{r.bankName ?? absentBankDetail(r.channelType)}</Td>
-                  <Td>
-                    {r.accountLast4
+        * `ListPage` — owner decision 195 ruling 1, on a STAGE-LESS register.
+        *
+        * ## 🔴 THE ADD FORM WAS A SEVEN-FIELD `Card` ABOVE THE REGISTER
+        *
+        * Her walk names this screen twice and the second note is about not understanding it at all
+        * — «قنوات الدفع شاشتهم مش مفهومة … فهمني اكثر عنها» — and the first thing on it was a
+        * seven-control form for adding a destination for client money, above the list of the
+        * destinations that already exist. ⟶ The register first, «إضافة قناة» in the row panel.
+        *
+        * ⚠️ AND THE TWO FIGURE TILES STAY, in `above`. They are the only two numbers on the screen
+        * and they answer the question the register is for — how many destinations are live and how
+        * many are retired — so they belong above the list rather than inside it. ⛔ And they are
+        * NOT a `DashboardPage` hero row: this screen's subject is the register, and a dashboard
+        * template over a seven-column table would put the table second.
+        *
+        * ⚠️ AND THEY RENDER ONLY WITH ROWS, which is the shipped behaviour and right: «0 active,
+        * 0 disabled» over an empty register is two figures restating the empty state.
+        */}
+      <ListPage
+        title={t('pcHeading')}
+        description={t('pcIntro')}
+        createAction={
+          canCreate ? (
+            <Button onClick={() => setPanelOpen(true)} data-testid="pc-new">
+              {t('pcAddButton')}
+            </Button>
+          ) : null
+        }
+        above={
+          <>
+            {rows && rows.length > 0 ? (
+              <Tiles>
+                <Tile
+                  icon="coins"
+                  value={formatNumber(counts.active, language)}
+                  label={t('pcActive')}
+                />
+                <Tile
+                  icon="clock"
+                  value={formatNumber(counts.disabled, language)}
+                  label={t('pcDisabled')}
+                />
+              </Tiles>
+            ) : null}
+            {/*
+              OWNER DECISION 176 RULING 2 — the line above the form when two or more fields are
+              wrong, a business refusal where the server named no field, and nothing where exactly
+              one is wrong. `formError` comes FIRST because the DISABLE action sets it and carries
+              no fields at all.
+            */}
+            {formError ?? addErrors.banner ? (
+              <ErrorState title={(formError ?? addErrors.banner) as string} />
+            ) : null}
+          </>
+        }
+        list={{
+          testId: 'payment-channels',
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            /* Item 1 — the second column holds the owner's NAME, so the headings swap roles: the
+               row's name says WHO, and this one says what KIND of owner. */
+            t('pcColOwnerType'),
+            t('pcColType'),
+            t('pcLabelLabel'),
+            t('pcColBank'),
+            t('pcColAccount'),
+            t('pcColStatus'),
+          ],
+          rows:
+            rows === null
+              ? null
+              : rows.map((r) => ({
+                  id: r.id,
+                  /* ITEM 1 — the owner's name, whichever kind of owner it is, resolved by the api
+                     through each entity's own resolver. `PaymentChannel` carries no FK to either
+                     kind, so the owning row being GONE is a real state — and «we hold no name» is
+                     still never «the name is this uuid». Owner decision 60 gives that state its
+                     word: the id is HELD and does not resolve, which is the third of her three
+                     cases exactly. */
+                  name: r.ownerName ?? t('commonNameNotResolved'),
+                  cells: [
+                    ownerKindLabel(r.ownerType),
+                    channelTypeLabel(r.channelType),
+                    r.label,
+                    r.bankName ?? absentBankDetail(r.channelType),
+                    r.accountLast4
                       ? `••••${r.accountLast4}`
-                      : absentBankDetail(r.channelType)}
-                  </Td>
-                  <Td>
-                    {/*
+                      : absentBankDetail(r.channelType),
+                    /*
                       A STATE READ BY ITS SHAPE BEFORE ITS COLOUR. `<strong>Active</strong>` beside
-                      plain `Disabled` distinguished the two by weight alone, which is the one cue a
-                      reader scanning a column does not pick up. A pill with a tone does it in both
-                      themes, and the tone is chosen by MEANING: a disabled destination for client
-                      money is not an error, it is retired.
-                    */}
-                    <Badge tone={r.isActive ? 'success' : 'neutral'}>
+                      plain `Disabled` distinguished the two by weight alone, which is the one cue
+                      a reader scanning a column does not pick up. A pill with a tone does it in
+                      both themes, and the tone is chosen by MEANING: a disabled destination for
+                      client money is not an error, it is retired.
+                    */
+                    <Badge key="status" tone={r.isActive ? 'success' : 'neutral'}>
                       {r.isActive ? t('pcActive') : t('pcDisabled')}
-                    </Badge>
-                  </Td>
-                  <Td>
-                    {canDeactivate && r.isActive ? (
+                    </Badge>,
+                  ],
+                  action:
+                    canDeactivate && r.isActive ? (
                       <Button
-                        type="button"
                         size="sm"
                         disabled={busy}
                         onClick={() => void disable(r.id)}
                       >
                         {t('pcDisableButton')}
                       </Button>
-                    ) : null}
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        </Card>
-      )}
+                    ) : undefined,
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /payment-channels` returns the array. */
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          panel: {
+            open: panelOpen,
+            heading: t('pcAddButton'),
+            closeLabel: t('commonClose'),
+            onClose: () => setPanelOpen(false),
+            children: (
+              <Form
+                labels={{
+                  ownerType: t('pcOwnerFieldLabel'),
+                  ownerId:
+                    ownerType === 'customer'
+                      ? t('pcCustomerIdLabel')
+                      : t('pcInsurerIdLabel'),
+                  channelType: t('pcChannelTypeLabel'),
+                  label: t('pcLabelLabel'),
+                  bankName: t('pcBankNameLabel'),
+                  accountLast4: t('pcAccountLabel'),
+                }}
+                onValidSubmit={() => void submit()}
+                data-testid="pc-form"
+              >
+                <Field label={t('pcOwnerFieldLabel')}>
+                  {(p) => (
+                    <Select {...p} name="ownerType" value={ownerType} onChange={(e) => setOwnerType(e.target.value)}>
+                      <option value="customer">{t('pcCustomer')}</option>
+                      <option value="insurer">{t('pcInsurer')}</option>
+                    </Select>
+                  )}
+                </Field>
+                {/* ONE FIELD ON EITHER BRANCH, as of 2026-10-02. This used to say the insurer branch keeps a
+                    raw id field because "insurers are a different list with a different search" — true when
+                    written and false now that `GET /insurers/search` exists. The two branches point at
+                    different SOURCES, which is exactly what a source is for; neither is a uuid box. */}
+                {ownerType === 'customer' ? (
+                  <EntitySearch
+                    kind="customer"
+                    name="ownerId"
+                    value={ownerId}
+                    onChange={setOwnerId}
+                    label={t('pcCustomerIdLabel')}
+                    required
+                  />
+                ) : (
+                  <EntitySearch
+                    kind="insurer"
+                    name="ownerId"
+                    value={ownerId}
+                    onChange={setOwnerId}
+                    label={t('pcInsurerIdLabel')}
+                    required
+                  />
+                )}
+                <Field label={t('pcChannelTypeLabel')} error={addErrors.fieldError('channelType')}>
+                  {(p) => (
+                    <Select
+                      {...p}
+                      name="channelType"
+                      value={channelType}
+                      onChange={(e) => setChannelType(e.target.value)}
+                    >
+                      {CHANNEL_TYPES.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {t(ENUM_LABEL.PaymentChannelType[opt])}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+                <Field label={t('pcLabelLabel')} required error={addErrors.fieldError('label')}>
+                  {(p) => (
+                    <TextInput
+                      {...p}
+                      name="label"
+                      value={label}
+                      onChange={(e) => setLabel(e.target.value)}
+                      placeholder={t('pcBankPlaceholder')}
+                      required
+                    />
+                  )}
+                </Field>
+                <Field label={t('pcBankNameLabel')} error={addErrors.fieldError('bankName')}>
+                  {(p) => (
+                    <TextInput {...p} name="bankName" value={bankName} onChange={(e) => setBankName(e.target.value)} />
+                  )}
+                </Field>
+                {/*
+                  TWO ARIA-LABEL KEYS WERE WITHDRAWN HERE, AND ONE OF THEM WAS LESS ACCURATE THAN THE
+                  VISIBLE LABEL IT OVERRODE.
+
+                  This input carried `aria-label={t('pcAccountAria')}` — "Account last 4" — over a
+                  visible label reading "Account (last 2–4 digits)". An `aria-label` REPLACES the
+                  accessible name, so a screen-reader user was told the field wants four digits while a
+                  sighted reader was told two to four, and the sighted one was right. The select above
+                  carried `pcOwnerTypeAria`, whose value is character-for-character `pcColOwnerType` —
+                  a second home for one string.
+
+                  Both keys are gone in both languages and `Field` supplies the association through
+                  `htmlFor`, so the accessible name IS the visible words. That is the general rule: an
+                  `aria-label` on a control that already has a visible label is a second answer to what
+                  the control is called, and the copy nobody proof-reads is the one that drifts.
+                */}
+                <Field label={t('pcAccountLabel')} error={addErrors.fieldError('accountLast4')}>
+                  {(p) => (
+                    <TextInput
+                      {...p}
+                      name="accountLast4"
+                      value={accountLast4}
+                      onChange={(e) => setAccountLast4(e.target.value)}
+                      inputMode="numeric"
+                      maxLength={4}
+                    />
+                  )}
+                </Field>
+                <Button type="submit" variant="primary" loading={busy}>
+                  {busy ? t('pcSavingButton') : t('pcAddButton')}
+                </Button>
+              </Form>
+            ),
+          },
+          labels: {
+            name: t('pcOwnerLabel'),
+            /* ⛔ NO `stage` AND NO `daysInStage`: a channel is active or retired, which the status
+               column carries, and nothing records when it became either. */
+            action: canDeactivate ? t('pcColStatus') : undefined,
+            empty: t('pcNone'),
+            stripLabel: t('pcHeading'),
+            terminalStripLabel: t('pcHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('pcLoading'),
+          },
+        }}
+      />
     </main>
   );
 }

@@ -231,7 +231,11 @@ SITE = re.compile(r"style=\{\{")
 # wrapping flex row, its four `flexDirection: 'column'` label stacks, the tick box's own row and
 # the row-decision wrapper's two `0.35rem` literals — one declaration in
 # `components/pdpl/data-sharing.styles.ts` now.
-SCREEN_BUDGET = 898
+# 898 -> 891 on 2026-12-11 (§5, `/commission` + `/payment-channels`): the commission form's
+# wrapping flex row and its five `flexDirection: 'column'` label stacks — the defect `FilterBar`'s
+# own header says a flex row cannot fix — plus `/payment-channels`' `auto-fit` form grid, which is
+# the panel's business now.
+SCREEN_BUDGET = 891
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

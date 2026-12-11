@@ -163,7 +163,10 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # submit and the row's approve/decline pair, all `Button`s inside the components that own them.
 # `/declared-acts` had already been converted to primitives and lost only its two numbered paging
 # buttons, which `Pipeline` draws above the table now.
-SCREEN_BUDGET = 353
+# 353 -> 352 on 2026-12-11 (§5, `/commission` + `/payment-channels`): the commission form's bare
+# submit, now a `Button` inside `CommissionRateForm`. `/payment-channels` had already been
+# converted to primitives and contributed none.
+SCREEN_BUDGET = 352
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

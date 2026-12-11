@@ -15,19 +15,9 @@ import {
   type InsuranceLine,
 } from '../../../lib/insurer/insurance-line-api';
 import { ApiError } from '../../../lib/auth/api-client';
-import {
-  Card,
-  DateEcho,
-  EmptyState,
-  ErrorState,
-  Hint,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
-} from '../../../components/ui';
+import { Button, ErrorState } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
+import { CommissionRateForm } from '../../../components/finance/CommissionRateForm';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -61,6 +51,7 @@ export default function CommissionRatesPage() {
   const [ratePercent, setRatePercent] = useState('');
   const [vatRatePercent, setVatRatePercent] = useState('');
   const [effectiveFrom, setEffectiveFrom] = useState('');
+  const [panelOpen, setPanelOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -114,8 +105,12 @@ export default function CommissionRatesPage() {
     })();
   }, [user, load, t]);
 
-  async function submit(ev: React.FormEvent) {
-    ev.preventDefault();
+  /*
+   * ⚠️ NO `FormEvent`: `components/ui/Form.tsx` prevents the browser's submit for every submit
+   * now, so a handler taking an event only to prevent it is a handler the next caller writes
+   * without one — which three shipped screens already had.
+   */
+  async function submit() {
     setBusy(true);
     setFormError(null);
     try {
@@ -144,173 +139,136 @@ export default function CommissionRatesPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1, on a STAGE-LESS rate register.
+        *
+        * ## 🔴 THE FORM WAS FIVE CONTROLS IN A WRAPPING FLEX ROW, ABOVE THE REGISTER
+        *
+        * Every one of them declared its own `flexDirection: 'column'` label stack, which is the
+        * defect `FilterBar`'s own header says a flex row cannot fix: each child sizes itself, so a
+        * two-line label makes its neighbour ride high and the row breaks into ragged lines. And it
+        * sat above the table — so a manager opening this screen to READ the rates met the form for
+        * opening a new window. ⟶ The register first, «فتح نافذة» in the row panel.
+        *
+        * ⚠️ AND IT WAS A BARE `<form>` WITH THREE `required` CONTROLS, so an empty submit handed a
+        * manager «Please fill out this field» in English on the screen that sets what the office
+        * earns.
+        *
+        * ⛔ AND HER WALK'S SECOND QUESTION IS ANSWERED BY THE GATE, NOT BY COPY. «هو هذا للعرض ولا
+        * بيقدر الشخص يعدل عليه؟» — the create control exists only for a holder of
+        * `commission-rate.manage`, which decision 167/7 made BRANCH_DEPARTMENT_MANAGER's alone, so
+        * a compliance officer sees the register and no control. That IS the answer: the screen
+        * shows what this reader can do rather than describing it.
+        */}
+      <ListPage
         title={t('crateHeading')}
         description={t('crateIntro')}
+        createAction={
+          canManage ? (
+            <Button
+              onClick={() => setPanelOpen(true)}
+              data-testid="commission-rate-new"
+            >
+              {t('crateOpenWindowButton')}
+            </Button>
+          ) : null
+        }
+        above={formError ? <ErrorState title={formError} /> : null}
+        list={{
+          testId: 'commission-rates',
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            t('crateLineLabel'),
+            t('crateColRate'),
+            t('crateColVat'),
+            t('crateEffectiveFromLabel'),
+            t('crateColEffectiveTo'),
+            t('crateColStatus'),
+          ],
+          rows:
+            rows === null
+              ? null
+              : rows.map((r) => ({
+                  id: r.id,
+                  /* ⛔ THE INSURER'S NAME AS ENTERED — decision 192 ruling 6. `Pipeline` wraps it
+                     in its own `<bdi>`, which is the bidi boundary this cell needed. */
+                  name: r.insurerName,
+                  cells: [
+                    /*
+                      🔴 §3 FINDING 10 — «كل الجدول بالانجليزي». This rendered `insuranceLine`,
+                      the STORED ENGLISH catalogue string, at an Arabic reader. ⛔ And the web may
+                      NOT look the Arabic up: `lib/i18n/names.ts` records that the 32-row catalogue
+                      is behind `GET /insurance-lines`, gated on five codes a commission reader
+                      need not hold — so the SERVER sends it now, the shape
+                      `/profitability-analysis` already settled. ⚠️ Measured: all 42 agreements on
+                      the owner's database are mapped to a catalogue row and `InsuranceLine.nameAr`
+                      is NOT NULL, so every row can carry a name; the null branch stays and falls
+                      back to the stored English rather than inventing one.
+                    */
+                    <bdi key="line">{lineDisplayName(r, language)}</bdi>,
+                    pct(r.ratePercent),
+                    pct(r.vatRatePercent),
+                    formatDate(r.effectiveFrom, language),
+                    r.effectiveTo
+                      ? formatDate(r.effectiveTo, language)
+                      : t('commonEmptyField'),
+                    /* DECISION 157 table ب row ٢-١٣. */
+                    r.isOpen ? (
+                      <strong key="status">{t('crateOpen')}</strong>
+                    ) : (
+                      t('crateStatusClosed')
+                    ),
+                  ],
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /commission-rates` returns the array. */
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          panel: {
+            open: panelOpen,
+            heading: t('crateOpenWindowButton'),
+            closeLabel: t('commonClose'),
+            onClose: () => setPanelOpen(false),
+            children: (
+              <CommissionRateForm
+                insurers={insurers}
+                lines={lines}
+                insurerId={insurerId}
+                onInsurerId={setInsurerId}
+                insuranceLine={insuranceLine}
+                onInsuranceLine={setInsuranceLine}
+                ratePercent={ratePercent}
+                onRatePercent={setRatePercent}
+                vatRatePercent={vatRatePercent}
+                onVatRatePercent={setVatRatePercent}
+                effectiveFrom={effectiveFrom}
+                onEffectiveFrom={setEffectiveFrom}
+                busy={busy}
+                onSubmit={() => void submit()}
+              />
+            ),
+          },
+          labels: {
+            name: t('crateInsurerLabel'),
+            /* ⛔ NO `stage`, NO `daysInStage` AND NO `action`: a rate window is open or closed —
+               which the status column carries — and a window is closed by OPENING the next one,
+               so there is no act on a row for an action column to hold. */
+            empty: t('crateNone'),
+            stripLabel: t('crateHeading'),
+            terminalStripLabel: t('crateHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('crateLoading'),
+          },
+        }}
       />
-
-      {canManage ? (
-        <form
-          onSubmit={submit}
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 'var(--space-3)',
-            alignItems: 'end',
-            margin: '1rem 0',
-          }}
-        >
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            {t('crateInsurerLabel')}
-            <select
-              aria-label={t('crateInsurerLabel')}
-              value={insurerId}
-              onChange={(e) => setInsurerId(e.target.value)}
-              required
-            >
-              <option value="">{t('crateSelectInsurer')}</option>
-              {insurers.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            {t('crateLineLabel')}
-            {/*
-              A PICKER, not free text. This was an `<input>` with a placeholder showing a line
-              name — and the Arabic placeholder was worded differently from the seeded Arabic name,
-              so following it produced a rate on a line nothing could match. The server now
-              resolves the line and refuses an unknown one, which would have turned that trap into
-              a 422 for anyone who typed. Choosing a CODE removes the guess entirely and is
-              language-independent: the label follows the reader, the value does not.
-            */}
-            <select
-              aria-label={t('crateLineLabel')}
-              value={insuranceLine}
-              onChange={(e) => setInsuranceLine(e.target.value)}
-              required
-            >
-              <option value="">{t('crateLineChoose')}</option>
-              {lines.map((l) => (
-                <option key={l.id} value={l.code ?? ''}>
-                  {language === 'AR' ? l.nameAr : l.nameEn}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            {t('crateRateAria')}
-            <input
-              value={ratePercent}
-              onChange={(e) => setRatePercent(e.target.value)}
-              placeholder="15"
-              inputMode="decimal"
-              required
-            />
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            {t('crateVatAria')}
-            <input
-              value={vatRatePercent}
-              onChange={(e) => setVatRatePercent(e.target.value)}
-              placeholder="16"
-              inputMode="decimal"
-            />
-          </label>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            <label htmlFor="crate-effective-from">
-              {t('crateEffectiveFromLabel')}
-            </label>
-            <input
-              id="crate-effective-from"
-              aria-describedby="crate-effective-from-hint"
-              type="date"
-              value={effectiveFrom}
-              onChange={(e) => setEffectiveFrom(e.target.value)}
-            />
-            <Hint id="crate-effective-from-hint">
-              {t('crateEffectiveFromHint')}
-            </Hint>
-            <DateEcho value={effectiveFrom} />
-          </div>
-          <button type="submit" disabled={busy}>
-            {busy ? t('crateSavingButton') : t('crateOpenWindowButton')}
-          </button>
-        </form>
-      ) : null}
-      {formError ? (
-        <ErrorState title={formError} />
-      ) : null}
-
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {rows ? (
-        rows.length === 0 ? (
-          <EmptyState title={t('crateNone')} />
-        ) : (
-          <Card padded={false}>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('crateInsurerLabel')}</Th>
-                  <Th>{t('crateLineLabel')}</Th>
-                  <Th numeric>{t('crateColRate')}</Th>
-                  <Th numeric>{t('crateColVat')}</Th>
-                  <Th>{t('crateEffectiveFromLabel')}</Th>
-                  <Th>{t('crateColEffectiveTo')}</Th>
-                  <Th>{t('crateColStatus')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <Tr key={r.id}>
-                    <Td>
-                      <bdi>{r.insurerName}</bdi>
-                    </Td>
-                    <Td>
-                      {/*
-                        🔴 §3 FINDING 10 — «كل الجدول بالانجليزي». This rendered
-                        `insuranceLine`, the STORED ENGLISH catalogue string, at an Arabic reader.
-                        ⛔ And the web may NOT look the Arabic up: `lib/i18n/names.ts` records
-                        that the 32-row catalogue is behind `GET /insurance-lines`, gated on five
-                        codes a commission reader need not hold — so the SERVER sends it now, the
-                        shape `/profitability-analysis` already settled. ⚠️ Measured: all 42
-                        agreements on the owner's database are mapped to a catalogue row and
-                        `InsuranceLine.nameAr` is NOT NULL, so every row can carry a name; the
-                        null branch stays and falls back to the stored English rather than
-                        inventing one.
-
-                        ⚠️ The insurer's name BESIDE this stays as entered — decision 192/6.
-                      */}
-                      <bdi>{lineDisplayName(r, language)}</bdi>
-                    </Td>
-                    <Td numeric>
-                      {pct(r.ratePercent)}
-                    </Td>
-                    <Td numeric>
-                      {pct(r.vatRatePercent)}
-                    </Td>
-                    <Td>{formatDate(r.effectiveFrom, language)}</Td>
-                    <Td>
-                      {r.effectiveTo ? formatDate(r.effectiveTo, language) : '—'}
-                    </Td>
-                    <Td>
-                      {/* DECISION 157 table ب row ٢-١٣. */}
-                      {r.isOpen ? <strong>{t('crateOpen')}</strong> : t('crateStatusClosed')}
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card>
-        )
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('crateLoading')} />
-      )}
     </main>
   );
 }

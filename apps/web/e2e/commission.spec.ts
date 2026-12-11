@@ -177,6 +177,20 @@ test("🔴 decision 167/7 — the MANAGER holds the write code, so the add form 
     page.getByRole("heading", { name: "Commission rates" }),
   ).toBeVisible();
 
+  /*
+   * ⚠️ THE FORM OPENS FROM THE NAMED CONTROL SINCE MESSAGE 70 §5 — the register comes first
+   * (195/2), so the create form is asked for rather than met. The CLAIM is unchanged and is still
+   * the half this test exists for: somebody CAN add a rate, which is what distinguishes «Compliance
+   * may not» from «the form was removed outright».
+   *
+   * ⚠️ And the control itself is asserted before it is pressed, so a screen that drew no create
+   * button at all fails here rather than at the click.
+   */
+  await expect(
+    page.getByTestId("commission-rate-new"),
+  ).toBeVisible();
+  await page.getByTestId("commission-rate-new").click();
+
   await expect(page.getByLabel("Insurer")).toBeVisible();
   await expect(page.getByLabel("Rate percent", { exact: true })).toBeVisible();
   await expect(page.getByLabel("VAT rate percent")).toBeVisible();
