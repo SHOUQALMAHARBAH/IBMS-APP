@@ -191,7 +191,7 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # 334 -> 326 on 2026-12-11 (§5, `/renewal-cases` + `/service-requests`): the bare sweep button
 # and the renewal row's transition + two-flag group; the log form's submit and the request row's
 # start/fulfil/cancel trio. Eight sites, all `Button`s inside the two new row-action components.
-SCREEN_BUDGET = 326
+SCREEN_BUDGET = 319
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

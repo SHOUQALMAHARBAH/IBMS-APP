@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, type FormEvent, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -19,61 +19,25 @@ import {
 import { ApiError } from '../../../lib/auth/api-client';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import {
+  Button,
   Card,
-  ConfirmButton,
-  EmptyState,
   ErrorState,
-  PageHeader,
+  Field,
+  FilterBar,
+  Form,
+  Select,
   SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
+  TextInput,
 } from '../../../components/ui';
-import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { ListPage } from '../../../components/templates';
+import { DocumentRowActions } from '../../../components/document/DocumentRowActions';
+import { stampStyle } from '../../../components/document/document.styles';
+import { cardMetaStyle, pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionMayBeMissing, permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { refusalSentence } from '../../../lib/i18n/field-error';
-
-const cell: CSSProperties = {
-  padding: '0.35rem 0.75rem',
-  borderBottom: '1px solid var(--border-subtle)',
-  textAlign: 'start',
-};
-const head: CSSProperties = { ...cell, fontWeight: 600, borderBottom: '2px solid var(--border-default)' };
-const formStyle: CSSProperties = { margin: '1rem 0', display: 'grid', gap: 'var(--space-2)', maxWidth: '28rem' };
-const labelStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' };
-/* OWNER DECISION 128's stamp beside a file name. A NAMED style: `check:screen-pass`'s inline
- * budget may only FALL, so a new site moves the declaration out rather than the number up.
- *
- * ⚠️ `--surface-card`, NOT `--surface-raised`. `globals.css:126` records that three sites
- * referenced an undefined surface for months and rendered with no background at all, and the
- * same mistake was made again in message 42 inside the comment warning about it.
- * `check:css-properties` is what catches it; run it by name, it is in no chain. */
-/**
- * 🔴 OWNER DECISION 142 — DOES THIS SYSTEM HOLD THE FILE ITSELF?
- *
- * ⛔ `storageRef`, NOT the category. That prefix is what the repository actually writes when it
- * stores bytes (`db:documentContent/<id>`), so the screen and the server cannot disagree; a
- * category test would claim a stored file for a certificate row whose bytes failed to write.
- *
- * ONE home, because two sites ask it: the download button offers the stored file, and the
- * deletion controls are withheld from it — ⛔ no route may delete a stored certificate
- * (criterion 5), so a control that proposes to is a control whose press can only fail.
- */
-const isStoredHere = (doc: DocumentRecord): boolean =>
-  doc.storageRef.startsWith('db:documentContent/');
-
-const stampStyle: CSSProperties = {
-  marginInlineStart: 'var(--space-2)',
-  padding: '0 var(--space-1)',
-  borderRadius: 'var(--radius-sm)',
-  background: 'var(--surface-card)',
-  border: '1px solid var(--border-default)',
-  fontSize: '0.75rem',
-};
 
 export default function DocumentsPage() {
   const { t, tPlural } = useLanguage();
@@ -119,8 +83,10 @@ export default function DocumentsPage() {
     }
   }, [t]);
 
-  async function onLookup(e: FormEvent) {
-    e.preventDefault();
+  /* ⚠️ NO `FormEvent`: `components/ui/Form.tsx` prevents the browser's own submit for every
+   * submit now, so a handler taking an event only to prevent it is a handler the next caller
+   * writes without one. */
+  async function onLookup() {
     if (!policyId) return;
     await load(policyId);
   }
@@ -194,8 +160,7 @@ export default function DocumentsPage() {
     }
   }
 
-  async function onLookupSummary(e: FormEvent) {
-    e.preventDefault();
+  async function onLookupSummary() {
     if (!summaryPolicyId) return;
     setSummaryError(null);
     setSummary(null);
@@ -217,239 +182,262 @@ export default function DocumentsPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1.
+        *
+        * ## 🔴 HER NOTE IS ABOUT WHAT THE SCREEN SHOWS BEFORE YOU ASK IT ANYTHING
+        *
+        * «عجيبة من عجايب الدنيا السبع فاضية فيها بس بحث» — and measured, that was exactly right:
+        * `documents` starts `null`, every block below it was `{documents ? … : null}`, so the
+        * screen opened as a `PageHeader` over one flex-row lookup and nothing else at all.
+        *
+        * ⟶ The lookup is the list's own filter line now, so the table frame, its column headings
+        * and its empty state are on screen from the first paint — a reader can see WHAT they are
+        * about to get before they have a policy to type.
+        *
+        * ⚠️ AND THE SECOND LOOKUP IS REPORTED RATHER THAN MERGED. The classification summary has
+        * its OWN policy picker, so this screen asks the same question twice and the two answers
+        * can be about different policies. Folding them into one is a behaviour change the template
+        * does not require (195/1 licenses one where a template needs it), and the `/audit-trail`
+        * precedent says two lookups is `SettingsPage`'s shape — but that screen's rows carry no
+        * name and no acts, where these carry both. ⟶ Left as two, and said out loud.
+        */}
+      <ListPage
         title={t('docHeading')}
         description={t('docIntro')}
+        /* ⛔ NO CREATE CONTROL: a document is written by the act that produces it — a policy
+           issuance, an endorsement, a certificate — and never typed in here. A disabled «+ new»
+           would say «you may not» to a reader who simply starts elsewhere. */
+        createAction={null}
+        above={actionError ? <ErrorState title={actionError} /> : null}
+        list={{
+          testId: 'documents',
+          /* ⛔ NO STAGES: a document has no position anybody walks it along. Its version number
+             and its deletion lock are facts, and they are columns. */
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            t('docColCategory'),
+            t('docColClassification'),
+            t('docColVersion'),
+            t('docColDeletion'),
+          ],
+          rows:
+            documents === null
+              ? []
+              : documents.map((doc) => ({
+                  id: doc.id,
+                  name: doc.fileName,
+                  /*
+                   * 🔴 OWNER DECISION 128 + 136 §6 + 142 criterion 2 — THE STAMP, ON THE SCREEN
+                   * THAT DISPLAYS THE CERTIFICATE, and it is the row's `meta` line now because
+                   * `PipelineRow.name` is a `string` where `meta` is a `ReactNode`. ⛔ So it keeps
+                   * its own style and its `data-renewal-stamp` hook rather than becoming plain
+                   * text beside the file name.
+                   *
+                   * ⛔ It is NOT printed on the file. Decision 136(أ) rules the phrase never
+                   * appears on paper the customer receives; it is a fact about the row, and this
+                   * is the row's screen.
+                   *
+                   * AND IT SURVIVES THE NEW CERTIFICATE ARRIVING (criterion 2). Nothing here
+                   * consults the licence's CURRENT state — the column was stamped at creation and
+                   * no permission removes it, so a record issued in the gap still says so a year
+                   * later, which is the question an inspector actually asks.
+                   */
+                  ...(doc.issuedUnderStudyLicenseId
+                    ? {
+                        meta: (
+                          <span style={stampStyle} data-renewal-stamp="">
+                            {t('rcRenewalStamp')}
+                          </span>
+                        ),
+                      }
+                    : {}),
+                  cells: [
+                    t(ENUM_LABEL.DocumentCategory[doc.category]),
+                    t(ENUM_LABEL.DataClassification[doc.classification]),
+                    doc.versionNumber,
+                    doc.deletionLocked ? t('docLocked') : t('docUnlocked'),
+                  ],
+                  action: (
+                    <DocumentRowActions
+                      doc={doc}
+                      versioningId={versioningId}
+                      canOverrideDeletion={canOverrideDeletion}
+                      onDownload={(d) => void onDownloadStored(d)}
+                      onStartVersion={startVersion}
+                      onUnlock={(id) => void onUnlock(id)}
+                      onDelete={(id) => void onDelete(id)}
+                    />
+                  ),
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /documents?policyId=` returns the array. */
+          page: 0,
+          pageSize: documents?.length ?? 0,
+          total: documents?.length ?? 0,
+          onPageChange: () => undefined,
+          filters: (
+            <Form
+              labels={{ policyId: t('docPolicyIdLabel') }}
+              onValidSubmit={() => void onLookup()}
+            >
+              <FilterBar
+                actions={
+                  <Button type="submit" variant="primary">
+                    {t('docLookUp')}
+                  </Button>
+                }
+              >
+                <EntitySearch
+                  kind="policy"
+                  name="policyId"
+                  value={policyId}
+                  onChange={setPolicyId}
+                  label={t('docPolicyIdLabel')}
+                  required
+                />
+              </FilterBar>
+            </Form>
+          ),
+          panel: {
+            open: versioningId !== null,
+            heading: t('docVersionHeading'),
+            closeLabel: t('commonClose'),
+            onClose: () => setVersioningId(null),
+            children:
+              versioningId === null ? null : (
+                <Form
+                  labels={{
+                    fileName: t('docFileName'),
+                    storageRef: t('docStorageReference'),
+                    classification: t('docColClassification'),
+                  }}
+                  onValidSubmit={() => void submitVersion(versioningId)}
+                  data-testid="document-version-form"
+                >
+                  <Field label={t('docFileName')} name="fileName">
+                    {(fp) => (
+                      <TextInput
+                        {...fp}
+                        name="fileName"
+                        value={versionFileName}
+                        onChange={(e) => setVersionFileName(e.target.value)}
+                        required
+                      />
+                    )}
+                  </Field>
+                  <Field label={t('docStorageReference')} name="storageRef">
+                    {(fp) => (
+                      <TextInput
+                        {...fp}
+                        name="storageRef"
+                        value={versionStorageRef}
+                        onChange={(e) => setVersionStorageRef(e.target.value)}
+                        required
+                      />
+                    )}
+                  </Field>
+                  <Field label={t('docColClassification')} name="classification">
+                    {(fp) => (
+                      <Select
+                        {...fp}
+                        name="classification"
+                        value={versionClassification}
+                        onChange={(e) =>
+                          setVersionClassification(e.target.value as DataClassification)
+                        }
+                      >
+                        {DATA_CLASSIFICATIONS.map((c) => (
+                          <option key={c} value={c}>
+                            {t(ENUM_LABEL.DataClassification[c])}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </Field>
+                  <Button type="submit" variant="primary">
+                    {t('docSaveVersionButton')}
+                  </Button>
+                </Form>
+              ),
+          },
+          labels: {
+            name: t('docColFile'),
+            /* ⛔ NO `stage` AND NO `daysInStage` — see `stages` above. */
+            /* `commonActions` — a shipped, ratified heading (180/1 says to USE one before
+                 writing a second). */
+            action: t('commonActions'),
+            empty: t('docNone'),
+            stripLabel: t('docHeading'),
+            terminalStripLabel: t('docHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('docLoading'),
+          },
+        }}
       />
 
-      <form onSubmit={onLookup} style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end' }}>
-        <EntitySearch
-          kind="policy"
-          value={policyId}
-          onChange={setPolicyId}
-          label={t('docPolicyIdLabel')}
-          required
-        />
-        <button type="submit">{t('docLookUp')}</button>
-      </form>
-
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-
-      {documents ? (
-        documents.length === 0 ? (
-          <EmptyState title={t('docNone')} />
-        ) : (
-          <Card padded={false}>
-            <Table>
-            <thead>
-              <tr>
-                <Th>{t('docColFile')}</Th>
-                <Th>{t('docColCategory')}</Th>
-                <Th>{t('docColClassification')}</Th>
-                <Th>{t('docColVersion')}</Th>
-                <Th>{t('docColDeletion')}</Th>
-                <th style={head} />
-              </tr>
-            </thead>
-            <tbody>
-              {documents.map((doc) => (
-                <Tr key={doc.id}>
-                  <Td>
-                    {doc.fileName}
-                    {/*
-                      🔴 OWNER DECISION 128 + 136 §6 + 142 criterion 2 — THE STAMP, ON THE SCREEN
-                      THAT DISPLAYS THE CERTIFICATE.
-
-                      ⛔ It is NOT printed on the file. Decision 136(أ) rules the phrase never
-                      appears on paper the customer receives; it is a column on the row, and this
-                      is the row's screen.
-
-                      AND IT SURVIVES THE NEW CERTIFICATE ARRIVING (criterion 2). Nothing here
-                      consults the licence's CURRENT state — the column was stamped at creation
-                      and no permission removes it, so a record issued in the gap still says so a
-                      year later, which is the question an inspector actually asks.
-                    */}
-                    {doc.issuedUnderStudyLicenseId ? (
-                      <span style={stampStyle} data-renewal-stamp="">
-                        {t('rcRenewalStamp')}
-                      </span>
-                    ) : null}
-                  </Td>
-                  <Td>{t(ENUM_LABEL.DocumentCategory[doc.category])}</Td>
-                  <Td>{t(ENUM_LABEL.DataClassification[doc.classification])}</Td>
-                  <Td>{doc.versionNumber}</Td>
-                  <Td>{doc.deletionLocked ? t('docLocked') : t('docUnlocked')}</Td>
-                  <Td>
-                    {/*
-                      🔴 OWNER DECISION 142 criterion 1 + OWNER DECISION 148 — «تنزيل الملف».
-
-                      The route shipped on 2026-11-16 built, enforced on `document.read` and
-                      e2e-proven to return the certificate byte-for-byte as issued — and with NO
-                      control, because the label did not exist: «تنزيل» ships on seven sibling
-                      buttons and «الملف» on this very screen, and decision 125 forbids joining
-                      two shipped words into a third. It was declared unreached with the creditor
-                      named — one ratified word — and she ruled it the same day.
-
-                      ⛔ OFFERED ONLY WHERE THIS SYSTEM ACTUALLY STORED THE BYTES, and the
-                      discriminator is `storageRef` rather than the category. That is what the
-                      repository really writes when it stores a file, so the two cannot disagree;
-                      a category test would offer the button on a certificate row whose bytes
-                      failed to write — which the transaction makes impossible today and which a
-                      later uploader could reintroduce.
-                    */}
-                    {isStoredHere(doc) ? (
-                      <button
-                        type="button"
-                        data-stored-download=""
-                        onClick={() => void onDownloadStored(doc)}
-                      >
-                        {t('docDownloadStoredButton')}
-                      </button>
-                    ) : null}
-                    {versioningId === doc.id ? null : (
-                      <button type="button" onClick={() => startVersion(doc)}>
-                        {t('docNewVersionButton')}
-                      </button>
-                    )}
-                    {/*
-                      🔴 TWO REASONS THIS PAIR MAY NOT RENDER, AND THEY ARE DIFFERENT REASONS.
-
-                      (a) THE CALLER. Both `POST /documents/:id/deletion-override` and
-                      `DELETE /documents/:id` carry `document.delete-override`, held by ADMIN and
-                      the DPO and by nobody else — measured in `permissions.ts`. Until now the
-                      pair was gated on NOTHING at all, so the owner's second walk saw «إلغاء
-                      القفل للحذف» offered to a Placement officer, whose press could only 403.
-                      `frontend-ux-directive.md`: a control a role cannot use does not exist on
-                      their screen.
-
-                      (b) THE ROW. A document whose file this system stores can never be
-                      unlocked (decision 142 §٥ criterion 5), so the unlock is refused for every
-                      caller and the delete below it is unreachable — measured, because the
-                      service now refuses before it writes and before it audits.
-
-                      ⛔ Neither test substitutes for the other: (a) hidden alone would still
-                      offer an administrator a button that cannot work, and (b) alone would go
-                      on offering the Placement officer a 403 on every other row.
-                    */}
-                    {canOverrideDeletion && !isStoredHere(doc) ? (
-                      doc.deletionLocked ? (
-                        <button type="button" onClick={() => onUnlock(doc.id)}>
-                          {t('docUnlockButton')}
-                        </button>
-                      ) : (
-                        /* OWNER MESSAGE 65 §2 — deleting a document was one press with nothing
-                           between, on a screen whose version chain can hold the only copy of a
-                           signed schedule. ⚠️ The UNLOCK beside it is deliberately NOT wrapped:
-                           unlocking is reversible (the lock goes back on) and the delete it
-                           enables is the act that asks. */
-                        <ConfirmButton
-                          variant="secondary"
-                          size="sm"
-                          onConfirm={() => onDelete(doc.id)}
-                          triggerLabel={t('commonDelete')}
-                          confirmLabel={t('commonDelete')}
-                          cancelLabel={t('commonCancel')}
-                          heading={t('commonConfirmHeading')}
-                          body={doc.fileName}
-                          irreversibleNote={t('commonIrreversible')}
-                          testId="document-delete"
-                        />
-                      )
-                    ) : null}
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-          </Card>
-        )
-      ) : null}
-
-      {versioningId ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submitVersion(versioningId);
-          }}
-          style={formStyle}
-        >
-          <h2>{t('docVersionHeading')}</h2>
-          <label style={labelStyle}>
-            {t('docFileName')}
-            <input value={versionFileName} onChange={(e) => setVersionFileName(e.target.value)} required />
-          </label>
-          <label style={labelStyle}>
-            {t('docStorageReference')}
-            <input
-              value={versionStorageRef}
-              onChange={(e) => setVersionStorageRef(e.target.value)}
-              required
-            />
-          </label>
-          <label style={labelStyle}>
-            {t('docColClassification')}
-            <select
-              value={versionClassification}
-              onChange={(e) => setVersionClassification(e.target.value as DataClassification)}
-            >
-              {DATA_CLASSIFICATIONS.map((c) => (
-                <option key={c} value={c}>
-                  {t(ENUM_LABEL.DataClassification[c])}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <button type="submit">{t('docSaveVersionButton')}</button>
-            <button type="button" onClick={() => setVersioningId(null)}>
-              {t('commonCancel')}
-            </button>
-          </div>
-        </form>
-      ) : null}
-
-      <form onSubmit={onLookupSummary} style={formStyle}>
+      {/*
+        * THE SECOND LOOKUP, BELOW THE LIST AND IN A CARD OF ITS OWN.
+        *
+        * ⚠️ It keeps its own `<h2>`, because nothing else on the screen names it and it is a
+        * different question from the table above — the same call `/regulatory-compliance` records
+        * for its three registers.
+        *
+        * 🔴 AND ITS INTRO WAS FADED WITH `opacity: 0.75` — the one sentence saying what this
+        * lookup is for, made the least legible thing in the block. It is at the declared
+        * `--ink-secondary` now, through `Hint`, which is the primitive for exactly this line.
+        */}
+      <Card data-testid="document-classification">
+        {/* ⚠️ THE HEADING IS A SIBLING OF THE FORM, NOT INSIDE IT. It shipped inside the
+            `<form>`, which is where this block's spec scoped itself from — `form` filtered by
+            `has: heading`. A heading names the whole block (itself, the sentence under it and
+            the control), so it belongs beside the form; ⟶ the scope is a TEST ID on the card
+            now, which is what that spec actually means and what a restructure cannot move. */}
         <h2>{t('docPolicyClassification')}</h2>
-        <p style={{ opacity: 0.75 }}>
-          {t('docClassificationSummaryIntro')}
-        </p>
-        <EntitySearch
-          kind="policy"
-          value={summaryPolicyId}
-          onChange={setSummaryPolicyId}
-          label={t('docPolicyIdLabel')}
-          required
-        />
-        <button type="submit">{t('docComputeButton')}</button>
-        {summaryError ? (
-          <ErrorState title={summaryError} />
-        ) : null}
-        {summary ? (
-          <p>
-            {tPlural('docsDocumentCount', summary.documentCount)}{' '}
-            {t('docsHighestClassification')}{' '}
-            <strong>
-              {summary.highestClassification ?? t('docsClassificationNone')}
-            </strong>
-          </p>
-        ) : null}
-        {/* ONLY while a lookup is actually running.
+        <Form
+          labels={{ summaryPolicyId: t('docPolicyIdLabel') }}
+          onValidSubmit={() => void onLookupSummary()}
+        >
+          <p style={cardMetaStyle}>{t('docClassificationSummaryIntro')}</p>
+          <EntitySearch
+            kind="policy"
+            name="summaryPolicyId"
+            value={summaryPolicyId}
+            onChange={setSummaryPolicyId}
+            label={t('docPolicyIdLabel')}
+            required
+          />
+          <Button type="submit" variant="primary" loading={summaryBusy}>
+            {t('docComputeButton')}
+          </Button>
+          {summaryError ? <ErrorState title={summaryError} /> : null}
+          {summary ? (
+            <p>
+              {tPlural('docsDocumentCount', summary.documentCount)}{' '}
+              {t('docsHighestClassification')}{' '}
+              <strong>
+                {summary.highestClassification ?? t('docsClassificationNone')}
+              </strong>
+            </p>
+          ) : null}
+          {/* ONLY while a lookup is actually running.
 
-            This was `) : loadError ? null : (<Loading/>)`, which is wrong twice:
-            it rendered whenever `summary` was null — including before anybody had
-            looked anything up — and it guarded on `loadError`, which belongs to
-            the DOCUMENT LIST above and not to this lookup, whose error is
-            `summaryError`. So the screen said it was loading from the moment it
-            opened, for ever. Nothing is rendered before a lookup: the field's own
-            label and the paragraph above it already say what to do, and an
-            invented prompt would be a sentence nobody decided. */}
-        {summaryBusy ? <SkeletonList rows={4} label={t('docLoading')} /> : null}
-      </form>
+              This was `) : loadError ? null : (<Loading/>)`, which is wrong twice: it rendered
+              whenever `summary` was null — including before anybody had looked anything up — and
+              it guarded on `loadError`, which belongs to the DOCUMENT LIST above and not to this
+              lookup, whose error is `summaryError`. So the screen said it was loading from the
+              moment it opened, for ever. Nothing is rendered before a lookup: the field's own
+              label and the paragraph above it already say what to do, and an invented prompt
+              would be a sentence nobody decided. */}
+          {summaryBusy ? <SkeletonList rows={4} label={t('docLoading')} /> : null}
+        </Form>
+      </Card>
     </main>
   );
 }

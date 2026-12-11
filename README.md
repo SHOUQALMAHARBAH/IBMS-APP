@@ -258,6 +258,17 @@ already give).
     figure row between the head and the list. ⛔ Not `Pipeline`'s `loadError` (an act was
     refused, the list loaded fine) and ⛔ never a create form, which is the defect the
     template exists to prevent.
+  * **⚠️ `PipelineRow.name` IS A `string`; `meta` IS A `ReactNode`.** So a BADGE beside a
+    record's name — decision 128's study-licence stamp on `/documents`, for one — goes in
+    `meta`, where it keeps its own style and its test hook. ⛔ Flattening it into the name
+    string loses both, and the name is also what a row's `href` wraps.
+  * **⚠️ A SPEC THAT SCOPES ITSELF WITH `locator('form').filter({ has: heading })` READS THE
+    STRUCTURE, NOT THE BLOCK.** Measured 2026-12-11 on `/documents`: its classification
+    heading shipped INSIDE the `<form>`, so that locator worked; putting the screen on
+    `ListPage` made the heading a sibling of the form — which is where a heading naming a
+    whole block belongs — and the locator matched nothing, failing a correct screen. ⟶ Scope
+    an in-block absence by TEST ID: it says which block is meant and survives a re-layout,
+    which is the whole reason the assertion is scoped in the first place.
   * **⚠️ A layout claim needs a test that reads the COMPUTED layout.** `/screening-health`'s
     ten cards were moved onto a grid, the grid was then planted away, and all 25 of that
     screen's tests passed — they are about content. Assert the computed
