@@ -258,6 +258,21 @@ already give).
     figure row between the head and the list. ⛔ Not `Pipeline`'s `loadError` (an act was
     refused, the list loaded fine) and ⛔ never a create form, which is the defect the
     template exists to prevent.
+  * **🔴 A RECORD SCREEN'S BACK BUTTON IS THE SHELL'S BREADCRUMB.** `AppNavbar` draws one
+    on every screen from `RecordTrailProvider`, so a hand-rolled back control is a second
+    affordance beside it. Publish `usePublishRecordTrail([parent, thisRecord])` — and
+    **the trail MUST end with the record itself**: `Breadcrumb` links a crumb only while
+    `crumb.href && i < crumbs.length - 1`, because the last crumb is the page the reader is
+    on (182/6). A one-crumb trail renders as plain text and the reader gets NO link.
+    ⚠️ And a crumb names its DESTINATION (`navClaims`), never «back» — so the label and
+    the href cannot disagree, which is what the old buttons could do.
+  * **⚠️ A BASE-SHAPE PROBE WHOSE SUBJECT LEAVES THE POPULATION IS EMPTIED AND RENAMED,
+    NEVER DELETED OR LOOSENED.** A loosened probe can no longer tell a `Button` from a
+    hand-styled control; a deleted one loses the record. Assert the ABSENCE, anchored on
+    whatever replaced it — `/claims/[id]`, `/customers` and `/rfqs` all did this.
+  * **⚠️ `vitest --root apps/web` FROM THE REPO ROOT FAILS TWO TEST FILES AT COLLECTION**
+    — 880 tests against 889, which reads exactly like a regression. Run it FROM `apps/web`,
+    the same rule Playwright already has here.
   * **🔴 `check:typed-identifiers` READ AN ELEMENT AS 8 LINES AND AN ARROW FUNCTION
     TRUNCATED IT.** Measured 2026-12-11: `/consent`'s data-subject id field spread its
     `aria-label` ternary over five lines, so the self-closing bracket fell outside the

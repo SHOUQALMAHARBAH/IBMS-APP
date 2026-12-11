@@ -6,10 +6,9 @@ import { useAuth } from '../../../../lib/auth/auth-context';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { ApiError } from '../../../../lib/auth/api-client';
 import { getClaim, type Claim } from '../../../../lib/claim/claim-api';
-import {
-  ErrorState,
-  SkeletonList,
-} from '../../../../components/ui';
+import { ErrorState, SkeletonList } from '../../../../components/ui';
+import { RecordPage } from '../../../../components/templates';
+import { usePublishRecordTrail } from '../../../../components/app/record-trail';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { ClaimCard } from '../../../../components/claim/ClaimCard';
 import { useLanguage } from '../../../../lib/i18n/language-context';
@@ -81,17 +80,39 @@ export default function ClaimDetailPage() {
     })();
   }, [user, load, t]);
 
+  /*
+   * 🔴 THE BACK BUTTON IS THE SHELL'S BREADCRUMB NOW — the `/rfqs/[id]` precedent.
+   *
+   * This drew its own raw `<button>`, and `AppNavbar` renders a `Breadcrumb` fed by
+   * `RecordTrailProvider` on every screen, so the control was a second navigation affordance
+   * beside one the product already draws. ⚠️ The crumb NAMES its destination rather than
+   * saying «back»: `navClaims` is the nav's own word for it. ⛔ No new Arabic, and
+   * `claimsDetailBackButton` stays in the dictionary unrendered.
+   *
+   * 🔴 THE TRAIL ENDS WITH THIS RECORD, AND THAT IS LOAD-BEARING. `Breadcrumb` renders a
+   * crumb as a LINK only while `crumb.href && i < crumbs.length - 1` — the last crumb is
+   * the page the reader is on, and a link to here is a link to nowhere (182 ruling 6). So a
+   * ONE-crumb trail is rendered as plain text and the reader gets no link at all, which is
+   * what my first version shipped and what this screen's own spec caught.
+   */
+  usePublishRecordTrail(
+    claim
+      ? [
+          { label: t('navClaims'), href: '/claims' },
+          {
+            label:
+              claim.claimNumber ??
+              claim.insurerClaimReference ??
+              formatDate(claim.lossDate, language),
+          },
+        ]
+      : [],
+  );
+
   if (isLoading || !user) return null;
 
   return (
     <main style={pageStackStyle}>
-      <button
-        type="button"
-        onClick={() => router.push('/claims')}
-        style={{ cursor: 'pointer' }}
-      >
-        {t('claimsDetailBackButton')}
-      </button>
 
       {claim === null && !loadError ? <SkeletonList rows={4} label={t('commonLoading')} /> : null}
 
@@ -100,28 +121,62 @@ export default function ClaimDetailPage() {
       ) : null}
 
       {claim ? (
-        <>
-          {/*
-            Was `claim.id.slice(0, 8)` as the last fallback — a uuid fragment in a page HEADING. Rule 2:
-            what identifies a record to a person must be something the person recognises.
-            
-            This state is REACHABLE, unlike the risk-profile one: a claim that has been notified but not
-            yet registered has neither a claim number nor an insurer reference. So the field could not
-            simply be required — the heading needed a readable answer for that state, and the loss date is
-            it. There is nothing to disambiguate against on a detail page, and a person recognises a date.
-          */}
-          <h1>
-            {(claim.claimNumber ?? claim.insurerClaimReference)
+        /*
+         * `RecordPage` — owner decision 195 ruling 1. This was a raw back `<button>`, a bare
+         * `<h1>` and a `<p>` carrying one link, over the card.
+         *
+         * ⛔ NO STATUS BADGE AND NO HEAD FACTS, AND THAT IS A MEASUREMENT RATHER THAN A THIN
+         * HEAD: `ClaimCard` draws this claim's status badge and its loss date in its own header
+         * (`ClaimCard.tsx`, the `rfqBadgeStyle` span), so lifting either into the record head
+         * would be decision 153 ruling 1's two copies in one viewport.
+         *
+         * ⛔ And the card's header is NOT stripped to make room, because the card has FOUR other
+         * callers — `NotifyClaimForm`, `ClaimSection` and `PolicySection` — where its own badge
+         * is the only one on screen. A template is not a reason to change what a shared component
+         * renders somewhere else.
+         *
+         * ⛔ AND NO JOURNEY AND NO TABS: the card IS the one pane, and a claim's progress is
+         * drawn inside it by the controls its own status allows.
+         */
+        <RecordPage
+          /*
+            Was `claim.id.slice(0, 8)` as the last fallback — a uuid fragment in a page HEADING.
+            Rule 2: what identifies a record to a person must be something the person recognises.
+
+            This state is REACHABLE, unlike the risk-profile one: a claim that has been notified
+            but not yet registered has neither a claim number nor an insurer reference. So the
+            field could not simply be required — the heading needed a readable answer for that
+            state, and the loss date is it. There is nothing to disambiguate against on a detail
+            page, and a person recognises a date.
+          */
+          monogram={(claim.claimNumber ?? claim.insurerClaimReference ?? '—')
+            .trim()
+            .slice(0, 2)}
+          name={
+            (claim.claimNumber ?? claim.insurerClaimReference)
               ? t('claimsDetailHeading', {
                   name: claim.claimNumber ?? claim.insurerClaimReference ?? '',
                 })
               : t('claimsDetailHeadingByLoss', {
                   at: formatDate(claim.lossDate, language),
-                })}
-          </h1>
-          <p style={{ margin: '0 0 1rem' }}>
-            <WorkflowHistoryLink entityType='Claim' entityId={claim.id} />
-          </p>
+                })
+          }
+          status={null}
+          facts={[]}
+          primaryAction={null}
+          /* Owner decision 41 — this claim's state history, without a pasted uuid. Renders
+             nothing without `workflow-history.read`. ⚠️ It loses its own margin `<p>`: the
+             template owns the spacing of its action area. */
+          moreActions={
+            <WorkflowHistoryLink entityType="Claim" entityId={claim.id} />
+          }
+          journey={[]}
+          journeyLabels={null}
+          tabs={[]}
+          activeTab={null}
+          onSelectTab={() => undefined}
+          tabStripLabel={claim.claimNumber ?? claim.id}
+        >
           <ClaimCard
             claim={claim}
             abilities={{
@@ -139,7 +194,7 @@ export default function ClaimDetailPage() {
             }}
             onChanged={load}
           />
-        </>
+        </RecordPage>
       ) : null}
     </main>
   );

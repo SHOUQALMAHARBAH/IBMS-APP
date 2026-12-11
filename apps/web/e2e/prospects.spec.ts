@@ -319,7 +319,17 @@ test("the back link on a prospect profile NAMES the prospects list in Arabic, an
   await page.goto("/prospects/prospect-1");
   await expect(page.getByRole("heading", { name: "Ready Trading Co." })).toBeVisible();
 
-  const back = page.getByRole("button", { name: "→ كل العملاء المرتقبين" });
+  // ⟶ RE-POINTED AT THE BREADCRUMB, AND THE PROPERTY IS STRONGER FOR IT.
+  //
+  // Message 70 §5 put this screen on `RecordPage` and replaced its own raw back `<button>` with a
+  // crumb published through `RecordTrailProvider`, which `AppNavbar` draws on every screen — so
+  // the button was a second navigation affordance beside one the product already had.
+  //
+  // The claim is unchanged: THE NAME AND THE DESTINATION ARE ASSERTED TOGETHER, because what was
+  // wrong in message 28 was that the two DISAGREED. And a crumb cannot disagree by construction:
+  // its label is `navProspects`, the nav's own word for the destination it points at, where the
+  // old button carried a sentence of its own that could drift from where it went.
+  const back = page.locator('[data-breadcrumb-link="العملاء المرتقبون"]');
   await expect(back).toBeVisible();
   await back.click();
   await expect(page).toHaveURL("/prospects");

@@ -125,7 +125,7 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # 80 -> 79 on 2026-12-11 (§5, `/renewal-cases`): the sweep's result line was a `<p>` faded with
 # `opacity: 0.75` — the sentence saying how many renewal cases a sweep opened. `ActionStatus`
 # now, which is the same repair `/transaction-monitoring` needed in this message.
-BUDGET = 72
+BUDGET = 70
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

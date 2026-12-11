@@ -191,7 +191,20 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # 334 -> 326 on 2026-12-11 (§5, `/renewal-cases` + `/service-requests`): the bare sweep button
 # and the renewal row's transition + two-flag group; the log form's submit and the request row's
 # start/fulfil/cancel trio. Eight sites, all `Button`s inside the two new row-action components.
-SCREEN_BUDGET = 303
+# 326 -> 303 on 2026-12-11 (§5): `/documents`, `/communications`, `/screening-matches`,
+# `/dsr` and `/consent` moved onto `ListPage`, their row acts becoming components; and
+# `/screening-matches`' hand-rolled stage strip of three bare `<button>`s became `Pipeline`'s
+# own.
+# 🔴 303 -> 288 the same day, AND THIS FALL IS NOT WORK — IT IS FIFTEEN FALSE POSITIVES
+# THIS GATE HAD BEEN COUNTING ALL ALONG. A comment that QUOTES the pattern counted as a
+# violation, so an engineer explaining why a control is no longer a raw button pushed the
+# figure UP by writing the explanation. It had refused a branch here that way FIVE times and
+# been reworded in place each time; `_strip_comments` is the structural fix, and it is the
+# same one `check:css-properties` and `template-adoption.py` already took.
+# ⚠️ PROVEN NOT TO HIDE A REAL ONE: a raw `<button>` planted beside two comments that
+# mention one read 289, and the self-test's 9 cases still pass. UI stayed EXACTLY 13 and
+# CHROME exactly 2, so the stripper did not disturb either exact-budget set.
+SCREEN_BUDGET = 288
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.
@@ -294,13 +307,55 @@ def _inline_style_budgets() -> tuple[int, int] | None:
     return (int(mod.SCREEN_BUDGET), int(mod.UI_BUDGET))
 
 
+# ⚠️ A NAMED CONSTANT, because a backslash-n literal written through this host's heredoc is eaten
+# and becomes a REAL newline inside the string — which is how the two lines below were first
+# written, and python then reported an unterminated literal. The recorded fault; see CLAUDE.md.
+NEWLINE = chr(10)
+
+
+def _strip_comments(src: str) -> str:
+    """Blank out comments, keeping every newline.
+
+    🔴 FIXED STRUCTURALLY ON 2026-12-11, AFTER SIX PER-SITE FIXES. A comment that QUOTES the
+    pattern counted as a violation, so an engineer explaining why a control is no longer a raw
+    button pushed this gate UP by writing the explanation — which is the exact shape that has
+    refused a branch here five times before, each time reworded in place. `check:css-properties`
+    and `template-adoption.py` both took this fix instead; this file is the last of the three.
+
+    ⚠️ NEWLINES ARE KEPT because other readers of this module report per-file counts and the
+    self-test plants line-shaped cases; blanking a block comment to nothing would move every line
+    after it.
+
+    ⛔ Not a JSX or TypeScript parser. A `//` inside a string literal is blanked too, which can
+    only make this gate report FEWER sites — and the direction that matters is the rise.
+    """
+    out: list[str] = []
+    i, n = 0, len(src)
+    while i < n:
+        two = src[i : i + 2]
+        if two == '/*':
+            end = src.find('*/', i + 2)
+            end = n if end == -1 else end + 2
+            out.append(''.join(c if c == NEWLINE else ' ' for c in src[i:end]))
+            i = end
+        elif two == '//':
+            end = src.find(NEWLINE, i)
+            end = n if end == -1 else end
+            out.append(' ' * (end - i))
+            i = end
+        else:
+            out.append(src[i])
+            i += 1
+    return ''.join(out)
+
+
 def measure(roots=ROOTS) -> tuple[dict[str, int], int, int, int]:
     counts: dict[str, int] = {}
     for root in roots:
         if not root.is_dir():
             sys.exit(f"REFUSED: {root} is not a directory -- run from the repository root")
         for path in sorted(root.rglob("*.tsx")):
-            n = len(SITE.findall(path.read_text(encoding="utf-8")))
+            n = len(SITE.findall(_strip_comments(path.read_text(encoding="utf-8"))))
             if n:
                 counts[path.as_posix()] = n
     ui = sum(n for p, n in counts.items() if p.startswith(UI_DIR.as_posix()))
