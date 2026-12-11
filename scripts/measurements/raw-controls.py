@@ -153,7 +153,9 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # buttons became `Pipeline`'s own stage strip, and the row's save/activate pair plus the create
 # form's disclosure became `Button`s — the disclosure is gone entirely, the panel being the
 # disclosure now.
-SCREEN_BUDGET = 368
+# 368 -> 364 on 2026-12-11 (§5, `/settings/insurance-lines`): the add form's bare submit and the
+# row's bare edit/save/cancel trio, all `Button`s now — the form itself moved into the row panel.
+SCREEN_BUDGET = 364
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

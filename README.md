@@ -186,6 +186,11 @@ already give).
       asserting a fact the data does not carry.
     * ⚠️ **And omit `orderLegend` there too** — every shipped one says «longest in stage
       first», which is a sentence about a stage the list does not have.
+  * 🔴 **`Form` prevents the browser's submit for EVERY submit, not only the invalid one** —
+    it used to prevent only on failure, so every valid submit navigated the page with the
+    fields in the query string **after the request had already gone out**. ⛔ Never move
+    that call back into the validity branch: three shipped screens pass an eventless
+    `onValidSubmit={() => …}` and cannot prevent anything.
   * **A row's machine identifier is `PipelineRow.meta`, never part of its name** — a code
     inside the name's link joins the link's accessible name, so the row can only be
     addressed by «name + code».

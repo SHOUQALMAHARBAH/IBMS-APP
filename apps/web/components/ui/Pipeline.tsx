@@ -198,8 +198,20 @@ export interface PipelineLabels {
   /** «في هذه المرحلة منذ» — ratified in the approved mockup (decision 167/15). */
   /** ⛔ ABSENT turns the days-in-stage column off, and with it the stale mark it carries. */
   daysInStage?: string;
-  /** The row-action column's heading. */
-  action: string;
+  /**
+   * The heading over the row's own acts.
+   *
+   * ⚠️ OPTIONAL SINCE MESSAGE 70 §5, FOR THE SAME REASON AS `stage` AND `daysInStage`.
+   * `/settings/insurance-lines` renders its actions column only for a reader holding
+   * `insurance-line.update` — and it is right to: a column headed «الإجراء» whose every cell is
+   * empty tells a reader their controls failed to draw, where no column tells them the truth,
+   * which is that this list is a reference they read.
+   *
+   * ⛔ ABSENT IS NOT «no row has an action». A row may still carry one — the gate is per reader,
+   * not per row, so a caller that drops the label while rows carry actions is hiding working
+   * controls. Pass the label whenever any reader of this screen can act.
+   */
+  action?: string;
   /**
    * «راكد» — decision 167/15.
    *
@@ -337,15 +349,23 @@ export function Pipeline({
   const open = stages.filter((s) => !s.terminal);
   const terminal = stages.filter((s) => s.terminal);
   /*
-   * ⚠️ THE FIXED FOUR BECAME TWO PLUS WHICHEVER OPTIONAL COLUMNS THE CALLER ASKED FOR, and this
-   * line is the one a stage-less list would have broken silently: the empty state spans the table,
-   * and a `colSpan` two wider than the table draws a cell past its last column.
+   * ⚠️ THE FIXED FOUR BECAME **ONE** (the name) PLUS WHICHEVER OPTIONAL COLUMNS THE CALLER
+   * ASKED FOR, and this line is the one an optional column would have broken SILENTLY: the empty
+   * state and the load-error sentence span the table with a `colSpan`, and a span wider than the
+   * table draws a cell past its last column — which renders, and looks like a layout bug
+   * somewhere else entirely.
+   *
+   * ⛔ Every `=== undefined ? 0 : 1` here has to match the head and the row exactly. Three
+   * columns are optional now (stage, days-in-stage, action) and the count is the only place that
+   * knows all three, so a fourth optional column added without a term here is a defect nothing
+   * type-checks.
    */
   const columnCount =
     columns.length +
-    2 +
+    1 +
     (labels.stage === undefined ? 0 : 1) +
-    (labels.daysInStage === undefined ? 0 : 1);
+    (labels.daysInStage === undefined ? 0 : 1) +
+    (labels.action === undefined ? 0 : 1);
 
   return (
     <section style={pipelineFrame} data-pipeline={testId ?? ''} {...dataAttributes}>
@@ -447,7 +467,9 @@ export function Pipeline({
                   {labels.daysInStage === undefined ? null : (
                     <Th>{labels.daysInStage}</Th>
                   )}
-                  <Th>{labels.action}</Th>
+                  {labels.action === undefined ? null : (
+                    <Th>{labels.action}</Th>
+                  )}
                 </Tr>
               </thead>
               <tbody>
@@ -518,9 +540,11 @@ export function Pipeline({
                         ) : null}
                       </Td>
                       )}
-                      <Td>
-                        <div style={pipelineRowActions}>{row.action}</div>
-                      </Td>
+                      {labels.action === undefined ? null : (
+                        <Td>
+                          <div style={pipelineRowActions}>{row.action}</div>
+                        </Td>
+                      )}
                     </Tr>
                   ))
                 )}

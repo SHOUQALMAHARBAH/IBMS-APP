@@ -132,12 +132,39 @@ export function Form({
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     const form = ref.current;
     /*
+     * 🔴 THE DEFAULT IS PREVENTED FIRST, FOR EVERY SUBMIT, AND THAT IS A BUG FIX RATHER THAN A
+     * TIDY-UP.
+     *
+     * It used to be prevented ONLY in the invalid branch below — so a VALID submit fell through to
+     * `onValidSubmit` and the browser then submitted the form NATIVELY: a full page navigation to
+     * the current URL with every named field in the query string. Measured in a browser on
+     * `/settings/insurance-lines`:
+     *
+     *   NAVIGATED: http://localhost:3000/settings/insurance-lines?nameEn=Motor+comprehensive&nameAr=...
+     *
+     * ⚠️ THE REQUEST STILL FIRED, WHICH IS WHY NOTHING CAUGHT IT. The handler runs, the POST
+     * goes out, and then the page reloads — so the record IS written and the reader watches their
+     * screen blank and come back empty, with their own typing in the address bar. A test asserting
+     * the request body passes; a test asserting «the panel closed» passes *because* the page
+     * navigated.
+     *
+     * ⚠️ AND IT WAS LIVE ON THREE SHIPPED SCREENS, measured by reading every caller:
+     * `/information-assets`, `/knowledge-base` and `/vendors` each write their inline rename as
+     * `onValidSubmit={() => void saveEdit(editing.id)}` — a handler that takes no event and
+     * therefore CANNOT prevent anything.
+     *
+     * ⛔ So it is not the caller's job. A `Form` in this product is never a document-submitting
+     * form: every one of the twenty-two callers talks to the api itself. Leaving the duty with the
+     * caller means the next one forgets, and the symptom (a reload that still saved) reads as a
+     * server problem rather than a missing line in a handler.
+     */
+    event.preventDefault();
+    /*
      * `checkValidity()` under `noValidate` reports validity WITHOUT raising the browser's bubble —
      * which is the whole mechanism. If the form has no controls with constraints it is trivially
      * valid and this costs nothing.
      */
     if (form && !form.checkValidity()) {
-      event.preventDefault();
       const next = nativeFieldErrors(form, t, labels);
       setErrors(next);
       /*

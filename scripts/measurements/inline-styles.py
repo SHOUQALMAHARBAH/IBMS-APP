@@ -218,7 +218,11 @@ SITE = re.compile(r"style=\{\{")
 # `fontWeight`, the row's two control wrappers, the duration box's width, three hint paragraphs
 # that each stated the same two properties inline, the form's own margins and its footer's
 # spacing — all now declared once in `components/sla/sla.styles.ts` or owned by a primitive.
-SCREEN_BUDGET = 923
+# 923 -> 913 on 2026-12-11 (§5, `/settings/insurance-lines`): the add form's wrapping flex row and
+# its three `fieldStyle` label stacks, the two `0.8rem` label spans, the row-edit grid, the
+# action pair's flex wrapper, the section's own margins and the `<h2>`'s font size — the three
+# that remain are declared once in `components/admin/insurance-line.styles.ts`.
+SCREEN_BUDGET = 913
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
