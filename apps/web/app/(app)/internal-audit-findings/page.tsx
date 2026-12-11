@@ -1,30 +1,27 @@
 'use client';
 
-import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
+/*
+ * ⚠️ THE TWO WRITE CALLS MOVED WITH THE CONTROLS THAT MAKE THEM —
+ * `closeInternalAuditFinding` and `recordInternalAuditFindingRemediation` are
+ * `AuditFindingControls`' imports now.
+ */
 import {
-  closeInternalAuditFinding,
   createInternalAuditFinding,
   listInternalAuditFindings,
-  recordInternalAuditFindingRemediation,
   type InternalAuditFinding,
 } from '../../../lib/compliance-risk/internal-audit-finding-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { Button, ErrorState } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
 import {
-  Card,
-  DateEcho,
-  EmptyState,
-  ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
-} from '../../../components/ui';
+  AuditFindingActions,
+  NewAuditFindingForm,
+} from '../../../components/compliance/AuditFindingControls';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -38,12 +35,6 @@ const CLOSE_ROLE = [
   'internal-audit.close',
 ];
 
-const formStyle: CSSProperties = {
-  display: 'grid',
-  gap: 'var(--space-3)',
-  maxWidth: '30rem',
-};
-const labelStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' };
 
 
 export default function InternalAuditFindingsPage() {
@@ -68,6 +59,7 @@ export default function InternalAuditFindingsPage() {
   const [auditPeriodEnd, setAuditPeriodEnd] = useState('');
   const [finding, setFinding] = useState('');
   const [remediationDrafts, setRemediationDrafts] = useState<Record<string, string>>({});
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -106,8 +98,13 @@ export default function InternalAuditFindingsPage() {
     }
   }
 
-  async function submit(ev: React.FormEvent) {
-    ev.preventDefault();
+  /*
+   * ⚠️ NO `FormEvent` ANY MORE, and that is the `Form` fix arriving. It existed only to
+   * `preventDefault()` — and `components/ui/Form.tsx` now prevents the browser's submit for every
+   * submit, which is where the duty belongs: a handler that takes an event it must remember to
+   * prevent is a handler the next caller writes without one. (Three shipped screens already had.)
+   */
+  async function submit() {
     await run(async () => {
       await createInternalAuditFinding({
         auditPeriodLabel,
@@ -130,170 +127,127 @@ export default function InternalAuditFindingsPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1, on a STAGE-LESS register.
+        *
+        * ## 🔴 THE RECORD FORM WAS THE FIRST THING IN THE VIEWPORT — FOUR CONTROLS OF IT
+        *
+        * A bare `<form>` with four `<label>`-wrapped inputs above the table it writes to, so an
+        * auditor opening this screen to READ the findings met the form for adding one. ⟶ The
+        * register comes first and «تسجيل نتيجة تدقيق» opens the form in the row panel.
+        *
+        * ⚠️ AND IT WAS A BARE `<form>` WITH `required` ON ALL FOUR, so an empty submit handed the
+        * reader «Please fill out this field» — in English, on a compliance register. `Form` names
+        * each field in the reader's own language now.
+        *
+        * ## ⚠️ THE REMEDIATION BOX AND THE CLOSE ARE THE ROW'S ACTION COLUMN
+        *
+        * They already were, in a hand-built column stack with a `minWidth: 16rem` of its own. The
+        * stack is `Pipeline`'s now and the spacing is declared once.
+        */}
+      <ListPage
         title={t('iafHeading')}
         description={t('iafIntro')}
-      />
-
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {canRecord ? (
-        <form onSubmit={submit} style={formStyle}>
-          <label style={labelStyle}>
-            {t('iafAuditPeriodFieldLabel')}
-            <input
-              value={auditPeriodLabel}
-              onChange={(e) => setAuditPeriodLabel(e.target.value)}
-              required
-            />
-          </label>
-          {/*
-            🔴 §3 FINDING 8 — THE TWO DATES, which answer the second half of her sentence:
-            *«مش مفهوم بالزبط شو يسجل الموظف»*. A box labelled «period» accepts anything and
-            tells a reader nothing; two date controls say exactly what is wanted.
-
-            ⚠️ BOTH REQUIRED HERE AND OPTIONAL ON THE DTO, which is not a contradiction: the
-            eight rows already recorded have a label and no dates, so the api must still accept
-            what they have. The SCREEN is where a new finding is written, and a new one gets a
-            real period.
-          */}
-          <label style={labelStyle}>
-            {t('iafAuditPeriodStartLabel')}
-            <input
-              type="date"
-              value={auditPeriodStart}
-              onChange={(e) => setAuditPeriodStart(e.target.value)}
-              required
-            />
-            <DateEcho value={auditPeriodStart} />
-          </label>
-          <label style={labelStyle}>
-            {t('iafAuditPeriodEndLabel')}
-            <input
-              type="date"
-              value={auditPeriodEnd}
-              onChange={(e) => setAuditPeriodEnd(e.target.value)}
-              required
-            />
-            <DateEcho value={auditPeriodEnd} />
-          </label>
-          <label style={labelStyle}>
-            {t('iafFindingLabel')}
-            <input
-              aria-label={t('iafFindingLabel')}
-              value={finding}
-              onChange={(e) => setFinding(e.target.value)}
-              required
-            />
-          </label>
-          <button type="submit" disabled={busy}>
-            {busy ? t('iafSavingButton') : t('iafRecordButton')}
-          </button>
-        </form>
-      ) : null}
-
-      {findings && findings.length === 0 ? (
-        <EmptyState title={t('iafNone')} />
-      ) : null}
-
-      {findings && findings.length > 0 ? (
-        <Card padded={false}>
-            <Table>
-            <thead>
-              <tr>
-                <Th>{t('iafAuditPeriodLabel')}</Th>
-                <Th>{t('iafColFinding')}</Th>
-                <Th>{t('iafColRemediation')}</Th>
-                <Th>{t('iafColStatus')}</Th>
-                <Th>{t('iafColAction')}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {findings.map((f) => (
-                <Tr key={f.id}>
-                  <Td>
-                    {/*
-                      🔴 §3 FINDING 8 — THE DATES WHERE THEY EXIST, THE LABEL WHERE THEY DO NOT.
-                      ⛔ Never a derived range for an old row: `2026-H2` cannot be turned into
-                      dates without guessing the office's fiscal calendar, and an invented period
-                      on an audit record is worse than the identifier it replaced. ⚠️ And both
-                      dates go through `formatDate`, so the screen whose complaint was «ما بتطلع
-                      تاريخ» does not answer it with an ISO slice.
-                    */}
-                    {f.auditPeriodStart && f.auditPeriodEnd
+        createAction={
+          canRecord ? (
+            <Button onClick={() => setPanelOpen(true)} data-testid="iaf-new">
+              {t('iafRecordButton')}
+            </Button>
+          ) : null
+        }
+        above={actionError ? <ErrorState title={actionError} /> : null}
+        list={{
+          testId: 'internal-audit-findings',
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            t('iafColFinding'),
+            t('iafColRemediation'),
+            t('iafColStatus'),
+          ],
+          rows:
+            findings === null
+              ? null
+              : findings.map((f) => ({
+                  id: f.id,
+                  /*
+                   * 🔴 §3 FINDING 8 — THE DATES WHERE THEY EXIST, THE LABEL WHERE THEY DO NOT.
+                   * ⛔ Never a derived range for an old row: `2026-H2` cannot be turned into dates
+                   * without guessing the office's fiscal calendar, and an invented period on an
+                   * audit record is worse than the identifier it replaced. ⚠️ And both dates go
+                   * through `formatDate`, so the screen whose complaint was «ما بتطلع تاريخ» does
+                   * not answer it with an ISO slice.
+                   */
+                  name:
+                    f.auditPeriodStart && f.auditPeriodEnd
                       ? t('iafAuditPeriodRange', {
                           from: formatDate(f.auditPeriodStart, language),
                           to: formatDate(f.auditPeriodEnd, language),
                         })
-                      : f.auditPeriodLabel}
-                  </Td>
-                  <Td>{f.finding}</Td>
-                  <Td>{f.remediationAction ?? '—'}</Td>
-                  <Td>{t(ENUM_LABEL.TransactionMonitoringStatus[f.status])}</Td>
-                  <Td>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', minWidth: '16rem' }}>
-                      {canRecord && f.status === 'open' ? (
-                        <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-                          <input
-                            aria-label={t('iafRemediationActionAria')}
-                            placeholder={t('iafRemediationActionLabel')}
-                            value={remediationDrafts[f.id] ?? ''}
-                            onChange={(e) =>
-                              setRemediationDrafts((d) => ({ ...d, [f.id]: e.target.value }))
-                            }
-                          />
-                          <button
-                            type="button"
-                            disabled={busy || !(remediationDrafts[f.id] ?? '').trim()}
-                            onClick={() =>
-                              void run(() =>
-                                recordInternalAuditFindingRemediation(
-                                  f.id,
-                                  (remediationDrafts[f.id] ?? '').trim(),
-                                ),
-                              )
-                            }
-                          >
-                            {t('iafSaveRemediationButton')}
-                          </button>
-                        </div>
-                      ) : null}
-                      {canClose && f.status === 'open' ? (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void run(() => closeInternalAuditFinding(f.id))}
-                        >
-                          {t('iafCloseButton')}
-                        </button>
-                      ) : null}
-                      {f.status === 'closed' ? '—' : null}
-                    </div>
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        </Card>
-      ) : null}
-      {/* FETCHING is `findings === null`, and nothing else.
-
-          This was `) : loadError ? null : (<Loading/>)` hanging off the
-          `findings.length > 0` ternary above, so an empty list — which
-          loaded perfectly — fell through to the loading line and rendered it
-          BESIDE the empty state. Her walk: «ما بتظهر شي الي، بس بكون مكتوب
-          عليها جارِ التحميل». The old comment said the branch was guarded so
-          an error and a Loading line never appear together; the EMPTY
-          coexistence was the one nobody asked about. Three states, three
-          conditions, none of them a fallback. */}
-      {findings === null && loadError === null ? (
-        <SkeletonList rows={4} label={t('iafLoading')} />
-      ) : null}
+                      : f.auditPeriodLabel,
+                  cells: [
+                    f.finding,
+                    f.remediationAction ?? t('commonEmptyField'),
+                    t(ENUM_LABEL.TransactionMonitoringStatus[f.status]),
+                  ],
+                  action: (
+                    <AuditFindingActions
+                      finding={f}
+                      draft={remediationDrafts[f.id]}
+                      onDraft={(value) =>
+                        setRemediationDrafts((d) => ({ ...d, [f.id]: value }))
+                      }
+                      busy={busy}
+                      canRecord={canRecord}
+                      canClose={canClose}
+                      run={run}
+                    />
+                  ),
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /internal-audit-findings` returns the array. */
+          page: 0,
+          pageSize: findings?.length ?? 0,
+          total: findings?.length ?? 0,
+          onPageChange: () => undefined,
+          panel: {
+            open: panelOpen,
+            heading: t('iafRecordButton'),
+            closeLabel: t('commonClose'),
+            onClose: () => setPanelOpen(false),
+            children: (
+              <NewAuditFindingForm
+                auditPeriodLabel={auditPeriodLabel}
+                onAuditPeriodLabel={setAuditPeriodLabel}
+                auditPeriodStart={auditPeriodStart}
+                onAuditPeriodStart={setAuditPeriodStart}
+                auditPeriodEnd={auditPeriodEnd}
+                onAuditPeriodEnd={setAuditPeriodEnd}
+                finding={finding}
+                onFinding={setFinding}
+                busy={busy}
+                onSubmit={() => void submit()}
+              />
+            ),
+          },
+          labels: {
+            name: t('iafAuditPeriodLabel'),
+            /* ⛔ NO `stage` AND NO `daysInStage`: a finding is open or closed, which the status
+               column already carries, and nothing records when it entered either state. */
+            action: t('iafColAction'),
+            empty: t('iafNone'),
+            stripLabel: t('iafHeading'),
+            terminalStripLabel: t('iafHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('iafLoading'),
+          },
+        }}
+      />
     </main>
   );
 }

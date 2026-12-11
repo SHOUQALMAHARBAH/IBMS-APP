@@ -155,7 +155,11 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # disclosure now.
 # 368 -> 364 on 2026-12-11 (§5, `/settings/insurance-lines`): the add form's bare submit and the
 # row's bare edit/save/cancel trio, all `Button`s now — the form itself moved into the row panel.
-SCREEN_BUDGET = 364
+# 364 -> 356 on 2026-12-11 (§5, `/internal-audit-findings` + `/transaction-monitoring`): the
+# audit form's submit and the row's remediation-save and close; the alert form's submit, the bare
+# sweep button and the row's escalate/report/close trio. All `Button`s, both forms in their
+# list's panel.
+SCREEN_BUDGET = 356
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

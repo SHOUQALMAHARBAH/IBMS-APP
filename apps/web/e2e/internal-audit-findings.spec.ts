@@ -72,16 +72,31 @@ test("lists internal audit findings with the record form for Compliance", async 
     page.getByRole("cell", { name: "Q3 2026 Internal Audit" }),
   ).toBeVisible();
   /*
-   * ⚠️ `exact` IS LOAD-BEARING, AND §3 FINDING 8 IS WHAT MADE IT SO. Playwright's label match
-   * is a SUBSTRING, so once the period became two dates this resolved to THREE controls —
-   * «Audit period», «Audit period from» and «Audit period to». ⛔ No shipped label was renamed
-   * to suit the locator; the recorded rule.
+   * 🔴 THE FORM IS NOT ON SCREEN AT LOAD, WHICH IS THE CHANGE MESSAGE 70 §5 MADE AND THIS
+   * ASSERTION NOW HOLDS. The record form was four controls above the register — so an auditor
+   * opening this screen to READ the findings met the form for adding one — and it is in the row
+   * panel behind the named button now (195/2: «المعلومات قبل النموذج»).
+   *
+   * ⚠️ The absence is anchored on the row that must be there, so it cannot be satisfied by a
+   * screen that failed to render — `check:absence`'s own rule.
    */
+  await expectNone(
+    page.getByLabel("Audit period", { exact: true }),
+    page.getByRole("cell", { name: "Q3 2026 Internal Audit" }),
+  );
+  await expect(page.getByRole("button", { name: "Record finding" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save remediation" })).toBeVisible();
+
+  /*
+   * ⚠️ `exact` IS STILL LOAD-BEARING, AND §3 FINDING 8 IS WHAT MADE IT SO. Playwright's label
+   * match is a SUBSTRING, so the period resolves to THREE controls once the panel is open —
+   * «Audit period», «Audit period from» and «Audit period to». ⛔ No shipped label was renamed to
+   * suit the locator; the recorded rule.
+   */
+  await page.getByTestId("iaf-new").click();
   await expect(
     page.getByLabel("Audit period", { exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Record finding" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Save remediation" })).toBeVisible();
 });
 
 test("🔴 the audit period is two dates, and an old row still reads its label — walk finding 8", async ({
@@ -119,8 +134,21 @@ test("🔴 the audit period is two dates, and an old row still reads its label �
 
   // THE DATE CONTROLS, which are what answer «مش مفهوم شو يسجل الموظف»: a box labelled «period»
   // accepts anything; two date fields say exactly what is wanted.
+  //
+  // ⚠️ THE FORM OPENS FROM THE NAMED BUTTON SINCE §5 — the register comes first (195/2), so the
+  // controls are asked for rather than met. The CLAIM is unchanged: a new finding gets dates.
+  await page.getByTestId("iaf-new").click();
   await expect(page.getByLabel("Audit period from")).toBeVisible();
   await expect(page.getByLabel("Audit period to")).toBeVisible();
+
+  /*
+   * ⚠️ THE PANEL IS LEFT OPEN AND THE ROW ASSERTIONS BELOW STILL READ THE TABLE, which is a
+   * property of the panel worth knowing: it OVERLAYS the list rather than replacing it, so the
+   * register is still in the DOM behind it. My first version closed it first and timed out —
+   * «Close» matches the row's own close button as well as the panel's, and `.first()` is exactly
+   * the index-into-same-named-controls shape this repository has recorded pointing at the wrong
+   * one.
+   */
 
   // ⟶ A ROW WITH DATES READS AS A FORMATTED RANGE, day-first (`EN_LOCALE` is 'en-GB' — measured,
   // not predicted; this repository has got that wrong once by reasoning from en-US).

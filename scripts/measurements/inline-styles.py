@@ -222,7 +222,12 @@ SITE = re.compile(r"style=\{\{")
 # its three `fieldStyle` label stacks, the two `0.8rem` label spans, the row-edit grid, the
 # action pair's flex wrapper, the section's own margins and the `<h2>`'s font size — the three
 # that remain are declared once in `components/admin/insurance-line.styles.ts`.
-SCREEN_BUDGET = 913
+# 913 -> 904 on 2026-12-11 (§5, `/internal-audit-findings` + `/transaction-monitoring`): the
+# audit form's `formStyle`/`labelStyle` pair and its action column's own `minWidth: 16rem` stack;
+# the alert form's `maxWidth: 30rem` grid, its two label stacks, the submit's `marginTop`, the
+# row-action flex wrapper and the monospace fallback's two properties — which are now ONE
+# declaration shared with `/audit-trail`'s identical `entityType` fallback.
+SCREEN_BUDGET = 904
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

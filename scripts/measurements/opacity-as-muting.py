@@ -106,7 +106,10 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # sentence telling a reader an SLA is NOT a legal requirement, which is the least safe
 # sentence on the screen to make the hardest to read. Both are the declared `--ink-secondary`
 # now, which a contrast check can see.
-BUDGET = 85
+# 85 -> 84 on 2026-12-11 (§5, `/transaction-monitoring`): the sweep's own result line was a `<p>`
+# faded with `opacity: 0.75` — the sentence reporting how many alerts a detection sweep raised,
+# made the least legible thing on the screen. It is `ActionStatus` now.
+BUDGET = 84
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
