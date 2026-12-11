@@ -446,9 +446,28 @@ export const sidePanel: CSSProperties = {
   boxShadow: 'var(--shadow-lg)',
   display: 'grid',
   gridTemplateRows: 'auto 1fr',
-  transition: 'transform var(--transition-open)',
   textAlign: 'start',
 };
+
+/**
+ * The panel's slide-in, by writing direction.
+ *
+ * 🔴 §2 — IT REPLACES A `transition` THAT COULD NEVER FIRE. `sidePanel` carried
+ * `transition: transform var(--transition-open)` and `SidePanel` returns `null` while closed, so
+ * the element mounts at its final position: a transition needs two states on a LIVING element,
+ * and a mounting one has only the last. The panel appeared instantly with the duration, the
+ * easing and the token all correctly declared beside it — the `--space-6` class of defect, a
+ * declaration nothing can see doing nothing.
+ *
+ * ⚠️ AND THE DIRECTION IS A PARAMETER BECAUSE `translateX` IS NOT DIRECTION-AWARE. Positive X is
+ * rightward in both; what mirrors is `inset-inline-end`, so in Arabic the panel is docked LEFT
+ * and must come from the left. ⛔ One keyframe would be right in one language and wrong in the
+ * other, which is exactly the mirrored-wrong defect `SidePanel`'s header says it was written to
+ * avoid.
+ */
+export const sidePanelMotion = (isRtl: boolean): CSSProperties => ({
+  animation: `${isRtl ? 'ws-panel-in-rtl' : 'ws-panel-in'} var(--transition-open) both`,
+});
 
 export const sidePanelHead: CSSProperties = {
   display: 'flex',

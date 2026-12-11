@@ -915,6 +915,32 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
   to { transform: none; opacity: 1; }
 }
 
+/*
+ * The side panel sliding in over the page edge — §2's «بدي اشياء فيها حركة بالنظام».
+ *
+ * 🔴 A KEYFRAME AND NOT A TRANSITION, which is the finding. `sidePanel` declared
+ * `transition: transform var(--transition-open)` and `SidePanel` returns `null` while closed —
+ * so the element MOUNTS already at its final position, and a transition needs two states on a
+ * living element where a mounting one has only the final state. The declaration could never fire
+ * and the panel appeared instantly, with the token, the easing and the duration all correctly
+ * declared beside it.
+ *
+ * ⚠️ AND TWO OF THEM, BECAUSE `translateX` IS NOT DIRECTION-AWARE. `SidePanel`'s own header
+ * claimed «the transform follows the writing direction because the browser flips the X axis in
+ * RTL» — and that is FALSE: positive X is rightward in both directions. The panel is docked with
+ * `inset-inline-end: 0`, which DOES mirror, so in Arabic it sits at the LEFT edge and a single
+ * `translateX(100%)` would slide it in from the wrong side. ⛔ Do not «simplify» these into one.
+ */
+@keyframes ws-panel-in {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+
+@keyframes ws-panel-in-rtl {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}
+
 /* The busy indicator. */
 @keyframes ws-spin {
   to { transform: rotate(360deg); }

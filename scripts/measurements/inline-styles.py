@@ -262,7 +262,17 @@ SCREEN_BUDGET = 960
 # agent's own font and centre alignment on the button would otherwise make the same tile look
 # different depending on whether a caller passed a destination, which is «كل وحدة تصميم»
 # arriving from inside a shared component.
-UI_BUDGET = 124
+# 🔴 124 -> 125 on 2026-12-10 (§2 motion): `sidePanelMotion`, and this is a RISE — the one
+# direction this gate normally refuses. It is declared because the site did not exist to be
+# declared: `sidePanel` carried `transition: transform var(--transition-open)` and `SidePanel`
+# returns `null` while closed, so the element MOUNTS at its final position and the transition
+# could never fire. The panel appeared instantly with the duration, the easing and the token all
+# correctly declared beside it — the `--space-6` class, a declaration nothing can see doing
+# nothing. ⚠️ And it is a FUNCTION of the writing direction because `translateX` is not
+# direction-aware: `inset-inline-end` mirrors, `transform` does not, so one keyframe would slide
+# the panel in from the wrong edge in Arabic. `e2e/panel-motion.spec.ts` asserts both directions
+# and the reduced-motion case, and a plant proves the shipped transition animated nothing.
+UI_BUDGET = 125
 
 UI_DIR = pathlib.Path("apps/web/components/ui")
 
