@@ -186,6 +186,11 @@ already give).
       asserting a fact the data does not carry.
     * ⚠️ **And omit `orderLegend` there too** — every shipped one says «longest in stage
       first», which is a sentence about a stage the list does not have.
+  * ⚠️ **`SidePanel` is a `role="dialog"`** — so an absence assertion about a
+    CONFIRMATION dialog on a list screen must address it by its own test id, or it reads
+    the panel it has just opened.
+  * ⚠️ **Run `prettier` from `apps/web`, never from the repo root** — the root config
+    resolves different quote preferences and rewrites a whole web file.
   * **A list that ends in a totals row uses `Pipeline`'s `totals` slot** — the caller
     supplies every figure already formatted. ⛔ Never summed in the primitive: that would
     be a second arithmetic for a figure the server owns, free to disagree with it.

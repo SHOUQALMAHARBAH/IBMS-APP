@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { expectNone } from "./support/anchored";
 
 const ME_BASE = {
   id: "user-1",
@@ -65,6 +66,90 @@ test("lists privacy notices with the publish form and legal-review action", asyn
   ).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Publish new version" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Record legal review" })).toBeVisible();
+});
+
+/*
+ * MESSAGE 70 §5 — THE NOTICES COME BEFORE THE PUBLISH FORM, AND THIS IS THE ASSERTION THAT KEEPS
+ * THEM THERE.
+ *
+ * ⚠️ IT IS INVERTED ON PURPOSE. What was wrong with this screen is that its three-control publish
+ * form was the first thing in the viewport, above the table — so the claim worth holding is that
+ * the form's own fields are NOT on screen at load and that the named button is what brings them.
+ *
+ * 🔴 AND `check:form-first-viewport` CANNOT SEE THIS SCREEN, which is why the test matters more
+ * than usual here: that gate's population is forms whose submit handler writes, and this one's
+ * `onSubmit` only called `preventDefault()`, so the screen sat outside the very measurement
+ * written to find it.
+ *
+ * ⚠️ The absence is anchored on a row that must be there, so it cannot be satisfied by a screen
+ * that failed to render at all — `check:absence`'s own rule.
+ */
+test("the notices come first and the publish form opens from the named button", async ({
+  page,
+}) => {
+  await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
+  await page.route("http://localhost:4000/privacy-notices**", (route) =>
+    route.fulfill({ status: 200, json: NOTICES }),
+  );
+
+  await page.goto("/privacy-notices");
+
+  // The list is what the screen opens on.
+  const anchor = page.getByRole("cell", { name: "Onboarding / KYC" });
+  await expect(anchor).toBeVisible();
+
+  // And neither text box is on screen until it is asked for.
+  await expectNone(page.getByLabel("Text (Arabic)"), anchor);
+  await expectNone(page.getByLabel("Text (English)"), anchor);
+
+  await page.getByRole("button", { name: "Publish new version" }).first().click();
+  await expect(page.getByLabel("Text (Arabic)")).toBeVisible();
+  await expect(page.getByLabel("Text (English)")).toBeVisible();
+});
+
+/*
+ * ⚠️ AND AN EMPTY ARABIC TEXT IS REFUSED IN ARABIC BEFORE ANY REQUEST, which is what changed
+ * besides the layout: the publish used to be a plain button that called `submit()` with no
+ * validity check at all, so an empty box reached the api and came back «حدث خطأ ما» over a form
+ * whose one empty field nothing named.
+ *
+ * ⚠️ AND THE DIALOG MUST NOT OPEN, which is the half that proves the validation ran rather than
+ * merely that a sentence appeared.
+ */
+test("an empty notice text is refused in the reader's language, and nothing is published", async ({
+  page,
+}) => {
+  await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
+  await page.route("http://localhost:4000/privacy-notices**", (route) => {
+    if (route.request().method() === "POST") {
+      throw new Error("the screen must not post an empty notice");
+    }
+    return route.fulfill({ status: 200, json: NOTICES });
+  });
+
+  await page.goto("/privacy-notices");
+  await page.getByRole("button", { name: "Publish new version" }).first().click();
+
+  const textAr = page.getByLabel("Text (Arabic)");
+  await expect(textAr).toBeVisible();
+
+  // Submit with both boxes empty.
+  await page.getByRole("button", { name: "Publish new version" }).last().click();
+
+  // Decision 172 #3's own sentence, named per field.
+  await expect(page.getByText("Text (Arabic) is required.")).toBeVisible();
+  /*
+   * And the CONFIRMATION never opened, so nothing could have been published.
+   *
+   * ⚠️ IT IS ADDRESSED BY ITS OWN TEST ID RATHER THAN BY a dialog role, and the first
+   * version of this line failed because of it: the side panel holding the form IS a dialog, so a
+   * role-based absence read the panel it had just opened and reported «unexpected value 1»
+   * against correct code.
+   */
+  await expectNone(
+    page.getByTestId("privacy-notice-publish"),
+    page.getByText("Text (Arabic) is required."),
+  );
 });
 
 test("a user without the permission sees the translated 403 message", async ({ page }) => {
