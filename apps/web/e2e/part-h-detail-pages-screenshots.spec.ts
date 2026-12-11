@@ -184,8 +184,21 @@ test.describe('Part H — Detail Pages (Bilingual Verification)', () => {
     await page.waitForSelector('h1', { timeout: 10000 });
     await page.waitForLoadState('networkidle');
 
-    // Verify page loaded with English text
-    await expect(page.locator('h1')).toContainText('Policy Details', { timeout: 5000 });
+    /*
+     * ⟶ RE-POINTED 2026-12-11, AND THE BILINGUAL CLAIM IS STRONGER FOR IT.
+     *
+     * Message 70 §5 put this screen on `RecordPage`, where the `<h1>` is the RECORD'S NAME
+     * — the policy number — rather than the screen's own word. That is the right shape, and
+     * it means the heading can no longer prove anything about language: `POL-2026-000451`
+     * reads identically in both.
+     *
+     * ⟶ So the assertion moves to a word that genuinely differs between the two, the tab
+     * naming this pane. ⛔ Not the heading with a new string: a test that reads a
+     * language-neutral value is a bilingual test in name only.
+     */
+    await expect(
+      page.getByRole('tab', { name: 'Basic Information', exact: true }),
+    ).toBeVisible({ timeout: 5000 });
 
     // Take screenshot
     await page.screenshot({
@@ -215,8 +228,21 @@ test.describe('Part H — Detail Pages (Bilingual Verification)', () => {
     await page.waitForSelector('h1', { timeout: 10000 });
     await page.waitForLoadState('networkidle');
 
-    // Verify page loaded with Arabic text
-    await expect(page.locator('h1')).toContainText('تفاصيل الوثيقة', { timeout: 5000 });
+    /*
+     * ⟶ RE-POINTED 2026-12-11, AND THE BILINGUAL CLAIM IS STRONGER FOR IT.
+     *
+     * Message 70 §5 put this screen on `RecordPage`, where the `<h1>` is the RECORD'S NAME
+     * — the policy number — rather than the screen's own word. That is the right shape, and
+     * it means the heading can no longer prove anything about language: `POL-2026-000451`
+     * reads identically in both.
+     *
+     * ⟶ So the assertion moves to a word that genuinely differs between the two, the tab
+     * naming this pane. ⛔ Not the heading with a new string: a test that reads a
+     * language-neutral value is a bilingual test in name only.
+     */
+    await expect(
+      page.getByRole('tab', { name: 'المعلومات الأساسية', exact: true }),
+    ).toBeVisible({ timeout: 5000 });
 
     // Take screenshot
     await page.screenshot({

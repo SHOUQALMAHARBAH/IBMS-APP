@@ -3,7 +3,7 @@
 Owner decision 195. One report at the end, as ruling 7 asks. Every figure here is read off a
 command named beside it; nothing is counted by hand.
 
-**⚠️ §5 is NOT finished — 42 of its 76 rows are on their template and 34 are not.** Every one of
+**⚠️ §5 is NOT finished — 63 of its 76 rows are on their template and 13 are not.** Every one of
 the 34 is named in this file with what is known about it, because her instruction was «اهم شي ما
 يكون منقص شي مش يكون عامل نص الشغل و تارك الباقي» and a report that implied otherwise would be the
 thing she objected to.
@@ -18,7 +18,7 @@ thing she objected to.
 | 2 | Motion on every template · the animated sign-in · the rail collapse · the dark theme | **closed** |
 | 3 | The fourteen walk defects | **closed** — 13 fixed · 1 measured-and-reported · 0 open |
 | 4 | The demo seed across every stage | **the owner runs it** — `seed:demo:topup` is written and verified; it re-hashes every demo password, so it is hers to run |
-| 5 | Every screen on its template | **42 of 76** — the 34 outstanding are listed below |
+| 5 | Every screen on its template | **63 of 76** — the 13 outstanding are listed below |
 | 6 | Picklists for fields whose values are known | **closed** — a declared census, 7 conversions, 1 blocked with its measurement |
 | 7 | The Arabic sweep | **closed** — the dictionary is clean; one raw render found and fixed; the sweep is a gate |
 | 8 | Proof over every route in both themes | **closed** — 111 of 111 routes reached, both themes swept |
@@ -50,7 +50,15 @@ in English until this message.
 `npm run check:section-5-worklist` is the authority; it refuses a row naming a route that does not
 exist.
 
-**42 of 76 done.** This message moved it from 13 to 42.
+**63 of 76 done, measured by `npm run check:section-5-worklist` rather than counted by hand.**
+This message moved it from 13 to 63.
+
+⚠️ **And the figure was once three LOW rather than high**, which is the direction that hides
+finished work: `/operational-pi-risk` and `/dpo-workspace` were declared `ListPage` in the
+engineer's transcription and were both built as `SettingsPage` tabs, and
+`/customers/kyc-queue` IS on `ListPage` — drawn by `KycQueue`, which `template-adoption.py`
+cannot see because it measures the PAGE file. The two template columns are corrected and the
+third is a declared, checked delegation.
 
 The fifteen converted earlier: `/audit-trail`, `/settings/users`, `/settings/roles`,
 `/settings/duty-segregation`, `/retention-disposal`, `/regulatory-compliance`,
@@ -62,14 +70,20 @@ And since: `/watchlist-sync`, `/client-accounting`, `/privacy-notices`, `/invoic
 `/data-sharing-approvals`, `/commission`, `/payment-channels`, `/bank-reconciliation`,
 `/access-recertification`, `/employees`.
 
-### The 34 outstanding, by the template each is declared for
+### The 13 outstanding, by the template each is declared for
 
 | Template | Count | Routes |
 |---|---|---|
-| `ListPage` | 3 | `/company-record` `/dpo-workspace` `/operational-pi-risk` |
-| `ListPage+` | 15 | `/communications` `/complaints` `/consent` `/customers` `/customers/kyc-queue` `/documents` `/dsr` `/incidents` `/insurance-programs` `/opportunities` `/policies` `/renewal-cases` `/rfqs` `/screening-matches` `/service-requests` |
-| `RecordPage` | 10 | `/claims/[id]` `/customers/[id]` `/employees/[id]` `/needs-assessments/[id]` `/opportunities/[id]` `/policies/[id]` `/prospects/[id]` `/rfqs/[id]` `/risk-profiles/[id]` `/vendors/[id]` |
+| `ListPage+` | 2 | `/complaints` `/incidents` |
+| `RecordPage` | 5 | `/customers/[id]` `/employees/[id]` `/needs-assessments/[id]` `/opportunities/[id]` `/rfqs/[id]` |
 | `SettingsPage` | 6 | `/internal-controls` `/office-legal-values` `/provider-legal-values` `/settings/email` `/settings/org-units` `/settings/security` |
+
+⚠️ **FOUR OF THE SIX `RecordPage` ROWS ALREADY WEAR `RecordFileFrame`** — `/customers/[id]`,
+`/needs-assessments/[id]`, `/opportunities/[id]` and `/rfqs/[id]`, the four screens that share
+one customer journey. `RecordPage`'s own header says both frames are KEPT and that the frame's
+closed `FileTabKind` union is right for exactly those four — and it also says the template
+takes its tabs as DATA so a caller keeps its union. ⟶ So they are convertible, and the work is
+the head rather than the tabs. Stated here rather than counted as done.
 
 ### 🔴 What the conversions bought beyond the layout
 

@@ -266,6 +266,18 @@ already give).
     on (182/6). A one-crumb trail renders as plain text and the reader gets NO link.
     ⚠️ And a crumb names its DESTINATION (`navClaims`), never «back» — so the label and
     the href cannot disagree, which is what the old buttons could do.
+  * **🔴 A TAB HELPER MUST BE ANCHORED, AND MUST HOLD BOTH LANGUAGES.** `goto` resolves
+    before a record read does and the tabs render only once there IS a record — so a bare
+    `count()` on a tab returns 0 on a good screen, which `no-restricted-syntax` refuses by
+    name. Use `anchoredCount(tab, page.locator('[data-record-tabs]'))`. And a spec that
+    runs the screen in Arabic needs the Arabic label: hold both and THROW when neither is
+    found, because a helper that quietly does nothing leaves every later assertion reading
+    an unopened pane.
+  * **🔴 A BILINGUAL TEST THAT READS A RECORD'S NAME PROVES NOTHING ONCE THE NAME IS THE
+    RECORD'S OWN IDENTIFIER.** `/policies/[id]`'s `<h1>` is the policy number now, identical
+    in both languages — two `part-h` tests had been asserting «Policy Details» /
+    «تفاصيل الوثيقة» there. ⛔ Do not swap in the new string: re-point at a word that
+    genuinely differs between the two, or the test is bilingual in name only.
   * **⚠️ A RECORD'S NAME IS IN TWO PLACES BY DESIGN — THE HEAD AND THE BREADCRUMB'S LAST
     CRUMB.** `Breadcrumb` REPLACES the screen crumb rather than following it, so the trail's
     tail IS the record. A page-wide `getByText(name)` therefore matches twice and fails

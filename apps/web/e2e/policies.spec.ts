@@ -1,6 +1,54 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectNone } from './support/anchored';
+import { anchoredCount, expectNone } from './support/anchored';
 import { permissionsForRoles } from './fixtures/role-permissions';
+
+/**
+ * OPEN ONE OF `/policies/[id]`'s PANES.
+ *
+ * Message 70 §5 put this screen on `RecordPage`, so the quality-control block and the claim-notify
+ * form are TABS rather than two of three things stacked down the page — which is what her walk
+ * asks for and what stops a reader scrolling past two forms to reach a third.
+ *
+ * ⚠️ IT HOLDS BOTH LANGUAGES, AND THAT IS THE WHOLE REASON IT IS A HELPER. Two tests in this file
+ * run the screen in ARABIC, where the tab reads «فحص ضبط الجودة» rather than «Quality-control
+ * check» — and a locator carrying the English name alone fails with «element(s) not found», which
+ * reads exactly like a missing tab rather than like a test looking for the wrong word.
+ * `/regulatory-compliance` paid for that lesson first.
+ *
+ * ⛔ AND IT REFUSES RATHER THAN SKIPPING when neither label is on screen: a helper that quietly
+ * did nothing would leave every assertion after it reading an unopened pane, which is the silent
+ * version of the same failure.
+ */
+const POLICY_TABS = {
+  checking: ['Quality-control check', 'فحص ضبط الجودة'],
+  claim: ['Notify a claim', 'إشعار بمطالبة'],
+} as const;
+
+async function openPolicyTab(
+  page: Page,
+  pane: keyof typeof POLICY_TABS,
+): Promise<void> {
+  /*
+   * ⚠️ ANCHORED ON THE STRIP, AND THAT IS NOT A STYLE CHOICE. `goto` resolves before the policy
+   * read does and the tabs render only once there is a record — so a bare `count()` on a tab
+   * immediately after navigating returns 0 on a perfectly good screen, and the loop below threw on
+   * all THIRTEEN tests that call this. `anchoredCount` waits for the anchor first, which is
+   * exactly why `no-restricted-syntax` bans the bare call here; the guard named it after I had
+   * already paid for it once.
+   */
+  const strip = page.locator('[data-record-tabs]');
+  for (const name of POLICY_TABS[pane]) {
+    const tab = page.getByRole('tab', { name, exact: true });
+    if ((await anchoredCount(tab, strip)) > 0) {
+      await tab.click();
+      return;
+    }
+  }
+  throw new Error(
+    `the ${pane} tab is on screen under neither of its two labels — a reader holding the code for ` +
+      `that pane should have it, so this is either a gating defect or a renamed label`,
+  );
+}
 
 /**
  * The book-wide policy list — the Policy Checking Officer's landing surface.
@@ -346,6 +394,7 @@ test('a Policy Checking Officer records the QC check from the policy screen', as
   });
 
   await page.goto('/policies/pol-1');
+  await openPolicyTab(page, 'checking');
   await expect(page.getByRole('button', { name: 'Run check' })).toBeVisible();
 
   /*
@@ -428,6 +477,7 @@ test('a Claims Officer records a claim notification from the policy screen', asy
   });
 
   await page.goto('/policies/pol-1');
+  await openPolicyTab(page, 'claim');
 
   await page.getByLabel('Date of loss').fill('2026-06-01');
   await page.getByLabel('Cause of loss').fill('Warehouse fire in the east bay');
@@ -543,6 +593,7 @@ test('the check result marks the one differing item and says «مطابق» on t
   );
 
   await page.goto('/policies/pol-1');
+  await openPolicyTab(page, 'checking');
 
   const result = page.getByTestId('policy-check-result');
   await expect(result).toBeVisible();
@@ -601,6 +652,7 @@ test('on an Arabic screen the matching rows say «مطابق» — owner decisio
   );
 
   await page.goto('/policies/pol-1');
+  await openPolicyTab(page, 'checking');
 
   const result = page.getByTestId('policy-check-result');
   await expect(result).toBeVisible();
@@ -644,6 +696,7 @@ test('the result rows come from the server per-item payload, not from the Englis
   );
 
   await page.goto('/policies/pol-1');
+  await openPolicyTab(page, 'checking');
   const result = page.getByTestId('policy-check-result');
   await expect(result).toBeVisible();
 
@@ -666,6 +719,7 @@ test('the check button says why it is disabled while a row has no figure', async
     route.fulfill({ status: 200, json: policy({ status: 'ISSUED' }) }),
   );
   await page.goto('/policies/pol-1');
+  await openPolicyTab(page, 'checking');
 
   // Three rows derived from the schedule, all empty — so the control is inert AND says so. It used
   // to go inert on a JSON parse failure with nothing to read at all.
@@ -698,6 +752,7 @@ test('an agreed limit on the accepted quotation arrives prefilled, and the issue
     }),
   );
   await page.goto('/policies/pol-1');
+  await openPolicyTab(page, 'checking');
 
   // The quoted figure is in its row.
   await expect(page.getByLabel('لكل حادث')).toHaveValue('63484.000');
@@ -727,6 +782,7 @@ test('a peril is added one input at a time, so no separator is parsed', async ({
   });
 
   await page.goto('/policies/pol-1');
+  await openPolicyTab(page, 'checking');
   await page.getByLabel('لكل حادث').fill('63484.000');
   await page.getByLabel('الإجمالي السنوي').fill('126968.000');
   await page.getByLabel('الإجمالي', { exact: true }).fill('63484.000');
@@ -795,6 +851,7 @@ test('a refused loss date shows the owner\'s sentence under that field, not the 
   );
 
   await page.goto('/policies/pol-1');
+  await openPolicyTab(page, 'claim');
 
   await page.getByLabel('تاريخ وقوع الخسارة').fill('2027-06-01');
   await page.getByLabel('سبب الخسارة').fill('حريق في المستودع');
@@ -833,6 +890,7 @@ test('the loss date input refuses tomorrow in the picker — her §2 item 4 clie
     route.fulfill({ status: 200, json: policy({ status: 'ACTIVE' }) }),
   );
   await page.goto('/policies/pol-1');
+  await openPolicyTab(page, 'claim');
 
   /*
    * `max` is TODAY, built from the BROWSER's local day — ⛔ never `toISOString().slice(0, 10)`,
@@ -875,6 +933,7 @@ test('an unmapped refusal shows her generic sentence and NO code', async ({ page
   );
 
   await page.goto('/policies/pol-1');
+  await openPolicyTab(page, 'claim');
   await page.getByLabel('تاريخ وقوع الخسارة').fill('2026-06-01');
   await page.getByLabel('سبب الخسارة').fill('حريق في المستودع');
   await page.getByLabel('الخسارة التقديرية').fill('18500.000');
@@ -927,6 +986,7 @@ test('decision 176 — two wrong fields show the line, both sentences, and focus
   );
 
   await page.goto('/policies/pol-1');
+  await openPolicyTab(page, 'claim');
   await page.getByLabel('تاريخ وقوع الخسارة').fill('2027-06-01');
   await page.getByLabel('سبب الخسارة').fill('حريق في المستودع');
   await page.getByLabel('الخسارة التقديرية').fill('ألف');
@@ -988,6 +1048,7 @@ test('decision 176 — ONE wrong field shows its own sentence and NO line above 
   );
 
   await page.goto('/policies/pol-1');
+  await openPolicyTab(page, 'claim');
   await page.getByLabel('تاريخ وقوع الخسارة').fill('2026-06-01');
   await page.getByLabel('سبب الخسارة').fill('حريق في المستودع');
   await page.getByLabel('الخسارة التقديرية').fill('ألف');
