@@ -3,8 +3,8 @@
 Owner decision 195. One report at the end, as ruling 7 asks. Every figure here is read off a
 command named beside it; nothing is counted by hand.
 
-**⚠️ §5 is NOT finished — 27 of its 76 rows are on their template and 49 are not.** Every one of
-the 49 is named in this file with what is known about it, because her instruction was «اهم شي ما
+**⚠️ §5 is NOT finished — 42 of its 76 rows are on their template and 34 are not.** Every one of
+the 34 is named in this file with what is known about it, because her instruction was «اهم شي ما
 يكون منقص شي مش يكون عامل نص الشغل و تارك الباقي» and a report that implied otherwise would be the
 thing she objected to.
 
@@ -18,7 +18,7 @@ thing she objected to.
 | 2 | Motion on every template · the animated sign-in · the rail collapse · the dark theme | **closed** |
 | 3 | The fourteen walk defects | **closed** — 13 fixed · 1 measured-and-reported · 0 open |
 | 4 | The demo seed across every stage | **the owner runs it** — `seed:demo:topup` is written and verified; it re-hashes every demo password, so it is hers to run |
-| 5 | Every screen on its template | **27 of 76** — the 49 outstanding are listed below |
+| 5 | Every screen on its template | **42 of 76** — the 34 outstanding are listed below |
 | 6 | Picklists for fields whose values are known | **closed** — a declared census, 7 conversions, 1 blocked with its measurement |
 | 7 | The Arabic sweep | **closed** — the dictionary is clean; one raw render found and fixed; the sweep is a gate |
 | 8 | Proof over every route in both themes | **closed** — 111 of 111 routes reached, both themes swept |
@@ -50,42 +50,62 @@ in English until this message.
 `npm run check:section-5-worklist` is the authority; it refuses a row naming a route that does not
 exist.
 
-**27 of 76 done.** This message moved it from 13 to 27: `/audit-trail`, `/settings/users`,
-`/settings/roles`, `/settings/duty-segregation`, `/retention-disposal`,
-`/regulatory-compliance`, `/screening-health`, `/leads`, `/claims`, `/dashboards/sales`,
-`/dashboards/executive`, `/dashboards/claims`, `/dashboards/financial`, `/prospects`.
+**42 of 76 done.** This message moved it from 13 to 42.
 
-### The 49 outstanding, by the template each is declared for
+The fifteen converted earlier: `/audit-trail`, `/settings/users`, `/settings/roles`,
+`/settings/duty-segregation`, `/retention-disposal`, `/regulatory-compliance`,
+`/screening-health`, `/leads`, `/claims`, `/dashboards/sales`, `/dashboards/executive`,
+`/dashboards/claims`, `/dashboards/financial`, `/prospects`.
+
+And since: `/watchlist-sync`, `/client-accounting`, `/privacy-notices`, `/invoices`, `/sla-policies`,
+`/settings/insurance-lines`, `/internal-audit-findings`, `/transaction-monitoring`, `/declared-acts`,
+`/data-sharing-approvals`, `/commission`, `/payment-channels`, `/bank-reconciliation`,
+`/access-recertification`, `/employees`.
+
+### The 34 outstanding, by the template each is declared for
 
 | Template | Count | Routes |
 |---|---|---|
-| `ListPage` | 18 | `/access-recertification` `/bank-reconciliation` `/client-accounting` `/commission` `/company-record` `/data-sharing-approvals` `/declared-acts` `/dpo-workspace` `/employees` `/internal-audit-findings` `/invoices` `/operational-pi-risk` `/payment-channels` `/privacy-notices` `/settings/insurance-lines` `/sla-policies` `/transaction-monitoring` `/watchlist-sync` |
+| `ListPage` | 3 | `/company-record` `/dpo-workspace` `/operational-pi-risk` |
 | `ListPage+` | 15 | `/communications` `/complaints` `/consent` `/customers` `/customers/kyc-queue` `/documents` `/dsr` `/incidents` `/insurance-programs` `/opportunities` `/policies` `/renewal-cases` `/rfqs` `/screening-matches` `/service-requests` |
 | `RecordPage` | 10 | `/claims/[id]` `/customers/[id]` `/employees/[id]` `/needs-assessments/[id]` `/opportunities/[id]` `/policies/[id]` `/prospects/[id]` `/rfqs/[id]` `/risk-profiles/[id]` `/vendors/[id]` |
 | `SettingsPage` | 6 | `/internal-controls` `/office-legal-values` `/provider-legal-values` `/settings/email` `/settings/org-units` `/settings/security` |
 
-### 🔴 And the list group was blocked by the primitive, which this message unblocked
+### 🔴 What the conversions bought beyond the layout
 
-`ListPage` is `PageHeader` + `Pipeline`, and `Pipeline` **required** a stage word, a days-in-stage
-figure and an order legend on every list. Measured on `/prospects`: `GET /prospects` returns a
-plain array with **no stage-entry timestamp anywhere** — so that screen could only have filled a
-«days in stage» column by inventing the number.
+Six defects were found by converting rather than by looking for them:
 
-⟶ All three are optional now, switching off by their **label** being absent, which is the mechanism
-`Pipeline`'s own header already argued for. `/prospects` is the first stage-less list to wear the
-template, and the other 32 list rows are now reachable the same way.
+- **Every valid `Form` submit in the product was navigating the page.** `preventDefault()` ran in
+  the invalid branch only, so a valid submit fell through and the browser submitted natively — a
+  full reload with every field in the query string, **after the request had already gone out**. It
+  was live on `/information-assets`, `/knowledge-base` and `/vendors`, whose inline renames pass an
+  eventless handler that cannot prevent anything.
+- **`check:form-first-viewport` is structurally blind to a form whose submit only calls
+  `preventDefault()`** — `/privacy-notices` opened on a three-control publish form from outside the
+  measurement written to find exactly that.
+- **`check:four-states` could not see `labels.empty`**, so a converted screen read as having no
+  empty state; and the others were passing by luck of a key name (`smNoRecords`, `venNone`).
+- **`/sla-policies`' deactivate dialog showed `policyName`** — the one English sentence left on the
+  screen, inside the box asking an Arabic reader whether they are sure.
+- **`/access-recertification` faded every subject's e-mail with `opacity: 0.75`** — the line saying
+  WHICH person's access is about to be confirmed or revoked.
+- **Two of my own comments stated something about a primitive that was not true of it**, and both
+  are recorded where they were wrong rather than quietly corrected.
 
-⛔ Which is also why the remaining 33 are **not** a mechanical sweep: each needs its columns, its
-filters and its panel decided, and several need a stage set that nobody has declared.
+### 🔴 And five primitive gaps were closed, each demanded by a screen
+
+`Pipeline` could not express a list without stages, a totals row, a second line under a row's name,
+a stage without a count, or a list with no action column — and `ListPage` required a description
+that decision 169 ruling 2 forbids on `/invoices`. Every one of those was a template narrower than
+what it wraps, which is a template that gets worked around.
 
 ### ⛔ And three screens are reported rather than converted, each with a measurement
 
 - **`/settings/security`** — tabbing it properly needs its three component sections gated on
   `encryption-key.read`, `conflict-of-interest.register.read` and `security-config.read`. Reading
   those on the page puts them in the generated permission map, and `grantScreen` hands out a
-  screen's codes — so «give the whole security screen» would start granting
-  `encryption-key.read`. That is an **access-scope change**, which the standing rule says to stop
-  for.
+  screen's codes — so «give the whole security screen» would start granting `encryption-key.read`.
+  That is an **access-scope change**, which the standing rule says to stop for.
 - **`/risk-profiles/[id]` and `/prospects/[id]`** (87 and 129 lines) — `RecordPage` wants a
   monogram, a status, a facts row and a journey. These records have none of those, and supplying
   them would be the restructure asserting facts the data does not carry — the same refusal
@@ -158,9 +178,10 @@ filters and its panel decided, and several need a stage set that nobody has decl
 
 | Gate | Start of message | Now |
 |---|---|---|
-| `check:raw-controls` SCREEN | 381 | **374** |
-| `check:inline-styles` SCREEN | 960 | **945** |
-| `check:form-first-viewport` | 3 | **2** |
+| `check:raw-controls` SCREEN | 381 | **345** |
+| `check:inline-styles` SCREEN | 960 | **879** |
+| `check:opacity-muting` | 87 | **82** |
+| `check:form-first-viewport` | 3 | **1** |
 | `check:four-states` no-empty-state | 2 | **1** |
 
 ⚠️ Two figures **rose**, both permitted by those gates' own instructions and declared with the
