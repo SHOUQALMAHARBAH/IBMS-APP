@@ -247,9 +247,15 @@ export function stepLabel(reached: boolean): CSSProperties {
 /**
  * The join from this step to the next.
  *
- * ⚠️ `inset-inline-start` AND A LOGICAL `transform-origin`. The design system's own CSS uses
- * `transform-origin: right center`, which is correct in Arabic only; the pair below mirrors
- * itself, so one rule is right in both directions.
+ * ⚠️ `inset-inline-start`, AND THE GROWTH IS `growFromInlineStart()` RATHER THAN A `scaleX`.
+ *
+ * 🔴 THIS COMMENT USED TO CLAIM THE OPPOSITE AND IT WAS FALSE. It read «the design system's own
+ * CSS uses `transform-origin: right center`, which is correct in Arabic only; the pair below
+ * mirrors itself, so one rule is right in both directions» — with
+ * `transformOrigin: 'left center'` written under it. `inset-inline-start` mirrors;
+ * `transform-origin: left` does NOT, because CSS gives that property physical keywords only. ⟶ In
+ * Arabic this join grew from the NEXT step back toward the current one, and the comment is why
+ * nobody looked. The same class as `SidePanel`'s `translateX`, one §2 commit earlier.
  */
 export function stepJoin(done: boolean): CSSProperties {
   return {
@@ -260,9 +266,40 @@ export function stepJoin(done: boolean): CSSProperties {
     blockSize: '3px',
     background: done ? 'var(--brand-600)' : 'var(--track)',
     zIndex: 0,
-    ...(done
-      ? { animation: 'ws-grow var(--transition-draw) both', transformOrigin: 'left center' }
-      : null),
+    ...(done ? growFromInlineStart() : null),
+  };
+}
+
+/*
+ * A BAR, A JOIN OR A SEGMENT GROWING FROM ITS INLINE-START EDGE — the design system's own «bars
+ * grow from the start edge with an 80ms stagger» at the 640ms it gives charts.
+ *
+ * ⚠️ ONE HELPER FOR FOUR SITES, which is the point: the stepper's completed join, `BarList`'s
+ * fill, `SegmentedBar`'s segments and anything after them. Four copies of «grow from the start»
+ * is four chances for one of them to be written with a physical origin and be backwards in
+ * Arabic — which is exactly what happened to the one that existed.
+ *
+ * ⛔ AND IT IS NOT DIRECTION-AWARE, because it does not need to be. `ws-grow-inline` animates
+ * `inline-size`, which a box in normal flow grows from its own inline-start edge whichever way
+ * the page reads. ⚠️ Compare `sidePanelMotion`, which DOES take the direction: a `transform` is
+ * physical and there is no logical substitute for it.
+ *
+ * @param index position in a staggered set — the design system's 80ms per step.
+ */
+export function growFromInlineStart(index = 0): CSSProperties {
+  return {
+      /*
+       * ⚠️ `var(--transition-draw)` ALONE — IT ALREADY CARRIES THE EASING. Measured:
+       * `--transition-draw: 640ms var(--ease-out)`. My first version wrote
+       * `ws-ring-draw var(--transition-draw) var(--ease-out) both`, which names a timing function
+       * TWICE, so the whole shorthand was invalid and the browser dropped it — computed
+       * `animation-name` read «none» while the style attribute on the element said
+       * `ws-ring-draw`. ⟶ A declaration that is present and does nothing, which is the third time
+       * in this message, and the only reason it was caught is that the test reads the COMPUTED
+       * value rather than the attribute.
+       */
+    animation: 'ws-grow-inline var(--transition-draw) both',
+    ...(index > 0 ? { animationDelay: `${index * 80}ms` } : null),
   };
 }
 

@@ -897,6 +897,56 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
   to { stroke-dashoffset: 0; }
 }
 
+/*
+ * A BAR GROWING FROM ITS INLINE-START EDGE — the design system's «bars grow from the start edge
+ * with an 80ms stagger», at the 640ms it gives charts.
+ *
+ * ## 🔴 `inline-size` AND NOT `ws-grow`'s `scaleX`, WHICH IS THE FINDING
+ *
+ * A `scaleX` needs a `transform-origin`, and `transform-origin` takes PHYSICAL keywords only —
+ * CSS has no logical `inline-start` for it. So a `scaleX` growth is correct in one writing
+ * direction and backwards in the other, and `stepJoin`'s own comment claimed the opposite: *«the
+ * pair below mirrors itself, so one rule is right in both directions»*, with
+ * `transformOrigin: 'left center'` written under it. `inset-inline-start` mirrors;
+ * `transform-origin: left` does not. ⟶ In Arabic the stepper's completed join grew from the NEXT
+ * step back toward the current one.
+ *
+ * ⚠️ THE SAME CLASS AS `SidePanel`'s `translateX` AND `navLinkStyle`'s DEAD `transition`, both
+ * found in §2 of this same message: a comment asserting a behaviour nothing had measured.
+ *
+ * ⟶ `inline-size` is logical BY CONSTRUCTION. A box in normal flow lays out from its own
+ * inline-start edge, so growing its size cannot be backwards and needs no origin at all. ⛔ Which
+ * is also why this does not replace `ws-grow`: that keyframe is copied byte-for-byte from
+ * `docs/design-system/components/bundle.css` and a reader is meant to find it there.
+ *
+ * ⚠️ AND THERE IS NO `to`, DELIBERATELY. The implicit `to` is the element's own computed size, so
+ * one keyframe serves a 100% join, a 37% bar and a 4% segment without any of them declaring a
+ * target — the shape `ws-draw` already uses for the sparkline's length.
+ */
+@keyframes ws-grow-inline {
+  from {
+    inline-size: 0;
+  }
+}
+
+/*
+ * A RING'S ARC DRAWING ITSELF IN — the design system's «a Ring's arc draws», at 640ms.
+ *
+ * `--ring-from` is the circumference, set PER INSTANCE on the element's own style attribute, so no
+ * global declaration of it exists or should. ⚠️ The fallback is `0` and is load-bearing for the
+ * reason `ws-draw`'s is: a bare reference to an undeclared property drops the WHOLE declaration,
+ * and `0` means fully drawn — so an arc reaching this keyframe without a circumference renders
+ * complete rather than blank.
+ *
+ * ⚠️ And no `to` here either: the implicit one is the arc's own `stroke-dashoffset`, which is the
+ * figure it is reporting. A written `to: 0` would animate every ring to 100%.
+ */
+@keyframes ws-ring-draw {
+  from {
+    stroke-dashoffset: var(--ring-from, 0);
+  }
+}
+
 /* The ONE loop in the system — the amber hub of the step a record is currently on. */
 @keyframes ws-pulse {
   0%, 100% { transform: scale(1); opacity: 1; }

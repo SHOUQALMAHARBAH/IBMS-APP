@@ -289,7 +289,16 @@ SCREEN_BUDGET = 960
 # exist to be declared rather than a screen's styling absorbed into the primitive set.
 # ⚠️ And the figure was 127 for one run of this gate, which refused it: the merge literal above is
 # a SECOND site in `CodeInput` and I had counted the file once. Measured rather than estimated.
-UI_BUDGET = 128
+# 🔴 128 -> 129 on 2026-12-11 (§2, «charts draw»): the `Ring`'s arc gains a `style` of its own,
+# which it had none of — the circumference has to travel to `ws-ring-draw` as a per-instance custom
+# property, the shape `ws-draw` already uses for the sparkline's path length, because the keyframe's
+# implicit `to` is the arc's own `stroke-dashoffset` and a written one would be the FIGURE, which
+# differs per ring. ⛔ Not a screen's styling: `Ring` is a primitive and this is the design system's
+# own «a Ring's arc draws».
+# ⚠️ And the other three draw-ins cost NOTHING here, which is the measurement worth keeping:
+# `BarList`'s fill, `SegmentedBar`'s segments and the stepper's join all SPREAD
+# `growFromInlineStart()` into style objects that already existed.
+UI_BUDGET = 129
 
 UI_DIR = pathlib.Path("apps/web/components/ui")
 

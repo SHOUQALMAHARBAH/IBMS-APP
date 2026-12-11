@@ -189,7 +189,18 @@ already give).
     direction, only `inset-inline-end` mirrors); a hero figure counts up in 700ms through
     `KpiTile`'s `countTo`/`formatValue`; a pressable surface lifts 2px on hover; and the
     sign-in screen's blocks rise in on the board's own 300/420/520/620/720ms stagger
-    behind two counter-rotating orbit rings.
+    behind two counter-rotating orbit rings; and a chart draws in over 640ms — a `Ring`'s
+    arc, and bars growing from the start edge with an 80ms stagger.
+    * **🔴 Anything that grows uses `growFromInlineStart()`, never a `scaleX`.** A `scaleX`
+      needs a `transform-origin` and CSS gives that property PHYSICAL keywords only, so
+      every `scaleX` growth is right in one writing direction and backwards in the other —
+      which the stepper's completed join was, under a comment claiming it mirrored itself.
+      `ws-grow-inline` animates `inline-size`, which is logical by construction.
+      ⛔ `ws-grow` stays in `globals.css` because it is copied byte-for-byte from
+      `docs/design-system/components/bundle.css`; it simply has no callers.
+    * ⚠️ **`--transition-draw` already carries its easing** (`640ms var(--ease-out)`), so an
+      `animation` shorthand that adds `var(--ease-out)` names a timing function twice and
+      the browser drops the WHOLE declaration — present, and doing nothing.
     * **🔴 A hover is a stylesheet class, never an inline style.** `:hover` is not
       expressible in an inline style object, which is why `grep ":hover" globals.css`
       returned exactly ONE match before §2 — a fallback for unstyled buttons — while the
