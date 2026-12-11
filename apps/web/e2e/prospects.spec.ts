@@ -169,7 +169,15 @@ test("renders the prospects list and navigates to a profile on click", async ({ 
 
   await page.goto("/prospects");
   await expect(page.getByRole("heading", { name: "Prospects" })).toBeVisible();
-  await page.getByRole("button", { name: "View profile — Ready Trading Co." }).click();
+  /*
+   * ⚠️ A LINK NAMED BY THE COMPANY, not a button carrying «View profile — {name}» in an
+   * `aria-label`. `/prospects` is on `ListPage` since message 70 §5, and `Pipeline` renders a row's
+   * name as an `<a href>` where the record has a destination — which is decision 182 ruling 6: a
+   * name WITH an href is a link, and a link is middle-clickable and announced as one. ⛔ The
+   * `aria-label` is gone with the card, and that is a gain: the accessible name is now the
+   * company's own name rather than a sentence about a profile.
+   */
+  await page.getByRole("link", { name: "Ready Trading Co." }).click();
 
   await expect(page).toHaveURL("/prospects/prospect-1");
   await expect(page.getByText("Manufacturing")).toBeVisible();

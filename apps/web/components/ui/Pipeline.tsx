@@ -116,8 +116,26 @@ export interface PipelineRow {
   onOpen?: () => void;
   /** The caller's own middle columns, in the order `columns` declares them. */
   cells: readonly ReactNode[];
-  /** The record's stage word, as the caller renders it (usually a `Badge`). */
-  stage: ReactNode;
+  /**
+   * The record's stage word, as the caller renders it (usually a `Badge`).
+   *
+   * ⚠️ OPTIONAL SINCE MESSAGE 70 §5, AND THE REASON IS A MEASUREMENT OF THIS PRIMITIVE'S OWN
+   * REACH. Thirty-four of §5's rows are declared for the list template, and this component is what
+   * that template renders — but it REQUIRED a stage and a days-in-stage figure on every row, and
+   * many of those endpoints provide neither. `/prospects` is the clearest: its api returns a plain
+   * array with no stage-entry timestamp anywhere, so a «days in stage» column could only be filled
+   * by inventing one.
+   *
+   * ⟶ So the two columns switch off the way `labels.stale` already does — by the LABEL being
+   * absent — which is the mechanism this file's own header argues for: *«a caller that omits
+   * `labels.stale` turns the whole mechanism off, so the decision is made ONCE, in the labels,
+   * instead of per row where half a list could carry it»*.
+   *
+   * ⛔ A stage-less list is NOT a second list layout, which decision 166 ruling 7 forbids: it is
+   * this list with two fewer columns, and every other property — the paging line above the table,
+   * the row opening its panel, the empty state, the create button in the header — is unchanged.
+   */
+  stage?: ReactNode;
   /**
    * Whole days in the CURRENT stage, already formatted by the caller.
    *
@@ -125,7 +143,7 @@ export interface PipelineRow {
    * `translatePlural` is where this product keeps it. A primitive formatting a day count would
    * be inventing the one thing decision 125 forbids.
    */
-  daysInStage: string;
+  daysInStage?: string;
   /**
    * Past the office's threshold. The SERVER decides; this only marks.
    *
@@ -143,9 +161,11 @@ export interface PipelineLabels {
   /** Column one's heading — what the record is called. */
   name: string;
   /** The stage column's heading. */
-  stage: string;
+  /** ⛔ ABSENT turns the stage COLUMN off — see `PipelineRow.stage`. */
+  stage?: string;
   /** «في هذه المرحلة منذ» — ratified in the approved mockup (decision 167/15). */
-  daysInStage: string;
+  /** ⛔ ABSENT turns the days-in-stage column off, and with it the stale mark it carries. */
+  daysInStage?: string;
   /** The row-action column's heading. */
   action: string;
   /**
@@ -160,7 +180,16 @@ export interface PipelineLabels {
   /** What «راكد» means, under the table. Names the office's own number. */
   staleLegend?: string;
   /** That the list is oldest-in-stage first. */
-  orderLegend: string;
+  /**
+   * How the list is ordered, in words.
+   *
+   * ⚠️ OPTIONAL SINCE MESSAGE 70 §5, FOR THE SAME REASON THE STAGE COLUMN IS. Every shipped legend
+   * says «longest in stage first» — which is only true of a list that HAS stages. A stage-less
+   * list given that sentence would be making a false statement about its own order, and a list
+   * whose order nobody has decided must not claim one. ⛔ Absent means the legend line is not
+   * drawn, not that an empty one is.
+   */
+  orderLegend?: string;
   /** Nothing in this stage. */
   empty: string;
   /** Names the whole strip for a screen reader. */
@@ -255,7 +284,16 @@ export function Pipeline({
 }: PipelineProps) {
   const open = stages.filter((s) => !s.terminal);
   const terminal = stages.filter((s) => s.terminal);
-  const columnCount = columns.length + 4;
+  /*
+   * ⚠️ THE FIXED FOUR BECAME TWO PLUS WHICHEVER OPTIONAL COLUMNS THE CALLER ASKED FOR, and this
+   * line is the one a stage-less list would have broken silently: the empty state spans the table,
+   * and a `colSpan` two wider than the table draws a cell past its last column.
+   */
+  const columnCount =
+    columns.length +
+    2 +
+    (labels.stage === undefined ? 0 : 1) +
+    (labels.daysInStage === undefined ? 0 : 1);
 
   return (
     <section style={pipelineFrame} data-pipeline={testId ?? ''} {...dataAttributes}>
@@ -353,8 +391,10 @@ export function Pipeline({
                   {columns.map((c) => (
                     <Th key={c}>{c}</Th>
                   ))}
-                  <Th>{labels.stage}</Th>
-                  <Th>{labels.daysInStage}</Th>
+                  {labels.stage === undefined ? null : <Th>{labels.stage}</Th>}
+                  {labels.daysInStage === undefined ? null : (
+                    <Th>{labels.daysInStage}</Th>
+                  )}
                   <Th>{labels.action}</Th>
                 </Tr>
               </thead>
@@ -402,7 +442,8 @@ export function Pipeline({
                       {row.cells.map((cell, i) => (
                         <Td key={`${row.id}-${String(i)}`}>{cell}</Td>
                       ))}
-                      <Td>{row.stage}</Td>
+                      {labels.stage === undefined ? null : <Td>{row.stage}</Td>}
+                      {labels.daysInStage === undefined ? null : (
                       <Td style={pipelineDaysCell}>
                         {row.daysInStage}
                         {/* The mark is a WORD. ⛔ Never colour alone, and ⛔ never a dot. */}
@@ -412,6 +453,7 @@ export function Pipeline({
                           </span>
                         ) : null}
                       </Td>
+                      )}
                       <Td>
                         <div style={pipelineRowActions}>{row.action}</div>
                       </Td>
@@ -435,10 +477,15 @@ export function Pipeline({
         is asked before. They were one block because they were both "the stuff under the table",
         which is a position rather than a reason.
       */}
-      {loadError || rows === null ? null : (
+      {/* ⚠️ AND THE WHOLE BAND GOES when neither legend has anything to say: an empty legend
+          strip still costs its own `gap`, which is how a page ends up with one inexplicably
+          larger space in it — the `--space-6` class this file's own header records. */}
+      {loadError ||
+      rows === null ||
+      (!labels.staleLegend && !labels.orderLegend) ? null : (
         <div style={pipelineLegend} data-pipeline-legend>
           {labels.staleLegend ? <span>{labels.staleLegend}</span> : null}
-          <span>{labels.orderLegend}</span>
+          {labels.orderLegend ? <span>{labels.orderLegend}</span> : null}
         </div>
       )}
 

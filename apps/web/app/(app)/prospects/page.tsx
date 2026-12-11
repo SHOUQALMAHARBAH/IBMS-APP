@@ -7,12 +7,14 @@ import { useAuth } from '../../../lib/auth/auth-context';
 import { listProspects, type Prospect } from '../../../lib/prospect/prospect-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
-  ErrorState,
-  PageHeader,
-  SkeletonList,
+  Button,
+  Field,
+  FilterBar,
+  Form,
+  TextInput,
 } from '../../../components/ui';
-import { cardMetaStyle, cardStyle, pageStackStyle } from '../../../components/lead/lead.styles';
-import { listGridStyle } from '../../../components/prospect/prospect.styles';
+import { ListPage } from '../../../components/templates';
+import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
@@ -63,61 +65,109 @@ export default function ProspectsPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1, and this is the FIRST STAGE-LESS list to wear it.
+        *
+        * ## 🔴 WHY IT COULD NOT BEFORE, AND WHAT CHANGED IN THE PRIMITIVE
+        *
+        * `ListPage` is `PageHeader` + `Pipeline`, and `Pipeline` REQUIRED a stage word and a
+        * days-in-stage figure on every row. Measured, `GET /prospects` returns a plain array with
+        * no stage-entry timestamp anywhere — so this screen could only have filled a «days in
+        * stage» column by inventing the number, which is the restructure asserting a fact the data
+        * does not carry. ⟶ Both columns switch off by their LABEL being absent, exactly the way
+        * `labels.stale` already did, and `Pipeline`'s own header argues for that shape.
+        *
+        * ## ⟶ WHAT THE READER GAINS, WHICH IS THE POINT RATHER THAN THE TEMPLATE
+        *
+        * A card grid becomes a table with a search row on ONE grid line, the row's name opening
+        * the record, and an empty state that distinguishes «nothing matches what you searched»
+        * from «there are none yet» — this screen had both sentences already and showed them in a
+        * bare `<p>`.
+        *
+        * ⛔ AND NO CREATE BUTTON, which is a measurement rather than an omission: a prospect is
+        * made by QUALIFYING a lead (`/prospects/new?leadId=…`), so there is no «+ new prospect»
+        * act on this screen to name. `createAction={null}` says that, where a disabled button
+        * would say «you may not» to a reader who simply starts elsewhere.
+        */}
+      <ListPage
         title={t('prosHeading')}
         description={t('prosIntro')}
-      />
-
-      <form onSubmit={onSearchSubmit} style={{ margin: '0.75rem 0' }}>
-        <label htmlFor="prospect-search" style={{ marginInlineEnd: '0.5rem' }}>
-          {t('commonSearch')}
-        </label>
-        <input
-          id="prospect-search"
-          dir="auto"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t('prosSearchPlaceholder')}
-        />
-        <button type="submit" style={{ marginInlineStart: '0.5rem', cursor: 'pointer' }}>
-          {t('commonSearch')}
-        </button>
-      </form>
-
-      {prospects === null && !loadError ? <SkeletonList rows={4} label={t('prosLoading')} /> : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-      {prospects !== null && !loadError ? (
-        prospects.length === 0 ? (
-          <p style={{ color: 'var(--ink-secondary)' }}>
-            {searchTerm ? t('prosNoneMatch') : t('prosNone')}
-          </p>
-        ) : (
-          <div style={listGridStyle}>
-            {prospects.map((prospect) => (
-              <button
-                key={prospect.id}
-                type="button"
-                style={{ ...cardStyle, textAlign: 'start', width: '100%', cursor: 'pointer' }}
-                aria-label={t('prosViewProfileAria', { name: prospect.companyName })}
-                onClick={() => router.push(`/prospects/${prospect.id}`)}
+        createAction={null}
+        list={{
+          testId: 'prospects',
+          /* ⛔ NO STAGES. A prospect's `status` is a state, not a position in a pipeline this
+             screen walks — and an empty strip over one would be a band with nothing in it. */
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [t('prosdColSector'), t('prosdColLocation'), t('commonStatusLabel')],
+          rows:
+            prospects === null
+              ? null
+              : prospects.map((prospect) => ({
+                  id: prospect.id,
+                  name: prospect.companyName,
+                  href: `/prospects/${prospect.id}`,
+                  cells: [
+                    prospect.sector ?? '',
+                    prospect.location ? <bdi>{prospect.location}</bdi> : '',
+                    t(ENUM_LABEL.ProspectStatus[prospect.status]),
+                  ],
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED. `GET /prospects` does not page — it returns the array — so the
+             figures say «showing 1-N of N» truthfully rather than implying a second page. */
+          page: 0,
+          pageSize: prospects?.length ?? 0,
+          total: prospects?.length ?? 0,
+          onPageChange: () => undefined,
+          filters: (
+            <Form labels={{ search: t('commonSearch') }} onValidSubmit={onSearchSubmit}>
+              <FilterBar
+                actions={
+                  <Button type="submit" variant="primary">
+                    {t('commonSearch')}
+                  </Button>
+                }
               >
-                <strong>
-                  <bdi>{prospect.companyName}</bdi>
-                </strong>
-                {prospect.sector ? <div style={cardMetaStyle}>{prospect.sector}</div> : null}
-                {prospect.location ? (
-                  <div style={cardMetaStyle}>
-                    <bdi>{prospect.location}</bdi>
-                  </div>
-                ) : null}
-                <div style={cardMetaStyle}>{t('commonStatusLabel')} {t(ENUM_LABEL.ProspectStatus[prospect.status])}</div>
-              </button>
-            ))}
-          </div>
-        )
-      ) : null}
+                <Field label={t('commonSearch')} name="search">
+                  {(fieldProps) => (
+                    <TextInput
+                      {...fieldProps}
+                      name="search"
+                      dir="auto"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder={t('prosSearchPlaceholder')}
+                    />
+                  )}
+                </Field>
+              </FilterBar>
+            </Form>
+          ),
+          labels: {
+            name: t('prosnCompanyName'),
+            /* ⛔ NO `stage` AND NO `daysInStage` — see the note above. Omitting them is what turns
+               the two columns off, rather than a per-row empty string that would draw a blank
+               cell under a heading promising a figure. */
+            action: t('leadsColAction'),
+            /* ⛔ NO `orderLegend` EITHER. Every shipped one says «longest in stage first», which
+               is a sentence about a stage this list does not have — and `GET /prospects` declares
+               no order of its own, so any legend here would be a claim nobody has checked. */
+            /* ⚠️ THE TWO SENTENCES THIS SCREEN ALREADY HAD, and the distinction is the whole
+               value: «nothing matches» is a search result and «none yet» is a state of the book. */
+            empty: searchTerm ? t('prosNoneMatch') : t('prosNone'),
+            stripLabel: t('prosHeading'),
+            terminalStripLabel: t('prosHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('commonLoading'),
+          },
+        }}
+      />
     </main>
   );
 }

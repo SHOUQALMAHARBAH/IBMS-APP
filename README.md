@@ -177,6 +177,15 @@ already give).
   none fetches, none knows a permission, and none writes a word of Arabic — every label
   arrives as a prop. **⛔ There is no fifth**, and a screen fitting none of the four is a
   screen whose shape nobody has decided yet.
+  * **A list with no stages still uses `ListPage`.** `Pipeline`'s stage column, its
+    days-in-stage column and its order legend are all OPTIONAL — each switches off by its
+    LABEL being absent, the way `labels.stale` already did. ⛔ A stage-less list is not a
+    second list layout (166/7): it is this list with two fewer columns.
+    * ⚠️ **Never fill `daysInStage` to satisfy the type.** Many endpoints send no
+      stage-entry timestamp, and a figure invented to fill a column is the screen
+      asserting a fact the data does not carry.
+    * ⚠️ **And omit `orderLegend` there too** — every shipped one says «longest in stage
+      first», which is a sentence about a stage the list does not have.
   * **The data comes first and the create form opens in a side panel** behind a button
     that NAMES its object («+ مطالبة جديدة», never «+ جديد»).
     `npm run check:form-first-viewport` declares the screens that still open on a form and

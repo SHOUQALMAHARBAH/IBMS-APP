@@ -1,0 +1,175 @@
+# Message 70 — the report (§9)
+
+Owner decision 195. One report at the end, as ruling 7 asks. Every figure here is read off a
+command named beside it; nothing is counted by hand.
+
+**⚠️ §5 is NOT finished — 27 of its 76 rows are on their template and 49 are not.** Every one of
+the 49 is named in this file with what is known about it, because her instruction was «اهم شي ما
+يكون منقص شي مش يكون عامل نص الشغل و تارك الباقي» and a report that implied otherwise would be the
+thing she objected to.
+
+---
+
+## What each section delivered
+
+| § | Subject | State |
+|---|---|---|
+| 1 | Decision 195 in the repository, the four templates, the five boards | **closed** (earlier commits) |
+| 2 | Motion on every template · the animated sign-in · the rail collapse · the dark theme | **closed** |
+| 3 | The fourteen walk defects | **closed** — 13 fixed · 1 measured-and-reported · 0 open |
+| 4 | The demo seed across every stage | **the owner runs it** — `seed:demo:topup` is written and verified; it re-hashes every demo password, so it is hers to run |
+| 5 | Every screen on its template | **27 of 76** — the 49 outstanding are listed below |
+| 6 | Picklists for fields whose values are known | **closed** — a declared census, 7 conversions, 1 blocked with its measurement |
+| 7 | The Arabic sweep | **closed** — the dictionary is clean; one raw render found and fixed; the sweep is a gate |
+| 8 | Proof over every route in both themes | **closed** — 111 of 111 routes reached, both themes swept |
+| 9 | This report | — |
+
+---
+
+## §2 — motion, and three things the code already described as done
+
+Four pieces were specified by the boards and built by nobody, and three of them were **already
+described in the source as working**:
+
+- **The 700ms figure count-up** was in `KpiTile`'s own header, whose last sentence
+  («the rendered value is the real one from the first frame onwards») is self-contradictory — if the
+  value is final at frame one, nothing counts. `{value}` was interpolated plain.
+- **The hover layer was one rule in the whole stylesheet**, and that rule was a fallback for
+  unstyled buttons. `navLinkStyle` had carried `transition: background` since it was written, for a
+  change nothing ever made, and `--nav-item-hover` was a token referenced by nothing.
+- **`SidePanel`'s slide** declared `transition: transform` on an element that mounts at its final
+  position, so it could never fire.
+- **The charts did not draw**, and the one growth that did — the stepper's completed join — grew
+  **backwards in Arabic**, under a comment claiming it mirrored itself.
+
+And the sign-in screen, the first screen any reader meets, handed them «Please fill out this field»
+in English until this message.
+
+## §5 — what is on its template, and what is not
+
+`npm run check:section-5-worklist` is the authority; it refuses a row naming a route that does not
+exist.
+
+**27 of 76 done.** This message moved it from 13 to 27: `/audit-trail`, `/settings/users`,
+`/settings/roles`, `/settings/duty-segregation`, `/retention-disposal`,
+`/regulatory-compliance`, `/screening-health`, `/leads`, `/claims`, `/dashboards/sales`,
+`/dashboards/executive`, `/dashboards/claims`, `/dashboards/financial`, `/prospects`.
+
+### The 49 outstanding, by the template each is declared for
+
+| Template | Count | Routes |
+|---|---|---|
+| `ListPage` | 18 | `/access-recertification` `/bank-reconciliation` `/client-accounting` `/commission` `/company-record` `/data-sharing-approvals` `/declared-acts` `/dpo-workspace` `/employees` `/internal-audit-findings` `/invoices` `/operational-pi-risk` `/payment-channels` `/privacy-notices` `/settings/insurance-lines` `/sla-policies` `/transaction-monitoring` `/watchlist-sync` |
+| `ListPage+` | 15 | `/communications` `/complaints` `/consent` `/customers` `/customers/kyc-queue` `/documents` `/dsr` `/incidents` `/insurance-programs` `/opportunities` `/policies` `/renewal-cases` `/rfqs` `/screening-matches` `/service-requests` |
+| `RecordPage` | 10 | `/claims/[id]` `/customers/[id]` `/employees/[id]` `/needs-assessments/[id]` `/opportunities/[id]` `/policies/[id]` `/prospects/[id]` `/rfqs/[id]` `/risk-profiles/[id]` `/vendors/[id]` |
+| `SettingsPage` | 6 | `/internal-controls` `/office-legal-values` `/provider-legal-values` `/settings/email` `/settings/org-units` `/settings/security` |
+
+### 🔴 And the list group was blocked by the primitive, which this message unblocked
+
+`ListPage` is `PageHeader` + `Pipeline`, and `Pipeline` **required** a stage word, a days-in-stage
+figure and an order legend on every list. Measured on `/prospects`: `GET /prospects` returns a
+plain array with **no stage-entry timestamp anywhere** — so that screen could only have filled a
+«days in stage» column by inventing the number.
+
+⟶ All three are optional now, switching off by their **label** being absent, which is the mechanism
+`Pipeline`'s own header already argued for. `/prospects` is the first stage-less list to wear the
+template, and the other 32 list rows are now reachable the same way.
+
+⛔ Which is also why the remaining 33 are **not** a mechanical sweep: each needs its columns, its
+filters and its panel decided, and several need a stage set that nobody has declared.
+
+### ⛔ And three screens are reported rather than converted, each with a measurement
+
+- **`/settings/security`** — tabbing it properly needs its three component sections gated on
+  `encryption-key.read`, `conflict-of-interest.register.read` and `security-config.read`. Reading
+  those on the page puts them in the generated permission map, and `grantScreen` hands out a
+  screen's codes — so «give the whole security screen» would start granting
+  `encryption-key.read`. That is an **access-scope change**, which the standing rule says to stop
+  for.
+- **`/risk-profiles/[id]` and `/prospects/[id]`** (87 and 129 lines) — `RecordPage` wants a
+  monogram, a status, a facts row and a journey. These records have none of those, and supplying
+  them would be the restructure asserting facts the data does not carry — the same refusal
+  `/audit-trail` earned.
+- **`/internal-controls`** — her note is «مش مفهومة هاي الصفحة بدها تصميم جديد كامل», a request for
+  a new design rather than a template move.
+
+## §6 — the picklists
+
+`npm run check:known-domain-fields` (self-test 6/6). Six fields declared: **2 picked · 1 blocked ·
+3 free text**, each with its official source and its reason.
+
+- **`prosnSector` named its own source before anybody asked.** Its placeholder has read «مثال:
+  الصناعات التحويلية» since the form was built, and «Manufacturing» is ISIC Rev.4 section C by
+  name. The 21 sections are a `PickList`; sections and not divisions, because ISIC goes four levels
+  to 419 classes and 419 options in a picker is a worse field than free text.
+- **The six already-picked reference fields were not *searchable*** — native `<select>`s. All six
+  are `PickList` now, and not `EntitySearch`: the eight lists arrive in one response and are
+  already in memory.
+- **🔴 The bank field's block is a permission, not a missing register** — which is the opposite of
+  what I first wrote. `/provider-register-insurer` already picks a bank from `GET /reference-data`,
+  but that route is gated on `provider.office.register`, a provider code a broker does not hold. It
+  needs a broker-reachable route, which `insurance-line.controller.ts` predicted in writing.
+
+## §7 — the Arabic sweep
+
+- **The dictionary is clean, measured**: 5,175 Arabic keys; **9** whose Arabic equals its English,
+  and every one correct — three em dashes, two pure interpolations, two product names, and the
+  language switcher naming each language in its own. One Arabic value is deliberately empty,
+  because Arabic's word order puts nothing after the slot where English says «per line».
+- **One raw render found and fixed**: `/planning-export` rendered `row.key` raw — the identical four
+  breakdowns `/portfolio-analysis` had worded earlier in this same message. Its spec was
+  **asserting the defect** (`cell { name: "CORPORATE" }` passes against «Corporate», because the
+  name match is case-insensitive and a substring).
+- **`npm run check:rendered-stored-values`** (self-test 5/5, budget zero) keeps it closed, and it is
+  deliberately narrower than `template-adoption`'s column: 9 of that column's 11 hits were a
+  `data-*` test hook, a `<select>`'s value, or a React key.
+
+## §8 — every route, both themes
+
+- Measured first: **109 of 111** routes were reached by some spec, and exactly **one** by a spec
+  that also exercised the dark theme.
+- `e2e/every-route-both-themes.spec.ts` walks the route list **off the filesystem** and asserts, per
+  route per theme, that the shell renders and that no control paints a colour in no token.
+- **🔴 Two detectors passed against a plant before the third worked.** A hard-coded UA-colour list
+  has to know each element's default and know it per theme — and «white» cannot be added, because
+  `--surface-card` is near-white in light. Resolving the tokens at runtime fixed it, and the plant
+  then reported **126 offenders in dark and none in light**, which is also why her complaint arrived
+  about the dark theme.
+- **The two unreached routes were `/cross-sell/[id]` and `/up-sell/[id]`** — 242 and 262 lines,
+  behind list specs that stopped at the list. Both have a spec now.
+- **`npm run check:route-coverage`** (self-test 5/5) reads **111 of 111**, budget zero.
+
+---
+
+## Verification
+
+| Gate | Result |
+|---|---|
+| web `tsc` | 0 |
+| web unit | 80 files / 886 tests |
+| Playwright, whole suite | **1244/1244** (17.3m, nothing excluded) |
+| `test:a11y`, whole suite | **94/94** |
+| web `build` | rc=0 |
+| `check:screen-pass` | rc=0 (27 leaves) |
+| the fourteen gates no bundle reaches | all rc=0 |
+| whole-workspace eslint | 0 errors |
+
+### Ratchets, every one lowered in the commit that earned it
+
+| Gate | Start of message | Now |
+|---|---|---|
+| `check:raw-controls` SCREEN | 381 | **374** |
+| `check:inline-styles` SCREEN | 960 | **945** |
+| `check:form-first-viewport` | 3 | **2** |
+| `check:four-states` no-empty-state | 2 | **1** |
+
+⚠️ Two figures **rose**, both permitted by those gates' own instructions and declared with the
+reason: `check:inline-styles` UI 125 → 129 (three new primitive sites — `CodeInput`, its merge
+literal, and the orbit layer) and `check:literal-colours` AuthFrame 4 → 6 (the two orbit-ring
+washes, which no flat border token can be).
+
+### Standing rules
+
+⛔ No credential changed or printed · nothing under `.github/` · no database dropped, reset or
+emptied · neither demo tag moved · no permission granted to any role in any office · no api route
+widened · commission and loss-ratio computation untouched · one worker.

@@ -141,7 +141,10 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # 378 -> 376 on 2026-12-11 (§5, the four dashboards): the two bare `<button type="submit">`s on
 # `/dashboards/sales` and `/dashboards/financial`, which became `Button` inside `FilterBar`'s
 # `actions` slot when those screens moved onto `DashboardPage`.
-SCREEN_BUDGET = 376
+# 376 -> 374 on 2026-12-11 (§5, `/prospects`): the search submit and the card-shaped `<button>` each
+# row was, both gone with the card grid — the row's name is an `<a href>` now, which is decision 182
+# ruling 6's own shape.
+SCREEN_BUDGET = 374
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

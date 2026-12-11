@@ -234,21 +234,44 @@ async function offTokenControls(page: Page): Promise<string[]> {
 
 for (const theme of ['light', 'dark'] as const) {
   test.describe(`every route paints its own surfaces — ${theme}`, () => {
-    test(`${theme}: no screen leaves the user agent's grey showing`, async ({ browser }) => {
+    /*
+     * 🔴 ITS OWN TIMEOUT, DECLARED HERE RATHER THAN PASSED ON THE COMMAND LINE — and the full suite
+     * is what proved that necessary. This test navigates 109 times by design, which took 54 seconds
+     * alone and does not fit Playwright's 30-second DEFAULT at all once the suite's other workers
+     * are competing for the host: it failed twice in a whole-suite run with
+     * «page.goto: Test timeout of 30000ms exceeded», having passed three times on its own under
+     * `--timeout=900000`.
+     *
+     * ⛔ A flag on the command line is not a fix: CI runs `npm run e2e`, nobody passes it, and a
+     * test that only passes when invoked a particular way is a test that goes red for whoever runs
+     * the suite normally. ⟶ A test whose duration is INHERENT declares its budget.
+     */
+    test.describe.configure({ timeout: 15 * 60 * 1000 });
+
+    /*
+     * ⚠️ `test.use` RATHER THAN `browser.newContext()`, AND THE FULL SUITE IS WHY. My first version
+     * created and closed its own context, and in a 12.7-minute whole-suite run it died with
+     * «browserContext.close: Protocol error (Target.disposeBrowserContext): Failed to find context»
+     * — the context was gone before the `finally` ran. ⟶ Playwright owns the lifecycle now, which
+     * removes the failure mode rather than catching it: a swallowed `close()` error is a cleanup
+     * fault hidden, and this way there is no `close()` to swallow.
+     *
+     * ⛔ And the OS preference is what sets the theme rather than the in-app toggle, because
+     * `dark-mode.spec.ts` already owns that control's own behaviour and this sweep must not depend
+     * on something it is not testing.
+     */
+    test.use({ colorScheme: theme });
+
+    test(`${theme}: no screen leaves the user agent's grey showing`, async ({ page }) => {
       /*
-       * ⚠️ ONE CONTEXT AND ONE PAGE FOR ALL OF THEM, deliberately: a context per route is 111
-       * browser launches, and the thing being measured — computed paint — does not leak between
-       * navigations. ⛔ And the OS preference is what sets the theme rather than the in-app
-       * toggle, because `dark-mode.spec.ts` already owns the toggle's own behaviour and this
-       * sweep must not depend on a control it is not testing.
+       * ⚠️ ONE PAGE FOR ALL OF THEM, deliberately: a page per route is 111 launches, and the thing
+       * being measured — computed paint — does not leak between navigations.
        */
-      const context = await browser.newContext({ colorScheme: theme });
-      const page = await context.newPage();
       await signIn(page);
 
       const offenders: string[] = [];
       const unmounted: string[] = [];
-      try {
+      {
         for (const route of ROUTES) {
           await page.goto(route);
           /*
@@ -273,8 +296,6 @@ for (const theme of ['light', 'dark'] as const) {
           const found = await offTokenControls(page);
           for (const f of found) offenders.push(`${route} → ${f}`);
         }
-      } finally {
-        await context.close();
       }
 
       expect(
