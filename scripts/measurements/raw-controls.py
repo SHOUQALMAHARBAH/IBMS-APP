@@ -180,7 +180,10 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # `/policies`' card-shaped `<button>` per row — gone with the card grid, the row's name being an
 # `<a href>` now (decision 182 ruling 6). `/opportunities` shared one card component across both
 # its branches, so one conversion served two lists.
-SCREEN_BUDGET = 339
+# 339 -> 336 on 2026-12-11 (§5, `/insurance-programs` + `/rfqs`): the two search submits and
+# `/insurance-programs`' card-shaped `<button>` per row — and each screen shared ONE card
+# component across its two branches, so one conversion served two lists on each.
+SCREEN_BUDGET = 336
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

@@ -1881,7 +1881,16 @@ test("opens an opportunity and lists its RFQs", async ({ page }) => {
   ).toBeVisible();
   // 🔴 OWNER DECISION 163 RULING 1 — this card used to be named «Opportunity opp-1», eight
   // characters of a uuid. CORRECTED to the ruled title rather than deleted.
-  await page.getByRole("button", { name: /Opportunity — Acme Trading/ }).click();
+    /*
+   * 🔴 THE ROW IS A LINK NAMED BY ITS CUSTOMER SINCE MESSAGE 70 §5. The card was a `<button>`
+   * whose accessible name was «Opportunity — {customer}» (her decision 163 ruling 1 title); on a
+   * `ListPage` row the NAME is the control, so the accessible name is the customer's own name and
+   * `oppCardHeading`'s wrapper sentence is no longer read — KEPT, the Arabic being hers.
+   *
+   * ⚠️ Her ruling is not weakened: the row still names the customer, which is the whole content
+   * of 163 ruling 1 (it replaced eight characters of a uuid).
+   */
+  await page.getByRole("link", { name: "Acme Trading", exact: true }).click();
 
   await expect(page).toHaveURL("/opportunities/opp-1");
   await expect(page.getByText("Status: Needs confirmed")).toBeVisible();
@@ -1923,7 +1932,16 @@ test("OWNER DECISION 150 ruling 1 — the opportunities list opens from the side
 
   // 🔴 OWNER DECISION 163 RULING 1 — this card used to be named «Opportunity opp-1», eight
   // characters of a uuid. CORRECTED to the ruled title rather than deleted.
-  await page.getByRole("button", { name: /Opportunity — Acme Trading/ }).click();
+    /*
+   * 🔴 THE ROW IS A LINK NAMED BY ITS CUSTOMER SINCE MESSAGE 70 §5. The card was a `<button>`
+   * whose accessible name was «Opportunity — {customer}» (her decision 163 ruling 1 title); on a
+   * `ListPage` row the NAME is the control, so the accessible name is the customer's own name and
+   * `oppCardHeading`'s wrapper sentence is no longer read — KEPT, the Arabic being hers.
+   *
+   * ⚠️ Her ruling is not weakened: the row still names the customer, which is the whole content
+   * of 163 ruling 1 (it replaced eight characters of a uuid).
+   */
+  await page.getByRole("link", { name: "Acme Trading", exact: true }).click();
   await expect(page).toHaveURL("/opportunities/opp-1");
   await expect(page.getByText("Status: Needs confirmed")).toBeVisible();
 });
@@ -1945,7 +1963,18 @@ test("OWNER DECISION 150 ruling 1 — the RFQ list opens from the sidebar, named
     scope.getByText("No customer or opportunity"),
   );
 
-  await page.getByRole("button", { name: /Property All Risks/ }).first().click();
+  /*
+   * ⚠️ THE RFQ ROW IS NAMED BY ITS LINE, which is what the card's heading showed — and the
+   * card ALSO printed the line a second time as a labelled meta row. In a table the column heading
+   * does that job, so the duplicate is gone (decision 153 ruling 1) and `rfqListLineLabel` is the
+   * name column's own heading.
+   *
+   * ⛔ `exact` AND NO `.first()`: the line appeared TWICE per card, so `.first()` was an index into
+   * two copies of one fact. There is one copy now.
+   */
+  await page
+    .getByRole("link", { name: "Property All Risks", exact: true })
+    .click();
   await expect(page).toHaveURL("/rfqs/rfq-1");
 });
 
@@ -4412,10 +4441,12 @@ test("THE FINAL WALK §ب-٢ — the claims section refuses in Arabic, not in th
  * and nothing else:
  *
  *   /rfqs/new        the insurance-line select  `{ minWidth: '20rem', marginTop: '0.35rem' }`
- *   /opportunities   the «بحث» submit button    `listSearchButtonStyle` (margin + align)
- *   /rfqs            the «بحث» submit button    the same
  *   /opportunities/[id]  the «← كل الفرص …» back button  `{ cursor: 'pointer' }`
  *   /rfqs/[id]           the «← كل طلبات …» back button  `{ cursor: 'pointer' }`
+ *
+ * ⚠️ IT WAS FOUR UNTIL MESSAGE 70 §5. The two LIST search buttons were bare `<button>`s and are
+ * `Button variant="primary"` now, which declares its own fill — so they left this population
+ * rather than being loosened into it. See the note at their former test below.
  *
  * ⚠️ THESE RUN HERE RATHER THAN IN `base-style.spec.ts` ON PURPOSE: the fixtures these screens
  * need are `mockRfqApi`'s, already proven by forty other tests in this file. Message 44 lost a
@@ -4441,31 +4472,26 @@ for (const theme of ["light", "dark"] as BaseTheme[]) {
     );
   });
 
-  test(`decision 163 §1 — the two list search buttons take the base shape in ${theme}`, async ({
-    page,
-  }) => {
-    await useTheme(page, theme);
-    await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
-    await mockRfqApi(page);
-
-    await page.goto("/opportunities");
-    await expect(
-      page.getByRole("heading", { name: "RFQ / market" }),
-    ).toBeVisible();
-    await expectLayoutOnlyControl(
-      page.locator("form").getByRole("button", { name: "Search" }),
-      theme,
-      "/opportunities search button",
-    );
-
-    await page.goto("/rfqs");
-    await expect(page.getByRole("heading", { name: "RFQs" })).toBeVisible();
-    await expectLayoutOnlyControl(
-      page.locator("form").getByRole("button", { name: "Search" }),
-      theme,
-      "/rfqs search button",
-    );
-  });
+  /*
+   * 🔴 THE TWO LIST SEARCH BUTTONS LEFT THIS TEST'S POPULATION IN MESSAGE 70 §5, AND THE PROBE
+   * IS WHAT SAID SO.
+   *
+   * It asserted that each carried NO inline look — no `background`, no `color` — because both were
+   * bare `<button>`s whose only inline style was `listSearchButtonStyle`'s margin and alignment.
+   * Putting `/opportunities` and `/rfqs` on `ListPage` made each a `Button variant="primary"`,
+   * which DECLARES its own fill, and the probe refused with its own sentence: «its inline style now
+   * names `background`, so it is a LOOK and keeps its own — either the control changed or this
+   * probe is pointed at the wrong thing».
+   *
+   * ⟶ The control changed, and in the direction this whole message is about: a primitive with a
+   * variant rather than an improvised control. ⛔ So the two probes are REMOVED rather than
+   * loosened — loosening would leave a test that no longer distinguishes a `Button` from a
+   * hand-styled one — and the two BACK buttons below keep theirs, being still bare `<button>`s
+   * with `{ cursor: 'pointer' }` and nothing else.
+   *
+   * ⚠️ `check:inline-styles` and `check:literal-colours` are what hold the primitive's own fill;
+   * this test's subject was never the `Button` variants.
+   */
 
   test(`decision 163 §1 — the two back buttons take the base shape in ${theme}`, async ({
     page,
@@ -4539,12 +4565,17 @@ test("decision 163 ruling 1 — the opportunity card names its customer once", a
     page.getByRole("heading", { name: "RFQ / market" }),
   ).toBeVisible();
 
-  const card = page.getByRole("button", { name: /Opportunity — Acme Trading/ });
-  await expect(card).toBeVisible();
-  // ONCE, not twice: the labelled meta row that repeated it is gone.
-  expect(
-    await anchoredCount(card.getByText("Acme Trading"), card),
-  ).toBe(1);
+  /*
+   * ⚠️ THE CARD IS A ROW SINCE MESSAGE 70 §5, AND THE CLAIM IS UNCHANGED: the customer is named
+   * ONCE. It was a `<button>` whose accessible name carried her decision 163 ruling 1 title and
+   * whose body repeated the customer in a labelled meta row; the row's name IS the customer now,
+   * and the duplicate meta row is still gone.
+   *
+   * ⛔ Scoped to the ROW rather than page-wide, which is what makes «once» measurable.
+   */
+  const row = page.locator('[data-pipeline-row="opp-1"]');
+  await expect(row).toBeVisible();
+  expect(await anchoredCount(row.getByText("Acme Trading"), row)).toBe(1);
 });
 
 /*

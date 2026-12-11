@@ -1,97 +1,149 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { listAllRfqs, listRfqs, type RfqListRow } from '../../../lib/rfq/rfq-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
-  ErrorState,
+  Button,
+  Field,
+  FilterBar,
+  Form,
   PageHeader,
-  SkeletonList,
+  TextInput,
+  type PipelineProps,
+  type PipelineRow,
 } from '../../../components/ui';
-import { Pagination } from '../../../components/ui/Pagination';
-import { cardMetaStyle, pageStackStyle } from '../../../components/lead/lead.styles';
-import {
-  listCardHeaderRowStyle,
-  listEmptyNoteStyle,
-  listRowsStyle,
-  listSearchButtonStyle,
-  listSearchFieldStyle,
-  listSearchFormStyle,
-  rfqBadgeStyle,
-  rfqCardStyle,
-} from '../../../components/rfq/rfq.styles';
+import { ListPage } from '../../../components/templates';
+import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { insurerDisplayName, lineDisplayName } from '../../../lib/i18n/names';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
+type T = ReturnType<typeof useLanguage>['t'];
+type TPlural = ReturnType<typeof useLanguage>['tPlural'];
+type Lang = ReturnType<typeof useLanguage>['language'];
+
 /**
- * One row, shared by all three branches, so a scoped card and a book-wide card cannot drift into
- * being two different things.
+ * ONE ROW, SHARED BY BOTH BRANCHES, so a parent-scoped list and a book-wide list cannot drift into
+ * being two different things. It was a shared CARD before `ListPage` landed.
+ *
+ * 🔴 AND THE LINE IS NO LONGER PRINTED TWICE. The card drew it as its HEADING and again as a
+ * labelled meta row, with a comment explaining why: *«the heading above shows it, and a row scanned
+ * in a book-wide list is read by its labels rather than by position»*. In a TABLE the column
+ * heading does that job, so the second copy is decision 153 ruling 1's two copies in one viewport
+ * — and `rfqListLineLabel` becomes the name column's own heading, which is the same word doing the
+ * same work once.
  */
-function RfqCard({ rfq }: { rfq: RfqListRow }) {
-  const router = useRouter();
-  const { language, t, tPlural } = useLanguage();
+function rfqRow(
+  rfq: RfqListRow,
+  t: T,
+  tPlural: TPlural,
+  language: Lang,
+): PipelineRow {
+  return {
+    id: rfq.id,
+    name: lineDisplayName(rfq, language),
+    href: `/rfqs/${rfq.id}`,
+    /*
+     * ⚠️ THE COUNT AND THE ISSUE DATE SHARE THE QUIET LINE, which keeps both facts the card
+     * carried. Decision 163 ruling 3 — the two flat keys carried the SAME text, so the ternary
+     * selected between «{count} مؤمِّن» and «{count} مؤمِّن»; `tPlural` is the fix and it stays.
+     */
+    meta: `${tPlural('rfqInsurerCount', rfq.insurerSubmissions.length)} · ${t('rfqListIssuedMeta', { date: formatDate(rfq.issuedAt, language) })}`,
+    cells: [
+      /* The customer, because a reader who arrived from the sidebar has none in hand. */
+      <bdi key="customer">{rfq.customer.legalName}</bdi>,
+      /*
+       * ⛔ THE INSURERS GO THROUGH `insurerDisplayName`, NEVER `.name` DIRECTLY. Message 45 §2
+       * measured what happens otherwise: three submission rows printed an EMPTY cell, because
+       * `undefined` renders as nothing in React.
+       *
+       * ⚠️ AND AN EMPTY SHORTLIST GETS THE ABSENCE WORD rather than nothing — the count on the
+       * quiet line says «0 insurers», and a blank cell beside it would read as a cell that failed
+       * to draw.
+       */
+      rfq.insurerSubmissions.length > 0 ? (
+        <bdi key="insurers">
+          {rfq.insurerSubmissions
+            .map((sub) => insurerDisplayName(sub.insurer, language))
+            .join(' · ')}
+        </bdi>
+      ) : (
+        t('commonEmptyField')
+      ),
+    ],
+  };
+}
+
+/** The two middle column headings, declared once for both branches. */
+function columnsFor(t: T): string[] {
+  return [t('rfqListCustomerLabel'), t('rfqListInsurerLabel')];
+}
+
+/**
+ * The fixed labels both branches share.
+ *
+ * ⛔ NO `stage`, NO `daysInStage` AND NO `action`: an RFQ's progress lives on its own file as the
+ * per-insurer response tracking, neither list route takes a status filter, and nothing on a list
+ * row records when it entered a state.
+ *
+ * ⚠️ `rfqListNone` names no customer, so it is already true of the book-wide and the searched empty
+ * case alike — the only one of the three sibling screens whose shipping empty-state sentence
+ * needed nothing.
+ */
+function labelsFor(t: T): PipelineProps['labels'] {
+  return {
+    name: t('rfqListLineLabel'),
+    empty: t('rfqListNone'),
+    stripLabel: t('rfqListHeading'),
+    terminalStripLabel: t('rfqListHeading'),
+    stageStates: {
+      done: t('commonStageDone'),
+      current: t('commonStageCurrent'),
+      todo: t('commonStageTodo'),
+    },
+    busy: t('commonLoading'),
+  };
+}
+
+/**
+ * The header and the list frame, declared ONCE for both branches.
+ *
+ * ⛔ AND NO CREATE BUTTON HERE, measured: an RFQ is raised from an OPPORTUNITY — `/rfqs/new` takes
+ * an `opportunityId` — so there is no «+ new RFQ» act reachable from a book-wide list. A disabled
+ * button would say «you may not» to a reader who simply starts elsewhere.
+ */
+function RfqsList({ list }: { list: Omit<PipelineProps, 'newAction'> }) {
+  const { t } = useLanguage();
   return (
-    <button
-      type="button"
-      className="ws-lift"
-      style={rfqCardStyle}
-      onClick={() => router.push(`/rfqs/${rfq.id}`)}
-    >
-      <div style={listCardHeaderRowStyle}>
-        <strong>
-          <bdi>{lineDisplayName(rfq, language)}</bdi>
-        </strong>
-        <span style={rfqBadgeStyle}>
-          {/* Decision 163 ruling 3 — the two flat keys carried the SAME text, so the
-              ternary selected between «{count} مؤمِّن» and «{count} مؤمِّن». */}
-          {tPlural('rfqInsurerCount', rfq.insurerSubmissions.length)}
-        </span>
-      </div>
-      {/* The customer, because a reader who arrived from the sidebar has none in hand. */}
-      <div style={cardMetaStyle}>
-        {t('rfqListCustomerLabel')}: <bdi>{rfq.customer.legalName}</bdi>
-      </div>
-      {/* The line again, labelled — the heading above shows it, and a row scanned in a book-wide
-          list is read by its labels rather than by position. Both go through message 45's
-          `lineDisplayName`, so the two cannot disagree. */}
-      <div style={cardMetaStyle}>
-        {t('rfqListLineLabel')}: <bdi>{lineDisplayName(rfq, language)}</bdi>
-      </div>
-      {/* ⛔ THE INSURERS GO THROUGH `insurerDisplayName`, NEVER `.name` DIRECTLY. Message 45 §2
-          measured what happens otherwise: three submission rows printed an EMPTY cell, because
-          `undefined` renders as nothing in React. Shown only when there is a shortlist — the
-          count badge above already says when there is not. */}
-      {rfq.insurerSubmissions.length > 0 ? (
-        <div style={cardMetaStyle}>
-          {t('rfqListInsurerLabel')}:{' '}
-          <bdi>
-            {rfq.insurerSubmissions
-              .map((s) => insurerDisplayName(s.insurer, language))
-              .join(' · ')}
-          </bdi>
-        </div>
-      ) : null}
-      <div style={cardMetaStyle}>
-        {t('rfqListIssuedMeta', { date: formatDate(rfq.issuedAt, language) })}
-      </div>
-    </button>
+    /*
+     * ⚠️ NO `description`, AND THAT IS WHAT THE SCREEN ALREADY HAD: it rendered a bare
+     * `PageHeader title` with no intro, and there is no `rfqListIntro` in the dictionary to pass.
+     * ⛔ So nothing is composed here — the `/invoices` call (decision 169 ruling 2: «لا فقرة.
+     * الخانة تُشال، لا تُملأ»), which is exactly why `ListPage.description` is optional.
+     *
+     * ⚠️ AND A JSX COMMENT CANNOT SIT AMONG ATTRIBUTES — `tsc` says «'...' expected». This one
+     * was written there first; a block comment above the element is the form that works.
+     */
+    <ListPage
+      title={t('rfqListHeading')}
+      createAction={null}
+      list={list}
+    />
   );
 }
 
-/** The scoped branches, unchanged in meaning: every link that already carried an
- *  `opportunityId` or a `customerId` lands here and sees exactly what it always did. */
 function RfqsForParent({
   scope,
 }: {
   scope: { opportunityId: string } | { customerId: string };
 }) {
-  const { t } = useLanguage();
+  const { t, tPlural, language } = useLanguage();
   const [rfqs, setRfqs] = useState<RfqListRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -119,20 +171,27 @@ function RfqsForParent({
     })();
   }, [load, t]);
 
-  if (loadError) return <ErrorState title={loadError} />;
-  if (!rfqs) return <SkeletonList rows={4} label={t('commonLoading')} />;
-  if (rfqs.length === 0) {
-    return (
-      <p style={listEmptyNoteStyle}>{t('rfqListNone')}</p>
-    );
-  }
-
   return (
-    <div style={listRowsStyle}>
-      {rfqs.map((rfq) => (
-        <RfqCard key={rfq.id} rfq={rfq} />
-      ))}
-    </div>
+    <RfqsList
+      list={{
+        testId: 'rfqs',
+        stages: [],
+        selected: '',
+        onSelectStage: () => undefined,
+        columns: columnsFor(t),
+        rows:
+          rfqs === null
+            ? null
+            : rfqs.map((rfq) => rfqRow(rfq, t, tPlural, language)),
+        loadError,
+        /* ⚠️ ONE PAGE, STATED: `GET /rfqs?opportunityId=` returns the parent's array. */
+        page: 0,
+        pageSize: rfqs?.length ?? 0,
+        total: rfqs?.length ?? 0,
+        onPageChange: () => undefined,
+        labels: labelsFor(t),
+      }}
+    />
   );
 }
 
@@ -145,7 +204,7 @@ function RfqsForParent({
  * consultable on the `customerId` branch alone.
  */
 function AllRfqs() {
-  const { t } = useLanguage();
+  const { t, tPlural, language } = useLanguage();
   const [rfqs, setRfqs] = useState<RfqListRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -184,53 +243,55 @@ function AllRfqs() {
     })();
   }, [searchTerm, load, t]);
 
-  function onSearchSubmit(e: FormEvent) {
-    e.preventDefault();
-    setSearchTerm(search);
-  }
-
   return (
-    <>
-      <form onSubmit={onSearchSubmit} style={listSearchFormStyle}>
-        <div style={listSearchFieldStyle}>
-          <label htmlFor="rfq-search">{t('commonSearch')}</label>
-          <input
-            id="rfq-search"
-            dir="auto"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('commonSearchPlaceholder')}
-          />
-        </div>
-        <button type="submit" style={listSearchButtonStyle}>
-          {t('commonSearch')}
-        </button>
-      </form>
-
-      {/* The four states, in the order every other list screen uses. */}
-      {rfqs === null && !loadError ? <SkeletonList rows={4} label={t('commonLoading')} /> : null}
-      {loadError ? <ErrorState title={loadError} /> : null}
-      {rfqs !== null && !loadError ? (
-        rfqs.length === 0 ? (
-          /* `rfqListNone` names no customer, so it is already true of the book-wide and the
-             searched empty case alike — the only one of the three screens whose shipping
-             empty-state sentence needed nothing. */
-          <p style={listEmptyNoteStyle}>{t('rfqListNone')}</p>
-        ) : (
-          <div style={listRowsStyle}>
-            {rfqs.map((rfq) => (
-              <RfqCard key={rfq.id} rfq={rfq} />
-            ))}
-          </div>
-        )
-      ) : null}
-      <Pagination
-        page={page}
-        pageSize={pageSize}
-        total={total}
-        onPageChange={(next) => void load(searchTerm, next)}
-      />
-    </>
+    <RfqsList
+      list={{
+        testId: 'rfqs',
+        stages: [],
+        selected: '',
+        onSelectStage: () => undefined,
+        columns: columnsFor(t),
+        rows:
+          rfqs === null
+            ? null
+            : rfqs.map((rfq) => rfqRow(rfq, t, tPlural, language)),
+        loadError,
+        page,
+        pageSize,
+        total,
+        onPageChange: (next) => void load(searchTerm, next),
+        filters: (
+          <Form
+            labels={{ search: t('commonSearch') }}
+            onValidSubmit={() => setSearchTerm(search)}
+          >
+            <FilterBar
+              actions={
+                <Button type="submit" variant="primary">
+                  {t('commonSearch')}
+                </Button>
+              }
+            >
+              {/* ⛔ NO `id` OF ITS OWN: `Field` generates it and owns the `<label htmlFor>`
+                  association — a prop written after the spread wins and orphans the label. */}
+              <Field label={t('commonSearch')} name="search">
+                {(fp) => (
+                  <TextInput
+                    {...fp}
+                    name="search"
+                    dir="auto"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={t('commonSearchPlaceholder')}
+                  />
+                )}
+              </Field>
+            </FilterBar>
+          </Form>
+        ),
+        labels: labelsFor(t),
+      }}
+    />
   );
 }
 
@@ -281,9 +342,14 @@ export default function RfqsPage() {
     );
   }
 
+  /*
+   * ⚠️ THE PAGE HEADER MOVED INSIDE THE BRANCHES, which is what `ListPage` requires — it IS the
+   * header plus the list. ⛔ The REFUSAL branch above keeps its own `PageHeader`, deliberately:
+   * that reader gets no list at all, and `ListPage` with an empty one would draw a table frame
+   * over a sentence saying they may not read it.
+   */
   return (
     <main style={pageStackStyle}>
-      <PageHeader title={t('rfqListHeading')} />
       <Suspense fallback={null}>
         <RfqsFlow />
       </Suspense>

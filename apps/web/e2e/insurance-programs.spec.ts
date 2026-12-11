@@ -151,11 +151,17 @@ test("lists a customer's programs and opens one", async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Insurance programs' }),
   ).toBeVisible();
-  await page
-    .getByRole('button', {
-      name: 'Open the insurance program assembled on 01/03/2026',
-    })
-    .click();
+  /*
+   * 🔴 THE ROW IS OPENED BY THE CUSTOMER'S NAME SINCE MESSAGE 70 §5. The card was a `<button>`
+   * carrying «Open the insurance program assembled on {date}» in an `aria-label`, with the status
+   * as its visible heading and the customer as a meta row — so the one thing a reader scans for was
+   * the third line, and the accessible name was a sentence about a date.
+   *
+   * ⟶ Decision 182 ruling 6: a name with a destination IS the control, so the row's own name is
+   * the customer's and `iprogOpenProgramAria` is no longer read. ⛔ That key is KEPT, the Arabic
+   * in it being hers — the `oppListCustomerLabel` precedent.
+   */
+  await page.getByRole('link', { name: 'Acme Trading', exact: true }).click();
 
   await expect(page).toHaveURL('/insurance-programs/prog-1');
   await expect(
@@ -223,7 +229,10 @@ test('the book-wide list searches, and the term reaches the server', async ({
 
   await page.goto('/insurance-programs');
   await expect(page.getByText('Acme Trading')).toBeVisible();
-  await page.locator('#program-search').fill('Acme');
+  /* ⚠️ BY ITS LABEL, NOT BY AN `id`: the search box is a `Field` now, which generates the id
+     and owns the association — a caller setting its own `id` after the spread orphans the label,
+     which is recorded in `Field`'s header. */
+  await page.getByLabel('Search', { exact: true }).fill('Acme');
   await page.getByRole('button', { name: 'Search' }).click();
   // ⛔ The SERVER does the filtering. A screen that narrowed the rows it already had would
   // disagree with the page control beside it the moment the book outgrew one page.
@@ -284,9 +293,7 @@ test('program list and detail screens have no serious/critical accessibility vio
 
   await page.goto('/insurance-programs?customerId=cust-1');
   await expect(
-    page.getByRole('button', {
-      name: 'Open the insurance program assembled on 01/03/2026',
-    }),
+    page.getByRole('link', { name: 'Acme Trading', exact: true }),
   ).toBeVisible();
   const listResults = await new AxeBuilder({ page }).analyze();
   expect(
