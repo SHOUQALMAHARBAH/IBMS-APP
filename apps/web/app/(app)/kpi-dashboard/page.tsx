@@ -163,6 +163,19 @@ export default function KpiDashboardPage() {
               <KpiTile
                 label={t('kpiTotalIssuedPremium')}
                 value={formatMoney(summary.policy.totalIssuedPremiumJod, language)}
+                /*
+                 * §2 MOTION — the 700ms count-up the design system specifies for the figure a
+                 * dashboard opens with. ⚠️ The NUMBER and the CALLER'S formatter, because
+                 * `value` is already a formatted string and `KpiTile` must not learn what a
+                 * currency is: `formatMoney` stays here, where the language is known.
+                 *
+                 * ⛔ THE HERO ALONE, which is the design system's own rule rather than economy:
+                 * «Lead with ONE hero tile», and four figures counting up at once is the «wall of
+                 * equal tiles» its «Don't» list names. The three supporting figures render plain,
+                 * which is the stated state for a tile without the pair.
+                 */
+                countTo={Number(summary.policy.totalIssuedPremiumJod)}
+                formatValue={(n) => formatMoney(n.toFixed(3), language)}
                 data-kpi-hero=""
               />
               <KpiTile

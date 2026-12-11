@@ -146,3 +146,156 @@ test("⛔ the panel does not animate under prefers-reduced-motion — §2 motion
     await context.close();
   }
 });
+
+/* ------------------------------------------------------------------------------------------
+ * THE 700ms FIGURE COUNT-UP — `docs/design-system/components/KpiTile/README.md`: «The figure
+ * counts up once (700ms) the first time the tile appears … Neither repeats on revisit.»
+ *
+ * 🔴 IT WAS DESCRIBED IN `KpiTile`'s OWN HEADER AND NEVER BUILT. That header ended «the count-up
+ * is keyed on mount and the rendered value is the real one from the first frame onwards» — a
+ * sentence that reads like a decision and is self-contradictory: if the value is final at frame
+ * one, nothing counts. Measured, `{value}` was interpolated plain.
+ *
+ * ⚠️ AND IT CANNOT BE A CSS KEYFRAME, which is why it needs a test of its own: what changes is
+ * TEXT CONTENT, and CSS cannot interpolate a number into a string. So this is the one piece of
+ * motion in the system that asks `prefers-reduced-motion` itself — `globals.css` zeroes CSS
+ * durations and cannot reach a JavaScript loop.
+ * ------------------------------------------------------------------------------------------ */
+
+async function openTheDashboard(page: Page) {
+  await mockAuth(page, ["BRANCH_DEPARTMENT_MANAGER"]);
+  await page.route("http://localhost:4000/kpi-dashboard", (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        generatedAt: "2026-12-10T09:00:00.000Z",
+        sales: {
+          totalCustomers: 128,
+          leadsByStatus: {},
+          prospectsByStatus: {},
+          opportunitiesByStatus: {},
+        },
+        policy: { totalIssuedPremiumJod: "125000.000", policiesByStatus: {} },
+        claims: { claimsByStatus: {} },
+        finance: {
+          outstandingInvoicedJod: "3400.500",
+          commissionThisMonthJod: "875.250",
+          invoicesByStatus: {},
+        },
+        customerService: { openServiceRequests: 4, complaintsByStatus: {} },
+        complianceRisk: {
+          openRiskRegisterItems: 2,
+          openIncidents: 1,
+          openInternalAuditFindings: 3,
+        },
+      },
+    }),
+  );
+  await page.goto("/kpi-dashboard");
+}
+
+/*
+ * ⚠️ RECORDING EVERY FRAME THE FIGURE RENDERS, FROM BEFORE THE PAGE'S OWN JAVASCRIPT RUNS.
+ *
+ * 🔴 TWO EARLIER VERSIONS OF THIS TEST WERE WRONG, AND BOTH WERE FOUND BY THE PLANT RATHER THAN
+ * BY READING THEM:
+ *
+ *   1. It asserted the PRESENCE of the `data-kpi-counting` marker. The plant — the figure rendered
+ *      plain, exactly as it shipped — PASSED, because the marker is set by the element while the
+ *      interpolation is the text inside it. Two things that can disagree, so one is not evidence
+ *      of the other.
+ *   2. It held time with `page.clock` and asserted the text mid-count. `clock.install()` fakes
+ *      `requestAnimationFrame` AND starves React's own scheduler, so nothing re-rendered at all
+ *      and the hero read its FINAL figure at 350ms of fake time — a correct component failing.
+ *
+ * ⟶ So the frames are collected by a `MutationObserver` installed by an INIT SCRIPT, which runs
+ * before any of the page's own code: it cannot miss the first frame, and it is not a race, because
+ * the assertion runs after the count has demonstrably finished. ⚠️ And it reads the text only
+ * while the marker is present, so every value it holds is by construction an INTERMEDIATE one.
+ */
+type FrameWindow = Window & { __kpiFrames?: string[] };
+
+async function recordTheFrames(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as FrameWindow;
+    w.__kpiFrames = [];
+    const take = () => {
+      const el = document.querySelector("[data-kpi-hero] [data-kpi-counting]");
+      if (el !== null) w.__kpiFrames?.push(el.textContent ?? "");
+    };
+    new MutationObserver(take).observe(document, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  });
+}
+
+const framesOf = (page: Page) =>
+  page.evaluate(() => (window as FrameWindow).__kpiFrames ?? []);
+
+test("🔴 the hero figure COUNTS UP and settles on the real value — §2 motion", async ({
+  page,
+}) => {
+  await recordTheFrames(page);
+  await openTheDashboard(page);
+
+  /*
+   * ⟶ IT SETTLES ON THE REAL VALUE, assigned exactly rather than computed from elapsed time.
+   * A figure ending at 99.97% of itself is a WRONG figure on a screen whose subject is figures.
+   * ⚠️ And this is the non-vacuity floor for everything below: with no figure on screen there are
+   * no frames either, and «0 frames» would otherwise read as «it did not animate».
+   */
+  await expect(page.locator("[data-kpi-hero]")).toContainText(
+    "JOD 125,000.000",
+  );
+  await expect(
+    page.locator("[data-kpi-counting]"),
+    "and it stops: the marker is gone once the real string is what is rendered",
+  ).toHaveCount(0);
+
+  const frames = await framesOf(page);
+  const distinct = new Set(frames);
+  expect(
+    distinct.size,
+    "the hero must render many DIFFERENT intermediate figures — one, or none, is not a count-up",
+  ).toBeGreaterThan(5);
+  /*
+   * ⚠️ AND THE FIRST FRAME, NOT «no frame equals the final figure» — WHICH WAS MY THIRD WRONG
+   * VERSION OF THIS ASSERTION AND IS A FINDING ABOUT FORMATTING RATHER THAN ABOUT THE COMPONENT.
+   * Eased, at t=0.999 the figure is 124,999.999875, and `toFixed(3)` prints that as «125,000.000»
+   * — so the last frame before the settle legitimately ROUNDS to the final string, and whether a
+   * run lands on it is a matter of frame timing. ⟶ The first frame is deterministic: the marker
+   * element comes into existence on the first `setCounting`, so the observer catches it carrying
+   * the figure at t≈0, which is the one thing a tile rendering plain can never produce.
+   */
+  expect(
+    frames[0],
+    "the count must START somewhere other than its own answer",
+  ).not.toBe("JOD 125,000.000");
+});
+
+test("⛔ the count-up does not run under prefers-reduced-motion — §2 motion", async ({
+  browser,
+}) => {
+  /*
+   * «و بتتوقف تحت «تقليل الحركة»». ⚠️ THIS IS THE ONE THE GLOBAL CSS BLOCK CANNOT COVER: it
+   * zeroes `animation-duration`, and a `requestAnimationFrame` loop has none. The component asks
+   * `matchMedia` itself, and this is what proves it asked.
+   */
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  try {
+    await recordTheFrames(page);
+    await openTheDashboard(page);
+    await expect(page.locator("[data-kpi-hero]")).toContainText(
+      "JOD 125,000.000",
+    );
+    expect(
+      await framesOf(page),
+      "a reader who asked for less motion must get the figure, not an interpolation of it",
+    ).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
