@@ -65,8 +65,20 @@ LOADING = re.compile(r'\bisLoading\b|\bloading\b|commonLoading|Loading\b')
 # «لا خطة على الملف» per row and read as having no empty state at all. ⟶ A `t('…No<Capital>…')` call
 # counts, which is narrow enough not to match `noticeShown` or `nothing` and idiomatic enough to
 # follow the dictionary's own convention.
+# 🔴 `empty:` AS AN OBJECT KEY COUNTS, AND THAT IS THE TEMPLATE'S OWN CONTRACT ARRIVING.
+# A screen on `ListPage` hands its empty sentence to `Pipeline` as `labels.empty` and renders no
+# `<EmptyState>` tag of its own -- so this gate read `/declared-acts`, which had just been
+# converted and whose sentence is `t('declaredActsEmptyInPeriod')`, as having NO empty state at
+# all. The `Empty` alternative needs a word boundary and `...sEmptyInPeriod` has none, so the
+# key-name alternative did not save it either.
+#
+# ⚠️ AND THE OTHER CONVERTED SCREENS WERE PASSING BY LUCK OF A KEY NAME: `/invoices`' sentence is
+# `smNoRecords` and `/vendors`' is `venNone`, both of which the `No[A-Z]` and `None` alternatives
+# happen to match. A screen whose empty sentence is named for its SUBJECT rather than for the
+# absence would have failed exactly the same way, so the template's own slot is read directly.
 EMPTY = re.compile(
-    r"None(?:Yet|Match)?\b|\bEmpty(?:State)?\b|\.length\s*===\s*0|t\(['\"]\w*No[A-Z]\w*['\"]\)"
+    r"None(?:Yet|Match)?\b|\bEmpty(?:State)?\b|\.length\s*===\s*0"
+    r"|t\(['\"]\w*No[A-Z]\w*['\"]\)|\bempty:\s"
 )
 # Any state whose name ends in Error/Failed — `/audit-trail` has three and none is called `loadError`.
 ERROR = re.compile(r'\b\w*(?:[Ee]rror|[Ff]ailed)\b\s*\?|\{\s*\w*(?:[Ee]rror|[Ff]ailed)\s*\}')

@@ -159,7 +159,11 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # audit form's submit and the row's remediation-save and close; the alert form's submit, the bare
 # sweep button and the row's escalate/report/close trio. All `Button`s, both forms in their
 # list's panel.
-SCREEN_BUDGET = 356
+# 356 -> 353 on 2026-12-11 (§5, `/data-sharing-approvals` + `/declared-acts`): the share form's
+# submit and the row's approve/decline pair, all `Button`s inside the components that own them.
+# `/declared-acts` had already been converted to primitives and lost only its two numbered paging
+# buttons, which `Pipeline` draws above the table now.
+SCREEN_BUDGET = 353
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

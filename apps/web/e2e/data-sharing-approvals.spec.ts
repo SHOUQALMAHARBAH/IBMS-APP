@@ -241,6 +241,12 @@ test("a data-sharing request names its vendor by picking it, and sends the id", 
 
   await page.goto("/data-sharing-approvals");
 
+  /*
+   * ⚠️ THE REQUEST FORM IS IN THE LIST'S SIDE PANEL SINCE MESSAGE 70 §5 — the queue comes first
+   * (195/2), so the form is asked for rather than met. Every assertion below is unchanged.
+   */
+  await page.getByTestId("dsa-new").click();
+
   // The field asks for the VENDOR now, not its identifier — the Arabic drops its first word and the
   // English drops ' ID' from the middle (message 59's recorded rule, applied rather than re-derived).
   await expect(page.getByText("Vendor (optional)")).toBeVisible();
@@ -270,7 +276,18 @@ test("a data-sharing request names its vendor by picking it, and sends the id", 
   await page
     .getByRole("textbox", { name: "Data sharing description" })
     .fill("Policy schedules sent to the archiving vendor for storage.");
-  await page.getByRole("button", { name: "Request share" }).click();
+  /*
+   * ⚠️ THE SUBMIT IS ADDRESSED BY ITS FORM'S TEST ID, NOT BY ITS WORD. «Request share» is now
+   * the name of TWO controls — the header button that opens the panel and the submit inside it —
+   * because `dsaRequestButton` labels both, which is right: the create button names the act (195/2)
+   * and so does the submit that performs it. ⛔ Neither was renamed to suit the locator; an index
+   * into a list of same-named controls is the shape this repository has recorded pointing at the
+   * wrong one.
+   */
+  await page
+    .getByTestId("dsa-form")
+    .getByRole("button", { name: "Request share" })
+    .click();
 
   await expect.poll(() => posted.length).toBe(1);
   // THE ID REACHES THE WIRE and the officer never saw it. That is the whole of the change: the field
@@ -295,6 +312,12 @@ test("a role holding the data-sharing code and NOT vendor.read can still find a 
   await mockVendorSearch(page);
 
   await page.goto("/data-sharing-approvals");
+
+  /*
+   * ⚠️ THE REQUEST FORM IS IN THE LIST'S SIDE PANEL SINCE MESSAGE 70 §5 — the queue comes first
+   * (195/2), so the form is asked for rather than met. Every assertion below is unchanged.
+   */
+  await page.getByTestId("dsa-new").click();
 
   const field = page.locator('[data-entity-search-term="vendor"]');
   await expect(field).toBeVisible();
@@ -330,10 +353,27 @@ test("the vendor field is optional — a request can still be made without one",
   await mockVendorSearch(page);
 
   await page.goto("/data-sharing-approvals");
+
+  /*
+   * ⚠️ THE REQUEST FORM IS IN THE LIST'S SIDE PANEL SINCE MESSAGE 70 §5 — the queue comes first
+   * (195/2), so the form is asked for rather than met. Every assertion below is unchanged.
+   */
+  await page.getByTestId("dsa-new").click();
   await page
     .getByRole("textbox", { name: "Data sharing description" })
     .fill("One-off loss adjuster, not on the vendor register.");
-  await page.getByRole("button", { name: "Request share" }).click();
+  /*
+   * ⚠️ THE SUBMIT IS ADDRESSED BY ITS FORM'S TEST ID, NOT BY ITS WORD. «Request share» is now
+   * the name of TWO controls — the header button that opens the panel and the submit inside it —
+   * because `dsaRequestButton` labels both, which is right: the create button names the act (195/2)
+   * and so does the submit that performs it. ⛔ Neither was renamed to suit the locator; an index
+   * into a list of same-named controls is the shape this repository has recorded pointing at the
+   * wrong one.
+   */
+  await page
+    .getByTestId("dsa-form")
+    .getByRole("button", { name: "Request share" })
+    .click();
 
   await expect.poll(() => posted.length).toBe(1);
   expect(posted[0]).toMatchObject({

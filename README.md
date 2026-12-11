@@ -186,6 +186,11 @@ already give).
       asserting a fact the data does not carry.
     * ⚠️ **And omit `orderLegend` there too** — every shipped one says «longest in stage
       first», which is a sentence about a stage the list does not have.
+  * ⚠️ **`Pipeline` keeps its `filters` slot rendered on a load error** — it replaces the
+    TABLE with the error sentence and nothing else. A screen that deliberately withholds its
+    filter after a failed read must pass `filters: undefined` itself.
+  * ⚠️ **The empty sentence lives INSIDE the table frame**, spanning its columns — so a
+    spec asserting «no table when empty» is asserting a layout; assert no `[data-pipeline-row]`.
   * 🔴 **`Form` prevents the browser's submit for EVERY submit, not only the invalid one** —
     it used to prevent only on failure, so every valid submit navigated the page with the
     fields in the query string **after the request had already gone out**. ⛔ Never move

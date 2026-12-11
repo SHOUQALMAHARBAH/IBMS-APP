@@ -227,7 +227,11 @@ SITE = re.compile(r"style=\{\{")
 # the alert form's `maxWidth: 30rem` grid, its two label stacks, the submit's `marginTop`, the
 # row-action flex wrapper and the monospace fallback's two properties — which are now ONE
 # declaration shared with `/audit-trail`'s identical `entityType` fallback.
-SCREEN_BUDGET = 904
+# 904 -> 898 on 2026-12-11 (§5, `/data-sharing-approvals` + `/declared-acts`): the share form's
+# wrapping flex row, its four `flexDirection: 'column'` label stacks, the tick box's own row and
+# the row-decision wrapper's two `0.35rem` literals — one declaration in
+# `components/pdpl/data-sharing.styles.ts` now.
+SCREEN_BUDGET = 898
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

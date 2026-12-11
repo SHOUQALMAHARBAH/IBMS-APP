@@ -164,7 +164,7 @@ test.describe("«دفتر الإقرارات» — the register for inspection",
       ),
     ).toBeVisible();
 
-    const table = page.locator("[data-declared-acts-table]");
+    const table = page.locator('[data-pipeline-table="declared-acts"]');
     for (const heading of [
       "التاريخ",
       "الموظف",
@@ -217,7 +217,7 @@ test.describe("«دفتر الإقرارات» — the register for inspection",
     await mockRegister(page);
     await page.goto("/declared-acts");
 
-    const table = page.locator("[data-declared-acts-table]");
+    const table = page.locator('[data-pipeline-table="declared-acts"]');
     await expect(
       table.getByText("طلب عروض وصل أقلّ من ثلاث شركات تأمين"),
     ).toBeVisible();
@@ -239,7 +239,7 @@ test.describe("«دفتر الإقرارات» — the register for inspection",
     await mockRegister(page);
     await page.goto("/declared-acts");
 
-    const table = page.locator("[data-declared-acts-table]");
+    const table = page.locator('[data-pipeline-table="declared-acts"]');
     await expect(table).toContainText(LONG_REASON);
     await expect(table).toContainText(
       "وأنّ هذا الإقرار لا يُسقِط المسؤوليةَ الجزائية",
@@ -386,8 +386,20 @@ test.describe("«دفتر الإقرارات» — the register for inspection",
     await expect(
       page.getByText("لا إقرارات مسجّلة في هذه الفترة."),
     ).toBeVisible();
+    /*
+     * ⚠️ THE ABSENCE IS THE ROWS, NOT THE TABLE, AND THE CHANGE MAKES THE CLAIM STRONGER.
+     *
+     * It asserted the TABLE was absent — true of the old layout, which rendered an `EmptyState`
+     * INSTEAD of the table. The template puts her sentence INSIDE the table frame, spanning its
+     * columns, which is what `columnCount` exists for. So «no table» was a property of a layout
+     * rather than a claim about the register.
+     *
+     * ⟶ What actually matters, and what is asserted now: an empty period shows her sentence and
+     * NOT ONE DECLARATION. A row is `data-pipeline-row`, so this fails if any row renders beside
+     * the sentence — which the old assertion could not have caught.
+     */
     await expectNone(
-      page.locator("[data-declared-acts-table]"),
+      page.locator("[data-pipeline-row]"),
       page.getByText("لا إقرارات مسجّلة في هذه الفترة."),
     );
   });
@@ -426,7 +438,7 @@ test.describe("«دفتر الإقرارات» — the register for inspection",
     await mockRegister(page);
     await page.goto("/declared-acts");
 
-    const table = page.locator("[data-declared-acts-table]");
+    const table = page.locator('[data-pipeline-table="declared-acts"]');
     await expect(table).toBeVisible();
     for (const name of ["تعديل", "حذف", "تصحيح"]) {
       await expectNone(page.getByRole("button", { name }), table);

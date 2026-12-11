@@ -15,23 +15,15 @@ import {
 } from '../../../lib/compliance-risk/declared-act-api';
 import {
   Button,
-  EmptyState,
-  ErrorState,
   Field,
-  FormCell,
-  FormGrid,
-  PageHeader,
+  FilterBar,
   Select,
-  Spinner,
-  Table,
-  Td,
   TextInput,
-  Th,
-  Tr,
 } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { declaredActReportLine } from '../../../lib/compliance-risk/declared-act-report-line';
-import { formatDateTime, formatNumber } from '../../../lib/i18n/format';
+import { formatDateTime } from '../../../lib/i18n/format';
 import {
   declaredActsReasonStyle,
   legalValuesIntroStyle,
@@ -164,26 +156,169 @@ export default function DeclaredActsPage() {
   }
 
   const pageSize = 50;
-  const lastPage =
-    view === null ? 1 : Math.max(1, Math.ceil(view.total / pageSize));
+  /*
+   * ⚠️ `lastPage` AND `formatNumber` WENT WITH THE TWO NUMBERED PAGING BUTTONS, which
+   * `Pipeline` replaced with its own paging line above the table. eslint named both as unused,
+   * which is the right way to find out: a page-count left computed here reads as «this screen
+   * still decides its own paging» to the next person changing it.
+   */
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader title={t('declaredActsHeading')} />
-      <p style={legalValuesIntroStyle}>{t('declaredActsIntro')}</p>
-
-      {loadError ? <ErrorState title={loadError} /> : null}
-
       {/*
-       * ⚠️ THE FILTER RENDERS EVEN WHILE THE FIRST READ IS IN FLIGHT, so an inspector is not shown
-       * a screen whose controls appear a moment later. ⛔ But it is hidden once the read has
-       * FAILED: filtering a register that could not be read would answer with the same error and
-       * teach nothing.
-       */}
-      {loadError === null ? (
-        <section aria-label={t('declaredActsFilterApply')}>
-          <FormGrid>
-            <FormCell span={3}>
+        * `ListPage` — owner decision 195 ruling 1, on a STAGE-LESS register an inspector reads.
+        *
+        * ## ⚠️ WHAT ACTUALLY CHANGED HERE IS THE PAGING, AND IT WAS THE WORST OF THE THREE
+        *
+        * This register pages at FIFTY rows, and its paging was a `<nav>` of two numbered buttons
+        * BELOW the table — so «عرض ١–٥٠ من …» was fifty rows down the page, which is precisely the
+        * complaint her walk makes twice by name. `Pipeline` draws it above, with the figures, and
+        * ⛔ not also below, which would be decision 153 ruling 1's two-copies defect.
+        *
+        * ⚠️ AND THE TWO NUMBERED BUTTONS GO ENTIRELY. They showed the previous and next page
+        * NUMBER as their own label — so the «back» control read «1» and the «forward» control read
+        * «3» while the reader was on page 2, which is a control labelled with its destination
+        * rather than its act.
+        *
+        * ## ⚠️ AND THE FILTER IS `FilterBar`, NOT A `FormGrid` IN A `<section>`
+        *
+        * It was already on a grid, which is why it looked right — but it was a FORM grid, whose
+        * job is a create form's fields, and it sat inside a `<section aria-label=…>` of its own.
+        * `FilterBar` is the one home for a control row (195/2), and its `actions` slot is where
+        * «تطبيق» and «مسح» belong.
+        *
+        * ⛔ THE INTRO MOVES INTO THE HEADER rather than staying a `<p>` beneath a bare title:
+        * `PageHeader` has carried a `description` since it was built, and a screen whose intro is
+        * drawn by the page itself agrees with no other screen's.
+        *
+        * ⛔ AND NO CREATE BUTTON, which is the whole nature of this register: a declared act is
+        * written by the act it declares, never here. `createAction={null}` says that.
+        */}
+      <ListPage
+        title={t('declaredActsHeading')}
+        description={t('declaredActsIntro')}
+        createAction={null}
+        above={
+          /*
+            * 🔴 OWNER DECISION 173 ROW 21 — «تقرير المكتب», AND IT REPLACED AN ENGINEER SENTENCE
+            * AT THIS EXACT SITE.
+            *
+            * §2.3 of this message rendered `declaredActsTotal: '{count} إقراراً'`. Her row 21 says
+            * more: it names the period and carries the second figure, so a reader learns that four
+            * declarations were made across three acts rather than only that there were four.
+            *
+            * ⚠️ NOT A `t(...)` CALL. Her sentence holds «{العدد}» TWICE and `translate` is
+            * `replaceAll` over a params object — one name, one value, both slots the same number.
+            * `declaredActReportLine` fills them positionally; see its header for why the token was
+            * not renamed.
+            *
+            * ⛔ AND BOTH FIGURES COME FROM THE SAME READ AS THE ROWS, with the same four filters
+            * applied on the server. A reader who has filtered to one employee sees that employee's
+            * rows, and this line counts the same set.
+            *
+            * ⚠️ IT STAYS ABOVE THE LIST, which is where it was, and is therefore above the paging
+            * line too — correct, because it is a statement about the WHOLE filtered set while the
+            * paging line is about this page of it.
+            */
+          view !== null && view.rows.length > 0 ? (
+            <p style={legalValuesIntroStyle} data-declared-acts-total="true">
+              {declaredActReportLine(language, view.total, view.distinctActs)}
+            </p>
+          ) : null
+        }
+        list={{
+          testId: 'declared-acts',
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            t('declaredActsColEmployee'),
+            t('declaredActsColAction'),
+            t('declaredActsColArticle'),
+            t('declaredActsColReason'),
+            t('declaredActsColAcknowledgement'),
+          ],
+          rows:
+            view === null
+              ? null
+              : view.rows.map((row) => ({
+                  id: row.id,
+                  /*
+                   * THE DATE AND THE TIME. Element 5 records both, and an inspector tying an act to
+                   * a business event needs the time — which is why this is `formatDateTime` and
+                   * not `formatDate`.
+                   */
+                  name: formatDateTime(row.actedAt, language),
+                  cells: [
+                    /*
+                     * THE NAME AS IT STOOD, from the row's own column — ⛔ never resolved live. A
+                     * register that re-resolved the name would change its answer whenever an HR
+                     * record was corrected, which is `display-name.util.ts`'s own stated boundary:
+                     * a register answers «who did this, for a human to read», and an audit row
+                     * keeps what was stored. Here the STORED name IS the register's answer,
+                     * because element 5 made it one.
+                     */
+                    row.actorNameShown,
+                    actionOf(row),
+                    row.articleRef,
+                    /*
+                     * ⛔ THE REASON IS SHOWN WHOLE, NOT TRUNCATED. The adviser asked for «النصُّ
+                     * الحرفيُّ للإقرارِ والسببِ لا كلمةُ «نعم»», and a register that cut a reason at
+                     * forty characters would be showing a sentence nobody wrote. It wraps instead.
+                     */
+                    <span key="reason" style={declaredActsReasonStyle}>
+                      {row.reason}
+                    </span>,
+                    /*
+                     * THE ACKNOWLEDGEMENT AS IT WAS DISPLAYED — element 4, and the whole reason
+                     * that text is a column. ⛔ Not a tick and not «نعم»: the adviser's own
+                     * hardening is that the record carries the verbatim text the employee was
+                     * shown, and a tick would be the «نعم» he refused.
+                     */
+                    <span key="ack" style={declaredActsReasonStyle}>
+                      {row.acknowledgementTextShown}
+                    </span>,
+                  ],
+                })),
+          loadError,
+          /* ⚠️ THE SERVER'S OWN FIGURES. `page` is 1-based here and `Pipeline`'s is 0-based, which
+             is why the two arithmetics are written out rather than passed through. */
+          page: page - 1,
+          pageSize,
+          total: view?.total ?? 0,
+          onPageChange: (next) => goTo(next + 1),
+          busy,
+          /*
+           * ⚠️ THE FILTER RENDERS WHILE THE FIRST READ IS IN FLIGHT AND NOT AFTER IT FAILS, and
+           * both halves are deliberate.
+           *
+           * ✅ In flight: an inspector is not shown a screen whose controls appear a moment later.
+           *
+           * ⛔ After a failure: filtering a register that could not be READ would answer with the
+           * same refusal and teach nothing, so the controls are withheld rather than left to be
+           * pressed. `declared-acts.spec.ts` asserts that by name.
+           *
+           * 🔴 AND THIS IS WRITTEN OUT BECAUSE MY FIRST VERSION GOT IT WRONG AND SAID SO IN A
+           * COMMENT. It claimed `Pipeline` «hides nothing on a load error of its own accord —
+           * which is the same judgement the old code made by hand». `Pipeline` DOES replace the
+           * table with the error sentence, and it keeps the filters slot rendered — so the filter
+           * reappeared over a refusal and the spec failed by name. A claim about a primitive's
+           * behaviour that was not read off the primitive is the class this repository keeps
+           * finding; the conditional is the fix and this paragraph is the record.
+           */
+          filters: loadError !== null ? undefined : (
+            <FilterBar
+              actions={
+                <>
+                  <Button variant="secondary" onClick={apply} loading={busy}>
+                    {t('declaredActsFilterApply')}
+                  </Button>
+                  <Button variant="secondary" onClick={clear}>
+                    {t('declaredActsFilterClear')}
+                  </Button>
+                </>
+              }
+            >
               <Field label={t('declaredActsFilterFrom')}>
                 {(props) => (
                   <TextInput
@@ -194,8 +329,6 @@ export default function DeclaredActsPage() {
                   />
                 )}
               </Field>
-            </FormCell>
-            <FormCell span={3}>
               <Field label={t('declaredActsFilterTo')}>
                 {(props) => (
                   <TextInput
@@ -206,8 +339,6 @@ export default function DeclaredActsPage() {
                   />
                 )}
               </Field>
-            </FormCell>
-            <FormCell span={3}>
               {/*
                * ⛔ THE OPTIONS ARE WHAT THIS OFFICE HAS ACTUALLY DECLARED UNDER, from the server's
                * own `articlesDeclared` — never the seven sites. A filter offering seven options
@@ -230,129 +361,34 @@ export default function DeclaredActsPage() {
                   </Select>
                 )}
               </Field>
-            </FormCell>
-            <FormCell span={3}>
-              <Button variant="secondary" onClick={apply} loading={busy}>
-                {t('declaredActsFilterApply')}
-              </Button>
-              <Button variant="secondary" onClick={clear}>
-                {t('declaredActsFilterClear')}
-              </Button>
-            </FormCell>
-          </FormGrid>
-        </section>
-      ) : null}
-
-      {!loadError && view === null ? (
-        <Spinner label={t('declaredActsHeading')} />
-      ) : null}
-
-      {/*
-       * HER ROW 16's SENTENCE — «لا إقرارات مسجّلة في هذه الفترة.»
-       *
-       * ⚠️ «في هذه الفترة» IS TRUE OF BOTH STATES, which is why one sentence serves both: an
-       * office that has never declared anything and a filter that matched nothing are the same
-       * statement about the period asked for. ⛔ Inventing a second sentence for «this office has
-       * never declared» would be composing Arabic she did not write, and it would also be a claim
-       * this screen cannot support — it only ever reads one period.
-       */}
-      {view !== null && view.rows.length === 0 ? (
-        <EmptyState title={t('declaredActsEmptyInPeriod')} />
-      ) : null}
-
-      {view !== null && view.rows.length > 0 ? (
-        <>
-          {/*
-            * 🔴 OWNER DECISION 173 ROW 21 — «تقرير المكتب», AND IT REPLACED AN ENGINEER SENTENCE
-            * AT THIS EXACT SITE.
-            *
-            * §2.3 of this message rendered `declaredActsTotal: '{count} إقراراً'`. Her row 21 says
-            * more: it names the period and carries the second figure, so a reader learns that four
-            * declarations were made across three acts rather than only that there were four.
-            *
-            * ⚠️ NOT A `t(...)` CALL. Her sentence holds «{العدد}» TWICE and `translate` is
-            * `replaceAll` over a params object — one name, one value, both slots the same number.
-            * `declaredActReportLine` fills them positionally; see its header for why the token was
-            * not renamed.
-            *
-            * ⛔ AND BOTH FIGURES COME FROM THE SAME READ AS THE ROWS BELOW, with the same four
-            * filters applied on the server. A reader who has filtered to one employee sees that
-            * employee's rows, and this line counts the same set — the alternative is a sentence
-            * about a set nobody can see, under the same heading.
-            */}
-          <p style={legalValuesIntroStyle} data-declared-acts-total="true">
-            {declaredActReportLine(language, view.total, view.distinctActs)}
-          </p>
-          <Table data-declared-acts-table="true">
-            <thead>
-              <Tr>
-                <Th>{t('declaredActsColDate')}</Th>
-                <Th>{t('declaredActsColEmployee')}</Th>
-                <Th>{t('declaredActsColAction')}</Th>
-                <Th>{t('declaredActsColArticle')}</Th>
-                <Th>{t('declaredActsColReason')}</Th>
-                <Th>{t('declaredActsColAcknowledgement')}</Th>
-              </Tr>
-            </thead>
-            <tbody>
-              {view.rows.map((row) => (
-                <Tr key={row.id} data-declared-act-id={row.id}>
-                  {/*
-                   * THE DATE AND THE TIME. Element 5 records both, and an inspector tying an act to
-                   * a business event needs the time — which is why this is `formatDateTime` and
-                   * not `formatDate`.
-                   */}
-                  <Td>{formatDateTime(row.actedAt, language)}</Td>
-                  {/*
-                   * THE NAME AS IT STOOD, from the row's own column — ⛔ never resolved live. A
-                   * register that re-resolved the name would change its answer whenever an HR
-                   * record was corrected, which is `display-name.util.ts`'s own stated boundary:
-                   * a register answers «who did this, for a human to read», and an audit row keeps
-                   * what was stored. Here the STORED name IS the register's answer, because
-                   * element 5 made it one.
-                   */}
-                  <Td>{row.actorNameShown}</Td>
-                  <Td>{actionOf(row)}</Td>
-                  <Td>{row.articleRef}</Td>
-                  {/*
-                   * ⛔ THE REASON IS SHOWN WHOLE, NOT TRUNCATED. The adviser asked for «النصُّ
-                   * الحرفيُّ للإقرارِ والسببِ لا كلمةُ «نعم»», and a register that cut a reason at
-                   * forty characters would be showing a sentence nobody wrote. It wraps instead.
-                   */}
-                  <Td style={declaredActsReasonStyle}>{row.reason}</Td>
-                  {/*
-                   * THE ACKNOWLEDGEMENT AS IT WAS DISPLAYED — element 4, and the whole reason that
-                   * text is a column. ⛔ Not a tick and not «نعم»: the adviser's own hardening is
-                   * that the record carries the verbatim text the employee was shown, and a tick
-                   * would be the «نعم» he refused.
-                   */}
-                  <Td style={declaredActsReasonStyle}>
-                    {row.acknowledgementTextShown}
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-          {lastPage > 1 ? (
-            <nav aria-label={t('declaredActsHeading')}>
-              <Button
-                variant="secondary"
-                onClick={() => goTo(page - 1)}
-                disabled={page <= 1}
-              >
-                {formatNumber(Math.max(1, page - 1), language)}
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => goTo(page + 1)}
-                disabled={page >= lastPage}
-              >
-                {formatNumber(Math.min(lastPage, page + 1), language)}
-              </Button>
-            </nav>
-          ) : null}
-        </>
-      ) : null}
+            </FilterBar>
+          ),
+          labels: {
+            name: t('declaredActsColDate'),
+            /* ⛔ NO `stage`, NO `daysInStage` AND NO `action`: a declared act is an immutable
+               event that already happened — there is nothing to do to a row, which is why the
+               action column is absent rather than full of em dashes. */
+            /*
+             * HER ROW 16's SENTENCE — «لا إقرارات مسجّلة في هذه الفترة.»
+             *
+             * ⚠️ «في هذه الفترة» IS TRUE OF BOTH STATES, which is why one sentence serves both: an
+             * office that has never declared anything and a filter that matched nothing are the
+             * same statement about the period asked for. ⛔ Inventing a second sentence for «this
+             * office has never declared» would be composing Arabic she did not write, and it would
+             * also be a claim this screen cannot support — it only ever reads one period.
+             */
+            empty: t('declaredActsEmptyInPeriod'),
+            stripLabel: t('declaredActsHeading'),
+            terminalStripLabel: t('declaredActsHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('declaredActsHeading'),
+          },
+        }}
+      />
     </main>
   );
 }
