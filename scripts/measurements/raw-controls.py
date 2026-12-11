@@ -135,7 +135,10 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # is `@IsUUID()`, yet the screen worded that FIELD refusal with `actionErrorText` — one line
 # for a whole act — so a reader who typed a customer's name without choosing it from the list
 # got «حدث خطأ ما» and no row was written. That IS «ما بتنحفظ باسم العميل».
-SCREEN_BUDGET = 381
+# 381 -> 378 on 2026-12-11 (§5, `/audit-trail`): the three sections' three raw submit buttons.
+# Lowered in the commit that earned them, which is what this ratchet asks for -- the screen is one
+# `Tabs` strip over three `Form`s now and every submit is a `Button`.
+SCREEN_BUDGET = 378
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

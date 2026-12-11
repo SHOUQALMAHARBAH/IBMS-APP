@@ -78,7 +78,15 @@ WORKLIST: list[tuple[str, str, str]] = [
     ('/vendors', 'ListPage', 'DONE — message 70 §5'),
     ('/settings/users', 'ListPage', 'merges into the settings screen with roles (her own request)'),
     ('/information-assets', 'ListPage', 'DONE — message 70 §3'),
-    ('/audit-trail', 'ListPage', 'شكله بخزي و مش مرتب و ابدا أبدا مش مقبول. ولسا بده معرفات'),
+    # 🔴 TEMPLATE CORRECTED 2026-12-11, ListPage -> SettingsPage, BY MEASUREMENT. My transcription
+    # filed this route with the lists. The list template is a page header plus the staged-list
+    # primitive, and a row of that primitive REQUIRES a name, a stage and a days-in-stage figure —
+    # an audit entry has none of the three, and putting a stage and a day-count on an immutable
+    # event that already happened would be the restructure asserting facts the data does not carry.
+    # ⟶ The screen is three LOOKUPS, which is `SettingsPage`'s shape exactly, and that template's
+    # own docblock anticipates the case: «`count` is `null` where the tab holds a FORM rather than a
+    # collection». ⛔ Her note is untouched; what changed is which of the four this is.
+    ('/audit-trail', 'SettingsPage', 'شكله بخزي و مش مرتب و ابدا أبدا مش مقبول. ولسا بده معرفات'),
     ('/declared-acts', 'ListPage', 'بده بيانات عشان اشوف شكله و الازرار بدهم يكونوا ع قريد وحدة'),
     ('/internal-audit-findings', 'ListPage', 'فترة التدقيق ما بتطلع تاريخ بكون هيك شكلها 2026-H2'),
     ('/sla-policies', 'ListPage', 'فيها سبعة مليون معلومة و معجقة بيانات عمود العملية بطلع انجليزي'),

@@ -847,6 +847,27 @@ export const COMPLIANCE_RISK = {
     atColOccurred: 'وقت الحدوث',
     atColAction: 'الإجراء',
     atColEntity: 'الكيان',
+    /*
+     * ENGINEER ARABIC, decision 191 — four hints for the identifier fields on `/audit-trail`, and
+     * they exist because her note on that screen is «شكله بخزي و مش مرتب … ولسا بده معرفات».
+     *
+     * ⛔ THE FIELDS THEMSELVES CANNOT GO, and the measurement is in the screen's own comments:
+     * thirteen of the eighteen workflow types carry no human-readable column for a picker to search
+     * over, and of the five that do, NEITHER role that can read this screen holds `policy.read`,
+     * `claim.read` or `lead.list.read`. A picker there would 403 on every search (decision 170) and
+     * ⛔ granting a code to make a field work is forbidden (131).
+     *
+     * ⟶ So what is fixed is the DEAD END: a reader in front of a box asking for a uuid is told
+     * where the uuid comes from. ⚠️ And `atDocumentIdFromTableHint` is a SECOND sentence rather
+     * than a parameter, because the external auditor has no document chooser at all — pointing
+     * them at a list they cannot see would be false, so they are pointed at «الكيان», the column
+     * of the log that carries the id they do have.
+     */
+    atEntityIdSourceHint: 'اختره من القائمة المجاورة بدل لصق المعرّف.',
+    atDocumentIdFromTableHint: 'المعرّف في عمود «الكيان» من سجل التدقيق.',
+    atWorkflowNeedsBothHint: 'اختر نوع السجل والصق معرّفه.',
+    atDocumentNeedsIdHint: 'الصق معرّف المستند أولاً.',
+
     atColUser: 'المستخدم',
     atActorLabel: 'الشخص الذي نفّذ الإجراء',
     atColSensitive: 'حسّاس',
@@ -1736,6 +1757,11 @@ export const COMPLIANCE_RISK = {
     atColOccurred: 'Occurred',
     atColAction: 'Action',
     atColEntity: 'Entity',
+    atEntityIdSourceHint: 'Choose it from the list beside this instead of pasting an identifier.',
+    atDocumentIdFromTableHint: 'The identifier is in the audit log’s “Entity” column.',
+    atWorkflowNeedsBothHint: 'Choose a record type and paste its identifier.',
+    atDocumentNeedsIdHint: 'Paste the document’s identifier first.',
+
     atColUser: 'User',
     atActorLabel: 'Who did it',
     atColSensitive: 'Sensitive',

@@ -184,6 +184,15 @@ already give).
     It started at seven — every one a screen the owner's walk names — and is **three** since
     `/information-assets`, `/vendors`, `/knowledge-base` and `/bcp-dr-plans` moved onto
     their templates.
+  * **⚠️ Which of the four a screen is, is a MEASUREMENT.** `npm run check:section-5-worklist`
+    declares the template per route from the owner's own table, and one row has been
+    corrected against it: `/audit-trail` is `SettingsPage` and not the list template,
+    because a row of the staged-list primitive requires a name, a stage and a
+    days-in-stage figure and an audit entry has none of the three. ⛔ A correction states
+    its measurement in the row; her note about the screen is never edited.
+  * **⚠️ And a comment naming a template decides which one the gate thinks you used.**
+    `template-adoption.py` searches the SOURCE for the four names, so a comment explaining
+    why `ListPage` does *not* fit makes the worklist report that it does. Write it in words.
   * **Motion is specified, and §2 of message 70 built the four pieces that were not.**
     A side panel slides in (two keyframes — `translateX` does NOT follow the writing
     direction, only `inset-inline-end` mirrors); a hero figure counts up in 700ms through
