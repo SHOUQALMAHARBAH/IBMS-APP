@@ -258,6 +258,14 @@ already give).
     figure row between the head and the list. ⛔ Not `Pipeline`'s `loadError` (an act was
     refused, the list loaded fine) and ⛔ never a create form, which is the defect the
     template exists to prevent.
+  * **⚠️ A `cells` ARRAY LITERAL NEEDS A `key` PER JSX ELEMENT.** `Pipeline` wraps every
+    cell in its own keyed `<Td>`, so the runtime is fine — but `react/jsx-key` is static and
+    reads the array, and a FRAGMENT takes a key only as `<Fragment key=…>`, which the `<>`
+    shorthand cannot carry. Measured 2026-12-11 converting `/screening-matches`, whose
+    matched-name and list-entry cells are each a name plus two quieter lines.
+  * **⚠️ A ROW-ACTS COMPONENT'S STYLES BELONG BESIDE THE COMPONENT, NOT UNDER `app/`.** A
+    file in `components/` importing from a ROUTE directory is a dependency pointing the
+    wrong way; `/screening-matches`' shapes moved to `components/compliance/` with it.
   * **⚠️ `PipelineRow.name` IS A `string`; `meta` IS A `ReactNode`.** So a BADGE beside a
     record's name — decision 128's study-licence stamp on `/documents`, for one — goes in
     `meta`, where it keeps its own style and its test hook. ⛔ Flattening it into the name
