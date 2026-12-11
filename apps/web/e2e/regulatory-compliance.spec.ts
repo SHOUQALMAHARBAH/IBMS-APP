@@ -256,6 +256,39 @@ async function mockRegulatoryCompliance(
   });
 }
 
+/*
+ * THE SCREEN IS THREE TABS NOW — owner message 70 §5, decision 195 ruling 2, on her note «كثير
+ * طويلة و فيها اقسام كثيرة و لازم انزل كثيرررررر».
+ *
+ * ⚠️ WHAT CHANGED IS WHERE A REGISTER IS, NOT WHAT IT SAYS. 1,579 lines of stacked sections became
+ * `SettingsPage` over the screen's own three `<h2>` boundaries — the licence, its scope, and the
+ * compliance calendar. ⛔ Nothing was renamed to suit a locator and no assertion was weakened: each
+ * of these still reads the same sentence, the same figure and the same refusal.
+ */
+/*
+ * ⚠️ THE LABEL IS PER LANGUAGE, AND THAT IS NOT A CONVENIENCE. Two of these tests run the screen in
+ * ARABIC (`mockAuth(page, [...], 'AR')`), where the tab reads «تقويم الالتزامات» — so a helper
+ * taking the English name found nothing and failed with «element(s) not found», which reads exactly
+ * like a missing tab. ⟶ The caller names the PANEL and this names the tab in both languages, so a
+ * test cannot address a tab in a language the screen is not in.
+ */
+const PANEL_LABEL = {
+  licence: { EN: 'Broker license', AR: 'ترخيص الوسيط' },
+  scope: { EN: 'Licence scope', AR: 'نطاق الترخيص' },
+  calendar: { EN: 'Compliance calendar', AR: 'تقويم الالتزامات' },
+} as const;
+
+async function openPanel(
+  page: Page,
+  panel: keyof typeof PANEL_LABEL,
+  language: 'EN' | 'AR' = 'EN',
+) {
+  const tab = page.getByRole('tab', { name: PANEL_LABEL[panel][language] });
+  await expect(tab).toBeVisible();
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+}
+
 test('shows the broker license status and the compliance calendar with the create forms', async ({
   page,
 }) => {
@@ -287,13 +320,21 @@ test('shows the broker license status and the compliance calendar with the creat
   await expect(
     actForm.getByRole('button', { name: 'Record the decision' }),
   ).toBeDisabled();
+  /*
+   * ⚠️ AND THE LICENCE FORM IS IN THE LICENCE PANEL NOW, which is a FIX this test records: before
+   * message 70 §5 `submitLicense` sat BELOW the scope register in the file, so recording the
+   * office's licence number meant scrolling past the scope to reach the form that writes it.
+   */
+  await expect(page.getByLabel('License number')).toBeVisible();
+
+  // ⟶ The calendar and its own create form are the third panel.
+  await openPanel(page, 'calendar');
   await expect(
     page.getByRole('cell', { name: 'Annual AML training attestation' }),
   ).toBeVisible();
   await expect(
     page.getByRole('cell', { name: 'Quarterly CBJ prudential return' }),
   ).toBeVisible();
-  await expect(page.getByLabel('License number')).toBeVisible();
   await expect(page.getByLabel('Obligation')).toBeVisible();
   // the overdue, unsubmitted item shows a record-submission control; the
   // already-submitted one does not
@@ -312,9 +353,20 @@ test('a user without either permission sees friendly messages', async ({
   });
 
   await page.goto('/regulatory-compliance');
+  /*
+   * ⚠️ TWO REFUSALS, ONE PER PANEL, AND THE TEST READS EACH WHERE IT IS. They used to sit on one
+   * page and both were on screen at once; the screen is three tabs now, so each refusal is in the
+   * panel whose register it is about — which is where a reader meets it.
+   *
+   * ⛔ AND THAT IS NOT WEAKER THAN THE OLD ASSERTION. The claim was never «both sentences are
+   * simultaneously visible»: it was «neither register is silently empty for a reader who holds
+   * neither code», and reading both in their own panels is the same claim about the same two
+   * sentences.
+   */
   await expect(
     page.getByText('(license.manage)', { exact: false }),
   ).toBeVisible();
+  await openPanel(page, 'calendar');
   await expect(
     page.getByText('(compliance-calendar.manage)', { exact: false }),
   ).toBeVisible();
@@ -614,6 +666,7 @@ test('the licence scope shows derived TYPES and its branches', async ({
   await mockAuth(page, ['COMPLIANCE_OFFICER']);
   await mockRegulatoryCompliance(page);
   await page.goto('/regulatory-compliance');
+  await openPanel(page, 'scope');
 
   await expect(page.locator('[data-licence-types]')).toContainText('General');
   // The count beside the type, because art. 4/a's requirement is driven by it.
@@ -641,6 +694,7 @@ test('capital has THREE states, and unrecorded is not the same as too low', asyn
   await mockAuth(page, ['COMPLIANCE_OFFICER']);
   await mockRegulatoryCompliance(page);
   await page.goto('/regulatory-compliance');
+  await openPanel(page, 'scope');
   await expect(page.locator('[data-capital-unrecorded]')).toContainText(
     'No paid-up capital is recorded',
   );
@@ -665,6 +719,10 @@ test('capital has THREE states, and unrecorded is not the same as too low', asyn
     },
   });
   await page.reload();
+  /* ⚠️ A RELOAD RESETS THE TAB to the one that opens by default — the tab is
+     client state and not a URL, which is the decision this screen's own header
+     records. ⟶ So the panel is re-opened, exactly as a reader would. */
+  await openPanel(page, 'scope');
   await expect(page.locator('[data-capital-shortfall]')).toContainText(
     'below what art. 4/a requires',
   );
@@ -684,6 +742,10 @@ test('capital has THREE states, and unrecorded is not the same as too low', asyn
     },
   });
   await page.reload();
+  /* ⚠️ A RELOAD RESETS THE TAB to the one that opens by default — the tab is
+     client state and not a URL, which is the decision this screen's own header
+     records. ⟶ So the panel is re-opened, exactly as a reader would. */
+  await openPanel(page, 'scope');
   await expect(page.locator('[data-capital-ok]')).toBeVisible();
   await expect(page.locator('[data-capital-shortfall]')).toHaveCount(0);
   await expect(page.locator('[data-capital-unrecorded]')).toHaveCount(0);
@@ -699,6 +761,7 @@ test('a sole establishment is told the one-type limit BEFORE it hits the refusal
     scope: { ...SCOPE, brokerKind: 'NATURAL_PERSON' },
   });
   await page.goto('/regulatory-compliance');
+  await openPanel(page, 'scope');
 
   const note = page.locator('[data-sole-establishment]');
   await expect(note).toContainText('sole establishment');
@@ -732,6 +795,7 @@ test('the one-type refusal DECLARES ITS BASIS — that the rule is applied howev
     scope: { ...SCOPE, brokerKind: 'NATURAL_PERSON' },
   });
   await page.goto('/regulatory-compliance');
+  await openPanel(page, 'scope');
 
   const basis = page.locator('[data-one-type-basis]');
   await expect(basis).toBeVisible();
@@ -750,6 +814,10 @@ test('the one-type refusal DECLARES ITS BASIS — that the rule is applied howev
   // behind it is an unexplained paragraph about reinsurance on an unrelated office's screen.
   await mockRegulatoryCompliance(page);
   await page.reload();
+  /* ⚠️ A RELOAD RESETS THE TAB to the one that opens by default — the tab is
+     client state and not a URL, which is the decision this screen's own header
+     records. ⟶ So the panel is re-opened, exactly as a reader would. */
+  await openPanel(page, 'scope');
   // ANCHORED: the licence types are read from the same response, so this proves the scope section
   // rendered before the two absences below are read as absences rather than as an unmounted page.
   await expect(page.locator('[data-licence-types]')).toBeVisible();
@@ -768,6 +836,7 @@ test('the minimum-staff requirement is stated BEFORE the refusal, with both numb
   await mockAuth(page, ['COMPLIANCE_OFFICER']);
   await mockRegulatoryCompliance(page);
   await page.goto('/regulatory-compliance');
+  await openPanel(page, 'scope');
 
   // Both numbers, because a warning that states only the requirement cannot be acted on.
   await expect(page.locator('[data-staffing]')).toContainText('1');
@@ -795,6 +864,7 @@ test('a staffed office is told so, and gets no warning', async ({ page }) => {
     },
   });
   await page.goto('/regulatory-compliance');
+  await openPanel(page, 'scope');
 
   await expect(page.locator('[data-staffing-ok]')).toContainText(
     'meets the minimum approved staff',
@@ -871,6 +941,7 @@ test('the renewal notice fires 45 days out, and a FILED application does not qui
     },
   });
   await page.goto('/regulatory-compliance');
+  await openPanel(page, 'calendar');
 
   const notice = page.locator('[data-renewal-notice]');
   await expect(notice).toBeVisible();
@@ -1090,6 +1161,7 @@ test('OWNER DECISION 160 ruling 1 — the filing notice goes once the block is l
   await mockAuth(page, ['COMPLIANCE_OFFICER'], 'AR');
   await mockRegulatoryCompliance(page, { licenseSeries: UNDER_STUDY_WITH_NOTICE });
   await page.goto('/regulatory-compliance');
+  await openPanel(page, 'calendar', 'AR');
 
   // POSITIVE FIRST: the notice panel itself IS on the screen, so the absence below is about
   // one paragraph inside it and not about a panel that failed to render.
@@ -1119,6 +1191,7 @@ test('OWNER DECISION 160 ruling 1 — and it still says so in every other state'
     },
   });
   await page.goto('/regulatory-compliance');
+  await openPanel(page, 'calendar', 'AR');
 
   const filing = page.locator('[data-renewal-notice-filing]');
   await expect(filing).toBeVisible();
