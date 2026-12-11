@@ -29,6 +29,7 @@ import io
 import importlib.util
 import os
 import pathlib
+import re
 import sys
 
 HERE = pathlib.Path(__file__).parent
@@ -93,7 +94,13 @@ WORKLIST: list[tuple[str, str, str]] = [
     ('/declared-acts', 'ListPage', 'بده بيانات عشان اشوف شكله و الازرار بدهم يكونوا ع قريد وحدة'),
     ('/internal-audit-findings', 'ListPage', 'فترة التدقيق ما بتطلع تاريخ بكون هيك شكلها 2026-H2'),
     ('/sla-policies', 'ListPage', 'فيها سبعة مليون معلومة و معجقة بيانات عمود العملية بطلع انجليزي'),
-    ('/operational-pi-risk', 'ListPage', 'طويلة بشكل مش حلو … و بدها بيانات مش تضل فاضية'),
+    # ⚠️ THE TEMPLATE COLUMN IS CORRECTED, AND THE NOTE IS NOT — the `/company-record`
+    # precedent below. Measured 2026-12-11 (message 70 §5): this screen is THREE registers, each
+    # with a form of its own above its own table, and it was built as three `SettingsPage` tabs
+    # carrying their counts — which is also the honest answer to the second half of her note: an
+    # empty register says «0» on the strip rather than making her open it to find out.
+    # ⛔ Her note is left exactly as she wrote it.
+    ('/operational-pi-risk', 'SettingsPage', 'طويلة بشكل مش حلو … و بدها بيانات مش تضل فاضية'),
     ('/payment-channels', 'ListPage', 'شاشتهم مش مفهومة بدها تصميم أوضح من هيك'),
     ('/bank-reconciliation', 'ListPage', 'بدي فيها بيانات … و البحث فيها ماخذ كل السطر ع الفاضي'),
     ('/invoices', 'ListPage', 'عمود الحالة الازرار الي فيه ملزقة في بعض'),
@@ -114,7 +121,12 @@ WORKLIST: list[tuple[str, str, str]] = [
     ('/transaction-monitoring', 'ListPage', 'تشغيل مسح الكشف الآن خلي موقعها لفوق'),
     ('/watchlist-sync', 'ListPage', 'بدها تصميم جديد يكون سهل و حلو للمستخدم مش شكل ممل'),
     ('/access-recertification', 'ListPage', 'تصميمها بيخزي و مش مفهوم من وين تبلش'),
-    ('/dpo-workspace', 'ListPage', 'الاضافة فوق الجدول ولازم انزل لتحت عشان اكتشف شو بالشاشة'),
+    # ⚠️ TEMPLATE CORRECTED, NOTE UNTOUCHED. Six registers, each a section with its own
+    # heading and its own horizontally-scrolling table — built as six `SettingsPage` tabs with
+    # their counts, so discovering what is on the screen costs no scrolling.
+    # ⚠️ And the FIRST clause of her note is another screen: measured, this one has no «add»
+    # at all, every panel being read-only. Reported, with her words left alone.
+    ('/dpo-workspace', 'SettingsPage', 'الاضافة فوق الجدول ولازم انزل لتحت عشان اكتشف شو بالشاشة'),
     # ---- RecordPage ---------------------------------------------------------------------
     ('/customers/[id]', 'RecordPage', 'consents and DSRs become tabs here (her own proposal ask)'),
     ('/prospects/[id]', 'RecordPage', ''),
@@ -158,6 +170,45 @@ WORKLIST: list[tuple[str, str, str]] = [
 VALID = {'ListPage', 'ListPage+', 'RecordPage', 'DashboardPage', 'SettingsPage'}
 
 
+# 🔴 A SCREEN WHOSE TEMPLATE IS DRAWN BY THE COMPONENT IT MOUNTS.
+#
+# Added 2026-12-11 (message 70 §5). `template-adoption.py` measures the PAGE file, and its child
+# walk is narrow BY CONSTRUCTION — it fires only where the page holds no work of its own. That is
+# the right rule there and it cannot see this case: `/customers/kyc-queue`s page holds the
+# permission read, the load, the filter state and two template slots, so it is real work, while the
+# 260 lines of per-row logic that decide the LAYOUT live in `KycQueue`, which renders `ListPage`
+# itself.
+#
+# ⛔ NOT A WIDER CHILD WALK, which would make this gate disagree with the other two about what a
+# screen IS. ⟶ A declaration, CHECKED IN BOTH DIRECTIONS: the named file must exist and must
+# really render the template, so a stale declaration fails here rather than quietly counting a
+# screen as converted. ⛔ And it is a measurement note, never a licence — a screen on no
+# template cannot be declared onto one, because the check reads the component.
+DELEGATED: dict[str, str] = {
+    '/customers/kyc-queue': 'apps/web/components/customer/KycQueue.tsx',
+}
+
+TEMPLATE_NAMES = ('ListPage', 'RecordPage', 'DashboardPage', 'SettingsPage')
+
+
+def _delegated_template(repo_root: str, route: str) -> str | None:
+    """The template the declared component actually renders, read off that file."""
+    rel = DELEGATED.get(route)
+    if rel is None:
+        return None
+    path = os.path.join(repo_root, rel)
+    if not os.path.isfile(path):
+        return None
+    try:
+        src = io.open(path, encoding='utf-8').read()
+    except OSError:
+        return None
+    for name in TEMPLATE_NAMES:
+        if re.search(r'<' + name + r'[\s/>]', src):
+            return name
+    return None
+
+
 def main(argv: list[str]) -> int:
     adoption = _adoption()
     live = adoption.routes()
@@ -174,10 +225,27 @@ def main(argv: list[str]) -> int:
         if seen.count(route) > 1:
             errors.append(f'{route} appears {seen.count(route)} times in §5\'s list')
 
-    done = [
-        r for r, t, _n in WORKLIST
-        if measured.get(r, {}).get('template', '-') == t.rstrip('+')
-    ]
+    repo_root = str(HERE.parent.parent)
+    declared_routes = [r for r, _t, _n in WORKLIST]
+    for route, rel in sorted(DELEGATED.items()):
+        if route not in declared_routes:
+            errors.append(f'{route} is declared as delegating but is not a row in the list')
+        elif not os.path.isfile(os.path.join(repo_root, rel)):
+            errors.append(f'{route} delegates to {rel}, which does not exist')
+        elif _delegated_template(repo_root, route) is None:
+            errors.append(
+                f'{route} is declared as delegating to {rel}, and that file renders none of the '
+                f'four templates — remove the declaration, or convert the component'
+            )
+
+    def _template_of(route: str) -> str:
+        """What the route WEARS: the page own template, or the component it exists to mount."""
+        own = measured.get(route, {}).get('template', '-')
+        if own != '-':
+            return own
+        return _delegated_template(repo_root, route) or '-'
+
+    done = [r for r, t, _n in WORKLIST if _template_of(r) == t.rstrip('+')]
     print(f'  rows in §5\'s declared list            {len(WORKLIST)}')
     print(f'  of them, already on their template     {len(done)}')
     print(f'  outstanding                            {len(WORKLIST) - len(done)}')
@@ -188,7 +256,7 @@ def main(argv: list[str]) -> int:
                 '|---|---|---|---|---|---|']
         for route, template, note in WORKLIST:
             m = measured.get(route, {})
-            on = 'yes' if m.get('template', '-') == template.rstrip('+') else '—'
+            on = 'yes' if _template_of(route) == template.rstrip('+') else '—'
             rows.append(f'| `{route}` | {template} | {on} | {m.get("lines", "?")} '
                         f'| {m.get("rawEnum", "?")} | {note} |')
         table = '\n'.join(rows) + '\n'
@@ -218,7 +286,7 @@ def main(argv: list[str]) -> int:
         print('  %-34s %-13s %-6s %6s %5s' % ('route', 'template', 'on it', 'lines', 'raw'))
         for route, template, _note in WORKLIST:
             m = measured.get(route, {})
-            on = 'yes' if m.get('template', '-') == template.rstrip('+') else '-'
+            on = 'yes' if _template_of(route) == template.rstrip('+') else '-'
             print('  %-34s %-13s %-6s %6s %5s'
                   % (route, template, on, m.get('lines', '?'), m.get('rawEnum', '?')))
 
