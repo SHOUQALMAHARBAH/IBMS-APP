@@ -135,6 +135,12 @@ export function CommissionRateForm({
         )}
       </Field>
       {/*
+       * 🔴 AND THE INPUT CARRIES NO `id` OF ITS OWN, which it did until message 70 §5 — and that
+       * `id` ORPHANED THE LABEL. `Field` generates the id, puts it on its `<label htmlFor>` and
+       * hands it to the control; an explicit one written after the `{...fieldProps}` spread wins,
+       * so the label pointed at an id nothing carried. ⛔ And it was never needed: the
+       * `aria-describedby` points at the HINT's id, not at the input's own.
+       *
        * ⚠️ THE HINT AND THE DATE ECHO BOTH STAY, and `Field` is what made the pair expressible
        * without a hand-built `<div>` stack: the hint says what an empty date means (the window
        * opens today), and the echo reads the chosen day back in the reader's own shape.
@@ -144,7 +150,6 @@ export function CommissionRateForm({
           <>
             <TextInput
               {...fieldProps}
-              id="crate-effective-from"
               name="effectiveFrom"
               aria-describedby="crate-effective-from-hint"
               type="date"

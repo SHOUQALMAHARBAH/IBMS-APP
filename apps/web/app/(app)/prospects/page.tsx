@@ -100,7 +100,17 @@ export default function ProspectsPage() {
           stages: [],
           selected: '',
           onSelectStage: () => undefined,
-          columns: [t('prosdColSector'), t('prosdColLocation'), t('commonStatusLabel')],
+          /*
+           * 🔴 `commonStatus` AND NOT `commonStatusLabel`, WHICH IS A DEFECT OF MINE FROM EARLIER
+           * IN THIS SAME MESSAGE. `commonStatusLabel`'s value is «الحالة:» — WITH A COLON — because
+           * it labels an INLINE meta row, and measured, every one of its other six readers renders
+           * it as `{t('commonStatusLabel')}{' '}` followed by the value. As a `<Th>` it drew a
+           * column heading with a trailing colon.
+           *
+           * ⛔ And no key was written: `commonStatus` is «الحالة» / «Status», colon-free, and has
+           * shipped all along — decision 180 ruling 1's own instruction, applied to a heading.
+           */
+          columns: [t('prosdColSector'), t('prosdColLocation'), t('commonStatus')],
           rows:
             prospects === null
               ? null

@@ -251,7 +251,11 @@ SITE = re.compile(r"style=\{\{")
 # six self-spacing `sectionStyle` sections and its five raw tables' own `borderCollapse`/
 # `minWidth`/`overflowX` wrappers went with the tab strip — fifteen sites from one screen — and
 # `/screening-matches`' faded source line became a declared shape.
-SCREEN_BUDGET = 862
+# 862 -> 855 on 2026-12-11 (§5, `/policies` + `/opportunities`): the two hand-built search forms
+# and their label stacks, `/policies`' per-card style spread and its two muted `<p>`s, and
+# `/opportunities`' card header row — the cap notice is the one shape that remains and it is
+# declared.
+SCREEN_BUDGET = 855
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

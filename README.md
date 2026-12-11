@@ -186,6 +186,14 @@ already give).
       asserting a fact the data does not carry.
     * ⚠️ **And omit `orderLegend` there too** — every shipped one says «longest in stage
       first», which is a sentence about a stage the list does not have.
+  * 🔴 **A caller never sets `id` on a control inside `Field`** — a prop written after the
+    `{...fieldProps}` spread wins, so the generated `<label htmlFor>` points at an id
+    nothing carries and the control has NO accessible name. `aria-describedby` is the one
+    attribute safe to add, because it points outward.
+  * ⚠️ **`commonStatusLabel` ends in a colon** — it labels an inline meta row. A column
+    heading is `commonStatus`.
+  * ⚠️ **`Pipeline`'s stage strip is a `Stepper`, not `Tabs`** — address a stage by
+    `pipeline-stage-{key}`; only `SettingsPage`/`RecordPage` strips are `role="tab"`.
   * 🔴 **A gate that matches a LIST OF FIELD NAMES is blind to the next spelling** —
     `check:rendered-stored-values` matched whole names, so `{r.riskType}` slipped past
     `type` for a whole message. It matches any field ending in the word now.

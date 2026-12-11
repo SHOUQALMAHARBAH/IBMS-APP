@@ -335,7 +335,6 @@ export default function InvoicesPage() {
                 {(fieldProps) => (
                   <TextInput
                     {...fieldProps}
-                    id="inv-search"
                     dir="auto"
                     value={search}
                     onChange={(e) => {

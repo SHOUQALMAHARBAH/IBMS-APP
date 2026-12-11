@@ -4,20 +4,34 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { ApiError } from '../../../lib/auth/api-client';
-import { Pagination } from '../../../components/ui/Pagination';
 import {
   listPolicies,
   type Policy,
   type PolicyStatus,
 } from '../../../lib/policy/policy-api';
 import {
-  EmptyState,
-  ErrorState,
-  PageHeader,
-  SkeletonList,
+  Button,
+  Field,
+  FilterBar,
+  Form,
+  TextInput,
 } from '../../../components/ui';
-import { cardMetaStyle, cardStyle, pageStackStyle } from '../../../components/lead/lead.styles';
-import { listGridStyle } from '../../../components/prospect/prospect.styles';
+import { ListPage } from '../../../components/templates';
+import { pageStackStyle } from '../../../components/lead/lead.styles';
+import type { CSSProperties } from 'react';
+
+/**
+ * The api's own take ceiling, said out loud.
+ *
+ * ⚠️ `--ink-muted` is what this already used; it is declared here rather than stated inline, and
+ * ⛔ it is NOT the paging line: the paging line says which page of the matched set is on screen,
+ * and this says the api stopped counting at its own limit. The second is the one that stops a
+ * reader trusting a total that is really a ceiling.
+ */
+const policiesCapStyle: CSSProperties = {
+  color: 'var(--ink-muted)',
+  fontSize: 'var(--text-sm)',
+};
 import { useLanguage } from '../../../lib/i18n/language-context';
 import {
   POLICY_STATUS_LABEL_KEY,
@@ -109,113 +123,143 @@ export default function PoliciesPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader title={t('policiesListHeading')} />
-      <EmptyState title={t('policiesListIntro')} />
-
-      <form
-        onSubmit={onSearchSubmit}
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: 'var(--space-3)',
-          alignItems: 'flex-end',
-          margin: 'var(--space-4) 0',
-        }}
-      >
-        <div style={{ display: 'grid', gap: 'var(--space-1)' }}>
-          <label htmlFor="policy-search">{t('policiesSearchLabel')}</label>
-          <input
-            id="policy-search"
-            dir="auto"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('policiesSearchPlaceholder')}
-          />
-        </div>
-
-        <div style={{ display: 'grid', gap: 'var(--space-1)' }}>
-          <label htmlFor="policy-status">{t('policiesStatusFilterLabel')}</label>
-          <select
-            id="policy-status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value as PolicyStatus | '')}
-          >
-            <option value="">{t('policiesStatusAll')}</option>
-            {POLICY_STATUS_OPTIONS.map((s) => (
-              <option key={s} value={s}>
-                {t(POLICY_STATUS_LABEL_KEY[s])}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <button type="submit" style={{ cursor: 'pointer' }}>
-          {t('policiesSearchLabel')}
-        </button>
-      </form>
-
-      {/* The four states, in the order every other list screen uses. */}
-      {policies === null && !loadError ? <SkeletonList rows={4} label={t('policyCommonLoading')} /> : null}
-
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {policies !== null && !loadError ? (
-        policies.length === 0 ? (
-          <p style={{ color: 'var(--ink-muted)', marginTop: 'var(--space-4)' }}>
-            {isFiltered ? t('policiesNoneMatch') : t('policiesNoneYet')}
-          </p>
-        ) : (
-          <>
-            <p style={{ color: 'var(--ink-muted)', fontSize: 'var(--text-sm)' }}>
-              {policies.length >= POLICY_LIST_TAKE
-                ? t('policiesCapNotice', { count: POLICY_LIST_TAKE })
-                : t('policiesCountLabel', { count: policies.length })}
+      {/*
+        * `ListPage` — owner decision 195 ruling 1, with the policy STATUS as the stage strip.
+        *
+        * ## 🔴 THE INTRO WAS AN `EmptyState`
+        *
+        * `<EmptyState title={t('policiesListIntro')} />` under a bare `PageHeader title` — so the
+        * sentence saying what the screen is for was drawn by the component that says a list is
+        * empty, and it rendered on a screen full of policies. `PageHeader` has carried a
+        * `description` since it was built, and `ListPage` passes it straight through.
+        *
+        * ## ⟶ AND THE STATUS FILTER IS THE STRIP, WHICH IS THE `/sla-policies` CALL
+        *
+        * The api takes the status as its filter and every row carries exactly one, so these ARE
+        * this list's stages. ⛔ Not a `FilterBar` select, which would hide the chosen state inside
+        * a closed control on a screen whose first question is «which policies are live».
+        *
+        * ⚠️ AND NO COUNTS ON THE STRIP: the response holds only the rows for the status asked for,
+        * so there is no figure for the others — and `Pipeline`'s own header forbids deriving one.
+        *
+        * ## ⚠️ THE CARDS BECOME ROWS, AND THE NAME BECOMES A LINK
+        *
+        * Each card was a `<button>` carrying «View {name}» in an `aria-label`, with three muted
+        * lines inside it. Decision 182 ruling 6: a name with a destination IS the control, so the
+        * accessible name is the policy's own number rather than a sentence about viewing it.
+        *
+        * ⛔ AND NO CREATE BUTTON, measured: a policy is ISSUED from an accepted quotation, so
+        * there is no «+ new policy» act on this screen to name.
+        */}
+      <ListPage
+        title={t('policiesListHeading')}
+        description={t('policiesListIntro')}
+        createAction={null}
+        above={
+          /* ⚠️ THE CAP NOTICE STAYS, and it is not the paging line: the paging line says which
+             page of the matched set is on screen, and this says the api stopped counting at its
+             own take limit — two different facts, and the second is the one that stops a reader
+             trusting a total that is really a ceiling. */
+          policies !== null && policies.length >= POLICY_LIST_TAKE ? (
+            <p style={policiesCapStyle} data-policies-cap="">
+              {t('policiesCapNotice', { count: POLICY_LIST_TAKE })}
             </p>
-            <div style={listGridStyle}>
-              {policies.map((policy) => {
-                const label = policy.policyNumber ?? t('policiesNoNumberYet');
-                return (
-                  <button
-                    key={policy.id}
-                    type="button"
-                    style={{
-                      ...cardStyle,
-                      textAlign: 'start',
-                      width: '100%',
-                      cursor: 'pointer',
-                    }}
-                    aria-label={t('policiesViewAria', { name: label })}
-                    onClick={() => router.push(`/policies/${policy.id}`)}
-                  >
-                    <strong>
-                      <bdi>{label}</bdi>
-                    </strong>
-                    <div style={cardMetaStyle}>
-                      {t('policiesCustomerLabel')}:{' '}
-                      <bdi>{policy.customer?.legalName ?? t('commonNameNotResolved')}</bdi>
-                    </div>
-                    <div style={cardMetaStyle}>
-                      {t('policiesLineLabel')}: <bdi>{lineDisplayName(policy, language)}</bdi>
-                    </div>
-                    <div style={cardMetaStyle}>
-                      {t('policyStatusLabel')}: {t(POLICY_STATUS_LABEL_KEY[policy.status])}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )
-      ) : null}
-      {/* Both filters travel with the page, so paging never silently widens
-          the result set the reader is looking at. */}
-      <Pagination
-        page={page}
-        pageSize={pageSize}
-        total={total}
-        onPageChange={(next) => void loadPolicies(searchTerm, status, next)}
+          ) : null
+        }
+        list={{
+          testId: 'policies',
+          stages: [
+            { key: '', label: t('policiesStatusAll') },
+            ...POLICY_STATUS_OPTIONS.map((st) => ({
+              key: st,
+              label: t(POLICY_STATUS_LABEL_KEY[st]),
+            })),
+          ],
+          selected: status,
+          onSelectStage: (key) => {
+            const next = key as PolicyStatus | '';
+            setStatus(next);
+            /* Back to the first page: a stage change that kept the page index would show page 4
+               of a one-page result and read as an empty screen. */
+            void loadPolicies(searchTerm, next, 0);
+          },
+          columns: [
+            t('policiesCustomerLabel'),
+            t('policiesLineLabel'),
+            t('policyStatusLabel'),
+          ],
+          rows:
+            policies === null
+              ? null
+              : policies.map((policy) => ({
+                  id: policy.id,
+                  name: policy.policyNumber ?? t('policiesNoNumberYet'),
+                  href: `/policies/${policy.id}`,
+                  cells: [
+                    <bdi key="customer">
+                      {policy.customer?.legalName ?? t('commonNameNotResolved')}
+                    </bdi>,
+                    <bdi key="line">{lineDisplayName(policy, language)}</bdi>,
+                    t(POLICY_STATUS_LABEL_KEY[policy.status]),
+                  ],
+                })),
+          loadError,
+          /* Both filters travel with the page, so paging never silently widens the result set the
+             reader is looking at. */
+          page,
+          pageSize,
+          total,
+          onPageChange: (next) => void loadPolicies(searchTerm, status, next),
+          filters: (
+            <Form
+              labels={{
+                search: t('policiesSearchLabel'),
+                status: t('policiesStatusFilterLabel'),
+              }}
+              onValidSubmit={onSearchSubmit}
+            >
+              <FilterBar
+                actions={
+                  <Button type="submit" variant="primary">
+                    {t('policiesSearchLabel')}
+                  </Button>
+                }
+              >
+                <Field label={t('policiesSearchLabel')} name="search">
+                  {(fp) => (
+                    <TextInput
+                      {...fp}
+                      name="search"
+                      dir="auto"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder={t('policiesSearchPlaceholder')}
+                    />
+                  )}
+                </Field>
+              </FilterBar>
+            </Form>
+          ),
+          labels: {
+            /* ⛔ `invColPolicy` — «رقم الوثيقة» — which `/invoices` already uses for the same
+               column. Decision 180 ruling 1: a shipped sentence is used rather than a second one
+               written, and this is the same fact under the same word. */
+            name: t('invColPolicy'),
+            /* ⛔ NO `stage` COLUMN: the STRIP above is the status, and a column repeating it would
+               be decision 153 ruling 1's two copies in one viewport. ⛔ And no `daysInStage`: the
+               api sends no stage-entry timestamp, so the figure could only be invented. */
+            action: undefined,
+            empty: isFiltered ? t('policiesNoneMatch') : t('policiesNoneYet'),
+            stripLabel: t('policiesStatusFilterLabel'),
+            terminalStripLabel: t('policiesStatusFilterLabel'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('policyCommonLoading'),
+          },
+        }}
       />
     </main>
   );

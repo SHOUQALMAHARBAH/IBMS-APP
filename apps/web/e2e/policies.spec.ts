@@ -145,15 +145,22 @@ test('renders the populated list and opens a policy on click', async ({
   await expect(page.getByText('Rawabi Trading Co.')).toBeVisible();
   await expect(page.getByText('Property All Risks')).toBeVisible();
 
-  // Scoped to the CARD, not the page: the status filter renders an <option>
-  // for every status, so a bare getByText("Active") also matches the dropdown
-  // and proves nothing about the row.
-  const card = page.getByRole('button', { name: /View policy POL-2026-00341/ });
-  await expect(card).toContainText('Active');
+  /*
+   * ⚠️ SCOPED TO THE ROW, NOT THE PAGE, and the reason is unchanged: the status STRIP renders every
+   * status as a tab, so a bare `getByText('Active')` also matches the strip and proves nothing
+   * about the row.
+   *
+   * 🔴 AND THE CARD IS A ROW SINCE MESSAGE 70 §5. It was a `<button>` carrying «View policy
+   * {number}» in an `aria-label`; decision 182 ruling 6 makes a name with a destination the
+   * control itself, so the accessible name is the policy's own NUMBER rather than a sentence about
+   * viewing it. ⟶ The row is addressed by `data-pipeline-row`, which `Pipeline` publishes.
+   */
+  const row = page.locator('[data-pipeline-row="pol-1"]');
+  await expect(row).toContainText('Active');
   // The label is rendered, never the raw enum token.
-  await expect(card).not.toContainText('ACTIVE');
+  await expect(row).not.toContainText('ACTIVE');
 
-  await card.click();
+  await page.getByRole('link', { name: 'POL-2026-00341' }).click();
   await expect(page).toHaveURL(/\/policies\/pol-1$/);
 });
 
@@ -215,7 +222,22 @@ test('the status filter and the search box each reach the API as a query param',
   await page.goto('/policies');
   await expect(page.getByText('POL-2026-00341')).toBeVisible();
 
-  await page.getByLabel('Status').selectOption('DISCREPANCY');
+  /*
+   * 🔴 THE STATUS IS A STAGE STRIP SINCE MESSAGE 70 §5, not a `<select>` — the api takes it as the
+   * list's filter and every row carries exactly one, which is what makes these this list's stages
+   * (the `/sla-policies` call). ⛔ A `FilterBar` select would hide the chosen state inside a closed
+   * control on the screen whose first question is «which policies are live».
+   *
+   * The CLAIM is unchanged and is the one that matters: the chosen status reaches the api as a
+   * query param.
+   */
+  /*
+   * ⚠️ ADDRESSED BY THE STAGE'S OWN TEST ID, not by `role="tab"`. `Pipeline`'s strip is a
+   * `Stepper` — its stages are buttons publishing `pipeline-stage-{key}` — where `SettingsPage`
+   * and `RecordPage` use `Tabs`, whose items really are tabs. Two primitives draw a strip in this
+   * product and only one of them is a tablist.
+   */
+  await page.getByTestId('pipeline-stage-DISCREPANCY').click();
   await expect
     .poll(() => seen.some((s) => s.includes('status=DISCREPANCY')))
     .toBe(true);
@@ -245,9 +267,9 @@ test('a policy with no number yet still renders a usable row', async ({
   );
 
   await page.goto('/policies');
-  const card = page.getByRole('button', {
-    name: /View policy No number issued yet/,
-  });
+  /* ⚠️ Addressed by the row rather than by an `aria-label` sentence — see the note in the
+     populated-list test above. */
+  const card = page.locator('[data-pipeline-row="pol-1"]');
   await expect(card).toContainText('No number issued yet');
   // Scoped to the card for the same reason as above — the filter dropdown
   // carries an <option> with this label too.
