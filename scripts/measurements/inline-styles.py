@@ -199,7 +199,9 @@ SITE = re.compile(r"style=\{\{")
 # 960 -> 959 on 2026-12-11 (§5, `/screening-health`): the faded intro `<p>` whose own inline style
 # went with it when `PageHeader` replaced the bare `<h1>` that screen wore. Lowered in the commit
 # that earned it, which is what this ratchet asks for.
-SCREEN_BUDGET = 959
+# 959 -> 958 on 2026-12-11 (§6, decision 195 ruling 5): the `<select>`'s own `width: 100%` went
+# with it when `/provider-register-insurer`'s six reference fields became searchable pick-lists.
+SCREEN_BUDGET = 958
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

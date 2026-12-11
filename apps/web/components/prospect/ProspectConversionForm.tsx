@@ -6,6 +6,8 @@ import { convertLeadToProspect, type Prospect } from '../../lib/prospect/prospec
 import { buttonStyle, errorStyle, inputStyle, labelStyle } from '../auth/auth-form.styles';
 import { fieldStyle, formRowStyle, sectionStyle } from '../lead/lead.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { PickList } from '../ui';
+import { ISIC_SECTIONS } from '../../lib/reference/isic-sections';
 
 interface ProspectConversionFormProps {
   leadId: string;
@@ -87,13 +89,38 @@ export function ProspectConversionForm({
             />
           </div>
           <div style={fieldStyle}>
-            <label htmlFor="prospect-sector" style={labelStyle}>{t('prosnSector')}</label>
-            <input
-              id="prospect-sector"
-              value={sector}
-              onChange={(e) => setSector(e.target.value)}
-              style={inputStyle}
-              placeholder={t('prosnIndustryPlaceholder')}
+            {/*
+              * 🔴 PICKED, NOT TYPED — owner decision 195 ruling 5: «every field whose value is
+              * known becomes a searchable pick-list». `PickList`'s own header records that it
+              * shipped deliberately migrating NO field, because decision 166 wanted each list
+              * ratified first; ruling 5 is what lifts that, handing the values to the engineer
+              * from an official source.
+              *
+              * ⚠️ AND THE FIELD NAMED ITS OWN SOURCE. Its placeholder has read «مثال: الصناعات
+              * التحويلية» since the form was built, and «Manufacturing» is ISIC section C by name —
+              * so the classification was not chosen here, it was already the example. The twenty-one
+              * sections and the reasoning are in `lib/reference/isic-sections.ts`.
+              *
+              * ⛔ AND THE PLACEHOLDER GOES. It was an example of what to TYPE, and there is nothing
+              * to type any more; keeping it beside a list containing that very option would be the
+              * same fact twice in one viewport (decision 153 ruling 1).
+              */}
+            <span id="prospect-sector" style={labelStyle}>
+              {t('prosnSector')}
+            </span>
+            <PickList
+              label={t('prosnSector')}
+              searchLabel={t('commonSearch')}
+              noMatchesLabel={t('commonNoMatches')}
+              options={ISIC_SECTIONS.map((section) => ({
+                value: section.value,
+                label: t(section.labelKey),
+                detail: section.code,
+              }))}
+              selected={sector ? [sector] : []}
+              onChange={(next) => setSector(next[0] ?? '')}
+              visibleRows={6}
+              testId="prospect-sector"
             />
           </div>
         </div>

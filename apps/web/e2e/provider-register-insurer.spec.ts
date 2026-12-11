@@ -135,14 +135,27 @@ async function fillValidForm(page: Page) {
   for (const [field, v] of Object.entries(value)) {
     await page.locator(`[data-field="${field}"]`).fill(v);
   }
-  await page.locator('[data-field="legalFormId"]').selectOption('lf-1');
-  await page
-    .locator('[data-field="licensingAuthorityId"]')
-    .selectOption('auth-1');
-  await page.locator('[data-field="businessModelId"]').selectOption('bm-1');
-  await page.locator('[data-field="countryId"]').selectOption('c-1');
-  await page.locator('[data-field="cityId"]').selectOption('city-1');
-  await page.locator('[data-field="bankId"]').selectOption('bank-1');
+  /*
+   * ⚠️ THE SIX REFERENCE FIELDS ARE SEARCHABLE PICK-LISTS SINCE MESSAGE 70 §6 (decision 195 ruling
+   * 5: «every field whose value is known becomes a SEARCHABLE pick-list»), so they are PRESSED
+   * rather than `selectOption`-ed — a `PickList` is not a `<select>` and Playwright says so by
+   * name: «Element is not a <select> element».
+   *
+   * ⛔ Nothing about what is submitted changed: the same six ids reach the same request body, which
+   * is what the assertions after this helper read.
+   */
+  for (const [field, id] of [
+    ['legalFormId', 'lf-1'],
+    ['licensingAuthorityId', 'auth-1'],
+    ['businessModelId', 'bm-1'],
+    ['countryId', 'c-1'],
+    ['cityId', 'city-1'],
+    ['bankId', 'bank-1'],
+  ] as const) {
+    await page
+      .locator(`[data-field="${field}"] [data-pick-option="${id}"]`)
+      .click();
+  }
   await page.locator('[data-line="MOTOR_COMPREHENSIVE"]').check();
   await page.locator('[data-line="GROUP_LIFE"]').check();
 }

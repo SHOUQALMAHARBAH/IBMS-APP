@@ -263,7 +263,24 @@ test("the qualification form's fields are reachable via keyboard", async ({ page
   await companyNameInput.focus();
   await expect(companyNameInput).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel("Sector (optional)")).toBeFocused();
+  /*
+   * ⚠️ THE SECTOR IS A `PickList` SINCE MESSAGE 70 §6 (decision 195 ruling 5), so the next
+   * focusable thing is that list's own SEARCH box rather than a text input named after the field.
+   * ⛔ The claim is unchanged and is still the one that matters — the next field is reachable by
+   * keyboard alone — and it is now a stronger claim, because a picked list that could not be
+   * reached from the keyboard would be a field only a mouse can fill.
+   */
+  const sector = page.getByTestId('prospect-sector');
+  await expect(sector).toBeVisible();
+  await expect(sector.locator('[data-pick-search="true"]')).toBeFocused();
+
+  /*
+   * ⟶ AND THE OFFICIAL CLASSIFICATION IS WHAT IT OFFERS. «الصناعات التحويلية» / «Manufacturing» is
+   * ISIC section C, and it is the string this field's own placeholder used to suggest typing.
+   */
+  await expect(
+    sector.locator('[data-pick-option="Manufacturing"]'),
+  ).toBeVisible();
 });
 
 test("the back link on a prospect profile NAMES the prospects list in Arabic, and goes there", async ({

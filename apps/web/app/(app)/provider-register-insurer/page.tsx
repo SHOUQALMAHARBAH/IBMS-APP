@@ -9,6 +9,7 @@ import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import {
   ErrorState,
   PageHeader,
+  PickList,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import {
@@ -216,27 +217,36 @@ export default function RegisterInsuranceCompanyPage() {
     </label>
   );
 
+  /*
+   * 🔴 A SEARCHABLE PICK-LIST, NOT A `<select>` — owner decision 195 ruling 5: «every field whose
+   * value is known becomes a SEARCHABLE pick-list». These six were already PICKED, which is half of
+   * it; what a native `<select>` cannot do is let a reader type «الأردن» and have the list narrow,
+   * and two of these lists are long enough that scrolling them is the whole cost.
+   *
+   * ⚠️ `PickList` AND NOT `EntitySearch`, which is the line that primitive's own header draws:
+   * these eight reference lists arrive in ONE `GET /reference-data` response and are already in
+   * memory, so asking the server per keystroke would be a request for a list that never changes.
+   *
+   * ⚠️ AND `SelectedValueDescription` STAYS EXACTLY WHERE IT WAS — under the control the value was
+   * chosen in, which is where the owner's own reason for those lines puts it.
+   */
   const picker = (key: string, label: string, rows: ReferenceRow[]) => (
-    <label key={key} style={{ display: 'block' }}>
+    <div key={key} style={{ display: 'block' }}>
       <span style={{ display: 'block', fontSize: '0.9rem' }}>{label}</span>
-      <select
-        name={key}
+      <PickList
+        label={label}
+        searchLabel={t('commonSearch')}
+        noMatchesLabel={t('commonNoMatches')}
+        options={rows.map((row) => ({ value: row.id, label: nameOf(row) }))}
+        selected={form[key] ? [form[key]] : []}
+        onChange={(next) => set(key)(next[0] ?? '')}
+        visibleRows={6}
+        testId={`reference-${key}`}
         data-field={key}
-        required
-        value={form[key]}
-        onChange={(e) => set(key)(e.target.value)}
-        style={{ width: '100%' }}
-      >
-        <option value="">—</option>
-        {rows.map((row) => (
-          <option key={row.id} value={row.id}>
-            {nameOf(row)}
-          </option>
-        ))}
-      </select>
+      />
       {/* See SelectedValueDescription: the owner's reason for these lines decides the placement. */}
       <SelectedValueDescription rows={rows} selectedId={form[key]} field={key} />
-    </label>
+    </div>
   );
 
   async function onSubmit(event: React.FormEvent) {

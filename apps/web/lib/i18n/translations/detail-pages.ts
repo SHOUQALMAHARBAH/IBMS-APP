@@ -426,6 +426,45 @@ export const DETAIL_PAGES = {
     prosnEmployeeCount: 'عدد الموظفين (اختياري)',
     prosnActivity: 'النشاط (اختياري)',
     prosnSector: 'القطاع (اختياري)',
+    /*
+     * THE TWENTY-ONE ISIC SECTIONS — owner decision 195 ruling 5, and the register is
+     * `apps/web/lib/reference/isic-sections.ts`, which carries the source and the reasoning.
+     *
+     * ⚠️ WRITTEN UNDER DECISION 191, AND «الصناعات التحويلية» IS NOT MINE: it is the exact Arabic
+     * `prosnIndustryPlaceholder` has shipped as since the prospect form was built, which is also the
+     * evidence that this field's domain IS this classification. Decision 180 ruling 1 says use a
+     * shipped string before writing a new one, so section C takes it verbatim.
+     *
+     * ⚠️ AND THE VOCABULARY IS THE PRODUCT'S OWN WHERE IT HAS ONE: «التأمين», «النقل», «التعليم»,
+     * «الإدارة العامة» and «الخدمات» all ship elsewhere in this dictionary, so a reader meets the
+     * same word here as on the screen that owns each subject. ⛔ A second vocabulary for the same
+     * twenty-one things is the defect this would otherwise have created.
+     *
+     * ⛔ AND THEY ARE SECTIONS, NOT DIVISIONS. ISIC goes four levels deep to 419 classes; a broker
+     * answering «which sector» is answering at the top level, and 419 options in a picker is a worse
+     * field than the free text it replaces.
+     */
+    isicA: 'الزراعة والحراجة وصيد الأسماك',
+    isicB: 'التعدين واستغلال المحاجر',
+    isicC: 'الصناعات التحويلية',
+    isicD: 'إمدادات الكهرباء والغاز والبخار وتكييف الهواء',
+    isicE: 'إمدادات المياه وأنشطة الصرف وإدارة النفايات ومعالجتها',
+    isicF: 'التشييد والبناء',
+    isicG: 'تجارة الجملة والتجزئة وإصلاح المركبات والدرّاجات النارية',
+    isicH: 'النقل والتخزين',
+    isicI: 'أنشطة الإقامة وخدمات الطعام',
+    isicJ: 'المعلومات والاتصالات',
+    isicK: 'الأنشطة المالية وأنشطة التأمين',
+    isicL: 'الأنشطة العقارية',
+    isicM: 'الأنشطة المهنية والعلمية والتقنية',
+    isicN: 'أنشطة الخدمات الإدارية وخدمات الدعم',
+    isicO: 'الإدارة العامة والدفاع والضمان الاجتماعي الإلزامي',
+    isicP: 'التعليم',
+    isicQ: 'أنشطة صحة الإنسان والعمل الاجتماعي',
+    isicR: 'الفنون والترفيه والتسلية',
+    isicS: 'أنشطة الخدمات الأخرى',
+    isicT: 'أنشطة الأسر المعيشية كأصحاب عمل، وأنشطتها في إنتاج ما تستخدمه لنفسها',
+    isicU: 'أنشطة المنظمات والهيئات غير الخاضعة للولاية الوطنية',
     prosnCompanyName: 'اسم الشركة',
     prosnQualificationHeading: 'تفاصيل التأهيل',
     prosnRefusalAct: 'تسجيل عميل مرتقب',
@@ -961,6 +1000,27 @@ export const DETAIL_PAGES = {
     prosnEmployeeCount: 'Employee count (optional)',
     prosnActivity: 'Activity (optional)',
     prosnSector: 'Sector (optional)',
+    isicA: 'Agriculture, forestry and fishing',
+    isicB: 'Mining and quarrying',
+    isicC: 'Manufacturing',
+    isicD: 'Electricity, gas, steam and air conditioning supply',
+    isicE: 'Water supply; sewerage, waste management and remediation',
+    isicF: 'Construction',
+    isicG: 'Wholesale and retail trade; repair of motor vehicles',
+    isicH: 'Transportation and storage',
+    isicI: 'Accommodation and food service activities',
+    isicJ: 'Information and communication',
+    isicK: 'Financial and insurance activities',
+    isicL: 'Real estate activities',
+    isicM: 'Professional, scientific and technical activities',
+    isicN: 'Administrative and support service activities',
+    isicO: 'Public administration and defence; compulsory social security',
+    isicP: 'Education',
+    isicQ: 'Human health and social work activities',
+    isicR: 'Arts, entertainment and recreation',
+    isicS: 'Other service activities',
+    isicT: 'Activities of households as employers',
+    isicU: 'Activities of extraterritorial organizations and bodies',
     prosnCompanyName: 'Company name',
     prosnQualificationHeading: 'Qualification details',
     prosnRefusalAct: 'record a prospect',

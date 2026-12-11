@@ -257,6 +257,23 @@ already give).
       block in `globals.css` collapses every duration, and the only piece that has to ask
       `matchMedia` itself is the count-up, because a `requestAnimationFrame` loop has no
       CSS duration to collapse.
+* **Every field whose value set is knowable is declared in
+  `npm run check:known-domain-fields`** — owner decision 195 ruling 5, «every field whose
+  value is known becomes a searchable pick-list». ⛔ That question cannot be matched:
+  `legalName` and `sector` are both optional `@IsString()` text, and the difference is
+  that one is a name and the other is a classification somebody publishes. So the
+  population is DECLARED with each field's official source and one of three states, and
+  the gate checks what it can — a `picked` row must name a reference file that exists AND
+  its mechanism, and the screen must name both.
+  * **`PickList` for a list the screen already has, `EntitySearch` for a table the server
+    has.** Using one where the other belongs is the expensive mistake — a `PickList` over
+    customers would hold every customer in the browser; an `EntitySearch` over the twelve
+    governorates would ask the server for a list that never changes.
+  * **⚠️ A closed list over a register you cannot verify is WORSE than the free text.** A
+    broker whose bank is missing from the list cannot record the account at all. That is
+    why `pcBankNameLabel` is `blocked` — and measured, not for the reason first written:
+    the register IS in the product (`GET /reference-data`'s `banks`), but that route is
+    gated on `provider.office.register`, which a broker does not hold.
 * **Two `.styles.ts` modules are the app's chokepoints** — `components/lead/lead.styles.ts`
   (imported by 83 pages) and `components/auth/auth-form.styles.ts` (87). They became the
   de-facto design system by accident, so a customers page importing `cardStyle` from a
