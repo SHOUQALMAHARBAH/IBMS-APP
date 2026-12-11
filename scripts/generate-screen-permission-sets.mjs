@@ -52,7 +52,7 @@
  *         npm run gen:screen-permissions
  */
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, dirname } from 'node:path';
+import { join, relative, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -109,8 +109,91 @@ function hrefOf(page) {
  * declaration in the same file; one that cannot be resolved is RETURNED AS A MARKER rather than
  * dropped, so a screen whose codes all hide behind an unresolvable name cannot read as covered.
  */
+/*
+ * 🔴 A PAGE THAT ONLY MOUNTS A COMPONENT IS MEASURED AS THAT COMPONENT.
+ *
+ * Added 2026-12-11 (message 70 §5). Her instruction was «merge users + roles + duty segregation on
+ * ONE page», so `/settings/roles`, `/settings/users` and `/settings/duty-segregation` became
+ * one-line mounts of `AccessAdministration`, which mounts the three panels — and every
+ * `hasPermission` call moved with them. Reading the page file alone rewrote the map with FIVE codes
+ * fewer: `/settings/roles` claimed `role.read` alone, where the screen also asks about
+ * `role.create`, `role.update`, `role.deactivate` and `permission.read`. That map is what
+ * `/settings/roles` renders to an administrator deciding what to grant, so a missing code is a
+ * control the screen that exists to explain it cannot explain.
+ *
+ * ## ⛔ AND IT IS NOT A GENERAL TWO-LEVEL WALK, WHICH I BUILT FIRST AND REVERTED
+ *
+ * Following every page's component imports two levels added **50** slots across many screens —
+ * `workflow-history.read` to every screen carrying a record file, `consent.manage` to every one
+ * carrying the consent widget, three section codes to `/settings/security`. Each is a code those
+ * screens really do ask about, so as a MEASUREMENT it was more accurate.
+ *
+ * 🔴 BUT `grantScreen` ADDS A SCREEN'S CODES, so widening this map widens what «give the whole
+ * screen» HANDS OUT — `workflow-history.read` is COMPLIANCE_OFFICER's and the external auditor's by
+ * design, and `encryption-key.read` is not something to grant as a side effect of granting a
+ * customer screen. That is an ACCESS SCOPE change, which is one of the three things the standing
+ * rule says to stop for, and it is not what a layout merge is allowed to do.
+ *
+ * ⟶ So the rule is narrow by construction: it fires ONLY where the page itself asks about no
+ * permission at all and mounts exactly one local component. Measured, that is these three routes
+ * and nothing else, so no other screen's slot set moves.
+ */
+const LOCAL_IMPORT = /import\s*\{[^}]*\}\s*from\s*'((?:\.\.?\/)[^']+)'/g;
+const ASKS = /hasPermission\(|hasAnyPermission\(/;
+
+function resolveLocal(fromFile, spec) {
+  const base = join(dirname(fromFile), spec);
+  for (const candidate of [`${base}.tsx`, `${base}.ts`, join(base, 'index.tsx')]) {
+    try {
+      if (!statSync(candidate).isFile()) continue;
+    } catch {
+      continue;
+    }
+    // ⛔ `lib/` is not a screen: it holds the api client and the dictionary.
+    if (candidate.includes(`${sep}lib${sep}`)) continue;
+    return candidate;
+  }
+  return null;
+}
+
+/**
+ * The source this screen's codes should be read from.
+ *
+ * A pure delegation resolves to its component's source PLUS that component's own one-level
+ * children — which is the ordinary rule applied from the new root, so a mounted screen is measured
+ * exactly as it would have been had it stayed a page.
+ */
+function screenSource(page) {
+  const own = stripComments(readFileSync(page, 'utf8'));
+  if (ASKS.test(own)) return own;
+
+  const imports = [...own.matchAll(LOCAL_IMPORT)]
+    .map((m) => resolveLocal(page, m[1]))
+    .filter((x) => x !== null);
+  if (imports.length !== 1) return own;
+
+  const root = imports[0];
+  let rootSrc;
+  try {
+    rootSrc = readFileSync(root, 'utf8');
+  } catch {
+    return own;
+  }
+  const parts = [own, rootSrc];
+  for (const m of stripComments(rootSrc).matchAll(LOCAL_IMPORT)) {
+    const child = resolveLocal(root, m[1]);
+    if (!child || child === page) continue;
+    try {
+      parts.push(readFileSync(child, 'utf8'));
+    } catch {
+      /* a child that cannot be read contributes nothing */
+    }
+  }
+  return stripComments(parts.join('\n'));
+}
+
 function controlCodes(page) {
-  const src = stripComments(readFileSync(page, 'utf8'));
+  const src = screenSource(page);
   const codes = new Set();
   for (const m of src.matchAll(
     /hasPermission\(\s*[A-Za-z0-9_.?]+\s*,\s*'([a-z0-9.\-]+)'/g,

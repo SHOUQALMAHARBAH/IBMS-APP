@@ -131,9 +131,21 @@ describe('owner decision 144 §٥ — the dashes are GONE from the two screens',
    * key exists. Six keys can be present and correct while the screen still renders `'—'`
    * beside them — that is exactly the state message 67 measured and reported.
    */
+  /*
+   * ⚠️ THE SECOND PATH MOVED ON 2026-12-11 AND THE PIN MOVED WITH IT, which is the whole reason a
+   * length floor sits under the read below. Message 70 §5 merged `/settings/users`,
+   * `/settings/roles` and `/settings/duty-segregation` onto one page (her own instruction), so the
+   * roles screen's body is `components/admin/RoleAdminScreen.tsx` and the route is a one-line
+   * mount. ⟶ The old path still EXISTS and still reads — 770 bytes of it — so without the floor
+   * this test would have gone on passing against a file that no longer contains the screen.
+   *
+   * 🔴 That floor was written for exactly this and it fired: «expected 770 to be greater than
+   * 1000». A text-reading test whose file can be replaced by a stub is a test that silently stops
+   * testing, and the only thing standing between the two is a non-vacuity assertion.
+   */
   const SCREENS = [
     join(REPO, 'apps', 'web', 'app', '(app)', 'rfqs', '[id]', 'page.tsx'),
-    join(REPO, 'apps', 'web', 'app', '(app)', 'settings', 'roles', 'page.tsx'),
+    join(REPO, 'apps', 'web', 'components', 'admin', 'RoleAdminScreen.tsx'),
   ];
 
   it('neither screen holds a literal dash placeholder any more', () => {

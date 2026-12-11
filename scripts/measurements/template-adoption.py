@@ -52,6 +52,50 @@ RAW_ENUM = re.compile(r'\{(?:\w+)\.(?:status|type|assetType|vendorType|riskTier|
                       r'tier|stage|channelType|method|kind)\}')
 
 
+# 🔴 A PAGE THAT ONLY MOUNTS A COMPONENT IS MEASURED AS THAT COMPONENT.
+#
+# Added 2026-12-11 (message 70 §5). Her instruction was «merge users + roles + duty segregation on
+# ONE page», so `/settings/roles`, `/settings/users` and `/settings/duty-segregation` became
+# one-line mounts of `AccessAdministration`. Reading the page file alone, this gate reported all
+# three as **18 lines** wearing **no template** — a screen of 1,226 lines on `SettingsPage`
+# measured as an empty stub, which would have put the §5 worklist's own count out by three rows in
+# the direction that hides work as unfinished.
+#
+# ⚠️ AND IT IS NARROW BY CONSTRUCTION, the same rule `generate-screen-permission-sets.mjs` grew in
+# the same commit: it fires ONLY where the page itself holds no default-export body worth reading
+# and mounts exactly ONE local component. ⛔ Not a general child walk — that gate's version of this
+# added 50 permission slots across many screens, and since `grantScreen` hands out a screen's
+# codes, widening it would have widened what one click grants. This file grants nothing, but the
+# rule is kept identical so the two gates cannot disagree about what a screen IS.
+MOUNT = re.compile(r"import\s*\{\s*(\w+)\s*\}\s*from\s*'((?:\.\.?/)[^']+)'")
+RENDERS = re.compile(r'<(\w+)[\s/>]')
+
+
+def _delegated(page_path: str, src: str) -> str | None:
+    """The source of the single component this page exists to mount, or `None`."""
+    # A page with a template name of its own, or with real work in it, is measured as itself.
+    if any(re.search(r'\b' + t + r'\b', src) for t in TEMPLATES):
+        return None
+    if src.count('\n') > 40:
+        return None
+
+    mounts = [(m.group(1), m.group(2)) for m in MOUNT.finditer(src)]
+    rendered = set(RENDERS.findall(src))
+    candidates = [(n, spec) for n, spec in mounts if n in rendered]
+    if len(candidates) != 1:
+        return None
+
+    name, spec = candidates[0]
+    base = os.path.normpath(os.path.join(os.path.dirname(page_path), spec))
+    for candidate in (base + '.tsx', base + '.ts'):
+        if os.path.isfile(candidate):
+            try:
+                return io.open(candidate, encoding='utf-8').read()
+            except OSError:
+                return None
+    return None
+
+
 def routes() -> dict[str, str]:
     out: dict[str, str] = {}
     for root, _dirs, files in os.walk(APP):
@@ -62,9 +106,11 @@ def routes() -> dict[str, str]:
         route = '/' + os.path.dirname(rel)
         try:
             with open(path, 'rb') as fh:
-                out['/' if route == '/.' else route] = fh.read().decode('utf-8')
+                src = fh.read().decode('utf-8')
         except (UnicodeDecodeError, OSError):
             continue
+        mounted = _delegated(path, src)
+        out['/' if route == '/.' else route] = src if mounted is None else src + '\n' + mounted
     return out
 
 

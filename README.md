@@ -193,6 +193,20 @@ already give).
   * **⚠️ And a comment naming a template decides which one the gate thinks you used.**
     `template-adoption.py` searches the SOURCE for the four names, so a comment explaining
     why `ListPage` does *not* fit makes the worklist report that it does. Write it in words.
+  * **🔴 A page that only MOUNTS a component is invisible to every gate that reads page
+    files — three of them, one cause.** Message 70 §5 merged `/settings/users`,
+    `/settings/roles` and `/settings/duty-segregation` onto one page, and the three
+    routes became one-line mounts: `four-states.py` read them as having no load-error
+    branch, `template-adoption.py` read a 1,226-line screen as an 18-line stub on no
+    template, and `generate-screen-permission-sets.mjs` rewrote the permission map with
+    five codes fewer. All three follow a mount now.
+    * ⛔ **But not with a general child walk, and the reason is an access scope.** A
+      two-level walk in the permission generator added **50 slots** across many screens —
+      each a code those screens really do ask about — and `grantScreen` hands out a
+      screen's codes, so widening that map widens what one click GRANTS. The rule fires
+      only where the page asks about no permission and mounts exactly one component.
+      `four-states.py` may walk freely: it grants nothing, and a deeper walk can only
+      remove findings.
   * **Motion is specified, and §2 of message 70 built the four pieces that were not.**
     A side panel slides in (two keyframes — `translateX` does NOT follow the writing
     direction, only `inset-inline-end` mirrors); a hero figure counts up in 700ms through

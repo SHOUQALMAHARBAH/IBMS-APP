@@ -104,8 +104,24 @@ ANY_FORM = re.compile(r'<form[^>]*onSubmit=\{')
 # information about the form's KIND at all. So the report prints an UNCLASSIFIED count and the rule-1 line
 # says when a screen's forms are among them. A zero with 55 unclassified forms behind it is not a clean
 # result; it is an unmeasured one.
-# Local component imports, so a state rendered by a child is seen. One level only, deliberately: following
-# the whole tree turns this into a bundler and the extra depth has not been needed.
+# Local component imports, so a state rendered by a child is seen.
+#
+# 🔴 TWO LEVELS SINCE 2026-12-11, AND THIS FILE'S OWN COMMENT PREDICTED THE DAY. It read «One level
+# only, deliberately: following the whole tree turns this into a bundler and the extra depth has not
+# been needed», and the header one screen up already named the limitation — «a state two components
+# down is still invisible».
+#
+# ⟶ Message 70 §5 merged `/settings/users`, `/settings/roles` and `/settings/duty-segregation` onto
+# one page (her own instruction). The three routes are now one-line mounts of
+# `AccessAdministration`, which is ONE level, and the three panels it mounts — where every load
+# error, empty state and refusal lives — are TWO. So all three routes read as having no load-error
+# branch while nothing about their behaviour had changed.
+#
+# ⚠️ AND DEEPENING IS SAFE IN THE RATCHET'S DIRECTION, which is why it is a method change rather
+# than a budget change: the walk only ever ADDS source, so a finding can disappear and none can
+# appear. Any budget that moves under it moves DOWN, and this gate demands that itself.
+#
+# ⛔ It is still not a bundler: two levels, no transitive closure, and `lib/` is still not followed.
 IMPORT = re.compile(r"import\s*\{[^}]*\}\s*from\s*'((?:\.\.?/)[^']+)'")
 
 
@@ -131,18 +147,33 @@ def resolve(base_dir, spec):
     return None
 
 
-def read_with_children(page_path):
-    """The page source, plus the source of each locally-imported component (one level)."""
+def read_with_children(page_path, depth=2):
+    """The page source, plus the source of locally-imported components, `depth` levels down.
+
+    ⚠️ `seen` is keyed on the resolved PATH and shared across the whole walk, so a component two
+    routes import is read once and a cycle terminates. Without it a pair of components importing
+    each other would recurse until the stack went.
+    """
     src = io.open(page_path, encoding='utf-8').read()
-    base = os.path.dirname(page_path)
     extra = []
-    for m in IMPORT.finditer(src):
-        child = resolve(base, m.group(1))
-        if child and child != page_path:
+    seen = {page_path}
+
+    def walk(source, base, left):
+        if left <= 0:
+            return
+        for m in IMPORT.finditer(source):
+            child = resolve(base, m.group(1))
+            if not child or child in seen:
+                continue
+            seen.add(child)
             try:
-                extra.append(io.open(child, encoding='utf-8').read())
+                child_src = io.open(child, encoding='utf-8').read()
             except OSError:
-                pass
+                continue
+            extra.append(child_src)
+            walk(child_src, os.path.dirname(child), left - 1)
+
+    walk(src, os.path.dirname(page_path), depth)
     return src, '\n'.join(extra)
 
 
@@ -237,7 +268,12 @@ NO_PERMISSION_REFUSAL_BUDGET = 9
 #
 # The remaining two are unchanged and still declared: `insurers/new` is a create form and
 # `settings/duty-segregation` carries a form and no list.
-NO_EMPTY_STATE_BUDGET = 2
+# ⟶ 2 -> 1 on 2026-12-11 (message 70 §5), DEMANDED BY THE GATE'S OWN SECOND HALF. The child walk
+# went from one level to two — see `read_with_children` — and a walk that reads MORE source can only
+# remove findings, never add one. `/settings/users` and `/settings/duty-segregation` left this class
+# with it; what remains is `insurers/new`, a create FORM, which is the one shape that genuinely has
+# no list to be empty.
+NO_EMPTY_STATE_BUDGET = 1
 
 # Blank is not zero. A screen root that moves takes all three counts to zero, and a report of three
 # zeroes is indistinguishable from a finished job.

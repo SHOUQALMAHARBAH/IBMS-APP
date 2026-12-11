@@ -608,6 +608,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'duty-segregation.mode.declare',
       'internal-controls.view',
+      'permission.read',
+      'role.create',
+      'role.deactivate',
+      'role.read',
+      'role.update',
+      'user.manage',
     ],
   },
   '/settings/email': {
@@ -641,11 +647,14 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/settings/roles': {
     labelKey: 'navRoleAdmin',
     codes: [
+      'duty-segregation.mode.declare',
+      'internal-controls.view',
       'permission.read',
       'role.create',
       'role.deactivate',
       'role.read',
       'role.update',
+      'user.manage',
     ],
   },
   '/settings/security': {
@@ -655,7 +664,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/settings/users': {
     labelKey: 'navUserAdmin',
     codes: [
+      'duty-segregation.mode.declare',
+      'internal-controls.view',
+      'permission.read',
+      'role.create',
+      'role.deactivate',
       'role.read',
+      'role.update',
       'user.manage',
     ],
   },

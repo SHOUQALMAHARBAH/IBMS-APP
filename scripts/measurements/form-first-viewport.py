@@ -107,8 +107,12 @@ KNOWN: dict[str, str] = {
     '/employees': 'the list comes first; the invite form moves into a panel',
     # Same screen family — the training form sits above its own table.
     '/employees/[id]': 'the record goes on RecordPage; each tab owns its named create button',
-    # «تصميمها بيخزي بتعمل اكسباند لتحت ولازم انزل بالشاشة عشان اشوف ايش في تحت»
-    '/settings/roles': 'merges with users on SettingsPage, master/detail, create in a panel',
+    # ✅ `/settings/roles` LEFT THIS LIST ON 2026-12-11 (message 70 §5), 3 -> 2. Her note was
+    # «تصميمها بيخزي بتعمل اكسباند لتحت ولازم انزل بالشاشة عشان اشوف ايش في تحت», and the
+    # declaration beside it said «merges with users on SettingsPage». That is what happened: the
+    # three access-administration routes are one `SettingsPage` with three gated tabs, so the
+    # create form no longer sits above the table a reader came for. ⛔ A screen leaves this list by
+    # being FIXED, never by being re-declared.
 }
 
 

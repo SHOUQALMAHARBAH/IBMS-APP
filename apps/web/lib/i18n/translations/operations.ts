@@ -565,6 +565,20 @@ export const OPERATIONS = {
     usrCouldNotLoadUsersTry: 'تعذّر تحميل المستخدمين — حاول مرة أخرى.',
     usrThatActionFailedTryAgain: 'فشل الإجراء — حاول مرة أخرى.',
     usrUsersRoles: 'المستخدمون والأدوار',
+    /*
+     * ENGINEER ARABIC, decision 191 — the merged access-administration page's description, and it
+     * is the ONE sentence the merge needed.
+     *
+     * ⛔ The three panels' own intros each describe one third of the page and none describes the
+     * page, so none could be reused; and `SettingsPage` requires a description, because a title
+     * alone over three tabs says what the page is called and not what it is for.
+     *
+     * ⛔ AND IT IS NOT COMPOSED FROM THE THREE TAB LABELS, which would be decision 125's own
+     * prohibition — her sentence assembled out of fragments of her other strings. It names the
+     * subject in its own words: who works here, what they may do, and the constraint over it.
+     */
+    accessAdminIntro:
+      'مستخدمو المكتب وأدوارهم وصلاحياتهم، والفصل بين المهام الذي يحكمها.',
     // 🔴 ITS FIRST SENTENCE IS STALE AND IS AN EMPTY CELL — OWNER DECISION 140, 2026-11-15.
     //
     // «يُنشئ التسجيل الذاتي حساباً بلا أي دور» describes something that no longer happens:
@@ -1354,6 +1368,8 @@ export const OPERATIONS = {
     usrCouldNotLoadUsersTry: 'Could not load users — try again.',
     usrThatActionFailedTryAgain: 'That action failed — try again.',
     usrUsersRoles: 'Users & roles',
+    accessAdminIntro:
+      'The office’s users, their roles and permissions, and the separation of duties that governs them.',
     usrSelfServiceSignupCreatesAn:
       'Roles are granted only here. Revoking stamps the withdrawal date; the grant record is never deleted.',
     usrFullName: 'Full name',

@@ -76,7 +76,10 @@ WORKLIST: list[tuple[str, str, str]] = [
     # ---- ListPage -----------------------------------------------------------------------
     ('/employees', 'ListPage', 'بتحس مش عملي اني انزل كثير عشان اشوف الجدول'),
     ('/vendors', 'ListPage', 'DONE — message 70 §5'),
-    ('/settings/users', 'ListPage', 'merges into the settings screen with roles (her own request)'),
+    # ⟶ TEMPLATE CORRECTED 2026-12-11, ListPage -> SettingsPage. Its own note said it «merges into
+    # the settings screen with roles», and that is what happened — so the template it ends on is
+    # the one it merged INTO, not the one my transcription filed it under before the merge existed.
+    ('/settings/users', 'SettingsPage', 'merges into the settings screen with roles (her own request)'),
     ('/information-assets', 'ListPage', 'DONE — message 70 §3'),
     # 🔴 TEMPLATE CORRECTED 2026-12-11, ListPage -> SettingsPage, BY MEASUREMENT. My transcription
     # filed this route with the lists. The list template is a page header plus the staged-list
