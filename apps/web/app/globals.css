@@ -967,6 +967,78 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
   to { opacity: 1; }
 }
 
+/*
+ * --- THE HOVER LAYER (owner decision 195 ruling 2, «و كل كارد ينضغط») ------------------
+ *
+ * `docs/design-system/README.md`: *«Hover: surfaces go to `surface-hover`, borders to
+ * `border-strong`, interactive cards lift 2px»*, at *«180ms for hover lifts»*; and
+ * `components/bundle.css` spells the two rules out — `.ws-card[data-interactive]:hover` and
+ * `.ws-kpi:hover`, both `translateY(-2px)` to `--shadow-md`.
+ *
+ * ## 🔴 MEASURED: THIS WHOLE LAYER WAS ONE RULE, AND IT WAS A FALLBACK FOR UNSTYLED BUTTONS
+ *
+ * `grep ":hover" globals.css` returned exactly ONE match before this section, and it was the
+ * `button:not([style*=...])` safety net. So every hover the design system specifies — cards,
+ * tiles, rows, rail items, inputs — existed on paper and nowhere else.
+ *
+ * ⚠️ AND THE CAUSE IS STRUCTURAL RATHER THAN AN OVERSIGHT: every style in this product is an
+ * inline object, and `:hover` IS NOT EXPRESSIBLE INLINE. So the layer could not have been built
+ * where everything else lives, and it needs a stylesheet — which is what this is.
+ *
+ * ## 🔴 AND TWO DECLARATIONS WERE ALREADY WAITING FOR IT, BOTH DEAD
+ *
+ *   - `navLinkStyle` carries `transition: background var(--transition-fast)` — a transition for a
+ *     background change that NEVER HAPPENED, because nothing set one.
+ *   - `--nav-item-hover` is declared as a token at the top of this file and was referenced by
+ *     NOTHING but `.ws-rail-toggle` in the preview bundle.
+ *
+ * ⟶ A declared intention with no mechanism, which is the third instance of that class in this
+ * message alone: `SidePanel`'s `transition` could never fire, and `KpiTile`'s count-up was
+ * described in its own header and never built.
+ *
+ * ## ⚠️ WHY `transform` AND `box-shadow` AND NOT A BACKGROUND OR A BORDER
+ *
+ * An inline declaration BEATS a stylesheet rule. `programListCardStyle` sets `background` and the
+ * `border` shorthand inline, so a hover rule here could only change either with `!important` —
+ * which would then win over the element's own resting value too. ⟶ The lift uses the two
+ * properties no surface here declares inline, so no `!important` is needed anywhere. A hover
+ * BACKGROUND belongs to the primitive that owns the surface, not to this file.
+ *
+ * ## ⛔ AND IT IS NOT DISABLED UNDER `prefers-reduced-motion`, DELIBERATELY
+ *
+ * The global block above collapses `transition-duration` to 0.01ms, so the lift becomes INSTANT
+ * rather than absent — which is what the design system says («Under `prefers-reduced-motion` all
+ * of it is instant»). Hover feedback is how a reader learns a card is pressable; removing it
+ * would answer «ما بتفتح» by making the answer invisible to exactly the readers who asked for
+ * less movement.
+ */
+
+/* A pressable SURFACE: a tile or a card-shaped button that opens something. */
+.ws-lift {
+  transition:
+    box-shadow var(--transition-base),
+    transform var(--transition-base);
+}
+
+.ws-lift:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+/*
+ * ⚠️ AND THE SAME ON `:focus-visible`, WITHOUT THE MOVEMENT. A keyboard reader gets the elevation
+ * so the surface reads as pressable, and keeps the focus ring exactly where the outline put it —
+ * a 2px shift under a 2px offset outline is how a ring ends up looking misaligned.
+ */
+.ws-lift:focus-visible {
+  box-shadow: var(--shadow-md);
+}
+
+/* A rail link. The token this uses was declared for it and reached nothing until now. */
+.ws-nav-item:hover {
+  background: var(--nav-item-hover);
+}
+
 /* Shared keyframe for the Skeleton primitive. */
 @keyframes ibms-skeleton-pulse {
   0%, 100% { opacity: 1; }

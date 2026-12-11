@@ -39,6 +39,7 @@ function RfqCard({ rfq }: { rfq: RfqListRow }) {
   return (
     <button
       type="button"
+      className="ws-lift"
       style={rfqCardStyle}
       onClick={() => router.push(`/rfqs/${rfq.id}`)}
     >

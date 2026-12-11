@@ -102,12 +102,22 @@ export function kpiChip(rose: boolean): CSSProperties {
   };
 }
 
-/** The tile's shell. A tile that opens something lifts on hover; one that does not cannot. */
-export function kpiShell(
-  interactive: boolean,
-  hovered: boolean,
-  extra?: CSSProperties,
-): CSSProperties {
+/**
+ * The tile's shell. A tile that opens something lifts on hover; one that does not cannot.
+ *
+ * ⚠️ AND THE LIFT ITSELF IS `.ws-lift` IN `globals.css` NOW, NOT A `hovered` ARGUMENT.
+ *
+ * This function used to take one and the component kept it in `useState`, which worked and was
+ * the only shape available: `:hover` is not expressible in an inline style object. ⟶ But it made
+ * `KpiTile` the ONLY surface in the product with a lift, because a second surface could only have
+ * it by growing its own hover state and its own copy of the two properties — which is how
+ * `/kpi-dashboard` and five siblings each ended up with a private `Stat` box. The rule has one
+ * home, a stylesheet class, and `Tile` and the two card-shaped buttons wear the same one.
+ *
+ * ⚠️ It also re-rendered the whole tile on mouse-enter and mouse-leave, for a change CSS applies
+ * without React hearing about it.
+ */
+export function kpiShell(interactive: boolean, extra?: CSSProperties): CSSProperties {
   return {
     ...kpiCard,
     ...(interactive
@@ -116,8 +126,6 @@ export function kpiShell(
           textAlign: 'start',
           font: 'inherit',
           color: 'inherit',
-          transition: 'box-shadow var(--transition-base), transform var(--transition-base)',
-          ...(hovered ? { boxShadow: 'var(--shadow-md)', transform: 'translateY(-2px)' } : null),
         }
       : null),
     ...extra,

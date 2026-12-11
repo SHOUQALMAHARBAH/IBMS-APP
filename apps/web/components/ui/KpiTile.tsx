@@ -178,7 +178,6 @@ export function KpiTile({
   style,
   ...dataAttributes
 }: KpiTileProps) {
-  const [hovered, setHovered] = useState(false);
   const paths = series ? sparkPaths(series) : null;
   const pct =
     current !== undefined && previous !== undefined ? deltaPercent(current, previous) : null;
@@ -312,7 +311,7 @@ export function KpiTile({
     </>
   );
 
-  const shell = kpiShell(Boolean(onOpen), hovered, style);
+  const shell = kpiShell(Boolean(onOpen), style);
 
   /*
    * ⚠️ A TILE THAT OPENS SOMETHING IS A BUTTON; ONE THAT DOES NOT IS A `div`.
@@ -327,10 +326,7 @@ export function KpiTile({
       type="button"
       onClick={onOpen}
       aria-label={openLabel}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocus={() => setHovered(true)}
-      onBlur={() => setHovered(false)}
+      className="ws-lift"
       style={shell}
       {...dataAttributes}
     >

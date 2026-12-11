@@ -56,6 +56,7 @@ function OpportunityCard({ opportunity }: { opportunity: OpportunityListRow }) {
   return (
     <button
       type="button"
+      className="ws-lift"
       style={rfqCardStyle}
       onClick={() => router.push(`/opportunities/${opportunity.id}`)}
     >

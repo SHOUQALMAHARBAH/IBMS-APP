@@ -40,6 +40,7 @@ function ProgramCard({ program }: { program: InsuranceProgramListRow }) {
   return (
     <button
       type="button"
+      className="ws-lift"
       style={programListCardStyle}
       aria-label={t('iprogOpenProgramAria', {
         at: formatDate(program.createdAt, language),

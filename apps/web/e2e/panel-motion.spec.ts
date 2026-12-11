@@ -256,10 +256,18 @@ test("🔴 the hero figure COUNTS UP and settles on the real value — §2 motio
 
   const frames = await framesOf(page);
   const distinct = new Set(frames);
+  /*
+   * ⚠️ THREE AND NOT SIX, AND THE FIGURE IS A HOST MEASUREMENT RATHER THAN A PROPERTY OF THE
+   * COMPONENT. At 60fps a 700ms count renders about forty distinct figures, and the first floor
+   * here was «more than five» — which flaked ONCE on a run that began the moment a production
+   * build finished, because a loaded host drops frames. ⟶ The claim being made is «it
+   * interpolates», and a count rendering three different figures has interpolated; the plant (the
+   * figure rendered plain) produces exactly ONE, so the margin costs nothing in refusing power.
+   */
   expect(
     distinct.size,
-    "the hero must render many DIFFERENT intermediate figures — one, or none, is not a count-up",
-  ).toBeGreaterThan(5);
+    "the hero must render DIFFERENT intermediate figures — one, or none, is not a count-up",
+  ).toBeGreaterThan(2);
   /*
    * ⚠️ AND THE FIRST FRAME, NOT «no frame equals the final figure» — WHICH WAS MY THIRD WRONG
    * VERSION OF THIS ASSERTION AND IS A FINDING ABOUT FORMATTING RATHER THAN ABOUT THE COMPONENT.
@@ -298,4 +306,113 @@ test("⛔ the count-up does not run under prefers-reduced-motion — §2 motion"
   } finally {
     await context.close();
   }
+});
+
+/* ------------------------------------------------------------------------------------------
+ * THE HOVER LAYER — `docs/design-system/README.md`: *«Hover: surfaces go to `surface-hover`,
+ * borders to `border-strong`, interactive cards lift 2px»*, at *«180ms for hover lifts»*.
+ *
+ * 🔴 MEASURED BEFORE BUILDING: `grep ":hover" apps/web/app/globals.css` returned exactly ONE
+ * match, and it was the safety net for unstyled buttons. So the whole layer was on paper.
+ *
+ * ⚠️ AND THE REASON IS WHY THIS TEST IS A BROWSER TEST RATHER THAN A UNIT ONE: every style in
+ * this product is an inline object and `:hover` is not expressible inline, so the only thing that
+ * can answer «does it lift» is a browser with a pointer over it.
+ * ------------------------------------------------------------------------------------------ */
+
+async function openIncidents(page: Page) {
+  /*
+   * ⚠️ `DATA_PROTECTION_OFFICER` AND THE ORIGIN NAMED, both copied from the sibling spec rather
+   * than guessed: a bare `**` glob also matches the PAGE path `/incidents`, so Playwright serves
+   * the mocked JSON as the document — a screen of raw JSON, which looks exactly like a page that
+   * failed to mount.
+   */
+  await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
+  /* ⚠️ ONE ROW AND NOT `[]`: with nothing to count the screen renders its empty state and the
+     figure tiles are not on it at all, so an empty fixture would fail for the wrong reason. */
+  await page.route("http://localhost:4000/incidents**", (route) =>
+    route.fulfill({
+      status: 200,
+      json: [
+        {
+          id: "incident-1",
+          title: "وصول غير مصرَّح به إلى صندوق بريد المكتب",
+          description: "تم الوصول إلى صندوق البريد من عنوان غير معروف.",
+          severity: "critical",
+          status: "CONTAINED",
+          classification: "NOT_YET_CLASSIFIED",
+          isContainmentOverdue: true,
+          reportedAt: "2026-10-28T09:14:00.000Z",
+          impactAssessedAt: null,
+          touchesPersonalData: null,
+          dataCategoriesAffected: null,
+          subjectsAffectedEstimate: null,
+          seniorManagementCoSignUserId: null,
+          seniorManagementNotifiedAt: null,
+          affectedDataSubjectsNotifiedAt: null,
+          classifiedByDpoUserId: null,
+          classificationCombinedDutyAct: null,
+          containmentActions: [],
+        },
+      ],
+    }),
+  );
+  await page.goto("/incidents");
+}
+
+test("🔴 a tile that OPENS something lifts on hover — §2 hover layer", async ({
+  page,
+}) => {
+  await openIncidents(page);
+
+  const tile = page.locator("button.ws-lift").first();
+  await expect(tile).toBeVisible();
+
+  /*
+   * ⚠️ THE RESTING STATE FIRST, which is the non-vacuity floor: a tile already carrying the lift
+   * would satisfy the hover assertion without hovering, and that is exactly what a wrong resting
+   * style looks like.
+   */
+  expect(
+    await tile.evaluate((el) => getComputedStyle(el).transform),
+    "a tile at rest is not lifted",
+  ).toBe("none");
+
+  await tile.hover();
+
+  /*
+   * ⚠️ POLLED TO THE SETTLED VALUE, NOT READ ONCE AFTER THE FIRST CHANGE — which is what my first
+   * version did and it read «matrix(1, 0, 0, 1, 0, -0.522848)»: the tile was a quarter of the way
+   * up. ⟶ So this assertion carries both halves of the specification at once: the lift is exactly
+   * the design system's 2px, AND it TRAVELLED there rather than snapping, which is the 180ms.
+   *
+   * It is the COMPUTED value rather than the declaration, because a `translateY` losing to an
+   * inline style would still declare and still not move. That precedence is the whole reason this
+   * layer had to become a stylesheet.
+   */
+  await expect
+    .poll(() => tile.evaluate((el) => getComputedStyle(el).transform))
+    .toBe("matrix(1, 0, 0, 1, 0, -2)");
+
+  expect(
+    await tile.evaluate((el) => getComputedStyle(el).boxShadow),
+    "and the elevation goes with it",
+  ).not.toBe("none");
+});
+
+test("🔴 a rail link tints on hover, which `--nav-item-hover` was declared for — §2", async ({
+  page,
+}) => {
+  await openIncidents(page);
+
+  const link = page.locator("a.ws-nav-item").first();
+  await expect(link).toBeVisible();
+
+  const before = await link.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  await link.hover();
+  await expect
+    .poll(() => link.evaluate((el) => getComputedStyle(el).backgroundColor))
+    .not.toBe(before);
 });

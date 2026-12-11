@@ -170,7 +170,17 @@ export function Tile({
    * answer her complaint for a mouse and leave it standing for everybody else.
    */
   return onOpen ? (
-    <button type="button" onClick={onOpen} aria-label={openLabel} style={shell} {...dataAttributes}>
+    /* `.ws-lift` — the SAME class `KpiTile` wears, which is the whole point: her «الكاردز الي
+       فيها ما بتفتح» had a second half, that a surface which opens something and gives no
+       feedback does not look pressable even once it is. */
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={openLabel}
+      className="ws-lift"
+      style={shell}
+      {...dataAttributes}
+    >
       {body}
     </button>
   ) : (

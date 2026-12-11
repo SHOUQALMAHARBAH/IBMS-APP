@@ -361,6 +361,7 @@ export default function OpportunityDetailPage() {
                 <button
                   key={rfq.id}
                   type="button"
+                  className="ws-lift"
                   style={rfqCardStyle}
                   onClick={() => router.push(`/rfqs/${rfq.id}`)}
                 >
