@@ -155,11 +155,16 @@ test("SCREEN 2 of 4 — /audit-trail's document history shows a Central Bank dec
   );
 
   await page.goto("/audit-trail");
+  /*
+   * ⚠️ THE DOCUMENT HISTORY IS A TAB NOW — message 70 §5 put `/audit-trail`'s three lookups on
+   * `SettingsPage`. ⛔ Nothing about this test's subject changed: the same field, the same request
+   * and the same two cells. ⟶ And the `.nth(1)` is GONE with the three stacked forms: exactly one
+   * «بحث» is on screen at a time, so an index into a list of identically-named buttons — the shape
+   * that silently points at the wrong one — is no longer needed.
+   */
+  await page.getByRole("tab", { name: "تاريخ المستند" }).click();
   await page.getByLabel("معرّف المستند").fill("doc-1");
-  await page
-    .getByRole("button", { name: "بحث" })
-    .nth(1)
-    .click();
+  await page.getByRole("button", { name: "بحث" }).click();
 
   await expect(
     page.getByRole("cell", { name: "cbj-letter.pdf" }),
@@ -324,6 +329,8 @@ test("SCREEN 4 of 4 — the document PICKER shows a category on its option line"
   );
 
   await page.goto("/audit-trail");
+  // ⚠️ The document chooser lives in the document-history TAB since message 70 §5.
+  await page.getByRole("tab", { name: "تاريخ المستند" }).click();
   /*
    * Driven by hand rather than through `pickEntity`, because the assertion is about the OPTION
    * LINE and the helper selects the option and moves on. The category lives in that line's
