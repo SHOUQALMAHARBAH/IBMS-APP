@@ -138,7 +138,10 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # 381 -> 378 on 2026-12-11 (§5, `/audit-trail`): the three sections' three raw submit buttons.
 # Lowered in the commit that earned them, which is what this ratchet asks for -- the screen is one
 # `Tabs` strip over three `Form`s now and every submit is a `Button`.
-SCREEN_BUDGET = 378
+# 378 -> 376 on 2026-12-11 (§5, the four dashboards): the two bare `<button type="submit">`s on
+# `/dashboards/sales` and `/dashboards/financial`, which became `Button` inside `FilterBar`'s
+# `actions` slot when those screens moved onto `DashboardPage`.
+SCREEN_BUDGET = 376
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

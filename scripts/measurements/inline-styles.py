@@ -201,7 +201,13 @@ SITE = re.compile(r"style=\{\{")
 # that earned it, which is what this ratchet asks for.
 # 959 -> 958 on 2026-12-11 (§6, decision 195 ruling 5): the `<select>`'s own `width: 100%` went
 # with it when `/provider-register-insurer`'s six reference fields became searchable pick-lists.
-SCREEN_BUDGET = 958
+# 958 -> 950 on 2026-12-11 (§5, the four dashboards): EIGHT sites from one class of defect. Every
+# filter control on `/dashboards/sales` and `/dashboards/financial` declared its own
+# `{ display: 'flex', flexDirection: 'column', gap: … }` label stack inside a wrapping flex row —
+# which is why the row could not hold a level, and is the defect `/dashboards/policy` records. The
+# stacks went with the conversion to `Field` inside `FilterBar`, along with the two forms' own
+# inline flex declarations.
+SCREEN_BUDGET = 950
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

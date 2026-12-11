@@ -1,14 +1,16 @@
 'use client';
 
 import {
+  BarList,
   Button,
   Card,
   EmptyState,
   ErrorState,
   Field,
   FilterBar,
+  Form,
   Icon,
-  PageHeader,
+  Ring,
   SkeletonList,
   Table,
   Td,
@@ -17,9 +19,8 @@ import {
   Tile,
   Tiles,
   Tr,
-  BarList,
-  Ring,
 } from '../../../../components/ui';
+import { DashboardPage } from '../../../../components/templates';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { useCallback, useEffect, useState } from 'react';
 import { ReportProvenance } from '../../../../components/ui/ReportProvenance';
@@ -154,15 +155,24 @@ export default function ClaimsDashboardPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader title={t('dclmHeading')} description={t('dclmIntro')} />
-
-      {/* THE FILTERS ARE A CONTROL SURFACE and sit in their own card, so a reader can see where
-          what they type ends and what they read begins. Two `aria-label`s were withdrawn here:
-          they duplicated the visible labels beside them, which is one more string to drift and
-          buys nothing — an `aria-label` REPLACES the accessible name, so the two readers were
-          being told the same thing twice from two sources. */}
-      <Card padded={false}>
-        <form onSubmit={applyFilters}>
+      {/*
+        * `DashboardPage` — owner decision 195 ruling 1. ⚠️ This screen's control row was ALREADY a
+        * grid, so what the template adds is the one slot that was missing: the controls go in
+        * `filters`, where the board puts them, rather than in a `Card` of their own above the
+        * content.
+        *
+        * ⚠️ AND THE `<form>` BECOMES `Form`, which is the defect worth naming: a bare `<form>` with
+        * a `required` control hands the reader «Please fill out this field» in ENGLISH, and that is
+        * the exact string decision 172 #3 exists to replace. ⛔ `Form` writes no Arabic of its own
+        * and declares no rules — the constraints stay in the markup.
+        */}
+      <DashboardPage
+        title={t('dclmHeading')}
+        description={t('dclmIntro')}
+        periodControl={null}
+        kpis={null}
+        filters={
+          <Form labels={{}} onValidSubmit={applyFilters}>
           <FilterBar
             actions={
               <Button type="submit">
@@ -204,8 +214,9 @@ export default function ClaimsDashboardPage() {
               )}
             </Field>
           </FilterBar>
-        </form>
-      </Card>
+          </Form>
+        }
+      >
 
       {loadError ? <ErrorState title={loadError} /> : null}
 
@@ -353,6 +364,7 @@ export default function ClaimsDashboardPage() {
       ) : loadError ? null : (
         <SkeletonList rows={3} label={t('dashLoading')} />
       )}
+      </DashboardPage>
     </main>
   );
 }

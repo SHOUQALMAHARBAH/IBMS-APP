@@ -301,6 +301,12 @@ already give).
     `--surface-card` resolves to the same white the UA paints an `<input>` with.
   * ⛔ **And it cannot see a surface that only renders with data** — the fixtures are
     empty by design. That half is `check:ua-default-surfaces`, which reads the source.
+* **⚠️ A filter control takes `Field` inside `FilterBar`, never its own label stack.** The
+  defect is always the same: a `flex-wrap` row whose children each declare
+  `flexDirection: 'column'`, so each sizes itself, a two-line label makes its neighbour
+  ride high, and wrapping goes ragged — «بدها تمشي ع قريد واحد و مستوى واحد». ⛔ And a
+  control inside a `Field` carries NO `aria-label`: the field owns the accessible name,
+  and an `aria-label` replaces it rather than adding to it.
 * **Two `.styles.ts` modules are the app's chokepoints** — `components/lead/lead.styles.ts`
   (imported by 83 pages) and `components/auth/auth-form.styles.ts` (87). They became the
   de-facto design system by accident, so a customers page importing `cardStyle` from a
