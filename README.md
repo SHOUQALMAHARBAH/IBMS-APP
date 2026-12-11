@@ -266,6 +266,15 @@ already give).
     on (182/6). A one-crumb trail renders as plain text and the reader gets NO link.
     ⚠️ And a crumb names its DESTINATION (`navClaims`), never «back» — so the label and
     the href cannot disagree, which is what the old buttons could do.
+  * **⚠️ A RECORD'S NAME IS IN TWO PLACES BY DESIGN — THE HEAD AND THE BREADCRUMB'S LAST
+    CRUMB.** `Breadcrumb` REPLACES the screen crumb rather than following it, so the trail's
+    tail IS the record. A page-wide `getByText(name)` therefore matches twice and fails
+    strict mode on correct code: scope an anchor to `[data-record-head]`.
+  * **⚠️ SPLICE AN INTRICATE CELL BYTE-FOR-BYTE; DO NOT RETYPE IT.** Measured twice on
+    2026-12-11: rewriting `/prospects/[id]`'s loader from memory invented two dictionary
+    keys (`prospdNotFound` against the real `prosdNotFound`), and a first draft of
+    `/vendors/[id]`'s DPA cells guessed `vendApproved`/`vendNotApproved` against the real
+    `vendYes`/`vendNo`. `tsc` caught the first; only reading the file caught the second.
   * **⚠️ A BASE-SHAPE PROBE WHOSE SUBJECT LEAVES THE POPULATION IS EMPTIED AND RENAMED,
     NEVER DELETED OR LOOSENED.** A loosened probe can no longer tell a `Button` from a
     hand-styled control; a deleted one loses the record. Assert the ABSENCE, anchored on
