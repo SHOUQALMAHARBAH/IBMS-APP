@@ -109,8 +109,23 @@ KNOWN: dict[str, str] = {
     # behind «تسجيل موظف جديد», so the register is what the screen opens on. The gate REFUSED the
     # branch until this line went, which is the mechanism working: a screen leaves this list by
     # being fixed and never by being re-declared.
-    # Same screen family — the training form sits above its own table.
-    '/employees/[id]': 'the record goes on RecordPage; each tab owns its named create button',
+    # ✅ `/employees/[id]` IS ON `RecordPage` SINCE 2026-12-11 (message 70 §5) — four stacked
+    # `<section>`s became four tabs, and the declaration above forecast exactly that. It STAYS
+    # declared, and the reason is now measured rather than forecast:
+    #
+    # ⚠️ THIS GATE IS POSITIONAL AND READS THE FILE, NOT THE VIEWPORT. A tabbed record keeps
+    # every pane in one source file, so the training form still precedes the training table by
+    # LINE while a reader sees neither until they open that tab. ⛔ Not fixed by teaching the
+    # matcher about tabs: that is the JSX-parser road this file's header already refuses, and
+    # the under-report would then hide a genuinely form-first screen.
+    #
+    # ⛔ AND THE IDENTITY PANE REALLY DOES OPEN ON A FORM, which is correct: the national-ID
+    # REVEAL form is an audited read of the one sensitive field on the screen, and it sits
+    # beside the field it governs. Moving it elsewhere to satisfy a positional measurement
+    # would separate a control from its subject. It is not a CREATE form, which is what
+    # decision 195 ruling 2 is about.
+    '/employees/[id]': 'tabbed on RecordPage; the identity pane opens on the national-ID '
+                       'REVEAL form, which belongs beside the field it governs — not a create form',
     # ✅ `/settings/roles` LEFT THIS LIST ON 2026-12-11 (message 70 §5), 3 -> 2. Her note was
     # «تصميمها بيخزي بتعمل اكسباند لتحت ولازم انزل بالشاشة عشان اشوف ايش في تحت», and the
     # declaration beside it said «merges with users on SettingsPage». That is what happened: the

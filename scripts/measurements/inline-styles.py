@@ -262,7 +262,7 @@ SITE = re.compile(r"style=\{\{")
 # wrappers and the history link's `marginBottom`, its empty-state paragraph; the log form's
 # `maxWidth: 30rem` grid, its two label stacks, the submit's `marginTop` and the request row's
 # two stacks — declared once each in the two new `.styles.ts` files.
-SCREEN_BUDGET = 788
+SCREEN_BUDGET = 786
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

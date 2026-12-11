@@ -361,6 +361,11 @@ test('employee detail: ticks a checklist item, and hides the reveal from an admi
   ).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Reveal' })).toHaveCount(0);
 
+  // ⚠️ THE PANE IS OPENED FIRST. `/employees/[id]` went onto `RecordPage` in message 70 §5,
+  // so its four stacked sections are four tabs.
+  await page
+    .getByRole('tab', { name: 'Access de-provisioning checklist', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Mark done' }).first().click();
   await expect(page.getByText('System access revoked: Yes')).toBeVisible();
 });
@@ -615,5 +620,14 @@ test('an ABSENT cbjApproval is a stated state, and does not take the page down',
   // THE REST OF THE PAGE SURVIVES — the half that matters, and the half a test asserting only the
   // notice would miss.
   await expect(page.getByTestId('correct-employee-open')).toBeVisible();
+  // ⚠️ THE PANE IS OPENED FIRST. `/employees/[id]` went onto `RecordPage` in message 70 §5,
+  // so its four stacked sections are four tabs.
+  // ⚠️ NO `exact: true` HERE, and that is not a loosening. `Tabs` renders a tab's COUNT beside
+  // its label, so a collection tab's accessible name is «Security awareness training 1» — an
+  // exact match on the label alone finds nothing, which reads exactly like a missing tab. The
+  // de-provisioning tab above keeps `exact` because its count is `null`.
+  await page
+    .getByRole('tab', { name: 'Security awareness training' })
+    .click();
   await expect(page.getByText('Phishing awareness')).toBeVisible();
 });

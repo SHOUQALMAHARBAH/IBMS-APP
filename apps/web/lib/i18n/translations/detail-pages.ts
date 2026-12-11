@@ -72,6 +72,15 @@ export const DETAIL_PAGES = {
     empdGrandfatherName: 'اسم الجد:',
     empdFatherName: 'اسم الأب:',
     empdGivenName: 'الاسم الأول:',
+    /* ⚠️ THE IDENTITY PANE'S TAB LABEL, added when `/employees/[id]` went onto `RecordPage`
+       (message 70 §5). Its four `<h2>` sections became four tabs, and three of them already
+       had a shipped heading — the login, the training and the de-provisioning checklist.
+       The person's own details had none, the `<h2>` there being their NAME.
+       ⚠️ THE VALUE IS COPIED: `companySectionIdentity` ships «الهُويّة» for the office
+       record's own identity tab (180/1 — use a shipped word before writing one).
+       ⛔ Its KEY is not borrowed: one word in two homes is 157/2, and the house convention
+       is a key per screen with the value copied. Registered in §٢١. */
+    empdIdentityTab: 'الهُويّة',
     empdLoginHeading: 'حساب الدخول',
     empdLoginExists: 'هذا الشخص يملك حساباً:',
     empdLoginNone: 'لا يملك هذا الشخص حساب دخول.',
@@ -671,6 +680,7 @@ export const DETAIL_PAGES = {
     empdGrandfatherName: "Grandfather's name:",
     empdFatherName: "Father's name:",
     empdGivenName: 'Given name:',
+    empdIdentityTab: 'Identity',
     empdLoginHeading: 'Login',
     empdLoginExists: 'This person holds an account:',
     empdLoginNone: 'This person has no login.',

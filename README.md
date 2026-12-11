@@ -266,6 +266,19 @@ already give).
     on (182/6). A one-crumb trail renders as plain text and the reader gets NO link.
     ⚠️ And a crumb names its DESTINATION (`navClaims`), never «back» — so the label and
     the href cannot disagree, which is what the old buttons could do.
+  * **🔴 A CONVERSION MUST RUN EVERY SPEC THAT NAVIGATES TO THE SCREEN, NOT THE ONE NAMED
+    AFTER IT.** Measured 2026-12-11: `/employees` moved its create form into the row panel
+    and `person-and-login.spec.ts` — five tests sharing a `fillPerson` helper — was left
+    red, because that conversion ran `employees.spec.ts` only. `grep -rln '<route>' e2e/`
+    is what answers «which specs reach this screen».
+  * **⚠️ A COLLECTION TAB'S ACCESSIBLE NAME INCLUDES ITS COUNT.** `Tabs` renders the count
+    beside the label, so `getByRole('tab', { name: label, exact: true })` finds NOTHING on
+    a tab carrying one — which reads exactly like a missing tab. Keep `exact` where the
+    count is `null` and drop it where it is a number, with the reason beside each.
+  * **⚠️ AN UNUSED IMPORT OR HELPER AFTER A MOVE IS A BEHAVIOUR QUESTION.** Converting
+    `/employees/[id]` dropped ITEM 8's refused-lists line and the `SkeletonList` loading
+    state — two of the four states — and eslint naming `listsMissing` and `SkeletonList` as
+    unused is the only reason either was noticed.
   * **🔴 A TAB HELPER MUST BE ANCHORED, AND MUST HOLD BOTH LANGUAGES.** `goto` resolves
     before a record read does and the tabs render only once there IS a record — so a bare
     `count()` on a tab returns 0 on a good screen, which `no-restricted-syntax` refuses by
