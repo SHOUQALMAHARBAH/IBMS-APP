@@ -15,6 +15,8 @@ import { ApiError } from '../../lib/auth/api-client';
 import { permissionRefusalAllOf } from '../../lib/i18n/permission-refusal';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { quoteFieldStyle } from '../quotation/quotation.styles';
+import { sectionIntroStyle } from './policy-section.styles';
+import { EmptyState, SkeletonList } from '../ui';
 import { useLanguage } from '../../lib/i18n/language-context';
 // The per-claim card and every Process 24-29 sub-block moved to
 // `components/claim/ClaimCard.tsx` so the Claims desk can reach the same card
@@ -124,7 +126,10 @@ export function ClaimSection({
     })();
   }, [load]);
 
-  if (policy === undefined) return null;
+  /* ⚠️ Loading is a SKELETON, not `null` — this block is a pane now (197/1). */
+  if (policy === undefined) {
+    return <SkeletonList rows={3} label={t('commonLoading')} />;
+  }
   // A failed load nulls the policy, which then short-circuits the section
   // below and takes the section's own error message down with it — so the
   // block rendered NOTHING when its read failed, and `loadError` was
@@ -133,21 +138,32 @@ export function ClaimSection({
   if (loadError && !policy) {
     return (
       <section>
-        <h2 style={{ marginTop: '2.5rem' }}>{t('claimSectionHeading')}</h2>
+        {/* ⛔ The heading is the TAB's label now (153/1) — see the main return below. */}
         <p role="alert" style={errorStyle}>
           {loadError}
         </p>
       </section>
     );
   }
-  // Nothing to show until a policy has been issued (a coverage schedule
-  // exists) or claims already sit against it.
-  if (!policy || (!policy.issuanceComplete && rows.length === 0)) return null;
+  /*
+   * 🔴 IT RETURNED `null` HERE, so the block vanished until a policy was issued (owner decision
+   * 197 ruling 1). It SAYS it is empty now, which is what makes its tab honest -- and lets a
+   * reader tell «no claim can be notified yet» from «this failed to load».
+   */
+  if (!policy || (!policy.issuanceComplete && rows.length === 0)) {
+    return <EmptyState title={t('claimNoIssuedPolicyYet')} />;
+  }
 
   return (
     <section>
-      <h2 style={{ marginTop: '2.5rem' }}>{t('claimSectionHeading')}</h2>
-      <p style={{ opacity: 0.7, margin: '0.25rem 0 0' }}>{t('claimIntro')}</p>
+      {/*
+        ⛔ NO `<h2>`: the TAB carries `claimSectionHeading`, and a panel heading repeating its own
+        tab label is decision 153 ruling 1's two copies in one viewport.
+
+        🔴 AND THE INTRO WAS FADED WITH `opacity: 0.7` — the line naming the seven claim stages,
+        made the least legible thing in the block, which is `check:opacity-muting`'s own subject.
+      */}
+      <p style={sectionIntroStyle}>{t('claimIntro')}</p>
 
       {canFollowUp ? (
         <button

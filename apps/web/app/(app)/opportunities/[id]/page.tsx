@@ -126,6 +126,74 @@ const STATUS_TONE: Record<OpportunityStatus, BadgeTone> = {
  */
 const NO_JOURNEY: readonly JourneyStep[] = [];
 
+/**
+ * THE EIGHT PANES — owner decision 197 ruling 1, message 71 item 4.
+ *
+ * Her note on this row: *«بتفتحلك شاشة فيها كثير اقسام و بتضلك تنزل لتحت»* — and measured, eight
+ * `<h2>` sections stacked in one column, every one of which a reader scrolled past to reach the
+ * next.
+ *
+ * ## 🔴 WHAT HAD BLOCKED THIS, AND WHAT UNBLOCKED IT
+ *
+ * The measurement recorded here in message 70 was real: FOUR of the eight sections decided
+ * whether to render from a POLICY they read THEMSELVES — `FinanceSection` and `CommissionSection`
+ * on `issuedPremium != null`, `EndorsementSection` on `status`, `ClaimSection` on
+ * `issuanceComplete` — and this page holds no policy, so it could not know which panes would have
+ * content. On an early-stage opportunity a reader would have met four tabs opening onto nothing,
+ * which is decision 170's defect in another costume.
+ *
+ * ⟶ So that is what was fixed FIRST: each of the four now renders its own empty state instead of
+ * `null`, saying what is absent and what makes it appear. A tab is then honest whatever stage the
+ * opportunity is at, and the page still does not need to know. ⛔ The alternative — the page
+ * reading the policy itself to decide which tabs to draw — would be a fifth reader of a record
+ * four components already own, free to disagree with all of them.
+ *
+ * ## ⛔ AND NO ARABIC WAS WRITTEN FOR A SINGLE LABEL
+ *
+ * All eight are the headings those sections already shipped, byte for byte — which is also why
+ * each section's own `<h2>` had to GO: a panel heading repeating its own tab label is decision
+ * 153 ruling 1's two copies in one viewport.
+ *
+ * ⚠️ AND THEY ARE NOT GROUPED INTO FEWER, which message 70 refused for a reason that still
+ * stands: a word over «the policy and its endorsements» is an assertion about what belongs with
+ * what that nobody has made, and decision 125 forbids composing one.
+ */
+const PANE_KEYS = [
+  'rfqs',
+  'recommendation',
+  'decision',
+  'policy',
+  'endorsements',
+  'finance',
+  'commission',
+  'claims',
+] as const;
+
+type PaneKey = (typeof PANE_KEYS)[number];
+
+/**
+ * Each pane's heading — the key its own section already shipped, byte for byte.
+ *
+ * ⚠️ A TOTAL `Record` OVER THE CLOSED UNION, which is this screen's own convention twice over
+ * (`OPPORTUNITY_STATUS_LABEL_KEY` and `STATUS_TONE` are both one, and the second's header records
+ * the compiler demanding a member rather than a blank cell appearing on screen). ⟶ A ninth pane
+ * is a COMPILE error here rather than a tab with no word on it.
+ *
+ * ⛔ And the labels are DERIVED from `PANE_KEYS` below rather than written out a second time: two
+ * hand-kept lists in one file are two things to keep in step, and the order of the strip is then
+ * the order of the panes by construction.
+ */
+const PANE_LABEL: Record<PaneKey, TranslationKey> = {
+  rfqs: 'oppRfqsHeading',
+  recommendation: 'recSectionHeading',
+  decision: 'cdSectionHeading',
+  policy: 'policySectionHeading',
+  endorsements: 'endorsementSectionHeading',
+  finance: 'financeSectionHeading',
+  commission: 'commissionSectionHeading',
+  claims: 'claimSectionHeading',
+};
+
 export default function OpportunityDetailPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -139,6 +207,15 @@ export default function OpportunityDetailPage() {
    */
   const [file, setFile] = useState<RecordFile | null>(null);
   const [activeTab, setActiveTab] = useState<FileTabKind | null>(null);
+  /*
+   * WHICH OF THE EIGHT PANES IS OPEN — owner decision 197 ruling 1, message 71 item 4.
+   *
+   * ⚠️ TWO PIECES OF TAB STATE, AND THEY ARE NOT THE SAME THING, which is the distinction
+   * `/customers/[id]` already records: `pane` is which of THIS record's eight sections is on
+   * screen, and `activeTab` belongs to the api's counted strip, every one of whose tabs now
+   * addresses another route.
+   */
+  const [pane, setPane] = useState<PaneKey>('rfqs');
   const [opportunity, setOpportunity] =
     useState<OpportunityWithDetailContext | null>(null);
   const [rfqs, setRfqs] = useState<Rfq[] | null>(null);
@@ -280,6 +357,22 @@ export default function OpportunityDetailPage() {
   const canDiscardEndorsement = hasPermission(user, 'endorsement.discard');
   const canDiscardClaim = hasPermission(user, 'claim.discard');
 
+  /*
+   * THE EIGHT TAB LABELS — every one a heading its own section already shipped, byte for byte.
+   *
+   * ⛔ `count: null` ON ALL EIGHT, and that is a measurement rather than laziness. The api's
+   * counts belong to `file.tabs`, which addresses OTHER routes; a figure taken from one and shown
+   * against the other would be a count of a different list. ⚠️ And the one tab that could carry a
+   * real count — `rfqs`, where this page holds the rows — is left `null` with its siblings,
+   * because `/customers/[id]` records the same call for the same reason and one counted tab among
+   * seven blank ones reads as the other seven having none.
+   */
+  const paneTabs = PANE_KEYS.map((key) => ({
+    key,
+    label: t(PANE_LABEL[key]),
+    count: null,
+  }));
+
   return (
     <main style={pageStackStyle}>
       <button
@@ -305,25 +398,17 @@ export default function OpportunityDetailPage() {
            * map onto the template's slots: the owner line is a head FACT, the journey is
            * `journey`, the ONE next step is `primaryAction`, and the acts are `moreActions`.
            *
-           * ## 🔴 AND `tabs={[]}`, WHICH IS A MEASUREMENT RATHER THAN A SHORTCUT
+           * ## ✅ AND THE EIGHT PANES ARE BUILT (owner decision 197 ruling 1, message 71 item 4)
            *
-           * Her note on this row is «بتفتحلك شاشة فيها كثير اقسام و بتضلك تنزل لتحت», and the eight
-           * sections below each carry a shipped `<h2>` — so eight panes would need no Arabic at
-           * all. ⛔ What stops it is that FOUR of them decide whether to render from a POLICY they
-           * read THEMSELVES: `FinanceSection` and `CommissionSection` on
-           * `policy.issuedPremium != null`, `EndorsementSection` on `policy.status`,
-           * `ClaimSection` on `policy.issuanceComplete` — measured by reading all seven. The page
-           * holds no policy, so it cannot know which panes would have content, and on an
-           * early-stage opportunity a reader would meet four tabs that open onto nothing.
+           * Her note on this row is «بتفتحلك شاشة فيها كثير اقسام و بتضلك تنزل لتحت». Message 70
+           * measured why panes were blocked and the measurement was right: FOUR of the eight
+           * sections decided whether to render from a POLICY they read THEMSELVES, so this page
+           * could not know which panes would have content and an early-stage opportunity would
+           * have shown four tabs opening onto nothing.
            *
-           * ⛔ AND GROUPING THEM INTO FEWER PANES NEEDS NAMES NOBODY HAS WRITTEN, which is the
-           * `/retention-disposal` refusal exactly: a word over «the policy and its endorsements»
-           * is an assertion about what belongs with what, and decision 125 forbids composing one.
-           *
-           * ⟶ So the head is adopted and the scroll is REPORTED still open, with this
-           * measurement, in `docs/message-70-report.md`. The way through is for each section to
-           * say it is empty rather than render `null` — which is four empty-state sentences, i.e.
-           * work with her words in it.
+           * ⟶ That is what was fixed first — see `PANE_KEYS` above. Each of the four now renders
+           * its own empty state instead of `null`, which makes its tab honest at any stage and
+           * keeps the policy's four readers at four rather than five.
            */}
           <RecordPage
             /* The CUSTOMER's initials, by the helper the navbar already uses. */
@@ -431,22 +516,33 @@ export default function OpportunityDetailPage() {
                 todo: t('commonStageTodo'),
               },
             }}
-            tabs={[]}
-            activeTab={null}
-            onSelectTab={() => undefined}
+            tabs={paneTabs}
+            activeTab={pane}
+            onSelectTab={(key) => setPane(key as PaneKey)}
             tabStripLabel={opportunity.context.customerLegalName}
           >
             {/*
-            THE API'S COUNTED LINKS — kept EXACTLY as they shipped, hooks and all. 🔴 They are DEAD
-            (measured 2026-12-12: nothing reads `activeTab`), and the repair is not the same on
-            every screen — `/rfqs/[id]`'s three tabs all point at that page itself and became its
-            pane strip, where two of these name sections this screen does not have (a quotation
-            and a comparison are read on the RFQ screen). Recorded in the report, not guessed at.
+            THE API'S COUNTED LINKS — ✅ LIVE since owner decision 197 ruling 1. They were DEAD
+            (measured 2026-12-12: nothing read `activeTab`).
+
+            🔴 AND THE API WAS SENDING THREE HREFS THAT POINTED AT THIS PAGE WHILE THIS PAGE HELD
+            NONE OF THEIR RECORDS. `quotations` and `comparison` said `/opportunities/:id` — and
+            measured, `<QuotationsSection` and `<ComparisonSection` are rendered at exactly TWO
+            sites and both are `/rfqs/[id]`. This screen's own source already carried that
+            correction for its next-step map while the api config still described it the other
+            way: one fact, two homes, disagreeing. Both now address this opportunity's RFQs.
+
+            ⛔ AND `activity` IS GONE FROM THE API ENTIRELY — its count was a literal zero, an
+            opportunity having no interaction log of its own, so it was a tab that could never
+            show anything and led to the page the reader was on. ⟶ All four surviving tabs
+            navigate, so this screen hands `onSelect` nothing to do.
           */}
             {file ? (
               <CountedTabs
                 tabs={file.tabs}
                 active={activeTab}
+                currentPath={`/opportunities/${opportunity.id}`}
+                label={opportunity.context.customerLegalName}
                 onSelect={setActiveTab}
               />
             ) : null}
@@ -486,7 +582,13 @@ export default function OpportunityDetailPage() {
             «الخطوة التالية» is this screen's ONE primary act (182/5).
           */}
 
-            <h2 style={{ marginTop: '2rem' }}>{t('oppRfqsHeading')}</h2>
+            {/*
+              ⛔ THE `<h2>` IS GONE WITH THE SEVEN OTHERS: the tab carries `oppRfqsHeading`, and a
+              panel heading repeating its own tab label is decision 153 ruling 1's two copies in
+              one viewport (owner decision 197 ruling 1).
+            */}
+            {pane === 'rfqs' ? (
+              <div data-testid="opportunity-pane-rfqs">
             {rfqs === null ? (
               <SkeletonList rows={4} label={t('commonLoading')} />
             ) : rfqs.length === 0 ? (
@@ -530,7 +632,11 @@ export default function OpportunityDetailPage() {
                 ))}
               </div>
             )}
+              </div>
+            ) : null}
 
+            {pane === 'recommendation' ? (
+              <div data-testid="opportunity-pane-recommendation">
             <RecommendationSection
               opportunity={opportunity}
               canDraft={canDraftRecommendation}
@@ -541,13 +647,21 @@ export default function OpportunityDetailPage() {
               canDiscard={canDiscardRecommendation}
               onOpportunityChanged={() => void load()}
             />
+              </div>
+            ) : null}
 
+            {pane === 'decision' ? (
+              <div data-testid="opportunity-pane-decision">
             <ClientDecisionSection
               opportunity={opportunity}
               canCapture={canCaptureDecision}
               onOpportunityChanged={() => void load()}
             />
+              </div>
+            ) : null}
 
+            {pane === 'policy' ? (
+              <div data-testid="opportunity-pane-policy">
             <PolicySection
               opportunity={opportunity}
               isPlacement={canPlacePolicy}
@@ -556,7 +670,11 @@ export default function OpportunityDetailPage() {
               canDiscard={canDiscardPolicy}
               onOpportunityChanged={() => void load()}
             />
+              </div>
+            ) : null}
 
+            {pane === 'endorsements' ? (
+              <div data-testid="opportunity-pane-endorsements">
             <EndorsementSection
               opportunityId={opportunity.id}
               canManage={canManageEndorsement}
@@ -567,20 +685,38 @@ export default function OpportunityDetailPage() {
               dutySegregationMode={user.dutySegregationMode ?? 'SEGREGATED'}
               currentUserId={user.id}
             />
+              </div>
+            ) : null}
 
+            {pane === 'finance' ? (
+              <div data-testid="opportunity-pane-finance">
             <FinanceSection
               opportunityId={opportunity.id}
               canInvoice={canInvoice}
               canCollect={canCollect}
               canRemit={canRemit}
             />
+              </div>
+            ) : null}
 
+            {pane === 'commission' ? (
+              <div data-testid="opportunity-pane-commission">
             <CommissionSection
               opportunityId={opportunity.id}
               canCalculate={canCalculateCommission}
               canApproveOverride={canApproveOverride}
             />
+              </div>
+            ) : null}
 
+            {pane === 'claims' ? (
+              <div data-testid="opportunity-pane-claims">
+            {/*
+              ⚠️ THE CLAIMS CONSENT GOES IN THE CLAIMS PANE, not above the strip. It is
+              `purpose="CLAIMS"` — a consent captured in order to handle a claim — so it belongs
+              beside the claims it governs. Leaving it outside would put a control about claims on
+              screen while a reader is reading the commission.
+            */}
             <ConsentCaptureWidget
               customerId={opportunity.customerId}
               purpose="CLAIMS"
@@ -599,6 +735,8 @@ export default function OpportunityDetailPage() {
               canSecondApproveSettlement={canSecondApproveSettlement}
               canClose={canCloseClaim}
             />
+              </div>
+            ) : null}
           </RecordPage>
         </>
       ) : null}

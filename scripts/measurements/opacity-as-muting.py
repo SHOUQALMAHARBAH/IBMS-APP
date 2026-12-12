@@ -125,7 +125,15 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # 80 -> 79 on 2026-12-11 (§5, `/renewal-cases`): the sweep's result line was a `<p>` faded with
 # `opacity: 0.75` — the sentence saying how many renewal cases a sweep opened. `ActionStatus`
 # now, which is the same repair `/transaction-monitoring` needed in this message.
-BUDGET = 63
+# 63 -> 61 on 2026-12-12 (message 71 item 4, `/opportunities/[id]`'s eight panes): TWO sites,
+# `EndorsementSection` and `ClaimSection`, each an intro `<p>` faded with `opacity: 0.7` -- and
+# each the one sentence saying what its block is FOR: what an endorsement amends, and the seven
+# stages a claim passes through. Both became panes in the same commit, so the sentence a reader
+# meets on ARRIVING at a pane was the least legible thing in it. ⟶ One `sectionIntroStyle` in
+# `components/policy/policy-section.styles.ts` at the declared `--ink-secondary`, shared rather
+# than stated twice: four sections each declaring the same three properties is the private-`Stat`
+# class, which this product closed over six screens in one message.
+BUDGET = 61
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

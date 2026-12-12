@@ -19,6 +19,7 @@ import { ApiError } from '../../lib/auth/api-client';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { quoteChainCardStyle, quoteFieldStyle } from '../quotation/quotation.styles';
 import { useAuth } from '../../lib/auth/auth-context';
+import { EmptyState } from '../ui';
 import {
   CombinedDutyReasonField,
   combinedDutyTooShort,
@@ -142,7 +143,17 @@ export function CommissionSection({
     })();
   }, [load]);
 
-  if (hidden || !policy || policy.issuedPremium == null) return null;
+  /*
+   * ⚠️ `hidden` STILL RETURNS `null`, AND THE OTHER TWO DO NOT -- which is the distinction that
+   * matters (owner decision 197 ruling 1). `hidden` is a PERMISSION: a reader without the code
+   * does not get the section, and an empty state there would be decision 170's defect, telling
+   * somebody a thing is empty when what is true is that it is not theirs. The policy conditions
+   * are a STAGE, and a stage says so.
+   */
+  if (hidden) return null;
+  if (!policy || policy.issuedPremium == null) {
+    return <EmptyState title={t('commissionNoIssuedPremiumYet')} />;
+  }
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -161,7 +172,9 @@ export function CommissionSection({
 
   return (
     <section style={{ marginTop: '2rem' }}>
-      <h2>{t('commissionSectionHeading')}</h2>
+      {/* ⛔ NO `<h2>`: this block is a PANE of `/opportunities/[id]` and the TAB carries this
+          heading, so drawing it again is decision 153 ruling 1's two copies in one
+          viewport (owner decision 197 ruling 1, message 71 item 4). */}
       <p style={{ opacity: 0.7, margin: '0.25rem 0 0' }}>{t('commissionIntro')}</p>
       {error ? (
         <p role="alert" style={errorStyle}>

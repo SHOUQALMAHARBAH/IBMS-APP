@@ -91,7 +91,7 @@ export class RecordFileService {
       tabs.push({
         kind: tab.kind,
         count: await this.countCustomerTab(tab.kind, customerId),
-        href: tab.href(customerId),
+        href: tab.href(customerId, customerId),
       });
     }
 
@@ -132,7 +132,7 @@ export class RecordFileService {
       tabs.push({
         kind: tab.kind,
         count: await this.countOpportunityTab(tab.kind, opportunityId),
-        href: tab.href(opportunityId),
+        href: tab.href(opportunityId, opportunityId),
       });
     }
 
@@ -183,6 +183,8 @@ export class RecordFileService {
       needsAssessmentId,
       (kind) =>
         this.countNeedsAssessmentTab(kind, needsAssessmentId, customerId),
+      /* Two of the three tabs count the CUSTOMER's records, so that is where they must link. */
+      customerId,
     );
 
     const journey = await this.customerJourney(granted, customerId);
@@ -240,6 +242,13 @@ export class RecordFileService {
     granted: ReadonlySet<string>,
     recordId: string,
     count: (kind: FileTabKind) => Promise<number>,
+    /*
+     * The record a tab's COUNT is about, where that is not this record — the customer, for the
+     * needs assessment's two tabs that count the customer's opportunities and interactions
+     * (owner decision 197 ruling 1). ⚠️ It DEFAULTS to `recordId`, so every spec whose href
+     * ignores the second argument is unchanged by construction rather than by review.
+     */
+    relatedId?: string,
   ): Promise<FileTab[]> {
     const tabs: FileTab[] = [];
     for (const spec of specs) {
@@ -247,7 +256,7 @@ export class RecordFileService {
       tabs.push({
         kind: spec.kind,
         count: await count(spec.kind),
-        href: spec.href(recordId),
+        href: spec.href(recordId, relatedId ?? recordId),
       });
     }
     return tabs;
@@ -454,14 +463,16 @@ export class RecordFileService {
         return this.repo.countQuotationsForOpportunity(opportunityId);
       case 'comparison':
         return this.repo.countComparisonsForOpportunity(opportunityId);
-      case 'activity':
-        /*
-         * ⚠️ AN OPPORTUNITY HAS NO INTERACTION LOG OF ITS OWN — `Interaction.customerId` is the
-         * only link, and there is no `opportunityId`. ⟶ Reported as 0 rather than silently
-         * counting the CUSTOMER's interactions, which would put every touchpoint on the
-         * customer's whole book behind a tab labelled «this opportunity's activity».
-         */
-        return Promise.resolve(0);
+      /*
+       * ⛔ `activity` IS NO LONGER A TAB HERE, and this branch went with it (owner decision 197
+       * ruling 1). It read `Promise.resolve(0)` — a literal — under a comment recording that an
+       * opportunity has no interaction log of its own, `Interaction.customerId` being the only
+       * link. That comment was right and is kept at the spec: what it describes is a tab that
+       * could never show anything but «0», which is why the tab is gone rather than re-pointed.
+       *
+       * ⚠️ The switch is exhaustive over the four surviving kinds, so a kind added back without
+       * a count is a COMPILE error rather than a silent zero.
+       */
     }
   }
 }

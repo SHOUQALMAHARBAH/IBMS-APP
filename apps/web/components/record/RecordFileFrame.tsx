@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo } from 'react';
-import type { ReactNode } from 'react';
 
 import { Button, Stepper, type Step, type TabItem } from '../ui';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -18,6 +17,7 @@ import {
   recordTabStyle,
   recordTabActiveStyle,
   recordTabCountStyle,
+  recordTabLinkStyle,
   recordTabStripStyle,
   recordJourneyStyle,
 } from './record-file.styles';
@@ -189,7 +189,42 @@ export function JourneyBar({ journey }: { journey: readonly JourneyStep[] }) {
 }
 
 /**
- * The counted tabs.
+ * The path part of an href, so a tab can tell «another screen» from «this one».
+ *
+ * ⚠️ THE QUERY IS WHAT MAKES THIS NECESSARY RATHER THAN A STRING COMPARE. Six of the customer
+ * file's seven tabs carry `?customerId=…`, and the one that stays here carries nothing — so an
+ * equality test against the whole href answers «elsewhere» for every tab including the one that
+ * is not. ⛔ And not `new URL()`, which needs an origin these relative hrefs do not have.
+ */
+function pathOf(href: string): string {
+  const cut = href.search(/[?#]/);
+  return cut === -1 ? href : href.slice(0, cut);
+}
+
+/**
+ * The counted tabs — owner decision 182 ruling 4, made to WORK by owner decision 197 ruling 1.
+ *
+ * ## 🔴 THEY WERE DEAD, ON THREE SCREENS, AND THE WALK SAYS SO IN HER OWN WORDS
+ *
+ * «الكاردز الي فيها ما بتفتح … لما اضغط عليها ما بصير شي» (walk §3 finding 3). Measured
+ * 2026-12-12: every caller passed `onSelect={setActiveTab}` and **nothing read `activeTab`** —
+ * so pressing a tab recoloured a button and did nothing else, on the first screen of the demo.
+ *
+ * ## ⟶ A TAB DOES WHAT ITS OWN `href` SAYS, WHICH IS RULING 1's OWN TEST
+ *
+ * The api already sends one per tab. A tab pointing at ANOTHER route is a LINK and navigates
+ * there; a tab pointing at THIS route hands its kind to `onSelect`, and the screen opens that
+ * pane. ⛔ No new permission code and no grant: the api gates each tab already, and a tab the
+ * reader may not open never arrives (182 ruling 6).
+ *
+ * ## 🔴 AND IT IS NOT A `tablist` ANY MORE, WHICH IS THE A11Y HALF
+ *
+ * It carried `role="tablist"` with `role="tab"` on every child. Once most children are `<a>`
+ * elements that LEAVE the page, that is a lie twice over: `aria-required-children` wants every
+ * child of a tablist to be a tab, and a link that navigates is not a tab under any reading.
+ * ⟶ A `<nav>` of links, with `aria-current` on the one pane-switching control when its pane is
+ * open. ⚠️ The REAL tablist on these screens is `RecordPage`'s own pane strip, which is `Tabs`
+ * and really does switch panes — two strips, and only one of them was ever a tablist.
  *
  * ⚠️ A ZERO IS RENDERED. On the home screen an empty source is omitted, because «0 things to do»
  * is noise; here the count IS the information — «this customer has no needs assessment» is a fact
@@ -200,22 +235,57 @@ export function CountedTabs({
   tabs,
   active,
   onSelect,
+  currentPath,
+  label,
 }: {
   tabs: readonly FileTab[];
   active: FileTabKind | null;
   onSelect: (kind: FileTabKind) => void;
+  /** The route this screen is on — `/customers/cust-1`, with no query. */
+  currentPath: string;
+  /** Names the strip for a screen reader. ⛔ The primitive writes no Arabic of its own. */
+  label: string;
 }) {
   const { t } = useLanguage();
   if (tabs.length === 0) return null;
   return (
-    <div role="tablist" style={recordTabStripStyle} data-record-tabs>
+    <nav aria-label={label} style={recordTabStripStyle} data-record-tabs>
       {tabs.map((tab) => {
-        const isActive = tab.kind === active;
+        const staysHere = pathOf(tab.href) === currentPath;
+        const isActive = staysHere && tab.kind === active;
+        const inside = (
+          <>
+            {t(TAB_LABEL[tab.kind])}
+            {/* The count beside the heading, in DIGITS — the figure is the point of the tab. */}
+            <span style={recordTabCountStyle}>{tab.count}</span>
+          </>
+        );
+
+        /*
+         * ANOTHER ROUTE ⟶ A LINK. Decision 182 ruling 6's own shape, and the reason a plain `<a>`
+         * is right here rather than `Button`: a control that navigates should be openable in a
+         * new tab, copyable and readable as a destination by a screen reader, none of which an
+         * onClick handler on a button gives. ⚠️ `check:raw-controls` matches `<button` only, so
+         * this costs that ratchet nothing.
+         */
+        if (!staysHere) {
+          return (
+            <a
+              key={tab.kind}
+              href={tab.href}
+              style={recordTabLinkStyle}
+              data-record-tab={tab.kind}
+              data-record-tab-count={String(tab.count)}
+            >
+              {inside}
+            </a>
+          );
+        }
+
         return (
           <Button
             key={tab.kind}
-            role="tab"
-            aria-selected={isActive}
+            aria-current={isActive ? 'true' : undefined}
             variant={isActive ? 'primary' : 'secondary'}
             size="sm"
             onClick={() => onSelect(tab.kind)}
@@ -223,13 +293,11 @@ export function CountedTabs({
             data-record-tab={tab.kind}
             data-record-tab-count={String(tab.count)}
           >
-            {t(TAB_LABEL[tab.kind])}
-            {/* The count beside the heading, in DIGITS — the figure is the point of the tab. */}
-            <span style={recordTabCountStyle}>{tab.count}</span>
+            {inside}
           </Button>
         );
       })}
-    </div>
+    </nav>
   );
 }
 
@@ -261,33 +329,20 @@ export function NextStepButton({
   );
 }
 
-/** The frame, for a screen that wants all four at once. */
-export function RecordFileFrame({
-  ownerName,
-  journey,
-  tabs,
-  active,
-  onSelect,
-  nextStep,
-  onStart,
-  children,
-}: {
-  ownerName: string | null;
-  journey: readonly JourneyStep[];
-  tabs: readonly FileTab[];
-  active: FileTabKind | null;
-  onSelect: (kind: FileTabKind) => void;
-  nextStep: JourneyStage | null;
-  onStart: (stage: JourneyStage) => void;
-  children?: ReactNode;
-}) {
-  return (
-    <>
-      <ResponsibleEmployee name={ownerName} />
-      <JourneyBar journey={journey} />
-      <NextStepButton stage={nextStep} onStart={onStart} />
-      <CountedTabs tabs={tabs} active={active} onSelect={onSelect} />
-      {children}
-    </>
-  );
-}
+/*
+ * ⛔ THE `RecordFileFrame` COMPOSITE WAS HERE AND IS GONE — measured 2026-12-12, it had NO
+ * CALLER. All four record screens import the four pieces by name (`ResponsibleEmployee`,
+ * `JourneyBar`, `NextStepButton`, `CountedTabs`) and arrange them inside `RecordPage`'s own
+ * slots, which is what decision 195 ruling 1's template requires: the head takes the owner as a
+ * FACT and the one next step as `primaryAction`, so a component rendering all four in a fixed
+ * vertical order cannot be used by any of them.
+ *
+ * ⚠️ IT SURFACED BECAUSE OF A COMPILE ERROR, NOT A SWEEP. `CountedTabs` gained `currentPath` and
+ * `label`, and `tsc` named this as the one site missing them — a dead composite asking for two
+ * new props to go on doing nothing. That is the `--space-6` class this repository already
+ * records: a declaration nothing can see, doing nothing.
+ *
+ * ⛔ The four PIECES stay exported and are each live on all four screens. The file keeps its name
+ * because it is where the record file's pieces live, and renaming it would move four imports to
+ * say nothing new.
+ */

@@ -18,6 +18,7 @@ import {
   quoteFieldStyle,
 } from "../quotation/quotation.styles";
 import { useLanguage } from "../../lib/i18n/language-context";
+import { EmptyState } from "../ui";
 import { InvoiceCollectionControls } from '../finance/InvoiceCollectionControls';
 import { formatDate, formatMoney } from "../../lib/i18n/format";
 import { INVOICE_STATUS_LABEL_KEY } from '../../lib/finance/invoice-status';
@@ -103,7 +104,21 @@ export function FinanceSection({
     })();
   }, [load]);
 
-  if (!policy || policy.issuedPremium === null) return null;
+  /*
+   * 🔴 IT RETURNED `null` HERE UNTIL OWNER DECISION 197 RULING 1 (message 71 item 4).
+   *
+   * Her note on this screen is «بتفتحلك شاشة فيها كثير اقسام و بتضلك تنزل لتحت», and the
+   * measurement that blocked the panes was THIS line: four of the eight sections decided whether
+   * to render from a policy they read THEMSELVES, so the page could not know which panes would
+   * have content and an early-stage opportunity would have shown four tabs opening onto nothing.
+   *
+   * ⟶ So the section SAYS it is empty instead of vanishing, which makes the tab honest -- and a
+   * reader can now tell «this does not apply yet» from «this failed to load», which a disappeared
+   * block never could.
+   */
+  if (!policy || policy.issuedPremium === null) {
+    return <EmptyState title={t('financeNoIssuedPremiumYet')} />;
+  }
 
   const invoice = invoices[0] ?? null;
 
@@ -150,9 +165,9 @@ export function FinanceSection({
 
   return (
     <section style={{ marginTop: "2rem" }}>
-      <h2 style={{ fontSize: "1.1rem", marginBottom: "0.75rem" }}>
-        {t("financeSectionHeading")}
-      </h2>
+      {/* ⛔ NO `<h2>`: this block is a PANE of `/opportunities/[id]` and the TAB carries this
+          heading, so drawing it again is decision 153 ruling 1's two copies in one
+          viewport (owner decision 197 ruling 1, message 71 item 4). */}
 
       {error ? <p style={errorStyle}>{error}</p> : null}
 

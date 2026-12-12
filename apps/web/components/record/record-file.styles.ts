@@ -48,6 +48,37 @@ export const recordTabActiveStyle: CSSProperties = {
 };
 
 /**
+ * A counted tab that LEAVES this screen -- owner decision 197 ruling 1.
+ *
+ * Six of the customer file's seven tabs address another route, so they are `<a>` elements rather
+ * than buttons (decision 182 ruling 6). ⚠️ THE SHAPE IS `Button variant="secondary"`'s ON
+ * PURPOSE: the strip must read as one row of tabs, and a link that looked different would tell a
+ * reader the two kinds of tab are two kinds of thing -- which is exactly the private-`Stat` class
+ * this product spent a message closing.
+ *
+ * ⛔ The COLOURS are tokens and not literals, so the strip follows the theme like everything
+ * else; `check:literal-colours` would refuse a hex here and would be right to.
+ *
+ * ⚠️ `.ws-lift` IS NOT ON IT. That class animates `transform` and `box-shadow` for a pressable
+ * SURFACE -- a card, a tile, a row. A tab is a 3px rule on one edge, and lifting one out of a row
+ * of its siblings would break the line they share.
+ */
+export const recordTabLinkStyle: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 'var(--space-2)',
+  padding: 'var(--space-2) var(--space-3)',
+  borderRadius: 'var(--radius-sm)',
+  border: '1px solid var(--border-subtle)',
+  background: 'var(--surface-card)',
+  color: 'var(--ink-primary)',
+  textDecoration: 'none',
+  fontSize: 'var(--text-sm)',
+  fontVariantNumeric: 'tabular-nums',
+  whiteSpace: 'nowrap',
+};
+
+/**
  * The count on a tab.
  *
  * ⚠️ NOT `--ink-muted`. A count is the FACT the tab exists to carry, and muting it is the

@@ -1176,6 +1176,23 @@ Four things to know before changing it:
    ids through `displayNamesForUserIds` — one query per page, never one per row. ⛔ No owner column
    is added to `Opportunity`, and ⛔ no transfer-of-owner action is built.
 
+5. **🔴 A TAB'S `href` MUST NAME WHERE ITS COUNT COMES FROM, and five of them did not** — fixed
+   2026-12-12 under owner decision 197 ruling 1 (message 71 item 3). The needs assessment's
+   `opportunities` tab counts `countOpportunitiesFor(CUSTOMER)` and its `activity` tab counts
+   `countInteractionsFor(CUSTOMER)`; the opportunity's `quotations` and `comparison` count its own
+   rows. **All four pointed at the page the reader was already on**, which holds none of those
+   lists — so a tab read «12» and had nowhere to send anybody. ⟶ `FileTabSpec.href` takes the
+   RELATED record as a second argument (`tabsFor` passes the record's own id when there is no
+   second one, so every unchanged spec is unchanged by construction), and the opportunity's
+   `activity` tab is **REMOVED**: its count was `Promise.resolve(0)`, a literal, an opportunity
+   having no interaction log of its own.
+
+   ⚠️ **This is `api-hrefs-resolve.py`'s defect class one step in** — that gate asks whether an
+   href resolves to a screen that EXISTS, and all five did. They resolved to a screen that exists
+   and does not hold the records the tab counts. **A link can be dead without being broken**, and
+   `e2e/record-tabs-live.spec.ts` is what holds it now: every tab is PRESSED, and the test reads
+   the URL it landed on or the pane it opened.
+
 ⚠️ **And the owner FILTER renders only for a holder of `customer.all-owners.read`** — not for
 tidiness: without it the api already forces the filter to the caller's own id, so the control would
 return the reader's own customers whoever they picked. A wrong answer rather than a refusal.

@@ -93,6 +93,16 @@ export const POLICY = {
 
     // EndorsementSection.tsx
     endorsementSectionHeading: 'الملحقات',
+    /*
+     * 🔴 THIS SECTION RENDERED `null` UNTIL OWNER DECISION 197 RULING 1 (message 71 item 4).
+     * An endorsement is recorded against an ACTIVE policy, so on an early-stage opportunity
+     * the whole block vanished -- and a reader cannot tell a section that does not apply yet
+     * from a section that failed to load. ⚠️ The wording follows `policyNoneMessage` on this
+     * same screen: what is absent, then what makes it appear. Registered in
+     * `docs/arabic-written-by-engineer.md`.
+     */
+    endorsementNoActivePolicyYet:
+      'لا توجد ملحقات. يُسجَّل الملحق على وثيقة سارية، فيظهر هنا بعد أن تصبح وثيقة هذه الفرصة سارية.',
     endorsementIntro: 'تعديل الوثيقة بعد الإصدار: إضافة فروع تأمين، زيادة الحدود، تغيير المؤمِّن.',
     endorsementLoadError: 'تعذر تحميل الملحقات — حاول مرة أخرى.',
     endorsementNoneYet: 'لم يُسجَّل ملحق بعد.',
@@ -129,6 +139,9 @@ export const POLICY = {
 
     // ClaimSection.tsx
     claimSectionHeading: 'المطالبات',
+    /* The same case -- a claim is notified once the policy's issuance is complete (197/1). */
+    claimNoIssuedPolicyYet:
+      'لا توجد مطالبات. يُسجَّل إشعار المطالبة بعد اكتمال إصدار وثيقة هذه الفرصة، فتظهر هنا.',
     claimIntro: 'إشعار المطالبة → التسجيل → التوثيق → التقييم → المتابعة → التسوية → الإغلاق.',
     claimLoadError: 'تعذر تحميل المطالبات — حاول مرة أخرى.',
     claimNotifyButton: 'إشعار بمطالبة',
@@ -278,6 +291,9 @@ export const POLICY = {
 
     // FinanceSection.tsx
     financeSectionHeading: 'المالية',
+    /* The same case -- the invoice and its collection follow the issued premium (197/1). */
+    financeNoIssuedPremiumYet:
+      'لا توجد بيانات مالية بعد. تظهر الفاتورة وتحصيلها هنا بعد تسجيل إصدار الوثيقة وقسطها.',
     financeLoadError: 'تعذر تحميل البيانات المالية — حاول مرة أخرى.',
     financePremiumLabel: 'القسط',
     financeTaxLabel: 'الضريبة',
@@ -305,6 +321,14 @@ export const POLICY = {
 
     // CommissionSection.tsx
     commissionSectionHeading: 'العمولة',
+    /*
+     * The same case (197/1). ⛔ NOT `commissionNoneYet`, which is a DIFFERENT fact: that one
+     * says an issued policy has no commission entry yet, and this one says there is no issued
+     * policy to compute one from. Collapsing them would tell a reader the calculation is
+     * pending when nothing has been issued.
+     */
+    commissionNoIssuedPremiumYet:
+      'لا تُحسَب العمولة قبل تسجيل إصدار الوثيقة وقسطها. تظهر هنا بعد ذلك محسوبةً من القسط المُحصَّل.',
     commissionIntro: 'حساب عمولة الوسيط من القسط المُحصَّل.',
     commissionLoadError: 'تعذر تحميل بيانات العمولة — حاول مرة أخرى.',
     commissionNoneYet: 'لا يوجد إدخال عمولة لهذه الوثيقة بعد.',
@@ -491,6 +515,8 @@ export const POLICY = {
 
     // EndorsementSection.tsx
     endorsementSectionHeading: 'Endorsements',
+    endorsementNoActivePolicyYet:
+      'No endorsements. An endorsement is recorded against an active policy, so it appears here once this opportunity has one.',
     endorsementIntro: 'Amend the policy after issuance: add lines, increase limits, change insurer.',
     endorsementLoadError: 'Could not load endorsements — try again.',
     endorsementNoneYet: 'No endorsements recorded yet.',
@@ -518,6 +544,8 @@ export const POLICY = {
 
     // ClaimSection.tsx
     claimSectionHeading: 'Claims',
+    claimNoIssuedPolicyYet:
+      'No claims. A claim is notified once this opportunity policy issuance is complete, and appears here then.',
     claimIntro: 'Notify claim → register → document → assess → follow up → settle → close.',
     claimLoadError: 'Could not load claims — try again.',
     claimNotifyButton: 'Notify a claim',
@@ -640,6 +668,8 @@ export const POLICY = {
 
     // FinanceSection.tsx
     financeSectionHeading: 'Finance',
+    financeNoIssuedPremiumYet:
+      'No finance yet. The invoice and its collection appear here once the policy issuance and its premium are recorded.',
     financeLoadError: 'Could not load finance data — try again.',
     financePremiumLabel: 'Premium',
     financeTaxLabel: 'Tax',
@@ -667,6 +697,8 @@ export const POLICY = {
 
     // CommissionSection.tsx
     commissionSectionHeading: 'Commission',
+    commissionNoIssuedPremiumYet:
+      'Commission is not calculated before the policy issuance and its premium are recorded. It appears here afterwards, computed from the collected premium.',
     commissionIntro: 'Calculate broker commission on the collected premium.',
     commissionLoadError: 'Could not load commission data — try again.',
     commissionNoneYet: 'No commission entry for this policy yet.',
