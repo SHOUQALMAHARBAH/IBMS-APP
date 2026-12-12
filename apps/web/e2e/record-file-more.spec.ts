@@ -206,12 +206,23 @@ test("the RFQ file tells the SHORTLIST apart from the REPLIES", async ({ page })
   await mock(page);
   await page.goto(`/rfqs/${RFQ_ID}`);
 
-  await expect(page.locator('[data-record-tab="insurers"]')).toHaveAttribute(
-    "data-record-tab-count",
+  /*
+   * ⚠️ THE HOOK NAMES MOVED AND THE VALUES DID NOT. This screen wears `RecordPage` since
+   * message 70 §5, so the strip is the `Tabs` primitive and publishes `data-tab` /
+   * `data-tab-count` where `CountedTabs` published `data-record-tab` / `data-record-tab-count`.
+   * The KINDS are unchanged, which is the half this test is about — the `/watchlist-sync` call:
+   * keep the hook's value, re-point the attribute name.
+   *
+   * 🔴 AND THE STRIP IS NOW LIVE, which is why it is the record's own tab strip rather than a
+   * second one: all three RFQ tabs carry `href: /rfqs/${id}` — the page itself — so they always
+   * meant «show that section here», and until this message nothing read the selection.
+   */
+  await expect(page.locator('[data-tab="insurers"]')).toHaveAttribute(
+    "data-tab-count",
     "3",
   );
-  await expect(page.locator('[data-record-tab="quotations"]')).toHaveAttribute(
-    "data-record-tab-count",
+  await expect(page.locator('[data-tab="quotations"]')).toHaveAttribute(
+    "data-tab-count",
     "0",
   );
   // ⛔ AND THE TWO ARE DIFFERENT NUMBERS HERE, which is what makes the distinction visible: three

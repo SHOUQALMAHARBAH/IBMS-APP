@@ -244,3 +244,15 @@ export const listCardHeaderRowStyle: CSSProperties = {
   gap: 'var(--space-4)',
   flexWrap: 'wrap',
 };
+
+/**
+ * A PANE'S OWN INTRO LINE — the sentence under a tab that says what the pane holds.
+ *
+ * ⚠️ IT WAS `opacity: 0.7`, which `check:opacity-muting` ratchets. `--ink-secondary` is the
+ * declared token for a secondary line and it passes contrast in both themes; 0.7 of
+ * `--ink-primary` is a colour this product never declared.
+ */
+export const paneIntroStyle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+  margin: '0.25rem 0 0',
+};

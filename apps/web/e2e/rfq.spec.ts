@@ -2130,6 +2130,19 @@ test("🔴 §W3/§P4 — every submissions row names its insurer, in Arabic, on 
   ).toHaveCount(0);
 });
 
+/**
+ * OPEN A PANE ON THE RFQ FILE — the screen is `RecordPage` with four tabs since message 70 §5,
+ * so a control that used to be further down the page is now behind its own tab.
+ *
+ * ⚠️ THE NAME IS A SUBSTRING MATCH ON PURPOSE. `Tabs` renders the api's count beside the label,
+ * so the accessible name of the replies tab is «Quotations 0» and `exact: true` would find
+ * NOTHING — the recorded `TabItem.count` trap. The four labels share no words, so a substring is
+ * unambiguous here; ⛔ it would not be on a strip whose labels nest.
+ */
+async function openPane(page: Page, name: string): Promise<void> {
+  await page.getByRole("tab", { name }).click();
+}
+
 test("logs a broker<->insurer exchange on the RFQ detail screen", async ({
   page,
 }) => {
@@ -2142,8 +2155,9 @@ test("logs a broker<->insurer exchange on the RFQ detail screen", async ({
   });
 
   await page.goto("/rfqs/rfq-1");
+  await openPane(page, "Correspondence");
   await expect(
-    page.getByRole("heading", { name: "Correspondence" }),
+    page.getByRole("tab", { name: "Correspondence" }),
   ).toBeVisible();
   await page.getByLabel("Direction").selectOption("INBOUND");
   await page.getByLabel("Channel").selectOption("CALL");
@@ -2196,7 +2210,8 @@ test("captures a quotation for a shortlisted insurer on the RFQ detail screen", 
   });
 
   await page.goto("/rfqs/rfq-1");
-  await expect(page.getByRole("heading", { name: "Quotations" })).toBeVisible();
+  await openPane(page, "Quotations");
+  await expect(page.getByRole("tab", { name: "Quotations" })).toBeVisible();
   await page.getByLabel("Insurer", { exact: true }).selectOption("ins-1");
   await page.getByLabel("Premium *").fill("125000.500");
   await page.getByRole("button", { name: "Capture quote" }).click();
@@ -2255,11 +2270,22 @@ test("row 12 — a role with rfq.insurer.update but NOT quotation.capture gets n
 
   await page.goto("/rfqs/rfq-1");
 
+  /*
+   * ⚠️ THE TWO HALVES ARE ON TWO PANES NOW, so each is read where it lives. The screen is
+   * `RecordPage` since message 70 §5: the shortlist's status control is on the «Insurer
+   * submissions» pane, which opens first, and the capture form is on «Quotations».
+   *
+   * ⛔ THE CLAIM IS UNCHANGED and the ORDER is what makes it readable: the anchor is still this
+   * role's OWN control, and the absence is still the gate rather than an empty screen.
+   */
+
   // THE ANCHOR: this role's OWN control is present, so the page rendered and the absence below is
   // a gate rather than an empty screen. `rfq.insurer.update` is what the status control enforces,
   // and it was the ONE code the old single boolean got right.
-  await expect(page.getByRole("heading", { name: "Quotations" })).toBeVisible();
   await expect(page.getByText("Set status")).toBeVisible();
+
+  await openPane(page, "Quotations");
+  await expect(page.getByRole("tab", { name: "Quotations" })).toBeVisible();
 
   // Before the split, this form was gated on `rfq.insurer.update` and would have rendered.
   await expect(
@@ -2280,6 +2306,7 @@ test("row 12 — a role with quotation.capture but NOT rfq.insurer.update gets t
   await mockRfqApi(page);
 
   await page.goto("/rfqs/rfq-1");
+  await openPane(page, "Quotations");
 
   // The direction that FAILS CLOSED and is therefore the quiet one: before the split this role
   // could not see the capture form at all, because the gate asked for a code it does not hold —
@@ -2300,7 +2327,15 @@ test("row 12 — a role with quotation.capture but NOT rfq.insurer.update gets t
    * asserts the scope VISIBLE first — which fixes the wrong-element failure AND the not-yet-rendered
    * one, because `toHaveCount(0)` passes on its first poll.
    */
-  await expectAbsentWithin(page.getByRole("table").first(), (scope) =>
+  /*
+   * ⚠️ AND THE SCOPE IS THE SHORTLIST'S OWN PANE NOW. `page.getByRole("table").first()` was the
+   * submissions table while the whole screen was one column; with four panes the first table on
+   * the replies pane is a DIFFERENT table, so the index would have scoped this absence to
+   * something the test is not about — the index-into-same-kind shape this repository has already
+   * recorded pointing at the wrong element. The pane's own test id is unambiguous.
+   */
+  await openPane(page, "Insurer submissions");
+  await expectAbsentWithin(page.getByTestId("rfq-insurers"), (scope) =>
     scope.getByText("Set status"),
   );
 });
@@ -2319,6 +2354,7 @@ test("revises a captured quotation into a new version", async ({ page }) => {
   });
 
   await page.goto("/rfqs/rfq-1");
+  await openPane(page, "Quotations");
   await page.getByLabel("Insurer", { exact: true }).selectOption("ins-1");
   await page.getByLabel("Premium *").fill("125000.500");
   await page.getByRole("button", { name: "Capture quote" }).click();
@@ -2356,7 +2392,8 @@ test("builds the comparison matrix and shows the missing-insurer flag", async ({
   });
 
   await page.goto("/rfqs/rfq-1");
-  await expect(page.getByRole("heading", { name: "Comparison" })).toBeVisible();
+  await openPane(page, "Comparison");
+  await expect(page.getByRole("tab", { name: "Comparison" })).toBeVisible();
   await expect(page.getByText("No comparison built yet.")).toBeVisible();
 
   await page.getByRole("button", { name: "Build comparison" }).click();
@@ -2387,13 +2424,14 @@ test("marks a deactivated insurer on every surface where one can be chosen", asy
   await mockRfqApi(page, { insurerDeactivated: true });
 
   await page.goto("/rfqs/rfq-1");
+  await openPane(page, "Quotations");
 
   // Nothing shows an insurer until something exists to show: this fixture starts
   // with no quotation chains and no comparison, which is the honest initial state
   // of an RFQ that has just gone out.
   //
   // 1. The quotation chain — where a quote is read before anything is compared.
-  await expect(page.getByRole("heading", { name: "Quotations" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Quotations" })).toBeVisible();
   await page.getByLabel("Insurer", { exact: true }).selectOption("ins-1");
   await page.getByLabel("Premium *").fill("125000.500");
   await page.getByRole("button", { name: "Capture quote" }).click();
@@ -2403,7 +2441,16 @@ test("marks a deactivated insurer on every surface where one can be chosen", asy
   ).toBeVisible();
   await expect(page.getByText("No longer dealt with").first()).toBeVisible();
 
-  // 2. The comparison row — the surface a broker presents from.
+  /*
+   * 2. The comparison row — the surface a broker presents from.
+   *
+   * ⚠️ ON ITS OWN PANE SINCE MESSAGE 70 §5, which makes this walk read the way it is written:
+   * the test says «every surface where one can be chosen», and the surfaces are now named panes
+   * rather than three stops down one column. ⛔ The claim is unchanged — the marker must be on
+   * BOTH the chain and the comparison row — and the badge locator is still page-wide BY DESIGN,
+   * because what it asserts is that the two surfaces TOGETHER carry it.
+   */
+  await openPane(page, "Comparison");
   await page.getByRole("button", { name: "Build comparison" }).click();
   await expect(
     page.getByRole("button", { name: "Rebuild comparison" }),
@@ -2433,6 +2480,7 @@ test("shows no deactivated marker for an insurer the office still deals with", a
   await mockRfqApi(page);
 
   await page.goto("/rfqs/rfq-1");
+  await openPane(page, "Comparison");
   await page.getByRole("button", { name: "Build comparison" }).click();
   await expect(
     page.getByRole("button", { name: "Rebuild comparison" }),
@@ -2460,6 +2508,7 @@ test("downloads a bilingual quotation-comparison PDF once a comparison exists", 
   );
 
   await page.goto("/rfqs/rfq-1");
+  await openPane(page, "Comparison");
   await page.getByRole("button", { name: "Build comparison" }).click();
   await expect(
     page.getByRole("button", { name: "Rebuild comparison" }),
@@ -2478,7 +2527,8 @@ test("a non-Placement user sees the comparison but no build control", async ({
   await mockRfqApi(page);
 
   await page.goto("/rfqs/rfq-1");
-  await expect(page.getByRole("heading", { name: "Comparison" })).toBeVisible();
+  await openPane(page, "Comparison");
+  await expect(page.getByRole("tab", { name: "Comparison" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Build comparison|Rebuild comparison/ }),
   ).toHaveCount(0);
@@ -2514,6 +2564,7 @@ test("drafts a broker recommendation and clears the approval + conflict-of-inter
 
   // Capture a quote first so the recommendation form has something to pick.
   await page.goto("/rfqs/rfq-1");
+  await openPane(page, "Quotations");
   await page.getByLabel("Insurer", { exact: true }).selectOption("ins-1");
   await page.getByLabel("Premium *").fill("125000.500");
   await page.getByRole("button", { name: "Capture quote" }).click();

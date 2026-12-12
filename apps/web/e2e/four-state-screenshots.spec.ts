@@ -484,6 +484,13 @@ test("four-state screenshots: /rfqs/[id] — empty (item #7 slice — quotation 
     route.fulfill({ status: 404, json: { message: "no matrix yet" } }),
   );
   await page.goto("/rfqs/rfq-1");
+  /*
+   * ⚠️ THE COMPARISON IS ITS OWN PANE SINCE MESSAGE 70 §5, and that is what the SHOT is of —
+   * this slice's subject is the quotation comparison, so the screenshot must be taken with that
+   * pane open. The tab's accessible name carries no count (the api sends no `comparison` tab), so
+   * the plain label is unambiguous here.
+   */
+  await page.getByRole("tab", { name: "Comparison" }).click();
   await expect(
     page.getByRole("button", { name: "Build comparison" }),
   ).toBeVisible();
@@ -505,6 +512,13 @@ test("four-state screenshots: /rfqs/[id] — populated (item #7 slice — quotat
     route.fulfill({ status: 200, json: COMPARISON_MATRIX }),
   );
   await page.goto("/rfqs/rfq-1");
+  /*
+   * ⚠️ THE COMPARISON IS ITS OWN PANE SINCE MESSAGE 70 §5, and that is what the SHOT is of —
+   * this slice's subject is the quotation comparison, so the screenshot must be taken with that
+   * pane open. The tab's accessible name carries no count (the api sends no `comparison` tab), so
+   * the plain label is unambiguous here.
+   */
+  await page.getByRole("tab", { name: "Comparison" }).click();
   await expect(
     page.getByRole("button", { name: "Download comparison (PDF)" }),
   ).toBeVisible();

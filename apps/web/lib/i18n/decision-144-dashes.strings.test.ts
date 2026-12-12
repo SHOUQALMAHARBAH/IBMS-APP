@@ -173,7 +173,24 @@ describe('owner decision 144 §٥ — the dashes are GONE from the two screens',
 
   it('and all three of its callers pass a DIFFERENT key', () => {
     const src = readFileSync(SCREENS[0], 'utf8');
-    const keys = [...src.matchAll(/fmt\([^)]*?t\('([A-Za-z]+)'\)\)/g)].map((m) => m[1]);
+    /*
+     * ⚠️ THE TRAILING COMMA AND THE WHITESPACE ARE LOAD-BEARING IN THIS PATTERN — THIRD
+     * INSTANCE OF PRETTIER'S WRAPPING DEFEATING A MATCHER OF OURS.
+     *
+     * It was `t\('([A-Za-z]+)'\)\)`, which requires the closing paren to touch. Message 70 §5 put
+     * `/rfqs/[id]`'s table two indentation levels deeper (the screen wears `RecordPage` and the
+     * table sits inside a pane), prettier re-wrapped all three calls across five lines each WITH
+     * a trailing comma, and this read **0 of 3** on code that is exactly right. The two recorded
+     * siblings are `dbCheckConstraint` (message 68) and the four-line `.slice(` the date gate
+     * could not see (message 70 §5).
+     *
+     * ⛔ THE CLAIM IS UNCHANGED: three callers, three DIFFERENT keys — which is decision 144 §٥'s
+     * own «كلمة لكل عمود», and one `fmt` serving three date columns with ONE dash is the
+     * defect it closed.
+     */
+    const keys = [...src.matchAll(/fmt\([^)]*?t\('([A-Za-z]+)'\)\s*,?\s*\)/g)].map(
+      (m) => m[1],
+    );
     expect(keys).toHaveLength(3);
     expect(new Set(keys).size).toBe(3);
   });

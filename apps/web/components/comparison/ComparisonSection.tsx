@@ -13,6 +13,7 @@ import { ApiError } from '../../lib/auth/api-client';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { formatDateTime, formatMoney } from '../../lib/i18n/format';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
+import { paneIntroStyle } from '../rfq/rfq.styles';
 import { rfqCellStyle, rfqTableStyle } from '../rfq/rfq.styles';
 import {
   comparisonCalloutStyle,
@@ -71,9 +72,7 @@ export function ComparisonSection({ rfqId, canBuildComparison }: Props) {
       if (err instanceof ApiError && err.status === 404) {
         setMatrix(null);
       } else {
-        setLoadError(
-          actionErrorText(err, t, 'comparisonLoadError'),
-        );
+        setLoadError(actionErrorText(err, t, 'comparisonLoadError'));
       }
     } finally {
       setLoaded(true);
@@ -103,9 +102,7 @@ export function ComparisonSection({ rfqId, canBuildComparison }: Props) {
       });
       await load();
     } catch (err) {
-      setBuildError(
-        actionErrorText(err, t, 'comparisonBuildError'),
-      );
+      setBuildError(actionErrorText(err, t, 'comparisonBuildError'));
     } finally {
       setBusy(false);
     }
@@ -126,17 +123,11 @@ export function ComparisonSection({ rfqId, canBuildComparison }: Props) {
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setBuildError(
-        actionErrorText(err, t, 'comparisonDownloadError'),
-      );
+      setBuildError(actionErrorText(err, t, 'comparisonDownloadError'));
     }
   }
 
-  function setScore(
-    insurerId: string,
-    key: keyof ScoreDraft,
-    value: string,
-  ) {
+  function setScore(insurerId: string, key: keyof ScoreDraft, value: string) {
     setScores((prev) => {
       const current = prev[insurerId] ?? {
         insurerQualityScore: '',
@@ -148,8 +139,16 @@ export function ComparisonSection({ rfqId, canBuildComparison }: Props) {
 
   return (
     <section>
-      <h2 style={{ marginTop: '2.5rem' }}>{t('comparisonHeading')}</h2>
-      <p style={{ opacity: 0.7, margin: '0.25rem 0 0' }}>{t('comparisonIntro')}</p>
+      {/*
+        ⛔ THE `<h2>` IS GONE: `/rfqs/[id]` is this component's ONLY caller (measured), and
+        that screen now carries this section's name on its tab strip — a panel heading
+        repeating its own tab label is decision 153 ruling 1's two copies in one viewport.
+
+        ⚠️ THE INTRO STAYS AND LOSES ITS FADE. It says what this section IS rather than
+        naming it, and `opacity: 0.7` on an explanatory line is the defect
+        `check:opacity-muting` ratchets — the same repair three performance dashboards took.
+      */}
+      <p style={paneIntroStyle}>{t('comparisonIntro')}</p>
 
       {loadError ? (
         <p role="alert" style={errorStyle}>
@@ -166,8 +165,16 @@ export function ComparisonSection({ rfqId, canBuildComparison }: Props) {
         </p>
       ) : (
         <>
-          <div style={{ ...comparisonPreStyle, color: 'var(--ink-secondary)', marginTop: '0.5rem' }}>
-            {t('comparisonBuiltAt', { date: formatDateTime(matrix.builtAt, language) })}
+          <div
+            style={{
+              ...comparisonPreStyle,
+              color: 'var(--ink-secondary)',
+              marginTop: '0.5rem',
+            }}
+          >
+            {t('comparisonBuiltAt', {
+              date: formatDateTime(matrix.builtAt, language),
+            })}
           </div>
 
           <button
@@ -184,13 +191,21 @@ export function ComparisonSection({ rfqId, canBuildComparison }: Props) {
                 <tr>
                   <th style={rfqCellStyle}>{t('rfqColumnInsurer')}</th>
                   <th style={rfqCellStyle}>{t('comparisonColumnPremium')}</th>
-                  <th style={rfqCellStyle}>{t('comparisonColumnDeductible')}</th>
-                  <th style={rfqCellStyle}>{t('comparisonColumnLiabilityLimit')}</th>
+                  <th style={rfqCellStyle}>
+                    {t('comparisonColumnDeductible')}
+                  </th>
+                  <th style={rfqCellStyle}>
+                    {t('comparisonColumnLiabilityLimit')}
+                  </th>
                   <th style={rfqCellStyle}>{t('comparisonColumnBiPeriod')}</th>
-                  <th style={rfqCellStyle}>{t('comparisonColumnCommissionPercent')}</th>
+                  <th style={rfqCellStyle}>
+                    {t('comparisonColumnCommissionPercent')}
+                  </th>
                   <th style={rfqCellStyle}>{t('comparisonColumnQuality')}</th>
                   <th style={rfqCellStyle}>{t('comparisonColumnService')}</th>
-                  <th style={rfqCellStyle}>{t('comparisonColumnExclusionsConditions')}</th>
+                  <th style={rfqCellStyle}>
+                    {t('comparisonColumnExclusionsConditions')}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -200,10 +215,15 @@ export function ComparisonSection({ rfqId, canBuildComparison }: Props) {
                     <tr key={row.id}>
                       <td style={rfqCellStyle}>
                         {insurerDisplayName(q.insurer, language)}
-                        <DeactivatedInsurerBadge isActive={q.insurer.isActive} />
+                        <DeactivatedInsurerBadge
+                          isActive={q.insurer.isActive}
+                        />
                         {q.isCurrentVersion ? null : (
                           <span
-                            style={{ color: 'var(--ink-secondary)', fontSize: '0.78rem' }}
+                            style={{
+                              color: 'var(--ink-secondary)',
+                              fontSize: '0.78rem',
+                            }}
                             title={t('comparisonSupersededTitle')}
                           >
                             {' '}
@@ -223,7 +243,9 @@ export function ComparisonSection({ rfqId, canBuildComparison }: Props) {
                       <td style={rfqCellStyle}>
                         {q.biPeriodMonths === null
                           ? '—'
-                          : t('comparisonBiPeriodAbbrev', { months: q.biPeriodMonths })}
+                          : t('comparisonBiPeriodAbbrev', {
+                              months: q.biPeriodMonths,
+                            })}
                       </td>
                       <td style={rfqCellStyle}>
                         {q.commissionRatePercent === null
@@ -284,9 +306,21 @@ export function ComparisonSection({ rfqId, canBuildComparison }: Props) {
             <>
               <strong>{t('comparisonScoresHeading')}</strong>
               <div style={comparisonScoreGridStyle}>
-                <span style={{ color: 'var(--ink-secondary)', fontSize: '0.8rem' }}>{t('comparisonScoreColumnInsurer')}</span>
-                <span style={{ color: 'var(--ink-secondary)', fontSize: '0.8rem' }}>{t('comparisonScoreColumnQuality')}</span>
-                <span style={{ color: 'var(--ink-secondary)', fontSize: '0.8rem' }}>{t('comparisonScoreColumnService')}</span>
+                <span
+                  style={{ color: 'var(--ink-secondary)', fontSize: '0.8rem' }}
+                >
+                  {t('comparisonScoreColumnInsurer')}
+                </span>
+                <span
+                  style={{ color: 'var(--ink-secondary)', fontSize: '0.8rem' }}
+                >
+                  {t('comparisonScoreColumnQuality')}
+                </span>
+                <span
+                  style={{ color: 'var(--ink-secondary)', fontSize: '0.8rem' }}
+                >
+                  {t('comparisonScoreColumnService')}
+                </span>
                 {matrix.rows.map((row) => {
                   const insurerId = row.quotation.insurerId;
                   const draft = scores[insurerId] ?? {
@@ -300,8 +334,18 @@ export function ComparisonSection({ rfqId, canBuildComparison }: Props) {
                       insurerId={insurerId}
                       draft={draft}
                       onChange={setScore}
-                      qualityAriaLabel={t('comparisonQualityScoreAria', { name: insurerDisplayName(row.quotation.insurer, language) })}
-                      serviceAriaLabel={t('comparisonServiceScoreAria', { name: insurerDisplayName(row.quotation.insurer, language) })}
+                      qualityAriaLabel={t('comparisonQualityScoreAria', {
+                        name: insurerDisplayName(
+                          row.quotation.insurer,
+                          language,
+                        ),
+                      })}
+                      serviceAriaLabel={t('comparisonServiceScoreAria', {
+                        name: insurerDisplayName(
+                          row.quotation.insurer,
+                          language,
+                        ),
+                      })}
                     />
                   );
                 })}

@@ -3,7 +3,7 @@
 Owner decision 195. One report at the end, as ruling 7 asks. Every figure here is read off a
 command named beside it; nothing is counted by hand.
 
-**⚠️ §5 is NOT finished — 72 of its 76 rows are on their template and 4 are not.** Every one of
+**⚠️ §5 is NOT finished — 73 of its 76 rows are on their template and 3 are not.** Every one of
 the 34 is named in this file with what is known about it, because her instruction was «اهم شي ما
 يكون منقص شي مش يكون عامل نص الشغل و تارك الباقي» and a report that implied otherwise would be the
 thing she objected to.
@@ -18,7 +18,7 @@ thing she objected to.
 | 2 | Motion on every template · the animated sign-in · the rail collapse · the dark theme | **closed** |
 | 3 | The fourteen walk defects | **closed** — 13 fixed · 1 measured-and-reported · 0 open |
 | 4 | The demo seed across every stage | **the owner runs it** — `seed:demo:topup` is written and verified; it re-hashes every demo password, so it is hers to run |
-| 5 | Every screen on its template | **72 of 76** — the 4 outstanding are listed below |
+| 5 | Every screen on its template | **73 of 76** — the 3 outstanding are listed below |
 | 6 | Picklists for fields whose values are known | **closed** — a declared census, 7 conversions, 1 blocked with its measurement |
 | 7 | The Arabic sweep | **closed** — the dictionary is clean; one raw render found and fixed; the sweep is a gate |
 | 8 | Proof over every route in both themes | **closed** — 111 of 111 routes reached, both themes swept |
@@ -50,7 +50,7 @@ in English until this message.
 `npm run check:section-5-worklist` is the authority; it refuses a row naming a route that does not
 exist.
 
-**72 of 76 done, measured by `npm run check:section-5-worklist` rather than counted by hand.**
+**73 of 76 done, measured by `npm run check:section-5-worklist` rather than counted by hand.**
 This message moved it from 13 to 71.
 
 ⚠️ **And the figure was once three LOW rather than high**, which is the direction that hides
@@ -70,23 +70,22 @@ And since: `/watchlist-sync`, `/client-accounting`, `/privacy-notices`, `/invoic
 `/data-sharing-approvals`, `/commission`, `/payment-channels`, `/bank-reconciliation`,
 `/access-recertification`, `/employees`.
 
-### The 4 outstanding, by the template each is declared for
+### The 3 outstanding, by the template each is declared for
 
 | Template | Count | Routes |
 |---|---|---|
 | `ListPage+` | 1 | `/incidents` |
-| `RecordPage` | 3 | `/customers/[id]` `/opportunities/[id]` `/rfqs/[id]` |
+| `RecordPage` | 2 | `/customers/[id]` `/opportunities/[id]` |
 
-### 🔴 WHAT EACH OF THE FOUR OPEN ROWS NEEDS — MEASURED, SO THE NEXT PASS STARTS AHEAD
+### 🔴 WHAT EACH OF THE THREE OPEN ROWS NEEDS — MEASURED, SO THE NEXT PASS STARTS AHEAD
 
 | Route | Lines | What it is now | What it needs |
 |---|---|---|---|
 | `/customers/[id]` | 871 | its own `<h1>`, a status `<p>`, and `RecordFileFrame`'s pieces used one by one | map the pieces onto `RecordPage`'s slots |
-| `/rfqs/[id]` | 787 | the same shape | the same mapping |
 | `/opportunities/[id]` | 468 | the same shape | the same mapping |
 | `/incidents` | 1108 | a list with a chain her walk says is unpressable | `ListPage`; her note is about the chain, not the table |
 
-⚠️ **AND THE THREE REMAINING RECORD SCREENS ARE ONE JOB, NOT THREE** — measured. None of
+⚠️ **AND THE TWO REMAINING RECORD SCREENS ARE ONE JOB, NOT TWO** — measured. None of
 them calls `RecordFileFrame` itself: each imports its PIECES (`ResponsibleEmployee`,
 `JourneyBar`, `NextStepButton`, `CountedTabs`) and renders them under its own `<h1>` and status
 paragraph. Four of those five map one-to-one onto `RecordPage`'s slots — the owner line is a
@@ -108,14 +107,24 @@ over:
    button recolours, and nothing else happens. It is the same class owner walk §3 finding 3
    closed for figure tiles («لما اضغط عليها ما بصير شي»), still live here.
 
-⛔ **AND IT IS REPORTED RATHER THAN FIXED, BECAUSE THE RIGHT REPAIR IS NOT THE SAME ON ALL
-FOUR.** The api's own hrefs are a MIX: on the customer file every tab points at another route,
+✅ **AND ONE OF THE FOUR IS NOW FIXED, IN THE DIRECTION ITS OWN HREFS POINTED.** On
+`/rfqs/[id]` all three api tabs — `insurers`, `quotations`, `activity` — carry
+`href: (id) => `/rfqs/${id}``, THE PAGE ITSELF, which can only mean «show that section here». And
+the screen drew exactly those three sections, each under its own `<h2>`. ⟶ So the strip is
+`RecordPage`'s now and selecting a tab shows the section: 786 lines in one column became four
+panes, ⛔ with no Arabic written (the four labels are the `<h2>`s it already drew) and the api's
+own counts on the strip, so the shortlist's «3» and the replies' «0» stay two different numbers.
+
+⛔ **AND IT IS STILL REPORTED RATHER THAN FIXED ON THE OTHER THREE, BECAUSE THE RIGHT REPAIR IS
+NOT THE SAME.** The api's own hrefs are a MIX: on the customer file every tab points at another route,
 which makes the piece a strip of LINKS; but on the opportunity file `quotations` and
-`comparison` both point at `/opportunities/${id}` — the page itself — which can only mean
-«show that section here», i.e. the section-selection the frame's own comment claims the tabs
-already do. One piece cannot be both without a decision about which screens get which, and
-inventing that for four screens at once is the kind of guess this message has refused
-elsewhere. ⚠️ The frame's stale comment is corrected in the one file that no longer relies on
+`comparison` both point at `/opportunities/${id}` — the page itself — which is the same
+self-reference `/rfqs/[id]` has just resolved. ⚠️ The difference is that `/opportunities/[id]`'s
+sections are NOT those two: a quotation and a comparison are read on the RFQ screen, and that
+page's own eight sections are the placement chain (recommendation, client decision, policy,
+endorsements, finance, commission, claims). So its api tabs name panes it does not have, and
+converting it needs the pane list decided from its OWN sections — several of which return `null`
+on record STATE, which is the open question recorded against that row below. ⚠️ The frame's stale comment is corrected in the one file that no longer relies on
 it; the 19 spec sites that read `data-record-tab` are untouched and still pass.
 
 ⚠️ **AND `/needs-assessments/[id]` GOT `tabs={[]}`** for the reason `RecordPage`'s own header
