@@ -79,9 +79,9 @@ had **thirteen** route names transcribed wrongly, which is why it checks rather 
 
 ### ✅ None outstanding — the last row was `/incidents`
 
-| Template | Count | Routes |
-|---|---|---|
-| `ListPage+` | 0 | — |
+`python scripts/measurements/section-5-worklist.py` reads **76 of 76 on their template, 0
+outstanding**. ⚠️ A table of zeroes stood here and is gone: a column of «0» per template says
+less than the one line above it, and it was four rows of nothing to maintain.
 
 ### ⚠️ THE ONE NOTE STILL HALF ANSWERED — MEASURED, SO THE NEXT PASS STARTS AHEAD
 
