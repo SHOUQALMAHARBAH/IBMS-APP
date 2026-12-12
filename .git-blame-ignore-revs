@@ -26,3 +26,9 @@
 
 # message 71 #4 — fourteen files flipped LF -> CRLF (real change: ~400 lines of 13,000)
 cb164a03e6529d7cc7ec49dbf42b215311f7ce8f
+
+# message 71 #15 - the repair: the same sixteen files converted back to LF.
+# DECLARED EXCEPTION: this commit also edited CLAUDE.md's What's New row, which is the one
+# substantive change in it. Listing it hides that row's authorship and restores authorship on
+# the nine components, two specs, two gates and the dictionary, which is the trade worth making.
+3667c6273f0006f0fea6714d667d18516ffd479d

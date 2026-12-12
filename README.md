@@ -1957,6 +1957,16 @@ not,** and reach a broker as «حدث خطأ ما». The budget may only fall.
   its own code (all seven legacy-import refusals do).
 - ⛔ **Six refusals carried a code before this** and have their own screen treatment; the gate
   counts them as coded and does not demand them in the two lists.
+- 🔴 **AND `npm run check:demo-arabic` COUNTS THE REGISTER'S OTHER HALF — the Arabic
+  that is neither a refusal nor a dictionary key.** Decision 180 ruling 4 is what keeps the
+  words the owner's, and nothing checked the demo content the seeders post, which is what she
+  actually reads on a screen. Measured when it was written: `docs/arabic-written-by-engineer.md`
+  §٢٦ had registered its 24 sentences BY GROUP, quoting one member of each with «and four
+  others» after it — **16 of the 24 had no row**. The table is generated from the seeder now,
+  one row per sentence, and the gate fails in BOTH directions at a budget of zero: a sentence
+  with no row, and a row quoting a sentence no seeder carries any more. ⚠️ Its population is DECLARED
+  — `seed-demo-core.ts`'s Arabic predates the register and is named as out of scope with that
+  reason printed on every run, so the figure is never quietly about older work.
 
 🔴 **AND THE ARABIC FOR A REFUSAL IS THE ENGINEER'S NOW — OWNER DECISION 180, 2026-11-30.** The
 standing rule against inventing an Arabic word is amended for **refusal and error sentences and
