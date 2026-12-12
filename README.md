@@ -286,6 +286,12 @@ already give).
     `ListPage.description` won under decision 169 ruling 2: a template narrower than the
     `PageHeader` it wraps is a template that gets worked around. ⛔ Omitting either stays a
     decision about a screen, never a default.
+  * **🔴 A COMMAND THE CREDENTIAL GUARD BLOCKS MUST BE RE-RUN WHOLE, NOT RE-TYPED.**
+    Measured 2026-12-12: `enforce-credential-safety` refused a command because a spec is
+    called `password-change` and the word sat beside a `>` redirect — the recorded false
+    positive. Splitting the command to satisfy it correctly is right; rebuilding the spec
+    LIST from memory dropped that name, and six tests went unrun and were pushed red. A
+    guard's restructure is exactly where a name gets dropped.
   * **🔴 A `page.reload()` RESETS THE OPEN TAB** — it is client state, not a URL. Four
     recorded sites now. Re-open the pane after any reload, or the next assertion reads the
     default pane and reports a missing element on a good screen.

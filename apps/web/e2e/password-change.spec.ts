@@ -223,17 +223,34 @@ test("the mandatory password change screen has no serious/critical accessibility
 /* Part II §4.7 — the self-service change, on /settings/security       */
 /* ------------------------------------------------------------------ */
 
-async function openSecurity(page: Page) {
+/**
+ * OPEN `/settings/security` AND THE PANE THIS TEST IS ABOUT.
+ *
+ * ⚠️ Message 70 §5 put that screen on `SettingsPage`: pairing an authenticator, changing a
+ * password, reviewing trusted devices and reading the session are four separate tasks and
+ * four tabs now, where they were four `<section>`s each spacing itself down a narrow centred
+ * column. So the block headings are TAB LABELS and `getByRole('heading')` finds none of them.
+ *
+ * ⚠️ THE PANE IS A PARAMETER rather than a second helper, because the six tests here split
+ * across TWO of the four — and a helper that opened only one would leave the other three
+ * reading an unopened pane, which reports a missing element on a perfectly good screen.
+ */
+async function openSecurity(page: Page, pane: "Password" | "Trusted devices") {
   await page.route("**/auth/refresh", (route) =>
     route.fulfill({ status: 200, json: { accessToken: "token" } }),
   );
   await page.route("**/auth/me", (route) => route.fulfill({ status: 200, json: ME }));
   await page.goto("/settings/security");
+  /* ⚠️ NO `exact`: `Tabs` renders a tab's COUNT beside its label, and the devices tab
+     carries one — an exact match on the label alone finds nothing there. */
+  await page.getByRole("tab", { name: pane }).click();
 }
 
 test("the security screen offers a password change beside MFA", async ({ page }) => {
-  await openSecurity(page);
-  await expect(page.getByRole("heading", { name: "Password" })).toBeVisible();
+  await openSecurity(page, "Password");
+  /* ⟶ THE TAB, not a heading — and the test's own title survives it: «beside MFA» is
+     now literally true of the strip, where the two sit side by side. */
+  await expect(page.getByRole("tab", { name: "Password" })).toBeVisible();
   await expect(page.getByLabel("Current password")).toBeVisible();
   // Gated until the current password is given — §4.7.2, so a live session on
   // an unlocked machine cannot be used to lock the real owner out.
@@ -241,7 +258,7 @@ test("the security screen offers a password change beside MFA", async ({ page })
 });
 
 test("a successful change reports how many other sessions were signed out", async ({ page }) => {
-  await openSecurity(page);
+  await openSecurity(page, "Password");
   await page.route("**/auth/password/change", (route) =>
     route.fulfill({ status: 200, json: { otherSessionsRevoked: 2 } }),
   );
@@ -272,13 +289,23 @@ const DEVICES = [
 ];
 
 test("lists the devices skipping the second factor, naming each revoke button", async ({ page }) => {
-  await openSecurity(page);
+  await openSecurity(page, "Trusted devices");
   await page.route("**/auth/trusted-devices", (route) =>
     route.fulfill({ status: 200, json: DEVICES }),
   );
   await page.reload();
+  /*
+   * 🔴 A RELOAD RESETS THE OPEN TAB — it is client state, not a URL. The recorded lesson,
+   * and this is its FIFTH site. The reload here is deliberate (the device route is mocked
+   * after the first load), so the pane has to be re-opened after it or every assertion below
+   * reads the MFA pane and reports a missing control on a perfectly good screen.
+   */
+  await page.getByRole("tab", { name: "Trusted devices" }).click();
 
-  await expect(page.getByRole("heading", { name: "Trusted devices" })).toBeVisible();
+  /* ⟶ THE TAB, not a heading: the block headings became tab labels in message 70 §5, and
+     `openSecurity` has just opened this one. ⚠️ No `exact` — `Tabs` renders the count beside
+     the label, and this pane is a collection. */
+  await expect(page.getByRole("tab", { name: "Trusted devices" })).toBeVisible();
   await expect(page.getByText("Office laptop")).toBeVisible();
   // A device trusted without a label still needs something to point at.
   await expect(page.getByText("Unnamed device")).toBeVisible();
@@ -288,7 +315,7 @@ test("lists the devices skipping the second factor, naming each revoke button", 
 });
 
 test("revoking a device re-reads the list from the server", async ({ page }) => {
-  await openSecurity(page);
+  await openSecurity(page, "Trusted devices");
   let listed = 0;
   await page.route("**/auth/trusted-devices", (route) => {
     listed += 1;
@@ -298,6 +325,13 @@ test("revoking a device re-reads the list from the server", async ({ page }) => 
     route.fulfill({ status: 200, json: {} }),
   );
   await page.reload();
+  /*
+   * 🔴 A RELOAD RESETS THE OPEN TAB — it is client state, not a URL. The recorded lesson, and this
+   * is its FIFTH site. The reload here is deliberate (the device routes are mocked after the first
+   * load), so the pane has to be re-opened after it or the control below is looked for on the MFA
+   * pane and reported missing on a perfectly good screen.
+   */
+  await page.getByRole("tab", { name: "Trusted devices" }).click();
 
   await page.getByRole("button", { name: "Revoke trust for Office laptop" }).click();
   /*
@@ -316,14 +350,21 @@ test("revoking a device re-reads the list from the server", async ({ page }) => 
 });
 
 test("an empty device list says so rather than showing an empty panel", async ({ page }) => {
-  await openSecurity(page);
+  await openSecurity(page, "Trusted devices");
   await page.route("**/auth/trusted-devices", (route) => route.fulfill({ status: 200, json: [] }));
   await page.reload();
+  /*
+   * 🔴 A RELOAD RESETS THE OPEN TAB — it is client state, not a URL. The recorded lesson,
+   * and this is its FIFTH site. The reload here is deliberate (the device route is mocked
+   * after the first load), so the pane has to be re-opened after it or every assertion below
+   * reads the MFA pane and reports a missing control on a perfectly good screen.
+   */
+  await page.getByRole("tab", { name: "Trusted devices" }).click();
   await expect(page.getByText("No trusted devices.")).toBeVisible();
 });
 
 test("a wrong current password shows her sentence and keeps the form", async ({ page }) => {
-  await openSecurity(page);
+  await openSecurity(page, "Password");
   await page.route("**/auth/password/change", (route) =>
     route.fulfill({ status: 401, json: { message: "Current password is incorrect" } }),
   );
