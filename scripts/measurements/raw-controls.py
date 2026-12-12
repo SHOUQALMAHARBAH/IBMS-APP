@@ -204,7 +204,7 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # ⚠️ PROVEN NOT TO HIDE A REAL ONE: a raw `<button>` planted beside two comments that
 # mention one read 289, and the self-test's 9 cases still pass. UI stayed EXACTLY 13 and
 # CHROME exactly 2, so the stripper did not disturb either exact-budget set.
-SCREEN_BUDGET = 278
+SCREEN_BUDGET = 277
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

@@ -1893,7 +1893,16 @@ test("opens an opportunity and lists its RFQs", async ({ page }) => {
   await page.getByRole("link", { name: "Acme Trading", exact: true }).click();
 
   await expect(page).toHaveURL("/opportunities/opp-1");
-  await expect(page.getByText("Status: Needs confirmed")).toBeVisible();
+  /*
+   * ⚠️ THE STATUS IS THE HEAD'S BADGE NOW, not the `oppDetailStatusLine` sentence — message 70
+   * §5 put this screen on `RecordPage`, where decision 182 ruling 4's second
+   * «most important fact» is a `Badge` in a declared colour rather than a muted paragraph.
+   * ⛔ THE CLAIM IS UNCHANGED and is now scoped to the record's own head, which is stronger than
+   * the page-wide text match it replaces.
+   */
+  await expect(page.locator("[data-record-head]")).toContainText(
+    "Needs confirmed",
+  );
   await expect(
     page.getByRole("button", { name: /Property All Risks/ }),
   ).toBeVisible();
@@ -1943,7 +1952,16 @@ test("OWNER DECISION 150 ruling 1 — the opportunities list opens from the side
    */
   await page.getByRole("link", { name: "Acme Trading", exact: true }).click();
   await expect(page).toHaveURL("/opportunities/opp-1");
-  await expect(page.getByText("Status: Needs confirmed")).toBeVisible();
+  /*
+   * ⚠️ THE STATUS IS THE HEAD'S BADGE NOW, not the `oppDetailStatusLine` sentence — message 70
+   * §5 put this screen on `RecordPage`, where decision 182 ruling 4's second
+   * «most important fact» is a `Badge` in a declared colour rather than a muted paragraph.
+   * ⛔ THE CLAIM IS UNCHANGED and is now scoped to the record's own head, which is stronger than
+   * the page-wide text match it replaces.
+   */
+  await expect(page.locator("[data-record-head]")).toContainText(
+    "Needs confirmed",
+  );
 });
 
 test("OWNER DECISION 150 ruling 1 — the RFQ list opens from the sidebar, named by customer, line and insurer", async ({
@@ -2192,7 +2210,16 @@ test("a non-Placement user sees the list but no create controls", async ({
   await mockRfqApi(page);
 
   await page.goto("/opportunities/opp-1");
-  await expect(page.getByText("Status: Needs confirmed")).toBeVisible();
+  /*
+   * ⚠️ THE STATUS IS THE HEAD'S BADGE NOW, not the `oppDetailStatusLine` sentence — message 70
+   * §5 put this screen on `RecordPage`, where decision 182 ruling 4's second
+   * «most important fact» is a `Badge` in a declared colour rather than a muted paragraph.
+   * ⛔ THE CLAIM IS UNCHANGED and is now scoped to the record's own head, which is stronger than
+   * the page-wide text match it replaces.
+   */
+  await expect(page.locator("[data-record-head]")).toContainText(
+    "Needs confirmed",
+  );
   await expect(
     page.getByRole("button", { name: "Create RFQ for a line" }),
   ).toHaveCount(0);

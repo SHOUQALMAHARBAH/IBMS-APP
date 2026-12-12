@@ -3,7 +3,7 @@
 Owner decision 195. One report at the end, as ruling 7 asks. Every figure here is read off a
 command named beside it; nothing is counted by hand.
 
-**⚠️ §5 is NOT finished — 74 of its 76 rows are on their template and 2 are not.** Every one of
+**⚠️ §5 is NOT finished — 75 of its 76 rows are on their template and 1 is not.** Every one of
 the 34 is named in this file with what is known about it, because her instruction was «اهم شي ما
 يكون منقص شي مش يكون عامل نص الشغل و تارك الباقي» and a report that implied otherwise would be the
 thing she objected to.
@@ -18,7 +18,7 @@ thing she objected to.
 | 2 | Motion on every template · the animated sign-in · the rail collapse · the dark theme | **closed** |
 | 3 | The fourteen walk defects | **closed** — 13 fixed · 1 measured-and-reported · 0 open |
 | 4 | The demo seed across every stage | **the owner runs it** — `seed:demo:topup` is written and verified; it re-hashes every demo password, so it is hers to run |
-| 5 | Every screen on its template | **74 of 76** — the 2 outstanding are listed below |
+| 5 | Every screen on its template | **75 of 76** — the 1 outstanding is listed below |
 | 6 | Picklists for fields whose values are known | **closed** — a declared census, 7 conversions, 1 blocked with its measurement |
 | 7 | The Arabic sweep | **closed** — the dictionary is clean; one raw render found and fixed; the sweep is a gate |
 | 8 | Proof over every route in both themes | **closed** — 111 of 111 routes reached, both themes swept |
@@ -50,7 +50,7 @@ in English until this message.
 `npm run check:section-5-worklist` is the authority; it refuses a row naming a route that does not
 exist.
 
-**74 of 76 done, measured by `npm run check:section-5-worklist` rather than counted by hand.**
+**75 of 76 done, measured by `npm run check:section-5-worklist` rather than counted by hand.**
 This message moved it from 13 to 71.
 
 ⚠️ **And the figure was once three LOW rather than high**, which is the direction that hides
@@ -70,21 +70,19 @@ And since: `/watchlist-sync`, `/client-accounting`, `/privacy-notices`, `/invoic
 `/data-sharing-approvals`, `/commission`, `/payment-channels`, `/bank-reconciliation`,
 `/access-recertification`, `/employees`.
 
-### The 2 outstanding, by the template each is declared for
+### The 1 outstanding, by the template it is declared for
 
 | Template | Count | Routes |
 |---|---|---|
 | `ListPage+` | 1 | `/incidents` |
-| `RecordPage` | 1 | `/opportunities/[id]` |
 
-### 🔴 WHAT EACH OF THE TWO OPEN ROWS NEEDS — MEASURED, SO THE NEXT PASS STARTS AHEAD
+### 🔴 WHAT THE ONE OPEN ROW NEEDS — MEASURED, SO THE NEXT PASS STARTS AHEAD
 
 | Route | Lines | What it is now | What it needs |
 |---|---|---|---|
-| `/opportunities/[id]` | 468 | the same shape | the same mapping |
 | `/incidents` | 1108 | a list with a chain her walk says is unpressable | `ListPage`; her note is about the chain, not the table |
 
-⚠️ **AND THE ONE REMAINING RECORD SCREEN FOLLOWS THE SAME MAPPING** — measured. None of
+⚠️ **AND ALL FIVE RECORD SCREENS ARE NOW ON `RecordPage`** — measured. None of
 them calls `RecordFileFrame` itself: each imports its PIECES (`ResponsibleEmployee`,
 `JourneyBar`, `NextStepButton`, `CountedTabs`) and renders them under its own `<h1>` and status
 paragraph. Four of those five map one-to-one onto `RecordPage`'s slots — the owner line is a
@@ -124,6 +122,23 @@ the capture widget and the missing-consent warning, and the api already sends a 
 tab whose href is the register screen. ⛔ Building a consents pane there would be a second path to
 rows another screen gates (182/6). ⟶ What her note needs is the counted strip NAVIGATING, which is
 the one repair still open.
+
+🔴 **AND `/opportunities/[id]` IS ON ITS TEMPLATE WITH `tabs={[]}`, WHICH LEAVES HER SCROLLING
+NOTE OPEN — STATED RATHER THAN ROUNDED.** Her note there is
+«بتفتحلك شاشة فيها كثير اقسام و بتضلك تنزل لتحت», and the eight sections below the head each carry
+a shipped `<h2>` — so eight panes would need **no Arabic at all**. ⛔ What stops it, measured by
+reading all seven section components: FOUR of them decide whether to render from a POLICY they
+read THEMSELVES — `FinanceSection` and `CommissionSection` on `policy.issuedPremium != null`,
+`EndorsementSection` on `policy.status`, `ClaimSection` on `policy.issuanceComplete`. The page
+holds no policy, so it cannot know which panes would have content, and on an early-stage
+opportunity a reader would meet four tabs that open onto nothing — decision 170's defect arriving
+through a layout change. ⛔ And grouping them into fewer panes needs names nobody has written,
+which is the `/retention-disposal` refusal exactly.
+
+⟶ **The way through is for each of those four to SAY it is empty rather than render `null`** —
+four empty-state sentences, which is work with her words in it. Until then the head is adopted
+(name, status badge, the owner fact, the journey, the one next step, the acts) and the eight
+sections stay stacked.
 
 ⛔ **AND IT IS STILL REPORTED RATHER THAN FIXED ON THE OTHER THREE, BECAUSE THE RIGHT REPAIR IS
 NOT THE SAME.** The api's own hrefs are a MIX: on the customer file every tab points at another route,
