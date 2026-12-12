@@ -29,7 +29,7 @@ the one shape this gate exists to refuse.
 | # | item | state | commit | proof |
 |---|---|---|---|---|
 | 1 | merge #105 | done | ee05bbff | 6/6 check-runs SUCCESS by name, `CLEAN`, 0 flaky (94 a11y + 1151 Playwright passed) |
-| 2 | checklist file + `check:message-71` | in progress | | |
+| 2 | checklist file + `check:message-71` | done | a041b44b | self-test 7/7 both directions; `npm run check:message-71` rc=1 listing items 3-17 by number and name |
 | 3 | counted tab strip works on 4 record screens | open | | |
 | 4 | `/opportunities/[id]` panes + 4 empty-state sentences | open | | |
 | 5 | `/internal-controls` new design | open | | |
