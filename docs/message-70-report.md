@@ -360,9 +360,25 @@ than the anchor's 20 seconds to put its shell up, so BOTH sweeps failed their ow
 floor naming that one route, through all three CI attempts. ⟶ `test.describe.configure({ mode:
 'serial' })`: the two tests are the same walk in two themes, so running them together buys nothing
 and doubles the load the sweep itself creates. Observable — `--workers=4` now reports
-«Running 2 tests using 1 worker». The anchor is 45s for the rest of the suite's contention, and
-⛔ it stays a BOUND rather than an absence, because a route that genuinely fails to mount must
-still fail that floor.
+«Running 2 tests using 1 worker».
+
+🔴 **AND THAT WAS NOT ENOUGH, WHICH THE FIX'S OWN CI RUN PROVED.** With the sweep serial and the
+anchor raised to 45s, PR #104 came back **6/6 green with «1 flaky»** — and the flaky one was the
+LIGHT sweep, failing its first attempt on **`/insurer-accounting`**, a different route from the one
+that failed before. ⟶ So, measured 2026-12-12 across two CI runs, it is not one slow
+screen: it is whichever route is rendering while the suite's other workers hold the runner's two
+vCPUs, and **any** timeout can be exceeded under enough contention. A bigger number only moves which run is unlucky.
+
+⟶ **The anchor is tried TWICE**, with a `page.reload()` between, at 30s each. ⛔ The claim is
+unweakened and that is proven rather than argued: an anchor no screen can satisfy still names
+**98 routes** as unmounted and fails the floor, so a route that genuinely cannot mount fails the
+first wait, the reload and the second. What goes away is one unlucky render deciding a 111-route
+walk.
+
+⚠️ **AND «1 flaky» IS WHY THIS WAS CAUGHT AT ALL.** The step was GREEN; Playwright reports a
+retry-passing test as flaky rather than failed, so reading the step's conclusion would have
+declared the fix complete. It was the test NAME in the flaky line that showed the repair was
+half a repair.
 
 ⚠️ **AND THE LESSON IS ABOUT `retries: 2`.** CI retries twice, and a test that passes on a retry
 leaves the step GREEN and is reported flaky rather than failed — so defect (1) could have been

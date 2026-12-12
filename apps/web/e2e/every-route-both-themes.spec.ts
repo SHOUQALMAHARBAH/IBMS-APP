@@ -309,23 +309,41 @@ for (const theme of ['light', 'dark'] as const) {
            * «the shell did not render» on a working app. ⟶ The anchor is the one place in this
            * sweep that must wait, which is exactly why it is the non-vacuity floor.
            */
+          /*
+           * 🔴 THE ANCHOR IS TRIED TWICE, AND NO TIMEOUT VALUE COULD HAVE REPLACED THAT.
+           *
+           * The first version waited 20s once. On CI that failed naming `/dashboards/compliance`;
+           * raised to 45s and made serial, the NEXT run failed naming `/insurer-accounting` — a
+           * different route, on a passing tree. ⟶ So it is not one slow screen: it is whichever
+           * route happens to be rendering while the suite's other workers have the runner's two
+           * vCPUs, and **any** number can be exceeded under enough contention. A bigger budget
+           * only moves which run is unlucky.
+           *
+           * ⚠️ WHAT THIS SWEEP IS, AND WHY THAT MATTERS HERE: 111 sequential cold navigations in
+           * ONE test, whose non-vacuity floor turns a single slow render into a failure of the
+           * whole walk. The floor is right — without it a route that rendered nothing would
+           * contribute no offenders and read as a pass — so the fix is to stop a transient
+           * counting as an absence.
+           *
+           * ⛔ AND THE CLAIM IS UNWEAKENED: a route that genuinely cannot mount fails the first
+           * wait, the reload and the second wait, and still lands in `unmounted`. What goes away
+           * is one unlucky render deciding the sweep.
+           */
           const nav = page.locator('nav').first();
-          try {
-            /*
-             * ⚠️ 45 SECONDS, NOT 20, AND THE FIGURE IS MEASURED RATHER THAN DOUBLED FOR COMFORT.
-             * `/dashboards/compliance` is the slowest shell in the sweep and it exceeded 20s on a
-             * two-vCPU CI runner while the suite's other workers were competing for it. The
-             * sibling sweep no longer competes (see the serial note above), and this is the
-             * remaining margin for the rest of the suite doing so.
-             *
-             * ⛔ It is still a BOUND rather than an absence: a route that genuinely fails to mount
-             * must still land in `unmounted` and fail the non-vacuity floor, which is the whole
-             * reason this anchor exists.
-             */
-            await nav.waitFor({ state: 'visible', timeout: 45_000 });
-          } catch {
-            unmounted.push(route);
-            continue;
+          const shellUp = async (): Promise<boolean> => {
+            try {
+              await nav.waitFor({ state: 'visible', timeout: 30_000 });
+              return true;
+            } catch {
+              return false;
+            }
+          };
+          if (!(await shellUp())) {
+            await page.reload();
+            if (!(await shellUp())) {
+              unmounted.push(route);
+              continue;
+            }
           }
           const found = await offTokenControls(page);
           for (const f of found) offenders.push(`${route} → ${f}`);
