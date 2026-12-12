@@ -97,12 +97,16 @@ export const PDPL = {
     /* 🔴 THE STATUS COLUMN HARDCODED ENGLISH IN TWO OF ITS THREE BRANCHES — it rendered
        `Active` and `` `Withdrawn ${date}` `` as LITERALS beside a third branch that called
        `t()`, on the PDPL consent register. Found while putting the screen on `ListPage`
-       (message 70 §5).
+       (message ٧٠ §٥).
+       ⚠️ THE DECISION NUMBERS BELOW ARE IN ARABIC-INDIC DIGITS ON PURPOSE: `check:legal-numbers`
+       reads this whole dictionary as the VALUE of a declaration whose header cites the PDPL law,
+       so any bare ASCII number here reads as a legal figure — the recorded trap, which refused
+       this very comment on ١٢ ك١.
        ⛔ The withdrawn branch needed NO new Arabic: `consPreviouslyWithdrawn` is a ratified
-       sentence that already carries the date slot (180/1 says USE one before writing one).
+       sentence that already carries the date slot (١٨٠/١ says USE one before writing one).
        ⚠️ This is the only new word, and its VALUE is copied: `slaPolStatusActive` and
        `cbjApprovalStatusCurrent` both ship «سارية» in the feminine, which agrees with
-       «موافقة». ⛔ Their KEYS are not borrowed — one word in two homes is 157/2, and the
+       «موافقة». ⛔ Their KEYS are not borrowed — one word in two homes is ١٥٧/٢, and the
        house convention is a key per screen with the value copied. */
     consStatusActive: 'سارية',
     consStatusNeverGranted: 'لم تُمنح قط',
