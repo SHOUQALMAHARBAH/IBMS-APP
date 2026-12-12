@@ -114,6 +114,22 @@ test.describe('the conflict-of-interest disclosure register', () => {
     await expect(declare).toBeEnabled();
     await declare.click();
 
+    /*
+     * POLL FIRST, THEN COMPARE. `click()` resolves when the click is DISPATCHED, not when the
+     * request has arrived, and `posted` is filled by the route handler — so a plain `expect` here
+     * reads an array that may still be empty, which is what CI reported: «expect(received)
+     * .toEqual(expected)» as 1 FLAKY in a 1,172-test run, green on the retry and green in
+     * isolation.
+     *
+     * ⚠️ THIS IS THE THIRD INSTANCE OF THE CLASS IN THIS SUITE and the other two are already
+     * fixed this way — `duty-segregation-mode.spec.ts` polls at both of its sites, and its own
+     * comment records the first one: «`posted` was empty in a 919-test run and 7 of 7 in
+     * isolation». `discard.spec.ts` is safe for a different reason: two auto-waiting visibility
+     * assertions stand between its click and its comparison.
+     *
+     * ⛔ NOT a `waitForTimeout`, and ⛔ not a re-run until green: the race is the defect.
+     */
+    await expect.poll(() => posted.length).toBe(1);
     expect(posted).toEqual([{ disclosure: DISCLOSURE }]);
     await expect(page.getByTestId('coi-register')).toContainText(
       'Your disclosure has been recorded',
