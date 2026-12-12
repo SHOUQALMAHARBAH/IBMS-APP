@@ -194,38 +194,51 @@
 
 ⚠️ **والعمودُ «lines» مؤشّرٌ لا حكم** — «ولا صفحة أطول من شاشة ونصف» (١٩٥/٢). أطولُ ثلاثِ شاشاتٍ اليوم: `/retention-disposal` **١٨٠٧** سطراً، و`/settings/roles` **١٢١٣**، و`/audit-trail` **٧٣٠** — وهي بالزبطِ الثلاثُ التي تقول عنها مشيتُها «بدي اضل انززززززززل لتحت».
 
-✅ **الحالةُ المقيسةُ اليوم: ١٣ من ٧٦ على قالبِها، و٦٣ باقية.** والرقمُ يُقرأ من عمودِ «on it» نفسِه — لا يُكتبُ باليد، ولا يُعدُّ من ملخّص.
+✅ **الحالةُ المقيسةُ اليوم: ٧٦ من ٧٦ على قالبِها، ولا شيءَ باقٍ.**
+
+🔴 **وهذا السطرُ كان يقول ثلاثةَ عشرَ من ستٍّ وسبعين، وثلاثاً وستّينَ باقية — وهو مثالُ العيبِ الذي يَحذِّرُ منه بنفسِه.**
+كانت جملتُه «والرقمُ يُقرأ من عمودِ «on it» نفسِه — لا يُكتبُ باليد» — وكان الرقمُ **مكتوباً
+باليد**، فبقي على حالِه طيلةَ رسالةِ ٧٠ §٥ وثلاثٌ وستّونَ شاشةً تُحوَّلُ تحتَه.
+
+⟶ فصار الرقمُ والجدولُ معاً يُولَّدان بأمرٍ واحد، والأمرُ مكتوبٌ هنا ليُشغِّلَه القارئُ التالي بدلَ
+أن يُعدِّلَ رقماً:
+
+```
+python scripts/measurements/section-5-worklist.py --markdown <path>
+```
+
+⚠️ **ولا يُحرَّرُ الجدولُ أدناه باليد أبداً** — ملاحظاتُ الإدارةِ في عمودِه الأخيرِ كلامُها، و`--check` يَرفضُ صفّاً يُسمّي مساراً غيرَ موجود.
 
 | route | template | on it | lines | raw renders | her walk |
 |---|---|---|---|---|---|
 | `/leads` | ListPage+ | yes | 629 | 1 | already wears Pipeline (message 66 §3) |
 | `/prospects` | ListPage+ | yes | 184 | 0 |  |
 | `/customers` | ListPage+ | yes | 324 | 0 | لازم نوضح انو لي ما في عملاء ظاهرين و بس في محل للبحث |
-| `/customers/kyc-queue` | ListPage+ | yes | 165 | 0 | بدها تصميم ثاني مش جدول بيضل يكبر هيك |
+| `/customers/kyc-queue` | ListPage+ | yes | 169 | 0 | بدها تصميم ثاني مش جدول بيضل يكبر هيك |
 | `/opportunities` | ListPage+ | yes | 355 | 0 | شكلها مثل برامج التأمين … بدهم تصميم ثاني |
 | `/rfqs` | ListPage+ | yes | 359 | 0 | نفس الشي طلبات عروض الأسعار شكلها مثل برامج التأمين |
 | `/insurance-programs` | ListPage+ | yes | 319 | 0 | الوانها في الوضع الداكن مش واضحة نهائيا |
 | `/policies` | ListPage+ | yes | 267 | 0 | بتحسها بيسك فش فيها تصميم واضح |
 | `/claims` | ListPage+ | yes | 389 | 1 | already wears Pipeline (message 66 §4) |
 | `/renewal-cases` | ListPage+ | yes | 208 | 0 | حطلي فيها بيانات … بدي بيانات لكل المراحل و اليوزكيسيز |
-| `/complaints` | ListPage+ | — | 723 | 1 | موجودة ع طرف واحد من الشاشة و الباقي فاضية و تحتها جدول |
+| `/complaints` | ListPage+ | yes | 739 | 1 | موجودة ع طرف واحد من الشاشة و الباقي فاضية و تحتها جدول |
 | `/service-requests` | ListPage+ | yes | 309 | 0 | بدها شوية الشغل بس ماشي حالها |
-| `/incidents` | ListPage+ | — | 1108 | 0 | السلسلة الي فيه ما بقدر اضغط عليها بس هيك شكل موجودة |
-| `/screening-matches` | ListPage+ | — | 472 | 0 | الجدول تاعها بخزي و عمود حالة الملف فيه الف زر |
-| `/dsr` | ListPage+ | — | 481 | 0 | بحس الشكل بيخزي و بده اشي ثاني |
-| `/consent` | ListPage+ | — | 572 | 0 | بدي فيها بيانات |
-| `/communications` | ListPage+ | — | 456 | 0 | لما اسجل مراسلة ما بتنحفظ باسم العميل |
-| `/documents` | ListPage+ | — | 456 | 0 | عجيبة من عجايب الدنيا السبع فاضية فيها بس بحث |
+| `/incidents` | ListPage+ | yes | 1211 | 0 | السلسلة الي فيه ما بقدر اضغط عليها بس هيك شكل موجودة |
+| `/screening-matches` | ListPage+ | yes | 404 | 0 | الجدول تاعها بخزي و عمود حالة الملف فيه الف زر |
+| `/dsr` | ListPage+ | yes | 369 | 0 | بحس الشكل بيخزي و بده اشي ثاني |
+| `/consent` | ListPage+ | yes | 635 | 0 | بدي فيها بيانات |
+| `/communications` | ListPage+ | yes | 498 | 0 | لما اسجل مراسلة ما بتنحفظ باسم العميل |
+| `/documents` | ListPage+ | yes | 454 | 0 | عجيبة من عجايب الدنيا السبع فاضية فيها بس بحث |
 | `/employees` | ListPage | yes | 797 | 0 | بتحس مش عملي اني انزل كثير عشان اشوف الجدول |
 | `/vendors` | ListPage | yes | 375 | 0 | DONE — message 70 §5 |
 | `/settings/users` | SettingsPage | yes | 224 | 0 | merges into the settings screen with roles (her own request) |
 | `/information-assets` | ListPage | yes | 399 | 0 | DONE — message 70 §3 |
-| `/audit-trail` | SettingsPage | yes | 971 | 0 | شكله بخزي و مش مرتب و ابدا أبدا مش مقبول. ولسا بده معرفات |
+| `/audit-trail` | SettingsPage | yes | 1055 | 0 | شكله بخزي و مش مرتب و ابدا أبدا مش مقبول. ولسا بده معرفات |
 | `/declared-acts` | ListPage | yes | 395 | 0 | بده بيانات عشان اشوف شكله و الازرار بدهم يكونوا ع قريد وحدة |
 | `/internal-audit-findings` | ListPage | yes | 254 | 0 | فترة التدقيق ما بتطلع تاريخ بكون هيك شكلها 2026-H2 |
 | `/sla-policies` | ListPage | yes | 392 | 0 | فيها سبعة مليون معلومة و معجقة بيانات عمود العملية بطلع انجليزي |
-| `/operational-pi-risk` | SettingsPage | yes | 669 | 0 | طويلة بشكل مش حلو … و بدها بيانات مش تضل فاضية |
-| `/payment-channels` | ListPage | yes | 499 | 0 | شاشتهم مش مفهومة بدها تصميم أوضح من هيك |
+| `/operational-pi-risk` | SettingsPage | yes | 698 | 0 | طويلة بشكل مش حلو … و بدها بيانات مش تضل فاضية |
+| `/payment-channels` | ListPage | yes | 575 | 0 | شاشتهم مش مفهومة بدها تصميم أوضح من هيك |
 | `/bank-reconciliation` | ListPage | yes | 358 | 0 | بدي فيها بيانات … و البحث فيها ماخذ كل السطر ع الفاضي |
 | `/invoices` | ListPage | yes | 371 | 0 | عمود الحالة الازرار الي فيه ملزقة في بعض |
 | `/client-accounting` | ListPage | yes | 226 | 0 | بدهم ارقام العمويد بتطلع أصفار فيهم |
@@ -239,16 +252,16 @@
 | `/watchlist-sync` | ListPage | yes | 227 | 0 | بدها تصميم جديد يكون سهل و حلو للمستخدم مش شكل ممل |
 | `/access-recertification` | ListPage | yes | 293 | 0 | تصميمها بيخزي و مش مفهوم من وين تبلش |
 | `/dpo-workspace` | SettingsPage | yes | 329 | 0 | الاضافة فوق الجدول ولازم انزل لتحت عشان اكتشف شو بالشاشة |
-| `/customers/[id]` | RecordPage | — | 871 | 0 | consents and DSRs become tabs here (her own proposal ask) |
-| `/prospects/[id]` | RecordPage | — | 129 | 0 |  |
-| `/opportunities/[id]` | RecordPage | — | 468 | 0 | بتفتحلك شاشة فيها كثير اقسام و بتضلك تنزل لتحت |
-| `/needs-assessments/[id]` | RecordPage | — | 523 | 0 |  |
-| `/rfqs/[id]` | RecordPage | — | 787 | 0 |  |
-| `/policies/[id]` | RecordPage | — | 407 | 0 |  |
-| `/claims/[id]` | RecordPage | — | 147 | 0 |  |
-| `/employees/[id]` | RecordPage | — | 726 | 0 | the training form sits above its own table |
-| `/vendors/[id]` | RecordPage | — | 550 | 0 | بيطلعلك التسجيل ناقص و تحت في أقسام |
-| `/risk-profiles/[id]` | RecordPage | — | 87 | 0 |  |
+| `/customers/[id]` | RecordPage | yes | 1192 | 0 | consents and DSRs become tabs here (her own proposal ask) |
+| `/prospects/[id]` | RecordPage | yes | 199 | 0 |  |
+| `/opportunities/[id]` | RecordPage | yes | 746 | 0 | بتفتحلك شاشة فيها كثير اقسام و بتضلك تنزل لتحت |
+| `/needs-assessments/[id]` | RecordPage | yes | 671 | 0 |  |
+| `/rfqs/[id]` | RecordPage | yes | 1047 | 0 |  |
+| `/policies/[id]` | RecordPage | yes | 477 | 0 |  |
+| `/claims/[id]` | RecordPage | yes | 202 | 0 |  |
+| `/employees/[id]` | RecordPage | yes | 821 | 0 | the training form sits above its own table |
+| `/vendors/[id]` | RecordPage | yes | 579 | 0 | بيطلعلك التسجيل ناقص و تحت في أقسام |
+| `/risk-profiles/[id]` | RecordPage | yes | 145 | 0 |  |
 | `/dashboards/sales` | DashboardPage | yes | 429 | 0 | كارثة بس معلومات مبعثرة فيها وما فيها تصميم موحد |
 | `/dashboards/policy` | DashboardPage | yes | 387 | 0 | DONE — بدها تمشي ع قريد واحد و مستوى واحد |
 | `/dashboards/claims` | DashboardPage | yes | 371 | 1 | بدها تمشي ع قريد واحد و الشاشة اطول مني |
@@ -265,12 +278,12 @@
 | `/insurer-performance` | DashboardPage | yes | 294 | 0 | DONE — one performance dashboard with tabs — insurers half |
 | `/settings/roles` | SettingsPage | yes | 224 | 0 | merge users + roles + duty segregation on ONE page |
 | `/settings/duty-segregation` | SettingsPage | yes | 224 | 0 | تصميمها بيخزي نفس الادوار و الصلاحيات |
-| `/settings/security` | SettingsPage | — | 523 | 0 | الاقسام تحت بعض … لكل النظام هاي الصفحة |
-| `/settings/org-units` | SettingsPage | — | 475 | 0 |  |
-| `/office-legal-values` | SettingsPage | — | 438 | 0 |  |
-| `/provider-legal-values` | SettingsPage | — | 622 | 0 | عمود الرقم و المادة مش واضحين أبدا |
-| `/settings/email` | SettingsPage | — | 551 | 0 | الشاشة مش مرتبة و مش معروف كيف المستخدم رح يربط البريد |
+| `/settings/security` | SettingsPage | yes | 579 | 0 | الاقسام تحت بعض … لكل النظام هاي الصفحة |
+| `/settings/org-units` | SettingsPage | yes | 603 | 0 |  |
+| `/office-legal-values` | ListPage | yes | 498 | 0 |  |
+| `/provider-legal-values` | ListPage | yes | 675 | 0 | عمود الرقم و المادة مش واضحين أبدا |
+| `/settings/email` | SettingsPage | yes | 575 | 0 | الشاشة مش مرتبة و مش معروف كيف المستخدم رح يربط البريد |
 | `/retention-disposal` | SettingsPage | yes | 1948 | 0 | تعذّر تحميل بعض القوائم … بدي اضل انززززززززل لتحت |
 | `/bcp-dr-plans` | SettingsPage | yes | 417 | 0 | بدنا نعملها سلسلة … و يكون كل جزء بالسلسلة ينضغط |
 | `/regulatory-compliance` | SettingsPage | yes | 1648 | 1 | كثير طويلة و فيها اقسام كثيرة و لازم انزل كثيرررررر |
-| `/internal-controls` | SettingsPage | — | 509 | 0 | مش مفهومة هاي الصفحة بدها تصميم جديد كامل |
+| `/internal-controls` | SettingsPage | yes | 705 | 0 | مش مفهومة هاي الصفحة بدها تصميم جديد كامل |

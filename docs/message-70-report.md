@@ -11,6 +11,33 @@ implied otherwise would be the thing she objected to.
 
 ---
 
+## ✅ EVERYTHING THIS REPORT LEFT OPEN IS CLOSED — MESSAGE 71, DECISION 197
+
+**Read this first.** Every measurement below was true when it was written, and seven of them
+described work this report reported rather than built. All seven are done.
+
+⚠️ **AND THE MEASUREMENTS ARE KEPT RATHER THAN DELETED**, deliberately: each one records WHY
+something was left, and three of those reasons turned out to be WRONG in a way worth keeping —
+see the last column. A report with its findings cut out cannot show that.
+
+| what this report left open | closed by | and the reason it gave |
+|---|---|---|
+| the counted tab strip is DEAD on three record screens | item 3 | right, and the repair it predicted was only half of it: FIVE api hrefs named the page the reader was already on while counting records that live elsewhere |
+| `/opportunities/[id]` keeps `tabs={[]}` and her scrolling note stays open | item 4 | right — four sections returned `null` from a policy they read themselves, so that was fixed FIRST and the panes followed |
+| `/customers/[id]`'s «consents and DSRs become tabs» only HALF answered | item 3 | closed the half that could be: the `consents` tab is a LINK to the register filtered to that customer, and ⛔ no second ungated path to those rows was built |
+| `/internal-controls` needs a new design; three tabs is not a substitute | item 5 | right — and measured, two of the three tabs were the same subject split in half |
+| `/audit-trail`'s id fields: «a picker would 403, and granting a code is forbidden» | item 6 | 🔴 **the WRONG RULE.** Decision 170/1 is that the screen's own permission opens the search it needs — a route widening, not a grant |
+| `/operational-pi-risk`: «there is no search route … a picker would need its own codes» | item 7 | 🔴 **WRONG ABOUT WHAT EXISTS.** `GET /pi-policy` is gated on that tab's own code and the page was already calling it |
+| `/payment-channels`' bank field is blocked on a permission | item 8 | right about the fact, wrong about the remedy: a NARROW broker-reachable route, not a wider gate on the eight-list one |
+| the primary button's hover colour is reported, not built | item 9 | 🔴 **half wrong.** The inline declaration can read a custom property the stylesheet moves, so it needed no `!important` and no caller change |
+| `/client-accounting`'s zeros are «§4's seed work» | item 10 | 🔴 **incomplete.** Re-seeding gave the SAME zeros: every invoice is `dueDate: +30` and nothing wrote a `Remittance`. The remittances are seeded; the overdue buckets are measured unreachable through the api and reported |
+| `openFill` has one caller, so a changed legal figure cannot be recorded | item 9 | reported as a question for the owner, and it stays one: superseding a declared legal value is a register decision, and `correctInstrumentLegalValue` records her refusing the same hazard |
+
+⟶ And `docs/message-71-checklist.md` is the plan those items were worked from, with
+`npm run check:message-71` refusing a report while any row is open.
+
+---
+
 ## What each section delivered
 
 | § | Subject | State |
