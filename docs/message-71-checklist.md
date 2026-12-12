@@ -31,7 +31,7 @@ the one shape this gate exists to refuse.
 | 1 | merge #105 | done | ee05bbff | 6/6 check-runs SUCCESS by name, `CLEAN`, 0 flaky (94 a11y + 1151 Playwright passed) |
 | 2 | checklist file + `check:message-71` | done | a041b44b | self-test 7/7 both directions; `npm run check:message-71` rc=1 listing items 3-17 by number and name |
 | 3 | counted tab strip works on 4 record screens | done | 7e10e60e | `record-tabs-live.spec.ts` 12/12 on a fresh build, pressing every tab on all four screens; plant (dead strip restored) kills 7 of 12 by name, reverted byte-identical |
-| 4 | `/opportunities/[id]` panes + 4 empty-state sentences | in progress | | |
+| 4 | `/opportunities/[id]` panes + 4 empty-state sentences | done | cb164a03 | `opportunity-panes.spec.ts` 8/8 (early-stage says why, issued does NOT); all 6 specs reaching the screen 67/67 unchanged; inline-styles 764->752, opacity 63->61 |
 | 5 | `/internal-controls` new design | open | | |
 | 6 | `/audit-trail` no id fields (170) - finding 9 | open | | |
 | 7 | `/operational-pi-risk` no id field (170) | open | | |
