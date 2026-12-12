@@ -262,7 +262,15 @@ SITE = re.compile(r"style=\{\{")
 # wrappers and the history link's `marginBottom`, its empty-state paragraph; the log form's
 # `maxWidth: 30rem` grid, its two label stacks, the submit's `marginTop` and the request row's
 # two stacks — declared once each in the two new `.styles.ts` files.
-SCREEN_BUDGET = 764
+# 764 -> 752 on 2026-12-12 (message 71 item 4, `/opportunities/[id]`'s eight panes): TWELVE sites
+# from one restructure. Eight `<h2 style={{ marginTop: '2.5rem' }}>` section headings went with
+# the headings themselves -- each pane's TAB carries its word now, and a panel heading repeating
+# its own tab label is decision 153 ruling 1's two copies in one viewport -- plus two intro `<p>`s
+# whose inline `opacity`/`margin` moved into one shared `sectionIntroStyle`, and the page's own
+# RFQ heading. ⚠️ Every one of the twelve was a declaration about SPACING BETWEEN STACKED
+# SECTIONS, which is the thing a pane strip removes the need for: eight blocks in one column each
+# spacing itself is «فش مسافة موحدة معهم» on a single screen.
+SCREEN_BUDGET = 752
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

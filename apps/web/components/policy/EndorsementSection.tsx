@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { DateEcho, FieldError, Hint } from '../ui/Field';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
+import { sectionIntroStyle } from './policy-section.styles';
+import { EmptyState, SkeletonList } from '../ui';
 import { endorsementChangeTypeWord } from '../../lib/i18n/stored-value-words';
 import {
   advanceEndorsement,
@@ -237,17 +239,40 @@ export function EndorsementSection({
     }
   }
 
-  if (policy === undefined) return null;
-  // Nothing to show until a policy exists and either it is ACTIVE (an
-  // endorsement can be raised) or it already carries endorsement history.
-  if (!policy || (policy.status !== 'ACTIVE' && rows.length === 0)) return null;
+  /*
+   * ⚠️ LOADING IS A SKELETON, NOT `null` (owner decision 197 ruling 1, message 71 item 4). This
+   * block is a PANE now, and a pane that renders nothing while its read is in flight is a blank
+   * panel -- which is the loading state message 70 dropped on nine screens and found by an unused
+   * import. `policy === undefined` is «not read yet»; `null` is «read, and there is none».
+   */
+  if (policy === undefined) {
+    return <SkeletonList rows={3} label={t('commonLoading')} />;
+  }
+  /*
+   * 🔴 AND IT RETURNED `null` HERE, so on an early-stage opportunity the whole block vanished.
+   * An endorsement is raised against an ACTIVE policy, or the section carries history -- neither
+   * is true yet, and the section now SAYS so. A reader can tell «this does not apply yet» from
+   * «this failed to load», which a disappeared block never could.
+   */
+  if (!policy || (policy.status !== 'ACTIVE' && rows.length === 0)) {
+    return <EmptyState title={t('endorsementNoActivePolicyYet')} />;
+  }
 
   const canRaise = canManage && policy.status === 'ACTIVE';
 
   return (
     <section>
-      <h2 style={{ marginTop: '2.5rem' }}>{t('endorsementSectionHeading')}</h2>
-      <p style={{ opacity: 0.7, margin: '0.25rem 0 0' }}>{t('endorsementIntro')}</p>
+      {/*
+        ⛔ NO `<h2>` HERE ANY MORE. This block is a pane of `/opportunities/[id]` and the TAB
+        carries `endorsementSectionHeading` -- a panel heading repeating its own tab label is
+        decision 153 ruling 1's two copies in one viewport, the call `/retention-disposal` and
+        `/bcp-dr-plans` both record for their panes.
+
+        🔴 AND THE INTRO WAS FADED WITH `opacity: 0.7`, which is the defect
+        `check:opacity-muting` ratchets: the one sentence saying what an endorsement IS was the
+        least legible thing in the block. It takes the declared `--ink-secondary` now.
+      */}
+      <p style={sectionIntroStyle}>{t('endorsementIntro')}</p>
 
       {loadError ? (
         <p role="alert" style={errorStyle}>
