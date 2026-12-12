@@ -278,7 +278,11 @@ SITE = re.compile(r"style=\{\{")
 # ONE register of controls now, each row carrying a STATE, with its own violations in the panel
 # behind it. ⚠️ The fall is small because the replacement is a PRIMITIVE: every style `Pipeline`
 # uses lives in `design-system.styles.ts`, which this gate deliberately does not read.
-SCREEN_BUDGET = 751
+# 751 -> 750 on 2026-12-12, message 71 item 16, and the gate demanded it by name.
+# `ClientDecisionSection`'s section intro stated `{ opacity: 0.7, margin: ... }` inline; it
+# reads item 4's shared `sectionIntroStyle` now, so the site left the population. Met on the
+# way while repairing that pane's branch order (owner decision 195 ruling 6).
+SCREEN_BUDGET = 750
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
