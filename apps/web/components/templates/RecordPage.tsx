@@ -105,6 +105,23 @@ export interface RecordPageProps extends DataAttributes {
   journey: readonly Step[];
   /** The three `Stepper` state words, and the bar's own accessible name. */
   journeyLabels: { pathLabel: string; stageStates: Record<StepState, string> } | null;
+  /**
+   * A banner that belongs to the WHOLE record rather than to one pane — rendered between the head
+   * and the tab strip, so it is on screen whichever pane is open.
+   *
+   * ## 🔴 WHY THE SLOT EXISTS, MEASURED ON ONE CALLER
+   *
+   * `/customers/[id]` carries two: the KYC stage line, and owner-walk defect 1's
+   * «لا توجد موافقة» warning for a customer onboarded without consent. Both are statutory facts
+   * about the customer, and the conversion to panes would otherwise have put them inside the
+   * identity pane — which means a PDPL warning a reader only meets if they happen to be on the
+   * first tab. ⛔ A warning behind a tab is a warning nobody reads.
+   *
+   * ⚠️ It is the `ListPage.above` slot's twin and takes the same rule: it is NOT a second place
+   * to put content that belongs in a pane, and it is NOT a create form — `check:form-first-viewport`
+   * exists to refuse that.
+   */
+  alerts?: ReactNode;
   /** The tabs. `[]` renders no strip — a record with one pane needs no navigation. */
   tabs: readonly RecordTab[];
   activeTab: string | null;
@@ -124,6 +141,7 @@ export function RecordPage({
   moreActions,
   journey,
   journeyLabels,
+  alerts,
   tabs,
   activeTab,
   onSelectTab,
@@ -183,6 +201,8 @@ export function RecordPage({
           />
         </section>
       )}
+
+      {alerts}
 
       <Tabs
         tabs={tabs}

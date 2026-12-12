@@ -3,7 +3,7 @@
 Owner decision 195. One report at the end, as ruling 7 asks. Every figure here is read off a
 command named beside it; nothing is counted by hand.
 
-**⚠️ §5 is NOT finished — 73 of its 76 rows are on their template and 3 are not.** Every one of
+**⚠️ §5 is NOT finished — 74 of its 76 rows are on their template and 2 are not.** Every one of
 the 34 is named in this file with what is known about it, because her instruction was «اهم شي ما
 يكون منقص شي مش يكون عامل نص الشغل و تارك الباقي» and a report that implied otherwise would be the
 thing she objected to.
@@ -18,7 +18,7 @@ thing she objected to.
 | 2 | Motion on every template · the animated sign-in · the rail collapse · the dark theme | **closed** |
 | 3 | The fourteen walk defects | **closed** — 13 fixed · 1 measured-and-reported · 0 open |
 | 4 | The demo seed across every stage | **the owner runs it** — `seed:demo:topup` is written and verified; it re-hashes every demo password, so it is hers to run |
-| 5 | Every screen on its template | **73 of 76** — the 3 outstanding are listed below |
+| 5 | Every screen on its template | **74 of 76** — the 2 outstanding are listed below |
 | 6 | Picklists for fields whose values are known | **closed** — a declared census, 7 conversions, 1 blocked with its measurement |
 | 7 | The Arabic sweep | **closed** — the dictionary is clean; one raw render found and fixed; the sweep is a gate |
 | 8 | Proof over every route in both themes | **closed** — 111 of 111 routes reached, both themes swept |
@@ -50,7 +50,7 @@ in English until this message.
 `npm run check:section-5-worklist` is the authority; it refuses a row naming a route that does not
 exist.
 
-**73 of 76 done, measured by `npm run check:section-5-worklist` rather than counted by hand.**
+**74 of 76 done, measured by `npm run check:section-5-worklist` rather than counted by hand.**
 This message moved it from 13 to 71.
 
 ⚠️ **And the figure was once three LOW rather than high**, which is the direction that hides
@@ -70,22 +70,21 @@ And since: `/watchlist-sync`, `/client-accounting`, `/privacy-notices`, `/invoic
 `/data-sharing-approvals`, `/commission`, `/payment-channels`, `/bank-reconciliation`,
 `/access-recertification`, `/employees`.
 
-### The 3 outstanding, by the template each is declared for
+### The 2 outstanding, by the template each is declared for
 
 | Template | Count | Routes |
 |---|---|---|
 | `ListPage+` | 1 | `/incidents` |
-| `RecordPage` | 2 | `/customers/[id]` `/opportunities/[id]` |
+| `RecordPage` | 1 | `/opportunities/[id]` |
 
-### 🔴 WHAT EACH OF THE THREE OPEN ROWS NEEDS — MEASURED, SO THE NEXT PASS STARTS AHEAD
+### 🔴 WHAT EACH OF THE TWO OPEN ROWS NEEDS — MEASURED, SO THE NEXT PASS STARTS AHEAD
 
 | Route | Lines | What it is now | What it needs |
 |---|---|---|---|
-| `/customers/[id]` | 871 | its own `<h1>`, a status `<p>`, and `RecordFileFrame`'s pieces used one by one | map the pieces onto `RecordPage`'s slots |
 | `/opportunities/[id]` | 468 | the same shape | the same mapping |
 | `/incidents` | 1108 | a list with a chain her walk says is unpressable | `ListPage`; her note is about the chain, not the table |
 
-⚠️ **AND THE TWO REMAINING RECORD SCREENS ARE ONE JOB, NOT TWO** — measured. None of
+⚠️ **AND THE ONE REMAINING RECORD SCREEN FOLLOWS THE SAME MAPPING** — measured. None of
 them calls `RecordFileFrame` itself: each imports its PIECES (`ResponsibleEmployee`,
 `JourneyBar`, `NextStepButton`, `CountedTabs`) and renders them under its own `<h1>` and status
 paragraph. Four of those five map one-to-one onto `RecordPage`'s slots — the owner line is a
@@ -114,6 +113,17 @@ the screen drew exactly those three sections, each under its own `<h2>`. ⟶ So 
 `RecordPage`'s now and selecting a tab shows the section: 786 lines in one column became four
 panes, ⛔ with no Arabic written (the four labels are the `<h2>`s it already drew) and the api's
 own counts on the strip, so the shortlist's «3» and the replies' «0» stay two different numbers.
+
+⚠️ **AND `/customers/[id]` KEPT THE STRIP EXACTLY AS IT SHIPPED, WHICH IS THE OTHER HALF OF THE
+SAME MEASUREMENT.** That screen's nine cards became `RecordPage`'s panes, and its api tabs could
+NOT be those panes: every one addresses another route (`/opportunities?customerId=`,
+`/consent?customerId=`), so a tablist built from them would navigate away. 🔴 **And her worklist
+note for that row — «consents and DSRs become tabs here» — is therefore only HALF answered, which
+is reported rather than rounded**: the screen holds no consents list and no DSR block at all, only
+the capture widget and the missing-consent warning, and the api already sends a counted `consents`
+tab whose href is the register screen. ⛔ Building a consents pane there would be a second path to
+rows another screen gates (182/6). ⟶ What her note needs is the counted strip NAVIGATING, which is
+the one repair still open.
 
 ⛔ **AND IT IS STILL REPORTED RATHER THAN FIXED ON THE OTHER THREE, BECAUSE THE RIGHT REPAIR IS
 NOT THE SAME.** The api's own hrefs are a MIX: on the customer file every tab points at another route,

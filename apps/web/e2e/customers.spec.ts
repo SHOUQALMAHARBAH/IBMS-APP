@@ -130,7 +130,17 @@ test("renders the customer list and navigates to a profile on click", async ({ p
 
   await expect(page).toHaveURL("/customers/cust-1");
   await expect(page.getByRole("heading", { name: "Ahmad Al-Fulani" })).toBeVisible();
-  await expect(page.getByText("Individual — Status: Pending KYC")).toBeVisible();
+  /*
+   * ⚠️ THE TYPE AND THE STATUS ARE THE HEAD'S OWN TWO FACTS NOW, not one sentence. This read
+   * `customerProfileTypeStatusLine` — «{type} — Status: {status}» — and message 70 §5 put the
+   * screen on `RecordPage`, where decision 182 ruling 4's «two most important facts» are the
+   * status BADGE and the first head fact. ⛔ THE CLAIM IS UNCHANGED and is now scoped to the
+   * head, which is stronger than the page-wide text match it replaces: both words must be in the
+   * record's own head rather than anywhere on a long page.
+   */
+  const head = page.locator("[data-record-head]");
+  await expect(head).toContainText("Individual");
+  await expect(head).toContainText("Pending KYC");
 });
 
 // Part F item #6 — bilingual full-text search. Proves the WIRING (search
@@ -1539,6 +1549,12 @@ test("🔴 §P2 — a customer's own opportunities are reachable by CLICKING, no
   // words into a third. She ratified the join, so it is «عرض الفرص» / "View opportunities"
   // now. `exact: true` is KEPT: without it this would still match the bare word and the
   // assertion would survive a revert of the very thing it is pinning.
+  /*
+   * ⚠️ THE CARD IS A PANE NOW — message 70 §5 — so the control is reached by opening the
+   * opportunities tab. ⛔ The claim is unchanged: this customer's opportunities are reachable by
+   * CLICKING rather than by typing a URL, and one more click on the way is still not a URL.
+   */
+  await page.getByRole("tab", { name: "RFQ / market" }).click();
   await page
     .getByRole("button", { name: "View opportunities", exact: true })
     .click();
