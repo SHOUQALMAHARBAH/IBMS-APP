@@ -195,26 +195,53 @@ Six defects were found by converting rather than by looking for them:
 - **Two of my own comments stated something about a primitive that was not true of it**, and both
   are recorded where they were wrong rather than quietly corrected.
 
-### 🔴 And five primitive gaps were closed, each demanded by a screen
+### 🔴 And TEN primitive gaps were closed, each demanded by a screen rather than foreseen
 
-`Pipeline` could not express a list without stages, a totals row, a second line under a row's name,
-a stage without a count, or a list with no action column — and `ListPage` required a description
-that decision 169 ruling 2 forbids on `/invoices`. Every one of those was a template narrower than
-what it wraps, which is a template that gets worked around.
+⚠️ This read «five» and the number was never derived. Measured off the prop declarations
+(`grep -nE 'meta\?:|count\?:|action\?:|totals\?:|above\?:|alerts\?:|description\?:|kpiLayout\?:'`
+over `components/ui/Pipeline.tsx` and `components/templates/`), it is ten:
 
-### ⛔ And three screens are reported rather than converted, each with a measurement
+| Primitive | What it could not express | The screen that demanded it |
+|---|---|---|
+| `Pipeline.stages` | a list with no stage at all | `/prospects` — `GET /prospects` has no stage-entry timestamp anywhere |
+| its order legend | a stage-less list without a false claim about its order | the same — every shipped legend says «the oldest in its stage first» |
+| `PipelineRow.meta` | a muted second line under a row's name | twelve screens already drew one by hand |
+| `PipelineStage.count` | a strip whose other stages have no count | `/sla-policies` — the response holds only the asked-for status |
+| `PipelineLabels.action` | a list with no action column | `/settings/insurance-lines`, where the column is gated |
+| `Pipeline.totals` | a totals row under the last row | `/client-accounting` and `/insurer-accounting`, measured as exactly two callers |
+| `ListPage.above` | a banner over the list that is not the list's own error | `/leads`, `/payment-channels`, `/incidents` |
+| `ListPage.description` | a screen with NO intro | `/invoices` — decision 169 ruling 2: «لا فقرة. الخانة تُشال، لا تُملأ» |
+| `SettingsPage.description` | the same, one template over | `/settings/security` — there is no `secIntro` and never was |
+| `RecordPage.alerts` | a banner belonging to the whole record | `/customers/[id]` — a PDPL warning behind a tab is one nobody reads |
 
-- **`/settings/security`** — tabbing it properly needs its three component sections gated on
-  `encryption-key.read`, `conflict-of-interest.register.read` and `security-config.read`. Reading
-  those on the page puts them in the generated permission map, and `grantScreen` hands out a
-  screen's codes — so «give the whole security screen» would start granting `encryption-key.read`.
-  That is an **access-scope change**, which the standing rule says to stop for.
-- **`/risk-profiles/[id]` and `/prospects/[id]`** (87 and 129 lines) — `RecordPage` wants a
-  monogram, a status, a facts row and a journey. These records have none of those, and supplying
-  them would be the restructure asserting facts the data does not carry — the same refusal
-  `/audit-trail` earned.
-- **`/internal-controls`** — her note is «مش مفهومة هاي الصفحة بدها تصميم جديد كامل», a request for
-  a new design rather than a template move.
+Plus `SettingsPage`'s strip going optional (`/settings/email` is ONE subject) and
+`DashboardPage.kpiLayout='peers'` (an insurer's four service scores have no hero among them).
+
+⚠️ **AND THE PATTERN IS THE SAME EVERY TIME**: a template narrower than the primitive it wraps.
+`ListPage.description` and `SettingsPage.description` were both REQUIRED while `PageHeader`'s has
+always been optional, and `PipelineStage.count` was required while `Stepper`'s has always been
+optional. A template that cannot express what its own primitive can is a template that gets
+worked around.
+
+### 🔴 AND THE FOUR SCREENS THIS SECTION ONCE REPORTED AS UNCONVERTABLE ARE ALL CONVERTED
+
+This heading read «three screens are reported rather than converted, each with a measurement» and
+listed `/settings/security`, `/risk-profiles/[id]`, `/prospects/[id]` and `/internal-controls`. It
+was true when written and **false by the time §5 closed** — a stale claim inside the very report
+whose subject is not leaving stale claims standing. Measured by
+`python scripts/measurements/section-5-worklist.py`, all four are on a template:
+
+| Route | Template | Lines | What the earlier reason had said, and why it fell |
+|---|---|---|---|
+| `/settings/security` | `SettingsPage` | 579 | «tabbing needs three permission reads, which is an access-scope change» — 🔴 **and measured, `grep -c hasPermission` on that page is ZERO**. It reads no permission at all, deliberately: it is the only universally reachable route and the one way through the MFA enrolment guard. The three office-wide blocks gate THEMSELVES and are deliberately NOT tabs (170). |
+| `/risk-profiles/[id]` | `RecordPage` | 145 | «`RecordPage` wants a monogram, a status, a facts row and a journey, and these records have none» — the template takes `status={null}`, `facts={[]}` and `journey={[]}` by design, which `/claims/[id]` had already proven. The prior-claims summary became a head FACT and the faded `opacity: 0.8` went with it. |
+| `/prospects/[id]` | `RecordPage` | 199 | the same, and its status became the head BADGE — ⛔ withheld where `ENUM_LABEL.ProspectStatus` has no word, rather than inventing one. |
+| `/internal-controls` | `SettingsPage` | 570 | «a request for a new design rather than a template move» — her note stands, and three tabs at the screen's own boundaries is not a substitute for it. What changed is that the move was possible without answering her design note. |
+
+⚠️ **AND THE LESSON IS THE ONE THIS WHOLE MESSAGE KEEPS PAYING FOR**: a «cannot be done» written
+into a report is a claim with a date on it, and three of these four fell to a MEASUREMENT rather
+than to effort — one of them (`/settings/security`) to a `grep -c` that contradicted my own stated
+reason outright.
 
 ## §6 — the picklists
 
