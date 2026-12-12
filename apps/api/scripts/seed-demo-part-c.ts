@@ -159,6 +159,10 @@ const SERVICE_REQUESTS = [
 ] as const;
 
 /** One PI risk event — a near-miss, which is what a PI register exists to record. */
+/** The outcome of the request the seed fulfils. Engineer Arabic (191), registered. */
+const SERVICE_REQUEST_OUTCOME =
+  'أُرسلت نسخة الوثيقة وجدول التغطية إلى بريد العميل المسجّل، وأُثبت الإرسال في ملفّه.';
+
 const PI_RISK_EVENT =
   'خطأ في نقل حدّ التغطية من عرض المؤمِّن إلى طلب الإصدار، اكتُشف قبل الإصدار وصُحِّح، ولم يصل إلى العميل.';
 
@@ -565,6 +569,37 @@ export async function seedOperationalPiRisk(
     if (ok) risks += 1;
   }
 
+  /*
+   * ⚠️ ONE RISK CLOSED, so the register is not five rows in one state. `RISK_REGISTER_STATUSES`
+   * is exactly `open` and `closed` — there is no middle — so closing one is the only way the
+   * screen's filter has two answers and its state column two values.
+   *
+   * ⛔ The reputational one, chosen rather than drawn: it is the row whose mitigation is a
+   * quarterly review, so a closed one reads as a review that happened. A random pick would
+   * sometimes close the cyber row, whose mitigation is a control still in force.
+   *
+   * ⚠️ IDEMPOTENT BY READ on the closed count, and the read is what makes a second run cost one
+   * query rather than one refused act.
+   */
+  const alreadyClosed = await rawPrisma.riskRegisterItem.count({
+    where: { organizationId: orgId, status: 'closed' },
+  });
+  if (alreadyClosed === 0) {
+    const reputational = await rawPrisma.riskRegisterItem.findFirst({
+      where: {
+        organizationId: orgId,
+        riskType: 'reputational',
+        status: 'open',
+      },
+      select: { id: true },
+    });
+    if (reputational) {
+      await attempt(tally, 'riskRegisterClose', () =>
+        postAs(app, token, `/risk-register/${reputational.id}/close`, {}),
+      );
+    }
+  }
+
   /* ── the office's own PI cover ────────────────────────────────────────────────────────────── */
   const havePolicies = await rawPrisma.professionalIndemnityPolicy.count({
     where: { organizationId: orgId },
@@ -642,28 +677,75 @@ export async function seedServiceRequests(
   const already = await rawPrisma.serviceRequest.count({
     where: { organizationId: orgId },
   });
-  if (already >= SERVICE_REQUESTS.length) return 0;
 
-  const customers = await rawPrisma.customer.findMany({
-    where: { organizationId: orgId },
-    select: { id: true },
-    orderBy: { createdAt: 'asc' },
-    take: SERVICE_REQUESTS.length,
-  });
-  if (customers.length === 0) return 0;
-
+  /*
+   * ⚠️ NO EARLY RETURN HERE, and the probe is what taught it. This was `if (already >= length)
+   * return 0`, which was right while creating was all this step did -- and once the step also
+   * WORKS two of the requests, that return skipped the acts on every database that already had
+   * the three rows, which is every database the top-up is for. Measured: the risks advanced and
+   * the requests did not.
+   */
   let created = 0;
-  for (let i = already; i < SERVICE_REQUESTS.length; i += 1) {
-    const row = SERVICE_REQUESTS[i];
-    const ok = await attempt(tally, 'serviceRequest', () =>
-      postAs(app, actor.token, '/service-requests', {
-        customerId: customers[i % customers.length].id,
-        requestType: row.requestType,
-        detail: row.detail,
-      }),
-    );
-    if (ok) created += 1;
+  if (already < SERVICE_REQUESTS.length) {
+    const customers = await rawPrisma.customer.findMany({
+      where: { organizationId: orgId },
+      select: { id: true },
+      orderBy: { createdAt: 'asc' },
+      take: SERVICE_REQUESTS.length,
+    });
+    for (
+      let i = already;
+      customers.length > 0 && i < SERVICE_REQUESTS.length;
+      i += 1
+    ) {
+      const row = SERVICE_REQUESTS[i];
+      const ok = await attempt(tally, 'serviceRequest', () =>
+        postAs(app, actor.token, '/service-requests', {
+          customerId: customers[i % customers.length].id,
+          requestType: row.requestType,
+          detail: row.detail,
+        }),
+      );
+      if (ok) created += 1;
+    }
   }
+
+  /*
+   * ⚠️ TWO OF THE THREE ARE WORKED, so the queue carries three of its four states. The officer's
+   * screen sorts by its SLA and the status column is what tells them which rows are theirs to
+   * pick up — with every row `open` that column says nothing.
+   *
+   * ⛔ `start` takes no body and `fulfil` takes an outcome note, which is a sentence the engineer
+   * writes (191) and is registered: it says what was actually done, because an outcome note
+   * reading «done» is the empty cell this product has been closing all message.
+   *
+   * ⚠️ IDEMPOTENT BY READ: a second run finds nothing left at `open` beyond the one it means to
+   * leave there, so it presses nothing. ⛔ And `assign` is NOT called — it needs a user id, and
+   * assigning a request to an account the office may rename is a fact about staffing the seed has
+   * no business asserting.
+   */
+  const open = await rawPrisma.serviceRequest.findMany({
+    where: { organizationId: orgId, status: 'open' },
+    select: { id: true, requestType: true },
+    orderBy: { createdAt: 'asc' },
+  });
+  if (open.length === SERVICE_REQUESTS.length) {
+    await attempt(tally, 'serviceRequestStart', () =>
+      postAs(app, actor.token, `/service-requests/${open[0].id}/start`, {}),
+    );
+    const second = open[1];
+    if (second) {
+      await attempt(tally, 'serviceRequestStartSecond', () =>
+        postAs(app, actor.token, `/service-requests/${second.id}/start`, {}),
+      );
+      await attempt(tally, 'serviceRequestFulfil', () =>
+        postAs(app, actor.token, `/service-requests/${second.id}/fulfil`, {
+          outcomeNote: SERVICE_REQUEST_OUTCOME,
+        }),
+      );
+    }
+  }
+
   return created;
 }
 

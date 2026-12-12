@@ -41,6 +41,10 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 REGISTER = ROOT / "docs" / "arabic-written-by-engineer.md"
 
+# The seeder `--write-section` generates the register's demo section from.
+SRC = ROOT / "apps" / "api" / "scripts" / "seed-demo-part-c.ts"
+REG = REGISTER
+
 # The seeders in scope. Each one's Arabic was written under decision 191.
 IN_SCOPE = ("apps/api/scripts/seed-demo-part-c.ts",)
 
@@ -184,5 +188,164 @@ def _demo_section(register: str) -> str:
     return rest if end == -1 else rest[:end]
 
 
+def write_section() -> int:
+    """Rebuild §٢٦ of the register from the seeder: one row per sentence.
+
+    ⚠️ Replaces the section's table whatever its header reads, so re-running is safe --
+    the first version of this generator anchored on the header it was about to replace, so a
+    second run could not find it. Proven idempotent: two runs, one sha256.
+    """
+    src = SRC.read_text(encoding='utf-8')
+    # A field's value, possibly wrapped onto the next line by prettier.
+    FIELD = re.compile(r"^\s{4}([a-zA-Z]+):\s*(?:\n\s*)?'([^']*)',?\s*$", re.M)
+    
+    DSR_RIGHT = {
+        "ACCESS": "حقِّ الوصولِ إلى بياناته",
+        "CORRECTION": "حقِّ تصحيحِ بياناته",
+        "OBJECTION": "حقِّ الاعتراضِ على المعالجة",
+        "DELETION": "حقِّ إتلافِ بياناته",
+    }
+    RISK_KIND = {
+        "operational": "تشغيليّة",
+        "cyber": "سيبرانيّة",
+        "financial": "ماليّة",
+        "compliance": "التزاميّة",
+        "reputational": "سمعيّة",
+    }
+    SERVICE_KIND = {
+        "certificate": "شهادةِ تأمين",
+        "copy": "نسخةٍ من الوثيقة",
+        "change": "تعديلِ بياناتِ الاتّصال",
+    }
+    
+    
+    def block(name: str) -> str:
+        m = re.search(r"^const " + name + r" = \[\n(.*?)^\] as const;", src, re.S | re.M)
+        assert m, name
+        return m.group(1)
+    
+    
+    def items(name: str) -> list[dict]:
+        out = []
+        for chunk in re.split(r"^  \{\n", block(name), flags=re.M)[1:]:
+            chunk = chunk.split("\n  },")[0]
+            out.append({k: v for k, v in FIELD.findall(chunk + "\n")})
+        return out
+    
+    
+    rows: list[tuple[str, str, str]] = []
+    
+    for it in items("DSR_REQUESTS"):
+        right = DSR_RIGHT[it["type"]]
+        rows.append(
+            (
+                "`DSR_REQUESTS` · " + it["type"],
+                "نصُّ الطلبِ كما يَكتبُه صاحبُ البيانات، عن " + right,
+                it["requestText"],
+            )
+        )
+    
+    for it in items("DATA_SHARING"):
+        rows.append(
+            (
+                "`DATA_SHARING` · " + it["channel"],
+                "وصفُ مشاركةِ بياناتٍ خارجَ المكتبِ، كما يَصِفُها طالبُ الموافقة",
+                it["description"],
+            )
+        )
+    
+    for it in items("RISK_REGISTER"):
+        kind = RISK_KIND[it["riskType"]]
+        rows.append(
+            (
+                "`RISK_REGISTER` · " + it["riskType"] + " · المخاطرة",
+                "مخاطرةٌ " + kind + " كما يُسجِّلُها الالتزام",
+                it["description"],
+            )
+        )
+        rows.append(
+            (
+                "`RISK_REGISTER` · " + it["riskType"] + " · المعالجة",
+                "معالجةُ المخاطرةِ ال" + kind + " المُقترحةُ في السجلِّ نفسِه",
+                it["mitigationAction"],
+            )
+        )
+    
+    for it in items("SERVICE_REQUESTS"):
+        rows.append(
+            (
+                "`SERVICE_REQUESTS` · " + it["requestType"],
+                "تفصيلُ طلبِ " + SERVICE_KIND[it["requestType"]] + " كما يُدوِّنُه الموظّف",
+                it["detail"],
+            )
+        )
+    
+    # The three singles: the PI event, the two PI insurer names, the office's own claims history.
+    rest = sorted(
+        {
+            s
+            for s in re.findall(r"'([^'\n]*)'", src)
+            if ARABIC.search(s) and s not in {r[2] for r in rows}
+        }
+    )
+    SINGLE_REASON = [
+        (
+            "خطأ في نقل حدّ التغطية",
+            "`PI_RISK_EVENT`",
+            "واقعةُ مسؤوليةٍ مهنيّةٍ اكتُشِفَت قبلَ وصولِها إلى العميل",
+        ),
+        (
+            "أُرسلت نسخة الوثيقة",
+            "`SERVICE_REQUEST_OUTCOME`",
+            "نتيجةُ الطلبِ الذي أنجزَه الموظّف — ما جرى فعلاً، لا كلمةُ «تمّ»",
+        ),
+        (
+            "لا مطالبات مسؤولية مهنية",
+            "`claimsHistorySummary`",
+            "سجلُّ مطالباتِ تغطيةِ المكتبِ نفسِه — لا مطالبةَ في ثلاثِ سنوات",
+        ),
+    ]
+    for s in rest:
+        site = reason = None
+        for head, st, rs in SINGLE_REASON:
+            if s.startswith(head):
+                site, reason = st, rs
+                break
+        if site is None:
+            site = "اسمُ مؤمِّنِ المسؤوليةِ المهنيّة"
+            reason = "المكتبُ يَشتري تغطيتَه من شركةٍ قائمةٍ فعلاً، فالاسمُ اسمُها"
+        rows.append((site, reason, s))
+    
+    table = "| الموضِع | ما هي | الجملة |\n|---|---|---|\n"
+    for site, reason, sentence in rows:
+        assert "|" not in sentence and "|" not in site, sentence
+        table += "| " + site + " | " + reason + " | **«" + sentence + "»** |\n"
+    
+    reg = REG.read_text(encoding="utf-8")
+    
+    # Replace the section's table whatever its header reads, so re-running is safe: the first version
+    # anchored on the header it was about to replace, so a second run could not find it.
+    lines = reg.split("\n")
+    sec = next(i for i, l in enumerate(lines) if l.startswith("## §٢٦"))
+    start = next(i for i in range(sec, len(lines)) if lines[i].startswith("| الموضِع |"))
+    end = start
+    while end + 1 < len(lines) and lines[end + 1].startswith("|"):
+        end += 1
+    lines[start : end + 1] = table.rstrip("\n").split("\n")
+    reg = "\n".join(lines)
+    
+    OLD_NOTE = "| `DSR_REQUESTS` ×٤ |"
+    assert OLD_NOTE not in reg
+    
+    raw = REG.read_bytes()
+    assert raw.count(b"\r\n") == 0
+    REG.write_bytes(reg.encode("utf-8"))
+    return len(rows)
+
+
 if __name__ == "__main__":
+    if "--write-section" in sys.argv:
+        n = write_section()
+        say("register section 26 rebuilt from the seeder: %d rows, one per sentence" % n)
+        sys.exit(0)
     sys.exit(main())

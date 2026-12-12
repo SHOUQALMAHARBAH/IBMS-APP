@@ -111,7 +111,21 @@ HAND_VERIFIED_CORRECT = {
 # ruling 3 (`vendor-search-narrowness.inventory.spec.ts`), which keeps the office's own `riskTier`
 # assessment of a counterparty out of a chooser four of those roles reach without reading the
 # register. The DOWN direction demanded this by name on the commit that earned it.
-TYPED_IDENTIFIER_BUDGET = 10
+#
+# 10 -> 9 on 2026-12-12, message 71 item 7, and the DOWN direction demanded this one by name
+# too. `/operational-pi-risk`'s PI policy identifier box is a `PickList` over the list the page
+# ALREADY loads -- `GET /pi-policy` exists on `pi-policy.manage`, that tab's own code, so it
+# needed no route and no grant.
+#
+# ⚠️ MEASURED, BECAUSE THE SAME MESSAGE ALSO PUT PICKERS ON `/audit-trail` AND THE FIGURE DID
+# NOT MOVE FOR THEM: at `ee05bbff` this gate listed audit-trail 3, consent 2,
+# operational-pi-risk 1, retention-disposal 4; it now lists the same but one, and the one is
+# that screen's. The audit trail's three boxes are KEPT ON PURPOSE and the reason is in its own
+# source: the chooser FILLS the id field rather than replacing it, which is what keeps an
+# arriving `?entityId=` link working (a prefilled uuid is already correct and has no name to
+# display), and FIFTEEN of the eighteen entity types carry no human-readable column for a
+# picker to search over at all. A box a chooser fills is not the defect decision 41 banned.
+TYPED_IDENTIFIER_BUDGET = 9
 #
 # 2 -> 0 on 2026-10-23, owner decision 41, and it is now a FLAT BAN with no switch to throw.
 #
