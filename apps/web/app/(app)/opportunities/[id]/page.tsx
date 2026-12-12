@@ -437,16 +437,27 @@ export default function OpportunityDetailPage() {
             tabStripLabel={opportunity.context.customerLegalName}
           >
             {/*
-            THE API'S COUNTED LINKS — kept EXACTLY as they shipped, hooks and all. 🔴 They are DEAD
-            (measured 2026-12-12: nothing reads `activeTab`), and the repair is not the same on
-            every screen — `/rfqs/[id]`'s three tabs all point at that page itself and became its
-            pane strip, where two of these name sections this screen does not have (a quotation
-            and a comparison are read on the RFQ screen). Recorded in the report, not guessed at.
+            THE API'S COUNTED LINKS — ✅ LIVE since owner decision 197 ruling 1. They were DEAD
+            (measured 2026-12-12: nothing read `activeTab`).
+
+            🔴 AND THE API WAS SENDING THREE HREFS THAT POINTED AT THIS PAGE WHILE THIS PAGE HELD
+            NONE OF THEIR RECORDS. `quotations` and `comparison` said `/opportunities/:id` — and
+            measured, `<QuotationsSection` and `<ComparisonSection` are rendered at exactly TWO
+            sites and both are `/rfqs/[id]`. This screen's own source already carried that
+            correction for its next-step map while the api config still described it the other
+            way: one fact, two homes, disagreeing. Both now address this opportunity's RFQs.
+
+            ⛔ AND `activity` IS GONE FROM THE API ENTIRELY — its count was a literal zero, an
+            opportunity having no interaction log of its own, so it was a tab that could never
+            show anything and led to the page the reader was on. ⟶ All four surviving tabs
+            navigate, so this screen hands `onSelect` nothing to do.
           */}
             {file ? (
               <CountedTabs
                 tabs={file.tabs}
                 active={activeTab}
+                currentPath={`/opportunities/${opportunity.id}`}
+                label={opportunity.context.customerLegalName}
                 onSelect={setActiveTab}
               />
             ) : null}
