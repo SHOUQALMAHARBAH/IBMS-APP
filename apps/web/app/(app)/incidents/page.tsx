@@ -1,18 +1,18 @@
-"use client";
+'use client';
 
-import { type CSSProperties, useCallback, useEffect, useState } from "react";
-import type { IncidentSeverity } from "../../../lib/compliance-risk/incident-api";
-import { ENUM_LABEL } from "../../../lib/i18n/enum-labels";
-import { useRouter } from "next/navigation";
-import { useAuth } from "../../../lib/auth/auth-context";
-import { Fragment } from "react";
-import { CombinedDutyOnRecord } from "../../../components/ui/CombinedDutyOnRecord";
-import { WorkflowHistoryLink } from "../../../components/ui/WorkflowHistoryLink";
+import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import type { IncidentSeverity } from '../../../lib/compliance-risk/incident-api';
+import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '../../../lib/auth/auth-context';
+import { Fragment } from 'react';
+import { CombinedDutyOnRecord } from '../../../components/ui/CombinedDutyOnRecord';
+import { WorkflowHistoryLink } from '../../../components/ui/WorkflowHistoryLink';
 import {
   CombinedDutyReasonField,
   combinedDutyTooShort,
   needsCombinedDutyDeclaration,
-} from "../../../components/ui/CombinedDutyReasonField";
+} from '../../../components/ui/CombinedDutyReasonField';
 import {
   assessIncidentImpact,
   classifyIncident,
@@ -30,46 +30,39 @@ import {
   CONTAINMENT_DESCRIPTION_MIN_LENGTH,
   type IncidentRegulator,
   type IncidentReport,
-} from "../../../lib/compliance-risk/incident-api";
+} from '../../../lib/compliance-risk/incident-api';
 import {
   ActionStatus,
   Badge,
   Button,
-  Card,
   DetailPanel,
   DetailSection,
-  EmptyState,
   ErrorState,
   Field,
   KeyValue,
-  PageHeader,
   Select,
-  SkeletonList,
-  Table,
-  Td,
   TextArea,
   TextInput,
-  Th,
   Tile,
   Tiles,
   TimelineLog,
-  Tr,
-} from "../../../components/ui";
-import { formatDateTime, formatNumber } from "../../../lib/i18n/format";
-import { ApiError } from "../../../lib/auth/api-client";
-import { pageStackStyle } from "../../../components/lead/lead.styles";
-import { hasAnyPermission } from "../../../lib/auth/permissions";
-import { useLanguage } from "../../../lib/i18n/language-context";
+} from '../../../components/ui';
+import { formatDateTime, formatNumber } from '../../../lib/i18n/format';
+import { ApiError } from '../../../lib/auth/api-client';
+import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { hasAnyPermission } from '../../../lib/auth/permissions';
+import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
-import { actionErrorText } from "../../../lib/i18n/action-error";
+import { actionErrorText } from '../../../lib/i18n/action-error';
 import type { TranslationKey } from '../../../lib/i18n/translations';
+import { ListPage } from '../../../components/templates';
 
-const REPORT_ROLES = ["incident.report"];
-const CONTAIN_ROLES = ["incident.contain"];
-const CLASSIFY_ROLES = ["incident.classify"];
-const CO_SIGN_ROLES = ["incident.classification.co-sign"];
-const NOTIFY_SENIOR_ROLES = ["incident.senior-management.notify"];
-const NOTIFY_REGULATOR_ROLES = ["incident.notify-regulator"];
+const REPORT_ROLES = ['incident.report'];
+const CONTAIN_ROLES = ['incident.contain'];
+const CLASSIFY_ROLES = ['incident.classify'];
+const CO_SIGN_ROLES = ['incident.classification.co-sign'];
+const NOTIFY_SENIOR_ROLES = ['incident.senior-management.notify'];
+const NOTIFY_REGULATOR_ROLES = ['incident.notify-regulator'];
 
 /*
  * THE SCREEN'S OWN LAYOUT CONSTANTS, and the hand-rolled table they replaced is the finding.
@@ -84,55 +77,47 @@ const NOTIFY_REGULATOR_ROLES = ["incident.notify-regulator"];
  * Every value below is on the five-step spacing scale. Nothing here carries a colour literal.
  */
 const incidentFormStyle: CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(14rem, 1fr))",
-  gap: "var(--space-3)",
-  alignItems: "end",
-};
-
-const incidentTitleStyle: CSSProperties = {
-  fontWeight: "var(--weight-medium)" as CSSProperties["fontWeight"],
-  color: "var(--ink-primary)",
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(14rem, 1fr))',
+  gap: 'var(--space-3)',
+  alignItems: 'end',
 };
 
 /** The severity bar + its word. The word is always present; the bar never carries it alone. */
 const severityStyle: CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: "var(--space-2)",
-  fontSize: "var(--text-sm)",
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 'var(--space-2)',
+  fontSize: 'var(--text-sm)',
 };
 
 const severityBarStyle: CSSProperties = {
-  width: "3px",
-  height: "0.9375rem",
-  borderRadius: "var(--radius-sm)",
-  display: "inline-block",
-  flex: "none",
+  width: '3px',
+  height: '0.9375rem',
+  borderRadius: 'var(--radius-sm)',
+  display: 'inline-block',
+  flex: 'none',
 };
 
 /** The expanded record's own cell — the panel supplies its ground and its padding. */
-const detailCellStyle: CSSProperties = {
-  padding: 0,
-};
 
 const actionStackStyle: CSSProperties = {
-  display: "grid",
-  gap: "var(--space-2)",
-  marginTop: "var(--space-3)",
+  display: 'grid',
+  gap: 'var(--space-2)',
+  marginTop: 'var(--space-3)',
 };
 
 const buttonRowStyle: CSSProperties = {
-  display: "flex",
-  flexWrap: "wrap",
-  gap: "var(--space-2)",
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 'var(--space-2)',
 };
 
 const checkboxRowStyle: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: "var(--space-2)",
-  fontSize: "var(--text-sm)",
+  display: 'flex',
+  alignItems: 'center',
+  gap: 'var(--space-2)',
+  fontSize: 'var(--text-sm)',
 };
 
 /**
@@ -150,11 +135,12 @@ const checkboxRowStyle: CSSProperties = {
  * regulator added to `INCIDENT_REGULATORS` is a COMPILE ERROR here rather than a raw code
  * rendered at a reader. The list gained `as const` in the same change for exactly that reason.
  */
-const INCIDENT_REGULATOR_LABEL_KEY: Record<IncidentRegulator, TranslationKey> = {
-  CBJ: 'incRegulatorCbj',
-  NCSC: 'incRegulatorNcsc',
-  Personal_Data_Protection_Council: 'incRegulatorDataProtectionCouncil',
-};
+const INCIDENT_REGULATOR_LABEL_KEY: Record<IncidentRegulator, TranslationKey> =
+  {
+    CBJ: 'incRegulatorCbj',
+    NCSC: 'incRegulatorNcsc',
+    Personal_Data_Protection_Council: 'incRegulatorDataProtectionCouncil',
+  };
 
 export default function IncidentsPage() {
   const router = useRouter();
@@ -180,12 +166,30 @@ export default function IncidentsPage() {
   const [incidents, setIncidents] = useState<IncidentReport[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  /*
+   * ⚠️ ONE PANEL, TWO CONTENTS. `reportOpen` is the create form; `selectedId` is the row whose
+   * detail is open. ⛔ Never both: `Pipeline` has one panel, and a create form left open while a
+   * reader walks to another incident is a form that writes about the wrong one.
+   */
+  const [reportOpen, setReportOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  /*
+   * ⚠️ DERIVED, never a second copy of the row. An incident the api has just re-sent (after a
+   * containment action, say) must show its NEW state in the open panel, and a stored object would
+   * keep the one it was selected with — which on this screen is the difference between
+   * «contained» and «containment overdue».
+   */
+  const selected =
+    selectedId === null
+      ? null
+      : ((incidents ?? []).find((inc) => inc.id === selectedId) ?? null);
   const [busy, setBusy] = useState(false);
   // Part 4 — the combined-duty reason, keyed by incident so two rows cannot share one box.
   const [declarations, setDeclarations] = useState<Record<string, string>>({});
 
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
   const [severity, setSeverity] = useState<IncidentSeverity>(
     INCIDENT_SEVERITIES[2],
   );
@@ -193,12 +197,17 @@ export default function IncidentsPage() {
   // OWNER DECISION 56 — the containment description, per incident, so two rows
   // cannot share one box. Same shape as `rootCauseDrafts` below, which is the
   // established pattern on this screen for a mandatory free-text act.
-  const [containDrafts, setContainDrafts] = useState<Record<string, string>>({});
+  const [containDrafts, setContainDrafts] = useState<Record<string, string>>(
+    {},
+  );
   // PRIV-SOP-09 step 4's three outputs, per incident. `touches` starts UNDECIDED
   // rather than `false`: a pre-ticked box is an answer nobody gave, and the whole
   // point of this form is that the record stops claiming work that was not done.
   const [impactDrafts, setImpactDrafts] = useState<
-    Record<string, { touches: boolean | null; categories: string; subjects: string }>
+    Record<
+      string,
+      { touches: boolean | null; categories: string; subjects: string }
+    >
   >({});
   // What the act DID, per row — the silent-act defect, which her walk reported on
   // this very screen. `KycQueue` is the precedent and the composition rule is its:
@@ -234,13 +243,13 @@ export default function IncidentsPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'incRefusalAct', 'incident.report')
-          : actionErrorText(err, t, "incLoadError"),
+          : actionErrorText(err, t, 'incLoadError'),
       );
     }
   }, [t]);
 
   useEffect(() => {
-    if (!isLoading && !user) router.push("/login");
+    if (!isLoading && !user) router.push('/login');
   }, [isLoading, user, router, t]);
   useEffect(() => {
     if (!user) return;
@@ -267,7 +276,7 @@ export default function IncidentsPage() {
     setBusy(true);
     setActingId(opts?.id ?? null);
     setActionError(null);
-    if (opts?.id) setOutcomes((prev) => ({ ...prev, [opts.id as string]: "" }));
+    if (opts?.id) setOutcomes((prev) => ({ ...prev, [opts.id as string]: '' }));
     try {
       const result = await fn();
       await load();
@@ -276,9 +285,7 @@ export default function IncidentsPage() {
         setOutcomes((prev) => ({ ...prev, [opts.id as string]: said }));
       }
     } catch (err) {
-      setActionError(
-        actionErrorText(err, t, "incActionError"),
-      );
+      setActionError(actionErrorText(err, t, 'incActionError'));
     } finally {
       setBusy(false);
       setActingId(null);
@@ -289,8 +296,8 @@ export default function IncidentsPage() {
     ev.preventDefault();
     await run(async () => {
       await createIncident({ title, description, severity });
-      setTitle("");
-      setDescription("");
+      setTitle('');
+      setDescription('');
     });
   }
 
@@ -326,7 +333,8 @@ export default function IncidentsPage() {
       : {
           reported: incidents.filter((i) => i.status === 'REPORTED').length,
           overdue: incidents.filter((i) => i.isContainmentOverdue).length,
-          material: incidents.filter((i) => i.classification === 'MATERIAL').length,
+          material: incidents.filter((i) => i.classification === 'MATERIAL')
+            .length,
           closed: incidents.filter((i) => i.status === 'CLOSED').length,
         };
 
@@ -371,214 +379,95 @@ export default function IncidentsPage() {
   };
 
   const statusTone = (status: string) =>
-    status === 'CLOSED' ? 'success' : status === 'REPORTED' ? 'warning' : 'info';
+    status === 'CLOSED'
+      ? 'success'
+      : status === 'REPORTED'
+        ? 'warning'
+        : 'info';
 
-  return (
-    <main style={pageStackStyle}>
-      <PageHeader title={t('incHeading')} description={t('incIntro')} />
+  /**
+   * ONE INCIDENT'S FOUR CELLS — lifted out of the `<Tr>` when this screen moved onto `ListPage`.
+   *
+   * ⚠️ A LOCAL FUNCTION RATHER THAN A COMPONENT, which is the `/complaints` call: it reads `t`,
+   * the severity ink map and the status tone, and a component would need them threaded through to
+   * say what the closure already says.
+   *
+   * ⛔ AND THE BODIES ARE BYTE-FOR-BYTE WHAT THE CELLS HELD, comments included. The FIFTH cell is
+   * gone from here and only from here: the state-history link is the row's `action` now, which is
+   * the column `labels.action` names.
+   */
+  const INCIDENT_CELLS = (inc: IncidentReport) => [
+    /*
+     * 🔴 THE TITLE IS NOT A CELL HERE, AND A SPEC CAUGHT IT. My first version kept it as both
+     * `Pipeline`'s own `name` and the first cell, so `getByRole('cell', { name: … })` resolved to
+     * TWO elements and nine tests failed on strict mode — the duplicate-column defect `/rfqs` and
+     * `/knowledge-base` each paid for, arriving in a conversion rather than in shipped code.
+     *
+     * ⛔ And `incColTitle` is gone from `columns` with it: `labels.name` is what heads the name
+     * column, and a fifth heading over four cells would have drawn one past the last column.
+     */
+    <Fragment key="severity">
+      {/*
+        Owner decision 55 — the LONGER marker form, because it sits beside the
+        incident's SEVERITY rather than beside a date, so a reader who is not told
+        WHICH clock expired cannot work it out from the row.
+      */}
+      <span style={severityStyle}>
+        <i
+          aria-hidden="true"
+          style={{
+            ...severityBarStyle,
+            background: SEVERITY_INK[inc.severity],
+          }}
+        />
+        {t(ENUM_LABEL.IncidentSeverity[inc.severity])}
+        {inc.isContainmentOverdue ? ` ${t('statusContainmentOverdue')}` : ''}
+      </span>
+    </Fragment>,
+    <Fragment key="status">
+      <Badge tone={statusTone(inc.status)}>
+        {t(ENUM_LABEL.IncidentStatus[inc.status])}
+      </Badge>
+    </Fragment>,
+    <Fragment key="classification">
+      <Badge
+        tone={
+          inc.classification === 'MATERIAL'
+            ? 'danger'
+            : inc.classification === 'NON_MATERIAL'
+              ? 'neutral'
+              : 'neutral'
+        }
+      >
+        {t(ENUM_LABEL.IncidentClassification[inc.classification])}
+      </Badge>
+      {/*
+        Part 4 step 5. The classification reads MATERIAL whether the DPO's judgement was
+        co-signed by somebody else or by the DPO herself, so without this the cell cannot
+        distinguish them — on the decision that starts the statutory notification clock.
+      */}
+      <CombinedDutyOnRecord
+        act={inc.classificationCombinedDutyAct}
+        testId={`combined-duty-incident-${inc.id}`}
+      />
+    </Fragment>,
+  ];
 
-      {actionError ? <ErrorState title={actionError} /> : null}
-
-      {tiles && incidents && incidents.length > 0 ? (
-        <Tiles>
-          {/*
-            ⚠️ `openLabel` IS THE TILE'S OWN LABEL, not a sentence composed around it. The tile's
-            whole text is already «{count} {state}», so a screen reader hearing the label hears
-            what pressing it will show — and composing «open the N reported incidents» would be
-            engineer Arabic written where a ratified word already says it.
-          */}
-          <Tile
-            icon="clock"
-            value={formatNumber(tiles.reported, language)}
-            label={t('incStatusReported')}
-            onOpen={toggleTile('reported')}
-            openLabel={t('incStatusReported')}
-            data-inc-tile="reported"
-          />
-          <Tile
-            icon="alert"
-            tone={tiles.overdue > 0 ? 'alarm' : 'plain'}
-            value={formatNumber(tiles.overdue, language)}
-            label={t('statusContainmentOverdueTile')}
-            onOpen={toggleTile('overdue')}
-            openLabel={t('statusContainmentOverdueTile')}
-            data-inc-tile="overdue"
-          />
-          <Tile
-            icon="check"
-            value={formatNumber(tiles.material, language)}
-            label={t('incClassMaterial')}
-            onOpen={toggleTile('material')}
-            openLabel={t('incClassMaterial')}
-            data-inc-tile="material"
-          />
-          <Tile
-            icon="calendar"
-            value={formatNumber(tiles.closed, language)}
-            label={t('incStatusClosed')}
-            onOpen={toggleTile('closed')}
-            openLabel={t('incStatusClosed')}
-            data-inc-tile="closed"
-          />
-        </Tiles>
-      ) : null}
-
-      {canReport ? (
-        <Card title={t('incReportButton')}>
-          <form onSubmit={submit} style={incidentFormStyle}>
-            {/*
-              `incTitleLabel` IS THE VISIBLE LABEL NOW, and `incTitleFieldLabel` is withdrawn.
-              This input carried `aria-label="Incident title"` over a visible label reading
-              "Title" — and an `aria-label` REPLACES the accessible name, so the two readers were
-              told different things and the ARIA one was the better of the two. The informative
-              string is now what both of them get.
-            */}
-            <Field label={t('incTitleLabel')} required>
-              {(p) => (
-                <TextInput
-                  {...p}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  required
-                />
-              )}
-            </Field>
-            <Field label={t('incDescriptionLabel')} required>
-              {(p) => (
-                <TextInput
-                  {...p}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  required
-                />
-              )}
-            </Field>
-            <Field label={t('incColSeverity')}>
-              {(p) => (
-                <Select
-                  {...p}
-                  value={severity}
-                  onChange={(e) => setSeverity(e.target.value as IncidentSeverity)}
-                >
-                  {INCIDENT_SEVERITIES.map((s) => (
-                    <option key={s} value={s}>
-                      {t(ENUM_LABEL.IncidentSeverity[s])}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Button type="submit" variant="primary" loading={busy}>
-              {busy ? t('incSavingButton') : t('incReportButton')}
-            </Button>
-          </form>
-        </Card>
-      ) : null}
-
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : incidents === null ? (
-        <SkeletonList rows={3} label={t('incLoading')} />
-      ) : incidents.length === 0 ? (
-        /*
-         * THE EMPTY STATE THIS SCREEN NEVER HAD — and `incNone` has shipped in both languages,
-         * with ZERO consumers, since before this batch. With no incidents the screen rendered a
-         * table header over nothing.
-         *
-         * `four-states.py` reports this screen as `y y y y`. It is wrong about the empty column,
-         * and the cause is worth knowing: the detector counts a `.length === 0` branch, and this
-         * file has one — `inc.containmentActions.length === 0`, which is a PER-ROW check inside a
-         * cell, nothing to do with the screen having no incidents at all. Found by reading the
-         * screen rather than the count, and recorded in the design register rather than fixed in
-         * the gate, because distinguishing a screen-level empty branch from a per-row one needs
-         * more than a text match.
-         */
-        <EmptyState title={t('incNone')} />
-      ) : (
-        <Card padded={false}>
-          <Table>
-            <thead>
-              <Tr>
-                <Th>{t('incColTitle')}</Th>
-                <Th>{t('incColSeverity')}</Th>
-                <Th>{t('incColStatus')}</Th>
-                <Th>{t('incColClassification')}</Th>
-                <Th>{t('incColAction')}</Th>
-              </Tr>
-            </thead>
-            <tbody>
-              {visibleIncidents.map((inc) => (
-                <Fragment key={inc.id}>
-                  <Tr>
-                    <Td>
-                      <span style={incidentTitleStyle}>{inc.title}</span>
-                    </Td>
-                    <Td>
-                      {/*
-                        Owner decision 55 — the LONGER marker form, because it sits beside the
-                        incident's SEVERITY rather than beside a date, so a reader who is not told
-                        WHICH clock expired cannot work it out from the row.
-                      */}
-                      <span style={severityStyle}>
-                        <i
-                          aria-hidden="true"
-                          style={{ ...severityBarStyle, background: SEVERITY_INK[inc.severity] }}
-                        />
-                        {t(ENUM_LABEL.IncidentSeverity[inc.severity])}
-                        {inc.isContainmentOverdue ? ` ${t('statusContainmentOverdue')}` : ''}
-                      </span>
-                    </Td>
-                    <Td>
-                      <Badge tone={statusTone(inc.status)}>
-                        {t(ENUM_LABEL.IncidentStatus[inc.status])}
-                      </Badge>
-                    </Td>
-                    <Td>
-                      <Badge
-                        tone={
-                          inc.classification === 'MATERIAL'
-                            ? 'danger'
-                            : inc.classification === 'NON_MATERIAL'
-                              ? 'neutral'
-                              : 'neutral'
-                        }
-                      >
-                        {t(ENUM_LABEL.IncidentClassification[inc.classification])}
-                      </Badge>
-                      {/*
-                        Part 4 step 5. The classification reads MATERIAL whether the DPO's judgement was
-                        co-signed by somebody else or by the DPO herself, so without this the cell cannot
-                        distinguish them — on the decision that starts the statutory notification clock.
-                      */}
-                      <CombinedDutyOnRecord
-                        act={inc.classificationCombinedDutyAct}
-                        testId={`combined-duty-incident-${inc.id}`}
-                      />
-                    </Td>
-                    <Td>
-                      {/* Owner decision 41 — this incident's state history, without a pasted uuid.
-                          Renders nothing without `workflow-history.read`. */}
-                      <WorkflowHistoryLink entityType="IncidentReport" entityId={inc.id} />
-                    </Td>
-                  </Tr>
-
-                  {/*
-                    THE RECORD, OPENED IN PLACE — the reference screen's own arrangement, and the
-                    answer to this screen's real defect: the containment log, the impact
-                    assessment and the whole action apparatus were crammed into table CELLS, which
-                    is why the table carried `min-width: 92rem` and could not be read without
-                    scrolling sideways past the columns that matter.
-
-                    IT IS ALWAYS RENDERED, not expanded on a toggle, and that is a deliberate
-                    departure from the reference. An expand/collapse is an INTERACTION change,
-                    which this batch does not make — and every assertion in the 479-line spec that
-                    reads a log or an assessment would otherwise have to learn to click first,
-                    which is a design pass quietly weakening a suite. Proposed in the register.
-                  */}
-                  <tr>
-                    <td colSpan={5} style={detailCellStyle}>
-                      <DetailPanel>
-                        {/*
+  /**
+   * ONE INCIDENT'S WHOLE APPARATUS — the containment log, the impact assessment, the
+   * classification and the notifications, which were an always-rendered second `<tr>` per row.
+   *
+   * ⚠️ A LOCAL FUNCTION for the same reason: it reads THIRTEEN pieces of this page's working state
+   * (four draft maps and their setters, the busy id, five permission answers, the declarations
+   * map), and a component would need thirteen props to repeat what the closure has.
+   *
+   * ⛔ AND IT IS BYTE-FOR-BYTE WHAT THE DETAIL CELL HELD. Every condition, every comment and every
+   * recorded defect in it was argued once; re-deriving them while moving them is how a conversion
+   * quietly changes behaviour.
+   */
+  const INCIDENT_DETAIL = (inc: IncidentReport) => (
+    <DetailPanel>
+      {/*
                           OWNER DECISION 56 — «بس بغيّر الحالة إلى تم احتوائه».
 
                           WHO AND WHEN, PER ACTION. A joined string of descriptions would discard
@@ -589,31 +478,31 @@ export default function IncidentsPage() {
                           Newest first, as the api sends it — `takenAt desc` in `INCIDENT_INCLUDE`,
                           not re-sorted here, so there is one answer to what order the log is in.
                         */}
-                        <DetailSection icon="check" title={t('incContainmentLogHeading')}>
-                          <div data-testid={`inc-log-${inc.id}`}>
-                            {inc.containmentActions.length === 0 ? (
-                              '—'
-                            ) : (
-                              <TimelineLog
-                                entries={inc.containmentActions.map((a) => ({
-                                  when: formatDateTime(a.takenAt, language),
-                                  what: <bdi>{a.description}</bdi>,
-                                  /* NULL IS NO NAME, never the uuid beside it. The owner
+      <DetailSection icon="check" title={t('incContainmentLogHeading')}>
+        <div data-testid={`inc-log-${inc.id}`}>
+          {inc.containmentActions.length === 0 ? (
+            '—'
+          ) : (
+            <TimelineLog
+              entries={inc.containmentActions.map((a) => ({
+                when: formatDateTime(a.takenAt, language),
+                what: <bdi>{a.description}</bdi>,
+                /* NULL IS NO NAME, never the uuid beside it. The owner
                                      ruled on this site by name on 2026-10-29: the id is HELD and
                                      did not resolve, which is the third of her three cases, and
                                      «غير متوفّر» is her word for it. On a containment log that
                                      matters more than it looks — the log exists to say WHO acted,
                                      so a reader needs to know the name is gone rather than that
                                      the column is decorative. */
-                                  who: (
-                                    <bdi>{a.actionTakenByName ?? t('commonNameNotResolved')}</bdi>
-                                  ),
-                                }))}
-                              />
-                            )}
-                          </div>
+                who: (
+                  <bdi>{a.actionTakenByName ?? t('commonNameNotResolved')}</bdi>
+                ),
+              }))}
+            />
+          )}
+        </div>
 
-                          {/*
+        {/*
                             REACHABLE WHILE CONTAINED, not only while REPORTED.
 
                             Containment is PLURAL — `PRIV-SRS-02` types the field as a log and the
@@ -623,66 +512,67 @@ export default function IncidentsPage() {
                             a capability nobody can exercise, which is the class
                             `docs/unreachable-routes-triage.md` exists for.
                           */}
-                          {canContain &&
-                          (inc.status === 'REPORTED' || inc.status === 'CONTAINED') ? (
-                            <div style={actionStackStyle}>
-                              <Field label={t('incContainDescLabel')}>
-                                {(p) => (
-                                  <TextArea
-                                    {...p}
-                                    // HER OWN EXAMPLE, which is why this screen needs no invented
-                                    // placeholder: «كعزل نظام أو تعطيل حساب» is the parenthetical
-                                    // from PRIV-FRM-06 § III.
-                                    placeholder={t('incContainDescHint')}
-                                    rows={2}
-                                    value={containDrafts[inc.id] ?? ''}
-                                    onChange={(e) =>
-                                      setContainDrafts((d) => ({ ...d, [inc.id]: e.target.value }))
-                                    }
-                                  />
-                                )}
-                              </Field>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="primary"
-                                disabled={
-                                  busy ||
-                                  (containDrafts[inc.id] ?? '').trim().length <
-                                    CONTAINMENT_DESCRIPTION_MIN_LENGTH
-                                }
-                                onClick={() =>
-                                  void run(
-                                    () =>
-                                      containIncident(inc.id, {
-                                        description: (containDrafts[inc.id] ?? '').trim(),
-                                      }),
-                                    {
-                                      id: inc.id,
-                                      // THE FIGURE THE ACT PRODUCED, not the state it reached: a
-                                      // second containment leaves the status at CONTAINED, so a
-                                      // status line would print the same sentence before and after
-                                      // and say nothing. The log length is what actually moved.
-                                      describe: (updated) =>
-                                        `${t('incContainmentLogHeading')}: ${formatNumber(
-                                          updated.containmentActions.length,
-                                          language,
-                                        )}`,
-                                    },
-                                  ).then(() =>
-                                    setContainDrafts((d) => ({ ...d, [inc.id]: '' })),
-                                  )
-                                }
-                              >
-                                {busy && actingId === inc.id
-                                  ? t('commonWorking')
-                                  : t('incContainButton')}
-                              </Button>
-                            </div>
-                          ) : null}
-                        </DetailSection>
+        {canContain &&
+        (inc.status === 'REPORTED' || inc.status === 'CONTAINED') ? (
+          <div style={actionStackStyle}>
+            <Field label={t('incContainDescLabel')}>
+              {(p) => (
+                <TextArea
+                  {...p}
+                  // HER OWN EXAMPLE, which is why this screen needs no invented
+                  // placeholder: «كعزل نظام أو تعطيل حساب» is the parenthetical
+                  // from PRIV-FRM-06 § III.
+                  placeholder={t('incContainDescHint')}
+                  rows={2}
+                  value={containDrafts[inc.id] ?? ''}
+                  onChange={(e) =>
+                    setContainDrafts((d) => ({
+                      ...d,
+                      [inc.id]: e.target.value,
+                    }))
+                  }
+                />
+              )}
+            </Field>
+            <Button
+              type="button"
+              size="sm"
+              variant="primary"
+              disabled={
+                busy ||
+                (containDrafts[inc.id] ?? '').trim().length <
+                  CONTAINMENT_DESCRIPTION_MIN_LENGTH
+              }
+              onClick={() =>
+                void run(
+                  () =>
+                    containIncident(inc.id, {
+                      description: (containDrafts[inc.id] ?? '').trim(),
+                    }),
+                  {
+                    id: inc.id,
+                    // THE FIGURE THE ACT PRODUCED, not the state it reached: a
+                    // second containment leaves the status at CONTAINED, so a
+                    // status line would print the same sentence before and after
+                    // and say nothing. The log length is what actually moved.
+                    describe: (updated) =>
+                      `${t('incContainmentLogHeading')}: ${formatNumber(
+                        updated.containmentActions.length,
+                        language,
+                      )}`,
+                  },
+                ).then(() => setContainDrafts((d) => ({ ...d, [inc.id]: '' })))
+              }
+            >
+              {busy && actingId === inc.id
+                ? t('commonWorking')
+                : t('incContainButton')}
+            </Button>
+          </div>
+        ) : null}
+      </DetailSection>
 
-                        {/*
+      {/*
                           PRIV-SOP-09 step 4's three outputs — «بس بظهرلي إنه تم تقييم أثره وأنا ما
                           قيّمت ولا عملت شي».
 
@@ -693,161 +583,156 @@ export default function IncidentsPage() {
                           NOTHING, and `0 || '—'` is an em dash, so either shortcut turns a recorded
                           finding into a blank cell.
                         */}
-                        <DetailSection icon="search" title={t('incImpactAssessmentHeading')}>
-                          <div data-testid={`inc-impact-${inc.id}`}>
-                            {/* NEVER PERFORMED, said in words — owner decision 60's first
+      <DetailSection icon="search" title={t('incImpactAssessmentHeading')}>
+        <div data-testid={`inc-impact-${inc.id}`}>
+          {/* NEVER PERFORMED, said in words — owner decision 60's first
                                 case, and the one her own complaint names: «بس بظهرلي إنه تم تقييم
                                 أثره وأنا ما قيّمت ولا عملت شي». An em dash on a statutory impact
                                 assessment is the worst place in the product for *was this
                                 forgotten, or does it not apply?*, because the answer decides
                                 whether somebody has to go and do it. */}
-                            {inc.impactAssessedAt === null ? (
-                              t('commonNotAssessedYet')
-                            ) : (
-                              <KeyValue
-                                rows={[
-                                  {
-                                    term: t('incTouchesPersonalDataLabel'),
-                                    value: (
-                                      <span data-testid={`inc-touches-${inc.id}`}>
-                                        {inc.touchesPersonalData === null
-                                          ? '—'
-                                          : t(
-                                              inc.touchesPersonalData
-                                                ? 'commonYes'
-                                                : 'commonNo',
-                                            )}
-                                      </span>
-                                    ),
-                                  },
-                                  {
-                                    term: t('incDataCategoriesLabel'),
-                                    value: (
-                                      <span data-testid={`inc-categories-${inc.id}`}>
-                                        <bdi>{inc.dataCategoriesAffected ?? '—'}</bdi>
-                                      </span>
-                                    ),
-                                  },
-                                  {
-                                    term: t('incSubjectsEstimateLabel'),
-                                    value: (
-                                      <span data-testid={`inc-subjects-${inc.id}`}>
-                                        {inc.subjectsAffectedEstimate === null
-                                          ? '—'
-                                          : formatNumber(inc.subjectsAffectedEstimate, language)}
-                                      </span>
-                                    ),
-                                  },
-                                ]}
-                              />
-                            )}
-                          </div>
+          {inc.impactAssessedAt === null ? (
+            t('commonNotAssessedYet')
+          ) : (
+            <KeyValue
+              rows={[
+                {
+                  term: t('incTouchesPersonalDataLabel'),
+                  value: (
+                    <span data-testid={`inc-touches-${inc.id}`}>
+                      {inc.touchesPersonalData === null
+                        ? '—'
+                        : t(inc.touchesPersonalData ? 'commonYes' : 'commonNo')}
+                    </span>
+                  ),
+                },
+                {
+                  term: t('incDataCategoriesLabel'),
+                  value: (
+                    <span data-testid={`inc-categories-${inc.id}`}>
+                      <bdi>{inc.dataCategoriesAffected ?? '—'}</bdi>
+                    </span>
+                  ),
+                },
+                {
+                  term: t('incSubjectsEstimateLabel'),
+                  value: (
+                    <span data-testid={`inc-subjects-${inc.id}`}>
+                      {inc.subjectsAffectedEstimate === null
+                        ? '—'
+                        : formatNumber(inc.subjectsAffectedEstimate, language)}
+                    </span>
+                  ),
+                },
+              ]}
+            />
+          )}
+        </div>
 
-                          {/* PRIV-SOP-09 step 4, all three outputs or none — the server refuses a
+        {/* PRIV-SOP-09 step 4, all three outputs or none — the server refuses a
                               partial assessment per field, so the button gates on the same three
                               rather than sending a request it knows will 400. `touches` must be
                               DECIDED: `null` is not `false`. */}
-                          {canContain && inc.status === 'CONTAINED'
-                            ? (() => {
-                                const draft =
-                                  impactDrafts[inc.id] ?? {
-                                    touches: null,
-                                    categories: '',
-                                    subjects: '',
-                                  };
-                                const set = (next: Partial<typeof draft>) =>
-                                  setImpactDrafts((d) => ({
-                                    ...d,
-                                    [inc.id]: { ...draft, ...next },
-                                  }));
-                                const estimate = Number(draft.subjects);
-                                const ready =
-                                  draft.touches !== null &&
-                                  draft.categories.trim().length >=
-                                    CONTAINMENT_DESCRIPTION_MIN_LENGTH &&
-                                  draft.subjects.trim() !== '' &&
-                                  Number.isInteger(estimate) &&
-                                  estimate >= 0;
-                                return (
-                                  <div style={actionStackStyle}>
-                                    <label style={checkboxRowStyle}>
-                                      <input
-                                        type="checkbox"
-                                        aria-label={t('incTouchesPersonalDataLabel')}
-                                        // `checked` is the DECIDED value; an undecided box is
-                                        // unticked and the button stays disabled, so nobody can
-                                        // submit `false` without having chosen it.
-                                        checked={draft.touches === true}
-                                        onChange={(e) => set({ touches: e.target.checked })}
-                                      />
-                                      {t('incTouchesPersonalDataLabel')}
-                                    </label>
-                                    <Field label={t('incDataCategoriesLabel')}>
-                                      {(p) => (
-                                        <TextInput
-                                          {...p}
-                                          placeholder={t('incDataCategoriesHint')}
-                                          value={draft.categories}
-                                          onChange={(e) => set({ categories: e.target.value })}
-                                        />
-                                      )}
-                                    </Field>
-                                    <Field label={t('incSubjectsEstimateLabel')}>
-                                      {(p) => (
-                                        <TextInput
-                                          {...p}
-                                          type="number"
-                                          min={0}
-                                          step={1}
-                                          placeholder={t('incSubjectsEstimateHint')}
-                                          value={draft.subjects}
-                                          onChange={(e) => set({ subjects: e.target.value })}
-                                        />
-                                      )}
-                                    </Field>
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      variant="primary"
-                                      disabled={busy || !ready}
-                                      onClick={() =>
-                                        void run(
-                                          () =>
-                                            assessIncidentImpact(inc.id, {
-                                              touchesPersonalData: draft.touches === true,
-                                              dataCategoriesAffected: draft.categories.trim(),
-                                              subjectsAffectedEstimate: estimate,
-                                            }),
-                                          {
-                                            id: inc.id,
-                                            // The state the record reached — `KycQueue`'s own
-                                            // composition, from this table's status heading and
-                                            // the status badge's own label.
-                                            describe: (updated) =>
-                                              `${t('incColStatus')}: ${t(
-                                                ENUM_LABEL.IncidentStatus[updated.status],
-                                              )}`,
-                                          },
-                                        )
-                                      }
-                                    >
-                                      {busy && actingId === inc.id
-                                        ? t('commonWorking')
-                                        : t('incAssessButton')}
-                                    </Button>
-                                  </div>
-                                );
-                              })()
-                            : null}
-                        </DetailSection>
+        {canContain && inc.status === 'CONTAINED'
+          ? (() => {
+              const draft = impactDrafts[inc.id] ?? {
+                touches: null,
+                categories: '',
+                subjects: '',
+              };
+              const set = (next: Partial<typeof draft>) =>
+                setImpactDrafts((d) => ({
+                  ...d,
+                  [inc.id]: { ...draft, ...next },
+                }));
+              const estimate = Number(draft.subjects);
+              const ready =
+                draft.touches !== null &&
+                draft.categories.trim().length >=
+                  CONTAINMENT_DESCRIPTION_MIN_LENGTH &&
+                draft.subjects.trim() !== '' &&
+                Number.isInteger(estimate) &&
+                estimate >= 0;
+              return (
+                <div style={actionStackStyle}>
+                  <label style={checkboxRowStyle}>
+                    <input
+                      type="checkbox"
+                      aria-label={t('incTouchesPersonalDataLabel')}
+                      // `checked` is the DECIDED value; an undecided box is
+                      // unticked and the button stays disabled, so nobody can
+                      // submit `false` without having chosen it.
+                      checked={draft.touches === true}
+                      onChange={(e) => set({ touches: e.target.checked })}
+                    />
+                    {t('incTouchesPersonalDataLabel')}
+                  </label>
+                  <Field label={t('incDataCategoriesLabel')}>
+                    {(p) => (
+                      <TextInput
+                        {...p}
+                        placeholder={t('incDataCategoriesHint')}
+                        value={draft.categories}
+                        onChange={(e) => set({ categories: e.target.value })}
+                      />
+                    )}
+                  </Field>
+                  <Field label={t('incSubjectsEstimateLabel')}>
+                    {(p) => (
+                      <TextInput
+                        {...p}
+                        type="number"
+                        min={0}
+                        step={1}
+                        placeholder={t('incSubjectsEstimateHint')}
+                        value={draft.subjects}
+                        onChange={(e) => set({ subjects: e.target.value })}
+                      />
+                    )}
+                  </Field>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    disabled={busy || !ready}
+                    onClick={() =>
+                      void run(
+                        () =>
+                          assessIncidentImpact(inc.id, {
+                            touchesPersonalData: draft.touches === true,
+                            dataCategoriesAffected: draft.categories.trim(),
+                            subjectsAffectedEstimate: estimate,
+                          }),
+                        {
+                          id: inc.id,
+                          // The state the record reached — `KycQueue`'s own
+                          // composition, from this table's status heading and
+                          // the status badge's own label.
+                          describe: (updated) =>
+                            `${t('incColStatus')}: ${t(
+                              ENUM_LABEL.IncidentStatus[updated.status],
+                            )}`,
+                        },
+                      )
+                    }
+                  >
+                    {busy && actingId === inc.id
+                      ? t('commonWorking')
+                      : t('incAssessButton')}
+                  </Button>
+                </div>
+              );
+            })()
+          : null}
+      </DetailSection>
 
-                        {/*
+      {/*
                           WHAT THIS RECORD IS WAITING FOR. Every remaining act in the chain —
                           classify, co-sign, the three notifications, recover, close — sits in one
                           section rather than stacked into the row's last cell, where they were
                           indistinguishable from the data beside them.
                         */}
-                        {/*
+      {/*
                           THE SECTION IS NOT RENDERED WHEN THERE IS NOTHING IN IT, and the
                           screenshot is what found that. A reader whose grants do not reach any act
                           on this record — a DPO looking at an incident only `incident.contain` can
@@ -860,179 +745,181 @@ export default function IncidentsPage() {
                           an act that has just finished must still be able to report what it did
                           even when the control that started it has since disappeared from the row.
                         */}
-                        {(() => {
-                          const canAct =
-                            (canClassify && inc.status === 'IMPACT_ASSESSED') ||
-                            (canCoSign &&
-                              inc.status === 'CLASSIFIED' &&
-                              inc.classification === 'MATERIAL' &&
-                              !inc.seniorManagementCoSignUserId) ||
-                            (canNotifySenior &&
-                              inc.classification === 'MATERIAL' &&
-                              !inc.seniorManagementNotifiedAt) ||
-                            (canNotifyRegulators && inc.status === 'CLASSIFIED') ||
-                            (canNotifyRegulators &&
-                              inc.classification !== 'NOT_YET_CLASSIFIED' &&
-                              !inc.affectedDataSubjectsNotifiedAt) ||
-                            (canContain && inc.status === 'NOTIFIED') ||
-                            (canContain && inc.status === 'RECOVERED') ||
-                            inc.status === 'CLOSED' ||
-                            Boolean(outcomes[inc.id]) ||
-                            (busy && actingId === inc.id);
-                          if (!canAct) return null;
-                          return (
-                        <DetailSection icon="alert" title={t('incColAction')}>
-                          <div style={actionStackStyle}>
-                            {canClassify && inc.status === 'IMPACT_ASSESSED' ? (
-                              <div style={buttonRowStyle}>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    void run(() => classifyIncident(inc.id, 'MATERIAL'))
-                                  }
-                                >
-                                  {t('incClassifyMaterialButton')}
-                                </Button>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    void run(() => classifyIncident(inc.id, 'NON_MATERIAL'))
-                                  }
-                                >
-                                  {t('incClassifyNonMaterialButton')}
-                                </Button>
-                              </div>
-                            ) : null}
-                            {canCoSign &&
-                            inc.status === 'CLASSIFIED' &&
-                            inc.classification === 'MATERIAL' &&
-                            !inc.seniorManagementCoSignUserId
-                              ? (() => {
-                                  // Part 4 — the DPO who classified it may also co-sign, in an office that has
-                                  // declared COMBINED, only by saying why. Every other case is unchanged: no field,
-                                  // no extra click.
-                                  const needs = needsCombinedDutyDeclaration({
-                                    mode: user.dutySegregationMode,
-                                    makerUserId: inc.classifiedByDpoUserId,
-                                    currentUserId: user.id,
-                                    alreadyDecided: Boolean(inc.seniorManagementCoSignUserId),
-                                  });
-                                  const declaration = declarations[inc.id] ?? '';
-                                  return (
-                                    <>
-                                      {needs ? (
-                                        <CombinedDutyReasonField
-                                          id={inc.id}
-                                          value={declaration}
-                                          onChange={(next) =>
-                                            setDeclarations((prev) => ({
-                                              ...prev,
-                                              [inc.id]: next,
-                                            }))
-                                          }
-                                        />
-                                      ) : null}
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        disabled={
-                                          busy || (needs && combinedDutyTooShort(declaration))
-                                        }
-                                        onClick={() =>
-                                          void run(() =>
-                                            coSignIncident(
-                                              inc.id,
-                                              needs ? declaration.trim() : undefined,
-                                            ),
-                                          )
-                                        }
-                                      >
-                                        {t('incCoSignButton')}
-                                      </Button>
-                                    </>
-                                  );
-                                })()
-                              : null}
-                            {canNotifySenior &&
-                            inc.classification === 'MATERIAL' &&
-                            !inc.seniorManagementNotifiedAt ? (
-                              <Button
-                                type="button"
-                                size="sm"
-                                disabled={busy}
-                                onClick={() =>
-                                  void run(() => notifyIncidentSeniorManagement(inc.id))
-                                }
-                              >
-                                {t('incNotifySeniorButton')}
-                              </Button>
-                            ) : null}
-                            {canNotifyRegulators && inc.status === 'CLASSIFIED' ? (
-                              <div style={actionStackStyle}>
-                                {INCIDENT_REGULATORS.map((r) => (
-                                  <label key={r} style={checkboxRowStyle}>
-                                    <input
-                                      type="checkbox"
-                                      aria-label={t('incNotifyRoleAria', {
-                                        // CLOSURE B ITEM 6 — the NAME in the accessible name too,
-                                        // or a screen reader announces the raw code.
-                                        role: t(INCIDENT_REGULATOR_LABEL_KEY[r]),
-                                        id: inc.id,
-                                      })}
-                                      checked={(regulatorDrafts[inc.id] ?? []).includes(r)}
-                                      onChange={() => toggleRegulator(inc.id, r)}
-                                    />
-                                    {t(INCIDENT_REGULATOR_LABEL_KEY[r])}
-                                  </label>
-                                ))}
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  disabled={busy || (regulatorDrafts[inc.id] ?? []).length === 0}
-                                  onClick={() =>
-                                    void run(() =>
-                                      notifyIncidentRegulators(
-                                        inc.id,
-                                        regulatorDrafts[inc.id] ?? [],
-                                      ),
-                                    )
-                                  }
-                                >
-                                  {t('incNotifyRegulatorsButton')}
-                                </Button>
-                              </div>
-                            ) : null}
-                            {canNotifyRegulators &&
-                            inc.classification !== 'NOT_YET_CLASSIFIED' &&
-                            !inc.affectedDataSubjectsNotifiedAt ? (
-                              <Button
-                                type="button"
-                                size="sm"
-                                disabled={busy}
-                                onClick={() =>
-                                  void run(() => notifyIncidentAffectedSubjects(inc.id))
-                                }
-                              >
-                                {t('incNotifySubjectsButton')}
-                              </Button>
-                            ) : null}
-                            {canContain && inc.status === 'NOTIFIED' ? (
-                              <Button
-                                type="button"
-                                size="sm"
-                                disabled={busy}
-                                onClick={() => void run(() => recoverIncident(inc.id))}
-                              >
-                                {t('incRecoverButton')}
-                              </Button>
-                            ) : null}
-                            {canContain && inc.status === 'RECOVERED' ? (
-                              <div style={actionStackStyle}>
-                                {/*
+      {(() => {
+        const canAct =
+          (canClassify && inc.status === 'IMPACT_ASSESSED') ||
+          (canCoSign &&
+            inc.status === 'CLASSIFIED' &&
+            inc.classification === 'MATERIAL' &&
+            !inc.seniorManagementCoSignUserId) ||
+          (canNotifySenior &&
+            inc.classification === 'MATERIAL' &&
+            !inc.seniorManagementNotifiedAt) ||
+          (canNotifyRegulators && inc.status === 'CLASSIFIED') ||
+          (canNotifyRegulators &&
+            inc.classification !== 'NOT_YET_CLASSIFIED' &&
+            !inc.affectedDataSubjectsNotifiedAt) ||
+          (canContain && inc.status === 'NOTIFIED') ||
+          (canContain && inc.status === 'RECOVERED') ||
+          inc.status === 'CLOSED' ||
+          Boolean(outcomes[inc.id]) ||
+          (busy && actingId === inc.id);
+        if (!canAct) return null;
+        return (
+          <DetailSection icon="alert" title={t('incColAction')}>
+            <div style={actionStackStyle}>
+              {canClassify && inc.status === 'IMPACT_ASSESSED' ? (
+                <div style={buttonRowStyle}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() =>
+                      void run(() => classifyIncident(inc.id, 'MATERIAL'))
+                    }
+                  >
+                    {t('incClassifyMaterialButton')}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() =>
+                      void run(() => classifyIncident(inc.id, 'NON_MATERIAL'))
+                    }
+                  >
+                    {t('incClassifyNonMaterialButton')}
+                  </Button>
+                </div>
+              ) : null}
+              {canCoSign &&
+              inc.status === 'CLASSIFIED' &&
+              inc.classification === 'MATERIAL' &&
+              !inc.seniorManagementCoSignUserId
+                ? (() => {
+                    // Part 4 — the DPO who classified it may also co-sign, in an office that has
+                    // declared COMBINED, only by saying why. Every other case is unchanged: no field,
+                    // no extra click.
+                    const needs = needsCombinedDutyDeclaration({
+                      mode: user.dutySegregationMode,
+                      makerUserId: inc.classifiedByDpoUserId,
+                      currentUserId: user.id,
+                      alreadyDecided: Boolean(inc.seniorManagementCoSignUserId),
+                    });
+                    const declaration = declarations[inc.id] ?? '';
+                    return (
+                      <>
+                        {needs ? (
+                          <CombinedDutyReasonField
+                            id={inc.id}
+                            value={declaration}
+                            onChange={(next) =>
+                              setDeclarations((prev) => ({
+                                ...prev,
+                                [inc.id]: next,
+                              }))
+                            }
+                          />
+                        ) : null}
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={
+                            busy || (needs && combinedDutyTooShort(declaration))
+                          }
+                          onClick={() =>
+                            void run(() =>
+                              coSignIncident(
+                                inc.id,
+                                needs ? declaration.trim() : undefined,
+                              ),
+                            )
+                          }
+                        >
+                          {t('incCoSignButton')}
+                        </Button>
+                      </>
+                    );
+                  })()
+                : null}
+              {canNotifySenior &&
+              inc.classification === 'MATERIAL' &&
+              !inc.seniorManagementNotifiedAt ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(() => notifyIncidentSeniorManagement(inc.id))
+                  }
+                >
+                  {t('incNotifySeniorButton')}
+                </Button>
+              ) : null}
+              {canNotifyRegulators && inc.status === 'CLASSIFIED' ? (
+                <div style={actionStackStyle}>
+                  {INCIDENT_REGULATORS.map((r) => (
+                    <label key={r} style={checkboxRowStyle}>
+                      <input
+                        type="checkbox"
+                        aria-label={t('incNotifyRoleAria', {
+                          // CLOSURE B ITEM 6 — the NAME in the accessible name too,
+                          // or a screen reader announces the raw code.
+                          role: t(INCIDENT_REGULATOR_LABEL_KEY[r]),
+                          id: inc.id,
+                        })}
+                        checked={(regulatorDrafts[inc.id] ?? []).includes(r)}
+                        onChange={() => toggleRegulator(inc.id, r)}
+                      />
+                      {t(INCIDENT_REGULATOR_LABEL_KEY[r])}
+                    </label>
+                  ))}
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={
+                      busy || (regulatorDrafts[inc.id] ?? []).length === 0
+                    }
+                    onClick={() =>
+                      void run(() =>
+                        notifyIncidentRegulators(
+                          inc.id,
+                          regulatorDrafts[inc.id] ?? [],
+                        ),
+                      )
+                    }
+                  >
+                    {t('incNotifyRegulatorsButton')}
+                  </Button>
+                </div>
+              ) : null}
+              {canNotifyRegulators &&
+              inc.classification !== 'NOT_YET_CLASSIFIED' &&
+              !inc.affectedDataSubjectsNotifiedAt ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(() => notifyIncidentAffectedSubjects(inc.id))
+                  }
+                >
+                  {t('incNotifySubjectsButton')}
+                </Button>
+              ) : null}
+              {canContain && inc.status === 'NOTIFIED' ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void run(() => recoverIncident(inc.id))}
+                >
+                  {t('incRecoverButton')}
+                </Button>
+              ) : null}
+              {canContain && inc.status === 'RECOVERED' ? (
+                <div style={actionStackStyle}>
+                  {/*
                                   `incRootCauseAria` IS THE VISIBLE LABEL NOW and
                                   `incRootCauseLabel` is withdrawn. This input had NO visible label
                                   at all — an `aria-label` and a placeholder carrying the same
@@ -1041,40 +928,40 @@ export default function IncidentsPage() {
                                   vanished, which is the one thing a placeholder must never be
                                   asked to do.
                                 */}
-                                <Field label={t('incRootCauseAria')}>
-                                  {(p) => (
-                                    <TextInput
-                                      {...p}
-                                      value={rootCauseDrafts[inc.id] ?? ''}
-                                      onChange={(e) =>
-                                        setRootCauseDrafts((d) => ({
-                                          ...d,
-                                          [inc.id]: e.target.value,
-                                        }))
-                                      }
-                                    />
-                                  )}
-                                </Field>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="primary"
-                                  disabled={busy || !(rootCauseDrafts[inc.id] ?? '').trim()}
-                                  onClick={() =>
-                                    void run(() =>
-                                      closeIncident(
-                                        inc.id,
-                                        (rootCauseDrafts[inc.id] ?? '').trim(),
-                                      ),
-                                    )
-                                  }
-                                >
-                                  {t('incCloseButton')}
-                                </Button>
-                              </div>
-                            ) : null}
-                            {inc.status === 'CLOSED' ? '—' : null}
-                            {/*
+                  <Field label={t('incRootCauseAria')}>
+                    {(p) => (
+                      <TextInput
+                        {...p}
+                        value={rootCauseDrafts[inc.id] ?? ''}
+                        onChange={(e) =>
+                          setRootCauseDrafts((d) => ({
+                            ...d,
+                            [inc.id]: e.target.value,
+                          }))
+                        }
+                      />
+                    )}
+                  </Field>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    disabled={busy || !(rootCauseDrafts[inc.id] ?? '').trim()}
+                    onClick={() =>
+                      void run(() =>
+                        closeIncident(
+                          inc.id,
+                          (rootCauseDrafts[inc.id] ?? '').trim(),
+                        ),
+                      )
+                    }
+                  >
+                    {t('incCloseButton')}
+                  </Button>
+                </div>
+              ) : null}
+              {inc.status === 'CLOSED' ? '—' : null}
+              {/*
                               The silent-act defect, on one of the six screens the measurement
                               named. `pending` is keyed on the ROW so a screen-level busy flag
                               cannot claim every incident is working; `outcome` is what the act
@@ -1082,26 +969,242 @@ export default function IncidentsPage() {
                               that is where this page already holds it, and the component's own
                               precedence keeps a previous error off a running act.
                             */}
-                            <ActionStatus
-                              pending={
-                                busy && actingId === inc.id ? t('commonWorking') : undefined
-                              }
-                              outcome={outcomes[inc.id] || undefined}
-                              testId={`incident-${inc.id}`}
-                            />
-                          </div>
-                        </DetailSection>
-                          );
-                        })()}
-                      </DetailPanel>
-                    </td>
-                  </tr>
-                </Fragment>
-              ))}
-            </tbody>
-          </Table>
-        </Card>
-      )}
+              <ActionStatus
+                pending={
+                  busy && actingId === inc.id ? t('commonWorking') : undefined
+                }
+                outcome={outcomes[inc.id] || undefined}
+                testId={`incident-${inc.id}`}
+              />
+            </div>
+          </DetailSection>
+        );
+      })()}
+    </DetailPanel>
+  );
+
+  return (
+    <main style={pageStackStyle}>
+      {/*
+       * `ListPage` — owner decision 195 ruling 1. Her note on this row is
+       * «السلسلة الي فيه ما بقدر اضغط عليها بس هيك شكل موجودة», and §3 finding 3 already answered
+       * the pressability half: the four tiles FILTER the table below rather than sitting there
+       * for show. What was left is the template.
+       *
+       * ## 🔴 AND THE PER-ROW DETAIL HAD TO MOVE, WHICH A COMMENT OF OURS FORBADE
+       *
+       * Every incident carried an ALWAYS-RENDERED second `<tr colSpan={5}>` holding its whole
+       * apparatus — the containment log, the impact assessment, the classification, the
+       * notifications — and that block's own note said so: *«IT IS ALWAYS RENDERED, not expanded
+       * on a toggle, and that is a deliberate departure from the reference. An expand/collapse is
+       * an INTERACTION change, which this batch does not make … Proposed in the register.»*
+       *
+       * ⟶ **Decision 195 ruling 1 is that proposal arriving**: «a row opens its detail beside it»
+       * is ruling 2's own words, and behaviour changes where a template requires it. `Pipeline`
+       * renders its own `<tbody>` from `rows`, so there is nowhere for a second `<tr>` to live —
+       * the detail IS the row panel now. ⛔ And it is kept BYTE FOR BYTE: every condition and
+       * every recorded defect in those 517 lines was argued once, and re-deriving them while
+       * moving them is how a conversion quietly changes behaviour.
+       *
+       * ⚠️ ONE PANEL, TWO CONTENTS — the `/vendors` shape: the create form when nothing is
+       * selected, the selected incident's detail when something is. A reader cannot have both
+       * open, which is also why `report` closes any open row first.
+       */}
+      <ListPage
+        title={t('incHeading')}
+        description={t('incIntro')}
+        createAction={
+          canReport ? (
+            <Button
+              onClick={() => {
+                setSelectedId(null);
+                setReportOpen(true);
+              }}
+              data-testid="incident-new"
+            >
+              {t('incReportButton')}
+            </Button>
+          ) : null
+        }
+        /*
+          ⚠️ THE FOUR TILES STAY, IN `above`. They are the only figures on the screen and they are
+          what §3 finding 3 made pressable — each FILTERS the table below rather than opening a
+          fifth route, because they are four readings of one list already on screen. ⛔ Not a
+          `DashboardPage` hero row: this screen's subject is the register, and four tiles above a
+          table is what her walk asked for.
+
+          ⛔ And they still render only WITH rows, exactly as they did: four zeroes over an empty
+          register are four figures restating the empty state.
+        */
+        above={
+          <>
+            {actionError ? <ErrorState title={actionError} /> : null}
+            {tiles && incidents && incidents.length > 0 ? (
+              <Tiles>
+                {/*
+            ⚠️ `openLabel` IS THE TILE'S OWN LABEL, not a sentence composed around it. The tile's
+            whole text is already «{count} {state}», so a screen reader hearing the label hears
+            what pressing it will show — and composing «open the N reported incidents» would be
+            engineer Arabic written where a ratified word already says it.
+          */}
+                <Tile
+                  icon="clock"
+                  value={formatNumber(tiles.reported, language)}
+                  label={t('incStatusReported')}
+                  onOpen={toggleTile('reported')}
+                  openLabel={t('incStatusReported')}
+                  data-inc-tile="reported"
+                />
+                <Tile
+                  icon="alert"
+                  tone={tiles.overdue > 0 ? 'alarm' : 'plain'}
+                  value={formatNumber(tiles.overdue, language)}
+                  label={t('statusContainmentOverdueTile')}
+                  onOpen={toggleTile('overdue')}
+                  openLabel={t('statusContainmentOverdueTile')}
+                  data-inc-tile="overdue"
+                />
+                <Tile
+                  icon="check"
+                  value={formatNumber(tiles.material, language)}
+                  label={t('incClassMaterial')}
+                  onOpen={toggleTile('material')}
+                  openLabel={t('incClassMaterial')}
+                  data-inc-tile="material"
+                />
+                <Tile
+                  icon="calendar"
+                  value={formatNumber(tiles.closed, language)}
+                  label={t('incStatusClosed')}
+                  onOpen={toggleTile('closed')}
+                  openLabel={t('incStatusClosed')}
+                  data-inc-tile="closed"
+                />
+              </Tiles>
+            ) : null}
+          </>
+        }
+        list={{
+          testId: 'incidents',
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            t('incColSeverity'),
+            t('incColStatus'),
+            t('incColClassification'),
+          ],
+          rows:
+            incidents === null
+              ? null
+              : visibleIncidents.map((inc) => ({
+                  id: inc.id,
+                  /* RULE 2 — the name, never the id. ⚠️ No `<bdi>`: `Pipeline` wraps every name
+                     in its own. */
+                  name: inc.title,
+                  cells: INCIDENT_CELLS(inc),
+                  action: (
+                    /* Owner decision 41 — this incident's state history, without a pasted uuid.
+                       Renders nothing without `workflow-history.read`. */
+                    <WorkflowHistoryLink
+                      entityType="IncidentReport"
+                      entityId={inc.id}
+                    />
+                  ),
+                  onOpen: () => {
+                    setReportOpen(false);
+                    setSelectedId(inc.id);
+                  },
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /incidents` returns the array. */
+          page: 0,
+          pageSize: visibleIncidents.length,
+          total: visibleIncidents.length,
+          onPageChange: () => undefined,
+          panel: {
+            open: reportOpen || selected !== null,
+            heading: selected === null ? t('incReportButton') : selected.title,
+            closeLabel: t('commonClose'),
+            onClose: () => {
+              setReportOpen(false);
+              setSelectedId(null);
+            },
+            children:
+              selected === null ? (
+                <>
+                  <form onSubmit={submit} style={incidentFormStyle}>
+                    {/*
+              `incTitleLabel` IS THE VISIBLE LABEL NOW, and `incTitleFieldLabel` is withdrawn.
+              This input carried `aria-label="Incident title"` over a visible label reading
+              "Title" — and an `aria-label` REPLACES the accessible name, so the two readers were
+              told different things and the ARIA one was the better of the two. The informative
+              string is now what both of them get.
+            */}
+                    <Field label={t('incTitleLabel')} required>
+                      {(p) => (
+                        <TextInput
+                          {...p}
+                          value={title}
+                          onChange={(e) => setTitle(e.target.value)}
+                          required
+                        />
+                      )}
+                    </Field>
+                    <Field label={t('incDescriptionLabel')} required>
+                      {(p) => (
+                        <TextInput
+                          {...p}
+                          value={description}
+                          onChange={(e) => setDescription(e.target.value)}
+                          required
+                        />
+                      )}
+                    </Field>
+                    <Field label={t('incColSeverity')}>
+                      {(p) => (
+                        <Select
+                          {...p}
+                          value={severity}
+                          onChange={(e) =>
+                            setSeverity(e.target.value as IncidentSeverity)
+                          }
+                        >
+                          {INCIDENT_SEVERITIES.map((s) => (
+                            <option key={s} value={s}>
+                              {t(ENUM_LABEL.IncidentSeverity[s])}
+                            </option>
+                          ))}
+                        </Select>
+                      )}
+                    </Field>
+                    <Button type="submit" variant="primary" loading={busy}>
+                      {busy ? t('incSavingButton') : t('incReportButton')}
+                    </Button>
+                  </form>
+                </>
+              ) : (
+                INCIDENT_DETAIL(selected)
+              ),
+          },
+          labels: {
+            name: t('incColTitle'),
+            /* ⛔ NO `stage` AND NO `daysInStage`: an incident's `status` is where the DPO has
+               walked it to, and the register has no stage-entry timestamp anywhere — a
+               days-in-stage column could only have been invented. */
+            action: t('incColAction'),
+            empty: t('incNone'),
+            stripLabel: t('incHeading'),
+            terminalStripLabel: t('incHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('commonLoading'),
+          },
+        }}
+      />
     </main>
   );
 }

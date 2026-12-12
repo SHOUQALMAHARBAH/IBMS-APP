@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import { useCallback, useEffect, useState } from "react";
-import { ENUM_LABEL } from "../../../../lib/i18n/enum-labels";
-import type { TranslationKey } from "../../../../lib/i18n/translations";
-import { useParams, useRouter } from "next/navigation";
-import { useAuth } from "../../../../lib/auth/auth-context";
+import { useCallback, useEffect, useState } from 'react';
+import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
+import type { TranslationKey } from '../../../../lib/i18n/translations';
+import { useParams, useRouter } from 'next/navigation';
+import { useAuth } from '../../../../lib/auth/auth-context';
 import {
   createVendorDpa,
   dpoApproveDpa,
@@ -22,15 +22,15 @@ import {
   type DataShareReadiness,
   type RiskTier,
   type Vendor,
-} from "../../../../lib/supporting-operations/vendor-api";
-import { ApiError } from "../../../../lib/auth/api-client";
+} from '../../../../lib/supporting-operations/vendor-api';
+import { ApiError } from '../../../../lib/auth/api-client';
 import {
   vendorRiskTierWord,
   vendorTypeWord,
-} from "../../../../lib/supporting-operations/vendor-words";
-import { hasPermission } from "../../../../lib/auth/permissions";
-import { attestationRowStyle } from "../../../../components/prospect/prospect.styles";
-import { CombinedDutyOnRecord } from "../../../../components/ui/CombinedDutyOnRecord";
+} from '../../../../lib/supporting-operations/vendor-words';
+import { hasPermission } from '../../../../lib/auth/permissions';
+import { attestationRowStyle } from '../../../../components/prospect/prospect.styles';
+import { CombinedDutyOnRecord } from '../../../../components/ui/CombinedDutyOnRecord';
 import {
   Button,
   EmptyState,
@@ -41,21 +41,23 @@ import {
   Td,
   Th,
   Tr,
-} from "../../../../components/ui";
-import { RecordPage } from "../../../../components/templates";
-import { usePublishRecordTrail } from "../../../../components/app/record-trail";
-import { DpaRowActions } from "../../../../components/vendor/DpaRowActions";
+} from '../../../../components/ui';
+import { RecordPage } from '../../../../components/templates';
+import { usePublishRecordTrail } from '../../../../components/app/record-trail';
+import { DpaRowActions } from '../../../../components/vendor/DpaRowActions';
 import {
   dpaTableStyle,
   vendorControlRowStyle,
-} from "../../../../components/vendor/vendor.styles";
-import { pageStackStyle } from "../../../../components/lead/lead.styles";
-import { useLanguage } from "../../../../lib/i18n/language-context";
-import { formatDate, formatDateTime } from "../../../../lib/i18n/format";
-import { permissionMayBeMissing, permissionRefusal } from '../../../../lib/i18n/permission-refusal';
-import { actionErrorText } from "../../../../lib/i18n/action-error";
-import { refusalSentence } from "../../../../lib/i18n/field-error";
-
+} from '../../../../components/vendor/vendor.styles';
+import { pageStackStyle } from '../../../../components/lead/lead.styles';
+import { useLanguage } from '../../../../lib/i18n/language-context';
+import { formatDate, formatDateTime } from '../../../../lib/i18n/format';
+import {
+  permissionMayBeMissing,
+  permissionRefusal,
+} from '../../../../lib/i18n/permission-refusal';
+import { actionErrorText } from '../../../../lib/i18n/action-error';
+import { refusalSentence } from '../../../../lib/i18n/field-error';
 
 /**
  * OWNER DECISION 178/180 — one engineer-written Arabic sentence per readiness reason.
@@ -108,9 +110,9 @@ export default function VendorDetailPage() {
    * honest: `hasPermission` takes a plain `string`, so a typo typechecks and silently HIDES a
    * control from the person who should have it — failing closed, and invisibly.
    */
-  const canUpdateVendor = hasPermission(user, "vendor.update");
-  const canDeactivateVendor = hasPermission(user, "vendor.deactivate");
-  const canDpoApprove = hasPermission(user, "dpa.approve");
+  const canUpdateVendor = hasPermission(user, 'vendor.update');
+  const canDeactivateVendor = hasPermission(user, 'vendor.deactivate');
+  const canDpoApprove = hasPermission(user, 'dpa.approve');
 
   /*
    * ROW 29 — THE OFFICER SIGNS THE ATTESTATION NOW, NOT THE WEB. Owner's sentence, 2026-11-07.
@@ -137,12 +139,12 @@ export default function VendorDetailPage() {
   // Part 4 — the combined-duty reason, keyed by agreement so two rows cannot share one box.
   const [declarations, setDeclarations] = useState<Record<string, string>>({});
 
-  const [riskTier, setRiskTierValue] = useState<RiskTier>("low");
+  const [riskTier, setRiskTierValue] = useState<RiskTier>('low');
   const [readiness, setReadiness] = useState<DataShareReadiness | null>(null);
   const [dpas, setDpas] = useState<DataProcessingAgreement[] | null>(null);
 
   useEffect(() => {
-    if (!isLoading && !user) router.push("/login");
+    if (!isLoading && !user) router.push('/login');
   }, [isLoading, user, router, t]);
 
   const load = useCallback(async () => {
@@ -156,7 +158,7 @@ export default function VendorDetailPage() {
       setLoadError(
         err instanceof ApiError && err.status === 403
           ? permissionRefusal(t, 'vendRefusalAct', 'vendor.read')
-          : actionErrorText(err, t, "vendLoadError"),
+          : actionErrorText(err, t, 'vendLoadError'),
       );
     }
   }, [vendorId, t]);
@@ -182,9 +184,7 @@ export default function VendorDetailPage() {
     try {
       setVendor(await setVendorRiskTier(vendorId, riskTier));
     } catch (err) {
-      setActionError(
-        actionErrorText(err, t, "vendTierError"),
-      );
+      setActionError(actionErrorText(err, t, 'vendTierError'));
     }
   }
 
@@ -193,9 +193,7 @@ export default function VendorDetailPage() {
     try {
       setVendor(await recordVendorAnnualReview(vendorId));
     } catch (err) {
-      setActionError(
-        actionErrorText(err, t, "vendReviewError"),
-      );
+      setActionError(actionErrorText(err, t, 'vendReviewError'));
     }
   }
 
@@ -204,9 +202,7 @@ export default function VendorDetailPage() {
     try {
       setVendor(await terminateVendor(vendorId, dataReturnAttested));
     } catch (err) {
-      setActionError(
-        actionErrorText(err, t, "vendTerminateError"),
-      );
+      setActionError(actionErrorText(err, t, 'vendTerminateError'));
     }
   }
 
@@ -215,9 +211,7 @@ export default function VendorDetailPage() {
     try {
       setVendor(await revokeVendorAccess(vendorId));
     } catch (err) {
-      setActionError(
-        actionErrorText(err, t, "vendRevokeError"),
-      );
+      setActionError(actionErrorText(err, t, 'vendRevokeError'));
     }
   }
 
@@ -226,9 +220,7 @@ export default function VendorDetailPage() {
     try {
       setReadiness(await getVendorDataShareReadiness(vendorId));
     } catch (err) {
-      setActionError(
-        actionErrorText(err, t, "vendReadinessError"),
-      );
+      setActionError(actionErrorText(err, t, 'vendReadinessError'));
     }
   }
 
@@ -238,9 +230,7 @@ export default function VendorDetailPage() {
       await createVendorDpa(vendorId);
       await loadDpas();
     } catch (err) {
-      setActionError(
-        actionErrorText(err, t, "vendDpaCreateError"),
-      );
+      setActionError(actionErrorText(err, t, 'vendDpaCreateError'));
     }
   }
 
@@ -250,9 +240,7 @@ export default function VendorDetailPage() {
       await signDpa(id);
       await loadDpas();
     } catch (err) {
-      setActionError(
-        actionErrorText(err, t, "vendDpaSignError"),
-      );
+      setActionError(actionErrorText(err, t, 'vendDpaSignError'));
     }
   }
 
@@ -277,10 +265,7 @@ export default function VendorDetailPage() {
    */
   usePublishRecordTrail(
     vendor
-      ? [
-          { label: t('navVendors'), href: '/vendors' },
-          { label: vendor.name },
-        ]
+      ? [{ label: t('navVendors'), href: '/vendors' }, { label: vendor.name }]
       : [],
   );
 
@@ -381,7 +366,9 @@ export default function VendorDetailPage() {
                     {...fp}
                     name="riskTier"
                     value={riskTier}
-                    onChange={(e) => setRiskTierValue(e.target.value as RiskTier)}
+                    onChange={(e) =>
+                      setRiskTierValue(e.target.value as RiskTier)
+                    }
                   >
                     {RISK_TIERS.map((opt) => (
                       <option key={opt} value={opt}>
@@ -452,7 +439,7 @@ export default function VendorDetailPage() {
                         <Td>
                           {dpa.signedAt
                             ? formatDate(dpa.signedAt, language)
-                            : t("vendUnsigned")}
+                            : t('vendUnsigned')}
                           {/* And WHO assessed the processor — the maker side of the same pair, so a
                               reader can see that two different people were involved rather than
                               inferring it from the absence of a combined-duty act. */}
@@ -466,7 +453,7 @@ export default function VendorDetailPage() {
                           ) : null}
                         </Td>
                         <Td>
-                          {dpa.dpoApprovedByUserId ? t("vendYes") : t("vendNo")}
+                          {dpa.dpoApprovedByUserId ? t('vendYes') : t('vendNo')}
                           {/*
                             ITEM 4(a) — WHO APPROVED IT, which this register did not say.
 

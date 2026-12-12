@@ -107,6 +107,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/complaints': {
     labelKey: 'navComplaints',
     codes: [
+      'complaint.close',
+      'complaint.escalate',
       'complaint.log',
     ],
   },
@@ -291,7 +293,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/incidents': {
     labelKey: 'navIncidentManagement',
     codes: [
+      'incident.classification.co-sign',
+      'incident.classify',
+      'incident.contain',
+      'incident.notify-regulator',
       'incident.report',
+      'incident.senior-management.notify',
     ],
   },
   '/information-assets': {
@@ -708,7 +715,10 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/vendors': {
     labelKey: 'navVendors',
     codes: [
+      'dpa.approve',
+      'vendor.deactivate',
       'vendor.read',
+      'vendor.update',
     ],
   },
   '/watchlist-sync': {

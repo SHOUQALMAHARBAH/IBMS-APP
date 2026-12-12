@@ -81,6 +81,34 @@ async function mockIncidents(
   });
 }
 
+/**
+ * OPEN ONE INCIDENT'S DETAIL — message 70 §5 put this screen on `ListPage`, where a row opens its
+ * apparatus in the panel beside the table (decision 195 ruling 2) instead of in an
+ * always-rendered second `<tr>` under every row.
+ *
+ * ⚠️ BY ROW ID rather than by name. `Pipeline` publishes `data-pipeline-name={row.id}` on the
+ * name control, and several fixtures here spread one `INCIDENTS[0]` and so share a title — a
+ * name-based locator would resolve to more than one row and point at whichever rendered first.
+ */
+async function openIncident(page: Page, id: string): Promise<void> {
+  /*
+   * 🔴 ANY OPEN PANEL IS CLOSED FIRST, AND A TIMEOUT IS WHAT TAUGHT IT. `SidePanel` is a MODAL, so
+   * its backdrop covers the table and the next row's control never becomes «visible, enabled and
+   * stable» — Playwright reported exactly that, resolving the locator and then waiting for ever.
+   * It is the `/operational-pi-risk` finding, and the product is right: a detail left open while
+   * a reader walks to another incident is a form that acts on the wrong one.
+   *
+   * ⚠️ SCOPED TO `incidents-panel` rather than matching «Close» page-wide, because that name
+   * matches more than one control on this screen.
+   */
+  const panel = page.getByTestId('incidents-panel');
+  if (await panel.isVisible()) {
+    await panel.getByRole('button', { name: 'Close' }).click();
+    await expect(panel).toBeHidden();
+  }
+  await page.locator(`[data-pipeline-name="${id}"]`).click();
+}
+
 test("lists incidents with the classification state and the log form", async ({
   page,
 }) => {
@@ -94,11 +122,21 @@ test("lists incidents with the classification state and the log form", async ({
   await expect(
     page.getByRole("cell", { name: "Ransomware on a claims workstation" }),
   ).toBeVisible();
-  await expect(page.getByRole("cell", { name: "MATERIAL" })).toBeVisible();
+
+  /*
+   * ⚠️ THE CREATE FORM IS NOT ON SCREEN AT LOAD, AND THAT IS THE POINT. This asserted
+   * `getByLabel("Incident title")` VISIBLE, which was true while the form stood above the
+   * register — owner decision 195 ruling 2 puts the data first and the form behind a control at
+   * the top edge. ⟶ The pair is asserted: absent at load, present once the named control is
+   * pressed. Either half alone is satisfied by a screen with no create form at all.
+   */
+  await expect(page.getByLabel("Incident title")).toHaveCount(0);
+  await page.getByTestId("incident-new").click();
   await expect(page.getByLabel("Incident title")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Report incident" }),
-  ).toBeVisible();
+  await page.getByTestId("incidents-panel").getByRole("button", { name: "Close" }).click();
+
+  await openIncident(page, "incident-1");
+  await expect(page.getByRole("cell", { name: "MATERIAL" })).toBeVisible();
   // A DPO can notify Senior Management, but co-signing is Executive
   // Management's own step — the DPO who classified it must not see a
   // Co-sign button that the server would always 403 anyway.
@@ -179,6 +217,7 @@ test("only Executive Management sees the Co-sign control", async ({ page }) => {
   await mockIncidents(page);
 
   await page.goto("/incidents");
+  await openIncident(page, "incident-1");
   await expect(
     page.getByRole("cell", { name: "Ransomware on a claims workstation" }),
   ).toBeVisible();
@@ -350,6 +389,18 @@ test("«ما قيّمت ولا عملت شي» is NOT what `false` and 0 mean �
 
   // `false` is an ANSWER. React renders `false` as nothing and `x ?? '—'` leaves it
   // alone, so either shortcut turns the DPO's finding into a blank cell.
+  /*
+   * ⚠️ EACH INCIDENT'S DETAIL IS ITS OWN ROW PANEL NOW — message 70 §5 — so the three are read
+   * one at a time rather than side by side. ⛔ THE CLAIM IS UNCHANGED, and it is the comparison
+   * that carries it: a `false` finding, a `0` finding and a never-assessed one must read as THREE
+   * DIFFERENT things, which is still what this test asserts.
+   *
+   * ⚠️ AND THE OPENER IS ADDRESSED BY ROW ID, not by name: all three fixtures spread
+   * `INCIDENTS[0]`, so they share the title «Ransomware on a claims workstation» and a
+   * name-based locator would resolve to three elements. `Pipeline` publishes
+   * `data-pipeline-name={row.id}` for exactly this.
+   */
+  await openIncident(page, "incident-20");
   const negative = page.getByTestId("inc-touches-incident-20");
   await expect(negative).toContainText("No");
   await expect(negative).not.toContainText("—");
@@ -374,11 +425,13 @@ test("«ما قيّمت ولا عملت شي» is NOT what `false` and 0 mean �
   // difference is now a sentence rather than a stroke. The absence of the dash is
   // asserted too, so a regression that reverts the word fails here rather than passing
   // on a substring.
+  await openIncident(page, "incident-21");
   const neverAssessed = page.getByTestId("inc-impact-incident-21");
   await expect(neverAssessed).toHaveText("not assessed yet");
   await expect(neverAssessed).not.toContainText("—");
 
   // And the positive side, so neither assertion above is passing on a hardcoded word.
+  await openIncident(page, "incident-1");
   await expect(page.getByTestId("inc-touches-incident-1")).toContainText("Yes");
   await expect(page.getByTestId("inc-subjects-incident-1")).toContainText("412");
 });
@@ -420,6 +473,7 @@ test("«بس بغيّر الحالة إلى تم احتوائه» — the log sa
   await mockIncidents(page, { incidents: [CONTAINED_TWICE] });
 
   await page.goto("/incidents");
+  await openIncident(page, "incident-22");
   const log = page.getByTestId("inc-log-incident-22");
 
   // WHAT — both actions, not just the latest. The field is a LOG.
@@ -471,6 +525,7 @@ test("containment is PLURAL — the control is still there on a contained incide
   );
 
   await page.goto("/incidents");
+  await openIncident(page, "incident-22");
   const describe = page.getByLabel("Describe the immediate containment action");
   // REACHABLE WHILE CONTAINED. The api appends and an e2e contains twice; a screen
   // gated on REPORTED alone would make every action after the first unreachable.
@@ -508,6 +563,7 @@ test("the assessment form refuses a partial answer and asks for all three output
   await mockIncidents(page, { incidents: [NEVER_ASSESSED] });
 
   await page.goto("/incidents");
+  await openIncident(page, "incident-21");
   const button = page.getByRole("button", { name: "Assess impact" });
   // PRIV-SOP-09 step 4 has three outputs and the server refuses a partial assessment
   // per field. An empty form is the state her sentence describes — the record saying
@@ -551,6 +607,7 @@ test("the DPO is offered NEITHER containment nor the impact assessment — the S
   await mockIncidents(page, { incidents: [NEVER_ASSESSED] });
 
   await page.goto("/incidents");
+  await openIncident(page, "incident-21");
   // THE ANCHOR, from the same render: the DPO reaches this screen and reads the row.
   // Without it the two absences below would be satisfied by a page that never mounted.
   await expect(page.getByTestId("inc-log-incident-21")).toBeVisible();
