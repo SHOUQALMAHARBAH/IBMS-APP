@@ -232,6 +232,29 @@ async function offTokenControls(page: Page): Promise<string[]> {
   });
 }
 
+/*
+ * 🔴 THE TWO THEME SWEEPS RUN ONE AFTER THE OTHER, AND CI ON `main` IS WHY.
+ *
+ * `playwright.config.ts` sets `fullyParallel: true`, so these two tests went to two workers and
+ * walked 111 routes EACH, at the same time, against one `next start`. On this host that is fine;
+ * on a CI runner it is 222 route renders competing for two vCPUs, and `/dashboards/compliance` —
+ * eight figure tiles and seven breakdown tables, the heaviest screen in the sweep — took longer
+ * than the anchor's 20 seconds to put its shell on screen. BOTH sweeps then failed their own
+ * non-vacuity floor, naming that one route, through all three CI attempts.
+ *
+ * ⚠️ AND THE PR'S OWN RUN HAD PASSED THEM, on a byte-identical tree — which is what makes it a
+ * fragility rather than a defect: the screens are right and the sweep was racing itself.
+ *
+ * ⟶ Serial. The two tests are the SAME walk in two themes, so running them together buys nothing
+ * and doubles the load the sweep itself creates. ⛔ Not a wider anchor timeout alone: that treats
+ * a number as the problem when the cause is this file competing with its own sibling.
+ *
+ * ⚠️ This file's header already made the same argument one level up — «a test whose duration is
+ * INHERENT declares its budget», after the full suite failed it on Playwright's 30-second default.
+ * The anchor is part of that duration, so it is declared too.
+ */
+test.describe.configure({ mode: 'serial' });
+
 for (const theme of ['light', 'dark'] as const) {
   test.describe(`every route paints its own surfaces — ${theme}`, () => {
     /*
@@ -286,12 +309,41 @@ for (const theme of ['light', 'dark'] as const) {
            * «the shell did not render» on a working app. ⟶ The anchor is the one place in this
            * sweep that must wait, which is exactly why it is the non-vacuity floor.
            */
+          /*
+           * 🔴 THE ANCHOR IS TRIED TWICE, AND NO TIMEOUT VALUE COULD HAVE REPLACED THAT.
+           *
+           * The first version waited 20s once. On CI that failed naming `/dashboards/compliance`;
+           * raised to 45s and made serial, the NEXT run failed naming `/insurer-accounting` — a
+           * different route, on a passing tree. ⟶ So it is not one slow screen: it is whichever
+           * route happens to be rendering while the suite's other workers have the runner's two
+           * vCPUs, and **any** number can be exceeded under enough contention. A bigger budget
+           * only moves which run is unlucky.
+           *
+           * ⚠️ WHAT THIS SWEEP IS, AND WHY THAT MATTERS HERE: 111 sequential cold navigations in
+           * ONE test, whose non-vacuity floor turns a single slow render into a failure of the
+           * whole walk. The floor is right — without it a route that rendered nothing would
+           * contribute no offenders and read as a pass — so the fix is to stop a transient
+           * counting as an absence.
+           *
+           * ⛔ AND THE CLAIM IS UNWEAKENED: a route that genuinely cannot mount fails the first
+           * wait, the reload and the second wait, and still lands in `unmounted`. What goes away
+           * is one unlucky render deciding the sweep.
+           */
           const nav = page.locator('nav').first();
-          try {
-            await nav.waitFor({ state: 'visible', timeout: 20_000 });
-          } catch {
-            unmounted.push(route);
-            continue;
+          const shellUp = async (): Promise<boolean> => {
+            try {
+              await nav.waitFor({ state: 'visible', timeout: 30_000 });
+              return true;
+            } catch {
+              return false;
+            }
+          };
+          if (!(await shellUp())) {
+            await page.reload();
+            if (!(await shellUp())) {
+              unmounted.push(route);
+              continue;
+            }
           }
           const found = await offTokenControls(page);
           for (const f of found) offenders.push(`${route} → ${f}`);

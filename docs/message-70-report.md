@@ -332,6 +332,59 @@ carrying all three; the other used a one-line needle that prettier's wrapping de
 the **fourth** recorded instance of that class (`dbCheckConstraint`, the four-line `.slice(`, the
 `fmt(` trailing comma). Both matchers are structural now; ⛔ neither screen was re-formatted back.
 
+### 🔴 AND `main` WENT RED ON THE MERGE COMMIT, ON A BYTE-IDENTICAL TREE
+
+PR #103 passed **6/6 by name** on `f2bc12d1` with zero failed steps, and `main`'s own run on the
+merge commit `24614b55` FAILED — `git diff f2bc12d1 24614b55` is **empty**, so the same code did
+both. Three tests, two causes, and only one of them was ever about timing:
+
+**(1) 🔴 `roles.spec.ts`' system-role test was reading the WRONG BUTTON, and it was never a flake.**
+The locator resolved **14 times** to a stably ENABLED control — a slow render shows an element
+MISSING, not steadily wrong. `RoleAdminScreen` mounts `ScreenGrants` TWICE: the creation form,
+where the grant buttons are correctly enabled because a new role is not a system role, and the
+edit panel, where `disabled={editing.isSystem}`. Both published the same `screen-grants-list` and
+`screen-grants-toggle` hooks, so `getByTestId(…).last()` followed whatever was last in the DOM.
+⚠️ **AND THAT FILE'S OWN HEADER HAD ALREADY PAID FOR THE CLASS** — «two matrices on one page with
+the same `data-code` hooks — which broke three pre-existing tests with a strict-mode ambiguity».
+That was fixed by sharing ONE component, which is right, and is what left two INSTANCES of it
+indistinguishable. ⟶ `ScreenGrants` takes a REQUIRED `instance: 'create' | 'edit'` and publishes
+`data-screen-grants`, so a third caller must say which it is; the three `.last()` sites are scoped
+to the edit panel. **Plant: the hook removed kills exactly those 3 of 38 BY NAME**, reverted and
+proven byte-identical by sha256.
+
+**(2) ⚠️ AND THE BOTH-THEMES SWEEP WAS RACING ITSELF.** `playwright.config.ts` sets
+`fullyParallel: true`, so the light and dark sweeps went to two workers and walked 111 routes EACH
+at the same time against one `next start` — 222 route renders on a two-vCPU runner. The heaviest
+screen in the sweep, `/dashboards/compliance` (eight tiles, seven breakdown tables), took longer
+than the anchor's 20 seconds to put its shell up, so BOTH sweeps failed their own non-vacuity
+floor naming that one route, through all three CI attempts. ⟶ `test.describe.configure({ mode:
+'serial' })`: the two tests are the same walk in two themes, so running them together buys nothing
+and doubles the load the sweep itself creates. Observable — `--workers=4` now reports
+«Running 2 tests using 1 worker».
+
+🔴 **AND THAT WAS NOT ENOUGH, WHICH THE FIX'S OWN CI RUN PROVED.** With the sweep serial and the
+anchor raised to 45s, PR #104 came back **6/6 green with «1 flaky»** — and the flaky one was the
+LIGHT sweep, failing its first attempt on **`/insurer-accounting`**, a different route from the one
+that failed before. ⟶ So, measured 2026-12-12 across two CI runs, it is not one slow
+screen: it is whichever route is rendering while the suite's other workers hold the runner's two
+vCPUs, and **any** timeout can be exceeded under enough contention. A bigger number only moves which run is unlucky.
+
+⟶ **The anchor is tried TWICE**, with a `page.reload()` between, at 30s each. ⛔ The claim is
+unweakened and that is proven rather than argued: an anchor no screen can satisfy still names
+**98 routes** as unmounted and fails the floor, so a route that genuinely cannot mount fails the
+first wait, the reload and the second. What goes away is one unlucky render deciding a 111-route
+walk.
+
+⚠️ **AND «1 flaky» IS WHY THIS WAS CAUGHT AT ALL.** The step was GREEN; Playwright reports a
+retry-passing test as flaky rather than failed, so reading the step's conclusion would have
+declared the fix complete. It was the test NAME in the flaky line that showed the repair was
+half a repair.
+
+⚠️ **AND THE LESSON IS ABOUT `retries: 2`.** CI retries twice, and a test that passes on a retry
+leaves the step GREEN and is reported flaky rather than failed — so defect (1) could have been
+failing intermittently for some time while every PR run went green. A green step is not the same
+claim as a green test.
+
 ### Standing rules
 
 ⛔ No credential changed or printed · nothing under `.github/` · no database dropped, reset or

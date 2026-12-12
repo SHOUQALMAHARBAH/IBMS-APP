@@ -743,7 +743,11 @@ export function RoleAdminScreen() {
                 <>
                   {/* OWNER DECISION 171 — above the matrix, because granting by SCREEN is the
                       coarse decision and the matrix is where it is then adjusted. */}
-                  <ScreenGrants selected={newCodes} onChange={setNewCodes} />
+                  <ScreenGrants
+                    selected={newCodes}
+                    onChange={setNewCodes}
+                    instance="create"
+                  />
                   <PermissionMatrix
                     catalogue={catalogue}
                     selected={newCodes}
@@ -927,6 +931,7 @@ export function RoleAdminScreen() {
             selected={selected}
             onChange={setSelected}
             disabled={editing.isSystem}
+            instance="edit"
           />
 
           <PermissionMatrix

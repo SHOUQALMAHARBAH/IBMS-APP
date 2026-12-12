@@ -54,10 +54,32 @@ export function ScreenGrants({
   selected,
   onChange,
   disabled = false,
+  instance,
 }: {
   selected: ReadonlySet<string>;
   onChange: (next: Set<string>) => void;
   disabled?: boolean;
+  /**
+   * 🔴 WHICH OF THE TWO THIS IS, AND IT IS REQUIRED — CI ON `main` IS WHY.
+   *
+   * `RoleAdminScreen` mounts this component TWICE: once in the creation form, where the buttons
+   * are correctly ENABLED because a new role is not a system role and no `disabled` is passed,
+   * and once in the edit panel, where `disabled={editing.isSystem}`. Both publish the same
+   * `screen-grants-list` and `screen-grants-toggle` hooks, so `getByTestId(…).last()` points at
+   * whichever is last in the DOM — which depends on what is mounted at that moment.
+   *
+   * ⚠️ `roles.spec.ts`'s system-role test used `.last()` and read the CREATION form's button:
+   * «Expected: disabled / Received: enabled», the locator resolving **14 times** to a stably
+   * enabled control. It passed on this host and on the PR's own run, and failed all three attempts
+   * on `main` — so it was never a slow render, it was the wrong element.
+   *
+   * ⛔ AND THIS FILE'S OWN HEADER HAD ALREADY PAID FOR THE SAME CLASS: «two matrices on one page
+   * with the same `data-code` hooks — which broke three pre-existing tests with a strict-mode
+   * ambiguity». That was fixed by sharing ONE component, which is right and is what left two
+   * INSTANCES of it indistinguishable. ⟶ The instance names itself, and the prop is required so a
+   * third caller must say which it is rather than inheriting a default.
+   */
+  instance: 'create' | 'edit';
 }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
@@ -87,7 +109,7 @@ export function ScreenGrants({
   }, [t]);
 
   return (
-    <div>
+    <div data-screen-grants={instance}>
       <Button
         type="button"
         variant="secondary"
