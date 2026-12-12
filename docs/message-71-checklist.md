@@ -34,9 +34,9 @@ the one shape this gate exists to refuse.
 | 4 | `/opportunities/[id]` panes + 4 empty-state sentences | done | cb164a03 | `opportunity-panes.spec.ts` 8/8 (early-stage says why, issued does NOT); all 6 specs reaching the screen 67/67 unchanged; inline-styles 764->752, opacity 63->61 |
 | 5 | `/internal-controls` new design | done | 973993af | three tabs -> ONE register of controls with a STATE per row and its violations in the side panel; owner + last-test columns measured ABSENT in the data and reported; orphan-violation guard; 32/32 across five specs |
 | 6 | `/audit-trail` no id fields (170) - finding 9 | done | 973993af | `workflow-history.read` added to POLICY_/CLAIM_SEARCH_CODES (route widening, no grant); each gains exactly EXTERNAL_AUDITOR, pinned by name in `route-role-reach` 27/27; new `policy-search-narrowness` 2/2; chooser follows the type; 15 of 18 types keep a typed field (no searchable column) and that is reported |
-| 7 | `/operational-pi-risk` no id field (170) | open | | |
-| 8 | `/payment-channels` bank picker (170) | open | | |
-| 9 | primary hover colour + `openFill` | open | | |
+| 7 | `/operational-pi-risk` no id field (170) | done | c21b3f8e | the uuid box is a `PickList` over the list the page ALREADY loads -- `GET /pi-policy` exists on `pi-policy.manage`, the tab's own code, so no route and no widening was needed; my recorded reason was wrong about what exists |
+| 8 | `/payment-channels` bank picker (170) | done | c21b3f8e | new `GET /reference-data/banks` on the screen's own three codes (any-of), admitting EXACTLY `FINANCE_COLLECTIONS_OFFICER`, pinned by name in `route-role-reach` 29/29; a narrow second route, not an any-of on the eight-list one (170/3); `check:known-domain-fields` blocked **0** |
+| 9 | primary hover colour + `openFill` | done | c21b3f8e | the fill is `var(--btn-fill)` inline and the stylesheet moves the property -- no `!important`, no caller changed, the three look words still inline so `expectBaseShapedPrimitive` holds (96/96); `panel-motion` 11/11 with a plant that kills it by name. `openFill` is NOT a defect: superseding a declared legal value is a register decision, and `correctInstrumentLegalValue` records the owner refusing the same hazard |
 | 10 | accounting zeros - ageing spread, receipts, remittances | open | | |
 | 11 | data for every walk note that asked for it | open | | |
 | 12 | additive seed safe to re-run, no reset | open | | |
