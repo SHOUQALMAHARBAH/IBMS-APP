@@ -58,3 +58,20 @@ export const reviewActionsStyle: CSSProperties = {
   flexWrap: 'wrap',
   marginTop: '1rem',
 };
+
+/**
+ * A NOTE EXPLAINING WHY THIS READER CANNOT ACT — in the declared secondary ink.
+ *
+ * ⚠️ BOTH ITS SITES WERE `opacity: 0.7`, and both carry the one sentence that tells a reader why
+ * the screen offers them nothing: «it is with the manager» and «placement assembles the
+ * programme». Fading the explanation for an absent control is the same defect message 70 §5
+ * found on three performance dashboards, where the legend for a screen's own blanks was the
+ * least legible thing on it.
+ *
+ * ⛔ `--ink-secondary` rather than a wash of `--ink-primary`: the token passes contrast in both
+ * themes, and 0.7 of the primary ink is a colour this product never declared.
+ */
+export const awaitingNoteStyle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+  marginTop: '1.5rem',
+};
