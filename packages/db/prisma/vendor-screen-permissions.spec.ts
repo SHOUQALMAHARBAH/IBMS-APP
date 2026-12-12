@@ -72,9 +72,16 @@ function boundCodes(): string[] {
   // and this guard's own prose names all three of them, so anchoring on the call is the difference
   // between reading the screen and reading the documentation about the screen. A sibling guard in
   // this directory was fooled by exactly that on 2026-11-06 and had to be re-anchored.
-  return [...text.matchAll(/hasPermission\(\s*user,\s*"([^"]+)"\s*\)/g)].map(
-    (m) => m[1],
-  );
+  /*
+   * ⚠️ EITHER QUOTE STYLE, AND MESSAGE 70 §5 IS WHY. This read `"([^"]+)"` — double quotes only
+   * — because the screen happened to be written that way. That screen had been formatted from
+   * the REPO ROOT, which resolves a different prettier config; re-formatting it from `apps/web`
+   * turned every literal single-quoted and this matcher read **0** codes on a file that still
+   * carried all three. A matcher keyed on one quote style measures the formatter, not the code.
+   */
+  return [
+    ...text.matchAll(/hasPermission\(\s*user,\s*['"]([^'"]+)['"]\s*\)/g),
+  ].map((m) => m[1]);
 }
 
 describe("/vendors/[id] — the screen's permission codes are the routes' own", () => {

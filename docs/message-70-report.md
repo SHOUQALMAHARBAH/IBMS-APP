@@ -5,10 +5,9 @@ command named beside it; nothing is counted by hand.
 
 **✅ §5 IS CLOSED — 76 of 76, measured by `npm run check:section-5-worklist`.** ⚠️ One row is
 on its template with its own note only HALF answered, and that is named below rather than
-rounded: `/opportunities/[id]`. Every one of
-the 34 is named in this file with what is known about it, because her instruction was «اهم شي ما
-يكون منقص شي مش يكون عامل نص الشغل و تارك الباقي» and a report that implied otherwise would be the
-thing she objected to.
+rounded: `/opportunities/[id]`. It is named in this file with what is known about it, because her
+instruction was «اهم شي ما يكون منقص شي مش يكون عامل نص الشغل و تارك الباقي» and a report that
+implied otherwise would be the thing she objected to.
 
 ---
 
@@ -53,7 +52,17 @@ in English until this message.
 exist.
 
 **76 of 76 done, measured by `npm run check:section-5-worklist` rather than counted by hand.**
-This message moved it from 13 to 71.
+This message moved it from **13 to 76**.
+
+The last five, each with what its conversion found:
+
+| Route | Shape it took | What the conversion found |
+|---|---|---|
+| `/needs-assessments/[id]` | `RecordPage`, `tabs={[]}` | the body's reviewed-by block rendered every combined-duty mark TWICE once its content became head facts — four tests failed by name, and all four had passed minutes earlier against a stale `.next` |
+| `/rfqs/[id]` | `RecordPage`, FOUR panes | all three of its api tabs carry `href: /rfqs/${id}` — the page itself — so the dead counted strip always meant «show that section here»; it is the pane strip now, with the api's own counts on it |
+| `/customers/[id]` | `RecordPage`, NINE panes | panes would have hidden the KYC stage and the missing-consent warning behind the first tab ⟶ `RecordPage.alerts`; and the first plant for it PASSED, because every existing assertion lands on the pane that opens first |
+| `/opportunities/[id]` | `RecordPage`, `tabs={[]}` | four of its eight sections decide whether to render from a POLICY they read themselves, so the page cannot know which panes would have content — the one note still half answered |
+| `/incidents` | `ListPage`, the detail in the row panel | `generate-screen-permission-sets` matches SINGLE-quoted literals, so TEN permission codes across three files were invisible to the map — all three files formatted by me from the repo root, the recorded wrong-config trap |
 
 ⚠️ **And the figure was once three LOW rather than high**, which is the direction that hides
 finished work: `/operational-pi-risk` and `/dpo-workspace` were declared `ListPage` in the
@@ -62,15 +71,11 @@ engineer's transcription and were both built as `SettingsPage` tabs, and
 cannot see because it measures the PAGE file. The two template columns are corrected and the
 third is a declared, checked delegation.
 
-The fifteen converted earlier: `/audit-trail`, `/settings/users`, `/settings/roles`,
-`/settings/duty-segregation`, `/retention-disposal`, `/regulatory-compliance`,
-`/screening-health`, `/leads`, `/claims`, `/dashboards/sales`, `/dashboards/executive`,
-`/dashboards/claims`, `/dashboards/financial`, `/prospects`.
-
-And since: `/watchlist-sync`, `/client-accounting`, `/privacy-notices`, `/invoices`, `/sla-policies`,
-`/settings/insurance-lines`, `/internal-audit-findings`, `/transaction-monitoring`, `/declared-acts`,
-`/data-sharing-approvals`, `/commission`, `/payment-channels`, `/bank-reconciliation`,
-`/access-recertification`, `/employees`.
+⚠️ **AND THE ROUTE-BY-ROUTE LIST IS NOT WRITTEN OUT HERE, DELIBERATELY.**
+`python scripts/measurements/section-5-worklist.py` prints all 76 rows with each one's template,
+whether it is on it, its line count and its raw-control count. A hand-typed list in this file
+would be a second home for the one thing the gate exists to measure — and its own first version
+had **thirteen** route names transcribed wrongly, which is why it checks rather than merely lists.
 
 ### ✅ None outstanding — the last row was `/incidents`
 
@@ -264,11 +269,15 @@ what it wraps, which is a template that gets worked around.
 | Gate | Result |
 |---|---|
 | web `tsc` | 0 |
-| web unit | 80 files / 886 tests |
-| Playwright, whole suite | **1244/1244** (17.3m, nothing excluded) |
+| web unit | **82 files / 891 tests** |
+| db unit | **19 files / 197 tests** |
+| Playwright, whole suite | **1245/1245** (19.6m, nothing excluded) |
 | `test:a11y`, whole suite | **94/94** |
 | web `build` | rc=0 |
-| `check:screen-pass` | rc=0 (27 leaves) |
+| `check:screen-pass` | rc=0 |
+| the six gates no bundle covers | all rc=0 |
+| `check:section-5-worklist` | **76 of 76 on their template** |
+| `e2e/every-route-both-themes.spec.ts` | **2/2** — 111 routes, both themes, after the conversions |
 | the fourteen gates no bundle reaches | all rc=0 |
 | whole-workspace eslint | 0 errors |
 
@@ -276,9 +285,9 @@ what it wraps, which is a template that gets worked around.
 
 | Gate | Start of message | Now |
 |---|---|---|
-| `check:raw-controls` SCREEN | 381 | **345** |
-| `check:inline-styles` SCREEN | 960 | **879** |
-| `check:opacity-muting` | 87 | **82** |
+| `check:raw-controls` SCREEN | 381 | **277** |
+| `check:inline-styles` SCREEN | 960 | **764** |
+| `check:opacity-muting` | 87 | **63** |
 | `check:form-first-viewport` | 3 | **1** |
 | `check:four-states` no-empty-state | 2 | **1** |
 
@@ -286,6 +295,32 @@ what it wraps, which is a template that gets worked around.
 reason: `check:inline-styles` UI 125 → 129 (three new primitive sites — `CodeInput`, its merge
 literal, and the orbit layer) and `check:literal-colours` AuthFrame 4 → 6 (the two orbit-ring
 washes, which no flat border token can be).
+
+### 🔴 One finding worth more than the conversions: a formatter hid ten permission codes
+
+`scripts/generate-screen-permission-sets.mjs` reads a screen's codes with a SINGLE-quoted matcher.
+Three files had been formatted by `prettier --write` run from the REPO ROOT — which resolves a
+different config and writes double quotes — so ten codes were invisible to the generated map:
+five on `/incidents`, two on `/complaints`, three on `/vendors/[id]`. Every one gates a control on
+the screen that was hiding it, so the map was simply SHORT.
+
+⚠️ **AND NOTHING FAILED.** `tsc` is happy either way, eslint has no opinion, and
+`check:screen-permissions` compares the generated file against the generator's own output — which
+agreed, because both were blind in the same direction. It surfaced only when the gate demanded a
+regeneration after `/incidents`' conversion.
+
+⛔ **AND THE GENERATOR IS NOT MADE QUOTE-AGNOSTIC**, because `grantScreen` hands out a screen's
+codes and widening that matcher widens what one click GRANTS — this repository has already built
+and reverted a general widening of that generator for exactly that reason. ⟶ The SOURCE is held
+to one quote style instead: `apps/web/test/permission-literal-quotes.test.ts`, budget ZERO, which
+names the file and the command to fix it. **Plant: one code back in double quotes fails it by
+name**, reverted and proven byte-identical by sha256.
+
+⚠️ **AND THE SAME CAUSE BROKE TWO `packages/db` SPECS THAT READ THE WEB SCREENS AS TEXT** — a
+suite CI runs and this session had not. One keyed on double quotes and read **0** codes on a file
+carrying all three; the other used a one-line needle that prettier's wrapping defeated, which is
+the **fourth** recorded instance of that class (`dbCheckConstraint`, the four-line `.slice(`, the
+`fmt(` trailing comma). Both matchers are structural now; ⛔ neither screen was re-formatted back.
 
 ### Standing rules
 
