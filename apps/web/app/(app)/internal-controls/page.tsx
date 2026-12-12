@@ -11,6 +11,7 @@ import {
 } from '../../../lib/internal-controls/internal-controls-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { SettingsPage } from '../../../components/templates';
 import {
   Badge,
   Button,
@@ -18,7 +19,6 @@ import {
   EmptyState,
   ErrorState,
   Note,
-  PageHeader,
   ReportProvenance,
   SkeletonList,
   Table,
@@ -105,6 +105,7 @@ export default function InternalControlsPage() {
   );
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState('declared');
   // Part 4 step 6 — the DECLARED acts, beside the scan for silent ones. Its own state and its own error,
   // because one failing must not blank the other: they answer different questions and a reviewer needs
   // whichever half still works.
@@ -170,26 +171,77 @@ export default function InternalControlsPage() {
 
   const violationCount = report?.violations.length ?? 0;
 
+  /*
+   * THE THREE PANES, AND THEIR ORDER IS ARGUED RATHER THAN ARBITRARY.
+   *
+   * The declared self-approval report is FIRST because it is the one pane whose rows are acts
+   * somebody actually performed, where the scan's own two panes should normally find nothing — the
+   * source already made that argument about vertical order («the more important half should not be
+   * below a table of zeroes»), and a tab strip keeps it: the first tab is what a reader lands on.
+   *
+   * ⚠️ AND THE SCAN'S FIGURE TILES PANE WITH THE VIOLATIONS rather than sitting above the strip.
+   * They are «pairs scanned», «rows checked» and «violations» — what the scan DID and what it
+   * FOUND, which is one question. ⛔ `SettingsPage` has no slot above its strip, and inventing one
+   * for three figures would widen the template for this screen alone.
+   *
+   * ⚠️ AND ALL THREE CARRY COUNTS, which is the opposite of `/retention-disposal`'s call: there a
+   * «0» beside an audit register reads as «nothing ever happened», and here a zero IS the
+   * information — the source says so itself, «the scan should always find nothing».
+   */
+  const tabs = [
+    {
+      key: 'declared',
+      label: t('icDeclaredHeading'),
+      /* ⚠️ The report's ROWS, not the report: the payload carries an office block beside them,
+         and `tsc` named the difference. */
+      count: declared?.rows.length ?? null,
+    },
+    {
+      key: 'violations',
+      label: t('icViolationsHeading'),
+      count: report === null ? null : violationCount,
+    },
+    {
+      key: 'pairs',
+      label: t('icByPair'),
+      count: report === null ? null : report.byPair.length,
+    },
+  ];
+
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `SettingsPage` — owner decision 195 ruling 1. This was a `PageHeader` over THREE stacked
+        * `Card`s and a row of figure tiles: the declared self-approval report, the scan's figures,
+        * the violations table and the by-pair breakdown, one under the next on a 508-line page.
+        *
+        * ⚠️ The run-audit control stays in the header's actions, where it already was — it belongs
+        * to the whole screen rather than to one pane, which is exactly what
+        * `SettingsPage.createAction` is for.
+        */}
+      <SettingsPage
         title={t('icHeading')}
         description={t('icIntro')}
-        actions={
+        createAction={
           <Button type="button" variant="primary" loading={busy} onClick={() => void runAudit()}>
             {busy ? t('icRunningButton') : t('icRunButton')}
           </Button>
         }
-      />
+        tabs={tabs}
+        activeTab={tab}
+        onSelectTab={setTab}
+        tabStripLabel={t('icHeading')}
+      >
+        {loadError ? <ErrorState title={loadError} /> : null}
 
-      {loadError ? <ErrorState title={loadError} /> : null}
-
-      {/*
-        THE SELF-APPROVAL REPORT — the shipping gate for COMBINED mode, and the reason a control could be
-        weakened at all. Rendered FIRST, above the silent-self-approval scan: the scan should always find
-        nothing (the CHECK constraints refuse silent ones), whereas anything here is a real act somebody
-        performed, and the more important half should not be below a table of zeroes.
-      */}
+        {tab === 'declared' ? (
+          /*
+            THE SELF-APPROVAL REPORT — the shipping gate for COMBINED mode, and the reason a
+            control could be weakened at all. It is the FIRST tab: the silent-self-approval scan
+            should always find nothing (the CHECK constraints refuse silent ones), whereas anything
+            here is a real act somebody performed, and the more important half should not be behind
+            a tab of zeroes.
+          */
       <Card
         title={t('icDeclaredHeading')}
         description={t('icDeclaredIntro')}
@@ -307,11 +359,13 @@ export default function InternalControlsPage() {
           </>
         )}
       </Card>
+        ) : null}
 
-      {loadError ? null : report === null ? (
-        <SkeletonList rows={3} label={t('icLoading')} />
-      ) : (
-        <>
+        {tab === 'violations' ? (
+          loadError ? null : report === null ? (
+            <SkeletonList rows={3} label={t('icLoading')} />
+          ) : (
+            <>
           {/*
             THE SCAN'S OWN FIGURES. `Tile` replaces a local `Stat` that re-implemented it with an
             `opacity: 0.7` label and a hard-coded `border-radius: 8` — and whose violations figure
@@ -352,7 +406,6 @@ export default function InternalControlsPage() {
             full stop does not jump to the wrong end of an Arabic sentence.
           */}
           <ReportProvenance kind="generatedAt" at={report.generatedAt} />
-
           {violationCount === 0 ? (
             <Note tone="info" icon="check" role="status">
               {t('icClean')}
@@ -438,7 +491,14 @@ export default function InternalControlsPage() {
               </Table>
             </Card>
           )}
+            </>
+          )
+        ) : null}
 
+        {tab === 'pairs' ? (
+          loadError ? null : report === null ? (
+            <SkeletonList rows={3} label={t('icLoading')} />
+          ) : (
           <Card title={t('icByPair')} padded={false}>
             {/* A hook so a test can scope an assertion to THIS table. The dormant and
                 truncation markers live here, and a page-wide `getByText` for either could match
@@ -501,8 +561,9 @@ export default function InternalControlsPage() {
               </tbody>
             </Table>
           </Card>
-        </>
-      )}
+          )
+        ) : null}
+      </SettingsPage>
     </main>
   );
 }

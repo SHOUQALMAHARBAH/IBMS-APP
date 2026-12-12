@@ -99,9 +99,17 @@ test("renders NOTHING for a reader without the code, not a refusal", async ({
   await mockKeys(page);
 
   await page.goto("/settings/security");
-  // Anchor: the page rendered its own reason for existing before asserting the absence.
+  /*
+   * Anchor: the page rendered its own reason for existing before asserting the absence.
+   *
+   * ⚠️ RE-POINTED AT THE SCREEN'S OWN TITLE. Message 70 §5 put this screen on `SettingsPage`,
+   * so «Trusted devices» is a TAB LABEL now rather than a heading — `getByRole('heading')` finds
+   * nothing, which reads exactly like a page that failed to render. The title is the honest
+   * anchor: it is there for every reader of this route, which is the whole point of the route
+   * being ungated.
+   */
   await expect(
-    page.getByRole("heading", { name: "Trusted devices" }),
+    page.getByRole("heading", { name: "Security", level: 1 }),
   ).toBeVisible();
   await expect(page.getByTestId("encryption-keys")).toHaveCount(0);
 });

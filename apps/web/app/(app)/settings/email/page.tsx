@@ -50,6 +50,7 @@ import {
   PageHeader,
 } from '../../../../components/ui';
 import { pageStackStyle, sectionStyle } from '../../../../components/lead/lead.styles';
+import { SettingsPage } from '../../../../components/templates';
 import {
   connectEmailIntegration,
   emailAuthorizeUrl,
@@ -322,10 +323,33 @@ export default function EmailIntegrationPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader title={t('emailHeading')} />
-      <p style={{ color: 'var(--ink-secondary)', maxWidth: '50rem' }}>
-        {t('emailIntro')}
-      </p>
+      {/*
+        * `SettingsPage` — owner decision 195 ruling 1, WITH NO TAB STRIP.
+        *
+        * ⛔ AND THAT IS A REFUSAL TO INVENT TABS, not a shortcut. This screen is ONE settings
+        * subject — the office's mailbox connection — shown as a status, a gap note and the controls
+        * that fix it. A reader connecting a mailbox needs the status AND the controls in view, so
+        * splitting them would hide the thing being diagnosed from the thing that fixes it.
+        * `SettingsPage`'s strip is optional for exactly this (the same widening `Pipeline`'s own
+        * strip needed), so the screen gains the shared head and no band of navigation over
+        * nothing.
+        *
+        * ⚠️ THE INTRO IS THE HEADER'S `description` NOW, and it loses its own hand-written
+        * `color` + `maxWidth` — `PageHeader` owns that line's look, which is the whole reason every
+        * screen has the same head.
+        *
+        * ⚠️ AND THE THREE `<h2>`s STAY. The rule that a panel heading repeating its own TAB
+        * label is two copies in one viewport (153/1) does not apply where there is no strip:
+        * nothing else on the screen names the status, the gap or the controls.
+        */}
+      <SettingsPage
+        title={t('emailHeading')}
+        description={t('emailIntro')}
+        tabs={[]}
+        activeTab=""
+        onSelectTab={() => undefined}
+        tabStripLabel={t('emailHeading')}
+      />
 
       {/* ERROR state — the load failed, so there is nothing to report about the mailbox. */}
       {loadError !== null && (
