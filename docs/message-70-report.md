@@ -275,11 +275,21 @@ what it wraps, which is a template that gets worked around.
 | `test:a11y`, whole suite | **94/94** |
 | web `build` | rc=0 |
 | `check:screen-pass` | rc=0 |
-| the six gates no bundle covers | all rc=0 |
 | `check:section-5-worklist` | **76 of 76 on their template** |
 | `e2e/every-route-both-themes.spec.ts` | **2/2** — 111 routes, both themes, after the conversions |
-| the fourteen gates no bundle reaches | all rc=0 |
+| **the 25 gates `check:screen-pass` does not reach** | **all rc=0** |
 | whole-workspace eslint | 0 errors |
+
+⚠️ **AND THE 25 IS MEASURED RATHER THAN REMEMBERED.** This table carried TWO different counts
+for it — «six» in one row and «fourteen» in the next — and neither was read off anything. The
+figure is now the difference between `package.json`'s 53 `check:*` scripts and the leaves named
+inside `check:screen-pass`, which is a command rather than a memory:
+
+```
+node -e "const p=require('./package.json');const b=p.scripts['check:screen-pass'];
+console.log(Object.keys(p.scripts).filter(s=>s.startsWith('check:')&&s!=='check:screen-pass'
+  && !b.includes(s.replace('check:',''))).length)"
+```
 
 ### Ratchets, every one lowered in the commit that earned it
 
