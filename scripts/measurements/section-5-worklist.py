@@ -158,8 +158,20 @@ WORKLIST: list[tuple[str, str, str]] = [
     ('/settings/duty-segregation', 'SettingsPage', 'تصميمها بيخزي نفس الادوار و الصلاحيات'),
     ('/settings/security', 'SettingsPage', 'الاقسام تحت بعض … لكل النظام هاي الصفحة'),
     ('/settings/org-units', 'SettingsPage', ''),
-    ('/office-legal-values', 'SettingsPage', ''),
-    ('/provider-legal-values', 'SettingsPage', 'عمود الرقم و المادة مش واضحين أبدا'),
+    # ⚠️ TEMPLATE CORRECTED 2026-12-12, SettingsPage -> ListPage, BY MEASUREMENT — the
+    # `/company-record` precedent. `SettingsPage` is a TAB STRIP over several panels, and this
+    # screen is ONE table of the figures decision 123 defers to the office, with a side panel
+    # that fills one. A strip of a single tab is noise, and `SettingsPage.activeTab` is not
+    # even nullable. ⛔ Her note column is empty for this row and stays empty.
+    ('/office-legal-values', 'ListPage', ''),
+    # ⚠️ TEMPLATE CORRECTED 2026-12-12, SettingsPage -> ListPage, the same measurement as its
+    # sibling `/office-legal-values`: one register with a side panel, not a tab strip over several
+    # panels. ⛔ AND THE TWO ROUTES ARE NOT MERGED INTO ONE SETTINGS SCREEN WITH TWO TABS — the
+    # `/settings/users` call: they have DIFFERENT AUDIENCES (the provider's register against the
+    # office's own three figures), so one screen would show each audience the other's work.
+    # ⛔ Her note is untouched: «the figure and article columns are not clear at all» is about
+    #    those two columns, and both keep their own shipped headings on the converted screen.
+    ('/provider-legal-values', 'ListPage', 'عمود الرقم و المادة مش واضحين أبدا'),
     ('/settings/email', 'SettingsPage', 'الشاشة مش مرتبة و مش معروف كيف المستخدم رح يربط البريد'),
     ('/retention-disposal', 'SettingsPage', 'تعذّر تحميل بعض القوائم … بدي اضل انززززززززل لتحت'),
     ('/bcp-dr-plans', 'SettingsPage', 'بدنا نعملها سلسلة … و يكون كل جزء بالسلسلة ينضغط'),

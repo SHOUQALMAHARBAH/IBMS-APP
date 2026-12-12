@@ -19,28 +19,20 @@ import {
 import {
   Badge,
   Button,
-  EmptyState,
-  ErrorState,
   Field,
   FormCell,
   FormGrid,
   Hint,
-  PageHeader,
   Select,
   SidePanel,
   Spinner,
-  Table,
-  Td,
   TextArea,
   TextInput,
-  Th,
-  Tr,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { ListPage } from '../../../components/templates';
 import { formatDate, formatNumber } from '../../../lib/i18n/format';
 import {
-  legalValuesCorrectedRowStyle,
-  legalValuesFigureStyle,
   legalValuesFooterStyle,
   legalValuesIntroStyle,
 } from '../../../components/compliance/legal-values.styles';
@@ -274,113 +266,164 @@ export default function ProviderLegalValuesPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1.
+        *
+        * ⚠️ AND THE WORKLIST'S TEMPLATE COLUMN IS CORRECTED, the same measurement as its sibling
+        * `/office-legal-values`: `SettingsPage` is a TAB STRIP over several panels, and this screen
+        * is ONE register of the instrument's figures with a side panel that adds or corrects one.
+        *
+        * ⛔ AND THE TWO ROUTES ARE NOT MERGED INTO ONE SETTINGS SCREEN WITH TWO TABS, which is the
+        * `/settings/users` call: they have DIFFERENT AUDIENCES. This register is the provider's and
+        * the sibling is the office's own three figures, so one screen would show each audience the
+        * other's work.
+        */}
+      <ListPage
         title={t('legalValuesHeading')}
-        actions={
+        description={t('legalValuesIntro')}
+        createAction={
           canDeclare ? (
             <Button variant="primary" onClick={openAdd}>
               {t('legalValuesAdd')}
             </Button>
-          ) : undefined
+          ) : null
         }
-      />
-      <p style={legalValuesIntroStyle}>{t('legalValuesIntro')}</p>
-
-      {loadError ? <ErrorState title={loadError} /> : null}
-
-      {!loadError && rows === null ? (
-        <Spinner label={t('legalValuesHeading')} />
-      ) : null}
-
-      {rows !== null && rows.length === 0 ? (
-        <EmptyState title={t('legalValuesEmpty')} />
-      ) : null}
-
-      {rows !== null && rows.length > 0 ? (
-        <Table data-legal-values-table="true">
-          <thead>
-            <Tr>
-              <Th>{t('legalValuesColFigure')}</Th>
-              <Th>{t('legalValuesColArticle')}</Th>
-              <Th numeric>{t('legalValuesColPage')}</Th>
-              <Th>{t('legalValuesColEffectiveFrom')}</Th>
-              <Th>{t('legalValuesColEffectiveTo')}</Th>
-              <Th>{t('legalValuesCorrect')}</Th>
-            </Tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <Tr
-                key={row.id}
-                style={
-                  row.correctedAt !== null
-                    ? legalValuesCorrectedRowStyle
-                    : undefined
-                }
-              >
-                <Td>
-                  <span style={legalValuesFigureStyle}>{figureOf(row)}</span>
-                  {/*
+        above={
+          <>
+            {/*
+              🔴 THE LOAD ERROR IS THE LIST'S, NOT BOTH. `Pipeline` renders `loadError`
+              itself, so passing it here as well printed the refusal TWICE — decision 153
+              ruling 1's two copies in one viewport, and `legal-values.spec.ts` caught it as
+              a strict-mode violation on a sentence that should appear once.
+            */}
+            {!loadError && rows === null ? (
+              <Spinner label={t('legalValuesHeading')} />
+            ) : null}
+          </>
+        }
+        list={{
+          testId: 'legal-values',
+          /* ⛔ NO STAGES: a figure is in force, superseded or corrected — three FACTS the state
+             column carries, not three positions anybody walks a row along. */
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            t('legalValuesColArticle'),
+            t('legalValuesColPage'),
+            t('legalValuesColEffectiveFrom'),
+            t('legalValuesColEffectiveTo'),
+          ],
+          rows:
+            rows === null
+              ? []
+              : rows.map((row) => ({
+                  id: row.id,
+                  /*
+                   * ⚠️ THE FIGURE IS THE ROW'S NAME, WHICH IS THE SHIPPED SHAPE — it was
+                   * this table's first column, headed «الرقم».
+                   *
+                   * 🔴 AND IT LOSES `legalValuesFigureStyle`'s `tabular-nums`, WHICH IS
+                   * REPORTED RATHER THAN WORKED AROUND. `PipelineRow.name` is a `string` by
+                   * design — it is what an `href` wraps and what becomes the row's
+                   * accessible name — so a styled figure cannot go there.
+                   *
+                   * ⛔ Three ways out were refused: naming the row `row.name` (which is on
+                   * the wire but was NEVER rendered here, and heading a new column for it
+                   * needs an Arabic word for information this screen has never shown);
+                   * repeating the figure as a styled cell beside its own name (153/1); and
+                   * widening the primitive to take a `ReactNode` name, which would trade a
+                   * guarantee every list depends on for one screen's numeral alignment.
+                   * ⚠️ `legalValuesFigureStyle` keeps its reader on the sibling screen,
+                   * where the figure is a cell because the ROW is named by which value it
+                   * is. eslint naming it unused here is how the loss surfaced at all.
+                   */
+                  name: figureOf(row),
+                  /*
                    * HER ROW 4's MARK, AND IT IS A SENTENCE rather than a colour — the «راكد»
                    * lesson from message 66 §3 one screen over: a reader cannot be told a figure
                    * never applied by a shade of grey alone, and this one also names WHO corrected
                    * it, which is the half her sentence exists for.
-                   */}
-                  {row.correctedAt !== null ? (
-                    <Hint id={`lv-corrected-${row.id}`}>
-                      {t('legalValuesCorrectedMark', {
-                        date: formatDate(row.correctedAt, language),
-                        name: row.correctedByNameShown ?? '—',
-                      })}
-                    </Hint>
-                  ) : null}
-                </Td>
-                <Td>{row.sourceArticle ?? '—'}</Td>
-                <Td numeric>
-                  {row.sourcePrintedPage === null
-                    ? '—'
-                    : formatNumber(row.sourcePrintedPage, language)}
-                </Td>
-                <Td>{formatDate(row.effectiveFrom, language)}</Td>
-                <Td>
-                  {/*
-                   * THREE STATES, AND THEY ARE THREE DIFFERENT FACTS — which is the whole reason
-                   * `correctedAt` is a separate column from `effectiveTo` in the schema. A row
-                   * that was CORRECTED never applied; a row that was SUPERSEDED applied and then
-                   * stopped; a row with neither is the law today.
-                   */}
-                  {row.correctedAt !== null ? (
-                    <Badge tone="warning">{t('legalValuesCorrected')}</Badge>
-                  ) : row.effectiveTo !== null ? (
-                    <span>{formatDate(row.effectiveTo, language)}</span>
-                  ) : (
-                    <Badge tone="success">{t('legalValuesInForce')}</Badge>
-                  )}
-                </Td>
-                <Td>
-                  {/*
+                   *
+                   * ⚠️ IT IS THE ROW'S `meta` LINE NOW, which is the slot for exactly this — a
+                   * quieter line under the name. ⛔ AND THE ROW TINT GOES WITH THE CONVERSION:
+                   * `legalValuesCorrectedRowStyle` has no slot in `Pipeline`, and widening the
+                   * primitive for a shade would be a template changed for the half of this mark
+                   * that the comment above says cannot carry the fact on its own.
+                   */
+                  ...(row.correctedAt !== null
+                    ? {
+                        meta: (
+                          <Hint id={`lv-corrected-${row.id}`}>
+                            {t('legalValuesCorrectedMark', {
+                              date: formatDate(row.correctedAt, language),
+                              name: row.correctedByNameShown ?? '—',
+                            })}
+                          </Hint>
+                        ),
+                      }
+                    : {}),
+                  cells: [
+                    row.sourceArticle ?? t('commonEmptyField'),
+                    row.sourcePrintedPage === null
+                      ? t('commonEmptyField')
+                      : formatNumber(row.sourcePrintedPage, language),
+                    formatDate(row.effectiveFrom, language),
+                    /*
+                     * THREE STATES, AND THEY ARE THREE DIFFERENT FACTS — which is the whole reason
+                     * `correctedAt` is a separate column from `effectiveTo` in the schema. A row
+                     * that was CORRECTED never applied; a row that was SUPERSEDED applied and then
+                     * stopped; a row with neither is the law today.
+                     */
+                    row.correctedAt !== null ? (
+                      <Badge tone="warning">{t('legalValuesCorrected')}</Badge>
+                    ) : row.effectiveTo !== null ? (
+                      <span>{formatDate(row.effectiveTo, language)}</span>
+                    ) : (
+                      <Badge tone="success">{t('legalValuesInForce')}</Badge>
+                    ),
+                  ],
+                  /*
                    * ⛔ ONLY A ROW THAT IS IN FORCE AND NOT ALREADY CORRECTED OFFERS THE CONTROL.
-                   * The api refuses the other two cases by name, and a button that exists in
-                   * order to be refused is decision 170's empty-beneath-its-own-gate defect at
-                   * the row level.
-                   */}
-                  {canDeclare &&
-                  row.correctedAt === null &&
-                  row.effectiveTo === null ? (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => openCorrection(row)}
-                    >
-                      {t('legalValuesCorrect')}
-                    </Button>
-                  ) : null}
-                </Td>
-              </Tr>
-            ))}
-          </tbody>
-        </Table>
-      ) : null}
+                   * The api refuses the other two cases by name, and a button that exists in order
+                   * to be refused is decision 170's empty-beneath-its-own-gate defect at the row
+                   * level.
+                   */
+                  action:
+                    canDeclare &&
+                    row.correctedAt === null &&
+                    row.effectiveTo === null ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => openCorrection(row)}
+                      >
+                        {t('legalValuesCorrect')}
+                      </Button>
+                    ) : null,
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /legal-values` returns the register. */
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          labels: {
+            name: t('legalValuesColFigure'),
+            /* ⛔ NO `stage` AND NO `daysInStage` — see `stages` above. */
+            action: t('legalValuesCorrect'),
+            empty: t('legalValuesEmpty'),
+            stripLabel: t('legalValuesHeading'),
+            terminalStripLabel: t('legalValuesHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('legalValuesHeading'),
+          },
+        }}
+      />
 
       <SidePanel
         open={panel !== null}

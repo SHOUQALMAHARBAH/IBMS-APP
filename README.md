@@ -266,6 +266,21 @@ already give).
     on (182/6). A one-crumb trail renders as plain text and the reader gets NO link.
     ⚠️ And a crumb names its DESTINATION (`navClaims`), never «back» — so the label and
     the href cannot disagree, which is what the old buttons could do.
+  * **🔴 AN OPEN COMBOBOX OWNS ESCAPE BEFORE AN ENCLOSING MODAL DOES — AND THE HAND-OFF IS
+    AN EXPLICIT FLAG.** `components/ui/escape-claim.ts`. Measured 2026-12-12: the create
+    forms moved into `SidePanel`, a modal listening on `document`, so a reader dismissing an
+    `EntitySearch` suggestion list lost the whole form. ⛔ Two simpler fixes were built and
+    measured NOT to work — the panel reading the target's `aria-expanded` (React flushes a
+    discrete event before it reaches `document`, so the attribute already says «false») and
+    the control calling `stopPropagation()` (React attaches at the root container). The
+    control marks the native event; any modal above it stands down for that keystroke.
+  * **🔴 A COMPONENT THAT RENDERS A TEMPLATE MUST NOT RETURN EARLY ABOVE IT.** `KycQueue`
+    returned the «nothing needs work» sentence before `ListPage`, so the page's `above` — the
+    load refusal and the reduced-capability alert — went with it, and a 403 read as «the queue
+    is empty». Let the template render the empty sentence through `labels.empty`.
+  * **⚠️ `loadError` GOES TO THE LIST, NOT ALSO TO `above`.** `Pipeline` renders it itself,
+    so passing both prints the refusal twice — caught as a strict-mode violation on both
+    legal-value screens.
   * **🔴 A CONVERSION MUST RUN EVERY SPEC THAT NAVIGATES TO THE SCREEN, NOT THE ONE NAMED
     AFTER IT.** Measured 2026-12-11: `/employees` moved its create form into the row panel
     and `person-and-login.spec.ts` — five tests sharing a `fillPerson` helper — was left

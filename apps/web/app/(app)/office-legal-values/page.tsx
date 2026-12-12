@@ -21,22 +21,17 @@ import {
   Field,
   FormCell,
   FormGrid,
-  PageHeader,
   SidePanel,
   Spinner,
-  Table,
-  Td,
   TextArea,
   TextInput,
-  Th,
-  Tr,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { ListPage } from '../../../components/templates';
 import { formatDate, formatNumber } from '../../../lib/i18n/format';
 import {
   legalValuesFigureStyle,
   legalValuesFooterStyle,
-  legalValuesIntroStyle,
   officeValuesReminderNoteStyle,
   officeValuesReminderRowStyle,
   officeValuesReminderStyle,
@@ -224,15 +219,37 @@ export default function OfficeLegalValuesPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader title={t('officeValuesHeading')} />
-      <p style={legalValuesIntroStyle}>{t('officeValuesIntro')}</p>
-
-      {loadError ? <ErrorState title={loadError} /> : null}
-
-      {!loadError && rows === null ? (
-        <Spinner label={t('officeValuesHeading')} />
-      ) : null}
-
+      {/*
+        * `ListPage` — owner decision 195 ruling 1.
+        *
+        * ⚠️ AND THE WORKLIST'S TEMPLATE COLUMN IS CORRECTED, which is a measurement rather than a
+        * liberty — the `/company-record` precedent. My transcription filed this route under
+        * `SettingsPage`, and that template is a TAB STRIP over several panels: this screen is ONE
+        * table of the figures decision 123 defers to the office, with a side panel that fills one.
+        * A strip of a single tab is noise, and `SettingsPage.activeTab` is not even nullable.
+        *
+        * ⛔ `createAction={null}`: the rows are `OFFICE_SUPPLIED_CODES`, a FIXED set the instrument
+        * defines. Nothing is created here — a figure is DECLARED against a code that already
+        * exists, which is what the row's own panel is for.
+        *
+        * ⛔ NO STAGES: a legal value is filled or it is not, and that is the figure column's own
+        * badge. There is no position anybody walks one along.
+        */}
+      <ListPage
+        title={t('officeValuesHeading')}
+        description={t('officeValuesIntro')}
+        createAction={null}
+        above={
+          <>
+            {/*
+              🔴 THE LOAD ERROR IS THE LIST'S, NOT BOTH. `Pipeline` renders `loadError`
+              itself, so passing it here as well printed the refusal TWICE — decision 153
+              ruling 1's two copies in one viewport, and `legal-values.spec.ts` caught it as
+              a strict-mode violation on a sentence that should appear once.
+            */}
+            {!loadError && rows === null ? (
+              <Spinner label={t('officeValuesHeading')} />
+            ) : null}
       {/*
        * 🔴 HER ROW 10's REMINDER — «على مكتبك أن يقرّر هذه بنفسه».
        *
@@ -278,7 +295,6 @@ export default function OfficeLegalValuesPage() {
           </p>
         </section>
       ) : null}
-
       {/*
        * ⚠️ AND WHEN ALL THREE ARE FILLED THE SCREEN SAYS SO, rather than rendering nothing.
        *
@@ -289,46 +305,80 @@ export default function OfficeLegalValuesPage() {
       {rows !== null && unfilled.length === 0 ? (
         <p style={officeValuesReminderNoteStyle}>{t('officeValuesAllFilled')}</p>
       ) : null}
+          </>
+        }
+        list={{
+          testId: 'office-values',
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            t('officeValuesValue'),
+            t('officeValuesEffectiveFrom'),
+            t('officeValuesReference'),
+          ],
+          rows:
+            rows === null
+              ? []
+              : OFFICE_SUPPLIED_CODES.map((c) => {
+                  const row = officeRowFor(c.code);
+                  return {
+                    id: c.code,
+                    name: t(c.labelKey),
+                    cells: [
+                      row === null ? (
+                        <Badge tone="warning">
+                          {t('officeValuesNotFilled')}
+                        </Badge>
+                      ) : (
+                        <span style={legalValuesFigureStyle}>
+                          {figureOf(row)}
+                        </span>
+                      ),
+                      row === null
+                        ? t('commonEmptyField')
+                        : formatDate(row.effectiveFrom, language),
+                      row?.sourceReference ?? t('commonEmptyField'),
+                    ],
+                  };
+                }),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: the rows ARE the instrument's fixed code list. */
+          page: 0,
+          pageSize: OFFICE_SUPPLIED_CODES.length,
+          total: OFFICE_SUPPLIED_CODES.length,
+          onPageChange: () => undefined,
+          labels: {
+            name: t('officeValuesHeading'),
+            /* ⛔ NO `stage`, NO `daysInStage` AND NO `action` COLUMN.
+             *
+             * 🔴 AND THE MISSING ACTION IS REPORTED RATHER THAN BUILT, which is the sharper half.
+             * Measured: `openFill` has exactly ONE caller — the reminder's «fill now» control,
+             * which renders only while a value is UNFILLED. So once a figure is declared there is
+             * no way back into the panel, and an office whose legal figure CHANGES cannot record
+             * the new one from this screen, even though `declareOfficeLegalValue` posts an
+             * `effectiveFrom` and the api would accept a later declaration.
+             *
+             * ⛔ NOT FIXED HERE. Whether an office may supersede a declared legal value, and on
+             * what evidence, is a decision about a legal register rather than a layout question —
+             * and the sibling path says the owner has already weighed exactly this hazard:
+             * `correctInstrumentLegalValue`'s own header refuses a field for the effective date
+             * «a field for it would let somebody "correct" a figure into a different period».
+             * ⟶ Reported, with the one-caller measurement, for her to rule on.
+             */
+            empty: t('officeValuesHeading'),
+            stripLabel: t('officeValuesHeading'),
+            terminalStripLabel: t('officeValuesHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('officeValuesHeading'),
+          },
+        }}
+      />
 
-      {rows !== null ? (
-        <Table data-office-values-table="true">
-          <thead>
-            <Tr>
-              <Th>{t('officeValuesHeading')}</Th>
-              <Th numeric>{t('officeValuesValue')}</Th>
-              <Th>{t('officeValuesEffectiveFrom')}</Th>
-              <Th>{t('officeValuesReference')}</Th>
-            </Tr>
-          </thead>
-          <tbody>
-            {OFFICE_SUPPLIED_CODES.map((c) => {
-              const row = officeRowFor(c.code);
-              return (
-                <Tr key={c.code} data-office-value-code={c.code}>
-                  <Td>{t(c.labelKey)}</Td>
-                  <Td numeric>
-                    {row === null ? (
-                      <Badge tone="warning">
-                        {t('officeValuesNotFilled')}
-                      </Badge>
-                    ) : (
-                      <span style={legalValuesFigureStyle}>
-                        {figureOf(row)}
-                      </span>
-                    )}
-                  </Td>
-                  <Td>
-                    {row === null
-                      ? '—'
-                      : formatDate(row.effectiveFrom, language)}
-                  </Td>
-                  <Td>{row?.sourceReference ?? '—'}</Td>
-                </Tr>
-              );
-            })}
-          </tbody>
-        </Table>
-      ) : null}
 
       <SidePanel
         open={filling !== null}

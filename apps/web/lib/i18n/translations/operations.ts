@@ -720,6 +720,18 @@ export const OPERATIONS = {
     orgUnitNameEn: 'الاسم بالإنجليزية',
     orgUnitNameAr: 'الاسم بالعربية (اختياري)',
     orgUnitCreateButton: 'إضافة',
+    /* 🔴 TWO CREATE LABELS THAT NAME THEIR OBJECT — OWNER DECISION 195 RULING 2, which says
+       «+ مطالبة جديدة» and never «+ جديد». Measured: `orgUnitCreateButton` is «إضافة», a
+       bare verb naming nothing, and it served BOTH kinds — so this screen's create control said
+       «Add» with no object at all. Found converting it to `SettingsPage` (message 70 §5), where
+       one control's label follows the open tab and therefore has to say which kind it adds.
+       ⚠️ THE NOUNS ARE THE PRODUCT'S OWN, checked before writing: «القسم» ships as
+       `empDepartment` and `usrDepartment`, and «فرع المكتب» as `empBranch` and `usrBranch`, so a
+       reader meets the same word here as on the two screens that already name these units.
+       ⛔ `orgUnitCreateButton` STAYS, unrendered: her Arabic is not deleted because a control
+       was renamed (the `oppListCustomerLabel` precedent). Registered in §٢٢. */
+    orgUnitAddDepartment: 'إضافة قسم',
+    orgUnitAddBranch: 'إضافة فرع',
     orgUnitRename: 'إعادة تسمية',
     orgUnitRetire: 'تعطيل',
     orgUnitCreated: 'تمت الإضافة.',
@@ -1507,6 +1519,8 @@ export const OPERATIONS = {
     orgUnitNameEn: 'Name (English)',
     orgUnitNameAr: 'Name (Arabic) — optional',
     orgUnitCreateButton: 'Add',
+    orgUnitAddDepartment: 'Add a department',
+    orgUnitAddBranch: 'Add a branch',
     orgUnitRename: 'Rename',
     orgUnitRetire: 'Deactivate',
     orgUnitCreated: 'Added.',

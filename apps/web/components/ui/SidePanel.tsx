@@ -1,5 +1,6 @@
 'use client';
 
+import { escapeWasClaimed } from './escape-claim';
 import { useCallback, useEffect, useId, useRef } from 'react';
 import type { ReactNode } from 'react';
 
@@ -125,6 +126,18 @@ export function SidePanel({
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        /*
+         * ⚠️ A CONTROL INSIDE THIS PANEL MAY OWN ESCAPE FIRST, and it claims it by calling
+         * `stopPropagation` — `EntitySearch` does exactly that while its suggestion list is
+         * open, so one Escape closes the list and a second closes this panel.
+         *
+         * ⛔ This listener does NOT inspect the target to decide: it is on `document`, and
+         * React flushes a discrete event's state update before the event gets here — so the
+         * control's own `aria-expanded` already reads «false» by now. That was the first fix
+         * and it stood down for nothing. The control stops the event; this one just acts.
+         */
+        /* A control inside has already acted on this keystroke — stand down for it. */
+        if (escapeWasClaimed(event)) return;
         event.preventDefault();
         close();
         return;

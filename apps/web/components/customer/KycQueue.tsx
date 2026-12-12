@@ -169,9 +169,19 @@ export function KycQueue({
     }
   }
 
-  if (items.length === 0) {
-    return <p style={{ color: 'var(--ink-secondary)' }}>{t("kycQueueEmpty")}</p>;
-  }
+  /*
+   * 🔴 THE EARLY RETURN FOR AN EMPTY LIST IS GONE, AND IT WAS A REAL DEFECT — found by the
+   * FULL suite, not by this screen's own spec.
+   *
+   * It returned the «nothing needs work» sentence BEFORE rendering `ListPage`, so the page's
+   * `above` went with it — and `above` is where the load refusal and the reduced-capability
+   * alert live. On a 403 the page sets `loadError`, passes `items={[]}`, and this branch then
+   * told the reader THE QUEUE IS EMPTY: an empty state standing in for a refusal, which is
+   * the four-states defect, and a FALSE claim about the office besides.
+   *
+   * ⟶ `ListPage` renders the empty sentence itself through `labels.empty`, which is what
+   * that slot is for — so the notes above the queue survive an empty one.
+   */
 
   return (
     <ListPage

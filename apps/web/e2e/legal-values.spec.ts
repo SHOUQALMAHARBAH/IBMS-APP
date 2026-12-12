@@ -204,6 +204,15 @@ async function mockLegalValues(
 
 const PROVIDER_CODE = "provider.legal-value.declare";
 
+/*
+ * ⚠️ THE TABLE SCOPE MOVED WITH THE TEMPLATE, AND THE HOOK'S VALUE IS KEPT.
+ *
+ * Message 70 §5 put both legal-value screens on `ListPage`, and `Pipeline` publishes its own
+ * `testId` as `data-pipeline` on the frame and `data-pipeline-table` on the table — so
+ * `[data-legal-values-table]` and `[data-office-values-table]` found nothing. ⛔ The VALUES
+ * are unchanged (`legal-values`, `office-values`), which is the same call `/watchlist-sync`
+ * recorded: a renamed hook is a second thing to keep in step for no gain.
+ */
 test.describe("«الأرقام القانونية» — the provider's screen (decision 135)", () => {
   test("her title, her five column headings, and the figure a reader came for", async ({
     page,
@@ -217,7 +226,7 @@ test.describe("«الأرقام القانونية» — the provider's screen (
       page.getByRole("heading", { name: "الأرقام القانونية" }),
     ).toBeVisible();
 
-    const table = page.locator("[data-legal-values-table]");
+    const table = page.locator('[data-pipeline-table="legal-values"]');
     /*
      * ⚠️ `exact` ON EVERY ONE, which message 66 §14 paid for: a role query matches by SUBSTRING,
      * and «الرقم» is a substring of «اسم الرقم» on the same screen's own form. Without `exact`
@@ -267,7 +276,7 @@ test.describe("«الأرقام القانونية» — the provider's screen (
     });
     await page.goto("/provider-legal-values");
 
-    const table = page.locator("[data-legal-values-table]");
+    const table = page.locator('[data-pipeline-table="legal-values"]');
     await expect(table.getByText("نادر الشريف")).toBeVisible();
     await expect(table.getByText("صُحِّح", { exact: true })).toBeVisible();
     // AND BOTH ROWS ARE THERE — «التغييرُ يُضاف ولا يُمحى». A screen that hid the wrong figure
@@ -298,7 +307,7 @@ test.describe("«الأرقام القانونية» — the provider's screen (
      * budget: a page-wide absence passes on its first poll against a table that has not rendered
      * yet. The anchor is the corrected row's own mark, which only renders once the row is there.
      */
-    const table = page.locator("[data-legal-values-table]");
+    const table = page.locator('[data-pipeline-table="legal-values"]');
     await expect(table.getByText("نادر الشريف")).toBeVisible();
     await expectNone(
       table.getByRole("button", { name: "تصحيح", exact: true }),
@@ -321,7 +330,7 @@ test.describe("«الأرقام القانونية» — the provider's screen (
     });
     await page.goto("/provider-legal-values");
 
-    const table = page.locator("[data-legal-values-table]");
+    const table = page.locator('[data-pipeline-table="legal-values"]');
     await expect(table.getByText("2,000")).toBeVisible();
     await expectNone(
       table.getByText("صُحِّح", { exact: true }),
@@ -500,9 +509,9 @@ test.describe("«أرقام يقرّرها مكتبك» — the office's screen 
     );
 
     // And the TABLE shows it filled, with the office's own reference beside it.
-    const table = page.locator("[data-office-values-table]");
+    const table = page.locator('[data-pipeline-table="office-values"]');
     await expect(
-      table.locator('[data-office-value-code="COMMISSION_BASIS_AND_CEILING"]'),
+      table.locator('[data-pipeline-row="COMMISSION_BASIS_AND_CEILING"]'),
     ).toContainText("CBJ letter 2026/44");
   });
 
