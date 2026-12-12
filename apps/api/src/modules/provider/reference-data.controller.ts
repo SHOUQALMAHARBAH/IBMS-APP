@@ -28,4 +28,35 @@ export class ReferenceDataController {
   all() {
     return this.reference.all();
   }
+
+  /**
+   * 🔴 THE BANKS ALONE, FOR A BROKER -- owner decision 197 ruling 4, message 71 item 8.
+   *
+   * `/payment-channels` asks which bank a channel is held at, and that field was FREE TEXT because
+   * the eight-list route above carries a PROVIDER code a broker does not hold. Decision 170 ruling
+   * 1: the screen's own permission opens the list the screen needs.
+   *
+   * ## THE GATE IS THAT SCREEN'S OWN THREE CODES, AS AN ANY-OF
+   *
+   * `payment-channel.read` is the one a reader who only LOOKS holds, and `create`/`deactivate` are
+   * the acts -- a holder of any of the three is on that screen, and the screen cannot work without
+   * naming a bank. ⛔ NO CODE IS MINTED and no role is granted anything: this is a route widening
+   * in the shape ruling 2 allows.
+   *
+   * ⛔ AND IT IS A SECOND ROUTE RATHER THAN A WIDER GATE ON `all()` -- see `banks()` in the service
+   * for the argument. Ruling 3 bounds a widened route to what the picker DISPLAYS, and `all()`
+   * answers with eight vocabularies where this picker shows one.
+   *
+   * ⚠️ `route-role-reach.spec.ts` pins the admitted set BY NAME, because «who can read the office's
+   * bank register» is the kind of answer a count cannot hold.
+   */
+  @RequirePermissions(
+    'payment-channel.read',
+    'payment-channel.create',
+    'payment-channel.deactivate',
+  )
+  @Get('banks')
+  banks() {
+    return this.reference.banks();
+  }
 }

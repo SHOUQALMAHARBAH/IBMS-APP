@@ -23,11 +23,16 @@ import {
   ErrorState,
   Field,
   Form,
+  PickList,
   Select,
   TextInput,
   Tile,
   Tiles,
 } from '../../../components/ui';
+import {
+  getBanks,
+  type BankRow,
+} from '../../../lib/provider/office-registration-api';
 import { ListPage } from '../../../components/templates';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { useFieldErrors } from '../../../lib/i18n/use-field-errors';
@@ -97,6 +102,15 @@ export default function PaymentChannelsPage() {
   const [bankName, setBankName] = useState('');
   const [accountLast4, setAccountLast4] = useState('');
   const [panelOpen, setPanelOpen] = useState(false);
+  /*
+   * THE OFFICE'S BANK REGISTER — owner decision 197 ruling 4, message 71 item 8.
+   *
+   * ⚠️ ITS OWN STATE AND ITS OWN EFFECT, never folded into `load()`: a failure reading a
+   * REFERENCE list must not replace the register of channels with an error. ⟶ `null` on a failure
+   * means «not known», and the bank field falls back to free text — which is what the api accepts
+   * anyway, so a refused reference read costs a reader nothing.
+   */
+  const [banks, setBanks] = useState<BankRow[] | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -117,6 +131,19 @@ export default function PaymentChannelsPage() {
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
   }, [isLoading, user, router, t]);
+
+  /*
+   * ⛔ NO `catch` THAT SETS AN ERROR, deliberately: the only consequence of this read failing is
+   * that the bank field stays free text, which is the field's own shipped behaviour. Telling a
+   * reader a reference list could not be read would be an alarm about something that costs them
+   * nothing.
+   */
+  useEffect(() => {
+    if (!user) return;
+    void getBanks()
+      .then(setBanks)
+      .catch(() => setBanks(null));
+  }, [user]);
 
   useEffect(() => {
     if (!user) return;
@@ -437,10 +464,59 @@ export default function PaymentChannelsPage() {
                     />
                   )}
                 </Field>
+                {/*
+                  🔴 THE BANK IS PICKED FROM THE OFFICE'S REGISTER -- owner decision 197
+                  ruling 4, message 71 item 8. It was FREE TEXT, and message 70 §6 measured why:
+                  the product HAS the register (`/provider-register-insurer` picks from it), and
+                  the block was that `GET /reference-data` carries `provider.office.register`, a
+                  PROVIDER code a broker does not hold -- so a picker there would 403 on every
+                  load, which is decision 170's own defect.
+
+                  ⟶ `GET /reference-data/banks` is gated on THIS screen's three codes (ANY-OF).
+                  ⛔ No permission code minted and no role granted anything. ⛔ And it is a narrow
+                  second route rather than a wider gate on the eight-list one: ruling 3 bounds a
+                  widened route to what the picker DISPLAYS, and a broker choosing a bank has no
+                  business being handed the licensing authorities and the rating agencies.
+
+                  ⛔ THE STORED VALUE IS STILL THE NAME, not an id: `PaymentChannel.bankName` is a
+                  `String?` and nothing on the wire changes. That is the
+                  `/provider-register-insurer` call in reverse -- there the picker's value is an id
+                  because the column holds one.
+
+                  ⚠️ AND IT FALLS BACK TO FREE TEXT WHEN THE REGISTER IS EMPTY OR THE READ WAS
+                  REFUSED, which is the same call that field already carried: a closed list over an
+                  empty register is a field a reader cannot fill at all, and the api accepts any
+                  string. ⛔ So the fallback is not defensive clutter -- it is the only honest
+                  behaviour for a reference list that may not have been populated yet.
+                */}
                 <Field label={t('pcBankNameLabel')} error={addErrors.fieldError('bankName')}>
-                  {(p) => (
-                    <TextInput {...p} name="bankName" value={bankName} onChange={(e) => setBankName(e.target.value)} />
-                  )}
+                  {(p) =>
+                    banks !== null && banks.length > 0 ? (
+                      <PickList
+                        label={t('pcBankNameLabel')}
+                        searchLabel={t('commonSearch')}
+                        noMatchesLabel={t('commonNoMatches')}
+                        options={banks.map((b) => ({
+                          /*
+                            ⚠️ `'AR'`, UPPER CASE — `Language` is `'AR' | 'EN'`, and `tsc` named my
+                            lower-case comparison as having «no overlap». A string compared against
+                            the wrong case would have silently chosen English for every Arabic
+                            reader, which is exactly the class this screen's bank field is being
+                            fixed for.
+                          */
+                          value: language === 'AR' ? b.nameAr : b.nameEn,
+                          label: language === 'AR' ? b.nameAr : b.nameEn,
+                        }))}
+                        selected={bankName ? [bankName] : []}
+                        onChange={(next) => setBankName(next[0] ?? '')}
+                        visibleRows={6}
+                        testId="pc-bank"
+                        data-field="bankName"
+                      />
+                    ) : (
+                      <TextInput {...p} name="bankName" value={bankName} onChange={(e) => setBankName(e.target.value)} />
+                    )
+                  }
                 </Field>
                 {/*
                   TWO ARIA-LABEL KEYS WERE WITHDRAWN HERE, AND ONE OF THEM WAS LESS ACCURATE THAN THE

@@ -46,6 +46,33 @@ export function getReferenceData(): Promise<ReferenceData> {
   return apiGet('/reference-data');
 }
 
+/**
+ * One bank from the office's register, as the BROKER-reachable route sends it — owner decision 197
+ * ruling 4, message 71 item 8.
+ *
+ * ⛔ NO `descriptionAr`, which is the one difference from `ReferenceRow` and is deliberate: a
+ * bank's description is the disclaiming line that belongs on a screen explaining a whole
+ * vocabulary, and `/payment-channels`' bank field is one line in a seven-field form. Decision 170
+ * ruling 3 bounds a widened route to what the picker DISPLAYS.
+ */
+export interface BankRow {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameAr: string;
+}
+
+/**
+ * `GET /reference-data/banks` — gated on `/payment-channels`' OWN three codes, any-of.
+ *
+ * ⛔ NOT `getReferenceData()`, whose route carries `provider.office.register`: a broker does not
+ * hold that, so a picker on it would 403 on every load (decision 170's own defect, measured in
+ * message 70 §6).
+ */
+export function getBanks(): Promise<BankRow[]> {
+  return apiGet('/reference-data/banks');
+}
+
 export interface InsuranceLineOption {
   id: string;
   code: string;

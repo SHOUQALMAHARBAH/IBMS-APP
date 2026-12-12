@@ -399,6 +399,78 @@ test("🔴 a tile that OPENS something lifts on hover — §2 hover layer", asyn
   ).not.toBe("none");
 });
 
+test("🔴 the PRIMARY button darkens to `--brand-700` on hover — message 71 item 9", async ({
+  page,
+}) => {
+  /*
+   * 🔴 MESSAGE 70 §8 REPORTED THIS AS UNBUILDABLE, and the reason it gave was half wrong.
+   *
+   * `bundle.css` has specified `--brand-700` for the primary button's hover since the design
+   * system landed, and the report read: «`Button` sets its `background` inline, and changing it
+   * needs the four variant fills to leave inline styles across every button in the product.» The
+   * premise is right — an inline declaration beats a stylesheet rule — and the conclusion does
+   * not follow: the inline declaration is `background: var(--btn-fill)` now, so it still WINS the
+   * cascade while the VALUE it resolves is the stylesheet's to move.
+   *
+   * ⚠️ READ AS A COMPUTED COLOUR, never as a declaration: a `--btn-fill` that lost to an inline
+   * literal would still declare and still paint the old colour, which is the precedence this
+   * whole layer exists to work around.
+   */
+  /*
+   * ⚠️ ON `/login`, AND THE FIRST VERSION OF THIS TEST USED `/incidents` AND FOUND NOTHING. That
+   * screen declares four `variant="primary"` buttons and the fixture's role reaches none of them
+   * — which is the product being RIGHT (a control a reader cannot use does not exist on their
+   * screen) and the test looking for a button nobody is shown.
+   *
+   * ⟶ The sign-in submit is the one primary button in the product behind no permission at all:
+   * it renders before there is a session to gate it, which is why `/settings/security` and this
+   * screen are the two the frontend directive treats specially. ⛔ And no mock is needed, so the
+   * assertion cannot fail for a fixture's reason.
+   */
+  await page.goto("/login");
+
+  const button = page.locator("button.ws-btn-primary").first();
+  await expect(button).toBeVisible();
+
+  /*
+   * ⚠️ THE RESTING COLOUR FIRST, which is the non-vacuity floor twice over: it proves the button
+   * is painted at all (a dropped `var()` would leave it transparent — the `--surface-raised`
+   * lesson), and it proves the hover assertion below is reading a CHANGE rather than a colour
+   * that was always there.
+   */
+  const resting = await button.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  expect(resting, "a primary button is not painted at rest").not.toBe(
+    "rgba(0, 0, 0, 0)",
+  );
+
+  await button.hover();
+
+  await expect
+    .poll(() => button.evaluate((el) => getComputedStyle(el).backgroundColor))
+    .not.toBe(resting);
+
+  /*
+   * ⛔ AND IT IS `--brand-700` AND NOT MERELY «different», which is what makes this the
+   * specification rather than any hover at all. The token is resolved off `:root` through the
+   * live document, so this stays true when the theme moves it — ⛔ a hard-coded `#1a5e99` would
+   * pin today's value and fail the day the brand changes, which is the opposite of what a design
+   * system is for.
+   */
+  const brand700 = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--brand-700)";
+    document.body.appendChild(probe);
+    const resolved = getComputedStyle(probe).color;
+    probe.remove();
+    return resolved;
+  });
+  await expect
+    .poll(() => button.evaluate((el) => getComputedStyle(el).backgroundColor))
+    .toBe(brand700);
+});
+
 test("🔴 a rail link tints on hover, which `--nav-item-hover` was declared for — §2", async ({
   page,
 }) => {

@@ -81,21 +81,29 @@ FIELDS = [
     Field(
         where="app/(app)/payment-channels/page.tsx",
         label_key="pcBankNameLabel",
-        state=BLOCKED,
-        source="`GET /reference-data`'s `banks` — the register EXISTS in this product already",
+        state=PICKED,
+        source="the office's own bank reference table, read from the api",
+        reference="apps/web/app/(app)/payment-channels/page.tsx",
+        via="PickList",
         note=(
-            "🔴 BLOCKED ON A PERMISSION, AND MY FIRST NOTE HERE WAS WRONG ABOUT WHY. I wrote that "
-            "the CBJ's list of licensed banks was a register this session could not read. Measured, "
-            "the product HAS it: `/provider-register-insurer` picks a bank from "
-            "`GET /reference-data`'s `banks`, one of eight reference lists that route serves. ⟶ So "
-            "the list is not the problem. That route is gated on `provider.office.register`, a "
-            "PROVIDER code, and a broker on `/payment-channels` does not hold it — a picker there "
-            "would 403 on every load, which is decision 170's empty-beneath-its-own-gate defect, "
-            "and ⛔ granting a code to make a field work is forbidden (131). ⟶ What this needs is a "
-            "broker-reachable route over the same table, which is an api change and not a layout "
-            "one. ⛔ And NOT a list written here from memory: `insurance-line.controller.ts` "
-            "already records that this gate «WILL need widening», so the right fix is the one that "
-            "file anticipates rather than a second copy of the register."
+            "✅ PICKED SINCE OWNER DECISION 197 RULING 4 (message 71 item 8), and the row it "
+            "replaces is kept here because the CORRECTION is the interesting part. It read "
+            "BLOCKED, with a reason that had itself been corrected once: the first note said the "
+            "CBJ's list of licensed banks was a register this session could not read, and measured, "
+            "the product HAS it. The second note said the block was a PERMISSION — "
+            "`GET /reference-data` carries `provider.office.register`, which measured is held by "
+            "ZERO seeded office roles — and that was right about the fact and wrong about the "
+            "remedy. ⟶ Decision 170 ruling 1: the SCREEN'S OWN permission opens the list the "
+            "screen needs. `GET /reference-data/banks` is gated on this screen's own three codes, "
+            "any-of, admitting EXACTLY ONE role (FINANCE_COLLECTIONS_OFFICER), pinned by name in "
+            "`route-role-reach.spec.ts`. ⛔ No code minted and no role granted anything, so "
+            "decision 131 is untouched. ⛔ AND IT IS A NARROW SECOND ROUTE rather than an any-of "
+            "on the eight-list one, which ruling 3 is what decides: that route answers with eight "
+            "vocabularies, and a broker choosing a bank has no business being handed the licensing "
+            "authorities and the rating agencies. ⚠️ The stored value is still the NAME — "
+            "`PaymentChannel.bankName` is a `String?` and nothing on the wire changed — and the "
+            "field falls back to free text when the register is empty, which is the only honest "
+            "behaviour for a reference list that may not have been populated."
         ),
     ),
     Field(

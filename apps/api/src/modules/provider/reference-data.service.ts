@@ -45,6 +45,43 @@ export class ReferenceDataService {
    * `docs/deferred-register.md` rather than invented here, because the question it raises (what
    * happens to an office whose stored legal form is retired) is a decision, not a column.
    */
+  /**
+   * 🔴 THE BANKS ALONE -- owner decision 197 ruling 4, message 71 item 8.
+   *
+   * `/payment-channels` asks which BANK a cash/transfer channel is held at, and the field was free
+   * text. Message 70 §6 measured why: the product already has the register, and the block was that
+   * `GET /reference-data` carries `provider.office.register` -- a PROVIDER code a broker does not
+   * hold, so a picker there would 403 on every load (decision 170's own defect).
+   *
+   * ## ⛔ WHY THIS IS A SECOND ROUTE AND NOT A WIDER GATE ON `all()`
+   *
+   * Decision 170 ruling 1 says the screen's own permission opens the list it needs; ruling 3 bounds
+   * a widened route to what the picker DISPLAYS. `all()` answers with EIGHT vocabularies, and a
+   * broker choosing a bank has no business being handed the licensing authorities, the rating
+   * agencies, the legal forms and the business models. ⟶ One list, two names, nothing else.
+   *
+   * ⚠️ AND `all()`'s OWN COMMENT PREDICTED AN ANY-OF GATE -- «it WILL need widening … the gate
+   * becomes an ANY-OF». That is right for a caller that needs the eight (item (e) registers an
+   * insurance company from the same lists). This caller needs ONE, so the narrow route is the
+   * smaller change and the one ruling 3 asks for. The eight-list gate is untouched.
+   *
+   * ⛔ NO DESCRIPTION, which is a departure from `view()` and is deliberate: the description on a
+   * bank is the disclaiming line the owner asked for where a value carries no consequence, and it
+   * belongs on a registration screen that explains the whole vocabulary. A payment channel's bank
+   * field is one line in a seven-field form.
+   *
+   * The same `displayOrder` then name ordering as `all()`, so a picker does not reorder itself
+   * between renders -- shared rather than restated, because two orderings of one list is two
+   * answers to «which bank is first».
+   */
+  async banks() {
+    const rows = await this.prisma.client.bank.findMany({
+      orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
+      select: { id: true, code: true, nameEn: true, nameAr: true },
+    });
+    return rows;
+  }
+
   async all() {
     const order = {
       orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],

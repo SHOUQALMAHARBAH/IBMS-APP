@@ -341,6 +341,21 @@ const DECIDED: {
     ],
   },
   {
+    route: 'GET /reference-data/banks',
+    why:
+      'OWNER DECISION 197, 2026-12-12 (message 71 item 8) — and this route EXISTS because of ' +
+      'the widening rather than being widened. `/payment-channels` asks which bank a channel is ' +
+      'held at and the field was FREE TEXT; message 70 §6 measured why — the product HAS the ' +
+      'register, and `GET /reference-data` carries `provider.office.register`, which is held by ' +
+      'ZERO seeded office roles (measured), so a picker there would 403 on every load. ' +
+      '⛔ AND IT IS A SECOND, NARROW ROUTE rather than an any-of on the eight-list one: ruling 3 ' +
+      'bounds a widened route to what the picker DISPLAYS, and `all()` answers with eight ' +
+      'vocabularies where this picker shows one. The gate is the screen’s own three codes, ' +
+      'any-of, and ⛔ no code was minted and no role granted anything. Measured, that admits ' +
+      'EXACTLY ONE role.',
+    roles: ['FINANCE_COLLECTIONS_OFFICER'],
+  },
+  {
     route: 'GET /policies/search',
     why:
       'OWNER DECISION 197, 2026-12-12 (message 71 item 6) \u2014 and this row exists because the ' +

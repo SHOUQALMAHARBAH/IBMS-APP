@@ -1210,6 +1210,34 @@ Four things to know before changing it:
 tidiness: without it the api already forces the filter to the caller's own id, so the control would
 return the reader's own customers whoever they picked. A wrong answer rather than a refusal.
 
+## The button's four looks, and why its fill is a custom property
+
+`Button` declares `background: var(--btn-fill)` INLINE, and `globals.css` sets `--btn-fill` per
+variant class (`.ws-btn-primary` and its three siblings). Read this before "simplifying" either
+half.
+
+1. **The inline declaration still WINS the cascade — that is the point, not a problem.** What the
+   stylesheet overrides is the VALUE it resolves, because a custom property cascades like any
+   other. So `.ws-btn-primary:hover { --btn-fill: var(--brand-700) }` repaints the button with no
+   `!important` anywhere and no caller changed.
+
+2. **⛔ The three look words STAY inline.** `expectBaseShapedPrimitive` asserts that a `Button`
+   carries `background`, `color` and `border` inline — *"or it is not the primitive"* — and that
+   the painted result still equals the base shape. Moving the fills out, which message 70 §8
+   thought was required, would break that probe and touch every button in the product.
+
+3. **⚠️ A disabled button is unreachable from the hover layer by construction**, which is why the
+   rules carry no `:disabled` guard. `buttonInert` is spread AFTER the variant and sets
+   `background: var(--surface-sunken)` DIRECTLY, so an inert button's declaration never reads
+   `--btn-fill`.
+
+4. **⛔ Only the two FILLED variants darken.** A ghost keeps its transparent ground — painting one
+   on hover would make it a secondary button, which is a different control.
+
+5. **Every property has a fallback equal to the secondary shape**, because a bare `var()` on an
+   undefined custom property drops the WHOLE declaration — so a button that somehow reached the
+   DOM without its class would otherwise render with no background at all.
+
 ## `ibms-brain` submodule
 
 `ibms-brain/` is a git submodule, pinned to a specific commit of
