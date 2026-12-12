@@ -133,7 +133,12 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # `components/policy/policy-section.styles.ts` at the declared `--ink-secondary`, shared rather
 # than stated twice: four sections each declaring the same three properties is the private-`Stat`
 # class, which this product closed over six screens in one message.
-BUDGET = 61
+# 61 -> 60 on 2026-12-12, message 71 item 16: `ClientDecisionSection`'s section intro was
+# `opacity: 0.7` — the one sentence saying what that pane is FOR, so the first thing a reader
+# meets on arriving was the least legible thing in it. It takes item 4's own shared
+# `sectionIntroStyle` now. Met on the way while repairing that pane's branch order, which is
+# what owner decision 195 ruling 6 licenses.
+BUDGET = 60
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

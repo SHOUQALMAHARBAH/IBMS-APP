@@ -141,6 +141,12 @@ already give).
   6.58 at full strength and **4.10 at `opacity: 0.8`** — below AA; on `--surface-page`
   it fails from 0.85, and `--ink-muted` fails at every value this tree uses. The full
   table is in `scripts/measurements/opacity-as-muting.py`'s own header.
+  **AND THE FIGURE IS 60 AS OF 2026-12-12** (message 71 item 16): the last site to go was
+  `ClientDecisionSection`'s section intro at `opacity: 0.7` — the one sentence saying what
+  that pane is FOR, so the first thing a reader met on arriving was the least legible thing
+  in it. It takes the shared `sectionIntroStyle` now, which is the same repair six screens
+  took in message 70. ⚠️ The gate DEMANDED the fall by name: a ratchet that may only drop and
+  is left above its own measurement has become a ceiling.
   **THE a11y SUITE CANNOT SEE IT**, which is why the gate is separate: axe composites
   the colours it can resolve and reports the rest as INCOMPLETE, while `test:a11y` reads
   serious/critical VIOLATIONS — so 85/85 green says nothing at all about this class. The

@@ -40,8 +40,16 @@ import { createTestApp } from './utils/test-app';
  *
  * A route that admits everybody would satisfy every positive assertion here. So each picker also
  * asserts a role that must STILL be refused, and the refusals are chosen to be meaningful rather than
- * convenient: `EXTERNAL_AUDITOR` is read-only by construction and holds none of the codes any of these
- * routes accept, so a 403 for them is the evidence that the widening is a widening and not a hole.
+ * convenient, so a 403 for them is the evidence that the widening is a widening and not a hole.
+ *
+ * ⚠️ AND THE WITNESS IS NOT ONE ROLE FOR ALL OF THEM ANY MORE. This paragraph said
+ * `EXTERNAL_AUDITOR` «is read-only by construction and holds none of the codes any of these routes
+ * accept» — true when written, and message 71 item 6 made it false for TWO of them:
+ * `POLICY_SEARCH_CODES` and `CLAIM_SEARCH_CODES` gained `workflow-history.read`, which is
+ * `/audit-trail`'s own permission and which the auditor holds, under decision 170 ruling 1. Those
+ * two routes now take `DATA_PROTECTION_OFFICER`, measured off the seeded grid as holding none of
+ * either route's codes; the others keep the auditor. CI is what found this, both tests reading
+ * «expected 403 "Forbidden", got 200 "OK"» — the fact had moved and the witness had not.
  *
  * And the FLOOR is asserted per route, because the floor is the condition that stops a search field
  * being a directory listing — a route admitting an empty term returns a page of the register to
@@ -366,12 +374,36 @@ describe('Picker search gates (e2e) — any of the using screens permissions', (
       .set(bearer(claimsOfficer.accessToken))
       .expect(200);
 
-    // STILL REFUSED. Without this the test would pass on a route with no gate at all.
+    /*
+     * AND THE EXTERNAL AUDITOR IS ADMITTED NOW, which is decision 170 ruling 1 arriving rather
+     * than a gate coming loose -- message 71 item 6. `CLAIM_SEARCH_CODES` gained
+     * `workflow-history.read`, which is `/audit-trail`'s OWN permission, and the ruling is that a
+     * screen's own permission opens the search that screen needs. The auditor stands on that
+     * screen and could not fill its claim field.
+     *
+     * This assertion used to read 403 and was right when it was written. It is INVERTED rather
+     * than deleted: the fact is now the other way round and the test should say so.
+     */
     const auditor = await makeUser('picker-auditor-claim', 'EXTERNAL_AUDITOR');
     await request(app.getHttpServer())
       .get('/claims/search')
       .query({ q: 'abc' })
       .set(bearer(auditor.accessToken))
+      .expect(200);
+
+    /*
+     * STILL REFUSED, and the role is chosen by MEASUREMENT rather than convenience. Without a
+     * refusal here the test would pass against a route with no gate at all. Measured off the
+     * seeded grid: the claim picker still refuses DATA_PROTECTION_OFFICER, OFFICE_ADMINISTRATOR,
+     * PLACEMENT_TECHNICAL_OFFICER, POLICY_CHECKING_OFFICER and SYSTEM_SECURITY_ADMINISTRATOR.
+     * The DPO is the meaningful one: a privacy officer has no business listing the office's
+     * claims, and it holds none of this route's four codes.
+     */
+    const dpo = await makeUser('picker-dpo-claim', 'DATA_PROTECTION_OFFICER');
+    await request(app.getHttpServer())
+      .get('/claims/search')
+      .query({ q: 'abc' })
+      .set(bearer(dpo.accessToken))
       .expect(403);
 
     // THE FLOOR SURVIVED THE WIDENING. Three characters for a claim; two is refused — and so is a
@@ -628,7 +660,11 @@ describe('Picker search gates (e2e) — any of the using screens permissions', (
      */
     const witnesses: Record<string, RoleName> = {
       '/insurers/search': 'DATA_PROTECTION_OFFICER',
-      '/policies/search': 'EXTERNAL_AUDITOR',
+      // ⚠️ NOT `EXTERNAL_AUDITOR` any more: message 71 item 6 put `workflow-history.read` in
+      // `POLICY_SEARCH_CODES` (decision 170 ruling 1), which the auditor holds, so it is admitted
+      // here BY DESIGN. Measured replacement — the policy picker still refuses
+      // DATA_PROTECTION_OFFICER, OFFICE_ADMINISTRATOR and SYSTEM_SECURITY_ADMINISTRATOR.
+      '/policies/search': 'DATA_PROTECTION_OFFICER',
       '/admin/users/search': 'POLICY_CHECKING_OFFICER',
       '/admin/branches/search': 'EXTERNAL_AUDITOR',
     };

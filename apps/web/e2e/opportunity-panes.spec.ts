@@ -181,6 +181,14 @@ async function open(
     `${API}/recommendations**`,
     `${API}/comparisons**`,
     `${API}/quotations**`,
+    /*
+     * `/client-decisions` WAS MISSING, and that is why the decision pane's state was a race
+     * rather than a fact: the read went unmocked, so every run exercised the ERROR path and the
+     * two hosts differed only in how fast the failure arrived. On this host it was slow enough
+     * that the assertion caught the LOADING paragraph and passed; on CI it failed instantly and
+     * the pane rendered empty. An empty array is what an early-stage opportunity really answers.
+     */
+    `${API}/client-decisions**`,
   ]) {
     await page.route(path, (route) => route.fulfill({ status: 200, json: [] }));
   }
@@ -230,6 +238,42 @@ test.describe('the eight panes', () => {
     }
   });
 
+  test('🔴 a decision read that FAILS says so, and does not say «nothing yet»', async ({
+    page,
+  }) => {
+    /*
+     * THE BRANCH CI FOUND, AND THE ONE NOTHING DROVE. `load`'s catch sets `decision` to null AND
+     * `loadError`, and the stage test used to run first — so a failed read returned `null` and
+     * the pane rendered EMPTY, which is what CI reported as «the decision tab opened nothing».
+     * `check:four-states` could not see it: it reads the source, and the `loadError` branch WAS
+     * there — merely unreachable.
+     *
+     * ⛔ AND THE SECOND ASSERTION IS THE ONE THAT MATTERS. With an empty state below the stage
+     * test, this pane would tell an office whose read had just failed that no recommendation has
+     * been sent yet — a false claim about their own book, which is decision 170's defect. So the
+     * empty-state sentence is asserted ABSENT.
+     */
+    await open(page, [ISSUED_POLICY]);
+
+    /*
+     * ⚠️ REGISTERED AFTER `open()`, because when two Playwright routes match THE LAST ONE
+     * REGISTERED WINS and `open()`'s own fixture answers this path with an empty array. The
+     * reload is what makes the read fire again against this override.
+     */
+    await page.route(`${API}/client-decisions**`, (route) =>
+      route.fulfill({ status: 500, json: { message: 'boom' } }),
+    );
+    await page.reload();
+    await page.getByRole('tablist').locator('[data-tab="decision"]').click();
+
+    const decisionPane = pane(page, 'decision');
+    await expect(decisionPane.getByRole('alert')).toBeVisible();
+    await expect(
+      decisionPane.getByText('has not been sent to the client yet'),
+      'a failed read must not read as «no recommendation sent yet»',
+    ).toHaveCount(0);
+  });
+
   test('🔴 all eight tabs are there, and each one opens its own pane', async ({ page }) => {
     await open(page, [ISSUED_POLICY]);
     const strip = page.getByRole('tablist');
@@ -243,6 +287,23 @@ test.describe('the eight panes', () => {
       await expect(tab, `the ${key} tab is missing`).toBeVisible();
       await tab.click();
       await expect(pane(page, key), `the ${key} tab opened nothing`).toBeVisible();
+      /*
+       * AND IT MUST NOT STILL BE LOADING, which is why this line exists. `toBeVisible()` on the
+       * pane wrapper is satisfied by ANY content including a spinner -- and that is exactly how
+       * this test passed locally over a `ClientDecisionSection` that rendered `null` once its
+       * read resolved: the assertion caught the loading paragraph and never saw the empty box CI
+       * reported. A pane claim a loading state can satisfy is not a claim about the pane.
+       *
+       * NON-EMPTINESS is the claim, and it is deliberately not «the loading sentence is absent»:
+       * a loading state is legitimate and transient on every one of these panes, where an EMPTY
+       * pane is legitimate on none of them. What the component side guarantees is that there is
+       * no state in which a pane has nothing in it -- a stage says what is absent, and only a
+       * PERMISSION returns `null`.
+       */
+      await expect(
+        pane(page, key),
+        `the ${key} pane never got past its loading state`,
+      ).not.toHaveText(/^\s*$/);
       await expect(tab).toHaveAttribute('aria-selected', 'true');
     }
   });

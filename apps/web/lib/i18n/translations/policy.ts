@@ -142,6 +142,8 @@ export const POLICY = {
     /* The same case -- a claim is notified once the policy's issuance is complete (197/1). */
     claimNoIssuedPolicyYet:
       'لا توجد مطالبات. يُسجَّل إشعار المطالبة بعد اكتمال إصدار وثيقة هذه الفرصة، فتظهر هنا.',
+    decisionNoRecommendationSentYet:
+      'لم يُرسَل عرض التوصية إلى العميل بعد. حين يُرسَل ويُقرِّر العميل، يظهر قراره هنا بتاريخه وسنده.',
     claimIntro: 'إشعار المطالبة → التسجيل → التوثيق → التقييم → المتابعة → التسوية → الإغلاق.',
     claimLoadError: 'تعذر تحميل المطالبات — حاول مرة أخرى.',
     claimNotifyButton: 'إشعار بمطالبة',
@@ -546,6 +548,8 @@ export const POLICY = {
     claimSectionHeading: 'Claims',
     claimNoIssuedPolicyYet:
       'No claims. A claim is notified once this opportunity policy issuance is complete, and appears here then.',
+    decisionNoRecommendationSentYet:
+      'The recommendation has not been sent to the client yet. Once it is sent and the client decides, their decision appears here with its date and evidence.',
     claimIntro: 'Notify claim → register → document → assess → follow up → settle → close.',
     claimLoadError: 'Could not load claims — try again.',
     claimNotifyButton: 'Notify a claim',
