@@ -47,7 +47,13 @@ vi.setConfig({ testTimeout: 30_000 });
  */
 
 const HERE = __dirname;
-const REPO = path.join(HERE, '..', '..', 'repositories', 'policy.repository.ts');
+const REPO = path.join(
+  HERE,
+  '..',
+  '..',
+  'repositories',
+  'policy.repository.ts',
+);
 const SERVICE = path.join(HERE, 'policy.service.ts');
 
 /**
