@@ -1670,9 +1670,17 @@ test.describe('@screens the per-screen grant control', () => {
       .locator('[data-role="CLAIMS_TRIAGE_DESK"]')
       .getByRole('button', { name: 'الصلاحيات' })
       .click();
-    const panelToggle = page.getByTestId('screen-grants-toggle').last();
+    /*
+     * 🔴 THE EDIT PANEL'S LIST BY NAME, NOT `.last()` — CI ON `main` IS WHY. `RoleAdminScreen`
+     * mounts `ScreenGrants` TWICE (the creation form and the edit panel) and both publish the same
+     * hooks, so `.last()` followed whatever was last in the DOM. This test read the CREATION
+     * form's grant button, which is correctly ENABLED, and reported
+     * «Expected: disabled / Received: enabled» on a screen that was behaving perfectly.
+     */
+    const panel = page.locator('[data-screen-grants="edit"]');
+    const panelToggle = panel.getByTestId('screen-grants-toggle');
     await panelToggle.click();
-    const list = page.getByTestId('screen-grants-list').last();
+    const list = panel.getByTestId('screen-grants-list');
     await expect(list).toBeVisible();
 
     const row = list.locator('[data-screen-grant="/invoices"]');
@@ -1695,8 +1703,16 @@ test.describe('@screens the per-screen grant control', () => {
       .locator('[data-role="CLAIMS_TRIAGE_DESK"]')
       .getByRole('button', { name: 'الصلاحيات' })
       .click();
-    await page.getByTestId('screen-grants-toggle').last().click();
-    const list = page.getByTestId('screen-grants-list').last();
+    /*
+     * 🔴 THE EDIT PANEL'S LIST BY NAME, NOT `.last()` — CI ON `main` IS WHY. `RoleAdminScreen`
+     * mounts `ScreenGrants` TWICE (the creation form and the edit panel) and both publish the same
+     * hooks, so `.last()` followed whatever was last in the DOM. This test read the CREATION
+     * form's grant button, which is correctly ENABLED, and reported
+     * «Expected: disabled / Received: enabled» on a screen that was behaving perfectly.
+     */
+    const panel = page.locator('[data-screen-grants="edit"]');
+    await panel.getByTestId('screen-grants-toggle').click();
+    const list = panel.getByTestId('screen-grants-list');
 
     /*
      * `/retention-disposal` carries BOTH halves of two pairs — set/confirm a period, and
@@ -1727,8 +1743,16 @@ test.describe('@screens the per-screen grant control', () => {
       .locator('[data-role="OFFICE_ADMINISTRATOR"]')
       .getByRole('button', { name: 'الصلاحيات' })
       .click();
-    await page.getByTestId('screen-grants-toggle').last().click();
-    const list = page.getByTestId('screen-grants-list').last();
+    /*
+     * 🔴 THE EDIT PANEL'S LIST BY NAME, NOT `.last()` — CI ON `main` IS WHY. `RoleAdminScreen`
+     * mounts `ScreenGrants` TWICE (the creation form and the edit panel) and both publish the same
+     * hooks, so `.last()` followed whatever was last in the DOM. This test read the CREATION
+     * form's grant button, which is correctly ENABLED, and reported
+     * «Expected: disabled / Received: enabled» on a screen that was behaving perfectly.
+     */
+    const panel = page.locator('[data-screen-grants="edit"]');
+    await panel.getByTestId('screen-grants-toggle').click();
+    const list = panel.getByTestId('screen-grants-list');
     const row = list.locator('[data-screen-grant="/invoices"]');
     /*
      * 🔴 THE ANCHOR, AND THE COMMENT BELOW HAD ALREADY NAMED IT — «exactly as the matrix

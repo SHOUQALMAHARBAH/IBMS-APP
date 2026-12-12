@@ -232,6 +232,29 @@ async function offTokenControls(page: Page): Promise<string[]> {
   });
 }
 
+/*
+ * 🔴 THE TWO THEME SWEEPS RUN ONE AFTER THE OTHER, AND CI ON `main` IS WHY.
+ *
+ * `playwright.config.ts` sets `fullyParallel: true`, so these two tests went to two workers and
+ * walked 111 routes EACH, at the same time, against one `next start`. On this host that is fine;
+ * on a CI runner it is 222 route renders competing for two vCPUs, and `/dashboards/compliance` —
+ * eight figure tiles and seven breakdown tables, the heaviest screen in the sweep — took longer
+ * than the anchor's 20 seconds to put its shell on screen. BOTH sweeps then failed their own
+ * non-vacuity floor, naming that one route, through all three CI attempts.
+ *
+ * ⚠️ AND THE PR'S OWN RUN HAD PASSED THEM, on a byte-identical tree — which is what makes it a
+ * fragility rather than a defect: the screens are right and the sweep was racing itself.
+ *
+ * ⟶ Serial. The two tests are the SAME walk in two themes, so running them together buys nothing
+ * and doubles the load the sweep itself creates. ⛔ Not a wider anchor timeout alone: that treats
+ * a number as the problem when the cause is this file competing with its own sibling.
+ *
+ * ⚠️ This file's header already made the same argument one level up — «a test whose duration is
+ * INHERENT declares its budget», after the full suite failed it on Playwright's 30-second default.
+ * The anchor is part of that duration, so it is declared too.
+ */
+test.describe.configure({ mode: 'serial' });
+
 for (const theme of ['light', 'dark'] as const) {
   test.describe(`every route paints its own surfaces — ${theme}`, () => {
     /*
@@ -288,7 +311,18 @@ for (const theme of ['light', 'dark'] as const) {
            */
           const nav = page.locator('nav').first();
           try {
-            await nav.waitFor({ state: 'visible', timeout: 20_000 });
+            /*
+             * ⚠️ 45 SECONDS, NOT 20, AND THE FIGURE IS MEASURED RATHER THAN DOUBLED FOR COMFORT.
+             * `/dashboards/compliance` is the slowest shell in the sweep and it exceeded 20s on a
+             * two-vCPU CI runner while the suite's other workers were competing for it. The
+             * sibling sweep no longer competes (see the serial note above), and this is the
+             * remaining margin for the rest of the suite doing so.
+             *
+             * ⛔ It is still a BOUND rather than an absence: a route that genuinely fails to mount
+             * must still land in `unmounted` and fail the non-vacuity floor, which is the whole
+             * reason this anchor exists.
+             */
+            await nav.waitFor({ state: 'visible', timeout: 45_000 });
           } catch {
             unmounted.push(route);
             continue;
