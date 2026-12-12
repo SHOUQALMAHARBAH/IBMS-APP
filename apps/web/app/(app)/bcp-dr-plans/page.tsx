@@ -1,8 +1,9 @@
 'use client';
 
-import { type CSSProperties, type FormEvent, useCallback, useEffect, useState } from 'react';
-import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
+import { type CSSProperties, type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+
+import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
   BCP_DR_SCENARIOS,
@@ -15,31 +16,70 @@ import {
 } from '../../../lib/supporting-operations/bcp-dr-plan-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
+  Badge,
+  Button,
   Card,
   DateEcho,
+  EmptyState,
   ErrorState,
-  PageHeader,
+  Field,
+  Form,
+  FormGrid,
+  Note,
+  SidePanel,
   SkeletonList,
+  Stepper,
   Table,
   Td,
   Th,
+  TextInput,
   Tr,
+  type Step,
 } from '../../../components/ui';
+import { SettingsPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
-import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { formatDate } from '../../../lib/i18n/format';
+import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { useFieldErrors } from '../../../lib/i18n/use-field-errors';
 
-const cell: CSSProperties = {
-  padding: '0.35rem 0.75rem',
-  borderBottom: '1px solid var(--border-subtle)',
-  textAlign: 'start',
-};
-const head: CSSProperties = { ...cell, fontWeight: 600, borderBottom: '2px solid var(--border-default)' };
-const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
-const formStyle: CSSProperties = { margin: '1rem 0', display: 'grid', gap: 'var(--space-2)', maxWidth: '26rem' };
-const labelStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' };
+/*
+ * «خطط استمرارية الأعمال والتعافي من الكوارث» — owner decision 195 ruling 1, and this screen's
+ * shape is the ONE she specified herself rather than left to the template.
+ *
+ * ## HER WALK, WHICH IS A DESIGN AND NOT A COMPLAINT
+ *
+ *     *«بدنا نعملها سلسلة بدل مهي بهذا الشكل المخربط — سلسلة في بداية الصفحة و تحت قسم التسجيل،
+ *     و يكون كل جزء بالسلسلة ينضغط و يتفاعل لما احط عليه اكشن و يفتحلي صفحة بهذا القسم.»*
+ *
+ * — a CHAIN at the top of the page, the registration below it, every link pressable, and pressing
+ * one opens that part. ⟶ Exactly `SettingsPage` plus `Stepper`, which is what §5's own table says
+ * («BCP (the five scenarios as a clickable chain at the top, the plan in a panel)»).
+ *
+ * ## 🔴 WHAT IT REPLACES: FIVE STACKED SECTIONS
+ *
+ * It rendered one `<section>` per scenario, each with its own heading and table, all five on the
+ * page at once — and her walk reads them back in order and then says *«شوف شكلها رسمي بيخزي فش
+ * مجال … تخيل و هو ما فيها بيانات لازم انزل لتحت. هذا لو فيها بيانات بدي اقعد سنة و انا بنزل عشان
+ * الاقي الي بدي اياه»*. ⟶ With plans in all five, that page is five tables deep. One at a time.
+ *
+ * ## ⚠️ THE CHAIN IS `Stepper`, WHICH IS DECISION 166 RULING 7's ONE PIECE
+ *
+ * ⛔ Not a second chain built here. `Stepper` already draws a path whose steps carry a state and
+ * an `onSelect`, which is precisely «كل جزء بالسلسلة ينضغط». And the state it shows is the fact
+ * this screen exists to report: a scenario WITH a plan reads `done`, one without reads `todo`, so
+ * the gap her walk met — five lines of «لا توجد خطة مسجّلة» — is now the chain itself.
+ *
+ * ⚠️ AND THE FIVE ARE THE SERVER'S, NEVER A LIST WRITTEN HERE. `getBcpDrPlanCoverage` returns one
+ * entry per scenario including the empty ones, which is what makes «كل سيناريو من السيناريوهات
+ * الخمسة» true without this file knowing how many there are.
+ */
+
+/** The create panel's own key, so the one panel slot can hold either shape. */
+const NEW = 'new';
+
+const overdueStyle: CSSProperties = { color: 'var(--danger-ink)' };
 
 function isOverdue(nextTestDueAt: string | null): boolean {
   if (!nextTestDueAt) return false;
@@ -54,17 +94,31 @@ export default function BcpDrPlansPage() {
   const [coverage, setCoverage] = useState<ScenarioCoverage[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [panel, setPanel] = useState<string | null>(null);
+
+  /** Which link of the chain is open. The first scenario until the reader presses another. */
+  const [selected, setSelected] = useState<BcpDrScenario>('system_outage');
 
   const [scenario, setScenario] = useState<BcpDrScenario>('system_outage');
   const [rtoHours, setRtoHours] = useState('');
   const [rpoHours, setRpoHours] = useState('');
-
   const [testingId, setTestingId] = useState<string | null>(null);
   const [nextTestDueAt, setNextTestDueAt] = useState('');
 
+  const labels = useMemo(
+    () => ({
+      scenario: t('bcpScenario'),
+      rtoHours: t('bcpRtoHours'),
+      rpoHours: t('bcpRpoHours'),
+      nextTestDueAt: t('bcpNextTestDueLabel'),
+    }),
+    [t],
+  );
+  const refusal = useFieldErrors(labels);
+
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
-  }, [isLoading, user, router, t]);
+  }, [isLoading, user, router]);
 
   const load = useCallback(async () => {
     try {
@@ -82,13 +136,15 @@ export default function BcpDrPlansPage() {
 
   useEffect(() => {
     if (!user) return;
+    // The async IIFE, not a bare `void load()` — `react-hooks/set-state-in-effect` refuses that.
     void (async () => {
       await load();
     })();
-  }, [user, load, t]);
+  }, [user, load]);
 
-  async function onCreate(e: FormEvent) {
+  async function onCreate(e: FormEvent): Promise<void> {
     e.preventDefault();
+    refusal.clear();
     setActionError(null);
     try {
       await createBcpDrPlan({
@@ -98,18 +154,16 @@ export default function BcpDrPlansPage() {
       });
       setRtoHours('');
       setRpoHours('');
+      setPanel(null);
+      // The chain follows the plan that was just filed, so the reader lands on what they made.
+      setSelected(scenario);
       await load();
     } catch (err) {
-      setActionError(actionErrorText(err, t, 'bcpCreateError'));
+      refusal.capture(err, 'bcpCreateError');
     }
   }
 
-  function startTest(plan: BcpDrPlan) {
-    setTestingId(plan.id);
-    setNextTestDueAt('');
-  }
-
-  async function submitTest(id: string) {
+  async function submitTest(id: string): Promise<void> {
     setActionError(null);
     try {
       await recordBcpDrPlanTest(id, new Date(nextTestDueAt).toISOString());
@@ -122,150 +176,241 @@ export default function BcpDrPlansPage() {
 
   if (isLoading || !user) return null;
 
+  /*
+   * THE CHAIN — one step per scenario, from the SERVER's own coverage list.
+   *
+   * ⚠️ `done` MEANS «A PLAN IS ON FILE», not «tested». That is what `hasPlan` reports and it is
+   * the question this screen's own heading asks; whether a plan has been TESTED is a date in its
+   * row, and conflating the two would let an untested plan read as finished on the chain.
+   */
+  const chain: Step[] = (coverage ?? []).map((entry) => ({
+    label: t(ENUM_LABEL.BcpDrScenario[entry.scenario]),
+    state: entry.scenario === selected ? 'current' : entry.hasPlan ? 'done' : 'todo',
+    onSelect: () => {
+      setSelected(entry.scenario);
+      setTestingId(null);
+    },
+    testId: `bcp-scenario-${entry.scenario}`,
+  }));
+
+  const open = coverage?.find((entry) => entry.scenario === selected) ?? null;
+
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      <SettingsPage
         title={t('bcpHeading')}
         description={t('bcpIntro')}
-      />
+        createAction={
+          /* 195/2 — the button names what it creates. «تسجيل خطة جديدة», already shipped. */
+          <Button
+            onClick={() => {
+              setScenario(selected);
+              setPanel(NEW);
+            }}
+            data-new-plan=""
+          >
+            {t('bcpCreateHeading')}
+          </Button>
+        }
+        /*
+         * ⛔ NO TABS. The scenarios are the CHAIN her walk asks for, drawn below as `Stepper` —
+         * and a tab strip above a chain of the same five things would be the same navigation
+         * twice, which is decision 153 ruling 1's defect wearing two shapes.
+         */
+        tabs={[]}
+        activeTab=""
+        onSelectTab={() => undefined}
+        tabStripLabel={t('bcpHeading')}
+      >
+        {loadError ? <ErrorState title={loadError} /> : null}
+        {actionError ? <ErrorState title={actionError} /> : null}
 
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
+        {coverage === null ? (
+          loadError ? null : (
+            <SkeletonList rows={5} label={t('bcpLoading')} />
+          )
+        ) : (
+          <>
+            {/*
+              «سلسلة في بداية الصفحة … و يكون كل جزء بالسلسلة ينضغط» — her words, and `Stepper`'s
+              own `onSelect` is exactly that. The state on each link is whether a plan is on file,
+              so the five «لا توجد خطة مسجّلة» lines her walk read back are the chain now.
+            */}
+            <Card>
+              <Stepper
+                steps={chain}
+                pathLabel={t('bcpHeading')}
+                stateLabels={{
+                  done: t('commonStageDone'),
+                  current: t('commonStageCurrent'),
+                  todo: t('bcpNoPlanOnFile'),
+                }}
+                data-bcp-chain=""
+              />
+            </Card>
 
-      <form onSubmit={onCreate} style={formStyle}>
-        <h2>{t('bcpCreateHeading')}</h2>
-        <label style={labelStyle}>
-          {t('bcpScenario')}
-          <select value={scenario} onChange={(e) => setScenario(e.target.value as BcpDrScenario)}>
-            {BCP_DR_SCENARIOS.map((s) => (
-              <option key={s} value={s}>
-                {t(ENUM_LABEL.BcpDrScenario[s])}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label style={labelStyle}>
-          {t('bcpRtoHours')}
-          <input type="number" min={0} value={rtoHours} onChange={(e) => setRtoHours(e.target.value)} />
-        </label>
-        <label style={labelStyle}>
-          {t('bcpRpoHours')}
-          <input type="number" min={0} value={rpoHours} onChange={(e) => setRpoHours(e.target.value)} />
-        </label>
-        <button type="submit">{t('bcpSubmitButton')}</button>
-      </form>
+            {open === null ? null : (
+              <Card
+                title={t(ENUM_LABEL.BcpDrScenario[open.scenario])}
+                actions={
+                  open.hasPlan ? null : <Badge tone="warning">{t('bcpNoPlanOnFile')}</Badge>
+                }
+                padded={false}
+              >
+                {open.plans.length === 0 ? (
+                  <EmptyState title={t('bcpNoPlanOnFile')} />
+                ) : (
+                  <Table>
+                    <thead>
+                      <Tr>
+                        <Th>{t('bcpColRto')}</Th>
+                        <Th>{t('bcpColRpo')}</Th>
+                        <Th>{t('bcpColLastTested')}</Th>
+                        <Th>{t('bcpColNextTestDue')}</Th>
+                        <Th>{t('commonActions')}</Th>
+                      </Tr>
+                    </thead>
+                    <tbody>
+                      {open.plans.map((plan: BcpDrPlan) => (
+                        <Tr key={plan.id}>
+                          <Td>{plan.rtoHours ?? t('commonNotApplicable')}</Td>
+                          <Td>{plan.rpoHours ?? t('commonNotApplicable')}</Td>
+                          <Td>
+                            {/*
+                              The two absence words here are the OWNER'S, supplied after this
+                              screen stopped rather than guessed — «غير مجدول» is masculine,
+                              agreeing with «الفحص», where the byte-identical English twin one
+                              screen over (`vendNotScheduled`) carries the FEMININE «غير مجدولة».
+                              Her form is the twin minus its taa marbuta, which is precisely why it
+                              was not derivable: a one-character cut that changes grammatical
+                              gender is morphology.
+                            */}
+                            {plan.lastTestedAt
+                              ? formatDate(plan.lastTestedAt, language)
+                              : t('bcpNeverTested')}
+                          </Td>
+                          <Td>
+                            {plan.nextTestDueAt ? (
+                              <span style={isOverdue(plan.nextTestDueAt) ? overdueStyle : undefined}>
+                                {formatDate(plan.nextTestDueAt, language)}
+                                {isOverdue(plan.nextTestDueAt) ? ` ${t('statusOverdue')}` : ''}
+                              </span>
+                            ) : (
+                              t('bcpNoTestScheduled')
+                            )}
+                          </Td>
+                          <Td>
+                            {testingId === plan.id ? (
+                              <>
+                                <Field label={t('bcpNextTestDueLabel')} name="nextTestDueAt">
+                                  {(p) => (
+                                    <TextInput
+                                      {...p}
+                                      name="nextTestDueAt"
+                                      type="date"
+                                      value={nextTestDueAt}
+                                      onChange={(e) => setNextTestDueAt(e.target.value)}
+                                    />
+                                  )}
+                                </Field>
+                                <DateEcho value={nextTestDueAt} />
+                                <Button size="sm" onClick={() => void submitTest(plan.id)}>
+                                  {t('commonSave')}
+                                </Button>
+                              </>
+                            ) : (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                  setTestingId(plan.id);
+                                  setNextTestDueAt('');
+                                }}
+                              >
+                                {t('bcpRecordTestButton')}
+                              </Button>
+                            )}
+                          </Td>
+                        </Tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                )}
+              </Card>
+            )}
+          </>
+        )}
 
-      {coverage ? (
-        coverage.map((entry) => (
-          <section key={entry.scenario} style={sectionStyle}>
-            <h2>
-              {/*
-                The ENUM MEMBER was rendering RAW here — `system_outage` as an Arabic reader's
-                section heading — while the `<select>` eighteen lines above renders
-                `ENUM_LABEL.BcpDrScenario[s]` from a map that ships all five in both languages.
-                So the same screen had two answers for one value and the English one was the
-                heading. No word was written: the Arabic was already on the screen.
-              */}
-              {t(ENUM_LABEL.BcpDrScenario[entry.scenario])}{' '}
-              {entry.hasPlan ? null : <span style={{ color: 'var(--danger-ink)' }}>{t('bcpNoPlanOnFile')}</span>}
-            </h2>
-            {entry.plans.length > 0 ? (
-              <Card padded={false}>
-            <Table>
-                <thead>
-                  <tr>
-                    <Th>{t('bcpColRto')}</Th>
-                    <Th>{t('bcpColRpo')}</Th>
-                    <Th>{t('bcpColLastTested')}</Th>
-                    <Th>{t('bcpColNextTestDue')}</Th>
-                    <th style={head} />
-                  </tr>
-                </thead>
-                <tbody>
-                  {entry.plans.map((plan) => (
-                    <Tr key={plan.id}>
-                      <Td>{plan.rtoHours ?? '—'}</Td>
-                      <Td>{plan.rpoHours ?? '—'}</Td>
-                      <Td>
-                        {/*
-                          `.slice(0, 10)` printed the ISO date here, so an Arabic reader saw
-                          `2027-09-06` where every other date in the product renders through
-                          `formatDate`.
+        {/*
+          THE REGISTRATION, «تحت قسم التسجيل» — in the side panel her closing summary asks every
+          create form to live in, opened by the named button in the header.
 
-                          The two absence words beside it are the OWNER'S, supplied after this
-                          screen stopped rather than guessed — «غير مجدول» is masculine, agreeing
-                          with «الفحص», where the byte-identical English twin one screen over
-                          (`vendNotScheduled`) carries the FEMININE «غير مجدولة». Her form is the
-                          twin minus its taa marbuta, which is precisely why it was not derivable:
-                          a one-character cut that changes grammatical gender is morphology.
-                        */}
-                        {plan.lastTestedAt
-                          ? formatDate(plan.lastTestedAt, language)
-                          : t('bcpNeverTested')}
-                      </Td>
-                      <Td>
-                        {plan.nextTestDueAt ? (
-                          <span
-                            style={
-                              isOverdue(plan.nextTestDueAt)
-                                ? { color: 'var(--danger-ink)' }
-                                : undefined
-                            }
-                          >
-                            {formatDate(plan.nextTestDueAt, language)}
-                            {isOverdue(plan.nextTestDueAt) ? ` ${t('statusOverdue')}` : ''}
-                          </span>
-                        ) : (
-                          t('bcpNoTestScheduled')
-                        )}
-                      </Td>
-                      <Td>
-                        {testingId === plan.id ? (
-                          <>
-                            {/* NO WRAPPER, and that is the inline-styles ratchet rather than a
-                             * taste: a styled `div` here is a NEW SCREEN site and that budget may
-                             * only FALL. The echo is a `<p>`, so it breaks the line on its own and
-                             * the cell stacks anyway.
-                             *
-                             * The first version of this comment NAMED the attribute it is about
-                             * and counted as the site, because the gate reads TEXT — which is its
-                             * own recorded limit, met inside the comment explaining it. */}
-                            <label htmlFor="bcp-next-test-due">
-                              {t('bcpNextTestDueLabel')}
-                            </label>{' '}
-                            <input
-                              id="bcp-next-test-due"
-                              type="date"
-                              value={nextTestDueAt}
-                              onChange={(e) => setNextTestDueAt(e.target.value)}
-                            />
-                            <DateEcho value={nextTestDueAt} />
-                            <button type="button" onClick={() => submitTest(plan.id)}>
-                              {t('commonSave')}
-                            </button>
-                          </>
-                        ) : (
-                          <button type="button" onClick={() => startTest(plan)}>
-                            {t('bcpRecordTestButton')}
-                          </button>
-                        )}
-                      </Td>
-                    </Tr>
-                  ))}
-                </tbody>
-              </Table>
-          </Card>
-            ) : null}
-          </section>
-        ))
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('bcpLoading')} />
-      )}
-
+          ⚠️ The scenario defaults to the chain's own selection, so pressing «تسجيل خطة جديدة»
+          while «هجوم سيبراني» is open files a plan for THAT scenario. The field is still a
+          control, because a reader may mean another one.
+        */}
+        <SidePanel
+          open={panel === NEW}
+          heading={t('bcpCreateHeading')}
+          closeLabel={t('commonClose')}
+          onClose={() => setPanel(null)}
+          testId="bcp-create-panel"
+        >
+          <Form
+            labels={labels}
+            serverError={refusal.fieldError}
+            onValidSubmit={(e) => void onCreate(e)}
+            data-create-plan=""
+          >
+            {refusal.banner ? <Note tone="warning">{refusal.banner}</Note> : null}
+            <FormGrid>
+              <Field label={t('bcpScenario')} name="scenario">
+                {(p) => (
+                  <select
+                    {...p}
+                    name="scenario"
+                    value={scenario}
+                    onChange={(e) => setScenario(e.target.value as BcpDrScenario)}
+                  >
+                    {BCP_DR_SCENARIOS.map((s) => (
+                      <option key={s} value={s}>
+                        {t(ENUM_LABEL.BcpDrScenario[s])}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <Field label={t('bcpRtoHours')} name="rtoHours">
+                {(p) => (
+                  <TextInput
+                    {...p}
+                    name="rtoHours"
+                    type="number"
+                    min={0}
+                    value={rtoHours}
+                    onChange={(e) => setRtoHours(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field label={t('bcpRpoHours')} name="rpoHours">
+                {(p) => (
+                  <TextInput
+                    {...p}
+                    name="rpoHours"
+                    type="number"
+                    min={0}
+                    value={rpoHours}
+                    onChange={(e) => setRpoHours(e.target.value)}
+                  />
+                )}
+              </Field>
+            </FormGrid>
+            <Button type="submit" variant="primary">
+              {t('bcpSubmitButton')}
+            </Button>
+          </Form>
+        </SidePanel>
+      </SettingsPage>
     </main>
   );
 }

@@ -8,17 +8,24 @@ import {
   type OpportunityStatus,
   type OpportunityWithDetailContext,
 } from '../../../../lib/opportunity/opportunity-api';
-import { listRfqs, type Rfq, type RfqInsurerStatus } from '../../../../lib/rfq/rfq-api';
-import { ApiError } from '../../../../lib/auth/api-client';
-import { buttonStyle } from '../../../../components/auth/auth-form.styles';
 import {
+  listRfqs,
+  type Rfq,
+  type RfqInsurerStatus,
+} from '../../../../lib/rfq/rfq-api';
+import { ApiError } from '../../../../lib/auth/api-client';
+import {
+  Button,
   EmptyState,
   ErrorState,
   SkeletonList,
+  type BadgeTone,
 } from '../../../../components/ui';
-import { cardMetaStyle, pageStackStyle } from '../../../../components/lead/lead.styles';
 import {
-  rfqActionsStyle,
+  cardMetaStyle,
+  pageStackStyle,
+} from '../../../../components/lead/lead.styles';
+import {
   rfqBadgeStyle,
   rfqCardStyle,
 } from '../../../../components/rfq/rfq.styles';
@@ -34,16 +41,17 @@ import { useLanguage } from '../../../../lib/i18n/language-context';
 import {
   getOpportunityFile,
   type FileTabKind,
+  type JourneyStep,
   type JourneyStage,
   type RecordFile,
 } from '../../../../lib/record-file/record-file-api';
 import {
   CountedTabs,
-  JourneyBar,
   NextStepButton,
-  ResponsibleEmployee,
+  useJourneySteps,
 } from '../../../../components/record/RecordFileFrame';
-import { oppStatusLineStyle } from '../../../../components/record/record-file.styles';
+import { RecordPage } from '../../../../components/templates';
+import { initialsFrom } from '../../../../lib/i18n/initials';
 import { formatDate } from '../../../../lib/i18n/format';
 import type { TranslationKey } from '../../../../lib/i18n/translations';
 import { hasPermission } from '../../../../lib/auth/permissions';
@@ -51,19 +59,19 @@ import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLi
 import { lineDisplayName } from '../../../../lib/i18n/names';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 
-
-const OPPORTUNITY_STATUS_LABEL_KEY: Record<OpportunityStatus, TranslationKey> = {
-  NEEDS_CONFIRMED: 'oppStatusNeedsConfirmed',
-  RFQ_ISSUED: 'oppStatusRfqIssued',
-  QUOTES_RECEIVED: 'oppStatusQuotesReceived',
-  COMPARISON_BUILT: 'oppStatusComparisonBuilt',
-  RECOMMENDATION_DRAFTED: 'oppStatusRecommendationDrafted',
-  SENT_TO_CLIENT: 'oppStatusSentToClient',
-  CLIENT_DECISION: 'oppStatusClientDecision',
-  PLACEMENT: 'oppStatusPlacement',
-  RENEGOTIATE: 'oppStatusRenegotiate',
-  CLOSED_LOST: 'oppStatusClosedLost',
-};
+const OPPORTUNITY_STATUS_LABEL_KEY: Record<OpportunityStatus, TranslationKey> =
+  {
+    NEEDS_CONFIRMED: 'oppStatusNeedsConfirmed',
+    RFQ_ISSUED: 'oppStatusRfqIssued',
+    QUOTES_RECEIVED: 'oppStatusQuotesReceived',
+    COMPARISON_BUILT: 'oppStatusComparisonBuilt',
+    RECOMMENDATION_DRAFTED: 'oppStatusRecommendationDrafted',
+    SENT_TO_CLIENT: 'oppStatusSentToClient',
+    CLIENT_DECISION: 'oppStatusClientDecision',
+    PLACEMENT: 'oppStatusPlacement',
+    RENEGOTIATE: 'oppStatusRenegotiate',
+    CLOSED_LOST: 'oppStatusClosedLost',
+  };
 
 const RFQ_INSURER_STATUS_LABEL_KEY: Record<RfqInsurerStatus, TranslationKey> = {
   // OWNER DECISION 167/11 — «جاهز للإرسال». The union is CLOSED and this is a `Record<...>`, so
@@ -88,6 +96,36 @@ function statusBreakdown(rfq: Rfq, t: (key: TranslationKey) => string): string {
     .join(' · ');
 }
 
+/**
+ * THE STATUS AS A BADGE TONE — owner decision 182 ruling 4's second «most important fact».
+ *
+ * ⛔ `CLOSED_LOST` IS THE ONLY `danger` AND `RENEGOTIATE` THE ONLY `warning`: the eight others are
+ * positions in a placement that is still running, and a warning on one would tell a broker
+ * something is wrong with a deal that is simply mid-chain. `PLACEMENT` is the `success`, being the
+ * state the whole chain exists to reach.
+ *
+ * A TOTAL `Record` over the closed union, so an eleventh status is a compile error rather than a
+ * head carrying no state — the mechanism `OPPORTUNITY_STATUS_LABEL_KEY`'s own header relies on.
+ */
+const STATUS_TONE: Record<OpportunityStatus, BadgeTone> = {
+  NEEDS_CONFIRMED: 'neutral',
+  RFQ_ISSUED: 'info',
+  QUOTES_RECEIVED: 'info',
+  COMPARISON_BUILT: 'info',
+  RECOMMENDATION_DRAFTED: 'info',
+  SENT_TO_CLIENT: 'info',
+  CLIENT_DECISION: 'info',
+  PLACEMENT: 'success',
+  RENEGOTIATE: 'warning',
+  CLOSED_LOST: 'danger',
+};
+
+/**
+ * ⚠️ A STABLE EMPTY ARRAY, because `useJourneySteps` is a hook and cannot be called conditionally
+ * while the file is still loading.
+ */
+const NO_JOURNEY: readonly JourneyStep[] = [];
+
 export default function OpportunityDetailPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -101,9 +139,8 @@ export default function OpportunityDetailPage() {
    */
   const [file, setFile] = useState<RecordFile | null>(null);
   const [activeTab, setActiveTab] = useState<FileTabKind | null>(null);
-  const [opportunity, setOpportunity] = useState<OpportunityWithDetailContext | null>(
-    null,
-  );
+  const [opportunity, setOpportunity] =
+    useState<OpportunityWithDetailContext | null>(null);
   const [rfqs, setRfqs] = useState<Rfq[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -158,6 +195,14 @@ export default function OpportunityDetailPage() {
     })();
   }, [user, load, t]);
 
+  /*
+   * The journey's own steps, mapped by the piece that owns the stage words.
+   *
+   * ⚠️ ABOVE THE EARLY RETURN — a hook called after one is called in a different order on the
+   * render that takes it, and `react-hooks/rules-of-hooks` names it by line.
+   */
+  const journeySteps = useJourneySteps(file?.journey ?? NO_JOURNEY);
+
   if (isLoading || !user) return null;
 
   // §10.4 — one permission per control, named after what the endpoint behind
@@ -173,8 +218,14 @@ export default function OpportunityDetailPage() {
   // anybody. `hasPermission` takes a plain `string`, so a typo here grants nothing SILENTLY
   // and `tsc` cannot see it — both codes are asserted against the seeded catalogue by
   // `packages/db/prisma/recommendation-approval-permissions.spec.ts`.
-  const canSetThreshold = hasPermission(user, 'opportunity.set-target-threshold');
-  const canApproveRecommendation = hasPermission(user, 'recommendation.approve');
+  const canSetThreshold = hasPermission(
+    user,
+    'opportunity.set-target-threshold',
+  );
+  const canApproveRecommendation = hasPermission(
+    user,
+    'recommendation.approve',
+  );
   /* ROW 12 — added 2026-11-06 (module 0-c batch 6b). `RecommendationSection`'s draft form and send
    * button were both gated on `isPlacement={canCaptureQuotation}`, a code neither route enforces.
    * Named after what each endpoint actually requires, which is this screen's own stated rule. */
@@ -221,7 +272,10 @@ export default function OpportunityDetailPage() {
   // roles that can raise each record are the ones that can withdraw it. Never derived from the create
   // ability: an office that wants somebody to record placements without being able to unpick them is a state
   // the Role screen can express, so this screen has to express it too.
-  const canDiscardRecommendation = hasPermission(user, 'recommendation.discard');
+  const canDiscardRecommendation = hasPermission(
+    user,
+    'recommendation.discard',
+  );
   const canDiscardPolicy = hasPermission(user, 'policy.discard');
   const canDiscardEndorsement = hasPermission(user, 'endorsement.discard');
   const canDiscardClaim = hasPermission(user, 'claim.discard');
@@ -242,223 +296,310 @@ export default function OpportunityDetailPage() {
         {t('oppDetailBackButton')}
       </button>
 
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
+      {loadError ? <ErrorState title={loadError} /> : null}
 
       {opportunity ? (
         <>
-          {/* 🔴 OWNER DECISION 163 RULING 1 — the customer's name, not eight characters of a
-              uuid. ⛔ The name travels with the record (`context.customerLegalName`), so this
-              screen writes its own title without a second read it could be refused. */}
-          <h1>
-            {t('oppDetailHeading', {
+          {/*
+           * `RecordPage` — owner decision 195 ruling 1. The pieces this screen mounted one by one
+           * map onto the template's slots: the owner line is a head FACT, the journey is
+           * `journey`, the ONE next step is `primaryAction`, and the acts are `moreActions`.
+           *
+           * ## 🔴 AND `tabs={[]}`, WHICH IS A MEASUREMENT RATHER THAN A SHORTCUT
+           *
+           * Her note on this row is «بتفتحلك شاشة فيها كثير اقسام و بتضلك تنزل لتحت», and the eight
+           * sections below each carry a shipped `<h2>` — so eight panes would need no Arabic at
+           * all. ⛔ What stops it is that FOUR of them decide whether to render from a POLICY they
+           * read THEMSELVES: `FinanceSection` and `CommissionSection` on
+           * `policy.issuedPremium != null`, `EndorsementSection` on `policy.status`,
+           * `ClaimSection` on `policy.issuanceComplete` — measured by reading all seven. The page
+           * holds no policy, so it cannot know which panes would have content, and on an
+           * early-stage opportunity a reader would meet four tabs that open onto nothing.
+           *
+           * ⛔ AND GROUPING THEM INTO FEWER PANES NEEDS NAMES NOBODY HAS WRITTEN, which is the
+           * `/retention-disposal` refusal exactly: a word over «the policy and its endorsements»
+           * is an assertion about what belongs with what, and decision 125 forbids composing one.
+           *
+           * ⟶ So the head is adopted and the scroll is REPORTED still open, with this
+           * measurement, in `docs/message-70-report.md`. The way through is for each section to
+           * say it is empty rather than render `null` — which is four empty-state sentences, i.e.
+           * work with her words in it.
+           */}
+          <RecordPage
+            /* The CUSTOMER's initials, by the helper the navbar already uses. */
+            monogram={initialsFrom(opportunity.context.customerLegalName)}
+            /* 🔴 OWNER DECISION 163 RULING 1 — the customer's name, not eight characters of a
+               uuid. ⛔ The name travels with the record (`context.customerLegalName`), so this
+               screen writes its own title without a second read it could be refused. */
+            name={t('oppDetailHeading', {
               customer: opportunity.context.customerLegalName,
             })}
-          </h1>
-          <p style={{ margin: '0 0 1rem' }}>
-            <WorkflowHistoryLink entityType='Opportunity' entityId={opportunity.id} />
-          </p>
-          {/*
-            ⚠️ `opacity: 0.8` IS GONE FROM THIS LINE. It is the status — the second of the «two most
-            important facts» owner decision 182 ruling 4 asks a head to carry — and muting it is
-            the opacity-as-information defect `check:opacity-muting` ratchets. `--ink-secondary`
-            is the token for a secondary line and it passes contrast; 0.8 of `--ink-primary` is a
-            colour this product never declared.
-          */}
-          <p style={oppStatusLineStyle}>
-            {t('oppDetailStatusLine', { status: t(OPPORTUNITY_STATUS_LABEL_KEY[opportunity.status]) })}
-          </p>
+            /*
+              ⚠️ THE STATUS WAS A SENTENCE IN A MUTED PARAGRAPH, `oppDetailStatusLine`, and it is
+              decision 182 ruling 4's second «most important fact» — so it is the head's BADGE.
+              ⛔ The sentence no longer renders: two copies of one status in one viewport is
+              decision 153 ruling 1, the same call `/customers/[id]` and `/company-record` made.
 
-          {/*
-            THE RECORD FILE'S FRAME — owner decisions 182 and 183.
+              ⛔ AND `CLOSED_LOST` IS THE ONLY `danger`, with `RENEGOTIATE` a `warning` and the
+              eight working states `info` or `success`: a placement in progress is the ordinary
+              path, and a warning on it would tell a broker something is wrong with a deal that is
+              simply mid-chain. A TOTAL `Record` over the closed union, so a eleventh status is a
+              compile error rather than a head with no state on it.
+            */
+            status={{
+              label: t(OPPORTUNITY_STATUS_LABEL_KEY[opportunity.status]),
+              tone: STATUS_TONE[opportunity.status],
+            }}
+            /*
+              ⚠️ OMITTED WHEN THE OWNER IS GONE rather than filled with an em dash —
+              `record-file.spec.ts` asserts that absence by name, and `data-responsible-employee`
+              is read at four spec sites, so the hook travels with the fact.
+            */
+            facts={
+              file?.ownerName
+                ? [
+                    {
+                      label: t('commonResponsibleEmployee'),
+                      value: (
+                        <bdi data-responsible-employee={file.ownerName}>
+                          {file.ownerName}
+                        </bdi>
+                      ),
+                    },
+                  ]
+                : []
+            }
+            primaryAction={
+              file ? (
+                <NextStepButton
+                  stage={file.nextStep}
+                  onStart={(stage: JourneyStage) => {
+                    const start: Record<JourneyStage, string> = {
+                      customer: `/customers/${opportunity.customerId}`,
+                      needs_assessment: '/needs-assessments',
+                      opportunity: `/opportunities/${opportunity.id}`,
+                      rfq: `/rfqs/new?opportunityId=${opportunity.id}`,
+                      /*
+                       * 🔴 CORRECTED — THESE TWO POINTED AT SCREENS THAT DO NOT EXIST. There is no
+                       * `/quotations` and no `/comparisons` under `apps/web/app/(app)/`: a quotation
+                       * is read inside `/opportunities/[id]`'s own `QuotationsSection` and a
+                       * comparison inside its `ComparisonSection`. ⚠️ Pressing «الخطوة التالية» for
+                       * either stage gave the reader Next's 404, which reads as a MISSING RECORD
+                       * rather than a missing screen — so it was never reported as a bug in the
+                       * button. `scripts/measurements/api-hrefs-resolve.py` covers this file now.
+                       */
+                      quotations: `/opportunities/${opportunity.id}`,
+                      comparison: `/opportunities/${opportunity.id}`,
+                    };
+                    router.push(start[stage]);
+                  }}
+                />
+              ) : null
+            }
+            /*
+              EVERYTHING ELSE THE READER MAY DO — decision 182 ruling 5 keeps ONE primary act, and
+              on this screen that is «الخطوة التالية». ⟶ The state-history link (decision 41) and
+              the create-RFQ act ride here instead of standing as a second primary button.
 
-            ⚠️ AND THE CUSTOMER IS A LINK BACK, which is 182 ruling 4's own «(link back at the
-            top)». ⛔ Plain text when the reader cannot open it (ruling 6): the journey's own
-            `customer` step carries a null href in that case and `Stepper` renders it as a
-            `<span>`, so there is no second place this decision is made.
+              ⛔ The RFQ control still renders only for a holder of `rfq.create`, exactly as it
+              did: a reader without the code meets no control rather than one that refuses.
+            */
+            moreActions={
+              <>
+                <WorkflowHistoryLink
+                  entityType="Opportunity"
+                  entityId={opportunity.id}
+                />
+                {canCaptureQuotation ? (
+                  <Button
+                    variant="secondary"
+                    onClick={() =>
+                      router.push(`/rfqs/new?opportunityId=${opportunity.id}`)
+                    }
+                  >
+                    {t('oppCreateRfqButton')}
+                  </Button>
+                ) : null}
+              </>
+            }
+            journey={journeySteps}
+            journeyLabels={{
+              pathLabel: t('commonNextStep'),
+              stageStates: {
+                done: t('commonStageDone'),
+                current: t('commonStageCurrent'),
+                todo: t('commonStageTodo'),
+              },
+            }}
+            tabs={[]}
+            activeTab={null}
+            onSelectTab={() => undefined}
+            tabStripLabel={opportunity.context.customerLegalName}
+          >
+            {/*
+            THE API'S COUNTED LINKS — kept EXACTLY as they shipped, hooks and all. 🔴 They are DEAD
+            (measured 2026-12-12: nothing reads `activeTab`), and the repair is not the same on
+            every screen — `/rfqs/[id]`'s three tabs all point at that page itself and became its
+            pane strip, where two of these name sections this screen does not have (a quotation
+            and a comparison are read on the RFQ screen). Recorded in the report, not guessed at.
           */}
-          {file ? (
-            <>
-              <ResponsibleEmployee name={file.ownerName} />
-              <JourneyBar journey={file.journey} />
-              <NextStepButton
-                stage={file.nextStep}
-                onStart={(stage: JourneyStage) => {
-                  const start: Record<JourneyStage, string> = {
-                    customer: `/customers/${opportunity.customerId}`,
-                    needs_assessment: '/needs-assessments',
-                    opportunity: `/opportunities/${opportunity.id}`,
-                    rfq: `/rfqs/new?opportunityId=${opportunity.id}`,
-                    /*
-                     * 🔴 CORRECTED — THESE TWO POINTED AT SCREENS THAT DO NOT EXIST. There is no
-                     * `/quotations` and no `/comparisons` under `apps/web/app/(app)/`: a quotation
-                     * is read inside `/opportunities/[id]`'s own `QuotationsSection` and a
-                     * comparison inside its `ComparisonSection`. ⚠️ Pressing «الخطوة التالية» for
-                     * either stage gave the reader Next's 404, which reads as a MISSING RECORD
-                     * rather than a missing screen — so it was never reported as a bug in the
-                     * button. `scripts/measurements/api-hrefs-resolve.py` covers this file now.
-                     */
-                    quotations: `/opportunities/${opportunity.id}`,
-                    comparison: `/opportunities/${opportunity.id}`,
-                  };
-                  router.push(start[stage]);
-                }}
+            {file ? (
+              <CountedTabs
+                tabs={file.tabs}
+                active={activeTab}
+                onSelect={setActiveTab}
               />
-              <CountedTabs tabs={file.tabs} active={activeTab} onSelect={setActiveTab} />
-            </>
-          ) : null}
-          {opportunity.context.insuranceProgramId ? (
-            <div style={cardMetaStyle}>
-              {t('oppDetailFromProgramPrefix')}{' '}
-              <button
-                type="button"
-                style={{
-                  textDecoration: 'underline',
-                  cursor: 'pointer',
-                  background: 'none',
-                  border: 'none',
-                  padding: 0,
-                  font: 'inherit',
-                  color: 'inherit',
-                }}
-                onClick={() =>
-                  router.push(
-                    `/insurance-programs/${opportunity.context.insuranceProgramId}`,
-                  )
-                }
-              >
-                {/* Decision 163 ruling 1 — the programme's own name. `insuranceProgramName` is
+            ) : null}
+            {opportunity.context.insuranceProgramId ? (
+              <div style={cardMetaStyle}>
+                {t('oppDetailFromProgramPrefix')}{' '}
+                <button
+                  type="button"
+                  style={{
+                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                    background: 'none',
+                    border: 'none',
+                    padding: 0,
+                    font: 'inherit',
+                    color: 'inherit',
+                  }}
+                  onClick={() =>
+                    router.push(
+                      `/insurance-programs/${opportunity.context.insuranceProgramId}`,
+                    )
+                  }
+                >
+                  {/* Decision 163 ruling 1 — the programme's own name. `insuranceProgramName` is
                     non-null exactly when `insuranceProgramId` is, so inside this branch there
                     is nothing to fall back to. */}
-                {opportunity.context.insuranceProgramName}
-              </button>
-            </div>
-          ) : null}
-
-          <div style={rfqActionsStyle}>
-            {canCaptureQuotation ? (
-              <button
-                type="button"
-                style={buttonStyle}
-                onClick={() =>
-                  router.push(`/rfqs/new?opportunityId=${opportunity.id}`)
-                }
-              >
-                {t('oppCreateRfqButton')}
-              </button>
-            ) : null}
-          </div>
-
-          <h2 style={{ marginTop: '2rem' }}>{t('oppRfqsHeading')}</h2>
-          {rfqs === null ? (
-            <SkeletonList rows={4} label={t('commonLoading')} />
-          ) : rfqs.length === 0 ? (
-            <EmptyState title={t('oppRfqsNone')} />
-          ) : (
-            <div style={{ marginTop: '1rem' }}>
-              {rfqs.map((rfq) => (
-                <button
-                  key={rfq.id}
-                  type="button"
-                  style={rfqCardStyle}
-                  onClick={() => router.push(`/rfqs/${rfq.id}`)}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      gap: 'var(--space-4)',
-                      flexWrap: 'wrap',
-                    }}
-                  >
-                    <strong>
-                      <bdi>{lineDisplayName(rfq, language)}</bdi>
-                    </strong>
-                    <span style={rfqBadgeStyle}>
-                      {/* Decision 163 ruling 3 — see `/rfqs`: one entry, six forms. */}
-                      {tPlural('rfqInsurerCount', rfq.insurerSubmissions.length)}
-                    </span>
-                  </div>
-                  <div style={cardMetaStyle}>
-                    {t('oppRfqIssuedMeta', {
-                      date: formatDate(rfq.issuedAt, language),
-                      breakdown: statusBreakdown(rfq, t),
-                    })}
-                  </div>
+                  {opportunity.context.insuranceProgramName}
                 </button>
-              ))}
-            </div>
-          )}
+              </div>
+            ) : null}
 
-          <RecommendationSection
-            opportunity={opportunity}
-            canDraft={canDraftRecommendation}
-            canSend={canSendRecommendation}
-            canSetThreshold={canSetThreshold}
-            canApprove={canApproveRecommendation}
-            canDiscloseCoi={canDiscloseCoi}
-            canDiscard={canDiscardRecommendation}
-            onOpportunityChanged={() => void load()}
-          />
+            {/*
+            ⛔ THE CREATE-RFQ CONTROL IS IN THE HEAD'S ACTIONS NOW, not here as well. Owner
+            decision 195 ruling 2 puts an act at the top edge, and two buttons on one screen
+            opening the same form is decision 153 ruling 1's two copies in one viewport. ⚠️ It was
+            a raw `<button>` carrying `buttonStyle`; it is a `Button variant="secondary"`, because
+            «الخطوة التالية» is this screen's ONE primary act (182/5).
+          */}
 
-          <ClientDecisionSection
-            opportunity={opportunity}
-            canCapture={canCaptureDecision}
-            onOpportunityChanged={() => void load()}
-          />
+            <h2 style={{ marginTop: '2rem' }}>{t('oppRfqsHeading')}</h2>
+            {rfqs === null ? (
+              <SkeletonList rows={4} label={t('commonLoading')} />
+            ) : rfqs.length === 0 ? (
+              <EmptyState title={t('oppRfqsNone')} />
+            ) : (
+              <div style={{ marginTop: '1rem' }}>
+                {rfqs.map((rfq) => (
+                  <button
+                    key={rfq.id}
+                    type="button"
+                    className="ws-lift"
+                    style={rfqCardStyle}
+                    onClick={() => router.push(`/rfqs/${rfq.id}`)}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        gap: 'var(--space-4)',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <strong>
+                        <bdi>{lineDisplayName(rfq, language)}</bdi>
+                      </strong>
+                      <span style={rfqBadgeStyle}>
+                        {/* Decision 163 ruling 3 — see `/rfqs`: one entry, six forms. */}
+                        {tPlural(
+                          'rfqInsurerCount',
+                          rfq.insurerSubmissions.length,
+                        )}
+                      </span>
+                    </div>
+                    <div style={cardMetaStyle}>
+                      {t('oppRfqIssuedMeta', {
+                        date: formatDate(rfq.issuedAt, language),
+                        breakdown: statusBreakdown(rfq, t),
+                      })}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
 
-          <PolicySection
-            opportunity={opportunity}
-            isPlacement={canPlacePolicy}
-            canCheck={canCheckPolicy}
-            canDeliver={canDeliverPolicy}
-            canDiscard={canDiscardPolicy}
-            onOpportunityChanged={() => void load()}
-          />
+            <RecommendationSection
+              opportunity={opportunity}
+              canDraft={canDraftRecommendation}
+              canSend={canSendRecommendation}
+              canSetThreshold={canSetThreshold}
+              canApprove={canApproveRecommendation}
+              canDiscloseCoi={canDiscloseCoi}
+              canDiscard={canDiscardRecommendation}
+              onOpportunityChanged={() => void load()}
+            />
 
-          <EndorsementSection
-            opportunityId={opportunity.id}
-            canManage={canManageEndorsement}
-            canApproveRefund={canApproveRefund}
-            canDisburseRefund={canDisburseRefund}
-            canDiscard={canDiscardEndorsement}
-            // Part 4 — from `/auth/me`, so the section can decide whether to ask the approver for a reason.
-            dutySegregationMode={user.dutySegregationMode ?? 'SEGREGATED'}
-            currentUserId={user.id}
-          />
+            <ClientDecisionSection
+              opportunity={opportunity}
+              canCapture={canCaptureDecision}
+              onOpportunityChanged={() => void load()}
+            />
 
-          <FinanceSection
-            opportunityId={opportunity.id}
-            canInvoice={canInvoice}
-            canCollect={canCollect}
-            canRemit={canRemit}
-          />
+            <PolicySection
+              opportunity={opportunity}
+              isPlacement={canPlacePolicy}
+              canCheck={canCheckPolicy}
+              canDeliver={canDeliverPolicy}
+              canDiscard={canDiscardPolicy}
+              onOpportunityChanged={() => void load()}
+            />
 
-          <CommissionSection
-            opportunityId={opportunity.id}
-            canCalculate={canCalculateCommission}
-            canApproveOverride={canApproveOverride}
-          />
+            <EndorsementSection
+              opportunityId={opportunity.id}
+              canManage={canManageEndorsement}
+              canApproveRefund={canApproveRefund}
+              canDisburseRefund={canDisburseRefund}
+              canDiscard={canDiscardEndorsement}
+              // Part 4 — from `/auth/me`, so the section can decide whether to ask the approver for a reason.
+              dutySegregationMode={user.dutySegregationMode ?? 'SEGREGATED'}
+              currentUserId={user.id}
+            />
 
-          <ConsentCaptureWidget
-            customerId={opportunity.customerId}
-            purpose="CLAIMS"
-            label={t('oppClaimsConsentLabel')}
-          />
+            <FinanceSection
+              opportunityId={opportunity.id}
+              canInvoice={canInvoice}
+              canCollect={canCollect}
+              canRemit={canRemit}
+            />
 
-          <ClaimSection
-            opportunityId={opportunity.id}
-            canNotify={canNotifyClaim}
-            canDiscard={canDiscardClaim}
-            canRegister={canRegisterClaim}
-            canDocument={canDocumentClaim}
-            canAssess={canAssessClaim}
-            canFollowUp={canFollowUpClaim}
-            canSettle={canSettleClaim}
-            canSecondApproveSettlement={canSecondApproveSettlement}
-            canClose={canCloseClaim}
-          />
+            <CommissionSection
+              opportunityId={opportunity.id}
+              canCalculate={canCalculateCommission}
+              canApproveOverride={canApproveOverride}
+            />
+
+            <ConsentCaptureWidget
+              customerId={opportunity.customerId}
+              purpose="CLAIMS"
+              label={t('oppClaimsConsentLabel')}
+            />
+
+            <ClaimSection
+              opportunityId={opportunity.id}
+              canNotify={canNotifyClaim}
+              canDiscard={canDiscardClaim}
+              canRegister={canRegisterClaim}
+              canDocument={canDocumentClaim}
+              canAssess={canAssessClaim}
+              canFollowUp={canFollowUpClaim}
+              canSettle={canSettleClaim}
+              canSecondApproveSettlement={canSecondApproveSettlement}
+              canClose={canCloseClaim}
+            />
+          </RecordPage>
         </>
       ) : null}
     </main>

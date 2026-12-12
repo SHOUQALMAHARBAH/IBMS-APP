@@ -70,6 +70,7 @@ export class SessionService {
   async validateAndTouch(
     userId: string,
     sessionId: string,
+    options: { resumeLockedSession?: boolean } = {},
   ): Promise<AuthenticatedUser> {
     // Multi-tenancy Phase 2 (step 7) — this method is where an anonymous
     // request becomes an Organization's request, so it owns its own scoping
@@ -162,12 +163,57 @@ export class SessionService {
     const idleExpired =
       session.idleExpiresAt.getTime() <= now ||
       now - session.lastActivityAt.getTime() > idleMs;
-    if (idleExpired) {
+
+    /*
+     * 🔴 THE LOCK CAN BE UNLOCKED NOW, WHICH IS THE OWNER'S FIRST WALK FINDING.
+     *
+     * *«لما تنتهي الجلسة و بدي ادخل بكلمة السر و الكود كمان مرة ما بتقبل الكود و ما بخليني ادخل
+     * الا اعمل تسجيل خروج و اسجل كمان مرة»* — and measured, the step-up request was itself what
+     * killed the session: this block revoked on `idleTimeoutMinutes`, and `POST /auth/step-up`
+     * reaches it like every other route. `use-idle-timer.ts`'s own header says that number
+     * *«locks the screen (still signed in, requires a password re-entry to resume)»* while
+     * `hardLogoutAfterIdleMinutes` *«signs the session out entirely»* — so the api was enforcing
+     * the LOCK threshold as a TERMINATION, and the lock was structurally unlockable.
+     *
+     * ⛔ THE GRACE IS FOR ONE HANDLER AND IT IS NOT A WIDER CEILING. Every other route still
+     * refuses an idle-expired session, so the api boundary has not moved; what changed is that
+     * the ONE route whose whole job is re-proving the credential can now be reached to do it.
+     * `resume-locked-session.decorator.ts` carries the full argument and the inventory spec pins
+     * the marked set exactly.
+     *
+     * ⚠️ AND IT IS STILL BOUNDED. Past `hardLogoutAfterIdleMinutes` even this refuses, so the
+     * grace is the window the office itself declared and never longer. The absolute ceiling above
+     * is untouched and bites first wherever it is sooner.
+     */
+    const hardLogoutMs = config.hardLogoutAfterIdleMinutes * 60 * 1000;
+    const withinLockGrace =
+      now - session.lastActivityAt.getTime() <= hardLogoutMs;
+    /*
+     * ⚠️ `idleExpired` IS THE FIRST TERM, AND MY OWN NON-VACUITY TEST IS WHAT CAUGHT ITS
+     * ABSENCE. Without it `mayResume` is true for EVERY request on the marked route — including
+     * the ordinary ones, because `@RequireStepUp()` screens post a step-up long before any lock —
+     * so the branch below would stop touching a perfectly healthy session and a reader who kept
+     * re-authenticating would age out anyway. The grace applies to a session that is ALREADY
+     * expired; on a live one this route behaves like any other.
+     */
+    const mayResume =
+      idleExpired && options.resumeLockedSession === true && withinLockGrace;
+
+    if (idleExpired && !mayResume) {
       await this.sessions.revoke(sessionId, 'idle_timeout');
       throw new SessionIdleTimeoutException();
     }
 
-    await this.sessions.touchActivity(sessionId, new Date(now + idleMs));
+    /*
+     * ⛔ A RESUMING REQUEST DOES NOT TOUCH THE SESSION. Touching here would extend the idle
+     * window on the strength of a bearer token ALONE — before `AuthService.stepUp` has read the
+     * password or the code — so a caller who merely held the token could keep a locked session
+     * alive for ever by posting a wrong password every few minutes. ⟶ The step-up re-touches it
+     * itself, AFTER both are verified; see `AuthService.stepUp`.
+     */
+    if (!mayResume) {
+      await this.sessions.touchActivity(sessionId, new Date(now + idleMs));
+    }
     // Ids AND names in one query: authorization resolves permissions from the
     // ids (a role name is only unique within an office now), while /auth/me and
     // the role-name checks still awaiting Phase 2 read the names.
@@ -206,6 +252,25 @@ export class SessionService {
 
   async stepUp(sessionId: string): Promise<void> {
     await this.sessions.markSteppedUp(sessionId);
+    /*
+     * ⚠️ AND THE IDLE WINDOW IS RE-OPENED, WHICH IS THE HALF A PARTIAL FIX WOULD MISS.
+     *
+     * `markSteppedUp` writes `lastStepUpAt` and nothing else — measured. So a step-up that
+     * reached this far on a locked session would mark itself fresh and leave `lastActivityAt`
+     * where it was, and the reader's very NEXT request would be idle-expired again with no
+     * marker to resume it. ⟶ The complaint would have changed from «the code is rejected» to
+     * «the screen unlocks and dies on the first click», which is harder to report and no better
+     * to live with.
+     *
+     * ⛔ It is here rather than in `validateAndTouch` for a reason that is the whole security
+     * argument: by the time this runs, `AuthService.stepUp` has verified the PASSWORD and the
+     * TOTP code. Touching the session any earlier would extend it on a bearer token alone.
+     */
+    const config = await this.securityConfig.get();
+    await this.sessions.touchActivity(
+      sessionId,
+      new Date(Date.now() + config.idleTimeoutMinutes * 60 * 1000),
+    );
   }
 
   async isStepUpFresh(sessionId: string): Promise<boolean> {

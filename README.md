@@ -162,8 +162,14 @@ already give).
   addressed; do not self-select them.
 * **`components/ui/`** is the primitive set — `Button`, `Card`/`PageHeader`, `Table`,
   `Field` (+ `TextInput`/`Select`/`TextArea`), `Badge`, `EmptyState`, `ErrorState`,
-  `Skeleton`/`SkeletonList`, `Tabs`, `Pipeline`, `SidePanel`. New screens compose these;
-  they cover the four states (loading / empty / error / populated) every data screen owes.
+  `Skeleton`/`SkeletonList`, `Tabs`, `Pipeline`, `SidePanel`, `CodeInput`. New screens
+  compose these; they cover the four states (loading / empty / error / populated) every
+  data screen owes.
+  * **`CodeInput` is the authenticator code, everywhere it is asked for.** Three screens
+    drew their own box for the same six digits — `/login`'s MFA step with a clock icon,
+    `/settings/security`'s enrolment as a bare `<input>`, and `IdleLockOverlay` as a
+    `Field` + `TextInput`. It fixes the ATTRIBUTES as well as the shape, and that is the
+    half that matters: `autoComplete="one-time-code"` was on none of the three.
 * **`components/templates/` is the PAGE layer, and every screen is one of its four shapes
   — owner decision 195 ruling 1.** `ListPage` · `RecordPage` · `DashboardPage` ·
   `SettingsPage` (+ `SettingsMasterDetail`), each measured against a working board
@@ -171,12 +177,332 @@ already give).
   none fetches, none knows a permission, and none writes a word of Arabic — every label
   arrives as a prop. **⛔ There is no fifth**, and a screen fitting none of the four is a
   screen whose shape nobody has decided yet.
+  * **A list with no stages still uses `ListPage`.** `Pipeline`'s stage column, its
+    days-in-stage column and its order legend are all OPTIONAL — each switches off by its
+    LABEL being absent, the way `labels.stale` already did. ⛔ A stage-less list is not a
+    second list layout (166/7): it is this list with two fewer columns.
+    * ⚠️ **Never fill `daysInStage` to satisfy the type.** Many endpoints send no
+      stage-entry timestamp, and a figure invented to fill a column is the screen
+      asserting a fact the data does not carry.
+    * ⚠️ **And omit `orderLegend` there too** — every shipped one says «longest in stage
+      first», which is a sentence about a stage the list does not have.
+  * 🔴 **A caller never sets `id` on a control inside `Field`** — a prop written after the
+    `{...fieldProps}` spread wins, so the generated `<label htmlFor>` points at an id
+    nothing carries and the control has NO accessible name. `aria-describedby` is the one
+    attribute safe to add, because it points outward.
+  * ⚠️ **`commonStatusLabel` ends in a colon** — it labels an inline meta row. A column
+    heading is `commonStatus`.
+  * ⚠️ **`Pipeline`'s stage strip is a `Stepper`, not `Tabs`** — address a stage by
+    `pipeline-stage-{key}`; only `SettingsPage`/`RecordPage` strips are `role="tab"`.
+  * 🔴 **A gate that matches a LIST OF FIELD NAMES is blind to the next spelling** —
+    `check:rendered-stored-values` matched whole names, so `{r.riskType}` slipped past
+    `type` for a whole message. It matches any field ending in the word now.
+  * ⚠️ **A gate must print its findings through the console's own encoding** — cp1252
+    here, and a source line containing U+2212 crashed the run with a traceback instead of
+    a finding.
+  * 🔴 **A matcher over SOURCE must tolerate `prettier`** — it wraps a long call and adds a
+    trailing comma, so a LINE-ORIENTED scan can never see
+    `.slice(`␣`0,`␣`10,`␣`)`. Scan the whole body and count the offset back to a line.
+    Twice now: `check:date-formatting` here, and message 68's `dbCheckConstraint` matcher.
+  * ⚠️ **`Pipeline` keeps its `filters` slot rendered on a load error** — it replaces the
+    TABLE with the error sentence and nothing else. A screen that deliberately withholds its
+    filter after a failed read must pass `filters: undefined` itself.
+  * ⚠️ **The empty sentence lives INSIDE the table frame**, spanning its columns — so a
+    spec asserting «no table when empty» is asserting a layout; assert no `[data-pipeline-row]`.
+  * 🔴 **`Form` prevents the browser's submit for EVERY submit, not only the invalid one** —
+    it used to prevent only on failure, so every valid submit navigated the page with the
+    fields in the query string **after the request had already gone out**. ⛔ Never move
+    that call back into the validity branch: three shipped screens pass an eventless
+    `onValidSubmit={() => …}` and cannot prevent anything.
+  * **A row's machine identifier is `PipelineRow.meta`, never part of its name** — a code
+    inside the name's link joins the link's accessible name, so the row can only be
+    addressed by «name + code».
+  * **`PipelineStage.count` is optional** — ⛔ never compute one client-side: a figure
+    derived in the component will eventually disagree with the server.
+  * **`ListPage.description` is OPTIONAL, and omitting it is a decision** — decision 169
+    ruling 2 rules `/invoices` has no intro paragraph. ⛔ Every other caller passes one; a
+    screen with no sentence saying what it is for is a screen nobody can place.
+  * ⚠️ **`Pipeline` wraps every row name in its own `<bdi>` and publishes
+    `data-pipeline-name`** — so a screen's own name-cell hook is redundant, and the spec
+    reads the primitive's.
+  * ⚠️ **`SidePanel` is a `role="dialog"`** — so an absence assertion about a
+    CONFIRMATION dialog on a list screen must address it by its own test id, or it reads
+    the panel it has just opened.
+  * ⚠️ **Run `prettier` from `apps/web`, never from the repo root** — the root config
+    resolves different quote preferences and rewrites a whole web file.
+  * **A list that ends in a totals row uses `Pipeline`'s `totals` slot** — the caller
+    supplies every figure already formatted. ⛔ Never summed in the primitive: that would
+    be a second arithmetic for a figure the server owns, free to disagree with it.
+  * ⚠️ **`Pipeline` publishes its `testId` as `data-pipeline` and `data-pipeline-table`**,
+    not as `data-testid` — a spec scoped to the old hook finds nothing.
   * **The data comes first and the create form opens in a side panel** behind a button
     that NAMES its object («+ مطالبة جديدة», never «+ جديد»).
     `npm run check:form-first-viewport` declares the screens that still open on a form and
     refuses a new one by name; a screen leaves that list by being FIXED, never re-declared.
-    It started at seven — every one a screen the owner's walk names — and is **six** since
-    `/information-assets` moved onto `ListPage`.
+    It started at seven — every one a screen the owner's walk names — and is **three** since
+    `/information-assets`, `/vendors`, `/knowledge-base` and `/bcp-dr-plans` moved onto
+    their templates.
+  * **⚠️ Which of the four a screen is, is a MEASUREMENT.** `npm run check:section-5-worklist`
+    declares the template per route from the owner's own table, and one row has been
+    corrected against it: `/audit-trail` is `SettingsPage` and not the list template,
+    because a row of the staged-list primitive requires a name, a stage and a
+    days-in-stage figure and an audit entry has none of the three. ⛔ A correction states
+    its measurement in the row; her note about the screen is never edited.
+  * **⚠️ `template-adoption.py` strips comments before it matches** — it used to read a
+    comment NAMING a template as using one, in both directions: a screen that merely
+    mentioned the staged-list primitive read as wearing it, and `/audit-trail`'s comment
+    explaining why the list template does *not* fit made the worklist report that it did.
+    ⛔ The stripper keeps every newline, because that gate's form-first measurement
+    compares the LINE of a create form against the line of a table.
+  * **`ListPage` has ONE optional slot, `above`** — for an action-failure banner or a
+    figure row between the head and the list. ⛔ Not `Pipeline`'s `loadError` (an act was
+    refused, the list loaded fine) and ⛔ never a create form, which is the defect the
+    template exists to prevent.
+  * **🔴 A RECORD SCREEN'S BACK BUTTON IS THE SHELL'S BREADCRUMB.** `AppNavbar` draws one
+    on every screen from `RecordTrailProvider`, so a hand-rolled back control is a second
+    affordance beside it. Publish `usePublishRecordTrail([parent, thisRecord])` — and
+    **the trail MUST end with the record itself**: `Breadcrumb` links a crumb only while
+    `crumb.href && i < crumbs.length - 1`, because the last crumb is the page the reader is
+    on (182/6). A one-crumb trail renders as plain text and the reader gets NO link.
+    ⚠️ And a crumb names its DESTINATION (`navClaims`), never «back» — so the label and
+    the href cannot disagree, which is what the old buttons could do.
+  * **🔴 `Pipeline`'s `rows` TAKES `null` FOR «NOT ARRIVED» AND `[]` FOR «NONE» — AND THEY
+    ARE DIFFERENT SENTENCES.** `null` renders `labels.busy`; an empty array renders the empty
+    state. Measured 2026-12-12: NINE conversions in this message passed `[]` for a list that
+    had not loaded, so a reader was told «there are none» while the request was still in
+    flight — a false claim, and the loading state the frontend directive requires, gone.
+    ⚠️ **Nothing would have caught it**: `check:four-states` reads the source and finds
+    `labels.empty`, and every spec mocks its route so the list is there by the first
+    assertion. eslint naming `SkeletonList` as an unused import is what surfaced it.
+  * **⚠️ A ROW-ACTION BODY THAT READS A DOZEN PIECES OF PAGE STATE IS A LOCAL ARROW CONST,
+    NOT A COMPONENT** — the `/employees` call, where a component would need a dozen props to
+    say what the closure already says. And it must be an ARROW: a hoisted `function`
+    declaration is checked without assuming the `if (!user) return null` above it ran, so
+    `tsc` reports every `user.x` inside it as possibly null.
+  * **⚠️ `SettingsPage`'s STRIP AND `description` ARE BOTH OPTIONAL.** A settings screen with
+    ONE subject passes `tabs: []` and gets the shared head with no band of navigation over
+    nothing — the same widening `Pipeline`'s strip earned for `stages: []`. And a screen with
+    no intro in the dictionary omits `description`, the identical argument
+    `ListPage.description` won under decision 169 ruling 2: a template narrower than the
+    `PageHeader` it wraps is a template that gets worked around. ⛔ Omitting either stays a
+    decision about a screen, never a default.
+  * **🔴 A COMMAND THE CREDENTIAL GUARD BLOCKS MUST BE RE-RUN WHOLE, NOT RE-TYPED.**
+    Measured 2026-12-12: `enforce-credential-safety` refused a command because a spec is
+    called `password-change` and the word sat beside a `>` redirect — the recorded false
+    positive. Splitting the command to satisfy it correctly is right; rebuilding the spec
+    LIST from memory dropped that name, and six tests went unrun and were pushed red. A
+    guard's restructure is exactly where a name gets dropped.
+  * **🔴 A `page.reload()` RESETS THE OPEN TAB** — it is client state, not a URL. Four
+    recorded sites now. Re-open the pane after any reload, or the next assertion reads the
+    default pane and reports a missing element on a good screen.
+  * **⚠️ A HEADING THAT BECOMES A TAB LABEL BREAKS EVERY `getByRole('heading')` ANCHOR** —
+    and the failure reads exactly like a page that did not render. Anchor on the screen's
+    own title instead; on an ungated route that is the one thing every reader gets.
+  * **🔴 AN OPEN COMBOBOX OWNS ESCAPE BEFORE AN ENCLOSING MODAL DOES — AND THE HAND-OFF IS
+    AN EXPLICIT FLAG.** `components/ui/escape-claim.ts`. Measured 2026-12-12: the create
+    forms moved into `SidePanel`, a modal listening on `document`, so a reader dismissing an
+    `EntitySearch` suggestion list lost the whole form. ⛔ Two simpler fixes were built and
+    measured NOT to work — the panel reading the target's `aria-expanded` (React flushes a
+    discrete event before it reaches `document`, so the attribute already says «false») and
+    the control calling `stopPropagation()` (React attaches at the root container). The
+    control marks the native event; any modal above it stands down for that keystroke.
+  * **🔴 A COMPONENT THAT RENDERS A TEMPLATE MUST NOT RETURN EARLY ABOVE IT.** `KycQueue`
+    returned the «nothing needs work» sentence before `ListPage`, so the page's `above` — the
+    load refusal and the reduced-capability alert — went with it, and a 403 read as «the queue
+    is empty». Let the template render the empty sentence through `labels.empty`.
+  * **⚠️ `loadError` GOES TO THE LIST, NOT ALSO TO `above`.** `Pipeline` renders it itself,
+    so passing both prints the refusal twice — caught as a strict-mode violation on both
+    legal-value screens.
+  * **🔴 A CONVERSION MUST RUN EVERY SPEC THAT NAVIGATES TO THE SCREEN, NOT THE ONE NAMED
+    AFTER IT.** Measured 2026-12-11: `/employees` moved its create form into the row panel
+    and `person-and-login.spec.ts` — five tests sharing a `fillPerson` helper — was left
+    red, because that conversion ran `employees.spec.ts` only. `grep -rln '<route>' e2e/`
+    is what answers «which specs reach this screen».
+  * **⚠️ A COLLECTION TAB'S ACCESSIBLE NAME INCLUDES ITS COUNT.** `Tabs` renders the count
+    beside the label, so `getByRole('tab', { name: label, exact: true })` finds NOTHING on
+    a tab carrying one — which reads exactly like a missing tab. Keep `exact` where the
+    count is `null` and drop it where it is a number, with the reason beside each.
+  * **⚠️ AN UNUSED IMPORT OR HELPER AFTER A MOVE IS A BEHAVIOUR QUESTION.** Converting
+    `/employees/[id]` dropped ITEM 8's refused-lists line and the `SkeletonList` loading
+    state — two of the four states — and eslint naming `listsMissing` and `SkeletonList` as
+    unused is the only reason either was noticed.
+  * **🔴 A TAB HELPER MUST BE ANCHORED, AND MUST HOLD BOTH LANGUAGES.** `goto` resolves
+    before a record read does and the tabs render only once there IS a record — so a bare
+    `count()` on a tab returns 0 on a good screen, which `no-restricted-syntax` refuses by
+    name. Use `anchoredCount(tab, page.locator('[data-record-tabs]'))`. And a spec that
+    runs the screen in Arabic needs the Arabic label: hold both and THROW when neither is
+    found, because a helper that quietly does nothing leaves every later assertion reading
+    an unopened pane.
+  * **🔴 A BILINGUAL TEST THAT READS A RECORD'S NAME PROVES NOTHING ONCE THE NAME IS THE
+    RECORD'S OWN IDENTIFIER.** `/policies/[id]`'s `<h1>` is the policy number now, identical
+    in both languages — two `part-h` tests had been asserting «Policy Details» /
+    «تفاصيل الوثيقة» there. ⛔ Do not swap in the new string: re-point at a word that
+    genuinely differs between the two, or the test is bilingual in name only.
+  * **⚠️ A RECORD'S NAME IS IN TWO PLACES BY DESIGN — THE HEAD AND THE BREADCRUMB'S LAST
+    CRUMB.** `Breadcrumb` REPLACES the screen crumb rather than following it, so the trail's
+    tail IS the record. A page-wide `getByText(name)` therefore matches twice and fails
+    strict mode on correct code: scope an anchor to `[data-record-head]`.
+  * **⚠️ SPLICE AN INTRICATE CELL BYTE-FOR-BYTE; DO NOT RETYPE IT.** Measured twice on
+    2026-12-11: rewriting `/prospects/[id]`'s loader from memory invented two dictionary
+    keys (`prospdNotFound` against the real `prosdNotFound`), and a first draft of
+    `/vendors/[id]`'s DPA cells guessed `vendApproved`/`vendNotApproved` against the real
+    `vendYes`/`vendNo`. `tsc` caught the first; only reading the file caught the second.
+  * **⚠️ A BASE-SHAPE PROBE WHOSE SUBJECT LEAVES THE POPULATION IS EMPTIED AND RENAMED,
+    NEVER DELETED OR LOOSENED.** A loosened probe can no longer tell a `Button` from a
+    hand-styled control; a deleted one loses the record. Assert the ABSENCE, anchored on
+    whatever replaced it — `/claims/[id]`, `/customers` and `/rfqs` all did this.
+  * **⚠️ `vitest --root apps/web` FROM THE REPO ROOT FAILS TWO TEST FILES AT COLLECTION**
+    — 880 tests against 889, which reads exactly like a regression. Run it FROM `apps/web`,
+    the same rule Playwright already has here.
+  * **🔴 `check:typed-identifiers` READ AN ELEMENT AS 8 LINES AND AN ARROW FUNCTION
+    TRUNCATED IT.** Measured 2026-12-11: `/consent`'s data-subject id field spread its
+    `aria-label` ternary over five lines, so the self-closing bracket fell outside the
+    window and the fallback `>` matched the one inside `onChange={(e) =>` — cutting the
+    element off before its own `required`, so the REQUIRED budget read 0 while a required
+    typed identifier was on screen. **Converting the screen SHORTENED the element, which
+    is the only reason it surfaced** — the mirror of that gate's own recorded fear. It
+    reads 16 lines now and skips a `>` preceded by `=`; ⛔ still a matcher, not a JSX
+    parser. And a site whose reason is already measured in
+    `typed-identifier-sources.py`'s `PARTLY_CLOSED` is IMPORTED from there rather than
+    re-declared, so the judgement has one home and a stale excuse cannot outlive its fix.
+  * **⚠️ MOVING A ROW'S ACTS INTO A COMPONENT CAN DROP A `trim()`.** `/dsr`'s page held
+    `val`/`ref` accessors that trimmed before BOTH the guard and the send; reading the raw
+    prop in the component would have enabled seven buttons on a whitespace-only entry and
+    then sent the spaces. eslint found it by naming the two helpers unused — **an unused
+    helper after a move is a behaviour question, not a tidy-up.**
+  * **⚠️ A `cells` ARRAY LITERAL NEEDS A `key` PER JSX ELEMENT.** `Pipeline` wraps every
+    cell in its own keyed `<Td>`, so the runtime is fine — but `react/jsx-key` is static and
+    reads the array, and a FRAGMENT takes a key only as `<Fragment key=…>`, which the `<>`
+    shorthand cannot carry. Measured 2026-12-11 converting `/screening-matches`, whose
+    matched-name and list-entry cells are each a name plus two quieter lines.
+  * **⚠️ A ROW-ACTS COMPONENT'S STYLES BELONG BESIDE THE COMPONENT, NOT UNDER `app/`.** A
+    file in `components/` importing from a ROUTE directory is a dependency pointing the
+    wrong way; `/screening-matches`' shapes moved to `components/compliance/` with it.
+  * **⚠️ `PipelineRow.name` IS A `string`; `meta` IS A `ReactNode`.** So a BADGE beside a
+    record's name — decision 128's study-licence stamp on `/documents`, for one — goes in
+    `meta`, where it keeps its own style and its test hook. ⛔ Flattening it into the name
+    string loses both, and the name is also what a row's `href` wraps.
+  * **⚠️ A SPEC THAT SCOPES ITSELF WITH `locator('form').filter({ has: heading })` READS THE
+    STRUCTURE, NOT THE BLOCK.** Measured 2026-12-11 on `/documents`: its classification
+    heading shipped INSIDE the `<form>`, so that locator worked; putting the screen on
+    `ListPage` made the heading a sibling of the form — which is where a heading naming a
+    whole block belongs — and the locator matched nothing, failing a correct screen. ⟶ Scope
+    an in-block absence by TEST ID: it says which block is meant and survives a re-layout,
+    which is the whole reason the assertion is scoped in the first place.
+  * **⚠️ A layout claim needs a test that reads the COMPUTED layout.** `/screening-health`'s
+    ten cards were moved onto a grid, the grid was then planted away, and all 25 of that
+    screen's tests passed — they are about content. Assert the computed
+    `grid-template-columns` track count at a wide AND a narrow viewport: that proves the
+    columns, the collapse, and that `auto-fit` rather than a media query is doing it.
+    `dashCardGrid` is the table-sized grid (26rem floor); `dashSupportGrid`'s 13rem is for
+    a figure and `dashHalfRow`'s two fixed tracks put two tables side by side on a phone.
+  * **🔴 A page that only MOUNTS a component is invisible to every gate that reads page
+    files — three of them, one cause.** Message 70 §5 merged `/settings/users`,
+    `/settings/roles` and `/settings/duty-segregation` onto one page, and the three
+    routes became one-line mounts: `four-states.py` read them as having no load-error
+    branch, `template-adoption.py` read a 1,226-line screen as an 18-line stub on no
+    template, and `generate-screen-permission-sets.mjs` rewrote the permission map with
+    five codes fewer. All three follow a mount now.
+    * ⛔ **But not with a general child walk, and the reason is an access scope.** A
+      two-level walk in the permission generator added **50 slots** across many screens —
+      each a code those screens really do ask about — and `grantScreen` hands out a
+      screen's codes, so widening that map widens what one click GRANTS. The rule fires
+      only where the page asks about no permission and mounts exactly one component.
+      `four-states.py` may walk freely: it grants nothing, and a deeper walk can only
+      remove findings.
+  * **Motion is specified, and §2 of message 70 built the four pieces that were not.**
+    A side panel slides in (two keyframes — `translateX` does NOT follow the writing
+    direction, only `inset-inline-end` mirrors); a hero figure counts up in 700ms through
+    `KpiTile`'s `countTo`/`formatValue`; a pressable surface lifts 2px on hover; and the
+    sign-in screen's blocks rise in on the board's own 300/420/520/620/720ms stagger
+    behind two counter-rotating orbit rings; and a chart draws in over 640ms — a `Ring`'s
+    arc, and bars growing from the start edge with an 80ms stagger.
+    * **🔴 Anything that grows uses `growFromInlineStart()`, never a `scaleX`.** A `scaleX`
+      needs a `transform-origin` and CSS gives that property PHYSICAL keywords only, so
+      every `scaleX` growth is right in one writing direction and backwards in the other —
+      which the stepper's completed join was, under a comment claiming it mirrored itself.
+      `ws-grow-inline` animates `inline-size`, which is logical by construction.
+      ⛔ `ws-grow` stays in `globals.css` because it is copied byte-for-byte from
+      `docs/design-system/components/bundle.css`; it simply has no callers.
+    * ⚠️ **`--transition-draw` already carries its easing** (`640ms var(--ease-out)`), so an
+      `animation` shorthand that adds `var(--ease-out)` names a timing function twice and
+      the browser drops the WHOLE declaration — present, and doing nothing.
+    * **🔴 A hover is a stylesheet class, never an inline style.** `:hover` is not
+      expressible in an inline style object, which is why `grep ":hover" globals.css`
+      returned exactly ONE match before §2 — a fallback for unstyled buttons — while the
+      design system specified a hover for cards, tiles, rows, rail items and inputs.
+      `.ws-lift` and `.ws-nav-item` are that layer. ⛔ **And an inline declaration beats a
+      stylesheet rule**, so a hover may only touch properties the element does not declare
+      inline: the lift is `transform` + `box-shadow` for exactly that reason, and the
+      primary button's specified hover COLOUR is still unbuilt because `Button` sets its
+      `background` inline.
+    * **🔴 An entrance that holds `opacity: 0` makes every axe run racy.** `.ws-rise` plus
+      `animation-fill-mode: both` held the sign-in fields invisible for their own delay,
+      and axe reported **58 serious contrast violations on a correct screen** — at zero
+      opacity the ratio is 1:1. Wait with `e2e/support/entrance.ts`, which keys on
+      `ws-rise` BY NAME because the orbit rings are infinite and «all animations finished»
+      would hang. ⚠️ It is shared because **`/signup` resolves to `/login`**.
+    * ⛔ **Under `prefers-reduced-motion` all of it is instant, not absent** — the global
+      block in `globals.css` collapses every duration, and the only piece that has to ask
+      `matchMedia` itself is the count-up, because a `requestAnimationFrame` loop has no
+      CSS duration to collapse.
+* **Every field whose value set is knowable is declared in
+  `npm run check:known-domain-fields`** — owner decision 195 ruling 5, «every field whose
+  value is known becomes a searchable pick-list». ⛔ That question cannot be matched:
+  `legalName` and `sector` are both optional `@IsString()` text, and the difference is
+  that one is a name and the other is a classification somebody publishes. So the
+  population is DECLARED with each field's official source and one of three states, and
+  the gate checks what it can — a `picked` row must name a reference file that exists AND
+  its mechanism, and the screen must name both.
+  * **`PickList` for a list the screen already has, `EntitySearch` for a table the server
+    has.** Using one where the other belongs is the expensive mistake — a `PickList` over
+    customers would hold every customer in the browser; an `EntitySearch` over the twelve
+    governorates would ask the server for a list that never changes.
+  * **⚠️ A closed list over a register you cannot verify is WORSE than the free text.** A
+    broker whose bank is missing from the list cannot record the account at all. That is
+    why `pcBankNameLabel` is `blocked` — and measured, not for the reason first written:
+    the register IS in the product (`GET /reference-data`'s `banks`), but that route is
+    gated on `provider.office.register`, which a broker does not hold.
+* **No stored value is rendered raw — `npm run check:rendered-stored-values`, budget
+  ZERO.** Her walk said it once («و بتطلع في عمود المفتاح انجليزي»), it was fixed on
+  `/portfolio-analysis`, and §7's sweep found the SAME column raw on `/planning-export` —
+  the identical four breakdowns from the identical api shape. A repair on one screen says
+  nothing about its sibling, so the sweep is a gate.
+  * ⚠️ **It is not `template-adoption.py`'s column**, which over-reports by design: 9 of
+    its 11 hits were a `data-*` test hook, a `<select>`'s `value`, or a React key in a
+    template literal. A render is `{x.field}` NOT preceded by `=`.
+  * ⚠️ **And the dictionary is clean**: 5,175 Arabic keys, 9 whose Arabic equals its
+    English — em dashes, pure interpolations, product names, and the language switcher
+    naming each language in its own.
+* **Every route is reached by some spec — `npm run check:route-coverage`, budget ZERO.**
+  §8's own figure started at 109 of 111, and the two it named — `/cross-sell/[id]` and
+  `/up-sell/[id]` — had no spec at all, sitting behind list specs that stopped at the
+  list. ⚠️ It reads every path LITERAL rather than `goto(` arguments: a spec driving its
+  routes from a loop variable covers them, and a matcher anchored on the call site
+  measures how a test is written rather than what it visits.
+* **`e2e/every-route-both-themes.spec.ts` is the both-themes proof.** It walks the route
+  list off the FILESYSTEM and asserts, per route per theme, that the shell renders and
+  that no control paints a colour in no token.
+  * ⚠️ **A hard-coded UA-colour list is the wrong shape** — it has to know each element's
+    UA default and know it per theme. Two detectors built that way both passed against a
+    plant. Resolve the tokens at runtime and ask whether the painted colour is among them.
+  * ⚠️ **The DARK run is the one that can tell the difference**: in light,
+    `--surface-card` resolves to the same white the UA paints an `<input>` with.
+  * ⛔ **And it cannot see a surface that only renders with data** — the fixtures are
+    empty by design. That half is `check:ua-default-surfaces`, which reads the source.
+* **⚠️ A filter control takes `Field` inside `FilterBar`, never its own label stack.** The
+  defect is always the same: a `flex-wrap` row whose children each declare
+  `flexDirection: 'column'`, so each sizes itself, a two-line label makes its neighbour
+  ride high, and wrapping goes ragged — «بدها تمشي ع قريد واحد و مستوى واحد». ⛔ And a
+  control inside a `Field` carries NO `aria-label`: the field owns the accessible name,
+  and an `aria-label` replaces it rather than adding to it.
+* **⚠️ Gates that read source strip comments first — three of them learnt it the hard
+  way.** `check:raw-controls` has been tripped five times by a comment quoting `<button>`;
+  `template-adoption.py` read a comment naming a template as using one, in both
+  directions; and `check:css-properties` refused a branch over a comment explaining that a
+  token's value «can be `var(--other)`». The first two were fixed per-site by rewording,
+  which is a fix for one comment rather than for the class. The last two now strip, and
+  ⛔ the stripper keeps every newline, because both gates report LINE NUMBERS.
 * **Two `.styles.ts` modules are the app's chokepoints** — `components/lead/lead.styles.ts`
   (imported by 83 pages) and `components/auth/auth-form.styles.ts` (87). They became the
   de-facto design system by accident, so a customers page importing `cardStyle` from a
@@ -1146,7 +1472,19 @@ its own `.claude/` rather than relying on `ibms-brain/.claude/`:
 | `npm run check:token-contrast` | **EVERY DECLARED TOKEN PAIRING CLEARS ITS WCAG FLOOR, IN BOTH THEMES** (exits non-zero; a CI step in the `frontend` job, and part of `npm run check:screen-pass`). 32 declared pairings. **It exists because the a11y suite is structurally blind to a ramp step no screen has reached**: axe runs over 84 Playwright specs and reads RENDERED contrast, so a palette change that breaks a token nothing currently paints is invisible to it until somebody uses that token — which is exactly the hole a brand re-anchor falls into. This gate measures at the TOKEN layer instead, resolving each `var()` chain in `globals.css` for both themes and computing the ratio. **THREE CLASSES, NOT ONE, AND THE SPLIT IS WHAT MAKES IT CREDIBLE**: `TEXT` at 4.5, `UI` at 3.0, and `SEPARATOR` REPORTED rather than gated — the first version held every border to 3.0 and produced SIX reds on a palette whose whole a11y suite is green, which is the cry-wolf direction that gets a gate ignored within a week. A decorative hairline is neither 1.4.3 text nor a 1.4.11 UI component. **Non-vacuity floors on both the token count and the pairing count**, so a parser that stops parsing refuses rather than reporting a clean nothing; and it fails in BOTH directions — an undeclared pairing and a declared one that no longer resolves. **RUN IT AFTER ANY PALETTE CHANGE** |
 | `npm run check:design-tokens` | **THE DESIGN SYSTEM AND `globals.css` STILL AGREE — OWNER DECISION 183 RULING 5** (exits non-zero; part of `npm run check:screen-pass`, so it runs in CI). `docs/design-system/` is the owner's own source, committed byte-identically from `waseet360-design-system-source.zip` (39 files, verified by hashing the tree). Its README makes a CHECKABLE claim about itself — «ألوان المنتج وخطّه ومسافاته كما هي في الكود اليوم», `meta.source = globals.css @ abf868fd` — so the system is not a second palette to reconcile, it is supposed to BE this product's tokens. **MEASURED: 116 values EQUAL byte for byte, 2 differences and both DECLARED, 0 undeclared, 24 `globals.css`-only properties each declared as expected.** ⚠️ The two differences are NOT value differences: `font-sans` and `font-mono` are the same faces reached through next/font's own variables, and the product's fallback stack is a SUPERSET. ⛔ **Nothing was renamed to make them agree** — the design system's own adoption rule is to report a difference, and a script that rewrote `globals.css` to match a JSON file would make the product's appearance a property of a document nobody re-reads. **It fails on an UNDECLARED difference in BOTH directions**: one appearing, and a DECLARED one going stale — the second half being the one that matters, or this becomes a list of excuses that outlives what it excuses. It also asserts the TYPE SCALE agrees style by style (`h1` 1.75rem = `--text-2xl` …) and that each motion token leads with the duration the README names, because the design system expresses both as prose rather than as variables and «not in `tokens.json`» would otherwise read as «not checked». **🔴 ITS FIRST RUN REPORTED 114 MISSING TOKENS OVER TWO EMPTY DICTIONARIES** — the `:root` matcher was anchored at `^` with no `re.M`, matched nothing, and every token was duly reported absent. The count was large, confident and meaningless. ⟶ It now REFUSES TO REPORT when either side reads implausibly few, and that is its own first self-test case. `--self-test` plants **7** conditions |
 | `npm run check:raw-controls` | **HOW MANY CONTROLS BYPASS THE PRIMITIVE SET, AND IS THAT NUMBER STILL FALLING** (exits non-zero; part of `npm run check:screen-pass`, so it runs in CI). The design system names this as THE gap between itself and the product, with a figure: «about 40 uses of `Button` against about 420 raw `<button>`s». **MEASURED 2026-12-01: 425 across 132 files**, which confirms her designer's figure rather than restating it. A screen that renders its own `<button>` is not a variation — its focus ring, disabled treatment, hover, busy state and height are all decided locally and none of them is the system's. **TWO BUDGETS, the shape `inline-styles.py` established here.** SCREEN is improvisation and MAY ONLY FALL — **417 → 410** in the commit that converted eight one-click irreversible acts to `ConfirmButton`. UI is the primitive set and is **EXACT at 11**, gated in BOTH directions with each site's reason declared in `UI_SITES`, because a raw `<button>` is what a primitive is FOR (`Button.tsx` has to render one) while a RISE means a primitive is hand-rolling what `Button` provides and a FALL means a named one stopped rendering its own element. ⛔ **It does not count `<input>`, `<select>` or `<table>`** — those have their own primitives and their own migrations, and folding four counts into one would let a fall in one hide a rise in another. ⚠️ **It prints the inline-style figures without owning them**, by IMPORTING `inline-styles.py`'s budgets rather than copying the numbers: a copied budget is two homes for one fact and the second goes stale the first time somebody tightens the first. ⚠️ And the matcher is `<button` rather than an element-closing pattern, because a prettier-WRAPPED control puts its attributes on the next line — the shape `check:process-prefix` already paid for. `--self-test` plants **9** conditions including both ratchet directions and the wrapped shape **AND A THIRD, EXACT BUDGET LANDED THE SAME DAY: `CHROME_SITES` AT 2.** Message 65 §3 put two controls on the navy rail — a group heading and the collapse toggle — and this gate refused them, 410 → 412, which is it working. **MEASURED: `Button`'s four variants are all defined for a CONTENT surface** (`brand-600`, `surface-card`, `danger-bg`, and ghost's `ink-brand` text) while the rail is `nav-bg`/`nav-ink`, so a `variant="secondary"` there paints a WHITE CARD ON NAVY. ⟶ One file is declared with that reason and counted EXACTLY in both directions. ⛔ **It is not a `components/app/` skip** — `AppNavbar`, `NotificationBell` and `ThemeToggle` keep their raw buttons in the SCREEN figure, because converting those is real work somebody should still have to do. ⚠️ **And the real fix is a fifth `Button` variant, which is a design decision rather than a build**: `docs/design-system/` does not define one for the rail, and inventing `variant="nav"` here would put a look in the product that the committed source does not contain. |
-| `npm run check:form-first-viewport` | **NO SCREEN OPENS ON ITS CREATE FORM — OWNER DECISION 195 RULING 2** (exits non-zero; part of `npm run check:screen-pass`, so it runs in CI). Her full walk of 10 December names the defect and the remedy together: *«الشاشات بتستنى انا اعمل اشي عشان تتعبى»* — the screens sit there waiting for me to do something before they fill up — and *«الاضافة و كلشي عملية انشاء مش تكون مفتوحة بداية الصفحة … يكون زي زر بأول الصفحة ع الطرف لما نضغطه تظهرلي شاشة الانشاء»*. It is a GATE rather than a sweep because a screen fixed by hand today is a screen the next batch re-breaks. ⛔ **Both matchers are COPIED from `four-states.py` rather than re-invented**, because that file's header records two bugs paid for in earning them — a FILTER form is not a create form, and correcting for that once hid two real violations. **It closes the other inherited false positive**: offsets are measured inside the DEFAULT EXPORT's body, so a rendering helper above it cannot shift them (`/audit-trail`'s table reads at line 93 and its form at 300, *«which reads as "form below table" and is not»*). ⛔ **A form in a `SidePanel` is the FIX, not a violation** — a gate counting it would refuse exactly the screens that had been corrected and push the next engineer to delete the form rather than move it; the panel test is positional and ⚠️ declared to UNDER-report rather than pretend to be a JSX parser, which is this repo's recorded defect class. **🔴 ITS VALIDATION IS THAT IT INDEPENDENTLY REPRODUCED HER LIST: 7 of 111 pages on the branch that introduced it, and every one is a screen her walk names** — `/bcp-dr-plans`, `/employees`, `/employees/[id]`, `/information-assets`, `/knowledge-base`, `/settings/roles`, `/vendors` — most of them as the worst thing she saw. Each is declared with her own sentence about it, so the list is a worklist rather than an excuse. ⛔ **Nothing may be added to it** and a STALE entry fails too, so the figure falls in the commit that earns it; a screen leaves by being FIXED, never re-declared. `--self-test` plants **8** conditions including both ratchet directions, the helper-offset case and the panelled-form case. |
+| `npm run check:section-3-defects` | **§3's FOURTEEN DEFECTS, DEFECT BY DEFECT** (exits non-zero on a MALFORMED list, never on an open defect). 🔴 **IT EXISTS BECAUSE §5 HAD ALREADY BEEN WORKED FROM THE WRONG LIST ONCE** — the owner corrected that and the difference was seventy-three rows; §3 was heading the same way, with two defects closed and twelve living in a message rather than in the repository, so «the fourteen defects» was a number nobody could check. Each row carries the owner's own sentence SLICED from `IBMS-DOC/walk/owner-walk-findings-2026-12-10.txt`, the cause as measured, and one of three states. ⚠️ **The state column is WRITTEN rather than measured, and that is stated rather than hidden**: a screen's template can be read off its imports and `template-adoption.py` does exactly that, but «the correspondence does not save under the customer's name» is a BEHAVIOUR and the only honest machine answer is the test that proves it. ⟶ So a `fixed` row must NAME its test and `--check` refuses one that does not, and a row that is not fixed must name NO evidence — which would read as fixed. ⛔ It is a worklist and not a gate on the work: an open defect is the job. |
+| (reading §3's list) | **8 FIXED · 1 MEASURED-AND-REPORTED · 5 OPEN**, and the third state is why the file has one: finding 6 («حسابات العملاء و شركات التأمين … بتطلع أصفار فيهم») was read off the owner's own dev database and the zeros are **correct arithmetic on absent data** — `/client-accounting` has 3 genuinely outstanding invoices, all due **27 days in the FUTURE**, so every OVERDUE bucket is zero by construction and the money sits in the `current` bucket `AR_AGEING_BUCKET_KEYS` already carries; and the `Remittance` table holds **zero rows**, so `/insurer-accounting`'s two remittance columns are zero for the same reason. The raw query, its `HAVING` clause and the bucketing were all read and are right. ⟶ The remedy is §4's seed, which the OWNER runs. ⛔ A worklist with only `open`/`fixed` would have forced that row to lie in one direction or the other. |
+| `npm run check:ua-default-surfaces` | **🔴 A PRESSABLE SURFACE STATES ITS OWN GROUND, OR THE USER AGENT'S SHOWS THROUGH** (exits non-zero; part of `npm run check:screen-pass`, so CI reaches it). Self-test **5/5**. Her walk: *«برامج التأمين الوانها في الوضع الداكن مش واضحة نهائيا يعني لون الديف رمادي و اللون الخط ابيض»* — and her sentence describes the CAUSE: `programListCardStyle` is on a `<button>` and declared neither `background` nor `color`, so it rendered with the **user agent's own grey** against the page's near-white ink. ⚠️ **AND IT IS NOT A DARK-THEME BUG, WHICH IS WHY THE THEME BLOCKS WERE THE WRONG PLACE TO LOOK** — no redefinition of `--surface-card` can reach an element that never asked for one. ⚠️ **AND HER OWN GROUPING WAS THE MEASUREMENT**: she wrote «و نفس الشي طلبات عروض الأسعار شكلها مثل برامج التأمين», and `rfqCardStyle` carried the identical defect across `/opportunities`, `/opportunities/[id]` and `/rfqs`. **Two style objects, five screens, one cause — 5 sites → 3.** ⛔ The three remaining are DECLARED with **the element each is on** (a `<label>`, a `<summary>`, a `<div>` — none of which has a button's ground), and the check runs both directions, so a declaration whose style later gains a ground fails too. |
+| (§2 motion — a `transition` on a MOUNTING element never fires) | 🔴 **AND IT HAD BEEN SHIPPED THAT WAY, WITH EVERY TOKEN CORRECT.** `sidePanel` declared `transition: transform var(--transition-open)` and `SidePanel` returns `null` while closed — so the element mounts at its final position, and **a transition needs two states on a LIVING element where a mounting one has only the last**. The panel appeared instantly with the duration, the easing and the token all right beside it: the `--space-6` class of defect, a declaration nothing can see doing nothing. ⟶ A keyframe, which is what animates a mounting element. ⚠️ **AND TWO KEYFRAMES, because `transform: translateX()` IS NOT DIRECTION-AWARE** — `SidePanel`'s own header claimed the browser flips the X axis in RTL and that is FALSE. What mirrors is `inset-inline-end`; positive X is rightward in both. So in Arabic the panel docks LEFT and one `translateX(100%)` would slide it in from the wrong edge. `e2e/panel-motion.spec.ts` asserts the keyframe NAME per direction, that it does not loop, and that reduced motion stops it — and a plant proves the shipped transition animated nothing. |
+| (§3 CLOSED — 13 fixed · 1 reported · 0 open) | 🔴 **THE LAST WAS TWENTY SLA PROCESS NAMES, AND WHY THEY ARE WRITTEN RATHER THAN SLICED IS THE JUDGEMENT WORTH KEEPING.** Decision 180/1 says to USE a shipped sentence first, and the search was made: Arabic for several of these processes DOES exist — scattered through **permission descriptions** and individual screens' copy. ⛔ But composing a label out of fragments of those is decision 125's own prohibition, and **a permission description is a sentence about who may act, not a name for the act.** ⟶ One coherent set in `lib/sla/sla-process-names.ts`, registered in the engineer register §١٥. ⚠️ **And the vocabulary was CHECKED before writing**: thirteen of the fourteen nouns used already ship elsewhere in the product, so a reader meets the same word here as on the screen that owns each subject — a second vocabulary for the same twenty things being the defect this would otherwise create. |
+| (§3 finding 14 — why a spacing assertion is STRUCTURAL) | ⚠️ **A TEST MUST NOT PIN A TOKEN'S CURRENT VALUE.** «عمود الحالة الازرار الي فيه ملزقة في بعض» — the three invoice controls were siblings, two spacing themselves with their own `marginTop`. A Playwright assertion on the computed gap would have measured `--space-3` and gone red the day that token is retuned, which is the opposite of what a design system is for. ⟶ The assertion is that **ONE element owns the spacing**, which is the property that was actually wrong and the one that stays true across a retune. ⚠️ And a `gap` rather than margins, because a gap applies BETWEEN children only — at most two of the three controls are ever on screen, so no single per-child margin can be tuned against the others. |
+| `npm run check:bilingual-names` (its declared list shrank) | 🔴 **IT CHECKS THE STALE DIRECTION, AND THAT IS WHAT FORCED A DELETION INTO THE COMMIT THAT EARNED IT.** `/commission` was declared as rendering a line with no Arabic on its wire, with the reason «the commission wire sends no `insuranceLineAr`» — and this gate's own comment predicted the day: «the day a payload gains `insuranceLineAr`, its row comes off this list and the call goes in». §3 finding 10 was that day: `CommissionAgreement.insuranceLineId` is a real FOREIGN KEY the repository simply did not select, so the debt was ONE `include` wide rather than a payload redesign. ⚠️ The gate then REFUSED the branch — «the declaration is STALE, remove it rather than leaving an exemption nothing uses» — which is the half that keeps the list trustworthy. |
+| (§3 finding 9 — why two of the three audit-trail id fields STAY typed) | ⚠️ **MEASURED, AND THE EXISTING ARGUMENT WAS RIGHT.** Of the two roles that can read `/audit-trail`, **neither holds `policy.read`, `claim.read` or `claim.all-owners.read`** — so a Policy or Claim picker would be a control whose every search 403s (decision 170's empty-beneath-its-own-gate defect), and ⛔ granting a code to make a field work is forbidden (131). `picker-search.config.ts` already said «the audit trail's three are each a different kind of gap that must not be closed». ⟶ The entity TYPE is the one that moved, as a **`datalist` and not a `<select>`**: `AuditLogEntry.entityType` is a bare `String` with no enum, so a closed list would make the field NARROWER than the data it searches. |
+| `npm run check:load-error-way-forward` (its population moved) | **🔴 A GATE THAT BANS A SENTENCE SHAPE MUST READ EVERY KEY OF THAT SHAPE, NOT EVERY KEY NAMED FOR IT.** §3 finding 7: `commonListsMissing` — the sentence **thirteen** screens show when some of their lists do not arrive — named what failed and never what to do, which is the exact class this gate refuses. ⚠️ **It sat outside the population**, because that was keys whose NAME ends in a load-error word and this one is named for what it IS. The owner met it on `/retention-disposal` and asked «بتطلع هاي الرسالة شو قصدك فيها؟». ⟶ **122 → 123 keys.** |
+| `npm run db:divergence` (named here for the reason to RUN it) | **AN INDEX A MIGRATION CREATES AND `schema.prisma` DOES NOT DECLARE IS AN INDEX THE NEXT MIGRATION DROPS** — this repository's recorded `_idx` trap, and §3 finding 5 walked into it again. Migration `20270106100000` added `CommunicationLog.opportunityId` with `CREATE INDEX`, and this gate printed `DROP INDEX "CommunicationLog_opportunityId_idx"` as **what the next `prisma migrate dev` would generate** — so the index would have been committed away by the following schema change, silently, with every test green. ⟶ Declared in the model; **27 statements, 27 expected and named**. ⚠️ Run it after ANY migration that creates an object by hand, not only after a column rename. |
+| `npm run check:section-5-worklist` | **§5's OWN LIST OF SCREENS, AND EVERY ROW NAMES A REAL ROUTE — OWNER DECISION 195 RULING 1** (exits non-zero; part of `npm run check:screen-pass`). **76 rows**: message 70's whole table plus every screen the owner's walk names. 🔴 **IT EXISTS BECAUSE §5 WAS FIRST WORKED FROM THE WRONG LIST.** `check:form-first-viewport` answers ONE question — does this page open on a create form — and four routes were declared there, so that looked like the worklist. The owner corrected it: *«the form-first gate's list is not §5's list … about seventy routes, most of which that gate cannot see (long stacked pages, dashboards without charts, lists without a pipeline, filters off the grid, paging below the table)»*. ⟶ **The difference is 73 rows.** ⚠️ The list is DECLARED from the message and the measured columns are IMPORTED from `template-adoption.py` rather than re-derived — and `--check` refuses a row naming a route that does not exist, **which caught thirteen names transcribed wrongly in its own first version** (`/renewals` is `/renewal-cases`, `/users` is `/settings/users`, `/dashboards/policies` is `/dashboards/policy`, and ten more). ⛔ **It is a worklist and not a gate on the work**: an unconverted screen is the job, not a defect, and a check that refused it would refuse the branch doing it. What makes the work finishable is that the list is complete and fixed. The generated table lives in `docs/module-1-closure.md` §٥ and is re-made with `--markdown`, never edited by hand. ⚠️ **AND A SCREEN WHOSE TEMPLATE IS DRAWN BY THE COMPONENT IT MOUNTS IS A DECLARED DELEGATION** — `DELEGATED`, checked in BOTH directions: the named file must exist and must really render one of the four, so a stale declaration fails by route and by file rather than quietly counting a screen as converted. It exists because `template-adoption.py` measures the PAGE file and its child walk is narrow BY CONSTRUCTION — `/customers/kyc-queue`s page holds the permission read, the load, the filter state and two template slots, while the 260 lines of per-row logic that decide the layout live in `KycQueue`, which renders `ListPage` itself. ⛔ Widening that walk is refused: it is shared with `generate-screen-permission-sets.mjs`, whose own widening was built and REVERTED for changing what one click grants. |
+| `npm run measure:template-adoption` | **WHICH SCREEN WEARS WHICH TEMPLATE** (a report, not a gate). Per route: the template it imports, whether it wears `Pipeline`, whether a create form precedes its first table, the file's LINE COUNT as a proxy for «ولا صفحة أطول من شاشة ونصف» (195/2), and renders that look like a stored value reaching the screen. **Measured at the start of §5: 111 routes, 3 on a template, 5 wearing `Pipeline`, 39 longer than 400 lines, 20 with a raw-looking render.** ⟶ **13 of the 76 declared rows are on their template now** — `/information-assets`, `/vendors` and `/knowledge-base` on `ListPage`, `/bcp-dr-plans` on `SettingsPage`, `/claims-analytics`, `/portfolio-analysis`, `/kpi-dashboard`, `/insurer-performance`, `/employee-performance`, `/sales-performance`, `/sla-dashboard`, `/dashboards/compliance` and `/dashboards/policy` on `DashboardPage`. ⚠️ **The private-`Stat` class is closed at six screens** — `grep -rc 'function Stat('` over `apps/web/app` now returns nothing. ⚠️ **And `--markdown` takes an output PATH now**: every one of the 76 notes is the owner's own Arabic, and `print` raised `UnicodeEncodeError` on row three of a cp1252 console — so the table it exists to regenerate could not be regenerated. It is written as UTF-8 bytes through a temp file, because `write_text` truncates before it encodes. ⚠️ The longest three are `/retention-disposal` **1807**, `/settings/roles` **1213** and `/audit-trail` **730** — exactly the three her walk says «بدي اضل انززززززززل لتحت» about, so the line count is a proxy that happens to agree with the reader. ⛔ No column here is a pass or a fail: a detail page has no pipeline, a settings pane has no table, and a short screen can still be wrong. It removes the guessing about WHICH screens to read. |
+| `npm run check:form-first-viewport` | **NO SCREEN OPENS ON ITS CREATE FORM — OWNER DECISION 195 RULING 2** (exits non-zero; part of `npm run check:screen-pass`, so it runs in CI). Her full walk of 10 December names the defect and the remedy together: *«الشاشات بتستنى انا اعمل اشي عشان تتعبى»* — the screens sit there waiting for me to do something before they fill up — and *«الاضافة و كلشي عملية انشاء مش تكون مفتوحة بداية الصفحة … يكون زي زر بأول الصفحة ع الطرف لما نضغطه تظهرلي شاشة الانشاء»*. It is a GATE rather than a sweep because a screen fixed by hand today is a screen the next batch re-breaks. ⛔ **Both matchers are COPIED from `four-states.py` rather than re-invented**, because that file's header records two bugs paid for in earning them — a FILTER form is not a create form, and correcting for that once hid two real violations. **It closes the other inherited false positive**: offsets are measured inside the DEFAULT EXPORT's body, so a rendering helper above it cannot shift them (`/audit-trail`'s table reads at line 93 and its form at 300, *«which reads as "form below table" and is not»*). ⛔ **A form in a `SidePanel` is the FIX, not a violation** — a gate counting it would refuse exactly the screens that had been corrected and push the next engineer to delete the form rather than move it; the panel test is positional and ⚠️ declared to UNDER-report rather than pretend to be a JSX parser, which is this repo's recorded defect class. **🔴 ITS VALIDATION IS THAT IT INDEPENDENTLY REPRODUCED HER LIST: 7 of 111 pages on the branch that introduced it, and every one is a screen her walk names** — `/bcp-dr-plans`, `/employees`, `/employees/[id]`, `/information-assets`, `/knowledge-base`, `/settings/roles`, `/vendors` — most of them as the worst thing she saw. **SIX of the seven have since been fixed and the figure is 1** — `/information-assets`, `/vendors`, `/knowledge-base`, `/bcp-dr-plans`, `/settings/roles` and `/employees` each left the list by moving their create form into a `SidePanel` behind a button that names its object, in the commit that lowered the budget. ⚠️ **The one still declared is `/employees/[id]`.** Each is declared with her own sentence about it, so the list is a worklist rather than an excuse. ⛔ **Nothing may be added to it** and a STALE entry fails too, so the figure falls in the commit that earns it; a screen leaves by being FIXED, never re-declared. `--self-test` plants **8** conditions including both ratchet directions, the helper-offset case and the panelled-form case. ⚠️ **AND ITS POPULATION HAS TWO MEASURED BLIND SPOTS, BOTH STATED RATHER THAN IMPLIED.** (1) A form whose `onSubmit` only calls `preventDefault()` is outside it — `/privacy-notices` opened on a three-control publish form and sat outside the gate written to find exactly that. (2) A form behind a permission guard WITH a wrapper between the guard and the `Form` is also outside it — measured 2026-12-11 on `/communications`, whose six-control log `Card` sat above the register inside `{canSend ? … }` and was never reported. ⛔ Neither is a reason to widen the matcher speculatively: both screens were found by CONVERTING them, and the gate is declared to UNDER-report rather than pretend to be a JSX parser, which is this repo's recorded defect class. |
 | `npm run check:inline-styles` | **INLINE STYLING MAY ONLY FALL** (exits non-zero; a CI step in the `frontend` job, and part of `npm run check:screen-pass`). **TWO BUDGETS, NOT ONE, and the split earned itself in the commit that added it**: `SCREEN_BUDGET` counts improvisation — everything outside `components/ui/` — and `UI_BUDGET` counts the primitive set, where a style is SUPPOSED to live. A single total would let the migration itself look like a regression, because moving a screen's styling into a primitive moves the site rather than removing it; it is the same argument `typed-identifier-inputs.py` already records, that one total lets a class be traded for another behind a green gate. **MEASURED AT THE START OF THE DESIGN BATCH: 1,511 sites across 169 files, against 18 unused primitives and 140 unused tokens** — which is the whole diagnosis in one line. **IT FIRED ON ITS OWN AUTHOR**: `AuthFrame` and `IconField` were first written into `components/auth/`, where the gate counted their 14 sites as a screen REGRESSION — correctly, by its own rule — and what it refused was leaving a shared frame in the bucket that measures improvisation. **MEASURED AT THE END OF THE DESIGN BATCH: 1,132 — down from 1,455, with every one of the 111 screens off `pageStyle` and 101 of them composing from `components/ui`.** **CORRECTED 2026-10-29: 106 authenticated screens, 104 composing.** The 111 counted every `page.tsx` under `apps/web/app`, which includes the five `(auth)` screens that render before sign-in; the two authenticated screens that compose from nothing are the home launcher (a grid of destination cards) and `/settings/security` (the one screen that must stay reachable before MFA enrolment), and both are correct as they are. **CORRECTED 2026-10-29: 1,100.** The screenshot batch took it further — `/customers/[id]` and its two correction components (the record shape, which had kept its own markup and which `design-pass-sections.py` had REFUSED with *nothing changed*) and then `/screening-health`, which carried a local `card` style with its own `1px solid` border and a `6px` radius off the scale. **Both moves were produced BY the ratchet rather than reported to it**: it refuses a budget left ABOVE the real figure, because a ceiling that absorbs the next regression silently is worse than no gate. 1,132 -> 1,115 -> 1,100 -> **1,083**, the last fall being the sixteen redundant table scrollers — one site per wrapper, which is what made it reconcile — and the ratchet refused the stale budget first, as it is built to. **`SCREEN_BUDGET` MAY ONLY FALL. `UI_BUDGET` RISES ONLY FOR A GENUINE NEW PRIMITIVE**, in the commit that adds it, with the reason written beside the number — never to absorb a screen's own styling |
 
 > **2026-10-29 — TWO GATES WERE WIDENED TO SEE THE PRIMITIVES, and the reason is worth more than the change.** `typed-identifier-inputs.py` matched `<input` on the line carrying `value={…Id}`; a screen converted onto `Field` + `TextInput` no longer contains `<input`, so a field STILL asking a person to type a record id by hand went invisible and the budget fell 12 → 11, reporting the blindness as progress. `four-states.py` had the same exposure on `<table` for its rule 1. Both now match the primitive AS WELL AS the raw element. **A FALLING RATCHET IS NOT AUTOMATICALLY PROGRESS**: any gate keying on `<input`, `<select>`, `<table` or `<p role="alert">` has this exposure while the design pass converts more screens, and the failure is silent because it is indistinguishable from the work being done.
@@ -1197,7 +1535,7 @@ its own `.claude/` rather than relying on `ibms-brain/.claude/`:
 | `python scripts/measurements/design-pass-sections.py <screen>…` | **A SCREEN'S `<section>` BECOMES A `Card` WITH A TITLE, AND ITS TABLES BECOME `Table`** (exits non-zero; a tool, not a gate). The crowded screens are a different shape from the list screens its sibling handles: SIX sections on one page, each a bare `<h2>` over a table that brought its own borders and its own minimum width, so a reader met three different horizontal behaviours on one page. **BOTH CLOSING TAGS ARE FOUND BY PAIRING WITH A DEPTH COUNT, never by a blanket replace** — `</section>` and `</tr>` both nest, and a screen where one converts and another does not would get a `</Card>` closing a `<section>`; it REFUSES if the number closed does not equal the number opened. **It does not touch imports** — run `design-pass-imports.py` after it. **THE ORDER IS `convert` → `sections` → `imports`**: the first two each add their own `components/ui` block and neither is idempotent, while the third MERGES and is |
 | `python scripts/measurements/design-pass-imports.py <screen>…` | **ADDS WHAT A CONVERTED SCREEN NOW NEEDS AND DROPS WHAT IT NO LONGER DOES** (exits non-zero). Separate from the converter deliberately: a tool that rewrites markup AND imports has two ways to go wrong per file and only one of them is visible, because an unused import is a lint WARNING while a missing one is a compile ERROR. What it adds is measured from the file's own markup, so a screen with no empty state does not acquire an unused `EmptyState`. **THE REMOVAL SWEEP ITERATES**, because these declarations depend on each other — removing `head` is what MAKES `cell` unread, so a single pass clears one and leaves the other. Comments are stripped before counting |
 | `python scripts/measurements/design-pass-dead-consts.py` | **STYLE CONSTANTS NOTHING READS ANY MORE** (exits non-zero if it matches nothing). **Run 2026-11-07: it REFUSES — *nothing matched, the declaration shape has changed* — so it currently measures nothing and reports no dead constant.** That date is here because the claim became UNDATED by accident: the note above this table grew by ten lines in module 0-c batch 6, which pushed this row outside `undated-absence-claims.py`'s twelve-line dating window and took the repo-wide figure 167 → 168 — **a gate going red because dated text was inserted ABOVE a claim, not because anybody wrote one.** The honest repair is to answer the question the gate was asking, which is what the run above does. Once a screen's cells become components, its local `const cell: CSSProperties = {…}` has no reader — and an unread constant is a lint WARNING rather than an error, so it ships quietly and tells the next reader the screen still hand-rolls its table. **REMOVAL IS CONDITIONAL ON A MEASUREMENT, never on the name**: the identifier must appear exactly once in the file, which is its own declaration, so a constant another constant spreads into is never touched. **COMMENTS ARE STRIPPED BEFORE COUNTING** — a comment quoting the name defeated the first version, which is `check:css-properties`'s own recorded limit recurring in a second tool |
-| `node scripts/playwright-specs.mjs <filter>…` | **A GUARD ON YOUR OWN TEST COMMAND** (exits non-zero). Resolves Playwright spec filters and refuses any that matches no file. `npx playwright test a.spec.ts settings` runs `a.spec.ts` and SILENTLY IGNORES `settings` — the screens are at `app/(app)/settings/…` but the specs are `roles.spec.ts`, `users.spec.ts`, `org-units.spec.ts`… Playwright does not warn, the run passes, and the coverage claim is false. That happened in three reported runs before CI caught the one real regression hiding behind it (IMPROVEMENTS § 1.85). Feed it to Playwright: `cd apps/web && CI=1 npx playwright test $(node ../../scripts/playwright-specs.mjs roles users org-units)` |
+| `node scripts/playwright-specs.mjs <filter>…` | **A GUARD ON YOUR OWN TEST COMMAND** (exits non-zero). Resolves Playwright spec filters and refuses any that matches no file. `npx playwright test a.spec.ts settings` runs `a.spec.ts` and SILENTLY IGNORES `settings` — the screens are at `app/(app)/settings/…` but the specs are `roles.spec.ts`, `users.spec.ts`, `org-units.spec.ts`… Playwright does not warn, the run passes, and the coverage claim is false. That happened in three reported runs before CI caught the one real regression hiding behind it (IMPROVEMENTS § 1.85). Feed it to Playwright: `cd apps/web && CI=1 npx playwright test $(node ../../scripts/playwright-specs.mjs roles users org-units)` ⚠️ **AND ITS LIMIT IS STATED: a filter that matches A file is not a filter that matches the SCREEN you mean.** Measured 2026-12-11 — `renewal` resolves to `license-renewal-declaration-path.spec.ts`, so the guard passes it and the run is green while `/renewal-cases` is never opened; that screen's four-states live in `part-g-core-screens.spec.ts`. ⟶ `grep -rl '<route>' e2e/` is what answers «which spec covers this screen»; the guard only answers «does this filter hit anything». |
 | `npm run db:permission-catalogue` | **A GENERATED DOCUMENT, not a gate.** Writes `docs/permission-catalogue.md` — all 219 codes with the stored English description and **the roles that hold each one**, read from the seeded database. Built for the owner, who writes the Arabic descriptions and has no repository access: a hand-listed catalogue drifts the first time a code is added, which happened twice in one week (`customer.read`, `diagnostics.view`). The roles column is the point — a code held by one role is described differently from one held by ten. Its sibling `docs/permission-catalogue-for-descriptions.txt` is the file to TYPE INTO; this one is for reading |
 | `python scripts/measurements/b7-coverage.py` | **A GATE-SHAPED MEASUREMENT** (exits non-zero). Every screen under `app/(app)` against the screens `docs/b7-consistency-record.md` NAMES in a batch — currently 102 of 102, batches 4-9. It exists because batches 1-3 reported coverage in conversation and never wrote it down, producing a "76 of 102 remain" figure that could not be substantiated: files TOUCHED is recoverable from git, screens READ is not, because a screen read and found correct touches nothing. Its own first version could not match `(home)` and reported 101 — a verification instrument with a false negative is worse than none, because the number it produces looks like a finding |
 | `python scripts/measurements/four-states.py [<screen>…]` | **A MEASUREMENT, NOT A GATE.** Rules 1 and 3 per screen: which of the four non-data states each has, and every form/table offset so rule 1 can be read per PAIR. **Supersedes `b7-survey.py` for rule 1**, because it tells a CREATE form from a FILTER form and compares them separately — the distinction that hid two real violations. Its header carries four false-positive classes, every one found by READING rather than by the script: a table inside a rendering helper above `export default`, an error state not named `loadError`, a state living in a child component, and the filter-masks-create case. It follows local component imports one level deep, which fixes the empty-state count without making it reliable — a state two components down is still invisible |

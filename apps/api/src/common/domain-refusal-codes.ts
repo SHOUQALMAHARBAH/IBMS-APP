@@ -701,6 +701,18 @@ export const DOMAIN_REFUSAL_CODES = [
   'WATCHLIST_ONLY_SUPERSEDED_ROLLS_BACK',
   'WORKFLOW_ALREADY_IN_THAT_STATUS',
   'WORKFLOW_TRANSITION_NOT_ALLOWED',
+  // ─────────────────────────────────────────────────────────────────────────────────────────────
+  // INTERNAL AUDIT PERIOD — §3 finding 8. The period became two dates, and these are the two
+  // ways a caller can hand over something that is not a period.
+  // ─────────────────────────────────────────────────────────────────────────────────────────────
+  /**
+   * One bound without the other. ⚠️ The database CHECK refuses this too and stays — what it
+   * cannot do is tell the reader WHICH box to fill, and a `check_violation` surfacing as
+   * «حدث خطأ ما» over a form with one empty date on it is the defect decision 172 #3 exists for.
+   */
+  'AUDIT_PERIOD_NEEDS_BOTH_BOUNDS',
+  /** The end is before the start, which renders as a range running backwards. */
+  'AUDIT_PERIOD_ENDS_BEFORE_IT_STARTS',
 ] as const;
 
 export type DomainRefusalCode = (typeof DOMAIN_REFUSAL_CODES)[number];

@@ -127,7 +127,17 @@ async function mockScreen(
   return { posts };
 }
 
+/**
+ * ⚠️ IT OPENS THE PANEL FIRST. `/employees` went onto `ListPage` in message 70 §5: a
+ * twenty-field create form in four sections used to be the first thing in the viewport, above
+ * the register an administrator opens to look somebody up, and it is in the row panel now
+ * behind «تسجيل موظف جديد».
+ *
+ * ⚠️ PUT HERE RATHER THAN IN EACH OF FIVE CALLERS, because every one of them starts by
+ * filling this form — and one caller left out would read exactly like a product defect.
+ */
 async function fillPerson(page: Page) {
+  await page.getByTestId('emp-new').click();
   await page.locator('[data-person-field="givenName"]').fill('سلمى');
   await page.locator('[data-person-field="familyName"]').fill('المحاربة');
   await page.locator('[data-person-field="nationalId"]').fill('9881234567');
@@ -219,6 +229,11 @@ test('a Manager can record people and is told plainly that logins are not theirs
   await mockAuth(page, ['BRANCH_DEPARTMENT_MANAGER']);
   await mockScreen(page);
   await page.goto('/employees');
+
+  // ⚠️ THE PANEL IS OPENED FIRST. `/employees` went onto `ListPage` in message 70 §5, so the
+  // create form is in the row panel behind a named control — and the form's own `<h2>` went
+  // with the conversion, the panel's heading carrying that word now (153/1).
+  await page.getByTestId('emp-new').click();
 
   // Positive anchor first, so the absence below means something.
   await expect(
@@ -385,6 +400,10 @@ test('a person recorded earlier can be given a login from their own page', async
   await mockAuth(page, ['OFFICE_ADMINISTRATOR']);
   const { posts } = await mockDetail(page, null);
   await page.goto('/employees/emp-1');
+  // ⚠️ THE LOGIN PANE IS OPENED FIRST. `/employees/[id]` went onto `RecordPage` in message
+  // 70 §5, so its four stacked sections are four tabs — an administrator answering one
+  // question no longer scrolls past three others on a 725-line page.
+  await page.getByRole('tab', { name: 'Login', exact: true }).click();
 
   await page.locator('[data-open-login-form]').click();
   await page.locator('[data-account-field="email"]').fill('salma@ibms.test');
@@ -419,6 +438,10 @@ test('names the login a person already holds instead of offering a second', asyn
   await mockAuth(page, ['OFFICE_ADMINISTRATOR']);
   await mockDetail(page, { id: 'user-7', email: 'salma@ibms.test' });
   await page.goto('/employees/emp-1');
+  // ⚠️ THE LOGIN PANE IS OPENED FIRST. `/employees/[id]` went onto `RecordPage` in message
+  // 70 §5, so its four stacked sections are four tabs — an administrator answering one
+  // question no longer scrolls past three others on a 725-line page.
+  await page.getByRole('tab', { name: 'Login', exact: true }).click();
 
   // `User.employeeId` is unique, so a second login is not a thing to attempt and then be refused.
   // The screen knows because the detail response says so.

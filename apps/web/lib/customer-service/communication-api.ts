@@ -77,6 +77,12 @@ export function getMarketingConsentStatus(
 
 export function createCommunication(body: {
   customerId: string;
+  /**
+   * 🔴 §3 FINDING 5 — the opportunity this correspondence belongs to.
+   * `CommunicationLog` had no such column until `20270106100000`, which is why
+   * «لما اروح بدي اسندها عند الفرص ما بلاقيها اصلا» had nothing to find.
+   */
+  opportunityId?: string;
   body: string;
   channel?: string;
   languageUsed?: string;

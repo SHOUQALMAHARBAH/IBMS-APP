@@ -57,17 +57,18 @@ import {
   Card,
   EmptyState,
   ErrorState,
-  PageHeader,
   SkeletonList,
   Table,
   Td,
   Th,
   Tr,
 } from '../../../components/ui';
+import { SettingsPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate } from '../../../lib/i18n/format';
+import { machineTextStyle } from '../../../components/compliance/audit-finding.styles';
 import {
   loadIndependently,
   namedFailures,
@@ -236,6 +237,60 @@ const basisMeaningStyle: CSSProperties = {
 };
 
 
+/*
+ * THE SIX SUBJECTS OF `/retention-disposal`, AS TABS — owner decision 195 ruling 2 («الصفحة
+ * الطويلة تتحول تابات») applied to her note on this screen: «تعذّر تحميل بعض القوائم … بدي اضل
+ * انززززززززل لتحت».
+ *
+ * ## 🔴 1,807 LINES AND SIX STACKED CARDS, THE LONGEST SCREEN IN THE PRODUCT
+ *
+ * Measured by `measure:template-adoption`, this was the longest of the 111 routes — and her walk
+ * says so in the only way that matters, by spelling the scroll out. Six `Card`s, one under the
+ * next: ended retention periods (226 lines), retrieving a blocked record (261), the extension
+ * register (91), the schedule itself (304), legal holds (123) and disposal batches (163).
+ *
+ * ## ⛔ AND THEY ARE NOT GROUPED, WHICH IS A REFUSAL RATHER THAN LAZINESS
+ *
+ * Four tabs were available by pairing the two notice cards and the two disposal cards. ⟶ Six,
+ * each under the heading it ALREADY HAD, because a grouping is an assertion about what belongs
+ * with what and nobody has made it: the extension register is a register of EXTENSIONS and the
+ * notice list is a list of ENDED PERIODS, and putting them behind one word would tell a compliance
+ * officer they are one thing. ⛔ No new Arabic either — all six labels ship.
+ *
+ * ## ⚠️ AND TWO OF THEM ARE GATED, SO THE STRIP IS NOT ALWAYS SIX
+ *
+ * `canSeeNotices` and `canRetrieve` already decided whether those cards rendered at all. The tab
+ * carries the same condition, so a reader without the code sees four tabs rather than four tabs
+ * and two empty ones — decision 170's rule applied to a strip.
+ */
+type RetentionTab =
+  | 'notices'
+  | 'retrieve'
+  | 'extensions'
+  | 'schedule'
+  | 'holds'
+  | 'batches';
+
+const TABS: readonly {
+  key: RetentionTab;
+  labelKey:
+    | 'rdNoticeHeading'
+    | 'rdRetrieveHeading'
+    | 'rdExtRegisterHeading'
+    | 'rdScheduleHeading'
+    | 'rdHoldsHeading'
+    | 'rdBatchesHeading';
+  /** ⚠️ The card's OWN condition, passed in rather than re-read: two homes for one gate disagree. */
+  may: (canSeeNotices: boolean, canRetrieve: boolean) => boolean;
+}[] = [
+  { key: 'schedule', labelKey: 'rdScheduleHeading', may: () => true },
+  { key: 'notices', labelKey: 'rdNoticeHeading', may: (notices) => notices },
+  { key: 'extensions', labelKey: 'rdExtRegisterHeading', may: (notices) => notices },
+  { key: 'holds', labelKey: 'rdHoldsHeading', may: () => true },
+  { key: 'batches', labelKey: 'rdBatchesHeading', may: () => true },
+  { key: 'retrieve', labelKey: 'rdRetrieveHeading', may: (_n, retrieve) => retrieve },
+];
+
 export default function RetentionDisposalPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
@@ -248,6 +303,14 @@ export default function RetentionDisposalPage() {
   const canSeeNotices = hasAnyPermission(user, NOTICE_ROLES);
   const canExtend = hasAnyPermission(user, EXTEND_ROLES);
   const canRetrieve = hasAnyPermission(user, ARCHIVE_RETRIEVE_ROLES);
+
+  /*
+   * ⚠️ THE SCHEDULE OPENS, AND IT IS THE ONE TAB EVERY READER HOLDS. It is also the subject the
+   * screen is named after — «جدول الاحتفاظ» — so a reader arriving lands on the thing they came
+   * for rather than on whichever card happened to be first in the file (which was the ended-period
+   * notices, visible to a subset).
+   */
+  const [tab, setTab] = useState<RetentionTab>('schedule');
 
   const [retrievals, setRetrievals] = useState<ArchiveRetrieval[] | null>(null);
   const [extensions, setExtensions] = useState<
@@ -613,7 +676,6 @@ export default function RetentionDisposalPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader title={t('rdHeading')} description={t('rdIntro')} />
 
       {actionError ? (
         <ErrorState title={actionError} />
@@ -633,1174 +695,1254 @@ export default function RetentionDisposalPage() {
         does not explain itself is an employee signing for the unknown." So every row carries which
         article set the floor, what date the count ran from, and that no hold stands.
       */}
-      {canSeeNotices ? (
-        <Card title={t('rdNoticeHeading')}>
-          {/*
-            THE BACKUP LIMITATION, on the screen that offers destruction. The owner's policy paper
-            records that deleting from the primary database is not destruction while a backup holds
-            the row, and this system has no backup-scoped destruction. A product that says
-            "destroyed" while a backup holds the row makes a false statement to a regulator.
-            `role="status"`, never `alert`: it is a standing limit, not a refusal.
-          */}
-          <p role="status" data-testid="retention-backup-limit" style={{ color: 'var(--ink-secondary)' }}>
-            {t('rdBackupLimit')}
-          </p>
-          {/*
-            THE BLOCKED PHASE, EXPLAINED WHERE THE NOTICE IS READ — batch 5 group 7c.
-            It sits here rather than in the retrieval section below, because every holder of an act
-            needs to know what an elapsed record's state IS; only a holder of
-            `retention.archive.retrieve` needs the control. `role="status"`, never `alert`: this is
-            what the system does, not a refusal.
-
-            AND THE SCOPING LIMIT IS ITS OWN PARAGRAPH, which is the brief's own instruction — "for
-            the rest, say so rather than implying a protection that is not running". The customer
-            file cannot enter this phase, because art. 17/a counts from the END of the relationship
-            and this system records no such date.
-          */}
-          {/*
-            TWO CHOICES, NOT THREE — the owner's accepted consequence of anonymisation being held
-            (register entry 89). Said here rather than left to be inferred from a missing button: a
-            product that lists an act it cannot perform is the claim family this module spent a week
-            removing, and the quieter version of that failure is a reader who assumes the third
-            choice exists somewhere else on the screen. `role="status"`, not `alert`: it is what the
-            system offers, not a refusal.
-          */}
-          <p
-            role="status"
-            data-testid="retention-two-choices"
-            style={{ color: 'var(--ink-secondary)' }}
-          >
-            {t('rdNoticeTwoChoices')}
-          </p>
-          <p data-testid="retention-blocked-what" style={{ color: 'var(--ink-secondary)' }}>
-            <strong>{t('rdBlockedHeading')}</strong> — {t('rdBlockedWhat')}
-          </p>
-          <p
-            role="status"
-            data-testid="retention-blocked-scope-limit"
-            style={{ color: 'var(--ink-secondary)' }}
-          >
-            {t('rdBlockedScopeLimit')}
-          </p>
-          {notices === null ? (
-            <p>{t('rdNoticeLoading')}</p>
-          ) : notices.length === 0 ? (
-            <EmptyState title={t('rdNoticeNone')} />
-          ) : (
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('rdNoticeColCategory')}</Th>
-                  <Th>{t('rdNoticeColElapsed')}</Th>
-                  <Th>{t('rdNoticeColBasis')}</Th>
-                  <Th>{t('rdNoticeColCountedFrom')}</Th>
-                  <Th>{t('rdNoticeColChoices')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {notices.map((n) => (
-                  <Tr key={n.recordCategory} data-notice-for={n.recordCategory}>
-                    <Td>{n.recordCategory}</Td>
-                    <Td>
-                      {/*
-                        AN UNRESOLVABLE CATEGORY SAYS SO, LOUDLY, ON ITS OWN ROW — decision 28's
-                        family. An office that set a period for a category it named itself and is
-                        never alerted will believe the system is watching it, and silence there is
-                        the defect.
-                      */}
-                      {n.resolvable ? (
-                        n.elapsedCount
-                      ) : (
-                        <span data-testid={`retention-unwatched-${n.recordCategory}`}>
-                          {t('rdNoticeUnwatched')}
-                        </span>
-                      )}
-                    </Td>
-                    <Td>
-                      {n.floor
-                        ? `${n.floor.instrument}, ${n.floor.article} — ${n.floor.operativeText}`
-                        : '—'}
-                    </Td>
-                    <Td>{n.countedFrom ?? '—'}</Td>
-                    <Td>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                        <span style={{ color: 'var(--ink-secondary)' }}>
-                          {n.noLegalHoldStatement}
-                        </span>
-                        {canExtend && n.resolvable && n.elapsedCount > 0 ? (
-                          <button
-                            type="button"
-                            onClick={() => setExtendFor(n.recordCategory)}
-                          >
-                            {t('rdNoticeExtend')}
-                          </button>
-                        ) : null}
-                      </div>
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-          {extendFor ? (
-            <div
-              role="status"
-              data-testid="retention-extend-form"
-              style={{
-                margin: '0.75rem 0',
-                padding: '0.75rem',
-                border: '1px solid var(--border-default)',
-                borderRadius: '0.25rem',
-              }}
-            >
-              <h3>
-                {t('rdNoticeExtendHeading')} — {extendFor}
-              </h3>
-              <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                {t('rdNoticeMonthsLabel')}
-                <input
-                  aria-label={t('rdNoticeMonthsLabel')}
-                  type="number"
-                  min={1}
-                  value={extendMonths}
-                  onChange={(e) => setExtendMonths(e.target.value)}
-                />
-              </label>
-              <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                {t('rdNoticeBasisLabel')}
-                <select
-                  aria-label={t('rdNoticeBasisLabel')}
-                  value={extendBasis}
-                  onChange={(e) =>
-                    setExtendBasis(e.target.value as ExtendRetentionInput['basis'])
-                  }
-                >
-                  <option value="LEGISLATIVE_PROVISION">
-                    {t('rdNoticeBasisLegislative')}
-                  </option>
-                  <option value="LEGAL_HOLD_OR_DISPUTE">{t('rdNoticeBasisHold')}</option>
-                  {/*
-                    CONSENT IS PRESENT AND DISABLED, with its reason beside it. An option that
-                    cannot be substantiated must not be OFFERABLE — and removing it silently would
-                    leave a reader wondering whether consent is a basis at all, which is a different
-                    and worse confusion than being told why it is unavailable.
-                  */}
-                  <option value="CUSTOMER_EXPLICIT_CONSENT" disabled>
-                    {t('rdNoticeBasisConsent')}
-                  </option>
-                </select>
-              </label>
-              <p data-testid="retention-consent-unavailable" style={{ color: 'var(--ink-secondary)' }}>
-                {t('rdNoticeConsentWhy')}
+      <SettingsPage
+        title={t('rdHeading')}
+        description={t('rdIntro')}
+        tabs={TABS.filter((entry) => entry.may(canSeeNotices, canRetrieve)).map(
+          (entry) => ({ key: entry.key, label: t(entry.labelKey), count: null }),
+        )}
+        activeTab={tab}
+        onSelectTab={(key) => setTab(key as RetentionTab)}
+        tabStripLabel={t('rdHeading')}
+        data-retention-tabs
+      >
+        {tab === 'notices' ? (
+          <>
+          {canSeeNotices ? (
+            <Card>
+              {/* ⛔ NO TITLE ON THIS CARD: the tab strip above names the panel, and a heading
+                  repeating its own tab label is decision 153 ruling 1's two copies in one
+                  viewport — the same call `/bcp-dr-plans` records for its chain and
+                  `/audit-trail` for its three lookups. */}
+              {/*
+                THE BACKUP LIMITATION, on the screen that offers destruction. The owner's policy paper
+                records that deleting from the primary database is not destruction while a backup holds
+                the row, and this system has no backup-scoped destruction. A product that says
+                "destroyed" while a backup holds the row makes a false statement to a regulator.
+                `role="status"`, never `alert`: it is a standing limit, not a refusal.
+              */}
+              <p role="status" data-testid="retention-backup-limit" style={{ color: 'var(--ink-secondary)' }}>
+                {t('rdBackupLimit')}
               </p>
-              {extendBasis === 'LEGISLATIVE_PROVISION' ? (
-                <>
-                  <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                    {t('rdNoticeInstrumentLabel')}
-                    <input
-                      aria-label={t('rdNoticeInstrumentLabel')}
-                      value={extendInstrument}
-                      onChange={(e) => setExtendInstrument(e.target.value)}
-                    />
-                  </label>
-                  <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                    {t('rdNoticeArticleLabel')}
-                    <input
-                      aria-label={t('rdNoticeArticleLabel')}
-                      value={extendArticle}
-                      onChange={(e) => setExtendArticle(e.target.value)}
-                    />
-                  </label>
-                </>
+              {/*
+                THE BLOCKED PHASE, EXPLAINED WHERE THE NOTICE IS READ — batch 5 group 7c.
+                It sits here rather than in the retrieval section below, because every holder of an act
+                needs to know what an elapsed record's state IS; only a holder of
+                `retention.archive.retrieve` needs the control. `role="status"`, never `alert`: this is
+                what the system does, not a refusal.
+
+                AND THE SCOPING LIMIT IS ITS OWN PARAGRAPH, which is the brief's own instruction — "for
+                the rest, say so rather than implying a protection that is not running". The customer
+                file cannot enter this phase, because art. 17/a counts from the END of the relationship
+                and this system records no such date.
+              */}
+              {/*
+                TWO CHOICES, NOT THREE — the owner's accepted consequence of anonymisation being held
+                (register entry 89). Said here rather than left to be inferred from a missing button: a
+                product that lists an act it cannot perform is the claim family this module spent a week
+                removing, and the quieter version of that failure is a reader who assumes the third
+                choice exists somewhere else on the screen. `role="status"`, not `alert`: it is what the
+                system offers, not a refusal.
+              */}
+              <p
+                role="status"
+                data-testid="retention-two-choices"
+                style={{ color: 'var(--ink-secondary)' }}
+              >
+                {t('rdNoticeTwoChoices')}
+              </p>
+              <p data-testid="retention-blocked-what" style={{ color: 'var(--ink-secondary)' }}>
+                <strong>{t('rdBlockedHeading')}</strong> — {t('rdBlockedWhat')}
+              </p>
+              <p
+                role="status"
+                data-testid="retention-blocked-scope-limit"
+                style={{ color: 'var(--ink-secondary)' }}
+              >
+                {t('rdBlockedScopeLimit')}
+              </p>
+              {notices === null ? (
+                <p>{t('rdNoticeLoading')}</p>
+              ) : notices.length === 0 ? (
+                <EmptyState title={t('rdNoticeNone')} />
               ) : (
-                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                  {t('rdNoticeHoldLabel')}
+                <Table>
+                  <thead>
+                    <tr>
+                      <Th>{t('rdNoticeColCategory')}</Th>
+                      <Th>{t('rdNoticeColElapsed')}</Th>
+                      <Th>{t('rdNoticeColBasis')}</Th>
+                      <Th>{t('rdNoticeColCountedFrom')}</Th>
+                      <Th>{t('rdNoticeColChoices')}</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {notices.map((n) => (
+                      <Tr key={n.recordCategory} data-notice-for={n.recordCategory}>
+                        {/* ⛔ THE RECORD CATEGORY IS MACHINE TEXT, measured: `RetentionScheduleItem.recordCategory`
+                            is a bare `String` whose values are DATABASE MODEL NAMES (`AuditLogEntry`,
+                            `ClaimFile`…) and the set is OPEN — any model can gain a retention row.
+                            There is no label map and inventing Arabic for every Prisma model would be a
+                            vocabulary nobody decided. ⟶ Decision 49's declared fallback: rendered AS
+                            STORED, in monospace, visibly machine text rather than dressed up as a name. */}
+                        <Td>
+                          <span style={machineTextStyle}>{n.recordCategory}</span>
+                        </Td>
+                        <Td>
+                          {/*
+                            AN UNRESOLVABLE CATEGORY SAYS SO, LOUDLY, ON ITS OWN ROW — decision 28's
+                            family. An office that set a period for a category it named itself and is
+                            never alerted will believe the system is watching it, and silence there is
+                            the defect.
+                          */}
+                          {n.resolvable ? (
+                            n.elapsedCount
+                          ) : (
+                            <span data-testid={`retention-unwatched-${n.recordCategory}`}>
+                              {t('rdNoticeUnwatched')}
+                            </span>
+                          )}
+                        </Td>
+                        <Td>
+                          {n.floor
+                            ? `${n.floor.instrument}, ${n.floor.article} — ${n.floor.operativeText}`
+                            : '—'}
+                        </Td>
+                        <Td>{n.countedFrom ?? '—'}</Td>
+                        <Td>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                            <span style={{ color: 'var(--ink-secondary)' }}>
+                              {n.noLegalHoldStatement}
+                            </span>
+                            {canExtend && n.resolvable && n.elapsedCount > 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => setExtendFor(n.recordCategory)}
+                              >
+                                {t('rdNoticeExtend')}
+                              </button>
+                            ) : null}
+                          </div>
+                        </Td>
+                      </Tr>
+                    ))}
+                  </tbody>
+                </Table>
+              )}
+              {extendFor ? (
+                <div
+                  role="status"
+                  data-testid="retention-extend-form"
+                  style={{
+                    margin: '0.75rem 0',
+                    padding: '0.75rem',
+                    border: '1px solid var(--border-default)',
+                    borderRadius: '0.25rem',
+                  }}
+                >
+                  <h3>
+                    {t('rdNoticeExtendHeading')} — {extendFor}
+                  </h3>
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                    {t('rdNoticeMonthsLabel')}
+                    <input
+                      aria-label={t('rdNoticeMonthsLabel')}
+                      type="number"
+                      min={1}
+                      value={extendMonths}
+                      onChange={(e) => setExtendMonths(e.target.value)}
+                    />
+                  </label>
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                    {t('rdNoticeBasisLabel')}
+                    <select
+                      aria-label={t('rdNoticeBasisLabel')}
+                      value={extendBasis}
+                      onChange={(e) =>
+                        setExtendBasis(e.target.value as ExtendRetentionInput['basis'])
+                      }
+                    >
+                      <option value="LEGISLATIVE_PROVISION">
+                        {t('rdNoticeBasisLegislative')}
+                      </option>
+                      <option value="LEGAL_HOLD_OR_DISPUTE">{t('rdNoticeBasisHold')}</option>
+                      {/*
+                        CONSENT IS PRESENT AND DISABLED, with its reason beside it. An option that
+                        cannot be substantiated must not be OFFERABLE — and removing it silently would
+                        leave a reader wondering whether consent is a basis at all, which is a different
+                        and worse confusion than being told why it is unavailable.
+                      */}
+                      <option value="CUSTOMER_EXPLICIT_CONSENT" disabled>
+                        {t('rdNoticeBasisConsent')}
+                      </option>
+                    </select>
+                  </label>
+                  <p data-testid="retention-consent-unavailable" style={{ color: 'var(--ink-secondary)' }}>
+                    {t('rdNoticeConsentWhy')}
+                  </p>
+                  {extendBasis === 'LEGISLATIVE_PROVISION' ? (
+                    <>
+                      <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                        {t('rdNoticeInstrumentLabel')}
+                        <input
+                          aria-label={t('rdNoticeInstrumentLabel')}
+                          value={extendInstrument}
+                          onChange={(e) => setExtendInstrument(e.target.value)}
+                        />
+                      </label>
+                      <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                        {t('rdNoticeArticleLabel')}
+                        <input
+                          aria-label={t('rdNoticeArticleLabel')}
+                          value={extendArticle}
+                          onChange={(e) => setExtendArticle(e.target.value)}
+                        />
+                      </label>
+                    </>
+                  ) : (
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                      {t('rdNoticeHoldLabel')}
+                      <input
+                        aria-label={t('rdNoticeHoldLabel')}
+                        value={extendHoldId}
+                        onChange={(e) => setExtendHoldId(e.target.value)}
+                      />
+                    </label>
+                  )}
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                    {t('rdNoticeNoteLabel')}
+                    <textarea
+                      aria-label={t('rdNoticeNoteLabel')}
+                      rows={3}
+                      value={extendNote}
+                      onChange={(e) => setExtendNote(e.target.value)}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    /*
+                      Disabled until the note reaches the shared declaration minimum, so this screen
+                      never sends a request it already knows the server will refuse.
+                    */
+                    disabled={
+                      busy || extendNote.trim().length < NO_FLOOR_REASON_MIN_LENGTH || !extendMonths
+                    }
+                    onClick={() => void submitExtend()}
+                  >
+                    {busy ? t('rdSavingButton') : t('rdNoticeExtendSubmit')}
+                  </button>
+                </div>
+              ) : null}
+            </Card>
+          ) : null}
+
+          {/*
+            BATCH 5 GROUP 7c — CONDITION 3: RETRIEVAL FROM THE BLOCKED PHASE.
+
+            Gated on `retention.archive.retrieve` ALONE, not on the any-of above: this is a capability a
+            holder of `retention.dispose.nominate` does not have, and admitting either would make the
+            narrower code decorative. A reader without it sees no section at all rather than a refusal —
+            they came to this screen for the schedule or the batches, and a sentence about a capability
+            they were never offered is noise. The notice section above still tells them what the blocked
+            phase IS.
+          */}
+          </>
+        ) : null}
+
+        {tab === 'retrieve' ? (
+          <>
+          {canRetrieve ? (
+            <Card data-testid="retention-retrieve-section">
+              {/* ⛔ NO TITLE ON THIS CARD: the tab strip above names the panel, and a heading
+                  repeating its own tab label is decision 153 ruling 1's two copies in one
+                  viewport — the same call `/bcp-dr-plans` records for its chain and
+                  `/audit-trail` for its three lookups. */}
+              <p role="status" style={{ color: 'var(--ink-secondary)' }}>
+                {t('rdRetrieveAppendOnly')}
+              </p>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setRetrieveDone(false);
+                  void run(async () => {
+                    await retrieveBlockedRecords({
+                      recordCategory: retrieveCategory.trim(),
+                      // Split on commas and whitespace, blanks dropped: an officer pastes a list out of
+                      // a court letter, and a trailing comma must not become an empty record id the
+                      // server then refuses by name for a reason nobody can see.
+                      recordIds: retrieveIds
+                        .split(/[\s,]+/)
+                        .map((s) => s.trim())
+                        .filter((s) => s.length > 0),
+                      basis: retrieveBasis,
+                      note: retrieveNote.trim(),
+                    });
+                    setRetrieveIds('');
+                    setRetrieveNote('');
+                    setRetrieveDone(true);
+                  });
+                }}
+                style={{ display: 'grid', gap: '0.75rem', maxWidth: '40rem' }}
+              >
+                <label>
+                  {/*
+                    ITS OWN LABEL, not the notice table's COLUMN HEADING — which is what the first
+                    version used, and it was wrong twice over. Decision 21: a label says what the field
+                    is FOR, and "Record category" is the name of a column. And it made an EXISTING
+                    locator ambiguous — the schedule form above has a field with that accessible name,
+                    so a sibling test resolved to two elements. Fixed at the cause rather than by
+                    scoping the other test around it.
+                  */}
+                  {t('rdRetrieveCategoryLabel')}
                   <input
-                    aria-label={t('rdNoticeHoldLabel')}
-                    value={extendHoldId}
-                    onChange={(e) => setExtendHoldId(e.target.value)}
+                    data-testid="retrieve-category"
+                    value={retrieveCategory}
+                    onChange={(e) => setRetrieveCategory(e.target.value)}
+                    required
+                    style={{ width: '100%' }}
                   />
                 </label>
-              )}
-              <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                {t('rdNoticeNoteLabel')}
-                <textarea
-                  aria-label={t('rdNoticeNoteLabel')}
-                  rows={3}
-                  value={extendNote}
-                  onChange={(e) => setExtendNote(e.target.value)}
-                />
-              </label>
-              <button
-                type="button"
-                /*
-                  Disabled until the note reaches the shared declaration minimum, so this screen
-                  never sends a request it already knows the server will refuse.
-                */
-                disabled={
-                  busy || extendNote.trim().length < NO_FLOOR_REASON_MIN_LENGTH || !extendMonths
-                }
-                onClick={() => void submitExtend()}
-              >
-                {busy ? t('rdSavingButton') : t('rdNoticeExtendSubmit')}
-              </button>
-            </div>
-          ) : null}
-        </Card>
-      ) : null}
+                <label>
+                  {t('rdRetrieveRecordsLabel')}
+                  <textarea
+                    data-testid="retrieve-records"
+                    value={retrieveIds}
+                    onChange={(e) => setRetrieveIds(e.target.value)}
+                    required
+                    rows={2}
+                    style={{ width: '100%' }}
+                  />
+                </label>
+                <label>
+                  {t('rdRetrieveBasisLabel')}
+                  <select
+                    data-testid="retrieve-basis"
+                    aria-label={t('rdRetrieveBasisLabel')}
+                    value={retrieveBasis}
+                    onChange={(e) => setRetrieveBasis(e.target.value)}
+                    disabled={bases === null || bases.length === 0}
+                    /*
+                     * Pointed at the meaning block only when there IS one — an `aria-describedby` naming
+                     * an id that is not in the document is itself a violation, and a basis whose words
+                     * nobody has written yet has no block to name.
+                     */
+                    aria-describedby={
+                      chosenBasisMeaning ? 'rd-retrieve-basis-meaning' : undefined
+                    }
+                    style={{ width: '100%' }}
+                  >
+                    {/*
+                      THE OPTIONS COME FROM THE SERVER — four of them since owner decision 45, and the
+                      list is no longer the closed two. WHERE the list lives is the server's; this screen
+                      used to carry its own copy.
 
-      {/*
-        BATCH 5 GROUP 7c — CONDITION 3: RETRIEVAL FROM THE BLOCKED PHASE.
+                      AND DECISION 45 REVERSES A RECORDED DECISION, STATED RATHER THAN SMOOTHED OVER.
+                      This comment used to read *"a closed two with deliberately no internal review among
+                      them: an office retrieving a blocked record for its own purposes is not retrieving
+                      it on a basis, it is processing it"*. `OTHER` now lists an internal review and the
+                      office's own annual auditor among its kinds, so that rule has moved and the owner
+                      moved it. What makes the new position the stronger one is the `note` floor: an
+                      office that needs a blocked file for an internal review retrieves it either way,
+                      and a list with no slot for that leaves the retrieval recorded under a basis that
+                      never happened — a judicial request nobody made. A declared internal reason, with
+                      its note, is answerable; a mislabelled one is worse than either.
 
-        Gated on `retention.archive.retrieve` ALONE, not on the any-of above: this is a capability a
-        holder of `retention.dispose.nominate` does not have, and admitting either would make the
-        narrower code decorative. A reader without it sees no section at all rather than a refusal —
-        they came to this screen for the schedule or the batches, and a sentence about a capability
-        they were never offered is noise. The notice section above still tells them what the blocked
-        phase IS.
-      */}
-      {canRetrieve ? (
-        <Card title={t('rdRetrieveHeading')} data-testid="retention-retrieve-section">
-          <p role="status" style={{ color: 'var(--ink-secondary)' }}>
-            {t('rdRetrieveAppendOnly')}
-          </p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setRetrieveDone(false);
-              void run(async () => {
-                await retrieveBlockedRecords({
-                  recordCategory: retrieveCategory.trim(),
-                  // Split on commas and whitespace, blanks dropped: an officer pastes a list out of
-                  // a court letter, and a trailing comma must not become an empty record id the
-                  // server then refuses by name for a reason nobody can see.
-                  recordIds: retrieveIds
-                    .split(/[\s,]+/)
-                    .map((s) => s.trim())
-                    .filter((s) => s.length > 0),
-                  basis: retrieveBasis,
-                  note: retrieveNote.trim(),
-                });
-                setRetrieveIds('');
-                setRetrieveNote('');
-                setRetrieveDone(true);
-              });
-            }}
-            style={{ display: 'grid', gap: '0.75rem', maxWidth: '40rem' }}
-          >
-            <label>
-              {/*
-                ITS OWN LABEL, not the notice table's COLUMN HEADING — which is what the first
-                version used, and it was wrong twice over. Decision 21: a label says what the field
-                is FOR, and "Record category" is the name of a column. And it made an EXISTING
-                locator ambiguous — the schedule form above has a field with that accessible name,
-                so a sibling test resolved to two elements. Fixed at the cause rather than by
-                scoping the other test around it.
-              */}
-              {t('rdRetrieveCategoryLabel')}
-              <input
-                data-testid="retrieve-category"
-                value={retrieveCategory}
-                onChange={(e) => setRetrieveCategory(e.target.value)}
-                required
-                style={{ width: '100%' }}
-              />
-            </label>
-            <label>
-              {t('rdRetrieveRecordsLabel')}
-              <textarea
-                data-testid="retrieve-records"
-                value={retrieveIds}
-                onChange={(e) => setRetrieveIds(e.target.value)}
-                required
-                rows={2}
-                style={{ width: '100%' }}
-              />
-            </label>
-            <label>
-              {t('rdRetrieveBasisLabel')}
-              <select
-                data-testid="retrieve-basis"
-                aria-label={t('rdRetrieveBasisLabel')}
-                value={retrieveBasis}
-                onChange={(e) => setRetrieveBasis(e.target.value)}
-                disabled={bases === null || bases.length === 0}
-                /*
-                 * Pointed at the meaning block only when there IS one — an `aria-describedby` naming
-                 * an id that is not in the document is itself a violation, and a basis whose words
-                 * nobody has written yet has no block to name.
-                 */
-                aria-describedby={
-                  chosenBasisMeaning ? 'rd-retrieve-basis-meaning' : undefined
-                }
-                style={{ width: '100%' }}
-              >
+                      `OTHER` IS STILL NOT FREE TEXT AS A BASIS. It is a declared KIND of compulsion and
+                      `note` is NOT NULL for every basis, carrying the shared declaration-reason floor —
+                      so it cannot be selected without saying what the reason was.
+
+                      NO PLACEHOLDER OPTION AND NO "loading" TEXT. An empty disabled select is honest in
+                      both the not-yet and the did-not-load states, where a word would have to pick one
+                      of them and would be a wrong claim in the other; the named-failure sentence at the
+                      top of the screen is what says the list did not arrive.
+                    */}
+                    {(bases ?? []).map((b) => (
+                      <option key={b.basis} value={b.basis}>
+                        {basisLabel(b.basis)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 {/*
-                  THE OPTIONS COME FROM THE SERVER — four of them since owner decision 45, and the
-                  list is no longer the closed two. WHERE the list lives is the server's; this screen
-                  used to carry its own copy.
+                  THE CHOSEN BASIS EXPLAINS ITSELF, BETWEEN THE SELECT AND THE BOX IT IS ABOUT. Owner
+                  decision 45: a reader who has just chosen *a judicial request* is one field away from
+                  the note, and what they need there is not a definition of the phrase but the three
+                  things she wrote — when this is the right choice, what goes in the box, and an example
+                  whose shape they can copy.
 
-                  AND DECISION 45 REVERSES A RECORDED DECISION, STATED RATHER THAN SMOOTHED OVER.
-                  This comment used to read *"a closed two with deliberately no internal review among
-                  them: an office retrieving a blocked record for its own purposes is not retrieving
-                  it on a basis, it is processing it"*. `OTHER` now lists an internal review and the
-                  office's own annual auditor among its kinds, so that rule has moved and the owner
-                  moved it. What makes the new position the stronger one is the `note` floor: an
-                  office that needs a blocked file for an internal review retrieves it either way,
-                  and a list with no slot for that leaves the retrieval recorded under a basis that
-                  never happened — a judicial request nobody made. A declared internal reason, with
-                  its note, is answerable; a mislabelled one is worse than either.
-
-                  `OTHER` IS STILL NOT FREE TEXT AS A BASIS. It is a declared KIND of compulsion and
-                  `note` is NOT NULL for every basis, carrying the shared declaration-reason floor —
-                  so it cannot be selected without saying what the reason was.
-
-                  NO PLACEHOLDER OPTION AND NO "loading" TEXT. An empty disabled select is honest in
-                  both the not-yet and the did-not-load states, where a word would have to pick one
-                  of them and would be a wrong claim in the other; the named-failure sentence at the
-                  top of the screen is what says the list did not arrive.
+                  THE SHARED LINE RENDERS UNDER ALL FOUR and is not repeated per basis, because it is
+                  one fact about every retrieval rather than four: this file left the archive after its
+                  period had ended, and the note is the office's answer if it is asked later.
                 */}
-                {(bases ?? []).map((b) => (
-                  <option key={b.basis} value={b.basis}>
-                    {basisLabel(b.basis)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {/*
-              THE CHOSEN BASIS EXPLAINS ITSELF, BETWEEN THE SELECT AND THE BOX IT IS ABOUT. Owner
-              decision 45: a reader who has just chosen *a judicial request* is one field away from
-              the note, and what they need there is not a definition of the phrase but the three
-              things she wrote — when this is the right choice, what goes in the box, and an example
-              whose shape they can copy.
-
-              THE SHARED LINE RENDERS UNDER ALL FOUR and is not repeated per basis, because it is
-              one fact about every retrieval rather than four: this file left the archive after its
-              period had ended, and the note is the office's answer if it is asked later.
-            */}
-            {chosenBasisMeaning ? (
-              <div
-                id="rd-retrieve-basis-meaning"
-                role="note"
-                data-testid="retrieve-basis-meaning"
-                data-basis={retrieveBasis}
-                style={basisMeaningStyle}
-              >
-                <p style={{ margin: '0 0 0.4rem' }}>{t(chosenBasisMeaning.when)}</p>
-                {chosenBasisMeaning.kinds ? (
-                  <p style={{ margin: '0 0 0.4rem' }}>{t(chosenBasisMeaning.kinds)}</p>
+                {chosenBasisMeaning ? (
+                  <div
+                    id="rd-retrieve-basis-meaning"
+                    role="note"
+                    data-testid="retrieve-basis-meaning"
+                    data-basis={retrieveBasis}
+                    style={basisMeaningStyle}
+                  >
+                    <p style={{ margin: '0 0 0.4rem' }}>{t(chosenBasisMeaning.when)}</p>
+                    {chosenBasisMeaning.kinds ? (
+                      <p style={{ margin: '0 0 0.4rem' }}>{t(chosenBasisMeaning.kinds)}</p>
+                    ) : null}
+                    <p style={{ margin: '0 0 0.4rem' }}>{t(chosenBasisMeaning.write)}</p>
+                    <p style={{ margin: '0 0 0.4rem' }} data-basis-example="">
+                      {t(chosenBasisMeaning.example)}
+                    </p>
+                    <p style={{ margin: 0 }} data-basis-shared="">
+                      {t('rdRetrieveBasisShared')}
+                    </p>
+                  </div>
                 ) : null}
-                <p style={{ margin: '0 0 0.4rem' }}>{t(chosenBasisMeaning.write)}</p>
-                <p style={{ margin: '0 0 0.4rem' }} data-basis-example="">
-                  {t(chosenBasisMeaning.example)}
+                <label>
+                  {t('rdRetrieveNoteLabel')}
+                  <textarea
+                    data-testid="retrieve-note"
+                    value={retrieveNote}
+                    onChange={(e) => setRetrieveNote(e.target.value)}
+                    required
+                    rows={2}
+                    style={{ width: '100%' }}
+                  />
+                </label>
+                <button
+                  type="submit"
+                  disabled={busy || retrieveBasis === ''}
+                  data-testid="retrieve-submit"
+                >
+                  {busy ? t('rdSavingButton') : t('rdRetrieveSubmit')}
+                </button>
+              </form>
+              {retrieveDone ? (
+                <p role="status" data-testid="retrieve-done">
+                  {t('rdRetrieveDone')}
                 </p>
-                <p style={{ margin: 0 }} data-basis-shared="">
-                  {t('rdRetrieveBasisShared')}
+              ) : null}
+
+              <h3>{t('rdRetrieveRegisterHeading')}</h3>
+              {retrievals === null ? (
+                <SkeletonList rows={3} label={t('rdLoading')} />
+              ) : retrievals.length === 0 ? (
+                <p style={{ color: 'var(--ink-secondary)' }}>
+                  {t('rdRetrieveNone')}
                 </p>
+              ) : (
+                <Table data-testid="retrieve-register-table">
+                  <thead>
+                    <tr>
+                      <Th>{t('rdNoticeColCategory')}</Th>
+                      <Th>{t('rdRetrieveColBasis')}</Th>
+                      <Th>{t('rdRetrieveColNote')}</Th>
+                      <Th>{t('rdRetrieveColWho')}</Th>
+                      <Th>{t('rdRetrieveColWhen')}</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {retrievals.map((r) => (
+                      <Tr key={r.id} data-retrieval-for={r.recordId}>
+                        <Td>
+                          <span style={machineTextStyle}>{r.recordCategory}</span>
+                        </Td>
+                        {/*
+                          THE RECORD'S OWN ID IS NOT RENDERED, and that is rule 2 rather than an
+                          omission. The identifier-budget guard fired on the first version (29 -> 30)
+                          and its own message names the right move: a uuid identifies nothing to a
+                          person, so give the record something readable — and where the payload has
+                          none, that is an API change and a decision rather than a display fix.
+                          MEASURED: of the four blockable models only `Receipt.reference` and
+                          `CommissionLedgerEntry.paymentReference` carry anything readable at all;
+                          `Remittance` and `Settlement` carry nothing. So what identifies a RETRIEVED
+                          record to a person joins rule 2's deferred family (register entry 94).
+                          The id is still in the register row and in the api response, so the
+                          accountability the register exists for is intact; what is missing is a
+                          readable handle for the person reading it, and inventing one would be the
+                          display fix the rule refuses. The row keeps it as a test hook, which is an
+                          attribute and not text a reader sees.
+                        */}
+                        {/*
+                          THE SAME LOOKUP THE SELECT USES. This was a ternary on one member, so any
+                          basis that was not `JUDICIAL_REQUEST` rendered the CBJ-audit label — a third
+                          basis would have been mislabelled as a Central Bank audit on the register
+                          that exists to say why a blocked record was opened.
+                        */}
+                        <Td>{basisLabel(r.basis)}</Td>
+                        <Td>{r.note}</Td>
+                        <Td>{r.retrievedByName ?? t('commonNameNotResolved')}</Td>
+                        <Td>{formatDate(r.retrievedAt, language)}</Td>
+                      </Tr>
+                    ))}
+                  </tbody>
+                </Table>
+              )}
+            </Card>
+          ) : null}
+
+          {/*
+            THE EXTENSION REGISTER — owner decision 43, and the one row of the triage that was a hole in
+            something already declared closed.
+
+            ## It is not the notice list, and that is why it had to exist
+
+            `GET /retention-notices` returns records whose period has ELAPSED. An extended record LEAVES
+            that list by design — that is what an extension does — so until this section existed an
+            office could extend retention and nobody, a regulator asking *what did you extend and why*
+            included, could see the list. The write path recorded the record, the basis, the note, the
+            instrument and article and the legal hold faithfully, and nothing read any of it back.
+
+            ## Gated on the notice's own any-of, and rendered for nobody else
+
+            Holders of any of the three acts see the notice; the same three see what was extended. A
+            reader without them gets no section at all rather than a refusal sentence — the frontend
+            directive's rule, and the same treatment the retrieval section above gets.
+
+            ## THE RECORD'S OWN ID IS NOT RENDERED, and that is rule 2 rather than an omission
+
+            The owner's standing requirement is that the register must name WHICH records were extended,
+            and the honest state of that is: the api returns `recordId` and this table does not show it.
+            Measured for the retrieval register next door and unchanged here — of the four blockable
+            models only `Receipt.reference` and `CommissionLedgerEntry.paymentReference` carry anything a
+            person could recognise, and `Remittance` and `Settlement` carry nothing — so there is no
+            readable handle to render, and inventing one is the display fix rule 2 refuses. Rendering the
+            uuid would raise the rendered-identifier budget, which this batch is forbidden to do. The id
+            is in the response and in each row's own `data-extension-for`, so the accountability the
+            register exists for is intact; what is missing is a handle for the person reading it, and
+            that is register entry 94's deferred family.
+          */}
+          {/* A CARD, like every other top-level section on this page — the retrieval register above
+              is an `h3` INSIDE the retrieval card rather than a card of its own, which is what says it
+              belongs to that section rather than standing beside it.
+
+              THE COMMENT SITS ABOVE THE TERNARY, not inside its branch: a JSX comment as the first
+              child of a branch is parsed as an OBJECT LITERAL, which is `TS1005` and three more errors
+              downstream. Recorded in the pilot and met again here — and the fix for it then went wrong
+              a second way, because a JSX comment cannot itself contain the two characters that end
+              one, so quoting the shape inside the explanation closed the comment early. */}
+          </>
+        ) : null}
+
+        {tab === 'extensions' ? (
+          <>
+          {canSeeNotices ? (
+            <Card data-testid="retention-extension-section">
+              {/* ⛔ NO TITLE ON THIS CARD: the tab strip above names the panel, and a heading
+                  repeating its own tab label is decision 153 ruling 1's two copies in one
+                  viewport — the same call `/bcp-dr-plans` records for its chain and
+                  `/audit-trail` for its three lookups. */}
+              {extensions === null ? (
+                <SkeletonList rows={3} label={t('rdLoading')} />
+              ) : extensions.length === 0 ? (
+                <p
+                  data-testid="retention-extension-none"
+                  style={{ color: 'var(--ink-secondary)' }}
+                >
+                  {t('rdExtRegisterNone')}
+                </p>
+              ) : (
+                <Table data-testid="retention-extension-table">
+                  <thead>
+                    <tr>
+                      <Th>{t('rdNoticeColCategory')}</Th>
+                      <Th>{t('rdExtColRecord')}</Th>
+                      <Th>{t('rdExtColUntil')}</Th>
+                      <Th>{t('rdRetrieveColBasis')}</Th>
+                      <Th>{t('rdRetrieveColNote')}</Th>
+                      <Th>{t('rdNoticeInstrumentLabel')}</Th>
+                      <Th>{t('rdNoticeArticleLabel')}</Th>
+                      <Th>{t('rdNoticeHoldLabel')}</Th>
+                      <Th>{t('rdExtColWho')}</Th>
+                      <Th>{t('rdRetrieveColWhen')}</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {extensions.map((x) => (
+                      <Tr key={x.id} data-extension-for={x.recordId}>
+                        {/*
+                          WHICH RECORD — owner decision 44, and the id is STILL not rendered. The
+                          reference is the real one the record carries (a client bank reference, a
+                          commission payment reference), resolved by the api per category; where there
+                          is none the cell says WHICH of the three reasons applies, because "nobody
+                          wrote it down", "this kind of record has none" and "the record is gone" are
+                          different answers to a regulator and an em dash is none of them.
+
+                          The api's `description` rides along as a `title`, not as visible text: four
+                          categories name four different kinds of reference and one column heading
+                          cannot say which, but a cell crowded with that sentence stops being a
+                          reference.
+                        */}
+                        <Td data-extension-handle={x.recordHandle.state}>
+                          {x.recordHandle.state === 'RECORDED' ? (
+                            <bdi title={x.recordHandle.description}>
+                              {x.recordHandle.value}
+                            </bdi>
+                          ) : x.recordHandle.state === 'NOT_RECORDED' ? (
+                            <span title={x.recordHandle.description}>
+                              {t('rdExtRecordNotRecorded')}
+                            </span>
+                          ) : x.recordHandle.state === 'CATEGORY_HAS_NO_REFERENCE' ? (
+                            <span title={x.recordHandle.reason}>
+                              {t('rdExtRecordTypeNone')}
+                            </span>
+                          ) : (
+                            t('rdExtRecordGone')
+                          )}
+                        </Td>
+                        <Td>
+                          <span style={machineTextStyle}>{x.recordCategory}</span>
+                        </Td>
+                        <Td>{formatDate(x.extendedUntil, language)}</Td>
+                        <Td>{t(EXTENSION_BASIS_LABEL[x.basis])}</Td>
+                        <Td>{x.note}</Td>
+                        {/*
+                          An em dash rather than an omitted row where the basis did not need an
+                          instrument: "this extension cites no statute" and "somebody left it blank"
+                          are different facts, and a missing cell says neither.
+                        */}
+                        <Td>{x.legislativeInstrument ?? '—'}</Td>
+                        <Td>{x.legislativeArticle ?? '—'}</Td>
+                        {/*
+                          THE HOLD'S SCOPE AND REASON, never its id — which is both rule 2 and the
+                          useful half: a reader checking whether an extension is justified needs to
+                          know WHAT was held and why, and a uuid tells them neither.
+                        */}
+                        <Td>
+                          {x.legalHold === null
+                            ? '—'
+                            : `${x.legalHold.scope} — ${x.legalHold.reason}`}
+                        </Td>
+                        <Td>{x.extendedByName ?? t('commonNameNotResolved')}</Td>
+                        <Td>{formatDate(x.extendedAt, language)}</Td>
+                      </Tr>
+                    ))}
+                  </tbody>
+                </Table>
+              )}
+            </Card>
+          ) : null}
+
+          </>
+        ) : null}
+
+        {tab === 'schedule' ? (
+          <>
+          <Card>
+              {/* ⛔ NO TITLE ON THIS CARD: the tab strip above names the panel, and a heading
+                  repeating its own tab label is decision 153 ruling 1's two copies in one
+                  viewport — the same call `/bcp-dr-plans` records for its chain and
+                  `/audit-trail` for its three lookups. */}
+            {canManageSchedule ? (
+              <form
+                onSubmit={submitSchedule}
+                style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.75rem 0' }}
+              >
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                  {t('rdRecordCategoryLabel')}
+                  <input
+                    aria-label={t('rdRecordCategoryLabel')}
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    required
+                  />
+                </label>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                  {t('rdRetentionMonthsLabel')}
+                  <input
+                    aria-label={t('rdRetentionMonthsLabel')}
+                    type="number"
+                    min={1}
+                    value={months}
+                    onChange={(e) => setMonths(e.target.value)}
+                    required
+                  />
+                </label>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                  {t('rdLegalBasisLabel')}
+                  <input
+                      value={legalBasis}
+                    onChange={(e) => setLegalBasis(e.target.value)}
+                  />
+                </label>
+                <button type="submit" disabled={busy}>
+                  {busy ? t('rdSavingButton') : t('rdAddCategoryButton')}
+                </button>
+              </form>
+            ) : null}
+            {/*
+              THE DECLARATION, batch 5 group 6. Shown only when the SERVER asked — this screen holds no
+              copy of the floor list, deliberately, because a copy is a second home for the rule and the
+              copy is the one that drifts.
+
+              `role="status"` and not `alert`: the period is ACCEPTED and the office is being asked to
+              record why it chose it. An alert would report an acceptance as a failure.
+            */}
+            {noFloorAsk ? (
+              <div
+                role="status"
+                data-testid="retention-no-floor-declaration"
+                style={{
+                  margin: '0.75rem 0',
+                  padding: '0.75rem',
+                  border: '1px solid var(--border-default)',
+                  borderRadius: '0.25rem',
+                  /* was `--surface-raised`, which is defined nowhere — see the surfaces note in globals.css */
+                  background: 'var(--surface-sunken)',
+                }}
+              >
+                <h3>{t('rdNoFloorHeading')}</h3>
+                {/* The owner's sentence, rendered verbatim and sent back verbatim to be recorded. */}
+                <p style={{ margin: '0 0 0.75rem' }} data-testid="retention-no-floor-notice">
+                  {noFloorNotice}
+                </p>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                  {t('rdNoFloorReasonLabel')}
+                  <textarea
+                    aria-label={t('rdNoFloorReasonLabel')}
+                    rows={3}
+                    style={{ width: '100%' }}
+                    value={noFloorReason}
+                    onChange={(e) => setNoFloorReason(e.target.value)}
+                  />
+                </label>
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    margin: '0.5rem 0',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={noFloorAcknowledged}
+                    onChange={(e) => setNoFloorAcknowledged(e.target.checked)}
+                  />
+                  {t('rdNoFloorAcknowledgeLabel')}
+                </label>
+                {noFloorReason.trim().length > 0 &&
+                noFloorReason.trim().length < NO_FLOOR_REASON_MIN_LENGTH ? (
+                  <p style={{ margin: '0 0 0.5rem', color: 'var(--ink-secondary)' }}>
+                    {t('rdNoFloorReasonTooShort')}
+                  </p>
+                ) : null}
+                <button
+                  type="button"
+                  /*
+                    Disabled until the tick AND the ten characters, so this screen never sends a request
+                    it already knows the server will refuse — the rule `CombinedDutyReasonField` follows.
+                  */
+                  disabled={
+                    busy ||
+                    !noFloorAcknowledged ||
+                    noFloorReason.trim().length < NO_FLOOR_REASON_MIN_LENGTH
+                  }
+                  onClick={() => {
+                    if (noFloorAsk.key === 'new') {
+                      void submitSchedule({
+                        preventDefault: () => undefined,
+                      } as React.FormEvent);
+                    } else {
+                      void runOrAsk(noFloorAsk, () =>
+                        updateRetentionScheduleItem(noFloorAsk.key, {
+                          retentionPeriodMonths: noFloorAsk.months,
+                          noFloorDeclaration: noFloorDeclarationPayload(),
+                        }),
+                      );
+                    }
+                  }}
+                >
+                  {busy ? t('rdSavingButton') : t('rdNoFloorSaveButton')}
+                </button>
               </div>
             ) : null}
-            <label>
-              {t('rdRetrieveNoteLabel')}
-              <textarea
-                data-testid="retrieve-note"
-                value={retrieveNote}
-                onChange={(e) => setRetrieveNote(e.target.value)}
-                required
-                rows={2}
-                style={{ width: '100%' }}
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={busy || retrieveBasis === ''}
-              data-testid="retrieve-submit"
-            >
-              {busy ? t('rdSavingButton') : t('rdRetrieveSubmit')}
-            </button>
-          </form>
-          {retrieveDone ? (
-            <p role="status" data-testid="retrieve-done">
-              {t('rdRetrieveDone')}
-            </p>
-          ) : null}
-
-          <h3>{t('rdRetrieveRegisterHeading')}</h3>
-          {retrievals === null ? (
-            <SkeletonList rows={3} label={t('rdLoading')} />
-          ) : retrievals.length === 0 ? (
-            <p style={{ color: 'var(--ink-secondary)' }}>
-              {t('rdRetrieveNone')}
-            </p>
-          ) : (
-            <Table data-testid="retrieve-register-table">
-              <thead>
-                <tr>
-                  <Th>{t('rdNoticeColCategory')}</Th>
-                  <Th>{t('rdRetrieveColBasis')}</Th>
-                  <Th>{t('rdRetrieveColNote')}</Th>
-                  <Th>{t('rdRetrieveColWho')}</Th>
-                  <Th>{t('rdRetrieveColWhen')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {retrievals.map((r) => (
-                  <Tr key={r.id} data-retrieval-for={r.recordId}>
-                    <Td>{r.recordCategory}</Td>
-                    {/*
-                      THE RECORD'S OWN ID IS NOT RENDERED, and that is rule 2 rather than an
-                      omission. The identifier-budget guard fired on the first version (29 -> 30)
-                      and its own message names the right move: a uuid identifies nothing to a
-                      person, so give the record something readable — and where the payload has
-                      none, that is an API change and a decision rather than a display fix.
-                      MEASURED: of the four blockable models only `Receipt.reference` and
-                      `CommissionLedgerEntry.paymentReference` carry anything readable at all;
-                      `Remittance` and `Settlement` carry nothing. So what identifies a RETRIEVED
-                      record to a person joins rule 2's deferred family (register entry 94).
-                      The id is still in the register row and in the api response, so the
-                      accountability the register exists for is intact; what is missing is a
-                      readable handle for the person reading it, and inventing one would be the
-                      display fix the rule refuses. The row keeps it as a test hook, which is an
-                      attribute and not text a reader sees.
-                    */}
-                    {/*
-                      THE SAME LOOKUP THE SELECT USES. This was a ternary on one member, so any
-                      basis that was not `JUDICIAL_REQUEST` rendered the CBJ-audit label — a third
-                      basis would have been mislabelled as a Central Bank audit on the register
-                      that exists to say why a blocked record was opened.
-                    */}
-                    <Td>{basisLabel(r.basis)}</Td>
-                    <Td>{r.note}</Td>
-                    <Td>{r.retrievedByName ?? t('commonNameNotResolved')}</Td>
-                    <Td>{formatDate(r.retrievedAt, language)}</Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-        </Card>
-      ) : null}
-
-      {/*
-        THE EXTENSION REGISTER — owner decision 43, and the one row of the triage that was a hole in
-        something already declared closed.
-
-        ## It is not the notice list, and that is why it had to exist
-
-        `GET /retention-notices` returns records whose period has ELAPSED. An extended record LEAVES
-        that list by design — that is what an extension does — so until this section existed an
-        office could extend retention and nobody, a regulator asking *what did you extend and why*
-        included, could see the list. The write path recorded the record, the basis, the note, the
-        instrument and article and the legal hold faithfully, and nothing read any of it back.
-
-        ## Gated on the notice's own any-of, and rendered for nobody else
-
-        Holders of any of the three acts see the notice; the same three see what was extended. A
-        reader without them gets no section at all rather than a refusal sentence — the frontend
-        directive's rule, and the same treatment the retrieval section above gets.
-
-        ## THE RECORD'S OWN ID IS NOT RENDERED, and that is rule 2 rather than an omission
-
-        The owner's standing requirement is that the register must name WHICH records were extended,
-        and the honest state of that is: the api returns `recordId` and this table does not show it.
-        Measured for the retrieval register next door and unchanged here — of the four blockable
-        models only `Receipt.reference` and `CommissionLedgerEntry.paymentReference` carry anything a
-        person could recognise, and `Remittance` and `Settlement` carry nothing — so there is no
-        readable handle to render, and inventing one is the display fix rule 2 refuses. Rendering the
-        uuid would raise the rendered-identifier budget, which this batch is forbidden to do. The id
-        is in the response and in each row's own `data-extension-for`, so the accountability the
-        register exists for is intact; what is missing is a handle for the person reading it, and
-        that is register entry 94's deferred family.
-      */}
-      {/* A CARD, like every other top-level section on this page — the retrieval register above
-          is an `h3` INSIDE the retrieval card rather than a card of its own, which is what says it
-          belongs to that section rather than standing beside it.
-
-          THE COMMENT SITS ABOVE THE TERNARY, not inside its branch: a JSX comment as the first
-          child of a branch is parsed as an OBJECT LITERAL, which is `TS1005` and three more errors
-          downstream. Recorded in the pilot and met again here — and the fix for it then went wrong
-          a second way, because a JSX comment cannot itself contain the two characters that end
-          one, so quoting the shape inside the explanation closed the comment early. */}
-      {canSeeNotices ? (
-        <Card title={t('rdExtRegisterHeading')} data-testid="retention-extension-section">
-          {extensions === null ? (
-            <SkeletonList rows={3} label={t('rdLoading')} />
-          ) : extensions.length === 0 ? (
-            <p
-              data-testid="retention-extension-none"
-              style={{ color: 'var(--ink-secondary)' }}
-            >
-              {t('rdExtRegisterNone')}
-            </p>
-          ) : (
-            <Table data-testid="retention-extension-table">
-              <thead>
-                <tr>
-                  <Th>{t('rdNoticeColCategory')}</Th>
-                  <Th>{t('rdExtColRecord')}</Th>
-                  <Th>{t('rdExtColUntil')}</Th>
-                  <Th>{t('rdRetrieveColBasis')}</Th>
-                  <Th>{t('rdRetrieveColNote')}</Th>
-                  <Th>{t('rdNoticeInstrumentLabel')}</Th>
-                  <Th>{t('rdNoticeArticleLabel')}</Th>
-                  <Th>{t('rdNoticeHoldLabel')}</Th>
-                  <Th>{t('rdExtColWho')}</Th>
-                  <Th>{t('rdRetrieveColWhen')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {extensions.map((x) => (
-                  <Tr key={x.id} data-extension-for={x.recordId}>
-                    {/*
-                      WHICH RECORD — owner decision 44, and the id is STILL not rendered. The
-                      reference is the real one the record carries (a client bank reference, a
-                      commission payment reference), resolved by the api per category; where there
-                      is none the cell says WHICH of the three reasons applies, because "nobody
-                      wrote it down", "this kind of record has none" and "the record is gone" are
-                      different answers to a regulator and an em dash is none of them.
-
-                      The api's `description` rides along as a `title`, not as visible text: four
-                      categories name four different kinds of reference and one column heading
-                      cannot say which, but a cell crowded with that sentence stops being a
-                      reference.
-                    */}
-                    <Td data-extension-handle={x.recordHandle.state}>
-                      {x.recordHandle.state === 'RECORDED' ? (
-                        <bdi title={x.recordHandle.description}>
-                          {x.recordHandle.value}
-                        </bdi>
-                      ) : x.recordHandle.state === 'NOT_RECORDED' ? (
-                        <span title={x.recordHandle.description}>
-                          {t('rdExtRecordNotRecorded')}
-                        </span>
-                      ) : x.recordHandle.state === 'CATEGORY_HAS_NO_REFERENCE' ? (
-                        <span title={x.recordHandle.reason}>
-                          {t('rdExtRecordTypeNone')}
-                        </span>
-                      ) : (
-                        t('rdExtRecordGone')
-                      )}
-                    </Td>
-                    <Td>{x.recordCategory}</Td>
-                    <Td>{formatDate(x.extendedUntil, language)}</Td>
-                    <Td>{t(EXTENSION_BASIS_LABEL[x.basis])}</Td>
-                    <Td>{x.note}</Td>
-                    {/*
-                      An em dash rather than an omitted row where the basis did not need an
-                      instrument: "this extension cites no statute" and "somebody left it blank"
-                      are different facts, and a missing cell says neither.
-                    */}
-                    <Td>{x.legislativeInstrument ?? '—'}</Td>
-                    <Td>{x.legislativeArticle ?? '—'}</Td>
-                    {/*
-                      THE HOLD'S SCOPE AND REASON, never its id — which is both rule 2 and the
-                      useful half: a reader checking whether an extension is justified needs to
-                      know WHAT was held and why, and a uuid tells them neither.
-                    */}
-                    <Td>
-                      {x.legalHold === null
-                        ? '—'
-                        : `${x.legalHold.scope} — ${x.legalHold.reason}`}
-                    </Td>
-                    <Td>{x.extendedByName ?? t('commonNameNotResolved')}</Td>
-                    <Td>{formatDate(x.extendedAt, language)}</Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-        </Card>
-      ) : null}
-
-      <Card title={t('rdScheduleHeading')}>
-        {canManageSchedule ? (
-          <form
-            onSubmit={submitSchedule}
-            style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.75rem 0' }}
-          >
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-              {t('rdRecordCategoryLabel')}
-              <input
-                aria-label={t('rdRecordCategoryLabel')}
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                required
-              />
-            </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-              {t('rdRetentionMonthsLabel')}
-              <input
-                aria-label={t('rdRetentionMonthsLabel')}
-                type="number"
-                min={1}
-                value={months}
-                onChange={(e) => setMonths(e.target.value)}
-                required
-              />
-            </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-              {t('rdLegalBasisLabel')}
-              <input
-                  value={legalBasis}
-                onChange={(e) => setLegalBasis(e.target.value)}
-              />
-            </label>
-            <button type="submit" disabled={busy}>
-              {busy ? t('rdSavingButton') : t('rdAddCategoryButton')}
-            </button>
-          </form>
-        ) : null}
-        {/*
-          THE DECLARATION, batch 5 group 6. Shown only when the SERVER asked — this screen holds no
-          copy of the floor list, deliberately, because a copy is a second home for the rule and the
-          copy is the one that drifts.
-
-          `role="status"` and not `alert`: the period is ACCEPTED and the office is being asked to
-          record why it chose it. An alert would report an acceptance as a failure.
-        */}
-        {noFloorAsk ? (
-          <div
-            role="status"
-            data-testid="retention-no-floor-declaration"
-            style={{
-              margin: '0.75rem 0',
-              padding: '0.75rem',
-              border: '1px solid var(--border-default)',
-              borderRadius: '0.25rem',
-              /* was `--surface-raised`, which is defined nowhere — see the surfaces note in globals.css */
-              background: 'var(--surface-sunken)',
-            }}
-          >
-            <h3>{t('rdNoFloorHeading')}</h3>
-            {/* The owner's sentence, rendered verbatim and sent back verbatim to be recorded. */}
-            <p style={{ margin: '0 0 0.75rem' }} data-testid="retention-no-floor-notice">
-              {noFloorNotice}
-            </p>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-              {t('rdNoFloorReasonLabel')}
-              <textarea
-                aria-label={t('rdNoFloorReasonLabel')}
-                rows={3}
-                style={{ width: '100%' }}
-                value={noFloorReason}
-                onChange={(e) => setNoFloorReason(e.target.value)}
-              />
-            </label>
-            <label
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                margin: '0.5rem 0',
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={noFloorAcknowledged}
-                onChange={(e) => setNoFloorAcknowledged(e.target.checked)}
-              />
-              {t('rdNoFloorAcknowledgeLabel')}
-            </label>
-            {noFloorReason.trim().length > 0 &&
-            noFloorReason.trim().length < NO_FLOOR_REASON_MIN_LENGTH ? (
-              <p style={{ margin: '0 0 0.5rem', color: 'var(--ink-secondary)' }}>
-                {t('rdNoFloorReasonTooShort')}
-              </p>
-            ) : null}
-            <button
-              type="button"
-              /*
-                Disabled until the tick AND the ten characters, so this screen never sends a request
-                it already knows the server will refuse — the rule `CombinedDutyReasonField` follows.
-              */
-              disabled={
-                busy ||
-                !noFloorAcknowledged ||
-                noFloorReason.trim().length < NO_FLOOR_REASON_MIN_LENGTH
-              }
-              onClick={() => {
-                if (noFloorAsk.key === 'new') {
-                  void submitSchedule({
-                    preventDefault: () => undefined,
-                  } as React.FormEvent);
-                } else {
-                  void runOrAsk(noFloorAsk, () =>
-                    updateRetentionScheduleItem(noFloorAsk.key, {
-                      retentionPeriodMonths: noFloorAsk.months,
-                      noFloorDeclaration: noFloorDeclarationPayload(),
-                    }),
-                  );
-                }
-              }}
-            >
-              {busy ? t('rdSavingButton') : t('rdNoFloorSaveButton')}
-            </button>
-          </div>
-        ) : null}
-        {schedule ? (
-          schedule.length === 0 ? (
-            <EmptyState title={t('rdNoScheduleItems')} />
-          ) : (
-            <Table data-testid="retention-schedule-table">
-              <thead>
-                <tr>
-                  <Th>{t('rdColCategory')}</Th>
-                  <Th>{t('rdColMonths')}</Th>
-                  <Th>{t('rdColLegalBasis')}</Th>
-                  <Th>{t('rdColConfirmed')}</Th>
-                  <Th>{t('rdColAction')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {schedule.map((s) => (
-                  <Tr key={s.id}>
-                    <Td>{s.recordCategory}</Td>
-                    <Td>
-                      {canManageSchedule && !s.isConfirmed ? (
-                        <input
-                          aria-label={t('rdMonthsAria', { name: s.recordCategory })}
-                          style={{ width: '5rem' }}
-                          value={
-                            editMonths[s.id] ??
-                            (s.retentionPeriodMonths === null
-                              ? ''
-                              : String(s.retentionPeriodMonths))
-                          }
-                          onChange={(e) =>
-                            setEditMonths((m) => ({ ...m, [s.id]: e.target.value }))
-                          }
-                        />
-                      ) : (
-                        s.retentionPeriodMonths
-                      )}
-                      {/*
-                        NO PERIOD SET — and this is the shipped state for a floored category, not
-                        an error. The office is shown the ARTICLE and the FLOOR where the number
-                        would be, which is what makes it actionable: "no period yet, and here is
-                        the minimum the law requires" is something to act on where a blank is not.
-
-                        Decision 32's reason is why the number is absent in the first place: a
-                        period shipped beside an article number would read as a legal opinion from
-                        us, and we do not have one.
-                      */}
-                      {s.retentionPeriodMonths === null ? (
-                        <span
-                          style={{ display: 'block', color: 'var(--ink-muted)' }}
-                          data-no-period={s.recordCategory}
-                        >
-                          {t('rdNoPeriodSet')}
-                          {s.floor === null ? null : (
-                            <>
-                              {' — '}
-                              {t('rdFloorApplies', {
-                                article: `${s.floor.instrument}, ${s.floor.article}`,
-                                months: String(s.floor.floorMonths),
-                              })}
-                            </>
+            {schedule ? (
+              schedule.length === 0 ? (
+                <EmptyState title={t('rdNoScheduleItems')} />
+              ) : (
+                <Table data-testid="retention-schedule-table">
+                  <thead>
+                    <tr>
+                      <Th>{t('rdColCategory')}</Th>
+                      <Th>{t('rdColMonths')}</Th>
+                      <Th>{t('rdColLegalBasis')}</Th>
+                      <Th>{t('rdColConfirmed')}</Th>
+                      <Th>{t('rdColAction')}</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {schedule.map((s) => (
+                      <Tr key={s.id}>
+                        <Td>
+                          <span style={machineTextStyle}>{s.recordCategory}</span>
+                        </Td>
+                        <Td>
+                          {canManageSchedule && !s.isConfirmed ? (
+                            <input
+                              aria-label={t('rdMonthsAria', { name: s.recordCategory })}
+                              style={{ width: '5rem' }}
+                              value={
+                                editMonths[s.id] ??
+                                (s.retentionPeriodMonths === null
+                                  ? ''
+                                  : String(s.retentionPeriodMonths))
+                              }
+                              onChange={(e) =>
+                                setEditMonths((m) => ({ ...m, [s.id]: e.target.value }))
+                              }
+                            />
+                          ) : (
+                            s.retentionPeriodMonths
                           )}
-                          {' '}
-                          {t('rdInertNothingMeasured')}
-                        </span>
-                      ) : null}
-                    </Td>
-                    <Td>{s.legalBasis ?? '—'}</Td>
-                    <Td>
-                      {/* `commonYes`, not a hardcoded 'Yes' — an Arabic reader was seeing the
-                          English word in this cell. The key already existed in both languages. */}
-                      {s.isConfirmed ? t('commonYes') : t('rdDraftPending')}
-                      {/* THE ACT, ON THE RECORD — in the CONFIRMED column, because the
-                          confirmation is the half it excuses and that is the cell a reader
-                          asking "who confirmed this" is already looking at. Renders nothing
-                          when there is no act, which is nearly every row. */}
-                      <CombinedDutyOnRecord
-                        act={s.combinedDutyAct}
-                        testId={`retention-schedule-combined-duty-${s.id}`}
-                      />
-                    </Td>
-                    <Td>
-                      <div style={{ display: 'flex', gap: '0.35rem' }}>
-                        {canManageSchedule && !s.isConfirmed && editMonths[s.id] ? (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() =>
-                              void runOrAsk(
-                                {
-                                  key: s.id,
-                                  recordCategory: s.recordCategory,
-                                  months: Number(editMonths[s.id]),
-                                },
-                                () =>
-                                  updateRetentionScheduleItem(s.id, {
-                                    retentionPeriodMonths: Number(
-                                      editMonths[s.id],
-                                    ),
-                                    ...(noFloorAsk?.key === s.id
-                                      ? {
-                                          noFloorDeclaration:
-                                            noFloorDeclarationPayload(),
-                                        }
-                                      : {}),
-                                  }),
-                              )
-                            }
-                          >
-                            {t('rdSaveButton')}
-                          </button>
-                        ) : null}
-                        {canManageSchedule && !s.isConfirmed ? (
-                          (() => {
-                            /*
-                             * A ONE-PERSON OFFICE COULD NEVER CONFIRM A PERIOD IT SET ITSELF.
-                             *
-                             * This button sent `{}`, while `confirm` resolves the sixteenth
-                             * maker/checker pair against `setByUserId` — so in an office that has
-                             * declared COMBINED the confirmer IS the maker, the engine demanded a
-                             * reason, and the 422 came back every time. The category stayed a draft
-                             * forever and `/retention-disposal`'s expired-periods view stayed
-                             * permanently empty.
-                             *
-                             * The fix is the adjacent pattern, not a weakening: the duty-segregation
-                             * rule is untouched and nothing is granted. `dpoApproveDisposalBatch`
-                             * four blocks below does exactly this, and three more pairs on this
-                             * screen do it too.
-                             */
-                            const needs = needsCombinedDutyDeclaration({
-                              mode: user.dutySegregationMode,
-                              makerUserId: s.setByUserId,
-                              currentUserId: user.id,
-                              alreadyDecided: s.isConfirmed,
-                            });
-                            const declaration = declarations[s.id] ?? '';
-                            return (
-                              <>
-                                {needs ? (
-                                  <CombinedDutyReasonField
-                                    id={s.id}
-                                    value={declaration}
-                                    onChange={(next) =>
-                                      setDeclarations((prev) => ({ ...prev, [s.id]: next }))
-                                    }
-                                  />
-                                ) : null}
-                                <button
-                                  type="button"
-                                  disabled={
-                                    busy || (needs && combinedDutyTooShort(declaration))
-                                  }
-                                  onClick={() =>
-                                    void run(() =>
-                                      confirmRetentionScheduleItem(
-                                        s.id,
-                                        needs ? declaration.trim() : undefined,
-                                      ),
-                                    )
-                                  }
-                                >
-                                  {t('rdConfirmButton')}
-                                </button>
-                              </>
-                            );
-                          })()
-                        ) : null}
-                      </div>
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          )
-        ) : loadError ? null : (
-          <SkeletonList rows={3} label={t('rdLoading')} />
-        )}
-      </Card>
+                          {/*
+                            NO PERIOD SET — and this is the shipped state for a floored category, not
+                            an error. The office is shown the ARTICLE and the FLOOR where the number
+                            would be, which is what makes it actionable: "no period yet, and here is
+                            the minimum the law requires" is something to act on where a blank is not.
 
-      {/* --- Legal holds --- */}
-      <Card title={t('rdHoldsHeading')}>
-        {canManageHolds ? (
-          <form
-            onSubmit={submitHold}
-            style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.75rem 0' }}
-          >
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-              {t('rdScopeAria')}
-              <input
-                value={holdScope}
-                onChange={(e) => setHoldScope(e.target.value)}
-                required
-              />
-            </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-              {t('rdReasonAria')}
-              <input
-                value={holdReason}
-                onChange={(e) => setHoldReason(e.target.value)}
-                required
-              />
-            </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-              {t('rdHoldCategoryIdAria')}
-              <input
-                value={holdCategoryId}
-                onChange={(e) => setHoldCategoryId(e.target.value)}
-              />
-            </label>
-            <EntitySearch
-            kind="customer"
-              value={holdCustomerId}
-              onChange={setHoldCustomerId}
-              label={t('rdHoldCustomerIdLabel')}
-            />
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-              {t('rdHoldInsuredPersonIdAria')}
-              <input
-                value={holdInsuredPersonId}
-                onChange={(e) => setHoldInsuredPersonId(e.target.value)}
-              />
-            </label>
-            <button type="submit" disabled={busy}>
-              {busy ? t('commonSaving') : t('rdPlaceHoldButton')}
-            </button>
-          </form>
-        ) : null}
-        {holds ? (
-          holds.length === 0 ? (
-            <EmptyState title={t('rdNoHolds')} />
-          ) : (
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('rdScopeLabel')}</Th>
-                  <Th>{t('rdColCategory')}</Th>
-                  <Th>{t('rdColSubject')}</Th>
-                  <Th>{t('rdColNextReviewDue')}</Th>
-                  <Th>{t('rdColStatus')}</Th>
-                  <Th>{t('rdColAction')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {holds.map((h) => (
-                  <Tr key={h.id}>
-                    <Td>{h.scope}</Td>
-                    <Td>
-                      {h.retentionScheduleItemId ? h.retentionScheduleItemId.slice(0, 8) + '…' : '—'}
-                    </Td>
-                    <Td>
-                      {/*
-                        * RULE 2 — WHOSE records are frozen, by name. This rendered
-                        * `Customer <8 chars of a uuid>`, so a DPO working the six-monthly
-                        * necessity review could not tell whose file each hold covers.
-                        *
-                        * The insured-person branch still renders its GENERIC label rather than a
-                        * name: `InsuredPerson.fullName` exists, but that id is not among the 24
-                        * this pass measures (the screen never rendered it), so resolving it is a
-                        * widening nobody asked for and a disclosure decision of its own.
-                        */}
-                      {h.customerName ? (
-                        <bdi>{h.customerName}</bdi>
-                      ) : h.insuredPersonId ? (
-                        t('rdInsuredPersonGeneric')
-                      ) : (
-                        '—'
-                      )}
-                    </Td>
-                    <Td>{formatDate(h.nextReviewDueAt, language)}</Td>
-                    <Td>{h.isActive ? t('rdHoldInForce') : t('rdReleased')}</Td>
-                    <Td>
-                      {canManageHolds && h.isActive ? (
-                        <div style={{ display: 'flex', gap: '0.35rem' }}>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void run(() => reviewLegalHold(h.id))}
-                          >
-                            {t('rdRecordReviewButton')}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void run(() => releaseLegalHold(h.id))}
-                          >
-                            {t('rdReleaseButton')}
-                          </button>
-                        </div>
-                      ) : (
-                        '—'
-                      )}
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          )
-        ) : loadError ? null : (
-          <SkeletonList rows={3} label={t('rdLoading')} />
-        )}
-      </Card>
-
-      {/* --- Disposal batches --- */}
-      <Card title={t('rdBatchesHeading')}>
-        {canNominate ? (
-          <form
-            onSubmit={submitNominate}
-            style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.75rem 0' }}
-          >
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-              {t('rdBatchCategoryIdLabel')}
-              <input
-                value={nominateCategoryId}
-                onChange={(e) => setNominateCategoryId(e.target.value)}
-              />
-            </label>
-            <button type="submit" disabled={busy}>
-              {busy ? t('commonSaving') : t('rdNominateBatchButton')}
-            </button>
-          </form>
-        ) : null}
-        {batches ? (
-          batches.length === 0 ? (
-            <EmptyState title={t('rdNoBatches')} />
-          ) : (
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('rdColCategory')}</Th>
-                  <Th>{t('rdColStatus')}</Th>
-                  <Th>{t('rdColSlaDue')}</Th>
-                  <Th>{t('rdColCertificate')}</Th>
-                  <Th>{t('rdColAction')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {batches.map((b) => (
-                  <Tr key={b.id}>
-                    <Td>
-                      {b.retentionScheduleItemId ? b.retentionScheduleItemId.slice(0, 8) + '…' : '—'}
-                    </Td>
-                    <Td>
-                      {t(ENUM_LABEL.DisposalBatchStatus[b.status])}
-                      {/* Part 4 step 5 — in the STATUS cell, because the status says DPO_APPROVED
-                          whether one person or two agreed, and this pair authorises irreversible
-                          destruction of personal data. Shared renderer. */}
-                      <CombinedDutyOnRecord
-                        act={b.combinedDutyAct}
-                        testId={`combined-duty-disposal-${b.id}`}
-                      />
-                    </Td>
-                    <Td>{b.slaDueAt ? formatDate(b.slaDueAt, language) : '—'}</Td>
-                    <Td>{b.hasCertificateOfDestruction ? t('rdAttached') : '—'}</Td>
-                    <Td>
-                      {/* Owner decision 41 — this batch's state history, without a pasted uuid.
-                          Outside the CLOSED ternary deliberately: a CLOSED batch is exactly the one
-                          whose history somebody comes to read, and the branch below renders an
-                          em-dash for it. Renders nothing without `workflow-history.read`. */}
-                      <div style={{ marginBottom: '0.4rem' }}>
-                        <WorkflowHistoryLink
-                          entityType="DisposalBatch"
-                          entityId={b.id}
-                        />
-                      </div>
-                      {b.status === 'CLOSED' ? (
-                        '—'
-                      ) : (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', minWidth: '18rem' }}>
-                          {canNominate && b.status === 'NOMINATED' ? (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => void run(() => managerApproveDisposalBatch(b.id))}
+                            Decision 32's reason is why the number is absent in the first place: a
+                            period shipped beside an article number would read as a legal opinion from
+                            us, and we do not have one.
+                          */}
+                          {s.retentionPeriodMonths === null ? (
+                            <span
+                              style={{ display: 'block', color: 'var(--ink-muted)' }}
+                              data-no-period={s.recordCategory}
                             >
-                              {t('rdManagerApproveButton')}
-                            </button>
-                          ) : null}
-                          {canApprove && b.status === 'MANAGER_APPROVED' ? (
-                            (() => {
-                              // Part 4 — the person who performed the first half may complete it themselves in an office
-                              // that has declared COMBINED, only by saying why. Every other case is unchanged.
-                              const needs = needsCombinedDutyDeclaration({
-                                mode: user.dutySegregationMode,
-                                makerUserId: b.nominatedByUserId,
-                                currentUserId: user.id,
-                                alreadyDecided: b.dpoApprovedByUserId != null,
-                              });
-                              const declaration = declarations[b.id] ?? '';
-                              return (
+                              {t('rdNoPeriodSet')}
+                              {s.floor === null ? null : (
                                 <>
-                                  {needs ? (
-                                    <CombinedDutyReasonField
-                                      id={b.id}
-                                      value={declaration}
-                                      onChange={(next) =>
-                                        setDeclarations((prev) => ({ ...prev, [b.id]: next }))
-                                      }
-                                    />
-                                  ) : null}
-                                  <button
-                                    type="button"
-                                    disabled={busy || (needs && combinedDutyTooShort(declaration))}
-                                    onClick={() =>
-                                      void run(() =>
-                                        dpoApproveDisposalBatch(b.id, needs ? declaration.trim() : undefined),
-                                      )
-                                    }
-                                  >
-                                    {t('rdDpoApproveButton')}
-                                  </button>
+                                  {' — '}
+                                  {t('rdFloorApplies', {
+                                    article: `${s.floor.instrument}, ${s.floor.article}`,
+                                    months: String(s.floor.floorMonths),
+                                  })}
                                 </>
-                              );
-                            })()
+                              )}
+                              {' '}
+                              {t('rdInertNothingMeasured')}
+                            </span>
                           ) : null}
-                          {canApprove && b.status === 'DPO_APPROVED' ? (
-                            <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-                              <select
-                                aria-label={t('rdDestructionMethodAria')}
-                                value={method}
-                                onChange={(e) => setMethod(e.target.value)}
-                              >
-                                {DISPOSAL_METHODS.map((m) => (
-                                  <option key={m} value={m}>
-                                    {t(ENUM_LABEL.DisposalMethod[m])}
-                                  </option>
-                                ))}
-                              </select>
+                        </Td>
+                        <Td>{s.legalBasis ?? '—'}</Td>
+                        <Td>
+                          {/* `commonYes`, not a hardcoded 'Yes' — an Arabic reader was seeing the
+                              English word in this cell. The key already existed in both languages. */}
+                          {s.isConfirmed ? t('commonYes') : t('rdDraftPending')}
+                          {/* THE ACT, ON THE RECORD — in the CONFIRMED column, because the
+                              confirmation is the half it excuses and that is the cell a reader
+                              asking "who confirmed this" is already looking at. Renders nothing
+                              when there is no act, which is nearly every row. */}
+                          <CombinedDutyOnRecord
+                            act={s.combinedDutyAct}
+                            testId={`retention-schedule-combined-duty-${s.id}`}
+                          />
+                        </Td>
+                        <Td>
+                          <div style={{ display: 'flex', gap: '0.35rem' }}>
+                            {canManageSchedule && !s.isConfirmed && editMonths[s.id] ? (
                               <button
                                 type="button"
                                 disabled={busy}
-                                onClick={() => void run(() => executeDisposalBatch(b.id, method))}
+                                onClick={() =>
+                                  void runOrAsk(
+                                    {
+                                      key: s.id,
+                                      recordCategory: s.recordCategory,
+                                      months: Number(editMonths[s.id]),
+                                    },
+                                    () =>
+                                      updateRetentionScheduleItem(s.id, {
+                                        retentionPeriodMonths: Number(
+                                          editMonths[s.id],
+                                        ),
+                                        ...(noFloorAsk?.key === s.id
+                                          ? {
+                                              noFloorDeclaration:
+                                                noFloorDeclarationPayload(),
+                                            }
+                                          : {}),
+                                      }),
+                                  )
+                                }
                               >
-                                {t('rdRecordExecutionButton')}
+                                {t('rdSaveButton')}
+                              </button>
+                            ) : null}
+                            {canManageSchedule && !s.isConfirmed ? (
+                              (() => {
+                                /*
+                                 * A ONE-PERSON OFFICE COULD NEVER CONFIRM A PERIOD IT SET ITSELF.
+                                 *
+                                 * This button sent `{}`, while `confirm` resolves the sixteenth
+                                 * maker/checker pair against `setByUserId` — so in an office that has
+                                 * declared COMBINED the confirmer IS the maker, the engine demanded a
+                                 * reason, and the 422 came back every time. The category stayed a draft
+                                 * forever and `/retention-disposal`'s expired-periods view stayed
+                                 * permanently empty.
+                                 *
+                                 * The fix is the adjacent pattern, not a weakening: the duty-segregation
+                                 * rule is untouched and nothing is granted. `dpoApproveDisposalBatch`
+                                 * four blocks below does exactly this, and three more pairs on this
+                                 * screen do it too.
+                                 */
+                                const needs = needsCombinedDutyDeclaration({
+                                  mode: user.dutySegregationMode,
+                                  makerUserId: s.setByUserId,
+                                  currentUserId: user.id,
+                                  alreadyDecided: s.isConfirmed,
+                                });
+                                const declaration = declarations[s.id] ?? '';
+                                return (
+                                  <>
+                                    {needs ? (
+                                      <CombinedDutyReasonField
+                                        id={s.id}
+                                        value={declaration}
+                                        onChange={(next) =>
+                                          setDeclarations((prev) => ({ ...prev, [s.id]: next }))
+                                        }
+                                      />
+                                    ) : null}
+                                    <button
+                                      type="button"
+                                      disabled={
+                                        busy || (needs && combinedDutyTooShort(declaration))
+                                      }
+                                      onClick={() =>
+                                        void run(() =>
+                                          confirmRetentionScheduleItem(
+                                            s.id,
+                                            needs ? declaration.trim() : undefined,
+                                          ),
+                                        )
+                                      }
+                                    >
+                                      {t('rdConfirmButton')}
+                                    </button>
+                                  </>
+                                );
+                              })()
+                            ) : null}
+                          </div>
+                        </Td>
+                      </Tr>
+                    ))}
+                  </tbody>
+                </Table>
+              )
+            ) : loadError ? null : (
+              <SkeletonList rows={3} label={t('rdLoading')} />
+            )}
+          </Card>
+
+          {/* --- Legal holds --- */}
+          </>
+        ) : null}
+
+        {tab === 'holds' ? (
+          <>
+          <Card>
+              {/* ⛔ NO TITLE ON THIS CARD: the tab strip above names the panel, and a heading
+                  repeating its own tab label is decision 153 ruling 1's two copies in one
+                  viewport — the same call `/bcp-dr-plans` records for its chain and
+                  `/audit-trail` for its three lookups. */}
+            {canManageHolds ? (
+              <form
+                onSubmit={submitHold}
+                style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.75rem 0' }}
+              >
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                  {t('rdScopeAria')}
+                  <input
+                    value={holdScope}
+                    onChange={(e) => setHoldScope(e.target.value)}
+                    required
+                  />
+                </label>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                  {t('rdReasonAria')}
+                  <input
+                    value={holdReason}
+                    onChange={(e) => setHoldReason(e.target.value)}
+                    required
+                  />
+                </label>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                  {t('rdHoldCategoryIdAria')}
+                  <input
+                    value={holdCategoryId}
+                    onChange={(e) => setHoldCategoryId(e.target.value)}
+                  />
+                </label>
+                <EntitySearch
+                kind="customer"
+                  value={holdCustomerId}
+                  onChange={setHoldCustomerId}
+                  label={t('rdHoldCustomerIdLabel')}
+                />
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                  {t('rdHoldInsuredPersonIdAria')}
+                  <input
+                    value={holdInsuredPersonId}
+                    onChange={(e) => setHoldInsuredPersonId(e.target.value)}
+                  />
+                </label>
+                <button type="submit" disabled={busy}>
+                  {busy ? t('commonSaving') : t('rdPlaceHoldButton')}
+                </button>
+              </form>
+            ) : null}
+            {holds ? (
+              holds.length === 0 ? (
+                <EmptyState title={t('rdNoHolds')} />
+              ) : (
+                <Table>
+                  <thead>
+                    <tr>
+                      <Th>{t('rdScopeLabel')}</Th>
+                      <Th>{t('rdColCategory')}</Th>
+                      <Th>{t('rdColSubject')}</Th>
+                      <Th>{t('rdColNextReviewDue')}</Th>
+                      <Th>{t('rdColStatus')}</Th>
+                      <Th>{t('rdColAction')}</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {holds.map((h) => (
+                      <Tr key={h.id}>
+                        <Td>{h.scope}</Td>
+                        <Td>
+                          {h.retentionScheduleItemId ? h.retentionScheduleItemId.slice(0, 8) + '…' : '—'}
+                        </Td>
+                        <Td>
+                          {/*
+                            * RULE 2 — WHOSE records are frozen, by name. This rendered
+                            * `Customer <8 chars of a uuid>`, so a DPO working the six-monthly
+                            * necessity review could not tell whose file each hold covers.
+                            *
+                            * The insured-person branch still renders its GENERIC label rather than a
+                            * name: `InsuredPerson.fullName` exists, but that id is not among the 24
+                            * this pass measures (the screen never rendered it), so resolving it is a
+                            * widening nobody asked for and a disclosure decision of its own.
+                            */}
+                          {h.customerName ? (
+                            <bdi>{h.customerName}</bdi>
+                          ) : h.insuredPersonId ? (
+                            t('rdInsuredPersonGeneric')
+                          ) : (
+                            '—'
+                          )}
+                        </Td>
+                        <Td>{formatDate(h.nextReviewDueAt, language)}</Td>
+                        <Td>{h.isActive ? t('rdHoldInForce') : t('rdReleased')}</Td>
+                        <Td>
+                          {canManageHolds && h.isActive ? (
+                            <div style={{ display: 'flex', gap: '0.35rem' }}>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void run(() => reviewLegalHold(h.id))}
+                              >
+                                {t('rdRecordReviewButton')}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void run(() => releaseLegalHold(h.id))}
+                              >
+                                {t('rdReleaseButton')}
                               </button>
                             </div>
-                          ) : null}
-                          {canApprove && b.status === 'EXECUTED' && !b.hasCertificateOfDestruction ? (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => void run(() => issueCertificateOfDestruction(b.id))}
-                            >
-                              {t('rdIssueCertificateButton')}
-                            </button>
-                          ) : null}
-                          {canApprove && b.status === 'EXECUTED' && b.hasCertificateOfDestruction ? (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => void run(() => closeDisposalBatch(b.id))}
-                            >
-                              {t('rdCloseButton')}
-                            </button>
-                          ) : null}
-                        </div>
-                      )}
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          )
-        ) : loadError ? null : (
-          <SkeletonList rows={3} label={t('rdLoading')} />
-        )}
-      </Card>
+                          ) : (
+                            '—'
+                          )}
+                        </Td>
+                      </Tr>
+                    ))}
+                  </tbody>
+                </Table>
+              )
+            ) : loadError ? null : (
+              <SkeletonList rows={3} label={t('rdLoading')} />
+            )}
+          </Card>
+
+          {/* --- Disposal batches --- */}
+          </>
+        ) : null}
+
+        {tab === 'batches' ? (
+          <>
+          <Card>
+              {/* ⛔ NO TITLE ON THIS CARD: the tab strip above names the panel, and a heading
+                  repeating its own tab label is decision 153 ruling 1's two copies in one
+                  viewport — the same call `/bcp-dr-plans` records for its chain and
+                  `/audit-trail` for its three lookups. */}
+            {canNominate ? (
+              <form
+                onSubmit={submitNominate}
+                style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.75rem 0' }}
+              >
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                  {t('rdBatchCategoryIdLabel')}
+                  <input
+                    value={nominateCategoryId}
+                    onChange={(e) => setNominateCategoryId(e.target.value)}
+                  />
+                </label>
+                <button type="submit" disabled={busy}>
+                  {busy ? t('commonSaving') : t('rdNominateBatchButton')}
+                </button>
+              </form>
+            ) : null}
+            {batches ? (
+              batches.length === 0 ? (
+                <EmptyState title={t('rdNoBatches')} />
+              ) : (
+                <Table>
+                  <thead>
+                    <tr>
+                      <Th>{t('rdColCategory')}</Th>
+                      <Th>{t('rdColStatus')}</Th>
+                      <Th>{t('rdColSlaDue')}</Th>
+                      <Th>{t('rdColCertificate')}</Th>
+                      <Th>{t('rdColAction')}</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {batches.map((b) => (
+                      <Tr key={b.id}>
+                        <Td>
+                          {b.retentionScheduleItemId ? b.retentionScheduleItemId.slice(0, 8) + '…' : '—'}
+                        </Td>
+                        <Td>
+                          {t(ENUM_LABEL.DisposalBatchStatus[b.status])}
+                          {/* Part 4 step 5 — in the STATUS cell, because the status says DPO_APPROVED
+                              whether one person or two agreed, and this pair authorises irreversible
+                              destruction of personal data. Shared renderer. */}
+                          <CombinedDutyOnRecord
+                            act={b.combinedDutyAct}
+                            testId={`combined-duty-disposal-${b.id}`}
+                          />
+                        </Td>
+                        <Td>{b.slaDueAt ? formatDate(b.slaDueAt, language) : '—'}</Td>
+                        <Td>{b.hasCertificateOfDestruction ? t('rdAttached') : '—'}</Td>
+                        <Td>
+                          {/* Owner decision 41 — this batch's state history, without a pasted uuid.
+                              Outside the CLOSED ternary deliberately: a CLOSED batch is exactly the one
+                              whose history somebody comes to read, and the branch below renders an
+                              em-dash for it. Renders nothing without `workflow-history.read`. */}
+                          <div style={{ marginBottom: '0.4rem' }}>
+                            <WorkflowHistoryLink
+                              entityType="DisposalBatch"
+                              entityId={b.id}
+                            />
+                          </div>
+                          {b.status === 'CLOSED' ? (
+                            '—'
+                          ) : (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', minWidth: '18rem' }}>
+                              {canNominate && b.status === 'NOMINATED' ? (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => void run(() => managerApproveDisposalBatch(b.id))}
+                                >
+                                  {t('rdManagerApproveButton')}
+                                </button>
+                              ) : null}
+                              {canApprove && b.status === 'MANAGER_APPROVED' ? (
+                                (() => {
+                                  // Part 4 — the person who performed the first half may complete it themselves in an office
+                                  // that has declared COMBINED, only by saying why. Every other case is unchanged.
+                                  const needs = needsCombinedDutyDeclaration({
+                                    mode: user.dutySegregationMode,
+                                    makerUserId: b.nominatedByUserId,
+                                    currentUserId: user.id,
+                                    alreadyDecided: b.dpoApprovedByUserId != null,
+                                  });
+                                  const declaration = declarations[b.id] ?? '';
+                                  return (
+                                    <>
+                                      {needs ? (
+                                        <CombinedDutyReasonField
+                                          id={b.id}
+                                          value={declaration}
+                                          onChange={(next) =>
+                                            setDeclarations((prev) => ({ ...prev, [b.id]: next }))
+                                          }
+                                        />
+                                      ) : null}
+                                      <button
+                                        type="button"
+                                        disabled={busy || (needs && combinedDutyTooShort(declaration))}
+                                        onClick={() =>
+                                          void run(() =>
+                                            dpoApproveDisposalBatch(b.id, needs ? declaration.trim() : undefined),
+                                          )
+                                        }
+                                      >
+                                        {t('rdDpoApproveButton')}
+                                      </button>
+                                    </>
+                                  );
+                                })()
+                              ) : null}
+                              {canApprove && b.status === 'DPO_APPROVED' ? (
+                                <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
+                                  <select
+                                    aria-label={t('rdDestructionMethodAria')}
+                                    value={method}
+                                    onChange={(e) => setMethod(e.target.value)}
+                                  >
+                                    {DISPOSAL_METHODS.map((m) => (
+                                      <option key={m} value={m}>
+                                        {t(ENUM_LABEL.DisposalMethod[m])}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => void run(() => executeDisposalBatch(b.id, method))}
+                                  >
+                                    {t('rdRecordExecutionButton')}
+                                  </button>
+                                </div>
+                              ) : null}
+                              {canApprove && b.status === 'EXECUTED' && !b.hasCertificateOfDestruction ? (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => void run(() => issueCertificateOfDestruction(b.id))}
+                                >
+                                  {t('rdIssueCertificateButton')}
+                                </button>
+                              ) : null}
+                              {canApprove && b.status === 'EXECUTED' && b.hasCertificateOfDestruction ? (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => void run(() => closeDisposalBatch(b.id))}
+                                >
+                                  {t('rdCloseButton')}
+                                </button>
+                              ) : null}
+                            </div>
+                          )}
+                        </Td>
+                      </Tr>
+                    ))}
+                  </tbody>
+                </Table>
+              )
+            ) : loadError ? null : (
+              <SkeletonList rows={3} label={t('rdLoading')} />
+            )}
+          </Card>
+          </>
+        ) : null}
+
+      </SettingsPage>
     </main>
   );
 }

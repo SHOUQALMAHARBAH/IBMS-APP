@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
 import { WorkflowHistoryLink } from '../ui/WorkflowHistoryLink';
 import { KYC_STATUS_LABEL_KEY } from '../../lib/kyc/kyc-status-labels';
@@ -12,10 +12,10 @@ import {
   triggerEdd,
   type KycQueueRecord,
   type KycRecord,
-  type KycStatus,
   type ScreeningHoldView,
 } from "../../lib/kyc/kyc-api";
 import { ActionStatus } from '../ui';
+import { ListPage } from '../templates';
 import { useAuth } from '../../lib/auth/auth-context';
 import {
   CombinedDutyReasonField,
@@ -26,12 +26,36 @@ import { useLanguage } from "../../lib/i18n/language-context";
 import type { TranslationKey } from "../../lib/i18n/translations";
 import { errorStyle } from "../auth/auth-form.styles";
 import { smallButtonStyle } from "../lead/lead.styles";
-import { badgeStyle, queueCellStyle, queueTableStyle } from "./customer.styles";
+/*
+ * ⚠️ `queueCellStyle` AND `queueTableStyle` WENT WITH THE RAW `<table>` — `Pipeline` owns the
+ * frame now. They are still exported from `customer.styles.ts` because `/customers/[id]`'s own
+ * sub-tables read them; eslint named both here, which is the right way to find out.
+ */
+import { badgeStyle } from "./customer.styles";
 import { actionErrorText } from "../../lib/i18n/action-error";
 
 interface KycQueueProps {
-  items: KycQueueRecord[];
-  onItemChanged: (updated: KycRecord) => void;
+  /*
+   * 🔴 NULLABLE, BECAUSE `null` IS THE LOADING STATE AND `[]` IS «none». `Pipeline` renders
+   * `labels.busy` for the first and the empty sentence for the second — so a page passing `[]`
+   * for a queue that has not arrived told the reader THERE IS NOTHING TO WORK, which is a false
+   * claim and the loading state the frontend directive requires, gone. The page knows which it
+   * is; this prop has to be able to carry the difference.
+   */
+  items: KycQueueRecord[] | null;
+  onItemChanged: (item: KycRecord) => void;
+  /**
+   * The page's own notes, above the queue.
+   *
+   * ⚠️ THE PAGE STILL OWNS THEM: the reduced-capability alert reads a permission and the load
+   * refusal reads an error, and both are the PAGE's facts rather than the queue's. ⛔ This
+   * component renders the TEMPLATE because its 260 lines of per-row logic live here — moving that
+   * into a page to satisfy a layout would be the larger change — but it does not take over what
+   * the page knows.
+   */
+  above?: ReactNode;
+  /** The «only what needs work» filter, which the page owns because it also filters the items. */
+  filters?: ReactNode;
 }
 
 const STATUS_TONE: Record<
@@ -54,7 +78,12 @@ const TYPE_LABEL_KEY: Record<"INDIVIDUAL" | "CORPORATE", TranslationKey> = {
   CORPORATE: "customerTypeCorporate",
 };
 
-export function KycQueue({ items, onItemChanged }: KycQueueProps) {
+export function KycQueue({
+  items,
+  onItemChanged,
+  above,
+  filters,
+}: KycQueueProps) {
   const { t } = useLanguage();
   // Part 4 — read here rather than taken as a prop: this component already renders its own controls from what
   // the caller passes, and threading the office's mode and the viewer's id through every caller of a shared
@@ -82,7 +111,7 @@ export function KycQueue({ items, onItemChanged }: KycQueueProps) {
   // Part 4 — the combined-duty reason, keyed by record like `holdReason` above it.
   const [dutyReason, setDutyReason] = useState<Record<string, string>>({});
 
-  const decidableIds = items
+  const decidableIds = (items ?? [])
     .filter(
       (item) =>
         (item.status === "SCREENING" && !item.isEdd) || item.status === "EDD",
@@ -147,42 +176,73 @@ export function KycQueue({ items, onItemChanged }: KycQueueProps) {
     }
   }
 
-  if (items.length === 0) {
-    return <p style={{ color: 'var(--ink-secondary)' }}>{t("kycQueueEmpty")}</p>;
-  }
+  /*
+   * 🔴 THE EARLY RETURN FOR AN EMPTY LIST IS GONE, AND IT WAS A REAL DEFECT — found by the
+   * FULL suite, not by this screen's own spec.
+   *
+   * It returned the «nothing needs work» sentence BEFORE rendering `ListPage`, so the page's
+   * `above` went with it — and `above` is where the load refusal and the reduced-capability
+   * alert live. On a 403 the page sets `loadError`, passes `items={[]}`, and this branch then
+   * told the reader THE QUEUE IS EMPTY: an empty state standing in for a refusal, which is
+   * the four-states defect, and a FALSE claim about the office besides.
+   *
+   * ⟶ `ListPage` renders the empty sentence itself through `labels.empty`, which is what
+   * that slot is for — so the notes above the queue survive an empty one.
+   */
 
   return (
-    <table style={queueTableStyle}>
-      <thead>
-        <tr>
-          <th style={queueCellStyle}>{t("kycQueueColumnCustomer")}</th>
-          <th style={queueCellStyle}>{t("commonStatus")}</th>
-          <th style={queueCellStyle}>{t("commonActions")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {items.map((item) => {
+    <ListPage
+      title={t('kycQueuePageHeading')}
+      description={t('kycQueuePageIntro')}
+      /*
+       * ⛔ NO CREATE BUTTON: a KYC file is opened by the customer-onboarding wizard, so there is no
+       * «+ new KYC» act on this queue to name.
+       */
+      createAction={null}
+      above={above}
+      list={{
+        testId: 'kyc-queue',
+        /*
+         * ⛔ NO STAGES, which is a measurement rather than an omission. A KYC file's status really
+         * is a path — SUBMITTED → SCREENING → EDD → APPROVED — but this screen holds the WHOLE
+         * queue and the api takes no status filter, so a strip would promise a switch nothing
+         * answers. The status is a column, and the «only what needs work» filter is the one
+         * narrowing this screen really does.
+         */
+        stages: [],
+        selected: '',
+        onSelectStage: () => undefined,
+        columns: [t('commonStatus'), t('commonActions')],
+        rows:
+          items === null
+            ? null
+            : items.map((item) => {
           const isBusy = busyId === item.id;
           const hold = holds[item.id];
-          // Part 4 — computed once here, like the other eleven approve controls: the field and the button
-          // must agree, and two copies of the same condition are two places for them to stop agreeing.
+          /*
+           * Part 4 — computed once here, like the other eleven approve controls: the field and the
+           * button must agree, and two copies of the same condition are two places for them to
+           * stop agreeing.
+           */
           const needsDuty = needsCombinedDutyDeclaration({
             mode: user?.dutySegregationMode,
             makerUserId: item.createdByUserId,
             currentUserId: user?.id ?? '',
             alreadyDecided: false,
           });
-          return (
-            <tr key={item.id}>
-              <td style={queueCellStyle}>
-                <strong>
-                  <bdi>{item.customer.legalName}</bdi>
-                </strong>
-                <div style={{ fontSize: "0.75rem", opacity: 0.7 }}>
-                  {t(TYPE_LABEL_KEY[item.customer.customerType])}
-                </div>
-              </td>
-              <td style={queueCellStyle}>
+          return {
+            id: item.id,
+            name: item.customer.legalName,
+            /*
+             * 🔴 THE CUSTOMER'S TYPE IS THE QUIET LINE, AND IT IS NO LONGER FADED. It was
+             * `opacity: 0.7` under the name — on a KYC queue, the line saying whether this is a
+             * natural person or a company, which is what decides half the checks. `PipelineRow.meta`
+             * renders it at the declared `--ink-secondary`, which a contrast check can see.
+             */
+            meta: t(TYPE_LABEL_KEY[item.customer.customerType]),
+            cells: [
+              <span key="status">
+
                 <span style={badgeStyle(STATUS_TONE[item.status])}>
                   {t(KYC_STATUS_LABEL_KEY[item.status])}
                 </span>
@@ -198,8 +258,9 @@ export function KycQueue({ items, onItemChanged }: KycQueueProps) {
                   act={item.combinedDutyAct}
                   testId={`combined-duty-kyc-${item.id}`}
                 />
-              </td>
-              <td style={queueCellStyle}>
+              </span>,
+              <span key="actions">
+
                 {/* Owner decision 41 — this KYC file's state history, without a pasted uuid. The
                     link is to the RECORD, not the customer: `KYCRecord` is the workflow entity.
                     Renders nothing without `workflow-history.read`. */}
@@ -410,11 +471,29 @@ export function KycQueue({ items, onItemChanged }: KycQueueProps) {
                   testId={`kyc-queue-${item.id}`}
                   style={{ fontSize: "0.75rem", marginTop: "0.4rem" }}
                 />
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+              </span>,
+            ],
+          };
+        }),
+        /* ⚠️ ONE PAGE, STATED: the queue route returns the array. */
+        page: 0,
+        pageSize: items?.length ?? 0,
+        total: items?.length ?? 0,
+        onPageChange: () => undefined,
+        filters,
+        labels: {
+          name: t('kycQueueColumnCustomer'),
+          empty: t('kycQueueEmpty'),
+          stripLabel: t('kycQueuePageHeading'),
+          terminalStripLabel: t('kycQueuePageHeading'),
+          stageStates: {
+            done: t('commonStageDone'),
+            current: t('commonStageCurrent'),
+            todo: t('commonStageTodo'),
+          },
+          busy: t('commonLoading'),
+        },
+      }}
+    />
   );
 }

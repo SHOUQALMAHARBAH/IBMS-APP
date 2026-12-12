@@ -51,26 +51,34 @@ import { useLanguage } from '../../../../lib/i18n/language-context';
 import {
   getCustomerFile,
   type FileTabKind,
+  type JourneyStep,
   type JourneyStage,
   type RecordFile,
 } from '../../../../lib/record-file/record-file-api';
 import {
   CountedTabs,
-  JourneyBar,
+  useJourneySteps,
   NextStepButton,
-  ResponsibleEmployee,
 } from '../../../../components/record/RecordFileFrame';
 import type { TranslationKey } from '../../../../lib/i18n/translations';
-import type { CustomerStatus, CustomerType } from '../../../../lib/customer/customer-api';
+import type {
+  CustomerStatus,
+  CustomerType,
+} from '../../../../lib/customer/customer-api';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { TransferOwnerAction } from '../../../../components/transfer/TransferOwnerAction';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
-import { listKycRecords, type KycQueueRecord } from '../../../../lib/kyc/kyc-api';
+import {
+  listKycRecords,
+  type KycQueueRecord,
+} from '../../../../lib/kyc/kyc-api';
 import {
   KYC_AWAITING_DECISION,
   KYC_STATUS_LABEL_KEY,
 } from '../../../../lib/kyc/kyc-status-labels';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
+import { RecordPage } from '../../../../components/templates';
+import { initialsFrom } from '../../../../lib/i18n/initials';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 const TYPE_LABEL_KEY: Record<CustomerType, TranslationKey> = {
@@ -145,6 +153,35 @@ function ProfileField({
   );
 }
 
+/**
+ * THE NINE PANES — owner decision 195 ruling 2's «a page longer than a screen and a half becomes
+ * tabs», on a screen that was 871 lines in one column.
+ *
+ * ⛔ EIGHT LABELS ARE THE CARDS' OWN TITLES, byte for byte; the ninth names the identity card,
+ * which had no title at all (`custIdentityTab`, registered).
+ *
+ * ⚠️ AND THEY ARE THE SCREEN'S OWN SECTIONS, NOT `file.tabs`. The api's counted tabs for a
+ * customer point at OTHER routes — `/opportunities?customerId=`, `/consent?customerId=` — so they
+ * are links rather than panes; `/rfqs/[id]`'s are self-referential and became its strip. The two
+ * pieces are measured apart in `docs/message-70-report.md`.
+ */
+type PaneKey =
+  | 'identity'
+  | 'documents'
+  | 'assessment'
+  | 'survey'
+  | 'program'
+  | 'market'
+  | 'crosssell'
+  | 'upsell'
+  | 'activity';
+
+/**
+ * ⚠️ A STABLE EMPTY ARRAY, because `useJourneySteps` is a hook and cannot be called conditionally
+ * while the file is still loading.
+ */
+const NO_JOURNEY: readonly JourneyStep[] = [];
+
 export default function CustomerProfilePage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -158,9 +195,13 @@ export default function CustomerProfilePage() {
   const [ubos, setUbos] = useState<Ubo[]>([]);
   const [documents, setDocuments] = useState<CustomerDocument[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [revealed, setRevealed] = useState<Partial<Record<RevealableField, string>>>({});
+  const [revealed, setRevealed] = useState<
+    Partial<Record<RevealableField, string>>
+  >({});
   const [revealReason, setRevealReason] = useState('');
-  const [revealTarget, setRevealTarget] = useState<RevealableField | null>(null);
+  const [revealTarget, setRevealTarget] = useState<RevealableField | null>(
+    null,
+  );
   const [revealError, setRevealError] = useState<string | null>(null);
   const [kyc, setKyc] = useState<KycQueueRecord | null>(null);
   /*
@@ -174,6 +215,12 @@ export default function CustomerProfilePage() {
    */
   const [file, setFile] = useState<RecordFile | null>(null);
   const [activeTab, setActiveTab] = useState<FileTabKind | null>(null);
+  /*
+   * ⚠️ TWO PIECES OF TAB STATE, AND THEY ARE NOT THE SAME THING. `pane` is which of this
+   * record's nine sections is open; `activeTab` belongs to `CountedTabs`, the api's counted
+   * links, which still render in the identity pane with their own hooks untouched.
+   */
+  const [pane, setPane] = useState<PaneKey>('identity');
   // The same codes `GET /kyc-records` requires — `PermissionsGuard` ORs them, so either is enough.
   const canReadKyc =
     hasPermission(user, 'kyc.capture') || hasPermission(user, 'kyc.approve');
@@ -285,7 +332,11 @@ export default function CustomerProfilePage() {
       return;
     }
     try {
-      const { value } = await revealCustomerField(params.id, field, revealReason);
+      const { value } = await revealCustomerField(
+        params.id,
+        field,
+        revealReason,
+      );
       setRevealed((prev) => ({ ...prev, [field]: value }));
       setRevealTarget(null);
       setRevealReason('');
@@ -334,12 +385,53 @@ export default function CustomerProfilePage() {
     );
   }
 
+  /*
+   * The journey's own steps, mapped by the piece that owns the stage words.
+   *
+   * ⚠️ ABOVE THE EARLY RETURN — a hook called after one is called in a different order on
+   * the render that takes it, and `react-hooks/rules-of-hooks` names it by line.
+   */
+  const journeySteps = useJourneySteps(file?.journey ?? NO_JOURNEY);
+
+  /*
+   * THE NINE PANES. ⛔ `count: null` on every one, which is a measurement rather than laziness:
+   * each pane holds a CARD this screen renders from its own read, and the api's counts belong to
+   * `file.tabs`, which addresses other routes. A figure taken from one and shown against the
+   * other would be a count of a different list.
+   */
+  const paneTabs = [
+    { key: 'identity', label: t('custIdentityTab'), count: null },
+    { key: 'documents', label: t('customerDocumentsHeading'), count: null },
+    {
+      key: 'assessment',
+      label: t('customerNeedsAssessmentHeading'),
+      count: null,
+    },
+    { key: 'survey', label: t('customerRiskSurveyHeading'), count: null },
+    {
+      key: 'program',
+      label: t('customerInsuranceProgramHeading'),
+      count: null,
+    },
+    /* ⚠️ `market`, NOT `opportunities`: `oppListHeading` reads «طلب عروض الأسعار / السوق»
+       — «RFQ / market» — so a key called `opportunities` would have named this pane after
+       something its own label does not say. Caught by a spec looking for a tab called
+       «Opportunities» and finding none. */
+    { key: 'market', label: t('oppListHeading'), count: null },
+    { key: 'crosssell', label: t('customerCrossSellHeading'), count: null },
+    { key: 'upsell', label: t('customerUpSellHeading'), count: null },
+    { key: 'activity', label: t('customerCrmHeading'), count: null },
+  ];
+
   if (isLoading || !user) return null;
 
   // Client-side hint only (same convention as CAN_CREATE_CUSTOMER_ROLES) —
   // the backend enforces needs-assessment.create / risk-profile.* on write
   // regardless.
-  const canStartNeedsAssessment = hasPermission(user, 'needs-assessment.create');
+  const canStartNeedsAssessment = hasPermission(
+    user,
+    'needs-assessment.create',
+  );
   const canOpenRiskSurvey = hasPermission(user, 'risk-profile.create');
   const canOpenInsuranceProgram = hasPermission(user, 'program.read');
   const canOpenOpportunities = hasPermission(user, 'opportunity.read');
@@ -350,7 +442,10 @@ export default function CustomerProfilePage() {
   // office-scoped RBAC work — held by Compliance, not by everyone who can open
   // the file. Without this check the button renders for every reader and 403s on
   // click, which is the dead control the UX directive rules out.
-  const canRevealNationalId = hasPermission(user, 'customer.national-id.reveal');
+  const canRevealNationalId = hasPermission(
+    user,
+    'customer.national-id.reveal',
+  );
 
   return (
     <main style={pageStackStyle}>
@@ -358,55 +453,179 @@ export default function CustomerProfilePage() {
         {t('customerProfileBackButton')}
       </Button>
 
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
+      {loadError ? <ErrorState title={loadError} /> : null}
 
       {customer ? (
         <>
-          <h1>
-            <bdi>{customer.legalName}</bdi>
-          </h1>
-          <p style={{ margin: '0 0 1rem' }}>
-            <WorkflowHistoryLink entityType='Customer' entityId={customer.id} />
-          </p>
-          <p style={cardIntroStyle}>
-            {t('customerProfileTypeStatusLine', {
-              type: t(TYPE_LABEL_KEY[customer.customerType]),
-              status: t(STATUS_LABEL_KEY[customer.status]),
-            })}
-          </p>
+          {/*
+           * `RecordPage` — owner decision 195 ruling 1, and this screen's worklist note is her own
+           * ask: «consents and DSRs become tabs here». ⟶ The NINE cards this page stacked are its
+           * panes now, so 871 lines in one column became one pane at a time.
+           *
+           * ⛔ AND EIGHT OF THE NINE LABELS ARE THE CARDS' OWN TITLES, byte for byte. The ninth is
+           * the identity card, which had NO title at all — `custIdentityTab` is registered in
+           * `docs/arabic-written-by-engineer.md` §٢٣ with its provenance.
+           *
+           * ## ⚠️ AND HER «consents and DSRs» IS ONLY HALF ANSWERED, WHICH IS REPORTED
+           *
+           * Measured: this screen holds NO consents list and NO DSR block — only the capture
+           * widget and the missing-consent warning. The api's own `file.tabs` carries a counted
+           * `consents` tab whose href is `/consent?customerId=`, i.e. the register screen. So
+           * «consents becomes a tab» already exists as a counted tab, and it is DEAD (nothing
+           * reads `activeTab`). ⛔ Building a consents pane here would be a second path to rows
+           * another screen gates, which is what decision 182 ruling 6 is about. The remedy is to
+           * make the counted strip navigate; `docs/message-70-report.md` carries it.
+           */}
+          <RecordPage
+            monogram={initialsFrom(customer.legalName)}
+            name={<bdi>{customer.legalName}</bdi>}
+            /* ⚠️ THE TYPE AND THE STATUS WERE ONE SENTENCE, `customerProfileTypeStatusLine`, and
+               they are decision 182 ruling 4's own «two most important facts» — so the status is
+               the head's BADGE and the type is its first fact. ⛔ The sentence is no longer
+               rendered: two copies of the status in one viewport is decision 153 ruling 1, and
+               `/company-record` made the same call for its licence. */
+            status={{
+              label: t(STATUS_LABEL_KEY[customer.status]),
+              tone: customer.status === 'ACTIVE' ? 'success' : 'neutral',
+            }}
+            facts={[
+              { label: null, value: t(TYPE_LABEL_KEY[customer.customerType]) },
+              ...(file?.ownerName
+                ? [
+                    {
+                      label: t('commonResponsibleEmployee'),
+                      value: (
+                        <bdi data-responsible-employee={file.ownerName}>
+                          {file.ownerName}
+                        </bdi>
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+            primaryAction={
+              file ? (
+                <NextStepButton
+                  stage={file.nextStep}
+                  onStart={(stage: JourneyStage) => {
+                    /*
+                     * ⚠️ THE NEXT STEP OPENS THE SCREEN THAT CREATES IT, with this customer
+                     * pre-selected. ⛔ It does not CREATE anything: owner message 65 §5 asks for a
+                     * button derived from the journey, and a one-press create on a record's file
+                     * would be a write with no form behind it.
+                     */
+                    const start: Record<JourneyStage, string> = {
+                      customer: `/customers/${customer.id}`,
+                      needs_assessment: `/needs-assessments/new?customerId=${customer.id}`,
+                      opportunity: `/opportunities?customerId=${customer.id}`,
+                      rfq: `/rfqs/new?customerId=${customer.id}`,
+                      /*
+                       * 🔴 CORRECTED — THESE TWO POINTED AT SCREENS THAT DO NOT EXIST. There is no
+                       * `/quotations` and no `/comparisons` under `apps/web/app/(app)/`: a quotation
+                       * is read inside `/opportunities/[id]`'s own `QuotationsSection` and a
+                       * comparison inside its `ComparisonSection`. ⚠️ Pressing «الخطوة التالية» for
+                       * either stage gave the reader Next's 404, which reads as a MISSING RECORD
+                       * rather than a missing screen — so it was never reported as a bug in the
+                       * button. `scripts/measurements/api-hrefs-resolve.py` covers this file now.
+                       */
+                      quotations: `/opportunities?customerId=${customer.id}`,
+                      comparison: `/opportunities?customerId=${customer.id}`,
+                    };
+                    router.push(start[stage]);
+                  }}
+                />
+              ) : null
+            }
+            /*
+              EVERYTHING ELSE THE READER MAY DO. Owner decision 41's state-history link, and
+              «نقل العميل» — owner decisions 185 and 187 — which renders NOTHING without
+              `customer.owner.transfer`.
 
-          {/* DEFECT 1 of `docs/kyc-path.md`. Directly under the customer's own status because the two
+              ⚠️ `load()` is what the transfer calls on success, not a local state write: it
+              changes `ownerUserId`, and the NAME in the head comes from the FILE read
+              (`RecordFile.ownerName`), so patching one field would leave the head naming the old
+              officer until the next navigation. ⟶ `reloadFile()` is called too.
+            */
+            moreActions={
+              <>
+                <WorkflowHistoryLink
+                  entityType="Customer"
+                  entityId={customer.id}
+                />
+                {/*
+                  ⛔ STILL BEHIND THE FILE READ, which is where it was: the control names the
+                  CURRENT owner, and `RecordFile.ownerName` is the only place that name comes
+                  from. Loosening it to `file?.ownerName` would offer a transfer dialogue naming
+                  nobody on exactly the load this screen could not complete — and `tsc` is what
+                  asked the question, by refusing `file.ownerName` outside the old guard.
+                */}
+                {file ? (
+                  <TransferOwnerAction
+                    kind="CUSTOMER"
+                    recordId={customer.id}
+                    canTransfer={hasPermission(user, 'customer.owner.transfer')}
+                    currentOwnerName={file.ownerName}
+                    currentOwnerUserId={customer.ownerUserId}
+                    onTransferred={() => {
+                      void load();
+                      void reloadFile();
+                    }}
+                  />
+                ) : null}
+              </>
+            }
+            journey={journeySteps}
+            journeyLabels={{
+              pathLabel: t('commonNextStep'),
+              stageStates: {
+                done: t('commonStageDone'),
+                current: t('commonStageCurrent'),
+                todo: t('commonStageTodo'),
+              },
+            }}
+            /*
+              THE WHOLE RECORD'S BANNERS, above the strip so they are on screen whichever pane is
+              open — see `RecordPage.alerts`' own header. ⛔ Inside the identity pane they would
+              be a PDPL warning a reader only meets if they happen to be on the first tab.
+            */
+            alerts={
+              <>
+                {/* DEFECT 1 of `docs/kyc-path.md`. Directly under the customer's own status because the two
               are halves of one fact: `PENDING_KYC` says the customer is not active, and the stage says
               why. A reader seeing the first and not the second is the state the defect describes —
               including the officer who has just pressed "submit for review" and is sent here. */}
-          {canReadKyc ? (
-            <p data-kyc-stage={kyc?.status ?? 'none'} style={cardIntroStyle}>
-              {kyc ? (
-                <>
-                  {t('customerKycStageLine', {
-                    stage: t(KYC_STATUS_LABEL_KEY[kyc.status]),
-                  })}
-                  {KYC_AWAITING_DECISION.includes(kyc.status) ? (
-                    <>
-                      {' '}
-                      <Link href="/customers/kyc-queue" data-kyc-queue-link="">
-                        {t('customerKycStageQueueLink')}
-                      </Link>
-                    </>
-                  ) : null}
-                </>
-              ) : (
-                /* No file at all is a real state, not an error: a customer imported from a back-book
+                {canReadKyc ? (
+                  <p
+                    data-kyc-stage={kyc?.status ?? 'none'}
+                    style={cardIntroStyle}
+                  >
+                    {kyc ? (
+                      <>
+                        {t('customerKycStageLine', {
+                          stage: t(KYC_STATUS_LABEL_KEY[kyc.status]),
+                        })}
+                        {KYC_AWAITING_DECISION.includes(kyc.status) ? (
+                          <>
+                            {' '}
+                            <Link
+                              href="/customers/kyc-queue"
+                              data-kyc-queue-link=""
+                            >
+                              {t('customerKycStageQueueLink')}
+                            </Link>
+                          </>
+                        ) : null}
+                      </>
+                    ) : (
+                      /* No file at all is a real state, not an error: a customer imported from a back-book
                    has none until somebody opens one. Saying so beats rendering nothing, which is the
                    whole complaint. */
-                t('customerKycStageNone')
-              )}
-            </p>
-          ) : null}
+                      t('customerKycStageNone')
+                    )}
+                  </p>
+                ) : null}
 
-          {/*
+                {/*
             🔴 OWNER DECISION 167/8 — AN ACTIVE CUSTOMER WITH NO ONBOARDING CONSENT, WARNED ON THE
             FILE. «مسموح بتنبيه أصفر على الملف · للمستشار», and her sentence is decision 179 row ٤.
 
@@ -426,128 +645,99 @@ export default function CustomerProfilePage() {
             ⚠️ MEASURED ON DEV: 697 ACTIVE customers, 0 with a granted KYC_AML consent. This fires
             on every active file in the demo, which is it working rather than it being noisy.
           */}
-          {onboardingConsentWarningApplies({
-            status: customer.status,
-            hasOnboardingConsent: customer.hasOnboardingConsent,
-          }) ? (
-            <p
-              data-testid="customer-no-onboarding-consent"
-              role="alert"
-              style={customerConsentWarningStyle}
-            >
-              {t('customerNoOnboardingConsentWarning')}
-            </p>
-          ) : null}
+                {onboardingConsentWarningApplies({
+                  status: customer.status,
+                  hasOnboardingConsent: customer.hasOnboardingConsent,
+                }) ? (
+                  <p
+                    data-testid="customer-no-onboarding-consent"
+                    role="alert"
+                    style={customerConsentWarningStyle}
+                  >
+                    {t('customerNoOnboardingConsentWarning')}
+                  </p>
+                ) : null}
 
-          {/*
+                {/*
             THE RECORD FILE'S FRAME — owner decisions 182 and 183.
 
             ⚠️ ABOVE the consent widget and BELOW the heading, which is where 182 ruling 4 puts it:
             «رأس (الاسم، الحالة، أهم معلومتين) · شريط الرحلة … · تبويبات». The consent capture is a
             CONTROL on this record rather than part of its identity, so it stays where it was.
           */}
-          {file ? (
-            <>
-              <ResponsibleEmployee name={file.ownerName} />
-              {/*
-                «نقل العميل» — OWNER DECISIONS 185 AND 187, beside the responsible employee it
-                changes. ⛔ Renders NOTHING without `customer.owner.transfer`.
+              </>
+            }
+            tabs={paneTabs}
+            activeTab={pane}
+            onSelectTab={(key) => setPane(key as PaneKey)}
+            tabStripLabel={customer.legalName}
+          >
+            {pane === 'identity' ? (
+              <div data-testid="customer-pane-identity">
+                {/*
+                THE API'S COUNTED LINKS — owner decision 182 ruling 4's
+                «تبويبات بأعداد تعرض السجلات نفسها», kept EXACTLY as they shipped, hooks and all.
+                ⛔ They are not the pane strip above: every one addresses another route
+                (`/opportunities?customerId=`, `/consent?customerId=`), each gated per permission
+                by the api, where the strip switches panes of THIS record.
 
-                ⚠️ `load()` is what it calls on success, not a local state write: the transfer
-                changes `ownerUserId`, and the NAME on the head comes from the FILE read
-                (`RecordFile.ownerName`), so patching one field here would leave the head naming
-                the old officer until the next navigation. ⟶ `reloadFile()` is called too.
+                🔴 AND THEY ARE DEAD TODAY, measured 2026-12-12: nothing reads `activeTab`, so
+                pressing one recolours it. ⛔ Not fixed here — `/rfqs/[id]` could become its own
+                strip because all three of its tabs point at the page itself, and these do not.
+                The repair is recorded in `docs/message-70-report.md` rather than guessed at.
               */}
-              <TransferOwnerAction
-                kind="CUSTOMER"
-                recordId={customer.id}
-                canTransfer={hasPermission(user, 'customer.owner.transfer')}
-                currentOwnerName={file.ownerName}
-                currentOwnerUserId={customer.ownerUserId}
-                onTransferred={() => {
-                  void load();
-                  void reloadFile();
-                }}
-              />
-              <JourneyBar journey={file.journey} />
-              <NextStepButton
-                stage={file.nextStep}
-                onStart={(stage: JourneyStage) => {
-                  /*
-                   * ⚠️ THE NEXT STEP OPENS THE SCREEN THAT CREATES IT, with this customer
-                   * pre-selected. ⛔ It does not CREATE anything: owner message 65 §5 asks for a
-                   * button derived from the journey, and a one-press create on a record's file
-                   * would be a write with no form behind it.
-                   */
-                  const start: Record<JourneyStage, string> = {
-                    customer: `/customers/${customer.id}`,
-                    needs_assessment: `/needs-assessments/new?customerId=${customer.id}`,
-                    opportunity: `/opportunities?customerId=${customer.id}`,
-                    rfq: `/rfqs/new?customerId=${customer.id}`,
-                    /*
-                     * 🔴 CORRECTED — THESE TWO POINTED AT SCREENS THAT DO NOT EXIST. There is no
-                     * `/quotations` and no `/comparisons` under `apps/web/app/(app)/`: a quotation
-                     * is read inside `/opportunities/[id]`'s own `QuotationsSection` and a
-                     * comparison inside its `ComparisonSection`. ⚠️ Pressing «الخطوة التالية» for
-                     * either stage gave the reader Next's 404, which reads as a MISSING RECORD
-                     * rather than a missing screen — so it was never reported as a bug in the
-                     * button. `scripts/measurements/api-hrefs-resolve.py` covers this file now.
-                     */
-                    quotations: `/opportunities?customerId=${customer.id}`,
-                    comparison: `/opportunities?customerId=${customer.id}`,
-                  };
-                  router.push(start[stage]);
-                }}
-              />
-              <CountedTabs tabs={file.tabs} active={activeTab} onSelect={setActiveTab} />
-            </>
-          ) : null}
+                {file ? (
+                  <CountedTabs
+                    tabs={file.tabs}
+                    active={activeTab}
+                    onSelect={setActiveTab}
+                  />
+                ) : null}
+                <ConsentCaptureWidget
+                  customerId={customer.id}
+                  purpose="KYC_AML"
+                  label={t('customerConsentLabel')}
+                />
+                <PrivacyNoticeDisplay
+                  touchpoint="onboarding_kyc"
+                  canRead={hasPermission(user, 'privacy-notice.read')}
+                />
 
-          <ConsentCaptureWidget
-            customerId={customer.id}
-            purpose="KYC_AML"
-            label={t('customerConsentLabel')}
-          />
-          <PrivacyNoticeDisplay
-            touchpoint="onboarding_kyc"
-            canRead={hasPermission(user, 'privacy-notice.read')}
-          />
-
-          {/* THE RECORD'S OWN FACTS. A plain `Card` and deliberately no title: the block
+                {/* THE RECORD'S OWN FACTS. A plain `Card` and deliberately no title: the block
               is identified by what is in it, and inventing a heading here would be an
               Arabic word nobody chose. It had no surface at all until this pass — two
               cards above it, a stretch of bare page, then cards again. */}
-          <Card>
-            <div style={profileGridStyle}>
-            {/* INDIVIDUAL ONLY — a company has no national ID, and this field was
+                <Card>
+                  <div style={profileGridStyle}>
+                    {/* INDIVIDUAL ONLY — a company has no national ID, and this field was
                 rendered for one anyway. The owner's walk: «لما سجلت عميل ك شركة،
                 الرقم الوطني بطلعله – شرطة لأني ما ضفته، فش اله حقل تعبئة بعملية
                 التسجيل» — she read the dash as a field she had failed to fill,
                 which is the only reasonable reading of a labelled empty row. */}
-            {customer.customerType === 'INDIVIDUAL' ? (
-              <>
-                <ProfileField
-                  label={t('customerFieldNationalId')}
-                  value={customer.nationalId}
-                  fieldKey="nationalId"
-                  revealed={revealed.nationalId}
-                  onReveal={
-                    customer.nationalId && canRevealNationalId
-                      ? () => setRevealTarget('nationalId')
-                      : undefined
-                  }
-                  revealLabel={t('customerProfileFieldReveal')}
-                >
-                  {revealPanelFor('nationalId')}
-                </ProfileField>
-                {/* THE TWO SCREENING DISCRIMINATORS, rendered for the first time.
+                    {customer.customerType === 'INDIVIDUAL' ? (
+                      <>
+                        <ProfileField
+                          label={t('customerFieldNationalId')}
+                          value={customer.nationalId}
+                          fieldKey="nationalId"
+                          revealed={revealed.nationalId}
+                          onReveal={
+                            customer.nationalId && canRevealNationalId
+                              ? () => setRevealTarget('nationalId')
+                              : undefined
+                          }
+                          revealLabel={t('customerProfileFieldReveal')}
+                        >
+                          {revealPanelFor('nationalId')}
+                        </ProfileField>
+                        {/* THE TWO SCREENING DISCRIMINATORS, rendered for the first time.
                     `Customer.dateOfBirth` and `.nationality` have been on the wire
                     and in the web's own type since the columns shipped, and no
                     screen read either — so the two facts that separate a true
                     sanctions match from a coincidence of names were invisible to
                     the person reviewing the match. Stored in the CLEAR by decision
                     (see the column's own comment), so no reveal control. */}
-                {/* 🔴 CONTENTS §ج ROW ٢٠ — THESE TWO PRINTED THE RAW STORED VALUES.
+                        {/* 🔴 CONTENTS §ج ROW ٢٠ — THESE TWO PRINTED THE RAW STORED VALUES.
                     The date read «1986-01-22T00:00:00.000Z», a full ISO instant on a customer
                     file, and the nationality read «JO».
 
@@ -557,16 +747,16 @@ export default function CustomerProfilePage() {
                     of birth is a CALENDAR DATE carried at UTC midnight, so the two agree here;
                     the formatter is used because it is the one home, not because this row is the
                     risky one. */}
-                <ProfileField
-                  label={t('customerFieldDateOfBirth')}
-                  value={
-                    customer.dateOfBirth
-                      ? formatDate(customer.dateOfBirth, language)
-                      : null
-                  }
-                  revealLabel={t('customerProfileFieldReveal')}
-                />
-                {/* The nationality's Arabic country name, resolved by the SERVER — the screen
+                        <ProfileField
+                          label={t('customerFieldDateOfBirth')}
+                          value={
+                            customer.dateOfBirth
+                              ? formatDate(customer.dateOfBirth, language)
+                              : null
+                          }
+                          revealLabel={t('customerProfileFieldReveal')}
+                        />
+                        {/* The nationality's Arabic country name, resolved by the SERVER — the screen
                     cannot do it: `GET /reference-data` is gated on `provider.office.register`,
                     which no customer-file reader holds, and ⛔ widening that gate to make a
                     screen work is not available.
@@ -576,148 +766,165 @@ export default function CustomerProfilePage() {
                     free two-letter code with no picker — so most codes have no Arabic name and
                     the stored code is shown. That is an EMPTY ARABIC CELL for the provider to
                     fill with a row, ⛔ never a name invented here. */}
-                <ProfileField
-                  label={t('impFieldNationality')}
-                  value={
-                    language === 'AR' && customer.nationalityNameAr
-                      ? customer.nationalityNameAr
-                      : customer.nationality
-                  }
-                  revealLabel={t('customerProfileFieldReveal')}
-                />
-              </>
-            ) : null}
-            <ProfileField
-              label={t('customerFieldContactPhone')}
-              value={customer.contactPhone}
-              fieldKey="contactPhone"
-              revealed={revealed.contactPhone}
-              onReveal={() => setRevealTarget('contactPhone')}
-              revealLabel={t('customerProfileFieldReveal')}
-            >
-              {revealPanelFor('contactPhone')}
-            </ProfileField>
-            <ProfileField
-              label={t('customerFieldContactEmail')}
-              value={customer.contactEmail}
-              fieldKey="contactEmail"
-              revealed={revealed.contactEmail}
-              onReveal={() => setRevealTarget('contactEmail')}
-              revealLabel={t('customerProfileFieldReveal')}
-            >
-              {revealPanelFor('contactEmail')}
-            </ProfileField>
-            {/* CORPORATE ONLY. These three were rendered on an INDIVIDUAL's page as
+                        <ProfileField
+                          label={t('impFieldNationality')}
+                          value={
+                            language === 'AR' && customer.nationalityNameAr
+                              ? customer.nationalityNameAr
+                              : customer.nationality
+                          }
+                          revealLabel={t('customerProfileFieldReveal')}
+                        />
+                      </>
+                    ) : null}
+                    <ProfileField
+                      label={t('customerFieldContactPhone')}
+                      value={customer.contactPhone}
+                      fieldKey="contactPhone"
+                      revealed={revealed.contactPhone}
+                      onReveal={() => setRevealTarget('contactPhone')}
+                      revealLabel={t('customerProfileFieldReveal')}
+                    >
+                      {revealPanelFor('contactPhone')}
+                    </ProfileField>
+                    <ProfileField
+                      label={t('customerFieldContactEmail')}
+                      value={customer.contactEmail}
+                      fieldKey="contactEmail"
+                      revealed={revealed.contactEmail}
+                      onReveal={() => setRevealTarget('contactEmail')}
+                      revealLabel={t('customerProfileFieldReveal')}
+                    >
+                      {revealPanelFor('contactEmail')}
+                    </ProfileField>
+                    {/* CORPORATE ONLY. These three were rendered on an INDIVIDUAL's page as
                 three empty rows, and they are the very three the brief believed had
                 no form field: «سجلت عميل ك فرد وهيك طلعلي زي – عند هذول الحقول لأني
                 ما ضفتهم لأنه فش الهم حقول من البداية». They DO have form fields — on
                 the corporate branch of the wizard, which the company she registered
                 the same day used successfully. What was wrong was showing them to a
                 natural person, who can never have any of them. */}
-            {customer.customerType === 'CORPORATE' ? (
-              <>
-                <ProfileField
-                  label={t('customerFieldRegistrationNumber')}
-                  value={customer.registrationNumber}
-                  revealLabel={t('customerProfileFieldReveal')}
-                />
-                <ProfileField
-                  label={t('customerFieldRegisteredAddress')}
-                  value={customer.registeredAddress}
-                  revealLabel={t('customerProfileFieldReveal')}
-                />
-                <ProfileField
-                  label={t('customerFieldNatureOfBusiness')}
-                  value={customer.natureOfBusiness}
-                  revealLabel={t('customerProfileFieldReveal')}
-                />
-              </>
-            ) : null}
-            {/* Contents §ج row ٢٠ — this printed the stored token «AR». ⛔ No new word: both
+                    {customer.customerType === 'CORPORATE' ? (
+                      <>
+                        <ProfileField
+                          label={t('customerFieldRegistrationNumber')}
+                          value={customer.registrationNumber}
+                          revealLabel={t('customerProfileFieldReveal')}
+                        />
+                        <ProfileField
+                          label={t('customerFieldRegisteredAddress')}
+                          value={customer.registeredAddress}
+                          revealLabel={t('customerProfileFieldReveal')}
+                        />
+                        <ProfileField
+                          label={t('customerFieldNatureOfBusiness')}
+                          value={customer.natureOfBusiness}
+                          revealLabel={t('customerProfileFieldReveal')}
+                        />
+                      </>
+                    ) : null}
+                    {/* Contents §ج row ٢٠ — this printed the stored token «AR». ⛔ No new word: both
                 labels are the ENDONYMS already on the header's language switch. */}
-            <ProfileField
-              label={t('customerFieldLanguagePreference')}
-              value={t(ENUM_LABEL.LanguagePreference[customer.languagePreference])}
-              revealLabel={t('customerProfileFieldReveal')}
-            />
-            {customer.customerType === 'INDIVIDUAL' ? (
-              <>
-                <ProfileField
-                  label={t('customerFieldGivenName')}
-                  value={customer.givenName}
-                  revealLabel={t('customerProfileFieldReveal')}
-                />
-                <ProfileField
-                  label={t('customerFieldFatherName')}
-                  value={customer.fatherName}
-                  revealLabel={t('customerProfileFieldReveal')}
-                />
-                <ProfileField
-                  label={t('customerFieldGrandfatherName')}
-                  value={customer.grandfatherName}
-                  revealLabel={t('customerProfileFieldReveal')}
-                />
-                <ProfileField
-                  label={t('customerFieldFamilyName')}
-                  value={customer.familyName}
-                  revealLabel={t('customerProfileFieldReveal')}
-                />
-              </>
-              ) : null}
-            </div>
-          </Card>
+                    <ProfileField
+                      label={t('customerFieldLanguagePreference')}
+                      value={t(
+                        ENUM_LABEL.LanguagePreference[
+                          customer.languagePreference
+                        ],
+                      )}
+                      revealLabel={t('customerProfileFieldReveal')}
+                    />
+                    {customer.customerType === 'INDIVIDUAL' ? (
+                      <>
+                        <ProfileField
+                          label={t('customerFieldGivenName')}
+                          value={customer.givenName}
+                          revealLabel={t('customerProfileFieldReveal')}
+                        />
+                        <ProfileField
+                          label={t('customerFieldFatherName')}
+                          value={customer.fatherName}
+                          revealLabel={t('customerProfileFieldReveal')}
+                        />
+                        <ProfileField
+                          label={t('customerFieldGrandfatherName')}
+                          value={customer.grandfatherName}
+                          revealLabel={t('customerProfileFieldReveal')}
+                        />
+                        <ProfileField
+                          label={t('customerFieldFamilyName')}
+                          value={customer.familyName}
+                          revealLabel={t('customerProfileFieldReveal')}
+                        />
+                      </>
+                    ) : null}
+                  </div>
+                </Card>
 
-
-          {/* Correcting the three contact fields. Placed directly under the profile
-            * it edits, and it reloads through the same `load` the page already uses,
-            * because a correction changes the MASKED values shown above. */}
-          <div style={{ marginTop: '1.25rem' }}>
-            <CustomerContactCorrection
-              customerId={customer.id}
-              onCorrected={load}
-            />
-          </div>
-
-          {/* Correcting the two SCREENING DISCRIMINATORS — the owner's narrow strike of her own
-            * 2026-09-28 deferral (2026-10-28). A sibling control rather than two more fields on
-            * the form above: the reason is mandatory, the fields are INDIVIDUAL-only, and saving
-            * re-screens. It renders nothing at all on a corporate customer, which is why the
-            * type is passed rather than the condition being written here — the component owns
-            * that decision, and a second copy of it is a second answer. */}
-          <div style={{ marginTop: '1.25rem' }}>
-            <CustomerIdentifierCorrection
-              customerId={customer.id}
-              customerType={customer.customerType}
-              onCorrected={load}
-            />
-          </div>
-
-          {customer.customerType === 'CORPORATE' ? (
-            <Card title={t('customerUbosHeading')}>
-              {ubos.length === 0 ? <EmptyState title={t('customerUbosNone')} /> : null}
-              {ubos.map((u) => (
-                <div key={u.id} style={repeatableRowStyle}>
-                  <strong>
-                    <bdi>{u.fullName}</bdi>
-                  </strong>
-                  {u.ownershipPercent ? <span> — {u.ownershipPercent}%</span> : null}
-                  {u.isPep ? <span> — {t('customerUboPep')}</span> : null}
+                {/* Correcting the three contact fields. Placed directly under the profile
+                 * it edits, and it reloads through the same `load` the page already uses,
+                 * because a correction changes the MASKED values shown above. */}
+                <div style={{ marginTop: '1.25rem' }}>
+                  <CustomerContactCorrection
+                    customerId={customer.id}
+                    onCorrected={load}
+                  />
                 </div>
-              ))}
-            </Card>
-          ) : null}
 
-          <Card title={t('customerDocumentsHeading')}>
-            {documents.length === 0 ? <EmptyState title={t('customerDocumentsNone')} /> : null}
-            {documents.map((d) => (
-              <div key={d.id} style={repeatableRowStyle}>
-                <strong>{d.fileName}</strong> — {t(ENUM_LABEL.DocumentClassification[d.classification])}
+                {/* Correcting the two SCREENING DISCRIMINATORS — the owner's narrow strike of her own
+                 * 2026-09-28 deferral (2026-10-28). A sibling control rather than two more fields on
+                 * the form above: the reason is mandatory, the fields are INDIVIDUAL-only, and saving
+                 * re-screens. It renders nothing at all on a corporate customer, which is why the
+                 * type is passed rather than the condition being written here — the component owns
+                 * that decision, and a second copy of it is a second answer. */}
+                <div style={{ marginTop: '1.25rem' }}>
+                  <CustomerIdentifierCorrection
+                    customerId={customer.id}
+                    customerType={customer.customerType}
+                    onCorrected={load}
+                  />
+                </div>
+
+                {customer.customerType === 'CORPORATE' ? (
+                  <Card title={t('customerUbosHeading')}>
+                    {ubos.length === 0 ? (
+                      <EmptyState title={t('customerUbosNone')} />
+                    ) : null}
+                    {ubos.map((u) => (
+                      <div key={u.id} style={repeatableRowStyle}>
+                        <strong>
+                          <bdi>{u.fullName}</bdi>
+                        </strong>
+                        {u.ownershipPercent ? (
+                          <span> — {u.ownershipPercent}%</span>
+                        ) : null}
+                        {u.isPep ? <span> — {t('customerUboPep')}</span> : null}
+                      </div>
+                    ))}
+                  </Card>
+                ) : null}
               </div>
-            ))}
-          </Card>
+            ) : null}
 
-          <Card title={t('customerNeedsAssessmentHeading')}>
-            {/*
+            {pane === 'documents' ? (
+              <div data-testid="customer-pane-documents">
+                <Card title={t('customerDocumentsHeading')}>
+                  {documents.length === 0 ? (
+                    <EmptyState title={t('customerDocumentsNone')} />
+                  ) : null}
+                  {documents.map((d) => (
+                    <div key={d.id} style={repeatableRowStyle}>
+                      <strong>{d.fileName}</strong> —{' '}
+                      {t(ENUM_LABEL.DocumentClassification[d.classification])}
+                    </div>
+                  ))}
+                </Card>
+              </div>
+            ) : null}
+            {pane === 'assessment' ? (
+              <div data-testid="customer-pane-assessment">
+                <Card title={t('customerNeedsAssessmentHeading')}>
+                  {/*
               ⛔ THE INTRO PARAGRAPH IS GONE — owner message 65 §5: *«The cards' intro paragraphs
               that only described another screen go; ratified headings stay.»*
 
@@ -729,50 +936,83 @@ export default function CustomerProfilePage() {
 
               ⚠️ AND THE HEADING STAYS, which is the other half of her sentence.
             */}
-            {canStartNeedsAssessment ? (
-              <Button
-                onClick={() =>
-                  router.push(`/needs-assessments/new?customerId=${customer.id}`)
-                }
-              >
-                {t('customerNeedsAssessmentStartButton')}
-              </Button>
-            ) : (
-              <p style={cardIntroStyle}>{permissionRefusal(t, 'customerNeedsAssessmentRefusalAct', 'needs-assessment.create')}</p>
-            )}
-          </Card>
-
-          <Card title={t('customerRiskSurveyHeading')}>
-            <p style={cardIntroStyle}>{t('customerRiskSurveyIntro')}</p>
-            {canOpenRiskSurvey ? (
-              <Button
-                onClick={() =>
-                  router.push(`/risk-profiles?customerId=${customer.id}`)
-                }
-              >
-                {t('customerRiskSurveyOpenButton')}
-              </Button>
-            ) : (
-              <p style={cardIntroStyle}>{permissionRefusal(t, 'customerRiskSurveyRefusalAct', 'risk-profile.read')}</p>
-            )}
-          </Card>
-
-          <Card title={t('customerInsuranceProgramHeading')}>
-            <p style={cardIntroStyle}>{t('customerInsuranceProgramIntro')}</p>
-            {canOpenInsuranceProgram ? (
-              <Button
-                onClick={() =>
-                  router.push(`/insurance-programs?customerId=${customer.id}`)
-                }
-              >
-                {t('customerInsuranceProgramOpenButton')}
-              </Button>
-            ) : (
-              <p style={cardIntroStyle}>{permissionRefusal(t, 'customerInsuranceProgramRefusalAct', 'program.read')}</p>
-            )}
-          </Card>
-
-          {/*
+                  {canStartNeedsAssessment ? (
+                    <Button
+                      onClick={() =>
+                        router.push(
+                          `/needs-assessments/new?customerId=${customer.id}`,
+                        )
+                      }
+                    >
+                      {t('customerNeedsAssessmentStartButton')}
+                    </Button>
+                  ) : (
+                    <p style={cardIntroStyle}>
+                      {permissionRefusal(
+                        t,
+                        'customerNeedsAssessmentRefusalAct',
+                        'needs-assessment.create',
+                      )}
+                    </p>
+                  )}
+                </Card>
+              </div>
+            ) : null}
+            {pane === 'survey' ? (
+              <div data-testid="customer-pane-survey">
+                <Card title={t('customerRiskSurveyHeading')}>
+                  <p style={cardIntroStyle}>{t('customerRiskSurveyIntro')}</p>
+                  {canOpenRiskSurvey ? (
+                    <Button
+                      onClick={() =>
+                        router.push(`/risk-profiles?customerId=${customer.id}`)
+                      }
+                    >
+                      {t('customerRiskSurveyOpenButton')}
+                    </Button>
+                  ) : (
+                    <p style={cardIntroStyle}>
+                      {permissionRefusal(
+                        t,
+                        'customerRiskSurveyRefusalAct',
+                        'risk-profile.read',
+                      )}
+                    </p>
+                  )}
+                </Card>
+              </div>
+            ) : null}
+            {pane === 'program' ? (
+              <div data-testid="customer-pane-program">
+                <Card title={t('customerInsuranceProgramHeading')}>
+                  <p style={cardIntroStyle}>
+                    {t('customerInsuranceProgramIntro')}
+                  </p>
+                  {canOpenInsuranceProgram ? (
+                    <Button
+                      onClick={() =>
+                        router.push(
+                          `/insurance-programs?customerId=${customer.id}`,
+                        )
+                      }
+                    >
+                      {t('customerInsuranceProgramOpenButton')}
+                    </Button>
+                  ) : (
+                    <p style={cardIntroStyle}>
+                      {permissionRefusal(
+                        t,
+                        'customerInsuranceProgramRefusalAct',
+                        'program.read',
+                      )}
+                    </p>
+                  )}
+                </Card>
+              </div>
+            ) : null}
+            {pane === 'market' ? (
+              <div data-testid="customer-pane-market">
+                {/*
             🔴 §P2 — THE SEVENTH CONTROL, AND ITS ABSENCE IS WHAT THE WALK FOUND.
 
             Six controls stood here and not this one, so a customer's own OPPORTUNITIES — the
@@ -793,8 +1033,8 @@ export default function CustomerProfilePage() {
             executive, the placement officer and the sales officer hold it. ⛔ No role was
             granted anything to make this appear.
           */}
-          <Card title={t('oppListHeading')}>
-            {/*
+                <Card title={t('oppListHeading')}>
+                  {/*
               ⛔ THE INTRO PARAGRAPH IS GONE — owner message 65 §5: *«The cards' intro paragraphs
               that only described another screen go; ratified headings stay.»*
 
@@ -806,63 +1046,99 @@ export default function CustomerProfilePage() {
 
               ⚠️ AND THE HEADING STAYS, which is the other half of her sentence.
             */}
-            {canOpenOpportunities ? (
-              <Button
-                onClick={() =>
-                  router.push(`/opportunities?customerId=${customer.id}`)
-                }
-              >
-                {t('oppListOpenButton')}
-              </Button>
-            ) : (
-              <p style={cardIntroStyle}>
-                {permissionRefusal(t, 'oppListRefusalAct', 'opportunity.read')}
-              </p>
-            )}
-          </Card>
-
-          <Card title={t('customerCrossSellHeading')}>
-            <p style={cardIntroStyle}>{t('customerCrossSellIntro')}</p>
-            {canOpenCrossSell ? (
-              <Button
-                onClick={() =>
-                  router.push(`/cross-sell?customerId=${customer.id}`)
-                }
-              >
-                {t('customerCrossSellOpenButton')}
-              </Button>
-            ) : (
-              <p style={cardIntroStyle}>{permissionRefusal(t, 'customerCrossSellRefusalAct', 'cross-sell.read')}</p>
-            )}
-          </Card>
-
-          <Card title={t('customerUpSellHeading')}>
-            <p style={cardIntroStyle}>{t('customerUpSellIntro')}</p>
-            {canOpenUpSell ? (
-              <Button
-                onClick={() =>
-                  router.push(`/up-sell?customerId=${customer.id}`)
-                }
-              >
-                {t('customerUpSellOpenButton')}
-              </Button>
-            ) : (
-              <p style={cardIntroStyle}>{permissionRefusal(t, 'customerUpSellRefusalAct', 'up-sell.read')}</p>
-            )}
-          </Card>
-
-          <Card title={t('customerCrmHeading')}>
-            <p style={cardIntroStyle}>{t('customerCrmIntro')}</p>
-            {canOpenCrm ? (
-              <Button
-                onClick={() => router.push(`/crm?customerId=${customer.id}`)}
-              >
-                {t('customerCrmOpenButton')}
-              </Button>
-            ) : (
-              <p style={cardIntroStyle}>{permissionRefusal(t, 'customerCrmRefusalAct', 'customer.360-view.read')}</p>
-            )}
-          </Card>
+                  {canOpenOpportunities ? (
+                    <Button
+                      onClick={() =>
+                        router.push(`/opportunities?customerId=${customer.id}`)
+                      }
+                    >
+                      {t('oppListOpenButton')}
+                    </Button>
+                  ) : (
+                    <p style={cardIntroStyle}>
+                      {permissionRefusal(
+                        t,
+                        'oppListRefusalAct',
+                        'opportunity.read',
+                      )}
+                    </p>
+                  )}
+                </Card>
+              </div>
+            ) : null}
+            {pane === 'crosssell' ? (
+              <div data-testid="customer-pane-crosssell">
+                <Card title={t('customerCrossSellHeading')}>
+                  <p style={cardIntroStyle}>{t('customerCrossSellIntro')}</p>
+                  {canOpenCrossSell ? (
+                    <Button
+                      onClick={() =>
+                        router.push(`/cross-sell?customerId=${customer.id}`)
+                      }
+                    >
+                      {t('customerCrossSellOpenButton')}
+                    </Button>
+                  ) : (
+                    <p style={cardIntroStyle}>
+                      {permissionRefusal(
+                        t,
+                        'customerCrossSellRefusalAct',
+                        'cross-sell.read',
+                      )}
+                    </p>
+                  )}
+                </Card>
+              </div>
+            ) : null}
+            {pane === 'upsell' ? (
+              <div data-testid="customer-pane-upsell">
+                <Card title={t('customerUpSellHeading')}>
+                  <p style={cardIntroStyle}>{t('customerUpSellIntro')}</p>
+                  {canOpenUpSell ? (
+                    <Button
+                      onClick={() =>
+                        router.push(`/up-sell?customerId=${customer.id}`)
+                      }
+                    >
+                      {t('customerUpSellOpenButton')}
+                    </Button>
+                  ) : (
+                    <p style={cardIntroStyle}>
+                      {permissionRefusal(
+                        t,
+                        'customerUpSellRefusalAct',
+                        'up-sell.read',
+                      )}
+                    </p>
+                  )}
+                </Card>
+              </div>
+            ) : null}
+            {pane === 'activity' ? (
+              <div data-testid="customer-pane-activity">
+                <Card title={t('customerCrmHeading')}>
+                  <p style={cardIntroStyle}>{t('customerCrmIntro')}</p>
+                  {canOpenCrm ? (
+                    <Button
+                      onClick={() =>
+                        router.push(`/crm?customerId=${customer.id}`)
+                      }
+                    >
+                      {t('customerCrmOpenButton')}
+                    </Button>
+                  ) : (
+                    <p style={cardIntroStyle}>
+                      {permissionRefusal(
+                        t,
+                        'customerCrmRefusalAct',
+                        'customer.360-view.read',
+                      )}
+                    </p>
+                  )}
+                </Card>
+              </div>
+            ) : null}
+          </RecordPage>
         </>
       ) : null}
     </main>

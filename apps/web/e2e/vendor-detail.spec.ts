@@ -134,7 +134,13 @@ test("a reader who cannot manage vendors sees the record and NONE of the managem
 
   // THE ANCHOR, from the same render as the absences below: the record itself is on screen, so the
   // page loaded and the controls are missing because they are GATED — not because nothing rendered.
-  await expect(page.getByText("High Risk Cloud Vendor")).toBeVisible();
+  // ⚠️ SCOPED TO THE RECORD HEAD. Since message 70 §5 this screen is `RecordPage`, and the
+  // vendor's name is in the head AND in the shell's breadcrumb — whose last crumb is the page
+  // the reader is on — so a page-wide text match hits two elements and fails strict mode on
+  // correct code. The head is what this anchor means.
+  await expect(
+    page.locator("[data-record-head]").getByText("High Risk Cloud Vendor"),
+  ).toBeVisible();
 
   for (const name of [
     "Terminate (confirm data return/destruction)",
@@ -185,6 +191,10 @@ test("creates and signs a Data Processing Agreement", async ({ page }) => {
   );
 
   await page.goto("/vendors/vendor-1");
+  // ⚠️ THE PANE IS OPENED FIRST. Message 70 §5 put this screen on `RecordPage`, so its
+  // five stacked sections are four TABS — a compliance officer answering one question no
+  // longer scrolls past the other four.
+  await page.getByRole("tab", { name: "Data Processing Agreements" }).click();
   await page.getByRole("button", { name: "Create a new DPA" }).click();
   await expect(page.getByRole("cell", { name: "unsigned" })).toBeVisible();
   await page.getByRole("button", { name: "Sign", exact: true }).click();
@@ -224,6 +234,10 @@ test("terminates a vendor and then revokes access", async ({ page }) => {
   );
 
   await page.goto("/vendors/vendor-1");
+  // ⚠️ THE PANE IS OPENED FIRST. Message 70 §5 put this screen on `RecordPage`, so its
+  // five stacked sections are four TABS — a compliance officer answering one question no
+  // longer scrolls past the other four.
+  await page.getByRole("tab", { name: "Termination" }).click();
 
   /*
    * ROW 29 — THE ATTESTATION IS TICKED BY A PERSON NOW. Re-pointed 2026-11-07, with the reversal
@@ -340,6 +354,10 @@ test("shows that one person both assessed and DPO-approved an agreement, and why
   );
 
   await page.goto("/vendors/vendor-1");
+  // ⚠️ THE PANE IS OPENED FIRST. Message 70 §5 put this screen on `RecordPage`, so its
+  // five stacked sections are four TABS — a compliance officer answering one question no
+  // longer scrolls past the other four.
+  await page.getByRole("tab", { name: "Data Processing Agreements" }).click();
   const declared = page.getByTestId("combined-duty-dpa-dpa-9");
   await expect(declared).toContainText("COMPLIANCE_OFFICER");
   await expect(declared).toContainText("Sole compliance officer");
@@ -404,6 +422,10 @@ test("prints DPO approved and declares nothing when two people agreed", async ({
   );
 
   await page.goto("/vendors/vendor-1");
+  // ⚠️ THE PANE IS OPENED FIRST. Message 70 §5 put this screen on `RecordPage`, so its
+  // five stacked sections are four TABS — a compliance officer answering one question no
+  // longer scrolls past the other four.
+  await page.getByRole("tab", { name: "Data Processing Agreements" }).click();
   /*
    * RE-POINTED BY ITEM 4(a), AND THE REVERSAL IS STATED. This asserted the approved cell's
    * accessible name was EXACTLY "yes", and its own comment explained why: the self-approved cell

@@ -110,19 +110,27 @@ function enforcedPermission(source: string, pathFragment: string): string {
 
 /** The permission code a named `hasPermission` binding on the screen reads. */
 function boundPermission(source: string, variable: string): string {
-  const needle = `const ${variable} = hasPermission(user, '`;
-  const at = source.indexOf(needle);
+  /*
+   * ⚠️ A REGEX OVER WHITESPACE AND EITHER QUOTE, NOT A ONE-LINE NEEDLE — FOURTH RECORDED
+   * INSTANCE OF PRETTIER'S WRAPPING DEFEATING A MATCHER OF OURS.
+   *
+   * This was `const ${variable} = hasPermission(user, '`, a literal that requires the whole
+   * binding on ONE line with SINGLE quotes. Message 70 §5 put `/opportunities/[id]` on
+   * `RecordPage`; the file grew, prettier wrapped both bindings across three lines, and this read
+   * −1 on code that is exactly right. The recorded siblings are `dbCheckConstraint` (message 68),
+   * the four-line `.slice(` the date gate could not see, and the `fmt(` trailing comma.
+   *
+   * ⛔ The CLAIM is unchanged: the screen's control must be bound to the code its endpoint
+   * enforces, and the binding is still located by its variable name.
+   */
+  const found = new RegExp(
+    `const\\s+${variable}\\s*=\\s*hasPermission\\(\\s*user\\s*,\\s*['"]([^'"]+)['"]`,
+  ).exec(source);
   expect(
-    at,
+    found,
     `the screen has no "const ${variable} = hasPermission(user, '...')" binding`,
-  ).toBeGreaterThan(-1);
-
-  const from = at + needle.length;
-  const end = source.indexOf("'", from);
-  expect(end, `the binding for ${variable} has no closing quote`).toBeGreaterThan(
-    -1,
-  );
-  return source.slice(from, end);
+  ).not.toBeNull();
+  return found === null ? "" : found[1];
 }
 
 /** Every role name granted a code in the seeded catalogue. */

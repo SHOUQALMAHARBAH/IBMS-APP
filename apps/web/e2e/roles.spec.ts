@@ -228,7 +228,7 @@ test("lists the office's own roles, retired ones included, with holder counts", 
 
   await page.goto('/settings/roles');
   await expect(
-    page.getByRole('heading', { name: 'Roles and permissions' }),
+    page.getByRole('tab', { name: 'Roles and permissions' }),
   ).toBeVisible();
 
   // A retired role MUST be listed: deactivating is the only removal there is, and
@@ -617,7 +617,7 @@ test('roles screen has no serious/critical accessibility violations @a11y', asyn
 
   await page.goto('/settings/roles');
   await expect(
-    page.getByRole('heading', { name: 'Roles and permissions' }),
+    page.getByRole('tab', { name: 'Roles and permissions' }),
   ).toBeVisible();
   const list = await new AxeBuilder({ page }).analyze();
   expect(

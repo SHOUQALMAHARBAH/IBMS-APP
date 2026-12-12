@@ -32,6 +32,8 @@ import {
   profileGridStyle,
 } from '../../../../components/prospect/prospect.styles';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
+import { RecordPage } from '../../../../components/templates';
+import { usePublishRecordTrail } from '../../../../components/app/record-trail';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { IssuedFromBranch } from '../../../../components/compliance/IssuedFromBranch';
 
@@ -82,6 +84,7 @@ export default function PolicyDetailPage() {
 
   const [policy, setPolicy] = useState<PolicyDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [tab, setTab] = useState('details');
   const [isLoading2, setIsLoading2] = useState(true);
 
   const load = useCallback(async () => {
@@ -115,6 +118,29 @@ export default function PolicyDetailPage() {
       await load();
     })();
   }, [user, load, t]);
+
+  /*
+   * 🔴 THE BACK BUTTON WAS AT THE BOTTOM OF THE PAGE, below three forms — so leaving this record
+   * meant scrolling past the checking block and the claim form to find the way out. It is the
+   * shell's breadcrumb now, which `AppNavbar` draws on every screen.
+   *
+   * ⚠️ The trail ENDS with this policy, because `Breadcrumb` links a crumb only while it is not
+   * the last one: the last crumb is the page the reader is on (182/6). ⛔ `poldBack` stays in the
+   * dictionary unrendered.
+   *
+   * ⚠️ AND IT SITS ABOVE THE FOUR EARLY RETURNS. This screen returns separately for loading,
+   * for a load error, for a missing policy and for the record — so a hook written beside the
+   * record's own render is called conditionally, which `react-hooks/rules-of-hooks` names by
+   * line. That is the recorded trap, and the guard caught it here too.
+   */
+  usePublishRecordTrail(
+    policy
+      ? [
+          { label: t('navPolicies'), href: '/policies' },
+          { label: policy.policyNumber ?? t('poldPolicyDetails') },
+        ]
+      : [],
+  );
 
   if (isLoading || !user) return null;
 
@@ -182,6 +208,37 @@ export default function PolicyDetailPage() {
   const statusKey = policyStatusLabelKey(policy.status);
   const displayStatus = statusKey ? t(statusKey) : policy.status;
 
+
+  /*
+   * THE THREE PANES, AND TWO ARE GATED ON THE CODES THEIR OWN ACTS CARRY.
+   *
+   * ⚠️ THE CHECKING TAB RENDERS FOR A READER WHO CANNOT CHECK, PROVIDED THERE IS A RESULT TO
+   * READ. `PolicyCheckResult` was never gated on a permission and must not become so — what a
+   * check FOUND is a fact about the policy, and hiding it behind the code for PERFORMING one would
+   * take information away that this screen exists to show. ⛔ But an empty checking tab for a
+   * reader who can neither check nor read a result is decision 170's defect, so the tab needs one
+   * of the two.
+   *
+   * ⛔ The count is `null` on all three: they hold facts and forms, never collections.
+   *
+   * ⛔ AND NO NEW ARABIC — each tab takes the heading its own pane already shipped:
+   * `policyQcHeading` is `PolicyCheckingBlock`'s own `<strong>` and `claimNotifyButton` is
+   * `NotifyClaimForm`'s. My first draft invented `poldCheckingTab`/`poldClaimTab`, which is
+   * the SECOND time today a key was written from memory rather than read (180/1).
+   */
+  const canCheck = hasAnyPermission(user, ['policy.check']);
+  const canNotify = hasAnyPermission(user, ['claim.notify']);
+  const tabs = [
+    { key: 'details', label: t('poldBasicInformation'), count: null },
+    ...(canCheck || policy.checking
+      ? [{ key: 'checking', label: t('policyQcHeading'), count: null }]
+      : []),
+    ...(canNotify
+      ? [{ key: 'claim', label: t('claimNotifyButton'), count: null }]
+      : []),
+  ];
+  const activeTab = tabs.some((item) => item.key === tab) ? tab : tabs[0].key;
+
   return (
     <main style={pageStackStyle}>
       {/*
@@ -190,19 +247,52 @@ export default function PolicyDetailPage() {
         exactly the reader who most needs the shortcut. All four branches take it, because a
         landmark present only in the populated state is one the loading and refused states lack.
       */}
-      <h1>
-        {t('poldPolicyDetails')}{' '}
-        {policy.policyNumber && `— ${policy.policyNumber}`}
-      </h1>
-      <p style={{ margin: '0 0 1rem' }}>
-        <WorkflowHistoryLink entityType='Policy' entityId={policy.id} />
-      </p>
-
-      {/* Core Policy Information */}
-      <div style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '1rem' }}>
-          {t('poldBasicInformation')}
-        </h2>
+      {/*
+        * `RecordPage` — owner decision 195 ruling 1. This was an `<h1>`, a `<p>` carrying one
+        * link, two unheaded field grids, three forms and a back button at the very bottom.
+        *
+        * ⚠️ THE POLICY NUMBER IS THE RECORD'S NAME NOW, not a field in the grid. The `<h1>` read
+        * «تفاصيل الوثيقة — POL-123» and the grid then repeated the number as its own first field:
+        * two copies of one fact in one viewport (153/1). The field is removed and the name carries
+        * it, with the screen's own word as the fallback for a policy that has no number yet.
+        *
+        * ⚠️ AND THE STATUS IS THE BADGE, lifted out of the grid for the same reason. ⛔ Its tone is
+        * `neutral` FOR EVERY STATUS, which is a refusal rather than laziness: a tone per status
+        * asserts how alarming each one is, and nobody has decided that for a policy. The WORD is
+        * the fact, and `policyStatusLabelKey` is the one shared enum-exact map that supplies it.
+        *
+        * ⛔ AND NO JOURNEY: a policy's path is drawn by `PolicyCheckingBlock`'s own controls, and a
+        * second bar over it would be two answers to «where has this got to».
+        */}
+      <RecordPage
+        monogram={(policy.policyNumber ?? t('poldPolicyDetails'))
+          .trim()
+          .slice(0, 2)}
+        name={
+          policy.policyNumber ? (
+            <bdi dir="ltr">{policy.policyNumber}</bdi>
+          ) : (
+            t('poldPolicyDetails')
+          )
+        }
+        status={{ label: displayStatus, tone: 'neutral' }}
+        facts={[]}
+        primaryAction={null}
+        /* Owner decision 41 — this policy's state history, without a pasted uuid. Renders nothing
+           without `workflow-history.read`. ⚠️ It loses its own margin `<p>`: the template owns the
+           spacing of its action area. */
+        moreActions={
+          <WorkflowHistoryLink entityType="Policy" entityId={policy.id} />
+        }
+        journey={[]}
+        journeyLabels={null}
+        tabs={tabs}
+        activeTab={activeTab}
+        onSelectTab={setTab}
+        tabStripLabel={policy.policyNumber ?? t('poldPolicyDetails')}
+      >
+        {activeTab === 'details' ? (
+          <div data-testid="policy-details">
         {/*
           🔴 OWNER DECISION 173 ROW 23 — «على الوثيقة والطلب والتوصية», the first of her three.
           Owner decision 124 is the stamp behind it: written at creation from the issuing
@@ -211,22 +301,6 @@ export default function PolicyDetailPage() {
         */}
         <IssuedFromBranch branch={policy.issuedFromBranch} />
         <div style={profileGridStyle}>
-          {policy.policyNumber && (
-            <div>
-              <div style={profileFieldLabelStyle}>{t('poldPolicyNumber')}</div>
-              <div style={profileFieldValueStyle}>
-                <bdi dir="ltr">{policy.policyNumber}</bdi>
-              </div>
-            </div>
-          )}
-
-          <div>
-            <div style={profileFieldLabelStyle}>{t('poldStatus')}</div>
-            <div style={profileFieldValueStyle}>
-              <bdi>{displayStatus}</bdi>
-            </div>
-          </div>
-
           {/*
             🔴 CLOSURE B ITEM 40 (decision 191) — «صفحة الوثيقة بلا شركة التأمين وفرعها».
             The policy file named neither the insurer it is placed with nor the insurance line it
@@ -303,13 +377,6 @@ export default function PolicyDetailPage() {
             </div>
           </div>
         </div>
-      </div>
-
-      {/* THE POLICY'S OWN PREMIUM, OUTSIDE THE RECOMMENDATION GUARD — moved 2026-11-06.
-           Both premium rows were inside `{policy.recommendation?.recommendedQuotation && …}`, so on
-           a policy with no recommendation chain the screen showed NO premium at all. These two
-           figures are `Policy`'s own always-present wire fields; only the insurer, deductible and
-           commission below genuinely belong to the quotation, and they stay inside the guard. */}
       <div style={detailSectionStyle}>
         <div style={profileGridStyle}>
           {/* ROWS 16 AND 71 — fixed 2026-11-06 (module 0-c batch 6).
@@ -352,55 +419,58 @@ export default function PolicyDetailPage() {
           )}
         </div>
       </div>
+          </div>
+        ) : null}
 
-      {/* Process 20. This is the screen a Policy Checking Officer can
-          actually reach: their three permissions do not include
-          `opportunity.read`, so the copy of this block on /opportunities/[id]
-          was unreachable for the one role whose job it is. */}
-      {/*
-        MESSAGE 60 §1 ITEM 2 — THE RESULT, ON THE SCREEN THAT OFFERS THE CHECK.
-        This page mounted the form and rendered NO result at all: a Policy Checking Officer could
-        record a check here and then had to reach `/opportunities/[id]` to see what it found — a
-        screen their role cannot open, needing `opportunity.read`. So the one reader of this form
-        was the one reader who could never see its answer.
-      */}
-      {policy.checking ? (
-        <PolicyCheckResult
-          checklist={policy.checking.checklist}
-          testId="policy-check-result"
-        />
-      ) : null}
+        {activeTab === 'checking' ? (
+          <div data-testid="policy-checking">
+            {/* Process 20. This is the screen a Policy Checking Officer can actually reach: their
+                three permissions do not include `opportunity.read`, so the copy of this block on
+                /opportunities/[id] was unreachable for the one role whose job it is. */}
+            {/*
+              MESSAGE 60 §1 ITEM 2 — THE RESULT, ON THE SCREEN THAT OFFERS THE CHECK.
+              This page mounted the form and rendered NO result at all: a Policy Checking Officer
+              could record a check here and then had to reach `/opportunities/[id]` to see what it
+              found — a screen their role cannot open, needing `opportunity.read`. So the one
+              reader of this form was the one reader who could never see its answer.
+            */}
+            {policy.checking ? (
+              <PolicyCheckResult
+                checklist={policy.checking.checklist}
+                testId="policy-check-result"
+              />
+            ) : null}
 
-      <PolicyCheckingBlock
-        policy={policy}
-        acceptedCoverage={policy.acceptedCoverage}
-        canCheck={hasAnyPermission(user, ['policy.check'])}
-        onChecked={load}
-      />
+            <PolicyCheckingBlock
+              policy={policy}
+              acceptedCoverage={policy.acceptedCoverage}
+              canCheck={canCheck}
+              onChecked={load}
+            />
+          </div>
+        ) : null}
 
-      {/*
-        IMPROVEMENTS § 1.84 — the same argument as the block above, for a different role, and this page is
-        now the third instance of it. `claim.notify` is held by SALES_RELATIONSHIP_OFFICER and
-        CLAIMS_OFFICER; Sales holds `opportunity.read` and works in the pipeline, Claims does not and works
-        from the policy. The only surface offering the notify form was `/opportunities/[id]`, so a Claims
-        Officer could not raise a claim from anywhere they could navigate to.
+        {activeTab === 'claim' ? (
+          <div data-testid="policy-claim">
+            {/*
+              IMPROVEMENTS § 1.84 — the same argument as the block above, for a different role, and
+              this page is now the third instance of it. `claim.notify` is held by
+              SALES_RELATIONSHIP_OFFICER and CLAIMS_OFFICER; Sales holds `opportunity.read` and
+              works in the pipeline, Claims does not and works from the policy. The only surface
+              offering the notify form was `/opportunities/[id]`, so a Claims Officer could not
+              raise a claim from anywhere they could navigate to.
 
-        ONE implementation, two mount points — `ClaimSection` on the opportunity consumes the same
-        component. Not a second place claim notification is written.
-      */}
-      <NotifyClaimForm
-        policy={policy}
-        canNotify={hasAnyPermission(user, ['claim.notify'])}
-        onDone={load}
-      />
-
-      <button
-        type="button"
-        style={smallButtonStyle}
-        onClick={() => router.push('/policies')}
-      >
-        {t('poldBack')}
-      </button>
+              ONE implementation, two mount points — `ClaimSection` on the opportunity consumes the
+              same component. Not a second place claim notification is written.
+            */}
+            <NotifyClaimForm
+              policy={policy}
+              canNotify={canNotify}
+              onDone={load}
+            />
+          </div>
+        ) : null}
+      </RecordPage>
     </main>
   );
 }

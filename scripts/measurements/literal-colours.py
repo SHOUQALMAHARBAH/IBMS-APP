@@ -98,7 +98,13 @@ DECLARED = {
     # radial gradient. A plain `var()` cannot express a token at an alpha, and the amber's own rule
     # (1.99:1 on white — never text, never a ground) is what makes it safe as a glow and unsafe as
     # anything else, so it is deliberately not reachable through a colour token.
-    "apps/web/components/ui/AuthFrame.tsx|rgba(": 4,
+    # 4 → 6: the sign-in panel's two ambient glows (2 stops each) plus the two ORBIT RINGS
+    # message 70 §2 added from `docs/design-system/templates/Login.dc.html`. All six are WHITE OR
+    # AMBER WASHES OVER THE NAVY PANEL — `rgba(255,255,255,0.08)` and `0.14` for the rings — and a
+    # wash has no token by design: `--border-subtle` is a flat colour that would paint a visible
+    # hairline on navy instead of a barely-there ring. ⛔ The panel is one of the two surfaces that
+    # stays dark in BOTH themes, so nothing here needs to follow the theme.
+    "apps/web/components/ui/AuthFrame.tsx|rgba(": 6,
     # White at alpha on the one surface that stays dark in both themes. The site's own comment
     # already records the reason: there is no token for "a sixth of the surface above me".
     "apps/web/components/ui/BrandPitch.tsx|rgba(": 2,

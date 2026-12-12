@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
@@ -10,44 +10,40 @@ import {
 } from '../../../lib/management-reporting/employee-performance-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
+  Button,
   Card,
   DateEcho,
   EmptyState,
   ErrorState,
+  Field,
+  FilterBar,
+  Form,
+  FormGrid,
   Hint,
-  PageHeader,
+  KpiTile,
   Table,
   Td,
   Th,
+  TextInput,
   Tr,
 } from '../../../components/ui';
+import { DashboardPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
-const statRow: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', margin: '1rem 0' };
-const formStyle: CSSProperties = { margin: '1rem 0', display: 'grid', gap: 'var(--space-2)', maxWidth: '26rem' };
-const labelStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' };
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div
-      style={{
-        border: '1px solid var(--border-subtle)',
-        borderRadius: 8,
-        padding: '0.6rem 0.9rem',
-        minWidth: '9rem',
-      }}
-    >
-      <div style={{ fontSize: '0.8rem', opacity: 0.7 }}>{label}</div>
-      <div style={{ fontSize: '1.35rem', fontVariantNumeric: 'tabular-nums' }}>
-        {value}
-      </div>
-    </div>
-  );
-}
+/*
+ * 🔴 `Stat` IS GONE — THE FIFTH OF SIX HAND-ROLLED COPIES, AND BYTE-IDENTICAL TO
+ * `/insurer-performance`'S.
+ *
+ * Measured by hashing the helper out of each file: `/employee-performance` and
+ * `/insurer-performance` carried the SAME bytes, `/kpi-dashboard` and `/sales-performance` the
+ * same again, and `/sla-dashboard`'s differed in one property — `minWidth: 7.5rem` against
+ * `9rem`. **Six private copies of one component, already drifting**, which is
+ * «كل وحدة تصميم ومش ع قريد واحد» with a measurement under it.
+ */
 
 function displayOrDash(value: string | number | null): string {
   return value === null ? '—' : String(value);
@@ -65,6 +61,21 @@ export default function EmployeePerformancePage() {
 
   const [computePeriodStart, setComputePeriodStart] = useState('');
   const [computePeriodEnd, setComputePeriodEnd] = useState('');
+
+  /*
+   * ⚠️ THE FIELD NAMES IN THE READER'S OWN WORDS. Decision 172 #3's sentence is
+   * «{الخانة} مطلوبة.», so without this map a refused field would be named by its
+   * form `name` — `periodStart`, a camelCase identifier, at an Arabic reader.
+   */
+  const labels = useMemo(
+    () => ({
+      employeeId: t('epEmployeeIdLabel'),
+      periodLabel: t('ipPeriodOptionalLabel'),
+      periodStart: t('ipPeriodStartOptionalLabel'),
+      periodEnd: t('ipPeriodEndOptionalLabel'),
+    }),
+    [t],
+  );
   const [computePeriodLabel, setComputePeriodLabel] = useState('');
   const [computeError, setComputeError] = useState<string | null>(null);
   const [computeMessage, setComputeMessage] = useState<string | null>(null);
@@ -121,63 +132,87 @@ export default function EmployeePerformancePage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      <DashboardPage
         title={t('epHeading')}
         description={t('epIntro')}
-      />
+        periodControl={null}
+        filters={
+          /* The lookup IS the control row, on one grid line at one level. */
+          <Form labels={labels} onValidSubmit={onLookup} data-ep-lookup="">
+            <FilterBar columns="minmax(16rem, auto) auto 1fr">
+              <EntitySearch
+                kind="employee"
+                name="employeeId"
+                value={employeeId}
+                onChange={setEmployeeId}
+                label={t('epEmployeeIdLabel')}
+                required
+              />
+              <Button type="submit">{t('epViewButton')}</Button>
+            </FilterBar>
+          </Form>
+        }
+        /*
+         * ⚠️ `peers`. These are FIVE measures of one employee's quarter and none is the subject:
+         * a renewal rate is not more important than new clients. The hero track would have made
+         * whichever came first 40% wider and asserted a ranking nobody decided — and five tiles
+         * in a four-column grid would have wrapped ragged besides.
+         */
+        kpiLayout="peers"
+        kpis={
+          latest ? (
+            <>
+              <KpiTile
+                label={t('diepNewClients')}
+                value={displayOrDash(latest.newClients)}
+              />
+              <KpiTile
+                label={t('epPremiumWrittenJod')}
+                value={displayOrDash(latest.premiumWrittenJod)}
+              />
+              <KpiTile
+                label={t('epCommissionEarnedJod')}
+                value={displayOrDash(latest.commissionEarnedJod)}
+              />
+              <KpiTile
+                label={t('diepRenewalRate')}
+                value={
+                  latest.renewalRatePercent === null
+                    ? '—'
+                    : `${latest.renewalRatePercent}%`
+                }
+              />
+              <KpiTile
+                label={t('diepCrossSellRate')}
+                value={
+                  latest.crossSellRatePercent === null
+                    ? '—'
+                    : `${latest.crossSellRatePercent}%`
+                }
+              />
+            </>
+          ) : null
+        }
+        provenance={
+          latest ? (
+            <Hint id="ep-as-of">
+              {t('epMostRecentPeriod', { period: latest.periodLabel })}{' '}
+              {t('epDashMeaning')}
+            </Hint>
+          ) : null
+        }
+      >
+        {loadError ? <ErrorState title={loadError} /> : null}
 
-      <form onSubmit={onLookup} style={formStyle}>
-        <h2>{t('epLookUp')}</h2>
-        <EntitySearch
-          kind="employee"
-          value={employeeId}
-          onChange={setEmployeeId}
-          label={t('epEmployeeIdLabel')}
-          required
-        />
-        <button type="submit">{t('epViewButton')}</button>
-      </form>
-
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {latest ? (
-        <>
-          <div style={statRow}>
-            <Stat label={t('diepNewClients')} value={displayOrDash(latest.newClients)} />
-            <Stat
-              label={t('epPremiumWrittenJod')}
-              value={displayOrDash(latest.premiumWrittenJod)}
-            />
-            <Stat
-              label={t('epCommissionEarnedJod')}
-              value={displayOrDash(latest.commissionEarnedJod)}
-            />
-            <Stat
-              label={t('diepRenewalRate')}
-              value={
-                latest.renewalRatePercent === null
-                  ? '—'
-                  : `${latest.renewalRatePercent}%`
-              }
-            />
-            <Stat
-              label={t('diepCrossSellRate')}
-              value={
-                latest.crossSellRatePercent === null
-                  ? '—'
-                  : `${latest.crossSellRatePercent}%`
-              }
-            />
-          </div>
-          <p style={{ opacity: 0.7, fontSize: '0.85rem' }}>
-            {t('epMostRecentPeriod', { period: latest.periodLabel })}{' '}
-            {t('epDashMeaning')}
-          </p>
-
-          <h2>{t('dashHistory')}</h2>
-          <Card padded={false}>
+        {latest ? (
+          <>
+            {/*
+              ⚠️ THE AS-OF LINE WAS A FADED `<p>` AND IT CARRIES TWO FACTS A READER CANNOT DO
+              WITHOUT: which period these five figures are for, AND what an em dash in them means.
+              A legend explaining the absent values was itself the most illegible thing on the
+              screen. It is a `Hint` on `--ink-muted` now.
+            */}
+            <Card title={t('dashHistory')} padded={false}>
             <Table>
             <thead>
               <tr>
@@ -210,56 +245,75 @@ export default function EmployeePerformancePage() {
               ))}
             </tbody>
           </Table>
-          </Card>
-        </>
-      ) : hasLookedUp && !loadError ? (
-        <EmptyState title={t('epNoRecord')} />
-      ) : null}
-
-      <form onSubmit={onCompute} style={formStyle}>
-        <h2>{t('epComputeNow')}</h2>
-        <p style={{ opacity: 0.7, fontSize: '0.85rem', margin: 0 }}>
-          {t('epComputeNote')}
-        </p>
-        <label style={labelStyle}>
-          {t('ipPeriodOptionalLabel')}
-          <input
-            value={computePeriodLabel}
-            onChange={(e) => setComputePeriodLabel(e.target.value)}
-          />
-        </label>
-        <div style={labelStyle}>
-          <label htmlFor="ep-period-start">{t('ipPeriodStartOptionalLabel')}</label>
-          <input
-            id="ep-period-start"
-            aria-describedby="ep-period-start-hint"
-            type="date"
-            value={computePeriodStart}
-            onChange={(e) => setComputePeriodStart(e.target.value)}
-          />
-          <Hint id="ep-period-start-hint">{t('ipPeriodStartHint')}</Hint>
-          <DateEcho value={computePeriodStart} />
-        </div>
-        <div style={labelStyle}>
-          <label htmlFor="ep-period-end">{t('ipPeriodEndOptionalLabel')}</label>
-          <input
-            id="ep-period-end"
-            aria-describedby="ep-period-end-hint"
-            type="date"
-            value={computePeriodEnd}
-            onChange={(e) => setComputePeriodEnd(e.target.value)}
-          />
-          <Hint id="ep-period-end-hint">{t('ipPeriodEndHint')}</Hint>
-          <DateEcho value={computePeriodEnd} />
-        </div>
-        <button type="submit" disabled={!employeeId}>
-          {t('epComputeButton')}
-        </button>
-        {computeError ? (
-          <ErrorState title={computeError} />
+            </Card>
+          </>
+        ) : hasLookedUp && !loadError ? (
+          <EmptyState title={t('epNoRecord')} />
         ) : null}
-        {computeMessage ? <p>{computeMessage}</p> : null}
-      </form>
+
+        {/*
+          THE COMPUTE FORM, IN A CARD AND ON A GRID — and `Form` is why it matters: the two bare
+          `<input>`s meant the browser answered a bad entry with its own English «Please fill out
+          this field», which decision 172 #3 exists to replace.
+        */}
+        <Card title={t('epComputeNow')} description={t('epComputeNote')}>
+          <Form labels={labels} onValidSubmit={onCompute} data-ep-compute="">
+            <FormGrid>
+              <Field label={t('ipPeriodOptionalLabel')} name="periodLabel">
+                {(fieldProps) => (
+                  <TextInput
+                    {...fieldProps}
+                    name="periodLabel"
+                    value={computePeriodLabel}
+                    onChange={(e) => setComputePeriodLabel(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field
+                label={t('ipPeriodStartOptionalLabel')}
+                name="periodStart"
+                hint={t('ipPeriodStartHint')}
+              >
+                {(fieldProps) => (
+                  <>
+                    <TextInput
+                      {...fieldProps}
+                      name="periodStart"
+                      type="date"
+                      value={computePeriodStart}
+                      onChange={(e) => setComputePeriodStart(e.target.value)}
+                    />
+                    <DateEcho value={computePeriodStart} />
+                  </>
+                )}
+              </Field>
+              <Field
+                label={t('ipPeriodEndOptionalLabel')}
+                name="periodEnd"
+                hint={t('ipPeriodEndHint')}
+              >
+                {(fieldProps) => (
+                  <>
+                    <TextInput
+                      {...fieldProps}
+                      name="periodEnd"
+                      type="date"
+                      value={computePeriodEnd}
+                      onChange={(e) => setComputePeriodEnd(e.target.value)}
+                    />
+                    <DateEcho value={computePeriodEnd} />
+                  </>
+                )}
+              </Field>
+            </FormGrid>
+            <Button type="submit" variant="primary" disabled={!employeeId}>
+              {t('epComputeButton')}
+            </Button>
+            {computeError ? <ErrorState title={computeError} /> : null}
+            {computeMessage ? <p>{computeMessage}</p> : null}
+          </Form>
+        </Card>
+      </DashboardPage>
     </main>
   );
 }

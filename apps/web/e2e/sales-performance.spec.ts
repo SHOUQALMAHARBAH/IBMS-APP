@@ -77,9 +77,19 @@ test("a Manager sees a scope picker and a set-target form", async ({
   await mockPerformance(page);
 
   await page.goto("/sales-performance");
-  await expect(
-    page.getByRole("heading", { name: "Look up performance" }),
-  ).toBeVisible();
+
+  /*
+   * RE-POINTED for owner decision 195 §5: the lookup was a `<form>` standing above the figures
+   * as a block of its own, under an `<h2>` saying what it was for. It is the CONTROL ROW now
+   * (`FilterBar` inside `DashboardPage`), on one grid line at one level — and a heading over a
+   * filter row is the redundant section heading the template exists to remove.
+   *
+   * ⚠️ So the assertion is on the CONTROLS rather than on a heading, which is strictly
+   * stronger: it proves the row a manager actually uses is present and that a reader who is not
+   * a manager does not get it (the test below). A heading proved only that a word was on screen.
+   */
+  const controls = page.locator("[data-sp-lookup]");
+  await expect(controls.getByRole("button", { name: "View performance" })).toBeVisible();
   /*
    * RE-POINTED, and the reversal is the point: this used to type into a raw text input
    * through `getByPlaceholder("one employee")`, and that placeholder is WITHDRAWN —

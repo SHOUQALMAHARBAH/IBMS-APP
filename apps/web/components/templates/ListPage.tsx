@@ -52,19 +52,53 @@ export interface ListPageProps extends DataAttributes {
    * ⚠️ Not decoration. The walk found three screens a reader could not place at all — *«شاشة
    * الاصول المعلوماتية لشو شو فايدتها لاني مش عارفة استعملها»*, and «قنوات الدفع شاشتهم مش
    * مفهومة … فهمني اكثر عنها». A screen whose purpose is not on it is a screen nobody can use.
+   *
+   * ⚠️ OPTIONAL SINCE MESSAGE 70 §5, AND THE REASON IS A RULING RATHER THAN A CONVENIENCE.
+   * **Decision 169 ruling 2 says `/invoices` has no intro paragraph** — «لا فقرة. الخانة
+   * تُشال، لا تُملأ» — so a REQUIRED description made that screen's ruled shape
+   * inexpressible, and the two ways out were both wrong: compose a paragraph she ruled against,
+   * or pass an empty string, which is the empty cell message 57 reported and she closed.
+   *
+   * ⚠️ It also made this template NARROWER than the `PageHeader` it wraps, whose own
+   * `description` has always been optional — a template that cannot express what its own
+   * primitive can is a template that will be worked around.
+   *
+   * ⛔ Omitting it is a DECISION about a screen, not a default: every other caller passes one,
+   * and a screen with no sentence saying what it is for is the defect the paragraph above records.
    */
-  description: ReactNode;
+  description?: ReactNode;
   /**
    * The named create control, or `null` where this reader may not create.
    *
    * ⛔ Never «+ جديد» — decision 195 ruling 2 wants the object named.
    */
   createAction: ReactNode;
+  /**
+   * Anything the screen shows BETWEEN its head and its list.
+   *
+   * ⚠️ ADDED FOR A MEASURED NEED RATHER THAN FOR GENERALITY, and the three callers are named so a
+   * fourth has to justify itself: `/leads` and `/incidents` each render an action-failure banner
+   * there (an act was refused — which is not the LOAD failing, so `Pipeline`'s own `loadError` is
+   * the wrong slot and would say the wrong thing), and `/incidents` also puts its four figure tiles
+   * there, which are four readings of the list below rather than a second screen.
+   *
+   * ⛔ IT IS NOT A SECOND CREATE FORM AND NOT A SECOND LIST. The whole point of this template is
+   * that the data comes first and the create form opens in a panel; a form here would put it back
+   * above the table, which is the defect `check:form-first-viewport` exists to refuse.
+   */
+  above?: ReactNode;
   /** Everything about the list itself. */
   list: Omit<PipelineProps, 'newAction'>;
 }
 
-export function ListPage({ title, description, createAction, list, ...dataAttributes }: ListPageProps) {
+export function ListPage({
+  title,
+  description,
+  createAction,
+  above,
+  list,
+  ...dataAttributes
+}: ListPageProps) {
   return (
     <>
       {/*
@@ -79,6 +113,7 @@ export function ListPage({ title, description, createAction, list, ...dataAttrib
         mistake, so the header is the only home for it.
       */}
       <PageHeader title={title} description={description} actions={createAction} {...dataAttributes} />
+      {above}
       <Pipeline {...list} />
     </>
   );

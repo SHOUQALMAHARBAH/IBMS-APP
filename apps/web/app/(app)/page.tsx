@@ -199,7 +199,14 @@ export default function HomePage() {
 
   return (
     <main style={pageStackStyle}>
-      <h1>{t('homeWelcome', { name: user.fullName })}</h1>
+      {/*
+        🔴 §3 FINDING 13 — the greeting carries no name now, which is her own sentence. The
+        reader's name is in the navbar on every screen and their ROLES are on the line below;
+        `user.fullName` was an English role label on the platform and sample accounts, which is
+        what she objected to. ⛔ The parameter is REMOVED rather than left unused: a `{name}`
+        nobody reads is the next engineer's invitation to put it back.
+      */}
+      <h1>{t('homeWelcome')}</h1>
       <p>
         {t('homeSignedInAs', {
           roles:

@@ -22,9 +22,23 @@
  * every office defines its own roles and a screen-only check reopens the moment anything else
  * calls the route: another screen, an import, a script. § 1.72 has the re-derivation.
  *
- * ## The form sits ABOVE the list
+ * ## 🔴 THE FORM SITS IN THE LIST'S SIDE PANEL, AND THIS PARAGRAPH USED TO SAY THE OPPOSITE
  *
- * B.7 rule 1. A create form below the table it adds to is a control the reader scrolls past.
+ * It read: *«The form sits ABOVE the list. B.7 rule 1. A create form below the table it adds to
+ * is a control the reader scrolls past.»* That was true of the choice it was defending — below
+ * was worse — and **decision 195 ruling 2 settles the question a third way**: «المعلومات قبل
+ * النموذج», the data first and the form in a side panel behind a button that names its object.
+ *
+ * ⟶ So the citation is CORRECTED rather than left standing beside the opposite behaviour, which
+ * is the stale-comment class this repository keeps finding: a comment that justified a shape
+ * nobody has any more sends the next reader looking for a rule that was replaced.
+ *
+ * ## ⚠️ AND IT HAS NO DISCLOSURE OF ITS OWN ANY MORE
+ *
+ * It used to keep an `open` flag and render a bare `<button>` reading «تعريف سياسة مدة جديدة»
+ * until pressed. Inside a panel that is TWO disclosures nested — a button that opens a panel
+ * containing a button that opens a form — so the flag is gone and the panel is the disclosure.
+ * The word is not lost: it is the page's create button, which is where 195 ruling 2 puts it.
  */
 
 import { useState } from 'react';
@@ -33,6 +47,10 @@ import { useAuth } from '../../lib/auth/auth-context';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { errorStyle } from '../auth/auth-form.styles';
+import { Button } from '../ui/Button';
+import { Field, Select, TextArea, TextInput } from '../ui/Field';
+import { Form } from '../ui/Form';
+import { slaFormActionsStyle, slaFormHintStyle } from './sla.styles';
 import {
   createSlaPolicy,
   type SlaDurationUnit,
@@ -55,6 +73,31 @@ const DURATION_UNITS: SlaDurationUnit[] = [
  * Ordered with `INTERNAL_POLICY` first because it is the honest default: the DTO says so in as
  * many words — "if no authoritative source exists, INTERNAL_POLICY is the honest classification".
  */
+/**
+ * `Form` keys its sentences on the control's `name`, so every field below must have one and this
+ * map is what turns it into the reader's own word.
+ *
+ * ⚠️ IT IS A FUNCTION OF `t` RATHER THAN A CONSTANT, because the labels are language-dependent and
+ * a module-level object would be frozen at whichever language loaded first — the bug this
+ * codebase's own dictionary helpers exist to prevent.
+ */
+const FIELD_LABELS = (
+  t: (key: Parameters<ReturnType<typeof useLanguage>['t']>[0]) => string,
+): Record<string, string> => ({
+  policyCode: t('slapCreateCode'),
+  policyName: t('slapCreateName'),
+  processType: t('slapCreateProcess'),
+  workflowState: t('slapCreateWorkflowState'),
+  description: t('slapCreateDescription'),
+  durationValue: t('slapCreateDuration'),
+  durationUnit: t('slapCreateUnit'),
+  calendarType: t('slapCreateCalendar'),
+  sourceType: t('slapCreateSourceType'),
+  sourceReference: t('slapCreateSourceReference'),
+  sourceDocument: t('slapCreateSourceDocument'),
+  sourceSection: t('slapCreateSourceSection'),
+});
+
 const NON_REGULATORY_SOURCES: SlaSourceType[] = [
   'INTERNAL_POLICY',
   'CONTRACTUAL',
@@ -62,7 +105,14 @@ const NON_REGULATORY_SOURCES: SlaSourceType[] = [
   'OTHER',
 ];
 
-export function NewSlaPolicyForm({ onCreated }: { onCreated: () => void }) {
+export function NewSlaPolicyForm({
+  onCreated,
+  onCancel,
+}: {
+  onCreated: () => void;
+  /** Close the panel this form is rendered in. */
+  onCancel: () => void;
+}) {
   const { t } = useLanguage();
   const { user } = useAuth();
 
@@ -72,7 +122,6 @@ export function NewSlaPolicyForm({ onCreated }: { onCreated: () => void }) {
   const canAssertRegulatory =
     !!user && hasPermission(user, 'sla.policy.regulatory');
 
-  const [open, setOpen] = useState(false);
   const [policyCode, setPolicyCode] = useState('');
   const [policyName, setPolicyName] = useState('');
   const [processType, setProcessType] = useState('');
@@ -120,7 +169,6 @@ export function NewSlaPolicyForm({ onCreated }: { onCreated: () => void }) {
         sourceDocument: sourceDocument.trim() || undefined,
         sourceSection: sourceSection.trim() || undefined,
       });
-      setOpen(false);
       setPolicyCode('');
       setPolicyName('');
       setProcessType('');
@@ -139,142 +187,162 @@ export function NewSlaPolicyForm({ onCreated }: { onCreated: () => void }) {
     }
   }
 
-  if (!open) {
-    return (
-      <div style={{ margin: '1rem 0' }}>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          data-testid="new-sla-policy-open"
-        >
-          {t('slapCreateOpen')}
-        </button>
-      </div>
-    );
-  }
-
   return (
-    <form
-      style={{ margin: '1rem 0' }}
+    <Form
+      /*
+       * ⚠️ `Form` AND NOT A BARE `<form>`, which is what this was. Every required control below
+       * carried `required` with nothing reading it, so an empty submit handed the reader the
+       * browser's «Please fill out this field» — in English, on a compliance screen — which is
+       * the exact string decision 172 #3 exists to replace.
+       *
+       * ⛔ The constraints stay in the markup. `Form` declares no rules of its own and writes no
+       * Arabic; it reads the validity state the controls already publish.
+       */
+      labels={FIELD_LABELS(t)}
+      onValidSubmit={() => void submit()}
       data-testid="new-sla-policy-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
     >
       <fieldset>
         <legend>{t('slapCreateLegend')}</legend>
 
-        <label>
-          {t('slapCreateCode')}
-          <input
-            value={policyCode}
-            onChange={(e) => setPolicyCode(e.target.value)}
-            required
-            data-testid="new-sla-code"
-          />
-        </label>
+        <Field label={t('slapCreateCode')} name="policyCode">
+          {(fieldProps) => (
+            <TextInput
+              {...fieldProps}
+              name="policyCode"
+              value={policyCode}
+              onChange={(e) => setPolicyCode(e.target.value)}
+              required
+              data-testid="new-sla-code"
+            />
+          )}
+        </Field>
         {/* The server's pattern, stated rather than discovered through a 422. */}
-        <p style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
+        <p style={slaFormHintStyle}>
           {t('slapCreateCodeHint')}
         </p>
 
-        <label>
-          {t('slapCreateName')}
-          <input
-            value={policyName}
-            onChange={(e) => setPolicyName(e.target.value)}
-            required
-            data-testid="new-sla-name"
-          />
-        </label>
+        <Field label={t('slapCreateName')} name="policyName">
+          {(fieldProps) => (
+            <TextInput
+              {...fieldProps}
+              name="policyName"
+              value={policyName}
+              onChange={(e) => setPolicyName(e.target.value)}
+              required
+              data-testid="new-sla-name"
+            />
+          )}
+        </Field>
 
-        <label>
-          {t('slapCreateProcess')}
-          <input
-            value={processType}
-            onChange={(e) => setProcessType(e.target.value)}
-            required
-            data-testid="new-sla-process"
-          />
-        </label>
+        <Field label={t('slapCreateProcess')} name="processType">
+          {(fieldProps) => (
+            <TextInput
+              {...fieldProps}
+              name="processType"
+              value={processType}
+              onChange={(e) => setProcessType(e.target.value)}
+              required
+              data-testid="new-sla-process"
+            />
+          )}
+        </Field>
 
-        <label>
-          {t('slapCreateWorkflowState')}
-          <input
-            value={workflowState}
-            onChange={(e) => setWorkflowState(e.target.value)}
-            data-testid="new-sla-state"
-          />
-        </label>
+        <Field label={t('slapCreateWorkflowState')} name="workflowState">
+          {(fieldProps) => (
+            <TextInput
+              {...fieldProps}
+              name="workflowState"
+              value={workflowState}
+              onChange={(e) => setWorkflowState(e.target.value)}
+              data-testid="new-sla-state"
+            />
+          )}
+        </Field>
 
-        <label>
-          {t('slapCreateDescription')}
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            data-testid="new-sla-description"
-          />
-        </label>
+        <Field label={t('slapCreateDescription')} name="description">
+          {(fieldProps) => (
+            <TextArea
+              {...fieldProps}
+              name="description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              data-testid="new-sla-description"
+            />
+          )}
+        </Field>
 
-        <label>
-          {t('slapCreateDuration')}
-          <input
-            type="number"
-            // 0 is valid and meaningful — an SLA whose deadline is the triggering event itself.
-            // `min={1}` would refuse a real policy the registry already contains.
-            min={0}
-            value={durationValue}
-            onChange={(e) => setDurationValue(e.target.value)}
-            required
-            data-testid="new-sla-duration"
-          />
-        </label>
+        <Field label={t('slapCreateDuration')} name="durationValue">
+          {(fieldProps) => (
+            <TextInput
+              {...fieldProps}
+              name="durationValue"
+              type="number"
+              /* 0 is valid and meaningful — an SLA whose deadline is the triggering event
+                 itself. `min={1}` would refuse a real policy the registry already contains. */
+              min={0}
+              value={durationValue}
+              onChange={(e) => setDurationValue(e.target.value)}
+              required
+              data-testid="new-sla-duration"
+            />
+          )}
+        </Field>
 
-        <label>
-          {t('slapCreateUnit')}
-          <select
-            value={durationUnit}
-            onChange={(e) =>
-              setDurationUnit(e.target.value as SlaDurationUnit)
-            }
-            data-testid="new-sla-unit"
-          >
+        <Field label={t('slapCreateUnit')} name="durationUnit">
+          {(fieldProps) => (
+            <Select
+              {...fieldProps}
+              name="durationUnit"
+              value={durationUnit}
+              onChange={(e) =>
+                setDurationUnit(e.target.value as SlaDurationUnit)
+              }
+              data-testid="new-sla-unit"
+            >
             {DURATION_UNITS.map((unit) => (
               <option key={unit} value={unit}>
                 {/* Decision 59. These five rendered `MINUTES`, `HOURS`… in a list whose
                     sibling `<select>` was already fully translated. */}
                 {t(ENUM_LABEL.SlaDurationUnit[unit])}
               </option>
-            ))}
-          </select>
-        </label>
+              ))}
+            </Select>
+          )}
+        </Field>
 
-        <label>
-          {t('slapCreateCalendar')}
-          <select
-            value={calendarType}
-            onChange={(e) =>
-              setCalendarType(
-                e.target.value as 'JORDAN_STANDARD' | 'CONTINUOUS_24_7',
-              )
-            }
-            data-testid="new-sla-calendar"
-          >
+        <Field label={t('slapCreateCalendar')} name="calendarType">
+          {(fieldProps) => (
+            <Select
+              {...fieldProps}
+              name="calendarType"
+              value={calendarType}
+              onChange={(e) =>
+                setCalendarType(
+                  e.target.value as 'JORDAN_STANDARD' | 'CONTINUOUS_24_7',
+                )
+              }
+              data-testid="new-sla-calendar"
+            >
             {/* CUSTOM is absent on purpose: it needs `customWeekendDays`, and a calendar whose
                 weekend nobody set would count deadlines against Jordan's by accident. */}
-            <option value="JORDAN_STANDARD">{t('slapJordanWorkingDays')}</option>
-            <option value="CONTINUOUS_24_7">{t('slap247')}</option>
-          </select>
-        </label>
+              <option value="JORDAN_STANDARD">
+                {t('slapJordanWorkingDays')}
+              </option>
+              <option value="CONTINUOUS_24_7">{t('slap247')}</option>
+            </Select>
+          )}
+        </Field>
 
-        <label>
-          {t('slapCreateSourceType')}
-          <select
-            value={sourceType}
-            onChange={(e) => setSourceType(e.target.value as SlaSourceType)}
-            data-testid="new-sla-source-type"
-          >
+        <Field label={t('slapCreateSourceType')} name="sourceType">
+          {(fieldProps) => (
+            <Select
+              {...fieldProps}
+              name="sourceType"
+              value={sourceType}
+              onChange={(e) => setSourceType(e.target.value as SlaSourceType)}
+              data-testid="new-sla-source-type"
+            >
             {NON_REGULATORY_SOURCES.map((type) => (
               <option key={type} value={type}>
                 {/* Decision 59, and this is the list where the defect was sharpest: the
@@ -285,17 +353,15 @@ export function NewSlaPolicyForm({ onCreated }: { onCreated: () => void }) {
             ))}
             {/* REGULATORY only for somebody who may assert legal force — the same code that
                 gates changing an existing policy's source type. */}
-            {canAssertRegulatory && (
-              <option value="REGULATORY">{t('slapSourceRegulatory')}</option>
-            )}
-          </select>
-        </label>
+              {canAssertRegulatory && (
+                <option value="REGULATORY">{t('slapSourceRegulatory')}</option>
+              )}
+            </Select>
+          )}
+        </Field>
 
         {!canAssertRegulatory && (
-          <p
-            style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}
-            data-testid="new-sla-regulatory-note"
-          >
+          <p style={slaFormHintStyle} data-testid="new-sla-regulatory-note">
             {reducedCapability(t, 'slapRegulatoryCanAct', 'slapRegulatoryCannotAct', 'sla.policy.regulatory')}
           </p>
         )}
@@ -305,30 +371,39 @@ export function NewSlaPolicyForm({ onCreated }: { onCreated: () => void }) {
             <p style={errorStyle} data-testid="new-sla-regulatory-warning">
               {t('slapCreateRegulatoryWarning')}
             </p>
-            <label>
-              {t('slapCreateSourceReference')}
-              <input
-                value={sourceReference}
-                onChange={(e) => setSourceReference(e.target.value)}
-                data-testid="new-sla-source-reference"
-              />
-            </label>
-            <label>
-              {t('slapCreateSourceDocument')}
-              <input
-                value={sourceDocument}
-                onChange={(e) => setSourceDocument(e.target.value)}
-                data-testid="new-sla-source-document"
-              />
-            </label>
-            <label>
-              {t('slapCreateSourceSection')}
-              <input
-                value={sourceSection}
-                onChange={(e) => setSourceSection(e.target.value)}
-                data-testid="new-sla-source-section"
-              />
-            </label>
+            <Field label={t('slapCreateSourceReference')} name="sourceReference">
+              {(fieldProps) => (
+                <TextInput
+                  {...fieldProps}
+                  name="sourceReference"
+                  value={sourceReference}
+                  onChange={(e) => setSourceReference(e.target.value)}
+                  data-testid="new-sla-source-reference"
+                />
+              )}
+            </Field>
+            <Field label={t('slapCreateSourceDocument')} name="sourceDocument">
+              {(fieldProps) => (
+                <TextInput
+                  {...fieldProps}
+                  name="sourceDocument"
+                  value={sourceDocument}
+                  onChange={(e) => setSourceDocument(e.target.value)}
+                  data-testid="new-sla-source-document"
+                />
+              )}
+            </Field>
+            <Field label={t('slapCreateSourceSection')} name="sourceSection">
+              {(fieldProps) => (
+                <TextInput
+                  {...fieldProps}
+                  name="sourceSection"
+                  value={sourceSection}
+                  onChange={(e) => setSourceSection(e.target.value)}
+                  data-testid="new-sla-source-section"
+                />
+              )}
+            </Field>
           </>
         )}
 
@@ -341,29 +416,37 @@ export function NewSlaPolicyForm({ onCreated }: { onCreated: () => void }) {
         {/* A new policy is born DRAFT — activation is its own audited decision — and the form
             says so, because somebody who creates one and sees no change in behaviour will
             otherwise assume it failed. */}
-        <p style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
+        <p style={slaFormHintStyle}>
           {t('slapCreateBornDraft')}
         </p>
 
-        <div style={{ marginTop: '0.5rem' }}>
-          <button
+        <div style={slaFormActionsStyle}>
+          <Button
             type="submit"
-            disabled={busy || citationsMissing}
+            variant="primary"
+            loading={busy}
+            disabled={citationsMissing}
             data-testid="new-sla-save"
           >
             {t('slapCreateSave')}
-          </button>{' '}
-          <button
-            type="button"
+          </Button>
+          {/*
+            * ⚠️ THE CANCEL CLOSES THE PANEL, which is the caller's business now — this component
+            * no longer owns a flag deciding whether it is visible. ⛔ And it is KEPT rather than
+            * left to the panel's own close control: a reader who has typed into a form expects
+            * the word «إلغاء» under it, and the panel's X is a different promise.
+            */}
+          <Button
+            variant="secondary"
             onClick={() => {
-              setOpen(false);
               setError(null);
+              onCancel();
             }}
           >
             {t('slapCreateCancel')}
-          </button>
+          </Button>
         </div>
       </fieldset>
-    </form>
+    </Form>
   );
 }

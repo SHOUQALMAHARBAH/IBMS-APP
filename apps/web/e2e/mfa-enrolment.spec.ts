@@ -161,8 +161,15 @@ test("security screen has no serious/critical accessibility violations @a11y", a
   const AxeBuilder = (await import("@axe-core/playwright")).default;
   await mockAuth(page);
   await page.goto("/settings/security");
+  /*
+   * ⚠️ ANCHORED ON THE SCREEN'S OWN TITLE. Message 70 §5 put `/settings/security` on
+   * `SettingsPage`, so the four block headings are TAB LABELS now — `getByRole('heading')`
+   * finds none of them, which reads exactly like a page that failed to render. The title
+   * is there for every reader of this route, which is the point of the route being
+   * ungated.
+   */
   await expect(
-    page.getByRole("heading", { name: "Multi-factor authentication" }),
+    page.getByRole("heading", { name: "Security", level: 1 }),
   ).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectNone } from './support/anchored';
 import AxeBuilder from '@axe-core/playwright';
 import { permissionsForRoles } from './fixtures/role-permissions';
 
@@ -244,7 +245,20 @@ test('a reader who may see the record but not correct it is offered no control',
   await expect(page.getByTestId('correct-employee-open')).toHaveCount(0);
 });
 
-test('renders the employee list with the create form', async ({ page }) => {
+test('the register comes first and the create form opens from the named button', async ({
+  page,
+}) => {
+  /*
+   * 🔴 RENAMED AND INVERTED IN MESSAGE 70 §5. It read «renders the employee list with the create
+   * form» — and «with» was the defect: a twenty-field form in four sections sat ABOVE the list,
+   * so an administrator opening this screen to look somebody up met the form for hiring somebody
+   * and the people they came for were four sections down the page. `/employees` is one of the two
+   * screens `check:form-first-viewport` still declared, and this is the assertion that keeps it off
+   * that list.
+   *
+   * ⚠️ The absence is anchored on the row that must be there, so it cannot be satisfied by a
+   * screen that failed to render — `check:absence`'s own rule.
+   */
   await mockAuth(page, ['SYSTEM_SECURITY_ADMINISTRATOR']);
   await page.route('http://localhost:4000/employees', (route) =>
     route.fulfill({ status: 200, json: [EMPLOYEE_ROW] }),
@@ -252,10 +266,25 @@ test('renders the employee list with the create form', async ({ page }) => {
 
   await page.goto('/employees');
   await expect(page.getByRole('heading', { name: 'Employees' })).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'Jane Employee' })).toBeVisible();
+
+  const anchor = page.getByRole('cell', { name: 'Jane Employee' });
+  await expect(anchor).toBeVisible();
+
+  /*
+   * The form's first field is not on screen until it is asked for.
+   *
+   * ⚠️ `exact` IS LOAD-BEARING. Playwright's label match is a SUBSTRING, and this form has both
+   * «Given name» and «Given name (English)» — so the bare locator resolved to TWO elements and
+   * failed strict mode on correct code. ⛔ No shipped label was renamed to suit the locator; the
+   * recorded rule.
+   */
+  await expectNone(page.getByLabel('Given name', { exact: true }), anchor);
+
+  await page.getByTestId('emp-new').click();
   await expect(
     page.getByRole('heading', { name: 'Record a new employee' }),
   ).toBeVisible();
+  await expect(page.getByLabel('Given name', { exact: true })).toBeVisible();
 });
 
 test('a user without the permission sees a friendly message', async ({
@@ -332,6 +361,11 @@ test('employee detail: ticks a checklist item, and hides the reveal from an admi
   ).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Reveal' })).toHaveCount(0);
 
+  // ⚠️ THE PANE IS OPENED FIRST. `/employees/[id]` went onto `RecordPage` in message 70 §5,
+  // so its four stacked sections are four tabs.
+  await page
+    .getByRole('tab', { name: 'Access de-provisioning checklist', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Mark done' }).first().click();
   await expect(page.getByText('System access revoked: Yes')).toBeVisible();
 });
@@ -586,5 +620,14 @@ test('an ABSENT cbjApproval is a stated state, and does not take the page down',
   // THE REST OF THE PAGE SURVIVES — the half that matters, and the half a test asserting only the
   // notice would miss.
   await expect(page.getByTestId('correct-employee-open')).toBeVisible();
+  // ⚠️ THE PANE IS OPENED FIRST. `/employees/[id]` went onto `RecordPage` in message 70 §5,
+  // so its four stacked sections are four tabs.
+  // ⚠️ NO `exact: true` HERE, and that is not a loosening. `Tabs` renders a tab's COUNT beside
+  // its label, so a collection tab's accessible name is «Security awareness training 1» — an
+  // exact match on the label alone finds nothing, which reads exactly like a missing tab. The
+  // de-provisioning tab above keeps `exact` because its count is `null`.
+  await page
+    .getByRole('tab', { name: 'Security awareness training' })
+    .click();
   await expect(page.getByText('Phishing awareness')).toBeVisible();
 });

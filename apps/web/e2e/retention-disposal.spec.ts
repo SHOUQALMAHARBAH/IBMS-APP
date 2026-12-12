@@ -303,6 +303,26 @@ async function mockRegister(
   );
 }
 
+/*
+ * THE SIX PANELS ARE TABS NOW — owner message 70 §5, decision 195 ruling 2.
+ *
+ * ⚠️ WHAT CHANGED IN THIS SPEC IS WHERE A PANEL IS, NOT WHAT IT DOES. `/retention-disposal` was
+ * 1,807 lines and six stacked cards — the longest screen in the product, and her note on it is
+ * «بدي اضل انززززززززل لتحت». It is one `SettingsPage` over the same six cards, so a test that
+ * addressed a panel directly presses its tab first. ⛔ Nothing was renamed to suit a locator, no
+ * assertion was weakened, and every request and sentence is the one that was asserted before.
+ *
+ * ⚠️ AND THE CARDS LOST THEIR TITLES, which is why a heading assertion became a TAB assertion in
+ * one place: a panel heading repeating its own tab label is decision 153 ruling 1's two copies in
+ * one viewport.
+ */
+async function openPanel(page: Page, name: string) {
+  const tab = page.getByRole('tab', { name });
+  await expect(tab).toBeVisible();
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+}
+
 test('lists the retention schedule, Legal Holds, and disposal batches with their per-row actions', async ({
   page,
 }) => {
@@ -337,6 +357,14 @@ test('lists the retention schedule, Legal Holds, and disposal batches with their
       .getByRole('button', { name: 'Confirm' }),
   ).toBeVisible();
 
+  /*
+   * ⚠️ AND THE WALK CROSSES THREE TABS NOW, which is what this test's own name promises and what
+   * the screen used to answer by scrolling. ⛔ The three assertions are unchanged — the same rows,
+   * the same per-row buttons, the same «DPO approved» cell — so what is proven is still «each of
+   * the three panels carries its own actions», now reached by pressing rather than by scrolling
+   * «انززززززززل لتحت».
+   */
+  await openPanel(page, 'Legal holds');
   await expect(
     page.getByText('Customer XYZ file', { exact: false }),
   ).toBeVisible();
@@ -349,6 +377,7 @@ test('lists the retention schedule, Legal Holds, and disposal batches with their
     page.getByRole('button', { name: 'Record review' }).first(),
   ).toBeVisible();
 
+  await openPanel(page, 'Disposal batches');
   await expect(page.getByRole('cell', { name: 'DPO approved' })).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Record execution' }),
@@ -381,6 +410,7 @@ test("shows a Legal Hold's named subject and lets a DPO place a new hold naming 
   );
 
   await page.goto('/retention-disposal');
+  await openPanel(page, 'Legal holds');
   /*
    * RE-POINTED 2026-10-23 (batch six item 2) WITH THE REVERSAL STATED. This asserted
    * `Customer cust-123…` — the uuid rendering — which was correct until the api started resolving
@@ -518,7 +548,13 @@ test('ITEM 8 — one refused panel is NAMED and the other two still render', asy
   const alert = page.locator('main [role="alert"]');
   await expect(alert).toContainText('the retention schedule');
   // The non-vacuity half: a panel the reader DOES hold is on screen.
-  await expect(page.getByRole('heading', { name: 'Legal holds' })).toBeVisible();
+  /*
+   * ⚠️ A TAB RATHER THAN A HEADING SINCE MESSAGE 70 §5, and the assertion means MORE than it did:
+   * the panel's own card title is gone (it repeated its tab label — decision 153 ruling 1), so
+   * what is being read here is that the reader can still REACH the panels they hold while one
+   * refuses. Which is the whole point of the test.
+   */
+  await expect(page.getByRole('tab', { name: 'Legal holds' })).toBeVisible();
   // NOT the all-of refusal: naming three codes to somebody who holds two of them sends them to
   // ask for grants they already have.
   await expect(
@@ -586,6 +622,7 @@ test('shows that one person both nominated and approved a disposal batch, and wh
   await mockAuth(page, ['DATA_PROTECTION_OFFICER']);
   await mockRegister(page, { batches: [SELF_APPROVED_BATCH] });
   await page.goto('/retention-disposal');
+  await openPanel(page, 'Disposal batches');
 
   const declared = page.getByTestId('combined-duty-disposal-db-2');
   await expect(declared).toContainText('DATA_PROTECTION_OFFICER');
@@ -603,6 +640,7 @@ test('shows DPO approved and declares nothing when two people agreed', async ({
   await mockAuth(page, ['DATA_PROTECTION_OFFICER']);
   await mockRegister(page);
   await page.goto('/retention-disposal');
+  await openPanel(page, 'Disposal batches');
 
   // The POSITIVE claim is the anchor: the status cell says DPO approved either way, so asserting
   // silence alone would pass on a cell that had stopped rendering the declaration at all.
@@ -730,6 +768,7 @@ test('BATCH 5 GROUP 7b — the notice explains itself, an unwatched category say
   await mockAuth(page, ['COMPLIANCE_OFFICER']);
   await mockRegister(page);
   await page.goto('/retention-disposal');
+  await openPanel(page, 'Retention periods that have ended');
 
   // ---------------------------------------------- IT EXPLAINS ITSELF
   const resolved = page.locator('[data-notice-for="CommissionLedgerEntry"]');
@@ -797,6 +836,7 @@ test('BATCH 5 GROUP 7c — the blocked phase is explained where the notice is re
   await mockRegister(page);
 
   await page.goto('/retention-disposal');
+  await openPanel(page, 'Retention periods that have ended');
 
   // ---------------------------------------------- THE FOUR CONDITIONS, ON THE SCREEN
   // Scoped to the paragraph's own hook, never page-wide: a page-wide text assertion is the one
@@ -845,6 +885,7 @@ test('BATCH 5 GROUP 7c — the retrieval section is offered on its own code, tak
   await mockRegister(page);
 
   await page.goto('/retention-disposal');
+  await openPanel(page, 'Retrieve a blocked record');
 
   const section = page.getByTestId('retention-retrieve-section');
   await expect(section).toBeVisible();
@@ -917,10 +958,19 @@ test('BATCH 5 GROUP 7c — a reader who may nominate a disposal but may NOT retr
   await mockRegister(page);
 
   await page.goto('/retention-disposal');
+  await openPanel(page, 'Retention periods that have ended');
 
   // The ANCHOR first, from the same render: without it the absence below is satisfied by a page
   // that has not hydrated, and `toHaveCount(0)` passes on its first poll.
   await expect(page.getByTestId('retention-blocked-what')).toBeVisible();
+  /*
+   * ⚠️ AND THE ABSENCE IS NOW THE TAB AS WELL AS THE PANEL, which is the stronger statement: this
+   * reader is not offered the retrieval SUBJECT at all, rather than offered a tab that turns out to
+   * be empty. The anchor above is a panel this reader DOES hold, from the same render.
+   */
+  await expect(
+    page.getByRole('tab', { name: 'Retrieve a blocked record' }),
+  ).toHaveCount(0);
   await expect(
     page.getByTestId('retention-retrieve-section'),
   ).toHaveCount(0);
@@ -988,6 +1038,7 @@ test('OWNER DECISION 43 — the extension register is the only place an extensio
   await mockRegister(page);
 
   await page.goto('/retention-disposal');
+  await openPanel(page, 'Extension register');
 
   const row = page.locator('[data-extension-for="receipt-7"]');
   await expect(row).toBeVisible();
@@ -1031,6 +1082,7 @@ test('OWNER DECISION 43 — an office that has extended nothing is told so, rath
   await mockRegister(page, { extensions: [] });
 
   await page.goto('/retention-disposal');
+  await openPanel(page, 'Extension register');
 
   await expect(page.getByTestId('retention-extension-none')).toContainText(
     'has recorded an extension yet',
@@ -1058,6 +1110,7 @@ test('OWNER DECISION 45 — the chosen basis explains itself in three named part
   await mockRegister(page);
 
   await page.goto('/retention-disposal');
+  await openPanel(page, 'Retrieve a blocked record');
 
   const basis = page.getByTestId('retrieve-basis');
   await expect(basis).toBeEnabled();
@@ -1123,6 +1176,7 @@ test('OWNER DECISION 45 — a basis whose words nobody has written shows NO mean
   await mockRegister(page, { bases: [{ basis: 'REGULATORY_INSPECTION' }] });
 
   await page.goto('/retention-disposal');
+  await openPanel(page, 'Retrieve a blocked record');
 
   const basis = page.getByTestId('retrieve-basis');
   await expect(basis).toBeEnabled();
@@ -1148,6 +1202,7 @@ test('OWNER DECISION 44 — the extension register names WHICH record, and never
   await mockRegister(page);
 
   await page.goto('/retention-disposal');
+  await openPanel(page, 'Extension register');
 
   const row = page.locator('[data-extension-for="receipt-7"]');
   await expect(row).toBeVisible();
@@ -1216,6 +1271,7 @@ test('OWNER DECISION 44 — a record that cannot be named says WHICH of the reas
   });
 
   await page.goto('/retention-disposal');
+  await openPanel(page, 'Extension register');
 
   const noneRow = page.locator('[data-extension-for="settle-3"]');
   await expect(noneRow).toBeVisible();
@@ -1255,6 +1311,7 @@ test('OWNER DECISION 43 — the retrieval bases come from the SERVER, and one th
   });
 
   await page.goto('/retention-disposal');
+  await openPanel(page, 'Retrieve a blocked record');
 
   const basis = page.getByTestId('retrieve-basis');
   /*

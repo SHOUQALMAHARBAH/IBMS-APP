@@ -20,6 +20,7 @@ import {
   pipelineLegend,
   pipelineNameLink,
   pipelineNamePlain,
+  pipelineRowMeta,
   pipelinePagingAbove,
   pipelineRowActions,
   pipelineStaleMark,
@@ -79,7 +80,21 @@ export interface PipelineStage {
   /** The stage's own word, from the dictionary. ⛔ Never written in this file. */
   label: string;
   /** How many records are in it, from the SERVER — ⛔ never `rows.length`, which is one page. */
-  count: number;
+  /**
+   * A count beside the word, from the SERVER.
+   *
+   * ⚠️ OPTIONAL SINCE MESSAGE 70 §5, FOR A MEASURED REASON. `/sla-policies`' three statuses are
+   * genuinely this list's stages — the api takes the status as its filter and every row carries
+   * exactly one — but the response holds only the rows for the status ASKED FOR, so there is no
+   * count for the other two. ⛔ Computing one client-side would be a figure the server never
+   * sent, and `Pipeline`'s own header is explicit that a figure derived here «would eventually
+   * disagree with the server».
+   *
+   * ⚠️ And `Stepper.count`, which this maps onto, has ALWAYS been optional — so the requirement
+   * made this component narrower than the primitive it renders, which is the same defect
+   * `ListPage.description` carried until this message.
+   */
+  count?: number;
   /**
    * A stage with nothing after it (converted, excluded, closed).
    *
@@ -115,9 +130,44 @@ export interface PipelineRow {
    */
   onOpen?: () => void;
   /** The caller's own middle columns, in the order `columns` declares them. */
+  /**
+   * A second, quieter line under the name: the record's machine identifier, or any short fact
+   * that identifies the row rather than describing it.
+   *
+   * ⚠️ ADDED IN MESSAGE 70 §5 ON A MEASUREMENT, NOT A PREFERENCE. Twelve screens under
+   * `app/(app)/` already draw exactly this — a `metaStyle`/`cardMetaStyle` line beneath a record's
+   * name — and SIX of them are §5 list rows still to convert (`/customers`, `/opportunities`,
+   * `/policies`, `/rfqs`, `/insurance-programs`, `/needs-assessments`). Without a slot each of
+   * those would declare its own muted style, which is precisely the private-`Stat` class this
+   * message closed on six dashboards.
+   *
+   * ⛔ It is NOT a second name. `/sla-policies` is the clearest case: the policy CODE is what an
+   * inspector cites and the api filters by, so it is machine text that reads as such (decision
+   * 49) — while the process NAME is what the reader looks for. Rendering the code as the name was
+   * §3 finding 12.
+   */
+  meta?: ReactNode;
   cells: readonly ReactNode[];
-  /** The record's stage word, as the caller renders it (usually a `Badge`). */
-  stage: ReactNode;
+  /**
+   * The record's stage word, as the caller renders it (usually a `Badge`).
+   *
+   * ⚠️ OPTIONAL SINCE MESSAGE 70 §5, AND THE REASON IS A MEASUREMENT OF THIS PRIMITIVE'S OWN
+   * REACH. Thirty-four of §5's rows are declared for the list template, and this component is what
+   * that template renders — but it REQUIRED a stage and a days-in-stage figure on every row, and
+   * many of those endpoints provide neither. `/prospects` is the clearest: its api returns a plain
+   * array with no stage-entry timestamp anywhere, so a «days in stage» column could only be filled
+   * by inventing one.
+   *
+   * ⟶ So the two columns switch off the way `labels.stale` already does — by the LABEL being
+   * absent — which is the mechanism this file's own header argues for: *«a caller that omits
+   * `labels.stale` turns the whole mechanism off, so the decision is made ONCE, in the labels,
+   * instead of per row where half a list could carry it»*.
+   *
+   * ⛔ A stage-less list is NOT a second list layout, which decision 166 ruling 7 forbids: it is
+   * this list with two fewer columns, and every other property — the paging line above the table,
+   * the row opening its panel, the empty state, the create button in the header — is unchanged.
+   */
+  stage?: ReactNode;
   /**
    * Whole days in the CURRENT stage, already formatted by the caller.
    *
@@ -125,7 +175,7 @@ export interface PipelineRow {
    * `translatePlural` is where this product keeps it. A primitive formatting a day count would
    * be inventing the one thing decision 125 forbids.
    */
-  daysInStage: string;
+  daysInStage?: string;
   /**
    * Past the office's threshold. The SERVER decides; this only marks.
    *
@@ -143,11 +193,25 @@ export interface PipelineLabels {
   /** Column one's heading — what the record is called. */
   name: string;
   /** The stage column's heading. */
-  stage: string;
+  /** ⛔ ABSENT turns the stage COLUMN off — see `PipelineRow.stage`. */
+  stage?: string;
   /** «في هذه المرحلة منذ» — ratified in the approved mockup (decision 167/15). */
-  daysInStage: string;
-  /** The row-action column's heading. */
-  action: string;
+  /** ⛔ ABSENT turns the days-in-stage column off, and with it the stale mark it carries. */
+  daysInStage?: string;
+  /**
+   * The heading over the row's own acts.
+   *
+   * ⚠️ OPTIONAL SINCE MESSAGE 70 §5, FOR THE SAME REASON AS `stage` AND `daysInStage`.
+   * `/settings/insurance-lines` renders its actions column only for a reader holding
+   * `insurance-line.update` — and it is right to: a column headed «الإجراء» whose every cell is
+   * empty tells a reader their controls failed to draw, where no column tells them the truth,
+   * which is that this list is a reference they read.
+   *
+   * ⛔ ABSENT IS NOT «no row has an action». A row may still carry one — the gate is per reader,
+   * not per row, so a caller that drops the label while rows carry actions is hiding working
+   * controls. Pass the label whenever any reader of this screen can act.
+   */
+  action?: string;
   /**
    * «راكد» — decision 167/15.
    *
@@ -160,7 +224,16 @@ export interface PipelineLabels {
   /** What «راكد» means, under the table. Names the office's own number. */
   staleLegend?: string;
   /** That the list is oldest-in-stage first. */
-  orderLegend: string;
+  /**
+   * How the list is ordered, in words.
+   *
+   * ⚠️ OPTIONAL SINCE MESSAGE 70 §5, FOR THE SAME REASON THE STAGE COLUMN IS. Every shipped legend
+   * says «longest in stage first» — which is only true of a list that HAS stages. A stage-less
+   * list given that sentence would be making a false statement about its own order, and a list
+   * whose order nobody has decided must not claim one. ⛔ Absent means the legend line is not
+   * drawn, not that an empty one is.
+   */
+  orderLegend?: string;
   /** Nothing in this stage. */
   empty: string;
   /** Names the whole strip for a screen reader. */
@@ -206,6 +279,25 @@ export interface PipelineProps extends DataAttributes {
   filters?: ReactNode;
   /** «+ جديد». ⛔ Absent when this reader may not create — never rendered disabled. */
   newAction?: ReactNode;
+  /**
+   * A totals line under the rows, as the caller renders its cells.
+   *
+   * 🔴 ADDED BECAUSE A SCREEN COULD NOT ADOPT THE TEMPLATE WITHOUT IT, AND THE ALTERNATIVE WAS TO
+   * DROP A FIGURE. `/client-accounting` and `/insurer-accounting` each end their table with a
+   * `<Tr variant="total">` — the ageing buckets summed across the book — and a template with no
+   * slot for it would have forced one of two bad answers: drop the row, which is «a figure nobody
+   * decided to stop showing», or leave those two screens off their template for ever.
+   *
+   * ⚠️ IT IS A ROW OF CELLS AND NOT A FLAG. The caller supplies the label and every figure already
+   * formatted, because this primitive does not know a currency — the same reason `row.cells` are
+   * nodes. ⛔ And it is NOT summed here: a total computed in the component would be a second
+   * arithmetic for a figure the server already owns, free to disagree with it.
+   *
+   * ⚠️ `Tr`'s own `total` variant draws it — a rule, a heavier weight and the sunken ground that
+   * tell a reader this line is not one of the things in the list. That decision is already made
+   * once, in `Table`, and this slot reuses it rather than restating it.
+   */
+  totals?: { label: ReactNode; cells: readonly ReactNode[] } | null;
   panel?: PipelinePanel;
 
   labels: PipelineLabels;
@@ -248,6 +340,7 @@ export function Pipeline({
   busy = false,
   filters,
   newAction,
+  totals,
   panel,
   labels,
   testId,
@@ -255,7 +348,24 @@ export function Pipeline({
 }: PipelineProps) {
   const open = stages.filter((s) => !s.terminal);
   const terminal = stages.filter((s) => s.terminal);
-  const columnCount = columns.length + 4;
+  /*
+   * ⚠️ THE FIXED FOUR BECAME **ONE** (the name) PLUS WHICHEVER OPTIONAL COLUMNS THE CALLER
+   * ASKED FOR, and this line is the one an optional column would have broken SILENTLY: the empty
+   * state and the load-error sentence span the table with a `colSpan`, and a span wider than the
+   * table draws a cell past its last column — which renders, and looks like a layout bug
+   * somewhere else entirely.
+   *
+   * ⛔ Every `=== undefined ? 0 : 1` here has to match the head and the row exactly. Three
+   * columns are optional now (stage, days-in-stage, action) and the count is the only place that
+   * knows all three, so a fourth optional column added without a term here is a defect nothing
+   * type-checks.
+   */
+  const columnCount =
+    columns.length +
+    1 +
+    (labels.stage === undefined ? 0 : 1) +
+    (labels.daysInStage === undefined ? 0 : 1) +
+    (labels.action === undefined ? 0 : 1);
 
   return (
     <section style={pipelineFrame} data-pipeline={testId ?? ''} {...dataAttributes}>
@@ -353,9 +463,13 @@ export function Pipeline({
                   {columns.map((c) => (
                     <Th key={c}>{c}</Th>
                   ))}
-                  <Th>{labels.stage}</Th>
-                  <Th>{labels.daysInStage}</Th>
-                  <Th>{labels.action}</Th>
+                  {labels.stage === undefined ? null : <Th>{labels.stage}</Th>}
+                  {labels.daysInStage === undefined ? null : (
+                    <Th>{labels.daysInStage}</Th>
+                  )}
+                  {labels.action === undefined ? null : (
+                    <Th>{labels.action}</Th>
+                  )}
                 </Tr>
               </thead>
               <tbody>
@@ -398,11 +512,24 @@ export function Pipeline({
                             <bdi>{row.name}</bdi>
                           </span>
                         )}
+                        {/*
+                         * ⚠️ THE QUIET LINE IS A SIBLING OF THE NAME, NOT INSIDE ITS LINK. A
+                         * machine code inside the `<a>` would become part of the link's accessible
+                         * name, so a row addressed by name would have to be addressed by «name +
+                         * code» — which is exactly the shape five specs in this repository were
+                         * found asserting a raw token through.
+                         */}
+                        {row.meta === undefined ? null : (
+                          <span style={pipelineRowMeta} data-pipeline-meta={row.id}>
+                            <bdi>{row.meta}</bdi>
+                          </span>
+                        )}
                       </Td>
                       {row.cells.map((cell, i) => (
                         <Td key={`${row.id}-${String(i)}`}>{cell}</Td>
                       ))}
-                      <Td>{row.stage}</Td>
+                      {labels.stage === undefined ? null : <Td>{row.stage}</Td>}
+                      {labels.daysInStage === undefined ? null : (
                       <Td style={pipelineDaysCell}>
                         {row.daysInStage}
                         {/* The mark is a WORD. ⛔ Never colour alone, and ⛔ never a dot. */}
@@ -412,12 +539,28 @@ export function Pipeline({
                           </span>
                         ) : null}
                       </Td>
-                      <Td>
-                        <div style={pipelineRowActions}>{row.action}</div>
-                      </Td>
+                      )}
+                      {labels.action === undefined ? null : (
+                        <Td>
+                          <div style={pipelineRowActions}>{row.action}</div>
+                        </Td>
+                      )}
                     </Tr>
                   ))
                 )}
+                {/* ⛔ AFTER the rows and INSIDE the same `<tbody>`: a totals line in its own
+                    `<tfoot>` would be read by a screen reader as a separate table section, and it
+                    is the last row of this one. */}
+                {totals && rows !== null && rows.length > 0 ? (
+                  <Tr variant="total" data-pipeline-totals="">
+                    <Td>{totals.label}</Td>
+                    {totals.cells.map((cell, i) => (
+                      <Td key={`totals-${String(i)}`} numeric>
+                        {cell}
+                      </Td>
+                    ))}
+                  </Tr>
+                ) : null}
               </tbody>
             </Table>
             {busy ? (
@@ -435,10 +578,15 @@ export function Pipeline({
         is asked before. They were one block because they were both "the stuff under the table",
         which is a position rather than a reason.
       */}
-      {loadError || rows === null ? null : (
+      {/* ⚠️ AND THE WHOLE BAND GOES when neither legend has anything to say: an empty legend
+          strip still costs its own `gap`, which is how a page ends up with one inexplicably
+          larger space in it — the `--space-6` class this file's own header records. */}
+      {loadError ||
+      rows === null ||
+      (!labels.staleLegend && !labels.orderLegend) ? null : (
         <div style={pipelineLegend} data-pipeline-legend>
           {labels.staleLegend ? <span>{labels.staleLegend}</span> : null}
-          <span>{labels.orderLegend}</span>
+          {labels.orderLegend ? <span>{labels.orderLegend}</span> : null}
         </div>
       )}
 

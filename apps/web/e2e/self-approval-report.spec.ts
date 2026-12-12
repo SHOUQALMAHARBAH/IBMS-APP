@@ -220,6 +220,20 @@ test.describe("the self-approval report", () => {
     await expect(section.getByRole("alert")).not.toContainText(
       "could not be produced",
     );
+    /*
+     * ⚠️ THE SCAN PANE IS OPENED. Message 70 §5 put `/internal-controls` on
+     * `SettingsPage`: the declared self-approval report, the scan with its violations and
+     * the by-pair breakdown were three stacked cards, and the DECLARED report is the first
+     * tab — so the scan’s own figures, which this assertion reads, are one tab over.
+     *
+     * ⚠️ AND THAT IS THIS TEST’S POINT INTACT: its claim is that a FAILED declared-report
+     * read does not blank the scan, and the scan now has to be reachable for that to mean
+     * anything.
+     */
+    await page
+      .getByRole("tab", { name: "Self-approval violations found" })
+      .click();
+
     await expect(page.getByText("Pairs scanned")).toBeVisible();
   });
 });

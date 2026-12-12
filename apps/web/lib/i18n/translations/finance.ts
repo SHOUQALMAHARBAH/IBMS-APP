@@ -125,7 +125,26 @@ export const FINANCE = {
     // ---- Commission rates (#35) -----------------------------------------
     crateHeading: 'نسب العمولة',
     crateIntro:
-      'جدول نسب العمولة الخاضع للحوكمة، بحسب شركة التأمين وفرع التأمين. وأي تغيير في النسبة يفتح نافذة جديدة ويُغلق سابقتها في اللحظة ذاتها — فلا تكون هناك سوى نافذة واحدة مفتوحة لكل ثنائية. تطبّق المالية هذه النسب على الوثائق، ويعدّل الجدولَ الالتزامُ والمديرون.',
+      /*
+     * 🔴 §3 FINDING 10, SECOND HALF — «هو هذا للعرض ولا بيقدر الشخص يعدل عليه؟»
+     *
+     * Her question had an answer on the screen and it was the WRONG one. This sentence ended
+     * «ويعدّل الجدولَ الالتزامُ والمديرون» — Compliance and Managers alter the table — and
+     * **decision 167/7 removed `commission-rate.manage` from COMPLIANCE_OFFICER on 30 November**
+     * («الالتزام يرى النسب ولا يغيّرها»). ⟶ Measured against the fixture generated from the
+     * seeded database: `commission-rate.manage` is held by **BRANCH_DEPARTMENT_MANAGER alone**,
+     * and COMPLIANCE_OFFICER holds `commission-rate.read`.
+     *
+     * So the screen told a compliance officer they could edit a table they cannot, and told a
+     * manager nothing about which of the two they were. ⚠️ The stale clause is the same defect
+     * message 67-D found in `commission.spec.ts`, which had asserted «Compliance sees the add
+     * form» and passed for five days after the ruling made it false — one ruling, two places
+     * that still described the world before it.
+     *
+     * ⟶ The sentence names the two roles by what each may DO, which is both true now and the
+     * answer to her question.
+     */
+    'جدول نسب العمولة الخاضع للحوكمة، بحسب شركة التأمين وفرع التأمين. وأي تغيير في النسبة يفتح نافذة جديدة ويُغلق سابقتها في اللحظة ذاتها — فلا تكون هناك سوى نافذة واحدة مفتوحة لكل ثنائية. تطبّق المالية هذه النسب على الوثائق، ويرى الالتزامُ النسبَ ولا يغيّرها، ويعدّل الجدولَ المديرون.',
     crateInsurerLabel: 'شركة التأمين',
     crateSelectInsurer: 'اختر شركة تأمين…',
     crateLineLabel: 'فرع التأمين',
@@ -311,7 +330,7 @@ export const FINANCE = {
 
     crateHeading: 'Commission rates',
     crateIntro:
-      'The governed commission-rate table, by insurer and insurance line. A rate change opens a new window and closes the prior one at the same instant — only one window is ever open per pair. Finance applies these rates to policies; Compliance and Managers alter the table.',
+      'The governed commission-rate table, by insurer and insurance line. A rate change opens a new window and closes the prior one at the same instant — only one window is ever open per pair. Finance applies these rates to policies; Compliance reads the rates and does not change them; Managers alter the table.',
     crateInsurerLabel: 'Insurer',
     crateSelectInsurer: 'Select an insurer…',
     crateLineLabel: 'Insurance line',

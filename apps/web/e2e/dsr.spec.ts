@@ -133,8 +133,23 @@ test("lists Data Subject Requests with SLA state and the log form", async ({
   ).toBeVisible();
   await expect(page.getByRole("cell", { name: "ACCESS" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "In progress" })).toBeVisible();
+
+  // 🔴 A PAIR, NOT A PRESENCE — message 70 §5 put this screen on `ListPage` and its
+  // four-control intake form into the row panel, because the form was the first thing in the
+  // viewport on a statutory queue a DPO opens to WORK.
+  //
+  // Either half alone is satisfied by the wrong screen: the absence passes against a screen with
+  // no intake form at all, and the presence passed against the defect this conversion fixed.
+  await expectNone(
+    page.getByLabel("Type"),
+    page.getByRole("cell", { name: "ACCESS" }),
+  );
+  await page.getByTestId("dsr-new").click();
   await expect(page.getByLabel("Type")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Log request" })).toBeVisible();
+  // ⚠️ CLOSED SCOPED TO THE PANEL: «Close» matches more than one control on a list screen,
+  // and an index into same-named controls is the shape this repository has recorded pointing
+  // at the wrong one.
+  await page.getByTestId("dsr-panel").getByRole("button", { name: "Close" }).click();
   // IN_PROGRESS + DPO -> Fulfil / Partially fulfil / Reject / Assign visible;
   // the already-CLOSED row shows no actions
   await expect(
@@ -427,6 +442,8 @@ test("logs a request carrying the subject's own words and the channel it arrived
   );
 
   await page.goto("/dsr");
+  // The intake form lives in the row panel since message 70 §5, so the act starts by opening it.
+  await page.getByTestId("dsr-new").click();
   const customerField = page.locator('[data-entity-search-term="customer"]');
   await customerField.fill("Yar");
   await expect(
@@ -438,7 +455,13 @@ test("logs a request carrying the subject's own words and the channel it arrived
   await page
     .getByLabel("How the request arrived")
     .selectOption("TELEPHONE");
-  await page.getByRole("button", { name: "Log request" }).click();
+  // ⚠️ SCOPED TO THE PANEL. «Log request» names both the header control that OPENS this form
+  // and the submit inside it — the act has one name, and that is right — so a page-wide
+  // locator is ambiguous and Playwright says so in strict mode.
+  await page
+    .getByTestId("dsr-panel")
+    .getByRole("button", { name: "Log request" })
+    .click();
 
   await expect.poll(() => posted !== null).toBe(true);
   const body = posted as unknown as {

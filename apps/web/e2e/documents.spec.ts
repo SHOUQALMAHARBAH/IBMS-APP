@@ -255,14 +255,18 @@ test("says nothing about loading until a classification lookup is actually runni
 
   await page.goto("/documents");
 
-  // Anchored on the block's own heading, so the absence cannot pass while the
-  // page is still mounting.
-  // Scoped to the classification FORM, not the page: `docLoading` is rendered by
+  // Anchored on the block itself, so the absence cannot pass while the page is
+  // still mounting.
+  // Scoped to the classification BLOCK, not the page: `docLoading` is rendered by
   // the document list on this same screen, so a page-wide absence would be
   // asserting about a different block — the wrong-element failure the shared
   // helper exists to make unwritable. The scope is asserted visible first.
-  const classification = page
-    .locator("form")
-    .filter({ has: page.getByRole("heading", { name: "Policy file classification" }) });
+  //
+  // ⚠️ ADDRESSED BY TEST ID, not by `form` filtered on its heading. That shape read the
+  // STRUCTURE: the `<h2>` shipped inside the `<form>`, and when message 70 §5 put this screen on
+  // `ListPage` the heading became a sibling of the form — which is where a heading naming a whole
+  // block belongs — so the locator matched nothing and a correct screen failed. A test id says
+  // which block is meant and survives the block being re-laid out, which is the whole point.
+  const classification = page.getByTestId("document-classification");
   await expectAbsentWithin(classification, (s) => s.getByText("Loading…"));
 });

@@ -214,32 +214,135 @@ async function captureHolidayPosts(page: Page, status = 201) {
  * drive it through exact permission sets rather than role names.
  */
 
+test("🔴 the operation column reads the process in Arabic — walk finding 12", async ({
+  page,
+}) => {
+  /*
+   * HER WORDS: *«سياسات مستوى الخدمة هاي الشاشة فيها سبعة مليون معلومة و معجقة بيانات عمود
+   * العملية بطلع انجليزي مش بالعربي»*.
+   *
+   * ⟶ MEASURED ON HER OWN DATABASE: twenty `SlaPolicy` rows, every `processType` a `snake_case`
+   * identifier AND **every `policyName` an English sentence beside it** — so the whole first
+   * column was English, not one cell of it. And `workflowState` is NULL on all twenty, so the
+   * third line never rendered anything.
+   *
+   * ⚠️ TESTED IN ARABIC, because that is where the defect is visible: in English the column
+   * already read as a sentence, so an English assertion would be about wording rather than about
+   * her complaint. That is the `vendUnassigned` lesson from §5 applied — pick the run in which
+   * the fix and the defect differ.
+   *
+   * ⚠️ AND A CORRECTION TO MY OWN FIRST CLAIM: the English half of each key is `policyName`'s
+   * wording for MOST of the twenty but not all — the two DSR rows expand «DSR» to «Data subject
+   * request», because an abbreviation is not a name to a reader meeting it for the first time.
+   * Two existing tests anchored on the old string and failed here; they anchor on the CODE now.
+   */
+  await mockAuth(page, ["COMPLIANCE_OFFICER"], "AR");
+  await mockPolicies(page, [policy()]);
+
+  await page.goto("/sla-policies");
+
+  // The process, named — «طلب صاحب البيانات — الوصول أو الحذف».
+  const named = page.getByText("طلب صاحب البيانات — الوصول أو الحذف", {
+    exact: true,
+  });
+  await expect(named).toBeVisible();
+
+  /*
+   * ⛔ AND THE IDENTIFIER IS GONE. `expectNone` anchored on the named cell from the same render:
+   * a bare count of zero cannot tell «named correctly» from «the table never rendered», which is
+   * the defect this assertion exists to prove absent.
+   */
+  await expectNone(page.getByText("dsr_access_deletion", { exact: true }), named);
+
+  /*
+   * ⛔ AND `policyName` IS NOT RENDERED BESIDE IT. The two say the same thing in two languages, so
+   * showing both is decision 153 ruling 1's two-copies defect — and in Arabic the second copy
+   * would be the ENGLISH one, which is the complaint.
+   */
+  await expectNone(page.getByText("DSR — Access / Deletion", { exact: true }), named);
+
+  // ⚠️ AND THE CODE STAYS, because it is what an inspector cites and what the api filters by.
+  // It is machine text and reads as such (decision 49).
+  await expect(
+    page.getByText("SLA-DSR-ACCESS-DELETION", { exact: true }),
+  ).toBeVisible();
+});
 test("offers the create form only where sla.policy.create is held", async ({ page }) => {
   await mockAuthWithCodes(page, ["sla.policy.read"]);
   await mockPolicies(page, [policy()]);
   await page.goto("/sla-policies");
 
   // Anchored on the list rendering, so the absence is not satisfied by a page that never mounted.
-  await expect(page.getByText("DSR — Access / Deletion")).toBeVisible();
-  await expect(page.getByTestId("new-sla-policy-open")).toHaveCount(0);
+  /*
+   * ⚠️ RE-POINTED TO THE POLICY CODE FOR §3 FINDING 12, and the code is a BETTER anchor than
+   * what it replaced: the column used to render `policyName` and now renders the process NAME in
+   * the reader's language, so a display string anchors differently per language. The code does
+   * not — it is what an inspector cites and what the api filters by, identical in both runs.
+   */
+  await expect(
+    page.getByText("SLA-DSR-ACCESS-DELETION", { exact: true }),
+  ).toBeVisible();
+  /*
+   * ⚠️ RE-POINTED TO THE PAGE'S OWN CREATE BUTTON IN MESSAGE 70 §5. The control used to be the
+   * form's own disclosure (`new-sla-policy-open`), rendered by `NewSlaPolicyForm` itself; now the
+   * page draws it and the form lives in the list's side panel, so there is ONE disclosure instead
+   * of a button that opens a panel containing a button that opens a form.
+   *
+   * 🔴 AND THE PAGE HAD TO LEARN THE PERMISSION, which it did not know before. The form gated
+   * itself and returned `null`, which was right while it was an always-present block and is wrong
+   * behind a button: a reader without `sla.policy.create` would have met a named create control
+   * opening an EMPTY panel, which is decision 170's empty-beneath-its-own-gate defect. ⛔ The form
+   * KEEPS its own gate too, so a second caller cannot render it ungated.
+   */
+  await expect(page.getByTestId("new-sla-policy")).toHaveCount(0);
 
   await mockAuthWithCodes(page, ["sla.policy.read", "sla.policy.create"]);
   await page.goto("/sla-policies");
-  await expect(page.getByTestId("new-sla-policy-open")).toBeVisible();
+  await expect(page.getByTestId("new-sla-policy")).toBeVisible();
 });
 
-test("the create form sits ABOVE the list it adds to", async ({ page }) => {
-  // B.7 rule 1. A create form below its own table is a control the reader scrolls past, and four
-  // screens were fixed for exactly this.
+/*
+ * 🔴 THIS TEST IS INVERTED, AND THE REASON IS A RULING RATHER THAN A PREFERENCE.
+ *
+ * It read «the create form sits ABOVE the list it adds to», citing *«B.7 rule 1. A create form
+ * below its own table is a control the reader scrolls past, and four screens were fixed for
+ * exactly this»* — and that reasoning was sound about the choice it was comparing against.
+ *
+ * **Decision 195 ruling 2 settles the question a third way**: «المعلومات قبل النموذج» — the data
+ * first, and the create form in a side panel behind a button at the top edge that names its
+ * object. So neither «above» nor «below» is the shape any more.
+ *
+ * ⚠️ THE OLD EXPECTATION IS KEPT IN THE HALF THAT SURVIVES IT: the create CONTROL is still above
+ * the table, because that is where `ListPage` puts it. What changed is that the FORM is not on
+ * screen until it is asked for — so the claim is now about the form's own fields, which is the
+ * defect the gate `check:form-first-viewport` was written to find and the reason that gate's
+ * figure fell by one in this commit.
+ */
+test("the data comes first and the create form opens from the named button", async ({
+  page,
+}) => {
   await mockAuthWithCodes(page, ["sla.policy.read", "sla.policy.create"]);
   await mockPolicies(page, [policy()]);
   await page.goto("/sla-policies");
 
-  const form = await page.getByTestId("new-sla-policy-open").boundingBox();
+  // The list is what the screen opens on.
+  const anchor = page.getByText("SLA-DSR-ACCESS-DELETION", { exact: true });
+  await expect(anchor).toBeVisible();
+
+  // And no field of the create form is, until it is asked for.
+  await expectNone(page.getByTestId("new-sla-code"), anchor);
+  await expectNone(page.getByTestId("new-sla-policy-form"), anchor);
+
+  // The control that brings it IS still above the table — `ListPage` puts it in the header.
+  const trigger = await page.getByTestId("new-sla-policy").boundingBox();
   const table = await page.getByRole("table").first().boundingBox();
-  expect(form).not.toBeNull();
+  expect(trigger).not.toBeNull();
   expect(table).not.toBeNull();
-  expect(form!.y).toBeLessThan(table!.y);
+  expect(trigger!.y).toBeLessThan(table!.y);
+
+  await page.getByTestId("new-sla-policy").click();
+  await expect(page.getByTestId("new-sla-policy-form")).toBeVisible();
+  await expect(page.getByTestId("new-sla-code")).toBeVisible();
 });
 
 test("sends the policy, with an untouched optional field absent rather than empty", async ({
@@ -256,7 +359,7 @@ test("sends the policy, with an untouched optional field absent rather than empt
   });
   await page.goto("/sla-policies");
 
-  await page.getByTestId("new-sla-policy-open").click();
+  await page.getByTestId("new-sla-policy").click();
   await page.getByTestId("new-sla-code").fill("sla-quote-response");
   await page.getByTestId("new-sla-name").fill("  Quote response  ");
   await page.getByTestId("new-sla-process").fill("rfq_response");
@@ -289,7 +392,7 @@ test("does NOT offer REGULATORY without sla.policy.regulatory, and says why", as
   await mockPolicies(page, [policy()]);
   await page.goto("/sla-policies");
 
-  await page.getByTestId("new-sla-policy-open").click();
+  await page.getByTestId("new-sla-policy").click();
   const sourceType = page.getByTestId("new-sla-source-type");
   // Anchored on an option that IS offered, so "no REGULATORY option" cannot pass on an empty
   // select that never rendered.
@@ -322,7 +425,7 @@ test("REGULATORY demands BOTH citations before it will save", async ({ page }) =
   await mockPolicies(page, [policy()]);
   await page.goto("/sla-policies");
 
-  await page.getByTestId("new-sla-policy-open").click();
+  await page.getByTestId("new-sla-policy").click();
   await page.getByTestId("new-sla-code").fill("SLA-BREACH-NOTIFY");
   await page.getByTestId("new-sla-name").fill("Breach notification");
   await page.getByTestId("new-sla-process").fill("breach_notification");
@@ -411,7 +514,15 @@ test("a read-only role sees the policies but cannot edit them", async ({
 
   await page.goto("/sla-policies");
 
-  await expect(page.getByText("DSR — Access / Deletion")).toBeVisible();
+  /*
+   * ⚠️ RE-POINTED TO THE POLICY CODE FOR §3 FINDING 12, and the code is a BETTER anchor than
+   * what it replaced: the column used to render `policyName` and now renders the process NAME in
+   * the reader's language, so a display string anchors differently per language. The code does
+   * not — it is what an inspector cites and what the api filters by, identical in both runs.
+   */
+  await expect(
+    page.getByText("SLA-DSR-ACCESS-DELETION", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("Read only")).toBeVisible();
   await expect(page.getByRole("button", { name: "Deactivate" })).toHaveCount(0);
 });

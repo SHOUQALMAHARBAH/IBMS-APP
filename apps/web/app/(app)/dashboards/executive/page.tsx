@@ -16,15 +16,16 @@ import {
   ErrorState,
   Field,
   FigurePeriod,
+  Form,
   FormCell,
   FormGrid,
   KpiTile,
-  PageHeader,
   Ring,
   SegmentedBar,
   SkeletonList,
   TextInput,
 } from '../../../../components/ui';
+import { DashboardPage } from '../../../../components/templates';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatMoney, formatNumber } from '../../../../lib/i18n/format';
@@ -167,13 +168,24 @@ export default function ExecutiveDashboardPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `DashboardPage` — owner decision 195 ruling 1. ⚠️ This screen's control row was ALREADY a
+        * grid, so what the template adds is the one slot that was missing: the controls go in
+        * `filters`, where the board puts them, rather than in a `Card` of their own above the
+        * content.
+        *
+        * ⚠️ AND THE `<form>` BECOMES `Form`, which is the defect worth naming: a bare `<form>` with
+        * a `required` control hands the reader «Please fill out this field» in ENGLISH, and that is
+        * the exact string decision 172 #3 exists to replace. ⛔ `Form` writes no Arabic of its own
+        * and declares no rules — the constraints stay in the markup.
+        */}
+      <DashboardPage
         title={t('execExecutiveDashboard')}
         description={t('execTheSalesPolicyClaimsFinancial')}
-      />
-
-      <Card padded={false}>
-        <form onSubmit={applyFilters} data-exec-filters="">
+        periodControl={null}
+        kpis={null}
+        filters={
+          <Form labels={{}} onValidSubmit={applyFilters} data-exec-filters="">
           <FormGrid>
             <FormCell span={4}>
               <EntitySearch
@@ -215,8 +227,9 @@ export default function ExecutiveDashboardPage() {
               </Button>
             </FormCell>
           </FormGrid>
-        </form>
-      </Card>
+          </Form>
+        }
+      >
 
       {loadError ? <ErrorState title={loadError} /> : null}
 
@@ -378,6 +391,7 @@ export default function ExecutiveDashboardPage() {
       ) : loadError ? null : (
         <SkeletonList rows={4} label={t('dashLoading')} />
       )}
+      </DashboardPage>
     </main>
   );
 }

@@ -56,7 +56,21 @@ const SUMMARY = {
   ],
 };
 
-test("aggregates all six registers on one screen", async ({ page }) => {
+test("names all six registers on its strip, and each one carries its own rows", async ({
+  page,
+}) => {
+  /*
+   * 🔴 RENAMED AND WALKED IN MESSAGE 70 §5, AND THE TITLE IS THE POINT. It read «aggregates all
+   * six registers on ONE SCREEN» — which was true and was the defect: six stacked `<section>`s,
+   * each with its own `<h2>` and its own horizontally-scrolling table, so her note reads «ولازم
+   * انزل لتحت عشان اكتشف شو بالشاشة» — I have to scroll down to discover what is on
+   * the screen.
+   *
+   * ⟶ They are a tab strip now, so the SIX NAMES are the first thing on the screen and the claim
+   * splits in two: all six are named at once, and each one still carries its rows when opened.
+   *
+   * ⛔ EACH TAB IS PRESSED BY ITS OWN NAME, never by an index.
+   */
   await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
   await page.route("http://localhost:4000/dpo-workspace/summary", (route) =>
     route.fulfill({ status: 200, json: SUMMARY }),
@@ -64,12 +78,46 @@ test("aggregates all six registers on one screen", async ({ page }) => {
 
   await page.goto("/dpo-workspace");
   await expect(page.getByRole("heading", { name: "DPO Workspace" })).toBeVisible();
+
+  // ALL SIX NAMED AT ONCE, which is what answers her «discover what is on the screen».
+  for (const name of [
+    "Consent status",
+    "DSR queue",
+    "Incident / breach register",
+    "DPIA register (awaiting review)",
+    "Legal Hold register (active)",
+    "Cross-border transfer register",
+  ]) {
+    await expect(page.getByRole("tab", { name })).toBeVisible();
+  }
+
+  // And each carries its own rows.
   await expect(page.getByText("Active: 3")).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Phishing attempt" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "New biometric fraud-detection feature." })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Customer XYZ file" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "United Kingdom" })).toBeVisible();
+
+  await page.getByRole("tab", { name: "DSR queue" }).click();
   await expect(page.getByText("18d")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Incident / breach register" }).click();
+  await expect(
+    page.getByRole("cell", { name: "Phishing attempt" }),
+  ).toBeVisible();
+
+  await page.getByRole("tab", { name: "DPIA register (awaiting review)" }).click();
+  await expect(
+    page.getByRole("cell", {
+      name: "New biometric fraud-detection feature.",
+    }),
+  ).toBeVisible();
+
+  await page.getByRole("tab", { name: "Legal Hold register (active)" }).click();
+  await expect(
+    page.getByRole("cell", { name: "Customer XYZ file" }),
+  ).toBeVisible();
+
+  await page.getByRole("tab", { name: "Cross-border transfer register" }).click();
+  await expect(
+    page.getByRole("cell", { name: "United Kingdom" }),
+  ).toBeVisible();
 });
 
 test("a user without the permission sees a friendly message", async ({ page }) => {

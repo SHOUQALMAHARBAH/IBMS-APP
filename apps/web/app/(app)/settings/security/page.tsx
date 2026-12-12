@@ -30,7 +30,10 @@ import {
   PasswordRequirements,
   meetsPasswordPolicy,
 } from '../../../../components/auth/PasswordRequirements';
-import { ConfirmButton } from '../../../../components/ui';
+import { CodeInput, ConfirmButton } from '../../../../components/ui';
+import { pageStackStyle } from '../../../../components/lead/lead.styles';
+import { SettingsPage } from '../../../../components/templates';
+import { Button } from '../../../../components/ui';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatDateTime } from '../../../../lib/i18n/format';
 import { actionErrorText, authErrorText } from '../../../../lib/i18n/action-error';
@@ -74,6 +77,7 @@ export default function SecuritySettingsPage() {
   // Part II §4.4 — the devices skipping the second factor. Own error state,
   // like the password block: a failed revoke must not blank the MFA section.
   const [devices, setDevices] = useState<TrustedDevice[] | null>(null);
+  const [tab, setTab] = useState('mfa');
   const [deviceError, setDeviceError] = useState<string | null>(null);
   const [revoking, setRevoking] = useState<string | null>(null);
 
@@ -225,12 +229,60 @@ export default function SecuritySettingsPage() {
     router.push('/login');
   }
 
-  return (
-    <main style={{ maxWidth: '32rem', margin: '0 auto', padding: '2rem' }}>
-      <h1>{t('secHeading')}</h1>
+  /*
+   * THE FOUR PANES ARE THE READER'S OWN SECURITY, AND THEY ARE FOUR SEPARATE TASKS: pair an
+   * authenticator, change my password, review my trusted devices, see when I will be signed out.
+   *
+   * ⛔ AND THE THREE OFFICE-WIDE BLOCKS BELOW ARE NOT TABS, which is a measurement rather than a
+   * shortcut. `OfficeSecurityConfiguration`, `EncryptionKeyInventory` and
+   * `ConflictOfInterestRegister` each gate THEMSELVES and render nothing without their code — so a
+   * tab for one would be empty beneath its own gate for most readers, which is decision 170's
+   * defect. Making the tab conditional would mean this page reading three permission codes that
+   * three components already read, and two homes for one rule is how a gate drifts.
+   *
+   * ⚠️ AND THIS PAGE READS NO PERMISSION AT ALL, DELIBERATELY: it is the only universally
+   * reachable screen in the application, because it is the one way through the MFA enrolment
+   * guard — gating it would lock ten of eleven roles out of pairing an authenticator. That is why
+   * the gating lives in the blocks and not here, and the conversion does not move it.
+   *
+   * ⛔ `count: null` on three; the devices tab carries its own length, being the one collection.
+   */
+  const tabs = [
+    { key: 'mfa', label: t('secMfaHeading'), count: null },
+    { key: 'password', label: t('secPasswordHeading'), count: null },
+    {
+      key: 'devices',
+      label: t('secDevicesHeading'),
+      count: devices?.length ?? null,
+    },
+    { key: 'session', label: t('secSession'), count: null },
+  ];
 
-      <section style={{ marginTop: '2rem' }}>
-        <h2>{t('secMfaHeading')}</h2>
+  return (
+    <main style={pageStackStyle}>
+      {/*
+        * `SettingsPage` — owner decision 195 ruling 1.
+        *
+        * ## 🔴 AND THE `<main>` WAS A HAND-WRITTEN CENTRED COLUMN
+        *
+        * `maxWidth: '32rem', margin: '0 auto', padding: '2rem'` — so this screen alone sat in a
+        * narrow centred strip while every other screen in the product is `pageStackStyle`. Its
+        * head was a bare `<h1>` and its four blocks were `<section>`s each spacing itself with its
+        * own `marginTop: '2rem'`, which is «فش مسافة موحدة معهم» on a single screen.
+        *
+        * ⛔ AND NO `description`: there is no `secIntro` in the dictionary and there never was, so
+        * the prop is optional now — the same widening `ListPage.description` earned under decision
+        * 169 ruling 2. ⛔ Nothing was composed to fill it.
+        */}
+      <SettingsPage
+        title={t('secHeading')}
+        tabs={tabs}
+        activeTab={tab}
+        onSelectTab={setTab}
+        tabStripLabel={t('secHeading')}
+      >
+        {tab === 'mfa' ? (
+          <div data-testid="security-mfa">
         <p>
           {t('commonStatusLabel')}{' '}
           <strong>
@@ -279,15 +331,16 @@ export default function SecuritySettingsPage() {
               <label htmlFor="code" style={labelStyle}>
                 {t('secAuthCodeLabel')}
               </label>
-              <input
+              {/*
+                * `CodeInput` — the board's own box, and this site is why it is a primitive: this
+                * was a bare `<input>` on `inputStyle` while `/login` drew the same six digits with
+                * a clock icon beside them and the idle overlay drew them a third way.
+                */}
+              <CodeInput
                 id="code"
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                maxLength={6}
                 required
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                style={inputStyle}
               />
               {error ? (
                 <p role="alert" style={errorStyle}>
@@ -309,10 +362,11 @@ export default function SecuritySettingsPage() {
             {isBusy ? t('secStartingButton') : t('secEnrollButton')}
           </button>
         )}
-      </section>
+          </div>
+        ) : null}
 
-      <section style={{ marginTop: '2rem' }}>
-        <h2>{t('secPasswordHeading')}</h2>
+        {tab === 'password' ? (
+          <div data-testid="security-password">
         <p>{t('secPasswordIntro')}</p>
         <form onSubmit={(e) => void handleChangePassword(e)}>
           <label htmlFor="currentPassword" style={labelStyle}>
@@ -378,10 +432,11 @@ export default function SecuritySettingsPage() {
               : t('secChangePasswordButton')}
           </button>
         </form>
-      </section>
+          </div>
+        ) : null}
 
-      <section style={{ marginTop: '2rem' }}>
-        <h2>{t('secDevicesHeading')}</h2>
+        {tab === 'devices' ? (
+          <div data-testid="security-devices">
         <p>{t('secDevicesIntro')}</p>
         {deviceError ? (
           <p role="alert" style={errorStyle}>
@@ -456,10 +511,11 @@ export default function SecuritySettingsPage() {
             ))}
           </ul>
         )}
-      </section>
+          </div>
+        ) : null}
 
-      <section style={{ marginTop: '2rem' }}>
-        <h2>{t('secSession')}</h2>
+        {tab === 'session' ? (
+          <div data-testid="security-session">
         <p>{tPlural('secIdleTimeoutMinutes', user.idleTimeoutMinutes)}</p>
         <p>
           {tPlural('secHardLogoutMinutes', user.hardLogoutAfterIdleMinutes)}
@@ -471,17 +527,19 @@ export default function SecuritySettingsPage() {
             })}
           </p>
         ) : null}
-      </section>
+          </div>
+        ) : null}
+      </SettingsPage>
 
       {/*
        * OWNER DECISION 47, the READ half — the OFFICE'S policy, gated on
-       * `security-config.read`, where the section above is the reader's OWN session.
+       * `security-config.read`, where the session tab above is the reader's OWN session.
        *
-       * The two overlap on two numbers (idle timeout, hard logout) and that is deliberate: the
-       * section above answers "when will I be signed out", which every role needs and which is
-       * why it is ungated, and this one answers "what is this office's policy of record", which
-       * is what an inspector asks. Removing the self-service lines to avoid the repetition would
-       * take that answer away from ten of eleven roles.
+       * The two overlap on two numbers (idle timeout, hard logout) and that is deliberate: the tab
+       * above answers "when will I be signed out", which every role needs and which is why it is
+       * ungated, and this one answers "what is this office's policy of record", which is what an
+       * inspector asks. Removing the self-service lines to avoid the repetition would take that
+       * answer away from ten of eleven roles.
        *
        * RESOLVED 2026-10-23 — the owner ruled «مدّة», because it is the word in the six labels she
        * had already approved, and the five CLDR forms of `secIdleTimeoutMinutes` above were
@@ -509,13 +567,12 @@ export default function SecuritySettingsPage() {
        * reachable by every role. */}
       <ConflictOfInterestRegister />
 
-      <button
-        type="button"
-        onClick={() => void handleLogout()}
-        style={{ ...buttonStyle, marginTop: '2rem' }}
-      >
+      {/* ⚠️ SIGN OUT KEEPS ITS PLACE AT THE FOOT, and it is a `Button` now rather than a raw
+          element with a spread `buttonStyle` and its own `marginTop`. It belongs to no tab: it
+          ends the session the session tab describes. */}
+      <Button variant="secondary" onClick={() => void handleLogout()}>
         {t('signOut')}
-      </button>
+      </Button>
     </main>
   );
 }

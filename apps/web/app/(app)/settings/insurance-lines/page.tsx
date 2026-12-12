@@ -6,24 +6,25 @@ import { useAuth } from '../../../../lib/auth/auth-context';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
 import { hasPermission } from '../../../../lib/auth/permissions';
+/*
+ * ⚠️ `lineNamesAreValid` AND `lineEditHasChanges` MOVED WITH THE CONTROLS THAT ASK THEM — they
+ * are `InsuranceLineControls`' imports now. eslint named both as unused, which is the right way to
+ * find out: a validity helper left imported here reads as «this page still decides what is
+ * valid» to the next person changing the rule.
+ */
 import {
   addInsuranceLine,
-  lineEditHasChanges,
-  lineNamesAreValid,
   listInsuranceLines,
   updateInsuranceLine,
   type InsuranceLine,
 } from '../../../../lib/insurer/insurance-line-api';
+import { Button, ErrorState } from '../../../../components/ui';
+import { ListPage } from '../../../../components/templates';
 import {
-  Card,
-  ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
-} from '../../../../components/ui';
+  LineEditFields,
+  LineRowActions,
+  NewInsuranceLineForm,
+} from '../../../../components/admin/InsuranceLineControls';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
@@ -62,7 +63,6 @@ const muted: CSSProperties = {
   color: 'var(--ink-secondary)',
   margin: 0,
 };
-const fieldStyle: CSSProperties = { display: 'grid', gap: 'var(--space-1)' };
 
 type Draft = { nameEn: string; nameAr: string; category: 'GENERAL' | 'LIFE' };
 
@@ -82,6 +82,7 @@ export default function InsuranceLinesPage() {
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [edit, setEdit] = useState<Draft>(EMPTY);
 
   const load = useCallback(async () => {
@@ -148,235 +149,175 @@ export default function InsuranceLinesPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1, on a STAGE-LESS reference list.
+        *
+        * ## 🔴 THE ADD FORM WAS THE FIRST THING IN THE VIEWPORT
+        *
+        * Three bare controls and a bare button in a wrapping flex row, under their own `<h2>`,
+        * above the table they add to — so an administrator opening this screen to CHECK which
+        * lines exist met a form for making a new one. ⟶ The lines come first and «إضافة فرع
+        * تأمين» opens the form in the row panel; ⛔ no new Arabic, `lineAdminAddHeading` already
+        * names its object (195/2).
+        *
+        * ## ⚠️ AND THE ACTIONS COLUMN IS STILL CONDITIONAL, WHICH TOOK A PRIMITIVE CHANGE
+        *
+        * This screen drew `lineAdminColActions` only for a holder of `insurance-line.update`, and
+        * it is right to: a column headed «الإجراء» whose every cell is empty tells a reader their
+        * controls failed to draw, where no column tells them the truth — that this list is a
+        * reference they read. `Pipeline` REQUIRED the label, so `PipelineLabels.action` is
+        * optional now, the same mechanism as `stage` and `daysInStage`.
+        *
+        * ## ⚠️ AND THE TWO NAMES STAY SIDE BY SIDE, WHICH IS A DEPARTURE FROM `/knowledge-base`
+        *
+        * That screen collapsed two title columns into one in the reader's own language, because an
+        * Arabic reader met two adjacent columns with the identical heading. ⛔ NOT here: this is
+        * the screen where the names themselves are the subject — an administrator checks that both
+        * exist and corrects them — so the English leads and the Arabic is the `meta` line under
+        * it, exactly as it shipped. Collapsing them would hide the field being administered.
+        */}
+      <ListPage
         title={t('lineAdminHeading')}
         description={t('lineAdminIntro')}
-      />
-
-      {loadError && (
-        <ErrorState title={loadError} />
-      )}
-      {actionError && (
-        <ErrorState title={actionError} data-testid="line-admin-error" />
-      )}
-
-      {canCreate ? (
-        <section style={{ margin: '1.5rem 0' }} data-testid="line-add-form">
-          <h2 style={{ fontSize: '1.05rem' }}>{t('lineAdminAddHeading')}</h2>
-          <div
-            style={{
-              display: 'flex',
-              gap: '0.5rem',
-              alignItems: 'end',
-              flexWrap: 'wrap',
-            }}
-          >
-            <label style={fieldStyle}>
-              <span style={{ fontSize: '0.8rem' }}>{t('lineAdminNameEn')}</span>
-              <input
-                type="text"
-                data-testid="line-name-en"
-                value={draft.nameEn}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, nameEn: e.target.value }))
-                }
-              />
-            </label>
-            <label style={fieldStyle}>
-              <span style={{ fontSize: '0.8rem' }}>{t('lineAdminNameAr')}</span>
-              <input
-                type="text"
-                data-testid="line-name-ar"
-                value={draft.nameAr}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, nameAr: e.target.value }))
-                }
-              />
-            </label>
-            <label style={fieldStyle}>
-              <span style={{ fontSize: '0.8rem' }}>
-                {t('lineAdminCategory')}
-              </span>
-              <select
-                data-testid="line-category"
-                value={draft.category}
-                onChange={(e) =>
-                  setDraft((d) => ({
-                    ...d,
-                    category: e.target.value as 'GENERAL' | 'LIFE',
-                  }))
-                }
-              >
-                <option value="GENERAL">
-                  {t(ENUM_LABEL.InsuranceLineCategory.GENERAL)}
-                </option>
-                <option value="LIFE">
-                  {t(ENUM_LABEL.InsuranceLineCategory.LIFE)}
-                </option>
-              </select>
-            </label>
-            <button
-              type="button"
-              data-testid="line-add"
-              disabled={busy || !lineNamesAreValid(draft)}
-              onClick={() => void add()}
-            >
-              {t('lineAdminAdd')}
-            </button>
-          </div>
-          <p style={{ ...muted, marginTop: '0.4rem', maxWidth: '44rem' }}>
-            {t('lineAdminBothNamesNote')}
-          </p>
-          <p style={{ ...muted, maxWidth: '44rem' }}>
-            {t('lineAdminNoCodeNote')}
-          </p>
-        </section>
-      ) : (
-        <p style={muted} data-testid="line-admin-readonly">
-          {permissionRefusal(t, 'lineAdminRefusalAct', 'insurance-line.create')}
-        </p>
-      )}
-
-      {rows == null ? (
-        loadError ? null : (
-          <SkeletonList rows={4} label={t('lineAdminLoading')} />
-        )
-      ) : (
-        <Card padded={false}>
-            <Table>
-            <thead>
-              <tr>
-                <Th>{t('lineAdminColName')}</Th>
-                <Th>{t('lineAdminColCategory')}</Th>
-                <Th>{t('lineAdminColOrigin')}</Th>
-                {canUpdate && <Th>{t('lineAdminColActions')}</Th>}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((l) => (
-                <Tr key={l.id} data-testid={`line-${l.id}`}>
-                  <Td>
-                    {editingId === l.id ? (
-                      <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
-                        <input
-                          type="text"
-                          aria-label={t('lineAdminNameEn')}
-                          data-testid={`line-edit-en-${l.id}`}
-                          value={edit.nameEn}
-                          onChange={(e) =>
-                            setEdit((d) => ({ ...d, nameEn: e.target.value }))
-                          }
-                        />
-                        <input
-                          type="text"
-                          aria-label={t('lineAdminNameAr')}
-                          data-testid={`line-edit-ar-${l.id}`}
-                          value={edit.nameAr}
-                          onChange={(e) =>
-                            setEdit((d) => ({ ...d, nameAr: e.target.value }))
-                          }
-                        />
-                      </div>
+        createAction={
+          canCreate ? (
+            <Button onClick={() => setPanelOpen(true)} data-testid="line-add">
+              {t('lineAdminAddHeading')}
+            </Button>
+          ) : null
+        }
+        above={
+          <>
+            {actionError ? (
+              <ErrorState title={actionError} data-testid="line-admin-error" />
+            ) : null}
+            {canCreate ? null : (
+              /* ⚠️ THE REFUSAL STAYS, and above the list rather than where the form was: a reader
+                 who cannot add one still needs to know that is WHY there is no control, which is
+                 the difference between a gated screen and a broken one. */
+              <p style={muted} data-testid="line-admin-readonly">
+                {permissionRefusal(
+                  t,
+                  'lineAdminRefusalAct',
+                  'insurance-line.create',
+                )}
+              </p>
+            )}
+          </>
+        }
+        list={{
+          testId: 'insurance-lines',
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [t('lineAdminColCategory'), t('lineAdminColOrigin')],
+          rows:
+            rows === null
+              ? null
+              : rows.map((l) => ({
+                  id: l.id,
+                  name: l.nameEn,
+                  meta: l.nameAr,
+                  cells: [
+                    editingId === l.id ? (
+                      <LineEditFields
+                        key="edit"
+                        line={l}
+                        edit={edit}
+                        onEdit={setEdit}
+                      />
                     ) : (
-                      <>
-                        {l.nameEn}
-                        <div style={muted}>{l.nameAr}</div>
-                      </>
-                    )}
-                  </Td>
-                  <Td>
-                    {editingId === l.id ? (
-                      <select
-                        aria-label={t('lineAdminCategory')}
-                        data-testid={`line-edit-category-${l.id}`}
-                        value={edit.category}
-                        onChange={(e) =>
-                          setEdit((d) => ({
-                            ...d,
-                            category: e.target.value as 'GENERAL' | 'LIFE',
-                          }))
-                        }
-                      >
-                        <option value="GENERAL">
-                          {t(ENUM_LABEL.InsuranceLineCategory.GENERAL)}
-                        </option>
-                        <option value="LIFE">
-                          {t(ENUM_LABEL.InsuranceLineCategory.LIFE)}
-                        </option>
-                      </select>
-                    ) : (
-                      l.category
-                    )}
-                  </Td>
-                  <Td>
-                    {l.isStandard ? (
-                      <>
+                      /*
+                       * 🔴 §3 FINDING 11 — *«شاشة فروع التامين الي بهذا الحساب بتطلع انجليزي في
+                       * خانة الفئة»*. This rendered the STORED ENUM — `GENERAL` / `LIFE` — at an
+                       * Arabic reader, four lines from the `<select>` that translates the identical
+                       * two values.
+                       *
+                       * ⛔ NO NEW ARABIC: `ENUM_LABEL.InsuranceLineCategory` carries both.
+                       * ⚠️ And a DIRECT lookup rather than `lookupOptional`, which is a property of
+                       * the type: `category` is the narrow union `'GENERAL' | 'LIFE'` and the map is
+                       * a TOTAL `Record` over it, so a third category is a compile error rather
+                       * than a blank cell.
+                       */
+                      t(ENUM_LABEL.InsuranceLineCategory[l.category])
+                    ),
+                    l.isStandard ? (
+                      <span key="origin">
                         {t('lineAdminStandard')}
-                        {/* The code is shown only for a standard line, because that
-                          * is the whole distinction: an office cannot mint one. */}
-                        {l.code && <div style={muted}>{l.code}</div>}
-                      </>
+                        {/* The code is shown only for a standard line, because that is the whole
+                            distinction: an office cannot mint one. */}
+                        {l.code ? (
+                          <span style={muted}> {l.code}</span>
+                        ) : null}
+                      </span>
                     ) : (
                       t('lineAdminOwn')
-                    )}
-                  </Td>
-                  {canUpdate && (
-                    <Td>
-                      {l.isStandard ? (
-                        <span style={muted} data-testid={`line-locked-${l.id}`}>
-                          {t('lineAdminStandardLocked')}
-                        </span>
-                      ) : editingId === l.id ? (
-                        <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-                          <button
-                            type="button"
-                            data-testid={`line-save-${l.id}`}
-                            disabled={busy || !lineEditHasChanges(edit, l)}
-                            onClick={() => void save(l.id)}
-                          >
-                            {t('lineAdminSave')}
-                          </button>
-                          <button
-                            type="button"
-                            data-testid={`line-cancel-${l.id}`}
-                            onClick={() => {
-                              setEditingId(null);
-                              setEdit(EMPTY);
-                              setActionError(null);
-                            }}
-                          >
-                            {t('lineAdminCancel')}
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          data-testid={`line-edit-${l.id}`}
-                          disabled={busy}
-                          onClick={() => {
-                            setEditingId(l.id);
-                            // PREFILLED FROM THE ROW, unlike the customer
-                            // correction: these values are plain text, not masked,
-                            // so the current name is what a corrector starts from.
-                            setEdit({
-                              nameEn: l.nameEn,
-                              nameAr: l.nameAr,
-                              category: l.category,
-                            });
-                            setActionError(null);
-                          }}
-                        >
-                          {t('lineAdminEdit')}
-                        </button>
-                      )}
-                    </Td>
-                  )}
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        </Card>
-      )}
+                    ),
+                  ],
+                  action: !canUpdate ? undefined : (
+                    <LineRowActions
+                      line={l}
+                      edit={edit}
+                      editing={editingId === l.id}
+                      busy={busy}
+                      onStart={() => {
+                        setEditingId(l.id);
+                        /* PREFILLED FROM THE ROW, unlike the customer correction: these values
+                           are plain text, not masked, so the current name is what a corrector
+                           starts from. */
+                        setEdit({
+                          nameEn: l.nameEn,
+                          nameAr: l.nameAr,
+                          category: l.category,
+                        });
+                        setActionError(null);
+                      }}
+                      onCancel={() => {
+                        setEditingId(null);
+                        setEdit(EMPTY);
+                        setActionError(null);
+                      }}
+                      onSave={() => void save(l.id)}
+                    />
+                  ),
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /insurance-lines` returns the array. */
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          panel: {
+            open: panelOpen,
+            heading: t('lineAdminAddHeading'),
+            closeLabel: t('commonClose'),
+            onClose: () => setPanelOpen(false),
+            children: (
+              <NewInsuranceLineForm
+                draft={draft}
+                onDraft={setDraft}
+                busy={busy}
+                onSubmit={() => void add()}
+              />
+            ),
+          },
+          labels: {
+            name: t('lineAdminColName'),
+            /* ⛔ NO `stage`, NO `daysInStage`, and NO `action` for a reader who may not update —
+               see the note above. */
+            action: canUpdate ? t('lineAdminColActions') : undefined,
+            empty: t('lineAdminNone'),
+            stripLabel: t('lineAdminHeading'),
+            terminalStripLabel: t('lineAdminHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('lineAdminLoading'),
+          },
+        }}
+      />
     </main>
   );
 }

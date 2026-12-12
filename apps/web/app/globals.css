@@ -897,6 +897,56 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
   to { stroke-dashoffset: 0; }
 }
 
+/*
+ * A BAR GROWING FROM ITS INLINE-START EDGE — the design system's «bars grow from the start edge
+ * with an 80ms stagger», at the 640ms it gives charts.
+ *
+ * ## 🔴 `inline-size` AND NOT `ws-grow`'s `scaleX`, WHICH IS THE FINDING
+ *
+ * A `scaleX` needs a `transform-origin`, and `transform-origin` takes PHYSICAL keywords only —
+ * CSS has no logical `inline-start` for it. So a `scaleX` growth is correct in one writing
+ * direction and backwards in the other, and `stepJoin`'s own comment claimed the opposite: *«the
+ * pair below mirrors itself, so one rule is right in both directions»*, with
+ * `transformOrigin: 'left center'` written under it. `inset-inline-start` mirrors;
+ * `transform-origin: left` does not. ⟶ In Arabic the stepper's completed join grew from the NEXT
+ * step back toward the current one.
+ *
+ * ⚠️ THE SAME CLASS AS `SidePanel`'s `translateX` AND `navLinkStyle`'s DEAD `transition`, both
+ * found in §2 of this same message: a comment asserting a behaviour nothing had measured.
+ *
+ * ⟶ `inline-size` is logical BY CONSTRUCTION. A box in normal flow lays out from its own
+ * inline-start edge, so growing its size cannot be backwards and needs no origin at all. ⛔ Which
+ * is also why this does not replace `ws-grow`: that keyframe is copied byte-for-byte from
+ * `docs/design-system/components/bundle.css` and a reader is meant to find it there.
+ *
+ * ⚠️ AND THERE IS NO `to`, DELIBERATELY. The implicit `to` is the element's own computed size, so
+ * one keyframe serves a 100% join, a 37% bar and a 4% segment without any of them declaring a
+ * target — the shape `ws-draw` already uses for the sparkline's length.
+ */
+@keyframes ws-grow-inline {
+  from {
+    inline-size: 0;
+  }
+}
+
+/*
+ * A RING'S ARC DRAWING ITSELF IN — the design system's «a Ring's arc draws», at 640ms.
+ *
+ * `--ring-from` is the circumference, set PER INSTANCE on the element's own style attribute, so no
+ * global declaration of it exists or should. ⚠️ The fallback is `0` and is load-bearing for the
+ * reason `ws-draw`'s is: a bare reference to an undeclared property drops the WHOLE declaration,
+ * and `0` means fully drawn — so an arc reaching this keyframe without a circumference renders
+ * complete rather than blank.
+ *
+ * ⚠️ And no `to` here either: the implicit one is the arc's own `stroke-dashoffset`, which is the
+ * figure it is reporting. A written `to: 0` would animate every ring to 100%.
+ */
+@keyframes ws-ring-draw {
+  from {
+    stroke-dashoffset: var(--ring-from, 0);
+  }
+}
+
 /* The ONE loop in the system — the amber hub of the step a record is currently on. */
 @keyframes ws-pulse {
   0%, 100% { transform: scale(1); opacity: 1; }
@@ -913,6 +963,91 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
 @keyframes ws-unfold {
   from { transform: translateY(-6px); opacity: 0.5; }
   to { transform: none; opacity: 1; }
+}
+
+/*
+ * The side panel sliding in over the page edge — §2's «بدي اشياء فيها حركة بالنظام».
+ *
+ * 🔴 A KEYFRAME AND NOT A TRANSITION, which is the finding. `sidePanel` declared
+ * `transition: transform var(--transition-open)` and `SidePanel` returns `null` while closed —
+ * so the element MOUNTS already at its final position, and a transition needs two states on a
+ * living element where a mounting one has only the final state. The declaration could never fire
+ * and the panel appeared instantly, with the token, the easing and the duration all correctly
+ * declared beside it.
+ *
+ * ⚠️ AND TWO OF THEM, BECAUSE `translateX` IS NOT DIRECTION-AWARE. `SidePanel`'s own header
+ * claimed «the transform follows the writing direction because the browser flips the X axis in
+ * RTL» — and that is FALSE: positive X is rightward in both directions. The panel is docked with
+ * `inset-inline-end: 0`, which DOES mirror, so in Arabic it sits at the LEFT edge and a single
+ * `translateX(100%)` would slide it in from the wrong side. ⛔ Do not «simplify» these into one.
+ */
+@keyframes ws-panel-in {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+
+@keyframes ws-panel-in-rtl {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}
+
+/*
+ * THE SIGN-IN FORM'S STAGGERED ENTRANCE — `docs/design-system/templates/Login.dc.html`'s own
+ * `.rise`, which that board applies to the heading, each field, the button and the footnote with
+ * delays of 300, 420, 520, 620 and 720ms.
+ *
+ * ⛔ NOT `ws-unfold`, AND THE DIFFERENCE IS MEASURED RATHER THAN STYLISTIC. That keyframe comes
+ * from ABOVE (`translateY(-6px)`) at HALF opacity, which is a disclosure opening downward into
+ * place. This comes from BELOW at ZERO opacity, which is a thing arriving. `ws-delay-in`'s own
+ * header already records what reusing `ws-unfold` for a different intent cost: its 0.5 starting
+ * opacity held a spinner at half brightness for its whole delay.
+ *
+ * ⚠️ THE DELAY IS INLINE, PER ELEMENT, and that is correct where the hover layer's was not: a
+ * delay is a per-site value like a `width`, and five classes differing only in a number would be
+ * the same decision written five times. `:hover` had to leave the inline world because it is not
+ * expressible there at all.
+ */
+@keyframes ws-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ws-rise {
+  animation: ws-rise 700ms var(--ease-out) both;
+}
+
+/*
+ * The two orbit rings behind the sign-in brand panel — the board's `.orbit` (38s) and `.orbit2`
+ * (60s, reversed). ⚠️ They are the board's one distinctive piece of motion that this screen did
+ * not have, and they are a DECORATIVE LAYER rather than part of the mark: the logo is redrawn from
+ * the real file and ⛔ does not gain rings.
+ *
+ * ⚠️ AND THEY ARE THE ONLY ADDITION TO THE «nothing loops» RULE THAT THIS FILE ALREADY ALLOWS
+ * HERE. `AuthFrame`'s header states the exception in its own words — the two glows «are the only
+ * continuously-moving thing in the whole product and are confined to this screen» — and the rings
+ * join them on the same screen under the same reasoning, which the global reduced-motion block
+ * stops for any reader who asked.
+ */
+@keyframes ws-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ws-orbit {
+  transform-origin: 50% 50%;
+  animation: ws-orbit 38s linear infinite;
+}
+
+.ws-orbit-outer {
+  transform-origin: 50% 50%;
+  animation: ws-orbit 60s linear infinite reverse;
 }
 
 /* The busy indicator. */
@@ -939,6 +1074,78 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
 @keyframes ws-delay-in {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+/*
+ * --- THE HOVER LAYER (owner decision 195 ruling 2, «و كل كارد ينضغط») ------------------
+ *
+ * `docs/design-system/README.md`: *«Hover: surfaces go to `surface-hover`, borders to
+ * `border-strong`, interactive cards lift 2px»*, at *«180ms for hover lifts»*; and
+ * `components/bundle.css` spells the two rules out — `.ws-card[data-interactive]:hover` and
+ * `.ws-kpi:hover`, both `translateY(-2px)` to `--shadow-md`.
+ *
+ * ## 🔴 MEASURED: THIS WHOLE LAYER WAS ONE RULE, AND IT WAS A FALLBACK FOR UNSTYLED BUTTONS
+ *
+ * `grep ":hover" globals.css` returned exactly ONE match before this section, and it was the
+ * `button:not([style*=...])` safety net. So every hover the design system specifies — cards,
+ * tiles, rows, rail items, inputs — existed on paper and nowhere else.
+ *
+ * ⚠️ AND THE CAUSE IS STRUCTURAL RATHER THAN AN OVERSIGHT: every style in this product is an
+ * inline object, and `:hover` IS NOT EXPRESSIBLE INLINE. So the layer could not have been built
+ * where everything else lives, and it needs a stylesheet — which is what this is.
+ *
+ * ## 🔴 AND TWO DECLARATIONS WERE ALREADY WAITING FOR IT, BOTH DEAD
+ *
+ *   - `navLinkStyle` carries `transition: background var(--transition-fast)` — a transition for a
+ *     background change that NEVER HAPPENED, because nothing set one.
+ *   - `--nav-item-hover` is declared as a token at the top of this file and was referenced by
+ *     NOTHING but `.ws-rail-toggle` in the preview bundle.
+ *
+ * ⟶ A declared intention with no mechanism, which is the third instance of that class in this
+ * message alone: `SidePanel`'s `transition` could never fire, and `KpiTile`'s count-up was
+ * described in its own header and never built.
+ *
+ * ## ⚠️ WHY `transform` AND `box-shadow` AND NOT A BACKGROUND OR A BORDER
+ *
+ * An inline declaration BEATS a stylesheet rule. `programListCardStyle` sets `background` and the
+ * `border` shorthand inline, so a hover rule here could only change either with `!important` —
+ * which would then win over the element's own resting value too. ⟶ The lift uses the two
+ * properties no surface here declares inline, so no `!important` is needed anywhere. A hover
+ * BACKGROUND belongs to the primitive that owns the surface, not to this file.
+ *
+ * ## ⛔ AND IT IS NOT DISABLED UNDER `prefers-reduced-motion`, DELIBERATELY
+ *
+ * The global block above collapses `transition-duration` to 0.01ms, so the lift becomes INSTANT
+ * rather than absent — which is what the design system says («Under `prefers-reduced-motion` all
+ * of it is instant»). Hover feedback is how a reader learns a card is pressable; removing it
+ * would answer «ما بتفتح» by making the answer invisible to exactly the readers who asked for
+ * less movement.
+ */
+
+/* A pressable SURFACE: a tile or a card-shaped button that opens something. */
+.ws-lift {
+  transition:
+    box-shadow var(--transition-base),
+    transform var(--transition-base);
+}
+
+.ws-lift:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+/*
+ * ⚠️ AND THE SAME ON `:focus-visible`, WITHOUT THE MOVEMENT. A keyboard reader gets the elevation
+ * so the surface reads as pressable, and keeps the focus ring exactly where the outline put it —
+ * a 2px shift under a 2px offset outline is how a ring ends up looking misaligned.
+ */
+.ws-lift:focus-visible {
+  box-shadow: var(--shadow-md);
+}
+
+/* A rail link. The token this uses was declared for it and reached nothing until now. */
+.ws-nav-item:hover {
+  background: var(--nav-item-hover);
 }
 
 /* Shared keyframe for the Skeleton primitive. */

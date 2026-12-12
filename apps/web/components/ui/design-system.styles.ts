@@ -102,12 +102,22 @@ export function kpiChip(rose: boolean): CSSProperties {
   };
 }
 
-/** The tile's shell. A tile that opens something lifts on hover; one that does not cannot. */
-export function kpiShell(
-  interactive: boolean,
-  hovered: boolean,
-  extra?: CSSProperties,
-): CSSProperties {
+/**
+ * The tile's shell. A tile that opens something lifts on hover; one that does not cannot.
+ *
+ * ⚠️ AND THE LIFT ITSELF IS `.ws-lift` IN `globals.css` NOW, NOT A `hovered` ARGUMENT.
+ *
+ * This function used to take one and the component kept it in `useState`, which worked and was
+ * the only shape available: `:hover` is not expressible in an inline style object. ⟶ But it made
+ * `KpiTile` the ONLY surface in the product with a lift, because a second surface could only have
+ * it by growing its own hover state and its own copy of the two properties — which is how
+ * `/kpi-dashboard` and five siblings each ended up with a private `Stat` box. The rule has one
+ * home, a stylesheet class, and `Tile` and the two card-shaped buttons wear the same one.
+ *
+ * ⚠️ It also re-rendered the whole tile on mouse-enter and mouse-leave, for a change CSS applies
+ * without React hearing about it.
+ */
+export function kpiShell(interactive: boolean, extra?: CSSProperties): CSSProperties {
   return {
     ...kpiCard,
     ...(interactive
@@ -116,13 +126,46 @@ export function kpiShell(
           textAlign: 'start',
           font: 'inherit',
           color: 'inherit',
-          transition: 'box-shadow var(--transition-base), transform var(--transition-base)',
-          ...(hovered ? { boxShadow: 'var(--shadow-md)', transform: 'translateY(-2px)' } : null),
         }
       : null),
     ...extra,
   };
 }
+
+/*
+ * THE AUTHENTICATOR CODE'S OWN SHAPE — `docs/design-system/templates/Login.dc.html`, which draws
+ * it `height: 52px; font-size: 22px; letter-spacing: 8px; text-align: center`.
+ *
+ * ## 🔴 MEASURED: ONE CONTROL, THREE RENDERINGS, AND IT IS THE PRODUCT'S MOST GUARDED INPUT
+ *
+ * The same six-digit code from the same authenticator app is asked for in three places and each
+ * drew its own box:
+ *
+ *   - `/login`'s MFA step — an `IconField` with a CLOCK icon beside it
+ *   - `/settings/security`'s enrolment — a bare `<input>` on `inputStyle`, inside a bare `<form>`
+ *   - `IdleLockOverlay`'s step-up — a `Field` + `TextInput`
+ *
+ * ⟶ «كل وحدة تصميم» on the one control a reader meets while locked out, and the board draws it
+ * once. ⛔ The LABEL is not shared with it: those three sites carry two different ratified keys
+ * («رمز المصادقة» and the enrolment's own), and collapsing them would replace a decided word.
+ *
+ * ## ⛔ AND NO PLACEHOLDER, WHICH IS A DEPARTURE FROM THE BOARD AND IS MEASURED
+ *
+ * The board's box carries «٦ أرقام». Two reasons it does not ship. Its digits are EASTERN, and
+ * decision 146 ruling 1-أ puts every number in this system's text in Western digits — a ruling
+ * beats a draft's placeholder, which is the «راكد» over «واقف» precedent. And `authMfaPrompt`
+ * already says «أدخل الرمز المكوَّن من 6 أرقام من تطبيق المصادقة.» one line above it, so the
+ * placeholder would be the same fact twice in one viewport (decision 153 ruling 1).
+ */
+export const codeInput: CSSProperties = {
+  // The board's 52px, 22px and 8px, in the system's own units.
+  minHeight: '3.25rem',
+  fontSize: 'var(--text-xl)',
+  letterSpacing: '0.5em',
+  textAlign: 'center',
+  // ⚠️ The letter-spacing adds a trailing gap after the last digit, which reads as off-centre.
+  textIndent: '0.5em',
+};
 
 export function kpiSparkLine(len: number | null): CSSProperties | undefined {
   return len ? { strokeDasharray: len, animation: 'ws-draw 900ms var(--ease-out) both' } : undefined;
@@ -204,9 +247,15 @@ export function stepLabel(reached: boolean): CSSProperties {
 /**
  * The join from this step to the next.
  *
- * ⚠️ `inset-inline-start` AND A LOGICAL `transform-origin`. The design system's own CSS uses
- * `transform-origin: right center`, which is correct in Arabic only; the pair below mirrors
- * itself, so one rule is right in both directions.
+ * ⚠️ `inset-inline-start`, AND THE GROWTH IS `growFromInlineStart()` RATHER THAN A `scaleX`.
+ *
+ * 🔴 THIS COMMENT USED TO CLAIM THE OPPOSITE AND IT WAS FALSE. It read «the design system's own
+ * CSS uses `transform-origin: right center`, which is correct in Arabic only; the pair below
+ * mirrors itself, so one rule is right in both directions» — with
+ * `transformOrigin: 'left center'` written under it. `inset-inline-start` mirrors;
+ * `transform-origin: left` does NOT, because CSS gives that property physical keywords only. ⟶ In
+ * Arabic this join grew from the NEXT step back toward the current one, and the comment is why
+ * nobody looked. The same class as `SidePanel`'s `translateX`, one §2 commit earlier.
  */
 export function stepJoin(done: boolean): CSSProperties {
   return {
@@ -217,9 +266,40 @@ export function stepJoin(done: boolean): CSSProperties {
     blockSize: '3px',
     background: done ? 'var(--brand-600)' : 'var(--track)',
     zIndex: 0,
-    ...(done
-      ? { animation: 'ws-grow var(--transition-draw) both', transformOrigin: 'left center' }
-      : null),
+    ...(done ? growFromInlineStart() : null),
+  };
+}
+
+/*
+ * A BAR, A JOIN OR A SEGMENT GROWING FROM ITS INLINE-START EDGE — the design system's own «bars
+ * grow from the start edge with an 80ms stagger» at the 640ms it gives charts.
+ *
+ * ⚠️ ONE HELPER FOR FOUR SITES, which is the point: the stepper's completed join, `BarList`'s
+ * fill, `SegmentedBar`'s segments and anything after them. Four copies of «grow from the start»
+ * is four chances for one of them to be written with a physical origin and be backwards in
+ * Arabic — which is exactly what happened to the one that existed.
+ *
+ * ⛔ AND IT IS NOT DIRECTION-AWARE, because it does not need to be. `ws-grow-inline` animates
+ * `inline-size`, which a box in normal flow grows from its own inline-start edge whichever way
+ * the page reads. ⚠️ Compare `sidePanelMotion`, which DOES take the direction: a `transform` is
+ * physical and there is no logical substitute for it.
+ *
+ * @param index position in a staggered set — the design system's 80ms per step.
+ */
+export function growFromInlineStart(index = 0): CSSProperties {
+  return {
+      /*
+       * ⚠️ `var(--transition-draw)` ALONE — IT ALREADY CARRIES THE EASING. Measured:
+       * `--transition-draw: 640ms var(--ease-out)`. My first version wrote
+       * `ws-ring-draw var(--transition-draw) var(--ease-out) both`, which names a timing function
+       * TWICE, so the whole shorthand was invalid and the browser dropped it — computed
+       * `animation-name` read «none» while the style attribute on the element said
+       * `ws-ring-draw`. ⟶ A declaration that is present and does nothing, which is the third time
+       * in this message, and the only reason it was caught is that the test reads the COMPUTED
+       * value rather than the attribute.
+       */
+    animation: 'ws-grow-inline var(--transition-draw) both',
+    ...(index > 0 ? { animationDelay: `${index * 80}ms` } : null),
   };
 }
 
@@ -446,9 +526,28 @@ export const sidePanel: CSSProperties = {
   boxShadow: 'var(--shadow-lg)',
   display: 'grid',
   gridTemplateRows: 'auto 1fr',
-  transition: 'transform var(--transition-open)',
   textAlign: 'start',
 };
+
+/**
+ * The panel's slide-in, by writing direction.
+ *
+ * 🔴 §2 — IT REPLACES A `transition` THAT COULD NEVER FIRE. `sidePanel` carried
+ * `transition: transform var(--transition-open)` and `SidePanel` returns `null` while closed, so
+ * the element mounts at its final position: a transition needs two states on a LIVING element,
+ * and a mounting one has only the last. The panel appeared instantly with the duration, the
+ * easing and the token all correctly declared beside it — the `--space-6` class of defect, a
+ * declaration nothing can see doing nothing.
+ *
+ * ⚠️ AND THE DIRECTION IS A PARAMETER BECAUSE `translateX` IS NOT DIRECTION-AWARE. Positive X is
+ * rightward in both; what mirrors is `inset-inline-end`, so in Arabic the panel is docked LEFT
+ * and must come from the left. ⛔ One keyframe would be right in one language and wrong in the
+ * other, which is exactly the mirrored-wrong defect `SidePanel`'s header says it was written to
+ * avoid.
+ */
+export const sidePanelMotion = (isRtl: boolean): CSSProperties => ({
+  animation: `${isRtl ? 'ws-panel-in-rtl' : 'ws-panel-in'} var(--transition-open) both`,
+});
 
 export const sidePanelHead: CSSProperties = {
   display: 'flex',
@@ -863,6 +962,20 @@ export const pipelineNameLink: CSSProperties = {
 };
 
 /** ⛔ NOT A CONTROL — decision 182 ruling 6: a name this reader cannot open is plain text. */
+/**
+ * The quiet line under a row's name — a machine code, or a short fact that identifies the row.
+ *
+ * ⚠️ `--ink-secondary` AND NOT `opacity`. Twelve screens draw this line today and several fade
+ * it with `opacity`, which `check:opacity-muting` refuses: opacity on an ancestor is invisible to a
+ * computed-colour contrast check, so an axe run reports nothing while the text is genuinely too
+ * faint. A declared ink token is measurable, and `check:token-contrast` measures it.
+ */
+export const pipelineRowMeta: CSSProperties = {
+  display: 'block',
+  fontSize: '0.78rem',
+  color: 'var(--ink-secondary)',
+};
+
 export const pipelineNamePlain: CSSProperties = {
   color: 'var(--ink-primary)',
   fontWeight: 'var(--weight-medium)' as CSSProperties['fontWeight'],

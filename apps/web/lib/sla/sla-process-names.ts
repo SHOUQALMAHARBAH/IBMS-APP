@@ -1,0 +1,77 @@
+import type { TranslationKey } from '../i18n/translations';
+
+/**
+ * 🔴 §3 FINDING 12 — THE OPERATION COLUMN WAS TWENTY `snake_case` IDENTIFIERS.
+ *
+ * The owner's walk, on `/sla-policies`: *«سياسات مستوى الخدمة هاي الشاشة فيها سبعة مليون معلومة
+ * و معجقة بيانات عمود العملية بطلع انجليزي مش بالعربي»*.
+ *
+ * ⟶ MEASURED ON HER OWN DATABASE: twenty `SlaPolicy` rows, every `processType` a machine
+ * identifier (`claim_followup_insurer_response`, `kyc_edd_review`, …) and **every `policyName`
+ * an English sentence too** — so the whole first column of that table was English, not one cell
+ * of it. ⚠️ And `workflowState` is NULL on all twenty, so the «· state» half of the line never
+ * rendered anything at all.
+ *
+ * ## ⛔ WHY THESE ARE WRITTEN RATHER THAN SLICED
+ *
+ * Decision 180 ruling 1 says to USE a sentence that already fits before writing a new one, and
+ * the search was made: Arabic for several of these processes does exist — scattered through
+ * PERMISSION DESCRIPTIONS and individual screens' copy. ⛔ But composing a label out of fragments
+ * of those is decision 125's own prohibition («composing her sentence out of two of her
+ * strings»), and a permission description is a sentence about who may act, not a name for the
+ * act. ⟶ So the twenty are written here under decision 191, as ONE coherent set, and registered
+ * in `docs/arabic-written-by-engineer.md` §١٥.
+ *
+ * ⚠️ AND THE VOCABULARY IS THE PRODUCT'S OWN, NOT NEW WORDS. Every noun in these names was
+ * checked to ship already — «اعرف عميلك», «طلبات أصحاب البيانات», «الإتلاف», «الحجوزات
+ * القانونية», «التجديد», «الشكاوى», «الموردون», «تقييم الأثر», «مشاركة البيانات», «العقوبات»,
+ * «الحوادث», «المطالبات» — so a reader meets the same word here as on the screen that owns each
+ * subject. ⛔ A second vocabulary for the same twenty things is the defect this file would
+ * otherwise create.
+ *
+ * ## ⚠️ A TOTAL `Record`, WHICH IS THE POINT
+ *
+ * `SlaPolicy.processType` is a bare `String` on the api side, so this cannot be a total map over
+ * a union — the lookup is `slaProcessName`, which falls back to the STORED value. ⛔ Never
+ * `translate()` directly: a missing key renders NOTHING, and an empty cell in the «operation»
+ * column reads as «this policy governs no process», which is worse than a raw identifier. That
+ * is the `lookupOptional` rule this repository already paid for on `/vendors`.
+ */
+export const SLA_PROCESS_LABEL_KEY: Record<string, TranslationKey> = {
+  claim_followup_insurer_response: 'slaProcClaimFollowupInsurer',
+  complaint_resolution: 'slaProcComplaintResolution',
+  consent_withdrawal: 'slaProcConsentWithdrawal',
+  data_sharing_decision: 'slaProcDataSharingDecision',
+  disposal_batch_execution: 'slaProcDisposalBatch',
+  dpia_review: 'slaProcDpiaReview',
+  dsr_access_deletion: 'slaProcDsrAccessDeletion',
+  dsr_correction_objection: 'slaProcDsrCorrectionObjection',
+  incident_containment: 'slaProcIncidentContainment',
+  incident_senior_management_notification: 'slaProcIncidentNotification',
+  kyc_edd_review: 'slaProcKycEdd',
+  kyc_standard_review: 'slaProcKycStandard',
+  legal_hold_necessity_review: 'slaProcLegalHoldReview',
+  quarterly_access_review: 'slaProcQuarterlyAccessReview',
+  renewal_workflow_start: 'slaProcRenewalStart',
+  sanctions_match_review: 'slaProcSanctionsMatchReview',
+  service_request_fulfilment: 'slaProcServiceRequest',
+  termination_access_revocation: 'slaProcTerminationRevocation',
+  vendor_annual_review: 'slaProcVendorAnnualReview',
+  vendor_termination_access_revocation: 'slaProcVendorRevocation',
+};
+
+/**
+ * The process in the reader's own language, or the stored identifier when nothing names it.
+ *
+ * ⛔ THE FALLBACK IS THE STORED VALUE AND NOT AN EMPTY STRING. `SlaPolicy.processType` is a bare
+ * `String` column, so a twenty-first process can be seeded without touching this file — and when
+ * one is, a reader should meet visibly machine text (owner decision 49) rather than a blank cell
+ * that reads as an absent fact.
+ */
+export function slaProcessName(
+  processType: string,
+  t: (key: TranslationKey) => string,
+): string {
+  const key = SLA_PROCESS_LABEL_KEY[processType];
+  return key ? t(key) : processType;
+}

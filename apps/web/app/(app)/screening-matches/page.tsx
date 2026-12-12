@@ -1,16 +1,20 @@
 "use client";
 
-import { errorStyle } from '../../../components/auth/auth-form.styles';
-import { clearanceProposalLineStyle } from './screening-matches.styles';
 import {
-  ErrorState,
-  Table,
-  Td,
-  Th,
-  Tr,
-} from '../../../components/ui';
-import { useCallback, useEffect, useState } from "react";
+  customerRfqsLineStyle,
+  matchQuietLineStyle,
+  watchlistNotReadyStyle,
+} from '../../../components/compliance/screening-match.styles';
+import { ErrorState } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
+import { ScreeningDecisionControls } from '../../../components/compliance/ScreeningDecisionControls';
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
+import { watchlistSourceWord } from '../../../lib/i18n/stored-value-words';
+import {
+  machineTextStyle,
+  matchSourceStyle,
+} from '../../../components/compliance/audit-finding.styles';
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../../lib/auth/auth-context";
 import {
@@ -203,132 +207,138 @@ export default function ScreeningMatchesPage() {
 
   return (
     <main style={pageStackStyle}>
-      <h1>
-        {t('smSanctionsMatchReview')}
-      </h1>
-      {/* CONDITIONAL, because the sentence is FALSE when the list is empty. It reads "Names are checked
-          against the synced OFAC and UN sanctions lists" in the present tense, and it used to render
-          unconditionally — so with an empty list the screen asserted it and then retracted it in the
-          alert below, relying on the reader reaching the second. The alert being louder is not a reason
-          to leave a false sentence standing.
-          `null` means not yet known, and says nothing rather than guessing — the same default the
-          `watchlistReady` fetch itself takes. */}
-      {watchlistReady === true ? (
-        <p style={{ opacity: 0.75, maxWidth: "46rem" }}>
-          {t('smNamesAreCheckedAgainstThe')}
-        </p>
-      ) : null}
-
-      <div style={{ display: "flex", gap: 'var(--space-2)', margin: "1rem 0" }}>
-        {STATUSES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => setStatus(s)}
-            disabled={busy}
-            style={{ fontWeight: s === status ? 700 : 400 }}
-          >
-            {/* Decision 59 — «لم يُبَتَّ فيه» · «مؤكَّد» · «مُستبعَد». The label map
-                already shipped all three; this screen rendered the stored value. */}
-            {t(ENUM_LABEL.ScreeningMatchStatus[s])}
-          </button>
-        ))}
-      </div>
-
-      {watchlistReady === false ? (
-        <p
-          role="alert"
-          style={{
-            ...errorStyle,
-            padding: "0.75rem",
-            border: "1px solid currentColor",
-            borderRadius: 4,
-          }}
-        >
-          {t('smTheLocalSanctionsListIs')}
-        </p>
-      ) : null}
-
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {rows ? (
-        rows.length === 0 ? (
-          <p style={{ color: 'var(--ink-secondary)' }}>
-            {status === "pending"
-              ? t('smNothingAwaitingReview')
-              : t('smNoRecords')}
-          </p>
-        ) : (
-          <Table>
-            <thead>
-              <tr>
-                <Th>{t('smCustomer')}</Th>
-                <Th>
-                  {t('smMatchedName')}
-                </Th>
-                <Th>
-                  {t('smListEntry')}
-                </Th>
-                <Th>{t('smType')}</Th>
-                <Th>{t('smDetected')}</Th>
-                <Th>{t('smCaseColumn')}</Th>
-                <Th>
-                  {status === "pending"
-                    ? t('smDecision')
-                    : t('smReview')}
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <Tr key={r.id}>
-                  <Td>
-                    {r.customerLegalName}
-                    {r.isEdd ? (
-                      <div style={{ fontSize: "0.8rem", opacity: 0.7 }}>
-                        {t('smEdd')}
+      {/*
+        * `ListPage` — owner decision 195 ruling 1, and her note names the one cell that was worst:
+        * «الجدول تاعها بخزي و عمود حالة الملف فيه الف زر».
+        *
+        * ## 🔴 THE STATUS FILTER WAS A HAND-ROLLED STAGE STRIP
+        *
+        * Three bare `<button>`s in a flex row, each setting its own `fontWeight` inline to say
+        * which was selected — so the selected state was a WEIGHT and the row sized itself. ⟶ Those
+        * three ARE this list's stages: `GET /screening/matches` takes the status as its filter and
+        * every row carries one, which is exactly the `/sla-policies` call.
+        *
+        * ⛔ NOT a `FilterBar` select, which would hide the chosen state inside a closed control on
+        * the one screen whose subject is which names are still awaiting a decision.
+        *
+        * ⚠️ AND NO COUNTS ON THE STRIP: the response holds only the rows for the status ASKED FOR,
+        * so there is no count for the other two — `PipelineStage.count` is optional for exactly
+        * this, and computing one client-side would be a figure the server never sent.
+        */}
+      <ListPage
+        title={t('smSanctionsMatchReview')}
+        /* ⚠️ CONDITIONAL, because the sentence is FALSE when the watchlist is not synced. It reads
+           «Names are checked against the synced OFAC and UN sanctions lists» in the PRESENT TENSE,
+           and it used to render unconditionally — so with no synced list the screen asserted it and
+           then retracted it in the alert below, relying on the reader reaching the second. The
+           alert being louder is not a reason to leave a false sentence standing.
+           `null` means not yet known and says nothing rather than guessing, which is the same
+           default the `watchlistReady` fetch itself takes.
+           🔴 And it was faded with `opacity: 0.75`; `PageHeader` owns this line's look now. */
+        description={
+          watchlistReady === true ? t('smNamesAreCheckedAgainstThe') : undefined
+        }
+        /* ⛔ NO CREATE CONTROL: a screening match is RAISED by the matcher against a synced list,
+           never typed in. A disabled «+ new» would say «you may not» about an act nobody performs
+           on this screen. */
+        createAction={null}
+        above={
+          <>
+            {watchlistReady === false ? (
+              <p role="alert" style={watchlistNotReadyStyle}>
+                {t('smTheLocalSanctionsListIs')}
+              </p>
+            ) : null}
+            {actionError ? <ErrorState title={actionError} /> : null}
+          </>
+        }
+        list={{
+          testId: 'screening-matches',
+          stages: STATUSES.map((s) => ({
+            key: s,
+            /* Decision 59 — «لم يُبَتَّ فيه» · «مؤكَّد» · «مُستبعَد». The label map already shipped
+               all three; this screen rendered the stored value. */
+            label: t(ENUM_LABEL.ScreeningMatchStatus[s]),
+          })),
+          selected: status,
+          onSelectStage: (key) => setStatus(key as ScreeningMatchStatus),
+          columns: [
+            t('smMatchedName'),
+            t('smListEntry'),
+            t('smType'),
+            t('smDetected'),
+            t('smCaseColumn'),
+          ],
+          rows:
+          /*
+           * 🔴 `null`, NOT `[]` — AND THAT WAS A FOUR-STATES DEFECT IN EVERY CONVERSION
+           * THIS MESSAGE MADE. `Pipeline` renders `labels.busy` while `rows` is `null` and
+           * the empty sentence when it is an empty ARRAY, so passing `[]` for a list that
+           * has not arrived told the reader THERE ARE NONE — a false claim, and the
+           * loading state the frontend directive requires, gone.
+           *
+           * ⚠️ Found by eslint naming `SkeletonList` as an unused import on `/complaints`:
+           * the old render had a loading branch, the new one had quietly dropped it.
+           */
+            rows === null
+              ? null
+              : rows.map((r) => ({
+                  id: r.id,
+                  name: r.customerLegalName,
+                  /* 🔴 THE ENHANCED-DUE-DILIGENCE MARK WAS FADED WITH `opacity: 0.7` — on a
+                     sanctions queue, the line saying this customer is already under enhanced
+                     diligence. It is the row's `meta` line at the declared `--ink-secondary`. */
+                  ...(r.isEdd ? { meta: t('smEdd') } : {}),
+                  cells: [
+                    <Fragment key="subject">
+                      {r.subjectName}
+                      {/*
+                        DOOR FOUR'S WAY IN. An open screening case assigned to this officer opens
+                        that customer's RFQ chain, and until this link existed the system admitted
+                        her to a record no screen told her the id of. It goes to the
+                        CUSTOMER-FILTERED list, never to `/customers/[id]`: the customer page is not
+                        what the anchor opens, so linking it would answer 404 from the ownership
+                        layer about a record that exists.
+                      */}
+                      <div style={customerRfqsLineStyle}>
+                        <a
+                          href={`/rfqs?customerId=${encodeURIComponent(r.customerId)}`}
+                          data-customer-rfqs={r.customerId}
+                        >
+                          {t('smViewCustomerRfqs')}
+                        </a>
                       </div>
-                    ) : null}
-                  </Td>
-                  <Td>
-                    {r.subjectName}
-                    {/*
-                      DOOR FOUR'S WAY IN. An open screening case assigned to this officer opens
-                      that customer's RFQ chain, and until this link existed the system admitted
-                      her to a record no screen told her the id of. It goes to the CUSTOMER-FILTERED
-                      list, never to `/customers/[id]`: the customer page is not what the anchor
-                      opens, so linking it would answer 404 from the ownership layer about a
-                      record that exists.
-                    */}
-                    <div style={{ fontSize: '0.8rem', marginTop: '0.2rem' }}>
-                      <a
-                        href={`/rfqs?customerId=${encodeURIComponent(r.customerId)}`}
-                        data-customer-rfqs={r.customerId}
-                      >
-                        {t('smViewCustomerRfqs')}
-                      </a>
-                    </div>
-                  </Td>
-                  <Td>
-                    {r.listEntryName}
-                    <div style={{ fontSize: "0.8rem", opacity: 0.7 }}>
-                      {r.listSource}
-                    </div>
-                    {r.listEntryDelisted ? (
-                      <div style={{ fontSize: "0.8rem", opacity: 0.7 }}>
-                        {t('smNoLongerOnTheSource')}
+                    </Fragment>,
+                    <Fragment key="entry">
+                      {r.listEntryName}
+                      {/* 🔴 WHICH LIST, IN THE READER'S OWN LANGUAGE. This printed the stored
+                          source (`OFAC_SDN`, `UN_CONSOLIDATED`…) while `ENUM_LABEL.WatchlistSource`
+                          has carried both languages all along.
+
+                          ⚠️ AND IT WAS FADED WITH `opacity: 0.7` — on a sanctions queue, the line
+                          saying WHICH list an entry came from, made the least legible thing in the
+                          cell. `--ink-secondary` is measurable; opacity on an ancestor is invisible
+                          to a contrast check. */}
+                      <div style={matchSourceStyle}>
+                        {watchlistSourceWord(r.listSource, language)}
                       </div>
-                    ) : null}
-                  </Td>
-                  <Td>{r.matchType}</Td>
-                  <Td>{formatDate(r.detectedAt, language)}</Td>
-                  <Td>
-                    {canReview && r.status === "pending" ? (
+                      {r.listEntryDelisted ? (
+                        <div style={matchQuietLineStyle}>
+                          {t('smNoLongerOnTheSource')}
+                        </div>
+                      ) : null}
+                    </Fragment>,
+                    /* ⛔ THE MATCH TYPE IS MACHINE TEXT, AND THAT IS A MEASUREMENT RATHER THAN A
+                       GAP. `ScreeningMatch.matchType` is a bare `string` with NO label map and no
+                       enum behind it — the matcher writes what it matched on — so there is nothing
+                       to look up and a word invented here would be the product naming somebody
+                       else's algorithm. ⟶ Decision 49's declared fallback: rendered AS STORED, in
+                       monospace, visibly machine text rather than dressed up as a name. */
+                    <span key="type" style={machineTextStyle}>
+                      {r.matchType}
+                    </span>,
+                    formatDate(r.detectedAt, language),
+                    canReview && r.status === 'pending' ? (
                       <ScreeningCasePanel
                         match={r}
                         reviewers={reviewers}
@@ -336,114 +346,58 @@ export default function ScreeningMatchesPage() {
                       />
                     ) : (
                       t(screeningCaseStatusKey(r.caseStatus))
-                    )}
-                  </Td>
-                  <Td>
-                    {r.status !== "pending" ? (
-                      <div style={{ fontSize: "0.85rem" }}>
-                        <strong>{t(ENUM_LABEL.ScreeningMatchStatus[r.status])}</strong>
-                        <div style={{ opacity: 0.75 }}>{r.reviewReason}</div>
-                      </div>
-                    ) : canReview ? (
-                      <div style={{ display: "grid", gap: 'var(--space-2)' }}>
-                        <textarea
-                          aria-label={t('smReviewReasonAria', { name: r.subjectName })}
-                          value={reasons[r.id] ?? ""}
-                          onChange={(e) =>
-                            setReasons((prev) => ({
-                              ...prev,
-                              [r.id]: e.target.value,
-                            }))
-                          }
-                          rows={2}
-                          placeholder={
-                            t('smReasonForTheDecisionMin')
-                          }
-                          style={{ minWidth: "18rem" }}
-                        />
-                        {/*
-                          * OWNER DECISION 167/6 — WHERE THIS CLEARANCE HAS GOT TO.
-                          *
-                          * ⛔ The screen states the position; it does NOT decide it. Whether one
-                          * person may do both halves is the office's declared duty-segregation
-                          * mode, read in exactly one place on the api, and the refusal is what a
-                          * reader sees. A screen that re-derived it would be a seventeenth copy
-                          * of a rule that must have exactly one answer — and would disagree with
-                          * the api the first time an office changed the setting mid-session.
-                          */}
-                        {r.clearanceProposedByUserId !== null && (
-                          <div
-                            style={clearanceProposalLineStyle}
-                            data-testid={`clearance-state-${r.id}`}
-                          >
-                            <p>
-                              {r.clearanceProposedByUserId === meId
-                                ? t('smClearanceWaitingForASecondPerson')
-                                : t('smClearanceProposedByColleague')}
-                            </p>
-                            {r.clearanceProposalReason !== null && (
-                              <p data-testid={`clearance-basis-${r.id}`}>
-                                {t('smClearanceProposalBasis')}:{' '}
-                                {r.clearanceProposalReason}
-                              </p>
-                            )}
-                          </div>
-                        )}
-                        <div style={{ display: "flex", gap: 'var(--space-2)' }}>
-                          <button
-                            type="button"
-                            disabled={
-                              busy ||
-                              !caseCanBeDecided(r.caseStatus) ||
-                              (reasons[r.id]?.trim().length ?? 0) < MIN_REASON
-                            }
-                            onClick={() => void clearFalsePositive(r)}
-                          >
-                            {t('smClearFalsePositive')}
-                          </button>
-                          {/* Only the person who recorded it may withdraw it, so only they are
-                            * offered the control — the frontend directive's rule that a control a
-                            * reader cannot use does not exist on their screen. */}
-                          {r.clearanceProposedByUserId === meId && (
-                            <button
-                              type="button"
-                              data-testid={`clearance-withdraw-${r.id}`}
-                              disabled={busy}
-                              onClick={() => void withdrawMine(r.id)}
-                            >
-                              {t('smClearanceWithdrawMine')}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            disabled={
-                              busy ||
-                              !caseCanBeDecided(r.caseStatus) ||
-                              (reasons[r.id]?.trim().length ?? 0) < MIN_REASON
-                            }
-                            onClick={() => void decide(r.id, "confirmed")}
-                          >
-                            {t('smConfirmMatch')}
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <span style={{ color: 'var(--ink-secondary)' }}>
-                        {t('smComplianceOfficerOnly')}
-                      </span>
-                    )}
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        )
-      ) : loadError ? null : (
-        // The loading state directive §2 requires; this page rendered
-        // nothing at all while fetching. Guarded on loadError so an error
-        // and a "Loading…" line never appear together.
-        <p>{t('smLoading')}</p>
-      )}
+                    ),
+                  ],
+                  action: (
+                    <ScreeningDecisionControls
+                      match={r}
+                      reason={reasons[r.id] ?? ''}
+                      onReason={(value) =>
+                        setReasons((prev) => ({ ...prev, [r.id]: value }))
+                      }
+                      canReview={canReview}
+                      canBeDecided={caseCanBeDecided(r.caseStatus)}
+                      minReason={MIN_REASON}
+                      meId={meId}
+                      busy={busy}
+                      onClearFalsePositive={(m) => void clearFalsePositive(m)}
+                      onWithdrawMine={(id) => void withdrawMine(id)}
+                      onConfirm={(id) => void decide(id, 'confirmed')}
+                    />
+                  ),
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /screening/matches` returns the array for one status. */
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          labels: {
+            name: t('smCustomer'),
+            /* ⛔ NO `stage` COLUMN AND NO `daysInStage`: the status IS the strip above, so a column
+               repeating it is decision 153 ruling 1's two copies in one viewport — and nothing
+               records when a match entered its status. */
+            /* ⚠️ THE ACTION HEADING FOLLOWS THE OPEN STAGE, which is what shipped and is right: on
+               the pending list the column asks for a decision, and on the other two it reports the
+               one already made. */
+            action: status === 'pending' ? t('smDecision') : t('smReview'),
+            /* TWO EMPTY SENTENCES, because there are two true things to say: nothing is awaiting
+               review is a different fact from this status holding no records. */
+            empty:
+              status === 'pending'
+                ? t('smNothingAwaitingReview')
+                : t('smNoRecords'),
+            stripLabel: t('smSanctionsMatchReview'),
+            terminalStripLabel: t('smSanctionsMatchReview'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('smLoading'),
+          },
+        }}
+      />
     </main>
   );
 }

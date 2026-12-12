@@ -810,6 +810,19 @@ export const COMPLIANCE_RISK = {
       'تسجيل ملاحظات التدقيق، ومتابعة مسار المعالجة، والإغلاق عند الانتهاء. ولا يجوز إلا للالتزام تسجيل ملاحظة أو تعديل خطة معالجتها؛ ويجوز للالتزام أو لمدير فرع المكتب/الدائرة إغلاقها.',
     iafAuditPeriodLabel: 'الفترة التدقيقية',
     iafAuditPeriodFieldLabel: 'فترة التدقيق',
+    /**
+     * 🔴 §3 FINDING 8 — «فترة التدقيق ما بتطلع تاريخ بكون هيك شكلها 2026-H2 و مش مفهوم
+     * بالزبط شو يسجل الموظف».
+     *
+     * ⚠️ «من» and «إلى» are the words this product already uses for a period's bounds —
+     * `dashPeriodStart` and `dashPeriodEnd` carry them — so these three keys are the SAME
+     * vocabulary at a new site rather than a second one. Engineer-written under decision 191 and
+     * registered in `docs/arabic-written-by-engineer.md` §١٤.
+     */
+    iafAuditPeriodStartLabel: 'بداية فترة التدقيق',
+    iafAuditPeriodEndLabel: 'نهاية فترة التدقيق',
+    /** ⚠️ The em dash is INSIDE the Arabic, so the order reads correctly right to left. */
+    iafAuditPeriodRange: '{from} — {to}',
     iafFindingLabel: 'الملاحظة',
     iafColFinding: 'الملاحظة',
     iafColRemediation: 'المعالجة',
@@ -834,6 +847,27 @@ export const COMPLIANCE_RISK = {
     atColOccurred: 'وقت الحدوث',
     atColAction: 'الإجراء',
     atColEntity: 'الكيان',
+    /*
+     * ENGINEER ARABIC, decision 191 — four hints for the identifier fields on `/audit-trail`, and
+     * they exist because her note on that screen is «شكله بخزي و مش مرتب … ولسا بده معرفات».
+     *
+     * ⛔ THE FIELDS THEMSELVES CANNOT GO, and the measurement is in the screen's own comments:
+     * thirteen of the eighteen workflow types carry no human-readable column for a picker to search
+     * over, and of the five that do, NEITHER role that can read this screen holds `policy.read`,
+     * `claim.read` or `lead.list.read`. A picker there would 403 on every search (decision 170) and
+     * ⛔ granting a code to make a field work is forbidden (131).
+     *
+     * ⟶ So what is fixed is the DEAD END: a reader in front of a box asking for a uuid is told
+     * where the uuid comes from. ⚠️ And `atDocumentIdFromTableHint` is a SECOND sentence rather
+     * than a parameter, because the external auditor has no document chooser at all — pointing
+     * them at a list they cannot see would be false, so they are pointed at «الكيان», the column
+     * of the log that carries the id they do have.
+     */
+    atEntityIdSourceHint: 'اختره من القائمة المجاورة بدل لصق المعرّف.',
+    atDocumentIdFromTableHint: 'المعرّف في عمود «الكيان» من سجل التدقيق.',
+    atWorkflowNeedsBothHint: 'اختر نوع السجل والصق معرّفه.',
+    atDocumentNeedsIdHint: 'الصق معرّف المستند أولاً.',
+
     atColUser: 'المستخدم',
     atActorLabel: 'الشخص الذي نفّذ الإجراء',
     atColSensitive: 'حسّاس',
@@ -1697,6 +1731,9 @@ export const COMPLIANCE_RISK = {
       'Record audit findings, track the remediation path, and close once resolved. Only Compliance may record a finding or update its remediation plan; Compliance or a Branch/Department Manager may close it.',
     iafAuditPeriodLabel: 'Audit period label',
     iafAuditPeriodFieldLabel: 'Audit period',
+    iafAuditPeriodStartLabel: 'Audit period from',
+    iafAuditPeriodEndLabel: 'Audit period to',
+    iafAuditPeriodRange: '{from} — {to}',
     iafFindingLabel: 'Finding',
     iafColFinding: 'Finding',
     iafColRemediation: 'Remediation',
@@ -1720,6 +1757,11 @@ export const COMPLIANCE_RISK = {
     atColOccurred: 'Occurred',
     atColAction: 'Action',
     atColEntity: 'Entity',
+    atEntityIdSourceHint: 'Choose it from the list beside this instead of pasting an identifier.',
+    atDocumentIdFromTableHint: 'The identifier is in the audit log’s “Entity” column.',
+    atWorkflowNeedsBothHint: 'Choose a record type and paste its identifier.',
+    atDocumentNeedsIdHint: 'Paste the document’s identifier first.',
+
     atColUser: 'User',
     atActorLabel: 'Who did it',
     atColSensitive: 'Sensitive',

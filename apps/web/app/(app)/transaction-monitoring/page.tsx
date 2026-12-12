@@ -1,36 +1,32 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { EntitySearch } from '../../../components/ui/EntitySearch';
 import {
   ENUM_LABEL,
   isDeclaredTransactionPattern,
 } from '../../../lib/i18n/enum-labels';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
+/*
+ * ⚠️ THE THREE ROW WRITES AND THE PATTERN LIST MOVED WITH THE CONTROLS THAT USE THEM — they
+ * are `AlertControls`' imports now. eslint is what names a stale one.
+ */
 import {
   TRANSACTION_MONITORING_PATTERN_TYPES,
-  closeTransactionMonitoringAlert,
   createTransactionMonitoringAlert,
-  escalateTransactionMonitoringAlert,
   listTransactionMonitoringAlerts,
-  reportTransactionMonitoringAlertToAuthority,
   runTransactionMonitoringSweep,
   type TransactionMonitoringAlert,
 } from '../../../lib/compliance-risk/transaction-monitoring-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { ActionStatus, Button } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
 import {
-  Card,
-  EmptyState,
-  ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
-} from '../../../components/ui';
+  AlertRowActions,
+  NewAlertForm,
+} from '../../../components/compliance/AlertControls';
+import { machineTextStyle } from '../../../components/compliance/audit-finding.styles';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -55,6 +51,7 @@ export default function TransactionMonitoringPage() {
     TRANSACTION_MONITORING_PATTERN_TYPES[4], // 'other'
   );
   const [detailText, setDetailText] = useState('');
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -95,8 +92,12 @@ export default function TransactionMonitoringPage() {
     }
   }
 
-  async function submit(ev: React.FormEvent) {
-    ev.preventDefault();
+  /*
+   * ⚠️ NO `FormEvent`: `components/ui/Form.tsx` prevents the browser's submit for every submit
+   * now, so a handler taking an event only to prevent it is a handler the next caller writes
+   * without one — which three shipped screens already had.
+   */
+  async function submit() {
     await run(async () => {
       await createTransactionMonitoringAlert({
         customerId: customerId.trim() || undefined,
@@ -127,187 +128,155 @@ export default function TransactionMonitoringPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1, on a STAGE-LESS alert queue.
+        *
+        * ## 🔴 THE LOG FORM AND THE SWEEP BUTTON WERE BOTH ABOVE THE QUEUE
+        *
+        * A three-control `<form>` in its own `maxWidth: 30rem` grid, then a bare sweep button,
+        * then the sweep's own message — so an AML officer opening the queue to see what had been
+        * detected met the form for logging something by hand. ⟶ The queue comes first, «تسجيل
+        * تنبيه» opens the form in the row panel, and the sweep is a second header action.
+        *
+        * ⚠️ AND THE SWEEP IS THE HEADER'S, NOT THE PANEL'S, because it is not a create: it runs
+        * the detector over the book and writes whatever it finds. Putting it behind the same panel
+        * as the manual log would say they are two ways of doing one thing.
+        *
+        * ⚠️ AND ITS MESSAGE IS `ActionStatus`, where it was a `<p>` faded with `opacity: 0.75` —
+        * the sentence reporting how many alerts a sweep raised, made the least legible thing on
+        * the screen.
+        */}
+      <ListPage
         title={t('tmHeading')}
         description={t('tmIntro')}
-      />
-
-      {canMonitor ? (
-        <>
-          <form
-            onSubmit={submit}
-            style={{
-              margin: '1rem 0',
-              display: 'grid',
-              gap: 'var(--space-2)',
-              maxWidth: '30rem',
-            }}
-          >
-            <EntitySearch
-            kind="customer"
-              value={customerId}
-              onChange={setCustomerId}
-              label={t('tmCustomerIdOptionalLabel')}
-            />
-            <label
-              style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}
-            >
-              {t('tmPatternLabel')}
-              <select
-                aria-label={t('tmPatternLabel')}
-                value={patternType}
-                onChange={(e) => setPatternType(e.target.value)}
+        createAction={
+          canMonitor ? (
+            <>
+              <Button onClick={() => setPanelOpen(true)} data-testid="tm-new">
+                {t('tmLogButton')}
+              </Button>
+              <Button
+                variant="secondary"
+                loading={busy}
+                onClick={() => void sweep()}
               >
-                {TRANSACTION_MONITORING_PATTERN_TYPES.map((p) => (
-                  <option key={p} value={p}>
-                    {t(ENUM_LABEL.TransactionMonitoringPattern[p])}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label
-              style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}
-            >
-              {t('tmDetailLabel')}
-              <textarea
-                aria-label={t('tmDetailLabel')}
-                value={detailText}
-                onChange={(e) => setDetailText(e.target.value)}
-                rows={3}
+                {t('tmRunSweepButton')}
+              </Button>
+            </>
+          ) : null
+        }
+        above={
+          <ActionStatus
+            outcome={sweepMessage ?? undefined}
+            error={actionError ?? undefined}
+            testId="tm-action"
+          />
+        }
+        list={{
+          testId: 'transaction-monitoring',
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            t('tmPatternLabel'),
+            t('tmColStatus'),
+            t('tmColEscalated'),
+            t('tmColReported'),
+            t('tmColDetected'),
+          ],
+          rows:
+            rows === null
+              ? null
+              : rows.map((r) => ({
+                  id: r.id,
+                  /*
+                   * RULE 2 — the customer's NAME, resolved by the api. This rendered eight
+                   * characters of a uuid, which on an AML queue is the one column the screen is
+                   * about: an officer could not tell two alerts apart. The absence word is the
+                   * real absent case — an alert raised against a pattern with no single customer
+                   * behind it — and NOT a name the api failed to send.
+                   */
+                  name: r.customerName ?? t('commonNameNotResolved'),
+                  cells: [
+                    /*
+                     * Decision 59 — and the vocabulary cost NOTHING: all five
+                     * `TransactionMonitoringPattern` labels have shipped in both languages for
+                     * months, and this cell rendered `third_party_payment_source` at an Arabic
+                     * reader on an AML alert queue regardless.
+                     *
+                     * BUT NOT A TOTAL MAP, because this one genuinely is not closed:
+                     * `patternType` is a free `String` in the database whose five values live only
+                     * in a schema doc comment, so a sixth is representable TODAY and
+                     * `ENUM_LABEL.TransactionMonitoringPattern[x]` would be `undefined` for it.
+                     * `t(undefined)` is the notification-bell defect — an AML alert with no words
+                     * at all. So it takes OWNER DECISION 49's declared fallback: narrowed by a
+                     * type predicate, and the unlisted case rendered AS STORED in monospace under
+                     * its own tooltip, visibly machine text rather than dressed up as a name.
+                     * `/audit-trail`'s `entityType` is the worked example and this follows it
+                     * exactly, down to the two custom properties.
+                     */
+                    isDeclaredTransactionPattern(r.patternType) ? (
+                      t(ENUM_LABEL.TransactionMonitoringPattern[r.patternType])
+                    ) : (
+                      <span
+                        key="pattern"
+                        title={t('tmPatternUnlabelled')}
+                        style={machineTextStyle}
+                      >
+                        {r.patternType}
+                      </span>
+                    ),
+                    t(ENUM_LABEL.TransactionMonitoringStatus[r.status]),
+                    r.escalatedToSuspiciousActivity ? t('commonYes') : t('commonNo'),
+                    r.reportedToAuthorityAt ? t('commonYes') : t('commonNo'),
+                    formatDate(r.detectedAt, language),
+                  ],
+                  action:
+                    canMonitor && !r.isClosed ? (
+                      <AlertRowActions alert={r} busy={busy} run={run} />
+                    ) : undefined,
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /transaction-monitoring` returns the array. */
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          panel: {
+            open: panelOpen,
+            heading: t('tmLogButton'),
+            closeLabel: t('commonClose'),
+            onClose: () => setPanelOpen(false),
+            children: (
+              <NewAlertForm
+                customerId={customerId}
+                onCustomerId={setCustomerId}
+                patternType={patternType}
+                onPatternType={setPatternType}
+                detailText={detailText}
+                onDetailText={setDetailText}
+                busy={busy}
+                onSubmit={() => void submit()}
               />
-            </label>
-            <button type="submit" disabled={busy} style={{ marginTop: '0.3rem' }}>
-              {busy ? t('tmSavingButton') : t('tmLogButton')}
-            </button>
-          </form>
-          <button type="button" disabled={busy} onClick={() => void sweep()}>
-            {t('tmRunSweepButton')}
-          </button>
-          {sweepMessage ? <p style={{ opacity: 0.75 }}>{sweepMessage}</p> : null}
-        </>
-      ) : null}
-
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {rows ? (
-        rows.length === 0 ? (
-          <EmptyState title={t('tmNone')} />
-        ) : (
-          <Card padded={false}>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('tmColCustomer')}</Th>
-                  <Th>{t('tmPatternLabel')}</Th>
-                  <Th>{t('tmColStatus')}</Th>
-                  <Th>{t('tmColEscalated')}</Th>
-                  <Th>{t('tmColReported')}</Th>
-                  <Th>{t('tmColDetected')}</Th>
-                  <Th>{t('tmColAction')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <Tr key={r.id}>
-                    {/*
-                      * RULE 2 — the customer's NAME, resolved by the api. This rendered eight
-                      * characters of a uuid, which on an AML queue is the one column the screen is
-                      * about: an officer could not tell two alerts apart. The em dash is the real
-                      * absent case — an alert raised against a pattern with no single customer
-                      * behind it — and NOT a name the api failed to send.
-                      */}
-                    <Td>
-                      {r.customerName ? <bdi>{r.customerName}</bdi> : t('commonNameNotResolved')}
-                    </Td>
-                    {/*
-                      Decision 59 — and the vocabulary cost NOTHING: all five
-                      `TransactionMonitoringPattern` labels have shipped in both languages for
-                      months, and this cell rendered `third_party_payment_source` at an Arabic
-                      reader on an AML alert queue regardless.
-
-                      BUT NOT A TOTAL MAP, because this one genuinely is not closed:
-                      `patternType` is a free `String` in the database whose five values live
-                      only in a schema doc comment, so a sixth is representable TODAY and
-                      `ENUM_LABEL.TransactionMonitoringPattern[x]` would be `undefined` for it.
-                      `t(undefined)` is the notification-bell defect — an AML alert with no
-                      words at all. So it takes OWNER DECISION 49's declared fallback: narrowed
-                      by a type predicate, and the unlisted case rendered AS STORED in monospace
-                      under its own tooltip, visibly machine text rather than dressed up as a
-                      name. `/audit-trail`'s `entityType` is the worked example and this follows
-                      it exactly, down to the two custom properties.
-                    */}
-                    <Td>
-                      {isDeclaredTransactionPattern(r.patternType) ? (
-                        t(ENUM_LABEL.TransactionMonitoringPattern[r.patternType])
-                      ) : (
-                        <span
-                          title={t('tmPatternUnlabelled')}
-                          style={{
-                            fontFamily: 'var(--font-mono, monospace)',
-                            color: 'var(--ink-secondary)',
-                          }}
-                        >
-                          {r.patternType}
-                        </span>
-                      )}
-                    </Td>
-                    <Td>{t(ENUM_LABEL.TransactionMonitoringStatus[r.status])}</Td>
-                    <Td>{r.escalatedToSuspiciousActivity ? t('commonYes') : t('commonNo')}</Td>
-                    <Td>{r.reportedToAuthorityAt ? t('commonYes') : t('commonNo')}</Td>
-                    <Td>{formatDate(r.detectedAt, language)}</Td>
-                    <Td>
-                      {canMonitor && !r.isClosed ? (
-                        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-                          {!r.escalatedToSuspiciousActivity ? (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                void run(() => escalateTransactionMonitoringAlert(r.id))
-                              }
-                            >
-                              {t('tmEscalateButton')}
-                            </button>
-                          ) : !r.reportedToAuthorityAt ? (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                void run(() =>
-                                  reportTransactionMonitoringAlertToAuthority(r.id),
-                                )
-                              }
-                            >
-                              {t('tmReportButton')}
-                            </button>
-                          ) : null}
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void run(() => closeTransactionMonitoringAlert(r.id))}
-                          >
-                            {t('tmCloseButton')}
-                          </button>
-                        </div>
-                      ) : null}
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card>
-        )
-      ) : loadError ? null : (
-        // The loading state directive §2 requires; this page rendered
-        // nothing at all while fetching. Guarded on loadError so an error
-        // and a "Loading…" line never appear together.
-        <SkeletonList rows={4} label={t('tmLoading')} />
-      )}
+            ),
+          },
+          labels: {
+            name: t('tmColCustomer'),
+            /* ⛔ NO `stage` AND NO `daysInStage`: an alert's progress is the three yes/no columns
+               — escalated, reported, closed — and the api records no stage-entry timestamp. */
+            action: canMonitor ? t('tmColAction') : undefined,
+            empty: t('tmNone'),
+            stripLabel: t('tmHeading'),
+            terminalStripLabel: t('tmHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('tmLoading'),
+          },
+        }}
+      />
     </main>
   );
 }

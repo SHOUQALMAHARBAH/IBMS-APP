@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { expectNone } from "./support/anchored";
 
 const ME_BASE = {
   id: "user-1",
@@ -60,8 +61,48 @@ test("shows scenario coverage, including gaps for scenarios with no plan", async
   await expect(
     page.getByRole("heading", { name: "Business Continuity & Disaster Recovery" }),
   ).toBeVisible();
-  await expect(page.getByText("no plan on file").first()).toBeVisible();
+
+  // RE-POINTED for owner decision 195 §5, and the old shape is what she complained about: five
+  // stacked sections, one per scenario, each repeating "— no plan on file". It is ONE chain now —
+  // «سلسلة في بداية الصفحة ... و يكون كل جزء بالسلسلة ينضغط», her own words — so the five
+  // scenarios are five PRESSABLE links and the plan for the open one is drawn beside them.
+  const chain = page.locator("[data-bcp-chain]");
+  await expect(chain.getByRole("button")).toHaveCount(5);
+
+  // The first scenario is open on arrival and it is the one that HAS a plan, so its RTO cell is
+  // the proof the panel is wired to the chain's own selection rather than to a separate state.
   await expect(page.getByRole("cell", { name: "4", exact: true })).toBeVisible();
+
+  // ⛔ AND THE CREATE FORM IS NOT ON SCREEN AT LOAD, which is the whole subject of
+  // `check:form-first-viewport` — this screen was one of the inherited seven. `expectNone` is
+  // anchored on the chain above: a bare `toHaveCount(0)` cannot tell "correctly withheld" from
+  // "the page never rendered", and it would pass against a screen that failed to load.
+  await expectNone(page.getByLabel("RTO (hours)"), chain.getByRole("button").first());
+  await expect(page.getByRole("button", { name: "Record a new plan" })).toBeVisible();
+});
+
+test("a link in the chain opens that scenario, including one with no plan", async ({ page }) => {
+  // «يكون كل جزء بالسلسلة ينضغط» — the press is the property, so it is asserted rather than
+  // assumed. `office_site_loss` has no plan, which is the state her walk read five times over.
+  await mockAuth(page, ["SYSTEM_SECURITY_ADMINISTRATOR"]);
+  await page.route("http://localhost:4000/bcp-dr-plans/coverage", (route) =>
+    route.fulfill({ status: 200, json: COVERAGE }),
+  );
+
+  await page.goto("/bcp-dr-plans");
+  await expect(page.getByRole("cell", { name: "4", exact: true })).toBeVisible();
+
+  await page.getByTestId("bcp-scenario-office_site_loss").click();
+
+  await expect(
+    page.getByRole("heading", { name: "Office / site loss", exact: true }),
+  ).toBeVisible();
+  // The plan table of the scenario that WAS open is gone, which is what makes this one panel
+  // rather than five sections: the old screen showed every scenario at once.
+  await expectNone(
+    page.getByRole("cell", { name: "4", exact: true }),
+    page.getByRole("heading", { name: "Office / site loss", exact: true }),
+  );
 });
 
 test("a user without the permission sees a friendly message", async ({ page }) => {
@@ -131,6 +172,9 @@ test("creates a new plan for a scenario", async ({ page }) => {
   });
 
   await page.goto("/bcp-dr-plans");
+  // The form lives in the side panel the create button opens (decision 195 ruling 2), so the
+  // press is part of the path to it now rather than scenery.
+  await page.getByRole("button", { name: "Record a new plan" }).click();
   await page.getByLabel("Scenario").selectOption("office_site_loss");
   await page.getByLabel("RTO (hours)").fill("12");
   await page.getByLabel("RPO (hours)").fill("48");

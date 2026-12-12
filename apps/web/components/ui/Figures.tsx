@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { DataAttributes } from './data-attributes';
+import { growFromInlineStart } from './design-system.styles';
 
 /*
  * THE GEOMETRIC FIGURES — a ring, a ranked bar list, and one segmented bar.
@@ -126,6 +127,28 @@ export function Ring({
           strokeDasharray={circumference}
           strokeDashoffset={offset}
           transform={`rotate(-90 ${centre} ${centre})`}
+          /*
+           * THE ARC DRAWS ITSELF IN — the design system's «a Ring's arc draws», at 640ms.
+           *
+           * ⚠️ The circumference travels as a CUSTOM PROPERTY and the TARGET is the element's own
+           * `stroke-dashoffset`, which `ws-ring-draw` picks up as its implicit `to`. A written
+           * `to` would have to be the figure, which differs per instance, so there would be one
+           * keyframe per ring on the page.
+           */
+          style={{
+            ['--ring-from' as string]: String(circumference),
+            /*
+             * ⚠️ `var(--transition-draw)` ALONE — IT ALREADY CARRIES THE EASING. Measured:
+             * `--transition-draw: 640ms var(--ease-out)`. My first version wrote
+             * `ws-ring-draw var(--transition-draw) var(--ease-out) both`, which names a timing function
+             * TWICE, so the whole shorthand was invalid and the browser dropped it — computed
+             * `animation-name` read «none» while the style attribute on the element said
+             * `ws-ring-draw`. ⟶ A declaration that is present and does nothing, which is the third time
+             * in this message, and the only reason it was caught is that the test reads the COMPUTED
+             * value rather than the attribute.
+             */
+            animation: 'ws-ring-draw var(--transition-draw) both',
+          }}
         />
         <text
           x={centre}
@@ -240,13 +263,22 @@ export function BarList({
               overflow: 'hidden',
             }}
           >
+            {/*
+              * THE BAR GROWS FROM THE START EDGE with the design system's 80ms stagger, so a
+              * ranked list arrives in its own order rather than all at once.
+              *
+              * ⚠️ `inlineSize` RATHER THAN `width`: they are the same property in a horizontal
+              * writing mode, and `ws-grow-inline` animates the logical one — naming it here keeps
+              * the declaration and the animation talking about the same thing.
+              */}
             <span
               style={{
                 display: 'block',
                 height: '100%',
                 borderRadius: 'var(--radius-full)',
                 background: slotColour(slot),
-                width: largest > 0 ? `${(row.value / largest) * 100}%` : '0%',
+                inlineSize: largest > 0 ? `${(row.value / largest) * 100}%` : '0%',
+                ...growFromInlineStart(index),
               }}
             />
           </span>
@@ -306,7 +338,14 @@ export function SegmentedBar({
               display: 'block',
               height: '100%',
               background: slotColour(segment.slot),
-              width: total > 0 ? `${(segment.value / total) * 100}%` : '0%',
+              inlineSize: total > 0 ? `${(segment.value / total) * 100}%` : '0%',
+              /*
+               * ⚠️ THE STAGGER IS DERIVED AND SAID SO. The design system names the 80ms stagger
+               * for a BarList's ranked rows; a segmented bar is one bar whose parts sit side by
+               * side, so they arrive left to right in the same rhythm — which reads as the whole
+               * filling up rather than as four unrelated bars.
+               */
+              ...growFromInlineStart(index),
             }}
           />
         ))}

@@ -63,6 +63,8 @@ export const CUSTOMERS = {
     customersSearchLabel: "بحث",
     customersViewProfileAria: "عرض الملف الشخصي — {name}",
     customersRefusalAct: 'البحث في العملاء وعرض قائمتهم',
+    customersColName: 'العميل',
+    customersColType: 'النوع',
     customersNoneMatch: "لا يوجد عملاء مطابقون لبحثك.",
     customersNoneYet: "لا يوجد عملاء بعد.",
     /* 🔴 CLOSURE B ITEM 19 (OWNER DECISION 190 RULING 2) — «لا يوجد عملاء» لمدير المكتب ⟵
@@ -114,6 +116,18 @@ export const CUSTOMERS = {
     customerKycStageQueueLink: 'افتح قائمة اعرف عميلك',
     customerKycStageNone: 'لا يوجد ملف اعرف عميلك لهذا العميل بعد.',
     customerProfileFieldReveal: "كشف",
+    /*
+     * THE IDENTITY PANE'S TAB — message 70 §5, when this screen became `RecordPage`'s panes.
+     *
+     * ⚠️ ITS VALUE IS `empdIdentityTab`'s, BYTE FOR BYTE, AND IT IS A SECOND KEY ON PURPOSE.
+     * Decision 157 ruling 2 keeps one word in one home per screen, and the house convention here
+     * is a key per screen for a shared word — four screens already key «العميل» separately. A
+     * borrowed `empdIdentityTab` would put the EMPLOYEE screen's key on the customer file, so
+     * renaming one heading would silently rename the other.
+     *
+     * ⛔ The card it names had no title at all, so there was no shipped heading to use (180/1).
+     */
+    custIdentityTab: "الهُوِيّة",
     customerConsentLabel: "موافقة التهيئة / اعرف عميلك",
     /*
      * OWNER DECISION 167/8, with DECISION 179 ROW ٤'s own words.
@@ -383,6 +397,8 @@ export const CUSTOMERS = {
     customersSearchLabel: "Search",
     customersViewProfileAria: "View profile — {name}",
     customersRefusalAct: 'find and list customers',
+    customersColName: 'Customer',
+    customersColType: 'Type',
     customersNoneMatch: "No customers match your search.",
     customersNoneYet: "No customers yet.",
     customersNoneAssignedToYou: 'No customers are assigned to you.',
@@ -405,6 +421,7 @@ export const CUSTOMERS = {
     customerKycStageQueueLink: 'Open the KYC queue',
     customerKycStageNone: 'No KYC file has been opened for this customer yet.',
     customerProfileFieldReveal: "Reveal",
+    custIdentityTab: "Identity",
     customerConsentLabel: "Onboarding / KYC consent",
     customerNoOnboardingConsentWarning:
       'No consent is recorded for this customer.',

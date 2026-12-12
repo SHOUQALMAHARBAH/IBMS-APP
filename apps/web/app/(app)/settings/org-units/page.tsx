@@ -21,11 +21,14 @@ import {
   type OrgUnit,
 } from '../../../../lib/admin/user-admin-api';
 import {
+  Button,
   ConfirmButton,
   ErrorState,
   PageHeader,
+  SidePanel,
 } from '../../../../components/ui';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
+import { SettingsPage } from '../../../../components/templates';
 import {
   buttonStyle,
   errorStyle,
@@ -34,8 +37,6 @@ import {
   successStyle,
 } from '../../../../components/auth/auth-form.styles';
 import {
-  orgUnitColumnStyle,
-  orgUnitGridStyle,
   orgUnitRenameFieldsStyle,
   orgUnitRowStyle,
 } from '../../../../components/admin/admin.styles';
@@ -78,6 +79,11 @@ export default function OrgUnitsPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /* ⚠️ TYPED AS THE KIND, not `string`: the open tab IS which unit kind is being
+     administered, and `renderCreateForm` reads it to pick a draft — so a third value
+     here should be a compile error rather than a silent fall-through to branches. */
+  const [tab, setTab] = useState<'department' | 'branch'>('department');
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const [newDept, setNewDept] = useState({ name: '', nameAr: '' });
   const [newBranch, setNewBranch] = useState({ name: '', nameAr: '' });
@@ -225,62 +231,80 @@ export default function OrgUnitsPage() {
 
   const noAccess = !canReadDept && !canReadBranch;
 
+  /**
+   * THE CREATE FORM FOR ONE KIND — it used to sit INSIDE each column, above that
+   * column's list. Owner decision 195 ruling 2 puts the data first and the create form
+   * behind a button at the top edge, so it lives in the screen's own `SidePanel` now.
+   *
+   * ⚠️ ONE FUNCTION FOR BOTH KINDS, because the two forms were byte-for-byte identical
+   * apart from the kind they post — which is why `onCreate` already took the kind as an
+   * argument. A second copy here would be two homes for one form.
+   *
+   * ⛔ The `data-` hooks keep their names: they are what `org-units.spec.ts` addresses.
+   */
+  function renderCreateForm(kind: 'department' | 'branch') {
+    /* ⚠️ THE DRAFT IS RESOLVED FROM THE KIND, not passed in. The two forms were identical
+       apart from which draft they read, and `renderColumn` used to take the pair as two
+       arguments — which is how one function serving both ends up with a signature nobody can
+       read. One place decides. */
+    const draft = kind === 'department' ? newDept : newBranch;
+    const setDraft = kind === 'department' ? setNewDept : setNewBranch;
+    return (
+      <form onSubmit={onCreate(kind)}>
+        {/*
+          🔴 ARABIC FIRST AND `required`; ENGLISH SECOND AND NOT — owner decision 151/3,
+          closure B item 12. The two were the other way round, with `required` on BOTH.
+
+          ⛔ The `data-` hooks keep their names: they are what `org-units.spec.ts` addresses
+          these inputs by, and renaming a test hook to record a reordering would make the
+          reordering look like a rewrite.
+        */}
+        <label style={labelStyle}>
+          {t('orgUnitNameAr')}
+          <input
+            value={draft.nameAr}
+            onChange={(e) => setDraft({ ...draft, nameAr: e.target.value })}
+            required
+            style={inputStyle}
+            data-new-name-ar={kind}
+          />
+        </label>
+        <label style={labelStyle}>
+          {t('orgUnitNameEn')}
+          <input
+            value={draft.name}
+            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+            style={inputStyle}
+            data-new-name={kind}
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={busy}
+          style={buttonStyle}
+          data-create={kind}
+        >
+          {t('orgUnitCreateButton')}
+        </button>
+      </form>
+    );
+  }
+
+  /**
+   * ONE COLUMN'S LIST — the form that used to sit above it is in the screen's own side panel now.
+   *
+   * ⚠️ AND ITS `<h2>` IS GONE: the tab strip names each kind, so a heading repeating its own tab
+   * label is decision 153 ruling 1's two copies in one viewport — the same call
+   * `/retention-disposal` records for its six panels.
+   */
   function renderColumn(
     kind: 'department' | 'branch',
     units: OrgUnit[] | null,
     can: { read: boolean; create: boolean; update: boolean; retire: boolean },
-    draft: { name: string; nameAr: string },
-    setDraft: (next: { name: string; nameAr: string }) => void,
   ) {
     if (!can.read) return null;
     return (
-      <section style={orgUnitColumnStyle} data-org-unit-kind={kind}>
-        <h2>
-          {kind === 'department'
-            ? t('orgUnitDepartments')
-            : t('orgUnitBranches')}
-        </h2>
-
-        {can.create ? (
-          <form onSubmit={onCreate(kind)}>
-            {/*
-              🔴 ARABIC FIRST AND `required`; ENGLISH SECOND AND NOT — owner decision 151/3,
-              closure B item 12. The two were the other way round, with `required` on BOTH.
-
-              ⛔ The `data-` hooks keep their names: they are what `org-units.spec.ts` addresses
-              these inputs by, and renaming a test hook to record a reordering would make the
-              reordering look like a rewrite.
-            */}
-            <label style={labelStyle}>
-              {t('orgUnitNameAr')}
-              <input
-                value={draft.nameAr}
-                onChange={(e) => setDraft({ ...draft, nameAr: e.target.value })}
-                required
-                style={inputStyle}
-                data-new-name-ar={kind}
-              />
-            </label>
-            <label style={labelStyle}>
-              {t('orgUnitNameEn')}
-              <input
-                value={draft.name}
-                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                style={inputStyle}
-                data-new-name={kind}
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={busy}
-              style={buttonStyle}
-              data-create={kind}
-            >
-              {t('orgUnitCreateButton')}
-            </button>
-          </form>
-        ) : null}
-
+      <div data-org-unit-kind={kind}>
         {units === null ? <p role="status">{t('commonLoading')}</p> : null}
         {units !== null && units.length === 0 ? (
           <p role="status" data-empty={kind}>
@@ -419,19 +443,83 @@ export default function OrgUnitsPage() {
             </div>
           );
         })}
-      </section>
+      </div>
     );
   }
 
+  /*
+   * THE TWO PANES, EACH GATED ON ITS OWN READ CODE.
+   *
+   * ⚠️ BUILT FROM THE READER'S PERMISSIONS RATHER THAN FILTERED AFTERWARDS, so a reader holding
+   * one code sees ONE tab rather than two with one refusing — decision 170's rule. A reader with
+   * neither gets the refusal sentence below and no strip at all, which is why `tabs` can be empty
+   * here and the `SettingsPage` is not rendered in that case.
+   */
+  const tabs = [
+    ...(canReadDept
+      ? [
+          {
+            key: 'department',
+            label: t('orgUnitDepartments'),
+            count: departments?.length ?? null,
+          },
+        ]
+      : []),
+    ...(canReadBranch
+      ? [
+          {
+            key: 'branch',
+            label: t('orgUnitBranches'),
+            count: branches?.length ?? null,
+          },
+        ]
+      : []),
+  ];
+  /* ⚠️ ANNOTATED, because `SettingsTab`'s own identifier field is a `string` while every reader
+     of this value wants the KIND — `renderCreateForm` picks a draft from it. The one cast sits on
+     the line that crosses the primitive's boundary rather than at each of the four call sites. */
+  const activeTab: 'department' | 'branch' | undefined = tabs.some(
+    (item) => item.key === tab,
+  )
+    ? tab
+    : (tabs[0]?.key as 'department' | 'branch' | undefined);
+
+  /*
+   * ⚠️ THE CREATE CONTROL'S LABEL FOLLOWS THE OPEN TAB — the `/operational-pi-risk` precedent.
+   * `SettingsPage` has no panel of its own, so the page renders `SidePanel` and the button names
+   * the thing the open tab lists. ⛔ Not two buttons in one header, one of which would create
+   * something the open tab does not show.
+   *
+   * ⛔ And it is gated on the CREATE code for the open kind, not on either — so a reader who may
+   * read branches and create departments is offered the control on one tab and not the other.
+   */
+  const canCreateOpen =
+    activeTab === 'department' ? canCreateDept : canCreateBranch;
+  const createLabel =
+    activeTab === 'department'
+      ? t('orgUnitAddDepartment')
+      : t('orgUnitAddBranch');
+
   return (
     <main style={pageStackStyle}>
-      <PageHeader title={t('orgUnitHeading')} />
-      <p>{t('orgUnitIntro')}</p>
-
+      {/*
+        * ⚠️ THE REFUSAL BRANCH KEEPS ITS OWN `PageHeader`, deliberately — the `/rfqs` precedent.
+        *
+        * A reader holding NEITHER read code has no tab, so `SettingsPage` is not rendered at all;
+        * without this they would read a refusal sentence under no title and have no way to tell
+        * which screen refused them. 🔴 My first version dropped it, and `org-units.spec.ts`
+        * caught it by asserting the level-1 heading.
+        *
+        * ⛔ And `SettingsPage` is NOT rendered with an empty tab list instead: that would draw an
+        * empty strip over a sentence saying they may not read either register.
+        */}
       {noAccess ? (
-        <p role="status" style={errorStyle}>
-          {permissionRefusalAnyOf(t, 'orgUnitRefusalAct', ['department.read', 'branch.read'])}
-        </p>
+        <>
+          <PageHeader title={t('orgUnitHeading')} />
+          <p role="status" style={errorStyle}>
+            {permissionRefusalAnyOf(t, 'orgUnitRefusalAct', ['department.read', 'branch.read'])}
+          </p>
+        </>
       ) : null}
       {loadError ? (
         <ErrorState title={loadError} />
@@ -443,32 +531,72 @@ export default function OrgUnitsPage() {
         </p>
       ) : null}
 
-      <div style={orgUnitGridStyle}>
-        {renderColumn(
-          'department',
-          departments,
-          {
-            read: canReadDept,
-            create: canCreateDept,
-            update: canUpdateDept,
-            retire: canRetireDept,
-          },
-          newDept,
-          setNewDept,
-        )}
-        {renderColumn(
-          'branch',
-          branches,
-          {
-            read: canReadBranch,
-            create: canCreateBranch,
-            update: canUpdateBranch,
-            retire: canRetireBranch,
-          },
-          newBranch,
-          setNewBranch,
-        )}
-      </div>
+      {/*
+        * `SettingsPage` — owner decision 195 ruling 1.
+        *
+        * ## 🔴 TWO COLUMNS SIDE BY SIDE BECAME TWO TABS
+        *
+        * `orgUnitGridStyle` put departments and branches next to each other, each with its own
+        * `<h2>`, its own create form ABOVE its own list, and its own four permission reads. On a
+        * phone that is two narrow columns of forms; on a desktop it is two subjects competing for
+        * one viewport while an administrator is only ever working on one of them.
+        *
+        * ⛔ AND THE TABS ARE GATED INDIVIDUALLY, which is the whole risk of a merge: an any-of
+        * gate would show a reader holding ONE code two tabs, one of them empty beneath its own
+        * gate (170).
+        */}
+      {activeTab !== undefined ? (
+        <SettingsPage
+          title={t('orgUnitHeading')}
+          description={t('orgUnitIntro')}
+          createAction={
+            canCreateOpen ? (
+              <Button
+                onClick={() => setPanelOpen(true)}
+                data-testid="org-unit-new"
+              >
+                {createLabel}
+              </Button>
+            ) : null
+          }
+          tabs={tabs}
+          activeTab={activeTab}
+          onSelectTab={(next) => setTab(next as 'department' | 'branch')}
+          tabStripLabel={t('orgUnitHeading')}
+        >
+          {activeTab === 'department'
+            ? renderColumn('department', departments, {
+                read: canReadDept,
+                create: canCreateDept,
+                update: canUpdateDept,
+                retire: canRetireDept,
+              })
+            : renderColumn('branch', branches, {
+                read: canReadBranch,
+                create: canCreateBranch,
+                update: canUpdateBranch,
+                retire: canRetireBranch,
+              })}
+        </SettingsPage>
+      ) : null}
+
+      {/*
+        * THE CREATE FORM, IN THE SCREEN'S OWN PANEL — owner decision 195 ruling 2: the data comes
+        * first and the create form opens from a button at the top edge.
+        *
+        * ⚠️ ONE FORM FOR BOTH KINDS, keyed on the open tab. The two were byte-for-byte identical
+        * apart from the kind they post, which is why `onCreate` already took the kind as an
+        * argument — so a second copy here would be two homes for one form.
+        */}
+      <SidePanel
+        open={panelOpen && activeTab !== undefined && canCreateOpen}
+        heading={createLabel}
+        closeLabel={t('commonClose')}
+        onClose={() => setPanelOpen(false)}
+        testId="org-unit-panel"
+      >
+        {activeTab !== undefined ? renderCreateForm(activeTab) : null}
+      </SidePanel>
     </main>
   );
 }

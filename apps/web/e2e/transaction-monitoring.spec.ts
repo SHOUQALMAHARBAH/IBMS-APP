@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectNone } from "./support/anchored";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 
@@ -101,7 +102,19 @@ test("lists transaction-monitoring alerts with the log form and sweep button", a
   await expect(
     page.getByRole("cell", { name: "Frequent cancellations" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Pattern")).toBeVisible();
+  /*
+   * 🔴 THE LOG FORM IS NOT ON SCREEN AT LOAD, WHICH IS THE §5 CHANGE. It was a three-control
+   * `<form>` in its own `maxWidth: 30rem` grid above the queue, so an AML officer opening the
+   * screen to see what had been DETECTED met the form for logging something by hand. It is in the
+   * row panel behind «تسجيل تنبيه» now (195/2).
+   *
+   * ⚠️ Anchored on a worded cell from the same render, so the absence cannot be satisfied by a
+   * screen that never loaded.
+   */
+  await expectNone(
+    page.getByLabel("Pattern"),
+    page.getByRole("cell", { name: "Large premium payment" }),
+  );
   await expect(page.getByRole("button", { name: "Log alert" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Run detection sweep now" }),

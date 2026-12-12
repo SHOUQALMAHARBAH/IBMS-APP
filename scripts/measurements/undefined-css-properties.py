@@ -121,6 +121,32 @@ def tracked_files():
     return [f for f in out.split("\n") if f.endswith(SCANNED_EXTENSIONS)]
 
 
+def _strip_comments(text: str) -> str:
+    """Blank out comments, so a comment DISCUSSING a `var()` reference is not read as one.
+
+    🔴 THIS GATE REFUSED A BRANCH OVER ITS OWN DOCUMENTATION, and that is why this function exists.
+    `e2e/every-route-both-themes.spec.ts` explains, in a comment, that a token's value «can be
+    `var(--other)` or an `rgba()` wash» — and this file read that sentence as a bare reference to an
+    undefined custom property and failed CI by name.
+
+    ⟶ The population is the CODE. ⛔ And the per-site fix — rewording the comment — is what this
+    repository has already done five times for `check:raw-controls` and once for
+    `template-adoption.py`, so the structural fix lives here: the next comment to mention a token
+    does not cost a CI round.
+
+    ⚠️ EVERY NEWLINE IS KEPT, because this gate reports a LINE NUMBER, and blanking a block comment
+    to one long line of spaces collapses the numbering. `bilingual-names.py` records fourteen
+    findings reported at line numbers that pointed somewhere else, from exactly that mistake.
+    """
+
+    def blank(m):
+        return "".join("\n" if c == "\n" else " " for c in m.group(0))
+
+    out = re.sub(r"/\*.*?\*/", blank, text, flags=re.S)
+    out = re.sub(r"//[^\n]*", blank, out)
+    return out
+
+
 def measure():
     defined = set()
     bare = {}       # "name @ path" -> [line numbers]
@@ -129,10 +155,13 @@ def measure():
 
     for path in files:
         text = io.open(path, encoding="utf-8").read()
+        # ⚠️ DEFINITIONS come from the raw text and REFERENCES from the stripped text: a
+        # `/* … */` block in a stylesheet never defines a property, so blanking it before the
+        # definition scan would be a second behaviour to reason about for no gain.
         if path.endswith(".css"):
             for m in DEFINITION.finditer(text):
                 defined.add(m.group(1))
-        for lineno, line in enumerate(text.split("\n"), start=1):
+        for lineno, line in enumerate(_strip_comments(text).split("\n"), start=1):
             for m in REFERENCE.finditer(line):
                 name, following = m.group(1), m.group(2)
                 if following == ",":

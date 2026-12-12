@@ -1,9 +1,9 @@
 'use client';
 
-import { type CSSProperties, type FormEvent, useCallback, useEffect, useState } from 'react';
-import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
-import Link from 'next/link';
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+
+import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
   createVendor,
@@ -15,41 +15,73 @@ import {
 } from '../../../lib/supporting-operations/vendor-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
-  Card,
-  ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
+  Badge,
+  Button,
+  Field,
+  Form,
+  FormGrid,
+  KeyValue,
+  Note,
+  PIPELINE_ALL_OPEN,
+  Select,
+  TextInput,
 } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { useFieldErrors } from '../../../lib/i18n/use-field-errors';
+import {
+  vendorRiskTierWord,
+  vendorTypeWord,
+} from '../../../lib/supporting-operations/vendor-words';
 
-const cell: CSSProperties = {
-  padding: '0.35rem 0.75rem',
-  borderBottom: '1px solid var(--border-subtle)',
-  textAlign: 'start',
-};
-const head: CSSProperties = { ...cell, fontWeight: 600, borderBottom: '2px solid var(--border-default)' };
-const formStyle: CSSProperties = { margin: '1rem 0', display: 'grid', gap: 'var(--space-2)', maxWidth: '26rem' };
-const labelStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' };
+/*
+ * «الموردون» ON THE LIST TEMPLATE — owner decision 195 rulings 1, 2 and 6.
+ *
+ * ## HER WALK ON THIS SCREEN, WHICH IS THE HARSHEST LINE IN IT
+ *
+ *     *«شاشة الموردون مصيبة كبرى التصميم تاعها بخز و ما بتسجل غير الاسم و نوع المورد و لما تضغط ع
+ *     زر ادارة في الجدول بيطلعلك التسجيل ناقص و تحت في أقسام و انا مش عارفة اني لازم اعبيها
+ *     التصميم عشوائي بشكل رهيب و أبدا مش متناسق ولا سهل الاستعمال.»*
+ *
+ * Four complaints, and three of them are this file's:
+ *
+ *   1. The layout — a bare search form, then a create form, then the table. `check:form-first-
+ *      viewport` names this screen. ⟶ `ListPage`: the list first, the create form in a side panel
+ *      behind a named button, the filter on ONE grid line.
+ *   2. «ما بتسجل غير الاسم و نوع المورد» — the create form really does take two fields, because
+ *      everything else about a vendor is set on its own record. ⟶ The panel says so, and the row's
+ *      own panel carries the facts with the link to the rest, so «ادارة» is no longer the only way
+ *      to learn what a vendor has.
+ *   3. Two RAW renders in the table, which is why it read as unfinished:
+ *        · `{vendor.vendorType}` — the stored enum at an Arabic reader, while this screen's own
+ *          `<select>` translated the identical values through `ENUM_LABEL.VendorType`.
+ *        · `{vendor.riskTier ?? 'unassigned'}` — **hardcoded English**, which
+ *          `check:hardcoded-english` already reported (class 17, «lowercase-rendered»), beside a
+ *          tier that was also raw. ⟶ Both worded now, and ⛔ NO new Arabic: `ENUM_LABEL.RiskTier`
+ *          and `vendUnassigned` both ship, and the vendor DETAIL screen already uses the second
+ *          for this exact cell.
+ *
+ * ⚠️ The fourth complaint — «زر ادارة … بيطلعلك التسجيل ناقص» — is `/vendors/[id]`'s, which is a
+ * `RecordPage` conversion rather than this file's. Not silently half-done: see the report.
+ */
+
+/** The create panel's own key, so the one panel slot can hold either shape. */
+const NEW = 'new';
 
 export default function VendorsPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const { user, isLoading } = useAuth();
 
   const [vendors, setVendors] = useState<Vendor[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [panel, setPanel] = useState<string | null>(null);
 
   const [name, setName] = useState('');
   const [vendorType, setVendorType] = useState<VendorType>('other');
-
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
 
@@ -58,175 +90,285 @@ export default function VendorsPage() {
   const [search, setSearch] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
 
+  /*
+   * The SERVER half of a field refusal — decisions 172 and 176. This screen used
+   * `actionErrorText` for its create, which `action-error.ts`'s own header calls the wrong tool for
+   * a form: it returns ONE line for the whole act, so a nameable bad field reads «حدث خطأ ما».
+   */
+  const labels = useMemo(
+    () => ({ name: t('venColName'), vendorType: t('venColType') }),
+    [t],
+  );
+  const refusal = useFieldErrors(labels);
+
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
-  }, [isLoading, user, router, t]);
+  }, [isLoading, user, router]);
 
-  const load = useCallback(async (term: string) => {
-    try {
-      setVendors(await listVendors(undefined, term || undefined));
-      setLoadError(null);
-    } catch (err) {
-      setVendors(null);
-      setLoadError(
-        err instanceof ApiError && err.status === 403
-          ? permissionRefusal(t, 'venRefusalAct', 'vendor.read')
-          : actionErrorText(err, t, 'venLoadError'),
-      );
-    }
-  }, [t]);
-
-  function onSearchSubmit(e: FormEvent) {
-    e.preventDefault();
-    setSearchTerm(search);
-  }
+  const load = useCallback(
+    async (term: string) => {
+      try {
+        setVendors(await listVendors(undefined, term || undefined));
+        setLoadError(null);
+      } catch (err) {
+        setVendors(null);
+        setLoadError(
+          err instanceof ApiError && err.status === 403
+            ? permissionRefusal(t, 'venRefusalAct', 'vendor.read')
+            : actionErrorText(err, t, 'venLoadError'),
+        );
+      }
+    },
+    [t],
+  );
 
   useEffect(() => {
     if (!user) return;
+    // The async IIFE, not a bare `void load()` — `react-hooks/set-state-in-effect` refuses that.
     void (async () => {
       await load(searchTerm);
     })();
-  }, [user, searchTerm, load, t]);
+  }, [user, searchTerm, load]);
 
-  async function onCreate(e: FormEvent) {
+  async function onCreate(e: FormEvent): Promise<void> {
     e.preventDefault();
-    setFormError(null);
+    refusal.clear();
     try {
       await createVendor({ name, vendorType });
       setName('');
-      setVendorType('other');
+      setPanel(null);
       await load(searchTerm);
     } catch (err) {
-      setFormError(actionErrorText(err, t, 'venCreateError'));
+      refusal.capture(err, 'venCreateError');
     }
   }
 
-  function startEdit(vendor: Vendor) {
-    setEditingId(vendor.id);
-    setEditingName(vendor.name);
-  }
-
-  async function saveEdit(id: string) {
-    setFormError(null);
+  async function saveEdit(id: string): Promise<void> {
+    refusal.clear();
     try {
       await updateVendor(id, { name: editingName });
       setEditingId(null);
       await load(searchTerm);
     } catch (err) {
-      setFormError(actionErrorText(err, t, 'venUpdateError'));
+      refusal.capture(err, 'venUpdateError');
     }
   }
 
   if (isLoading || !user) return null;
 
+  /*
+   * ONE HOME FOR BOTH WORDS — `lib/supporting-operations/vendor-words.ts`. `/vendors/[id]` had the
+   * identical pair of raw renders, so fixing them per screen would have been two copies of one
+   * rule, free to disagree the day a vendor type is added.
+   */
+  const typeWord = (value: string): string => vendorTypeWord(value, language);
+  const tierWord = (value: string | null): string =>
+    vendorRiskTierWord(value, language, t('vendUnassigned'));
+
+  const rows =
+    vendors === null
+      ? null
+      : vendors.map((vendor) => ({
+          id: vendor.id,
+          name: vendor.name,
+          cells: [
+            typeWord(vendor.vendorType),
+            <Badge key="tier" tone={vendor.riskTier === null ? 'neutral' : 'info'}>
+              {tierWord(vendor.riskTier)}
+            </Badge>,
+          ],
+          /*
+           * A vendor register has no workflow, so every row reports the one stage and no day
+           * count. ⛔ Inventing a «منذ» figure for a record that does not move would be a measured
+           * claim about nothing.
+           */
+          stage: <Badge tone="neutral">{t('venColType')}</Badge>,
+          daysInStage: '',
+          onOpen: () => {
+            setEditingId(vendor.id);
+            setEditingName(vendor.name);
+            setPanel(vendor.id);
+          },
+          action: (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => router.push(`/vendors/${vendor.id}`)}
+            >
+              {t('venManageButton')}
+            </Button>
+          ),
+        }));
+
+  const editing = vendors?.find((v) => v.id === editingId) ?? null;
+  const showingRow = panel !== null && panel !== NEW && editing !== null;
+
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      <ListPage
         title={t('venHeading')}
         description={t('venIntro')}
-      />
-
-      <form onSubmit={onSearchSubmit} style={{ margin: '0.75rem 0' }}>
-        <label htmlFor="vendor-search" style={{ marginInlineEnd: '0.5rem' }}>
-          {t('commonSearch')}
-        </label>
-        <input
-          id="vendor-search"
-          dir="auto"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t('venSearchPlaceholder')}
-        />
-        <button type="submit" style={{ marginInlineStart: '0.5rem', cursor: 'pointer' }}>
-          {t('commonSearch')}
-        </button>
-      </form>
-
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      <form onSubmit={onCreate} style={formStyle}>
-        <h2>{t('venCreateHeading')}</h2>
-        <label style={labelStyle}>
-          {t('venColName')}
-          <input dir="auto" value={name} onChange={(e) => setName(e.target.value)} required />
-        </label>
-        <label style={labelStyle}>
-          {t('venColType')}
-          <select
-            value={vendorType}
-            onChange={(e) => setVendorType(e.target.value as VendorType)}
-          >
-            {VENDOR_TYPES.map((opt) => (
-              <option key={opt} value={opt}>
-                {t(ENUM_LABEL.VendorType[opt])}
-              </option>
-            ))}
-          </select>
-        </label>
-        {formError ? (
-          <ErrorState title={formError} />
-        ) : null}
-        <button type="submit">{t('venSubmitButton')}</button>
-      </form>
-
-      {vendors ? (
-        vendors.length === 0 ? (
-          <p style={{ color: 'var(--ink-secondary)' }}>
-            {searchTerm ? t('venNoneMatch') : t('venNone')}
-          </p>
-        ) : (
-          <Card padded={false}>
-            <Table>
-            <thead>
-              <tr>
-                <Th>{t('venColName')}</Th>
-                <Th>{t('venColType')}</Th>
-                <Th>{t('venColRiskTier')}</Th>
-                <th style={head} />
-              </tr>
-            </thead>
-            <tbody>
-              {vendors.map((vendor) => (
-                <Tr key={vendor.id}>
-                  <Td>
-                    {editingId === vendor.id ? (
-                      <input
+        createAction={
+          /* 195/2 — the button names what it creates. «تسجيل مورّد جديد», already shipped. */
+          <Button onClick={() => setPanel(NEW)} data-new-vendor="">
+            {t('venCreateHeading')}
+          </Button>
+        }
+        list={{
+          /* ⛔ No stage strip: a vendor register is not a path. `Pipeline` draws none for `[]`. */
+          stages: [],
+          selected: PIPELINE_ALL_OPEN,
+          onSelectStage: () => undefined,
+          columns: [t('venColType'), t('venColRiskTier')],
+          rows,
+          loadError,
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          /*
+           * ONE filter on ONE grid line — `FilterBar`'s own grid, which is what her «قريد» is.
+           * ⛔ Not the bare `<form>` with a label, an input and a button strung along a line,
+           * which is what this screen had.
+           */
+          filters: (
+            <>
+              <Field label={t('commonSearch')} name="search">
+                {(p) => (
+                  <TextInput
+                    {...p}
+                    name="search"
+                    dir="auto"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') setSearchTerm(search);
+                    }}
+                    placeholder={t('venSearchPlaceholder')}
+                  />
+                )}
+              </Field>
+              {/*
+                ⚠️ THE BUTTON STAYS, AND ITS OWN SPEC IS WHY. My first conversion dropped it and
+                searched on Enter alone — which is a behaviour change nobody asked for, and
+                `vendors.spec.ts` failed on the missing control rather than on the layout. A
+                reader who has learned to press «بحث» should not have to discover that the key
+                does something instead. ⟶ It is a grid CELL on the same line now, which is what
+                the owner's «قريد» asks for; the old shape was a label, an input and a button
+                strung along a bare `<form>`.
+              */}
+              <Button onClick={() => setSearchTerm(search)}>{t('commonSearch')}</Button>
+            </>
+          ),
+          labels: {
+            name: t('venColName'),
+            stage: t('venColType'),
+            daysInStage: '',
+            action: t('commonActions'),
+            orderLegend: t('venIntro'),
+            empty: searchTerm ? t('venNoneMatch') : t('venNone'),
+            stripLabel: t('venHeading'),
+            terminalStripLabel: t('venHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('venLoading'),
+          },
+          panel: {
+            open: panel !== null,
+            heading: showingRow ? editing.name : t('venCreateHeading'),
+            closeLabel: t('commonClose'),
+            onClose: () => {
+              setPanel(null);
+              setEditingId(null);
+            },
+            children: showingRow ? (
+              <Form
+                labels={labels}
+                serverError={refusal.fieldError}
+                onValidSubmit={() => void saveEdit(editing.id)}
+                data-rename-vendor=""
+              >
+                {refusal.banner ? <Note tone="warning">{refusal.banner}</Note> : null}
+                <FormGrid>
+                  <Field label={t('venColName')} name="name" required>
+                    {(p) => (
+                      <TextInput
+                        {...p}
+                        name="name"
                         dir="auto"
                         value={editingName}
                         onChange={(e) => setEditingName(e.target.value)}
+                        required
                       />
-                    ) : (
-                      <bdi>{vendor.name}</bdi>
                     )}
-                  </Td>
-                  <Td>{vendor.vendorType}</Td>
-                  <Td>{vendor.riskTier ?? 'unassigned'}</Td>
-                  <Td>
-                    {editingId === vendor.id ? (
-                      <button type="button" onClick={() => saveEdit(vendor.id)}>
-                        {t('commonSave')}
-                      </button>
-                    ) : (
-                      <>
-                        <button type="button" onClick={() => startEdit(vendor)}>
-                          {t('commonRename')}
-                        </button>{' '}
-                        <Link href={`/vendors/${vendor.id}`}>{t('venManageButton')}</Link>
-                      </>
+                  </Field>
+                </FormGrid>
+                {/*
+                  The facts the row carries, read-only — her «التسجيل ناقص» complaint is that the
+                  only way to learn anything about a vendor was to press «ادارة» and meet a long
+                  form. The panel answers it in place, and the manage button is still there for
+                  the rest.
+                */}
+                <KeyValue
+                  rows={[
+                    { term: t('venColType'), value: typeWord(editing.vendorType) },
+                    { term: t('venColRiskTier'), value: tierWord(editing.riskTier) },
+                  ]}
+                />
+                <Button type="submit" variant="primary">
+                  {t('commonSave')}
+                </Button>
+              </Form>
+            ) : (
+              <Form
+                labels={labels}
+                serverError={refusal.fieldError}
+                onValidSubmit={(e) => void onCreate(e)}
+                data-create-vendor=""
+              >
+                {refusal.banner ? <Note tone="warning">{refusal.banner}</Note> : null}
+                <FormGrid>
+                  <Field label={t('venColName')} name="name" required>
+                    {(p) => (
+                      <TextInput
+                        {...p}
+                        name="name"
+                        dir="auto"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        required
+                      />
                     )}
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-          </Card>
-        )
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('venLoading')} />
-      )}
-
+                  </Field>
+                  <Field label={t('venColType')} name="vendorType">
+                    {(p) => (
+                      <Select
+                        {...p}
+                        name="vendorType"
+                        value={vendorType}
+                        onChange={(e) => setVendorType(e.target.value as VendorType)}
+                      >
+                        {VENDOR_TYPES.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {t(ENUM_LABEL.VendorType[opt])}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </Field>
+                </FormGrid>
+                <Button type="submit" variant="primary">
+                  {t('venSubmitButton')}
+                </Button>
+              </Form>
+            ),
+          },
+          testId: 'vendors',
+        }}
+      />
     </main>
   );
 }

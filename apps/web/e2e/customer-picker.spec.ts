@@ -98,6 +98,17 @@ async function open(
     route.fulfill({ status: 200, json: [] }),
   );
   await page.goto("/service-requests");
+  /*
+   * ⚠️ THE PANEL IS OPENED, AND THAT IS WHY THIS HELPER EXISTS. Message 70 §5 put the host
+   * screen on `ListPage`, so the form carrying the picker this file is ABOUT is behind a
+   * named control — the register comes first now.
+   *
+   * ⚠️ A SPEC THAT EXERCISES A PRIMITIVE THROUGH A HOST SCREEN IS INVISIBLE TO A
+   * PER-SCREEN TEST RUN: this file is named after the picker, not after the screen, so
+   * converting that screen and running its own spec said nothing about these eight tests.
+   * The full suite is what found them.
+   */
+  await page.getByTestId("sr-new").click();
 }
 
 function url(full: string): string {

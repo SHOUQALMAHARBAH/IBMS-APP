@@ -93,6 +93,17 @@ test("renders a clean audit with the per-pair breakdown", async ({ page }) => {
   await mockAudit(page);
 
   await page.goto("/internal-controls");
+  /*
+   * ⚠️ THE PANE IS OPENED. Message 70 §5 put this screen on `SettingsPage`: the declared
+   * self-approval report, the scan's figures with its violations, and the by-pair breakdown
+   * were three stacked `Card`s on a 508-line page. The declared report is the FIRST tab,
+   * because its rows are acts somebody performed where the scan should find nothing — the
+   * vertical order the source argued for, kept.
+   *
+   * ⚠️ AND NO `exact`: `Tabs` renders a tab's COUNT beside its label, so an exact match on
+   * the label alone finds nothing on a tab carrying one.
+   */
+  await page.getByRole("tab", { name: "Self-approval violations found" }).click();
   await expect(
     page.getByRole("heading", { name: "Internal controls — self-approval audit" }),
   ).toBeVisible();
@@ -124,6 +135,14 @@ test("renders a clean audit with the per-pair breakdown", async ({ page }) => {
   await expectAbsentWithin(page.locator("main"), (scope) =>
     scope.getByText("None", { exact: true }),
   );
+  /*
+   * ⟶ AND THE WALK CONTINUES INTO THE BY-PAIR PANE. Message 70 §5 made the scan and its
+   * per-pair breakdown two tabs, so a test whose title names both facts walks both.
+   * ⚠️ That is stronger than it was: it now also proves each pane is REACHABLE, which a
+   * single scroll never did.
+   */
+  await page.getByRole("tab", { name: "By pair" }).click();
+
   /* RE-POINTED BY OWNER DECISION 53, AND THE REVERSAL IS STATED. This asserted the raw member
      name `KYCRecord` in the by-pair table. That cell now renders the entity's own WORD — the KYC
      queue's heading, which is BROADER than one record and is shipped as such on decision 53's
@@ -176,6 +195,13 @@ test("renders a clean audit with the per-pair breakdown", async ({ page }) => {
     }),
   );
   await page.reload();
+  /*
+   * 🔴 A RELOAD RESETS THE TAB, because the open tab is client state and not a URL — the
+   * recorded lesson, and this is its fourth site. So the pane is re-opened after the
+   * reload; without it the assertion below reads the DECLARED pane and reports a missing
+   * element on a perfectly good screen.
+   */
+  await page.getByRole("tab", { name: "By pair" }).click();
   const truncatedTable = page.getByTestId("ic-by-pair");
   await expect(
     truncatedTable.getByText(
@@ -193,6 +219,17 @@ test("surfaces a detected violation prominently", async ({ page }) => {
   await mockAudit(page, { dirty: true });
 
   await page.goto("/internal-controls");
+  /*
+   * ⚠️ THE PANE IS OPENED. Message 70 §5 put this screen on `SettingsPage`: the declared
+   * self-approval report, the scan's figures with its violations, and the by-pair breakdown
+   * were three stacked `Card`s on a 508-line page. The declared report is the FIRST tab,
+   * because its rows are acts somebody performed where the scan should find nothing — the
+   * vertical order the source argued for, kept.
+   *
+   * ⚠️ AND NO `exact`: `Tabs` renders a tab's COUNT beside its label, so an exact match on
+   * the label alone finds nothing on a tab carrying one.
+   */
+  await page.getByRole("tab", { name: "Self-approval violations found" }).click();
   await expect(
     page.getByRole("heading", { name: "Self-approval violations found" }),
   ).toBeVisible();
@@ -256,6 +293,14 @@ test("internal-controls screen has no serious/critical accessibility violations 
   await mockAudit(page);
 
   await page.goto("/internal-controls");
+  /*
+   * ⟶ AND THE WALK CONTINUES INTO THE BY-PAIR PANE. Message 70 §5 made the scan and its
+   * per-pair breakdown two tabs, so a test whose title names both facts walks both.
+   * ⚠️ That is stronger than it was: it now also proves each pane is REACHABLE, which a
+   * single scroll never did.
+   */
+  await page.getByRole("tab", { name: "By pair" }).click();
+
   /* RE-POINTED BY OWNER DECISION 53, AND THE REVERSAL IS STATED. This asserted the raw member
      name `KYCRecord` in the by-pair table. That cell now renders the entity's own WORD — the KYC
      queue's heading, which is BROADER than one record and is shipped as such on decision 53's
@@ -298,11 +343,30 @@ test("closure B item 17 — the pair column names the two acts, never the two da
   );
 
   await page.goto("/internal-controls");
+  /*
+   * ⚠️ THE PANE IS OPENED. Message 70 §5 put this screen on `SettingsPage`: the declared
+   * self-approval report, the scan's figures with its violations, and the by-pair breakdown
+   * were three stacked `Card`s on a 508-line page. The declared report is the FIRST tab,
+   * because its rows are acts somebody performed where the scan should find nothing — the
+   * vertical order the source argued for, kept.
+   *
+   * ⚠️ AND NO `exact`: `Tabs` renders a tab's COUNT beside its label, so an exact match on
+   * the label alone finds nothing on a tab carrying one.
+   */
+  await page.getByRole("tab", { name: "By pair" }).click();
 
   // ANCHOR: the by-pair table rendered at all.
   await expect(
     page.getByText("Who created the file / who approved it"),
   ).toBeVisible();
+  /*
+   * ⟶ AND THE WALK CROSSES INTO THE VIOLATIONS PANE. The two tables this test is about are
+   * two tabs since message 70 §5, and the claim is unchanged: NEITHER names a database
+   * column. ⚠️ The absence loop below then runs with the violations pane open, which is
+   * where the column names would have been — so the breadth is kept rather than halved.
+   */
+  await page.getByRole("tab", { name: "Self-approval violations found" }).click();
+
   // And the violations table's own pair.
   await expect(
     page.getByText("Who placed the policy / who checked it"),

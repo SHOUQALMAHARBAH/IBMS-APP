@@ -49,12 +49,30 @@ import {
  *
  * ## ⚠️ AND THE MOTION RUNS ONCE PER MOUNT, NOT ONCE PER RENDER
  *
- * The design system says the figure counts up «the first time the tile appears» and that neither
- * animation repeats on revisit. A count-up keyed on the VALUE would re-run every time a filter
- * changed the figure, which turns a one-time reveal into a flicker on every keystroke. So the
- * count-up is keyed on mount and the rendered value is the real one from the first frame
- * onwards — under `prefers-reduced-motion` the global block in `globals.css` makes the whole
- * thing instant anyway.
+ * `docs/design-system/components/KpiTile/README.md` is explicit: *«The figure counts up once
+ * (700ms) the first time the tile appears; the line draws in (900ms). Neither repeats on revisit
+ * within the session.»* A count-up keyed on the VALUE would re-run every time a filter changed
+ * the figure, which turns a one-time reveal into a flicker on every keystroke. ⟶ So it is keyed
+ * on MOUNT, and under `prefers-reduced-motion` the first frame is already the final figure.
+ *
+ * ## 🔴 AND IT WAS DESCRIBED HERE AND NEVER BUILT, WHICH IS WHY THIS SECTION IS REWRITTEN
+ *
+ * This header used to end «the count-up is keyed on mount and the rendered value is the real one
+ * from the first frame onwards» — a sentence that reads like a decision and is in fact
+ * self-contradictory: if the rendered value is final at frame one, nothing counts. ⟶ Measured,
+ * `{value}` was interpolated plain and **there was no count-up at all**, with the 700ms, the
+ * «once per session» rule and the reduced-motion behaviour all described above it. The same class
+ * as `SidePanel`'s transition, which was declared and could never fire.
+ *
+ * ## ⚠️ AND IT TAKES A NUMBER AND A FORMATTER, BECAUSE `value` IS ALREADY A STRING
+ *
+ * `value` arrives formatted — money through `formatMoney`, dates through `formatDate` — which is
+ * deliberate: this component does not know a currency or a language and must not learn one.
+ * ⟶ So a count-up cannot interpolate `value`; it needs the NUMBER and the caller's own formatter.
+ * Both are optional, and a tile without them renders its figure plain — a stated state, exactly
+ * like `onOpen`. ⛔ Not a default formatter here: `String(n)` on a money figure would print
+ * `1234.5` where the screen says «JOD 1,234.500», so a tile would animate to a shape its own
+ * final frame does not have.
  */
 
 /** A point on the sparkline. The consumer supplies the series; this draws it. */
@@ -113,6 +131,17 @@ export interface KpiTileProps extends DataAttributes {
   /** A unit or denominator shown small beside the figure. */
   unit?: string;
   /**
+   * The figure as a NUMBER, for the 700ms count-up the design system specifies.
+   *
+   * ⚠️ BOTH THIS AND `formatValue` OR NEITHER. `value` is already a formatted string and this
+   * component must not learn how to format one, so the count-up needs the number to interpolate
+   * and the caller's own formatter to render each step. Given one without the other, the tile
+   * renders `value` plain rather than guessing — which is what it does with neither.
+   */
+  countTo?: number;
+  /** Renders an intermediate step of the count-up. The caller's own `formatMoney`/`formatNumber`. */
+  formatValue?: (n: number) => string;
+  /**
    * The raw current and previous figures, for the delta chip. Both or neither: a current with no
    * previous has no change to show.
    */
@@ -136,6 +165,8 @@ export function KpiTile({
   label,
   value,
   unit,
+  countTo,
+  formatValue,
   current,
   previous,
   roseLabel,
@@ -147,7 +178,6 @@ export function KpiTile({
   style,
   ...dataAttributes
 }: KpiTileProps) {
-  const [hovered, setHovered] = useState(false);
   const paths = series ? sparkPaths(series) : null;
   const pct =
     current !== undefined && previous !== undefined ? deltaPercent(current, previous) : null;
@@ -159,6 +189,57 @@ export function KpiTile({
    * reimplementing a bezier walk — and the path here is straight segments, so `getTotalLength`
    * is exact rather than approximate.
    */
+  /*
+   * THE 700ms COUNT-UP, ONCE PER MOUNT.
+   *
+   * ⚠️ `requestAnimationFrame` AND NOT A CSS KEYFRAME, because what changes is TEXT CONTENT and
+   * CSS cannot interpolate a number into a string. ⛔ And not `setInterval`: a fixed tick drifts
+   * against the frame clock and leaves the last step landing early or late, so the figure can
+   * settle on a value that is not the real one.
+   *
+   * ⚠️ THE LAST FRAME IS ASSIGNED EXACTLY, not computed from elapsed time. A figure that ends at
+   * 99.97% of itself is a wrong figure on a screen whose subject is figures — so the loop exits
+   * by setting `null`, which makes the render fall back to the real `value` string.
+   *
+   * ⚠️ AND IT RESPECTS `prefers-reduced-motion` ITSELF rather than relying on `globals.css`: that
+   * block zeroes CSS durations and cannot reach a JavaScript loop. This is the one piece of
+   * motion in the system that has to ask.
+   */
+  const [counting, setCounting] = useState<number | null>(null);
+  useEffect(() => {
+    if (countTo === undefined || formatValue === undefined) return;
+    if (
+      typeof window === 'undefined' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+
+    const DURATION = 700;
+    let frame = 0;
+    let start: number | null = null;
+
+    const step = (now: number) => {
+      if (start === null) start = now;
+      const t = Math.min(1, (now - start) / DURATION);
+      if (t >= 1) {
+        // The real value, from `value`, rather than an arithmetic approximation of it.
+        setCounting(null);
+        return;
+      }
+      // `--ease-out`'s shape, so the figure and the things around it decelerate together.
+      const eased = 1 - Math.pow(1 - t, 3);
+      setCounting(countTo * eased);
+      frame = window.requestAnimationFrame(step);
+    };
+
+    frame = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(frame);
+    // ⛔ Keyed on MOUNT: `countTo` is deliberately NOT a dependency, because a filter changing
+    // the figure must not restart the reveal. The design system says «neither repeats on revisit».
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const lineRef = useRef<SVGPathElement | null>(null);
   const [len, setLen] = useState<number | null>(null);
   useEffect(() => {
@@ -176,8 +257,10 @@ export function KpiTile({
   const body = (
     <>
       <span style={kpiLabel}>{label}</span>
-      <span style={kpiValue}>
-        {value}
+      <span style={kpiValue} data-kpi-counting={counting === null ? undefined : ''}>
+        {counting === null || formatValue === undefined
+          ? value
+          : formatValue(counting)}
         {unit ? <small style={kpiUnit}> {unit}</small> : null}
       </span>
       {pct !== null ? (
@@ -228,7 +311,7 @@ export function KpiTile({
     </>
   );
 
-  const shell = kpiShell(Boolean(onOpen), hovered, style);
+  const shell = kpiShell(Boolean(onOpen), style);
 
   /*
    * ⚠️ A TILE THAT OPENS SOMETHING IS A BUTTON; ONE THAT DOES NOT IS A `div`.
@@ -243,10 +326,7 @@ export function KpiTile({
       type="button"
       onClick={onOpen}
       aria-label={openLabel}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocus={() => setHovered(true)}
-      onBlur={() => setHovered(false)}
+      className="ws-lift"
       style={shell}
       {...dataAttributes}
     >

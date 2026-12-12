@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
+import { legalBasisWord } from '../../../lib/i18n/stored-value-words';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
@@ -12,12 +13,13 @@ import { ApiError } from '../../../lib/auth/api-client';
 import {
   EmptyState,
   ErrorState,
-  PageHeader,
   SkeletonList,
+  Table,
   Td,
   Th,
   Tr,
 } from '../../../components/ui';
+import { SettingsPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -27,7 +29,18 @@ import { actionErrorText } from '../../../lib/i18n/action-error';
 
 const ROLES = ['dpo-workspace.view'];
 
-const sectionStyle: CSSProperties = { margin: '2rem 0' };
+/**
+ * The three consent figures, on one line.
+ *
+ * ⚠️ This replaces `sectionStyle`, which gave every one of the six sections its own `2rem`
+ * vertical margin — six blocks each spacing itself is «فش مسافة موحدة معهم» on one screen,
+ * and the tab strip owns that spacing now.
+ */
+const consentFiguresStyle: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 'var(--space-5)',
+};
 
 export default function DpoWorkspacePage() {
   const router = useRouter();
@@ -37,6 +50,7 @@ export default function DpoWorkspacePage() {
 
   const [summary, setSummary] = useState<DpoWorkspaceSummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [tab, setTab] = useState('consent');
 
   const load = useCallback(async () => {
     try {
@@ -64,65 +78,129 @@ export default function DpoWorkspacePage() {
 
   if (isLoading || !user) return null;
 
+  /*
+   * ⚠️ THE SIX TABS, DECLARED ONCE AND COUNTED FROM THE SAME READ AS THE PANELS.
+   *
+   * ⛔ `count` IS THE REGISTER'S OWN LENGTH where it has one, because on this screen the count IS
+   * the information: a DPO opens the workspace to learn whether there is anything owed, and
+   * «0» beside «قائمة طلبات أصحاب البيانات» is the answer rather than noise — which is exactly the
+   * distinction `TabItem`'s own header draws between a record's file and the home screen.
+   *
+   * ⛔ AND THE CONSENT TAB'S COUNT IS `null`, because that panel is three FIGURES rather than a
+   * collection — «0» over it would be a measured claim about nothing.
+   *
+   * ⚠️ AND THE SIX LABELS ARE THE SIX `<h2>`s THIS SCREEN ALREADY HAD. No new Arabic: the headings
+   * became the strip.
+   */
+  const tabs = [
+    { key: 'consent', label: t('dpowConsentStatus'), count: null },
+    {
+      key: 'dsr',
+      label: t('dpowDsrQueue'),
+      count: summary?.dsrQueue.length ?? null,
+    },
+    {
+      key: 'incidents',
+      label: t('dpowIncidentRegister'),
+      count: summary?.incidentRegister.length ?? null,
+    },
+    {
+      key: 'dpia',
+      label: t('dpowDpiaRegister'),
+      count: summary?.dpiaRegister.length ?? null,
+    },
+    {
+      key: 'holds',
+      label: t('dpowHoldRegister'),
+      count: summary?.legalHoldRegister.length ?? null,
+    },
+    {
+      key: 'transfers',
+      label: t('dpowCbtRegister'),
+      count: summary?.crossBorderTransferRegister.length ?? null,
+    },
+  ];
+
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `SettingsPage` — owner decision 195 ruling 1, on a READ-ONLY workspace of six registers.
+        *
+        * ## 🔴 HER COMPLAINT IS THE SECOND HALF OF HER NOTE, AND THE FIRST HALF IS ANOTHER SCREEN'S
+        *
+        * «الاضافة فوق الجدول ولازم انزل لتحت عشان اكتشف شو بالشاشة» — the add is above the table,
+        * and I have to scroll down to discover what is on the screen. **Measured: this screen has
+        * no «add» at all** — every one of its six panels is read-only, and the registers are
+        * written by `/dsr`, `/incidents`, `/dpia` and the two PDPL screens. So the first clause
+        * describes a sibling; the second describes this screen exactly, and it is what the tab
+        * strip answers: all six are NAMED at the top, with their counts, so discovering what is
+        * here costs no scrolling.
+        *
+        * ⛔ Her note is left exactly as she wrote it in the worklist.
+        *
+        * ## ⛔ TABS AND NOT A GRID, WHICH IS THE `/retention-disposal` CALL AND NOT A PREFERENCE
+        *
+        * `/screening-health` got a GRID in this same message because its ten cards answer ONE
+        * question and an operator needs two of them in view at once. These six do not: a DPO works
+        * the DSR queue, then the incident register, then the holds — one subject at a time, which
+        * is the `/retention-disposal` reader. ⛔ And five tables side by side on a grid would be
+        * five horizontal scrollers, which is what the `minWidth: 40rem` on each of them says.
+        *
+        * ## ⚠️ AND THE FIVE RAW `<table>`s ARE `Table`
+        *
+        * Each carried its own `borderCollapse` and `minWidth` inline, inside its own
+        * `overflowX: 'auto'` wrapper — five copies of one shape. `Table` owns both.
+        */}
+      <SettingsPage
         title={t('dpowHeading')}
         description={t('dpowIntro')}
-      />
+        tabs={tabs}
+        activeTab={tab}
+        onSelectTab={setTab}
+        tabStripLabel={t('dpowHeading')}
+      >
+        {loadError ? <ErrorState title={loadError} /> : null}
 
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
+        {!canView ? null : !summary ? (
+          loadError ? null : (
+            <SkeletonList rows={4} label={t('dpowLoading')} />
+          )
+        ) : (
+          <>
+            {tab === 'consent' ? (
+              <div style={consentFiguresStyle} data-dpow-consent="">
+                <span>
+                  {t('dpowConsentActive')} {summary.consentStatus.activeCount}
+                </span>
+                <span>
+                  {t('dpowConsentWithdrawn')}{' '}
+                  {summary.consentStatus.withdrawnCount}
+                </span>
+                <span>
+                  {t('dpowConsentDeclined')}{' '}
+                  {summary.consentStatus.declinedCount}
+                </span>
+              </div>
+            ) : null}
 
-      {!canView ? null : !summary ? (
-        loadError ? null : (
-          <SkeletonList rows={4} label={t('dpowLoading')} />
-        )
-      ) : (
-        <>
-          <section style={sectionStyle}>
-            <h2>{t('dpowConsentStatus')}</h2>
-            <div style={{ display: 'flex', gap: '1.5rem' }}>
-              <span>
-                {t('dpowConsentActive')} {summary.consentStatus.activeCount}
-              </span>
-              <span>
-                {t('dpowConsentWithdrawn')}{' '}
-                {summary.consentStatus.withdrawnCount}
-              </span>
-              <span>
-                {t('dpowConsentDeclined')} {summary.consentStatus.declinedCount}
-              </span>
-            </div>
-          </section>
-
-          <section style={sectionStyle}>
-            <h2>{t('dpowDsrQueue')}</h2>
-            {summary.dsrQueue.length === 0 ? (
-              <p style={{ color: 'var(--ink-secondary)' }}>
-                {t('dpowNoOpenDsr')}
-              </p>
-            ) : (
-              <div style={{ overflowX: 'auto' }}>
-                <table
-                  style={{ borderCollapse: 'collapse', minWidth: '48rem' }}
-                >
+            {tab === 'dsr' ? (
+              summary.dsrQueue.length === 0 ? (
+                <EmptyState title={t('dpowNoOpenDsr')} />
+              ) : (
+                <Table>
                   <thead>
-                    <tr>
+                    <Tr>
                       <Th>{t('dpowColType')}</Th>
                       <Th>{t('dpowColStatus')}</Th>
                       <Th>{t('dpowColSlaDue')}</Th>
                       <Th>{t('dpowColDaysUntilDue')}</Th>
-                    </tr>
+                    </Tr>
                   </thead>
                   <tbody>
                     {summary.dsrQueue.map((d) => (
                       <Tr key={d.id}>
                         <Td>{t(ENUM_LABEL.DsrType[d.type])}</Td>
-                        <Td>
-                          {t(ENUM_LABEL.DsrStatus[d.status])}
-                        </Td>
+                        <Td>{t(ENUM_LABEL.DsrStatus[d.status])}</Td>
                         <Td>{formatDate(d.slaDueAt, language)}</Td>
                         <Td>
                           {d.daysUntilDue < 0
@@ -134,101 +212,74 @@ export default function DpoWorkspacePage() {
                       </Tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
-            )}
-          </section>
+                </Table>
+              )
+            ) : null}
 
-          <section style={sectionStyle}>
-            <h2>{t('dpowIncidentRegister')}</h2>
-            {summary.incidentRegister.length === 0 ? (
-              <p style={{ color: 'var(--ink-secondary)' }}>
-                {t('dpowNoOpenIncidents')}
-              </p>
-            ) : (
-              <div style={{ overflowX: 'auto' }}>
-                <table
-                  style={{ borderCollapse: 'collapse', minWidth: '40rem' }}
-                >
+            {tab === 'incidents' ? (
+              summary.incidentRegister.length === 0 ? (
+                <EmptyState title={t('dpowNoOpenIncidents')} />
+              ) : (
+                <Table>
                   <thead>
-                    <tr>
+                    <Tr>
                       <Th>{t('dpowColTitle')}</Th>
                       <Th>{t('dpowColSeverity')}</Th>
                       <Th>{t('dpowColStatus')}</Th>
-                    </tr>
+                    </Tr>
                   </thead>
                   <tbody>
                     {summary.incidentRegister.map((i) => (
                       <Tr key={i.id}>
                         <Td>{i.title}</Td>
-                        <Td>
-                          {t(ENUM_LABEL.IncidentSeverity[i.severity])}
-                        </Td>
-                        <Td>
-                          {t(ENUM_LABEL.IncidentStatus[i.status])}
-                        </Td>
+                        <Td>{t(ENUM_LABEL.IncidentSeverity[i.severity])}</Td>
+                        <Td>{t(ENUM_LABEL.IncidentStatus[i.status])}</Td>
                       </Tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
-            )}
-          </section>
+                </Table>
+              )
+            ) : null}
 
-          <section style={sectionStyle}>
-            <h2>{t('dpowDpiaRegister')}</h2>
-            {summary.dpiaRegister.length === 0 ? (
-              <p style={{ color: 'var(--ink-secondary)' }}>
-                {t('dpowNoDpiaAwaiting')}
-              </p>
-            ) : (
-              <div style={{ overflowX: 'auto' }}>
-                <table
-                  style={{ borderCollapse: 'collapse', minWidth: '40rem' }}
-                >
+            {tab === 'dpia' ? (
+              summary.dpiaRegister.length === 0 ? (
+                <EmptyState title={t('dpowNoDpiaAwaiting')} />
+              ) : (
+                <Table>
                   <thead>
-                    <tr>
+                    <Tr>
                       <Th>{t('dpowColSubject')}</Th>
                       <Th>{t('dpowColOutcome')}</Th>
                       <Th>{t('dpowColReviewDue')}</Th>
-                    </tr>
+                    </Tr>
                   </thead>
                   <tbody>
                     {summary.dpiaRegister.map((d) => (
                       <Tr key={d.id}>
                         <Td>{d.subjectDescription}</Td>
-                        <Td>
-                          {t(ENUM_LABEL.DpiaOutcome[d.outcome])}
-                        </Td>
+                        <Td>{t(ENUM_LABEL.DpiaOutcome[d.outcome])}</Td>
                         <Td>
                           {d.dpoReviewDueAt
                             ? formatDate(d.dpoReviewDueAt, language)
-                            : '—'}
+                            : t('commonEmptyField')}
                         </Td>
                       </Tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
-            )}
-          </section>
+                </Table>
+              )
+            ) : null}
 
-          <section style={sectionStyle}>
-            <h2>{t('dpowHoldRegister')}</h2>
-            {summary.legalHoldRegister.length === 0 ? (
-              <p style={{ color: 'var(--ink-secondary)' }}>
-                {t('dpowNoHolds')}
-              </p>
-            ) : (
-              <div style={{ overflowX: 'auto' }}>
-                <table
-                  style={{ borderCollapse: 'collapse', minWidth: '40rem' }}
-                >
+            {tab === 'holds' ? (
+              summary.legalHoldRegister.length === 0 ? (
+                <EmptyState title={t('dpowNoHolds')} />
+              ) : (
+                <Table>
                   <thead>
-                    <tr>
+                    <Tr>
                       <Th>{t('dpowColScope')}</Th>
                       <Th>{t('dpowColNextReviewDue')}</Th>
-                    </tr>
+                    </Tr>
                   </thead>
                   <tbody>
                     {summary.legalHoldRegister.map((h) => (
@@ -238,42 +289,40 @@ export default function DpoWorkspacePage() {
                       </Tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
-            )}
-          </section>
+                </Table>
+              )
+            ) : null}
 
-          <section style={sectionStyle}>
-            <h2>{t('dpowCbtRegister')}</h2>
-            {summary.crossBorderTransferRegister.length === 0 ? (
-              <EmptyState title={t('dpowNoCbt')} />
-            ) : (
-              <div style={{ overflowX: 'auto' }}>
-                <table
-                  style={{ borderCollapse: 'collapse', minWidth: '40rem' }}
-                >
+            {tab === 'transfers' ? (
+              summary.crossBorderTransferRegister.length === 0 ? (
+                <EmptyState title={t('dpowNoCbt')} />
+              ) : (
+                <Table>
                   <thead>
-                    <tr>
+                    <Tr>
                       <Th>{t('dpowColDestination')}</Th>
                       <Th>{t('dpowColLegalBasis')}</Th>
                       <Th>{t('dpowColTransferredAt')}</Th>
-                    </tr>
+                    </Tr>
                   </thead>
                   <tbody>
-                    {summary.crossBorderTransferRegister.map((t) => (
-                      <Tr key={t.id}>
-                        <Td>{t.destinationCountry}</Td>
-                        <Td>{t.legalBasis}</Td>
-                        <Td>{formatDate(t.transferredAt, language)}</Td>
+                    {summary.crossBorderTransferRegister.map((row) => (
+                      <Tr key={row.id}>
+                        <Td>{row.destinationCountry}</Td>
+                        {/* 🔴 The basis's own word — see
+                            `/cross-border-transfers`, which carried the identical raw
+                            render. One lookup, two screens. */}
+                        <Td>{legalBasisWord(row.legalBasis, language)}</Td>
+                        <Td>{formatDate(row.transferredAt, language)}</Td>
                       </Tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        </>
-      )}
+                </Table>
+              )
+            ) : null}
+          </>
+        )}
+      </SettingsPage>
     </main>
   );
 }

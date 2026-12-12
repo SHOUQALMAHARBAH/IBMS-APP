@@ -136,6 +136,39 @@ REQUIRED_TYPED_IDENTIFIER_BUDGET = 0
 MINIMUM_SCREENS_SCANNED = 90
 
 
+def _first_real_gt(chunk: str) -> int:
+    """The first `>` that closes a tag rather than ending an arrow (`=>`)."""
+    at = chunk.find('>')
+    while at > 0 and chunk[at - 1] == '=':
+        at = chunk.find('>', at + 1)
+    return at
+
+
+def _partly_closed() -> set:
+    """`typed-identifier-sources.py`'s own `PARTLY_CLOSED`, IMPORTED and never copied.
+
+    ⚠️ A site declared there has a chooser for PART of its range — `/consent`'s data subject
+    renders the `customer` picker when the kind selector says `customer`, and the typed field is
+    what an insured person or a lead falls back to. So the screen is NOT unusable, which is what
+    the REQUIRED budget is about, and the reason is already measured in that file: an insured
+    person's identifiers are encrypted per value with a random IV, so no route can match a number.
+
+    ⛔ The declaration is READ rather than restated. A second copy of this judgement would go stale
+    the first time somebody closed one of these fields, and this gate would then be excusing a site
+    that no longer needs excusing — which is the stale-declaration failure every ratchet here
+    checks for in both directions.
+    """
+    import importlib.util
+
+    path = pathlib.Path(__file__).parent / 'typed-identifier-sources.py'
+    spec = importlib.util.spec_from_file_location('_tis', path)
+    if spec is None or spec.loader is None:
+        raise SystemExit('cannot load typed-identifier-sources.py')
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return set(mod.PARTLY_CLOSED)
+
+
 def main() -> int:
     rows: list[tuple[str, int, str, bool]] = []
     screens = sorted(SCREENS.rglob('page.tsx'))
@@ -146,10 +179,23 @@ def main() -> int:
             if not INPUT_OPEN.search(line):
                 continue
             # The element's attributes may wrap over several lines; read to the closing bracket.
-            chunk = '\n'.join(lines[i : i + 8])
+            #
+            # 🔴 THE WINDOW WAS 8 LINES AND THE FALLBACK TOOK THE FIRST `>`, WHICH AN ARROW
+            # FUNCTION SUPPLIES. Measured 2026-12-11 on `/consent`: that screen's data-subject id
+            # field spread its `aria-label` ternary over five lines, so the self-closing bracket
+            # fell OUTSIDE the window, the fallback matched the `>` inside `onChange={(e) =>`, and
+            # the element was cut off BEFORE its own `required` — so a required typed identifier
+            # read as optional and the REQUIRED budget sat at 0 while a real one was on screen.
+            # Converting that screen to `Field` + `TextInput` shortened the element, which is the
+            # only reason it ever surfaced.
+            #
+            # ⟶ A wider window, and a `>` that is not the tail of an arrow. ⛔ Not a JSX parser:
+            # this stays a matcher, and a matcher that cannot see the attribute it tests for is the
+            # one failure it must not have.
+            chunk = '\n'.join(lines[i : i + 16])
             end = chunk.find('/>')
             if end == -1:
-                end = chunk.find('>')
+                end = _first_real_gt(chunk)
             element = chunk[: end + 1] if end != -1 else chunk
             if SELECT_OPEN.search(element):
                 continue
@@ -180,27 +226,54 @@ def main() -> int:
         )
         return 1
 
-    by_screen: dict[str, list[tuple[int, str, bool]]] = {}
-    for screen, line, name, required in rows:
-        by_screen.setdefault(screen, []).append((line, name, required))
+    partly = _partly_closed()
+    # ⚠️ COUNTED IN THE TOTAL, NOT IN `REQUIRED`. See `_partly_closed`: a declared site
+    # has a chooser for part of its range, so the screen works — which is exactly the line
+    # this file's header draws between «awkward» and «unusable».
+    #
+    # ⚠️ AND IT IS COMPUTED HERE, ABOVE EVERY LOOP THAT READS A ROW — two loops below
+    # bound a per-row flag to this same name and the summary then printed `False` where a
+    # count belongs.
+    required = sum(1 for r in rows if r[3] and (r[0], r[2]) not in partly)
 
+    by_screen: dict[str, list[tuple[int, str, bool, bool]]] = {}
+    for screen, line, name, is_required in rows:
+        by_screen.setdefault(screen, []).append(
+            (line, name, is_required, (screen, name) in partly)
+        )
+
+    # ⚠️ THREE FLAGS, NOT TWO. A site that is `required` AND declared partly closed is
+    # neither «unusable» nor an «optional filter», and printing either of those about it is
+    # the dead-end output this repository holds its own gates to — the summary below used to
+    # say «REQUIRED 1» over «0 of them REQUIRED», which is a gate contradicting itself.
     for screen in sorted(by_screen):
         print(f'{screen:<42} {len(by_screen[screen])}')
-        for line, name, required in by_screen[screen]:
-            flag = 'REQUIRED — screen unusable without it' if required else 'optional filter'
+        # ⚠️ `is_required`, NOT `required` — the loop variable SHADOWED the total computed
+        # above it, so the summary printed `False` where a count belongs. A report whose own
+        # number is a boolean is the kind of output this repository holds its gates to.
+        for line, name, is_required, is_partly in by_screen[screen]:
+            if is_required and is_partly:
+                flag = 'required on ONE branch — declared PARTLY_CLOSED'
+            elif is_required:
+                flag = 'REQUIRED — screen unusable without it'
+            else:
+                flag = 'optional filter'
             print(f'      L{line:<5} value={{{name}}}   {flag}')
 
     print()
     print(f'{"screens scanned":<38} {len(screens)}')
     print(f'{"screens asking for a typed identifier":<38} {len(by_screen)}')
     print(f'{"typed identifier inputs":<38} {len(rows)}')
-    print(f'{"of those, REQUIRED":<38} {sum(1 for r in rows if r[3])}')
+    print(f'{"of those, REQUIRED":<38} {required}')
+    print(
+        f'{"  (declared PARTLY_CLOSED, excluded)":<38} '
+        f'{sum(1 for r in rows if r[3] and (r[0], r[2]) in partly)}'
+    )
 
     if '--check' not in sys.argv:
         return 0
 
     total = len(rows)
-    required = sum(1 for r in rows if r[3])
     failed = False
 
     # THE REQUIRED CLASS FIRST — it is the one that stops the work, so it is reported first and on

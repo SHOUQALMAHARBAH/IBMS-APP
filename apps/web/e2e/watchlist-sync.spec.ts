@@ -139,7 +139,7 @@ test("lists sync runs with the sync/batch buttons", async ({ page }) => {
     page.getByRole("heading", { name: "Sanctions watchlist sync" }),
   ).toBeVisible();
   await expect(
-    page.getByTestId("watchlist-runs").getByRole("cell", { name: "OFAC SDN" }),
+    page.locator('[data-pipeline-table="watchlist-runs"]').getByRole("cell", { name: "OFAC SDN" }),
   ).toBeVisible();
   await expect(page.getByRole("cell", { name: "UN consolidated list" })).toBeVisible();
   await expect(
@@ -318,7 +318,7 @@ test("watchlist-sync screen has no serious/critical accessibility violations @a1
 
   await page.goto("/watchlist-sync");
   await expect(
-    page.getByTestId("watchlist-runs").getByRole("cell", { name: "OFAC SDN" }),
+    page.locator('[data-pipeline-table="watchlist-runs"]').getByRole("cell", { name: "OFAC SDN" }),
   ).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(

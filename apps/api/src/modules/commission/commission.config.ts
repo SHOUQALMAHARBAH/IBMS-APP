@@ -175,6 +175,14 @@ export interface CommissionAgreementRow {
   insurerId: string;
   insurerName: string;
   insuranceLine: string;
+  /**
+   * 🔴 §3 finding 10 — the line's Arabic name, FROM THE SERVER.
+   *
+   * ⛔ The web may not look this up: the catalogue is behind a route gated on five codes
+   * that a commission reader need not hold. `null` where the agreement names no catalogue
+   * row, and `lineDisplayName` then shows the stored English — never an invented name.
+   */
+  insuranceLineAr: string | null;
   ratePercent: Prisma.Decimal;
   vatRatePercent: Prisma.Decimal;
   effectiveFrom: Date;
@@ -186,6 +194,8 @@ export interface CommissionAgreementView {
   insurerId: string;
   insurerName: string;
   insuranceLine: string;
+  /** §3 finding 10 — see `CommissionAgreementRow` above. */
+  insuranceLineAr: string | null;
   ratePercent: string;
   /** Process 36 — the governed VAT rate on commission for this pair. */
   vatRatePercent: string;
@@ -203,6 +213,7 @@ export function deriveAgreementView(
     insurerId: row.insurerId,
     insurerName: row.insurerName,
     insuranceLine: row.insuranceLine,
+    insuranceLineAr: row.insuranceLineAr,
     ratePercent: row.ratePercent.toFixed(2),
     vatRatePercent: row.vatRatePercent.toFixed(2),
     effectiveFrom: row.effectiveFrom.toISOString(),

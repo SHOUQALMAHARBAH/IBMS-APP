@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { expectNone } from "./support/anchored";
 
 const ME_BASE = {
   id: "user-1",
@@ -92,14 +93,166 @@ test("lists communications with the marketing flag and the send form", async ({
   // the column is genuinely exercised, not just present.
   await expect(page.getByRole("cell", { name: "Phone call", exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Email", exact: true })).toBeVisible();
+
+  // 🔴 A PAIR, NOT A PRESENCE — message 70 §5 put this screen on `ListPage` and its six-control
+  // log form into the row panel, because the form was the first thing in the viewport on a screen
+  // an officer opens to READ what has been sent.
+  //
+  // Either half alone is satisfied by the wrong screen: the absence passes against a screen with
+  // no create form at all, and the presence passed against the defect this conversion fixed. So
+  // both are asserted, in order, and the absence is anchored on a row that must be there.
+  await expectNone(
+    page.getByLabel("Channel"),
+    page.getByRole("cell", { name: "Your renewal documents" }),
+  );
+  await page.getByTestId("comm-new").click();
   await expect(page.getByLabel("Channel")).toBeVisible();
   await expect(page.getByLabel("Marketing")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Log communication" }),
-  ).toBeVisible();
-  await expect(
     page.getByRole("button", { name: "Check marketing consent" }),
   ).toBeVisible();
+});
+
+test("🔴 a correspondence can be filed against an opportunity — walk finding 5", async ({
+  page,
+}) => {
+  /*
+   * HER WORDS: *«المراسلات لما اسجل مراسلة ما بتنحفظ باسم العميل يعني بسجل مراسلة و لما اروح
+   * بدي اسندها عند الفرص ما بلاقيها اصلا في مشكلة ولا ايش؟»*
+   *
+   * ⟶ MEASURED, `CommunicationLog` had NO opportunity column at all — only `customerId`, `rfqId`
+   * and `rfqInsurerId` — so there was nothing to assign. Migration `20270106100000` adds it, and
+   * this asserts the whole path: the field is offered, the customer's own opportunities fill it,
+   * and the chosen one REACHES THE REQUEST. That last part is what a rendering test would miss.
+   */
+  await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
+  await mockCommunications(page);
+  /*
+   * ⚠️ THE SEARCH'S OWN SHAPE, COPIED FROM `complaints.spec.ts` RATHER THAN GUESSED.
+   * `GET /customers/search` answers the CUSTOMER row, not `{ id, name }` — my first fixture
+   * invented the latter and the option list never rendered, which looks exactly like a broken
+   * picker and is a wrong mock.
+   */
+  await page.route("http://localhost:4000/customers/search**", (route) =>
+    route.fulfill({
+      status: 200,
+      json: [
+        {
+          id: "11111111-1111-1111-1111-111111111111",
+          legalName: "Al-Yarmouk Trading Company",
+          customerType: "CORPORATE",
+          status: "ACTIVE",
+          registrationNumber: "REG-9",
+          taxRegistrationNumber: null,
+        },
+      ],
+    }),
+  );
+  await page.route("http://localhost:4000/opportunities**", (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        items: [
+          {
+            id: "opp-7",
+            customerId: "11111111-1111-1111-1111-111111111111",
+            insuranceProgramId: null,
+            isRenewal: false,
+            status: "NEEDS_CONFIRMED",
+            targetPremiumThreshold: null,
+            createdByUserId: null,
+            createdAt: "2026-09-01T09:00:00.000Z",
+            updatedAt: "2026-09-01T09:00:00.000Z",
+            customer: {
+              id: "11111111-1111-1111-1111-111111111111",
+              legalName: "Al-Yarmouk Trading Company",
+              ownerUserId: "u-sales",
+            },
+            ownerName: "Ahmad Al-Test",
+          },
+        ],
+        total: 1,
+        page: 1,
+        pageSize: 25,
+      },
+    }),
+  );
+
+  let sentBody: Record<string, unknown> | null = null;
+  await page.route("http://localhost:4000/communications", (route) => {
+    if (route.request().method() === "POST") {
+      sentBody = route.request().postDataJSON() as Record<string, unknown>;
+      return route.fulfill({ status: 201, json: COMMUNICATIONS[0] });
+    }
+    return route.fallback();
+  });
+
+  await page.goto("/communications");
+
+  // The log form lives in the row panel since message 70 §5, so the act starts by opening it.
+  await page.getByTestId("comm-new").click();
+
+  // ⛔ ABSENT UNTIL A CUSTOMER IS CHOSEN, and anchored on a control that IS there: an
+  // opportunity belongs to a customer, so offering the list before one is picked would be
+  // offering every opportunity in the office.
+  const channel = page.getByLabel("Channel");
+  await expect(channel).toBeVisible();
+
+  const customer = page.locator('[data-entity-search-term="customer"]');
+  await customer.fill("Al-Y");
+  await expect(
+    page.locator('[data-entity-search-list="customer"]'),
+  ).toBeVisible();
+  await customer.press("Enter");
+
+  // The customer's OWN opportunity, named by its translated status and its date — never by its
+  // id, which is the rule this screen's customer column already follows.
+  const opportunity = page.getByLabel("Opportunity");
+  await expect(opportunity).toBeVisible();
+  await opportunity.selectOption("opp-7");
+
+  await page.getByLabel("Message").fill("Following up on the quote.");
+  // ⚠️ SCOPED TO THE PANEL. «Log communication» names both the header control that OPENS this form
+  // and the submit inside it — the act has one name, and that is right — so a page-wide locator is
+  // ambiguous and Playwright says so in strict mode. ⛔ Not `.first()`: an index into a list of
+  // identically-named controls is the shape this repository has recorded pointing at the wrong one.
+  await page
+    .getByTestId("communications-panel")
+    .getByRole("button", { name: "Log communication" })
+    .click();
+
+  // 🔴 THE HALF THAT MATTERS: the chosen opportunity reaches the REQUEST. A select that renders
+  // and sends nothing would look exactly like a working field, and would leave her complaint
+  // standing while appearing fixed.
+  await expect
+    .poll(() => (sentBody === null ? null : sentBody.opportunityId))
+    .toBe("opp-7");
+});
+
+test("⛔ the opportunity field is withheld from a reader who cannot read opportunities", async ({
+  page,
+}) => {
+  /*
+   * MEASURED AGAINST THE FIXTURE GENERATED FROM THE SEEDED DATABASE: of the four roles holding
+   * `communication.send`, CLAIMS_OFFICER and FINANCE_COLLECTIONS_OFFICER do NOT hold
+   * `opportunity.read`. ⟶ Rendering the field for them would be a control whose every load 403s,
+   * which is decision 170's empty-beneath-its-own-gate defect. ⛔ And no code was granted to make
+   * a field work (131).
+   */
+  await mockAuth(page, ["CLAIMS_OFFICER"]);
+  await mockCommunications(page);
+
+  await page.goto("/communications");
+
+  // The log form lives in the row panel since message 70 §5, so the form is opened first — this
+  // reader DOES hold `communication.send`, and what they must not get is the opportunity field.
+  await page.getByTestId("comm-new").click();
+
+  // ANCHORED on the form this reader DOES get, so the absence cannot pass against a screen that
+  // failed to render — which is the whole point of `expectNone`.
+  const channel = page.getByLabel("Channel");
+  await expect(channel).toBeVisible();
+  await expectNone(page.getByLabel("Opportunity"), channel);
 });
 
 test("a user without the permission sees a friendly message", async ({

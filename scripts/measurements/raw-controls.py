@@ -97,8 +97,118 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 #   rename/save pair — are `Button` now, and the inline rename itself became the row's own side
 #   panel, which is where decision 195 ruling 2 puts a row's detail. ⚠️ The fall is a CONVERSION
 #   rather than a sweep: one screen adopting the template took three sites with it.
-SCREEN_BUDGET = 403
-UI_BUDGET = 12
+# ⟶ SCREEN 403 -> 399 on 2026-12-10 (owner decision 195, §5): `/vendors` moved onto `ListPage`.
+#   Its four raw buttons — the search submit, the create submit, and the inline rename/save pair —
+#   are `Button` now, and the inline rename became the row's own side panel. ⚠️ The search BUTTON
+#   was kept rather than replaced by Enter-to-search: dropping a control a reader has learned to
+#   press is a behaviour change nobody asked for, and `vendors.spec.ts` failed on its absence.
+# ⟶ SCREEN 399 -> 396 on 2026-12-10 (owner decision 195, §5): `/knowledge-base` moved onto
+#   `ListPage`. Its three raw buttons — the publish submit and the inline edit/save pair — are
+#   `Button` now, and the inline edit became the row's own side panel, which is also where BOTH
+#   titles are editable under their own ratified labels.
+# ⟶ SCREEN 396 -> 393 on 2026-12-10 (owner decision 195, §5): `/bcp-dr-plans` moved onto
+#   `SettingsPage` with the five scenarios as a `Stepper` chain — the shape the owner specified
+#   herself («سلسلة في بداية الصفحة … و يكون كل جزء بالسلسلة ينضغط»). Its three raw buttons — the
+#   create submit and the record-test/save pair — are `Button` now.
+# 393 -> 391 on 2026-12-10 (owner decision 195, §5): `/insurer-performance`'s two raw submits
+# — the lookup and the compute — are `Button` now, inside `Form`. ⚠️ And the compute form was
+# the sharper half: two bare `<input>`s under hand-written `<label>`s, so a missing field was
+# answered by the browser's own English «Please fill out this field», which decision 172 #3
+# exists to replace and which `Form` is the mechanism for.
+# 391 -> 389 on 2026-12-10 (owner decision 195, §5): `/employee-performance`'s two raw submits,
+# the twin of `/insurer-performance`'s — the two screens' compute forms were the same markup
+# written out twice, down to the shared `ipPeriod*` dictionary keys one of them borrows.
+# 389 -> 387 on 2026-12-10 (owner decision 195, §5): `/sales-performance`'s lookup submit and its
+# set-target submit. ⚠️ The second is the one that mattered: BOTH period bounds there are
+# `required`, so a manager who left one blank was answered by the browser's own English «Please
+# fill out this field» — the exact case decision 172 #3 exists to replace, on a form only a
+# manager can see and therefore the least-walked path on the screen.
+# 387 -> 386 on 2026-12-10 (owner decision 195, §5): `/dashboards/compliance`'s filter submit.
+# 386 -> 385 on 2026-12-10 (owner decision 195, §5): `/dashboards/policy`'s filter submit.
+# 🔴 385 -> 383 on 2026-12-10 (§3 finding 1): `IdleLockOverlay`'s two raw submits, and the
+# reason they mattered more than their count. BOTH its fields are `required` and the form was a
+# bare `<form>` with bare `<input>`s — so an empty field was answered by the browser's own
+# «Please fill out this field», in English, **on the one screen a reader cannot navigate away
+# from**. `Form` is the mechanism decision 172 #3 asks for.
+# 383 -> 381 on 2026-12-10 (§3 finding 5): `/communications`' two raw buttons. ⚠️ And the form
+# they sat in is the finding: its picker is `required` and `CreateCommunicationDto.customerId`
+# is `@IsUUID()`, yet the screen worded that FIELD refusal with `actionErrorText` — one line
+# for a whole act — so a reader who typed a customer's name without choosing it from the list
+# got «حدث خطأ ما» and no row was written. That IS «ما بتنحفظ باسم العميل».
+# 381 -> 378 on 2026-12-11 (§5, `/audit-trail`): the three sections' three raw submit buttons.
+# Lowered in the commit that earned them, which is what this ratchet asks for -- the screen is one
+# `Tabs` strip over three `Form`s now and every submit is a `Button`.
+# 378 -> 376 on 2026-12-11 (§5, the four dashboards): the two bare `<button type="submit">`s on
+# `/dashboards/sales` and `/dashboards/financial`, which became `Button` inside `FilterBar`'s
+# `actions` slot when those screens moved onto `DashboardPage`.
+# 376 -> 374 on 2026-12-11 (§5, `/prospects`): the search submit and the card-shaped `<button>` each
+# row was, both gone with the card grid — the row's name is an `<a href>` now, which is decision 182
+# ruling 6's own shape.
+# 374 -> 373 on 2026-12-11 (§5, `/watchlist-sync` + `/client-accounting`): the two bare sync/batch
+# buttons became `Button`s in the page header's own actions slot, where `ListPage` puts them.
+# 373 -> 372 on 2026-12-11 (§5, `/privacy-notices`): the bare `<select>` and the two bare
+# `<textarea>`s in its publish form became `Select`/`TextArea` inside `Field`, and the form
+# itself moved into the row panel behind the create button.
+# 372 -> 368 on 2026-12-11 (§5, `/sla-policies`): the hand-rolled status strip's three bare
+# buttons became `Pipeline`'s own stage strip, and the row's save/activate pair plus the create
+# form's disclosure became `Button`s — the disclosure is gone entirely, the panel being the
+# disclosure now.
+# 368 -> 364 on 2026-12-11 (§5, `/settings/insurance-lines`): the add form's bare submit and the
+# row's bare edit/save/cancel trio, all `Button`s now — the form itself moved into the row panel.
+# 364 -> 356 on 2026-12-11 (§5, `/internal-audit-findings` + `/transaction-monitoring`): the
+# audit form's submit and the row's remediation-save and close; the alert form's submit, the bare
+# sweep button and the row's escalate/report/close trio. All `Button`s, both forms in their
+# list's panel.
+# 356 -> 353 on 2026-12-11 (§5, `/data-sharing-approvals` + `/declared-acts`): the share form's
+# submit and the row's approve/decline pair, all `Button`s inside the components that own them.
+# `/declared-acts` had already been converted to primitives and lost only its two numbered paging
+# buttons, which `Pipeline` draws above the table now.
+# 353 -> 352 on 2026-12-11 (§5, `/commission` + `/payment-channels`): the commission form's bare
+# submit, now a `Button` inside `CommissionRateForm`. `/payment-channels` had already been
+# converted to primitives and contributed none.
+# 352 -> 346 on 2026-12-11 (§5, `/bank-reconciliation` + `/access-recertification`): the
+# statement sheet's bare submit and the exception row's investigate/resolve pair; and the
+# recertification queue's three decision buttons, which were raw `<button>`s carrying their own
+# `inlineButtonStyle`. All `Button`s in the components that own them now.
+# 346 -> 345 on 2026-12-11 (§5, `/employees`): the create form's bare submit, now a `Button`
+# inside the `Form` in the row panel. The twenty raw `<input>`/`<select>` controls became
+# `Field` + `TextInput`/`Select`, which this gate does not count — `check:inline-styles` is
+# where that shows.
+# 345 -> 342 on 2026-12-11 (§5, `/operational-pi-risk`): the three registers' three bare
+# submits, now `Button`s inside three `Form`s in the one side panel the tab strip shares.
+# 342 -> 339 on 2026-12-11 (§5, `/policies` + `/opportunities`): the two search submits, and
+# `/policies`' card-shaped `<button>` per row — gone with the card grid, the row's name being an
+# `<a href>` now (decision 182 ruling 6). `/opportunities` shared one card component across both
+# its branches, so one conversion served two lists.
+# 339 -> 336 on 2026-12-11 (§5, `/insurance-programs` + `/rfqs`): the two search submits and
+# `/insurance-programs`' card-shaped `<button>` per row — and each screen shared ONE card
+# component across its two branches, so one conversion served two lists on each.
+# 336 -> 334 on 2026-12-11 (§5, `/customers` + `/customers/kyc-queue`): `/customers`' bare
+# onboard button and its search submit — the first is the page header's own action now and the
+# second is `FilterBar`'s. Its per-row `<button>` went too, the name being an `<a href>` where
+# this reader may open the record; the KYC queue's four row acts are still `<button>`s inside
+# `KycQueue`, which this gate counts under its own file rather than a screen's.
+# 334 -> 326 on 2026-12-11 (§5, `/renewal-cases` + `/service-requests`): the bare sweep button
+# and the renewal row's transition + two-flag group; the log form's submit and the request row's
+# start/fulfil/cancel trio. Eight sites, all `Button`s inside the two new row-action components.
+# 326 -> 303 on 2026-12-11 (§5): `/documents`, `/communications`, `/screening-matches`,
+# `/dsr` and `/consent` moved onto `ListPage`, their row acts becoming components; and
+# `/screening-matches`' hand-rolled stage strip of three bare `<button>`s became `Pipeline`'s
+# own.
+# 🔴 303 -> 288 the same day, AND THIS FALL IS NOT WORK — IT IS FIFTEEN FALSE POSITIVES
+# THIS GATE HAD BEEN COUNTING ALL ALONG. A comment that QUOTES the pattern counted as a
+# violation, so an engineer explaining why a control is no longer a raw button pushed the
+# figure UP by writing the explanation. It had refused a branch here that way FIVE times and
+# been reworded in place each time; `_strip_comments` is the structural fix, and it is the
+# same one `check:css-properties` and `template-adoption.py` already took.
+# ⚠️ PROVEN NOT TO HIDE A REAL ONE: a raw `<button>` planted beside two comments that
+# mention one read 289, and the self-test's 9 cases still pass. UI stayed EXACTLY 13 and
+# CHROME exactly 2, so the stripper did not disturb either exact-budget set.
+SCREEN_BUDGET = 277
+# 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
+# this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
+# drew no control at all, which is the defect. See its row in `UI_SITES`.
+UI_BUDGET = 13
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button
 # appearing in a new primitive fails by name even if another primitive lost one the same day.
@@ -119,6 +229,14 @@ UI_SITES: dict[str, str] = {
     "apps/web/components/ui/SentenceWithLink.tsx": (
         "the one inline control inside a ratified sentence, which cannot carry a Button's "
         "padding without breaking the line"
+    ),
+    "apps/web/components/ui/Tiles.tsx": (
+        "🔴 OWNER WALK FINDING 3 FORCED THIS ONE INTO EXISTENCE. `Tile` had NO `onOpen` at "
+        "all -- «الكاردز الي فيها ما بتفتح هي بس شكل وفيها رقم لما اضغط عليها ما بصير شي» -- so "
+        "every figure tile on five screens was unpressable. It is the same case as `KpiTile` "
+        "directly below: the WHOLE tile is the control, a card-sized button `Button` cannot be, "
+        "and it is a button only when there IS a destination. ⛔ The alternative was five "
+        "screens each hand-rolling a wrapper, which is one question answered five ways."
     ),
     "apps/web/components/ui/KpiTile.tsx": (
         "owner decision 182 ruling 1 has every figure opening the list behind it, so the WHOLE "
@@ -189,13 +307,55 @@ def _inline_style_budgets() -> tuple[int, int] | None:
     return (int(mod.SCREEN_BUDGET), int(mod.UI_BUDGET))
 
 
+# ⚠️ A NAMED CONSTANT, because a backslash-n literal written through this host's heredoc is eaten
+# and becomes a REAL newline inside the string — which is how the two lines below were first
+# written, and python then reported an unterminated literal. The recorded fault; see CLAUDE.md.
+NEWLINE = chr(10)
+
+
+def _strip_comments(src: str) -> str:
+    """Blank out comments, keeping every newline.
+
+    🔴 FIXED STRUCTURALLY ON 2026-12-11, AFTER SIX PER-SITE FIXES. A comment that QUOTES the
+    pattern counted as a violation, so an engineer explaining why a control is no longer a raw
+    button pushed this gate UP by writing the explanation — which is the exact shape that has
+    refused a branch here five times before, each time reworded in place. `check:css-properties`
+    and `template-adoption.py` both took this fix instead; this file is the last of the three.
+
+    ⚠️ NEWLINES ARE KEPT because other readers of this module report per-file counts and the
+    self-test plants line-shaped cases; blanking a block comment to nothing would move every line
+    after it.
+
+    ⛔ Not a JSX or TypeScript parser. A `//` inside a string literal is blanked too, which can
+    only make this gate report FEWER sites — and the direction that matters is the rise.
+    """
+    out: list[str] = []
+    i, n = 0, len(src)
+    while i < n:
+        two = src[i : i + 2]
+        if two == '/*':
+            end = src.find('*/', i + 2)
+            end = n if end == -1 else end + 2
+            out.append(''.join(c if c == NEWLINE else ' ' for c in src[i:end]))
+            i = end
+        elif two == '//':
+            end = src.find(NEWLINE, i)
+            end = n if end == -1 else end
+            out.append(' ' * (end - i))
+            i = end
+        else:
+            out.append(src[i])
+            i += 1
+    return ''.join(out)
+
+
 def measure(roots=ROOTS) -> tuple[dict[str, int], int, int, int]:
     counts: dict[str, int] = {}
     for root in roots:
         if not root.is_dir():
             sys.exit(f"REFUSED: {root} is not a directory -- run from the repository root")
         for path in sorted(root.rglob("*.tsx")):
-            n = len(SITE.findall(path.read_text(encoding="utf-8")))
+            n = len(SITE.findall(_strip_comments(path.read_text(encoding="utf-8"))))
             if n:
                 counts[path.as_posix()] = n
     ui = sum(n for p, n in counts.items() if p.startswith(UI_DIR.as_posix()))

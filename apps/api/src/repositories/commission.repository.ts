@@ -6,7 +6,25 @@ import { INSURER_IDENTITY_SELECT, insurerName } from './insurer-identity';
 /** An agreement row joined to its insurer name — the shape the commission
  * reads return. */
 const AGREEMENT_WITH_INSURER = {
-  include: { insurer: { select: INSURER_IDENTITY_SELECT } },
+  include: {
+    insurer: { select: INSURER_IDENTITY_SELECT },
+    /*
+     * 🔴 §3 FINDING 10 — «معدلات العمولة كل الجدول بالانجليزي و مش مفهموم».
+     *
+     * The screen rendered `insuranceLine`, the STORED ENGLISH string, at an Arabic reader. ⛔ And
+     * the web may NOT look the Arabic up: `lib/i18n/names.ts` records that the 32-row catalogue
+     * is behind `GET /insurance-lines`, gated on five codes — so the SERVER must send it, which
+     * is the shape `/profitability-analysis` already settled.
+     *
+     * ⚠️ MEASURED BEFORE SELECTING IT, because `insuranceLineId` is NULLABLE: on the owner's own
+     * database **all 42 agreements are mapped**, and `InsuranceLine.nameAr` is NOT NULL — so
+     * every row can carry a name. ⟶ The null branch still exists and is still correct:
+     * `lineDisplayName` falls back to the stored English, which is `names.ts`'s own documented
+     * behaviour («no Arabic name is known for that row, and the English string it stored is
+     * shown») and ⛔ not a cue to invent one.
+     */
+    insuranceLine_managed: { select: { nameEn: true, nameAr: true } },
+  },
 } as const;
 
 export type AgreementWithInsurer = Prisma.CommissionAgreementGetPayload<

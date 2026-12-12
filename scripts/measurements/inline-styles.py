@@ -144,7 +144,125 @@ SITE = re.compile(r"style=\{\{")
 #   regulator's own recorded decisions, and this gate refused the batch at 1024. ⛔ The budget was
 #   not raised. The heading BESIDE it carried the same `margin` literal, so both read
 #   `licenceSubHeadingStyle` now and the figure fell by one instead of holding.
-SCREEN_BUDGET = 1010
+# 1010 -> 1006 on 2026-12-10 (owner decision 195, §5): `/vendors` moved onto `ListPage`, and its
+# four local style objects went with it — the bare search form's inline margins, the create form's
+# `formStyle`/`labelStyle`, and the table's `head` cell. The template and `FilterBar` own that
+# geometry now, which is the whole point of a template.
+# 1006 -> 1005 on 2026-12-10 (owner decision 195, §5): `/bcp-dr-plans` moved onto `SettingsPage`,
+# and the five stacked per-scenario sections it drew by hand went with them. What is left is the
+# one `overdueStyle` the overdue date genuinely needs, which is a MEANING and not a layout.
+# 1005 -> 1004 on 2026-12-10 (owner decision 195, §5): `/claims-analytics` moved onto
+# `DashboardPage`, and its group-by control's hand-written `display: inline-flex` with its
+# own vertical margins went with it. `FilterBar` is the grid now, which is the «ع قريد» her
+# note on this screen asks for by name.
+# 1004 -> 997 on 2026-12-10 (owner decision 195, §5): `/kpi-dashboard`, the screen her walk is
+# harshest about — «شكلها عرة و بيخزي … كل وحدة تصميم ومش ع قريد واحد» — moved onto
+# `DashboardPage`. SEVEN sites went with one local component: a figure box declared in this one
+# file, drawing its own border, radius, padding and two font sizes, plus `statRow` and three
+# differently-spelled `marginTop` wrappers. ⚠️ And its label was muted with `opacity: 0.7`,
+# this repository's own recorded contrast-regression class, which `KpiTile`'s token closes.
+# 997 -> 993 on 2026-12-10 (owner decision 195, §5): `/insurer-performance` moved onto
+# `DashboardPage`. Its private `Stat` box went with the fifth copy of that component, and so did
+# `formStyle` and `labelStyle` — the lookup is `FilterBar` and the compute form is `FormGrid`.
+# 993 -> 988 on 2026-12-10 (owner decision 195, §5): `/employee-performance`, the sixth and last
+# private `Stat` box reached in this pass — byte-identical to `/insurer-performance`'s, proven by
+# hashing the helper out of each file. `formStyle` and `labelStyle` went with it.
+# 988 -> 979 on 2026-12-10 (owner decision 195, §5): `/sales-performance` and `/sla-dashboard`,
+# which close the private-`Stat` class at SIX screens. ⚠️ `/sla-dashboard` also had a bare `<h1>`
+# with a faded `<p style={{ maxWidth: '46rem' }}>` beside it instead of `PageHeader`, so its head
+# agreed with no other screen's — the template owns both now.
+# 979 -> 976 on 2026-12-10 (owner decision 195, §5): `/dashboards/compliance`, which her walk
+# calls «ما فيها ذرة ui/ux». 🔴 Measured, that is a figure declared as
+# `fontSize: '1.4rem', fontWeight: 600` and **written out NINE times on one screen** — a
+# `KpiTile` hand-rolled without the tile — plus a wrapping flex filter row and two more flex
+# rows holding the figures. The eight counts an officer acts on are the figure row now.
+# 🔴 976 -> 970 on 2026-12-10 (owner decision 195, §5): `/dashboards/policy`, which is the
+# archetypal `FilterBar` case and her note names it — «بدها تمشي ع قريد واحد و مستوى
+# واحد». SEVEN controls in a `flex-wrap` row and **FIVE of them declared their own
+# `flexDirection: 'column'` label stack**, so each sized itself and a two-line label made its
+# neighbour ride high. A grid with `align-items: end` is the only thing that fixes it: a
+# wrapping flex row cannot hold a level, which `FilterBar`'s own header records.
+# 970 -> 964 on 2026-12-10 (§3 finding 5): `/communications`' bare form — its own `margin`,
+# `display: grid` and `maxWidth`, plus three `flexDirection: 'column'` label stacks. `Form` +
+# `FormGrid` own that geometry, and the two rows that are genuinely rows (the checkbox and the
+# action pair) are named consts rather than repeated literals.
+# 🔴 964 -> 962 on 2026-12-10 (§3 finding 14): «عمود الحالة الازرار الي فيه ملزقة في بعض».
+# `InvoiceCollectionControls` drew its three controls as SIBLINGS, two of them spacing
+# themselves with their own `marginTop` and nothing between the status WORD and the first — so
+# whichever pair an invoice's status showed sat at whatever distance its own margin gave it.
+# ⟶ ONE wrapper owns the spacing now, which is a `gap`: a gap applies BETWEEN children only,
+# so the stack spaces itself correctly whichever one or two of the three are on screen —
+# exactly what per-child margins could not do.
+# 962 -> 960 on 2026-12-10 (§3 finding 12): `/sla-policies`' two muted lines under a process
+# name, which were two copies of `fontSize: '0.8rem', opacity: 0.7` — `slaMetaStyle` now, on
+# `--ink-muted`. ⚠️ And one of the two is the policy CODE, the thing an inspector cites.
+# 960 -> 959 on 2026-12-11 (§5, `/screening-health`): the faded intro `<p>` whose own inline style
+# went with it when `PageHeader` replaced the bare `<h1>` that screen wore. Lowered in the commit
+# that earned it, which is what this ratchet asks for.
+# 959 -> 958 on 2026-12-11 (§6, decision 195 ruling 5): the `<select>`'s own `width: 100%` went
+# with it when `/provider-register-insurer`'s six reference fields became searchable pick-lists.
+# 958 -> 950 on 2026-12-11 (§5, the four dashboards): EIGHT sites from one class of defect. Every
+# filter control on `/dashboards/sales` and `/dashboards/financial` declared its own
+# `{ display: 'flex', flexDirection: 'column', gap: … }` label stack inside a wrapping flex row —
+# which is why the row could not hold a level, and is the defect `/dashboards/policy` records. The
+# stacks went with the conversion to `Field` inside `FilterBar`, along with the two forms' own
+# inline flex declarations.
+# 950 -> 945 on 2026-12-11 (§5, `/prospects`): the card grid's five declarations — the grid, the
+# card, its two meta lines and the bare search form — all went with the conversion to `ListPage`.
+# 945 -> 943 on 2026-12-11 (§5): `/watchlist-sync`'s hand-spaced button row and
+# `/client-accounting`'s `inline-flex` «as of» row, both gone with their conversions to `ListPage`.
+# 943 -> 937 on 2026-12-11 (§5, `/privacy-notices`): the publish form's own hand-spaced flex
+# row, its three `flexDirection: 'column'` label stacks and two `minWidth` declarations, all
+# gone with the bare `<form>` — the panel's `Field`s own that spacing now.
+# 937 -> 923 on 2026-12-11 (§5, `/sla-policies`): the status strip's wrapper and its per-button
+# `fontWeight`, the row's two control wrappers, the duration box's width, three hint paragraphs
+# that each stated the same two properties inline, the form's own margins and its footer's
+# spacing — all now declared once in `components/sla/sla.styles.ts` or owned by a primitive.
+# 923 -> 913 on 2026-12-11 (§5, `/settings/insurance-lines`): the add form's wrapping flex row and
+# its three `fieldStyle` label stacks, the two `0.8rem` label spans, the row-edit grid, the
+# action pair's flex wrapper, the section's own margins and the `<h2>`'s font size — the three
+# that remain are declared once in `components/admin/insurance-line.styles.ts`.
+# 913 -> 904 on 2026-12-11 (§5, `/internal-audit-findings` + `/transaction-monitoring`): the
+# audit form's `formStyle`/`labelStyle` pair and its action column's own `minWidth: 16rem` stack;
+# the alert form's `maxWidth: 30rem` grid, its two label stacks, the submit's `marginTop`, the
+# row-action flex wrapper and the monospace fallback's two properties — which are now ONE
+# declaration shared with `/audit-trail`'s identical `entityType` fallback.
+# 904 -> 898 on 2026-12-11 (§5, `/data-sharing-approvals` + `/declared-acts`): the share form's
+# wrapping flex row, its four `flexDirection: 'column'` label stacks, the tick box's own row and
+# the row-decision wrapper's two `0.35rem` literals — one declaration in
+# `components/pdpl/data-sharing.styles.ts` now.
+# 898 -> 891 on 2026-12-11 (§5, `/commission` + `/payment-channels`): the commission form's
+# wrapping flex row and its five `flexDirection: 'column'` label stacks — the defect `FilterBar`'s
+# own header says a flex row cannot fix — plus `/payment-channels`' `auto-fit` form grid, which is
+# the panel's business now.
+# 891 -> 883 on 2026-12-11 (§5, `/bank-reconciliation` + `/access-recertification`): the
+# statement form's margins, the exception row's column flex and its `0.35rem` literal, the
+# submit's `marginTop`; and the recertification table's caption, its `<th>`/`<td>` styles, the
+# subject e-mail's two properties and the admin record's two — declared once in each screen's
+# own `.styles.ts` now.
+# 883 -> 879 on 2026-12-11 (§5, `/employees`): `formStyle` and `labelStyle` are gone — the panel
+# owns the first and `Field` the second — and the two tick-box rows, the roles fieldset's frame
+# and the lists-missing status line are declared once each at the top of the file.
+# 879 -> 878 on 2026-12-11 (§5, `/company-record`): FIVE shapes went — `sectionStyle`,
+# `legendStyle` and the raw table's `tableStyle`/`thStyle`/`tdStyle` — and ONE arrived, the
+# derived-standing note's colour, which was stated inline. The four sections are
+# `RecordPage`'s tabs and the table is `Table`.
+# 878 -> 862 on 2026-12-11 (§5, `/dpo-workspace` + the stored-value sweep): `/dpo-workspace`'s
+# six self-spacing `sectionStyle` sections and its five raw tables' own `borderCollapse`/
+# `minWidth`/`overflowX` wrappers went with the tab strip — fifteen sites from one screen — and
+# `/screening-matches`' faded source line became a declared shape.
+# 862 -> 855 on 2026-12-11 (§5, `/policies` + `/opportunities`): the two hand-built search forms
+# and their label stacks, `/policies`' per-card style spread and its two muted `<p>`s, and
+# `/opportunities`' card header row — the cap notice is the one shape that remains and it is
+# declared.
+# 855 -> 846 on 2026-12-11 (§5, `/customers` + `/customers/kyc-queue`): `/customers`' two
+# control wrappers with their own margins, its per-card style spread (twice — the pressable and
+# the plain branch), its empty-state paragraph; and the KYC queue's raw table frame and cells.
+# 846 -> 836 on 2026-12-11 (§5, `/renewal-cases` + `/service-requests`): the renewal row's two
+# wrappers and the history link's `marginBottom`, its empty-state paragraph; the log form's
+# `maxWidth: 30rem` grid, its two label stacks, the submit's `marginTop` and the request row's
+# two stacks — declared once each in the two new `.styles.ts` files.
+SCREEN_BUDGET = 764
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
@@ -205,7 +323,48 @@ SCREEN_BUDGET = 1010
 #   AND IT FELL RATHER THAN HOLDING, by one, which nobody planned: moving the batch's styles out
 #   meant `VISUALLY_HIDDEN` got a home, and `Skeleton.tsx` had been carrying the ONLY copy of
 #   that block inline. Eleven new primitives, and the count went DOWN.
-UI_BUDGET = 125
+# 125 -> 124 on 2026-12-10 (§3 finding 3): `Tile` gained `onOpen` and its one style object
+# became a named `shell` const, because a button and a div must render IDENTICALLY — a user
+# agent's own font and centre alignment on the button would otherwise make the same tile look
+# different depending on whether a caller passed a destination, which is «كل وحدة تصميم»
+# arriving from inside a shared component.
+# 🔴 124 -> 125 on 2026-12-10 (§2 motion): `sidePanelMotion`, and this is a RISE — the one
+# direction this gate normally refuses. It is declared because the site did not exist to be
+# declared: `sidePanel` carried `transition: transform var(--transition-open)` and `SidePanel`
+# returns `null` while closed, so the element MOUNTS at its final position and the transition
+# could never fire. The panel appeared instantly with the duration, the easing and the token all
+# correctly declared beside it — the `--space-6` class, a declaration nothing can see doing
+# nothing. ⚠️ And it is a FUNCTION of the writing direction because `translateX` is not
+# direction-aware: `inset-inline-end` mirrors, `transform` does not, so one keyframe would slide
+# the panel in from the wrong edge in Arabic. `e2e/panel-motion.spec.ts` asserts both directions
+# and the reduced-motion case, and a plant proves the shipped transition animated nothing.
+# 🔴 125 -> 127 on 2026-12-11 (§2, the animated sign-in): `codeInput` and the orbit layer's own
+# box in `AuthFrame`, and both are what this budget's own instruction permits — a NEW PRIMITIVE, in
+# the commit that adds it.
+#   - `codeInput` is `docs/design-system/templates/Login.dc.html`'s authenticator box: 52px tall,
+#     22px, 8px of letter-spacing, centred. MEASURED, the same six digits were asked for in THREE
+#     places in three different boxes — `/login`'s MFA step with a clock icon, `/settings/security`
+#     as a bare `<input>` on `inputStyle`, and `IdleLockOverlay` as a `Field` + `TextInput`. So this
+#     one site REPLACES three, on the one control a reader meets while they cannot get in.
+#   - `CodeInput` merges that object with any caller style, which is the second site: a primitive
+#     taking a `style` has to compose it somewhere, and `TextInput`'s own `controlStyle` is the
+#     shape every sibling control already uses.
+#   - `AuthFrame`'s orbit `<svg>` positions a decorative layer behind the brand panel. It cannot be
+#     a class: the two rings are the board's own motion and the positioning is this panel's alone.
+# ⚠️ All three are RISES, which this gate normally refuses, and all three are sites that did not
+# exist to be declared rather than a screen's styling absorbed into the primitive set.
+# ⚠️ And the figure was 127 for one run of this gate, which refused it: the merge literal above is
+# a SECOND site in `CodeInput` and I had counted the file once. Measured rather than estimated.
+# 🔴 128 -> 129 on 2026-12-11 (§2, «charts draw»): the `Ring`'s arc gains a `style` of its own,
+# which it had none of — the circumference has to travel to `ws-ring-draw` as a per-instance custom
+# property, the shape `ws-draw` already uses for the sparkline's path length, because the keyframe's
+# implicit `to` is the arc's own `stroke-dashoffset` and a written one would be the FIGURE, which
+# differs per ring. ⛔ Not a screen's styling: `Ring` is a primitive and this is the design system's
+# own «a Ring's arc draws».
+# ⚠️ And the other three draw-ins cost NOTHING here, which is the measurement worth keeping:
+# `BarList`'s fill, `SegmentedBar`'s segments and the stepper's join all SPREAD
+# `growFromInlineStart()` into style objects that already existed.
+UI_BUDGET = 129
 
 UI_DIR = pathlib.Path("apps/web/components/ui")
 

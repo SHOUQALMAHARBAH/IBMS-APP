@@ -527,8 +527,23 @@ test("claims queue screens have no serious/critical accessibility violations @a1
  * exactly like a product defect. ⚠️ And in BOTH themes, because ruling 4 says the presenter
  * shows the LIGHT one, which is why nobody will be looking at the dark one on the day.
  */
+/*
+ * ⟶ EMPTIED AND RENAMED ON 2026-12-11, NOT DELETED — the `/customers` and `/rfqs` precedent.
+ *
+ * Message 70 §5 put `/claims/[id]` on `RecordPage`, and the back `<button>` this probe was
+ * pointed at is GONE: `AppNavbar` already draws a `Breadcrumb` fed by `RecordTrailProvider`, so
+ * the hand-rolled control was a second navigation affordance beside one the product had.
+ *
+ * ⛔ THE PROBE IS NOT LOOSENED, because a loosened base-shape probe can no longer tell a
+ * `Button` from a hand-styled control — and ⛔ it is not deleted either, because the record of
+ * what this screen's navigation IS would go with it.
+ *
+ * ⟶ It asserts the ABSENCE instead, anchored on the crumb that replaced it, in BOTH themes. So
+ * a raw back button reintroduced here fails exactly as it would have before, and the claim is now
+ * the stronger one: this screen navigates through the shell's own trail.
+ */
 for (const theme of ["light", "dark"] as BaseTheme[]) {
-  test(`decision 163 §1 — the claim back button takes the base shape in ${theme}`, async ({
+  test(`decision 163 §1 — /claims/[id] navigates by the shell's breadcrumb, with no back button of its own, in ${theme}`, async ({
     page,
   }) => {
     await useTheme(page, theme);
@@ -537,10 +552,11 @@ for (const theme of ["light", "dark"] as BaseTheme[]) {
       route.fulfill({ status: 200, json: CLAIM }),
     );
     await page.goto("/claims/clm-1");
-    await expectLayoutOnlyControl(
+    // The anchor is the crumb itself — so the absence below cannot pass against a screen that
+    // failed to render, which is the whole point of `expectNone`.
+    await expectNone(
       page.getByRole("button", { name: "← All claims" }),
-      theme,
-      "/claims/[id] back button",
+      page.locator('[data-breadcrumb-link="Claims"]'),
     );
   });
 }

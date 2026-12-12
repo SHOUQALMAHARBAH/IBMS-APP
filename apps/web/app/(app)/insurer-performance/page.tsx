@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
@@ -10,17 +10,24 @@ import {
 } from '../../../lib/management-reporting/insurer-performance-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
+  Button,
   Card,
   DateEcho,
   EmptyState,
   ErrorState,
+  Field,
+  FilterBar,
+  Form,
+  FormGrid,
   Hint,
-  PageHeader,
+  KpiTile,
   Table,
   Td,
   Th,
+  TextInput,
   Tr,
 } from '../../../components/ui';
+import { DashboardPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDateTime } from '../../../lib/i18n/format';
@@ -28,27 +35,19 @@ import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
-const statRow: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', margin: '1rem 0' };
-const formStyle: CSSProperties = { margin: '1rem 0', display: 'grid', gap: 'var(--space-2)', maxWidth: '26rem' };
-const labelStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' };
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div
-      style={{
-        border: '1px solid var(--border-subtle)',
-        borderRadius: 8,
-        padding: '0.6rem 0.9rem',
-        minWidth: '9rem',
-      }}
-    >
-      <div style={{ fontSize: '0.8rem', opacity: 0.7 }}>{label}</div>
-      <div style={{ fontSize: '1.35rem', fontVariantNumeric: 'tabular-nums' }}>
-        {value}
-      </div>
-    </div>
-  );
-}
+/*
+ * 🔴 `Stat` IS GONE, AND IT WAS THE FOURTH OF SIX HAND-ROLLED COPIES OF ONE COMPONENT.
+ *
+ * Measured across `apps/web/app/`: `/kpi-dashboard`, `/dashboards/executive`,
+ * `/employee-performance`, `/insurer-performance`, `/sales-performance` and `/sla-dashboard` each
+ * declared a private figure box — and they had already DRIFTED, `minWidth` reading `9rem` on
+ * five and `7.5rem` on the sixth. **That drift is «كل وحدة تصميم» with a measurement under it.**
+ *
+ * ⚠️ All six muted the label with `opacity: 0.7`, this repository's own recorded
+ * contrast-regression class, and `check:opacity-as-muting` is the only thing that could report it:
+ * the axe runs on these pages are computed-only, and `opacity` on an ancestor is invisible to a
+ * computed-colour check.
+ */
 
 export default function InsurerPerformancePage() {
   const { t, language } = useLanguage();
@@ -62,6 +61,21 @@ export default function InsurerPerformancePage() {
 
   const [computePeriodStart, setComputePeriodStart] = useState('');
   const [computePeriodEnd, setComputePeriodEnd] = useState('');
+
+  /*
+   * ⚠️ `Form` NEEDS THE FIELD NAMES IN THE READER'S OWN WORDS. Decision 172 #3's sentence is
+   * «{الخانة} مطلوبة.», so a field with no entry here would be named by its form `name`
+   * — which is `periodStart`, a camelCase identifier, at an Arabic reader.
+   */
+  const labels = useMemo(
+    () => ({
+      insurerId: t('dashInsurerIdLabel'),
+      periodLabel: t('ipPeriodOptionalLabel'),
+      periodStart: t('ipPeriodStartOptionalLabel'),
+      periodEnd: t('ipPeriodEndOptionalLabel'),
+    }),
+    [t],
+  );
   const [computePeriodLabel, setComputePeriodLabel] = useState('');
   const [computeError, setComputeError] = useState<string | null>(null);
   const [computeMessage, setComputeMessage] = useState<string | null>(null);
@@ -118,45 +132,70 @@ export default function InsurerPerformancePage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      <DashboardPage
         title={t('ipHeading')}
         description={t('ipIntro')}
-      />
+        periodControl={null}
+        filters={
+          /*
+           * THE LOOKUP IS THE CONTROL ROW. It was a `<form>` with its own `1rem` margins and a
+           * `maxWidth: 26rem`, standing above the figures as a block of its own — which is the
+           * «المعلومات ع طرف واحد من الشاشة» shape. `FilterBar` is the grid, and the picker and
+           * its button land on one line at one level.
+           */
+          <Form labels={labels} onValidSubmit={onLookup} data-ip-lookup="">
+            <FilterBar columns="minmax(16rem, auto) auto 1fr">
+              {/* The whole screen hung on a uuid nobody has. Now a name. */}
+              <EntitySearch
+                kind="insurer"
+                name="insurerId"
+                value={insurerId}
+                onChange={setInsurerId}
+                label={t('dashInsurerIdLabel')}
+                required
+              />
+              <Button type="submit">{t('ipViewButton')}</Button>
+            </FilterBar>
+          </Form>
+        }
+        /*
+         * ⚠️ `peers`, NOT A HERO. These are an insurer's four SERVICE SCORES and none of them
+         * is the subject — a quote-response score is not more important than a claims-service
+         * score, and the hero track would have rendered whichever came first 40% wider and
+         * asserted an importance nobody decided.
+         */
+        kpiLayout="peers"
+        kpis={
+          latest ? (
+            <>
+              <KpiTile label={t('diepQuoteResponse')} value={latest.quoteResponseScore} />
+              <KpiTile label={t('diepClaimsService')} value={latest.claimsServiceScore} />
+              <KpiTile label={t('diepPrice')} value={latest.priceScore} />
+              <KpiTile label={t('diepServiceQuality')} value={latest.serviceQualityScore} />
+            </>
+          ) : null
+        }
+        provenance={
+          latest ? (
+            <Hint id="ip-as-of">
+              {t('ipMostRecentPeriod', {
+                label: latest.periodLabel,
+                computed: formatDateTime(latest.computedAt, language),
+              })}
+            </Hint>
+          ) : null
+        }
+      >
+        {loadError ? <ErrorState title={loadError} /> : null}
 
-      <form onSubmit={onLookup} style={formStyle}>
-        <h2>{t('ipLookUp')}</h2>
-        {/* The whole screen hung on a uuid nobody has. Now a name. */}
-        <EntitySearch
-          kind="insurer"
-          value={insurerId}
-          onChange={setInsurerId}
-          label={t('dashInsurerIdLabel')}
-          required
-        />
-        <button type="submit">{t('ipViewButton')}</button>
-      </form>
-
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {latest ? (
-        <>
-          <div style={statRow}>
-            <Stat label={t('diepQuoteResponse')} value={latest.quoteResponseScore} />
-            <Stat label={t('diepClaimsService')} value={latest.claimsServiceScore} />
-            <Stat label={t('diepPrice')} value={latest.priceScore} />
-            <Stat label={t('diepServiceQuality')} value={latest.serviceQualityScore} />
-          </div>
-          <p style={{ opacity: 0.7, fontSize: '0.85rem' }}>
-            {t('ipMostRecentPeriod', {
-              label: latest.periodLabel,
-              computed: formatDateTime(latest.computedAt, language),
-            })}
-          </p>
-
-          <h2>{t('dashHistory')}</h2>
-          <Card padded={false}>
+        {latest ? (
+          <>
+            {/*
+              ⚠️ THE AS-OF LINE IS A `Hint` NOW, NOT A `<p style={{ opacity: 0.7 }}>`. It is the
+              sentence saying WHICH period these four scores are for — so it is the one line on
+              the screen that must stay legible, and it was the one being faded.
+            */}
+            <Card title={t('dashHistory')} padded={false}>
             <Table>
             <thead>
               <tr>
@@ -178,57 +217,77 @@ export default function InsurerPerformancePage() {
                 </Tr>
               ))}
             </tbody>
-          </Table>
-          </Card>
-        </>
-      ) : hasLookedUp && !loadError ? (
-        <EmptyState title={t('ipNoScore')} />
-      ) : null}
-
-      <form onSubmit={onCompute} style={formStyle}>
-        <h2>{t('ipComputeNow')}</h2>
-        <p style={{ opacity: 0.7, fontSize: '0.85rem', margin: 0 }}>
-          {t('ipComputeNote')}
-        </p>
-        <label style={labelStyle}>
-          {t('ipPeriodOptionalLabel')}
-          <input
-            value={computePeriodLabel}
-            onChange={(e) => setComputePeriodLabel(e.target.value)}
-          />
-        </label>
-        <div style={labelStyle}>
-          <label htmlFor="ip-period-start">{t('ipPeriodStartOptionalLabel')}</label>
-          <input
-            id="ip-period-start"
-            aria-describedby="ip-period-start-hint"
-            type="date"
-            value={computePeriodStart}
-            onChange={(e) => setComputePeriodStart(e.target.value)}
-          />
-          <Hint id="ip-period-start-hint">{t('ipPeriodStartHint')}</Hint>
-          <DateEcho value={computePeriodStart} />
-        </div>
-        <div style={labelStyle}>
-          <label htmlFor="ip-period-end">{t('ipPeriodEndOptionalLabel')}</label>
-          <input
-            id="ip-period-end"
-            aria-describedby="ip-period-end-hint"
-            type="date"
-            value={computePeriodEnd}
-            onChange={(e) => setComputePeriodEnd(e.target.value)}
-          />
-          <Hint id="ip-period-end-hint">{t('ipPeriodEndHint')}</Hint>
-          <DateEcho value={computePeriodEnd} />
-        </div>
-        <button type="submit" disabled={!insurerId}>
-          {t('ipComputeButton')}
-        </button>
-        {computeError ? (
-          <ErrorState title={computeError} />
+            </Table>
+            </Card>
+          </>
+        ) : hasLookedUp && !loadError ? (
+          <EmptyState title={t('ipNoScore')} />
         ) : null}
-        {computeMessage ? <p>{computeMessage}</p> : null}
-      </form>
+
+        {/*
+          THE COMPUTE FORM, IN A CARD AND ON A GRID. It was a bare `<form>` with three
+          `labelStyle` column stacks and two raw `<input>`s — so the browser answered a missing
+          field with «Please fill out this field» in English, which decision 172 #3 exists to
+          replace. `Form` is the mechanism for that and `FormGrid` is the level.
+        */}
+        <Card title={t('ipComputeNow')} description={t('ipComputeNote')}>
+          <Form labels={labels} onValidSubmit={onCompute} data-ip-compute="">
+            <FormGrid>
+              <Field label={t('ipPeriodOptionalLabel')} name="periodLabel">
+                {(fieldProps) => (
+                  <TextInput
+                    {...fieldProps}
+                    name="periodLabel"
+                    value={computePeriodLabel}
+                    onChange={(e) => setComputePeriodLabel(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field
+                label={t('ipPeriodStartOptionalLabel')}
+                name="periodStart"
+                hint={t('ipPeriodStartHint')}
+              >
+                {(fieldProps) => (
+                  <>
+                    <TextInput
+                      {...fieldProps}
+                      name="periodStart"
+                      type="date"
+                      value={computePeriodStart}
+                      onChange={(e) => setComputePeriodStart(e.target.value)}
+                    />
+                    <DateEcho value={computePeriodStart} />
+                  </>
+                )}
+              </Field>
+              <Field
+                label={t('ipPeriodEndOptionalLabel')}
+                name="periodEnd"
+                hint={t('ipPeriodEndHint')}
+              >
+                {(fieldProps) => (
+                  <>
+                    <TextInput
+                      {...fieldProps}
+                      name="periodEnd"
+                      type="date"
+                      value={computePeriodEnd}
+                      onChange={(e) => setComputePeriodEnd(e.target.value)}
+                    />
+                    <DateEcho value={computePeriodEnd} />
+                  </>
+                )}
+              </Field>
+            </FormGrid>
+            <Button type="submit" variant="primary" disabled={!insurerId}>
+              {t('ipComputeButton')}
+            </Button>
+            {computeError ? <ErrorState title={computeError} /> : null}
+            {computeMessage ? <p>{computeMessage}</p> : null}
+          </Form>
+        </Card>
+      </DashboardPage>
     </main>
   );
 }

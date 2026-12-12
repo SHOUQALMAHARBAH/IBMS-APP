@@ -1,18 +1,12 @@
 'use client';
 
 import {
-  EmptyState,
   ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
+  Field,
+  FilterBar,
+  TextInput,
 } from '../../../components/ui';
-// Its own path, as `/claims`, `/customers` and `/audit-trail` all import it — it is not re-exported
-// from the barrel.
-import { Pagination } from '../../../components/ui/Pagination';
+import { ListPage } from '../../../components/templates';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -218,77 +212,69 @@ export default function InvoicesPage() {
   return (
     <main style={pageStackStyle}>
       {/*
-        ✅ NO DESCRIPTION, AND THAT CELL IS NOW REMOVED RATHER THAN EMPTY — decision 169 ruling 2:
-        «لا فقرة. الخانة تُشال، لا تُملأ». Message 57 reported it as an empty Arabic cell, because
-        `PageHeader`'s `description` is optional while every sibling finance screen has a ruled
-        intro paragraph (`caIntro`, `iaIntro`, `brIntro`) — so the absence read as something owed.
-        It is not owed: she ruled this screen has no intro. ⛔ So nothing is composed here, and
-        ⛔ the empty cell is CLOSED rather than carried forward to the next session's report.
-      */}
-      <PageHeader title={t('invHeading')} />
-
-      <div>
-        <label htmlFor="inv-search">{t('commonSearch')}</label>
-        <input
-          id="inv-search"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            // Back to the first page: a filter that kept the page index would show page 4 of a
-            // one-page result and read as an empty screen.
-            setPageIndex(0);
-          }}
-          placeholder={t('commonSearchPlaceholder')}
-        />
-      </div>
-
-      {loadError ? <ErrorState title={loadError} /> : null}
-      {actionError ? <ErrorState title={actionError} /> : null}
-
-      {page === null && loadError === null ? (
-        <SkeletonList rows={4} label={t('commonLoading')} />
-      ) : null}
-
-      {page !== null && page.items.length === 0 ? (
-        <EmptyState title={t('smNoRecords')} />
-      ) : null}
-
-      {page !== null && page.items.length > 0 ? (
-        <>
-          <Table>
-            <thead>
-              <Tr>
-                <Th>{t('invColCustomer')}</Th>
-                <Th>{t('invColPolicy')}</Th>
-                <Th>{t('invColInsurer')}</Th>
-                <Th numeric>{t('invColTotal')}</Th>
-                <Th numeric>{t('invColCollected')}</Th>
-                <Th numeric>{t('invColRemitted')}</Th>
-                <Th>{t('invColDue')}</Th>
-                <Th>{t('invColStatus')}</Th>
-              </Tr>
-            </thead>
-            <tbody>
-              {page.items.map((invoice) => (
-                <Tr key={invoice.id}>
-                  <Td>
-                    {/* `<bdi>` because a Latin company name inside an Arabic table is exactly the
-                        bidi case that reorders without it. */}
-                    <bdi data-invoice-customer={invoice.id}>
-                      {invoice.customerLegalName}
-                    </bdi>
-                  </Td>
-                  {/* ⛔ AN ABSENCE, NEVER THE UUID. A policy has no number until the insurer issues
-                      one, and an invoice may carry no policy at all. */}
-                  <Td>
-                    <bdi data-invoice-policy={invoice.id}>
-                      {invoice.policyNumber ?? '—'}
-                    </bdi>
-                  </Td>
-                  <Td>
-                    <bdi data-invoice-insurer={invoice.id}>
+        * `ListPage` — owner decision 195 ruling 1, on a STAGE-LESS list.
+        *
+        * ✅ NO DESCRIPTION, AND THAT CELL IS REMOVED RATHER THAN EMPTY — decision 169 ruling 2:
+        * «لا فقرة. الخانة تُشال، لا تُملأ». Message 57 reported it as an empty Arabic cell, because
+        * `PageHeader`'s `description` is optional while every sibling finance screen has a ruled
+        * intro paragraph (`caIntro`, `iaIntro`, `brIntro`) — so the absence read as something owed.
+        * It is not owed: she ruled this screen has no intro. ⛔ So nothing is composed here.
+        *
+        * ⚠️ WHAT ACTUALLY CHANGED FOR THE READER IS THE PAGING, which her walk asks for twice by
+        * name: `Pagination` was BELOW the table, so «عرض ١–٢٥ من …» was the last thing on a page of
+        * twenty-five invoices. `Pipeline` draws it above, and ⛔ not also below, which would be
+        * decision 153 ruling 1's two-copies defect.
+        *
+        * ⛔ NO STAGES. An invoice's `status` is a finance state the two acts below move it through
+        * on the row itself, not a position in a pipeline this screen walks — and a strip over it
+        * would promise a filter this api does not take.
+        *
+        * ⛔ AND NO CREATE BUTTON, which is a measurement rather than an omission: an invoice is
+        * written by premium billing against a policy, so there is no «+ new invoice» act here to
+        * name. `createAction={null}` says that, where a disabled button would say «you may not» to
+        * a reader who simply starts elsewhere.
+        */}
+      <ListPage
+        title={t('invHeading')}
+        above={actionError ? <ErrorState title={actionError} /> : null}
+        createAction={null}
+        list={{
+          testId: 'invoices',
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            t('invColPolicy'),
+            t('invColInsurer'),
+            t('invColTotal'),
+            t('invColCollected'),
+            t('invColRemitted'),
+            t('invColDue'),
+            t('invColStatus'),
+          ],
+          rows:
+            page === null
+              ? null
+              : page.items.map((invoice) => ({
+                  id: invoice.id,
+                  /*
+                   * ⚠️ A PLAIN STRING, AND THE TWO THINGS IT USED TO CARRY ARE THE PRIMITIVE'S NOW.
+                   * `Pipeline` wraps every name in its own `<bdi>` — the bidi case a Latin company
+                   * name inside an Arabic table really is — and publishes `data-pipeline-name` with
+                   * the row's id, which is the same hook under a name that says which component
+                   * owns it. ⟶ The spec reads that selector now; keeping a second one here would
+                   * be two attributes meaning one thing, free to disagree.
+                   */
+                  name: invoice.customerLegalName,
+                  cells: [
+                    /* ⛔ AN ABSENCE, NEVER THE UUID. A policy has no number until the insurer
+                       issues one, and an invoice may carry no policy at all. */
+                    <bdi data-invoice-policy={invoice.id} key="policy">
+                      {invoice.policyNumber ?? t('commonEmptyField')}
+                    </bdi>,
+                    <bdi data-invoice-insurer={invoice.id} key="insurer">
                       {invoice.insurerName === null
-                        ? '—'
+                        ? t('commonEmptyField')
                         : insurerDisplayName(
                             {
                               name: invoice.insurerName,
@@ -296,41 +282,35 @@ export default function InvoicesPage() {
                             },
                             language,
                           )}
-                    </bdi>
-                  </Td>
-                  <Td numeric>
-                    {formatMoney(invoice.totalAmount, language, invoice.currency)}
-                  </Td>
-                  <Td numeric>
-                    {formatMoney(
-                      invoice.collectedAmount,
-                      language,
-                      invoice.currency,
-                    )}
-                  </Td>
-                  <Td numeric>
-                    {invoice.remittance === null
-                      ? '—'
+                    </bdi>,
+                    formatMoney(invoice.totalAmount, language, invoice.currency),
+                    formatMoney(invoice.collectedAmount, language, invoice.currency),
+                    invoice.remittance === null
+                      ? t('commonEmptyField')
                       : formatMoney(
                           invoice.remittance.amount,
                           language,
                           invoice.currency,
-                        )}
-                  </Td>
-                  <Td>{formatDate(invoice.dueDate, language)}</Td>
-                  <Td>
-                    <span data-invoice-status={invoice.id}>
+                        ),
+                    formatDate(invoice.dueDate, language),
+                    <span data-invoice-status={invoice.id} key="status">
                       {t(INVOICE_STATUS_LABEL_KEY[invoice.status])}
-                    </span>
-                    {/*
-                      THE TWO ACTS, on the invoice they belong to. The shared component decides
-                      which of the three controls the invoice's STATUS permits, which is what
-                      `CollectionService` accepts — so no control here can be pressed into a 422.
-
-                      ⛔ Her words on THIS screen: «تسجيل قبض» and «تسجيل توريد», byte-exact from
-                      decision 167/13. `FinanceSection` keeps its own, including the amount on its
-                      remit button — see the component's header for why they are not unified.
-                    */}
+                    </span>,
+                  ],
+                  /*
+                   * THE TWO ACTS, in the list's own action column — which is where they belonged
+                   * all along: they were inside the STATUS cell, beneath the status word, so the
+                   * column headed «الحالة» carried both a state and two controls.
+                   *
+                   * The shared component decides which of the three controls the invoice's STATUS
+                   * permits, which is what `CollectionService` accepts — so no control here can be
+                   * pressed into a 422.
+                   *
+                   * ⛔ Her words on THIS screen: «تسجيل قبض» and «تسجيل توريد», byte-exact from
+                   * decision 167/13. `FinanceSection` keeps its own, including the amount on its
+                   * remit button — see the component's header for why they are not unified.
+                   */
+                  action: (
                     <InvoiceCollectionControls
                       invoice={invoice}
                       canRecordReceipt={canRecordReceipt}
@@ -342,19 +322,49 @@ export default function InvoicesPage() {
                       reconcileLabelKey="financeReconcileButton"
                       remitLabelKey="invRecordRemittanceButton"
                     />
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-          <Pagination
-            page={page.page}
-            pageSize={page.pageSize}
-            total={page.total}
-            onPageChange={setPageIndex}
-          />
-        </>
-      ) : null}
+                  ),
+                })),
+          loadError,
+          page: page?.page ?? 0,
+          pageSize: page?.pageSize ?? 0,
+          total: page?.total ?? 0,
+          onPageChange: setPageIndex,
+          filters: (
+            <FilterBar>
+              <Field label={t('commonSearch')}>
+                {(fieldProps) => (
+                  <TextInput
+                    {...fieldProps}
+                    dir="auto"
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      /* Back to the first page: a filter that kept the page index would show
+                         page 4 of a one-page result and read as an empty screen. */
+                      setPageIndex(0);
+                    }}
+                    placeholder={t('commonSearchPlaceholder')}
+                  />
+                )}
+              </Field>
+            </FilterBar>
+          ),
+          labels: {
+            name: t('invColCustomer'),
+            /* ⛔ NO `stage`, NO `daysInStage` AND NO `orderLegend` — see the note above. */
+            action: t('leadsColAction'),
+            empty: t('smNoRecords'),
+            stripLabel: t('invHeading'),
+            terminalStripLabel: t('invHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('commonLoading'),
+          },
+        }}
+      />
     </main>
   );
 }

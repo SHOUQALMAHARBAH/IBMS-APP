@@ -13,17 +13,15 @@ import {
 } from '../../../lib/pdpl/privacy-notice-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
-  Card,
-  ConfirmButton,
-  EmptyState,
+  Button,
+  ConfirmDialog,
   ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
+  Field,
+  Form,
+  Select,
+  TextArea,
 } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -50,6 +48,8 @@ export default function PrivacyNoticesPage() {
   const [touchpoint, setTouchpoint] = useState<string>(PRIVACY_NOTICE_TOUCHPOINTS[0]);
   const [textEn, setTextEn] = useState('');
   const [textAr, setTextAr] = useState('');
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -100,6 +100,9 @@ export default function PrivacyNoticesPage() {
       await createPrivacyNotice({ touchpoint, textEn: textEn.trim(), textAr: textAr.trim() });
       setTextEn('');
       setTextAr('');
+      /* ⚠️ The panel closes on SUCCESS only. A failure leaves the typed text where it is, because
+         re-typing an Arabic privacy notice is not a reasonable price for one refused request. */
+      setPanelOpen(false);
     });
   }
 
@@ -107,162 +110,197 @@ export default function PrivacyNoticesPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1, on a STAGE-LESS list whose CREATE FORM WAS ABOVE
+        * ITS TABLE.
+        *
+        * 🔴 AND THIS SCREEN IS INVISIBLE TO `check:form-first-viewport`, WHICH IS THE FINDING.
+        * That gate looks for a form whose submit handler WRITES, and this one's `onSubmit` only
+        * called `preventDefault()` — on purpose, recorded below — so a screen that opened on a
+        * three-control publish form sat outside the population written to find exactly that.
+        *
+        * ⟶ The notices come first and «نشر إصدار جديد» opens the form in the row panel. That key
+        * NAMES ITS OBJECT already (195/2: a new version), so no Arabic was written.
+        *
+        * ## ⚠️ AND THE PUBLISH IS A SUBMIT AGAIN, WHICH REVERSES A COMMENT RATHER THAN IGNORING IT
+        *
+        * The old form's own note said: «⛔ IT IS NO LONGER type="submit". A submit button is
+        * reachable by Enter from inside any field in the form, so a reader tabbing through a
+        * notice's Arabic text could publish it to every customer with one keystroke and no dialog
+        * at all.» The hazard was real and the reasoning held — but it also meant `ConfirmButton`
+        * fired `submit()` with NO validity check, so an empty Arabic text reached the api and came
+        * back as «حدث خطأ ما» over a form with one empty box, which is the defect decision 172 #3
+        * exists for.
+        *
+        * ⟶ `Form` + a submit button + a CONTROLLED `ConfirmDialog`. Enter from inside a field now
+        * runs the validation and then OPENS THE DIALOG — so the dialog still stands between the
+        * keystroke and the act, which is the property that comment was protecting, and an empty or
+        * untouched field is refused in Arabic before any request is made.
+        *
+        * ⚠️ The dialog keeps `testId="privacy-notice-publish"`, because that hook is what names
+        * this act in the suite.
+        */}
+      <ListPage
         title={t('pnHeading')}
         description={t('pnIntro')}
+        createAction={
+          canManage ? (
+            <Button onClick={() => setPanelOpen(true)} data-new-notice="">
+              {t('pnPublishButton')}
+            </Button>
+          ) : null
+        }
+        above={actionError ? <ErrorState title={actionError} /> : null}
+        list={{
+          testId: 'privacy-notices',
+          /* ⛔ NO STAGES: a published notice version is a fact with a date, not a position in a
+             pipeline somebody walks it along. */
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            t('pnColVersion'),
+            t('pnColPublished'),
+            t('pnColLegallyReviewed'),
+          ],
+          rows:
+            rows === null
+              ? null
+              : rows.map((n) => ({
+                  id: n.id,
+                  /* 🔴 THE WORD, NOT THE STORED TOKEN — the select in the panel has always
+                     rendered it through this same map. */
+                  name: t(ENUM_LABEL.PrivacyNoticeTouchpoint[n.touchpoint]),
+                  cells: [
+                    n.versionNumber,
+                    formatDate(n.publishedAt, language),
+                    n.legallyReviewedAt
+                      ? formatDate(n.legallyReviewedAt, language)
+                      : t('commonEmptyField'),
+                  ],
+                  action:
+                    canManage && !n.legallyReviewedAt ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        loading={busy}
+                        onClick={() =>
+                          void run(() => recordPrivacyNoticeLegalReview(n.id))
+                        }
+                      >
+                        {t('pnRecordLegalReviewButton')}
+                      </Button>
+                    ) : undefined,
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /privacy-notices` returns the array. */
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          panel: {
+            open: panelOpen,
+            heading: t('pnPublishButton'),
+            closeLabel: t('commonClose'),
+            onClose: () => setPanelOpen(false),
+            children: (
+              <Form
+                labels={{
+                  touchpoint: t('pnTouchpointLabel'),
+                  textAr: t('pnTextArLabel'),
+                  textEn: t('pnTextEnLabel'),
+                }}
+                onValidSubmit={() => setConfirming(true)}
+              >
+                <Field label={t('pnTouchpointLabel')} name="touchpoint">
+                  {(fieldProps) => (
+                    <Select
+                      {...fieldProps}
+                      name="touchpoint"
+                      value={touchpoint}
+                      onChange={(e) => setTouchpoint(e.target.value)}
+                    >
+                      {PRIVACY_NOTICE_TOUCHPOINTS.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {t(ENUM_LABEL.PrivacyNoticeTouchpoint[opt])}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+                {/*
+                  * ⚠️ THE ARABIC TEXT IS FIRST, which is the order message 67-D's item 21 found
+                  * inverted on the branch form: the form rendered English first while the ruling
+                  * makes the Arabic the one that must exist.
+                  */}
+                <Field label={t('pnTextArLabel')} name="textAr">
+                  {(fieldProps) => (
+                    <TextArea
+                      {...fieldProps}
+                      name="textAr"
+                      dir="rtl"
+                      value={textAr}
+                      onChange={(e) => setTextAr(e.target.value)}
+                      required
+                      rows={6}
+                    />
+                  )}
+                </Field>
+                <Field label={t('pnTextEnLabel')} name="textEn">
+                  {(fieldProps) => (
+                    <TextArea
+                      {...fieldProps}
+                      name="textEn"
+                      value={textEn}
+                      onChange={(e) => setTextEn(e.target.value)}
+                      required
+                      rows={6}
+                    />
+                  )}
+                </Field>
+                <Button type="submit" variant="primary" loading={busy}>
+                  {busy ? t('pnPublishingButton') : t('pnPublishButton')}
+                </Button>
+              </Form>
+            ),
+          },
+          labels: {
+            name: t('pnTouchpointLabel'),
+            /* ⛔ NO `stage`, NO `daysInStage` AND NO `orderLegend` — see the note above. */
+            action: t('pnColAction'),
+            empty: t('pnNone'),
+            stripLabel: t('pnHeading'),
+            terminalStripLabel: t('pnHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('commonLoading'),
+          },
+        }}
       />
 
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {canManage ? (
-        <form
-          /* ⛔ NO SUBMIT HANDLER. Enter inside a field must not publish a notice: the dialog
-             is the only way through, and `ConfirmButton` is a plain button. */
-          onSubmit={(event) => event.preventDefault()}
-          style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.75rem 0' }}
-        >
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('pnTouchpointLabel')}
-            <select
-              aria-label={t('pnTouchpointLabel')}
-              value={touchpoint}
-              onChange={(e) => setTouchpoint(e.target.value)}
-            >
-              {PRIVACY_NOTICE_TOUCHPOINTS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {t(ENUM_LABEL.PrivacyNoticeTouchpoint[opt])}
-                </option>
-              ))}
-            </select>
-          </label>
-          {/*
-            * CLOSURE B ITEM 21 — THE ARABIC NOTICE IS WRITTEN FIRST, and these two blocks were
-            * the other way round until 2026-12-05.
-            *
-            * Her item reads «**باقٍ:** العربي أولاً في إشعار الخصوصية» — the confirm-dialog half
-            * shipped in message 65, and this is what was left of it. The screen that composes the
-            * notice a CUSTOMER reads put the English box first, so the person writing it typed
-            * English first and the Arabic second, on an Arabic-first platform.
-            *
-            * ⚠️ AND THE CENSUS HAD THIS ROW AS **DONE**, on the evidence «renders `textAr` first
-            * and the DTO has no English twin». Both halves were false: the form rendered `textEn`
-            * first and `submit()` sends both. The row is corrected in
-            * `closure-b-41-text-items-measured.md` with the measurement rather than the claim.
-            *
-            * ⛔ NEITHER FIELD'S `required` IS TOUCHED. Item 15 asks «العربي إجباري والإنجليزي
-            * اختياري» for four screens and was re-measured as nothing-to-do for this one; what
-            * item 21 asks for is the ORDER, and changing more than the order here would answer a
-            * different item with no measurement behind it.
-            */}
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('pnTextArLabel')}
-            <textarea
-              aria-label={t('pnTextArLabel')}
-              dir="rtl"
-              value={textAr}
-              onChange={(e) => setTextAr(e.target.value)}
-              required
-              rows={3}
-              style={{ minWidth: '20rem' }}
-            />
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('pnTextEnLabel')}
-            <textarea
-              aria-label={t('pnTextEnLabel')}
-              value={textEn}
-              onChange={(e) => setTextEn(e.target.value)}
-              required
-              rows={3}
-              style={{ minWidth: '20rem' }}
-            />
-          </label>
-          {/*
-            * OWNER MESSAGE 65 §2 — PUBLISHING A PRIVACY NOTICE ASKS FIRST, AND IT IS THE ACT THE
-            * MESSAGE NAMES BY NAME.
-            *
-            * ⚠️ MEASURED: there is no «publish» route on this screen at all. `createPrivacyNotice`
-            * IS the publish — the row it writes carries a `publishedAt` and the permission behind
-            * it is `privacy-notice.publish` — so a matcher looking for a publishing verb finds
-            * nothing here, and the act is a plain form submit.
-            *
-            * ⛔ IT IS NO LONGER `type="submit"`. A submit button is reachable by Enter from inside
-            * any field in the form, so a reader tabbing through a notice's Arabic text could
-            * publish it to every customer with one keystroke and no dialog at all. The dialog is
-            * only a dialog if nothing can get past it.
-            */}
-          <ConfirmButton
-            variant="primary"
-            tone="primary"
-            disabled={busy}
-            onConfirm={() => submit()}
-            triggerLabel={busy ? t('pnPublishingButton') : t('pnPublishButton')}
-            confirmLabel={t('pnPublishButton')}
-            cancelLabel={t('commonCancel')}
-            heading={t('commonConfirmHeading')}
-            body={t('pnPublishButton')}
-            irreversibleNote={t('commonIrreversible')}
-            testId="privacy-notice-publish"
-          />
-        </form>
-      ) : null}
-
-      {rows ? (
-        rows.length === 0 ? (
-          <EmptyState title={t('pnNone')} />
-        ) : (
-          <Card padded={false}>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('pnTouchpointLabel')}</Th>
-                  <Th>{t('pnColVersion')}</Th>
-                  <Th>{t('pnColPublished')}</Th>
-                  <Th>{t('pnColLegallyReviewed')}</Th>
-                  <Th>{t('pnColAction')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((n) => (
-                  <Tr key={n.id}>
-                    {/* 🔴 Item 13 — the word, not the stored token. The `<select>` above this
-                        table has always rendered it through this same map. */}
-                    <Td>{t(ENUM_LABEL.PrivacyNoticeTouchpoint[n.touchpoint])}</Td>
-                    <Td>{n.versionNumber}</Td>
-                    {/* 🔴 Item 14 — an ISO slice is never a date (decision 156 ruling 1). */}
-                    <Td>{formatDate(n.publishedAt, language)}</Td>
-                    <Td>
-                      {n.legallyReviewedAt
-                        ? formatDate(n.legallyReviewedAt, language)
-                        : '—'}
-                    </Td>
-                    <Td>
-                      {canManage && !n.legallyReviewedAt ? (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void run(() => recordPrivacyNoticeLegalReview(n.id))}
-                        >
-                          {t('pnRecordLegalReviewButton')}
-                        </button>
-                      ) : (
-                        '—'
-                      )}
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card>
-        )
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('pnLoading')} />
-      )}
+      {/*
+        * The dialog is CONTROLLED and lives outside the panel, so closing the panel cannot leave a
+        * confirmation hanging over a form nobody can see.
+        */}
+      <ConfirmDialog
+        open={confirming}
+        heading={t('commonConfirmHeading')}
+        body={t('pnPublishButton')}
+        irreversibleNote={t('commonIrreversible')}
+        confirmLabel={t('pnPublishButton')}
+        cancelLabel={t('commonCancel')}
+        tone="primary"
+        busy={busy}
+        onConfirm={() => {
+          setConfirming(false);
+          void submit();
+        }}
+        onCancel={() => setConfirming(false)}
+        testId="privacy-notice-publish"
+      />
     </main>
   );
 }

@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  ErrorState,
-  Td,
-  Th,
-  Tr,
-} from '../../../../components/ui';
+import { ErrorState, Td, Th, Tr } from '../../../../components/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
@@ -28,25 +23,27 @@ import { ApiError } from '../../../../lib/auth/api-client';
 import { QuotationsSection } from '../../../../components/quotation/QuotationsSection';
 import { ComparisonSection } from '../../../../components/comparison/ComparisonSection';
 import { buttonStyle } from '../../../../components/auth/auth-form.styles';
-import { cardMetaStyle, pageStackStyle } from '../../../../components/lead/lead.styles';
+import {
+  cardMetaStyle,
+  pageStackStyle,
+} from '../../../../components/lead/lead.styles';
 import {
   commBodyStyle,
   insurerPickerStyle,
   rfqActionsStyle,
   rfqBadgeStyle,
   rfqFieldStyle,
+  paneIntroStyle,
   rfqTableStyle,
 } from '../../../../components/rfq/rfq.styles';
 import { ConsentCaptureWidget } from '../../../../components/pdpl/ConsentCaptureWidget';
 import {
-  CountedTabs,
-  JourneyBar,
+  useJourneySteps,
   NextStepButton,
-  ResponsibleEmployee,
 } from '../../../../components/record/RecordFileFrame';
 import {
   getRfqFile,
-  type FileTabKind,
+  type JourneyStep,
   type JourneyStage,
   type RecordFile,
 } from '../../../../lib/record-file/record-file-api';
@@ -54,14 +51,20 @@ import { usePublishRecordTrail } from '../../../../components/app/record-trail';
 import { PrivacyNoticeDisplay } from '../../../../components/pdpl/PrivacyNoticeDisplay';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatDate, formatDateTime } from '../../../../lib/i18n/format';
-import type { Language, TranslationKey } from '../../../../lib/i18n/translations';
+import type {
+  Language,
+  TranslationKey,
+} from '../../../../lib/i18n/translations';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
+import { RecordPage } from '../../../../components/templates';
 import { Article15DRecord } from '../../../../components/rfq/Article15DRecord';
-import { insurerDisplayName, lineDisplayName } from '../../../../lib/i18n/names';
+import {
+  insurerDisplayName,
+  lineDisplayName,
+} from '../../../../lib/i18n/names';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { IssuedFromBranch } from '../../../../components/compliance/IssuedFromBranch';
-
 
 // The medium of a broker<->insurer exchange. The API accepts the full
 // InteractionChannel enum; this is the practical subset for placement work.
@@ -89,12 +92,18 @@ const RFQ_INSURER_STATUS_LABEL_KEY: Record<RfqInsurerStatus, TranslationKey> = {
   NO_RESPONSE: 'rfqInsurerStatusNoResponse',
 };
 
-const COMM_DIRECTION_BADGE_LABEL_KEY: Record<CommunicationDirection, TranslationKey> = {
+const COMM_DIRECTION_BADGE_LABEL_KEY: Record<
+  CommunicationDirection,
+  TranslationKey
+> = {
   INBOUND: 'rfqCommDirectionInboundBadge',
   OUTBOUND: 'rfqCommDirectionOutboundBadge',
 };
 
-const COMM_CHANNEL_LABEL_KEY: Record<(typeof COMM_CHANNELS)[number], TranslationKey> = {
+const COMM_CHANNEL_LABEL_KEY: Record<
+  (typeof COMM_CHANNELS)[number],
+  TranslationKey
+> = {
   EMAIL: 'rfqCommChannelEmail',
   CALL: 'rfqCommChannelCall',
   PORTAL: 'rfqCommChannelPortal',
@@ -115,9 +124,44 @@ const COMM_CHANNEL_LABEL_KEY: Record<(typeof COMM_CHANNELS)[number], Translation
  * ⛔ The empty word is a REQUIRED argument rather than a default. A default would have
  *   put the shared dash back behind a parameter, and the next column added would have
  *   inherited it silently — which is the defect, not a smaller version of it. */
-function fmt(value: string | null, language: Language, whenEmpty: string): string {
+function fmt(
+  value: string | null,
+  language: Language,
+  whenEmpty: string,
+): string {
   return value ? formatDate(value, language) : whenEmpty;
 }
+
+/**
+ * THE FOUR PANES — owner decision 195 ruling 2's «a page longer than a screen and a half becomes
+ * tabs», on a screen that was 786 lines in one column.
+ *
+ * ## 🔴 AND THREE OF THE FOUR ARE THE API'S OWN COUNTED TABS, WHICH IS MEASURED
+ *
+ * `customer-file.config.ts`'s RFQ block declares `insurers`, `quotations` and `activity`, and all
+ * three carry `href: (id) => `/rfqs/${id}`` — THE PAGE ITSELF. A tab whose destination is the page
+ * it is on can only mean «show that section here», which is exactly what these three are: the
+ * shortlist table, `QuotationsSection`, and the correspondence log.
+ *
+ * ⟶ So the strip is `RecordPage`'s now and it is LIVE, where `CountedTabs` recoloured a button and
+ * changed nothing (measured 2026-12-12: `activeTab` was written and never read). ⛔ And that is
+ * NOT claimed for the other three record screens — on the customer file every tab points at
+ * another route, which is a different piece; `docs/message-70-report.md` carries the split.
+ *
+ * ⚠️ THE COUNTS COME FROM THE API, so the shortlist's «3» and the replies' «0» are still two
+ * different numbers on the strip — which is message 64 §1.2's whole point and what that tab
+ * config's own header argues: a company asked is not a company that has answered.
+ *
+ * ⛔ `comparison` HAS NO API TAB and takes `count: null`. It is this screen's own pane rather than
+ * a list of records the api gates, and a `0` beside it would be a figure nobody computed.
+ */
+type PaneKey = 'insurers' | 'quotations' | 'comparison' | 'activity';
+
+/**
+ * ⚠️ A STABLE EMPTY ARRAY, because `useJourneySteps` is a hook and cannot be called conditionally
+ * while the file is still loading.
+ */
+const NO_JOURNEY: readonly JourneyStep[] = [];
 
 export default function RfqDetailPage() {
   const router = useRouter();
@@ -137,7 +181,12 @@ export default function RfqDetailPage() {
    * is an addition, and the insurer table below is this screen's actual job.
    */
   const [file, setFile] = useState<RecordFile | null>(null);
-  const [activeTab, setActiveTab] = useState<FileTabKind | null>(null);
+  /*
+   * ⚠️ THE OPEN PANE DEFAULTS TO THE SHORTLIST rather than to `null`. `CountedTabs` opened with
+   * nothing selected, which was harmless while nothing read the value; a pane strip with no pane
+   * open would render a head and an empty screen.
+   */
+  const [pane, setPane] = useState<PaneKey>('insurers');
   const [rowError, setRowError] = useState<string | null>(null);
   const [busyRow, setBusyRow] = useState<string | null>(null);
 
@@ -149,7 +198,8 @@ export default function RfqDetailPage() {
 
   const [comms, setComms] = useState<RfqCommunication[] | null>(null);
   const [commsError, setCommsError] = useState<string | null>(null);
-  const [direction, setDirection] = useState<CommunicationDirection>('OUTBOUND');
+  const [direction, setDirection] =
+    useState<CommunicationDirection>('OUTBOUND');
   const [channel, setChannel] = useState<string>('EMAIL');
   const [commInsurerId, setCommInsurerId] = useState<string>('');
   const [subject, setSubject] = useState('');
@@ -175,9 +225,7 @@ export default function RfqDetailPage() {
       setComms(await listRfqCommunications(params.id));
       setCommsError(null);
     } catch (err) {
-      setCommsError(
-        actionErrorText(err, t, 'rfqDetailCommsLoadError'),
-      );
+      setCommsError(actionErrorText(err, t, 'rfqDetailCommsLoadError'));
     }
   }, [params.id, t]);
 
@@ -188,7 +236,18 @@ export default function RfqDetailPage() {
         const next = await getRfqFile(params.id);
         if (cancelled) return;
         setFile(next);
-        setActiveTab((current) => current ?? next.tabs[0]?.kind ?? null);
+        /*
+         * ⛔ NOTHING SELECTS A PANE HERE ANY MORE. This line read
+         * `setActiveTab((current) => current ?? next.tabs[0]?.kind ?? null)` — choosing the first
+         * tab the api sent rather than a hard-coded one, which is the right rule where a tab can
+         * be ABSENT for a reader who lacks its code.
+         *
+         * ⚠️ It is not that rule here: the four panes always render (see `paneTabs`), and
+         * `insurers` is reachable by every reader of this screen because `rfq.read` is the
+         * screen's own gate. So the pane opens at the shortlist and the file read no longer
+         * decides what is on screen — which also means a FAILED file read leaves all four panes
+         * standing, which `record-file-more.spec.ts` asserts by name.
+         */
       } catch {
         /* ⛔ Swallowed — see the state's own note. */
       }
@@ -219,8 +278,8 @@ export default function RfqDetailPage() {
              */
             label: t('navOpportunitiesMarket'),
             href:
-              file?.journey.find((step) => step.stage === 'opportunity')?.href ??
-              undefined,
+              file?.journey.find((step) => step.stage === 'opportunity')
+                ?.href ?? undefined,
           },
           { label: t('rfqListHeading') },
         ]
@@ -239,16 +298,17 @@ export default function RfqDetailPage() {
     })();
   }, [user, load, loadComms, t]);
 
-  async function changeStatus(submissionId: string, toStatus: RfqInsurerStatus) {
+  async function changeStatus(
+    submissionId: string,
+    toStatus: RfqInsurerStatus,
+  ) {
     setRowError(null);
     setBusyRow(submissionId);
     try {
       await transitionRfqInsurer(submissionId, toStatus);
       await load();
     } catch (err) {
-      setRowError(
-        actionErrorText(err, t, 'rfqUpdateStatusError'),
-      );
+      setRowError(actionErrorText(err, t, 'rfqUpdateStatusError'));
     } finally {
       setBusyRow(null);
     }
@@ -282,9 +342,7 @@ export default function RfqDetailPage() {
     try {
       setInsurers(await listSelectableInsurers());
     } catch (err) {
-      setAddError(
-        actionErrorText(err, t, 'rfqAddInsurersLoadError'),
-      );
+      setAddError(actionErrorText(err, t, 'rfqAddInsurersLoadError'));
     }
   }
 
@@ -298,9 +356,7 @@ export default function RfqDetailPage() {
       setAdding(false);
       await load();
     } catch (err) {
-      setAddError(
-        actionErrorText(err, t, 'rfqAddInsurersError'),
-      );
+      setAddError(actionErrorText(err, t, 'rfqAddInsurersError'));
     } finally {
       setAddBusy(false);
     }
@@ -323,13 +379,19 @@ export default function RfqDetailPage() {
       setCommInsurerId('');
       await loadComms();
     } catch (err) {
-      setCommError(
-        actionErrorText(err, t, 'rfqLogExchangeError'),
-      );
+      setCommError(actionErrorText(err, t, 'rfqLogExchangeError'));
     } finally {
       setCommBusy(false);
     }
   }
+
+  /*
+   * The journey's own steps, mapped by the piece that owns the stage words.
+   *
+   * ⚠️ ABOVE THE EARLY RETURN — a hook called after one is called in a different order on the
+   * render that takes it, and `react-hooks/rules-of-hooks` named it by line.
+   */
+  const journeySteps = useJourneySteps(file?.journey ?? NO_JOURNEY);
 
   if (isLoading || !user) return null;
 
@@ -354,6 +416,51 @@ export default function RfqDetailPage() {
     rfq?.insurerSubmissions.map((s) => s.insurerId) ?? [],
   );
 
+  /*
+   * THE FOUR PANES, EACH LABELLED BY A HEADING THAT ALREADY SHIPPED — ⛔ not one word of Arabic
+   * was written for this strip. They are the four `<h2>`s this screen drew itself, in the order
+   * it drew them.
+   *
+   * ## ⚠️ THE COUNT COMES FROM THE API, AND `null` IS NOT A ZERO
+   *
+   * `file.tabs` carries a count per kind, gated per permission, so the shortlist's «3» and the
+   * replies' «0» stay two different numbers — message 64 §1.2's whole subject. A pane the api
+   * sent no tab for takes `null`, which `Tabs` renders as no figure at all: `comparison` is this
+   * screen's own pane rather than a list of records, and a reader without `quotation.read` gets
+   * no count on the replies rather than a `0` the api never computed.
+   *
+   * ⛔ AND THE PANE IS NOT REMOVED WHEN ITS TAB IS ABSENT. That was the first version, and it is
+   * wrong twice: a file read that FAILS sends no tabs at all — `record-file-more.spec.ts` asserts
+   * by name that the screen still stands — so it would have emptied the whole strip; and the four
+   * sections already render for every reader today, each doing its own gated read, so dropping
+   * one would be this conversion changing what a reader may see.
+   */
+  const countFor = (key: PaneKey): number | null =>
+    file?.tabs.find((tab) => tab.kind === key)?.count ?? null;
+
+  const paneTabs = [
+    {
+      key: 'insurers',
+      label: t('rfqSubmissionsHeading'),
+      count: countFor('insurers'),
+    },
+    {
+      key: 'quotations',
+      label: t('quoteSectionHeading'),
+      count: countFor('quotations'),
+    },
+    {
+      key: 'comparison',
+      label: t('comparisonHeading'),
+      count: countFor('comparison'),
+    },
+    {
+      key: 'activity',
+      label: t('rfqCorrespondenceHeading'),
+      count: countFor('activity'),
+    },
+  ];
+
   return (
     <main style={pageStackStyle}>
       <button
@@ -368,64 +475,120 @@ export default function RfqDetailPage() {
         {t('rfqDetailBackButton')}
       </button>
 
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
+      {loadError ? <ErrorState title={loadError} /> : null}
 
       {rfq ? (
         <>
-          {/* 🔴 §S1 — the heading read «طلب عرض أسعار — Motor Fleet» after the user had chosen
-              the Arabic line, because it interpolated `rfq.insuranceLine` as STORED. The wire
-              has carried `insuranceLineAr` since message 45 §2; this is the one heading that
-              was not reading it. */}
-          <h1>{t('rfqDetailHeading', { line: lineDisplayName(rfq, language) })}</h1>
           {/*
-            🔴 OWNER DECISION 173 ROW 23 — «الطلب», the second of her three surfaces.
-            Owner decision 124's stamp: frozen at creation, so the quote request keeps the branch
-            it was sent from however the office later reorganises.
-          */}
-          <IssuedFromBranch branch={rfq.issuedFromBranch} />
-          {/*
-            ── owner message 66 §6: the record-file frame ──────────────────────────────────────
-            ⛔ Nothing here FETCHES a record: the tabs select among sections this screen already
-            mounts (`QuotationsSection`, the insurer table), each doing its own gated read.
-          */}
-          {file ? (
-            <>
-              <ResponsibleEmployee name={file.ownerName} />
-              <JourneyBar journey={file.journey} />
-              <NextStepButton
-                stage={file.nextStep}
-                onStart={(stage: JourneyStage) => {
-                  const start: Record<JourneyStage, string> = {
-                    customer: `/opportunities/${rfq.opportunityId}`,
-                    needs_assessment: '/needs-assessments',
-                    opportunity: `/opportunities/${rfq.opportunityId}`,
-                    rfq: `/rfqs/${rfq.id}`,
-                    /* ⛔ The opportunity's own screen — there is no `/quotations` screen. */
-                    quotations: `/opportunities/${rfq.opportunityId}`,
-                    comparison: `/opportunities/${rfq.opportunityId}`,
-                  };
-                  router.push(start[stage]);
-                }}
-              />
-              <CountedTabs tabs={file.tabs} active={activeTab} onSelect={setActiveTab} />
-            </>
-          ) : null}
-          <div style={cardMetaStyle}>
-            {t(
-              rfq.followUpThresholdDays === 1 ? 'rfqFollowUpThresholdOne' : 'rfqFollowUpThresholdOther',
-              { date: formatDate(rfq.issuedAt, language), count: rfq.followUpThresholdDays },
-            )}
-          </div>
+           * `RecordPage` — owner decision 195 ruling 1, over the record-file frame decision 182
+           * ruling 8 asked for.
+           *
+           * ⚠️ AND THE FRAME'S COMMENT HERE WAS RIGHT ABOUT THE INTENT AND WRONG ABOUT THE FACT.
+           * It read «the tabs select among sections this screen already mounts» — and measured
+           * 2026-12-12, nothing read `activeTab`, so pressing one recoloured a button and
+           * changed nothing. The strip is `RecordPage`'s now and selecting a tab shows that
+           * section, which is what the sentence always claimed.
+           */}
+          <RecordPage
+            /* The insurance LINE's own first letters — that is what names this request. */
+            monogram={lineDisplayName(rfq, language).trim().slice(0, 2)}
+            /* 🔴 §S1 — the heading read «طلب عرض أسعار — Motor Fleet» after the user had chosen
+               the Arabic line, because it interpolated `rfq.insuranceLine` as STORED. The wire
+               has carried `insuranceLineAr` since message 45 §2; this is the one heading that
+               was not reading it. */
+            name={t('rfqDetailHeading', {
+              line: lineDisplayName(rfq, language),
+            })}
+            /* ⛔ AN RFQ HAS NO STATUS OF ITS OWN, measured: `status` lives on each `RFQInsurer`
+               row, so one word over the request would have to be true of three companies at
+               three different points. The shortlist table carries each one. */
+            status={null}
+            /*
+              ⚠️ ONE FACT, OMITTED WHEN THE OWNER IS GONE rather than filled with an em dash —
+              `record-file.spec.ts` asserts that absence by name, and `data-responsible-employee`
+              is read at four spec sites, so the hook travels with the fact.
+            */
+            facts={
+              file?.ownerName
+                ? [
+                    {
+                      label: t('commonResponsibleEmployee'),
+                      value: (
+                        <bdi data-responsible-employee={file.ownerName}>
+                          {file.ownerName}
+                        </bdi>
+                      ),
+                    },
+                  ]
+                : []
+            }
+            primaryAction={
+              file ? (
+                <NextStepButton
+                  stage={file.nextStep}
+                  onStart={(stage: JourneyStage) => {
+                    const start: Record<JourneyStage, string> = {
+                      customer: `/opportunities/${rfq.opportunityId}`,
+                      needs_assessment: '/needs-assessments',
+                      opportunity: `/opportunities/${rfq.opportunityId}`,
+                      rfq: `/rfqs/${rfq.id}`,
+                      /* ⛔ The opportunity's own screen — there is no `/quotations` screen. */
+                      quotations: `/opportunities/${rfq.opportunityId}`,
+                      comparison: `/opportunities/${rfq.opportunityId}`,
+                    };
+                    router.push(start[stage]);
+                  }}
+                />
+              ) : null
+            }
+            moreActions={null}
+            journey={journeySteps}
+            journeyLabels={{
+              pathLabel: t('commonNextStep'),
+              stageStates: {
+                done: t('commonStageDone'),
+                current: t('commonStageCurrent'),
+                todo: t('commonStageTodo'),
+              },
+            }}
+            tabs={paneTabs}
+            activeTab={pane}
+            onSelectTab={(key) => setPane(key as PaneKey)}
+            tabStripLabel={t('rfqDetailHeading', {
+              line: lineDisplayName(rfq, language),
+            })}
+          >
+            {pane === 'insurers' ? (
+              <div data-testid="rfq-insurers">
+                {/*
+            🔴 OWNER DECISION 173 ROW 23 — «الطلب», the second of her three surfaces. Owner
+            decision 124's stamp: frozen at creation, so the quote request keeps the branch it was
+            sent from however the office later reorganises.
 
-          {/*
+            ⚠️ IN THE SHORTLIST PANE, which is the `/policies/[id]` precedent exactly: that screen
+            keeps its own `IssuedFromBranch` inside its first pane with `facts={[]}`. ⛔ It cannot
+            be a head FACT — it renders a `<p>`, and a fact's value lands inside a `<span><bdi>`.
+          */}
+                <IssuedFromBranch branch={rfq.issuedFromBranch} />
+                <div style={cardMetaStyle}>
+                  {t(
+                    rfq.followUpThresholdDays === 1
+                      ? 'rfqFollowUpThresholdOne'
+                      : 'rfqFollowUpThresholdOther',
+                    {
+                      date: formatDate(rfq.issuedAt, language),
+                      count: rfq.followUpThresholdDays,
+                    },
+                  )}
+                </div>
+
+                {/*
             ART. 15/d — what this request rests on, ABOVE the insurer list rather than below it.
             A reader asking "why did this go to one company?" is asking before they read the
             list, not after; and the component renders nothing at all when the request reached
             three or more, which is 84.3% of them.
           */}
-          {/*
+                {/*
             🔴 OWNER DECISION 143 — the «إرفاق المراسلة» button's three props, and each is a
             decision rather than plumbing.
 
@@ -440,51 +603,72 @@ export default function RfqDetailPage() {
             `onEvidenceAttached={load}` and NOT a local flag: the mark is DERIVED by the api, so
             the screen asks the server again rather than deciding the mark has gone.
           */}
-          <Article15DRecord
-            exemption={rfq.article15DExemption}
-            alerts={rfq.article15DAlerts}
-            rfqId={rfq.id}
-            canAttachEvidence={hasPermission(user, 'rfq.communication.log')}
-            onEvidenceAttached={() => void load()}
-          />
+                <Article15DRecord
+                  exemption={rfq.article15DExemption}
+                  alerts={rfq.article15DAlerts}
+                  rfqId={rfq.id}
+                  canAttachEvidence={hasPermission(
+                    user,
+                    'rfq.communication.log',
+                  )}
+                  onEvidenceAttached={() => void load()}
+                />
 
-          <ConsentCaptureWidget
-            customerId={rfq.opportunity.customerId}
-            purpose="SHARING_WITH_INSURER"
-            label={t('rfqConsentLabel')}
-          />
-          <PrivacyNoticeDisplay
-            touchpoint="rfq_market_placement"
-            canRead={hasPermission(user, 'privacy-notice.read')}
-          />
+                <ConsentCaptureWidget
+                  customerId={rfq.opportunity.customerId}
+                  purpose="SHARING_WITH_INSURER"
+                  label={t('rfqConsentLabel')}
+                />
+                <PrivacyNoticeDisplay
+                  touchpoint="rfq_market_placement"
+                  canRead={hasPermission(user, 'privacy-notice.read')}
+                />
 
-          <h2 style={{ marginTop: '2rem' }}>{t('rfqSubmissionsHeading')}</h2>
-          <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem', margin: '0.25rem 0 0' }}>
-            {t('rfqSubmissionsHint')}
-          </p>
-          {rfq.insurerSubmissions.length === 0 ? (
-            <p style={{ color: 'var(--ink-secondary)' }}>{t('rfqSubmissionsNone')}</p>
-          ) : (
-            <table style={rfqTableStyle}>
-              <thead>
-                <tr>
-                  <Th>{t('rfqColumnInsurer')}</Th>
-                  <Th>{t('commonStatus')}</Th>
-                  <Th>{t('rfqColumnSent')}</Th>
-                  <Th>{t('rfqColumnResponded')}</Th>
-                  <Th>{t('rfqColumnFollowUpAlert')}</Th>
-                  {isPlacement ? <Th>{t('rfqColumnSetStatus')}</Th> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {rfq.insurerSubmissions.map((submission) => (
-                  <Tr key={submission.id}>
-                    <Td>
-                      <bdi>{insurerDisplayName(submission.insurer, language)}</bdi>
-                    </Td>
-                    <Td>
-                      <span style={rfqBadgeStyle}>{t(RFQ_INSURER_STATUS_LABEL_KEY[submission.status])}</span>
-                      {/*
+                {/* ⛔ The `<h2>` is gone: the tab carries «الشركات المرشَّحة» now, and a panel heading
+              repeating its own tab label is decision 153 ruling 1. The HINT stays — it says what
+              the three response states mean, which is not the section's name. */}
+                <p
+                  style={{
+                    color: 'var(--ink-secondary)',
+                    fontSize: '0.85rem',
+                    margin: '0.25rem 0 0',
+                  }}
+                >
+                  {t('rfqSubmissionsHint')}
+                </p>
+                {rfq.insurerSubmissions.length === 0 ? (
+                  <p style={{ color: 'var(--ink-secondary)' }}>
+                    {t('rfqSubmissionsNone')}
+                  </p>
+                ) : (
+                  <table style={rfqTableStyle}>
+                    <thead>
+                      <tr>
+                        <Th>{t('rfqColumnInsurer')}</Th>
+                        <Th>{t('commonStatus')}</Th>
+                        <Th>{t('rfqColumnSent')}</Th>
+                        <Th>{t('rfqColumnResponded')}</Th>
+                        <Th>{t('rfqColumnFollowUpAlert')}</Th>
+                        {isPlacement ? (
+                          <Th>{t('rfqColumnSetStatus')}</Th>
+                        ) : null}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rfq.insurerSubmissions.map((submission) => (
+                        <Tr key={submission.id}>
+                          <Td>
+                            <bdi>
+                              {insurerDisplayName(submission.insurer, language)}
+                            </bdi>
+                          </Td>
+                          <Td>
+                            <span style={rfqBadgeStyle}>
+                              {t(
+                                RFQ_INSURER_STATUS_LABEL_KEY[submission.status],
+                              )}
+                            </span>
+                            {/*
                         Owner decision 41 — `RFQInsurer` is the workflow entity, and these rows are it.
                         In the STATUS cell rather than a column of its own: the last column here is
                         conditional on `isPlacement`, so a link placed there would be invisible to the
@@ -492,21 +676,37 @@ export default function RfqDetailPage() {
                         `workflow-history.read`. A new always-present column would instead change this
                         table's shape for every reader to serve two.
                       */}
-                      <div style={{ marginTop: '0.3rem' }}>
-                        <WorkflowHistoryLink
-                          entityType="RFQInsurer"
-                          entityId={submission.id}
-                        />
-                      </div>
-                    </Td>
-                    <Td>{fmt(submission.sentAt, language, t('rfqInsurerNotSentYet'))}</Td>
-                    <Td>{fmt(submission.respondedAt, language, t('rfqInsurerNoResponseYet'))}</Td>
-                    <Td>
-                      {fmt(submission.followUpAlertSentAt, language, t('rfqInsurerNoAlertSent'))}
-                    </Td>
-                    {isPlacement ? (
-                      <Td>
-                        {/*
+                            <div style={{ marginTop: '0.3rem' }}>
+                              <WorkflowHistoryLink
+                                entityType="RFQInsurer"
+                                entityId={submission.id}
+                              />
+                            </div>
+                          </Td>
+                          <Td>
+                            {fmt(
+                              submission.sentAt,
+                              language,
+                              t('rfqInsurerNotSentYet'),
+                            )}
+                          </Td>
+                          <Td>
+                            {fmt(
+                              submission.respondedAt,
+                              language,
+                              t('rfqInsurerNoResponseYet'),
+                            )}
+                          </Td>
+                          <Td>
+                            {fmt(
+                              submission.followUpAlertSentAt,
+                              language,
+                              t('rfqInsurerNoAlertSent'),
+                            )}
+                          </Td>
+                          {isPlacement ? (
+                            <Td>
+                              {/*
                           🔴 OWNER DECISION 167/11 — WHAT THIS CELL OFFERS DEPENDS ON WHETHER THIS
                           COMPANY HAS BEEN WRITTEN TO.
 
@@ -517,268 +717,328 @@ export default function RfqDetailPage() {
                           choices the server refuses, which the frontend directive's own rule
                           forbids: a control a reader cannot use does not exist on their screen.
                         */}
-                        {submission.status === 'READY_TO_SEND' ? (
-                          <button
-                            type="button"
-                            data-testid={`rfq-mark-sent-${submission.id}`}
-                            disabled={busyRow === submission.id}
-                            onClick={() => void markSent(submission.id)}
-                          >
-                            {t('rfqInsurerMarkSent')}
-                          </button>
+                              {submission.status === 'READY_TO_SEND' ? (
+                                <button
+                                  type="button"
+                                  data-testid={`rfq-mark-sent-${submission.id}`}
+                                  disabled={busyRow === submission.id}
+                                  onClick={() => void markSent(submission.id)}
+                                >
+                                  {t('rfqInsurerMarkSent')}
+                                </button>
+                              ) : (
+                                <select
+                                  aria-label={t('rfqSetStatusAria', {
+                                    name: insurerDisplayName(
+                                      submission.insurer,
+                                      language,
+                                    ),
+                                  })}
+                                  disabled={busyRow === submission.id}
+                                  value=""
+                                  onChange={(e) => {
+                                    const next = e.target
+                                      .value as RfqInsurerStatus;
+                                    if (next)
+                                      void changeStatus(submission.id, next);
+                                  }}
+                                >
+                                  <option value="">
+                                    {t('rfqInsurerStatusChoose')}
+                                  </option>
+                                  {RFQ_INSURER_TARGET_STATUSES.map((status) => (
+                                    <option key={status} value={status}>
+                                      {t(RFQ_INSURER_STATUS_LABEL_KEY[status])}
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
+                            </Td>
+                          ) : null}
+                        </Tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+
+                {rowError ? <ErrorState title={rowError} /> : null}
+
+                {isPlacement ? (
+                  <div style={rfqActionsStyle}>
+                    {adding ? (
+                      <div style={{ width: '100%' }}>
+                        <strong>{t('rfqAddInsurersHeading')}</strong>
+                        {addError ? <ErrorState title={addError} /> : null}
+                        {insurers === null ? (
+                          <p>{t('commonLoading')}</p>
                         ) : (
-                        <select
-                          aria-label={t('rfqSetStatusAria', { name: insurerDisplayName(submission.insurer, language) })}
-                          disabled={busyRow === submission.id}
-                          value=""
-                          onChange={(e) => {
-                            const next = e.target.value as RfqInsurerStatus;
-                            if (next) void changeStatus(submission.id, next);
+                          <div style={insurerPickerStyle}>
+                            {insurers
+                              .filter((i) => !shortlistedIds.has(i.id))
+                              .map((insurer) => (
+                                <label
+                                  key={insurer.id}
+                                  style={{
+                                    display: 'flex',
+                                    gap: '0.5rem',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={toAdd.has(insurer.id)}
+                                    onChange={() =>
+                                      setToAdd((prev) => {
+                                        const next = new Set(prev);
+                                        if (next.has(insurer.id))
+                                          next.delete(insurer.id);
+                                        else next.add(insurer.id);
+                                        return next;
+                                      })
+                                    }
+                                  />
+                                  <span>
+                                    <bdi>
+                                      {insurerDisplayName(insurer, language)}
+                                    </bdi>
+                                  </span>
+                                </label>
+                              ))}
+                            {insurers.filter((i) => !shortlistedIds.has(i.id))
+                              .length === 0 ? (
+                              <span style={{ color: 'var(--ink-secondary)' }}>
+                                {t('rfqAllInsurersAlreadyOnRfq')}
+                              </span>
+                            ) : null}
+                          </div>
+                        )}
+                        <div
+                          style={{
+                            marginTop: '0.75rem',
+                            display: 'flex',
+                            gap: '0.75rem',
                           }}
                         >
-                          <option value="">{t('rfqInsurerStatusChoose')}</option>
-                          {RFQ_INSURER_TARGET_STATUSES.map((status) => (
-                            <option key={status} value={status}>
-                              {t(RFQ_INSURER_STATUS_LABEL_KEY[status])}
-                            </option>
-                          ))}
-                        </select>
-                        )}
-                      </Td>
-                    ) : null}
-                  </Tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-
-          {rowError ? (
-            <ErrorState title={rowError} />
-          ) : null}
-
-          {isPlacement ? (
-            <div style={rfqActionsStyle}>
-              {adding ? (
-                <div style={{ width: '100%' }}>
-                  <strong>{t('rfqAddInsurersHeading')}</strong>
-                  {addError ? (
-                    <ErrorState title={addError} />
-                  ) : null}
-                  {insurers === null ? (
-                    <p>{t('commonLoading')}</p>
-                  ) : (
-                    <div style={insurerPickerStyle}>
-                      {insurers
-                        .filter((i) => !shortlistedIds.has(i.id))
-                        .map((insurer) => (
-                          <label
-                            key={insurer.id}
-                            style={{
-                              display: 'flex',
-                              gap: '0.5rem',
-                              alignItems: 'center',
+                          <button
+                            type="button"
+                            disabled={addBusy || toAdd.size === 0}
+                            style={{ ...buttonStyle, width: 'auto' }}
+                            onClick={() => void submitAdd()}
+                          >
+                            {addBusy
+                              ? t('rfqAddingButton')
+                              : t('rfqAddSelectedButton')}
+                          </button>
+                          <button
+                            type="button"
+                            style={{ ...buttonStyle, width: 'auto' }}
+                            onClick={() => {
+                              setAdding(false);
+                              setToAdd(new Set());
                             }}
                           >
-                            <input
-                              type="checkbox"
-                              checked={toAdd.has(insurer.id)}
-                              onChange={() =>
-                                setToAdd((prev) => {
-                                  const next = new Set(prev);
-                                  if (next.has(insurer.id))
-                                    next.delete(insurer.id);
-                                  else next.add(insurer.id);
-                                  return next;
-                                })
-                              }
-                            />
-                            <span>
-                              <bdi>{insurerDisplayName(insurer, language)}</bdi>
+                            {t('commonCancel')}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        style={{ ...buttonStyle, width: 'auto' }}
+                        onClick={() => void openAdd()}
+                      >
+                        {t('rfqAddInsurersButton')}
+                      </button>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {pane === 'quotations' ? (
+              <div data-testid="rfq-quotations">
+                <QuotationsSection
+                  rfqId={rfq.id}
+                  canCaptureQuotation={canCaptureQuotation}
+                  canNegotiateQuotation={canNegotiateQuotation}
+                  submissions={rfq.insurerSubmissions}
+                />
+              </div>
+            ) : null}
+
+            {pane === 'comparison' ? (
+              <div data-testid="rfq-comparison">
+                <ComparisonSection
+                  rfqId={rfq.id}
+                  canBuildComparison={canBuildComparison}
+                />
+              </div>
+            ) : null}
+
+            {pane === 'activity' ? (
+              <div data-testid="rfq-correspondence">
+                {/*
+            ⛔ THE `<h2>` IS GONE AND SO IS ITS INTRO PARAGRAPH's FADE. A panel heading that
+            repeats its own tab label is decision 153 ruling 1's two copies in one viewport —
+            the same call `/bcp-dr-plans` and `/retention-disposal` record. The tab carries the
+            word now; `rfqCorrespondenceIntro` stays, because it says what a correspondence
+            entry IS rather than naming the section, and it reads at `--ink-secondary` rather
+            than at `opacity: 0.7`.
+          */}
+                <p style={paneIntroStyle}>{t('rfqCorrespondenceIntro')}</p>
+
+                {commsError ? <ErrorState title={commsError} /> : null}
+
+                {comms === null ? (
+                  <p>{t('commonLoading')}</p>
+                ) : comms.length === 0 ? (
+                  <p style={{ color: 'var(--ink-secondary)' }}>
+                    {t('rfqCorrespondenceNone')}
+                  </p>
+                ) : (
+                  <table style={rfqTableStyle}>
+                    <thead>
+                      <tr>
+                        <Th>{t('rfqColumnWhen')}</Th>
+                        <Th>{t('rfqColumnDirection')}</Th>
+                        <Th>{t('rfqColumnChannel')}</Th>
+                        <Th>{t('rfqColumnInsurer')}</Th>
+                        <Th>{t('rfqColumnExchange')}</Th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {comms.map((c) => (
+                        <Tr key={c.id}>
+                          <Td>{formatDateTime(c.sentAt, language)}</Td>
+                          <Td>
+                            <span style={rfqBadgeStyle}>
+                              {t(COMM_DIRECTION_BADGE_LABEL_KEY[c.direction])}
                             </span>
-                          </label>
+                          </Td>
+                          <Td>
+                            {c.channel in COMM_CHANNEL_LABEL_KEY
+                              ? t(
+                                  COMM_CHANNEL_LABEL_KEY[
+                                    c.channel as keyof typeof COMM_CHANNEL_LABEL_KEY
+                                  ],
+                                )
+                              : c.channel}
+                          </Td>
+                          <Td>
+                            <bdi>
+                              {c.rfqInsurer
+                                ? insurerDisplayName(
+                                    c.rfqInsurer.insurer,
+                                    language,
+                                  )
+                                : t('rfqPanelWide')}
+                            </bdi>
+                          </Td>
+                          <Td>
+                            {c.subject ? <strong>{c.subject}</strong> : null}
+                            <p style={commBodyStyle}>{c.body}</p>
+                          </Td>
+                        </Tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+
+                {isPlacement ? (
+                  <div style={{ marginTop: '1.5rem', maxWidth: '32rem' }}>
+                    <strong>{t('rfqLogExchangeHeading')}</strong>
+                    {commError ? <ErrorState title={commError} /> : null}
+                    <div style={rfqFieldStyle}>
+                      <label htmlFor="comm-direction">
+                        {t('rfqDirectionLabel')}
+                      </label>
+                      <select
+                        id="comm-direction"
+                        value={direction}
+                        onChange={(e) =>
+                          setDirection(e.target.value as CommunicationDirection)
+                        }
+                      >
+                        {COMM_DIRECTIONS.map((d) => (
+                          <option key={d} value={d}>
+                            {d === 'INBOUND'
+                              ? t('rfqDirectionInboundOption')
+                              : t('rfqDirectionOutboundOption')}
+                          </option>
                         ))}
-                      {insurers.filter((i) => !shortlistedIds.has(i.id))
-                        .length === 0 ? (
-                        <span style={{ color: 'var(--ink-secondary)' }}>
-                          {t('rfqAllInsurersAlreadyOnRfq')}
-                        </span>
-                      ) : null}
+                      </select>
                     </div>
-                  )}
-                  <div style={{ marginTop: '0.75rem', display: 'flex', gap: '0.75rem' }}>
+                    <div style={rfqFieldStyle}>
+                      <label htmlFor="comm-channel">
+                        {t('rfqChannelLabel')}
+                      </label>
+                      <select
+                        id="comm-channel"
+                        value={channel}
+                        onChange={(e) => setChannel(e.target.value)}
+                      >
+                        {COMM_CHANNELS.map((ch) => (
+                          <option key={ch} value={ch}>
+                            {t(COMM_CHANNEL_LABEL_KEY[ch])}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div style={rfqFieldStyle}>
+                      <label htmlFor="comm-insurer">
+                        {t('rfqCommInsurerLabel')}
+                      </label>
+                      <select
+                        id="comm-insurer"
+                        value={commInsurerId}
+                        onChange={(e) => setCommInsurerId(e.target.value)}
+                      >
+                        <option value="">
+                          {t('rfqCommInsurerWholePanel')}
+                        </option>
+                        {rfq.insurerSubmissions.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {insurerDisplayName(s.insurer, language)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div style={rfqFieldStyle}>
+                      <label htmlFor="comm-subject">
+                        {t('rfqCommSubjectLabel')}
+                      </label>
+                      <input
+                        id="comm-subject"
+                        value={subject}
+                        maxLength={200}
+                        onChange={(e) => setSubject(e.target.value)}
+                      />
+                    </div>
+                    <div style={rfqFieldStyle}>
+                      <label htmlFor="comm-body">{t('rfqCommBodyLabel')}</label>
+                      <textarea
+                        id="comm-body"
+                        value={body}
+                        rows={4}
+                        maxLength={4000}
+                        onChange={(e) => setBody(e.target.value)}
+                      />
+                    </div>
                     <button
                       type="button"
-                      disabled={addBusy || toAdd.size === 0}
+                      disabled={commBusy || body.trim().length === 0}
                       style={{ ...buttonStyle, width: 'auto' }}
-                      onClick={() => void submitAdd()}
+                      onClick={() => void submitComm()}
                     >
-                      {addBusy ? t('rfqAddingButton') : t('rfqAddSelectedButton')}
-                    </button>
-                    <button
-                      type="button"
-                      style={{ ...buttonStyle, width: 'auto' }}
-                      onClick={() => {
-                        setAdding(false);
-                        setToAdd(new Set());
-                      }}
-                    >
-                      {t('commonCancel')}
+                      {commBusy
+                        ? t('rfqLoggingButton')
+                        : t('rfqLogExchangeButton')}
                     </button>
                   </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  style={{ ...buttonStyle, width: 'auto' }}
-                  onClick={() => void openAdd()}
-                >
-                  {t('rfqAddInsurersButton')}
-                </button>
-              )}
-            </div>
-          ) : null}
-
-          <QuotationsSection
-            rfqId={rfq.id}
-            canCaptureQuotation={canCaptureQuotation}
-            canNegotiateQuotation={canNegotiateQuotation}
-            submissions={rfq.insurerSubmissions}
-          />
-
-          <ComparisonSection
-            rfqId={rfq.id}
-            canBuildComparison={canBuildComparison}
-          />
-
-          <h2 style={{ marginTop: '2.5rem' }}>{t('rfqCorrespondenceHeading')}</h2>
-          <p style={{ opacity: 0.7, margin: '0.25rem 0 0' }}>{t('rfqCorrespondenceIntro')}</p>
-
-          {commsError ? (
-            <ErrorState title={commsError} />
-          ) : null}
-
-          {comms === null ? (
-            <p>{t('commonLoading')}</p>
-          ) : comms.length === 0 ? (
-            <p style={{ color: 'var(--ink-secondary)' }}>{t('rfqCorrespondenceNone')}</p>
-          ) : (
-            <table style={rfqTableStyle}>
-              <thead>
-                <tr>
-                  <Th>{t('rfqColumnWhen')}</Th>
-                  <Th>{t('rfqColumnDirection')}</Th>
-                  <Th>{t('rfqColumnChannel')}</Th>
-                  <Th>{t('rfqColumnInsurer')}</Th>
-                  <Th>{t('rfqColumnExchange')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {comms.map((c) => (
-                  <Tr key={c.id}>
-                    <Td>{formatDateTime(c.sentAt, language)}</Td>
-                    <Td>
-                      <span style={rfqBadgeStyle}>{t(COMM_DIRECTION_BADGE_LABEL_KEY[c.direction])}</span>
-                    </Td>
-                    <Td>
-                      {c.channel in COMM_CHANNEL_LABEL_KEY
-                        ? t(COMM_CHANNEL_LABEL_KEY[c.channel as keyof typeof COMM_CHANNEL_LABEL_KEY])
-                        : c.channel}
-                    </Td>
-                    <Td>
-                      <bdi>{c.rfqInsurer ? insurerDisplayName(c.rfqInsurer.insurer, language) : t('rfqPanelWide')}</bdi>
-                    </Td>
-                    <Td>
-                      {c.subject ? <strong>{c.subject}</strong> : null}
-                      <p style={commBodyStyle}>{c.body}</p>
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-
-          {isPlacement ? (
-            <div style={{ marginTop: '1.5rem', maxWidth: '32rem' }}>
-              <strong>{t('rfqLogExchangeHeading')}</strong>
-              {commError ? (
-                <ErrorState title={commError} />
-              ) : null}
-              <div style={rfqFieldStyle}>
-                <label htmlFor="comm-direction">{t('rfqDirectionLabel')}</label>
-                <select
-                  id="comm-direction"
-                  value={direction}
-                  onChange={(e) =>
-                    setDirection(e.target.value as CommunicationDirection)
-                  }
-                >
-                  {COMM_DIRECTIONS.map((d) => (
-                    <option key={d} value={d}>
-                      {d === 'INBOUND'
-                        ? t('rfqDirectionInboundOption')
-                        : t('rfqDirectionOutboundOption')}
-                    </option>
-                  ))}
-                </select>
+                ) : null}
               </div>
-              <div style={rfqFieldStyle}>
-                <label htmlFor="comm-channel">{t('rfqChannelLabel')}</label>
-                <select
-                  id="comm-channel"
-                  value={channel}
-                  onChange={(e) => setChannel(e.target.value)}
-                >
-                  {COMM_CHANNELS.map((ch) => (
-                    <option key={ch} value={ch}>
-                      {t(COMM_CHANNEL_LABEL_KEY[ch])}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div style={rfqFieldStyle}>
-                <label htmlFor="comm-insurer">{t('rfqCommInsurerLabel')}</label>
-                <select
-                  id="comm-insurer"
-                  value={commInsurerId}
-                  onChange={(e) => setCommInsurerId(e.target.value)}
-                >
-                  <option value="">{t('rfqCommInsurerWholePanel')}</option>
-                  {rfq.insurerSubmissions.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {insurerDisplayName(s.insurer, language)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div style={rfqFieldStyle}>
-                <label htmlFor="comm-subject">{t('rfqCommSubjectLabel')}</label>
-                <input
-                  id="comm-subject"
-                  value={subject}
-                  maxLength={200}
-                  onChange={(e) => setSubject(e.target.value)}
-                />
-              </div>
-              <div style={rfqFieldStyle}>
-                <label htmlFor="comm-body">{t('rfqCommBodyLabel')}</label>
-                <textarea
-                  id="comm-body"
-                  value={body}
-                  rows={4}
-                  maxLength={4000}
-                  onChange={(e) => setBody(e.target.value)}
-                />
-              </div>
-              <button
-                type="button"
-                disabled={commBusy || body.trim().length === 0}
-                style={{ ...buttonStyle, width: 'auto' }}
-                onClick={() => void submitComm()}
-              >
-                {commBusy ? t('rfqLoggingButton') : t('rfqLogExchangeButton')}
-              </button>
-            </div>
-          ) : null}
+            ) : null}
+          </RecordPage>
         </>
       ) : null}
     </main>

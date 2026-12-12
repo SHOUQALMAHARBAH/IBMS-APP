@@ -3,7 +3,9 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
+import { refusal } from '../../common/domain-refusal-codes';
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import { InternalAuditFindingRepository } from '../../repositories/internal-audit-finding.repository';
@@ -45,8 +47,46 @@ export class InternalAuditFindingService {
       ? parseHistoricalInstant(dto.loggedAt, 'loggedAt')
       : new Date();
 
+    /*
+     * 🔴 §3 FINDING 8 — BOTH OR NEITHER, REFUSED HERE AS A FIELD rather than left to the
+     * database's CHECK.
+     *
+     * The CHECK is the backstop and stays; what it cannot do is tell the reader WHICH box to
+     * fill. A caller sending one bound gets a 422 naming the missing field, which decision
+     * 172 #3 words — and the alternative is a Prisma `check_violation` surfacing as «حدث خطأ ما»
+     * over a form with one empty date on it.
+     */
+    const auditPeriodStart = dto.auditPeriodStart
+      ? parseHistoricalInstant(dto.auditPeriodStart, 'auditPeriodStart')
+      : null;
+    const auditPeriodEnd = dto.auditPeriodEnd
+      ? parseHistoricalInstant(dto.auditPeriodEnd, 'auditPeriodEnd')
+      : null;
+    if ((auditPeriodStart === null) !== (auditPeriodEnd === null)) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'AUDIT_PERIOD_NEEDS_BOTH_BOUNDS',
+          'An audit period needs both a start and an end, or neither.',
+        ),
+      );
+    }
+    if (
+      auditPeriodStart !== null &&
+      auditPeriodEnd !== null &&
+      auditPeriodStart.getTime() > auditPeriodEnd.getTime()
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'AUDIT_PERIOD_ENDS_BEFORE_IT_STARTS',
+          'An audit period cannot end before it starts.',
+        ),
+      );
+    }
+
     const row = await this.repo.create({
       auditPeriodLabel: dto.auditPeriodLabel,
+      auditPeriodStart,
+      auditPeriodEnd,
       finding: dto.finding,
       remediationAction: dto.remediationAction ?? null,
       loggedAt,

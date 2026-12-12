@@ -157,6 +157,9 @@ test('🔴 decision 173 §و — two UNTICKED boxes, her note under the first, a
   );
 
   await page.goto('/consent');
+  // The capture form lives in the row panel since message 70 §5, so reaching it starts by
+  // opening it — the register is what the screen shows first now.
+  await page.getByTestId('consent-new').click();
 
   const processing = page.locator('[data-consent-box="processing"]');
   const marketing = page.locator('[data-consent-box="marketing"]');
@@ -198,6 +201,9 @@ test('🔴 decision 173 row 27 — the channel starts unchosen and the record co
   );
 
   await page.goto('/consent');
+  // The capture form lives in the row panel since message 70 §5, so reaching it starts by
+  // opening it — the register is what the screen shows first now.
+  await page.getByTestId('consent-new').click();
 
   // THREE channels, and exactly three — decision 154 ratified three and there is no «other».
   await expect(page.locator('[data-consent-channel-option]')).toHaveCount(3);
@@ -207,7 +213,12 @@ test('🔴 decision 173 row 27 — the channel starts unchosen and the record co
     ).not.toBeChecked();
   }
 
-  const record = page.getByRole('button', { name: 'Record decision' });
+  // ⚠️ SCOPED TO THE PANEL since message 70 §5: «Record decision» names both the header
+  // control that OPENS this form and the submit inside it, so a page-wide locator is
+  // ambiguous in strict mode. The act has one name, and that is right.
+  const record = page
+    .getByTestId('consent-panel')
+    .getByRole('button', { name: 'Record decision' });
   await expect(record).toBeDisabled();
   await page.locator('[data-consent-channel-option="PHONE"]').check();
   await expect(record).toBeEnabled();
@@ -231,6 +242,9 @@ test('decision 189 — the shown text names its version, and says when a section
   );
 
   await page.goto('/consent');
+  // The capture form lives in the row panel since message 70 §5, so reaching it starts by
+  // opening it — the register is what the screen shows first now.
+  await page.getByTestId('consent-new').click();
 
   const shown = page.locator('[data-consent-text-shown]');
   await expect(shown).toBeVisible();

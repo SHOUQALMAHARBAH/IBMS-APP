@@ -131,9 +131,21 @@ describe('owner decision 144 §٥ — the dashes are GONE from the two screens',
    * key exists. Six keys can be present and correct while the screen still renders `'—'`
    * beside them — that is exactly the state message 67 measured and reported.
    */
+  /*
+   * ⚠️ THE SECOND PATH MOVED ON 2026-12-11 AND THE PIN MOVED WITH IT, which is the whole reason a
+   * length floor sits under the read below. Message 70 §5 merged `/settings/users`,
+   * `/settings/roles` and `/settings/duty-segregation` onto one page (her own instruction), so the
+   * roles screen's body is `components/admin/RoleAdminScreen.tsx` and the route is a one-line
+   * mount. ⟶ The old path still EXISTS and still reads — 770 bytes of it — so without the floor
+   * this test would have gone on passing against a file that no longer contains the screen.
+   *
+   * 🔴 That floor was written for exactly this and it fired: «expected 770 to be greater than
+   * 1000». A text-reading test whose file can be replaced by a stub is a test that silently stops
+   * testing, and the only thing standing between the two is a non-vacuity assertion.
+   */
   const SCREENS = [
     join(REPO, 'apps', 'web', 'app', '(app)', 'rfqs', '[id]', 'page.tsx'),
-    join(REPO, 'apps', 'web', 'app', '(app)', 'settings', 'roles', 'page.tsx'),
+    join(REPO, 'apps', 'web', 'components', 'admin', 'RoleAdminScreen.tsx'),
   ];
 
   it('neither screen holds a literal dash placeholder any more', () => {
@@ -161,7 +173,24 @@ describe('owner decision 144 §٥ — the dashes are GONE from the two screens',
 
   it('and all three of its callers pass a DIFFERENT key', () => {
     const src = readFileSync(SCREENS[0], 'utf8');
-    const keys = [...src.matchAll(/fmt\([^)]*?t\('([A-Za-z]+)'\)\)/g)].map((m) => m[1]);
+    /*
+     * ⚠️ THE TRAILING COMMA AND THE WHITESPACE ARE LOAD-BEARING IN THIS PATTERN — THIRD
+     * INSTANCE OF PRETTIER'S WRAPPING DEFEATING A MATCHER OF OURS.
+     *
+     * It was `t\('([A-Za-z]+)'\)\)`, which requires the closing paren to touch. Message 70 §5 put
+     * `/rfqs/[id]`'s table two indentation levels deeper (the screen wears `RecordPage` and the
+     * table sits inside a pane), prettier re-wrapped all three calls across five lines each WITH
+     * a trailing comma, and this read **0 of 3** on code that is exactly right. The two recorded
+     * siblings are `dbCheckConstraint` (message 68) and the four-line `.slice(` the date gate
+     * could not see (message 70 §5).
+     *
+     * ⛔ THE CLAIM IS UNCHANGED: three callers, three DIFFERENT keys — which is decision 144 §٥'s
+     * own «كلمة لكل عمود», and one `fmt` serving three date columns with ONE dash is the
+     * defect it closed.
+     */
+    const keys = [...src.matchAll(/fmt\([^)]*?t\('([A-Za-z]+)'\)\s*,?\s*\)/g)].map(
+      (m) => m[1],
+    );
     expect(keys).toHaveLength(3);
     expect(new Set(keys).size).toBe(3);
   });

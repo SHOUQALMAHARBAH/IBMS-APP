@@ -70,10 +70,23 @@ test("lists both departments and branches with their names", async ({ page }) =>
   await page.goto("/settings/org-units");
 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+  // ⟶ A TAB WALK, AND IT PROVES MORE THAN THE TWO COLUMNS DID. Message 70 §5 put this screen on
+  // `SettingsPage`: departments and branches were two columns side by side, each with its own
+  // heading, its own create form above its own list and its own four permission reads — two
+  // subjects competing for one viewport while an administrator works on one of them.
+  //
+  // So the claim is now that each register is REACHABLE and carries its own rows, which is what the
+  // strip is for. ⚠️ And the ABSENCE of the other pane is asserted too: a tab that renders both
+  // panes at once would pass a presence-only test and defeat the conversion.
   await expect(page.locator('[data-org-unit-kind="department"]')).toBeVisible();
-  await expect(page.locator('[data-org-unit-kind="branch"]')).toBeVisible();
   await expect(page.locator(`[data-org-unit="${CLAIMS.id}"]`)).toContainText("Claims");
+  await expect(page.locator('[data-org-unit-kind="branch"]')).toHaveCount(0);
+
+  await page.getByRole("tab", { name: "Branches" }).click();
+  await expect(page.locator('[data-org-unit-kind="branch"]')).toBeVisible();
   await expect(page.locator(`[data-org-unit="${IRBID.id}"]`)).toContainText("Irbid");
+  await expect(page.locator('[data-org-unit-kind="department"]')).toHaveCount(0);
 });
 
 test("creates a department, sending the name the person typed", async ({ page }) => {
@@ -89,6 +102,10 @@ test("creates a department, sending the name the person typed", async ({ page })
   });
 
   await page.goto("/settings/org-units");
+  // ⚠️ THE CREATE FORM IS IN THE SCREEN'S OWN PANEL since message 70 §5 — owner decision 195
+  // ruling 2 puts the data first and the create form behind a button at the top edge. The control's
+  // label follows the open tab, so on the departments tab it reads «إضافة قسم».
+  await page.getByTestId("org-unit-new").click();
   await page.locator('[data-new-name="department"]').fill("Finance");
   await page.locator('[data-new-name-ar="department"]').fill("المالية");
   await page.locator('[data-create="department"]').click();

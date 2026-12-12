@@ -89,7 +89,7 @@ most cases as the worst thing she saw. That agreement is the gate's own validati
 from her closing summary and it independently reproduced her list, so what it measures is what she
 was actually looking at.
 
-⟶ **It is SIX now.** `/information-assets` left the list by being fixed — the list first, the
+⟶ **It is THREE now.** `/information-assets`, `/vendors`, `/knowledge-base` and `/bcp-dr-plans` left by being fixed — the list first, the
   create form in a `SidePanel` behind a named button, and its «حدث خطأ ما» replaced by decision
   172's own field sentences. The figure falls here in the same commit, which `--check` enforces
   from the other direction by refusing a stale entry.
@@ -103,18 +103,35 @@ that earns it rather than drifting out of date.
 ⚠️ There is deliberately NO exceptions list. Every row is a debt with her sentence attached.
 """
 KNOWN: dict[str, str] = {
-    # «بدنا نعملها سلسلة بدل مهي بهذا الشكل المخربط سلسلة في بداية الصفحة و تحت قسم التسجيل»
-    '/bcp-dr-plans': 'the five scenarios become a clickable chain at the top, the plan in a panel',
-    # «بتحس مش عملي اني انزل كثير عشان اشوف الجدول … و كمان كلو ماخذ الايمنت ع الجنب و باقي الصفحة فاضية»
-    '/employees': 'the list comes first; the invite form moves into a panel',
-    # Same screen family — the training form sits above its own table.
-    '/employees/[id]': 'the record goes on RecordPage; each tab owns its named create button',
-    # «بدها تصميم ثاني كامل مع بيانات فيها حتى اشوف شكلها»
-    '/knowledge-base': 'the articles come first; the create form moves into a panel',
-    # «تصميمها بيخزي بتعمل اكسباند لتحت ولازم انزل بالشاشة عشان اشوف ايش في تحت»
-    '/settings/roles': 'merges with users on SettingsPage, master/detail, create in a panel',
-    # «مصيبة كبرى التصميم تاعها بخز … التصميم عشوائي بشكل رهيب و أبدا مش متناسق ولا سهل الاستعمال»
-    '/vendors': 'the list first; the create form moves into a panel',
+    # ✅ `/employees` LEFT THIS LIST ON 2026-12-11 (message 70 §5), 2 -> 1. Her note was
+    # «بتحس مش عملي اني انزل كثير عشان اشوف الجدول … و كمان كلو ماخذ الايمنت ع الجنب و باقي الصفحة فاضية», and the
+    # screen is on `ListPage` now: a twenty-field form in four sections moved into the row panel
+    # behind «تسجيل موظف جديد», so the register is what the screen opens on. The gate REFUSED the
+    # branch until this line went, which is the mechanism working: a screen leaves this list by
+    # being fixed and never by being re-declared.
+    # ✅ `/employees/[id]` IS ON `RecordPage` SINCE 2026-12-11 (message 70 §5) — four stacked
+    # `<section>`s became four tabs, and the declaration above forecast exactly that. It STAYS
+    # declared, and the reason is now measured rather than forecast:
+    #
+    # ⚠️ THIS GATE IS POSITIONAL AND READS THE FILE, NOT THE VIEWPORT. A tabbed record keeps
+    # every pane in one source file, so the training form still precedes the training table by
+    # LINE while a reader sees neither until they open that tab. ⛔ Not fixed by teaching the
+    # matcher about tabs: that is the JSX-parser road this file's header already refuses, and
+    # the under-report would then hide a genuinely form-first screen.
+    #
+    # ⛔ AND THE IDENTITY PANE REALLY DOES OPEN ON A FORM, which is correct: the national-ID
+    # REVEAL form is an audited read of the one sensitive field on the screen, and it sits
+    # beside the field it governs. Moving it elsewhere to satisfy a positional measurement
+    # would separate a control from its subject. It is not a CREATE form, which is what
+    # decision 195 ruling 2 is about.
+    '/employees/[id]': 'tabbed on RecordPage; the identity pane opens on the national-ID '
+                       'REVEAL form, which belongs beside the field it governs — not a create form',
+    # ✅ `/settings/roles` LEFT THIS LIST ON 2026-12-11 (message 70 §5), 3 -> 2. Her note was
+    # «تصميمها بيخزي بتعمل اكسباند لتحت ولازم انزل بالشاشة عشان اشوف ايش في تحت», and the
+    # declaration beside it said «merges with users on SettingsPage». That is what happened: the
+    # three access-administration routes are one `SettingsPage` with three gated tabs, so the
+    # create form no longer sits above the table a reader came for. ⛔ A screen leaves this list by
+    # being FIXED, never by being re-declared.
 }
 
 

@@ -1,5 +1,28 @@
 import type { CSSProperties } from 'react';
 
+/*
+ * 🔴 §2 DARK THEME — «و نفس الشي طلبات عروض الأسعار شكلها مثل برامج التأمين» — the SAME defect, on the three
+ * screens that share this style: `/opportunities`, `/opportunities/[id]` and `/rfqs`.
+ *
+ * MEASURED, AND HER SENTENCE IS A DESCRIPTION OF THE CAUSE: this style is on a `<button>` and it
+ * declared NEITHER `background` NOR `color`. A button with no background gets the USER AGENT'S
+ * OWN grey — which the dark theme does not touch — while the text inherits the page's near-white
+ * ink. ⟶ A grey box with white text, exactly what she read back.
+ *
+ * ⚠️ AND IT IS NOT A DARK-THEME BUG AT ALL, which is why the theme blocks were the wrong place to
+ * look: the grey is the browser's default, so no token redefinition can reach it. The fix is for
+ * the element to STATE its ground, which is what `Card` does and what `Tile` was given earlier
+ * today for the same reason.
+ *
+ * ⚠️ `font: inherit` and `textAlign: start` with it: a button also carries the UA's own font and
+ * centre alignment, so a card-sized one renders as a different card from the `Card` beside it
+ * unless it says otherwise — «كل وحدة تصميم» arriving from inside the element.
+ *
+ * ⛔ A SWEEP AND NOT A SCREEN. `scripts/measurements/ua-default-surfaces.py` finds every style
+ * object that makes a pressable surface and leaves the UA's ground showing; her own walk grouped
+ * the two that matter — «و نفس الشي طلبات عروض الأسعار شكلها مثل برامج التأمين» — and the
+ * measurement agrees with her, because they carry the identical defect.
+ */
 export const rfqCardStyle: CSSProperties = {
   display: 'block',
   width: '100%',
@@ -9,6 +32,9 @@ export const rfqCardStyle: CSSProperties = {
   borderRadius: '0.5rem',
   cursor: 'pointer',
   marginBottom: '0.75rem',
+  background: 'var(--surface-card)',
+  color: 'var(--ink-primary)',
+  font: 'inherit',
 };
 
 export const rfqPanelStyle: CSSProperties = {
@@ -217,4 +243,16 @@ export const listCardHeaderRowStyle: CSSProperties = {
   justifyContent: 'space-between',
   gap: 'var(--space-4)',
   flexWrap: 'wrap',
+};
+
+/**
+ * A PANE'S OWN INTRO LINE — the sentence under a tab that says what the pane holds.
+ *
+ * ⚠️ IT WAS `opacity: 0.7`, which `check:opacity-muting` ratchets. `--ink-secondary` is the
+ * declared token for a secondary line and it passes contrast in both themes; 0.7 of
+ * `--ink-primary` is a colour this product never declared.
+ */
+export const paneIntroStyle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+  margin: '0.25rem 0 0',
 };

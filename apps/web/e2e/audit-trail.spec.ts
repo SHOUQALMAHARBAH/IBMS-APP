@@ -112,6 +112,21 @@ function paged<T>(items: T[]) {
   return { items, total: items.length, page: 0, pageSize: 50 };
 }
 
+/*
+ * THE THREE LOOKUPS ARE TABS NOW — owner message 70 §5, decision 195 ruling 2.
+ *
+ * ⚠️ WHAT CHANGED IN THIS SPEC IS WHERE A CONTROL IS, NOT WHAT IT DOES. The screen was three
+ * stacked sections and is one `Tabs` strip over the same three forms, so a test that addressed a
+ * control directly now presses its tab first. ⛔ Nothing was renamed to suit a locator and no
+ * assertion was weakened: every one of these still reads the same label and the same request.
+ */
+async function openTab(page: Page, name: string) {
+  const tab = page.getByRole('tab', { name });
+  await expect(tab).toBeVisible();
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+}
+
 test("browses the audit log, looks up workflow history, and looks up document history", async ({
   page,
 }) => {
@@ -137,13 +152,21 @@ test("browses the audit log, looks up workflow history, and looks up document hi
   // types the transition engine knows. It was a free-text box validated server-side against
   // `@Length(1, 100)` and against nothing else, so a person had to guess the exact string the writers
   // store and a wrong guess returned an empty history that reads as "nothing ever happened here".
+  /*
+   * ⚠️ EACH LOOKUP IS A TAB NOW, so this walk presses its way between the three rather than
+   * scrolling. ⟶ And the «Look up» button needs no `.first()`/`.nth(1)` any more: there is exactly
+   * ONE on screen at a time, which is a small improvement the restructure gives the test — an index
+   * into a list of identically-named buttons is the shape that silently points at the wrong one.
+   */
+  await openTab(page, "Workflow history");
   await page.getByLabel("Workflow entity type").selectOption("Lead");
   await page.getByLabel("Workflow entity id").fill("lead-1");
-  await page.getByRole("button", { name: "Look up" }).first().click();
+  await page.getByRole("button", { name: "Look up" }).click();
   await expect(page.getByText("lead-1").first()).toBeVisible();
 
+  await openTab(page, "Document history");
   await page.getByLabel("Document id").fill("doc-1");
-  await page.getByRole("button", { name: "Look up" }).nth(1).click();
+  await page.getByRole("button", { name: "Look up" }).click();
   await expect(page.getByRole("cell", { name: "policy-schedule.pdf" })).toBeVisible();
   /*
    * RE-POINTED BY OWNER DECISION 55, AND THE REVERSAL IS STATED. This asserted the literal
@@ -192,6 +215,47 @@ test("browses the audit log, looks up workflow history, and looks up document hi
     page.getByText("ProfessionalIndemnityPolicy · pi-1").first(),
   ).toBeVisible();
   await expect(page.getByTitle("record type as stored").first()).toBeVisible();
+});
+
+test("🔴 the entity-type field suggests the worded types and still takes anything — walk finding 9", async ({
+  page,
+}) => {
+  /*
+   * HER WORDS, on this screen: *«سجل التدقيق عجيب بيخزي … ولسا في حقول بتطلب معرفات للكيانات»*.
+   *
+   * ⚠️ MEASURED FIRST, AND THE MEASUREMENT IS WHY ONLY ONE OF THE THREE FIELDS MOVED: of the two
+   * roles that can read this screen, NEITHER holds `policy.read`, `claim.read` or
+   * `claim.all-owners.read` — so a Policy or Claim picker would be a control whose every search
+   * 403s (decision 170's empty-beneath-its-own-gate defect), and ⛔ granting a code to make a
+   * field work is forbidden (131). `picker-search.config.ts` says it itself: «the audit trail's
+   * three are each a different kind of gap that must not be closed».
+   *
+   * ⟶ What CAN be helped is the entity TYPE, which needs no route and no code.
+   */
+  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
+  await page.route("http://localhost:4000/audit-trail?**", (route) =>
+    route.fulfill({ status: 200, json: paged(AUDIT_ROWS) }),
+  );
+
+  await page.goto("/audit-trail");
+
+  const entityType = page.getByLabel("Entity type").first();
+  await expect(entityType).toBeVisible();
+
+  // THE SUGGESTIONS ARE OFFERED, and they are the eighteen WORDED workflow types — every word
+  // from `WORKFLOW_ENTITY_LABEL`, which this screen's Entity column already renders.
+  const suggestions = page.locator("#audit-entity-types option");
+  await expect(suggestions).toHaveCount(18);
+  await expect(suggestions.filter({ hasText: "Leads" })).toHaveCount(1);
+
+  /*
+   * ⛔ AND THE FIELD STILL TAKES ANYTHING, which is why it is a `datalist` and not a `<select>`.
+   * `AuditLogEntry.entityType` is a bare `String` with no enum — an OPEN set — so a closed list
+   * would HIDE every type the eighteen do not cover and make the field narrower than the data it
+   * searches. A type outside the eighteen must still be typeable.
+   */
+  await entityType.fill("SomeTypeNobodyWorded");
+  await expect(entityType).toHaveValue("SomeTypeNobodyWorded");
 });
 
 test("an action-and-date browse sends all three filters, and `to` covers the WHOLE last day", async ({
@@ -256,6 +320,11 @@ test("a user without any of the three permissions sees a friendly message per se
   });
 
   await page.goto("/audit-trail");
+  /* ⚠️ The browse tab is the default, so this one needs no `openTab` — asserted rather than
+     assumed, because «the default tab» is exactly the kind of fact that changes silently. */
+  await expect(
+    page.getByRole("tab", { name: "Audit log" }),
+  ).toHaveAttribute("aria-selected", "true");
   await page.getByLabel("Entity type").first().fill("Lead");
   await page.getByRole("button", { name: "Browse" }).click();
   await expect(
@@ -284,10 +353,22 @@ test("the two fields a person could not fill arrive FILLED from the URL", async 
   );
   await expect(page.getByRole("heading", { name: "Audit Trail" })).toBeVisible();
 
+  /*
+   * 🔴 AND THE ARRIVING LINK OPENS ITS OWN TAB, which is a new assertion and the one that caught my
+   * first version of the restructure. `?entityType=&entityId=` fills BOTH lookups — browse and
+   * workflow read the same two params — so defaulting to browse would hand a reader who pressed
+   * «this record's history» the whole office's log instead. Sixteen screens produce that link.
+   */
+  await expect(
+    page.getByRole("tab", { name: "Workflow history" }),
+  ).toHaveAttribute("aria-selected", "true");
+
   await expect(page.getByLabel("Workflow entity type")).toHaveValue(
     "DisposalBatch",
   );
   await expect(page.getByLabel("Workflow entity id")).toHaveValue("batch-7");
+
+  await openTab(page, "Document history");
   await expect(page.getByLabel("Document id")).toHaveValue("doc-9");
 
   // And the button is reachable, which is the other half of dropping `required`: the server needs BOTH
@@ -317,6 +398,7 @@ test("every entity the engine knows is offered, and every one of the eighteen ha
   // `Claim`, "Opportunities" against `Opportunity`), so this cannot fire on a correct label.
   await mockAuth(page, ["EXTERNAL_AUDITOR"]);
   await page.goto("/audit-trail");
+  await openTab(page, "Workflow history");
   const select = page.getByLabel("Workflow entity type");
   await expect(select).toBeVisible();
   await expect(select.locator("option")).toHaveCount(19);
@@ -374,6 +456,7 @@ test("the customer chooser appears for the Customer type ALONE", async ({
    */
   await mockAuth(page, ["EXTERNAL_AUDITOR"]);
   await page.goto("/audit-trail");
+  await openTab(page, "Workflow history");
   const select = page.getByLabel("Workflow entity type");
   await expect(select).toBeVisible();
 
@@ -414,6 +497,7 @@ test("the document chooser is ABSENT for the external auditor and PRESENT for co
    */
   await mockAuth(page, ["EXTERNAL_AUDITOR"]);
   await page.goto("/audit-trail");
+  await openTab(page, "Document history");
   // The anchor is the field the auditor DOES keep, from the same render — without it the absence below
   // is satisfied by a page that has not hydrated.
   await expectNone(
@@ -424,6 +508,7 @@ test("the document chooser is ABSENT for the external auditor and PRESENT for co
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await mockAuth(page, ["COMPLIANCE_OFFICER"]);
   await page.goto("/audit-trail");
+  await openTab(page, "Document history");
   await expect(page.getByLabel("Find a document")).toBeVisible();
 });
 

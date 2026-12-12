@@ -9,6 +9,7 @@ import {
   Th,
   Tr,
 } from '../../../components/ui';
+import { DashboardPage, dashCardGrid } from '../../../components/templates';
 import { Fragment, type CSSProperties, useCallback, useEffect, useState } from "react";
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { CASE_STATUS_KEY } from '../../../components/screening/ScreeningCasePanel';
@@ -148,12 +149,46 @@ export default function ScreeningHealthPage() {
 
   return (
     <main style={pageStackStyle}>
-      <h1>
-        {t('shScreeningHealth')}
-      </h1>
-      <p style={{ color: 'var(--ink-secondary)', maxWidth: "46rem" }}>
-        {t('shWhichProviderActuallyPerformsScreening')}
-      </p>
+      {/*
+        * `DashboardPage` — owner decision 195 ruling 1, on her note «اوف شو طويلة الصفحة و كلها
+        * أقسام و جداول».
+        *
+        * ## 🔴 TEN CARDS IN ONE COLUMN, 669 LINES
+        *
+        * Four about what the provider IS — which provider, what it can do, which dataset, which
+        * matching rules — and six about what it has DONE: attempts, recent failures, holds and
+        * case workload, list generations, recurring work, sync history. Every one full width, one
+        * under the next.
+        *
+        * ⟶ They go on a GRID, which is the `/portfolio-analysis` precedent from message 70 §5's own
+        * first pass: four full-width tables stacked became a 2×2 and that is half the scrolling.
+        * ⛔ NOT tabs here, and the difference from `/retention-disposal` is the reader: that screen's
+        * six panels are six registers consulted one at a time, where these ten answer ONE question
+        * — «is screening actually working» — and an operator comparing an attempt failure against
+        * the dataset generation that caused it needs both in one view.
+        *
+        * ## ⛔ AND IT GETS NO FIGURE TILES, WHICH IS A MEASUREMENT RATHER THAN AN OMISSION
+        *
+        * There are four real headline numbers here — total attempts, unresolved and its rate,
+        * active holds against decidable files, released in the window — and all four are rendered
+        * INSIDE their own cards beside the detail that explains them. Lifting them into a hero row
+        * would mean removing them from those cards (decision 153 ruling 1: one figure, one place),
+        * and the `/claims-analytics` precedent is what makes that safe to do only when the figure
+        * is a property of the whole set rather than of one table's rows. ⚠️ `attempts.unresolvedRate`
+        * is computed over the window the card itself states, so a tile carrying it away from that
+        * sentence would be a percentage with no denominator on screen.
+        *
+        * ⚠️ AND `PageHeader` REPLACES A BARE `<h1>` AND A FADED `<p>` — the fourth screen in this
+        * message found wearing that shape, after `/sla-dashboard` and `/dashboards/policy`. A head
+        * written by hand agrees with no other screen's.
+        */}
+      <DashboardPage
+        title={t('shScreeningHealth')}
+        description={t('shWhichProviderActuallyPerformsScreening')}
+        periodControl={null}
+        filters={null}
+        kpis={null}
+      >
 
       {loadError ? (
         <ErrorState title={loadError} />
@@ -165,6 +200,7 @@ export default function ScreeningHealthPage() {
         </p>
       ) : null}
 
+      <div style={dashCardGrid} data-screening-cards>
       {health ? (
         <>
           <Card title={t('shProvider')}>
@@ -663,6 +699,8 @@ export default function ScreeningHealthPage() {
           </Card>
         </>
       ) : null}
+      </div>
+      </DashboardPage>
     </main>
   );
 }

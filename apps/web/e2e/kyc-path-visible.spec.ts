@@ -177,6 +177,37 @@ test('DEFECT 1 — a customer with no KYC file SAYS SO, rather than rendering no
   await expect(stage).toContainText('No KYC file');
 });
 
+test('🔴 DEFECT 1 — the KYC stage follows the reader ACROSS the panes, not only the first one', async ({
+  page,
+}) => {
+  /*
+   * MESSAGE 70 §5 PUT THIS SCREEN ON `RecordPage`'s NINE PANES, and a banner that lives inside a
+   * pane is a banner a reader only meets if they happen to be standing on it. The KYC stage and
+   * owner-walk defect 1's missing-consent warning are facts about the CUSTOMER rather than about
+   * one section, so `RecordPage.alerts` renders them between the head and the tab strip.
+   *
+   * ⚠️ WITHOUT THIS TEST THE CLAIM IS UNHELD. Every other assertion about the stage lands on the
+   * identity pane, which opens first — so moving the banners inside it passes the whole suite,
+   * which is the `/screening-health` lesson: a layout claim no test holds goes back the first
+   * time somebody tidies a file. The plant for it is recorded in `docs/message-70-report.md`.
+   */
+  await openCustomer(page, ['SALES_RELATIONSHIP_OFFICER'], { records: [] });
+
+  const stage = page.locator('[data-kyc-stage]');
+  await expect(stage).toContainText('No KYC file');
+
+  // Any pane that is NOT the one that opens first. The documents pane is the second tab.
+  await page.getByRole('tab', { name: 'Documents' }).click();
+  await expect(
+    page.getByTestId('customer-pane-documents'),
+    'the pane really changed, so the assertion below is about a second pane',
+  ).toBeVisible();
+  await expect(page.getByTestId('customer-pane-identity')).toHaveCount(0);
+
+  // THE CLAIM: the stage is still on screen with the identity pane gone.
+  await expect(stage).toContainText('No KYC file');
+});
+
 test('DEFECT 1 — a reader without the KYC codes still gets the page, and no stage', async ({
   page,
 }) => {

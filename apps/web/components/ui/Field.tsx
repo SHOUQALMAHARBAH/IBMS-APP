@@ -147,6 +147,20 @@ export function todayForDateInput(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+/*
+ * 🔴 AN EXPLICIT `id` AFTER THE `{...fieldProps}` SPREAD ORPHANS THE LABEL — recorded 2026-12-11
+ * (message 70 §5), after it cost a debugging round on `/policies`.
+ *
+ * `Field` generates the id, puts it on its own `<label htmlFor>` and hands it to the control
+ * through `fieldProps`. A caller writing `<TextInput {...fieldProps} id="policy-search" />` wins
+ * — later props override — so the label points at an id nothing carries and
+ * `getByLabel('Search')` finds NOTHING on a screen whose label is plainly on the page.
+ *
+ * ⚠️ IT IS THE SAME SHAPE AS `IconField`'s RECORDED FAULT: a prop written after the spread is a
+ * prop that silently replaces what the primitive put there. ⛔ So a caller never sets `id` — and
+ * `aria-describedby`, which must POINT at a caller's own element, is the one attribute that is
+ * safe to add, because it adds rather than replaces.
+ */
 export function Field({
   label,
   hint,

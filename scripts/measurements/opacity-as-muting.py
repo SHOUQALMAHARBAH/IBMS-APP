@@ -68,7 +68,64 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # 104 -> 103 on 2026-12-02 (message 66 §5): `/dashboards/executive`'s own `Stat` helper carried
 #   `opacity: 0.75` on every one of its labels, and the helper went when the page was composed
 #   against the design source — `KpiTile` reads `--ink-secondary` for the same job.
-BUDGET = 103
+# 🔴 103 -> 102 on 2026-12-10 (owner decision 195, §5): `/kpi-dashboard`'s OWN `Stat` helper
+#   carried `opacity: 0.7` on every label — **the identical defect as the row above, in a second
+#   hand-rolled copy of the same component**, and it stood for the eight days after the first was
+#   fixed. Two screens had each declared a private figure box, so repairing one said nothing
+#   about the other; both are `KpiTile` now, which reads `--ink-secondary`. ⚠️ And this gate is
+#   the only thing that would have reported it: the a11y suite's run on this page is
+#   computed-only, and `opacity` on an ancestor is invisible to a computed-colour check.
+# 🔴 102 -> 99 on 2026-12-10 (owner decision 195, §5): `/insurer-performance` carried THREE —
+#   its own `Stat` helper's label, and TWO muted `<p>` sentences. The second of those is the
+#   finding: the line being faded was «the most recent period, computed at …», which is the one
+#   sentence saying WHICH period the four scores on screen belong to. A figure whose period is
+#   illegible is a figure with no period. It is a `Hint` on the token now.
+# 🔴 99 -> 96 on 2026-12-10 (owner decision 195, §5): `/employee-performance`'s three, and one of
+#   them is the sharpest instance of this whole class. The faded `<p>` carried TWO facts a reader
+#   cannot do without — which period the five figures are for, AND what an em dash among them
+#   means — so **the legend explaining the absent values was itself the least legible thing on
+#   the screen**. `Hint` reads `--ink-muted`, which passes contrast.
+# 96 -> 91 on 2026-12-10 (owner decision 195, §5): `/sales-performance`'s two and
+#   `/sla-dashboard`'s three. ⚠️ `/sales-performance`'s second is the same shape as
+#   `/employee-performance`'s: the faded sentence was «no target is set for this period», which
+#   is the line EXPLAINING why all four figures above it read as an em dash. **Three screens in
+#   one pass had faded the one sentence that made their own absent values legible.**
+# 91 -> 90 on 2026-12-10 (owner decision 195, §5): `/dashboards/policy`'s faded intro `<p>`,
+#   which sat beside a bare `<h1>` instead of `PageHeader`. Two dashboards had this exact head.
+# 90 -> 89 on 2026-12-10 (§3 finding 1): `IdleLockOverlay`'s prompt `<p style={{ opacity: 0.8 }}>`
+#   — the sentence explaining WHY the screen is locked, faded on a modal. `--ink-secondary`.
+# 89 -> 87 on 2026-12-10 (§3 finding 12): `/sla-policies`' two faded lines under a process
+#   name — and one of them is the policy CODE, the string an inspector cites. «عمود العملية
+#   بطلع انجليزي» was her complaint about that column; the fade was the other half of why it
+#   is hard to read. `--ink-muted` passes contrast where `opacity` on an ancestor does not.
+# 87 -> 85 on 2026-12-11 (§5, `/sla-policies`): TWO sites, both in the page and measured site
+# by site rather than assumed -- the gate read 2 for this file before the conversion and 0 after.
+# (1) the screen's intro `<p>`, faded with `opacity: 0.75`, the fifth screen in this message
+# wearing a bare `<h1>` + faded paragraph instead of `PageHeader`; and (2) the table's own
+# source column, whose `slapNotALegalRequirement` line was faded with `opacity: 0.7` -- the
+# sentence telling a reader an SLA is NOT a legal requirement, which is the least safe
+# sentence on the screen to make the hardest to read. Both are the declared `--ink-secondary`
+# now, which a contrast check can see.
+# 85 -> 84 on 2026-12-11 (§5, `/transaction-monitoring`): the sweep's own result line was a `<p>`
+# faded with `opacity: 0.75` — the sentence reporting how many alerts a detection sweep raised,
+# made the least legible thing on the screen. It is `ActionStatus` now.
+# 84 -> 82 on 2026-12-11 (§5, `/access-recertification`): TWO sites in the recertification
+# queue, both `opacity: 0.75` — the table's own caption, and **every subject's e-mail address**,
+# which is the one line telling a reviewer WHICH person's access they are about to confirm or
+# revoke. It is the row's `meta` line now, at the declared `--ink-secondary`. Same class as the
+# three dashboards in this message that had faded the legend explaining their own blanks.
+# 82 -> 81 on 2026-12-11 (§5's stored-value sweep, `/screening-matches`): the list-source line
+# under a matched name was faded with `opacity: 0.7` — on a sanctions queue, the line saying
+# WHICH list an entry came from, made the least legible thing in the cell. `--ink-secondary`
+# now, declared in `components/compliance/audit-finding.styles.ts` as `matchSourceStyle`.
+# 81 -> 80 on 2026-12-11 (§5, `/customers/kyc-queue`): the customer's TYPE under their name was
+# faded with `opacity: 0.7` — on a KYC queue, the line saying whether this is a natural person
+# or a company, which is what decides half the checks. It is the row's `meta` line at the
+# declared `--ink-secondary` now.
+# 80 -> 79 on 2026-12-11 (§5, `/renewal-cases`): the sweep's result line was a `<p>` faded with
+# `opacity: 0.75` — the sentence saying how many renewal cases a sweep opened. `ActionStatus`
+# now, which is the same repair `/transaction-monitoring` needed in this message.
+BUDGET = 63
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

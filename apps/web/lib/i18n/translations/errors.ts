@@ -1111,6 +1111,16 @@ export const ERRORS = {
       'هذا السجلّ في هذه الحالة أصلاً. حدّث الصفحة واقرأ حالته.',
     drWorkflowTransitionNotAllowed:
       'حالة هذا السجلّ الآن لا تسمح بهذه الخطوة. حدّث الصفحة واقرأ حالته، فالخطوات المتاحة معروضة عليه.',
+    /**
+     * §3 finding 8. ⚠️ Engineer-written under decision 191 and registered in
+     * `docs/arabic-written-by-engineer.md` §١٤. Both sentences say WHAT TO DO rather than what is
+     * wrong, which is decision 180 ruling 1's own test — the reader is standing in front of two
+     * date boxes.
+     */
+    drAuditPeriodNeedsBothBounds:
+      'فترة التدقيق تحتاج بدايةً ونهايةً معاً. أكمل التاريخ الناقص.',
+    drAuditPeriodEndsBeforeStart:
+      'نهاية فترة التدقيق قبل بدايتها. صحّح أحد التاريخين.',
   },
 
   EN: {
@@ -2047,5 +2057,9 @@ export const ERRORS = {
       'This record is already in that status. Refresh the page and read its status.',
     drWorkflowTransitionNotAllowed:
       "This record's current status does not allow that step. Refresh the page and read its status; the available steps are shown on it.",
+    drAuditPeriodNeedsBothBounds:
+      'An audit period needs both a start and an end. Fill in the missing date.',
+    drAuditPeriodEndsBeforeStart:
+      'The audit period ends before it starts. Correct one of the two dates.',
   },
 } as const;

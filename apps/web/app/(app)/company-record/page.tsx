@@ -1,8 +1,7 @@
 'use client';
 
-import {
-  ErrorState,
-} from '../../../components/ui';
+import { ErrorState, Table, Td, Th, Tr } from '../../../components/ui';
+import { RecordPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -43,25 +42,6 @@ import {
  * recorded — never that the file can be fetched, because this product has no object storage.
  */
 
-const sectionStyle: CSSProperties = {
-  /*
-   * `--border-default`, not the undefined `--border` this read for months — a bare `var()` on an
-   * undefined custom property drops the whole declaration, so every section on this screen rendered
-   * with NO OUTLINE. Resolved by the repo's own measured convention rather than by taste: a panel
-   * outline is `--border-default` (the `impactPanelStyle` precedent), a table header rule is
-   * `--border-default`, and a row separator is `--border-subtle`. See the surfaces note in
-   * globals.css and `scripts/measurements/undefined-css-properties.py`.
-   */
-  border: '1px solid var(--border-default)',
-  borderRadius: 8,
-  padding: '1rem 1.25rem',
-  marginBottom: '1.25rem',
-};
-const legendStyle: CSSProperties = {
-  fontWeight: 600,
-  fontSize: '1rem',
-  marginBottom: '0.75rem',
-};
 const rowStyle: CSSProperties = {
   display: 'grid',
   gridTemplateColumns: 'minmax(12rem, 18rem) 1fr',
@@ -75,18 +55,14 @@ const noteStyle: CSSProperties = {
   lineHeight: 1.6,
   marginTop: '0.75rem',
 };
-const tableStyle: CSSProperties = { width: '100%', borderCollapse: 'collapse' };
-const thStyle: CSSProperties = {
-  textAlign: 'start',
-  /* a header rule — `--border-default`, per the convention noted above */
-  borderBottom: '1px solid var(--border-default)',
-  padding: '0.4rem 0.5rem',
-};
-const tdStyle: CSSProperties = {
-  /* a row separator — `--border-subtle`, per the convention noted above */
-  borderBottom: '1px solid var(--border-subtle)',
-  padding: '0.4rem 0.5rem',
-};
+/**
+ * The sentence that says what the licence standing IS and what it is NOT — derived rather than
+ * stored, and gating nothing.
+ *
+ * ⚠️ Declared rather than stated inline, which is where it was. `role="status"`, never `alert`:
+ * it is a description of a figure, not a finding about it.
+ */
+const derivedNoteStyle: CSSProperties = { color: 'var(--ink-secondary)' };
 
 export default function CompanyRecordPage() {
   const { t, language } = useLanguage();
@@ -95,6 +71,7 @@ export default function CompanyRecordPage() {
 
   const [record, setRecord] = useState<CompanyRecord | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [tab, setTab] = useState('identity');
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -136,27 +113,140 @@ export default function CompanyRecordPage() {
     </div>
   );
 
+  /*
+   * ⚠️ THE FOUR TABS, DECLARED ONCE. ⛔ `count: null` on every one, because none of them is a
+   * collection the reader opened the file to count — and `TabItem`'s own header is explicit that a
+   * «0» beside a section name is «a measured claim about nothing».
+   *
+   * ⚠️ The licensed-lines tab is the one that COULD carry a count, and deliberately does not: the
+   * figure is already a FACT on the record-state tab (`companyLicensedLineCount`), so a count on
+   * the strip would be decision 153 ruling 1's two copies in one viewport.
+   */
+  const tabs = [
+    { key: 'identity', label: t('companySectionIdentity'), count: null },
+    { key: 'lines', label: t('companySectionLicensedLines'), count: null },
+    { key: 'certificate', label: t('companySectionCertificate'), count: null },
+    { key: 'state', label: t('companySectionRecordState'), count: null },
+  ];
+
   if (!user) return null;
 
-  return (
-    <main style={pageStackStyle}>
-      <h1>{t('companyRecordHeading')}</h1>
-      <p style={noteStyle}>{t('companyRecordIntro')}</p>
-
-      {loadError && (
+  if (loadError) {
+    return (
+      <main style={pageStackStyle}>
         <ErrorState title={loadError} data-testid="company-record-error" />
-      )}
+      </main>
+    );
+  }
 
-      {!loadError && !record && (
+  if (!record) {
+    return (
+      <main style={pageStackStyle}>
         <p role="status" data-testid="company-record-loading">
           {t('companyRecordLoading')}
         </p>
-      )}
+      </main>
+    );
+  }
 
-      {record && (
-        <>
-          <section style={sectionStyle} data-testid="company-identity">
-            <h2 style={legendStyle}>{t('companySectionIdentity')}</h2>
+  /*
+   * ⚠️ THE LICENCE STANDING IS THE RECORD'S STATUS, which is what `RecordPage` draws beside the
+   * name — and the three states keep the wording they shipped with.
+   *
+   * THREE STATES, and the third is worded as a fact about OUR RECORDS rather than about the
+   * company: «we hold no licence term on record» is not «expired». Telling a company its licence
+   * has expired when what is true is that nobody wrote one down is a false statement about its
+   * regulatory standing — the `isCurrentlyLapsed === null` lesson from the broker side, where
+   * collapsing the two reported an expiry nobody had recorded.
+   *
+   * ⛔ AND THE TONE FOLLOWS THAT DISTINCTION. `EXPIRED` is a `danger` and «nothing on record» is a
+   * `neutral`, never a warning: the absence is a gap in our own filing, not a finding about them.
+   */
+  const standing = record.identity.licenseStanding.standing;
+  const status =
+    standing === 'CURRENT'
+      ? { label: t('companyLicenseStandingCurrent'), tone: 'success' as const }
+      : standing === 'EXPIRED'
+        ? { label: t('companyLicenseStandingExpired'), tone: 'danger' as const }
+        : { label: t('companyLicenseStandingNone'), tone: 'neutral' as const };
+
+  const displayName =
+    (language === 'AR'
+      ? (record.identity.legalNameAr ?? record.identity.legalName)
+      : record.identity.legalName) ?? t('companyNotRecorded');
+
+  return (
+    <main style={pageStackStyle}>
+      {/*
+        * `RecordPage` — owner decision 195 ruling 1, and this is the FIRST screen on it.
+        *
+        * ## 🔴 IT WAS A BARE `<h1>` OVER FOUR STACKED `<section>`s, EACH WITH ITS OWN `<h2>`
+        *
+        * Identity — thirty fields of it — then the licensed lines, then the certificate, then the
+        * record state: four scrolls of page for four questions a reader asks one at a time, under
+        * a head that agreed with no other screen's.
+        *
+        * ⟶ One tab strip over the same four, with the office's own legal name, its LICENCE
+        * STANDING as the record's status, and the four figures a reader checks first as the facts
+        * row.
+        *
+        * ## ⚠️ AND ITS WORKLIST ROW DECLARED `ListPage`, WHICH IS A TRANSCRIPTION MISMATCH I AM
+        * REPORTING RATHER THAN BUILDING AROUND
+        *
+        * Her note against this route is «كل كارت لشركة صح بس لما اضغط ع وحدة منهم تظهرلي شاشة
+        * أكبر» — each card per company is right, but pressing one should open a bigger screen.
+        * **This screen shows ONE record and has no cards**: the cards-per-company screens are
+        * `/insurers` and `/insurer-directory`. So the note describes a sibling, and the TEMPLATE
+        * column — which is my transcription and not her words — is corrected to `RecordPage`,
+        * which is what one record in four sections is.
+        *
+        * ⛔ HER NOTE IS NOT CHANGED, and ⛔ no cards were invented here to make this screen match
+        * a sentence about another one. §5's own recorded lesson is that it was once worked from
+        * the wrong list.
+        *
+        * ## ⛔ NO JOURNEY AND NO ACTIONS
+        *
+        * `journey: []` draws no bar, which is right: an office's own company record has no path it
+        * is walked along. And it is READ-ONLY — every field is written by the provider's
+        * registration, so a primary action here would be a control with nothing behind it.
+        */}
+      <RecordPage
+        monogram={displayName.trim().slice(0, 2)}
+        name={<bdi>{displayName}</bdi>}
+        status={status}
+        facts={[
+          { label: t('companyCode'), value: record.identity.code ?? t('companyNotRecorded') },
+          {
+            label: t('companyInsurerLicenseNumber'),
+            value:
+              record.identity.insurerLicenseNumber ?? t('companyNotRecorded'),
+          },
+          {
+            label: t('companyLicenseExpiresAt'),
+            value: record.identity.licenseStanding.currentTerm
+              ? formatDate(
+                  record.identity.licenseStanding.currentTerm.expiresAt,
+                  language,
+                )
+              : t('companyNotRecorded'),
+          },
+          {
+            label: t('companyRegisteredAt'),
+            value: formatDate(record.identity.registeredAt, language),
+          },
+        ]}
+        primaryAction={null}
+        moreActions={null}
+        journey={[]}
+        journeyLabels={null}
+        tabs={tabs}
+        activeTab={tab}
+        onSelectTab={setTab}
+        tabStripLabel={t('companyRecordHeading')}
+      >
+        {tab === 'identity' ? (
+          <div data-testid="company-identity">
+            <p style={noteStyle}>{t('companyRecordIntro')}</p>
             {field('companyLegalName', record.identity.legalName)}
             {field('companyLegalNameAr', record.identity.legalNameAr)}
             {field('companyShortName', record.identity.shortName)}
@@ -178,54 +268,45 @@ export default function CompanyRecordPage() {
               BATCH 5 GROUP 7d — THE DERIVED LICENCE STANDING, on the company's own record and
               NOWHERE ELSE. It gates nothing: we hold no article gating an office's dealings with a
               company whose recorded licence has run out, and
-              `insurance-company-license.inventory.spec.ts` asserts that no service refuses, warns or
-              branches on it.
+              `insurance-company-license.inventory.spec.ts` asserts that no service refuses, warns
+              or branches on it.
 
-              THREE STATES, and the third is worded as a fact about OUR RECORDS rather than about the
-              company: "we hold no licence term on record" is not "expired". Telling a company its
-              licence has expired when what is true is that nobody wrote one down is a false
-              statement about its regulatory standing — the `isCurrentlyLapsed === null` lesson from
-              the broker side, where collapsing the two reported an expiry nobody had recorded.
-            */}
-            {field(
-              'companyLicenseStanding',
-              t(
-                record.identity.licenseStanding.standing === 'CURRENT'
-                  ? 'companyLicenseStandingCurrent'
-                  : record.identity.licenseStanding.standing === 'EXPIRED'
-                    ? 'companyLicenseStandingExpired'
-                    : 'companyLicenseStandingNone',
-              ),
-            )}
-            {/*
-              AND IT SAYS WHAT IT IS AND WHAT IT IS NOT. Two clauses, both load-bearing: the standing
-              is DERIVED from the recorded expiry rather than stored (so a reader does not hunt for a
-              field to correct), and NOTHING is refused or warned because of it (so a reader does not
-              assume a gate they cannot see). `role="status"`, never `alert` — it is a description of
-              a figure, not a finding about it.
+              ⚠️ THE STANDING ITSELF IS THE RECORD'S STATUS NOW, beside the name — so it is not
+              repeated as a field here (decision 153 ruling 1). What stays is the SENTENCE below,
+              which says what the standing is and what it is NOT.
             */}
             <p
               role="status"
               data-testid="company-license-standing-derived"
-              style={{ color: 'var(--ink-secondary)' }}
+              style={derivedNoteStyle}
             >
               {t('companyLicenseStandingDerived')}
             </p>
             {record.identity.licenseStanding.currentTerm ? (
               <>
+                {/*
+                  🔴 BOTH OF THESE WERE ISO SLICES, AND `check:date-formatting` COULD NOT SEE THEM.
+                  That gate's budget is ZERO and it reported zero — because it scanned LINE BY LINE
+                  and `prettier` had wrapped `.slice(\n 0,\n 10,\n )` across four lines, so no
+                  single line held the pattern. It reads the whole body now, and named both by line
+                  the moment it could. ⟶ `formatDate`, which is decision 156 ruling 1's one shape
+                  and also the reader's own day rather than the UTC one.
+                */}
                 {field(
                   'companyLicenseExpiresAt',
-                  record.identity.licenseStanding.currentTerm.expiresAt.slice(
-                    0,
-                    10,
+                  formatDate(
+                    record.identity.licenseStanding.currentTerm.expiresAt,
+                    language,
                   ),
                 )}
                 {field(
                   'companyLicenseIssuedAt',
-                  record.identity.licenseStanding.currentTerm.issuedAt?.slice(
-                    0,
-                    10,
-                  ) ?? null,
+                  record.identity.licenseStanding.currentTerm.issuedAt
+                    ? formatDate(
+                        record.identity.licenseStanding.currentTerm.issuedAt,
+                        language,
+                      )
+                    : null,
                 )}
                 {field(
                   'companyLicenseTermCount',
@@ -255,10 +336,11 @@ export default function CompanyRecordPage() {
               'companyRegisteredAt',
               formatDate(record.identity.registeredAt, language),
             )}
-          </section>
+          </div>
+        ) : null}
 
-          <section style={sectionStyle} data-testid="company-licensed-lines">
-            <h2 style={legendStyle}>{t('companySectionLicensedLines')}</h2>
+        {tab === 'lines' ? (
+          <div data-testid="company-licensed-lines">
             {record.licensedLines.length === 0 ? (
               <p role="status" style={noteStyle}>
                 {t('companyNoLicensedLines')}
@@ -269,30 +351,36 @@ export default function CompanyRecordPage() {
                   'companyLicensedCategories',
                   record.licensedCategories.join(' · '),
                 )}
-                <table style={tableStyle}>
+                {/* ⚠️ `Table` AND ITS PRIMITIVES, where this was a raw `<table>` with its own
+                    `tableStyle`/`thStyle`/`tdStyle` — three inline style objects for a shape the
+                    design system already owns. */}
+                <Table>
                   <thead>
-                    <tr>
-                      <th style={thStyle}>{t('companyLineCode')}</th>
-                      <th style={thStyle}>{t('companyLineName')}</th>
-                      <th style={thStyle}>{t('companyLineCategory')}</th>
-                    </tr>
+                    <Tr>
+                      <Th>{t('companyLineCode')}</Th>
+                      <Th>{t('companyLineName')}</Th>
+                      <Th>{t('companyLineCategory')}</Th>
+                    </Tr>
                   </thead>
                   <tbody>
                     {record.licensedLines.map((line) => (
-                      <tr key={line.code}>
-                        <td style={tdStyle}>{line.code}</td>
-                        <td style={tdStyle}>{named(line)}</td>
-                        <td style={tdStyle}>{t(ENUM_LABEL.InsuranceLineCategory[line.category])}</td>
-                      </tr>
+                      <Tr key={line.code}>
+                        <Td>{line.code}</Td>
+                        <Td>{named(line)}</Td>
+                        <Td>
+                          {t(ENUM_LABEL.InsuranceLineCategory[line.category])}
+                        </Td>
+                      </Tr>
                     ))}
                   </tbody>
-                </table>
+                </Table>
               </>
             )}
-          </section>
+          </div>
+        ) : null}
 
-          <section style={sectionStyle} data-testid="company-certificate">
-            <h2 style={legendStyle}>{t('companySectionCertificate')}</h2>
+        {tab === 'certificate' ? (
+          <div data-testid="company-certificate">
             {record.certificate ? (
               <>
                 {field(
@@ -309,10 +397,11 @@ export default function CompanyRecordPage() {
                 {t('companyNoCertificate')}
               </p>
             )}
-          </section>
+          </div>
+        ) : null}
 
-          <section style={sectionStyle} data-testid="company-record-state">
-            <h2 style={legendStyle}>{t('companySectionRecordState')}</h2>
+        {tab === 'state' ? (
+          <div data-testid="company-record-state">
             {field(
               'companyCertificateOnRecord',
               record.recordState.certificateOnRecord
@@ -327,9 +416,9 @@ export default function CompanyRecordPage() {
             <p style={noteStyle} data-testid="company-record-state-scope">
               {t('companyRecordStateScope')}
             </p>
-          </section>
-        </>
-      )}
+          </div>
+        ) : null}
+      </RecordPage>
     </main>
   );
 }

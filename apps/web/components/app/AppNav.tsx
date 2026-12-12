@@ -254,6 +254,10 @@ export function AppNav() {
          */
         aria-label={collapsed ? label : undefined}
         title={collapsed ? label : undefined}
+        /* `.ws-nav-item` — `navLinkStyle` has carried `transition: background` since it was
+           written, for a background change nothing ever made, and `--nav-item-hover` was a token
+           declared for this and referenced by nothing. */
+        className="ws-nav-item"
         style={isActive ? navLinkActiveStyle : navLinkStyle}
       >
         {icon ? <Icon name={icon} size={16} /> : null}

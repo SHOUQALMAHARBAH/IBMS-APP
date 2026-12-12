@@ -1,5 +1,6 @@
 'use client';
 
+import { claimEscape } from './escape-claim';
 import {
   useCallback,
   useEffect,
@@ -883,6 +884,9 @@ export function EntitySearch({
     if (event.key === 'Escape') {
       if (open) {
         event.preventDefault();
+        /* The list is MINE to close — see `escape-claim.ts` for the whole finding, and for
+           the two simpler fixes that were measured and did not work. */
+        claimEscape(event.nativeEvent);
         setOpen(false);
         setActive(-1);
       }

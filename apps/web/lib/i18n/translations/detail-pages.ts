@@ -72,6 +72,15 @@ export const DETAIL_PAGES = {
     empdGrandfatherName: 'اسم الجد:',
     empdFatherName: 'اسم الأب:',
     empdGivenName: 'الاسم الأول:',
+    /* ⚠️ THE IDENTITY PANE'S TAB LABEL, added when `/employees/[id]` went onto `RecordPage`
+       (message 70 §5). Its four `<h2>` sections became four tabs, and three of them already
+       had a shipped heading — the login, the training and the de-provisioning checklist.
+       The person's own details had none, the `<h2>` there being their NAME.
+       ⚠️ THE VALUE IS COPIED: `companySectionIdentity` ships «الهُويّة» for the office
+       record's own identity tab (180/1 — use a shipped word before writing one).
+       ⛔ Its KEY is not borrowed: one word in two homes is 157/2, and the house convention
+       is a key per screen with the value copied. Registered in §٢١. */
+    empdIdentityTab: 'الهُويّة',
     empdLoginHeading: 'حساب الدخول',
     empdLoginExists: 'هذا الشخص يملك حساباً:',
     empdLoginNone: 'لا يملك هذا الشخص حساب دخول.',
@@ -426,6 +435,45 @@ export const DETAIL_PAGES = {
     prosnEmployeeCount: 'عدد الموظفين (اختياري)',
     prosnActivity: 'النشاط (اختياري)',
     prosnSector: 'القطاع (اختياري)',
+    /*
+     * THE TWENTY-ONE ISIC SECTIONS — owner decision 195 ruling 5, and the register is
+     * `apps/web/lib/reference/isic-sections.ts`, which carries the source and the reasoning.
+     *
+     * ⚠️ WRITTEN UNDER DECISION 191, AND «الصناعات التحويلية» IS NOT MINE: it is the exact Arabic
+     * `prosnIndustryPlaceholder` has shipped as since the prospect form was built, which is also the
+     * evidence that this field's domain IS this classification. Decision 180 ruling 1 says use a
+     * shipped string before writing a new one, so section C takes it verbatim.
+     *
+     * ⚠️ AND THE VOCABULARY IS THE PRODUCT'S OWN WHERE IT HAS ONE: «التأمين», «النقل», «التعليم»,
+     * «الإدارة العامة» and «الخدمات» all ship elsewhere in this dictionary, so a reader meets the
+     * same word here as on the screen that owns each subject. ⛔ A second vocabulary for the same
+     * twenty-one things is the defect this would otherwise have created.
+     *
+     * ⛔ AND THEY ARE SECTIONS, NOT DIVISIONS. ISIC goes four levels deep to 419 classes; a broker
+     * answering «which sector» is answering at the top level, and 419 options in a picker is a worse
+     * field than the free text it replaces.
+     */
+    isicA: 'الزراعة والحراجة وصيد الأسماك',
+    isicB: 'التعدين واستغلال المحاجر',
+    isicC: 'الصناعات التحويلية',
+    isicD: 'إمدادات الكهرباء والغاز والبخار وتكييف الهواء',
+    isicE: 'إمدادات المياه وأنشطة الصرف وإدارة النفايات ومعالجتها',
+    isicF: 'التشييد والبناء',
+    isicG: 'تجارة الجملة والتجزئة وإصلاح المركبات والدرّاجات النارية',
+    isicH: 'النقل والتخزين',
+    isicI: 'أنشطة الإقامة وخدمات الطعام',
+    isicJ: 'المعلومات والاتصالات',
+    isicK: 'الأنشطة المالية وأنشطة التأمين',
+    isicL: 'الأنشطة العقارية',
+    isicM: 'الأنشطة المهنية والعلمية والتقنية',
+    isicN: 'أنشطة الخدمات الإدارية وخدمات الدعم',
+    isicO: 'الإدارة العامة والدفاع والضمان الاجتماعي الإلزامي',
+    isicP: 'التعليم',
+    isicQ: 'أنشطة صحة الإنسان والعمل الاجتماعي',
+    isicR: 'الفنون والترفيه والتسلية',
+    isicS: 'أنشطة الخدمات الأخرى',
+    isicT: 'أنشطة الأسر المعيشية كأصحاب عمل، وأنشطتها في إنتاج ما تستخدمه لنفسها',
+    isicU: 'أنشطة المنظمات والهيئات غير الخاضعة للولاية الوطنية',
     prosnCompanyName: 'اسم الشركة',
     prosnQualificationHeading: 'تفاصيل التأهيل',
     prosnRefusalAct: 'تسجيل عميل مرتقب',
@@ -632,6 +680,7 @@ export const DETAIL_PAGES = {
     empdGrandfatherName: "Grandfather's name:",
     empdFatherName: "Father's name:",
     empdGivenName: 'Given name:',
+    empdIdentityTab: 'Identity',
     empdLoginHeading: 'Login',
     empdLoginExists: 'This person holds an account:',
     empdLoginNone: 'This person has no login.',
@@ -961,6 +1010,27 @@ export const DETAIL_PAGES = {
     prosnEmployeeCount: 'Employee count (optional)',
     prosnActivity: 'Activity (optional)',
     prosnSector: 'Sector (optional)',
+    isicA: 'Agriculture, forestry and fishing',
+    isicB: 'Mining and quarrying',
+    isicC: 'Manufacturing',
+    isicD: 'Electricity, gas, steam and air conditioning supply',
+    isicE: 'Water supply; sewerage, waste management and remediation',
+    isicF: 'Construction',
+    isicG: 'Wholesale and retail trade; repair of motor vehicles',
+    isicH: 'Transportation and storage',
+    isicI: 'Accommodation and food service activities',
+    isicJ: 'Information and communication',
+    isicK: 'Financial and insurance activities',
+    isicL: 'Real estate activities',
+    isicM: 'Professional, scientific and technical activities',
+    isicN: 'Administrative and support service activities',
+    isicO: 'Public administration and defence; compulsory social security',
+    isicP: 'Education',
+    isicQ: 'Human health and social work activities',
+    isicR: 'Arts, entertainment and recreation',
+    isicS: 'Other service activities',
+    isicT: 'Activities of households as employers',
+    isicU: 'Activities of extraterritorial organizations and bodies',
     prosnCompanyName: 'Company name',
     prosnQualificationHeading: 'Qualification details',
     prosnRefusalAct: 'record a prospect',

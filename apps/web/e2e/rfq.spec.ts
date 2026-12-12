@@ -1881,10 +1881,28 @@ test("opens an opportunity and lists its RFQs", async ({ page }) => {
   ).toBeVisible();
   // 🔴 OWNER DECISION 163 RULING 1 — this card used to be named «Opportunity opp-1», eight
   // characters of a uuid. CORRECTED to the ruled title rather than deleted.
-  await page.getByRole("button", { name: /Opportunity — Acme Trading/ }).click();
+    /*
+   * 🔴 THE ROW IS A LINK NAMED BY ITS CUSTOMER SINCE MESSAGE 70 §5. The card was a `<button>`
+   * whose accessible name was «Opportunity — {customer}» (her decision 163 ruling 1 title); on a
+   * `ListPage` row the NAME is the control, so the accessible name is the customer's own name and
+   * `oppCardHeading`'s wrapper sentence is no longer read — KEPT, the Arabic being hers.
+   *
+   * ⚠️ Her ruling is not weakened: the row still names the customer, which is the whole content
+   * of 163 ruling 1 (it replaced eight characters of a uuid).
+   */
+  await page.getByRole("link", { name: "Acme Trading", exact: true }).click();
 
   await expect(page).toHaveURL("/opportunities/opp-1");
-  await expect(page.getByText("Status: Needs confirmed")).toBeVisible();
+  /*
+   * ⚠️ THE STATUS IS THE HEAD'S BADGE NOW, not the `oppDetailStatusLine` sentence — message 70
+   * §5 put this screen on `RecordPage`, where decision 182 ruling 4's second
+   * «most important fact» is a `Badge` in a declared colour rather than a muted paragraph.
+   * ⛔ THE CLAIM IS UNCHANGED and is now scoped to the record's own head, which is stronger than
+   * the page-wide text match it replaces.
+   */
+  await expect(page.locator("[data-record-head]")).toContainText(
+    "Needs confirmed",
+  );
   await expect(
     page.getByRole("button", { name: /Property All Risks/ }),
   ).toBeVisible();
@@ -1923,9 +1941,27 @@ test("OWNER DECISION 150 ruling 1 — the opportunities list opens from the side
 
   // 🔴 OWNER DECISION 163 RULING 1 — this card used to be named «Opportunity opp-1», eight
   // characters of a uuid. CORRECTED to the ruled title rather than deleted.
-  await page.getByRole("button", { name: /Opportunity — Acme Trading/ }).click();
+    /*
+   * 🔴 THE ROW IS A LINK NAMED BY ITS CUSTOMER SINCE MESSAGE 70 §5. The card was a `<button>`
+   * whose accessible name was «Opportunity — {customer}» (her decision 163 ruling 1 title); on a
+   * `ListPage` row the NAME is the control, so the accessible name is the customer's own name and
+   * `oppCardHeading`'s wrapper sentence is no longer read — KEPT, the Arabic being hers.
+   *
+   * ⚠️ Her ruling is not weakened: the row still names the customer, which is the whole content
+   * of 163 ruling 1 (it replaced eight characters of a uuid).
+   */
+  await page.getByRole("link", { name: "Acme Trading", exact: true }).click();
   await expect(page).toHaveURL("/opportunities/opp-1");
-  await expect(page.getByText("Status: Needs confirmed")).toBeVisible();
+  /*
+   * ⚠️ THE STATUS IS THE HEAD'S BADGE NOW, not the `oppDetailStatusLine` sentence — message 70
+   * §5 put this screen on `RecordPage`, where decision 182 ruling 4's second
+   * «most important fact» is a `Badge` in a declared colour rather than a muted paragraph.
+   * ⛔ THE CLAIM IS UNCHANGED and is now scoped to the record's own head, which is stronger than
+   * the page-wide text match it replaces.
+   */
+  await expect(page.locator("[data-record-head]")).toContainText(
+    "Needs confirmed",
+  );
 });
 
 test("OWNER DECISION 150 ruling 1 — the RFQ list opens from the sidebar, named by customer, line and insurer", async ({
@@ -1945,7 +1981,18 @@ test("OWNER DECISION 150 ruling 1 — the RFQ list opens from the sidebar, named
     scope.getByText("No customer or opportunity"),
   );
 
-  await page.getByRole("button", { name: /Property All Risks/ }).first().click();
+  /*
+   * ⚠️ THE RFQ ROW IS NAMED BY ITS LINE, which is what the card's heading showed — and the
+   * card ALSO printed the line a second time as a labelled meta row. In a table the column heading
+   * does that job, so the duplicate is gone (decision 153 ruling 1) and `rfqListLineLabel` is the
+   * name column's own heading.
+   *
+   * ⛔ `exact` AND NO `.first()`: the line appeared TWICE per card, so `.first()` was an index into
+   * two copies of one fact. There is one copy now.
+   */
+  await page
+    .getByRole("link", { name: "Property All Risks", exact: true })
+    .click();
   await expect(page).toHaveURL("/rfqs/rfq-1");
 });
 
@@ -2101,6 +2148,19 @@ test("🔴 §W3/§P4 — every submissions row names its insurer, in Arabic, on 
   ).toHaveCount(0);
 });
 
+/**
+ * OPEN A PANE ON THE RFQ FILE — the screen is `RecordPage` with four tabs since message 70 §5,
+ * so a control that used to be further down the page is now behind its own tab.
+ *
+ * ⚠️ THE NAME IS A SUBSTRING MATCH ON PURPOSE. `Tabs` renders the api's count beside the label,
+ * so the accessible name of the replies tab is «Quotations 0» and `exact: true` would find
+ * NOTHING — the recorded `TabItem.count` trap. The four labels share no words, so a substring is
+ * unambiguous here; ⛔ it would not be on a strip whose labels nest.
+ */
+async function openPane(page: Page, name: string): Promise<void> {
+  await page.getByRole("tab", { name }).click();
+}
+
 test("logs a broker<->insurer exchange on the RFQ detail screen", async ({
   page,
 }) => {
@@ -2113,8 +2173,9 @@ test("logs a broker<->insurer exchange on the RFQ detail screen", async ({
   });
 
   await page.goto("/rfqs/rfq-1");
+  await openPane(page, "Correspondence");
   await expect(
-    page.getByRole("heading", { name: "Correspondence" }),
+    page.getByRole("tab", { name: "Correspondence" }),
   ).toBeVisible();
   await page.getByLabel("Direction").selectOption("INBOUND");
   await page.getByLabel("Channel").selectOption("CALL");
@@ -2149,7 +2210,16 @@ test("a non-Placement user sees the list but no create controls", async ({
   await mockRfqApi(page);
 
   await page.goto("/opportunities/opp-1");
-  await expect(page.getByText("Status: Needs confirmed")).toBeVisible();
+  /*
+   * ⚠️ THE STATUS IS THE HEAD'S BADGE NOW, not the `oppDetailStatusLine` sentence — message 70
+   * §5 put this screen on `RecordPage`, where decision 182 ruling 4's second
+   * «most important fact» is a `Badge` in a declared colour rather than a muted paragraph.
+   * ⛔ THE CLAIM IS UNCHANGED and is now scoped to the record's own head, which is stronger than
+   * the page-wide text match it replaces.
+   */
+  await expect(page.locator("[data-record-head]")).toContainText(
+    "Needs confirmed",
+  );
   await expect(
     page.getByRole("button", { name: "Create RFQ for a line" }),
   ).toHaveCount(0);
@@ -2167,7 +2237,8 @@ test("captures a quotation for a shortlisted insurer on the RFQ detail screen", 
   });
 
   await page.goto("/rfqs/rfq-1");
-  await expect(page.getByRole("heading", { name: "Quotations" })).toBeVisible();
+  await openPane(page, "Quotations");
+  await expect(page.getByRole("tab", { name: "Quotations" })).toBeVisible();
   await page.getByLabel("Insurer", { exact: true }).selectOption("ins-1");
   await page.getByLabel("Premium *").fill("125000.500");
   await page.getByRole("button", { name: "Capture quote" }).click();
@@ -2226,11 +2297,22 @@ test("row 12 — a role with rfq.insurer.update but NOT quotation.capture gets n
 
   await page.goto("/rfqs/rfq-1");
 
+  /*
+   * ⚠️ THE TWO HALVES ARE ON TWO PANES NOW, so each is read where it lives. The screen is
+   * `RecordPage` since message 70 §5: the shortlist's status control is on the «Insurer
+   * submissions» pane, which opens first, and the capture form is on «Quotations».
+   *
+   * ⛔ THE CLAIM IS UNCHANGED and the ORDER is what makes it readable: the anchor is still this
+   * role's OWN control, and the absence is still the gate rather than an empty screen.
+   */
+
   // THE ANCHOR: this role's OWN control is present, so the page rendered and the absence below is
   // a gate rather than an empty screen. `rfq.insurer.update` is what the status control enforces,
   // and it was the ONE code the old single boolean got right.
-  await expect(page.getByRole("heading", { name: "Quotations" })).toBeVisible();
   await expect(page.getByText("Set status")).toBeVisible();
+
+  await openPane(page, "Quotations");
+  await expect(page.getByRole("tab", { name: "Quotations" })).toBeVisible();
 
   // Before the split, this form was gated on `rfq.insurer.update` and would have rendered.
   await expect(
@@ -2251,6 +2333,7 @@ test("row 12 — a role with quotation.capture but NOT rfq.insurer.update gets t
   await mockRfqApi(page);
 
   await page.goto("/rfqs/rfq-1");
+  await openPane(page, "Quotations");
 
   // The direction that FAILS CLOSED and is therefore the quiet one: before the split this role
   // could not see the capture form at all, because the gate asked for a code it does not hold —
@@ -2271,7 +2354,15 @@ test("row 12 — a role with quotation.capture but NOT rfq.insurer.update gets t
    * asserts the scope VISIBLE first — which fixes the wrong-element failure AND the not-yet-rendered
    * one, because `toHaveCount(0)` passes on its first poll.
    */
-  await expectAbsentWithin(page.getByRole("table").first(), (scope) =>
+  /*
+   * ⚠️ AND THE SCOPE IS THE SHORTLIST'S OWN PANE NOW. `page.getByRole("table").first()` was the
+   * submissions table while the whole screen was one column; with four panes the first table on
+   * the replies pane is a DIFFERENT table, so the index would have scoped this absence to
+   * something the test is not about — the index-into-same-kind shape this repository has already
+   * recorded pointing at the wrong element. The pane's own test id is unambiguous.
+   */
+  await openPane(page, "Insurer submissions");
+  await expectAbsentWithin(page.getByTestId("rfq-insurers"), (scope) =>
     scope.getByText("Set status"),
   );
 });
@@ -2290,6 +2381,7 @@ test("revises a captured quotation into a new version", async ({ page }) => {
   });
 
   await page.goto("/rfqs/rfq-1");
+  await openPane(page, "Quotations");
   await page.getByLabel("Insurer", { exact: true }).selectOption("ins-1");
   await page.getByLabel("Premium *").fill("125000.500");
   await page.getByRole("button", { name: "Capture quote" }).click();
@@ -2327,7 +2419,8 @@ test("builds the comparison matrix and shows the missing-insurer flag", async ({
   });
 
   await page.goto("/rfqs/rfq-1");
-  await expect(page.getByRole("heading", { name: "Comparison" })).toBeVisible();
+  await openPane(page, "Comparison");
+  await expect(page.getByRole("tab", { name: "Comparison" })).toBeVisible();
   await expect(page.getByText("No comparison built yet.")).toBeVisible();
 
   await page.getByRole("button", { name: "Build comparison" }).click();
@@ -2358,13 +2451,14 @@ test("marks a deactivated insurer on every surface where one can be chosen", asy
   await mockRfqApi(page, { insurerDeactivated: true });
 
   await page.goto("/rfqs/rfq-1");
+  await openPane(page, "Quotations");
 
   // Nothing shows an insurer until something exists to show: this fixture starts
   // with no quotation chains and no comparison, which is the honest initial state
   // of an RFQ that has just gone out.
   //
   // 1. The quotation chain — where a quote is read before anything is compared.
-  await expect(page.getByRole("heading", { name: "Quotations" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Quotations" })).toBeVisible();
   await page.getByLabel("Insurer", { exact: true }).selectOption("ins-1");
   await page.getByLabel("Premium *").fill("125000.500");
   await page.getByRole("button", { name: "Capture quote" }).click();
@@ -2374,7 +2468,16 @@ test("marks a deactivated insurer on every surface where one can be chosen", asy
   ).toBeVisible();
   await expect(page.getByText("No longer dealt with").first()).toBeVisible();
 
-  // 2. The comparison row — the surface a broker presents from.
+  /*
+   * 2. The comparison row — the surface a broker presents from.
+   *
+   * ⚠️ ON ITS OWN PANE SINCE MESSAGE 70 §5, which makes this walk read the way it is written:
+   * the test says «every surface where one can be chosen», and the surfaces are now named panes
+   * rather than three stops down one column. ⛔ The claim is unchanged — the marker must be on
+   * BOTH the chain and the comparison row — and the badge locator is still page-wide BY DESIGN,
+   * because what it asserts is that the two surfaces TOGETHER carry it.
+   */
+  await openPane(page, "Comparison");
   await page.getByRole("button", { name: "Build comparison" }).click();
   await expect(
     page.getByRole("button", { name: "Rebuild comparison" }),
@@ -2404,6 +2507,7 @@ test("shows no deactivated marker for an insurer the office still deals with", a
   await mockRfqApi(page);
 
   await page.goto("/rfqs/rfq-1");
+  await openPane(page, "Comparison");
   await page.getByRole("button", { name: "Build comparison" }).click();
   await expect(
     page.getByRole("button", { name: "Rebuild comparison" }),
@@ -2431,6 +2535,7 @@ test("downloads a bilingual quotation-comparison PDF once a comparison exists", 
   );
 
   await page.goto("/rfqs/rfq-1");
+  await openPane(page, "Comparison");
   await page.getByRole("button", { name: "Build comparison" }).click();
   await expect(
     page.getByRole("button", { name: "Rebuild comparison" }),
@@ -2449,7 +2554,8 @@ test("a non-Placement user sees the comparison but no build control", async ({
   await mockRfqApi(page);
 
   await page.goto("/rfqs/rfq-1");
-  await expect(page.getByRole("heading", { name: "Comparison" })).toBeVisible();
+  await openPane(page, "Comparison");
+  await expect(page.getByRole("tab", { name: "Comparison" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Build comparison|Rebuild comparison/ }),
   ).toHaveCount(0);
@@ -2485,6 +2591,7 @@ test("drafts a broker recommendation and clears the approval + conflict-of-inter
 
   // Capture a quote first so the recommendation form has something to pick.
   await page.goto("/rfqs/rfq-1");
+  await openPane(page, "Quotations");
   await page.getByLabel("Insurer", { exact: true }).selectOption("ins-1");
   await page.getByLabel("Premium *").fill("125000.500");
   await page.getByRole("button", { name: "Capture quote" }).click();
@@ -4412,10 +4519,12 @@ test("THE FINAL WALK §ب-٢ — the claims section refuses in Arabic, not in th
  * and nothing else:
  *
  *   /rfqs/new        the insurance-line select  `{ minWidth: '20rem', marginTop: '0.35rem' }`
- *   /opportunities   the «بحث» submit button    `listSearchButtonStyle` (margin + align)
- *   /rfqs            the «بحث» submit button    the same
  *   /opportunities/[id]  the «← كل الفرص …» back button  `{ cursor: 'pointer' }`
  *   /rfqs/[id]           the «← كل طلبات …» back button  `{ cursor: 'pointer' }`
+ *
+ * ⚠️ IT WAS FOUR UNTIL MESSAGE 70 §5. The two LIST search buttons were bare `<button>`s and are
+ * `Button variant="primary"` now, which declares its own fill — so they left this population
+ * rather than being loosened into it. See the note at their former test below.
  *
  * ⚠️ THESE RUN HERE RATHER THAN IN `base-style.spec.ts` ON PURPOSE: the fixtures these screens
  * need are `mockRfqApi`'s, already proven by forty other tests in this file. Message 44 lost a
@@ -4441,31 +4550,26 @@ for (const theme of ["light", "dark"] as BaseTheme[]) {
     );
   });
 
-  test(`decision 163 §1 — the two list search buttons take the base shape in ${theme}`, async ({
-    page,
-  }) => {
-    await useTheme(page, theme);
-    await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
-    await mockRfqApi(page);
-
-    await page.goto("/opportunities");
-    await expect(
-      page.getByRole("heading", { name: "RFQ / market" }),
-    ).toBeVisible();
-    await expectLayoutOnlyControl(
-      page.locator("form").getByRole("button", { name: "Search" }),
-      theme,
-      "/opportunities search button",
-    );
-
-    await page.goto("/rfqs");
-    await expect(page.getByRole("heading", { name: "RFQs" })).toBeVisible();
-    await expectLayoutOnlyControl(
-      page.locator("form").getByRole("button", { name: "Search" }),
-      theme,
-      "/rfqs search button",
-    );
-  });
+  /*
+   * 🔴 THE TWO LIST SEARCH BUTTONS LEFT THIS TEST'S POPULATION IN MESSAGE 70 §5, AND THE PROBE
+   * IS WHAT SAID SO.
+   *
+   * It asserted that each carried NO inline look — no `background`, no `color` — because both were
+   * bare `<button>`s whose only inline style was `listSearchButtonStyle`'s margin and alignment.
+   * Putting `/opportunities` and `/rfqs` on `ListPage` made each a `Button variant="primary"`,
+   * which DECLARES its own fill, and the probe refused with its own sentence: «its inline style now
+   * names `background`, so it is a LOOK and keeps its own — either the control changed or this
+   * probe is pointed at the wrong thing».
+   *
+   * ⟶ The control changed, and in the direction this whole message is about: a primitive with a
+   * variant rather than an improvised control. ⛔ So the two probes are REMOVED rather than
+   * loosened — loosening would leave a test that no longer distinguishes a `Button` from a
+   * hand-styled one — and the two BACK buttons below keep theirs, being still bare `<button>`s
+   * with `{ cursor: 'pointer' }` and nothing else.
+   *
+   * ⚠️ `check:inline-styles` and `check:literal-colours` are what hold the primitive's own fill;
+   * this test's subject was never the `Button` variants.
+   */
 
   test(`decision 163 §1 — the two back buttons take the base shape in ${theme}`, async ({
     page,
@@ -4539,12 +4643,17 @@ test("decision 163 ruling 1 — the opportunity card names its customer once", a
     page.getByRole("heading", { name: "RFQ / market" }),
   ).toBeVisible();
 
-  const card = page.getByRole("button", { name: /Opportunity — Acme Trading/ });
-  await expect(card).toBeVisible();
-  // ONCE, not twice: the labelled meta row that repeated it is gone.
-  expect(
-    await anchoredCount(card.getByText("Acme Trading"), card),
-  ).toBe(1);
+  /*
+   * ⚠️ THE CARD IS A ROW SINCE MESSAGE 70 §5, AND THE CLAIM IS UNCHANGED: the customer is named
+   * ONCE. It was a `<button>` whose accessible name carried her decision 163 ruling 1 title and
+   * whose body repeated the customer in a labelled meta row; the row's name IS the customer now,
+   * and the duplicate meta row is still gone.
+   *
+   * ⛔ Scoped to the ROW rather than page-wide, which is what makes «once» measurable.
+   */
+  const row = page.locator('[data-pipeline-row="opp-1"]');
+  await expect(row).toBeVisible();
+  expect(await anchoredCount(row.getByText("Acme Trading"), row)).toBe(1);
 });
 
 /*

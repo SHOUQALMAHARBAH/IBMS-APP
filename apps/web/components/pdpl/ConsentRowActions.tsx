@@ -1,0 +1,59 @@
+'use client';
+
+/**
+ * A CONSENT RECORD'S ACTS — lifted out of `app/(app)/consent/page.tsx` when that screen moved onto
+ * `ListPage` in message 70 §5.
+ *
+ * Two controls behind one condition, and `Pipeline` takes a row's action as a VALUE. ⚠️ The pair
+ * is the two-step withdrawal the PDPL SLA is measured against — a REQUEST starts the statutory
+ * clock and a CONFIRMATION stops it — so they are deliberately two presses and not one.
+ */
+
+import { Button } from '../ui/Button';
+import { useLanguage } from '../../lib/i18n/language-context';
+import type { ConsentRecord } from '../../lib/pdpl/consent-api';
+import { consentActionRowStyle } from './consent.styles';
+
+export function ConsentRowActions({
+  record,
+  canManage,
+  busyId,
+  onRequestWithdrawal,
+  onConfirmWithdrawal,
+}: {
+  record: ConsentRecord;
+  canManage: boolean;
+  busyId: string | null;
+  onRequestWithdrawal: (id: string) => void;
+  onConfirmWithdrawal: (id: string) => void;
+}) {
+  const { t } = useLanguage();
+
+  /* ⛔ A withdrawn or never-granted consent has nothing to withdraw, and a reader without
+     `consent.manage` may not act at all — so the cell says so with the declared em dash rather
+     than drawing two controls whose press can only fail. */
+  if (!canManage || !record.isActive) {
+    return <>{t('commonEmptyField')}</>;
+  }
+
+  return (
+    <span style={consentActionRowStyle}>
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={busyId === record.id}
+        onClick={() => onRequestWithdrawal(record.id)}
+      >
+        {t('consRequestWithdrawal')}
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={busyId === record.id}
+        onClick={() => onConfirmWithdrawal(record.id)}
+      >
+        {t('consConfirmWithdrawal')}
+      </Button>
+    </span>
+  );
+}

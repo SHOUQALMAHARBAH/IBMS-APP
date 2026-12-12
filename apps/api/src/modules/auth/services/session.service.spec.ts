@@ -165,6 +165,124 @@ function buildService(
   };
 }
 
+/*
+ * 🔴 OWNER WALK FINDING 1 — THE IDLE LOCK COULD NEVER BE UNLOCKED.
+ *
+ * *«لما تنتهي الجلسة و بدي ادخل بكلمة السر و الكود كمان مرة ما بتقبل الكود و ما بخليني ادخل الا
+ * اعمل تسجيل خروج و اسجل كمان مرة»* — and measured, the step-up request was itself what revoked
+ * the session: this method enforced `idleTimeoutMinutes` (the LOCK threshold) as a termination,
+ * and `POST /auth/step-up` reaches it like every other route.
+ *
+ * The four cases below are the whole contract, and the third is the one that keeps it safe.
+ */
+describe('SessionService.validateAndTouch — resuming a locked session', () => {
+  /** Idle-expired by the stored ceiling AND by the recomputed one, 20 minutes since activity. */
+  function lockedSession() {
+    const twentyMinutesAgo = new Date(Date.now() - 20 * 60 * 1000);
+    return makeSession({
+      lastActivityAt: twentyMinutesAgo,
+      idleExpiresAt: new Date(Date.now() - 5 * 60 * 1000),
+    });
+  }
+
+  it('refuses an idle-expired session on an ordinary route, exactly as before', async () => {
+    const { service, sessions } = buildService({ session: lockedSession() });
+    await expect(
+      service.validateAndTouch('user-1', 'session-1'),
+    ).rejects.toBeInstanceOf(SessionIdleTimeoutException);
+    // The api boundary has not moved: a data route still kills the session.
+    expect(sessions.revoke).toHaveBeenCalledWith('session-1', 'idle_timeout');
+  });
+
+  it('lets the marked handler through inside the hard-logout window', async () => {
+    const { service, sessions } = buildService({ session: lockedSession() });
+    const result = await service.validateAndTouch('user-1', 'session-1', {
+      resumeLockedSession: true,
+    });
+    expect(result.id).toBe('user-1');
+    expect(sessions.revoke).not.toHaveBeenCalled();
+  });
+
+  it('does NOT touch the session while resuming — the token alone must not extend it', async () => {
+    /*
+     * ⛔ THE LOAD-BEARING CASE. Touching here would extend the idle window on the strength of a
+     * bearer token BEFORE `AuthService.stepUp` has read the password or the code, so a caller who
+     * merely held the token could keep a locked session alive for ever by posting a wrong
+     * password every few minutes. The step-up re-touches it itself, after both are verified.
+     */
+    const { service, sessions } = buildService({ session: lockedSession() });
+    await service.validateAndTouch('user-1', 'session-1', {
+      resumeLockedSession: true,
+    });
+    expect(sessions.touchActivity).not.toHaveBeenCalled();
+  });
+
+  it('refuses even the marked handler past the hard-logout window', async () => {
+    // 40 minutes idle against a 30-minute hard logout: the grace is the office's own declared
+    // window and never longer, so the marker cannot resurrect a session the office has closed.
+    const { service, sessions } = buildService({
+      session: makeSession({
+        lastActivityAt: new Date(Date.now() - 40 * 60 * 1000),
+        idleExpiresAt: new Date(Date.now() - 25 * 60 * 1000),
+      }),
+    });
+    await expect(
+      service.validateAndTouch('user-1', 'session-1', {
+        resumeLockedSession: true,
+      }),
+    ).rejects.toBeInstanceOf(SessionIdleTimeoutException);
+    expect(sessions.revoke).toHaveBeenCalledWith('session-1', 'idle_timeout');
+  });
+
+  it('still refuses the marked handler past the ABSOLUTE ceiling', async () => {
+    // The twelve-hour ceiling never moves and is read BEFORE the idle one, so it is unaffected
+    // by the grace. A session that has run its whole life is over however recently it was used.
+    const { service } = buildService({
+      session: makeSession({
+        lastActivityAt: new Date(),
+        absoluteExpiresAt: new Date(Date.now() - 1_000),
+      }),
+    });
+    await expect(
+      service.validateAndTouch('user-1', 'session-1', {
+        resumeLockedSession: true,
+      }),
+    ).rejects.toBeInstanceOf(SessionIdleTimeoutException);
+  });
+
+  it('touches the session as usual when nothing is expired', async () => {
+    // NON-VACUITY for the three negatives above: `touchActivity` really is called on the
+    // ordinary path, so `not.toHaveBeenCalled()` is measuring the branch and not a dead mock.
+    const { service, sessions } = buildService();
+    await service.validateAndTouch('user-1', 'session-1', {
+      resumeLockedSession: true,
+    });
+    expect(sessions.touchActivity).toHaveBeenCalled();
+  });
+});
+
+describe('SessionService.stepUp', () => {
+  it('re-opens the idle window as well as marking the step-up fresh', async () => {
+    /*
+     * ⚠️ THE HALF A PARTIAL FIX WOULD MISS. `markSteppedUp` writes `lastStepUpAt` and nothing
+     * else, so a step-up that got through on a locked session would mark itself fresh and leave
+     * `lastActivityAt` where it was — and the reader's very next request would be idle-expired
+     * again with no marker to resume it. The complaint would have changed from «the code is
+     * rejected» to «the screen unlocks and dies on the first click».
+     */
+    const { service, sessions } = buildService();
+    await service.stepUp('session-1');
+    expect(sessions.markSteppedUp).toHaveBeenCalledWith('session-1');
+    expect(sessions.touchActivity).toHaveBeenCalledTimes(1);
+    const [id, until] = sessions.touchActivity.mock.calls[0] as [string, Date];
+    expect(id).toBe('session-1');
+    // 15 minutes out, from the office's own `idleTimeoutMinutes` — asserted as a BOUND rather
+    // than an equality, because the clock moves between the call and the read.
+    expect(until.getTime()).toBeGreaterThan(Date.now() + 14 * 60 * 1000);
+    expect(until.getTime()).toBeLessThanOrEqual(Date.now() + 15 * 60 * 1000);
+  });
+});
+
 describe('SessionService.validateAndTouch', () => {
   it('returns the authenticated user and touches activity on the happy path', async () => {
     const { service, sessions } = buildService();

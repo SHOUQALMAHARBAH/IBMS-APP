@@ -869,3 +869,47 @@ test("screening-health screen has no serious/critical accessibility violations @
     ),
   ).toEqual([]);
 });
+
+/* ------------------------------------------------------------------------------------------
+ * THE TEN CARDS ARE ON A GRID — owner message 70 §5, on her note «اوف شو طويلة الصفحة و كلها
+ * أقسام و جداول».
+ *
+ * 🔴 WHY THIS TEST EXISTS AT ALL: the restructure was planted — the grid removed, the ten cards
+ * back in one column — and all 25 existing tests PASSED. They are about content, and a layout
+ * claim that no test holds is a layout that goes back the first time somebody tidies a style.
+ *
+ * ⚠️ AND IT READS THE COMPUTED TRACKS RATHER THAN THE CLASS OR THE DECLARATION, because
+ * `grid-template-columns` with `auto-fit` resolves to the tracks the browser actually made: a
+ * declaration naming two columns in a container too narrow for them produces ONE, and that is the
+ * property being claimed rather than the text of the rule.
+ * ------------------------------------------------------------------------------------------ */
+
+test('🔴 the ten cards sit two-across where there is room, and one-across where there is not — §5', async ({
+  page,
+}) => {
+  // `mockAuth` already serves the default health and overview bodies — see its own comment.
+  await mockAuth(page);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/screening-health');
+
+  const cards = page.locator('[data-screening-cards]');
+  await expect(cards).toBeVisible();
+
+  const wide = await cards.evaluate(
+    (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length,
+  );
+  expect(wide, 'two columns at 1440px, which is half the scrolling').toBeGreaterThan(1);
+
+  /*
+   * ⟶ AND ONE COLUMN ON A PHONE, which is the half that proves there is no media query doing it:
+   * `auto-fit` with a table-sized floor collapses on its own. ⛔ A fixed two-track grid would put
+   * two tables side by side at 420px, which is why `dashHalfRow` was not reused.
+   */
+  await page.setViewportSize({ width: 420, height: 900 });
+  await expect
+    .poll(() =>
+      cards.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length),
+    )
+    .toBe(1);
+});

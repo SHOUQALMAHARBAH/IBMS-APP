@@ -1,8 +1,9 @@
 'use client';
 
-import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { RiskRegisterType } from '../../../lib/compliance-risk/risk-register-api';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
+import { riskRegisterTypeWord } from '../../../lib/i18n/stored-value-words';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
@@ -27,15 +28,21 @@ import {
 } from '../../../lib/compliance-risk/pi-risk-event-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
+  Button,
   Card,
   ErrorState,
-  PageHeader,
+  Field,
+  Form,
+  Select,
+  SidePanel,
   SkeletonList,
   Table,
   Td,
+  TextInput,
   Th,
   Tr,
 } from '../../../components/ui';
+import { SettingsPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -50,8 +57,6 @@ const PI_POLICY_ROLE = [
   'pi-policy.manage',
 ];
 
-const formStyle: CSSProperties = { margin: '1rem 0', display: 'grid', gap: 'var(--space-2)', maxWidth: '30rem' };
-const labelStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' };
 
 
 export default function OperationalPiRiskPage() {
@@ -84,6 +89,8 @@ export default function OperationalPiRiskPage() {
   const [eventDescription, setEventDescription] = useState('');
   const [eventPiPolicyId, setEventPiPolicyId] = useState('');
   const [eventMitigationDrafts, setEventMitigationDrafts] = useState<Record<string, string>>({});
+  const [tab, setTab] = useState('risks');
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const loadRisks = useCallback(async () => {
     try {
@@ -154,16 +161,14 @@ export default function OperationalPiRiskPage() {
     }
   }
 
-  async function submitRisk(ev: React.FormEvent) {
-    ev.preventDefault();
+  async function submitRisk() {
     await run(async () => {
       await createRiskRegisterItem({ riskType, description: riskDescription });
       setRiskDescription('');
     });
   }
 
-  async function submitPolicy(ev: React.FormEvent) {
-    ev.preventDefault();
+  async function submitPolicy() {
     await run(async () => {
       await createPiPolicy({ insurerName, coverageLimit, expiresAt });
       setInsurerName('');
@@ -172,8 +177,7 @@ export default function OperationalPiRiskPage() {
     });
   }
 
-  async function submitEvent(ev: React.FormEvent) {
-    ev.preventDefault();
+  async function submitEvent() {
     await run(async () => {
       await logPiRiskEvent({
         description: eventDescription,
@@ -186,50 +190,97 @@ export default function OperationalPiRiskPage() {
 
   if (isLoading || !user) return null;
 
+  /*
+   * ⚠️ THE THREE TABS ARE THE THREE `<h2>`s THIS SCREEN ALREADY HAD. No new Arabic: the headings
+   * became the strip. ⛔ And `count` is each register's own length, because on this screen the
+   * count IS the information — her note is «بدها بيانات مش تضل فاضية», so «0» beside a register is
+   * the answer rather than noise.
+   */
+  const tabs = [
+    {
+      key: 'risks',
+      label: t('opRegisterHeading'),
+      count: risks?.length ?? null,
+    },
+    {
+      key: 'pi',
+      label: t('opPiHeading'),
+      count: policies?.length ?? null,
+    },
+    {
+      key: 'events',
+      label: t('opEventsHeading'),
+      count: events?.length ?? null,
+    },
+  ];
+
+  /*
+   * ⚠️ ONE CREATE CONTROL WHOSE LABEL FOLLOWS THE OPEN TAB, which is how a three-register screen
+   * keeps 195 ruling 2 without three buttons in one header. Each of the three already had its own
+   * named act in the dictionary — «تسجيل خطر», «تسجيل تأمين مسؤولية مهنية», «تسجيل حدث» — so the
+   * button names the thing the open tab lists and ⛔ no Arabic was written.
+   *
+   * ⛔ AND EACH IS GATED ON THE CODE ITS OWN FORM WAS GATED ON. The risk register takes
+   * `canManageRiskRegister` and the other two `canManagePiPolicy`, exactly as the three forms did
+   * — so a reader who may log a risk and not a PI policy meets the control on one tab and not on
+   * the other, rather than a button that opens an empty panel (decision 170).
+   */
+  const createLabel =
+    tab === 'risks'
+      ? t('opLogRiskButton')
+      : tab === 'pi'
+        ? t('opLogPiButton')
+        : t('opLogEventButton');
+  const mayCreateHere =
+    tab === 'risks' ? canManageRiskRegister : canManagePiPolicy;
+
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `SettingsPage` — owner decision 195 ruling 1, on THREE registers that were stacked.
+        *
+        * ## 🔴 HER NOTE IS TWO COMPLAINTS AND BOTH ARE MEASURABLE
+        *
+        * «طويلة بشكل مش حلو … و بدها بيانات مش تضل فاضية» — unpleasantly long, and it needs data so
+        * it does not stay empty. The first half: three `<h2>`s, each with a bare `<form>` ABOVE its
+        * own table, so a reader scrolled past two forms to reach the third register. The second
+        * half is §4's seed work and is REPORTED rather than faked — ⛔ this screen invents no rows.
+        *
+        * ⟶ Three tabs with their COUNTS on the strip, which is also the honest answer to her
+        * second half: a register that is empty says «0» on the strip rather than making her open
+        * it to find out.
+        *
+        * ## ⚠️ AND THE THREE FORMS ARE ONE SIDE PANEL
+        *
+        * `SettingsPage` has no panel of its own, so the page renders `SidePanel` and the create
+        * control's label follows the open tab. ⛔ Not three buttons in one header: two of them
+        * would create something the open tab does not list.
+        */}
+      <SettingsPage
         title={t('opHeading')}
         description={t('opIntro')}
-      />
+        createAction={
+          mayCreateHere ? (
+            <Button onClick={() => setPanelOpen(true)} data-testid="op-new">
+              {createLabel}
+            </Button>
+          ) : null
+        }
+        tabs={tabs}
+        activeTab={tab}
+        onSelectTab={(key) => {
+          setTab(key);
+          /* ⚠️ THE PANEL CLOSES WITH THE TAB. It holds the open tab's form, so leaving it open
+             across a tab change would show a reader the form for a register they just left. */
+          setPanelOpen(false);
+        }}
+        tabStripLabel={t('opHeading')}
+      >
+        {actionError ? <ErrorState title={actionError} /> : null}
 
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-
-      <h2>{t('opRegisterHeading')}</h2>
-      {risksError ? (
-        <ErrorState title={risksError} />
-      ) : null}
-      {canManageRiskRegister ? (
-        <form onSubmit={submitRisk} style={formStyle}>
-          <label style={labelStyle}>
-            {t('opRiskTypeLabel')}
-            <select
-              aria-label={t('opRiskTypeLabel')}
-              value={riskType}
-              onChange={(e) => setRiskType(e.target.value as RiskRegisterType)}
-            >
-              {RISK_REGISTER_TYPES.map((opt) => (
-                <option key={opt} value={opt}>
-                  {t(ENUM_LABEL.RiskRegisterType[opt])}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label style={labelStyle}>
-            {t('opRiskDescriptionLabel')}
-            <input
-              value={riskDescription}
-              onChange={(e) => setRiskDescription(e.target.value)}
-              required
-            />
-          </label>
-          <button type="submit" disabled={busy}>
-            {busy ? t('opSavingButton') : t('opLogRiskButton')}
-          </button>
-        </form>
-      ) : null}
+        {tab === 'risks' ? (
+          <>
+            {risksError ? <ErrorState title={risksError} /> : null}
       {risks ? (
         <Card padded={false}>
             <Table>
@@ -252,7 +303,13 @@ export default function OperationalPiRiskPage() {
             ) : null}
             {risks.map((r) => (
               <Tr key={r.id}>
-                <Td>{r.riskType}</Td>
+                {/* 🔴 THE TYPE'S OWN WORD, AND THE DEFECT WAS FOUR LINES FROM ITS CURE:
+                    the create form's `<select>` above this table translates the identical
+                    values through `ENUM_LABEL.RiskRegisterType`, and this cell printed the
+                    stored member. The same shape as `/vendors`, `/settings/insurance-lines`
+                    and `/transaction-monitoring` — and the one the gate's closed field-name
+                    list could not see, because `riskType` is not the word `type`. */}
+                <Td>{riskRegisterTypeWord(r.riskType, language)}</Td>
                 <Td>{r.description}</Td>
                 <Td>{r.mitigationAction ?? '—'}</Td>
                 <Td>{t(ENUM_LABEL.TransactionMonitoringStatus[r.status])}</Td>
@@ -298,46 +355,12 @@ export default function OperationalPiRiskPage() {
         </Table>
           </Card>
       ) : null}
+          </>
+        ) : null}
 
-      <h2>{t('opPiHeading')}</h2>
-      {policiesError ? (
-        <ErrorState title={policiesError} />
-      ) : null}
-      {canManagePiPolicy ? (
-        <form onSubmit={submitPolicy} style={formStyle}>
-          <label style={labelStyle}>
-            {t('opPiInsurerLabel')}
-            <input
-              dir="auto"
-              value={insurerName}
-              onChange={(e) => setInsurerName(e.target.value)}
-              required
-            />
-          </label>
-          <label style={labelStyle}>
-            {t('opPiCoverageLimitLabel')}
-            <input
-              aria-label={t('opPiCoverageLimitLabel')}
-              value={coverageLimit}
-              onChange={(e) => setCoverageLimit(e.target.value)}
-              placeholder="1000000.000"
-              required
-            />
-          </label>
-          <label style={labelStyle}>
-            {t('opPiExpiresFieldLabel')}
-            <input
-              type="date"
-              value={expiresAt}
-              onChange={(e) => setExpiresAt(e.target.value)}
-              required
-            />
-          </label>
-          <button type="submit" disabled={busy}>
-            {busy ? t('commonSaving') : t('opLogPiButton')}
-          </button>
-        </form>
-      ) : null}
+        {tab === 'pi' ? (
+          <>
+            {policiesError ? <ErrorState title={policiesError} /> : null}
       {policies ? (
         <Card padded={false}>
             <Table>
@@ -407,34 +430,12 @@ export default function OperationalPiRiskPage() {
         </Table>
           </Card>
       ) : null}
+          </>
+        ) : null}
 
-      <h2>{t('opEventsHeading')}</h2>
-      {eventsError ? (
-        <ErrorState title={eventsError} />
-      ) : null}
-      {canManagePiPolicy ? (
-        <form onSubmit={submitEvent} style={formStyle}>
-          <label style={labelStyle}>
-            {t('opEventDescriptionLabel')}
-            <input
-              value={eventDescription}
-              onChange={(e) => setEventDescription(e.target.value)}
-              required
-            />
-          </label>
-          <label style={labelStyle}>
-            {t('opEventPolicyIdLabel')}
-            <input
-              aria-label={t('opEventPolicyIdLabel')}
-              value={eventPiPolicyId}
-              onChange={(e) => setEventPiPolicyId(e.target.value)}
-            />
-          </label>
-          <button type="submit" disabled={busy}>
-            {busy ? t('commonSaving') : t('opLogEventButton')}
-          </button>
-        </form>
-      ) : null}
+        {tab === 'events' ? (
+          <>
+            {eventsError ? <ErrorState title={eventsError} /> : null}
       {events ? (
         <Card padded={false}>
             <Table>
@@ -502,6 +503,166 @@ export default function OperationalPiRiskPage() {
         // and a "Loading…" line never appear together.
         <SkeletonList rows={4} label={t('opLoading')} />
       )}
+          </>
+        ) : null}
+      </SettingsPage>
+
+      {/*
+        * THE OPEN TAB'S CREATE FORM. ⛔ One panel and not three: only one tab is open, so only one
+        * form can be asked for, and three panels would be three pieces of state saying one thing.
+        */}
+      <SidePanel
+        open={panelOpen}
+        heading={createLabel}
+        closeLabel={t('commonClose')}
+        onClose={() => setPanelOpen(false)}
+        testId="op-panel"
+      >
+        {tab === 'risks' && canManageRiskRegister ? (
+              <Form
+                labels={{
+                  riskType: t('opRiskTypeLabel'),
+                  description: t('opRiskDescriptionLabel'),
+                }}
+                onValidSubmit={() => void submitRisk()}
+                data-testid="op-risk-form"
+              >
+
+                <Field label={t('opRiskTypeLabel')} name="riskType">
+                  {(fp) => (
+                    <Select
+                      {...fp}
+                      name="riskType"
+                      value={riskType}
+                      onChange={(e) =>
+                        setRiskType(e.target.value as RiskRegisterType)
+                      }
+                    >
+                      {RISK_REGISTER_TYPES.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {t(ENUM_LABEL.RiskRegisterType[opt])}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+                <Field label={t('opRiskDescriptionLabel')} name="description">
+                  {(fp) => (
+                    <TextInput
+                      {...fp}
+                      name="description"
+                      value={riskDescription}
+                      onChange={(e) => setRiskDescription(e.target.value)}
+                      required
+                    />
+                  )}
+                </Field>
+          <Button type="submit" variant="primary" loading={busy}>
+            {busy ? t('opSavingButton') : t('opLogRiskButton')}
+          </Button>
+                      </Form>
+        ) : null}
+        {tab === 'pi' && canManagePiPolicy ? (
+              <Form
+                labels={{
+                  insurerName: t('opPiInsurerLabel'),
+                  coverageLimit: t('opPiCoverageLimitLabel'),
+                  expiresAt: t('opPiExpiresFieldLabel'),
+                }}
+                onValidSubmit={() => void submitPolicy()}
+                data-testid="op-pi-form"
+              >
+
+                <Field label={t('opPiInsurerLabel')} name="insurerName">
+                  {(fp) => (
+                    <TextInput
+                      {...fp}
+                      name="insurerName"
+                      dir="auto"
+                      value={insurerName}
+                      onChange={(e) => setInsurerName(e.target.value)}
+                      required
+                    />
+                  )}
+                </Field>
+                <Field
+                  label={t('opPiCoverageLimitLabel')}
+                  name="coverageLimit"
+                >
+                  {(fp) => (
+                    <TextInput
+                      {...fp}
+                      name="coverageLimit"
+                      value={coverageLimit}
+                      onChange={(e) => setCoverageLimit(e.target.value)}
+                      placeholder="1000000.000"
+                      required
+                    />
+                  )}
+                </Field>
+                <Field label={t('opPiExpiresFieldLabel')} name="expiresAt">
+                  {(fp) => (
+                    <TextInput
+                      {...fp}
+                      name="expiresAt"
+                      type="date"
+                      value={expiresAt}
+                      onChange={(e) => setExpiresAt(e.target.value)}
+                      required
+                    />
+                  )}
+                </Field>
+          <Button type="submit" variant="primary" loading={busy}>
+            {busy ? t('commonSaving') : t('opLogPiButton')}
+          </Button>
+                      </Form>
+        ) : null}
+        {tab === 'events' && canManagePiPolicy ? (
+              <Form
+                labels={{
+                  description: t('opEventDescriptionLabel'),
+                  piPolicyId: t('opEventPolicyIdLabel'),
+                }}
+                onValidSubmit={() => void submitEvent()}
+                data-testid="op-event-form"
+              >
+
+                <Field label={t('opEventDescriptionLabel')} name="description">
+                  {(fp) => (
+                    <TextInput
+                      {...fp}
+                      name="description"
+                      value={eventDescription}
+                      onChange={(e) => setEventDescription(e.target.value)}
+                      required
+                    />
+                  )}
+                </Field>
+                {/*
+                  ⚠️ STILL AN IDENTIFIER BOX, AND THAT IS REPORTED RATHER THAN FIXED. A PI risk
+                  event may be tied to the PI policy it concerns, and the only way to name one is
+                  its uuid — there is no search route for `ProfessionalIndemnityPolicy` and the
+                  three rows this office has are on the tab beside this one, with no id shown.
+                  ⛔ Inventing a picker here would need a route with its own codes (170/131); what
+                  it needs is a broker-reachable list, which is the same gap `/audit-trail`'s three
+                  identifier fields record.
+                */}
+                <Field label={t('opEventPolicyIdLabel')} name="piPolicyId">
+                  {(fp) => (
+                    <TextInput
+                      {...fp}
+                      name="piPolicyId"
+                      value={eventPiPolicyId}
+                      onChange={(e) => setEventPiPolicyId(e.target.value)}
+                    />
+                  )}
+                </Field>
+          <Button type="submit" variant="primary" loading={busy}>
+            {busy ? t('commonSaving') : t('opLogEventButton')}
+          </Button>
+                      </Form>
+        ) : null}
+      </SidePanel>
     </main>
   );
 }

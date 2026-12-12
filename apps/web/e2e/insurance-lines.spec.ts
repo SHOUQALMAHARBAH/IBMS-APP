@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { expectNone } from "./support/anchored";
 
 /*
  * THE OFFICE'S OWN ADDITIONS TO THE INSURANCE-LINE VOCABULARY — `/settings/insurance-lines`.
@@ -108,15 +109,57 @@ test("lists standard lines and this office's own additions, distinguishing them"
 
   // The origin is the load-bearing distinction: a standard line is published
   // platform-wide and carries a CODE an office cannot mint.
-  await expect(page.getByTestId("line-line-std")).toContainText("Standard");
-  await expect(page.getByTestId("line-line-std")).toContainText(
+  await expect(page.locator('[data-pipeline-row="line-std"]')).toContainText("Standard");
+  await expect(page.locator('[data-pipeline-row="line-std"]')).toContainText(
     "MOTOR_COMPREHENSIVE",
   );
-  await expect(page.getByTestId("line-line-own")).toContainText(
+  await expect(page.locator('[data-pipeline-row="line-own"]')).toContainText(
     "This office's addition",
   );
   // An office addition has no code, so none is shown.
-  await expect(page.getByTestId("line-line-own")).not.toContainText("MOTOR");
+  await expect(page.locator('[data-pipeline-row="line-own"]')).not.toContainText("MOTOR");
+});
+
+test("🔴 the category column is worded, not the stored enum — walk finding 11", async ({
+  page,
+}) => {
+  /*
+   * HER WORDS: *«شاشة فروع التامين الي بهذا الحساب بتطلع انجليزي في خانة الفئة»* — the category
+   * box comes out in English on this screen.
+   *
+   * ⟶ Measured, `l.category` rendered the STORED ENUM — `GENERAL` — **four lines from the
+   * `<select>` above it that translates the identical two values**. The same shape as /vendors'
+   * two raw renders.
+   *
+   * ⛔ No new Arabic: `ENUM_LABEL.InsuranceLineCategory` already carried both words.
+   */
+  await mockAuth(page, ["OFFICE_ADMINISTRATOR"]);
+  await mockLines(page);
+
+  await page.goto("/settings/insurance-lines");
+
+  /*
+   * ⚠️ `getByText` WITH `exact`, NOT `getByRole('cell', { name })` — and that distinction is the
+   * recorded trap from `/portfolio-analysis`: a role-NAME match is case-INSENSITIVE, so
+   * `{ name: "General", exact: true }` matches «GENERAL» too and the assertion would pass
+   * against the very defect it is written to catch. `getByText` with `exact: true` is case
+   * SENSITIVE, so «General» and «GENERAL» are two different results.
+   */
+  /*
+   * ⚠️ SCOPED TO THE ROW, and the first attempt taught why: unscoped, `getByText('General')`
+   * resolved to the `<option>` inside the create form's closed `<select>` — which is HIDDEN, so
+   * the assertion failed against correct code. The create form translates these two values and
+   * always did; the defect was in the TABLE, so the table is where it is asserted.
+   */
+  const standardRow = page.locator('[data-pipeline-row="line-std"]');
+  await expect(standardRow.getByText("General", { exact: true })).toBeVisible();
+
+  // AND THE TOKEN IS ABSENT FROM THAT ROW, anchored on the worded cell from the same render — a
+  // bare count of zero cannot tell «worded correctly» from «the table never rendered».
+  await expectNone(
+    standardRow.getByText("GENERAL", { exact: true }),
+    standardRow.getByText("General", { exact: true }),
+  );
 });
 
 test("adds a line, requiring BOTH names", async ({ page }) => {
@@ -124,7 +167,16 @@ test("adds a line, requiring BOTH names", async ({ page }) => {
   const calls = await mockLines(page);
 
   await page.goto("/settings/insurance-lines");
-  const add = page.getByTestId("line-add");
+
+  /*
+   * ⚠️ RE-POINTED IN MESSAGE 70 §5, AND THE TWO CONTROLS ARE NOW DIFFERENT THINGS. `line-add` was
+   * the form's own submit, sitting above the table; it is the page's CREATE BUTTON now — always
+   * enabled, because its job is to open the panel — and the submit inside the panel is
+   * `line-add-save`. ⟶ The claim is unchanged: BOTH names are required before anything can be
+   * sent. What moved is which element carries it.
+   */
+  await page.getByTestId("line-add").click();
+  const add = page.getByTestId("line-add-save");
   await expect(add).toBeDisabled();
 
   // English alone is NOT enough, and that is the point of asserting it: Arabic is
@@ -145,6 +197,27 @@ test("adds a line, requiring BOTH names", async ({ page }) => {
     nameAr: "تأمين الحيوانات الأليفة",
     category: "LIFE",
   });
+
+  /*
+   * 🔴 AND THE PAGE DID NOT NAVIGATE, WHICH IS THE ASSERTION THIS SCREEN EARNED.
+   *
+   * `components/ui/Form.tsx` prevented the browser's own submit only in its INVALID branch, so
+   * every VALID submit fell through and the browser submitted the form NATIVELY — a full page
+   * navigation to this URL with every named field in the query string. Measured here, in a
+   * browser, before the fix:
+   *
+   *     http://localhost:3000/settings/insurance-lines?nameEn=Motor+comprehensive&nameAr=…
+   *
+   * ⚠️ AND EVERY ASSERTION ABOVE PASSED WHILE IT WAS HAPPENING. The handler runs and the POST
+   * goes out BEFORE the reload — so a test on the request body cannot see this at all, and a test
+   * asserting «the panel closed» passes *because* the page navigated. That is why the claim has to
+   * be about the URL.
+   *
+   * ⛔ It is asserted on this screen and not only in the unit suite because the unit test reads
+   * SOURCE: it can prove where `preventDefault` sits, and only a browser can prove what the
+   * browser then does.
+   */
+  expect(new URL(page.url()).search).toBe("");
 });
 
 test("corrects an office addition, and sends nothing when nothing changed", async ({
@@ -204,12 +277,23 @@ test("a collision shows her #29, and never the server's English", async ({
   // "Collides with a standard line" and "this office already added it" are different
   // problems and the API distinguishes them, so its sentence has to reach the reader.
   await mockAuth(page, ["OFFICE_ADMINISTRATOR"]);
-  await mockLines(page, [STANDARD, OWN], 409);
+  const calls = await mockLines(page, [STANDARD, OWN], 409);
 
   await page.goto("/settings/insurance-lines");
+  // The form is in the list's side panel now — the data comes first (195/2).
+  await page.getByTestId("line-add").click();
   await page.getByTestId("line-name-en").fill("Motor — comprehensive");
   await page.getByTestId("line-name-ar").fill("تأمين المركبات الشامل");
-  await page.getByTestId("line-add").click();
+  await page.getByTestId("line-add-save").click();
+
+  /*
+   * ⚠️ THE REQUEST IS ASSERTED BEFORE THE SENTENCE, and its first version did not — which
+   * cost a debugging round when the conversion to the side panel left this test failing with
+   * «element(s) not found» on the error box. That reads as «the sentence is wrong» when the real
+   * question is whether anything was SENT at all. A refusal test whose request is unasserted
+   * cannot tell a silent form from a wrong message.
+   */
+  await expect.poll(() => calls.length).toBe(1);
 
   /*
    * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THE SERVER'S OWN ENGLISH («already a
@@ -237,7 +321,7 @@ test("a role without the write codes sees the list read-only and is told why", a
 
   await page.goto("/settings/insurance-lines");
   // Anchor first: the list rendered for this reader.
-  await expect(page.getByTestId("line-line-own")).toBeVisible();
+  await expect(page.locator('[data-pipeline-row="line-own"]')).toBeVisible();
   await expect(page.getByTestId("line-add-form")).toHaveCount(0);
   await expect(page.getByTestId("line-edit-line-own")).toHaveCount(0);
   await expect(page.getByTestId("line-admin-readonly")).toContainText(
@@ -252,7 +336,7 @@ test("insurance-lines screen has no serious/critical accessibility violations @a
   await mockLines(page);
 
   await page.goto("/settings/insurance-lines");
-  await expect(page.getByTestId("line-line-own")).toBeVisible();
+  await expect(page.locator('[data-pipeline-row="line-own"]')).toBeVisible();
 
   const results = await new AxeBuilder({ page }).analyze();
   expect(

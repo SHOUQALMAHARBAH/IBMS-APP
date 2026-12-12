@@ -97,6 +97,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navCommunications',
     codes: [
       'communication.send',
+      'opportunity.read',
     ],
   },
   '/company-record': {
@@ -106,6 +107,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/complaints': {
     labelKey: 'navComplaints',
     codes: [
+      'complaint.close',
+      'complaint.escalate',
       'complaint.log',
     ],
   },
@@ -290,7 +293,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/incidents': {
     labelKey: 'navIncidentManagement',
     codes: [
+      'incident.classification.co-sign',
+      'incident.classify',
+      'incident.contain',
+      'incident.notify-regulator',
       'incident.report',
+      'incident.senior-management.notify',
     ],
   },
   '/information-assets': {
@@ -607,6 +615,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'duty-segregation.mode.declare',
       'internal-controls.view',
+      'permission.read',
+      'role.create',
+      'role.deactivate',
+      'role.read',
+      'role.update',
+      'user.manage',
     ],
   },
   '/settings/email': {
@@ -640,11 +654,14 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/settings/roles': {
     labelKey: 'navRoleAdmin',
     codes: [
+      'duty-segregation.mode.declare',
+      'internal-controls.view',
       'permission.read',
       'role.create',
       'role.deactivate',
       'role.read',
       'role.update',
+      'user.manage',
     ],
   },
   '/settings/security': {
@@ -654,7 +671,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/settings/users': {
     labelKey: 'navUserAdmin',
     codes: [
+      'duty-segregation.mode.declare',
+      'internal-controls.view',
+      'permission.read',
+      'role.create',
+      'role.deactivate',
       'role.read',
+      'role.update',
       'user.manage',
     ],
   },
@@ -668,6 +691,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/sla-policies': {
     labelKey: 'navSlaPolicies',
     codes: [
+      'sla.policy.create',
       'sla.policy.deactivate',
       'sla.policy.read',
       'sla.policy.update',
@@ -691,7 +715,10 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/vendors': {
     labelKey: 'navVendors',
     codes: [
+      'dpa.approve',
+      'vendor.deactivate',
       'vendor.read',
+      'vendor.update',
     ],
   },
   '/watchlist-sync': {

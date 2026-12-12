@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectNone } from "./support/anchored";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 
@@ -74,9 +75,30 @@ test("lists service requests with their SLA state and the log form", async ({
     page.getByRole("cell", { name: "Certificate of insurance for the landlord" }),
   ).toBeVisible();
   await expect(page.getByText("BREACHED", { exact: false })).toBeVisible();
-  await expect(page.getByLabel("Request type")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Log request" })).toBeVisible();
+  /* The row's own act is still on the row. */
   await expect(page.getByRole("button", { name: "Fulfil" })).toBeVisible();
+
+  /*
+   * 🔴 THE LOG FORM IS NOT ON SCREEN AT LOAD SINCE MESSAGE 70 §5 — it was three controls in
+   * their own `maxWidth: 30rem` grid ABOVE the queue, so an officer opening the screen to WORK the
+   * requests met the form for logging one. ⟶ The queue comes first (195/2) and the named control
+   * brings the form.
+   *
+   * ⚠️ Asserted as a PAIR — absent, then present — because either half alone is satisfied by a
+   * screen with no log form at all. Anchored on a worded cell from the same render.
+   */
+  await expectNone(
+    page.getByLabel("Request type"),
+    page.getByRole("cell", {
+      name: "Certificate of insurance for the landlord",
+    }),
+  );
+  await expect(
+    page.getByRole("button", { name: "Log request" }),
+  ).toBeVisible();
+
+  await page.getByTestId("sr-new").click();
+  await expect(page.getByLabel("Request type")).toBeVisible();
 });
 
 test("a user without the permission sees a friendly message", async ({

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { DateEcho, FieldError, Hint } from '../ui/Field';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
+import { endorsementChangeTypeWord } from '../../lib/i18n/stored-value-words';
 import {
   advanceEndorsement,
   applyEndorsement,
@@ -301,7 +302,12 @@ export function EndorsementSection({
                 }}
               >
                 <strong>
-                  {e.type === 'NEGATIVE' ? '−' : '+'} {e.changeType}
+                  {/* 🔴 WHAT CHANGED, IN WORDS. This printed the stored
+                      `EndorsementChangeType` (`COVERAGE_INCREASE`…) while the map has
+                      carried both languages all along — and this component renders on
+                      THREE record screens, so the one raw render reached all three. */}
+                  {e.type === 'NEGATIVE' ? '−' : '+'}{' '}
+                  {endorsementChangeTypeWord(e.changeType, language)}
                 </strong>
                 <span style={rfqBadgeStyle}>{t(ENUM_LABEL.EndorsementStatus[e.status])}</span>
               </div>

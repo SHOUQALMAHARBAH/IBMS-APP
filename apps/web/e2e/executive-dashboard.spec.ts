@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
-import { expectNone } from "./support/anchored";
+import { anchoredCount, expectNone } from "./support/anchored";
 
 /**
  * `/dashboards/executive`, COMPOSED — owner message 66 §5, against
@@ -190,6 +190,110 @@ test("the hero, the ring, the ranked bars and the segmented bar are all drawn", 
   const sales = page.locator('[data-exec-figure="leadConversionRatePercent"]');
   await expect(sales).toContainText("42.5%");
   await expect(sales).toContainText("14");
+});
+
+/* ------------------------------------------------------------------------------------------
+ * «AND THE CHARTS DRAW» — owner message 70 §2, and the design system's own figure: *«640ms for
+ * charts drawing in on first view (bars grow from the start edge with an 80ms stagger; a Ring's
+ * arc draws)»*.
+ *
+ * 🔴 MEASURED BEFORE BUILDING: `Ring`, `BarList` and `SegmentedBar` carried NO animation at all.
+ * The sparkline drew (`ws-draw`) and the stepper's join grew (`ws-grow`) and nothing else did.
+ *
+ * 🔴 AND THE JOIN THAT DID GREW BACKWARDS IN ARABIC, which is why these assertions are about the
+ * MECHANISM and not only about the presence of an animation. `ws-grow` is a `scaleX`, which needs
+ * a `transform-origin`, and `transform-origin` takes PHYSICAL keywords only — so `stepJoin` wrote
+ * `transformOrigin: 'left center'` under a comment claiming «the pair below mirrors itself, so one
+ * rule is right in both directions». ⟶ Everything that grows now animates `inline-size`, which is
+ * logical by construction and therefore cannot be backwards, and the test below asserts THAT
+ * rather than «it moves».
+ * ------------------------------------------------------------------------------------------ */
+
+test("🔴 the ring's arc draws and the bars grow from the start edge, staggered — §2", async ({
+  page,
+}) => {
+  await mockExec(page);
+  await page.goto("/dashboards/executive");
+
+  const ringBox = page.locator('[data-exec-figure="leadConversionRatePercent"]');
+  await expect(ringBox, "non-vacuity: the ring must be on the page to be measured").toBeVisible();
+
+  const ring = await page.evaluate(() => {
+    const arcs = Array.from(
+      document.querySelectorAll(
+        '[data-exec-figure="leadConversionRatePercent"] circle',
+      ),
+    );
+    /*
+     * ⚠️ THE ARC IS THE ONE OF THE TWO CIRCLES THAT CARRIES THE ANIMATION, and the ATTRIBUTE is
+     * carried back beside the computed name on purpose: when this test first failed, the attribute
+     * said `ws-ring-draw` and the computed name said «none», because the shorthand named a timing
+     * function twice (`var(--transition-draw)` already is `640ms var(--ease-out)`) and the browser
+     * dropped the whole declaration. Reporting both is what turned «it does not animate» into
+     * «the declaration is present and invalid» in one run.
+     */
+    const el = arcs.find((c) => getComputedStyle(c).animationName !== "none");
+    const declared = arcs.map((c) => c.getAttribute("style"));
+    if (el === undefined) return { name: "none", from: "", declared };
+    const cs = getComputedStyle(el);
+    return {
+      /* ⚠️ The circumference reaching the keyframe is the half that can silently fail: a dropped
+         custom property takes the WHOLE `stroke-dashoffset` declaration with it. */
+      name: cs.animationName,
+      from: cs.getPropertyValue("--ring-from").trim(),
+      declared,
+    };
+  });
+  expect(
+    ring.name,
+    `declared on the two circles: ${JSON.stringify(ring.declared)}`,
+  ).toBe("ws-ring-draw");
+  expect(Number(ring.from), "the arc must know its own circumference").toBeGreaterThan(0);
+
+  /* The ranked bars: the design system's 80ms per row, and the FIRST one carries no delay. */
+  const bars = page.locator('[data-exec-barlist] li span > span');
+  expect(
+    await anchoredCount(bars, page.locator("[data-exec-barlist]")),
+    "non-vacuity: the ranked list must have rendered rows",
+  ).toBeGreaterThan(1);
+
+  const grown = await page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll("[data-exec-barlist] li span > span"),
+    ).map((el) => {
+      const cs = getComputedStyle(el);
+      return { name: cs.animationName, delay: cs.animationDelay };
+    }),
+  );
+  for (const [i, bar] of grown.entries()) {
+    expect(bar.name, `bar ${i} grows`).toBe("ws-grow-inline");
+    expect(bar.delay, `bar ${i} is staggered 80ms behind the one before it`).toBe(
+      i === 0 ? "0s" : `${(i * 0.08).toFixed(2)}s`,
+    );
+  }
+});
+
+test("⛔ nothing grows with a `scaleX`, which cannot be right in both directions — §2", async ({
+  page,
+}) => {
+  /*
+   * ⚠️ THE ASSERTION IS AN ABSENCE AND IT IS ANCHORED, which `check:absence` requires: the
+   * positive fact is read FIRST, so «no scaleX» cannot pass against a page that rendered nothing.
+   *
+   * ⟶ And it is the one assertion that would catch the defect coming back: a future bar given
+   * `ws-grow` would still animate, still look right in English, and be backwards in Arabic — the
+   * state the stepper was in.
+   */
+  await mockExec(page);
+  await page.goto("/dashboards/executive");
+  await expect(page.locator("[data-exec-barlist]")).toBeVisible();
+
+  const scaled = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("*")).filter(
+      (el) => getComputedStyle(el).animationName === "ws-grow",
+    ).length,
+  );
+  expect(scaled, "a growing bar animates `inline-size`, never `scaleX`").toBe(0);
 });
 
 test("⛔ a NULL conversion rate draws no ring and no zero", async ({ page }) => {

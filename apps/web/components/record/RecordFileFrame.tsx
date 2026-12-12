@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 
-import { Button, Stepper, type Step } from '../ui';
+import { Button, Stepper, type Step, type TabItem } from '../ui';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type {
   FileTab,
@@ -89,6 +89,58 @@ const STAGE_LABEL: Record<JourneyStage, TranslationKey> = {
 };
 
 /**
+ * THE TWO LABEL MAPS, REACHABLE BY A SCREEN AND NOT ONLY BY THE PIECES IN THIS FILE.
+ *
+ * ## ⚠️ WHY THEY ARE HOOKS RATHER THAN EXPORTED CONSTANTS
+ *
+ * `TAB_LABEL` and `STAGE_LABEL` hold translation KEYS, so turning one into a word needs `t`, and
+ * `t` comes from a hook. Exporting the maps instead would put `t(STAGE_LABEL[step.stage])` in
+ * every caller — and message 70 §5 has already paid for that shape SIX times, once per screen
+ * that had declared its own `Stat` box. The maps stay private; what crosses the boundary is the
+ * finished array.
+ *
+ * ⟶ `useJourneySteps` is what `JourneyBar` itself calls now, so a screen wearing `RecordPage` and
+ * a screen still wearing the bar cannot disagree about a stage's word.
+ */
+export function useJourneySteps(journey: readonly JourneyStep[]): Step[] {
+  const { t } = useLanguage();
+  return useMemo<Step[]>(
+    () =>
+      journey.map((step) => ({
+        label: t(STAGE_LABEL[step.stage]),
+        state: step.state,
+        // ⛔ `undefined`, not `''`: `Stepper` branches on the href being ABSENT to decide whether
+        // the stage is a control at all, and an empty string is present.
+        href: step.href ?? undefined,
+        testId: `journey-${step.stage}`,
+      })),
+    [journey, t],
+  );
+}
+
+/**
+ * The counted tabs as `Tabs` wants them — for a screen wearing `RecordPage`.
+ *
+ * ⚠️ THE COUNT IS A NUMBER AND NEVER `null` HERE, which is the one difference from a settings tab:
+ * `CountedTabs`' own header argues that a zero IS the information on a record file («this customer
+ * has no needs assessment» is a fact a reader opened the file to learn), where a `SettingsPage`
+ * tab holding a FORM passes `null` because a `0` beside it would read as «nothing ever happened».
+ * Every `FileTab` carries a real count, so the distinction costs nothing here.
+ */
+export function useFileTabs(tabs: readonly FileTab[]): TabItem[] {
+  const { t } = useLanguage();
+  return useMemo<TabItem[]>(
+    () =>
+      tabs.map((tab) => ({
+        key: tab.kind,
+        label: t(TAB_LABEL[tab.kind]),
+        count: tab.count,
+      })),
+    [tabs, t],
+  );
+}
+
+/**
  * «الموظف المسؤول» — owner decision 183 rulings 2 and 4.
  *
  * ⛔ NOTHING RENDERS WHEN THE NAME IS ABSENT, and that is a real state rather than an edge case: a
@@ -101,7 +153,9 @@ export function ResponsibleEmployee({ name }: { name: string | null }) {
   if (!name) return null;
   return (
     <p style={recordOwnerStyle} data-responsible-employee={name}>
-      <span style={recordOwnerLabelStyle}>{t('commonResponsibleEmployee')}</span>
+      <span style={recordOwnerLabelStyle}>
+        {t('commonResponsibleEmployee')}
+      </span>
       {/* `<bdi>` because an Arabic name beside a Latin label is a bidi boundary. */}
       <bdi>{name}</bdi>
     </p>
@@ -118,18 +172,7 @@ export function ResponsibleEmployee({ name }: { name: string | null }) {
  */
 export function JourneyBar({ journey }: { journey: readonly JourneyStep[] }) {
   const { t } = useLanguage();
-  const steps = useMemo<Step[]>(
-    () =>
-      journey.map((step) => ({
-        label: t(STAGE_LABEL[step.stage]),
-        state: step.state,
-        // ⛔ `undefined`, not `''`: `Stepper` branches on the href being ABSENT to decide whether
-        // the stage is a control at all, and an empty string is present.
-        href: step.href ?? undefined,
-        testId: `journey-${step.stage}`,
-      })),
-    [journey, t],
-  );
+  const steps = useJourneySteps(journey);
   return (
     <div style={recordJourneyStyle} data-record-journey>
       <Stepper

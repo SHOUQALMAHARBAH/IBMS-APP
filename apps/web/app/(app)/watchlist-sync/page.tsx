@@ -14,16 +14,9 @@ import { WatchlistGenerations } from '../../../components/compliance-risk/Watchl
 import { ActionStatus } from '../../../components/ui';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
-  Card,
-  EmptyState,
-  ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
+  Button,
 } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -128,77 +121,100 @@ export default function WatchlistSyncPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1, on a STAGE-LESS list. A sync run's `status` is
+        * the outcome of a job that has already finished, not a position in a pipeline somebody
+        * walks it along — so this list carries no stage strip, no stage column and no «days in
+        * stage» figure, which `Pipeline` made optional in this same message for exactly this case.
+        *
+        * ⚠️ THE TWO ACTS GO IN THE HEADER, which is where `createAction` puts them — «زر بأول
+        * الصفحة ع الطرف» — and they were two bare `<button>`s in a hand-spaced flex row.
+        *
+        * ⚠️ AND `ActionStatus` STAYS ABOVE THE LIST, in `above`. Its own header records why it
+        * exists: the sync fetches two public lists with a 120-second timeout and two retries each,
+        * so `disabled` alone left the screen silent for minutes. ⛔ It is NOT the list's
+        * `loadError`: it reports an ACT, and the list loaded fine.
+        */}
+      <ListPage
         title={t('wsHeading')}
         description={t('wsIntro')}
+        createAction={
+          canManage ? (
+            <>
+              <Button
+                variant="primary"
+                loading={busy}
+                onClick={() => void sync()}
+                data-ws-sync=""
+              >
+                {t('wsSyncButton')}
+              </Button>
+              <Button variant="secondary" loading={busy} onClick={() => void batch()}>
+                {t('wsRunBatchButton')}
+              </Button>
+            </>
+          ) : null
+        }
+        above={
+          <ActionStatus
+            pending={busy ? t('commonWorking') : undefined}
+            outcome={message ?? undefined}
+            error={actionError ?? undefined}
+            testId="ws-action"
+          />
+        }
+        list={{
+          testId: 'watchlist-runs',
+          stages: [],
+          selected: '',
+          onSelectStage: () => undefined,
+          columns: [
+            t('wsColStatus'),
+            t('wsColRecords'),
+            t('wsColStarted'),
+            t('wsColCompleted'),
+          ],
+          rows:
+            runs === null
+              ? null
+              : runs.map((r) => ({
+                  id: r.id,
+                  /* ⛔ NO `href` AND NO `onOpen`: a sync run has no record screen, and decision 182
+                     ruling 6 is explicit that a name without a destination stays plain text rather
+                     than becoming a control that refuses. */
+                  name: t(ENUM_LABEL.WatchlistSource[r.source]),
+                  cells: [
+                    t(ENUM_LABEL.WatchlistSyncRunStatus[r.status]),
+                    r.recordCount ?? t('commonEmptyField'),
+                    formatDateTime(r.startedAt, language),
+                    r.completedAt
+                      ? formatDateTime(r.completedAt, language)
+                      : t('commonEmptyField'),
+                  ],
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /watchlist-sync-runs` returns the array, so the figures say
+             «showing 1-N of N» truthfully rather than implying a second page. */
+          page: 0,
+          pageSize: runs?.length ?? 0,
+          total: runs?.length ?? 0,
+          onPageChange: () => undefined,
+          labels: {
+            name: t('wsColSource'),
+            /* ⛔ NO `stage`, NO `daysInStage` AND NO `orderLegend` — see the note above. */
+            action: t('leadsColAction'),
+            empty: t('wsNone'),
+            stripLabel: t('wsHeading'),
+            terminalStripLabel: t('wsHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('commonLoading'),
+          },
+        }}
       />
-
-      {canManage ? (
-        <div style={{ display: 'flex', gap: '0.6rem', margin: '1rem 0' }}>
-          <button type="button" disabled={busy} onClick={() => void sync()}>
-            {busy ? t('commonWorking') : t('wsSyncButton')}
-          </button>
-          <button type="button" disabled={busy} onClick={() => void batch()}>
-            {busy ? t('commonWorking') : t('wsRunBatchButton')}
-          </button>
-        </div>
-      ) : null}
-
-      {/* The act RAN before this; nothing said so. See ActionStatus's header:
-          the sync fetches two public lists with a 120s timeout and two retries
-          each, so `disabled` alone left the screen silent for minutes. */}
-      <ActionStatus
-        pending={busy ? t('commonWorking') : undefined}
-        outcome={message ?? undefined}
-        error={actionError ?? undefined}
-        testId="ws-action"
-      />
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {runs ? (
-        runs.length === 0 ? (
-          <EmptyState title={t('wsNone')} />
-        ) : (
-          <Card padded={false}>
-          {/*
-            The hook rode the scroll wrapper this batch removed, and `watchlist-sync.spec.ts`
-            reads it twice. `Table` forwards `data-*` onto its own `<table>` — that is what the
-            template-literal index signature is for — so it moves here rather than being lost.
-          */}
-          <Table data-testid="watchlist-runs">
-            <thead>
-              <tr>
-                <Th>{t('wsColSource')}</Th>
-                <Th>{t('wsColStatus')}</Th>
-                <Th>{t('wsColRecords')}</Th>
-                <Th>{t('wsColStarted')}</Th>
-                <Th>{t('wsColCompleted')}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {runs.map((r) => (
-                <Tr key={r.id}>
-                  <Td>{t(ENUM_LABEL.WatchlistSource[r.source])}</Td>
-                  <Td>{t(ENUM_LABEL.WatchlistSyncRunStatus[r.status])}</Td>
-                  <Td>{r.recordCount ?? '—'}</Td>
-                  <Td>{formatDateTime(r.startedAt, language)}</Td>
-                  <Td>
-                    {r.completedAt ? formatDateTime(r.completedAt, language) : '—'}
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        </Card>
-        )
-      ) : loadError ? null : (
-        // The loading state directive §2 requires; this page rendered
-        // nothing at all while fetching. Guarded on loadError so an error
-        // and a "Loading…" line never appear together.
-        <SkeletonList rows={4} label={t('wsLoading')} />
-      )}
 
       {/* The generations behind the runs above, and the way back to an earlier
         * one. Same permission as the rest of this screen (`sanctions-pep.screen`

@@ -129,6 +129,44 @@ export const COMPLIANCE_SCREENING = {
     slapHolidayYearComplete: 'هذه السنة مكتملة — كل العطل المعروفة مُدخلة.',
     slapHolidayOccasionError: 'تعذّر إدخال المناسبة — حاول مرة أخرى.',
     slapProcess: 'العملية',
+    /*
+     * 🔴 §3 FINDING 12 — THE TWENTY SLA PROCESS NAMES.
+     *
+     * Her walk on `/sla-policies`: «عمود العملية بطلع انجليزي مش بالعربي». Measured, the whole
+     * first column was English: every `processType` a `snake_case` identifier AND every
+     * `policyName` an English sentence beside it.
+     *
+     * Engineer-written under decision 191 and registered in
+     * `docs/arabic-written-by-engineer.md` §١٥. ⚠️ Every NOUN here was checked to ship already —
+     * «اعرف عميلك», «طلبات أصحاب البيانات», «الإتلاف», «الحجز القانوني», «التجديد», «الشكاوى»,
+     * «الموردون», «تقييم الأثر», «مشاركة البيانات», «العقوبات», «الحوادث», «المطالبات» — so a
+     * reader meets the SAME word here as on the screen that owns each subject. ⛔ A second
+     * vocabulary for the same twenty things is the defect this set would otherwise create.
+     *
+     * ⚠️ AND THE ENGLISH HALF IS `SlaPolicy.policyName`'S OWN WORDING, carried over rather than
+     * re-phrased: that column already held a readable English sentence per process, so the two
+     * languages now say the same thing and the English reader loses nothing.
+     */
+    slaProcClaimFollowupInsurer: 'متابعة المطالبة عند عدم ردّ شركة التأمين',
+    slaProcComplaintResolution: 'معالجة شكوى العميل',
+    slaProcConsentWithdrawal: 'تنفيذ سحب الموافقة في السجلّ',
+    slaProcDataSharingDecision: 'البتّ في طلب مشاركة البيانات',
+    slaProcDisposalBatch: 'تنفيذ دفعة الإتلاف',
+    slaProcDpiaReview: 'مراجعة تقييم الأثر على حماية البيانات',
+    slaProcDsrAccessDeletion: 'طلب صاحب البيانات — الوصول أو الحذف',
+    slaProcDsrCorrectionObjection: 'طلب صاحب البيانات — التصحيح أو الاعتراض',
+    slaProcIncidentContainment: 'احتواء حادث بالغ الخطورة',
+    slaProcIncidentNotification: 'إبلاغ الإدارة العليا بحادث جوهري',
+    slaProcKycEdd: 'مراجعة اعرف عميلك — العناية المعزّزة',
+    slaProcKycStandard: 'مراجعة اعرف عميلك — العناية المعتادة',
+    slaProcLegalHoldReview: 'مراجعة الحاجة إلى الحجز القانوني',
+    slaProcQuarterlyAccessReview: 'مراجعة الصلاحيات الربعية',
+    slaProcRenewalStart: 'بدء مسار التجديد',
+    slaProcSanctionsMatchReview: 'البتّ في مطابقة قوائم العقوبات',
+    slaProcServiceRequest: 'تلبية طلب العميل',
+    slaProcTerminationRevocation: 'إلغاء صلاحيات الموظف عند انتهاء الخدمة',
+    slaProcVendorAnnualReview: 'المراجعة السنوية للمورّد',
+    slaProcVendorRevocation: 'إلغاء وصول المورّد عند انتهاء التعامل',
     slapDuration: 'المهلة',
     slapSource: 'المصدر',
     slapCalendar: 'التقويم',
@@ -483,6 +521,28 @@ export const COMPLIANCE_SCREENING = {
     slapHolidayYearComplete: 'This year is complete — every known holiday is entered.',
     slapHolidayOccasionError: 'Could not enter that occasion — try again.',
     slapProcess: 'Process',
+    /* §3 finding 12 — `SlaPolicy.policyName`'s own English wording, carried over so the two
+     * languages say the same thing. See the Arabic block above for why the set exists. */
+    slaProcClaimFollowupInsurer: 'Claim follow-up (insurer non-response)',
+    slaProcComplaintResolution: 'Customer complaint resolution',
+    slaProcConsentWithdrawal: 'Consent withdrawal reflected in register',
+    slaProcDataSharingDecision: 'Data sharing decision',
+    slaProcDisposalBatch: 'Disposal batch execution',
+    slaProcDpiaReview: 'DPIA screening review',
+    slaProcDsrAccessDeletion: 'Data subject request — access or deletion',
+    slaProcDsrCorrectionObjection: 'Data subject request — correction or objection',
+    slaProcIncidentContainment: 'Incident containment (critical severity)',
+    slaProcIncidentNotification: 'Material incident — Senior Management notification',
+    slaProcKycEdd: 'KYC compliance review (enhanced due diligence)',
+    slaProcKycStandard: 'KYC compliance review (standard)',
+    slaProcLegalHoldReview: 'Legal Hold necessity review',
+    slaProcQuarterlyAccessReview: 'Quarterly access review',
+    slaProcRenewalStart: 'Renewal workflow start',
+    slaProcSanctionsMatchReview: 'Sanctions match review (Compliance adjudication)',
+    slaProcServiceRequest: 'Customer service request fulfilment',
+    slaProcTerminationRevocation: 'Termination access revocation',
+    slaProcVendorAnnualReview: 'Vendor annual review (Medium/High tier)',
+    slaProcVendorRevocation: 'Vendor access revocation on termination',
     slapDuration: 'Duration',
     slapSource: 'Source',
     slapCalendar: 'Calendar',

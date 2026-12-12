@@ -473,7 +473,29 @@ export const OPERATIONS = {
     navGroupAccount: 'حسابك',
     homeNoDestinations:
       'لا توجد شاشة متاحة لحسابك حالياً — لم تُسند إليك أي صلاحية بعد. راجع مسؤول النظام في مكتبك.',
-    homeWelcome: 'مرحباً، {name}',
+    /**
+     * 🔴 §3 FINDING 13 — HER OWN SENTENCE, GIVEN VERBATIM, AND IT CARRIES NO NAME SLOT.
+     *
+     * Her walk, on the `operator` account: *«ما بدي هذا الاسم يظهر هيك مرحباً، Platform
+     * Operator بدي اياه " مرحبا، كيفك يا هندسة"»* — she does not want the name to appear like
+     * that, and she wrote what she wants instead.
+     *
+     * ⟶ Measured, the offending half was `{name}`: it interpolates `user.fullName`, and for the
+     * platform and sample accounts that is an ENGLISH ROLE LABEL rather than a person's name, so
+     * an Arabic reader was greeted «مرحباً، Platform Operator».
+     *
+     * ⛔ THE SENTENCE IS HERS AND IS NOT IN THE ENGINEER REGISTER. It was given directly rather
+     * than written here, which is the opposite of what decision 191 authorises; the register is
+     * for sentences the ENGINEER composed.
+     *
+     * ⚠️ AND NOTHING IS LOST BY DROPPING THE NAME, which was checked rather than assumed:
+     * `AppNavbar` renders `user.fullName` AND its initials in the chrome on every screen, and
+     * `homeSignedInAs` right below this line names the reader's ROLES — which is the fact a
+     * reader needs on a home screen («what may I do here»). ⛔ And the name was NOT moved into
+     * that line instead: it reads «تسجيل الدخول باسم …», so putting «Platform Operator» there
+     * would place the exact string she objected to one line lower.
+     */
+    homeWelcome: 'مرحبا، كيفك يا هندسة',
 
     /*
      * ---- THE HOME SCREEN'S THREE LAYERS — owner decisions 182 و183 ----------------------
@@ -543,6 +565,20 @@ export const OPERATIONS = {
     usrCouldNotLoadUsersTry: 'تعذّر تحميل المستخدمين — حاول مرة أخرى.',
     usrThatActionFailedTryAgain: 'فشل الإجراء — حاول مرة أخرى.',
     usrUsersRoles: 'المستخدمون والأدوار',
+    /*
+     * ENGINEER ARABIC, decision 191 — the merged access-administration page's description, and it
+     * is the ONE sentence the merge needed.
+     *
+     * ⛔ The three panels' own intros each describe one third of the page and none describes the
+     * page, so none could be reused; and `SettingsPage` requires a description, because a title
+     * alone over three tabs says what the page is called and not what it is for.
+     *
+     * ⛔ AND IT IS NOT COMPOSED FROM THE THREE TAB LABELS, which would be decision 125's own
+     * prohibition — her sentence assembled out of fragments of her other strings. It names the
+     * subject in its own words: who works here, what they may do, and the constraint over it.
+     */
+    accessAdminIntro:
+      'مستخدمو المكتب وأدوارهم وصلاحياتهم، والفصل بين المهام الذي يحكمها.',
     // 🔴 ITS FIRST SENTENCE IS STALE AND IS AN EMPTY CELL — OWNER DECISION 140, 2026-11-15.
     //
     // «يُنشئ التسجيل الذاتي حساباً بلا أي دور» describes something that no longer happens:
@@ -684,6 +720,18 @@ export const OPERATIONS = {
     orgUnitNameEn: 'الاسم بالإنجليزية',
     orgUnitNameAr: 'الاسم بالعربية (اختياري)',
     orgUnitCreateButton: 'إضافة',
+    /* 🔴 TWO CREATE LABELS THAT NAME THEIR OBJECT — OWNER DECISION 195 RULING 2, which says
+       «+ مطالبة جديدة» and never «+ جديد». Measured: `orgUnitCreateButton` is «إضافة», a
+       bare verb naming nothing, and it served BOTH kinds — so this screen's create control said
+       «Add» with no object at all. Found converting it to `SettingsPage` (message 70 §5), where
+       one control's label follows the open tab and therefore has to say which kind it adds.
+       ⚠️ THE NOUNS ARE THE PRODUCT'S OWN, checked before writing: «القسم» ships as
+       `empDepartment` and `usrDepartment`, and «فرع المكتب» as `empBranch` and `usrBranch`, so a
+       reader meets the same word here as on the two screens that already name these units.
+       ⛔ `orgUnitCreateButton` STAYS, unrendered: her Arabic is not deleted because a control
+       was renamed (the `oppListCustomerLabel` precedent). Registered in §٢٢. */
+    orgUnitAddDepartment: 'إضافة قسم',
+    orgUnitAddBranch: 'إضافة فرع',
     orgUnitRename: 'إعادة تسمية',
     orgUnitRetire: 'تعطيل',
     orgUnitCreated: 'تمت الإضافة.',
@@ -1285,7 +1333,14 @@ export const OPERATIONS = {
     navGroupAccount: 'Your account',
     homeNoDestinations:
       'No screen is available to your account yet — no permissions have been granted to it. Ask your office administrator.',
-    homeWelcome: 'Welcome, {name}',
+    /*
+     * ⚠️ THE ENGLISH IS NOT A TRANSLATION OF HER COLLOQUIAL ARABIC, and that is deliberate.
+     * «كيفك يا هندسة» is a warm Levantine address with no English equivalent that is not either
+     * stilted or wrong; rendering it word for word would produce a sentence no English reader
+     * would write. ⟶ The English keeps the register of the Arabic — a greeting with no name —
+     * rather than its idiom.
+     */
+    homeWelcome: 'Welcome back',
 
     /* ---- the home screen's three layers (owner decisions 182/183) ---- */
     homeFiguresHeading: 'Figures',
@@ -1325,6 +1380,8 @@ export const OPERATIONS = {
     usrCouldNotLoadUsersTry: 'Could not load users — try again.',
     usrThatActionFailedTryAgain: 'That action failed — try again.',
     usrUsersRoles: 'Users & roles',
+    accessAdminIntro:
+      'The office’s users, their roles and permissions, and the separation of duties that governs them.',
     usrSelfServiceSignupCreatesAn:
       'Roles are granted only here. Revoking stamps the withdrawal date; the grant record is never deleted.',
     usrFullName: 'Full name',
@@ -1462,6 +1519,8 @@ export const OPERATIONS = {
     orgUnitNameEn: 'Name (English)',
     orgUnitNameAr: 'Name (Arabic) — optional',
     orgUnitCreateButton: 'Add',
+    orgUnitAddDepartment: 'Add a department',
+    orgUnitAddBranch: 'Add a branch',
     orgUnitRename: 'Rename',
     orgUnitRetire: 'Deactivate',
     orgUnitCreated: 'Added.',

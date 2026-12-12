@@ -366,9 +366,27 @@ describe('§2 the vendor picker borrows the vendor screen own words', () => {
      * deleting it would force the test above to hold a retyped copy of her words. ⚠️ A reader
      * looking for the vendor field's label will find TWO keys; this is the one nothing renders.
      */
-    const screen = readSource('app', '(app)', 'data-sharing-approvals', 'page.tsx');
+    /*
+     * ⚠️ IT READS THE CONTROL'S COMPONENT SINCE MESSAGE 70 §5, AND THIS PIN IS WHAT CAUGHT THE
+     * MOVE. `/data-sharing-approvals` went onto `ListPage` and its request form moved into
+     * `components/pdpl/DataSharingControls.tsx`, so a test reading the PAGE found neither key and
+     * failed by name on a screen that still uses exactly the right one. The claim is unchanged;
+     * only the file that renders the label moved.
+     *
+     * ⛔ BOTH DIRECTIONS ARE KEPT, which is the half that matters: the absence of
+     * `dsaVendorIdLabel` is what stops the identifier word coming back, and asserting it against
+     * the page it is no longer in would have passed for ever.
+     */
+    const screen = readSource(
+      'components',
+      'pdpl',
+      'DataSharingControls.tsx',
+    );
     expect(screen).toContain("t('dsaVendorLabel')");
     expect(screen).not.toContain("t('dsaVendorIdLabel')");
+    // And the page that mounts it carries neither, so the label has ONE home.
+    const page = readSource('app', '(app)', 'data-sharing-approvals', 'page.tsx');
+    expect(page).not.toContain("t('dsaVendorIdLabel')");
     // And it is still a live dictionary entry, so the pin above is not comparing to `undefined`.
     expect(pair('dsaVendorIdLabel').ar.length).toBeGreaterThan(0);
   });

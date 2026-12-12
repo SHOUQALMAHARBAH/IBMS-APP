@@ -2,13 +2,16 @@
 
 import { errorStyle } from '../../../components/auth/auth-form.styles';
 import {
+  Card,
   ErrorState,
+  KpiTile,
   Table,
   Td,
   Th,
   Tr,
 } from '../../../components/ui';
-import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import { DashboardPage } from '../../../components/templates';
+import { useCallback, useEffect, useState } from 'react';
 import { ReportProvenance } from '../../../components/ui/ReportProvenance';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -37,7 +40,14 @@ import { permissionRefusal, reducedCapability } from '../../../lib/i18n/permissi
 import { slaEntityLabel } from '../../../lib/audit-trail/record-entity-types';
 import { refusalSentence } from '../../../lib/i18n/field-error';
 
-const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
+/*
+ * 🔴 `Stat` IS GONE — THE COPY THAT PROVES THE OTHER FIVE WERE COPIES.
+ *
+ * Six screens each declared a private figure box, and hashing the helper out of each file showed
+ * two byte-identical PAIRS plus this one, which differed in exactly one property:
+ * `minWidth: 7.5rem` where the others read `9rem`. ⟶ **One component, written out six times,
+ * and already drifting** — which is «كل وحدة تصميم ومش ع قريد واحد» with a measurement under it.
+ */
 
 /** Timer state / filter -> label key. These were English constants in
  * lib/sla/sla-dashboard-api.ts; this page is their only consumer, so the
@@ -59,24 +69,6 @@ const STATE_FILTER_LABEL_KEY: Record<SlaTimerStateFilter, TranslationKey> = {
   at_risk: 'slaDashStateAtRisk',
   resolved: 'slaDashStateResolved',
 };
-
-function Stat({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div
-      style={{
-        border: '1px solid var(--border-subtle)',
-        borderRadius: 8,
-        padding: '0.6rem 0.9rem',
-        minWidth: '7.5rem',
-      }}
-    >
-      <div style={{ fontSize: '0.8rem', opacity: 0.7 }}>{label}</div>
-      <div style={{ fontSize: '1.35rem', fontVariantNumeric: 'tabular-nums' }}>
-        {value}
-      </div>
-    </div>
-  );
-}
 
 /*
  * 🔴 ITEM 14 — «المهل» is one of the six screen groups her row names. A module-level helper, so
@@ -199,40 +191,57 @@ export default function SlaDashboardPage() {
 
   return (
     <main style={pageStackStyle}>
-      <h1>{tr('slaDashHeading')}</h1>
-      <p style={{ opacity: 0.75, maxWidth: '46rem' }}>{tr('slaDashIntro')}</p>
-
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {!summary ? (
-        loadError ? null : (
-          <p>{tr('slaDashLoading')}</p>
-        )
-      ) : (
-        <>
-          <section style={sectionStyle}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
-              <Stat label={tr('slaDashColTimers')} value={t!.total} />
-              <Stat label={tr('slaDashOnTrack')} value={t!.onTrack} />
-              <Stat label={tr('slaDashDueSoon')} value={t!.dueSoon} />
-              <Stat label={tr('slaDashBreached')} value={t!.breached} />
-              <Stat label={tr('slaDashEscalated')} value={t!.escalated} />
+      <DashboardPage
+        title={tr('slaDashHeading')}
+        /*
+         * ⚠️ THE INTRO WAS A `<p style={{ opacity: 0.75, maxWidth: '46rem' }}>` BESIDE A BARE
+         * `<h1>`, so this screen's head agreed with no other screen's. `PageHeader` inside the
+         * template owns both, and the faded sentence reads on a token.
+         */
+        description={tr('slaDashIntro')}
+        periodControl={null}
+        filters={null}
+        /*
+         * ⚠️ `peers`. These are eight STATES of one population of clocks — on track, due soon,
+         * breached, escalated, paused, resolved — and the board's hero track would have made
+         * «total» 40% wider than the states that sum to it. The total is not the subject here;
+         * the breaches are, and promoting a denominator over them would say the opposite.
+         */
+        kpiLayout="peers"
+        kpis={
+          summary ? (
+            <>
+              <KpiTile label={tr('slaDashColTimers')} value={String(t!.total)} />
+              <KpiTile label={tr('slaDashOnTrack')} value={String(t!.onTrack)} />
+              <KpiTile label={tr('slaDashDueSoon')} value={String(t!.dueSoon)} />
+              <KpiTile label={tr('slaDashBreached')} value={String(t!.breached)} />
+              <KpiTile label={tr('slaDashEscalated')} value={String(t!.escalated)} />
               {/* Shown unconditionally, including at zero. A paused clock is an
                * exceptional state and "0 paused" is itself the reassurance a
                * compliance reader wants; hiding the tile when empty would make
                * its absence and the value 0 indistinguishable. */}
-              <Stat label={tr('slaDashStatePaused')} value={t!.paused} />
-              <Stat
+              <KpiTile label={tr('slaDashStatePaused')} value={String(t!.paused)} />
+              <KpiTile
                 label={tr('slaDashResolved')}
-                value={t!.resolvedOnTime + t!.resolvedLate}
+                value={String(t!.resolvedOnTime + t!.resolvedLate)}
               />
-              <Stat
+              <KpiTile
                 label={tr('slaDashBreachRate')}
                 value={`${(Number(t!.breachRate) * 100).toFixed(1)}%`}
               />
-            </div>
+            </>
+          ) : null
+        }
+      >
+        {loadError ? <ErrorState title={loadError} /> : null}
+
+        {!summary ? (
+          loadError ? null : (
+            <p>{tr('slaDashLoading')}</p>
+          )
+        ) : (
+          <>
+            <div>
             {/*
               Item 5 batch 1. This paragraph was entirely hardcoded ENGLISH — not just the provenance
               stamp my first sweep caught, but the two DEFINITIONS with it, which are the sentences that
@@ -252,10 +261,9 @@ export default function SlaDashboardPage() {
               {tr('slaDashBreachRateMeaning')}
             </p>
             <ReportProvenance kind="generatedAt" at={summary.generatedAt} />
-          </section>
+            </div>
 
-          <section style={sectionStyle}>
-            <h2>{tr('slaDashByWorkflow')}</h2>
+            <Card title={tr('slaDashByWorkflow')} padded={false}>
             <Table>
               <thead>
                 <tr>
@@ -324,10 +332,9 @@ export default function SlaDashboardPage() {
                 )}
               </tbody>
             </Table>
-          </section>
+            </Card>
 
-          <section style={sectionStyle}>
-            <h2>{tr('slaDashByEntityType')}</h2>
+            <Card title={tr('slaDashByEntityType')} padded={false}>
             <Table>
               <thead>
                 <tr>
@@ -358,10 +365,9 @@ export default function SlaDashboardPage() {
                 ))}
               </tbody>
             </Table>
-          </section>
+            </Card>
 
-          <section style={sectionStyle}>
-            <h2>{tr('slaDashColTimers')}</h2>
+            <Card title={tr('slaDashColTimers')}>
             <label
               style={{
                 display: 'inline-flex',
@@ -590,9 +596,10 @@ export default function SlaDashboardPage() {
                 )}
               </tbody>
             </Table>
-          </section>
-        </>
-      )}
+          </Card>
+          </>
+        )}
+      </DashboardPage>
     </main>
   );
 }

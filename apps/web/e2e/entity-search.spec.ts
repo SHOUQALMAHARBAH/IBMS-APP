@@ -151,6 +151,17 @@ async function openDsr(page: Page) {
     route.fulfill({ status: 200, json: [] }),
   );
   await page.goto("/dsr");
+  /*
+   * ⚠️ THE PANEL IS OPENED, AND THAT IS WHY THIS HELPER EXISTS. Message 70 §5 put the host
+   * screen on `ListPage`, so the form carrying the picker this file is ABOUT is behind a
+   * named control — the register comes first now.
+   *
+   * ⚠️ A SPEC THAT EXERCISES A PRIMITIVE THROUGH A HOST SCREEN IS INVISIBLE TO A
+   * PER-SCREEN TEST RUN: this file is named after the picker, not after the screen, so
+   * converting that screen and running its own spec said nothing about these eight tests.
+   * The full suite is what found them.
+   */
+  await page.getByTestId("dsr-new").click();
 }
 
 test("sends NOTHING before three characters, and nothing at all on an empty query", async ({
@@ -447,6 +458,13 @@ test("a stray Enter BEFORE any result lands must not submit the form", async ({
   // treated as "nothing to prevent".
   await page.route("http://localhost:4000/customers/search**", () => {});
   await page.goto("/transaction-monitoring");
+  /*
+   * ⚠️ THE PANEL IS OPENED. Message 70 §5 put this host screen on `ListPage` too, so the
+   * manual-log form carrying the picker is behind a named control — the AML queue comes
+   * first now. Same reason as `openDsr` above: a spec named after a PRIMITIVE is invisible
+   * to the per-screen runs a conversion does.
+   */
+  await page.getByTestId("tm-new").click();
 
   const field = page.locator('[data-entity-search-term="customer"]');
   await field.focus();

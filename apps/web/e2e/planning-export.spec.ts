@@ -1,3 +1,4 @@
+import { expectNone } from "./support/anchored";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
@@ -84,7 +85,24 @@ test("generates and renders the portfolio + market export", async ({ page }) => 
   await expect(
     page.getByRole("cell", { name: "Jordan Insurance Co" }),
   ).toBeVisible();
-  await expect(page.getByRole("cell", { name: "CORPORATE" })).toBeVisible();
+  /*
+   * 🔴 THIS LINE USED TO ASSERT THE DEFECT, AND IT WOULD HAVE SURVIVED THE REPAIR.
+   *
+   * It read `cell { name: "CORPORATE" }` — the raw enum token — and `getByRole`'s name match is
+   * case-INSENSITIVE and a SUBSTRING, so it passes against «Corporate» too. That is the fifth
+   * instance of this class in this repository and the second where the stale assertion would have
+   * survived the fix in silence; `/portfolio-analysis` is the other, and message 67-C records it.
+   *
+   * ⟶ `exact: true` on the worded label, and the TOKEN asserted absent — anchored on the cell that
+   * must be there, so the absence cannot pass against a table that never rendered.
+   */
+  await expect(
+    page.getByRole("cell", { name: "Corporate", exact: true }),
+  ).toBeVisible();
+  await expectNone(
+    page.getByRole("cell", { name: "CORPORATE", exact: true }),
+    page.getByRole("cell", { name: "Corporate", exact: true }),
+  );
   await expect(page.getByRole("cell", { name: "Amman Branch" })).toBeVisible();
   /*
    * ITEM 1 — RE-POINTED. This asserted the MARKET section's `insurer-1` uuid, and the finding it

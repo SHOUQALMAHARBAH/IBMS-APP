@@ -1,13 +1,16 @@
 'use client';
 
+import { escapeWasClaimed } from './escape-claim';
 import { useCallback, useEffect, useId, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 import { Button } from './Button';
 import type { DataAttributes } from './data-attributes';
+import { useLanguage } from '../../lib/i18n/language-context';
 import {
   panelScrim,
   sidePanel,
+  sidePanelMotion,
   sidePanelFooter,
   sidePanelHead,
   sidePanelHeading,
@@ -29,12 +32,22 @@ import {
  * wide, for READING. This one slides over the page edge for WRITING, and takes focus while it is
  * open because a form that does not take focus is a form a keyboard reader cannot reach.
  *
- * ## IT IS THE RIGHT EDGE IN ARABIC AND THE LEFT IN ENGLISH, WITHOUT A DIRECTION PROP
+ * ## IT IS THE RIGHT EDGE IN ARABIC AND THE LEFT IN ENGLISH
  *
- * `inset-inline-end: 0` and a `translateX(100%)` off-screen start: the logical property mirrors
- * itself, and the transform follows the writing direction because the browser flips the X axis
- * in RTL. ⛔ A `right: 0` plus a per-language branch is what this replaces, and it is the shape
+ * `inset-inline-end: 0` — the logical property mirrors itself, so the DOCKING needs no
+ * per-language branch. ⛔ A `right: 0` plus a branch is what that replaces, and it is the shape
  * that has already produced a mirrored-wrong layout here once.
+ *
+ * 🔴 BUT THE SLIDE DOES NEED ONE, AND THIS COMMENT USED TO CLAIM OTHERWISE. It said «the
+ * transform follows the writing direction because the browser flips the X axis in RTL» — and
+ * that is FALSE: `transform: translateX()` is not affected by `direction`, positive X being
+ * rightward in both. So with the panel docked LEFT in Arabic, one `translateX(100%)` would have
+ * slid it in from the wrong edge. ⟶ `sidePanelMotion(isRtl)` picks the direction's own keyframe.
+ *
+ * ⚠️ AND IT IS A KEYFRAME RATHER THAN THE `transition` THAT USED TO BE DECLARED HERE: this
+ * component returns `null` while closed, so the element MOUNTS at its final position — and a
+ * transition needs two states on a living element. The panel appeared instantly for as long as
+ * the transition was declared, which nothing could see.
  *
  * ## ⚠️ AND IT SHARES `ConfirmDialog`'s FOCUS RULES BUT NOT ITS DEFAULT
  *
@@ -67,6 +80,8 @@ export function SidePanel({
   testId = 'side-panel',
   ...dataAttributes
 }: SidePanelProps) {
+  /* §2 motion — the slide's direction. See the header: `translateX` does not mirror. */
+  const { language } = useLanguage();
   const headingId = useId();
   const panel = useRef<HTMLDivElement | null>(null);
   const returnTo = useRef<Element | null>(null);
@@ -111,6 +126,18 @@ export function SidePanel({
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        /*
+         * ⚠️ A CONTROL INSIDE THIS PANEL MAY OWN ESCAPE FIRST, and it claims it by calling
+         * `stopPropagation` — `EntitySearch` does exactly that while its suggestion list is
+         * open, so one Escape closes the list and a second closes this panel.
+         *
+         * ⛔ This listener does NOT inspect the target to decide: it is on `document`, and
+         * React flushes a discrete event's state update before the event gets here — so the
+         * control's own `aria-expanded` already reads «false» by now. That was the first fix
+         * and it stood down for nothing. The control stops the event; this one just acts.
+         */
+        /* A control inside has already acted on this keystroke — stand down for it. */
+        if (escapeWasClaimed(event)) return;
         event.preventDefault();
         close();
         return;
@@ -143,7 +170,7 @@ export function SidePanel({
         aria-modal="true"
         aria-labelledby={headingId}
         tabIndex={-1}
-        style={sidePanel}
+        style={{ ...sidePanel, ...sidePanelMotion(language === 'AR') }}
         data-testid={testId}
         {...dataAttributes}
       >

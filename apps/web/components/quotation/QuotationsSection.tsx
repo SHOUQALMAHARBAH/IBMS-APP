@@ -18,7 +18,11 @@ import {
  * its message by accident.
  */
 import { useLanguage } from '../../lib/i18n/language-context';
-import { fieldErrors, fieldSummaryLine, refusalSentence } from '../../lib/i18n/field-error';
+import {
+  fieldErrors,
+  fieldSummaryLine,
+  refusalSentence,
+} from '../../lib/i18n/field-error';
 import { useFocusFirstFieldError } from '../../lib/i18n/use-field-errors';
 import { FieldError, Hint } from '../ui/Field';
 import { formatDateTime, formatMoney } from '../../lib/i18n/format';
@@ -28,6 +32,7 @@ import {
   rfqBadgeStyle,
   rfqCellStyle,
   rfqTableStyle,
+  paneIntroStyle,
 } from '../rfq/rfq.styles';
 import {
   quoteChainCardStyle,
@@ -162,7 +167,9 @@ export function QuotationsSection({
    * places: `formError` is "this action was refused" and belongs where the button is, and this is
    * "that box is wrong" and belongs under the box. Keyed by the DTO property name the server sends.
    */
-  const [fieldErrorsByName, setFieldErrorsByName] = useState<Record<string, string>>({});
+  const [fieldErrorsByName, setFieldErrorsByName] = useState<
+    Record<string, string>
+  >({});
   /* OWNER DECISION 176 RULING 2 — focus moves to the first wrong field after a refusal. */
   useFocusFirstFieldError(fieldErrorsByName);
   const [busy, setBusy] = useState(false);
@@ -307,8 +314,16 @@ export function QuotationsSection({
 
   return (
     <section>
-      <h2 style={{ marginTop: '2.5rem' }}>{t('quoteSectionHeading')}</h2>
-      <p style={{ opacity: 0.7, margin: '0.25rem 0 0' }}>{t('quoteSectionIntro')}</p>
+      {/*
+        ⛔ THE `<h2>` IS GONE: `/rfqs/[id]` is this component's ONLY caller (measured), and
+        that screen now carries this section's name on its tab strip — a panel heading
+        repeating its own tab label is decision 153 ruling 1's two copies in one viewport.
+
+        ⚠️ THE INTRO STAYS AND LOSES ITS FADE. It says what this section IS rather than
+        naming it, and `opacity: 0.7` on an explanatory line is the defect
+        `check:opacity-muting` ratchets — the same repair three performance dashboards took.
+      */}
+      <p style={paneIntroStyle}>{t('quoteSectionIntro')}</p>
 
       {loadError ? (
         <p role="alert" style={errorStyle}>
@@ -338,7 +353,9 @@ export function QuotationsSection({
                 <DeactivatedInsurerBadge isActive={chain.insurer.isActive} />
                 <span style={rfqBadgeStyle}>
                   {t(
-                    chain.versions.length === 1 ? 'quoteVersionCountOne' : 'quoteVersionCountOther',
+                    chain.versions.length === 1
+                      ? 'quoteVersionCountOne'
+                      : 'quoteVersionCountOther',
                     { version: c.versionNumber, count: chain.versions.length },
                   )}
                 </span>
@@ -346,35 +363,50 @@ export function QuotationsSection({
 
               <div style={quoteTermGridStyle}>
                 <div>
-                  <span style={quoteTermLabelStyle}>{t('quoteTermPremium')}</span>
+                  <span style={quoteTermLabelStyle}>
+                    {t('quoteTermPremium')}
+                  </span>
                   <span style={quoteTermValueStyle}>
                     {formatMoney(c.premium, language, c.currency)}
                   </span>
                 </div>
                 <div>
-                  <span style={quoteTermLabelStyle}>{t('quoteTermDeductible')}</span>
+                  <span style={quoteTermLabelStyle}>
+                    {t('quoteTermDeductible')}
+                  </span>
                   <span style={quoteTermValueStyle}>
                     {formatMoney(c.deductible, language, c.currency)}
                   </span>
                 </div>
                 <div>
-                  <span style={quoteTermLabelStyle}>{t('quoteTermLiabilityLimit')}</span>
+                  <span style={quoteTermLabelStyle}>
+                    {t('quoteTermLiabilityLimit')}
+                  </span>
                   <span style={quoteTermValueStyle}>
                     {formatMoney(c.liabilityLimit, language, c.currency)}
                   </span>
                 </div>
                 <div>
-                  <span style={quoteTermLabelStyle}>{t('quoteTermBiPeriod')}</span>
+                  <span style={quoteTermLabelStyle}>
+                    {t('quoteTermBiPeriod')}
+                  </span>
                   <span style={quoteTermValueStyle}>
                     {c.biPeriodMonths === null
                       ? '—'
-                      : t(c.biPeriodMonths === 1 ? 'quoteBiPeriodMonthsOne' : 'quoteBiPeriodMonthsOther', {
-                          months: c.biPeriodMonths,
-                        })}
+                      : t(
+                          c.biPeriodMonths === 1
+                            ? 'quoteBiPeriodMonthsOne'
+                            : 'quoteBiPeriodMonthsOther',
+                          {
+                            months: c.biPeriodMonths,
+                          },
+                        )}
                   </span>
                 </div>
                 <div>
-                  <span style={quoteTermLabelStyle}>{t('quoteTermCommissionRate')}</span>
+                  <span style={quoteTermLabelStyle}>
+                    {t('quoteTermCommissionRate')}
+                  </span>
                   <span style={quoteTermValueStyle}>
                     {c.commissionRatePercent === null
                       ? '—'
@@ -385,13 +417,17 @@ export function QuotationsSection({
 
               {c.exclusions ? (
                 <p style={quoteHistoryPreStyle}>
-                  <span style={quoteTermLabelStyle}>{t('quoteTermExclusions')}</span>
+                  <span style={quoteTermLabelStyle}>
+                    {t('quoteTermExclusions')}
+                  </span>
                   {c.exclusions}
                 </p>
               ) : null}
               {c.conditions ? (
                 <p style={quoteHistoryPreStyle}>
-                  <span style={quoteTermLabelStyle}>{t('quoteTermConditions')}</span>
+                  <span style={quoteTermLabelStyle}>
+                    {t('quoteTermConditions')}
+                  </span>
                   {c.conditions}
                 </p>
               ) : null}
@@ -418,7 +454,9 @@ export function QuotationsSection({
                       })
                     }
                   >
-                    {isOpen ? t('quoteHideHistoryButton') : t('quoteVersionHistoryButton')}
+                    {isOpen
+                      ? t('quoteHideHistoryButton')
+                      : t('quoteVersionHistoryButton')}
                   </button>
                 ) : null}
                 {/* REVISE — `POST /quotations/:id/revise`, `quotation.negotiate`. */}
@@ -439,8 +477,12 @@ export function QuotationsSection({
                     <tr>
                       <th style={rfqCellStyle}>{t('quoteColumnRound')}</th>
                       <th style={rfqCellStyle}>{t('quoteTermPremium')}</th>
-                      <th style={rfqCellStyle}>{t('quoteColumnDeltaPremium')}</th>
-                      <th style={rfqCellStyle}>{t('quoteColumnTermsChanged')}</th>
+                      <th style={rfqCellStyle}>
+                        {t('quoteColumnDeltaPremium')}
+                      </th>
+                      <th style={rfqCellStyle}>
+                        {t('quoteColumnTermsChanged')}
+                      </th>
                       <th style={rfqCellStyle}>{t('quoteColumnCaptured')}</th>
                     </tr>
                   </thead>
@@ -455,10 +497,15 @@ export function QuotationsSection({
                             {round && round.round > 0
                               ? t('quoteRoundLabel', { round: round.round })
                               : t('quoteOpeningQuote')}{' '}
-                            <span style={{ color: 'var(--ink-secondary)' }}>v{v.versionNumber}</span>
+                            <span style={{ color: 'var(--ink-secondary)' }}>
+                              v{v.versionNumber}
+                            </span>
                             {v.isCurrentVersion ? (
                               <span
-                                style={{ ...rfqBadgeStyle, marginInlineStart: '0.4rem' }}
+                                style={{
+                                  ...rfqBadgeStyle,
+                                  marginInlineStart: '0.4rem',
+                                }}
                               >
                                 {t('quoteCurrentBadge')}
                               </span>
@@ -512,7 +559,9 @@ export function QuotationsSection({
       {(mode === 'capture' ? canCaptureQuotation : canNegotiateQuotation) ? (
         <div style={{ marginTop: '1.5rem', maxWidth: '40rem' }}>
           <strong>
-            {mode === 'capture' ? t('quoteCaptureHeading') : t('quoteReviseHeading')}
+            {mode === 'capture'
+              ? t('quoteCaptureHeading')
+              : t('quoteReviseHeading')}
           </strong>
           {formError ? (
             <p role="alert" style={errorStyle}>
@@ -536,7 +585,9 @@ export function QuotationsSection({
                 ))}
               </select>
               {capturable.length === 0 ? (
-                <span style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}>
+                <span
+                  style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}
+                >
                   {t('quoteAllShortlistedHaveQuote')}
                 </span>
               ) : null}
@@ -571,11 +622,15 @@ export function QuotationsSection({
                 inputMode="decimal"
                 placeholder="125000.500"
                 onChange={(e) => set('premium', e.target.value)}
-                aria-describedby={fieldErrorsByName.premium ? 'quote-premium-error' : undefined}
+                aria-describedby={
+                  fieldErrorsByName.premium ? 'quote-premium-error' : undefined
+                }
                 aria-invalid={Boolean(fieldErrorsByName.premium)}
               />
               {fieldErrorsByName.premium ? (
-                <FieldError id="quote-premium-error">{fieldErrorsByName.premium}</FieldError>
+                <FieldError id="quote-premium-error">
+                  {fieldErrorsByName.premium}
+                </FieldError>
               ) : null}
             </div>
             <div style={quoteFieldStyle}>
@@ -585,39 +640,61 @@ export function QuotationsSection({
                 value={form.currency}
                 maxLength={3}
                 onChange={(e) => set('currency', e.target.value.toUpperCase())}
-                aria-describedby={fieldErrorsByName.currency ? 'quote-currency-error' : undefined}
+                aria-describedby={
+                  fieldErrorsByName.currency
+                    ? 'quote-currency-error'
+                    : undefined
+                }
                 aria-invalid={Boolean(fieldErrorsByName.currency)}
               />
               {fieldErrorsByName.currency ? (
-                <FieldError id="quote-currency-error">{fieldErrorsByName.currency}</FieldError>
+                <FieldError id="quote-currency-error">
+                  {fieldErrorsByName.currency}
+                </FieldError>
               ) : null}
             </div>
             <div style={quoteFieldStyle}>
-              <label htmlFor="quote-deductible">{t('quoteDeductibleLabel')}</label>
+              <label htmlFor="quote-deductible">
+                {t('quoteDeductibleLabel')}
+              </label>
               <input
                 id="quote-deductible"
                 value={form.deductible}
                 inputMode="decimal"
                 onChange={(e) => set('deductible', e.target.value)}
-                aria-describedby={fieldErrorsByName.deductible ? 'quote-deductible-error' : undefined}
+                aria-describedby={
+                  fieldErrorsByName.deductible
+                    ? 'quote-deductible-error'
+                    : undefined
+                }
                 aria-invalid={Boolean(fieldErrorsByName.deductible)}
               />
               {fieldErrorsByName.deductible ? (
-                <FieldError id="quote-deductible-error">{fieldErrorsByName.deductible}</FieldError>
+                <FieldError id="quote-deductible-error">
+                  {fieldErrorsByName.deductible}
+                </FieldError>
               ) : null}
             </div>
             <div style={quoteFieldStyle}>
-              <label htmlFor="quote-liability">{t('quoteLiabilityLimitLabel')}</label>
+              <label htmlFor="quote-liability">
+                {t('quoteLiabilityLimitLabel')}
+              </label>
               <input
                 id="quote-liability"
                 value={form.liabilityLimit}
                 inputMode="decimal"
                 onChange={(e) => set('liabilityLimit', e.target.value)}
-                aria-describedby={fieldErrorsByName.liabilityLimit ? 'quote-liability-error' : undefined}
+                aria-describedby={
+                  fieldErrorsByName.liabilityLimit
+                    ? 'quote-liability-error'
+                    : undefined
+                }
                 aria-invalid={Boolean(fieldErrorsByName.liabilityLimit)}
               />
               {fieldErrorsByName.liabilityLimit ? (
-                <FieldError id="quote-liability-error">{fieldErrorsByName.liabilityLimit}</FieldError>
+                <FieldError id="quote-liability-error">
+                  {fieldErrorsByName.liabilityLimit}
+                </FieldError>
               ) : null}
             </div>
             <div style={quoteFieldStyle}>
@@ -627,15 +704,23 @@ export function QuotationsSection({
                 value={form.biPeriodMonths}
                 inputMode="numeric"
                 onChange={(e) => set('biPeriodMonths', e.target.value)}
-                aria-describedby={fieldErrorsByName.biPeriodMonths ? 'quote-bi-error' : undefined}
+                aria-describedby={
+                  fieldErrorsByName.biPeriodMonths
+                    ? 'quote-bi-error'
+                    : undefined
+                }
                 aria-invalid={Boolean(fieldErrorsByName.biPeriodMonths)}
               />
               {fieldErrorsByName.biPeriodMonths ? (
-                <FieldError id="quote-bi-error">{fieldErrorsByName.biPeriodMonths}</FieldError>
+                <FieldError id="quote-bi-error">
+                  {fieldErrorsByName.biPeriodMonths}
+                </FieldError>
               ) : null}
             </div>
             <div style={quoteFieldStyle}>
-              <label htmlFor="quote-commission">{t('quoteCommissionRateLabel')}</label>
+              <label htmlFor="quote-commission">
+                {t('quoteCommissionRateLabel')}
+              </label>
               <input
                 id="quote-commission"
                 value={form.commissionRatePercent}
@@ -645,7 +730,9 @@ export function QuotationsSection({
                 aria-invalid={Boolean(fieldErrorsByName.commissionRatePercent)}
               />
               {fieldErrorsByName.commissionRatePercent ? (
-                <FieldError id="quote-commission-error">{fieldErrorsByName.commissionRatePercent}</FieldError>
+                <FieldError id="quote-commission-error">
+                  {fieldErrorsByName.commissionRatePercent}
+                </FieldError>
               ) : null}
               {/*
                 THE FIELD STAYS OPTIONAL AND THE WARNING IS WHY — owner decision, 2026-11-04.
@@ -673,33 +760,49 @@ export function QuotationsSection({
             </div>
           </div>
           <div style={quoteFieldStyle}>
-            <label htmlFor="quote-exclusions">{t('quoteExclusionsLabel')}</label>
+            <label htmlFor="quote-exclusions">
+              {t('quoteExclusionsLabel')}
+            </label>
             <textarea
               id="quote-exclusions"
               value={form.exclusions}
               rows={2}
               maxLength={4000}
               onChange={(e) => set('exclusions', e.target.value)}
-              aria-describedby={fieldErrorsByName.exclusions ? 'quote-exclusions-error' : undefined}
+              aria-describedby={
+                fieldErrorsByName.exclusions
+                  ? 'quote-exclusions-error'
+                  : undefined
+              }
               aria-invalid={Boolean(fieldErrorsByName.exclusions)}
             />
             {fieldErrorsByName.exclusions ? (
-              <FieldError id="quote-exclusions-error">{fieldErrorsByName.exclusions}</FieldError>
+              <FieldError id="quote-exclusions-error">
+                {fieldErrorsByName.exclusions}
+              </FieldError>
             ) : null}
           </div>
           <div style={quoteFieldStyle}>
-            <label htmlFor="quote-conditions">{t('quoteConditionsLabel')}</label>
+            <label htmlFor="quote-conditions">
+              {t('quoteConditionsLabel')}
+            </label>
             <textarea
               id="quote-conditions"
               value={form.conditions}
               rows={2}
               maxLength={4000}
               onChange={(e) => set('conditions', e.target.value)}
-              aria-describedby={fieldErrorsByName.conditions ? 'quote-conditions-error' : undefined}
+              aria-describedby={
+                fieldErrorsByName.conditions
+                  ? 'quote-conditions-error'
+                  : undefined
+              }
               aria-invalid={Boolean(fieldErrorsByName.conditions)}
             />
             {fieldErrorsByName.conditions ? (
-              <FieldError id="quote-conditions-error">{fieldErrorsByName.conditions}</FieldError>
+              <FieldError id="quote-conditions-error">
+                {fieldErrorsByName.conditions}
+              </FieldError>
             ) : null}
           </div>
           {mode === 'capture' ? null : (
@@ -714,11 +817,17 @@ export function QuotationsSection({
                 maxLength={4000}
                 placeholder={t('rfqNegotiationNotesPlaceholder')}
                 onChange={(e) => set('negotiationNotes', e.target.value)}
-                aria-describedby={fieldErrorsByName.negotiationNotes ? 'quote-negotiation-notes-error' : undefined}
+                aria-describedby={
+                  fieldErrorsByName.negotiationNotes
+                    ? 'quote-negotiation-notes-error'
+                    : undefined
+                }
                 aria-invalid={Boolean(fieldErrorsByName.negotiationNotes)}
               />
               {fieldErrorsByName.negotiationNotes ? (
-                <FieldError id="quote-negotiation-notes-error">{fieldErrorsByName.negotiationNotes}</FieldError>
+                <FieldError id="quote-negotiation-notes-error">
+                  {fieldErrorsByName.negotiationNotes}
+                </FieldError>
               ) : null}
             </div>
           )}

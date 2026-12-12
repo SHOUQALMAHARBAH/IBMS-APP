@@ -37,7 +37,6 @@ import {
   Card,
   ConfirmButton,
   ErrorState,
-  PageHeader,
   SkeletonList,
   Table,
   Td,
@@ -45,6 +44,13 @@ import {
   Tr,
 } from '../../../../components/ui';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
+import { RecordPage } from '../../../../components/templates';
+import { usePublishRecordTrail } from '../../../../components/app/record-trail';
+import { initialsFrom } from '../../../../lib/i18n/initials';
+import {
+  deprovisioningNoteStyle,
+  listsMissingStyle,
+} from '../../../../components/employee/employee.styles';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatDate, formatDateTime } from '../../../../lib/i18n/format';
 import {
@@ -56,7 +62,6 @@ import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { orgUnitDisplayName } from '../../../../lib/i18n/names';
 
-const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
 const formStyle: CSSProperties = {
   margin: '1rem 0',
   display: 'grid',
@@ -117,6 +122,7 @@ export default function EmployeeDetailPage() {
   const [roleIds, setRoleIds] = useState<string[]>([]);
   const [loginMessage, setLoginMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState('identity');
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -302,27 +308,128 @@ export default function EmployeeDetailPage() {
     }
   }
 
+  /*
+   * 🔴 THE BACK AFFORDANCE IS THE SHELL'S BREADCRUMB — the `/rfqs/[id]` precedent. ⚠️ The trail
+   * ENDS with this person, because `Breadcrumb` links a crumb only while it is not the last one:
+   * the last crumb is the page the reader is on (182/6).
+   */
+  usePublishRecordTrail(
+    employee
+      ? [
+          { label: t('navEmployees'), href: '/employees' },
+          { label: employee.fullName },
+        ]
+      : [],
+  );
+
+  /*
+   * THE FOUR PANES, AND ONE IS GATED.
+   *
+   * ⚠️ THE LOGIN AND TRAINING TABS ARE NOT GATED HERE, and that is deliberate: every control
+   * inside them already gates ITSELF on the code its own act carries, and both panes show a
+   * READ as well — whether this person has a login at all, and what training they have done.
+   * Hiding the tab would hide the fact along with the act.
+   *
+   * ⛔ The de-provisioning tab IS gated, because it holds nothing but the checklist a reader
+   * without `employee.deprovision` may not see — an empty tab beneath its own gate is decision
+   * 170's defect.
+   *
+   * ⛔ `count: null` on three; the training tab carries its own length, being the one collection.
+   */
+  const tabs = [
+    { key: 'identity', label: t('empdIdentityTab'), count: null },
+    { key: 'login', label: t('empdLoginHeading'), count: null },
+    {
+      key: 'training',
+      label: t('empdTrainingHeading'),
+      count: employee?.trainings.length ?? null,
+    },
+    ...(employee?.deprovisioningChecklist
+      ? [
+          {
+            key: 'deprovisioning',
+            label: t('empdDeprovisioningHeading'),
+            count: null,
+          },
+        ]
+      : []),
+  ];
+  const activeTab = tabs.some((item) => item.key === tab) ? tab : tabs[0].key;
+
   if (isLoading || !user) return null;
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader title={t('empdHeading')} />
-
+      {/* ITEM 8 — A REFUSED PICKER LIST MUST NOT HIDE WHAT THE REST OF THE SCREEN HAS.
+          This page is mostly a record somebody came to READ, so a 403 on the department or
+          branch list says so and leaves everything else standing.
+          ⚠️ Restored after the `RecordPage` conversion dropped it — eslint named
+          `listsMissing` as assigned-and-never-read, which is how a load-error sentence goes
+          missing in a layout change. An unused helper after a move is a behaviour question. */}
       {listsMissing ? (
-        <p role="status" data-lists-missing style={{ color: 'var(--ink-muted)' }}>
+        <p role="status" data-lists-missing style={listsMissingStyle}>
           {listsMissing}
         </p>
       ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
+      {loadError ? <ErrorState title={loadError} /> : null}
+      {actionError ? <ErrorState title={actionError} /> : null}
 
       {employee ? (
-        <>
-          <section style={sectionStyle}>
-            <h2>
-              <bdi>{employee.fullName}</bdi>
-            </h2>
+        /*
+         * `RecordPage` — owner decision 195 ruling 1. This was a `PageHeader` carrying the
+         * SCREEN's name over FOUR stacked `<section>`s: the person, their login, their training
+         * and their de-provisioning checklist — so an administrator answering one question
+         * scrolled past three others on a 725-line page.
+         *
+         * 🔴 AND THE PAGE HEADER NAMED THE SCREEN, NOT THE PERSON — `empdHeading` is the register's
+         * own word, so a reader on one employee's file read it above the record while the person's
+         * name was an `<h2>` further down. The name is the head now.
+         *
+         * ⛔ THE NATIONAL ID STAYS IN THE PANE, which is a PDPL call rather than a layout one: it
+         * is the most sensitive field on the screen and the head is what a reader lands on, so it
+         * belongs beside the reveal control that governs it — not three facts along from a name.
+         *
+         * ⛔ AND THE STATUS BADGE IS `neutral` FOR BOTH STATES. A terminated employee is not an
+         * alarm and an active one is not a success; the WORD is the fact, and a tone would assert
+         * a judgement about somebody's employment that nobody has made.
+         *
+         * ⛔ AND NO JOURNEY: an employee has no path anybody walks them along.
+         */
+        <RecordPage
+          monogram={initialsFrom(employee.fullName)}
+          name={<bdi>{employee.fullName}</bdi>}
+          status={{
+            label: employee.terminationDate
+              ? t('empdTerminatedOn', {
+                  date: formatDate(employee.terminationDate, language),
+                })
+              : t('empdActive'),
+            tone: 'neutral',
+          }}
+          facts={[
+            { label: t('empdPositionLabel'), value: employee.position ?? '—' },
+            {
+              label: t('empdLicensedRoleLabel'),
+              value: employee.licensedRole ?? '—',
+            },
+            {
+              label: t('empdHireDateLabel'),
+              value: employee.hireDate
+                ? formatDate(employee.hireDate, language)
+                : '—',
+            },
+          ]}
+          primaryAction={null}
+          moreActions={null}
+          journey={[]}
+          journeyLabels={null}
+          tabs={tabs}
+          activeTab={activeTab}
+          onSelectTab={setTab}
+          tabStripLabel={employee.fullName}
+        >
+          {activeTab === 'identity' ? (
+            <div data-testid="employee-identity">
             {employee.givenName ? (
               <p>
                 {t('empdGivenName')} <bdi>{employee.givenName}</bdi>
@@ -344,23 +451,6 @@ export default function EmployeeDetailPage() {
             ) : null}
             <p>
               {t('empdNationalIdLabel')} {employee.nationalId}
-            </p>
-            <p>
-              {t('empdPositionLabel')} {employee.position ?? '—'}
-            </p>
-            <p>
-              {t('empdLicensedRoleLabel')} {employee.licensedRole ?? '—'}
-            </p>
-            <p>
-              {t('empdHireDateLabel')} {employee.hireDate ? formatDate(employee.hireDate, language) : '—'}
-            </p>
-            <p>
-              {t('empdStatusLabel')}{' '}
-              {employee.terminationDate
-                ? t('empdTerminatedOn', {
-                    date: formatDate(employee.terminationDate, language),
-                  })
-                : t('empdActive')}
             </p>
 
             {/*
@@ -424,13 +514,11 @@ export default function EmployeeDetailPage() {
                 testId="employee-terminate"
               />
             ) : null}
-          </section>
-
-          {actionError ? (
-            <ErrorState title={actionError} />
+            </div>
           ) : null}
 
-          <section style={sectionStyle} data-login-section>
+          {activeTab === 'login' ? (
+            <div data-testid="employee-login" data-login-section>
             <h2>{t('empdLoginHeading')}</h2>
             {employee.account ? (
               // Names the account rather than offering another. User.employeeId is unique, so a
@@ -563,9 +651,11 @@ export default function EmployeeDetailPage() {
                 {loginMessage}
               </p>
             ) : null}
-          </section>
+            </div>
+          ) : null}
 
-          <section style={sectionStyle}>
+          {activeTab === 'training' ? (
+            <div data-testid="employee-training">
             <h2>{t('empdTrainingHeading')}</h2>
             <form onSubmit={onRecordTraining} style={formStyle}>
               <h3>{t('empdAssignTrainingHeading')}</h3>
@@ -629,12 +719,13 @@ export default function EmployeeDetailPage() {
               </Table>
           </Card>
             )}
-          </section>
+            </div>
+          ) : null}
 
-          {employee.deprovisioningChecklist ? (
-            <section style={sectionStyle}>
+          {activeTab === 'deprovisioning' && employee.deprovisioningChecklist ? (
+            <div data-testid="employee-deprovisioning">
               <h2>{t('empdDeprovisioningHeading')}</h2>
-              <p style={{ opacity: 0.7, fontSize: '0.85rem' }}>
+              <p style={deprovisioningNoteStyle}>
                 {t('empdDeprovisioningTriggered', {
                   at: formatDateTime(
                     employee.deprovisioningChecklist.triggeredAt,
@@ -714,10 +805,14 @@ export default function EmployeeDetailPage() {
                   {t('empdCompleteChecklist')}
                 </button>
               )}
-            </section>
+            </div>
           ) : null}
-        </>
+        </RecordPage>
       ) : loadError ? null : (
+        /* ONE OF THE FOUR STATES the frontend directive requires, and it was dropped by the
+           first draft of this conversion — eslint named `SkeletonList` as an unused import,
+           which is the only reason it was noticed. Guarded on `loadError` so a refusal and a
+           «loading» line never appear together. */
         <SkeletonList rows={4} label={t('empdLoading')} />
       )}
     </main>

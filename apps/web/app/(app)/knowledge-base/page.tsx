@@ -1,8 +1,9 @@
 'use client';
 
-import { type CSSProperties, type FormEvent, useCallback, useEffect, useState } from 'react';
-import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+
+import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
   createKnowledgeBaseArticle,
@@ -14,30 +15,50 @@ import {
 } from '../../../lib/supporting-operations/knowledge-base-article-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
-  Card,
-  EmptyState,
-  ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
+  Badge,
+  Button,
+  Field,
+  Form,
+  FormCell,
+  FormGrid,
+  Note,
+  PIPELINE_ALL_OPEN,
+  Select,
+  TextArea,
+  TextInput,
 } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate } from '../../../lib/i18n/format';
+import { kbArticleDisplayTitle } from '../../../lib/i18n/names';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { useFieldErrors } from '../../../lib/i18n/use-field-errors';
 
-const cell: CSSProperties = {
-  padding: '0.35rem 0.75rem',
-  borderBottom: '1px solid var(--border-subtle)',
-  textAlign: 'start',
-};
-const head: CSSProperties = { ...cell, fontWeight: 600, borderBottom: '2px solid var(--border-default)' };
-const formStyle: CSSProperties = { margin: '1rem 0', display: 'grid', gap: 'var(--space-2)', maxWidth: '32rem' };
-const labelStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' };
+/*
+ * «قاعدة المعرفة» ON THE LIST TEMPLATE — owner decision 195 rulings 1, 2 and 6.
+ *
+ * Her walk: *«قاعدة المعرفة بدها تصميم ثاني كامل مع بيانات فيها حتى اشوف شكلها»* — a different
+ * design entirely, with data in it. The data half is §4's seed; this is the design.
+ *
+ * ## 🔴 AND IT CARRIED TWO COLUMNS WITH THE SAME NAME
+ *
+ * The table drew `article.title` under `kbColTitle` and `article.titleAr` under a heading written
+ * straight into the markup as «العنوان» — and measured, `kbColTitle`'s own Arabic value **is**
+ * «العنوان». ⟶ An Arabic reader met two adjacent columns with the identical heading; an English
+ * reader met «Title» beside an Arabic word nothing would translate. Neither could tell which was
+ * which. ⚠️ And the second carried a bare em dash when an article had no Arabic title, which says
+ * nothing about whether the value is absent, not applicable, or not yet decided.
+ *
+ * ⟶ ONE title column in the reader's own language (`kbArticleDisplayTitle`, the one-way fallback
+ *   every sibling in `lib/i18n/names.ts` uses), and BOTH titles in the row's own panel with their
+ *   own ratified labels — which is where the template puts a record's detail and where an editor
+ *   checking whether the Arabic title exists actually works.
+ */
+
+/** The create panel's own key, so the one panel slot can hold either shape. */
+const NEW = 'new';
 
 export default function KnowledgeBasePage() {
   const { t, language } = useLanguage();
@@ -46,7 +67,7 @@ export default function KnowledgeBasePage() {
 
   const [articles, setArticles] = useState<KnowledgeBaseArticle[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [panel, setPanel] = useState<string | null>(null);
 
   const [title, setTitle] = useState('');
   const [titleAr, setTitleAr] = useState('');
@@ -58,9 +79,26 @@ export default function KnowledgeBasePage() {
   const [editingTitle, setEditingTitle] = useState('');
   const [editingTitleAr, setEditingTitleAr] = useState('');
 
+  /*
+   * The SERVER half of a field refusal — decisions 172 and 176. This screen used
+   * `actionErrorText` for both writes, which `action-error.ts`'s own header calls the wrong tool
+   * for a form: it returns ONE line for the whole act, so a nameable bad field reads «حدث خطأ ما».
+   */
+  const labels = useMemo(
+    () => ({
+      title: t('kbTitleEn'),
+      titleAr: t('kbTitleAr'),
+      category: t('kbColCategory'),
+      bodyEn: t('kbBodyEn'),
+      bodyAr: t('kbBodyArLabel'),
+    }),
+    [t],
+  );
+  const refusal = useFieldErrors(labels);
+
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
-  }, [isLoading, user, router, t]);
+  }, [isLoading, user, router]);
 
   const load = useCallback(async () => {
     try {
@@ -78,14 +116,15 @@ export default function KnowledgeBasePage() {
 
   useEffect(() => {
     if (!user) return;
+    // The async IIFE, not a bare `void load()` — `react-hooks/set-state-in-effect` refuses that.
     void (async () => {
       await load();
     })();
-  }, [user, load, t]);
+  }, [user, load]);
 
-  async function onCreate(e: FormEvent) {
+  async function onCreate(e: FormEvent): Promise<void> {
     e.preventDefault();
-    setFormError(null);
+    refusal.clear();
     try {
       await createKnowledgeBaseArticle({
         title,
@@ -98,156 +137,254 @@ export default function KnowledgeBasePage() {
       setTitleAr('');
       setBodyEn('');
       setBodyAr('');
+      setPanel(null);
       await load();
     } catch (err) {
-      setFormError(actionErrorText(err, t, 'kbPublishError'));
+      refusal.capture(err, 'kbPublishError');
     }
   }
 
-  function startEdit(article: KnowledgeBaseArticle) {
-    setEditingId(article.id);
-    setEditingTitle(article.title);
-    setEditingTitleAr(article.titleAr ?? '');
-  }
-
-  async function saveEdit(id: string) {
-    setFormError(null);
+  async function saveEdit(id: string): Promise<void> {
+    refusal.clear();
     try {
       await updateKnowledgeBaseArticle(id, {
         title: editingTitle,
         titleAr: editingTitleAr || undefined,
       });
       setEditingId(null);
+      setPanel(null);
       await load();
     } catch (err) {
-      setFormError(actionErrorText(err, t, 'kbUpdateError'));
+      refusal.capture(err, 'kbUpdateError');
     }
   }
 
   if (isLoading || !user) return null;
 
+  const rows =
+    articles === null
+      ? null
+      : articles.map((article) => ({
+          id: article.id,
+          // ONE title, in the reader's language — see this file's header for the two-column defect.
+          name: kbArticleDisplayTitle(article, language),
+          cells: [formatDate(article.publishedAt, language)],
+          /*
+           * The CATEGORY is the stage column, because that is what a reader filters this register
+           * by — an article does not move through states. ⛔ And no day count: «منذ» on a
+           * published article would be a figure nobody asked for.
+           */
+          stage: <Badge tone="neutral">{t(ENUM_LABEL.KbCategory[article.category])}</Badge>,
+          daysInStage: '',
+          onOpen: () => {
+            setEditingId(article.id);
+            setEditingTitle(article.title);
+            setEditingTitleAr(article.titleAr ?? '');
+            setPanel(article.id);
+          },
+          action: (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setEditingId(article.id);
+                setEditingTitle(article.title);
+                setEditingTitleAr(article.titleAr ?? '');
+                setPanel(article.id);
+              }}
+            >
+              {t('commonEdit')}
+            </Button>
+          ),
+        }));
+
+  const editing = articles?.find((a) => a.id === editingId) ?? null;
+  const showingRow = panel !== null && panel !== NEW && editing !== null;
+
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      <ListPage
         title={t('kbHeading')}
         description={t('kbIntro')}
-      />
-
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      <form onSubmit={onCreate} style={formStyle}>
-        <h2>{t('kbPublishSection')}</h2>
-        <label style={labelStyle}>
-          {t('kbTitleEn')}
-          <input value={title} onChange={(e) => setTitle(e.target.value)} required />
-        </label>
-        <label style={labelStyle}>
-          {/*
-            🔴 OWNER DECISION 146 RULING 8 — «العنوان بالعربية (اختياري)», her words from the
-            annex §٩, replacing raw Arabic with an ENGLISH parenthetical inside the page.
-            ⚠️ AND «(اختياري)» IS HERS, which settles a question my own §4 measurement got wrong:
-            it reported the knowledge base as an inversion of decision 151/3 (Arabic mandatory,
-            English optional). Her ratified label says the Arabic title here IS optional — so the
-            DTO is right as it stands and nothing is «fixed».
-          */}
-          {t('kbTitleAr')}
-          <input dir="rtl" value={titleAr} onChange={(e) => setTitleAr(e.target.value)} />
-        </label>
-        <label style={labelStyle}>
-          {t('kbColCategory')}
-          <select value={category} onChange={(e) => setCategory(e.target.value as KbCategory)}>
-            {KB_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {t(ENUM_LABEL.KbCategory[c])}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label style={labelStyle}>
-          {t('kbBodyEn')}
-          <textarea value={bodyEn} onChange={(e) => setBodyEn(e.target.value)} rows={4} />
-        </label>
-        <label style={labelStyle}>
-          {/* 🔴 Owner decision 146 ruling 8 — «النص بالعربية (اختياري)», annex §٩. */}
-          {t('kbBodyArLabel')}
-          <textarea dir="rtl" value={bodyAr} onChange={(e) => setBodyAr(e.target.value)} rows={4} />
-        </label>
-        {formError ? (
-          <ErrorState title={formError} />
-        ) : null}
-        <button type="submit">{t('kbPublishButton')}</button>
-      </form>
-
-      {articles ? (
-        articles.length === 0 ? (
-          <EmptyState title={t('kbNone')} />
-        ) : (
-          <Card padded={false}>
-            <Table>
-            <thead>
-              <tr>
-                <Th>{t('kbColTitle')}</Th>
-                <Th>العنوان</Th>
-                <Th>{t('kbColCategory')}</Th>
-                <Th>{t('kbColPublished')}</Th>
-                <th style={head} />
-              </tr>
-            </thead>
-            <tbody>
-              {articles.map((article) => (
-                <Tr key={article.id}>
-                  <Td>
-                    {editingId === article.id ? (
-                      <input
+        createAction={
+          /* 195/2 — the button names what it creates. «نشر مقالة جديدة», already shipped. */
+          <Button onClick={() => setPanel(NEW)} data-new-article="">
+            {t('kbPublishSection')}
+          </Button>
+        }
+        list={{
+          /* ⛔ No stage strip: an article register is not a path. `Pipeline` draws none for `[]`. */
+          stages: [],
+          selected: PIPELINE_ALL_OPEN,
+          onSelectStage: () => undefined,
+          columns: [t('kbColPublished')],
+          rows,
+          loadError,
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          labels: {
+            name: t('kbColTitle'),
+            stage: t('kbColCategory'),
+            daysInStage: '',
+            action: t('commonActions'),
+            orderLegend: t('kbIntro'),
+            empty: t('kbNone'),
+            stripLabel: t('kbHeading'),
+            terminalStripLabel: t('kbHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('kbLoading'),
+          },
+          panel: {
+            open: panel !== null,
+            heading: showingRow
+              ? kbArticleDisplayTitle(editing, language)
+              : t('kbPublishSection'),
+            closeLabel: t('commonClose'),
+            onClose: () => {
+              setPanel(null);
+              setEditingId(null);
+            },
+            children: showingRow ? (
+              <Form
+                labels={labels}
+                serverError={refusal.fieldError}
+                onValidSubmit={() => void saveEdit(editing.id)}
+                data-edit-article=""
+              >
+                {refusal.banner ? <Note tone="warning">{refusal.banner}</Note> : null}
+                {/*
+                  BOTH TITLES, each under its own ratified label — which is what the two table
+                  columns were trying and failing to do. An editor checking whether the Arabic
+                  title exists reads it here, where the label says which is which.
+                */}
+                <FormGrid>
+                  <Field label={t('kbTitleEn')} name="title" required>
+                    {(p) => (
+                      <TextInput
+                        {...p}
+                        name="title"
                         value={editingTitle}
                         onChange={(e) => setEditingTitle(e.target.value)}
+                        required
                       />
-                    ) : (
-                      article.title
                     )}
-                  </Td>
-                  {/* `bdi` RATHER THAN `dir="rtl"` ON THE CELL. The column holds an Arabic
-                      title inside an otherwise bidirectional table, and a hard `dir` forces every
-                      descendant — including a future Latin-script value — right-to-left. `bdi`
-                      isolates the run and lets the browser resolve each value's own direction,
-                      which is this product's established treatment for a name that may be in
-                      either script. */}
-                  <Td>
-                    {editingId === article.id ? (
-                      <input
+                  </Field>
+                  {/*
+                    🔴 OWNER DECISION 146 RULING 8 — «العنوان بالعربية (اختياري)», her words from
+                    the annex §٩. ⚠️ AND «(اختياري)» IS HERS, which settles a question message 67's
+                    own measurement got wrong: it reported the knowledge base as an inversion of
+                    decision 151/3 (Arabic mandatory, English optional). Her ratified label says
+                    the Arabic title here IS optional — so the DTO is right as it stands and
+                    nothing is «fixed». ⟶ Therefore NOT `required` here.
+                  */}
+                  <Field label={t('kbTitleAr')} name="titleAr">
+                    {(p) => (
+                      <TextInput
+                        {...p}
+                        name="titleAr"
                         dir="rtl"
                         value={editingTitleAr}
                         onChange={(e) => setEditingTitleAr(e.target.value)}
                       />
-                    ) : (
-                      <bdi>{article.titleAr ?? '—'}</bdi>
                     )}
-                  </Td>
-                  <Td>{t(ENUM_LABEL.KbCategory[article.category])}</Td>
-                  <Td>{formatDate(article.publishedAt, language)}</Td>
-                  <Td>
-                    {editingId === article.id ? (
-                      <button type="button" onClick={() => saveEdit(article.id)}>
-                        {t('commonSave')}
-                      </button>
-                    ) : (
-                      <button type="button" onClick={() => startEdit(article)}>
-                        {t('commonEdit')}
-                      </button>
+                  </Field>
+                </FormGrid>
+                <Button type="submit" variant="primary">
+                  {t('commonSave')}
+                </Button>
+              </Form>
+            ) : (
+              <Form
+                labels={labels}
+                serverError={refusal.fieldError}
+                onValidSubmit={(e) => void onCreate(e)}
+                data-create-article=""
+              >
+                {refusal.banner ? <Note tone="warning">{refusal.banner}</Note> : null}
+                <FormGrid>
+                  <Field label={t('kbTitleEn')} name="title" required>
+                    {(p) => (
+                      <TextInput
+                        {...p}
+                        name="title"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        required
+                      />
                     )}
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-          </Card>
-        )
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('kbLoading')} />
-      )}
-
+                  </Field>
+                  {/* Decision 146 ruling 8 — optional, in her own ratified words. */}
+                  <Field label={t('kbTitleAr')} name="titleAr">
+                    {(p) => (
+                      <TextInput
+                        {...p}
+                        name="titleAr"
+                        dir="rtl"
+                        value={titleAr}
+                        onChange={(e) => setTitleAr(e.target.value)}
+                      />
+                    )}
+                  </Field>
+                  <Field label={t('kbColCategory')} name="category">
+                    {(p) => (
+                      <Select
+                        {...p}
+                        name="category"
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value as KbCategory)}
+                      >
+                        {KB_CATEGORIES.map((c) => (
+                          <option key={c} value={c}>
+                            {t(ENUM_LABEL.KbCategory[c])}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </Field>
+                  <FormCell span={12}>
+                  <Field label={t('kbBodyEn')} name="bodyEn">
+                    {(p) => (
+                      <TextArea
+                        {...p}
+                        name="bodyEn"
+                        value={bodyEn}
+                        onChange={(e) => setBodyEn(e.target.value)}
+                        rows={4}
+                      />
+                    )}
+                  </Field>
+                  </FormCell>
+                  {/* Decision 146 ruling 8 — «النص بالعربية (اختياري)», annex §٩. */}
+                  <FormCell span={12}>
+                  <Field label={t('kbBodyArLabel')} name="bodyAr">
+                    {(p) => (
+                      <TextArea
+                        {...p}
+                        name="bodyAr"
+                        dir="rtl"
+                        value={bodyAr}
+                        onChange={(e) => setBodyAr(e.target.value)}
+                        rows={4}
+                      />
+                    )}
+                  </Field>
+                  </FormCell>
+                </FormGrid>
+                <Button type="submit" variant="primary">
+                  {t('kbPublishButton')}
+                </Button>
+              </Form>
+            ),
+          },
+          testId: 'knowledge-base',
+        }}
+      />
     </main>
   );
 }

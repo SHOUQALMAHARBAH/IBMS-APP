@@ -169,7 +169,15 @@ test("renders the prospects list and navigates to a profile on click", async ({ 
 
   await page.goto("/prospects");
   await expect(page.getByRole("heading", { name: "Prospects" })).toBeVisible();
-  await page.getByRole("button", { name: "View profile — Ready Trading Co." }).click();
+  /*
+   * ⚠️ A LINK NAMED BY THE COMPANY, not a button carrying «View profile — {name}» in an
+   * `aria-label`. `/prospects` is on `ListPage` since message 70 §5, and `Pipeline` renders a row's
+   * name as an `<a href>` where the record has a destination — which is decision 182 ruling 6: a
+   * name WITH an href is a link, and a link is middle-clickable and announced as one. ⛔ The
+   * `aria-label` is gone with the card, and that is a gain: the accessible name is now the
+   * company's own name rather than a sentence about a profile.
+   */
+  await page.getByRole("link", { name: "Ready Trading Co." }).click();
 
   await expect(page).toHaveURL("/prospects/prospect-1");
   await expect(page.getByText("Manufacturing")).toBeVisible();
@@ -263,7 +271,24 @@ test("the qualification form's fields are reachable via keyboard", async ({ page
   await companyNameInput.focus();
   await expect(companyNameInput).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel("Sector (optional)")).toBeFocused();
+  /*
+   * ⚠️ THE SECTOR IS A `PickList` SINCE MESSAGE 70 §6 (decision 195 ruling 5), so the next
+   * focusable thing is that list's own SEARCH box rather than a text input named after the field.
+   * ⛔ The claim is unchanged and is still the one that matters — the next field is reachable by
+   * keyboard alone — and it is now a stronger claim, because a picked list that could not be
+   * reached from the keyboard would be a field only a mouse can fill.
+   */
+  const sector = page.getByTestId('prospect-sector');
+  await expect(sector).toBeVisible();
+  await expect(sector.locator('[data-pick-search="true"]')).toBeFocused();
+
+  /*
+   * ⟶ AND THE OFFICIAL CLASSIFICATION IS WHAT IT OFFERS. «الصناعات التحويلية» / «Manufacturing» is
+   * ISIC section C, and it is the string this field's own placeholder used to suggest typing.
+   */
+  await expect(
+    sector.locator('[data-pick-option="Manufacturing"]'),
+  ).toBeVisible();
 });
 
 test("the back link on a prospect profile NAMES the prospects list in Arabic, and goes there", async ({
@@ -294,7 +319,17 @@ test("the back link on a prospect profile NAMES the prospects list in Arabic, an
   await page.goto("/prospects/prospect-1");
   await expect(page.getByRole("heading", { name: "Ready Trading Co." })).toBeVisible();
 
-  const back = page.getByRole("button", { name: "→ كل العملاء المرتقبين" });
+  // ⟶ RE-POINTED AT THE BREADCRUMB, AND THE PROPERTY IS STRONGER FOR IT.
+  //
+  // Message 70 §5 put this screen on `RecordPage` and replaced its own raw back `<button>` with a
+  // crumb published through `RecordTrailProvider`, which `AppNavbar` draws on every screen — so
+  // the button was a second navigation affordance beside one the product already had.
+  //
+  // The claim is unchanged: THE NAME AND THE DESTINATION ARE ASSERTED TOGETHER, because what was
+  // wrong in message 28 was that the two DISAGREED. And a crumb cannot disagree by construction:
+  // its label is `navProspects`, the nav's own word for the destination it points at, where the
+  // old button carried a sentence of its own that could drift from where it went.
+  const back = page.locator('[data-breadcrumb-link="العملاء المرتقبون"]');
   await expect(back).toBeVisible();
   await back.click();
   await expect(page).toHaveURL("/prospects");

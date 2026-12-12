@@ -121,6 +121,45 @@ export interface BilingualGroupLabel {
   labelAr?: string | null;
 }
 
+/**
+ * A KNOWLEDGE-BASE ARTICLE'S TITLE IN THE READER'S OWN LANGUAGE — owner decision 195 rulings 1
+ * and 6.
+ *
+ * ## 🔴 THE DEFECT IT REPLACES: TWO COLUMNS WITH THE SAME NAME
+ *
+ * `/knowledge-base` drew TWO title columns — `article.title` under `kbColTitle` and
+ * `article.titleAr` under a heading written straight into the markup as «العنوان». Measured:
+ * `kbColTitle`'s own Arabic value **is** «العنوان», so an Arabic reader met two adjacent columns
+ * with the identical heading, and an English reader met «Title» beside an Arabic word. ⟶ Neither
+ * reader could tell which column was which.
+ *
+ * ⚠️ AND THE SECOND COLUMN CARRIED A BARE EM DASH (`?? '—'`) when an article had no Arabic title,
+ * which is the placeholder class `em-dash-placeholder.py` reports: a dash says nothing about
+ * whether the value is absent, not applicable, or not yet decided.
+ *
+ * ⟶ ONE title column, in the reader's language. Both titles are still editable — they are in the
+ *   row's own side panel, which is where the template puts a record's detail, and an editor
+ *   checking whether the Arabic title exists sees both there with their own labels.
+ *
+ * ## THE FALLBACK IS ONE-WAY, LIKE EVERY SIBLING IN THIS FILE
+ *
+ * An Arabic reader gets the Arabic title when there is one and the English title otherwise —
+ * because decision 146 ruling 8 ratifies the Arabic title as **optional** («العنوان بالعربية
+ * (اختياري)»), so its absence is an ordinary state and not a gap to mark. ⛔ And an English reader
+ * is never given the Arabic title in place of the English one: `title` is required by the DTO, so
+ * there is always one to show.
+ */
+export function kbArticleDisplayTitle(
+  row: { title: string; titleAr?: string | null },
+  language: Language,
+): string {
+  if (language === 'AR') {
+    const ar = row.titleAr?.trim();
+    if (ar) return ar;
+  }
+  return row.title;
+}
+
 export function groupLabelDisplayName(
   row: BilingualGroupLabel,
   language: Language,

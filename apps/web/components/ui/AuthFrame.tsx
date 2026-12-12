@@ -125,6 +125,70 @@ export function AuthFrame({
             }}
           />
 
+          {/*
+           * THE TWO ORBIT RINGS — `docs/design-system/templates/Login.dc.html`'s `.orbit` (38s)
+           * and `.orbit2` (60s, reversed), which are the board's one distinctive piece of motion
+           * that this panel did not have.
+           *
+           * ⛔ THEY ARE NOT PART OF THE MARK, and that is the load-bearing decision. The board
+           * draws them as `<g>` elements OUTSIDE its logo circle, and `BrandMark`'s own header
+           * records that the mark is redrawn from the real file because «Redrawing a logo by eye»
+           * is how a logo stops being the logo. ⟶ A decorative layer behind the panel's content,
+           * so the mark is untouched and nothing else in the product gains rings.
+           *
+           * ⚠️ AND THE BOARD'S COMPOSITION IS NOT ADOPTED WHOLESALE, WHICH IS MEASURED RATHER
+           * THAN A SHORTCUT. The board centres a 400px mark with the name and tagline beneath it
+           * and carries no capability prose at all. This panel's prose is `BrandPitch` — the
+           * owner's own brand pack, which this file's header records as having arrived AFTER the
+           * board. A later source beats an earlier draft (the «راكد» over «واقف» precedent), so
+           * the pitch stays and the board's motion is added around it.
+           *
+           * ⚠️ `aria-hidden` and `focusable="false"`: the whole section is already `aria-hidden`,
+           * and an SVG without the second is a tab stop in several browsers.
+           */}
+          <svg
+            aria-hidden="true"
+            focusable="false"
+            viewBox="0 0 400 400"
+            style={{
+              position: 'absolute',
+              inset: '50% auto auto 50%',
+              width: '26rem',
+              height: '26rem',
+              transform: 'translate(-50%, -50%)',
+              pointerEvents: 'none',
+            }}
+            data-auth-orbits
+          >
+            <g className="ws-orbit-outer">
+              <circle
+                cx="200"
+                cy="200"
+                r="170"
+                fill="none"
+                stroke="rgba(255, 255, 255, 0.08)"
+                strokeWidth="1"
+                strokeDasharray="2 8"
+              />
+            </g>
+            <g className="ws-orbit">
+              <circle
+                cx="200"
+                cy="200"
+                r="130"
+                fill="none"
+                stroke="rgba(255, 255, 255, 0.14)"
+                strokeWidth="1"
+              />
+              {/* The board's two points: amber leading, pale trailing. */}
+              <circle cx="330" cy="200" r="5" fill="var(--accent)" />
+              {/* ⚠️ `--nav-ink-muted` rather than the board's `#9bc5e7`: this panel's muted
+                  ink is `#9fbbd6`, and a second near-identical hex hand-written beside it is
+                  exactly what `check:literal-colours` exists to catch. */}
+              <circle cx="70" cy="200" r="3" fill="var(--nav-ink-muted)" />
+            </g>
+          </svg>
+
           <div style={{ position: 'relative' }}>
             <BrandLockup size={46} animate subtitle="WASEET 360" />
           </div>

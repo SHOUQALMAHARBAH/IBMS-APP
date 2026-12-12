@@ -64,8 +64,23 @@ export type SettingsTab = TabItem;
 
 export interface SettingsPageProps extends DataAttributes {
   title: ReactNode;
-  /** One line saying what this group of settings governs. */
-  description: ReactNode;
+  /**
+   * One line saying what this group of settings governs.
+   *
+   * 🔴 OPTIONAL, AND OMITTING IT IS A DECISION ABOUT A SCREEN — the same widening and the same
+   * argument `ListPage.description` won under decision 169 ruling 2. Measured 2026-12-12:
+   * `/settings/security` has NO intro in the dictionary and never had one, so a required field
+   * left the ruled shape inexpressible and both ways out were wrong — compose a paragraph nobody
+   * decided, or pass an empty string, which is the empty cell message 57 reported and the owner
+   * closed.
+   *
+   * ⚠️ AND THE TEMPLATE WAS NARROWER THAN THE `PageHeader` IT WRAPS, whose own `description` has
+   * always been optional. A template that cannot express what its own primitive can is a template
+   * that gets worked around.
+   *
+   * ⛔ Every other caller passes one: omitting it stays a decision, not a default.
+   */
+  description?: ReactNode;
   /**
    * A control that belongs to the whole screen rather than to one tab — «+ دعوة مستخدم جديد».
    *
@@ -97,13 +112,35 @@ export function SettingsPage({
     <>
       <PageHeader title={title} description={description} actions={createAction} {...dataAttributes} />
 
-      <Tabs
-        tabs={tabs}
-        active={activeTab}
-        onSelect={onSelectTab}
-        label={tabStripLabel}
-        data-settings-tabs=""
-      />
+      {/*
+        * 🔴 THE STRIP IS OPTIONAL, AND THAT IS THE SAME WIDENING `Pipeline`'s OWN STRIP NEEDED.
+        *
+        * Measured 2026-12-12 (message 70 §5): `/settings/email` is ONE settings subject — the
+        * office's mailbox connection — shown as a status, a gap note and the controls that fix it.
+        * A reader connecting a mailbox needs the status AND the controls in view, so tabs would be
+        * wrong, and a strip of a SINGLE tab is a band of navigation over nothing to navigate.
+        * `Pipeline` had exactly this defect with `stages: []`: «a bordered band containing an empty
+        * `Stepper`, which is what every plain list adopting the piece would have worn above it».
+        *
+        * ⟶ So a settings screen with one subject is EXPRESSIBLE: `tabs: []` gets the shared head
+        * and no strip. ⛔ A template that cannot express what a screen honestly is, is a template
+        * that gets worked around — which is the argument `ListPage.description` already won.
+        *
+        * 🔴 AND THE TEST IS `> 0`, NOT `> 1`. My first version hid the strip for a SINGLE tab
+        * too, and `access-administration.spec.ts` refused it — by name, on «a reader sees ONLY
+        * the tabs their codes open». On a screen whose tabs are GATED, a reader holding one
+        * code gets one tab, and that strip is exactly what tells them which panel they are on
+        * and that there is no other. The empty case is the only one with nothing to navigate.
+        */}
+      {tabs.length > 0 ? (
+        <Tabs
+          tabs={tabs}
+          active={activeTab}
+          onSelect={onSelectTab}
+          label={tabStripLabel}
+          data-settings-tabs=""
+        />
+      ) : null}
 
       {children ? <div style={tabPanel}>{children}</div> : null}
     </>

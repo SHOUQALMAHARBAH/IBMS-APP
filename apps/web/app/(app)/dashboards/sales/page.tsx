@@ -11,10 +11,15 @@ import {
 } from '../../../../lib/management-reporting/sales-dashboard-api';
 import { ApiError } from '../../../../lib/auth/api-client';
 import {
+  Button,
   ErrorState,
-  PageHeader,
+  Field,
+  FilterBar,
+  Form,
   SkeletonList,
+  TextInput,
 } from '../../../../components/ui';
+import { DashboardPage } from '../../../../components/templates';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import {
@@ -106,21 +111,36 @@ export default function SalesDashboardPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `DashboardPage` — owner decision 195 ruling 1, and `FilterBar` is where the real defect
+        * was: her note «بدها تمشي ع قريد واحد و مستوى واحد».
+        *
+        * ⚠️ THE CONTROL ROW WAS A WRAPPING FLEX, AND EVERY CONTROL IN IT DECLARED ITS OWN COLUMN
+        * STACK. So each sized itself: a two-line label made its neighbour ride high, and wrapping
+        * broke the row into ragged lines. That is the defect `FilterBar`'s own header says a flex
+        * row CANNOT fix — it is a grid with `align-items: end` — and it is the same repair
+        * `/dashboards/policy` took in this message's earlier pass.
+        *
+        * ⚠️ AND THE `<form>` BECOMES `Form`: it carried `required` controls, so an empty submit
+        * raised the browser's own «Please fill out this field» in English, which decision 172 #3
+        * exists to replace. ⛔ And each control's `aria-label` is GONE, because `Field` now owns
+        * the accessible name and an `aria-label` REPLACES it rather than adding to it — two names
+        * for one control, free to disagree.
+        */}
+      <DashboardPage
         title={t('dsalHeading')}
         description={t('dsalIntro')}
-      />
-
-      <form
-        onSubmit={applyFilters}
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '0.5rem',
-          alignItems: 'flex-end',
-          margin: '0.75rem 0',
-        }}
-      >
+        periodControl={null}
+        kpis={null}
+        filters={
+          <Form labels={{}} onValidSubmit={applyFilters}>
+            <FilterBar
+              actions={
+                <Button type="submit" variant="primary">
+                  {t('dashApplyFilters')}
+                </Button>
+              }
+            >
         <EntitySearch
           kind="branch"
           value={branchId}
@@ -154,57 +174,56 @@ export default function SalesDashboardPage() {
           onChange={setLeadOwnerBranchId}
           label={t('dashBranchLeadFileOwnerLabel')}
         />
-        <label
-          style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}
-        >
-          {t('dashInsuranceLineLabel')}
-          <input
-            dir="auto"
-            value={insuranceLine}
-            onChange={(e) => setInsuranceLine(e.target.value)}
-          />
-        </label>
+        <Field label={t('dashInsuranceLineLabel')}>
+          {(fieldProps) => (
+            <TextInput
+              {...fieldProps}
+              dir="auto"
+              value={insuranceLine}
+              onChange={(e) => setInsuranceLine(e.target.value)}
+              />
+          )}
+        </Field>
         <EntitySearch
           kind="insurer"
           value={insurerId}
           onChange={setInsurerId}
           label={t('dashInsurerIdLabel')}
         />
-        <label
-          style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}
-        >
-          {t('dashPeriodLabel')}
-          <input
-            aria-label={t('dashPeriodLabel')}
-            placeholder={t('dashPeriodLabelPlaceholder')}
-            value={periodLabel}
-            onChange={(e) => setPeriodLabel(e.target.value)}
-          />
-        </label>
-        <label
-          style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}
-        >
-          {t('dashPeriodStart')}
-          <input
-            aria-label={t('dashPeriodStart')}
-            placeholder={t('dashDatePlaceholder')}
-            value={periodStart}
-            onChange={(e) => setPeriodStart(e.target.value)}
-          />
-        </label>
-        <label
-          style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}
-        >
-          {t('dashPeriodEnd')}
-          <input
-            aria-label={t('dashPeriodEnd')}
-            placeholder={t('dashDatePlaceholder')}
-            value={periodEnd}
-            onChange={(e) => setPeriodEnd(e.target.value)}
-          />
-        </label>
-        <button type="submit">{t('dashApplyFilters')}</button>
-      </form>
+        <Field label={t('dashPeriodLabel')}>
+          {(fieldProps) => (
+            <TextInput
+              {...fieldProps}
+              placeholder={t('dashPeriodLabelPlaceholder')}
+              value={periodLabel}
+              onChange={(e) => setPeriodLabel(e.target.value)}
+              />
+          )}
+        </Field>
+        <Field label={t('dashPeriodStart')}>
+          {(fieldProps) => (
+            <TextInput
+              {...fieldProps}
+              placeholder={t('dashDatePlaceholder')}
+              value={periodStart}
+              onChange={(e) => setPeriodStart(e.target.value)}
+              />
+          )}
+        </Field>
+        <Field label={t('dashPeriodEnd')}>
+          {(fieldProps) => (
+            <TextInput
+              {...fieldProps}
+              placeholder={t('dashDatePlaceholder')}
+              value={periodEnd}
+              onChange={(e) => setPeriodEnd(e.target.value)}
+              />
+          )}
+        </Field>
+            </FilterBar>
+          </Form>
+        }
+      >
 
       {loadError ? (
         <ErrorState title={loadError} />
@@ -403,6 +422,7 @@ export default function SalesDashboardPage() {
       ) : loadError ? null : (
         <SkeletonList rows={4} label={t('dashLoading')} />
       )}
+      </DashboardPage>
     </main>
   );
 }
