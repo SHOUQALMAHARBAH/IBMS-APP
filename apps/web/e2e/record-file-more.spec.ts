@@ -41,8 +41,19 @@ const NA_FILE = {
   ownerName: "Sara Khaled",
   tabs: [
     { kind: "insurance_programs", count: 2, href: `/insurance-programs?needsAssessmentId=${NA_ID}` },
-    { kind: "opportunities", count: 1, href: `/needs-assessments/${NA_ID}` },
-    { kind: "activity", count: 0, href: `/needs-assessments/${NA_ID}` },
+    /*
+     * 🔴 CORRECTED (owner decision 197 ruling 1) — THESE TWO FIXTURE HREFS NAMED THIS PAGE WHILE
+     * COUNTING THE CUSTOMER'S RECORDS, which is what the api really sent. `opportunities` counts
+     * `countOpportunitiesFor(CUSTOMER)` and `activity` counts `countInteractionsFor(CUSTOMER)`,
+     * and neither list is on `/needs-assessments/[id]` at all -- so a tab read a number and had
+     * nowhere to send anybody.
+     *
+     * ⚠️ So this fixture was FAITHFUL to the api and both tabs were dead in the product. That is
+     * this file's own recorded lesson, one screen over: «a spec can only be as right as what it
+     * copies, and copying a defect is how one survives review».
+     */
+    { kind: "opportunities", count: 1, href: `/opportunities?customerId=${CUSTOMER_ID}` },
+    { kind: "activity", count: 0, href: `/customers/${CUSTOMER_ID}?pane=activity` },
   ],
   journey: [
     { stage: "customer", state: "done", href: `/customers/${CUSTOMER_ID}` },

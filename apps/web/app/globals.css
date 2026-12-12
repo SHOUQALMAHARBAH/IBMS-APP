@@ -1108,10 +1108,22 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
  * ## ⚠️ WHY `transform` AND `box-shadow` AND NOT A BACKGROUND OR A BORDER
  *
  * An inline declaration BEATS a stylesheet rule. `programListCardStyle` sets `background` and the
- * `border` shorthand inline, so a hover rule here could only change either with `!important` —
- * which would then win over the element's own resting value too. ⟶ The lift uses the two
+ * `border` shorthand inline, so a hover rule here cannot change either. ⟶ The lift uses the two
  * properties no surface here declares inline, so no `!important` is needed anywhere. A hover
  * BACKGROUND belongs to the primitive that owns the surface, not to this file.
+ *
+ * ⚠️ AND THIS PARAGRAPH SAID SOMETHING FALSE ABOUT `!important`, CORRECTED 2026-12-12 (message 71
+ * item 9). It read that `!important` «would then win over the element's own resting value too» —
+ * and a rule written `:hover` applies ONLY WHILE HOVERED, so it cannot. The conclusion survives
+ * for a different and better reason: `!important` is a blunt instrument that makes the resting
+ * value unreadable from the stylesheet, and ⟶ **the button section below shows what to do
+ * instead** — declare the inline value as `var(--btn-fill)` and let the stylesheet move the
+ * PROPERTY. The declaration keeps winning; its value is the stylesheet's to decide.
+ *
+ * ⛔ That is NOT applied to the cards here, deliberately: `programListCardStyle` and
+ * `rfqCardStyle` are `.styles.ts` objects shared by five screens, and a lift is the behaviour
+ * decision 195 ruling 2 asks of a pressable surface. A hover BACKGROUND on a card is a second
+ * design decision nobody has made.
  *
  * ## ⛔ AND IT IS NOT DISABLED UNDER `prefers-reduced-motion`, DELIBERATELY
  *
@@ -1146,6 +1158,89 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
 /* A rail link. The token this uses was declared for it and reached nothing until now. */
 .ws-nav-item:hover {
   background: var(--nav-item-hover);
+}
+
+/*
+ * ─────────────────────────────────────────────────────────────────────────────────────────────
+ * THE BUTTON'S FOUR LOOKS, AND THE PRIMARY'S HOVER — owner decision 197 ruling 4, message 71
+ * item 9. `bundle.css` has specified `--brand-700` for this since the design system landed.
+ * ─────────────────────────────────────────────────────────────────────────────────────────────
+ *
+ * ## 🔴 WHY MESSAGE 70 §8 REPORTED THIS AS UNBUILDABLE, AND WHY THAT WAS HALF WRONG
+ *
+ * It read: «`Button` sets its `background` inline, and changing it needs the four variant fills to
+ * leave inline styles across every button in the product.» The premise is right — an inline
+ * declaration beats a stylesheet rule — and the conclusion does not follow.
+ *
+ * `Button` now declares `background: var(--btn-fill)` INLINE. That declaration still wins the
+ * cascade; the stylesheet never overrides it. What the stylesheet overrides is the VALUE it
+ * resolves, because a custom property cascades like any other property. ⟶ So the rule below
+ * repaints the button by moving `--btn-fill`, with no `!important` and no change to any caller.
+ *
+ * ⚠️ AND THE HOVER-LAYER SECTION ABOVE CARRIES A CLAIM THAT IS WRONG ABOUT `!important`, which is
+ * corrected there: a `:hover` rule carrying it applies ONLY WHILE HOVERED, so it cannot «win over
+ * the resting value too».
+ *
+ * ## ⚠️ A DISABLED BUTTON IS UNREACHABLE FROM HERE, BY CONSTRUCTION
+ *
+ * `buttonInert` is spread AFTER the variant in `Button.tsx` and sets
+ * `background: var(--surface-sunken)` DIRECTLY — so an inert button's declaration does not read
+ * `--btn-fill` at all, and a rule that moves that property cannot repaint it. ⛔ Which is why
+ * there is no `:disabled` guard below: a guard for a case the mechanism already excludes reads as
+ * if it were load-bearing.
+ *
+ * ## ⛔ AND ONLY THE TWO FILLED VARIANTS GET A HOVER COLOUR
+ *
+ * `secondary` is the base shape and takes `--surface-hover`, the token declared for exactly this.
+ * `ghost` is a TRANSPARENT ground by definition, and giving it a fill on hover would make it a
+ * different control — what changes on a ghost is its ink. ⚠️ `danger` darkens like the primary,
+ * because a destructive act whose button does not respond reads as not pressable, which is the
+ * complaint this whole layer exists for.
+ */
+.ws-btn-primary {
+  --btn-fill: var(--brand-600);
+  --btn-border: var(--brand-600);
+  --btn-ink: var(--on-brand);
+}
+
+.ws-btn-primary:hover {
+  --btn-fill: var(--brand-700);
+  --btn-border: var(--brand-700);
+}
+
+.ws-btn-secondary {
+  --btn-fill: var(--surface-card);
+  --btn-border: var(--border-default);
+  --btn-ink: var(--ink-primary);
+}
+
+.ws-btn-secondary:hover {
+  --btn-fill: var(--surface-hover);
+}
+
+.ws-btn-danger {
+  --btn-fill: var(--danger-bg);
+  --btn-border: var(--danger-border);
+  --btn-ink: var(--danger-ink);
+}
+
+.ws-btn-danger:hover {
+  --btn-border: var(--danger-ink);
+}
+
+/*
+ * ⛔ A GHOST KEEPS ITS TRANSPARENT GROUND. Painting one on hover would turn it into a secondary
+ * button, which is a different control — so what responds is the ink, and `--surface-hover` is
+ * NOT used here: this variant sits on surfaces whose own colour varies.
+ */
+.ws-btn-ghost {
+  --btn-fill: transparent;
+  --btn-border: transparent;
+  --btn-ink: var(--ink-brand);
+}
+
+.ws-btn-ghost:hover {
+  --btn-fill: var(--surface-hover);
 }
 
 /* Shared keyframe for the Skeleton primitive. */

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { openOpportunityPane } from "./support/opportunity-pane";
 
 // Part F item #8 — "Four-state (loading/empty/error/populated) screenshot
 // evidence per screen" — a verification DISCIPLINE overlay on items #1-7,
@@ -753,18 +754,30 @@ test("four-state screenshots: /opportunities/[id] (item #7 slices — recommenda
     }),
   );
   await page.goto(page.url());
-  await expect(
-    page.getByRole("button", { name: "Download report (PDF)" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Download schedule summary (PDF)" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Download certificate (PDF)" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Download invoice (PDF)" }),
-  ).toBeVisible();
+  /*
+   * 🔴 RE-POINTED BY MESSAGE 71 ITEM 4, AND NOT WEAKENED.
+   *
+   * This asserted all four download buttons VISIBLE AT ONCE, and the eight sections are PANES now
+   * -- so "at once" has stopped being true of a screen whose whole complaint was that a reader had
+   * to keep scrolling. The four buttons are NOT dropped and the test is NOT loosened: each is
+   * asserted in ITS OWN pane, which additionally proves every one is REACHABLE.
+   *
+   * This is the same call `/regulatory-compliance` records for its two-refusal test: the claim here
+   * was never "these four are simultaneously on screen" but "item #7 produced all four downloads on
+   * this record", and walking the panes proves that AND that each pane opens.
+   */
+  for (const [pane, button] of [
+    ["recommendation", "Download report (PDF)"],
+    ["policy", "Download schedule summary (PDF)"],
+    ["policy", "Download certificate (PDF)"],
+    ["finance", "Download invoice (PDF)"],
+  ] as const) {
+    await openOpportunityPane(page, pane);
+    await expect(
+      page.getByRole("button", { name: button }),
+      `${button} is not in the ${pane} pane`,
+    ).toBeVisible();
+  }
   await capture(page, "opportunity-detail", "populated");
 });
 

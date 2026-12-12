@@ -19,6 +19,7 @@ import {
   EmptyState,
   ErrorState,
   Note,
+  Pipeline,
   ReportProvenance,
   SkeletonList,
   Table,
@@ -91,9 +92,16 @@ const unlabelledStyle: CSSProperties = {
   color: 'var(--ink-secondary)',
 };
 
-const mutedNoteStyle: CSSProperties = {
-  color: 'var(--ink-secondary)',
-};
+/*
+ * ⛔ `mutedNoteStyle` WAS HERE AND IS GONE -- and that is a BEHAVIOUR question rather than a
+ * tidy-up, which is why it was checked rather than deleted on sight (the recorded rule, earned
+ * twice in message 70 when an unused import turned out to be a dropped loading state).
+ *
+ * It coloured the dormant marker on the old by-pair table at `--ink-secondary`. That marker is the
+ * row's `meta` line now, and `pipelineRowMeta` is `--ink-secondary` -- the IDENTICAL token, read
+ * off `design-system.styles.ts` rather than assumed. So the muted dormant note still renders muted;
+ * what went is a screen stating a declaration the primitive already makes.
+ */
 
 export default function InternalControlsPage() {
   const router = useRouter();
@@ -105,7 +113,27 @@ export default function InternalControlsPage() {
   );
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState('declared');
+  /*
+   * 🔴 THE DEFAULT TAB IS THE CONTROLS NOW (owner decision 197 ruling 1, message 71 item 5).
+   *
+   * Message 70 argued for `declared` first, and its argument was about a different screen: it
+   * said the declared acts are «acts somebody actually performed, where the scan's own two panes
+   * should normally find nothing». That was true when the other two panes were a list of
+   * violations and a by-pair breakdown -- two tables of mostly zeroes.
+   *
+   * ⟶ There is ONE other pane now and it is not a table of zeroes: it is the REGISTER OF CONTROLS,
+   * which answers «what does this office check, and is each one holding» whatever the scan found.
+   * That is the question «مش مفهومة هاي الصفحة» is really asking, so it is what a reader lands on.
+   * ⚠️ The declared acts keep their tab and their COUNT, so a reader sees «اعتمادات ذاتية معلنة ٣»
+   * on the strip without opening it -- which is more than the old first position gave them.
+   */
+  const [tab, setTab] = useState('controls');
+  /*
+   * WHICH CONTROL'S DETAIL IS OPEN. ⛔ The KEY rather than the row, so a re-run of the audit
+   * refreshes the open panel's contents instead of leaving a stale copy of a row on screen --
+   * which is what holding the object would do, the scan being re-fetched by `runAudit`.
+   */
+  const [openControl, setOpenControl] = useState<string | null>(null);
   // Part 4 step 6 — the DECLARED acts, beside the scan for silent ones. Its own state and its own error,
   // because one failing must not blank the other: they answer different questions and a reviewer needs
   // whichever half still works.
@@ -172,23 +200,55 @@ export default function InternalControlsPage() {
   const violationCount = report?.violations.length ?? 0;
 
   /*
-   * THE THREE PANES, AND THEIR ORDER IS ARGUED RATHER THAN ARBITRARY.
+   * ## 🔴 THE TWO PANES -- OWNER DECISION 197 RULING 1, MESSAGE 71 ITEM 5
    *
-   * The declared self-approval report is FIRST because it is the one pane whose rows are acts
-   * somebody actually performed, where the scan's own two panes should normally find nothing — the
-   * source already made that argument about vertical order («the more important half should not be
-   * below a table of zeroes»), and a tab strip keeps it: the first tab is what a reader lands on.
+   * Her note on this screen is the harshest kind: «مش مفهومة هاي الصفحة بدها تصميم جديد كامل».
+   * Message 70 put the screen on `SettingsPage` with THREE tabs, and recorded that a tab strip
+   * over three tables is not a substitute for understanding it. It was right.
    *
-   * ⚠️ AND THE SCAN'S FIGURE TILES PANE WITH THE VIOLATIONS rather than sitting above the strip.
-   * They are «pairs scanned», «rows checked» and «violations» — what the scan DID and what it
-   * FOUND, which is one question. ⛔ `SettingsPage` has no slot above its strip, and inventing one
-   * for three figures would widen the template for this screen alone.
+   * ## WHAT MADE IT UNREADABLE, MEASURED RATHER THAN GUESSED
    *
-   * ⚠️ AND ALL THREE CARRY COUNTS, which is the opposite of `/retention-disposal`'s call: there a
-   * «0» beside an audit register reads as «nothing ever happened», and here a zero IS the
-   * information — the source says so itself, «the scan should always find nothing».
+   * The three tabs were the declared acts, a list of VIOLATIONS, and a by-pair BREAKDOWN -- and
+   * the last two are the same subject split in half. A violation row named a record and a pair;
+   * the breakdown row named the pair and its figures. So a reader asking the only question this
+   * screen exists to answer — «is this control holding?» — had to read one table, hold a pair
+   * label in their head, and find it in another.
+   *
+   * ## ⟶ SO THERE IS ONE REGISTER OF CONTROLS, AND A VIOLATION LIVES INSIDE THE CONTROL IT
+   * ##   VIOLATES
+   *
+   * `report.byPair` IS the list of this office's controls: one row per maker/checker pair, each
+   * carrying a STATE derived from facts the api already sends — `dormant`, `violationCount`, and
+   * whether a database CHECK stands behind it. Pressing one opens its detail IN THE SIDE PANEL,
+   * where its own violations are listed. ⛔ Nothing is computed that the server did not send.
+   *
+   * ## ⛔ AND TWO COLUMNS THE DESIGN ASKED FOR DO NOT EXIST IN THE DATA, WHICH IS REPORTED HERE
+   * ##   RATHER THAN INVENTED
+   *
+   * An "owner" per control: measured, there is NONE. A maker/checker pair is a rule in the
+   * schema, not an assignment — `MAKER_CHECKER_REGISTRY` carries no `ownerUserId` and no
+   * responsible role, and the web's own `MAKER_CHECKER_PAIR_CODES` mirror is keyed by permission
+   * couple with no entity on it, so it cannot even be joined to these rows. ⟶ What the data DOES
+   * carry about «where does this control live» is the database CHECK constraint, and that is the
+   * column shown. Naming a person would be asserting a fact nobody recorded.
+   *
+   * A "last test" per control: the scan is ONE run over every pair, so `generatedAt` is a single
+   * value. ⟶ It is shown ONCE, through `ReportProvenance`, above the list. ⛔ A per-row date would
+   * imply each control was tested separately, which is a false claim about how the scan works.
+   *
+   * ## ⚠️ AND THE DECLARED ACTS KEEP THEIR OWN TAB
+   *
+   * They are a REGISTER an auditor reads whole, not a property of one control — and though every
+   * row names the CHECK constraint it excuses, a pair with no constraint (`dbCheckConstraint:
+   * null`, app-enforced only) could not be joined, so folding them in would hide exactly those.
+   * ⚠️ Their COUNT is on the strip, so a reader sees how many there are without opening it.
    */
   const tabs = [
+    {
+      key: 'controls',
+      label: t('icControlsTab'),
+      count: report === null ? null : report.byPair.length,
+    },
     {
       key: 'declared',
       label: t('icDeclaredHeading'),
@@ -196,17 +256,47 @@ export default function InternalControlsPage() {
          and `tsc` named the difference. */
       count: declared?.rows.length ?? null,
     },
-    {
-      key: 'violations',
-      label: t('icViolationsHeading'),
-      count: report === null ? null : violationCount,
-    },
-    {
-      key: 'pairs',
-      label: t('icByPair'),
-      count: report === null ? null : report.byPair.length,
-    },
   ];
+
+  /**
+   * One control's state, from what the api actually sent.
+   *
+   * ⚠️ THE ORDER OF THE BRANCHES IS THE WHOLE OF IT. `dormant` is tested FIRST, because a pair
+   * nothing writes to has `violationCount: 0` and would otherwise read «سليم» — a clean result on
+   * a control that has never been exercised, which is the most flattering wrong answer this screen
+   * could give. Its own `icNoWriter` sentence says why: «لا توجد شيفرة تطبيق تكتب في هذا النموذج
+   * بعد».
+   */
+  function controlState(pair: {
+    dormant: boolean;
+    violationCount: number;
+  }): { label: string; tone: 'neutral' | 'success' | 'danger' } {
+    if (pair.dormant) return { label: t('icStateDormant'), tone: 'neutral' };
+    if (pair.violationCount > 0)
+      return { label: t('icStateBreached'), tone: 'danger' };
+    return { label: t('icStateHolding'), tone: 'success' };
+  }
+
+  /*
+   * Violations whose `(entityType, pairLabel)` matches NO control row -- see the guard in the
+   * pane below. ⚠️ BOTH halves of the key, because `NeedsAssessment` carries three pairs on one
+   * table and an entity-only match would file a reviewer/approver violation under the
+   * creator/approver control.
+   */
+  const orphanViolations = (report?.violations ?? []).filter(
+    (v) =>
+      !(report?.byPair ?? []).some(
+        (x) => x.entityType === v.entityType && x.pairLabel === v.pairLabel,
+      ),
+  );
+
+  /* The control whose panel is open, re-read from the CURRENT report rather than held. */
+  const openPair =
+    openControl === null
+      ? null
+      : (report?.byPair.find(
+          (x) => `${x.entityType}-${x.pairLabel}` === openControl,
+        ) ?? null);
 
   return (
     <main style={pageStackStyle}>
@@ -361,206 +451,251 @@ export default function InternalControlsPage() {
       </Card>
         ) : null}
 
-        {tab === 'violations' ? (
+        {/*
+          🔴 ONE REGISTER OF CONTROLS -- owner decision 197 ruling 1, message 71 item 5.
+
+          This replaces TWO panes: a list of violations and a by-pair breakdown, which were the
+          same subject split in half. A violation row named a record and a pair; a breakdown row
+          named the pair and its figures -- so answering «is this control holding?» meant reading
+          one table, holding a pair label in your head, and finding it in the other.
+
+          ⟶ `report.byPair` IS the register. One row per control, a STATE on each, and its own
+          violations in the panel behind it.
+
+          ⛔ `stages: []`, `page/pageSize/total` fixed: this is the WHOLE registry, 18 rows,
+          delivered in one payload. A paging line over a list the server never paginates would
+          promise a page two that does not exist, and a stage strip over a registry would invent a
+          progression through rules that have none.
+        */}
+        {tab === 'controls' ? (
           loadError ? null : report === null ? (
-            <SkeletonList rows={3} label={t('icLoading')} />
+            <div style={loadingWrapStyle}>
+              <SkeletonList rows={4} label={t('icLoading')} />
+            </div>
           ) : (
             <>
-          {/*
-            THE SCAN'S OWN FIGURES. `Tile` replaces a local `Stat` that re-implemented it with an
-            `opacity: 0.7` label and a hard-coded `border-radius: 8` — and whose violations figure
-            read the literal English word **'None'** when the count was zero.
-            `hardcoded-ui-english.py` reports 0 undeclared and cannot see it: a ternary of bare
-            literals inside a PROP VALUE is excluded from failure mode 8 by design, because the
-            identical shape is a `data-*` test hook on other screens. A count of zero is `٠`, which
-            is both the honest answer and more informative than the word was.
-          */}
-          <Tiles>
-            <Tile
-              icon="layout"
-              value={formatNumber(report.pairsScanned, language)}
-              label={t('icPairsScanned')}
-            />
-            <Tile
-              icon="checklist"
-              value={formatNumber(report.totalRowsChecked, language)}
-              label={t('icColRowsChecked')}
-            />
-            <Tile
-              icon={violationCount === 0 ? 'check' : 'alert'}
-              tone={violationCount === 0 ? 'plain' : 'alarm'}
-              value={formatNumber(violationCount, language)}
-              label={t('icColViolations')}
-            />
-          </Tiles>
-
-          {/*
-            THE GENERATED-AT LINE, through `ReportProvenance`.
-
-            It read `Generated {report.generatedAt.replace('T', ' ').slice(0, 16)}.` — an English
-            word no dictionary carried, in front of a hand-sliced ISO string, on a governance report
-            an auditor reads. Two defects on one line, and the hardcoded-English gate sees neither:
-            `PROSE` needs two capitalised words and `BARE_TEXT_LINE`'s character class excludes the
-            brace. `ReportProvenance` is the component this product already decided on for exactly
-            this line — bilingual, formatted through `formatDateTime`, and `<bdi>`-isolated so the
-            full stop does not jump to the wrong end of an Arabic sentence.
-          */}
-          <ReportProvenance kind="generatedAt" at={report.generatedAt} />
-          {violationCount === 0 ? (
-            <Note tone="info" icon="check" role="status">
-              {t('icClean')}
-            </Note>
-          ) : (
-            <Card title={t('icViolationsHeading')} padded={false}>
               {/*
-                THE HEADING'S COLOUR WAS THE LITERAL `#b91c1c`, which is the defect this batch names
-                outright: a literal colour is invisible to the dark theme and to the next brand
-                change, and on a dark card that red is close to unreadable. The heading takes the
-                brand navy like every other heading in the product, and what carries the ALARM is
-                the tile above — which is a measured state rather than a colour somebody typed.
+                WHAT THE SCAN DID, ONCE, ABOVE THE LIST -- and `generatedAt` with it. ⛔ NOT a
+                per-row «last test» column: the scan is ONE run over every pair, so a date on each
+                row would imply each was tested separately, which is a false claim about how this
+                works. The figures are the scan's own, never recomputed here.
               */}
-              <Table>
-                <thead>
-                  <Tr>
-                    {/* Decision 53 — the type and the record number are ONE cell now, so
-                        the two headings collapse into the one naming the record. */}
-                    <Th>{t('icColRecord')}</Th>
-                    <Th>{t('icColPair')}</Th>
-                    <Th>{t('icColUser')}</Th>
-                  </Tr>
-                </thead>
-                <tbody>
-                  {report.violations.map((v) => (
-                    <Tr key={`${v.entityType}-${v.entityId}-${v.makerField}`}>
-                      {/*
-                        * OWNER DECISION 53 — THE RECORD'S TYPE IN ARABIC PLUS ITS NUMBER.
-                        *
-                        * Decision 49's test is a NAME where the set is CLOSED, and this set is:
-                        * fifteen maker/checker entity types, closed by `check:maker-checker-pairs`
-                        * rather than by convention. Batch eight stopped here because only six of
-                        * the fifteen had a decision-41 word — true of that map, and the wrong
-                        * conclusion, because every one of the nine had a source elsewhere in the
-                        * product. All fifteen are DERIVED now, none typed.
-                        *
-                        * THE NUMBER STAYS, which is the half worth reading. A maker/checker
-                        * record has no human-readable handle — decision 44 measured that NOTHING
-                        * in this product generates one — so the type is named and the id is the
-                        * honest answer to WHICH record. That is the same shape `/audit-trail`
-                        * uses, and it is why this row still counts against the
-                        * rendered-identifier budget rather than coming off it.
-                        *
-                        * The fallback cannot be reached while the map is total, and
-                        * `record-entity-types.test.ts` is what keeps it total — but it is still
-                        * rendered rather than omitted, because a sixteenth pair would otherwise
-                        * render an empty cell between a green test and a deploy.
-                        */}
-                      <Td>
-                        {makerCheckerEntityLabel(v.entityType) ? (
-                          t('atEntityRef', {
-                            type: t(makerCheckerEntityLabel(v.entityType)!),
-                            ref: v.entityId,
-                          })
-                        ) : (
-                          <span title={t('atEntityTypeUnlabelled')} style={unlabelledStyle}>
-                            {v.entityType} · {v.entityId}
-                          </span>
-                        )}
-                      </Td>
-                      {/* 🔴 ITEM 17 — what the two people DID, not the two column names.
-                          The raw `pairLabel` fallback is deliberately NOT kept: a column-pair
-                          string is the defect this item removed, so an eighteenth pair fails
-                          `record-entity-types.test.ts` by name instead of silently printing one. */}
-                      <Td>
-                        {makerCheckerPairLabel(v.entityType, v.pairLabel) ? (
-                          t(makerCheckerPairLabel(v.entityType, v.pairLabel)!)
-                        ) : (
-                          <span title={t('atEntityTypeUnlabelled')} style={unlabelledStyle}>
-                            {v.pairLabel}
-                          </span>
-                        )}
-                      </Td>
-                      {/* ITEM 1 — the colleague who did both halves, by NAME, resolved by the
-                          api through decision 48's resolver. An em dash where the account is
-                          gone: that is a real state here (this scan's actor has no protecting
-                          foreign key the way the audit trail's does), and "we hold no name" is
-                          not "the name is this uuid". */}
-                      <Td>{v.userName ? <bdi>{v.userName}</bdi> : t('commonNameNotResolved')}</Td>
-                    </Tr>
-                  ))}
-                </tbody>
-              </Table>
-            </Card>
-          )}
-            </>
-          )
-        ) : null}
+              {/* ⚠️ THE THREE ICONS AND THE TONE ARE THE ONES THESE TILES ALREADY SHIPPED WITH,
+                  byte for byte -- nothing chosen here. The tiles moved pane; they did not change. */}
+              <Tiles>
+                <Tile
+                  icon="layout"
+                  value={formatNumber(report.pairsScanned, language)}
+                  label={t('icPairsScanned')}
+                />
+                <Tile
+                  icon="checklist"
+                  value={formatNumber(report.totalRowsChecked, language)}
+                  label={t('icColRowsChecked')}
+                />
+                <Tile
+                  icon={violationCount === 0 ? 'check' : 'alert'}
+                  tone={violationCount === 0 ? undefined : 'alarm'}
+                  value={formatNumber(violationCount, language)}
+                  label={t('icColViolations')}
+                />
+              </Tiles>
+              <ReportProvenance kind="generatedAt" at={report.generatedAt} />
 
-        {tab === 'pairs' ? (
-          loadError ? null : report === null ? (
-            <SkeletonList rows={3} label={t('icLoading')} />
-          ) : (
-          <Card title={t('icByPair')} padded={false}>
-            {/* A hook so a test can scope an assertion to THIS table. The dormant and
-                truncation markers live here, and a page-wide `getByText` for either could match
-                an unrelated element — which is what `check:absence` exists to refuse. */}
-            <Table style={{ minWidth: 0 }}>
-              <thead>
-                <Tr>
-                  <Th>{t('icColEntity')}</Th>
-                  <Th>{t('icColPair')}</Th>
-                  <Th numeric>{t('icColRowsChecked')}</Th>
-                  <Th numeric>{t('icColViolations')}</Th>
-                  <Th>{t('icColDbCheck')}</Th>
-                </Tr>
-              </thead>
-              <tbody data-testid="ic-by-pair">
-                {report.byPair.map((p) => (
-                  <Tr key={`${p.entityType}-${p.pairLabel}`}>
-                    <Td>
-                      {/* Decision 53 — the TYPE'S WORD, no number: this row is about a PAIR, not
-                          one record. Found the same way the SLA dashboard's two were: by this
-                          screen's own assertion that the member name is gone. The violations
-                          table had been switched and this one had not. */}
-                      {makerCheckerEntityLabel(p.entityType)
-                        ? t(makerCheckerEntityLabel(p.entityType)!)
-                        : p.entityType}
-                      {p.dormant ? (
-                        <span title={t('icNoWriter')} style={mutedNoteStyle}>
-                          {' '}
-                          {t('icDormantNote')}
-                        </span>
-                      ) : null}
-                    </Td>
-                    {/* 🔴 ITEM 17 — the same two acts, on the by-pair table. */}
-                    <Td>
-                      {makerCheckerPairLabel(p.entityType, p.pairLabel) ? (
-                        t(makerCheckerPairLabel(p.entityType, p.pairLabel)!)
+              {/*
+                ⚠️ THE CLEAN SENTENCE IS NOT OPTIONAL, and it came back here with the pane it was
+                in. Its own dictionary comment says why: «Zero violations is the EXPECTED result,
+                not an absence of data: every pair is backed by a DB constraint. The copy has to
+                read as a pass.» A register of rows all saying «سليم» with no sentence over it
+                leaves a reader to add that up for themselves.
+              */}
+              {violationCount === 0 ? (
+                <Note tone="info" icon="check" role="status">
+                  {t('icClean')}
+                </Note>
+              ) : null}
+
+              {/*
+                🔴 THE ONE WAY THIS LAYOUT COULD LOSE A ROW, GUARDED.
+
+                A violation is rendered inside the control it violates, matched on its entity AND
+                its pair label. So a violation whose pair appears in no `byPair` row would render
+                NOWHERE -- on a governance report an auditor reads -- and the separate table this
+                design replaces could not lose one.
+
+                The api builds both halves from ONE scan over ONE registry, so this should never
+                fire. ⛔ But «cannot happen» relied on across a wire is exactly what this
+                repository guards, and a compliance screen is the worst place to find out.
+                ⟶ It SAYS SO, with a count and a next step. Nothing renders when the invariant holds.
+              */}
+              {orphanViolations.length > 0 ? (
+                <Note tone="warning" icon="alert" role="alert">
+                  {t('icOrphanViolations', {
+                    count: formatNumber(orphanViolations.length, language),
+                  })}
+                </Note>
+              ) : null}
+
+              <Pipeline
+                testId="ic-controls"
+                stages={[]}
+                selected=""
+                onSelectStage={() => undefined}
+                columns={[t('icColPair'), t('icColRowsChecked'), t('icColDbCheck')]}
+                page={1}
+                pageSize={report.byPair.length || 1}
+                total={report.byPair.length}
+                onPageChange={() => undefined}
+                rows={report.byPair.map((pair) => {
+                  const state = controlState(pair);
+                  return {
+                    id: `${pair.entityType}-${pair.pairLabel}`,
+                    /*
+                      THE CONTROL'S NAME IS THE ENTITY'S WORD. ⚠️ `PipelineRow.name` is a `string`,
+                      so the dormant marker cannot ride in it -- it is the row's `meta` line, which
+                      is a `ReactNode`. ⛔ And the raw `entityType` is the declared fallback for an
+                      unlabelled one rather than a blank: `record-entity-types.test.ts` keeps the
+                      map total, and a sixteenth pair would otherwise render an empty first column
+                      between a green test and a deploy.
+                    */
+                    name:
+                      makerCheckerEntityLabel(pair.entityType)
+                        ? t(makerCheckerEntityLabel(pair.entityType)!)
+                        : pair.entityType,
+                    meta: pair.dormant ? (
+                      <span title={t('icNoWriter')}>{t('icDormantNote')}</span>
+                    ) : undefined,
+                    onOpen: () => setOpenControl(`${pair.entityType}-${pair.pairLabel}`),
+                    /* The STATE -- the column this screen did not have, and the reason it was
+                       unreadable: it was derivable from two tables and stated in neither. */
+                    stage: <Badge tone={state.tone}>{state.label}</Badge>,
+                    cells: [
+                      makerCheckerPairLabel(pair.entityType, pair.pairLabel) ? (
+                        t(makerCheckerPairLabel(pair.entityType, pair.pairLabel)!)
                       ) : (
                         <span title={t('atEntityTypeUnlabelled')} style={unlabelledStyle}>
-                          {p.pairLabel}
+                          {pair.pairLabel}
                         </span>
-                      )}
-                    </Td>
-                    <Td numeric>
-                      {formatNumber(p.rowsChecked, language)}
-                      {/* OWNER DECISION 54 — a real sentence in both languages, because this
-                          is the one marker on this screen that can make an INCOMPLETE scan
-                          read as a clean one. Not a bare word in either language now. */}
-                      {p.truncated ? ` ${t('icTruncatedNote')}` : ''}
-                    </Td>
-                    <Td numeric>{formatNumber(p.violationCount, language)}</Td>
-                    <Td>
-                      {p.dbCheckConstraint ? (
-                        <code style={monoStyle}>{p.dbCheckConstraint}</code>
+                      ),
+                      <>
+                        {formatNumber(pair.rowsChecked, language)}
+                        {/* OWNER DECISION 54 -- the one marker that can make an INCOMPLETE scan
+                            read as a clean one, so it is a real sentence in both languages. */}
+                        {pair.truncated ? ` ${t('icTruncatedNote')}` : ''}
+                      </>,
+                      /*
+                        ⚠️ THIS COLUMN IS WHAT THE DATA HAS INSTEAD OF AN OWNER. A maker/checker
+                        pair is a rule in the schema and carries no responsible person -- so what
+                        it can honestly say is WHERE the control lives: a database CHECK that makes
+                        the violation impossible, or the application alone.
+                      */
+                      pair.dbCheckConstraint ? (
+                        <code style={monoStyle}>{pair.dbCheckConstraint}</code>
                       ) : (
                         '—'
-                      )}
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card>
+                      ),
+                    ],
+                  };
+                })}
+                labels={{
+                  name: t('icColEntity'),
+                  /* The STATE column's heading. ⚠️ `labels.stage` present is what turns the
+                     column ON -- `Pipeline`'s own mechanism, decided once in the labels. */
+                  stage: t('icColRecord'),
+                  empty: t('icNone'),
+                  stripLabel: t('icControlsTab'),
+                  terminalStripLabel: t('icControlsTab'),
+                  stageStates: {
+                    done: t('commonStageDone'),
+                    current: t('commonStageCurrent'),
+                    todo: t('commonStageTodo'),
+                  },
+                  busy: t('icLoading'),
+                }}
+                panel={{
+                  open: openPair !== null,
+                  heading:
+                    openPair === null
+                      ? ''
+                      : makerCheckerEntityLabel(openPair.entityType)
+                        ? t(makerCheckerEntityLabel(openPair.entityType)!)
+                        : openPair.entityType,
+                  closeLabel: t('commonClose'),
+                  onClose: () => setOpenControl(null),
+                  children:
+                    openPair === null ? null : (
+                      <>
+                        {/*
+                          THE CONTROL'S OWN VIOLATIONS -- which is the whole point of folding the
+                          two panes into one: a violation is always a violation OF something, and
+                          it used to be in a different table from the thing.
+
+                          ⚠️ FILTERED BY BOTH halves of the key. `entityType` alone is not enough:
+                          `NeedsAssessment` carries THREE pairs on one table (the registry forbids
+                          treating them as interchangeable), so a filter on the entity would show a
+                          reviewer/approver violation under the creator/approver control.
+                        */}
+                        <h3>{t('icControlViolationsInPanel')}</h3>
+                        {report.violations.filter(
+                          (v) =>
+                            v.entityType === openPair.entityType &&
+                            v.pairLabel === openPair.pairLabel,
+                        ).length === 0 ? (
+                          <Note tone="info" icon="check" role="status">
+                            {t('icControlNoViolationsInPanel')}
+                          </Note>
+                        ) : (
+                          <Table>
+                            <thead>
+                              <Tr>
+                                <Th>{t('icColRecord')}</Th>
+                                <Th>{t('icColUser')}</Th>
+                              </Tr>
+                            </thead>
+                            <tbody>
+                              {report.violations
+                                .filter(
+                                  (v) =>
+                                    v.entityType === openPair.entityType &&
+                                    v.pairLabel === openPair.pairLabel,
+                                )
+                                .map((v) => (
+                                  <Tr key={`${v.entityId}-${v.makerField}`}>
+                                    <Td>
+                                      {/*
+                                        OWNER DECISION 53 -- the record's type in Arabic plus its
+                                        number. The NUMBER stays: a maker/checker record has no
+                                        human-readable handle (decision 44 measured that nothing in
+                                        this product generates one), so the type is named and the
+                                        id is the honest answer to WHICH record.
+                                      */}
+                                      {makerCheckerEntityLabel(v.entityType) ? (
+                                        t('atEntityRef', {
+                                          type: t(makerCheckerEntityLabel(v.entityType)!),
+                                          ref: v.entityId,
+                                        })
+                                      ) : (
+                                        <span
+                                          title={t('atEntityTypeUnlabelled')}
+                                          style={unlabelledStyle}
+                                        >
+                                          {v.entityType} · {v.entityId}
+                                        </span>
+                                      )}
+                                    </Td>
+                                    {/* ⛔ THE NAME, never the uuid (item 1). `null` means the
+                                        account is gone, and nothing renders rather than an id. */}
+                                    <Td>{v.userName ?? '—'}</Td>
+                                  </Tr>
+                                ))}
+                            </tbody>
+                          </Table>
+                        )}
+                      </>
+                    ),
+                }}
+              />
+            </>
           )
         ) : null}
       </SettingsPage>

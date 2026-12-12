@@ -334,7 +334,9 @@ export function RecommendationSection({
 
   return (
     <section>
-      <h2 style={{ marginTop: "2.5rem" }}>{t("recSectionHeading")}</h2>
+      {/* ⛔ NO `<h2>`: this block is a PANE of `/opportunities/[id]` and the TAB carries this
+          heading, so drawing it again is decision 153 ruling 1's two copies in one
+          viewport (owner decision 197 ruling 1, message 71 item 4). */}
       <p style={{ opacity: 0.7, margin: "0.25rem 0 0" }}>
         {t("recSectionIntro")}
       </p>

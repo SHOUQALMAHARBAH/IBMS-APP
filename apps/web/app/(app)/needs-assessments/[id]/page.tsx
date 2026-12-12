@@ -460,10 +460,28 @@ export default function NeedsAssessmentDetailPage() {
                 : t('nadHeading')
             }
           >
+            {/*
+              THE API'S COUNTED LINKS — ✅ LIVE since owner decision 197 ruling 1, where they were
+              DEAD (measured 2026-12-12: nothing read `activeTab`).
+
+              🔴 AND TWO OF THE THREE HREFS NAMED THIS PAGE WHILE COUNTING THE CUSTOMER'S RECORDS.
+              `opportunities` counts `countOpportunitiesFor(CUSTOMER)` and `activity` counts
+              `countInteractionsFor(CUSTOMER)` — neither list is on this screen, and both hrefs
+              said `/needs-assessments/:id`. So a tab read «12» and had nowhere to send anybody.
+              ⟶ The api sends the customer's own routes now, the activity one opening the
+              customer file ON its activity pane. All three navigate, so `onSelect` has nothing
+              to do here.
+            */}
             {file ? (
               <CountedTabs
                 tabs={file.tabs}
                 active={activeTab}
+                currentPath={`/needs-assessments/${assessment.id}`}
+                label={
+                  assessment.customer
+                    ? assessment.customer.legalName
+                    : t('nadHeading')
+                }
                 onSelect={setActiveTab}
               />
             ) : null}

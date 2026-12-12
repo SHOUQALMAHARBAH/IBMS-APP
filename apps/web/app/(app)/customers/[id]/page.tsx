@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import {
   getCustomer,
@@ -165,16 +165,24 @@ function ProfileField({
  * are links rather than panes; `/rfqs/[id]`'s are self-referential and became its strip. The two
  * pieces are measured apart in `docs/message-70-report.md`.
  */
-type PaneKey =
-  | 'identity'
-  | 'documents'
-  | 'assessment'
-  | 'survey'
-  | 'program'
-  | 'market'
-  | 'crosssell'
-  | 'upsell'
-  | 'activity';
+/**
+ * ⚠️ A VALUE LIST RATHER THAN A BARE UNION, so `?pane=` can be CHECKED at runtime. A union is
+ * erased, so a string off the query cannot be tested against it — and casting one in unchecked is
+ * how `?pane=nonsense` becomes a screen rendering no pane at all.
+ */
+const PANE_KEYS = [
+  'identity',
+  'documents',
+  'assessment',
+  'survey',
+  'program',
+  'market',
+  'crosssell',
+  'upsell',
+  'activity',
+] as const;
+
+type PaneKey = (typeof PANE_KEYS)[number];
 
 /**
  * ⚠️ A STABLE EMPTY ARRAY, because `useJourneySteps` is a hook and cannot be called conditionally
@@ -220,7 +228,28 @@ export default function CustomerProfilePage() {
    * record's nine sections is open; `activeTab` belongs to `CountedTabs`, the api's counted
    * links, which still render in the identity pane with their own hooks untouched.
    */
-  const [pane, setPane] = useState<PaneKey>('identity');
+  /*
+   * ⚠️ `?pane=` IS READ ONCE, AS THE INITIAL VALUE, AND NEVER AGAIN — owner decision 197
+   * ruling 1. The needs assessment's `activity` tab counts `countInteractionsFor(CUSTOMER)` and
+   * therefore links HERE; landing a reader who pressed «النشاط ١٢» on the identity pane is a
+   * link that arrives at the wrong place, which is the defect being fixed rather than a smaller
+   * version of it.
+   *
+   * ⛔ IT IS NOT A CONTROLLED URL. The pane stays client state: writing it back on every switch
+   * would put a history entry behind each of nine panes, so Back would walk the panes instead of
+   * leaving the record. ⚠️ And the recorded consequence is accepted knowingly — this repository
+   * has recorded five times that `page.reload()` resets a tab, which is still true here.
+   *
+   * ⚠️ AN UNKNOWN VALUE FALLS BACK rather than blanking the screen: `?pane=nonsense` from an old
+   * link renders the identity pane, not an empty frame.
+   */
+  const searchParams = useSearchParams();
+  const [pane, setPane] = useState<PaneKey>(() => {
+    const asked = searchParams.get('pane');
+    return asked !== null && (PANE_KEYS as readonly string[]).includes(asked)
+      ? (asked as PaneKey)
+      : 'identity';
+  });
   // The same codes `GET /kyc-records` requires — `PermissionsGuard` ORs them, so either is enough.
   const canReadKyc =
     hasPermission(user, 'kyc.capture') || hasPermission(user, 'kyc.approve');
@@ -681,16 +710,32 @@ export default function CustomerProfilePage() {
                 (`/opportunities?customerId=`, `/consent?customerId=`), each gated per permission
                 by the api, where the strip switches panes of THIS record.
 
-                🔴 AND THEY ARE DEAD TODAY, measured 2026-12-12: nothing reads `activeTab`, so
-                pressing one recolours it. ⛔ Not fixed here — `/rfqs/[id]` could become its own
-                strip because all three of its tabs point at the page itself, and these do not.
-                The repair is recorded in `docs/message-70-report.md` rather than guessed at.
+                ✅ AND THEY WORK NOW — owner decision 197 ruling 1. They were DEAD (measured
+                2026-12-12: nothing read `activeTab`, so pressing one recoloured a button), which
+                is walk §3 finding 3 on the first screen of the demo: «لما اضغط عليها ما بصير شي».
+
+                SIX OF THE SEVEN ADDRESS ANOTHER ROUTE and are LINKS now, including the `consents`
+                tab — which is the half of her «consents and DSRs become tabs here» that can be
+                answered without building a second, ungated path to rows `/consent` gates
+                (decision 182 ruling 6). The SEVENTH, `activity`, is the one whose href is this
+                page, and it opens this record's own activity pane.
               */}
                 {file ? (
                   <CountedTabs
                     tabs={file.tabs}
                     active={activeTab}
-                    onSelect={setActiveTab}
+                    currentPath={`/customers/${customer.id}`}
+                    label={customer.legalName}
+                    onSelect={(kind) => {
+                      setActiveTab(kind);
+                      /*
+                       * ⚠️ THE MAP IS EXPLICIT AND NOT A CAST. A `FileTabKind` and a `PaneKey`
+                       * are two vocabularies that happen to share the word «activity», and
+                       * casting one to the other would silently open nothing the day a tab is
+                       * added whose kind is not a pane here.
+                       */
+                      if (kind === 'activity') setPane('activity');
+                    }}
                   />
                 ) : null}
                 <ConsentCaptureWidget

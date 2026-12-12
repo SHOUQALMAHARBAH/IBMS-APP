@@ -752,6 +752,20 @@ test.describe("design pass — screenshots", () => {
       );
     },
     async (page) => {
+      /*
+       * ⚠️ THE DECLARED REGISTER IS THE SECOND TAB SINCE MESSAGE 71 ITEM 5, so it is opened before
+       * this photograph. `/internal-controls` was three tabs and is two: the violations list and
+       * the by-pair breakdown were the same subject split in half and are ONE register of controls
+       * now, which is what a reader lands on.
+       *
+       * ⛔ AND THE SHOT IS STILL OF THE DECLARED ACTS rather than re-pointed at the controls: this
+       * case's own comment records that `/internal-controls/combined-duty-acts` is mocked by no
+       * other spec, so this is the only place the COMBINED-mode register is exercised in a
+       * browser at all. Photographing the other pane instead would quietly drop that.
+       *
+       * ⚠️ Keyed on `data-tab`, which is language-free.
+       */
+      await page.locator('[data-tab="declared"]').click();
       await page.getByTestId("declared-row-access").waitFor();
     },
   );

@@ -210,6 +210,24 @@ NOT_BARE_COPY = {
     'typeof', 'void', 'yield', 'satisfies', 'interface', 'type', 'enum', 'class', 'extends',
 }
 
+# FAILURE MODE 15 — AN OBJECT ENTRY, found when `/audit-trail` gained a map from a workflow entity
+# type to a picker kind and this script reported its three KEYS as untranslated copy:
+#
+#   Policy: 'policy',          <- an enum member, the value stored in `AuditLogEntry.entityType`
+#
+# `ONE_WORD_LABEL` matches a capitalised word before a colon at the start of a line, and a map key
+# is exactly that. ⛔ Not fixed by declaring the three rows: this script says on every failure that
+# a declared row is one of the owner's own backlog «each carrying a meaning she has to decide», and
+# a map key is not a meaning anybody decides.
+#
+# Narrow by construction: the line must be ENTIRELY a key and a quoted value. A label lives in
+# markup and carries a tag, a brace or more text — `<strong>Status: {t(…)}</strong>` has a tag,
+# `Status: {value}` has a brace — so neither shape can match this.
+#
+# ⚠️ AND IT EXCLUDES THE KEY ONLY. Where such a line's VALUE is English copy (`Status: 'Active'`),
+# that value stays visible to every other pattern here, which is where the finding belongs.
+OBJECT_ENTRY_LINE = re.compile(r"^[A-Za-z_$][A-Za-z0-9_$]*:\s*'[^']*',?$")
+
 # Type names and switch syntax that a colon-based pattern would otherwise read as labels.
 NOT_A_LABEL = {
     'Record', 'Object', 'Promise', 'String', 'Number', 'Boolean', 'Partial',
@@ -632,7 +650,9 @@ def findings(src):
             text = m.group(1).strip()
             if len(text) > 4 and (i, text) not in out:
                 out.append((i, text[:60]))
-        if not re.search(r'(case |switch|\bextends\b|\bimplements\b)', s):
+        if not re.search(r'(case |switch|\bextends\b|\bimplements\b)', s) and not (
+            OBJECT_ENTRY_LINE.match(s)
+        ):
             for m in ONE_WORD_LABEL.finditer(stripped):
                 text = m.group(1)
                 if text not in NOT_A_LABEL and (i, text) not in out:

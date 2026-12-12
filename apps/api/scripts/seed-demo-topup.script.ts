@@ -5,6 +5,17 @@ import { prisma as rawPrisma } from '@ibms/db';
 import { createTestApp } from '../test/utils/test-app';
 import { PRIVACY_NOTICE_TOUCHPOINTS } from '../src/modules/pdpl/privacy-notice.config';
 import { SAMPLE_CONSENT_TEXT, sampleNoticeFor } from './seed-demo-sample-texts';
+import {
+  remitReconciledInvoices,
+  reportAgeingReach,
+  seedConsents,
+  seedDataSharingApprovals,
+  seedDsrs,
+  seedOperationalPiRisk,
+  seedReconciliationExceptions,
+  seedRenewalCases,
+  seedServiceRequests,
+} from './seed-demo-part-c';
 import { haltedChainSchedule } from './demo-chain-plan';
 import {
   DEMO_ORGS,
@@ -66,15 +77,27 @@ import {
  * `delete` and no `deleteMany` in this file. The owner had just reseeded, and the one thing a
  * top-up must not do is cost her that.
  *
- * ## IT REFUSES A SECOND RUN
+ * ## 🔴 IT IS SAFE TO RE-RUN NOW, AND THE REFUSAL THAT USED TO STOP IT IS GONE
  *
- * Keyed on `PaymentChannel` in the demo offices — the one row class only this script writes. The
- * refusal names the way forward, because `check:load-error-way-forward`'s rule («an error message
- * that does not say what to fix is a dead end») is held against a gate's own output too.
+ * Owner decision 197 ruling 5 (message 71 item 12): «ما كان موجودًا يُترَك، وما كان ناقصًا
+ * يُضاف». The old guard refused a second run keyed on `PaymentChannel`, with
+ * `DEMO_TOPUP_AGAIN=yes` as the override — and **that made every step added after the owner's
+ * 7 December run unreachable to her**. She had already run it, so the guard was the thing standing
+ * between her database and the rest of the seed data; the override would have duplicated part B.
  *
- * ⚠️ `DEMO_TOPUP_AGAIN=yes` overrides it. Part A is naturally safe to repeat — it only picks up
- * assessments still sitting at `REVIEWED` — but part B would write a SECOND set of channels,
- * findings and scores, so the override is for somebody who has read this paragraph.
+ * ⟶ Every step in part B and part C READS BEFORE IT WRITES and adds only the difference, which is
+ * the shape `seedSampleTexts` already used. ⛔ There is still no `delete` and no `deleteMany` in
+ * this file, and nothing drops, resets or empties anything.
+ *
+ * ⚠️ AND THE OLD PARAGRAPH'S OBJECTION WAS REAL AND IS ANSWERED RATHER THAN IGNORED. It said:
+ * «everything this script creates goes through the real API as a real employee, so there is no key
+ * to make idempotent — two payment channels with the same label on one customer is a legitimate
+ * state the product allows». True — and the key is not the ROW, it is the SHARE: the question is
+ * not «does this exact channel exist» but «does this office already have its demo channels», which
+ * a count answers. Each step below counts what it owns and tops up to its own target.
+ *
+ * ⛔ `DEMO_TOPUP_AGAIN` IS GONE WITH THE GUARD. An override for a refusal that no longer exists is
+ * a flag whose only effect would be to re-duplicate what the counts now prevent.
  *
  * Run: `npm run seed:demo:topup -w api`, with the same `DEMO_PASSWORD` the seed used.
  */
@@ -278,6 +301,18 @@ async function seedPaymentChannels(
   }
   let created = 0;
 
+  /*
+   * ⚠️ TOPS UP TO ITS OWN TARGET RATHER THAN WRITING BLIND — owner decision 197 ruling 5. The
+   * KEY is the SHARE and not the row: «does this office already have its demo channels» is a
+   * question a count answers, where «does this exact channel exist» is not (two channels with one
+   * label on one customer is a legitimate state the product allows, which is what the old global
+   * refusal was right about and drew the wrong conclusion from).
+   */
+  const haveChannels = await rawPrisma.paymentChannel.count({
+    where: { organizationId: orgId },
+  });
+  if (haveChannels >= 6) return 0;
+
   // Customers that actually have receipts to attribute — the channel is worth seeing on a file
   // where money moved. Ordered, so a re-read of this script's output is reproducible.
   const customers = await rawPrisma.customer.findMany({
@@ -343,6 +378,7 @@ async function seedPaymentChannels(
 async function seedAuditFindings(
   app: INestApplication<App>,
   actors: Actors,
+  orgId: string,
   tally: Tally,
 ): Promise<number> {
   if (!actors.compliance) {
@@ -351,6 +387,11 @@ async function seedAuditFindings(
     );
     return 0;
   }
+  /* ⚠️ Tops up to its own target — see `seedPaymentChannels` for the argument (197/5). */
+  const have = await rawPrisma.internalAuditFinding.count({
+    where: { organizationId: orgId },
+  });
+  if (have >= AUDIT_FINDINGS.length) return 0;
   let created = 0;
   for (const row of AUDIT_FINDINGS) {
     const finding = await attempt(
@@ -505,8 +546,13 @@ async function seedSampleTexts(
   actors: Actors,
   orgId: string,
   tally: Tally,
-): Promise<{ consent: boolean; notices: number }> {
-  let consent = false;
+): Promise<{ consentVersions: number; notices: number }> {
+  /*
+   * The count ON FILE, read after the act rather than a flag for «this run published one».
+   * The summary line below reports a state, so a boolean there said «not published» about an
+   * office that had one -- its own two lines disagreeing in one run's output.
+   */
+  let consentVersions = 0;
   if (!actors.officeAdmin) {
     tally.errors.push(
       '[sampleTexts] no officeAdmin actor — `consent-text.publish` is that role alone (decision 196), so no consent text was published',
@@ -520,17 +566,18 @@ async function seedSampleTexts(
         `- consent text: ${existing} version(s) already published in this office — left alone`,
       );
     } else {
-      consent = Boolean(
-        await attempt(tally, 'sampleConsentText', () =>
-          postAs(
-            app,
-            actors.officeAdmin.token,
-            '/consent-text',
-            SAMPLE_CONSENT_TEXT,
-          ),
+      await attempt(tally, 'sampleConsentText', () =>
+        postAs(
+          app,
+          actors.officeAdmin.token,
+          '/consent-text',
+          SAMPLE_CONSENT_TEXT,
         ),
       );
     }
+    consentVersions = await rawPrisma.consentTextVersion.count({
+      where: { organizationId: orgId },
+    });
   }
 
   let notices = 0;
@@ -538,7 +585,7 @@ async function seedSampleTexts(
     tally.errors.push(
       '[sampleTexts] no compliance actor — `privacy-notice.publish` is COMPLIANCE/DPO (measured), so no notice was published',
     );
-    return { consent, notices };
+    return { consentVersions, notices };
   }
   for (const touchpoint of PRIVACY_NOTICE_TOUCHPOINTS) {
     const already = await rawPrisma.privacyNotice.count({
@@ -553,7 +600,7 @@ async function seedSampleTexts(
     );
     if (ok) notices += 1;
   }
-  return { consent, notices };
+  return { consentVersions, notices };
 }
 
 async function seedGeneralManagerName(
@@ -659,34 +706,30 @@ it(
 
     try {
       /*
-       * THE GUARD — refuse a second run before writing a single row.
+       * 🔴 THE GUARD IS GONE — OWNER DECISION 197 RULING 5 (message 71 item 12).
        *
-       * ⛔ Not «make it idempotent»: everything this script creates goes through the real API as a
-       * real employee, so there is no key to make idempotent — two payment channels with the same
-       * label on one customer is a legitimate state the product allows. The honest control is to
-       * refuse before writing, which is what `seed:demo`'s own guard does and for the same reason.
+       * It refused a second run keyed on `PaymentChannel`, and the effect was that **every step
+       * added after the owner's 7 December run was unreachable to her**: she had already run it,
+       * so the refusal stood between her database and the rest of the seed data, and
+       * `DEMO_TOPUP_AGAIN=yes` would have duplicated part B rather than topping it up.
+       *
+       * ⟶ Every step reads before it writes now. ⛔ Nothing is deleted, reset or emptied — that
+       * property is unchanged and is what makes a re-run safe on a live demo.
+       *
+       * ⚠️ It is REPORTED rather than silent: the line below says what the database already holds,
+       * so a reader of the output can tell «nothing to do» from «it did not run».
        */
       const demoOrgIds = DEMO_ORGS.map((o) => o.orgId);
-      const alreadyToppedUp = await rawPrisma.paymentChannel.count({
+      const existingChannels = await rawPrisma.paymentChannel.count({
         where: { organizationId: { in: demoOrgIds } },
       });
-      if (alreadyToppedUp > 0 && process.env.DEMO_TOPUP_AGAIN !== 'yes') {
-        throw new Error(
-          [
-            `This database already holds ${alreadyToppedUp} payment channel(s) in the demo offices,`,
-            'which only this script creates — so the top-up has run here before.',
-            '',
-            'Running it again would add a SECOND set of payment channels, audit findings and',
-            'insurer scores. The way forward, depending on what you want:',
-            '',
-            '  • Nothing to do — the top-up is already applied. Sign in and look.',
-            '  • You reset the database and re-ran `npm run seed:demo -w api`: that seed now',
-            '    approves needs assessments as a second manager, so it builds the policies',
-            '    itself and only part B of this script is still wanted.',
-            '  • You really do want a second set: DEMO_TOPUP_AGAIN=yes',
-          ].join('\n'),
-        );
-      }
+      console.log('');
+      console.log(
+        existingChannels === 0
+          ? 'This database holds no demo payment channels — a first top-up.'
+          : `This database already holds ${existingChannels} demo payment channel(s): every step ` +
+              'below reads what exists and adds only what is missing.',
+      );
 
       console.log('');
       console.log('=== PART A — carrying forward the chains 193/1 stopped ===');
@@ -735,16 +778,92 @@ it(
         const { orgId, orgSlug } = DEMO_ORGS[i];
         const actors = carried[i].actors;
         const channels = await seedPaymentChannels(app, actors, orgId, tally);
-        const findings = await seedAuditFindings(app, actors, tally);
+        const findings = await seedAuditFindings(app, actors, orgId, tally);
         const scores = await seedInsurerScores(app, actors, orgId, tally);
         const manager = await seedGeneralManagerName(orgId, orgSlug, tally);
         const texts = await seedSampleTexts(app, actors, orgId, tally);
         console.log(
           `- ${orgSlug}: ${channels} payment channel(s) · ${findings} audit finding(s) · ` +
             `${scores} insurer score(s) · general manager ${manager ? 'recorded' : 'NOT recorded'} · ` +
-            `consent text ${texts.consent ? 'published' : 'not published'} · ` +
+            `consent text ${texts.consentVersions} version(s) on file · ` +
             `${texts.notices} privacy notice(s)`,
         );
+      }
+
+      console.log('');
+      console.log(
+        '=== PART C — the money the accounting screens read, and the rows her walk asked for ===',
+      );
+      for (let i = 0; i < DEMO_ORGS.length; i += 1) {
+        const { orgId, orgSlug } = DEMO_ORGS[i];
+        const actors = carried[i].actors;
+
+        /*
+         * 🔴 THE REMITTANCES FIRST, because they are the one accounting figure that was ZERO
+         * by construction rather than by arithmetic — message 70 §3 finding 6 measured the
+         * `Remittance` table at ZERO rows while `collectInvoice` drove invoices to `RECONCILED`,
+         * which is exactly the state the remit route needs.
+         */
+        const money = await remitReconciledInvoices(app, actors, orgId, tally);
+        const renewals = await seedRenewalCases(app, actors, orgId, tally);
+        const dsrs = await seedDsrs(app, actors, orgId, tally);
+        const shares = await seedDataSharingApprovals(
+          app,
+          actors,
+          orgId,
+          tally,
+        );
+        const piRisk = await seedOperationalPiRisk(app, actors, orgId, tally);
+        const recon = await seedReconciliationExceptions(
+          app,
+          actors,
+          orgId,
+          tally,
+        );
+        const requests = await seedServiceRequests(app, actors, orgId, tally);
+        const consents = await seedConsents(app, actors, orgId, tally);
+
+        console.log(
+          `- ${orgSlug}: remitted ${money.remitted} (already ${money.alreadyRemitted}) · ` +
+            `renewal cases ${renewals.detected} of which advanced ${renewals.advanced} · ` +
+            `DSRs ${dsrs} · data shares ${shares} · risks ${piRisk.risks} · ` +
+            `PI policies ${piRisk.piPolicies} · PI events ${piRisk.events} · ` +
+            `recon exceptions ${recon} · service requests ${requests} · ` +
+            `consents ${consents.created} ` +
+            `(withdrawn ${consents.withdrawn})`,
+        );
+
+        /*
+         * 🔴 AND THE AGEING REACH IS REPORTED RATHER THAN FAKED — message 71 item 10's own
+         * instruction: «if the API refuses a past due date, take the honest route the API allows
+         * and say which. Never write around a guard.»
+         *
+         * `invoice.service.ts` refuses a due date in the past («an invoice is due today or
+         * later») and offers no correction path, so the OVERDUE ageing buckets cannot be filled
+         * through the api at all. ⛔ And `rawPrisma` is not used to backdate one: that is writing
+         * around a guard, and the guard is a business rule about raising an invoice.
+         *
+         * ⟶ So the figure appears in the RUN'S OWN OUTPUT instead of in a comment nobody reads.
+         */
+        const ageing = await reportAgeingReach(orgId);
+        console.log(
+          `  money on the books: ${ageing.invoices} invoice(s), ${ageing.receipts} receipt(s), ` +
+            `${ageing.remittances} remittance(s)`,
+        );
+        if (ageing.overdue === 0 && ageing.invoices > 0) {
+          console.log(
+            '  NOTE: 0 invoices are past their due date, so every OVERDUE ageing bucket on',
+          );
+          console.log(
+            '  /client-accounting reads zero. That is correct arithmetic on a book whose invoices',
+          );
+          console.log(
+            '  were all raised recently — and it cannot be seeded through the api: the create',
+          );
+          console.log(
+            '  route refuses a past due date and there is no correction path. Reported, not faked.',
+          );
+        }
       }
 
       console.log('');

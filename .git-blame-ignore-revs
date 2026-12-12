@@ -1,0 +1,34 @@
+# Revisions to skip when running `git blame`.
+#
+# ⚠️ EVERY REVISION HERE CHANGED LINE ENDINGS OR WHITESPACE AND NOTHING ELSE on the files it
+# names. `git blame` attributes a line to the last commit that touched it, so a commit that
+# rewrites every line of a file makes that file's history unreadable — the author of each line
+# becomes whoever last reformatted it.
+#
+# Use it:
+#
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs     # once, per clone
+#   git blame <file>                                           # then blame skips past these
+#
+# GitHub reads this file by name and applies it to its own blame view with no configuration.
+#
+# ⛔ NOTHING THAT CHANGED BEHAVIOUR GOES IN HERE. A revision listed below is one a reader may
+# safely skip because its diff carries no decision; listing a substantive commit would hide the
+# commit that caused a line, which is the opposite of what this file is for.
+#
+# ⚠️ AND THE CAUSE IS RECORDED, so the next engineer does not repeat it: on this host
+# `pathlib.Path.write_text` writes CRLF for every "\n" it is given, so a one-word edit through it
+# rewrites every line of the file. Edit with the Edit tool or with `write_bytes`, and assert the
+# CRLF count is unchanged — which is what every script in message 71 after this point does.
+
+# message 71 #3 — two e2e specs flipped LF -> CRLF (real change: 56 lines of 865)
+7e10e60eeff4cc92f5f5c047c42bb4da0107f6e5
+
+# message 71 #4 — fourteen files flipped LF -> CRLF (real change: ~400 lines of 13,000)
+cb164a03e6529d7cc7ec49dbf42b215311f7ce8f
+
+# message 71 #15 - the repair: the same sixteen files converted back to LF.
+# DECLARED EXCEPTION: this commit also edited CLAUDE.md's What's New row, which is the one
+# substantive change in it. Listing it hides that row's authorship and restores authorship on
+# the nine components, two specs, two gates and the dictionary, which is the trade worth making.
+3667c6273f0006f0fea6714d667d18516ffd479d

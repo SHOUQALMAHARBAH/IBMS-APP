@@ -44,30 +44,59 @@ const SIZES: Record<ButtonSize, CSSProperties> = {
   md: { padding: 'var(--space-2) var(--space-4)', fontSize: 'var(--text-base)', minHeight: '2.25rem' },
 };
 
-const VARIANTS: Record<ButtonVariant, CSSProperties> = {
-  primary: {
-    background: 'var(--brand-600)',
-    borderColor: 'var(--brand-600)',
-    // `--on-brand`, not a literal white. The dark theme flips the fill to a light blue, where
-    // white would measure 3.02:1 — the defect reference page B shipped — so the ink has to be a
-    // token the theme can move and `token-contrast.py` can check.
-    color: 'var(--on-brand)',
-  },
-  secondary: {
-    background: 'var(--surface-card)',
-    borderColor: 'var(--border-default)',
-    color: 'var(--ink-primary)',
-  },
-  danger: {
-    background: 'var(--danger-bg)',
-    borderColor: 'var(--danger-border)',
-    color: 'var(--danger-ink)',
-  },
-  ghost: {
-    background: 'transparent',
-    borderColor: 'transparent',
-    color: 'var(--ink-brand)',
-  },
+/**
+ * 🔴 THE FOUR FILLS READ THREE CUSTOM PROPERTIES, AND THE STYLESHEET OWNS THEIR VALUES —
+ * owner decision 197 ruling 4 / message 71 item 9. This is what makes a HOVER colour possible.
+ *
+ * ## WHY IT HAD TO CHANGE SHAPE AT ALL
+ *
+ * `bundle.css` specifies `--brand-700` for the primary button's hover, and message 70 §8 reported
+ * it as unbuildable: «`Button` sets its `background` inline, and changing it needs the four variant
+ * fills to leave inline styles across every button in the product». The premise is right — an
+ * inline declaration beats a stylesheet rule — and the conclusion does not follow.
+ *
+ * An inline `background: var(--btn-fill)` still WINS the cascade; the stylesheet never overrides
+ * the declaration. What it overrides is the VALUE the declaration resolves, because a custom
+ * property cascades like any other. ⟶ `.ws-btn-primary:hover { --btn-fill: var(--brand-700) }`
+ * repaints the button without touching specificity, and ⛔ with no `!important` anywhere.
+ *
+ * ## ⛔ AND THE THREE WORDS STAY INLINE, WHICH IS LOAD-BEARING
+ *
+ * `expectBaseShapedPrimitive` asserts that a `Button` CARRIES `background`, `color` and `border`
+ * inline — «or it is not the primitive» — and that the painted result still equals the base shape.
+ * Both halves survive: the words are here, and the computed colours are the same tokens as before.
+ * ⛔ Moving the fills out of inline styles, which is what message 70 thought was required, would
+ * have broken that probe and touched every button in the product.
+ *
+ * ## ⚠️ A DISABLED BUTTON IS UNREACHABLE FROM THE HOVER LAYER, BY CONSTRUCTION
+ *
+ * `buttonInert` is spread AFTER this and sets `background: var(--surface-sunken)` DIRECTLY, so an
+ * inert button's declaration does not read `--btn-fill` at all. A rule that changes that property
+ * cannot repaint it — which is why the hover rules need no `:disabled` guard.
+ *
+ * ⚠️ AND EVERY PROPERTY HAS A FALLBACK EQUAL TO THE SECONDARY SHAPE. `check:css-properties`'
+ * own rule is that a bare `var()` on an undefined property drops the WHOLE declaration, so a
+ * button that somehow reached the DOM without its class would render with NO background at all.
+ * The fallback is the base shape `globals.css` already paints for a bare control.
+ */
+const FILL: CSSProperties = {
+  background: 'var(--btn-fill, var(--surface-card))',
+  borderColor: 'var(--btn-border, var(--border-default))',
+  // `--on-brand` for primary, not a literal white. The dark theme flips the fill to a light blue,
+  // where white would measure 3.02:1 — the defect reference page B shipped — so the ink has to be
+  // a token the theme can move and `token-contrast.py` can check. The class supplies which token.
+  color: 'var(--btn-ink, var(--ink-primary))',
+};
+
+/**
+ * Which class carries each variant's three colours. ⚠️ A TOTAL `Record` over the closed union, so
+ * a fifth variant is a compile error rather than a button with no fill.
+ */
+const VARIANT_CLASS: Record<ButtonVariant, string> = {
+  primary: 'ws-btn-primary',
+  secondary: 'ws-btn-secondary',
+  danger: 'ws-btn-danger',
+  ghost: 'ws-btn-ghost',
 };
 
 /*
@@ -146,6 +175,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       {...rest}
       ref={ref}
+      /*
+       * ⚠️ MERGED WITH A CALLER'S OWN, never overwritten. Measured, no caller passes a `className`
+       * today — but a primitive that silently dropped one is the recorded `IconField` fault (a
+       * prop after the spread replacing what the primitive put there), and this is the same shape
+       * facing the other way.
+       */
+      className={[VARIANT_CLASS[variant], rest.className]
+        .filter(Boolean)
+        .join(' ')}
       // ⛔ EXACTLY ONE OF THESE. `disabled` wins where there is nothing to read; `aria-disabled`
       // where there is, because the native attribute would hide the sentence it exists to show.
       disabled={explains ? undefined : isInert}
@@ -167,7 +205,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       style={{
         ...BASE,
         ...SIZES[size],
-        ...VARIANTS[variant],
+        ...FILL,
         ...(fullWidth ? { width: '100%' } : null),
         ...(isInert
           ? { ...buttonInert, cursor: loading ? 'progress' : 'not-allowed' }

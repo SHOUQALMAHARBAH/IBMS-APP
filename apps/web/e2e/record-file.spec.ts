@@ -229,11 +229,29 @@ test.describe('the counted tabs — owner decision 182 ruling 4', () => {
     await expect(page.locator('[data-record-tab="rfqs"]')).toHaveCount(0);
   });
 
-  test('the first tab the reader holds is the one selected, not a hard-coded one', async ({
+  /*
+   * 🔴 RE-POINTED, NOT DELETED, AND THE CLAIM IT PROTECTED IS STRONGER NOW (owner decision 197
+   * ruling 1).
+   *
+   * It read «the first tab the reader holds is the one selected, not a hard-coded one», and
+   * asserted `aria-selected` on two tabs. Its reason was sound — a hard-coded `'opportunities'`
+   * would select a tab a reader without `opportunity.read` does not have, «and the file would
+   * open on nothing». But the mechanism it was watching, `activeTab`, was the DEAD one: nothing
+   * read it, so «selected» was a colour and nothing else, and this test passed over a strip where
+   * pressing any tab did nothing at all.
+   *
+   * ⟶ A tab that addresses another route is a LINK now, and a link is not «selected» — it is a
+   * destination. So the surviving claim is the one that always mattered: whatever subset of tabs
+   * the reader holds, EVERY one of them is reachable. That is what «the file opens on nothing»
+   * was really about, and a selected-state assertion could never have proved it.
+   *
+   * ⛔ The test is not loosened to keep passing: it asserts the absence of a selected state as
+   * well, because a strip that went back to marking one link «selected» would be claiming a
+   * relationship between a link and this page that does not exist.
+   */
+  test('⛔ whatever subset of tabs the reader holds, every one is REACHABLE', async ({
     page,
   }) => {
-    // A hard-coded `'opportunities'` would select a tab that is not there for a reader without
-    // `opportunity.read`, and the file would open on nothing.
     await openCustomerFile(page, ['SALES_RELATIONSHIP_OFFICER'], {
       ownerName: 'سامر',
       tabs: [
@@ -243,14 +261,15 @@ test.describe('the counted tabs — owner decision 182 ruling 4', () => {
       journey: FULL_JOURNEY,
       nextStep: null,
     });
-    await expect(page.locator('[data-record-tab="documents"]')).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    await expect(page.locator('[data-record-tab="activity"]')).toHaveAttribute(
-      'aria-selected',
-      'false',
-    );
+
+    for (const kind of ['documents', 'activity'] as const) {
+      const el = page.locator(`[data-record-tab="${kind}"]`);
+      await expect(el).toBeVisible();
+      /* Reachable means it has somewhere to go, and says where. */
+      await expect(el).toHaveAttribute('href', kind === 'documents' ? '/documents' : '/x');
+      /* ⛔ And it does not pretend to be a tab of THIS page. */
+      await expect(el).not.toHaveAttribute('aria-selected', 'true');
+    }
   });
 });
 

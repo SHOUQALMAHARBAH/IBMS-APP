@@ -262,7 +262,27 @@ SITE = re.compile(r"style=\{\{")
 # wrappers and the history link's `marginBottom`, its empty-state paragraph; the log form's
 # `maxWidth: 30rem` grid, its two label stacks, the submit's `marginTop` and the request row's
 # two stacks — declared once each in the two new `.styles.ts` files.
-SCREEN_BUDGET = 764
+# 764 -> 752 on 2026-12-12 (message 71 item 4, `/opportunities/[id]`'s eight panes): TWELVE sites
+# from one restructure. Eight `<h2 style={{ marginTop: '2.5rem' }}>` section headings went with
+# the headings themselves -- each pane's TAB carries its word now, and a panel heading repeating
+# its own tab label is decision 153 ruling 1's two copies in one viewport -- plus two intro `<p>`s
+# whose inline `opacity`/`margin` moved into one shared `sectionIntroStyle`, and the page's own
+# RFQ heading. ⚠️ Every one of the twelve was a declaration about SPACING BETWEEN STACKED
+# SECTIONS, which is the thing a pane strip removes the need for: eight blocks in one column each
+# spacing itself is «فش مسافة موحدة معهم» on a single screen.
+# 752 -> 751 on 2026-12-12 (message 71 item 5, `/internal-controls`' new design): ONE site, the
+# `minWidth: 0` on the by-pair table, which went with the table. Her note is «مش مفهومة هاي الصفحة
+# بدها تصميم جديد كامل» and the two panes that made it unreadable were the same subject split in
+# half -- a violations list and a by-pair breakdown -- so a reader answering «is this control
+# holding?» read one table, held a pair label in their head, and found it in the other. They are
+# ONE register of controls now, each row carrying a STATE, with its own violations in the panel
+# behind it. ⚠️ The fall is small because the replacement is a PRIMITIVE: every style `Pipeline`
+# uses lives in `design-system.styles.ts`, which this gate deliberately does not read.
+# 751 -> 750 on 2026-12-12, message 71 item 16, and the gate demanded it by name.
+# `ClientDecisionSection`'s section intro stated `{ opacity: 0.7, margin: ... }` inline; it
+# reads item 4's shared `sectionIntroStyle` now, so the site left the population. Met on the
+# way while repairing that pane's branch order (owner decision 195 ruling 6).
+SCREEN_BUDGET = 750
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

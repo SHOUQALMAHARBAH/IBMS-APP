@@ -152,6 +152,20 @@ test.describe("the self-approval report", () => {
       },
     });
     await page.goto("/internal-controls");
+    /*
+     * ⚠️ THE DECLARED REGISTER IS THE SECOND TAB SINCE MESSAGE 71 ITEM 5, so it is OPENED.
+     *
+     * It used to be the first, and message 70's argument for that was about a different screen:
+     * the other two panes were a violations list and a by-pair breakdown, two tables of mostly
+     * zeroes. There is ONE other pane now and it is the register of CONTROLS -- what this office
+     * checks and whether each is holding -- which is the question «mesh mafhoomeh» is really
+     * asking, so it is what a reader lands on. ⚠️ This register keeps its own COUNT on the strip,
+     * so a reader still sees how many declared acts there are without opening it.
+     *
+     * ⚠️ AND NO `exact`: `Tabs` renders a tab's COUNT beside its label, so an exact match on the
+     * label alone finds nothing on a tab carrying one.
+     */
+    await page.getByRole("tab", { name: "Declared self-approvals" }).click();
 
     const rows = page.getByTestId(/^declared-row/);
     await expect(rows.first()).toBeVisible();
@@ -188,6 +202,20 @@ test.describe("the self-approval report", () => {
   }) => {
     await mockReport(page, { rows: [] });
     await page.goto("/internal-controls");
+    /*
+     * ⚠️ THE DECLARED REGISTER IS THE SECOND TAB SINCE MESSAGE 71 ITEM 5, so it is OPENED.
+     *
+     * It used to be the first, and message 70's argument for that was about a different screen:
+     * the other two panes were a violations list and a by-pair breakdown, two tables of mostly
+     * zeroes. There is ONE other pane now and it is the register of CONTROLS -- what this office
+     * checks and whether each is holding -- which is the question «mesh mafhoomeh» is really
+     * asking, so it is what a reader lands on. ⚠️ This register keeps its own COUNT on the strip,
+     * so a reader still sees how many declared acts there are without opening it.
+     *
+     * ⚠️ AND NO `exact`: `Tabs` renders a tab's COUNT beside its label, so an exact match on the
+     * label alone finds nothing on a tab carrying one.
+     */
+    await page.getByRole("tab", { name: "Declared self-approvals" }).click();
 
     const empty = page.getByTestId("declared-empty");
     await expect(empty).toContainText("No declared self-approvals");
@@ -204,6 +232,20 @@ test.describe("the self-approval report", () => {
   }) => {
     await mockReport(page, { declaredStatus: 500 });
     await page.goto("/internal-controls");
+    /*
+     * ⚠️ THE DECLARED REGISTER IS THE SECOND TAB SINCE MESSAGE 71 ITEM 5, so it is OPENED.
+     *
+     * It used to be the first, and message 70's argument for that was about a different screen:
+     * the other two panes were a violations list and a by-pair breakdown, two tables of mostly
+     * zeroes. There is ONE other pane now and it is the register of CONTROLS -- what this office
+     * checks and whether each is holding -- which is the question «mesh mafhoomeh» is really
+     * asking, so it is what a reader lands on. ⚠️ This register keeps its own COUNT on the strip,
+     * so a reader still sees how many declared acts there are without opening it.
+     *
+     * ⚠️ AND NO `exact`: `Tabs` renders a tab's COUNT beside its label, so an exact match on the
+     * label alone finds nothing on a tab carrying one.
+     */
+    await page.getByRole("tab", { name: "Declared self-approvals" }).click();
 
     // Its own error, in the API's words — and the section that still works is still there. Two questions,
     // two answers: a reviewer needs whichever half is available.
@@ -221,18 +263,16 @@ test.describe("the self-approval report", () => {
       "could not be produced",
     );
     /*
-     * ⚠️ THE SCAN PANE IS OPENED. Message 70 §5 put `/internal-controls` on
-     * `SettingsPage`: the declared self-approval report, the scan with its violations and
-     * the by-pair breakdown were three stacked cards, and the DECLARED report is the first
-     * tab — so the scan’s own figures, which this assertion reads, are one tab over.
+     * ⚠️ THE CONTROLS PANE IS OPENED — RE-POINTED BY MESSAGE 71 ITEM 5, and this test's point is
+     * intact. Its claim is that a FAILED declared-report read does not blank the scan, so the scan
+     * has to be REACHABLE for that to mean anything.
      *
-     * ⚠️ AND THAT IS THIS TEST’S POINT INTACT: its claim is that a FAILED declared-report
-     * read does not blank the scan, and the scan now has to be reachable for that to mean
-     * anything.
+     * What changed is which tab holds it: the violations list and the by-pair breakdown were the
+     * same subject split in half and are ONE register of controls now, which is also the tab a
+     * reader lands on. ⟶ So this walks BACK to it, which is a stronger claim than before: the
+     * reader can leave the failed register and return to the working scan.
      */
-    await page
-      .getByRole("tab", { name: "Self-approval violations found" })
-      .click();
+    await page.getByRole("tab", { name: "Controls" }).click();
 
     await expect(page.getByText("Pairs scanned")).toBeVisible();
   });

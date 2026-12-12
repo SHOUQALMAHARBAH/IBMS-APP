@@ -771,6 +771,46 @@ export const COMPLIANCE_RISK = {
     // pair is backed by a DB constraint. The copy has to read as a pass.
     icClean:
       'لم يُعثر على أي مخالفة موافقة ذاتية. جميع الثنائيات المفحوصة سليمة.',
+    /*
+     * OWNER DECISION 197 RULING 1 / MESSAGE 71 ITEM 5 -- /internal-controls IS A LIST OF CONTROLS
+     * WITH A STATE, AND THESE ARE THE WORDS THAT MAKES POSSIBLE.
+     *
+     * Her note on this screen is «مش مفهومة هاي الصفحة بدها تصميم جديد كامل», and what it showed
+     * was THREE tables a reader had to join mentally: the declared acts, a list of violations, and
+     * a by-pair breakdown. The violations live INSIDE the control they are violations OF now, and
+     * each control carries a STATE -- so «is this control holding?» is answered on the row rather
+     * than by cross-referencing two tables.
+     *
+     * ⛔ `icClean` IS NOT REUSED FOR `icStateHolding`: that one is a SENTENCE about the whole scan
+     * («لم يُعثر على أي مخالفة … جميع الثنائيات المفحوصة سليمة») where this is ONE control's own
+     * state. A sentence about every pair, printed per row, would be a false claim per row.
+     *
+     * ⚠️ AND `icStateDormant` IS A STRICT SUBSTRING of `icDormantNote`'s own
+     * «(مُراقَب ولم يُستعمَل بعد)» -- no word written, which is the same call
+     * `icDeclaredAccessFlag` records for itself one block below.
+     *
+     * Registered in `docs/arabic-written-by-engineer.md`.
+     */
+    icControlsTab: 'الضوابط',
+    icStateHolding: 'سليم',
+    icStateBreached: 'مخالفات',
+    icStateDormant: 'لم يُستعمَل بعد',
+    icControlViolationsInPanel: 'المخالفات المكتشفة في هذه الثنائية',
+    icControlNoViolationsInPanel: 'لا مخالفة في هذه الثنائية.',
+    /*
+     * 🔴 THE GUARD ON THE ONE WAY THIS LAYOUT COULD LOSE A ROW (message 71 item 5).
+     *
+     * A violation is shown inside the control it violates, matched on its entity and pair. A
+     * violation whose pair is in no control row would therefore render NOWHERE -- and the
+     * separate table this replaces could not lose one. The api sends both halves from one scan
+     * over one registry so it should never fire; it says so rather than being trusted.
+     *
+     * ⚠️ IT NAMES A COUNT AND A NEXT STEP, which is the standard every refusal here is
+     * held to by `check:load-error-way-forward`: a reader who cannot act on a sentence has
+     * been told about a dead end.
+     */
+    icOrphanViolations:
+      'عُثر على {count} مخالفة لا تنتمي إلى أي ضابط في هذه القائمة — أبلِغ مدير النظام، فالتقرير نفسه ناقص.',
     icRunButton: 'تشغيل التدقيق الآن',
     icRunningButton: 'جارٍ التشغيل…',
     icPairsScanned: 'الثنائيات المفحوصة',
@@ -1694,6 +1734,14 @@ export const COMPLIANCE_RISK = {
     icNoWriter: 'No application code writes to this model yet.',
     icNone: 'No audit has been run yet — run one to scan every pair.',
     icClean: 'No self-approval violations found. Every pair scanned is clean.',
+    icControlsTab: 'Controls',
+    icStateHolding: 'Holding',
+    icStateBreached: 'Violations',
+    icStateDormant: 'Not used yet',
+    icControlViolationsInPanel: 'Self-approval violations found in this pair',
+    icControlNoViolationsInPanel: 'No violation in this pair.',
+    icOrphanViolations:
+      '{count} violation(s) belong to no control in this list — tell the system administrator, because the report itself is incomplete.',
     icRunButton: 'Run audit now',
     icRunningButton: 'Running…',
     icPairsScanned: 'Pairs scanned',

@@ -33,6 +33,7 @@ import {
   ErrorState,
   Field,
   Form,
+  PickList,
   Select,
   SidePanel,
   SkeletonList,
@@ -639,21 +640,49 @@ export default function OperationalPiRiskPage() {
                   )}
                 </Field>
                 {/*
-                  ⚠️ STILL AN IDENTIFIER BOX, AND THAT IS REPORTED RATHER THAN FIXED. A PI risk
-                  event may be tied to the PI policy it concerns, and the only way to name one is
-                  its uuid — there is no search route for `ProfessionalIndemnityPolicy` and the
-                  three rows this office has are on the tab beside this one, with no id shown.
-                  ⛔ Inventing a picker here would need a route with its own codes (170/131); what
-                  it needs is a broker-reachable list, which is the same gap `/audit-trail`'s three
-                  identifier fields record.
+                  🔴 IT WAS AN IDENTIFIER BOX, AND THE REASON RECORDED FOR LEAVING IT WAS
+                  WRONG ABOUT WHAT EXISTS — owner decision 197 ruling 4, message 71 item 7.
+
+                  The comment read «there is no search route for `ProfessionalIndemnityPolicy` …
+                  inventing a picker here would need a route with its own codes (170/131)».
+                  Measured: `GET /pi-policy` EXISTS, is gated on `pi-policy.manage` — the SAME code
+                  this tab is gated on, so no widening and no new code — and **this page already
+                  calls it**: `listPiPolicies()` runs in the loader above and the rows sit in
+                  `policies`, one tab over from the field that was asking for their uuid.
+
+                  So the sentence was true about a `/search` endpoint and the QUESTION was whether a
+                  reader can choose a policy, which a plain list answers for an office holding
+                  three of them.
+
+                  ⛔ `PickList` AND NOT `EntitySearch` — the `/provider-register-insurer` precedent:
+                  the rows arrive in ONE response and are already in memory, so a search route
+                  would be a second read of a list this screen is holding.
+
+                  ⚠️ AND THE OPTION IS NAMED BY THE INSURER PLUS THE EXPIRY, which is what tells
+                  two of them apart: a PI policy carries no number of its own
+                  (`ProfessionalIndemnityPolicy` has `insurerName`, `coverageLimit` and
+                  `expiresAt`), and renewal makes a NEW ROW rather than updating one — so an office
+                  legitimately holds several from the same insurer.
+
+                  ⛔ AND IT IS STILL OPTIONAL: a PI risk event need not concern a policy at all, so
+                  nothing is selected by default and `piPolicyId` stays absent from the request.
                 */}
                 <Field label={t('opEventPolicyIdLabel')} name="piPolicyId">
-                  {(fp) => (
-                    <TextInput
-                      {...fp}
-                      name="piPolicyId"
-                      value={eventPiPolicyId}
-                      onChange={(e) => setEventPiPolicyId(e.target.value)}
+                  {() => (
+                    <PickList
+                      label={t('opEventPolicyIdLabel')}
+                      searchLabel={t('commonSearch')}
+                      noMatchesLabel={t('commonNoMatches')}
+                      options={(policies ?? []).map((pol) => ({
+                        value: pol.id,
+                        label: pol.insurerName,
+                        detail: formatDate(pol.expiresAt, language),
+                      }))}
+                      selected={eventPiPolicyId ? [eventPiPolicyId] : []}
+                      onChange={(next) => setEventPiPolicyId(next[0] ?? '')}
+                      visibleRows={5}
+                      testId="pi-event-policy"
+                      data-field="piPolicyId"
                     />
                   )}
                 </Field>

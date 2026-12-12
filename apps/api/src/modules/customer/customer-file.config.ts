@@ -50,7 +50,12 @@ export const OPPORTUNITY_FILE_TAB_KINDS = [
   'rfqs',
   'quotations',
   'comparison',
-  'activity',
+  /*
+   * ⛔ `activity` WAS HERE AND IS GONE (owner decision 197 ruling 1). Its count was a literal
+   * zero and its href was the page the reader was already on -- the dead control twice over. The
+   * reason is at its spec below; it is removed from the KINDS too, so the count switch is
+   * exhaustive over four and a kind added back without a count is a compile error.
+   */
 ] as const;
 
 /** OWNER MESSAGE 66 §6 — `/needs-assessments/[id]`'s own file. */
@@ -80,11 +85,31 @@ export type FileTabKind =
   | (typeof NEEDS_ASSESSMENT_FILE_TAB_KINDS)[number]
   | (typeof RFQ_FILE_TAB_KINDS)[number];
 
-/** One tab's declaration: its kind, the code that guards its records, and where they live. */
+/**
+ * One tab's declaration: its kind, the code that guards its records, and where they live.
+ *
+ * ## 🔴 `href` TAKES THE RELATED RECORD TOO, BECAUSE A TAB'S COUNT AND ITS DESTINATION MUST BE
+ * ##    THE SAME LIST — AND ON THE NEEDS ASSESSMENT THEY WERE NOT
+ *
+ * Measured 2026-12-12 (owner decision 197 ruling 1): the needs assessment's `opportunities` tab
+ * counts `countOpportunitiesFor(CUSTOMER)` and its `activity` tab counts
+ * `countInteractionsFor(CUSTOMER)` — both facts about the customer — while both hrefs pointed at
+ * `/needs-assessments/:id`, the page the reader is already on, which holds neither list. So the
+ * tab said «12» and had nowhere to send anybody.
+ *
+ * ⟶ The second argument is the record the count is really ABOUT. `tabsFor` passes the record's
+ * own id when there is no second one, so every existing spec is unchanged by construction.
+ *
+ * ⚠️ THIS IS THE SAME DEFECT CLASS `api-hrefs-resolve.py` WAS BUILT FOR, one step in: that gate
+ * asks whether an href resolves to a screen that EXISTS, and these all did — they resolved to a
+ * screen that exists and does not hold the records the tab counts. A link can be dead without
+ * being broken.
+ */
 export interface FileTabSpec {
   kind: FileTabKind;
   permission: readonly string[];
-  href: (recordId: string) => string;
+  /** `relatedId` is the record the COUNT is about — the customer, for a tab counting theirs. */
+  href: (recordId: string, relatedId: string) => string;
 }
 
 /**
@@ -102,7 +127,7 @@ export const SHOW_EMPTY_TABS = true;
 export const CUSTOMER_FILE_TABS: {
   kind: (typeof CUSTOMER_FILE_TAB_KINDS)[number];
   permission: readonly string[];
-  href: (customerId: string) => string;
+  href: (customerId: string, relatedId: string) => string;
 }[] = [
   {
     kind: 'opportunities',
@@ -125,10 +150,16 @@ export const CUSTOMER_FILE_TABS: {
     /*
      * 🔴 CORRECTED — THIS POINTED AT A SCREEN THAT DOES NOT EXIST.
      *
-     * `apps/web/app/(app)/` has never had a `quotations` or a `comparisons` directory: a
-     * quotation is read inside `/opportunities/[id]`'s own `QuotationsSection` and a comparison
-     * inside its `ComparisonSection`. Measured 2026-12-02 over 112 screens by
-     * `scripts/measurements/api-hrefs-resolve.py`.
+     * `apps/web/app/(app)/` has never had a `quotations` or a `comparisons` directory. Measured
+     * 2026-12-02 over 112 screens by `scripts/measurements/api-hrefs-resolve.py`.
+     *
+     * 🔴 AND THE SECOND HALF OF THAT SENTENCE WAS FALSE WHEN WRITTEN, CORRECTED 2026-12-12. It
+     * read «a quotation is read inside `/opportunities/[id]`'s own `QuotationsSection` and a
+     * comparison inside its `ComparisonSection`» -- and measured, `<QuotationsSection` and
+     * `<ComparisonSection` are rendered at exactly TWO sites and both are `/rfqs/[id]`. That
+     * screen's own source carried the correction («a quotation and a comparison are read on the
+     * RFQ screen») while this one still described the world the other way: one fact, two homes,
+     * disagreeing. ⟶ The destination follows the measurement.
      *
      * ⚠️ AND THAT GATE'S FIRST MATCHER COULD NOT SEE THIS SITE. It was anchored on `href:`
      * followed by a literal, which is how the journey bar writes them — and these are written
@@ -136,7 +167,7 @@ export const CUSTOMER_FILE_TABS: {
      * missed three more in the same file. ⟶ It now reads EVERY path literal in its declared
      * sources, and the safety lives in that declared list instead of in the matcher's shape.
      */
-    href: (id) => `/opportunities?customerId=${id}`,
+    href: (id) => `/rfqs?customerId=${id}`,
   },
   {
     /*
@@ -172,7 +203,7 @@ export const CUSTOMER_FILE_TABS: {
 export const OPPORTUNITY_FILE_TABS: {
   kind: (typeof OPPORTUNITY_FILE_TAB_KINDS)[number];
   permission: readonly string[];
-  href: (opportunityId: string) => string;
+  href: (opportunityId: string, relatedId: string) => string;
 }[] = [
   {
     kind: 'needs_assessment',
@@ -185,22 +216,41 @@ export const OPPORTUNITY_FILE_TABS: {
     href: (id) => `/rfqs?opportunityId=${id}`,
   },
   {
+    /*
+     * 🔴 CORRECTED (owner decision 197 ruling 1) — IT POINTED AT A SCREEN THAT DOES NOT HOLD
+     * QUOTATIONS. The comment it replaces said «the quotation's records are on the opportunity's
+     * own screen, which is where this tab's reader already is», and measured, they are not:
+     * `/opportunities/[id]` renders no quotations section at all. That screen's OWN `start[stage]`
+     * map records the identical correction for the identical reason — «a quotation is read inside
+     * `/rfqs/[id]`» — so one half of this page was fixed and its sibling left.
+     *
+     * ⟶ The RFQs of this opportunity, which is where a quotation is read.
+     */
     kind: 'quotations',
     permission: ['quotation.read'],
-    /* Corrected with its sibling above — the quotation's records are on the opportunity's own
-       screen, which is where this tab's reader already is. */
-    href: (id) => `/opportunities/${id}`,
+    href: (id) => `/rfqs?opportunityId=${id}`,
   },
   {
+    /* The same correction, for the same reason: the comparison is a pane of `/rfqs/[id]`. */
     kind: 'comparison',
     permission: ['comparison.read'],
-    href: (id) => `/opportunities/${id}`,
+    href: (id) => `/rfqs?opportunityId=${id}`,
   },
-  {
-    kind: 'activity',
-    permission: ['opportunity.read'],
-    href: (id) => `/opportunities/${id}`,
-  },
+  /*
+   * ⛔ AND THE `activity` TAB IS GONE RATHER THAN RE-POINTED, WHICH THE API'S OWN COUNT DECIDED.
+   *
+   * `countOpportunityTab('activity')` returned `Promise.resolve(0)` — a literal, with its reason
+   * written beside it: «AN OPPORTUNITY HAS NO INTERACTION LOG OF ITS OWN — `Interaction.customerId`
+   * is the only link, and there is no `opportunityId`». So this tab could never read anything but
+   * «0», and its href pointed at the page the reader was already on.
+   *
+   * A permanently-zero tab leading nowhere is the dead control the frontend directive rules out,
+   * and there is no honest destination to give it: the customer's interactions are the CUSTOMER's
+   * tab, and showing them here is what that same comment refuses («would put every touchpoint on
+   * the customer's whole book behind a tab labelled 'this opportunity's activity'»).
+   *
+   * ⛔ Not replaced by a tab counting the customer's — that is the refusal above, still standing.
+   */
 ];
 
 /* ---------------------------------------------------------------------------------------
@@ -326,15 +376,28 @@ export const NEEDS_ASSESSMENT_FILE_TABS: readonly FileTabSpec[] = [
     href: (id) => `/insurance-programs?needsAssessmentId=${id}`,
   },
   {
-    /* The opportunities on the same customer — where the assessment goes next. */
+    /*
+     * The opportunities on the same customer — where the assessment goes next.
+     *
+     * 🔴 CORRECTED (owner decision 197 ruling 1): this counted the CUSTOMER's opportunities and
+     * sent the reader to `/needs-assessments/:id`, the page they were already on, which holds no
+     * opportunities list. The count and the destination are the same list now.
+     */
     kind: 'opportunities',
     permission: ['opportunity.read'],
-    href: (id) => `/needs-assessments/${id}`,
+    href: (_id, customerId) => `/opportunities?customerId=${customerId}`,
   },
   {
+    /*
+     * 🔴 CORRECTED for the same reason — it counts `countInteractionsFor(CUSTOMER)`, and an
+     * `Interaction` hangs off a customer. ⟶ The customer's file, opened ON its activity pane:
+     * `?pane=` exists because a tab promising «12 interactions» that lands on the identity pane
+     * is a link that arrives at the wrong place, which is the defect being fixed rather than a
+     * smaller version of it.
+     */
     kind: 'activity',
     permission: ['needs-assessment.read'],
-    href: (id) => `/needs-assessments/${id}`,
+    href: (_id, customerId) => `/customers/${customerId}?pane=activity`,
   },
 ];
 

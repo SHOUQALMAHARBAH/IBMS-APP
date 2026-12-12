@@ -323,13 +323,65 @@ const DECIDED: {
       'CLAIMS_OFFICER, EXECUTIVE_MANAGEMENT, SALES_RELATIONSHIP_OFFICER); adding `complaint.log` ' +
       'takes it to the six below. A ROUTE widening and never a grant (ruling 2) — no role received ' +
       'a code. What keeps it safe is ruling 3: the result is the claim number and the customer name, ' +
-      'three fields, pinned by `claim-search-narrowness.inventory.spec.ts`.',
+      'three fields, pinned by `claim-search-narrowness.inventory.spec.ts`. ' +
+      '\u2014 AND `workflow-history.read` ADDED BY OWNER DECISION 197 (message 71 item 6): ' +
+      "`/audit-trail`'s workflow-history field asked for a typed claim uuid, and the reason " +
+      'recorded against fixing it named `claim.read` rather than that section\u2019s OWN code. ' +
+      'Measured, the widening admits EXACTLY ONE further role, EXTERNAL_AUDITOR \u2014 ' +
+      'COMPLIANCE_OFFICER already reached this route through `complaint.log`, so the picker was ' +
+      'being withheld from a reader who could already reach the route behind it.',
     roles: [
       'BRANCH_DEPARTMENT_MANAGER',
       'CLAIMS_OFFICER',
       'COMPLIANCE_OFFICER',
       'EXECUTIVE_MANAGEMENT',
+      'EXTERNAL_AUDITOR',
       'FINANCE_COLLECTIONS_OFFICER',
+      'SALES_RELATIONSHIP_OFFICER',
+    ],
+  },
+  {
+    route: 'GET /reference-data/banks',
+    why:
+      'OWNER DECISION 197, 2026-12-12 (message 71 item 8) — and this route EXISTS because of ' +
+      'the widening rather than being widened. `/payment-channels` asks which bank a channel is ' +
+      'held at and the field was FREE TEXT; message 70 §6 measured why — the product HAS the ' +
+      'register, and `GET /reference-data` carries `provider.office.register`, which is held by ' +
+      'ZERO seeded office roles (measured), so a picker there would 403 on every load. ' +
+      '⛔ AND IT IS A SECOND, NARROW ROUTE rather than an any-of on the eight-list one: ruling 3 ' +
+      'bounds a widened route to what the picker DISPLAYS, and `all()` answers with eight ' +
+      'vocabularies where this picker shows one. The gate is the screen’s own three codes, ' +
+      'any-of, and ⛔ no code was minted and no role granted anything. Measured, that admits ' +
+      'EXACTLY ONE role.',
+    roles: ['FINANCE_COLLECTIONS_OFFICER'],
+  },
+  {
+    route: 'GET /policies/search',
+    why:
+      'OWNER DECISION 197, 2026-12-12 (message 71 item 6) \u2014 and this row exists because the ' +
+      'widening changed WHO this route admits for the first time. `/audit-trail`\u2019s ' +
+      'workflow-history section asks WHICH record\u2019s history to show and the field was a typed ' +
+      'uuid; the reason recorded against fixing it was that «NEITHER role that can read this screen ' +
+      'holds `policy.read`, `claim.read` or `lead.list.read`», which is true of those three codes ' +
+      'and is the wrong question. Decision 170 ruling 1 is that the SCREEN\u2019S OWN permission ' +
+      'opens the search it needs, and that section\u2019s permission is `workflow-history.read`. ' +
+      'Admitted set BEFORE: BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, COMPLIANCE_OFFICER, ' +
+      'EXECUTIVE_MANAGEMENT, FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER, ' +
+      'POLICY_CHECKING_OFFICER, SALES_RELATIONSHIP_OFFICER (eight). After: those eight plus ' +
+      'EXTERNAL_AUDITOR (the nine below). A ROUTE widening and never a grant (ruling 2). ' +
+      'What keeps it safe is ruling 3, made structural in ' +
+      '`policy-search-narrowness.inventory.spec.ts`, which exists BECAUSE of this widening: the ' +
+      'new role holds neither `policy.read` nor `document.read`, so for it this route is the only ' +
+      'policy-shaped read it has \u2014 five fields, no premium and no commission.',
+    roles: [
+      'BRANCH_DEPARTMENT_MANAGER',
+      'CLAIMS_OFFICER',
+      'COMPLIANCE_OFFICER',
+      'EXECUTIVE_MANAGEMENT',
+      'EXTERNAL_AUDITOR',
+      'FINANCE_COLLECTIONS_OFFICER',
+      'PLACEMENT_TECHNICAL_OFFICER',
+      'POLICY_CHECKING_OFFICER',
       'SALES_RELATIONSHIP_OFFICER',
     ],
   },
