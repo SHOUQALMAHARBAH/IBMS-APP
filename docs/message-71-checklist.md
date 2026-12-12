@@ -32,8 +32,8 @@ the one shape this gate exists to refuse.
 | 2 | checklist file + `check:message-71` | done | a041b44b | self-test 7/7 both directions; `npm run check:message-71` rc=1 listing items 3-17 by number and name |
 | 3 | counted tab strip works on 4 record screens | done | 7e10e60e | `record-tabs-live.spec.ts` 12/12 on a fresh build, pressing every tab on all four screens; plant (dead strip restored) kills 7 of 12 by name, reverted byte-identical |
 | 4 | `/opportunities/[id]` panes + 4 empty-state sentences | done | cb164a03 | `opportunity-panes.spec.ts` 8/8 (early-stage says why, issued does NOT); all 6 specs reaching the screen 67/67 unchanged; inline-styles 764->752, opacity 63->61 |
-| 5 | `/internal-controls` new design | open | | |
-| 6 | `/audit-trail` no id fields (170) - finding 9 | open | | |
+| 5 | `/internal-controls` new design | done | 973993af | three tabs -> ONE register of controls with a STATE per row and its violations in the side panel; owner + last-test columns measured ABSENT in the data and reported; orphan-violation guard; 32/32 across five specs |
+| 6 | `/audit-trail` no id fields (170) - finding 9 | done | 973993af | `workflow-history.read` added to POLICY_/CLAIM_SEARCH_CODES (route widening, no grant); each gains exactly EXTERNAL_AUDITOR, pinned by name in `route-role-reach` 27/27; new `policy-search-narrowness` 2/2; chooser follows the type; 15 of 18 types keep a typed field (no searchable column) and that is reported |
 | 7 | `/operational-pi-risk` no id field (170) | open | | |
 | 8 | `/payment-channels` bank picker (170) | open | | |
 | 9 | primary hover colour + `openFill` | open | | |
