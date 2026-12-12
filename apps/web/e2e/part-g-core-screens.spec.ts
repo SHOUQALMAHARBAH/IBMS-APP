@@ -6,6 +6,7 @@ import type { Claim } from "../lib/claim/claim-api";
 import type { RenewalCase } from "../lib/renewal/renewal-api";
 import type { OpportunityWithDetailContext } from "../lib/opportunity/opportunity-api";
 import type { LeadPipelineRow } from "../lib/lead/lead-api";
+import { openOpportunityPane } from "./support/opportunity-pane";
 
 /*
  * Part G, checklist item 7 — "The core screens (Lead→Policy→Claim→Renewal)
@@ -554,21 +555,54 @@ for (const lang of LANGS) {
     );
     await page.goto("/opportunities/opp-1");
     await expect(page.getByText(COPY.loading[lang]).first()).toBeVisible();
+    /*
+     * ⚠️ THE CLAIMS PANE IS OPENED -- the eight sections are PANES since message 71
+     * item 4. ⚠️ The helper is keyed on `data-tab`, which is LANGUAGE-FREE, and this test runs in
+     * both: a helper taking the English heading would fail the Arabic run with «element(s) not
+     * found», which reads exactly like a missing tab (the recorded `/regulatory-compliance`
+     * lesson).
+     *
+     * ⚠️ AND IT GOES AFTER THE LOADING ASSERTION, not before: this test photographs the screen
+     * MID-FLIGHT, and the loading indicator it reads belongs to the screen rather than to the
+     * pane. Opening the pane first would have raced the capture it exists to make.
+     */
+    await openOpportunityPane(page, "claims");
+    /*
+     * 🔴 WHAT PROVES THIS CAPTURE IS MID-FLIGHT, RE-POINTED TWICE AND THE FIRST TRY WAS WRONG.
+     *
+     * It read «the claims HEADING is absent», which was true while `ClaimSection` returned `null`
+     * until its policy resolved. Message 71 item 4 made that heading the TAB'S label -- and the
+     * first re-point asserted the tab absent, which is false BY CONSTRUCTION: the strip renders
+     * from `PANE_KEYS` rather than from a read, so the claims tab is there before anything loads.
+     *
+     * ⟶ What is true, and is a stronger statement than a missing heading ever was, is that the
+     * CLAIM A READER CAME FOR is not on screen yet. The pane shows its loading shape instead
+     * (item 4 made that a `SkeletonList`, because a pane rendering nothing while its read is in
+     * flight is a blank panel).
+     *
+     * ⚠️ Anchored on the pane being OPEN first, so this absence cannot pass against a pane that
+     * never rendered -- and it stays bilingual, which is this test's whole subject.
+     */
+    await expect(page.getByTestId("opportunity-pane-claims")).toBeVisible();
     await expect(
-      page.getByRole("heading", {
-        name: COPY.claimsHeading[lang],
-        exact: true,
-      }),
+      page.getByTestId("opportunity-pane-claims").getByText(CLAIM.claimNumber!),
     ).toHaveCount(0);
     await capture(page, "claim", lang, "loading");
 
     // populated
     gPolicies.resolve();
     gRfqs.resolve();
+    /*
+     * THE WORD FOLLOWED THE HEADING ONTO THE TAB (message 71 item 4, decision 153 ruling 1),
+     * so this assertion follows it there. The claims block no longer draws an `<h2>`.
+     *
+     * ⛔ NOT re-pointed at `data-tab` alone, which is language-free: this test's whole
+     * subject is that the screen reads correctly in BOTH languages, and a key-only locator
+     * would quietly drop that half. Reading the tab's own TEXT keeps it.
+     */
     await expect(
-      page.getByRole("heading", {
-        name: COPY.claimsHeading[lang],
-        exact: true,
+      page.locator('[data-tab="claims"]').filter({
+        hasText: COPY.claimsHeading[lang],
       }),
     ).toBeVisible();
     await expect(page.getByText("CLM-2026-0007")).toBeVisible();
@@ -608,6 +642,9 @@ for (const lang of LANGS) {
       route.fulfill({ status: 200, json: paged([]) }),
     );
     await page.goto("/opportunities/opp-1");
+    /* A fresh `goto` resets the pane to the one a reader lands on, so the claims pane is
+       re-opened -- the fifth recorded site of «a reload resets the tab», here as a navigation. */
+    await openOpportunityPane(page, "claims");
     await expect(page.getByText(COPY.claimsNoneYet[lang])).toBeVisible();
     await capture(page, "claim", lang, "empty");
     await page.unroute(CLAIMS_URL);
@@ -616,6 +653,9 @@ for (const lang of LANGS) {
     // which is the failure this block's own alert exists for.
     await page.route(CLAIMS_URL, (route) => route.fulfill(FORBIDDEN));
     await page.goto("/opportunities/opp-1");
+    /* A fresh `goto` resets the pane to the one a reader lands on, so the claims pane is
+       re-opened -- the fifth recorded site of «a reload resets the tab», here as a navigation. */
+    await openOpportunityPane(page, "claims");
     await expect(page.locator('main [role="alert"]').first()).toBeVisible();
     await capture(page, "claim", lang, "error");
   });

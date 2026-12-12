@@ -52,8 +52,34 @@ const CLEAN_REPORT = {
   ],
 };
 
+/*
+ * 🔴 CORRECTED (message 71 item 5) -- THIS FIXTURE WAS NOT FAITHFUL TO THE API, AND THE NEW
+ * LAYOUT IS WHAT EXPOSED IT.
+ *
+ * It carried a `PolicyChecking` VIOLATION while inheriting `CLEAN_REPORT`'s `byPair`, which names
+ * only `KYCRecord` and `DisposalBatch` -- so it described a scan reporting a violation on a pair it
+ * had not scanned, which the real api cannot send: both halves come from ONE pass over ONE
+ * registry. The old separate violations table could not notice, because it read `violations` and
+ * `byPair` independently.
+ *
+ * ⟶ `byPair` now carries that pair with its own `violationCount: 1`, which is what the api would
+ * send. ⚠️ And the product no longer trusts the invariant either: an unmatched violation is
+ * REPORTED above the register rather than vanishing -- see `icOrphanViolations`.
+ */
 const DIRTY_REPORT = {
   ...CLEAN_REPORT,
+  byPair: [
+    ...CLEAN_REPORT.byPair,
+    {
+      entityType: "PolicyChecking",
+      pairLabel: "placedByUserId / checkedByUserId",
+      rowsChecked: 12,
+      violationCount: 1,
+      dbCheckConstraint: null,
+      dormant: false,
+      truncated: false,
+    },
+  ],
   violations: [
     {
       entityType: "PolicyChecking",
@@ -94,16 +120,18 @@ test("renders a clean audit with the per-pair breakdown", async ({ page }) => {
 
   await page.goto("/internal-controls");
   /*
-   * ⚠️ THE PANE IS OPENED. Message 70 §5 put this screen on `SettingsPage`: the declared
-   * self-approval report, the scan's figures with its violations, and the by-pair breakdown
-   * were three stacked `Card`s on a 508-line page. The declared report is the FIRST tab,
-   * because its rows are acts somebody performed where the scan should find nothing — the
-   * vertical order the source argued for, kept.
+   * 🔴 RE-POINTED BY MESSAGE 71 ITEM 5, AND NO TAB IS OPENED HERE ANY MORE.
    *
-   * ⚠️ AND NO `exact`: `Tabs` renders a tab's COUNT beside its label, so an exact match on
-   * the label alone finds nothing on a tab carrying one.
+   * Message 70 made this screen three tabs and recorded that a strip over three tables is not a
+   * substitute for understanding it. Her note agrees: «mesh mafhoomeh». Measured, two of the
+   * three were the SAME SUBJECT SPLIT IN HALF -- a violations list naming a record and a pair, and
+   * a by-pair breakdown naming the pair and its figures -- so answering «is this control
+   * holding?» meant reading one table, holding a pair label in your head, and finding it in the
+   * other.
+   *
+   * ⟶ They are ONE register of controls now, which is the tab a reader LANDS on, so the scan's
+   * figures and its clean sentence are on screen without a click.
    */
-  await page.getByRole("tab", { name: "Self-approval violations found" }).click();
   await expect(
     page.getByRole("heading", { name: "Internal controls — self-approval audit" }),
   ).toBeVisible();
@@ -136,12 +164,10 @@ test("renders a clean audit with the per-pair breakdown", async ({ page }) => {
     scope.getByText("None", { exact: true }),
   );
   /*
-   * ⟶ AND THE WALK CONTINUES INTO THE BY-PAIR PANE. Message 70 §5 made the scan and its
-   * per-pair breakdown two tabs, so a test whose title names both facts walks both.
-   * ⚠️ That is stronger than it was: it now also proves each pane is REACHABLE, which a
-   * single scroll never did.
+   * ⟶ AND THE PER-PAIR ROWS ARE ON THE SAME PANE NOW (message 71 item 5), so this walk needs no
+   * second click. The title still names both facts and both are asserted below; what changed is
+   * that a reader does not have to join two tables to see them together.
    */
-  await page.getByRole("tab", { name: "By pair" }).click();
 
   /* RE-POINTED BY OWNER DECISION 53, AND THE REVERSAL IS STATED. This asserted the raw member
      name `KYCRecord` in the by-pair table. That cell now renders the entity's own WORD — the KYC
@@ -169,7 +195,7 @@ test("renders a clean audit with the per-pair breakdown", async ({ page }) => {
    * reasoning: «غير مستعمل» alone would leave the reader asking why the pair is listed at all,
    * which is the question the flag exists to answer.
    */
-  const byPair = page.getByTestId("ic-by-pair");
+  const byPair = page.locator('[data-pipeline-table="ic-controls"]');
   await expect(byPair.getByText("(watched, and not yet used)")).toBeVisible();
   // SCOPED, because `check:absence` refuses a page-wide text absence — and it caught these two in
   // CI after I ran that gate and then added them. The helper takes a Locator, so the compiler
@@ -196,22 +222,29 @@ test("renders a clean audit with the per-pair breakdown", async ({ page }) => {
   );
   await page.reload();
   /*
-   * 🔴 A RELOAD RESETS THE TAB, because the open tab is client state and not a URL — the
-   * recorded lesson, and this is its fourth site. So the pane is re-opened after the
-   * reload; without it the assertion below reads the DECLARED pane and reports a missing
-   * element on a perfectly good screen.
+   * ⚠️ A RELOAD RESETS THE TAB — the recorded lesson, five sites and counting. It needs no
+   * re-open here SINCE MESSAGE 71 ITEM 5: the register of controls is the tab a reader lands on,
+   * so a reload returns to the pane this assertion reads. ⛔ The note stays rather than being
+   * deleted, because the next tab this screen gains will need it again.
    */
-  await page.getByRole("tab", { name: "By pair" }).click();
-  const truncatedTable = page.getByTestId("ic-by-pair");
+  const truncatedTable = page.locator('[data-pipeline-table="ic-controls"]');
   await expect(
     truncatedTable.getByText(
       "(incomplete result — only the first 20,000 records were scanned)",
     ),
   ).toBeVisible();
   await expectAbsentWithin(truncatedTable, (s) => s.getByText("(truncated)"));
-  await expect(
-    page.getByRole("heading", { name: "Self-approval violations found" }),
-  ).not.toBeVisible();
+  /*
+   * 🔴 RE-POINTED AND STRONGER (message 71 item 5). This read «the violations heading is
+   * not visible» -- and that heading no longer exists on a clean scan OR a dirty one, so the
+   * assertion would have passed for ever while saying nothing.
+   *
+   * ⟶ What it means now is read off the CONTROL ITSELF: every row on a clean scan reports the
+   * holding state, and NONE reports a breach. ⛔ Both halves, because «no breach badge» alone
+   * passes against a register that rendered no rows at all.
+   */
+  await expect(truncatedTable.getByText("Holding").first()).toBeVisible();
+  await expectAbsentWithin(truncatedTable, (s) => s.getByText("Violations"));
 });
 
 test("surfaces a detected violation prominently", async ({ page }) => {
@@ -220,18 +253,35 @@ test("surfaces a detected violation prominently", async ({ page }) => {
 
   await page.goto("/internal-controls");
   /*
-   * ⚠️ THE PANE IS OPENED. Message 70 §5 put this screen on `SettingsPage`: the declared
-   * self-approval report, the scan's figures with its violations, and the by-pair breakdown
-   * were three stacked `Card`s on a 508-line page. The declared report is the FIRST tab,
-   * because its rows are acts somebody performed where the scan should find nothing — the
-   * vertical order the source argued for, kept.
+   * 🔴 RE-POINTED BY MESSAGE 71 ITEM 5, AND NO TAB IS OPENED HERE ANY MORE.
    *
-   * ⚠️ AND NO `exact`: `Tabs` renders a tab's COUNT beside its label, so an exact match on
-   * the label alone finds nothing on a tab carrying one.
+   * Message 70 made this screen three tabs and recorded that a strip over three tables is not a
+   * substitute for understanding it. Her note agrees: «mesh mafhoomeh». Measured, two of the
+   * three were the SAME SUBJECT SPLIT IN HALF -- a violations list naming a record and a pair, and
+   * a by-pair breakdown naming the pair and its figures -- so answering «is this control
+   * holding?» meant reading one table, holding a pair label in your head, and finding it in the
+   * other.
+   *
+   * ⟶ They are ONE register of controls now, which is the tab a reader LANDS on, so the scan's
+   * figures and its clean sentence are on screen without a click.
    */
-  await page.getByRole("tab", { name: "Self-approval violations found" }).click();
+  /*
+   * 🔴 RE-POINTED AND STRONGER (message 71 item 5). This read a violations-table HEADING,
+   * which proved only that a table existed somewhere on the screen. The violation is a violation
+   * OF a control, so it is on that control now -- and what «prominently» means is that a reader
+   * scanning the register SEES which control is breached without opening anything.
+   */
+  const controls = page.locator('[data-pipeline-table="ic-controls"]');
+  await expect(controls.getByText("Violations").first()).toBeVisible();
+  /*
+   * ⟶ AND ITS DETAIL OPENS IN THE PANEL, which is the half a separate table could never prove:
+   * that the violation belongs to THIS control rather than merely being on the same screen.
+   */
+  await controls.getByRole("button", { name: /Policy/ }).first().click();
   await expect(
-    page.getByRole("heading", { name: "Self-approval violations found" }),
+    page.getByRole("heading", {
+      name: "Self-approval violations found in this pair",
+    }),
   ).toBeVisible();
   /*
    * OWNER DECISION 53 — RE-POINTED, AND THE REVERSAL IS STATED. This asserted the bare record
@@ -294,12 +344,10 @@ test("internal-controls screen has no serious/critical accessibility violations 
 
   await page.goto("/internal-controls");
   /*
-   * ⟶ AND THE WALK CONTINUES INTO THE BY-PAIR PANE. Message 70 §5 made the scan and its
-   * per-pair breakdown two tabs, so a test whose title names both facts walks both.
-   * ⚠️ That is stronger than it was: it now also proves each pane is REACHABLE, which a
-   * single scroll never did.
+   * ⟶ AND THE PER-PAIR ROWS ARE ON THE SAME PANE NOW (message 71 item 5), so this walk needs no
+   * second click. The title still names both facts and both are asserted below; what changed is
+   * that a reader does not have to join two tables to see them together.
    */
-  await page.getByRole("tab", { name: "By pair" }).click();
 
   /* RE-POINTED BY OWNER DECISION 53, AND THE REVERSAL IS STATED. This asserted the raw member
      name `KYCRecord` in the by-pair table. That cell now renders the entity's own WORD — the KYC
@@ -353,21 +401,25 @@ test("closure B item 17 — the pair column names the two acts, never the two da
    * ⚠️ AND NO `exact`: `Tabs` renders a tab's COUNT beside its label, so an exact match on
    * the label alone finds nothing on a tab carrying one.
    */
-  await page.getByRole("tab", { name: "By pair" }).click();
+  /*
+   * ⚠️ NO TAB CLICK (message 71 item 5): the register of controls is what a reader LANDS on. The
+   * two tables this test was about were a by-pair breakdown and a violations list, which are ONE
+   * register now -- so the claim is unchanged and reaches further: NEITHER the register's own
+   * «الثنائية» column NOR a violation's detail may name a database column.
+   */
 
-  // ANCHOR: the by-pair table rendered at all.
+  // ANCHOR: the register rendered at all.
   await expect(
     page.getByText("Who created the file / who approved it"),
   ).toBeVisible();
-  /*
-   * ⟶ AND THE WALK CROSSES INTO THE VIOLATIONS PANE. The two tables this test is about are
-   * two tabs since message 70 §5, and the claim is unchanged: NEITHER names a database
-   * column. ⚠️ The absence loop below then runs with the violations pane open, which is
-   * where the column names would have been — so the breadth is kept rather than halved.
-   */
-  await page.getByRole("tab", { name: "Self-approval violations found" }).click();
 
-  // And the violations table's own pair.
+  /*
+   * ⟶ AND THE VIOLATION'S OWN PAIR, which is now read by OPENING its control -- the pane where
+   * the column names would have been. ⚠️ Opening it is what keeps this test's breadth: the
+   * absence loop below then runs with a violation's detail on screen.
+   */
+  const register = page.locator('[data-pipeline-table="ic-controls"]');
+  await register.getByRole("button", { name: /Policy/ }).first().click();
   await expect(
     page.getByText("Who placed the policy / who checked it"),
   ).toBeVisible();

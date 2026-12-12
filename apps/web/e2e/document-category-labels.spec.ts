@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { pickEntity } from "./support/pick-entity";
+import { openOpportunityPane } from "./support/opportunity-pane";
 
 /* ─────────────────────────────────────────────────────────────────────────────────────────────
  * 🔴 OWNER DECISION 148 §٦ CRITERION 2 — NO BLANK CATEGORY CELL ON ANY SCREEN THAT SHOWS A
@@ -293,6 +294,10 @@ test("SCREEN 3 of 4 — the policy's electronic file shows an insurer licence ce
   );
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "policy");
   // The FILE first: it anchors the assertion to a line that is really on screen, so a blank
   // category fails as a missing word rather than as a missing section.
   const file = page.getByText("insurer-licence.pdf");

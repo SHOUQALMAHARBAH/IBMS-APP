@@ -133,8 +133,39 @@ export const INSURER_SEARCH_CODES = [
 /**
  * `GET /policies/search` — `/documents` types TWO required `policyId` fields, so that screen cannot be
  * used at all without pasting a uuid.
+ *
+ * ## 🔴 `workflow-history.read` ADDED BY OWNER DECISION 197 (message 71 item 6), AND THE OLD
+ * ##    REASON FOR LEAVING IT OUT NAMED THE WRONG CODES
+ *
+ * `/audit-trail`'s workflow-history section asks WHICH record's history to show, and that field was
+ * a typed uuid. The reason recorded against fixing it was that «NEITHER role that can read this
+ * screen holds `policy.read`, `claim.read` or `lead.list.read`» — true of those three codes, and
+ * the wrong question. Decision 170 ruling 1 is that the SCREEN'S OWN permission opens the search
+ * the screen needs, and this section's own permission is `workflow-history.read`.
+ *
+ * **MEASURED OFF THE FIXTURE GENERATED FROM A DATABASE SEEDED FROM NOTHING.** Admitted set before:
+ * BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT,
+ * FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER, POLICY_CHECKING_OFFICER,
+ * SALES_RELATIONSHIP_OFFICER (eight). After: those eight plus EXTERNAL_AUDITOR (nine).
+ * `route-role-reach.spec.ts` computes both sets off the seeded grid and pins them BY NAME.
+ *
+ * ⚠️ AND THE COMPLIANCE OFFICER ALREADY REACHED THIS ROUTE, through `document.read` — so for one
+ * of the two readers of that screen the picker was being withheld from somebody who could already
+ * reach the route behind it. That is the sharper half of the finding.
+ *
+ * ⛔ A ROUTE WIDENING, NEVER A GRANT (ruling 2): no role received a code.
+ *
+ * ⚠️ RULING 3 BOUNDS IT to what the picker DISPLAYS, and `PolicyPickerResult` is pinned by
+ * `policy-search-narrowness.inventory.spec.ts`. ⛔ This is NOT the `DOCUMENT_SEARCH_CODES` case and
+ * must not be read as overturning it: that refusal rests on a different and stronger ground — a
+ * document chooser is a DIRECTORY of every KYC pack and incident report in the office — where a
+ * policy picker shows a policy number and a customer name an auditor already reads in the log.
  */
-export const POLICY_SEARCH_CODES = ['policy.read', 'document.read'] as const;
+export const POLICY_SEARCH_CODES = [
+  'policy.read',
+  'document.read',
+  'workflow-history.read',
+] as const;
 
 /**
  * `GET /admin/users/search` — the screens that name a PERSON against a record: the five that name an
@@ -303,10 +334,25 @@ export const DOCUMENT_SEARCH_CODES = ['document.read'] as const;
  * reference and the policy number, and that is right there because those columns are on that screen;
  * a picker that matched them would return rows for a reason its reader cannot see.
  */
+/*
+ * 🔴 `workflow-history.read` ADDED BY OWNER DECISION 197 (message 71 item 6) -- the same
+ * correction as `POLICY_SEARCH_CODES` above and for the same reason: `/audit-trail`'s
+ * workflow-history field asked for a typed uuid, and the recorded reason for leaving it named
+ * `claim.read` rather than the section's OWN code.
+ *
+ * **MEASURED**: admitted set before was the six named above; after, those six plus
+ * EXTERNAL_AUDITOR (seven). COMPLIANCE_OFFICER already reached it through `complaint.log`.
+ * `route-role-reach.spec.ts` pins both sets BY NAME. ⛔ A route widening, never a grant.
+ *
+ * ⚠️ RULING 3 MATTERS MORE HERE THAN ANYWHERE, as the paragraph above says: a `Claim` row carries
+ * HIGHLY_CONFIDENTIAL narrative, and what this picker shows is four fields -- the claim number, the
+ * customer's name and the loss date -- pinned by `claim-search-narrowness.inventory.spec.ts`.
+ */
 export const CLAIM_SEARCH_CODES = [
   'claim.read',
   'claim.all-owners.read',
   'complaint.log',
+  'workflow-history.read',
 ] as const;
 
 /**

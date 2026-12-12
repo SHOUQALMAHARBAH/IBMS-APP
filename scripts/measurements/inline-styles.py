@@ -270,7 +270,15 @@ SITE = re.compile(r"style=\{\{")
 # RFQ heading. ⚠️ Every one of the twelve was a declaration about SPACING BETWEEN STACKED
 # SECTIONS, which is the thing a pane strip removes the need for: eight blocks in one column each
 # spacing itself is «فش مسافة موحدة معهم» on a single screen.
-SCREEN_BUDGET = 752
+# 752 -> 751 on 2026-12-12 (message 71 item 5, `/internal-controls`' new design): ONE site, the
+# `minWidth: 0` on the by-pair table, which went with the table. Her note is «مش مفهومة هاي الصفحة
+# بدها تصميم جديد كامل» and the two panes that made it unreadable were the same subject split in
+# half -- a violations list and a by-pair breakdown -- so a reader answering «is this control
+# holding?» read one table, held a pair label in their head, and found it in the other. They are
+# ONE register of controls now, each row carrying a STATE, with its own violations in the panel
+# behind it. ⚠️ The fall is small because the replacement is a PRIMITIVE: every style `Pipeline`
+# uses lives in `design-system.styles.ts`, which this gate deliberately does not read.
+SCREEN_BUDGET = 751
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

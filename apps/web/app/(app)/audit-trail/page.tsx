@@ -10,7 +10,10 @@ import {
   workflowEntityRecordHref,
   WORKFLOW_ENTITY_LABEL,
   WORKFLOW_ENTITY_TYPES,
+  type WorkflowEntityType,
 } from '../../../lib/audit-trail/workflow-entity-types';
+import type { EntityKind } from '../../../components/ui/EntitySearch';
+import type { TranslationKey } from '../../../lib/i18n/translations';
 import { auditEntityLabel } from '../../../lib/audit-trail/record-entity-types';
 import { Pagination } from '../../../components/ui/Pagination';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -313,6 +316,51 @@ function AuditLogTable({ rows }: { rows: AuditLogEntry[] }) {
  * `useSearchParams` forces this component to sit inside a `Suspense` boundary, which is why the default
  * export below is a wrapper. The same shape `/opportunities` and `/rfqs/new` already use.
  */
+/**
+ * 🔴 WHICH OF THE EIGHTEEN WORKFLOW TYPES A READER CAN CHOOSE BY NAME — owner decision 197
+ * (message 71 item 6).
+ *
+ * THREE, measured, and the number is a DATA fact rather than a permission one. A picker needs two
+ * things: a search route, and a human-readable column to search over. Of the eighteen workflow
+ * entity types:
+ *
+ *   - `Policy`, `Claim` and `Customer` have both. Their routes are reachable by this section's own
+ *     permission since `POLICY_SEARCH_CODES` and `CLAIM_SEARCH_CODES` gained
+ *     `workflow-history.read` (decision 170 ruling 1), and `GET /customers/search` already was.
+ *   - `Lead` has a name and NO search route, so a picker would need a route with its own codes.
+ *   - The other FOURTEEN carry no human-readable column at all — an `Endorsement`, a
+ *     `DisposalBatch`, an `RFQInsurer`, an `InsuranceProgram` have no name, no number and no title
+ *     — so a chooser over them would search nothing. Those keep the typed field and its hint.
+ *
+ * ⛔ A PARTIAL `Record`, deliberately: a total one would demand a kind for all eighteen and the
+ * honest answer for fifteen of them is that there is none.
+ */
+type WorkflowPickerKind = Extract<EntityKind, 'policy' | 'claim' | 'customer'>;
+
+const WORKFLOW_PICKER_KIND: Partial<
+  Record<WorkflowEntityType, WorkflowPickerKind>
+> = {
+  Policy: 'policy',
+  Claim: 'claim',
+  Customer: 'customer',
+};
+
+/**
+ * Each picker's own accessible name. ⛔ No Arabic written: all three are keys the product already
+ * renders for the same picker on another screen.
+ */
+/*
+ * ⚠️ KEYED ON THE SAME NARROW TYPE AS THE MAP ABOVE, which is what makes the two agree by
+ * construction: adding a fourth kind to one is a COMPILE error until the other has it too.
+ * `Extract` rather than a hand-written union, so a kind that leaves `EntityKind` is also an error
+ * here rather than a stale key.
+ */
+const WORKFLOW_PICKER_LABEL: Record<WorkflowPickerKind, TranslationKey> = {
+  policy: 'entitySearchPolicyLabel',
+  claim: 'entitySearchClaimLabel',
+  customer: 'customerPickerSearchLabel',
+};
+
 function AuditTrailScreen() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
@@ -342,12 +390,24 @@ function AuditTrailScreen() {
   const [wfEntityType, setWfEntityType] = useState(
     () => searchParams.get('entityType') ?? '',
   );
+  /*
+   * ⚠️ DERIVED, never stored in state. The picker's kind is a function of the chosen type, and a
+   * second piece of state holding it could disagree with the `<select>` the reader is looking at.
+   */
   const [wfEntityId, setWfEntityId] = useState(
     () => searchParams.get('entityId') ?? '',
   );
   const [wfRows, setWfRows] = useState<AuditLogEntry[] | null>(null);
   const [wfError, setWfError] = useState<string | null>(null);
   const [wfBusy, setWfBusy] = useState(false);
+  /*
+   * Which picker this type can be chosen by, or `undefined` for the fifteen that have no
+   * human-readable column to search over. ⚠️ DERIVED rather than stored: a second piece of state
+   * could disagree with the `<select>` the reader is looking at.
+   */
+  const workflowPickerKind = isWorkflowEntityType(wfEntityType)
+    ? WORKFLOW_PICKER_KIND[wfEntityType]
+    : undefined;
 
   const [documentId, setDocumentId] = useState(
     () => searchParams.get('documentId') ?? '',
@@ -787,15 +847,31 @@ function AuditTrailScreen() {
               </Field>
 
               {/*
-                THE ONE CHOOSER, ON CUSTOMER — owner decision 41, and it is one rather than eighteen
-                for a measured reason. Thirteen of the eighteen types carry NO human-readable field
-                at all (no name, no number, no title), so a chooser over them would search nothing;
-                and of the five that do, `policy.read`, `claim.read` and `lead.list.read` reach
-                neither of the two roles that stand on this screen, while there is no read code for
-                `IncidentReport` at all. Customer is the one entity whose search route BOTH readers
-                of this screen can already reach: `GET /customers/search` is gated on ANY OF
-                `customer.read`/`dsr.log`, and `customer.read` is held by COMPLIANCE_OFFICER and
-                EXTERNAL_AUDITOR alike. So no new route and no new code.
+                🔴 THE CHOOSER FOLLOWS THE CHOSEN TYPE — OWNER DECISION 197 (message 71 item 6),
+                AND THE REASON IT USED TO BE ONE NAMED THE WRONG CODES.
+
+                It was a single chooser on `Customer`, under a measured argument that ended: «of the
+                five [types with a human-readable field], `policy.read`, `claim.read` and
+                `lead.list.read` reach neither of the two roles that stand on this screen». That is
+                true of those three codes, and it is the wrong question. **Decision 170 ruling 1 is
+                that the SCREEN'S OWN permission opens the search the screen needs** — and this
+                section's permission is `workflow-history.read`, which is now in
+                `POLICY_SEARCH_CODES` and `CLAIM_SEARCH_CODES`. ⛔ A route widening, never a grant:
+                no role received a code, and `route-role-reach.spec.ts` pins the exact sets BY NAME
+                (each gains EXACTLY ONE role, EXTERNAL_AUDITOR).
+
+                ⚠️ AND THE COMPLIANCE OFFICER COULD ALREADY REACH BOTH ROUTES — the policy one
+                through `document.read`, the claim one through `complaint.log` — so for one of the
+                two readers of this screen the picker was being withheld from somebody already
+                entitled to the route behind it. That is the sharper half of the finding.
+
+                ## ⛔ AND FIFTEEN OF THE EIGHTEEN TYPES KEEP THE TYPED FIELD, WHICH IS A DATA FACT
+
+                Not a permission one, and it is REPORTED rather than papered over. An `Endorsement`,
+                a `DisposalBatch`, an `RFQInsurer`, a `NeedsAssessment` carry no human-readable
+                column at all — no name, no number, no title — so there is nothing for a picker to
+                search OVER. Those keep the field and the hint that says where the identifier comes
+                from, which is the difference between a requirement and a dead end.
 
                 It FILLS the id field rather than replacing it. That is what keeps the
                 arriving-from-a-link case working: a prefilled uuid is already correct and has no
@@ -803,19 +879,27 @@ function AuditTrailScreen() {
 
                 ⚠️ AND ITS TRACK IS HELD WHETHER OR NOT IT RENDERS. In the wrapping flex row this
                 replaces, the chooser appearing moved every control beside it; on a grid the third
-                column is simply empty for the other seventeen types, so choosing a type does not
+                column is simply empty for the other fifteen types, so choosing a type does not
                 re-lay out the row the reader is looking at.
               */}
-              {wfEntityType === 'Customer' ? (
+              {workflowPickerKind === undefined ? (
+                <span aria-hidden="true" />
+              ) : (
                 <EntitySearch
-                  kind="customer"
-                  name="wfCustomer"
+                  kind={workflowPickerKind}
+                  /*
+                    ⚠️ THE `name` AND THE `key` BOTH CARRY THE KIND. The name, because
+                    `nativeFieldErrors` keys on it and a picker refusal must be able to reach the
+                    reader; the KEY, because React would otherwise reuse one mounted `EntitySearch`
+                    across a type change and carry the previous kind's chosen value into the new
+                    one — a policy id submitted as a claim id.
+                  */
+                  key={workflowPickerKind}
+                  name={`wf-${workflowPickerKind}`}
                   value={wfEntityId}
                   onChange={setWfEntityId}
-                  label={t('customerPickerSearchLabel')}
+                  label={t(WORKFLOW_PICKER_LABEL[workflowPickerKind])}
                 />
-              ) : (
-                <span aria-hidden="true" />
               )}
             </FilterBar>
           </Form>

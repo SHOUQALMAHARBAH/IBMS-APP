@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import type { OpportunityWithDetailContext } from "../lib/opportunity/opportunity-api";
 import type { Policy } from "../lib/policy/policy-api";
+import { openOpportunityPane } from "./support/opportunity-pane";
 
 /**
  * THE COMBINED-DUTY ACT ON A MANUAL COMMISSION OVERRIDE — the most urgent of the sixteen projections.
@@ -229,6 +230,10 @@ test("shows that one person both requested and approved an override, and why", a
   await mockAuth(page, ["BRANCH_DEPARTMENT_MANAGER"]);
   await mockScreen(page, [SELF_APPROVED_OVERRIDE]);
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "commission");
 
   const declared = page.getByTestId("combined-duty-commission-cle-2");
   await expect(declared).toContainText("BRANCH_DEPARTMENT_MANAGER");
@@ -246,6 +251,10 @@ test("an override approved by somebody else says (approved) and declares nothing
   await mockAuth(page, ["BRANCH_DEPARTMENT_MANAGER"]);
   await mockScreen(page, [ORDINARY_OVERRIDE]);
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "commission");
 
   // The POSITIVE claim is the anchor, and it is the point: this screen asserts "(approved)", and that
   // assertion is only true of a two-person approval. It comes from the same read that would carry the

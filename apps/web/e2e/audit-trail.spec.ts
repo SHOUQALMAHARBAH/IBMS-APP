@@ -441,18 +441,25 @@ test("every entity the engine knows is offered, and every one of the eighteen ha
   await expect(select).toHaveValue("CrossSellOpportunity");
 });
 
-test("the customer chooser appears for the Customer type ALONE", async ({
+test("🔴 the chooser FOLLOWS the chosen type — walk finding 9, owner decision 197", async ({
   page,
 }) => {
   /*
-   * A4. One chooser, on Customer, and it is one rather than eighteen for a measured reason: thirteen of
-   * the eighteen entities carry no human-readable field at all, and of the five that do, the read codes
-   * for Policy, Claim and Lead reach neither role that stands on this screen while `IncidentReport` has
-   * no read code at all. Customer is the one entity whose search route BOTH readers already reach.
+   * 🔴 RE-POINTED AND WIDENED (message 71 item 6). This read «the customer chooser appears
+   * for the Customer type ALONE», under a measured argument that ended: «of the five [types with a
+   * human-readable field], the read codes for Policy, Claim and Lead reach neither role that stands
+   * on this screen».
    *
-   * THE ABSENCE FOR EVERY OTHER TYPE IS THE HALF WORTH ASSERTING. Without it this test would pass
-   * against a chooser rendered unconditionally, which would offer a customer search on a screen asking
-   * about a disposal batch — a control that cannot fill the field it sits beside.
+   * That is true of `policy.read` and `claim.read`, and it is the WRONG QUESTION. Decision 170
+   * ruling 1 is that the SCREEN'S OWN permission opens the search the screen needs, and this
+   * section's permission is `workflow-history.read` — which is in `POLICY_SEARCH_CODES` and
+   * `CLAIM_SEARCH_CODES` now. A route widening, never a grant; `route-role-reach.spec.ts` pins the
+   * exact sets by name and each gained EXACTLY ONE role, the EXTERNAL_AUDITOR this test drives.
+   *
+   * ⚠️ AND THE ABSENCE IS STILL THE HALF WORTH ASSERTING, which the old test was right about:
+   * without it this would pass against a chooser rendered unconditionally, offering a customer
+   * search on a screen asking about a disposal batch. It is now asserted against a type that has
+   * no searchable column AT ALL, which is the honest boundary — fifteen of the eighteen.
    */
   await mockAuth(page, ["EXTERNAL_AUDITOR"]);
   await page.goto("/audit-trail");
@@ -460,22 +467,44 @@ test("the customer chooser appears for the Customer type ALONE", async ({
   const select = page.getByLabel("Workflow entity type");
   await expect(select).toBeVisible();
 
-  // Anchored on the id field, which renders for every type — so the absence is not satisfied by an
-  // unhydrated page.
-  await expectNone(
-    page.getByLabel("Find a customer"),
-    page.getByLabel("Workflow entity id"),
-  );
+  /*
+   * THE THREE TYPES A READER CAN NOW CHOOSE BY NAME, each by its own picker's label. ⚠️ Addressed
+   * by LABEL rather than by index: an index into a list of same-shaped controls is the shape this
+   * repository has recorded pointing at the wrong one.
+   */
+  for (const [type, kind] of [
+    ["Policy", "policy"],
+    ["Claim", "claim"],
+    ["Customer", "customer"],
+  ] as const) {
+    await select.selectOption(type);
+    /*
+     * ADDRESSED BY THE CONTROL'S OWN `name`, NOT BY ITS LABEL. The claim picker's label is
+     * "Search", which resolved to THREE elements -- the shell's module search among them -- and
+     * Playwright refused in strict mode on a correct screen. `wf-{kind}` is unique and
+     * language-free.
+     */
+    await expect(
+      page.locator(`[name="wf-${kind}"]`),
+      `choosing ${type} did not bring its picker`,
+    ).toBeVisible();
+  }
 
-  await select.selectOption("Customer");
-  await expect(page.getByLabel("Find a customer")).toBeVisible();
-
-  // And it goes away again, so the condition is on the live value rather than on having ever chosen.
+  /*
+   * ⛔ AND A TYPE WITH NO HUMAN-READABLE COLUMN KEEPS THE TYPED FIELD, which is a DATA fact
+   * rather than a permission one: a `DisposalBatch` has no name, no number and no title, so there
+   * is nothing for a picker to search OVER. It keeps the field AND the hint saying where the
+   * identifier comes from — the difference between a requirement and a dead end.
+   *
+   * ⚠️ Anchored on the id field, which renders for every type, so the absence is not satisfied by
+   * an unhydrated page.
+   */
   await select.selectOption("DisposalBatch");
-  await expectNone(
-    page.getByLabel("Find a customer"),
-    page.getByLabel("Workflow entity id"),
-  );
+  const typed = page.getByLabel("Workflow entity id");
+  await expect(typed).toBeVisible();
+  for (const kind of ["policy", "claim", "customer"]) {
+    await expectNone(page.locator(`[name="wf-${kind}"]`), typed);
+  }
 });
 
 test("the document chooser is ABSENT for the external auditor and PRESENT for compliance", async ({

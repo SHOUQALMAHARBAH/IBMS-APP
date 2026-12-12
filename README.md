@@ -1193,6 +1193,19 @@ Four things to know before changing it:
    `e2e/record-tabs-live.spec.ts` is what holds it now: every tab is PRESSED, and the test reads
    the URL it landed on or the pane it opened.
 
+6. **🔴 AND A COUNTED TAB IS A `<nav>` OF LINKS, NOT A `tablist`** — corrected 2026-12-12 with
+   ruling 1. The strip carried `role="tablist"` with `role="tab"` on every child, and once most
+   children NAVIGATE that is a lie twice over: `aria-required-children` wants every child of a
+   tablist to be a tab, and a link that leaves the page is not one. The REAL tablist on these
+   screens is `RecordPage`'s own pane strip, which really does switch panes — **two strips, and
+   only one of them was ever a tablist.**
+
+   ⚠️ **A spec that drives `/opportunities/[id]` must OPEN the pane it is about**, with
+   `e2e/support/opportunity-pane.ts` — keyed on `data-tab`, which is language-free, because three
+   callers run in Arabic and a label-taking helper fails there with «element(s) not found». ⛔ And
+   a tab cannot prove a LOADING state: the strip renders from `PANE_KEYS` rather than from a read,
+   so it is on screen before anything loads.
+
 ⚠️ **And the owner FILTER renders only for a holder of `customer.all-owners.read`** — not for
 tidiness: without it the api already forces the filter to the caller's own id, so the control would
 return the reader's own customers whoever they picked. A wrong answer rather than a refusal.

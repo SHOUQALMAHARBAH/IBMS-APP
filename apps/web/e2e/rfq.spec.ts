@@ -7,6 +7,7 @@ import {
   useTheme,
   type BaseTheme,
 } from "./fixtures/base-style";
+import { openOpportunityPane } from "./support/opportunity-pane";
 
 const ME_BASE = {
   id: "user-1",
@@ -2600,8 +2601,12 @@ test("drafts a broker recommendation and clears the approval + conflict-of-inter
   ).toBeVisible();
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "recommendation");
   await expect(
-    page.getByRole("heading", { name: "Broker recommendation" }),
+    page.locator('[data-tab="recommendation"]'),
   ).toBeVisible();
 
   await page.getByLabel("Recommended quotation").selectOption({ index: 1 });
@@ -2699,8 +2704,12 @@ test("records a client decision and shows the route it takes", async ({
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "decision");
   await expect(
-    page.getByRole("heading", { name: "Client decision" }),
+    page.locator('[data-tab="decision"]'),
   ).toBeVisible();
 
   await page.getByLabel("Decision").selectOption("REQUEST_PRICE_REDUCTION");
@@ -2748,7 +2757,11 @@ test("places a policy from an accepted opportunity and records its issuance", as
   );
 
   await page.goto("/opportunities/opp-1");
-  await expect(page.getByRole("heading", { name: "Policy" })).toBeVisible();
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "policy");
+  await expect(page.locator('[data-tab="policy"]')).toBeVisible();
 
   // Part F item #7 — no coverage schedule yet, so neither download
   // button appears (both the schedule summary and the certificate).
@@ -2817,8 +2830,12 @@ test("a Policy Checking Officer runs the QC check and sees a discrepancy block D
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "policy");
   await expect(
-    page.getByRole("heading", { name: "Policy", exact: true }),
+    page.locator('[data-tab="policy"]'),
   ).toBeVisible();
   await expect(page.getByText("Quality-control check")).toBeVisible();
 
@@ -2865,8 +2882,12 @@ test("records policy delivery and the client receipt acknowledgement", async ({
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "policy");
   await expect(
-    page.getByRole("heading", { name: "Policy", exact: true }),
+    page.locator('[data-tab="policy"]'),
   ).toBeVisible();
 
   // clean QC check -> VERIFIED, which reveals the "Record delivery" form.
@@ -2905,8 +2926,12 @@ test("raises a positive endorsement on an ACTIVE policy", async ({ page }) => {
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "endorsements");
   await expect(
-    page.getByRole("heading", { name: "Endorsements", exact: true }),
+    page.locator('[data-tab="endorsements"]'),
   ).toBeVisible();
 
   await page.getByLabel("Type", { exact: true }).selectOption("POSITIVE");
@@ -2955,6 +2980,10 @@ test("an open coverage schedule ends on the policy's own expiry date, not \"ongo
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "policy");
   // ⚠️ A `<p style={{fontWeight:600}}>`, not a heading — `PolicySection` writes every block
   // caption that way, so `getByRole('heading')` finds nothing here.
   await expect(page.getByText("Coverage schedule", { exact: true })).toBeVisible();
@@ -2986,6 +3015,10 @@ test("a coverage schedule on a policy with NO expiry date still reads \"ongoing\
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "policy");
   // ⚠️ A `<p style={{fontWeight:600}}>`, not a heading — `PolicySection` writes every block
   // caption that way, so `getByRole('heading')` finds nothing here.
   await expect(page.getByText("Coverage schedule", { exact: true })).toBeVisible();
@@ -3026,8 +3059,12 @@ test("raises a premium invoice from the Billing block — commission netted, tot
   );
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "finance");
   await expect(
-    page.getByRole("heading", { name: "Finance", exact: true }),
+    page.locator('[data-tab="finance"]'),
   ).toBeVisible();
   await expect(page.getByText("No premium invoice yet")).toBeVisible();
   await expect(
@@ -3066,8 +3103,12 @@ test("a non-Finance user sees no raise-invoice control on the Billing block", as
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "finance");
   await expect(
-    page.getByRole("heading", { name: "Finance", exact: true }),
+    page.locator('[data-tab="finance"]'),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Raise premium invoice" }),
@@ -3088,8 +3129,12 @@ test("walks the collection cycle from the Billing block: receipt -> reconcile ->
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "finance");
   await expect(
-    page.getByRole("heading", { name: "Finance", exact: true }),
+    page.locator('[data-tab="finance"]'),
   ).toBeVisible();
 
   // raise the invoice first
@@ -3205,8 +3250,12 @@ test("notifies a claim against an issued policy", async ({ page }) => {
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "claims");
   await expect(
-    page.getByRole("heading", { name: "Claims", exact: true }),
+    page.locator('[data-tab="claims"]'),
   ).toBeVisible();
 
   await page.getByLabel("Date of loss").fill("2026-11-15");
@@ -3292,6 +3341,10 @@ test("captures Claims consent from the opportunity detail screen (Part D §5.1, 
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "claims");
   await expect(
     page.getByRole("heading", { name: "Claims consent" }),
   ).toBeVisible();
@@ -3320,8 +3373,12 @@ test("registers a NOTIFIED claim with the insurer and assigns the adjuster", asy
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "claims");
   await expect(
-    page.getByRole("heading", { name: "Claims", exact: true }),
+    page.locator('[data-tab="claims"]'),
   ).toBeVisible();
 
   // notify first
@@ -3367,8 +3424,12 @@ test("files claim documentation and tracks the mandatory checklist", async ({
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "claims");
   await expect(
-    page.getByRole("heading", { name: "Claims", exact: true }),
+    page.locator('[data-tab="claims"]'),
   ).toBeVisible();
 
   // notify + register
@@ -3428,8 +3489,12 @@ test("tracks the adjuster survey, submits for assessment once the checklist is c
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "claims");
   await expect(
-    page.getByRole("heading", { name: "Claims", exact: true }),
+    page.locator('[data-tab="claims"]'),
   ).toBeVisible();
 
   // notify + register
@@ -3498,8 +3563,12 @@ test("raises an insurer non-response follow-up alert via the sweep and resolves 
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "claims");
   await expect(
-    page.getByRole("heading", { name: "Claims", exact: true }),
+    page.locator('[data-tab="claims"]'),
   ).toBeVisible();
 
   // notify + register — the claim is now REGISTERED, awaiting the insurer.
@@ -3542,8 +3611,12 @@ test("settles a small claim straight through as four distinct figures", async ({
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "claims");
   await expect(
-    page.getByRole("heading", { name: "Claims", exact: true }),
+    page.locator('[data-tab="claims"]'),
   ).toBeVisible();
 
   await driveClaimToVerdict(page, {
@@ -3589,8 +3662,12 @@ test("a large claim settlement blocks on a mandatory distinct second approver", 
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "claims");
   await expect(
-    page.getByRole("heading", { name: "Claims", exact: true }),
+    page.locator('[data-tab="claims"]'),
   ).toBeVisible();
 
   await driveClaimToVerdict(page, {
@@ -3637,8 +3714,12 @@ test("closes a settled claim once the client payment receipt is confirmed", asyn
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "claims");
   await expect(
-    page.getByRole("heading", { name: "Claims", exact: true }),
+    page.locator('[data-tab="claims"]'),
   ).toBeVisible();
 
   await driveClaimToVerdict(page, {
@@ -3725,6 +3806,10 @@ test("shows on the policy that one person both placed and checked it, and why", 
     seedCombinedDutyAct: SELF_CHECK_ACT,
   });
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "policy");
 
   const declared = page.getByTestId("combined-duty-policy-checking");
   // The hat and the reason. The reason is what a reader is entitled to — a bare "self-approved" says
@@ -3751,6 +3836,10 @@ test("says the authorising role cannot be determined when more than one granted 
     },
   });
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "policy");
 
   // The act records ambiguity deliberately rather than picking one role, and the record must not
   // resolve it either — naming one would assert something the system cannot know.
@@ -3765,6 +3854,10 @@ test("says nothing on an ordinary two-person check", async ({ page }) => {
   // ordinary check and nearly every record.
   await mockRfqApi(page, { seedActivePolicy: true });
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "policy");
 
   // Anchored on the quality-check block itself, from the SAME read that would carry the act — so the
   // absence cannot pass while that read is still in flight.
@@ -3806,6 +3899,10 @@ test("shows on the recommendation that one person both drafted and approved it, 
     seedRecommendationCombinedDutyAct: SELF_APPROVED_RECOMMENDATION_ACT,
   });
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "recommendation");
 
   const declared = page.getByTestId("combined-duty-recommendation-rec-1");
   // The hat and the reason. A bare "self-approved" says nothing about whether it was reasonable.
@@ -3824,6 +3921,10 @@ test("the recommendation declares nothing when two people agreed with the advice
   await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
   await mockRfqApi(page, { seedApprovedRecommendation: true });
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "recommendation");
 
   // Anchored on the approval line itself, from the SAME read that would carry the act — so the absence
   // cannot pass while that read is still in flight, and cannot pass on a line that stopped rendering the
@@ -4209,10 +4310,24 @@ test("the policy section says nothing in English to an Arabic reader", async ({
   await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"], "AR");
   await mockRfqApi(page, { seedActivePolicy: true });
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "policy");
 
-  const section = page.locator("section", {
-    has: page.getByRole("heading", { name: "الوثيقة", exact: true }),
-  });
+  /*
+   * 🔴 RE-POINTED (message 71 item 4) -- AND THIS LOCATOR WAS READING THE STRUCTURE.
+   *
+   * It scoped itself to the `<section>` CONTAINING a heading, and the heading moved onto the tab
+   * when the sections became panes (153/1) -- so it matched nothing on a correct screen. That is
+   * the identical shape `/documents` paid for in message 70: a heading naming a whole block
+   * belongs beside its block, and once it moves, a locator that read the structure matches
+   * nothing. The non-vacuity assertions below are what would otherwise have let this pass empty.
+   *
+   * The PANE'S OWN TEST ID says which block is meant and survives a re-layout, which is the whole
+   * reason the assertion was scoped in the first place.
+   */
+  const section = page.getByTestId("opportunity-pane-policy");
   await expect(section).toBeVisible();
 
   // NON-VACUITY, in both directions: the section is rendered AND it is rendering the facts the
@@ -4449,6 +4564,10 @@ test("THE FINAL WALK §ب-٧ — the Arabic recommendation card names the line i
   await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"], "AR");
   await mockRfqApi(page, { seedApprovedRecommendation: true });
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "recommendation");
 
   // Anchored on the rationale, which is on the SAME render as the line: an unhydrated page
   // would satisfy the absence below and prove nothing.
@@ -4499,6 +4618,10 @@ test("THE FINAL WALK §ب-٢ — the claims section refuses in Arabic, not in th
     }),
   );
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "claims");
 
   const main = page.locator("main");
   // POSITIVE FIRST, from the same render: the page itself loaded.
@@ -4579,6 +4702,10 @@ for (const theme of ["light", "dark"] as BaseTheme[]) {
     await mockRfqApi(page);
 
     await page.goto("/opportunities/opp-1");
+    /* The eight sections are PANES since message 71 item 4, so the one this test
+       is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+       is language-free: three callers of this helper run in Arabic. */
+    await openOpportunityPane(page, "claims");
     await expectLayoutOnlyControl(
       page.getByRole("button", { name: "← All opportunities" }),
       theme,
@@ -4694,6 +4821,10 @@ test("decision 172 — a refused endorsement field shows her sentence under that
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "endorsements");
   await page.getByLabel("النوع", { exact: true }).selectOption("POSITIVE");
   await page
     .getByLabel("التغيير", { exact: true })
@@ -4749,6 +4880,10 @@ test("decision 176 — two refused endorsement fields: the line, both sentences,
   });
 
   await page.goto("/opportunities/opp-1");
+  /* The eight sections are PANES since message 71 item 4, so the one this test
+     is about is OPENED -- exactly as a reader does. Keyed on `data-tab`, which
+     is language-free: three callers of this helper run in Arabic. */
+  await openOpportunityPane(page, "endorsements");
   await page.getByLabel("النوع", { exact: true }).selectOption("POSITIVE");
   await page
     .getByLabel("التغيير", { exact: true })
