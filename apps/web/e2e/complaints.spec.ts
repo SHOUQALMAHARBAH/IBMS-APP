@@ -89,6 +89,13 @@ async function mockComplaints(
   });
 }
 
+/*
+ * ⚠️ EVERY «Log complaint» LOCATOR IS SCOPED TO THE PANEL. The act has ONE name, and that is
+ * right — so since message 70 §5 it names both the header control that OPENS the form and the
+ * submit inside it, and a page-wide `getByRole` is ambiguous in strict mode. ⛔ Not `.first()`:
+ * an index into identically-named controls is the shape this repository has recorded pointing
+ * at the wrong one.
+ */
 test("lists complaints with SLA + escalation state and the log form", async ({
   page,
 }) => {
@@ -96,6 +103,12 @@ test("lists complaints with SLA + escalation state and the log form", async ({
   await mockComplaints(page);
 
   await page.goto("/complaints");
+  /*
+   * ⚠️ THE PANEL IS OPENED. Message 70 §5 put this screen on `ListPage`, so the log form is
+   * behind «تسجيل شكوى» — the register comes first now, and the comment above that form
+   * which cited B.7 rule 1 is corrected, 195/2 settling it a third way.
+   */
+  await page.getByTestId("complaint-new").click();
   await expect(page.getByRole("heading", { name: "Complaints" })).toBeVisible();
   await expect(
     page.getByRole("cell", {
@@ -114,7 +127,9 @@ test("lists complaints with SLA + escalation state and the log form", async ({
   ).toHaveCount(0);
   await expect(page.getByLabel("Category")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Log complaint" }),
+    page
+    .getByTestId("complaints-panel")
+    .getByRole("button", { name: "Log complaint" }),
   ).toBeVisible();
   // ESCALATED + Manager -> Start, Resolve visible
   await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
@@ -327,6 +342,12 @@ test("finds a customer on the SECOND search too, after a complaint was logged", 
   });
 
   await page.goto("/complaints");
+  /*
+   * ⚠️ THE PANEL IS OPENED. Message 70 §5 put this screen on `ListPage`, so the log form is
+   * behind «تسجيل شكوى» — the register comes first now, and the comment above that form
+   * which cited B.7 rule 1 is corrected, 195/2 settling it a third way.
+   */
+  await page.getByTestId("complaint-new").click();
 
   const field = page.locator('[data-entity-search-term="customer"]');
   const list = page.locator('[data-entity-search-list="customer"]');
@@ -340,7 +361,9 @@ test("finds a customer on the SECOND search too, after a complaint was logged", 
   await page
     .getByRole("textbox", { name: "Issue", exact: true })
     .fill("The insurer has not replied for three weeks.");
-  await page.getByRole("button", { name: "Log complaint" }).click();
+  await page
+    .getByTestId("complaints-panel")
+    .getByRole("button", { name: "Log complaint" }).click();
 
   // The id reached the server, which is the half that was already working.
   await expect.poll(() => posted.length).toBe(1);
@@ -395,6 +418,12 @@ test("a validation complaint naming one of our columns never reaches the screen"
   });
 
   await page.goto("/complaints");
+  /*
+   * ⚠️ THE PANEL IS OPENED. Message 70 §5 put this screen on `ListPage`, so the log form is
+   * behind «تسجيل شكوى» — the register comes first now, and the comment above that form
+   * which cited B.7 rule 1 is corrected, 195/2 settling it a third way.
+   */
+  await page.getByTestId("complaint-new").click();
   const field = page.locator('[data-entity-search-term="customer"]');
   await field.fill("Yar");
   await expect(page.locator('[data-entity-search-list="customer"]')).toBeVisible();
@@ -402,7 +431,9 @@ test("a validation complaint naming one of our columns never reaches the screen"
   await page
     .getByRole("textbox", { name: "Issue", exact: true })
     .fill("The insurer has not replied for three weeks.");
-  await page.getByRole("button", { name: "Log complaint" }).click();
+  await page
+    .getByTestId("complaints-panel")
+    .getByRole("button", { name: "Log complaint" }).click();
 
   const alert = page.locator("main").getByRole("alert");
   /*
@@ -676,6 +707,12 @@ test("the disputed claim is picked by number — including as COMPLIANCE_OFFICER
   );
 
   await page.goto("/complaints");
+  /*
+   * ⚠️ THE PANEL IS OPENED. Message 70 §5 put this screen on `ListPage`, so the log form is
+   * behind «تسجيل شكوى» — the register comes first now, and the comment above that form
+   * which cited B.7 rule 1 is corrected, 195/2 settling it a third way.
+   */
+  await page.getByTestId("complaint-new").click();
 
   /*
    * THE PAIR, IN THIS ORDER — and the order is what `e2e-anchored-reads.test.ts` demanded.
@@ -716,7 +753,9 @@ test("the disputed claim is picked by number — including as COMPLIANCE_OFFICER
   await claimField.press("Enter");
   await expect(claimField).toHaveValue("CLM-2026-0077");
 
-  await page.getByRole("button", { name: "Log complaint" }).click();
+  await page
+    .getByTestId("complaints-panel")
+    .getByRole("button", { name: "Log complaint" }).click();
 
   await expect.poll(() => posted.length).toBe(1);
   expect(posted[0]).toMatchObject({ claimId: "claim-77" });
@@ -762,11 +801,19 @@ test("a custom office role holding complaint.log ALONE gets both pickers", async
   await mockComplaints(page, { complaints: [UNASSIGNED] });
 
   await page.goto("/complaints");
+  /*
+   * ⚠️ THE PANEL IS OPENED. Message 70 §5 put this screen on `ListPage`, so the log form is
+   * behind «تسجيل شكوى» — the register comes first now, and the comment above that form
+   * which cited B.7 rule 1 is corrected, 195/2 settling it a third way.
+   */
+  await page.getByTestId("complaint-new").click();
 
   // THE LOG FORM IS THEIRS — `complaint.log` is what gates it, so this is the anchor that proves the
   // screen rendered for this reader before anything else is claimed about it.
   await expect(
-    page.getByRole("button", { name: "Log complaint" }),
+    page
+    .getByTestId("complaints-panel")
+    .getByRole("button", { name: "Log complaint" }),
   ).toBeVisible();
 
   // THE DISPUTED-CLAIM CHOOSER. This is the control decision 170 ruling 1 is about: its route is
@@ -782,6 +829,21 @@ test("a custom office role holding complaint.log ALONE gets both pickers", async
   await expect(row.locator('[data-entity-search-list="user"]')).toBeVisible();
   await userField.press("Enter");
   await expect(userField).toHaveValue("Samer Al-Khatib");
+
+  /*
+   * 🔴 THE PANEL IS CLOSED FIRST, AND THE REASON IS THE ASSERTION BELOW IT. `SidePanel` carries
+   * its own «Close» control and it lives inside `main` — so a page-wide absence of a button named
+   * «Close» counts the panel's own chrome and reports 1 where the claim is about the ROW's acts.
+   * That is the recorded «'Close' matches more than one control» hazard.
+   *
+   * ⚠️ And closing it is what the reader does: this half of the test is about what the REGISTER
+   * offers them, which is only visible with the create form shut. ⛔ Scoped to the panel's own
+   * test id rather than `.first()`.
+   */
+  await page
+    .getByTestId("complaints-panel")
+    .getByRole("button", { name: "Close" })
+    .click();
 
   // ⛔ AND THE TWO ACTS THIS ROLE DOES NOT HOLD ARE STILL WITHHELD — the pair that stops this test
   // reading as "a screen that shows everything to everybody".

@@ -177,8 +177,18 @@ export default function DsrPage() {
           onSelectStage: () => undefined,
           columns: [t('dsrTypeLabel'), t('dsrColStatus'), t('dsrColSlaDue')],
           rows:
+          /*
+           * 🔴 `null`, NOT `[]` — AND THAT WAS A FOUR-STATES DEFECT IN EVERY CONVERSION
+           * THIS MESSAGE MADE. `Pipeline` renders `labels.busy` while `rows` is `null` and
+           * the empty sentence when it is an empty ARRAY, so passing `[]` for a list that
+           * has not arrived told the reader THERE ARE NONE — a false claim, and the
+           * loading state the frontend directive requires, gone.
+           *
+           * ⚠️ Found by eslint naming `SkeletonList` as an unused import on `/complaints`:
+           * the old render had a loading branch, the new one had quietly dropped it.
+           */
             rows === null
-              ? []
+              ? null
               : rows.map((d) => ({
                   id: d.id,
                   /*

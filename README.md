@@ -266,6 +266,19 @@ already give).
     on (182/6). A one-crumb trail renders as plain text and the reader gets NO link.
     ⚠️ And a crumb names its DESTINATION (`navClaims`), never «back» — so the label and
     the href cannot disagree, which is what the old buttons could do.
+  * **🔴 `Pipeline`'s `rows` TAKES `null` FOR «NOT ARRIVED» AND `[]` FOR «NONE» — AND THEY
+    ARE DIFFERENT SENTENCES.** `null` renders `labels.busy`; an empty array renders the empty
+    state. Measured 2026-12-12: NINE conversions in this message passed `[]` for a list that
+    had not loaded, so a reader was told «there are none» while the request was still in
+    flight — a false claim, and the loading state the frontend directive requires, gone.
+    ⚠️ **Nothing would have caught it**: `check:four-states` reads the source and finds
+    `labels.empty`, and every spec mocks its route so the list is there by the first
+    assertion. eslint naming `SkeletonList` as an unused import is what surfaced it.
+  * **⚠️ A ROW-ACTION BODY THAT READS A DOZEN PIECES OF PAGE STATE IS A LOCAL ARROW CONST,
+    NOT A COMPONENT** — the `/employees` call, where a component would need a dozen props to
+    say what the closure already says. And it must be an ARROW: a hoisted `function`
+    declaration is checked without assuming the `if (!user) return null` above it ran, so
+    `tsc` reports every `user.x` inside it as possibly null.
   * **⚠️ `SettingsPage`'s STRIP AND `description` ARE BOTH OPTIONAL.** A settings screen with
     ONE subject passes `tabs: []` and gets the shared head with no band of navigation over
     nothing — the same widening `Pipeline`'s strip earned for `stages: []`. And a screen with

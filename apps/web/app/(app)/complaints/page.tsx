@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { EntitySearch } from "../../../components/ui/EntitySearch";
 import { WorkflowHistoryLink } from "../../../components/ui/WorkflowHistoryLink";
 import { ENUM_LABEL } from "../../../lib/i18n/enum-labels";
@@ -31,22 +31,15 @@ import { useFieldErrors } from '../../../lib/i18n/use-field-errors';
 import {
   Badge,
   Button,
-  Card,
-  EmptyState,
   ErrorState,
   Field,
   Icon,
-  PageHeader,
   Select,
-  SkeletonList,
-  Table,
-  Td,
   TextArea,
   TextInput,
-  Th,
-  Tr,
 } from "../../../components/ui";
 import { pageStackStyle } from "../../../components/lead/lead.styles";
+import { ListPage } from "../../../components/templates";
 import {
   actionBlockStyle,
   actionStackStyle,
@@ -111,6 +104,7 @@ export default function ComplaintsPage() {
   const canClose = hasAnyPermission(user, CLOSE_ROLES);
 
   const [rows, setRows] = useState<Complaint[] | null>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -259,27 +253,401 @@ export default function ComplaintsPage() {
 
   if (isLoading || !user) return null;
 
+  /**
+   * ONE COMPLAINT'S ACTS — lifted out of the table cell when this screen moved onto `ListPage`.
+   *
+   * ⚠️ A LOCAL FUNCTION RATHER THAN A COMPONENT, which is the `/employees` call: this cell reads
+   * a dozen pieces of this page's state — the per-row drafts, the busy id, four permission
+   * answers, the acknowledgement download — and a component would need a dozen props threaded
+   * through to say exactly what the closure already says. `/dsr`'s acts became a component because
+   * they are a self-contained set of api calls; these are this page's own working state.
+   *
+   * ⛔ AND THE BODY IS BYTE-FOR-BYTE WHAT THE CELL HELD. Every condition, every comment and every
+   * recorded defect in it was argued once; re-deriving them while moving them is how a conversion
+   * quietly changes behaviour.
+   */
+  /*
+   * ⚠️ AN ARROW CONST, NOT A `function` DECLARATION. A declaration is HOISTED, so TypeScript
+   * checks its body without assuming the `if (isLoading || !user) return null` above it ran —
+   * and the combined-duty block inside reads `user.dutySegregationMode`, which `tsc` then
+   * named as possibly null. A const declared after the guard keeps the narrowing.
+   */
+  const rowActions = (c: Complaint) => {
+    return (
+      <>
+      {/* Owner decision 41 — fills `/audit-trail`'s workflow-history fields from
+          here, so reading this complaint's state history no longer needs a uuid
+          pasted by hand. Renders nothing without `workflow-history.read`. */}
+      <div style={stackedControlStyle}>
+        <WorkflowHistoryLink entityType="Complaint" entityId={c.id} />
+      </div>
+      {canLog ? (
+        <button
+          type="button"
+          onClick={() => void downloadAcknowledgement(c.id)}
+          style={stackedControlStyle}
+        >
+          {t("complaintsDownloadAckButton")}
+        </button>
+      ) : null}
+      {c.isClosed ? (
+        <bdi>{c.resolution ?? "—"}</bdi>
+      ) : (
+        <div style={actionStackStyle}>
+          {/*
+            ONE CONTROL PER ACTION, each carrying ONLY the input its own route takes,
+            each shown only to holders of its own permission code.
+
+            The status conditions are UNCHANGED from before this batch — which
+            action is offered in which state is the server's rule and was already
+            right. What changed is that each action now has its own box, so the
+            screen can say what the box is for.
+
+            ⛔ `start` and `close` take no free-text input at all: `start` has an
+              empty body, and `close` keeps its own `CombinedDutyReasonField`, which
+              is not a note but a declaration under `Complaint_closure_maker_checker
+              _distinct`. Giving either a text box would invite a note nothing
+              stores.
+          */}
+          {canLog && c.status === "LOGGED" ? (
+            <div style={actionBlockStyle}>
+              {/* THE PERSON, BY NAME. `kind="user"` reaches
+                  `GET /admin/users/search`, whose gate took `complaint.log` under
+                  decision 170 ruling 1 — measured as a no-op for all five seeded
+                  holders and the real gap being a custom office role that holds
+                  `complaint.log` alone. */}
+              <EntitySearch
+                kind="user"
+                value={valueOf(assignee, c.id)}
+                onChange={put(setAssignee, c.id)}
+                label={t("complaintsAssigneeLabel")}
+              />
+              <div>
+                <button
+                  type="button"
+                  // Nobody chosen is nothing to send. The server would 400 on a
+                  // non-uuid, and an enabled button that can only fail is the
+                  // shape decision 167/13 calls a control that can only 403.
+                  disabled={busy || !valueOf(assignee, c.id)}
+                  onClick={() =>
+                    void run(async () => {
+                      await assignComplaint(
+                        c.id,
+                        valueOf(assignee, c.id),
+                      );
+                      put(setAssignee, c.id)("");
+                    })
+                  }
+                >
+                  {t("complaintsAssignButton")}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {canLog &&
+          (c.status === "ASSIGNED" ||
+            c.status === "ESCALATED") ? (
+            <div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void run(() => startComplaint(c.id))
+                }
+              >
+                {t("complaintsStartButton")}
+              </button>
+            </div>
+          ) : null}
+
+          {canLog && c.status === "IN_PROGRESS" ? (
+            <div style={actionBlockStyle}>
+              <Field label={t("complaintsActionLabel")}>
+                {(props) => (
+                  <TextInput
+                    {...props}
+                    dir="auto"
+                    value={valueOf(actionText, c.id)}
+                    onChange={(e) =>
+                      put(setActionText, c.id)(e.target.value)
+                    }
+                  />
+                )}
+              </Field>
+              <div>
+                <button
+                  type="button"
+                  disabled={busy || !valueOf(actionText, c.id)}
+                  onClick={() =>
+                    void run(async () => {
+                      await addComplaintAction(
+                        c.id,
+                        valueOf(actionText, c.id),
+                      );
+                      put(setActionText, c.id)("");
+                    })
+                  }
+                >
+                  {t("complaintsAddActionButton")}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {canLog &&
+          (c.status === "IN_PROGRESS" ||
+            c.status === "ESCALATED") ? (
+            <div style={actionBlockStyle}>
+              <Field label={t("complaintsResolutionLabel")}>
+                {(props) => (
+                  <TextInput
+                    {...props}
+                    dir="auto"
+                    value={valueOf(resolution, c.id)}
+                    onChange={(e) =>
+                      put(setResolution, c.id)(e.target.value)
+                    }
+                  />
+                )}
+              </Field>
+              <div>
+                <button
+                  type="button"
+                  // EMPTY only. The route's own floor is ten characters and it is
+                  // NOT copied here: a second home for a server rule is a second
+                  // thing to keep in step, and the refusal already reaches the
+                  // reader through `actionErrorText`.
+                  disabled={busy || !valueOf(resolution, c.id)}
+                  onClick={() =>
+                    void run(async () => {
+                      await resolveComplaint(
+                        c.id,
+                        valueOf(resolution, c.id),
+                      );
+                      put(setResolution, c.id)("");
+                    })
+                  }
+                >
+                  {t("complaintsResolveButton")}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {canEscalate && c.status === "IN_PROGRESS" ? (
+            <div style={actionBlockStyle}>
+              <Field
+                label={t("complaintsEscalationReasonLabel")}
+              >
+                {(props) => (
+                  <TextInput
+                    {...props}
+                    dir="auto"
+                    value={valueOf(escalationReason, c.id)}
+                    onChange={(e) =>
+                      put(
+                        setEscalationReason,
+                        c.id,
+                      )(e.target.value)
+                    }
+                  />
+                )}
+              </Field>
+              <div>
+                <button
+                  type="button"
+                  // NOT disabled on an empty reason: `EscalateComplaintDto` marks
+                  // it `@IsOptional()`, so an escalation with no stated reason is
+                  // a legal act and the control must not refuse it.
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      await escalateComplaint(c.id, {
+                        reason:
+                          valueOf(escalationReason, c.id) ||
+                          undefined,
+                      });
+                      put(setEscalationReason, c.id)("");
+                    })
+                  }
+                >
+                  {t("complaintsEscalateButton")}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {canClose && c.status === "RESOLVED"
+            ? (() => {
+                // Part 4 — the person who performed the first half may complete it themselves in an office
+                // that has declared COMBINED, only by saying why. Every other case is unchanged.
+                const needs = needsCombinedDutyDeclaration({
+                  mode: user.dutySegregationMode,
+                  makerUserId: c.resolvedByUserId,
+                  currentUserId: user.id,
+                  // `c.status === 'CLOSED'` is provably false here — this branch already
+                  // narrowed it to RESOLVED, and TypeScript said so. The column the write
+                  // sets is the honest test.
+                  alreadyDecided:
+                    c.closureApprovedByUserId != null,
+                });
+                const declaration = declarations[c.id] ?? "";
+                return (
+                  <div style={actionBlockStyle}>
+                    {needs ? (
+                      <CombinedDutyReasonField
+                        id={c.id}
+                        value={declaration}
+                        onChange={(next) =>
+                          setDeclarations((prev) => ({
+                            ...prev,
+                            [c.id]: next,
+                          }))
+                        }
+                      />
+                    ) : null}
+                    <div>
+                      <button
+                        type="button"
+                        disabled={
+                          busy ||
+                          (needs &&
+                            combinedDutyTooShort(declaration))
+                        }
+                        onClick={() =>
+                          void run(() =>
+                            closeComplaint(
+                              c.id,
+                              needs
+                                ? declaration.trim()
+                                : undefined,
+                            ),
+                          )
+                        }
+                      >
+                        {t("complaintsCloseButton")}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()
+            : null}
+        </div>
+      )}
+      </>
+    );
+  };
+
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      {/*
+        * `ListPage` — owner decision 195 ruling 1. Her note is «موجودة ع طرف واحد من الشاشة و
+        * الباقي فاضية و تحتها جدول».
+        *
+        * ## 🔴 AND THE COMMENT ABOVE THE FORM CITED THE RULE DECISION 195 REVERSES
+        *
+        * It read «THE FORM COMES FIRST AND IT IS A CARD, which is this product's own rule (B.7
+        * rule 1: a create form sits above the list it adds to)» — sound about the comparison it
+        * was making, and 195/2 settles it a third way: the data comes first and the create form
+        * opens from a button at the top edge. The comment is CORRECTED rather than deleted, which
+        * is the same call `NewSlaPolicyForm` earned earlier in this message.
+        *
+        * ⛔ NO STAGES, measured: `GET /complaints` takes no status filter, and a complaint is
+        * logged, assigned, escalated or closed — four states the row's own acts move it through.
+        * The status is a column with its own badge and the SLA is the one beside it, which is what
+        * an officer working a regulator-read register sorts by.
+        */}
+      <ListPage
         title={t("complaintsHeading")}
         description={t("complaintsIntro")}
-      />
-
-      {/* THE FORM COMES FIRST AND IT IS A CARD, which is this product's own rule (B.7 rule 1:
-          a create form sits above the list it adds to) — what changed is that it now reads as
-          one piece of work rather than four loose controls floating under a heading.
-
-          FOUR `aria-label`s WERE WITHDRAWN HERE and two of them were actively WRONG, which is
-          the commonest defect this pass keeps finding: an `aria-label` REPLACES the accessible
-          name, so where it disagrees with the visible label the two readers are told different
-          things and nobody proof-reads the invisible one. `complaintsCategoryAria` said
-          «التصنيف» where the visible label says «التصنيف (اختياري)», so a screen-reader user was
-          NOT told the field is optional; the issue and claim fields duplicated their own visible
-          labels verbatim, which buys nothing and is one more string to drift. `Field` associates
-          the visible label with its control, which is what the attribute was standing in for. */}
-      {canLog ? (
-        <Card title={t("complaintsLogButton")}>
+        createAction={
+          canLog ? (
+            <Button onClick={() => setPanelOpen(true)} data-testid="complaint-new">
+              {t("complaintsLogButton")}
+            </Button>
+          ) : null
+        }
+        above={actionError ? <ErrorState title={actionError} /> : null}
+        list={{
+          testId: "complaints",
+          stages: [],
+          selected: "",
+          onSelectStage: () => undefined,
+          columns: [
+            t("complaintsColIssue"),
+            t("complaintsColStatus"),
+            t("complaintsColAssignee"),
+            t("complaintsColSla"),
+            t("complaintsColEscalations"),
+          ],
+          rows:
+          /*
+           * 🔴 `null`, NOT `[]` — AND THAT WAS A FOUR-STATES DEFECT IN EVERY CONVERSION
+           * THIS MESSAGE MADE. `Pipeline` renders `labels.busy` while `rows` is `null` and
+           * the empty sentence when it is an empty ARRAY, so passing `[]` for a list that
+           * has not arrived told the reader THERE ARE NONE — a false claim, and the
+           * loading state the frontend directive requires, gone.
+           *
+           * ⚠️ Found by eslint naming `SkeletonList` as an unused import on `/complaints`:
+           * the old render had a loading branch, the new one had quietly dropped it.
+           */
+            rows === null
+              ? null
+              : rows.map((c) => ({
+                  id: c.id,
+                  /* RULE 2 — the name, never the id. ⚠️ No `<bdi>`: `Pipeline` wraps every name
+                     in its own. */
+                  name: c.customerName,
+                  cells: [
+                    <bdi key="issue">{c.issue}</bdi>,
+                    <Fragment key="status">
+                      <Badge
+                        tone={c.isClosed ? "success" : "neutral"}
+                        data-complaint-status={c.status}
+                      >
+                        {t(STATUS_LABEL_KEY[c.status])}
+                      </Badge>
+                      {/*
+                        Part 4 step 5. CLOSED is what the status reads whether one person or two signed the
+                        closure off, so without this the cell cannot distinguish them.
+                      */}
+                      <CombinedDutyOnRecord
+                        act={c.closureCombinedDutyAct}
+                        testId={`combined-duty-complaint-${c.id}`}
+                      />
+                    </Fragment>,
+                    /* THE NAME, resolved by the api through `displayNamesForUserIds` (decision 48)
+                       — ⛔ never the uuid this row holds in `responsibleEmployeeUserId`. The em
+                       dash covers BOTH null cases: nobody assigned yet, and a name that could not
+                       be resolved. A reader cannot act on the difference between them. */
+                    <bdi key="assignee" data-complaint-assignee={c.id}>
+                      {c.responsibleEmployeeName ?? "—"}
+                    </bdi>,
+                    slaLabel(c, t, language),
+                    /* ZERO IS AN ANSWER — and this read `c.escalations.length || "—"`, so a
+                       complaint that was never escalated rendered the SAME CELL as one whose
+                       escalation count nobody knows. `0 || x` is `x` in JavaScript, which is
+                       the recorded defect this product has already paid for twice (`?? ` passing
+                       `false` through to React, and `0 || '—'` on an incident's affected-subject
+                       estimate). *Never escalated* is a fact about a complaint, and on a
+                       register a regulator reads it is the fact that matters most. */
+                    formatNumber(c.escalations.length, language),
+                  ],
+                  action: rowActions(c),
+                })),
+          loadError,
+          /* ⚠️ ONE PAGE, STATED: `GET /complaints` returns the array. */
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          panel: {
+            open: panelOpen,
+            heading: t("complaintsLogButton"),
+            closeLabel: t("commonClose"),
+            onClose: () => setPanelOpen(false),
+            children: (
           <form onSubmit={submit} style={logFormStyle}>
             <EntitySearch
               kind="customer"
@@ -372,351 +740,25 @@ export default function ComplaintsPage() {
               </Button>
             </div>
           </form>
-        </Card>
-      ) : null}
-
-      {/* THE TWO ERRORS ARE KEPT APART, deliberately. An ACTION error belongs beside the thing
-          that failed and a LOAD error replaces the list; collapsing them would put a failed
-          button press where the register should be. */}
-      {actionError ? <ErrorState title={actionError} /> : null}
-      {loadError ? <ErrorState title={loadError} /> : null}
-
-      {rows ? (
-        rows.length === 0 ? (
-          <EmptyState title={t("complaintsNone")} />
-        ) : (
-          <Card padded={false}>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t("complaintsColCustomer")}</Th>
-                  <Th>{t("complaintsColIssue")}</Th>
-                  <Th>{t("complaintsColStatus")}</Th>
-                  {/* WHO IS HANDLING IT. The screen could assign a complaint and then never say
-                      who to — so a register a regulator reads could not answer the first question
-                      anybody asks about a complaint. */}
-                  <Th>{t("complaintsColAssignee")}</Th>
-                  <Th>{t("complaintsColSla")}</Th>
-                  <Th numeric>{t("complaintsColEscalations")}</Th>
-                  <Th>{t("complaintsColAction")}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((c) => (
-                  <Tr key={c.id}>
-                    {/* RULE 2 — the name, never the id. `bdi` because a legal name may be in
-                        the other script from the page it is rendered on. */}
-                    <Td>
-                      <bdi>{c.customerName}</bdi>
-                    </Td>
-                    <Td>
-                      <bdi>{c.issue}</bdi>
-                    </Td>
-                    <Td>
-                      <Badge
-                        tone={c.isClosed ? "success" : "neutral"}
-                        data-complaint-status={c.status}
-                      >
-                        {t(STATUS_LABEL_KEY[c.status])}
-                      </Badge>
-                      {/*
-                        Part 4 step 5. CLOSED is what the status reads whether one person or two signed the
-                        closure off, so without this the cell cannot distinguish them.
-                      */}
-                      <CombinedDutyOnRecord
-                        act={c.closureCombinedDutyAct}
-                        testId={`combined-duty-complaint-${c.id}`}
-                      />
-                    </Td>
-                    {/* THE NAME, resolved by the api through `displayNamesForUserIds` (decision 48)
-                        — ⛔ never the uuid this row holds in `responsibleEmployeeUserId`. The em
-                        dash covers BOTH null cases: nobody assigned yet, and a name that could not
-                        be resolved. A reader cannot act on the difference between them. */}
-                    <Td>
-                      <bdi data-complaint-assignee={c.id}>
-                        {c.responsibleEmployeeName ?? "—"}
-                      </bdi>
-                    </Td>
-                    <Td>{slaLabel(c, t, language)}</Td>
-                    {/* ZERO IS AN ANSWER — and this read `c.escalations.length || "—"`, so a
-                        complaint that was never escalated rendered the SAME CELL as one whose
-                        escalation count nobody knows. `0 || x` is `x` in JavaScript, which is
-                        the recorded defect this product has already paid for twice (`?? ` passing
-                        `false` through to React, and `0 || '—'` on an incident's affected-subject
-                        estimate). *Never escalated* is a fact about a complaint, and on a
-                        register a regulator reads it is the fact that matters most. */}
-                    <Td numeric>{formatNumber(c.escalations.length, language)}</Td>
-                    <Td>
-                      {/* Owner decision 41 — fills `/audit-trail`'s workflow-history fields from
-                          here, so reading this complaint's state history no longer needs a uuid
-                          pasted by hand. Renders nothing without `workflow-history.read`. */}
-                      <div style={stackedControlStyle}>
-                        <WorkflowHistoryLink entityType="Complaint" entityId={c.id} />
-                      </div>
-                      {canLog ? (
-                        <button
-                          type="button"
-                          onClick={() => void downloadAcknowledgement(c.id)}
-                          style={stackedControlStyle}
-                        >
-                          {t("complaintsDownloadAckButton")}
-                        </button>
-                      ) : null}
-                      {c.isClosed ? (
-                        <bdi>{c.resolution ?? "—"}</bdi>
-                      ) : (
-                        <div style={actionStackStyle}>
-                          {/*
-                            ONE CONTROL PER ACTION, each carrying ONLY the input its own route takes,
-                            each shown only to holders of its own permission code.
-
-                            The status conditions are UNCHANGED from before this batch — which
-                            action is offered in which state is the server's rule and was already
-                            right. What changed is that each action now has its own box, so the
-                            screen can say what the box is for.
-
-                            ⛔ `start` and `close` take no free-text input at all: `start` has an
-                              empty body, and `close` keeps its own `CombinedDutyReasonField`, which
-                              is not a note but a declaration under `Complaint_closure_maker_checker
-                              _distinct`. Giving either a text box would invite a note nothing
-                              stores.
-                          */}
-                          {canLog && c.status === "LOGGED" ? (
-                            <div style={actionBlockStyle}>
-                              {/* THE PERSON, BY NAME. `kind="user"` reaches
-                                  `GET /admin/users/search`, whose gate took `complaint.log` under
-                                  decision 170 ruling 1 — measured as a no-op for all five seeded
-                                  holders and the real gap being a custom office role that holds
-                                  `complaint.log` alone. */}
-                              <EntitySearch
-                                kind="user"
-                                value={valueOf(assignee, c.id)}
-                                onChange={put(setAssignee, c.id)}
-                                label={t("complaintsAssigneeLabel")}
-                              />
-                              <div>
-                                <button
-                                  type="button"
-                                  // Nobody chosen is nothing to send. The server would 400 on a
-                                  // non-uuid, and an enabled button that can only fail is the
-                                  // shape decision 167/13 calls a control that can only 403.
-                                  disabled={busy || !valueOf(assignee, c.id)}
-                                  onClick={() =>
-                                    void run(async () => {
-                                      await assignComplaint(
-                                        c.id,
-                                        valueOf(assignee, c.id),
-                                      );
-                                      put(setAssignee, c.id)("");
-                                    })
-                                  }
-                                >
-                                  {t("complaintsAssignButton")}
-                                </button>
-                              </div>
-                            </div>
-                          ) : null}
-
-                          {canLog &&
-                          (c.status === "ASSIGNED" ||
-                            c.status === "ESCALATED") ? (
-                            <div>
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() =>
-                                  void run(() => startComplaint(c.id))
-                                }
-                              >
-                                {t("complaintsStartButton")}
-                              </button>
-                            </div>
-                          ) : null}
-
-                          {canLog && c.status === "IN_PROGRESS" ? (
-                            <div style={actionBlockStyle}>
-                              <Field label={t("complaintsActionLabel")}>
-                                {(props) => (
-                                  <TextInput
-                                    {...props}
-                                    dir="auto"
-                                    value={valueOf(actionText, c.id)}
-                                    onChange={(e) =>
-                                      put(setActionText, c.id)(e.target.value)
-                                    }
-                                  />
-                                )}
-                              </Field>
-                              <div>
-                                <button
-                                  type="button"
-                                  disabled={busy || !valueOf(actionText, c.id)}
-                                  onClick={() =>
-                                    void run(async () => {
-                                      await addComplaintAction(
-                                        c.id,
-                                        valueOf(actionText, c.id),
-                                      );
-                                      put(setActionText, c.id)("");
-                                    })
-                                  }
-                                >
-                                  {t("complaintsAddActionButton")}
-                                </button>
-                              </div>
-                            </div>
-                          ) : null}
-
-                          {canLog &&
-                          (c.status === "IN_PROGRESS" ||
-                            c.status === "ESCALATED") ? (
-                            <div style={actionBlockStyle}>
-                              <Field label={t("complaintsResolutionLabel")}>
-                                {(props) => (
-                                  <TextInput
-                                    {...props}
-                                    dir="auto"
-                                    value={valueOf(resolution, c.id)}
-                                    onChange={(e) =>
-                                      put(setResolution, c.id)(e.target.value)
-                                    }
-                                  />
-                                )}
-                              </Field>
-                              <div>
-                                <button
-                                  type="button"
-                                  // EMPTY only. The route's own floor is ten characters and it is
-                                  // NOT copied here: a second home for a server rule is a second
-                                  // thing to keep in step, and the refusal already reaches the
-                                  // reader through `actionErrorText`.
-                                  disabled={busy || !valueOf(resolution, c.id)}
-                                  onClick={() =>
-                                    void run(async () => {
-                                      await resolveComplaint(
-                                        c.id,
-                                        valueOf(resolution, c.id),
-                                      );
-                                      put(setResolution, c.id)("");
-                                    })
-                                  }
-                                >
-                                  {t("complaintsResolveButton")}
-                                </button>
-                              </div>
-                            </div>
-                          ) : null}
-
-                          {canEscalate && c.status === "IN_PROGRESS" ? (
-                            <div style={actionBlockStyle}>
-                              <Field
-                                label={t("complaintsEscalationReasonLabel")}
-                              >
-                                {(props) => (
-                                  <TextInput
-                                    {...props}
-                                    dir="auto"
-                                    value={valueOf(escalationReason, c.id)}
-                                    onChange={(e) =>
-                                      put(
-                                        setEscalationReason,
-                                        c.id,
-                                      )(e.target.value)
-                                    }
-                                  />
-                                )}
-                              </Field>
-                              <div>
-                                <button
-                                  type="button"
-                                  // NOT disabled on an empty reason: `EscalateComplaintDto` marks
-                                  // it `@IsOptional()`, so an escalation with no stated reason is
-                                  // a legal act and the control must not refuse it.
-                                  disabled={busy}
-                                  onClick={() =>
-                                    void run(async () => {
-                                      await escalateComplaint(c.id, {
-                                        reason:
-                                          valueOf(escalationReason, c.id) ||
-                                          undefined,
-                                      });
-                                      put(setEscalationReason, c.id)("");
-                                    })
-                                  }
-                                >
-                                  {t("complaintsEscalateButton")}
-                                </button>
-                              </div>
-                            </div>
-                          ) : null}
-
-                          {canClose && c.status === "RESOLVED"
-                            ? (() => {
-                                // Part 4 — the person who performed the first half may complete it themselves in an office
-                                // that has declared COMBINED, only by saying why. Every other case is unchanged.
-                                const needs = needsCombinedDutyDeclaration({
-                                  mode: user.dutySegregationMode,
-                                  makerUserId: c.resolvedByUserId,
-                                  currentUserId: user.id,
-                                  // `c.status === 'CLOSED'` is provably false here — this branch already
-                                  // narrowed it to RESOLVED, and TypeScript said so. The column the write
-                                  // sets is the honest test.
-                                  alreadyDecided:
-                                    c.closureApprovedByUserId != null,
-                                });
-                                const declaration = declarations[c.id] ?? "";
-                                return (
-                                  <div style={actionBlockStyle}>
-                                    {needs ? (
-                                      <CombinedDutyReasonField
-                                        id={c.id}
-                                        value={declaration}
-                                        onChange={(next) =>
-                                          setDeclarations((prev) => ({
-                                            ...prev,
-                                            [c.id]: next,
-                                          }))
-                                        }
-                                      />
-                                    ) : null}
-                                    <div>
-                                      <button
-                                        type="button"
-                                        disabled={
-                                          busy ||
-                                          (needs &&
-                                            combinedDutyTooShort(declaration))
-                                        }
-                                        onClick={() =>
-                                          void run(() =>
-                                            closeComplaint(
-                                              c.id,
-                                              needs
-                                                ? declaration.trim()
-                                                : undefined,
-                                            ),
-                                          )
-                                        }
-                                      >
-                                        {t("complaintsCloseButton")}
-                                      </button>
-                                    </div>
-                                  </div>
-                                );
-                              })()
-                            : null}
-                        </div>
-                      )}
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card>
-        )
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t("complaintsLoading")} />
-      )}
+            ),
+          },
+          labels: {
+            name: t("complaintsColCustomer"),
+            /* ⛔ NO `stage` AND NO `daysInStage` — see `stages` above. The SLA column is the time
+               fact this register is read by. */
+            action: t("complaintsColAction"),
+            empty: t("complaintsNone"),
+            stripLabel: t("complaintsHeading"),
+            terminalStripLabel: t("complaintsHeading"),
+            stageStates: {
+              done: t("commonStageDone"),
+              current: t("commonStageCurrent"),
+              todo: t("commonStageTodo"),
+            },
+            busy: t("complaintsLoading"),
+          },
+        }}
+      />
     </main>
   );
 }

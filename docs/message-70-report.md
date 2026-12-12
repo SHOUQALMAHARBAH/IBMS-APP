@@ -3,7 +3,7 @@
 Owner decision 195. One report at the end, as ruling 7 asks. Every figure here is read off a
 command named beside it; nothing is counted by hand.
 
-**⚠️ §5 is NOT finished — 70 of its 76 rows are on their template and 6 are not.** Every one of
+**⚠️ §5 is NOT finished — 71 of its 76 rows are on their template and 5 are not.** Every one of
 the 34 is named in this file with what is known about it, because her instruction was «اهم شي ما
 يكون منقص شي مش يكون عامل نص الشغل و تارك الباقي» and a report that implied otherwise would be the
 thing she objected to.
@@ -18,7 +18,7 @@ thing she objected to.
 | 2 | Motion on every template · the animated sign-in · the rail collapse · the dark theme | **closed** |
 | 3 | The fourteen walk defects | **closed** — 13 fixed · 1 measured-and-reported · 0 open |
 | 4 | The demo seed across every stage | **the owner runs it** — `seed:demo:topup` is written and verified; it re-hashes every demo password, so it is hers to run |
-| 5 | Every screen on its template | **70 of 76** — the 6 outstanding are listed below |
+| 5 | Every screen on its template | **71 of 76** — the 5 outstanding are listed below |
 | 6 | Picklists for fields whose values are known | **closed** — a declared census, 7 conversions, 1 blocked with its measurement |
 | 7 | The Arabic sweep | **closed** — the dictionary is clean; one raw render found and fixed; the sweep is a gate |
 | 8 | Proof over every route in both themes | **closed** — 111 of 111 routes reached, both themes swept |
@@ -50,8 +50,8 @@ in English until this message.
 `npm run check:section-5-worklist` is the authority; it refuses a row naming a route that does not
 exist.
 
-**70 of 76 done, measured by `npm run check:section-5-worklist` rather than counted by hand.**
-This message moved it from 13 to 70.
+**71 of 76 done, measured by `npm run check:section-5-worklist` rather than counted by hand.**
+This message moved it from 13 to 71.
 
 ⚠️ **And the figure was once three LOW rather than high**, which is the direction that hides
 finished work: `/operational-pi-risk` and `/dpo-workspace` were declared `ListPage` in the
@@ -70,11 +70,11 @@ And since: `/watchlist-sync`, `/client-accounting`, `/privacy-notices`, `/invoic
 `/data-sharing-approvals`, `/commission`, `/payment-channels`, `/bank-reconciliation`,
 `/access-recertification`, `/employees`.
 
-### The 6 outstanding, by the template each is declared for
+### The 5 outstanding, by the template each is declared for
 
 | Template | Count | Routes |
 |---|---|---|
-| `ListPage+` | 2 | `/complaints` `/incidents` |
+| `ListPage+` | 1 | `/incidents` |
 | `RecordPage` | 4 | `/customers/[id]` `/needs-assessments/[id]` `/opportunities/[id]` `/rfqs/[id]` |
 
 ### 🔴 WHAT EACH OF THE SIX OPEN ROWS NEEDS — MEASURED, SO THE NEXT PASS STARTS AHEAD
@@ -86,7 +86,6 @@ And since: `/watchlist-sync`, `/client-accounting`, `/privacy-notices`, `/invoic
 | `/needs-assessments/[id]` | 523 | the same shape | the same mapping |
 | `/opportunities/[id]` | 468 | the same shape | the same mapping |
 | `/incidents` | 1108 | a list with a chain her walk says is unpressable | `ListPage`; her note is about the chain, not the table |
-| `/complaints` | 723 | a list whose controls sit on one side with the rest empty | `ListPage`, filters on one grid line |
 
 ⚠️ **AND THE FOUR RECORD SCREENS ARE ONE JOB, NOT FOUR** — measured. None of them calls
 `RecordFileFrame` itself: each imports its PIECES (`ResponsibleEmployee`, `JourneyBar`,

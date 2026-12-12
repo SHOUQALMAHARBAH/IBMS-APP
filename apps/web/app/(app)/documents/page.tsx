@@ -224,8 +224,18 @@ export default function DocumentsPage() {
             t('docColDeletion'),
           ],
           rows:
+          /*
+           * 🔴 `null`, NOT `[]` — AND THAT WAS A FOUR-STATES DEFECT IN EVERY CONVERSION
+           * THIS MESSAGE MADE. `Pipeline` renders `labels.busy` while `rows` is `null` and
+           * the empty sentence when it is an empty ARRAY, so passing `[]` for a list that
+           * has not arrived told the reader THERE ARE NONE — a false claim, and the
+           * loading state the frontend directive requires, gone.
+           *
+           * ⚠️ Found by eslint naming `SkeletonList` as an unused import on `/complaints`:
+           * the old render had a loading branch, the new one had quietly dropped it.
+           */
             documents === null
-              ? []
+              ? null
               : documents.map((doc) => ({
                   id: doc.id,
                   name: doc.fileName,

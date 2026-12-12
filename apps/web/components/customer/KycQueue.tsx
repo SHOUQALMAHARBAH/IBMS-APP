@@ -35,7 +35,14 @@ import { badgeStyle } from "./customer.styles";
 import { actionErrorText } from "../../lib/i18n/action-error";
 
 interface KycQueueProps {
-  items: KycQueueRecord[];
+  /*
+   * 🔴 NULLABLE, BECAUSE `null` IS THE LOADING STATE AND `[]` IS «none». `Pipeline` renders
+   * `labels.busy` for the first and the empty sentence for the second — so a page passing `[]`
+   * for a queue that has not arrived told the reader THERE IS NOTHING TO WORK, which is a false
+   * claim and the loading state the frontend directive requires, gone. The page knows which it
+   * is; this prop has to be able to carry the difference.
+   */
+  items: KycQueueRecord[] | null;
   onItemChanged: (item: KycRecord) => void;
   /**
    * The page's own notes, above the queue.
@@ -104,7 +111,7 @@ export function KycQueue({
   // Part 4 — the combined-duty reason, keyed by record like `holdReason` above it.
   const [dutyReason, setDutyReason] = useState<Record<string, string>>({});
 
-  const decidableIds = items
+  const decidableIds = (items ?? [])
     .filter(
       (item) =>
         (item.status === "SCREENING" && !item.isEdd) || item.status === "EDD",
@@ -206,7 +213,10 @@ export function KycQueue({
         selected: '',
         onSelectStage: () => undefined,
         columns: [t('commonStatus'), t('commonActions')],
-        rows: items.map((item) => {
+        rows:
+          items === null
+            ? null
+            : items.map((item) => {
           const isBusy = busyId === item.id;
           const hold = holds[item.id];
           /*
@@ -467,8 +477,8 @@ export function KycQueue({
         }),
         /* ⚠️ ONE PAGE, STATED: the queue route returns the array. */
         page: 0,
-        pageSize: items.length,
-        total: items.length,
+        pageSize: items?.length ?? 0,
+        total: items?.length ?? 0,
         onPageChange: () => undefined,
         filters,
         labels: {

@@ -113,8 +113,12 @@ export default function KycQueuePage() {
         */}
       <KycQueue
         items={
+          /* 🔴 `null`, NOT `[]` — `null` is the LOADING state and `[]` is «nothing needs
+             work». Passing an empty array for a queue that has not arrived told the reader
+             there was nothing to do, which is a false claim about the office and the loading
+             state the directive requires, gone. */
           items === null
-            ? []
+            ? null
             : onlyNeedsWork
               ? items.filter((item) => KYC_NEEDS_WORK.includes(item.status))
               : items

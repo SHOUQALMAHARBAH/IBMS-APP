@@ -125,8 +125,14 @@ export function SettingsPage({
         * ⟶ So a settings screen with one subject is EXPRESSIBLE: `tabs: []` gets the shared head
         * and no strip. ⛔ A template that cannot express what a screen honestly is, is a template
         * that gets worked around — which is the argument `ListPage.description` already won.
+        *
+        * 🔴 AND THE TEST IS `> 0`, NOT `> 1`. My first version hid the strip for a SINGLE tab
+        * too, and `access-administration.spec.ts` refused it — by name, on «a reader sees ONLY
+        * the tabs their codes open». On a screen whose tabs are GATED, a reader holding one
+        * code gets one tab, and that strip is exactly what tells them which panel they are on
+        * and that there is no other. The empty case is the only one with nothing to navigate.
         */}
-      {tabs.length > 1 ? (
+      {tabs.length > 0 ? (
         <Tabs
           tabs={tabs}
           active={activeTab}

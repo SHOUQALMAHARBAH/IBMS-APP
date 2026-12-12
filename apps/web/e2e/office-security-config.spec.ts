@@ -184,7 +184,7 @@ test('renders NOTHING for a reader without the code, not a refusal', async ({
   await page.goto('/settings/security');
   // The anchor: the page rendered its own reason for existing before any absence is asserted.
   await expect(
-    page.getByRole('heading', { name: 'Trusted devices' }),
+    page.getByRole('heading', { name: 'Security', level: 1 }),
   ).toBeVisible();
   await expect(page.getByTestId('office-security-config')).toHaveCount(0);
 });
