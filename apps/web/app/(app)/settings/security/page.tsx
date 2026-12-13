@@ -4,10 +4,15 @@ import Image from 'next/image';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
-import { hasPermission } from '../../../../lib/auth/permissions';
-import { EncryptionKeyInventory } from '../../../../components/security/EncryptionKeyInventory';
+import {
+  EncryptionKeyInventory,
+  canSeeEncryptionKeyInventory,
+} from '../../../../components/security/EncryptionKeyInventory';
 import { ConflictOfInterestRegister } from '../../../../components/security/ConflictOfInterestRegister';
-import { OfficeSecurityConfiguration } from '../../../../components/security/OfficeSecurityConfiguration';
+import {
+  OfficeSecurityConfiguration,
+  canSeeOfficeSecurityConfiguration,
+} from '../../../../components/security/OfficeSecurityConfiguration';
 import {
   changePassword,
   enrollTotp,
@@ -86,13 +91,22 @@ export default function SecuritySettingsPage() {
   /*
    * WHICH OFFICE-WIDE TABS THIS READER IS OFFERED — decision 199 ruling 4 meeting decision 170.
    *
-   * ⚠️ THE CODES ARE THE COMPONENTS' OWN, read from the same place they read them, so the two
-   * cannot disagree about who may see what. The page decides whether the TAB exists; the block
-   * still decides whether its CONTENT renders. ⛔ Neither guard is removed to avoid the
-   * duplication — see the long note on `tabs` below.
+   * 🔴 THE PAGE ASKS EACH BLOCK'S OWN PREDICATE AND HOLDS NO CODE OF ITS OWN, which is a
+   * MEASUREMENT rather than a style: `scripts/generate-screen-permission-sets.mjs` scans a page
+   * for permission-code literals, and this screen carries `codes: []`. Writing
+   * `hasPermission(user, 'encryption-key.read')` here put two codes into that map, and
+   * `screensWithCodes()` offers every screen with a non-empty set in the role administrator's
+   * GRANT list — so a screen that previously granted nothing would have begun handing out two
+   * office-wide read codes in one click. ⛔ That is an access-scope change, which owner
+   * decision 195 ruling 6 names as one of the three things to stop for, and the generated map
+   * is unchanged because of it.
+   *
+   * ⟶ One home per rule: the component owns the code and enforces it, and this page asks the
+   * question. The page decides whether the TAB exists; the block still decides whether its
+   * CONTENT renders, and both read the same function so they cannot disagree.
    */
-  const canReadSecurityConfig = hasPermission(user, 'security-config.read');
-  const canReadEncryptionKeys = hasPermission(user, 'encryption-key.read');
+  const canReadSecurityConfig = canSeeOfficeSecurityConfiguration(user);
+  const canReadEncryptionKeys = canSeeEncryptionKeyInventory(user);
 
   /*
    * The initial device read.

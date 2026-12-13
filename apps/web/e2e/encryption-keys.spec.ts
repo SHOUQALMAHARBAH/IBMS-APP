@@ -103,6 +103,18 @@ test("renders NOTHING for a reader without the code, not a refusal", async ({
 
   await page.goto("/settings/security");
   /*
+   * Anchor: the page rendered its own reason for existing before asserting the absence.
+   *
+   * ⚠️ RE-POINTED AT THE SCREEN'S OWN TITLE. Message 70 §5 put this screen on `SettingsPage`,
+   * so «Trusted devices» is a TAB LABEL now rather than a heading — `getByRole('heading')` finds
+   * nothing, which reads exactly like a page that failed to render. The title is the honest
+   * anchor: it is there for every reader of this route, which is the whole point of the route
+   * being ungated.
+   */
+  await expect(
+    page.getByRole("heading", { name: "Security", level: 1 }),
+  ).toBeVisible();
+  /*
    * ⟶ AND THE ABSENCE IS THE TAB NOW, WHICH IS A STRONGER CLAIM THAN THE ONE IT REPLACES.
    *
    * This used to open the pane and assert the block was not in it. Owner decision 199
@@ -115,18 +127,6 @@ test("renders NOTHING for a reader without the code, not a refusal", async ({
   await expect(
     page.locator(`[data-settings-tabs] [data-tab="keys"]`),
   ).toHaveCount(0);
-  /*
-   * Anchor: the page rendered its own reason for existing before asserting the absence.
-   *
-   * ⚠️ RE-POINTED AT THE SCREEN'S OWN TITLE. Message 70 §5 put this screen on `SettingsPage`,
-   * so «Trusted devices» is a TAB LABEL now rather than a heading — `getByRole('heading')` finds
-   * nothing, which reads exactly like a page that failed to render. The title is the honest
-   * anchor: it is there for every reader of this route, which is the whole point of the route
-   * being ungated.
-   */
-  await expect(
-    page.getByRole("heading", { name: "Security", level: 1 }),
-  ).toBeVisible();
   await expect(page.getByTestId("encryption-keys")).toHaveCount(0);
 });
 

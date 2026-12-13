@@ -17,6 +17,15 @@ import { shot, shotAuth } from './support/shot';
  * read `jD_kyIIMcWREZXTKiS8Tx`, written 2026-12-12 20:41 — the merge of message 71, which is the
  * state she walked. Rebuilding first would have captured my own branch and called it the baseline.
  *
+ * ## 🔴 DO NOT RE-RUN THIS FILE AFTER CHANGING A SCREEN
+ *
+ * Every test here OVERWRITES its `baseline-*.png`. Run it once, against the build the owner
+ * walked, and never again -- re-running it after a fix silently replaces the record of the
+ * complaint with a picture of the fix, and then the pair that decision 199 rests on is two
+ * photographs of the same thing. ⚠️ I did exactly that once while building item 1 and restored
+ * the file from git; this paragraph is cheaper than the next person discovering it. The per-item
+ * captures live in `message-72-items.spec.ts`, which is the file to add to.
+ *
  * ## ⛔ IT ASSERTS NOTHING
  *
  * Every test here is a `goto` and a `screenshot`. An assertion would fail the moment an item is

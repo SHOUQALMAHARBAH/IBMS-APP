@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { permissionsForRoles } from '../fixtures/role-permissions';
+import { waitForEntrance } from './entrance';
 
 /*
  * THE SCREENSHOT HARNESS — OWNER DECISION 199.
@@ -78,21 +79,33 @@ const ROLE_DISPLAY_NAMES: Record<string, { ar: string; en: string }> = {
     ar: 'موظف المبيعات وعلاقات العملاء',
     en: 'Sales / Relationship Officer',
   },
-  PLACEMENT_TECHNICAL_OFFICER: { ar: 'موظف الاكتتاب والتنسيب', en: 'Placement / Technical Officer' },
-  POLICY_CHECKING_OFFICER: { ar: 'موظف تدقيق الوثائق', en: 'Policy Checking Officer' },
+  PLACEMENT_TECHNICAL_OFFICER: {
+    ar: 'موظف الاكتتاب والتنسيب',
+    en: 'Placement / Technical Officer',
+  },
+  POLICY_CHECKING_OFFICER: {
+    ar: 'موظف تدقيق الوثائق',
+    en: 'Policy Checking Officer',
+  },
   CLAIMS_OFFICER: { ar: 'موظف المطالبات', en: 'Claims Officer' },
   FINANCE_COLLECTIONS_OFFICER: {
     ar: 'موظف المالية والتحصيل',
     en: 'Finance / Collections Officer',
   },
   COMPLIANCE_OFFICER: { ar: 'موظف الالتزام', en: 'Compliance Officer' },
-  DATA_PROTECTION_OFFICER: { ar: 'مسؤول حماية البيانات', en: 'Data Protection Officer' },
+  DATA_PROTECTION_OFFICER: {
+    ar: 'مسؤول حماية البيانات',
+    en: 'Data Protection Officer',
+  },
   BRANCH_DEPARTMENT_MANAGER: {
     ar: 'مدير فرع المكتب أو القسم',
     en: 'Branch / Department Manager',
   },
   EXECUTIVE_MANAGEMENT: { ar: 'الإدارة التنفيذية', en: 'Executive Management' },
-  SYSTEM_SECURITY_ADMINISTRATOR: { ar: 'مدير النظام والأمن', en: 'System / Security Administrator' },
+  SYSTEM_SECURITY_ADMINISTRATOR: {
+    ar: 'مدير النظام والأمن',
+    en: 'System / Security Administrator',
+  },
   EXTERNAL_AUDITOR: { ar: 'مدقق خارجي', en: 'External Auditor' },
 };
 
@@ -101,7 +114,10 @@ const ROLE_DISPLAY_NAMES: Record<string, { ar: string; en: string }> = {
  * seeded database, so «what the office administrator sees» is what they really see rather than
  * what a spec wishes for.
  */
-export function shotUser(roles: readonly string[], language: 'AR' | 'EN' = 'AR') {
+export function shotUser(
+  roles: readonly string[],
+  language: 'AR' | 'EN' = 'AR',
+) {
   return {
     id: 'user-1',
     email: 'admin@ibms.test',
@@ -124,7 +140,10 @@ export function shotUser(roles: readonly string[], language: 'AR' | 'EN' = 'AR')
     mfaPolicySatisfied: true,
     accessValidUntil: null,
     department: null,
-    organizationName: { ar: 'مكتب ناصر للتأمينات', en: 'Nasser Insurance Office' },
+    organizationName: {
+      ar: 'مكتب ناصر للتأمينات',
+      en: 'Nasser Insurance Office',
+    },
     idleTimeoutMinutes: 15,
     hardLogoutAfterIdleMinutes: 30,
     stepUpFresh: true,
@@ -170,7 +189,37 @@ export async function shotAuth(
  * which is also what makes the gate's size check meaningful.
  */
 export async function shot(page: Page, name: string): Promise<void> {
+  await settle(page);
   await page.screenshot({ path: `${SHOTS_DIR}/${name}.png` });
+}
+
+/**
+ * Wait until the screen has finished arriving.
+ *
+ * 🔴 THIS IS NOT A CONVENIENCE. The first capture of the rebuilt sign-in screen came back as an
+ * almost EMPTY white half with one link on it, over a correct page: `.ws-rise` starts at
+ * `opacity: 0` with `animation-fill-mode: both`, so every staggered block is held invisible for
+ * its own delay, and the board staggers to 720ms. A screenshot taken before that is a photograph
+ * of the HARNESS, and under decision 199 it is the artefact a person judges the work by — so an
+ * un-settled capture does not merely look bad, it reports a defect that is not there.
+ *
+ * ⚠️ `waitForEntrance` WAITS ON `ws-rise` BY NAME, which is why it is used rather than «all
+ * animations finished»: the orbit rings and the two glows are INFINITE, so the general form would
+ * hang until the test timed out instead of failing with something readable.
+ *
+ * ⚠️ AND THE EXTRA PAUSE IS FOR THE MARK. `waseet-mark-draw` runs 1.15s and the hub pops at 1.2s,
+ * neither of which is a `ws-rise`, so the entrance can be complete while the logo is still a
+ * half-drawn arc -- which is exactly what the first item-1 picture showed.
+ */
+async function settle(page: Page): Promise<void> {
+  await waitForEntrance(page).catch(() => {
+    /*
+     * ⛔ SWALLOWED ON PURPOSE, and only here. Most screens in this product carry no `ws-rise` at
+     * all, so a helper that REQUIRED one would fail every capture outside the auth screens --
+     * turning a screenshot helper into an assertion about a class it has no opinion on.
+     */
+  });
+  await page.waitForTimeout(1400);
 }
 
 /**
@@ -180,5 +229,6 @@ export async function shot(page: Page, name: string): Promise<void> {
  * questions, and a flag would let the long one be filed as the item's evidence by accident.
  */
 export async function shotFullPage(page: Page, name: string): Promise<void> {
+  await settle(page);
   await page.screenshot({ path: `${SHOTS_DIR}/${name}.png`, fullPage: true });
 }

@@ -99,3 +99,99 @@ test.describe('item 7 — a tab shows its own section and nothing else', () => {
     await shot(page, 'item-07-settings-security-coi-pane');
   });
 });
+
+test.describe('item 1 — the sign-in screen is Login.dc.html', () => {
+  /*
+   * ## WHAT THE BOARD SPECIFIES, AND WHAT WAS THERE
+   *
+   * `docs/design-system/templates/Login.dc.html`: the WHOLE PAGE split into two halves, a large
+   * mark centred in the dark half whose ring draws itself, the product's name and tagline along
+   * that half's bottom edge, and a 380px form under «أهلاً بعودتك» / «سجّل دخولك إلى مكتبك.».
+   *
+   * `docs/message-72-shots/baseline-login.png`: a 58rem CARD floating in the middle of a grey
+   * page, with the two halves inside it, a 46px mark in the top corner, grey filled fields, and
+   * capability prose where the board puts the name.
+   */
+  test('the page is two full-height halves, not a card on a page', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await page.goto('/login');
+    await page.waitForLoadState('domcontentloaded');
+
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toHaveText('أهلاً بعودتك');
+
+    /*
+     * THE "NOT A CARD" CLAIM, MEASURED RATHER THAN EYEBALLED.
+     *
+     * ⚠️ A card is a box with a page showing around it, so what distinguishes the two is whether
+     * the halves REACH THE EDGES. The brand half must run the full height of the viewport and the
+     * two together the full width — which the 58rem centred card could not do at 1400px, and
+     * which no amount of restyling the card's inside would have achieved.
+     */
+    const brand = page
+      .locator('[data-auth-orbits]')
+      .locator('xpath=ancestor::section[1]');
+    const box = await brand.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThanOrEqual(880);
+    expect(box!.y).toBeLessThanOrEqual(1);
+
+    await shot(page, 'item-01-login');
+  });
+
+  test('the dark half carries the mark, the orbits and the board’s own two lines', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await page.goto('/login');
+    await page.waitForLoadState('domcontentloaded');
+
+    // The board's motion, which `BrandMark[data-animate]` already provided and message 70 hung
+    // on the wrong composition.
+    await expect(
+      page.locator('.waseet-mark[data-animate="true"]'),
+    ).toBeVisible();
+    await expect(page.locator('[data-auth-orbits] .ws-orbit')).toHaveCount(1);
+    await expect(
+      page.locator('[data-auth-orbits] .ws-orbit-outer'),
+    ).toHaveCount(1);
+
+    /*
+     * ⚠️ READ FROM THE DOM RATHER THAN FROM A SCREEN-READER QUERY. The whole dark half is
+     * `aria-hidden` — as the board has it, because it is decorative plus a restatement of the
+     * name the form half already carries — so `getByText` would not find these, and that absence
+     * is correct rather than a defect.
+     */
+    const panel = page.locator('section[aria-hidden="true"]').first();
+    await expect(panel).toContainText('وسيط 360');
+    await expect(panel).toContainText(
+      'إدارة مكتب الوساطة، من العميل الأول حتى التسوية',
+    );
+  });
+
+  test('the form column is the board’s measure, and its own line is under the heading', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await page.goto('/login');
+    await page.waitForLoadState('domcontentloaded');
+
+    await expect(page.getByText('سجّل دخولك إلى مكتبك.')).toBeVisible();
+
+    /*
+     * ⛔ AND THE PITCH IS ASSERTED ABSENT, which is what stops this item being satisfied by a
+     * board-shaped page that still carries the prose the board does not have. Anchored on the
+     * heading above, so a page that failed to render cannot pass it.
+     */
+    await expect(page.getByText('تحوّل رقميّ، بامتثال كامل')).toHaveCount(0);
+
+    const form = page.locator('form').first();
+    const box = await form.boundingBox();
+    expect(box).not.toBeNull();
+    // The board's 380px, with room for the border box; a bound, never an equality.
+    expect(box!.width).toBeLessThanOrEqual(400);
+    expect(box!.width).toBeGreaterThan(280);
+  });
+});
