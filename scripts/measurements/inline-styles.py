@@ -285,7 +285,10 @@ SITE = re.compile(r"style=\{\{")
 # 750 -> 749 on 2026-12-13, message 72 item 8. The users screen's row acts moved into the
 # row's own panel and their three declarations into `components/admin/admin.styles.ts`,
 # which is one more site than the hand-rolled action cell they replaced.
-SCREEN_BUDGET = 749
+# 749 -> 747 on 2026-12-13, message 72 item 10. `/settings/customer-import`'s two bare hint
+# paragraphs moved into `components/customer/customer-import.styles.ts` with the rest of that
+# screen's layout, which the rebuild into four steps gave a home for.
+SCREEN_BUDGET = 747
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

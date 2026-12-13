@@ -799,3 +799,44 @@ test.describe('item 9 — /consent-text opens for the holder of consent-text.pub
     await shot(page, 'item-09-consent-text');
   });
 });
+
+test.describe('item 10 — /settings/customer-import is a stepped screen', () => {
+  test('four steps, an Arabic file control, and a mapping TABLE', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await page.route(
+      'http://localhost:4000/imports/customers/batches**',
+      (route) => route.fulfill({ status: 200, json: [] }),
+    );
+    await page.goto('/settings/customer-import');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1500);
+
+    await expect(page.locator('[data-import-steps]')).toBeVisible();
+
+    /*
+     * ⛔ THE BROWSER'S OWN ENGLISH IS ASSERTED ABSENT, anchored on the Arabic control that
+     * replaced it. «Choose File» and «No file chosen» are drawn by the browser inside
+     * `<input type="file">` and no stylesheet can reach them — which is why the native control is
+     * clipped out of view and a `Button` opens it.
+     */
+    await expect(page.getByTestId('import-file-choose')).toBeVisible();
+    await expect(page.getByText('No file chosen')).toHaveCount(0);
+
+    // The mapping is a table of «our field · their column», not eight labels laid out by nothing.
+    await expect(
+      page.getByRole('columnheader', { name: 'الحقل عندنا' }),
+    ).toBeVisible();
+    /*
+     * ⚠️ BY ROLE, NOT BY TEXT. «العمود في ملفك» is the column HEADING and it is also inside the
+     * mapping hint above the table, so a text locator resolved to two elements. A column header
+     * is what this claim is about.
+     */
+    await expect(
+      page.getByRole('columnheader', { name: 'العمود في ملفك' }),
+    ).toBeVisible();
+
+    await shot(page, 'item-10-customer-import');
+  });
+});

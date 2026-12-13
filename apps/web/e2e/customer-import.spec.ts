@@ -170,13 +170,13 @@ test("refuses to send until every required field names a column", async ({ page 
   );
 
   // ONE at a time, so the assertion can tell "both are required" from "one is".
-  await page.getByTestId("import-map-legalName").fill("Name");
+  await page.getByTestId("import-map-legalName").selectOption("Name");
   await expect(page.getByTestId("import-submit")).toBeDisabled();
   await expect(page.getByTestId("import-missing-required")).toContainText(
     "Customer type",
   );
 
-  await page.getByTestId("import-map-customerType").fill("Kind");
+  await page.getByTestId("import-map-customerType").selectOption("Kind");
   await expect(page.getByTestId("import-submit")).toBeEnabled();
 });
 
@@ -203,9 +203,20 @@ test("sends the file as multipart, with an unmapped field absent from the mappin
   await page.goto("/settings/customer-import");
 
   await attachCsv(page);
-  await page.getByTestId("import-map-legalName").fill("  Name  ");
-  await page.getByTestId("import-map-customerType").fill("Kind");
-  await page.getByTestId("import-map-contactPhone").fill("Phone");
+  /*
+   * ⟶ A PICKER, NOT A TEXT BOX — owner decision 199 ruling 2, item 10: the mapping is «a table:
+   * our field · their column picker», and the options are the chosen file's own headings.
+   *
+   * ⚠️ THIS LINE USED TO READ `fill("  Name  ")`, to prove the heading is trimmed before it is
+   * sent. That case can no longer ARISE from this control: the picker's value IS the file's own
+   * heading, so there is no padding for a reader to introduce. ⛔ The trim is NOT removed from
+   * `submit` — it still guards the text-box fallback this screen falls to when a file's headings
+   * cannot be read — and what is asserted here is the stronger property the picker gives: the
+   * mapping sent is the heading EXACTLY.
+   */
+  await page.getByTestId("import-map-legalName").selectOption("Name");
+  await page.getByTestId("import-map-customerType").selectOption("Kind");
+  await page.getByTestId("import-map-contactPhone").selectOption("Phone");
   await page.getByTestId("import-submit").click();
 
   await expect(page.getByTestId("import-result")).toBeVisible();
@@ -239,8 +250,8 @@ test("reports a clear screening result apart from the rejections", async ({ page
   await page.goto("/settings/customer-import");
 
   await attachCsv(page);
-  await page.getByTestId("import-map-legalName").fill("Name");
-  await page.getByTestId("import-map-customerType").fill("Kind");
+  await page.getByTestId("import-map-legalName").selectOption("Name");
+  await page.getByTestId("import-map-customerType").selectOption("Kind");
   await page.getByTestId("import-submit").click();
 
   await expect(page.getByTestId("import-counts")).toContainText(
@@ -288,8 +299,8 @@ test("a screening hit is reported as work, and says the rows WERE imported", asy
   await page.goto("/settings/customer-import");
 
   await attachCsv(page);
-  await page.getByTestId("import-map-legalName").fill("Name");
-  await page.getByTestId("import-map-customerType").fill("Kind");
+  await page.getByTestId("import-map-legalName").selectOption("Name");
+  await page.getByTestId("import-map-customerType").selectOption("Kind");
   await page.getByTestId("import-submit").click();
 
   const screening = page.getByTestId("import-screening");
@@ -314,7 +325,29 @@ test("a refused mapping shows her sentence, and never our column name", async ({
   );
   await page.goto("/settings/customer-import");
 
-  await attachCsv(page);
+  /*
+   * ⟶ THE FALLBACK PATH, AND THAT IS WHERE THIS CLAIM NOW LIVES — owner decision 199 ruling 2,
+   * item 10.
+   *
+   * This test proves a refused mapping is worded as HER sentence rather than as our column name,
+   * and it used to make the mistake by TYPING a misspelled heading («Nmae»). With the mapping a
+   * picker over the file's own headings, that mistake cannot be made from the control at all —
+   * which is the point of the picker and not a reason to drop the test.
+   *
+   * ⟶ So it drives the one path on which a wrong heading is still possible: a file whose heading
+   * line could not be read, where the mapping falls back to text boxes. A blank first line is
+   * exactly that case, and it is also the realistic one — an office's export with a title row
+   * above its headings.
+   */
+  await page.getByTestId("import-file").setInputFiles({
+    name: "customers.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      ["", "Name,Kind,Phone", "Acme Trading,CORPORATE,+962 7 900 0000", ""].join(
+        "\n",
+      ),
+    ),
+  });
   await page.getByTestId("import-map-legalName").fill("Nmae");
   await page.getByTestId("import-map-customerType").fill("Kind");
   await page.getByTestId("import-submit").click();

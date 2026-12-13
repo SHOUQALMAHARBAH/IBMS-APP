@@ -208,7 +208,9 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # `SidePanel` and its row actions into the row's own panel, which took two hand-rolled
 # controls off the screen: the row's bare grant/disable pair became one `Button` opening a
 # panel whose acts are `Button`s too.
-SCREEN_BUDGET = 275
+# 275 -> 273 on 2026-12-13, message 72 item 10. `/settings/customer-import` lost its two bare
+# `<button>`s -- the template download and the submit -- when the screen became four steps.
+SCREEN_BUDGET = 273
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.
