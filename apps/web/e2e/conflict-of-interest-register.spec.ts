@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { permissionsForRoles } from './fixtures/role-permissions';
 import { expectNone } from './support/anchored';
+import { openSecurityPane } from './support/security-tab';
 
 /**
  * MODULE 0-ب, DECISION 36 — THE CONFLICT-OF-INTEREST DISCLOSURE REGISTER.
@@ -102,6 +103,7 @@ test.describe('the conflict-of-interest disclosure register', () => {
     const posted: Posted[] = [];
     await mockSecurityPage(page, { onDeclare: (b) => posted.push(b) });
     await page.goto('/settings/security');
+    await openSecurityPane(page, 'coi');
 
     const declare = page.getByTestId('coi-declare');
     // NINE CHARACTERS, not zero: a test that only checks the empty form cannot tell a ten-character
@@ -159,6 +161,7 @@ test.describe('the conflict-of-interest disclosure register', () => {
       ],
     });
     await page.goto('/settings/security');
+    await openSecurityPane(page, 'coi');
 
     const table = page.getByTestId('coi-register-table');
     await expect(table).toBeVisible();
@@ -177,6 +180,7 @@ test.describe('the conflict-of-interest disclosure register', () => {
       entries: [],
     });
     await page.goto('/settings/security');
+    await openSecurityPane(page, 'coi');
 
     await expect(page.getByTestId('coi-register-table')).toContainText(
       'Nobody in this office has recorded a disclosure yet',
@@ -192,6 +196,7 @@ test.describe('the conflict-of-interest disclosure register', () => {
   }) => {
     await mockSecurityPage(page, { roles: ['BRANCH_DEPARTMENT_MANAGER'] });
     await page.goto('/settings/security');
+    await openSecurityPane(page, 'coi');
     await expect(page.getByTestId('coi-disclosure')).toBeVisible();
   });
 });

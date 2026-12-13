@@ -121,7 +121,10 @@ export function ConflictOfInterestRegister() {
 
   return (
     <section data-testid="coi-register" style={{ marginTop: '2.5rem' }}>
-      <h2>{t('coiRegHeading')}</h2>
+      {/* ⛔ NO <h2> HERE. This block is a tab on `/settings/security` and its tab carries
+        * this exact heading, so drawing it again is decision 153 ruling 1's two copies in
+        * one viewport. The dictionary key is still the tab's label -- it did not become
+        * unused, it moved one level out. */}
       <p style={{ color: 'var(--ink-secondary)', maxWidth: '44rem' }}>
         {t('coiRegIntro')}
       </p>
