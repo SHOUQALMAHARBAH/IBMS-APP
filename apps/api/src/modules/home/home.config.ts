@@ -99,6 +99,20 @@ export const HOME_WORK_KINDS = [
   'policy_awaiting_check',
   /** An invoice past its due date and not collected in full. Scope: OFFICE-WIDE. */
   'collection_overdue',
+  /*
+   * ── OWNER DECISION 199 RULING 2, ITEM 5 — THE OFFICE ADMINISTRATOR'S OWN WORK. ──
+   *
+   * ⚠️ THIS UNION IS DUPLICATED ON THE WEB (`apps/web/lib/home/home-api.ts`) and both halves have
+   * to gain a kind together: the web's `WORK_LABEL` is a TOTAL `Record` over it, so a kind added
+   * there without a word is a compile error rather than a blank line in a work queue -- which is
+   * the mechanism that has caught a missing word five times.
+   */
+  /** An account that can sign in and reach nothing, because it holds no role. */
+  'user_without_role',
+  /** A departing employee whose access has not been revoked (`SLA_REGISTRY`, 2 business days). */
+  'employee_awaiting_deprovisioning',
+  /** An incident reported and not yet contained. */
+  'incident_awaiting_containment',
 ] as const;
 
 export type HomeWorkKind = (typeof HOME_WORK_KINDS)[number];
@@ -288,6 +302,51 @@ export const HOME_WORK_SOURCES: {
      * office's ledger, not a salesperson's list — and measured, 0 of the 8 holders own a
      * customer, so a mine-scope would be permanently zero here too.
      */
+    scope: 'office',
+  },
+  /* ── OWNER DECISION 199 RULING 2, ITEM 5 — THE OFFICE ADMINISTRATOR'S OWN WORK. ──
+   *
+   * 🔴 «For an office administrator it must not be near-empty.» Measured against the generated
+   * permission fixture: that role holds 48 codes and NOT ONE of them gates any source above, so
+   * their queue was empty BY CONSTRUCTION — nine rows about selling, placing, claiming and
+   * collecting, which is not what an administrator does.
+   *
+   * ⛔ NO NEW PERMISSION CODE, like §8 before it: each is gated on a code this role already holds
+   * and which already gates the screen the row opens.
+   *
+   * ⛔ AND ALL THREE ARE `scope: 'office'`. An account with no role, a departing employee's access
+   * and an uncontained incident belong to the OFFICE — «my accounts with no role» is not a
+   * question anybody asks, and an owner filter would silently report zero.
+   */
+  {
+    kind: 'user_without_role',
+    /* `user.manage` is what `/settings/users` asks for — the screen this row opens. */
+    permission: ['user.manage'],
+    href: '/settings/users',
+    /*
+     * An account that can sign in and reach nothing is a provisioning job half done rather than a
+     * deadline, so `action` and no limit bar. ⛔ A bar here would need a threshold nobody has set.
+     */
+    severity: 'action',
+    scope: 'office',
+  },
+  {
+    kind: 'employee_awaiting_deprovisioning',
+    permission: ['deprovisioning.execute'],
+    href: '/employees',
+    /*
+     * ⚠️ `warning`, and the bar it draws MEANS something: `termination_access_revocation` is in
+     * `SLA_REGISTRY` at two business days, so this is a real clock rather than a threshold
+     * invented to justify a progress bar.
+     */
+    severity: 'warning',
+    scope: 'office',
+  },
+  {
+    kind: 'incident_awaiting_containment',
+    permission: ['incident.contain'],
+    href: '/incidents',
+    severity: 'warning',
     scope: 'office',
   },
 ];

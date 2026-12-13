@@ -286,3 +286,113 @@ test.describe('items 2 and 3 — the rail', () => {
     await shot(page, 'item-03-rail-open');
   });
 });
+
+test.describe('items 4 and 5 — the home screen', () => {
+  /*
+   * ⚠️ `/home` IS MOCKED HERE, which the baseline deliberately did not do. `baseline-home.png`
+   * shows a load error because nothing routed it — true of the harness, not of the product — so
+   * these captures supply the payload the api really sends and photograph the SCREEN.
+   */
+  const HOME_PAYLOAD = {
+    work: [
+      {
+        kind: 'user_without_role',
+        count: 3,
+        href: '/settings/users',
+        severity: 'action',
+      },
+      {
+        kind: 'employee_awaiting_deprovisioning',
+        count: 2,
+        href: '/employees',
+        severity: 'warning',
+        elapsed: 31,
+        limit: 24,
+      },
+      {
+        kind: 'incident_awaiting_containment',
+        count: 1,
+        href: '/incidents',
+        severity: 'warning',
+        elapsed: 2,
+        limit: 4,
+      },
+    ],
+    figures: [],
+    create: [],
+    bookWide: [],
+  };
+
+  test('«مرحبا، كيفك يا هندسة» is the platform operator’s alone', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await page.route('**/home', (route) =>
+      route.fulfill({ status: 200, json: HOME_PAYLOAD }),
+    );
+    await page.goto('/');
+    await page.waitForLoadState('domcontentloaded');
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('مرحباً');
+    /*
+     * ⛔ Anchored on the generic greeting above, so a page that failed to render cannot satisfy
+     * this absence — the shape `check:absence` exists to refuse.
+     */
+    await expect(page.getByText('كيفك يا هندسة')).toHaveCount(0);
+
+    await shot(page, 'item-04-home-greeting');
+  });
+
+  test('the office administrator’s work queue is not empty', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await page.route('**/home', (route) =>
+      route.fulfill({ status: 200, json: HOME_PAYLOAD }),
+    );
+    await page.goto('/');
+    await page.waitForLoadState('domcontentloaded');
+
+    /*
+     * The three sources decision 199 ruling 2 item 5 asked for. Measured before building: this
+     * role's 48 codes gated NONE of the nine that existed, so the queue was empty by
+     * construction.
+     */
+    await expect(page.locator('[data-queue-row]')).toHaveCount(3);
+    // «how long it has waited» — the bar, on the two rows whose clocks are real.
+    await expect(page.locator('[data-queue-bar]')).toHaveCount(2);
+
+    await shot(page, 'item-05-home-work-queue');
+  });
+
+  test('«ابدأ جديد» is above the work queue, not below the figures', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await page.route('**/home', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { ...HOME_PAYLOAD, create: ['lead', 'customer'] },
+      }),
+    );
+    await page.goto('/');
+    await page.waitForLoadState('domcontentloaded');
+
+    const create = page.locator('[data-home-create]');
+    const work = page.locator('[data-home-work]');
+    await expect(create).toBeVisible();
+    await expect(work).toBeVisible();
+
+    /*
+     * ⚠️ GEOMETRY, NOT DOM ORDER. Source order is what the old gates read and it is exactly what
+     * could not see a screen laid out differently from how it is written.
+     */
+    const [c, w] = await Promise.all([
+      create.boundingBox(),
+      work.boundingBox(),
+    ]);
+    expect(c).not.toBeNull();
+    expect(w).not.toBeNull();
+    expect(c!.y).toBeLessThan(w!.y);
+  });
+});

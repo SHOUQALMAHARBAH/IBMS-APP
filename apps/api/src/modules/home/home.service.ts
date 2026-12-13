@@ -4,6 +4,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { NotificationService } from '../notification/notification.service';
 import { PermissionsService } from '../rbac/services/permissions.service';
 import { HomeRepository } from '../../repositories/home.repository';
+import { findSlaRegistryEntry } from '../sla/sla-registry.config';
 import {
   HOME_CREATE_ACTIONS,
   HOME_FIGURE_SOURCES,
@@ -34,6 +35,38 @@ import {
  * have withheld — which is the «share the repository, never the service» rule pointed the other
  * way, and the exception is that here the SERVICE is the thing with the rule in it.
  */
+/**
+ * One SLA entry's target, in whole hours, for the home screen's limit bar.
+ *
+ * ⚠️ READ FROM `SLA_REGISTRY` rather than typed at the call site, so a bar on the home screen
+ * cannot drift away from the obligation it claims to measure.
+ *
+ * 🔴 AND A `0` DURATION FALLS TO THE FIRST ESCALATION, WHICH IS NOT A FUDGE.
+ * `termination_access_revocation` is `{ value: 0, unit: 'hours' }` -- «same business day as
+ * trigger» -- and zero cannot be a denominator: a bar against it is a division by zero dressed as
+ * a progress indicator. Its registry entry escalates to IT management at 24 hours, so that is the
+ * first moment the office is measurably late, and it is the honest thing to draw against.
+ *
+ * ⛔ Returns `null` where neither exists, and `WorkQueue` then draws NO BAR -- the stated rule
+ * that a bar with an invented denominator reads as «80% of the way to something» when there is no
+ * something.
+ */
+function slaLimitHours(workflowName: string): number | null {
+  const entry = findSlaRegistryEntry(workflowName);
+  if (!entry) return null;
+  const toHours = (value: number, unit: string): number | null => {
+    if (unit === 'hours') return value;
+    if (unit === 'days' || unit === 'businessDays') return value * 24;
+    return null;
+  };
+  const target = toHours(entry.duration.value, entry.duration.unit);
+  if (target !== null && target > 0) return target;
+  const first = entry.escalationStages.find(
+    (stage) => (toHours(stage.offset.value, stage.offset.unit) ?? 0) > 0,
+  );
+  return first ? toHours(first.offset.value, first.offset.unit) : null;
+}
+
 @Injectable()
 export class HomeService {
   constructor(
@@ -134,6 +167,42 @@ export class HomeService {
         }
       }
 
+      /*
+       * ⚠️ TWO MORE BARS, AND BOTH DENOMINATORS ARE READ OUT OF `SLA_REGISTRY` rather than typed
+       * here — owner decision 199 ruling 2, item 5 asks for «how long it has waited», and a
+       * threshold written at this site is a second copy of a number the registry owns.
+       *
+       * 🔴 MY FIRST VERSION TYPED BOTH AND GOT ONE WRONG: it claimed two business days for
+       * de-provisioning, which is `vendor_termination_access_revocation` — a DIFFERENT entry
+       * about a DIFFERENT entity. The employee one is `{ value: 0, unit: 'hours' }`, «same
+       * business day as trigger». Reading the registry is what makes that unrepeatable.
+       *
+       * ⚠️ AND BOTH AGES ARE IN HOURS. Both obligations are hour-grained (4 hours to contain;
+       * same-day to revoke), so a day-grained age renders every row inside its own target as 0
+       * against a limit of 0 — a bar that reads zero for the whole of the day it is due.
+       *
+       * ⛔ STILL BOTH FIGURES OR NEITHER, and the age is read only when the count is non-zero:
+       * asking for «the oldest open one» when none is open is a query whose answer is null and a
+       * row whose bar would be drawn against nothing.
+       */
+      if (count > 0 && source.kind === 'employee_awaiting_deprovisioning') {
+        const elapsed = await this.repo.oldestOpenDeprovisioningAgeHours(new Date());
+        const limit = slaLimitHours('termination_access_revocation');
+        if (elapsed !== null && limit !== null) {
+          row.elapsed = Math.max(0, elapsed);
+          row.limit = limit;
+        }
+      }
+
+      if (count > 0 && source.kind === 'incident_awaiting_containment') {
+        const elapsed = await this.repo.oldestUncontainedIncidentAgeHours(new Date());
+        const limit = slaLimitHours('incident_containment');
+        if (elapsed !== null && limit !== null) {
+          row.elapsed = Math.max(0, elapsed);
+          row.limit = limit;
+        }
+      }
+
       rows.push(row);
     }
 
@@ -184,6 +253,15 @@ export class HomeService {
         return this.repo.countOpenDataSubjectRequests();
       case 'policy_awaiting_check':
         return this.repo.countPoliciesAwaitingCheck(owner);
+      /* ── owner decision 199 ruling 2, item 5 — the office administrator's own three. ⛔ All
+       * three take no argument: they are office-wide, and a method accepting an id it silently
+       * drops is one a later reader will pass `me` to, expecting a narrower answer. ── */
+      case 'user_without_role':
+        return this.repo.countUsersWithoutRole();
+      case 'employee_awaiting_deprovisioning':
+        return this.repo.countOpenDeprovisioningChecklists();
+      case 'incident_awaiting_containment':
+        return this.repo.countIncidentsAwaitingContainment();
       case 'collection_overdue':
         /*
          * ⚠️ THE CLOCK IS READ ONCE, HERE, rather than inside the query — so «overdue as at» is
@@ -209,7 +287,7 @@ export class HomeService {
     const allowed = HOME_FIGURE_SOURCES.filter((s) =>
       holdsAny(granted, s.permission),
     );
-    return Promise.all(
+    const figures = await Promise.all(
       allowed.map(async (source) => {
         const officeWide = holdsAny(granted, source.officeWide);
         // `null` means «no ownership filter» — the whole office. See the repository.
@@ -223,6 +301,26 @@ export class HomeService {
         };
       }),
     );
+
+    /*
+     * 🔴 A «MINE» FIGURE OF ZERO IS NOT SHOWN — owner decision 199 ruling 2, item 5: «the
+     * «الأرقام» tile «0 عملائي» is wrong for this role: show office figures the role may read, or
+     * no tile».
+     *
+     * The office administrator holds `customer.read` and NOT the dashboard code, so
+     * `active_customers` resolved mine-scope and they own no customers — a tile reading «0 of my
+     * customers» on the home screen of somebody whose job has nothing to do with owning
+     * customers. ⛔ Decision 182 ruling 3 forbids the obvious alternative, which is giving them
+     * the office-wide figure: an office-wide number is behind the EXISTING dashboard permission
+     * and no new code. ⟶ So the honest third option is the one the ruling itself names: no tile.
+     *
+     * ⚠️ AND IT IS SCOPED TO `mine` DELIBERATELY. An OFFICE figure of zero is real information —
+     * «this office has no active customers» is a fact about the office — where a personal zero on
+     * a surface that renders for everybody is mostly noise. ⚠️ It also hides a genuine zero from a
+     * sales officer whose own book is empty; that is the cost, and «no tile» reads better there
+     * than «0» for the same reason it does here.
+     */
+    return figures.filter((f) => !(f.scope === 'mine' && f.value === 0));
   }
 
   private figureFor(
