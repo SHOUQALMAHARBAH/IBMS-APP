@@ -516,7 +516,18 @@ export const panelScrim: CSSProperties = {
 
 export const sidePanel: CSSProperties = {
   position: 'fixed',
-  insetBlock: 0,
+  /*
+   * 🔴 IT DOCKS BELOW THE TOP BAR — owner decision 199 ruling 2, item 6: «The panel sits under the
+   * top bar». It was `insetBlock: 0`, so an opened panel covered the bar and took away the office
+   * name, the theme and language controls, the notification bell and the profile menu — on a
+   * surface a reader opens to fill in one form and then wants to leave.
+   *
+   * ⚠️ `--navbar-height` RATHER THAN A SECOND 3.5rem. The bar's height was a TypeScript constant
+   * in `components/app/`, and `components/ui/` must not import from there; the value moved into
+   * `globals.css` and both read it, so the panel cannot drift under or over the bar.
+   */
+  insetBlockStart: 'var(--navbar-height)',
+  insetBlockEnd: 0,
   insetInlineEnd: 0,
   zIndex: 91,
   inlineSize: 'min(34rem, 100vw)',
@@ -574,6 +585,25 @@ export const sidePanelInner: CSSProperties = {
 export const sidePanelScroll: CSSProperties = {
   overflowY: 'auto',
   padding: 'var(--space-5)',
+  /*
+   * 🔴 ONE COLUMN, FULL-WIDTH FIELDS — owner decision 199 ruling 2, item 6.
+   *
+   * `formGrid` is a TWELVE-column grid and this panel is about 400px wide, so a row of four
+   * `formCell(3)` fields rendered as «four one-character-wide boxes on one line» — the owner's own
+   * description of `/information-assets`.
+   *
+   * ⚠️ TWO CUSTOM PROPERTIES, NOT A DESCENDANT SELECTOR. Both values are written INLINE by
+   * `formGrid` and `formCell`, and an inline declaration BEATS a stylesheet rule — so a
+   * `.panel [data-form-grid]` rule could only win with `!important`. The declarations stay inline
+   * and the VALUES they resolve are set here, which is the mechanism `--btn-fill` already uses for
+   * the primary button's hover colour (message 71 item 9).
+   *
+   * ⛔ IT IS ON THE PANEL RATHER THAN ON EACH FORM, so a form moved in here collapses without
+   * being edited — every screen that already puts a create form in a panel was fixed by this one
+   * declaration rather than one at a time.
+   */
+  ['--form-columns' as string]: '1',
+  ['--form-cell-span' as string]: '1'
 };
 
 export const sidePanelFooter: CSSProperties = {
@@ -715,15 +745,39 @@ export const pickSummary: CSSProperties = {
  * FormGrid
  * ------------------------------------------------------------------------------------- */
 
+/*
+ * 🔴 THE COLUMN COUNT AND THE SPAN ARE CUSTOM PROPERTIES — owner decision 199 ruling 2, item 6:
+ * «The create form in a panel is one column, full-width fields.»
+ *
+ * WHAT WAS WRONG: this is a TWELVE-column grid, and `SidePanel` is about 400px wide. A field
+ * declared `formCell(3)` is a quarter of that — roughly 100px — so a row of four fields inside a
+ * panel rendered as «four one-character-wide boxes on one line», which is the owner's own
+ * description of `/information-assets`.
+ *
+ * ⚠️ AND THE OBVIOUS FIX DOES NOT WORK, which is why this shape is used. Both values are written
+ * INLINE (`formGrid` on the grid, `formCell` on each cell), and an inline declaration BEATS a
+ * stylesheet rule — so a `.panel [data-form-grid]` rule could only win with `!important`. ⟶ The
+ * declaration stays inline and the VALUE it resolves becomes the stylesheet's to move, which is
+ * exactly the mechanism `Button`'s `--btn-fill` already uses for its hover colour (message 71
+ * item 9). `SidePanel` sets both properties on its own content and the grid inside collapses.
+ *
+ * ⛔ The DEFAULTS are the old values, so every form outside a panel is byte-for-byte unchanged.
+ */
 export const formGrid: CSSProperties = {
   display: 'grid',
-  gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
+  gridTemplateColumns: 'repeat(var(--form-columns, 12), minmax(0, 1fr))',
   gap: 'var(--space-4)',
   alignItems: 'start',
 };
 
 export function formCell(span: number): CSSProperties {
-  return { gridColumn: `span ${span}`, minWidth: 0 };
+  /*
+   * ⚠️ THE SPAN IS THE FALLBACK, NOT THE VALUE. `span var(--form-cell-span, 3)` resolves to 3
+   * everywhere the property is undeclared, and to whatever an ANCESTOR declares inside a panel —
+   * which is what lets one declaration on the panel collapse every cell in it without this
+   * function knowing a panel exists.
+   */
+  return { gridColumn: `span var(--form-cell-span, ${span})`, minWidth: 0 };
 }
 
 export const formSection: CSSProperties = {

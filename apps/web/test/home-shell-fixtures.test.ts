@@ -102,6 +102,37 @@ describe('e2e fixtures for specs that can reach the home page', () => {
     ).toBeGreaterThanOrEqual(4);
   });
 
+  it('🔴 and the shared screenshot factory carries them too — the exemption depends on it', () => {
+    /*
+     * THE OTHER HALF OF THE `shotUser(` EXEMPTION ABOVE, and it is not optional.
+     *
+     * `specs()` reads `*.spec.ts` in the e2e ROOT and does not recurse, so `e2e/support/shot.ts`
+     * is invisible to the sweep. Exempting every spec that spreads its factory, without checking
+     * the factory, would have replaced one unguarded fixture with one unguarded fixture that
+     * dozens of specs share -- strictly worse than the thing being fixed.
+     */
+    /*
+     * ⚠️ COMMENTS STRIPPED, WHICH IS THE WHOLE POINT — and my first version did not, so it PASSED
+     * against the factory with `roleNames` renamed away. `shot.ts` carries a long comment that
+     * MENTIONS `roleNames` (it records why the field is there), so a raw `includes` matched the
+     * explanation rather than the code. This file's own header already records that exact trap
+     * eighty lines up, which is why `specs()` strips first; the new assertion had to be told.
+     */
+    const src = stripComments(
+      readFileSync(join(E2E, 'support', 'shot.ts'), 'utf8'),
+    );
+    expect(
+      src.length,
+      'e2e/support/shot.ts is missing or unreadable, so the exemption above covers nothing',
+    ).toBeGreaterThan(500);
+    for (const field of REQUIRED_ON_HOME) {
+      expect(
+        src.includes(field),
+        `e2e/support/shot.ts is missing \`${field}\`, and every spec spreading it is exempt from the sweep above`,
+      ).toBe(true);
+    }
+  });
+
   it('every one of them mocks the fields the home page reads', () => {
     const offenders: string[] = [];
     for (const { name, src } of specs()) {
@@ -109,6 +140,24 @@ describe('e2e fixtures for specs that can reach the home page', () => {
       // Only specs that mock the session at all — one that lets the real call through is not
       // carrying a fixture to keep current.
       if (!src.includes('auth/me')) continue;
+      /*
+       * ⚠️ A SPEC BUILDING ITS SESSION FROM `shotUser()` IS COVERED BY CONSTRUCTION.
+       *
+       * This guard reads spec files as TEXT, which is what lets it cover 120-odd fixtures — and
+       * text cannot see through a spread. `e2e/support/shot.ts` exports one factory that every
+       * screenshot spec spreads (`{ ...shotUser(ADMIN), organizationType: 'PROVIDER' }`), and it
+       * carries `roleNames` with a comment recording why. So the matcher reported
+       * `message-72-items.spec.ts` as missing a field its fixture definitely has.
+       *
+       * ⛔ NOT FIXED BY INLINING THE FIELD AT THE CALL SITE, which would be a second copy of a
+       * fixture the factory exists to own — and would leave the next spec using the factory to
+       * rediscover this. 🔴 AND THE EXEMPTION IS ONLY SAFE BECAUSE OF THE TEST BELOW: I
+       * first wrote that the factory «is read by `specs()` like any other file», and it is NOT --
+       * `specs()` globs `*.spec.ts` in the e2e root and does not recurse into `support/`. So the
+       * exemption as written would have opened exactly the hole this guard exists to close. The
+       * factory is asserted separately, by name.
+       */
+      if (src.includes('shotUser(')) continue;
       for (const field of REQUIRED_ON_HOME) {
         if (!src.includes(field)) offenders.push(`${name} is missing \`${field}\``);
       }

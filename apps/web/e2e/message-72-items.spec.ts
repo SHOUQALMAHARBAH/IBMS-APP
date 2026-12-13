@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { shot, shotAuth } from './support/shot';
+import { shot, shotAuth, shotUser } from './support/shot';
 import { openSecurityPane } from './support/security-tab';
 import { anchoredCount } from './support/anchored';
 
@@ -343,6 +343,34 @@ test.describe('items 4 and 5 — the home screen', () => {
     await shot(page, 'item-04-home-greeting');
   });
 
+  test('…and the platform operator still gets it', async ({ page }) => {
+    /*
+     * ⛔ THE OTHER DIRECTION, AND WITHOUT IT ITEM 4 IS SATISFIED BY DELETING HER SENTENCE.
+     * «مرحبا، كيفك يا هندسة» is the owner's own words, written on the operator account during her
+     * walk; ruling 3 narrows who sees it, it does not retire it.
+     *
+     * ⚠️ `organizationType: 'PROVIDER'` is what makes this reader the operator — a fact about
+     * which ORGANISATION they belong to, not a permission, because no code means «you run this
+     * platform».
+     */
+    await shotAuth(page, ADMIN);
+    await page.route('**/auth/me', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { ...shotUser(ADMIN), organizationType: 'PROVIDER' },
+      }),
+    );
+    await page.route('**/home', (route) =>
+      route.fulfill({ status: 200, json: HOME_PAYLOAD }),
+    );
+    await page.goto('/');
+    await page.waitForLoadState('domcontentloaded');
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'مرحبا، كيفك يا هندسة',
+    );
+  });
+
   test('the office administrator’s work queue is not empty', async ({
     page,
   }) => {
@@ -394,5 +422,100 @@ test.describe('items 4 and 5 — the home screen', () => {
     expect(c).not.toBeNull();
     expect(w).not.toBeNull();
     expect(c!.y).toBeLessThan(w!.y);
+  });
+});
+
+test.describe('item 6 — side panels', () => {
+  /*
+   * The owner's own description of `/information-assets`: «four one-character-wide boxes on one
+   * line». `formGrid` is a TWELVE-column grid and `SidePanel` is about 400px, so a row of four
+   * `formCell(3)` fields was four quarters of 400px.
+   */
+  test('a create form in a panel is one column of full-width fields', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await page.goto('/information-assets');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1200);
+
+    const opener = page.locator('[data-new-asset]');
+    await opener.waitFor({ state: 'visible' });
+    await opener.click();
+
+    const panel = page.locator('[role="dialog"]').first();
+    await expect(panel).toBeVisible();
+
+    /*
+     * ⚠️ MEASURED, NOT INSPECTED. The claim is about WIDTH, so the assertion reads boxes: every
+     * visible control in the panel is at least 200px wide, which a quarter of a 400px panel
+     * cannot be. ⛔ A source check for `--form-columns` would pass against a declaration that
+     * nothing resolves — which is the whole class of defect this message is about.
+     */
+    const fields = panel.locator(
+      'input:visible, select:visible, textarea:visible',
+    );
+    const fieldCount = await anchoredCount(fields, panel);
+    expect(
+      fieldCount,
+      'the panel rendered no fields to measure',
+    ).toBeGreaterThan(2);
+
+    /*
+     * ⚠️ MEASURED ONE BY ONE THROUGH A WAITING READ. `evaluateAll` is refused here by both eslint
+     * and `test/e2e-anchored-reads.test.ts`, for the reason that matters to a WIDTH assertion: it
+     * does not auto-wait, so a run that reads before layout settles measures boxes that are not
+     * the ones a reader sees.
+     */
+    for (let i = 0; i < fieldCount; i += 1) {
+      const box = await fields.nth(i).boundingBox();
+      expect(box, `field ${i} has no box`).not.toBeNull();
+      /*
+       * A quarter of a 400px panel cannot be 200px, which is what «four one-character-wide boxes
+       * on one line» was. ⛔ A source check for `--form-columns` would pass against a declaration
+       * nothing resolves — the whole class of defect this message is about.
+       */
+      expect(box!.width, `field ${i} is crushed`).toBeGreaterThan(200);
+    }
+
+    await shot(page, 'item-06-side-panel-form');
+  });
+
+  test('the panel sits under the top bar, and Escape closes it', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await page.goto('/information-assets');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1200);
+
+    const opener = page.locator('[data-new-asset]');
+    await opener.waitFor({ state: 'visible' });
+    await opener.click();
+
+    const panel = page.locator('[role="dialog"]').first();
+    await expect(panel).toBeVisible();
+
+    /* It must not cover the top bar — the office name, the theme and language controls, the
+     * bell and the profile menu all live there, on a surface a reader wants to leave. */
+    const [panelBox, barBox] = await Promise.all([
+      panel.boundingBox(),
+      /*
+       * ⚠️ THE BAR BY THE ELEMENT THAT CARRIES THE OFFICE NAME, not `header`. My first version
+       * read `header` and matched the PAGE header inside the content column — 162px down — so a
+       * panel correctly docked at 56px failed against a bar that was not the bar.
+       */
+      page
+        .locator('nav')
+        .filter({ has: page.locator('[data-organization-name]') })
+        .first()
+        .boundingBox(),
+    ]);
+    expect(panelBox).not.toBeNull();
+    expect(barBox).not.toBeNull();
+    expect(panelBox!.y).toBeGreaterThanOrEqual(barBox!.y + barBox!.height - 1);
+
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
   });
 });

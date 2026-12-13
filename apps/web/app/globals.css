@@ -263,6 +263,17 @@
    * the frame's grid and the rail itself cannot disagree about it.
    */
   --sidebar-width-collapsed: 4.5rem;
+
+  /*
+   * The top bar's height, as a property both readers can see.
+   *
+   * It was a TypeScript constant in `components/app/app.styles.ts`, which is the right home while
+   * the bar is its only reader. Owner decision 199 ruling 2 item 6 gave it a second — `SidePanel`
+   * has to dock BELOW the bar — and `components/ui/` must not import from `components/app/`,
+   * because a primitive depending on the shell is a dependency pointing the wrong way. ⟶ One
+   * home here; the constant now reads this.
+   */
+  --navbar-height: 3.5rem;
   --content-max: 78rem;
 
   /*

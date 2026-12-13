@@ -53,8 +53,13 @@ export const shellRowStyle: CSSProperties = {
  * tall. Making the shell the viewport retired both of the other two: nothing offsets anything any
  * more, because nothing overlaps. The constant stays because the bar still has a height; the
  * agreement problem is gone rather than kept in step.
+ *
+ * ⚠️ IT READS A CUSTOM PROPERTY NOW, and that is a second reader arriving: owner decision
+ * 199 ruling 2 item 6 docks `SidePanel` below the bar, and `components/ui/` must not import
+ * from `components/app/` — a primitive depending on the shell is a dependency pointing the
+ * wrong way. The value lives in `globals.css` and both read it.
  */
-export const NAVBAR_HEIGHT = '3.5rem';
+export const NAVBAR_HEIGHT = 'var(--navbar-height)';
 
 export const navbarStyle: CSSProperties = {
   flex: `0 0 ${NAVBAR_HEIGHT}`,

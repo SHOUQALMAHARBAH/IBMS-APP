@@ -89,6 +89,12 @@ CSS_ONLY_EXPECTED = {
     "ease-out", "ease-spring",
     # product plumbing the design system does not name
     "focus-ring", "background", "foreground", "font-waseet",
+    # The top bar's height. It was a TypeScript constant in `components/app/app.styles.ts` and
+    # became a property when owner decision 199 ruling 2 item 6 docked `SidePanel` below the bar:
+    # `components/ui/` must not import from `components/app/`, so the value needed a home both
+    # could read. It is a measurement of OUR shell rather than a design-system token, which is
+    # why the system does not name it and why it belongs on this list.
+    "navbar-height",
 }
 
 # The design system's prose durations, in the order its README lists them.
