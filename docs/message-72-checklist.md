@@ -1,0 +1,57 @@
+# message 72 — the plan
+
+Owner decisions 198 and 199. Nineteen items, worked in order.
+
+**Decision 199 changed what «done» means.** It is no longer «the gate counts the screen as
+wearing the template». It is: the screen was OPENED in a browser at 1400x900, light theme,
+Arabic, and the picture beside the board shows the same screen. `check:message-72` refuses
+this report while a row is open, and it refuses a `done` row whose screenshot is not on disk
+at the ordered size.
+
+## why the state column alone is not enough here
+
+Messages 70 and 71 reported 76/76 and 17/17 against gates that read SOURCE. A gate that greps
+for `<ListPage` cannot see a form sitting above its table, a rail that hides its icons, or a
+sign-in that is not the board — so the figures were true of what they measured and false of
+what was asked for. That is the failure decision 199 names, and the screenshot column is the
+part of this table that a source-reading gate cannot fake: the file must exist, be a real PNG,
+and carry the ordered 1400x900 in its own header.
+
+## the states are a closed set
+
+`open` / `in progress` / `done`. A fourth word is refused rather than read as something —
+«mostly done», «done (pending review)» and «n/a» are each an open row wearing a word that
+reads as closed.
+
+A `done` row names a COMMIT, a SCREENSHOT and a PROOF. All three are checked: the commit and
+proof non-empty, the screenshot present on disk at the ordered size.
+
+| # | item | state | commit | screenshot | proof |
+|---|------|-------|--------|------------|-------|
+| 1 | sign-in is `Login.dc.html` exactly -- two halves, drawing ring, orbits, her own words | open | | | |
+| 2 | the collapsed rail works like VS Code -- every icon visible, one click navigates, tooltips | open | | | |
+| 3 | the open rail uses the full height between brand and collapse control | open | | | |
+| 4 | «مرحبا، كيفك يا هندسة» is the platform operator's alone | open | | | |
+| 5 | home «شغلي اليوم» is a real work queue, and not near-empty for the office administrator | open | | | |
+| 6 | side-panel forms are one column of full-width fields, under the top bar, closing on Escape | open | | | |
+| 7 | a tab shows its own section and nothing else (199/4), and `/settings/security` is not full-screen width | open | | | |
+| 8 | `/settings/users` + roles + duty segregation are `Settings.dc.html` -- table first, form in a panel | open | | | |
+| 9 | `/consent-text` opens for the holder of `consent-text.publish` (170), no grant | open | | | |
+| 10 | `/settings/customer-import` is a stepped screen, not a raw file input | open | | | |
+| 11 | `/settings/insurance-lines` -- Arabic first, no code column, the standing note said once | open | | | |
+| 12 | `/audit-trail` -- the two-step chooser for all 18 types, and no native date inputs anywhere | open | | | |
+| 13 | `/customers` does not offer the office administrator an empty screen | open | | | |
+| 14 | the five small ones -- vendors, insurers, incidents, bcp-dr-plans, settings/org-units | open | | | |
+| 15 | data for the screens the screenshots show empty | open | | | |
+| 16 | decision 198 -- overdue fills with time; both papers copied with index rows | open | | | |
+| 17 | three eye-gates at budget zero -- no form first, no long scroll, no crushed control | open | | | |
+| 18 | the screenshot set for every demo role and the platform operator, read by me before reporting | open | | | |
+| 19 | full proof, merge, `main` green by name, 0 flaky, then the report | open | | | |
+
+## what this gate does not check
+
+It cannot tell whether a commit hash is real, whether the picture in the screenshot matches
+the board, or whether the item was built well. It reads the table and it stats the files. The
+per-item tests named in the proof cell are what hold each item; the screenshot is what the
+coordinator reads. This gate holds only that no row was quietly left behind and no `done` row
+was written without a picture.
