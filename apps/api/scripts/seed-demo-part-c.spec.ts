@@ -39,7 +39,24 @@ vi.setConfig({ testTimeout: 30_000 });
  */
 
 const HERE = __dirname;
-const PART_C = path.join(HERE, 'seed-demo-part-c.ts');
+/**
+ * 🔴 EVERY SEEDER PART, FOUND BY GLOB — NOT `seed-demo-part-c.ts` BY NAME.
+ *
+ * This constant was one file. Message 72 item 15 added `seed-demo-part-d.ts` for the four screens
+ * that held zero rows on the owner's own database, and a new file would have sat OUTSIDE every
+ * property this spec enforces: its routes unchecked, its models unchecked, and «a top-up never
+ * deletes» unasserted on the newest code in the directory.
+ *
+ * ⚠️ That is this repository's own recorded class for the FIFTH time — *«a sweep is only as wide
+ * as the population it opens»* — previously a directory (`apps/api/scripts/`), a spec file named
+ * after a primitive, a file that did not exist on the other side of a diff, and an api e2e file.
+ * ⟶ Closed BY CONSTRUCTION rather than by remembering: a sixth part is read the day it is written.
+ */
+const PARTS = fs
+  .readdirSync(HERE)
+  .filter((n) => /^seed-demo-part-[a-z]\.ts$/.test(n))
+  .sort()
+  .map((n) => path.join(HERE, n));
 const API_SRC = path.join(HERE, '..', 'src');
 const SCHEMA = path.join(
   HERE,
@@ -92,7 +109,12 @@ function stripComments(src: string): string {
     );
 }
 
-const source = stripComments(read(PART_C));
+/*
+ * ⚠️ THE PARTS ARE CONCATENATED WITH NEWLINES BETWEEN THEM, which matters for the two matchers
+ * that are anchored per line: a join on '' would glue the last line of one file to the first of
+ * the next and could read a route out of two halves that are not one.
+ */
+const source = PARTS.map((p) => stripComments(read(p))).join('\n');
 
 /**
  * The paths Part C posts to, as `postAs(app, token, '<path>', …)` — with the id segments
@@ -122,7 +144,26 @@ function declaredPostRoutes(): Set<string> {
   return routes;
 }
 
-describe('seed-demo-part-c names only routes and models that exist', () => {
+describe('every seeder part names only routes and models that exist', () => {
+  /*
+   * 🔴 THE POPULATION FIRST, BECAUSE A GLOB THAT MATCHES NOTHING MAKES EVERY TEST BELOW PASS.
+   * `source` would be the empty string, so «every path exists» and «it deletes nothing» would
+   * both be satisfied by a spec that is reading no code at all — the vacuity shape this
+   * repository has paid for repeatedly, and the one a by-name constant could not have.
+   */
+  it('⚠️ reads every seed-demo-part-*.ts in this directory', () => {
+    expect(
+      PARTS.map((p) => path.basename(p)),
+      'the seeder-part glob found an unexpected set. A new part must be READ by this spec the ' +
+        'day it is written, which is why the population is a glob and not a name.',
+    ).toEqual(['seed-demo-part-c.ts', 'seed-demo-part-d.ts']);
+    expect(
+      source.length,
+      'the parts read as (almost) empty — `stripComments` or the glob broke, and every ' +
+        'assertion below would then pass against nothing',
+    ).toBeGreaterThan(10_000);
+  });
+
   it('🔴 every path it POSTs to is a declared @Post route', () => {
     const posted = postedPaths(source);
 
@@ -146,7 +187,7 @@ describe('seed-demo-part-c names only routes and models that exist', () => {
     const missing = posted.filter((p) => !declared.has(p));
     expect(
       missing,
-      'seed-demo-part-c.ts POSTs to a path no controller declares. `postAs` takes a STRING, so ' +
+      'a seed-demo-part-*.ts POSTs to a path no controller declares. `postAs` takes a STRING, so ' +
         '`tsc` cannot see this: the failure would be a 404 inside `attempt`, counted as one more ' +
         "line in the run's error tally on the owner's machine. The first version of that file " +
         'posted `/consent-records/:id/withdraw`, and withdrawal is `request-withdrawal` then ' +
@@ -176,7 +217,7 @@ describe('seed-demo-part-c names only routes and models that exist', () => {
     const missing = [...new Set(models)].filter((m) => !declared.has(m)).sort();
     expect(
       missing,
-      'seed-demo-part-c.ts reads a Prisma model that is not in the schema. `rawPrisma.piRiskEvent` ' +
+      'a seed-demo-part-*.ts reads a Prisma model that is not in the schema. `rawPrisma.piRiskEvent` ' +
         'was one — the model is `ProfessionalIndemnityRiskEvent`.',
     ).toEqual([]);
   });
@@ -196,7 +237,7 @@ describe('seed-demo-part-c names only routes and models that exist', () => {
     ]) {
       expect(
         source.includes(forbidden),
-        `seed-demo-part-c.ts contains \`${forbidden}\`. A top-up adds; it never removes. The ` +
+        `a seed-demo-part-*.ts contains \`${forbidden}\`. A top-up adds; it never removes. The ` +
           'owner had already seeded her database when this was written, and ruling 5 is «ما كان ' +
           'موجودًا يُترَك».',
       ).toBe(false);
