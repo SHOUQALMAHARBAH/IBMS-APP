@@ -77,7 +77,11 @@ export class WorkflowRecordChoicesService {
             where: { id: customerId },
             select: { id: true, createdAt: true, status: true },
           })
-        ).map((r) => ({ id: r.id, at: r.createdAt.toISOString(), state: r.status }));
+        ).map((r) => ({
+          id: r.id,
+          at: r.createdAt.toISOString(),
+          state: r.status,
+        }));
 
       case 'Opportunity':
         return (
@@ -87,7 +91,11 @@ export class WorkflowRecordChoicesService {
             take,
             select: { id: true, createdAt: true, status: true },
           })
-        ).map((r) => ({ id: r.id, at: r.createdAt.toISOString(), state: r.status }));
+        ).map((r) => ({
+          id: r.id,
+          at: r.createdAt.toISOString(),
+          state: r.status,
+        }));
 
       case 'Complaint':
         return (
@@ -97,7 +105,11 @@ export class WorkflowRecordChoicesService {
             take,
             select: { id: true, createdAt: true, status: true },
           })
-        ).map((r) => ({ id: r.id, at: r.createdAt.toISOString(), state: r.status }));
+        ).map((r) => ({
+          id: r.id,
+          at: r.createdAt.toISOString(),
+          state: r.status,
+        }));
 
       /*
        * ⚠️ THROUGH THE RISK PROFILE, AND `tsc` IS WHAT SAID SO. I wrote `where: { customerId }`
@@ -115,7 +127,11 @@ export class WorkflowRecordChoicesService {
             take,
             select: { id: true, createdAt: true, status: true },
           })
-        ).map((r) => ({ id: r.id, at: r.createdAt.toISOString(), state: r.status }));
+        ).map((r) => ({
+          id: r.id,
+          at: r.createdAt.toISOString(),
+          state: r.status,
+        }));
 
       case 'KYCRecord':
         return (
@@ -125,7 +141,11 @@ export class WorkflowRecordChoicesService {
             take,
             select: { id: true, createdAt: true, status: true },
           })
-        ).map((r) => ({ id: r.id, at: r.createdAt.toISOString(), state: r.status }));
+        ).map((r) => ({
+          id: r.id,
+          at: r.createdAt.toISOString(),
+          state: r.status,
+        }));
 
       case 'InsuranceProgram':
         return (
@@ -135,7 +155,11 @@ export class WorkflowRecordChoicesService {
             take,
             select: { id: true, createdAt: true, status: true },
           })
-        ).map((r) => ({ id: r.id, at: r.createdAt.toISOString(), state: r.status }));
+        ).map((r) => ({
+          id: r.id,
+          at: r.createdAt.toISOString(),
+          state: r.status,
+        }));
 
       case 'Policy':
         return (
@@ -145,7 +169,11 @@ export class WorkflowRecordChoicesService {
             take,
             select: { id: true, createdAt: true, status: true },
           })
-        ).map((r) => ({ id: r.id, at: r.createdAt.toISOString(), state: r.status }));
+        ).map((r) => ({
+          id: r.id,
+          at: r.createdAt.toISOString(),
+          state: r.status,
+        }));
 
       case 'Claim':
         return (
@@ -155,7 +183,11 @@ export class WorkflowRecordChoicesService {
             take,
             select: { id: true, createdAt: true, status: true },
           })
-        ).map((r) => ({ id: r.id, at: r.createdAt.toISOString(), state: r.status }));
+        ).map((r) => ({
+          id: r.id,
+          at: r.createdAt.toISOString(),
+          state: r.status,
+        }));
 
       default:
         /*

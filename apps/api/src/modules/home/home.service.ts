@@ -186,7 +186,9 @@ export class HomeService {
        * row whose bar would be drawn against nothing.
        */
       if (count > 0 && source.kind === 'employee_awaiting_deprovisioning') {
-        const elapsed = await this.repo.oldestOpenDeprovisioningAgeHours(new Date());
+        const elapsed = await this.repo.oldestOpenDeprovisioningAgeHours(
+          new Date(),
+        );
         const limit = slaLimitHours('termination_access_revocation');
         if (elapsed !== null && limit !== null) {
           row.elapsed = Math.max(0, elapsed);
@@ -195,7 +197,9 @@ export class HomeService {
       }
 
       if (count > 0 && source.kind === 'incident_awaiting_containment') {
-        const elapsed = await this.repo.oldestUncontainedIncidentAgeHours(new Date());
+        const elapsed = await this.repo.oldestUncontainedIncidentAgeHours(
+          new Date(),
+        );
         const limit = slaLimitHours('incident_containment');
         if (elapsed !== null && limit !== null) {
           row.elapsed = Math.max(0, elapsed);

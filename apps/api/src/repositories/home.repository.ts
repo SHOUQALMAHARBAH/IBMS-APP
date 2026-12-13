@@ -428,11 +428,12 @@ export class HomeRepository {
    * zero for the whole of the day it is due is worse than no bar.
    */
   async oldestOpenDeprovisioningAgeHours(asOf: Date): Promise<number | null> {
-    const row = await this.prisma.client.accessDeprovisioningChecklist.findFirst({
-      where: { completedAt: null },
-      orderBy: { triggeredAt: 'asc' },
-      select: { triggeredAt: true },
-    });
+    const row =
+      await this.prisma.client.accessDeprovisioningChecklist.findFirst({
+        where: { completedAt: null },
+        orderBy: { triggeredAt: 'asc' },
+        select: { triggeredAt: true },
+      });
     if (!row) return null;
     return Math.floor(
       (asOf.getTime() - row.triggeredAt.getTime()) / (60 * 60 * 1000),
@@ -470,5 +471,4 @@ export class HomeRepository {
       (asOf.getTime() - row.reportedAt.getTime()) / (60 * 60 * 1000),
     );
   }
-
 }

@@ -233,7 +233,7 @@ const DECIDED: {
     route: 'GET /consent-text',
     why:
       'Owner decision 199 ruling 2 item 9. The read was `consent.manage` alone, on the recorded ' +
-      "grounds that `consent-text.publish` «reaches NOBODY» — true when written, and decision 196 " +
+      'grounds that `consent-text.publish` «reaches NOBODY» — true when written, and decision 196 ' +
       "ended it by granting that code to the office administrator in the two demo offices' seed. " +
       "That role does not hold `consent.manage`, so the one reader who can PUBLISH the office's " +
       "consent text was refused the read of it. Decision 170 ruling 1: the screen's own permission " +

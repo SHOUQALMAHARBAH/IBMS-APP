@@ -194,7 +194,7 @@ describe('OWNER DECISION 192/7 — the two commission READ routes', () => {
     const list = /permissions:\s*\[([^\]]*)\]/.exec(block);
     expect(
       list,
-      "the `/commission` destination declares no `permissions:` array, so this assertion would " +
+      'the `/commission` destination declares no `permissions:` array, so this assertion would ' +
         'compare an empty list against the decided codes and pass for the wrong reason',
     ).not.toBeNull();
     const declared = [...list![1].matchAll(/'([a-z0-9.-]+)'/g)]

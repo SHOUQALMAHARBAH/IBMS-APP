@@ -30,6 +30,10 @@ import { AuditModule } from '../audit/audit.module';
   imports: [AuditModule],
   controllers: [AuditTrailController],
   providers: [
-    WorkflowRecordChoicesService,AuditTrailService, AuditTrailRepository, UserRepository],
+    WorkflowRecordChoicesService,
+    AuditTrailService,
+    AuditTrailRepository,
+    UserRepository,
+  ],
 })
 export class AuditTrailModule {}

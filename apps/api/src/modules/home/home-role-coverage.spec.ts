@@ -209,11 +209,19 @@ describe('the home screen across all twelve seeded roles', () => {
       'employee_awaiting_deprovisioning',
       'incident_awaiting_containment',
     ];
-    const before = HOME_WORK_SOURCES.filter((s) => !ADDED_BY_199.includes(s.kind));
-    expect(before.length, 'the pre-199 population looks wrong').toBeGreaterThanOrEqual(9);
+    const before = HOME_WORK_SOURCES.filter(
+      (s) => !ADDED_BY_199.includes(s.kind),
+    );
+    expect(
+      before.length,
+      'the pre-199 population looks wrong',
+    ).toBeGreaterThanOrEqual(9);
 
     const granted = GRANTS.get('OFFICE_ADMINISTRATOR');
-    expect(granted, 'OFFICE_ADMINISTRATOR is not in the seeded fixture').toBeDefined();
+    expect(
+      granted,
+      'OFFICE_ADMINISTRATOR is not in the seeded fixture',
+    ).toBeDefined();
     const reached = before.filter((s) => holdsAny(granted!, s.permission));
     expect(
       reached.map((s) => s.kind),
