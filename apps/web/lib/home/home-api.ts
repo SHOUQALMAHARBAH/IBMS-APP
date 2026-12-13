@@ -30,6 +30,25 @@ export const HOME_WORK_KINDS = [
   'dsr_open',
   'policy_awaiting_check',
   'collection_overdue',
+  /*
+   * ── OWNER DECISION 199 RULING 2, ITEM 5 — THE OFFICE ADMINISTRATOR'S OWN WORK. ──
+   *
+   * 🔴 «For an office administrator it must not be near-empty.» Measured against the generated
+   * fixture: that role holds 48 codes and NOT ONE of them gates any of the nine sources above, so
+   * their work queue was empty BY CONSTRUCTION — nine sources about selling, placing, claiming
+   * and collecting, which is not what an administrator does.
+   *
+   * ⛔ NO NEW PERMISSION CODE. Each of the three is gated on a code this role already holds and
+   * that already gates the screen the row opens — `user.manage`, `deprovisioning.execute`,
+   * `incident.contain`.
+   *
+   * ⚠️ AND TWO OF THEM HAVE REAL DEADLINES rather than invented ones: de-provisioning and
+   * incident containment are both in `SLA_REGISTRY`, so their rows carry a limit bar that means
+   * something, where a row with a made-up threshold would be a bar measuring nothing.
+   */
+  'user_without_role',
+  'employee_awaiting_deprovisioning',
+  'incident_awaiting_containment',
 ] as const;
 
 export type HomeWorkKind = (typeof HOME_WORK_KINDS)[number];

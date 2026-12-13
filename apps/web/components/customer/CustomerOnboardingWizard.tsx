@@ -42,6 +42,7 @@ import {
   stepPillStyle,
   wizardNavStyle,
 } from './customer.styles';
+import { DateInput } from '../ui';
 
 // Part 10.6 — "no pre-filled or pre-selected sensitive fields"
 // (ibms-brain/meta/lex/sensitive-data-handling.md). The three national-ID/
@@ -666,10 +667,9 @@ export function CustomerOnboardingWizard() {
                   <label htmlFor="cust-date-of-birth" style={labelStyle}>
                     {t('customerFieldDateOfBirth')}
                   </label>
-                  <input
+                  <DateInput
                     {...profileErrors.fieldProps('dateOfBirth', 'cust-date-of-birth-error')}
                     id="cust-date-of-birth"
-                    type="date"
                     required
                     max={TODAY_ISO}
                     value={dateOfBirth}
@@ -1016,10 +1016,9 @@ export function CustomerOnboardingWizard() {
                 <label htmlFor="ubo-date-of-birth" style={labelStyle}>
                   {t('customerFieldDateOfBirth')}
                 </label>
-                <input
+                <DateInput
                   {...uboErrors.fieldProps('dateOfBirth', 'ubo-date-of-birth-error')}
                   id="ubo-date-of-birth"
-                  type="date"
                   max={TODAY_ISO}
                   value={uboDateOfBirth}
                   onChange={(e) => setUboDateOfBirth(e.target.value)}

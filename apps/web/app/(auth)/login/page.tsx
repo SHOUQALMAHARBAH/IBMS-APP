@@ -8,7 +8,6 @@ import { isMustChangePassword, login, verifyMfaChallenge } from '../../../lib/au
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
   AuthFrame,
-  BrandPitch,
   Button,
   CodeInput,
   Field,
@@ -20,7 +19,9 @@ import {
   authFootnoteStyle,
   authPromptStyle,
   authRiseFirstFieldStyle,
-  authRiseHeadingStyle,
+  authBoardHeadBlockStyle,
+  authBoardHeadingStyle,
+  authBoardSubheadingStyle,
   authRiseSecondFieldStyle,
   authRiseSubmitStyle,
   errorStyle,
@@ -126,10 +127,16 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthFrame pitch={<BrandPitch />}>
-      <h1 style={authRiseHeadingStyle} className="ws-rise">
-        {t('authSignInHeading')}
-      </h1>
+    <AuthFrame>
+      {/*
+        * THE BOARD'S OWN HEAD BLOCK — owner decision 199 ruling 1. `Login.dc.html` puts the
+        * heading and its one line in ONE rising block at 300ms, which is why they share a wrapper
+        * rather than each carrying their own delay: they arrive together, as one sentence.
+        */}
+      <div className="ws-rise" style={authBoardHeadBlockStyle}>
+        <h1 style={authBoardHeadingStyle}>{t('authSignInHeading')}</h1>
+        <p style={authBoardSubheadingStyle}>{t('authSignInSubheading')}</p>
+      </div>
 
       {mfaChallengeToken ? (
         <Form

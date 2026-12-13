@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState, useSyncExternalStore } from 'react';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { BrandLockup, Icon, type IconName } from '../ui';
+import { BRAND_NAME, BrandLockup, BrandMark, Icon, type IconName } from '../ui';
 import { foldedIncludes, foldForSearch } from '../../lib/i18n/fold';
 import {
   canReach,
@@ -328,10 +328,37 @@ export function AppNav() {
         ⛔ And it is not in BOTH places. One fact under two labels is what decision 153 ruling 1
         removed from the opportunity card, and a second copy here would drift the same way.
       */}
-      <Link href="/" style={brandStyle}>
-        <BrandLockup />
+      {/*
+        🔴 COLLAPSED, THE BRAND IS THE MARK ALONE — found by looking at item 18's own screenshot.
+        `BrandLockup` renders the mark AND the wordmark, and a 56px rail cannot hold the words:
+        they rendered at full width and spilled past the rail's edge onto the page. ⟶ The mark is
+        what identifies the application at icon size, which is the whole convention a collapsed
+        rail follows.
+      */}
+      <Link
+        href="/"
+        style={brandStyle}
+        /*
+         * ⚠️ SET ONLY WHILE COLLAPSED — the recorded trap, in my own hand. An `aria-label`
+         * REPLACES an element's text rather than adding to it, so labelling this link
+         * unconditionally renamed the brand link in the EXPANDED rail too: `navbar.spec.ts`
+         * failed by name looking for the link called «وسيط 360», on a rail that was drawing it.
+         * ⟶ Collapsed there is no text to replace, which is exactly when a label is needed —
+         * the same rule `renderLink` twenty lines up already states for every destination.
+         */
+        aria-label={collapsed ? BRAND_NAME : undefined}
+      >
+        {collapsed ? <BrandMark size={28} /> : <BrandLockup />}
       </Link>
 
+      {/*
+        ⛔ AND THE SEARCH BOX IS NOT RENDERED WHILE COLLAPSED, which is the same finding one
+        element down: it was a full-width `TextInput` squeezed into 56px, so the picture showed an
+        empty white square with no placeholder and nothing a reader could use. ⚠️ Nothing is lost
+        — the rail's own toggle is two rows below it and expands the rail, which is where the
+        search is usable at all.
+      */}
+      {collapsed ? null : (
       <div style={navSearchWrapStyle}>
         <TextInput
           type="search"
@@ -350,6 +377,7 @@ export function AppNav() {
           </div>
         ) : null}
       </div>
+      )}
 
       {/*
         🔴 THE LINKS SCROLL, THE RAIL DOES NOT — owner decision 195, and the reason is in
@@ -360,6 +388,32 @@ export function AppNav() {
       */}
       <div style={navScrollStyle} data-nav-scroll>
       {renderLink(HOME)}
+
+      {/*
+        🔴 COLLAPSED, EVERY DESTINATION IS AN ICON IN ONE COLUMN — owner decision 199 ruling 2:
+        «the collapsed rail works like VS Code».
+
+        WHAT IT DID INSTEAD was not «render nothing», which is what the picture looks like.
+        `docs/message-72-shots/baseline-rail-collapsed.png` shows one icon for sixty destinations
+        — and every destination WAS rendered, with its icon and its href. The labels were hidden
+        with `opacity: 0; visibility: hidden`, which leaves them IN THE LAYOUT, so inside a 4.5rem
+        column each wrapped to five or six lines and made its row about 200px tall. The column was
+        roughly 3,600px long inside a 604px scroller. See `navLabelHiddenStyle` for the rest.
+
+        ⟶ A group is a way of ORGANISING LABELS. With the labels gone there is nothing to
+        organise, so the grouping is dropped and the icons flatten into one column, which is what
+        VS Code's activity bar is. ⛔ Not «collapse opens every group»: that keeps the group
+        headers' vertical space for words nobody can read.
+
+        ⚠️ The name arrives on hover as a `title` and as the `aria-label` for a screen reader,
+        both set by `renderLink` while collapsed — an expanded rail sets neither, because a label
+        duplicating visible text is a second accessible name.
+      */}
+      {collapsed
+        ? shownGroups.flatMap((group) =>
+            group.items.map((item) => renderLink(item, group.icon)),
+          )
+        : null}
 
       {/*
         🔴 A BUTTON AND A REGION, NOT `<details>` — owner message 65 §3 asks for the groups to
@@ -373,7 +427,15 @@ export function AppNav() {
             genuinely works across Clients and Finance in one sitting;
           · a group with no recorded decision defaults to open when the current route is inside it.
       */}
-      {shownGroups.map((group) => {
+      {/*
+        ⚠️ THE GROUPED DISCLOSURE IS THE OPEN RAIL'S SHAPE ONLY. While collapsed the flat column
+        above is what renders, so this would be a second copy of all sixty links in the DOM —
+        duplicate `href`s, duplicate accessible names, and `getByRole('link')` resolving to two
+        elements in every spec that addresses one.
+      */}
+      {collapsed
+        ? null
+        : shownGroups.map((group) => {
         const open = searching || (decisions[group.labelKey] ?? group.labelKey === activeGroupKey);
         const regionId = `nav-group-${group.labelKey}`;
         const groupLabel = t(group.labelKey);
@@ -452,7 +514,7 @@ export function AppNav() {
             </div>
           </div>
         );
-      })}
+          })}
       </div>
 
       {/*

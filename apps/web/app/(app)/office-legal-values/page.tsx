@@ -17,6 +17,7 @@ import {
 import {
   Badge,
   Button,
+  DateInput,
   ErrorState,
   Field,
   FormCell,
@@ -439,9 +440,8 @@ export default function OfficeLegalValuesPage() {
                 required
               >
                 {(props) => (
-                  <TextInput
+                  <DateInput
                     {...props}
-                    type="date"
                     value={effectiveFrom}
                     onChange={(e) => setEffectiveFrom(e.target.value)}
                     required

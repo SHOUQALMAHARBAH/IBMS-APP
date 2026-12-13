@@ -4,9 +4,15 @@ import Image from 'next/image';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
-import { EncryptionKeyInventory } from '../../../../components/security/EncryptionKeyInventory';
+import {
+  EncryptionKeyInventory,
+  canSeeEncryptionKeyInventory,
+} from '../../../../components/security/EncryptionKeyInventory';
 import { ConflictOfInterestRegister } from '../../../../components/security/ConflictOfInterestRegister';
-import { OfficeSecurityConfiguration } from '../../../../components/security/OfficeSecurityConfiguration';
+import {
+  OfficeSecurityConfiguration,
+  canSeeOfficeSecurityConfiguration,
+} from '../../../../components/security/OfficeSecurityConfiguration';
 import {
   changePassword,
   enrollTotp,
@@ -32,6 +38,7 @@ import {
 } from '../../../../components/auth/PasswordRequirements';
 import { CodeInput, ConfirmButton } from '../../../../components/ui';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
+import { securityFormPaneStyle } from '../../../../components/security/security.styles';
 import { SettingsPage } from '../../../../components/templates';
 import { Button } from '../../../../components/ui';
 import { useLanguage } from '../../../../lib/i18n/language-context';
@@ -80,6 +87,26 @@ export default function SecuritySettingsPage() {
   const [tab, setTab] = useState('mfa');
   const [deviceError, setDeviceError] = useState<string | null>(null);
   const [revoking, setRevoking] = useState<string | null>(null);
+
+  /*
+   * WHICH OFFICE-WIDE TABS THIS READER IS OFFERED — decision 199 ruling 4 meeting decision 170.
+   *
+   * 🔴 THE PAGE ASKS EACH BLOCK'S OWN PREDICATE AND HOLDS NO CODE OF ITS OWN, which is a
+   * MEASUREMENT rather than a style: `scripts/generate-screen-permission-sets.mjs` scans a page
+   * for permission-code literals, and this screen carries `codes: []`. Writing
+   * `hasPermission(user, 'encryption-key.read')` here put two codes into that map, and
+   * `screensWithCodes()` offers every screen with a non-empty set in the role administrator's
+   * GRANT list — so a screen that previously granted nothing would have begun handing out two
+   * office-wide read codes in one click. ⛔ That is an access-scope change, which owner
+   * decision 195 ruling 6 names as one of the three things to stop for, and the generated map
+   * is unchanged because of it.
+   *
+   * ⟶ One home per rule: the component owns the code and enforces it, and this page asks the
+   * question. The page decides whether the TAB exists; the block still decides whether its
+   * CONTENT renders, and both read the same function so they cannot disagree.
+   */
+  const canReadSecurityConfig = canSeeOfficeSecurityConfiguration(user);
+  const canReadEncryptionKeys = canSeeEncryptionKeyInventory(user);
 
   /*
    * The initial device read.
@@ -233,19 +260,47 @@ export default function SecuritySettingsPage() {
    * THE FOUR PANES ARE THE READER'S OWN SECURITY, AND THEY ARE FOUR SEPARATE TASKS: pair an
    * authenticator, change my password, review my trusted devices, see when I will be signed out.
    *
-   * ⛔ AND THE THREE OFFICE-WIDE BLOCKS BELOW ARE NOT TABS, which is a measurement rather than a
-   * shortcut. `OfficeSecurityConfiguration`, `EncryptionKeyInventory` and
-   * `ConflictOfInterestRegister` each gate THEMSELVES and render nothing without their code — so a
-   * tab for one would be empty beneath its own gate for most readers, which is decision 170's
-   * defect. Making the tab conditional would mean this page reading three permission codes that
-   * three components already read, and two homes for one rule is how a gate drifts.
+   * ## 🔴 THE THREE OFFICE-WIDE BLOCKS ARE TABS NOW — OWNER DECISION 199 RULING 4
    *
-   * ⚠️ AND THIS PAGE READS NO PERMISSION AT ALL, DELIBERATELY: it is the only universally
-   * reachable screen in the application, because it is the one way through the MFA enrolment
-   * guard — gating it would lock ten of eleven roles out of pairing an authenticator. That is why
-   * the gating lives in the blocks and not here, and the conversion does not move it.
+   * They were not, and the reason recorded here was a real one: `OfficeSecurityConfiguration`,
+   * `EncryptionKeyInventory` and `ConflictOfInterestRegister` each gate THEMSELVES, so a tab for
+   * one would be empty beneath its own gate for most readers (decision 170), and making the tab
+   * conditional means this page reading codes the components already read.
    *
-   * ⛔ `count: null` on three; the devices tab carries its own length, being the one collection.
+   * ⟶ IT WAS ANSWERED BY LOOKING AT THE SCREEN. `docs/message-72-shots/baseline-settings-security.png`
+   * is what shipped: the strip says «المصادقة متعدّدة العوامل», and underneath the one line that tab
+   * contains come «إعدادات الأمان», «مفاتيح تشفير البيانات» and «الإفصاح عن تضارب المصالح», one after
+   * the other, each with its own heading and two of them showing their own load errors. So the
+   * strip was navigation over a quarter of the screen while the rest of it ignored the strip
+   * entirely — and the owner's sentence is «صفحة الامان صارت ع كبر الشاشة», which is the same
+   * screen read from the other end.
+   *
+   * ⚠️ AND 170 IS STILL OBEYED, which is what the gating below is for: a tab is OFFERED only where
+   * its reader holds the code, so nobody meets a tab that opens onto nothing. The two homes
+   * objection is answered by both homes reading the SAME code constant — the page decides whether
+   * the tab EXISTS and the component decides whether its content renders, which is the shape
+   * `/vendors/[id]` already ships. ⛔ What is NOT done is deleting the components' own guards to
+   * avoid the duplication: a block that stops gating itself is one careless caller away from
+   * rendering an office's key inventory to somebody who may not read it.
+   *
+   * ⛔ AND THE CONFLICT-OF-INTEREST TAB IS UNGATED, measured rather than assumed. That component
+   * returns `null` only when there is no user: the DECLARING half is every reader's (the discloser
+   * is the subject, so there is no code for it and there cannot be one) and only the REGISTER half
+   * reads `conflict-of-interest.register.read`. A gate on that tab would take away the one place
+   * a person can disclose.
+   *
+   * ⚠️ AND THIS PAGE STILL READS NO PERMISSION TO DECIDE WHETHER IT RENDERS: it is the only
+   * universally reachable screen in the application, being the one way through the MFA enrolment
+   * guard, and gating the PAGE would lock ten of eleven roles out of pairing an authenticator.
+   * Reading two codes to decide which TABS to offer is a different question from reading one to
+   * decide whether to open the door.
+   *
+   * ⛔ AND NO ARABIC WAS WRITTEN: all three labels are the headings those sections already
+   * shipped, which is also why each section's own `<h2>` had to go — a pane heading repeating its
+   * own tab label is decision 153 ruling 1's two copies in one viewport.
+   *
+   * ⛔ `count: null` on every tab but devices, which carries its own length, being the one
+   * collection here.
    */
   const tabs = [
     { key: 'mfa', label: t('secMfaHeading'), count: null },
@@ -256,6 +311,13 @@ export default function SecuritySettingsPage() {
       count: devices?.length ?? null,
     },
     { key: 'session', label: t('secSession'), count: null },
+    ...(canReadSecurityConfig
+      ? [{ key: 'config', label: t('secCfgHeading'), count: null }]
+      : []),
+    ...(canReadEncryptionKeys
+      ? [{ key: 'keys', label: t('secKeysHeading'), count: null }]
+      : []),
+    { key: 'coi', label: t('coiRegHeading'), count: null },
   ];
 
   return (
@@ -282,13 +344,26 @@ export default function SecuritySettingsPage() {
         tabStripLabel={t('secHeading')}
       >
         {tab === 'mfa' ? (
-          <div data-testid="security-mfa">
+          <div data-testid="security-mfa" style={securityFormPaneStyle}>
         <p>
           {t('commonStatusLabel')}{' '}
           <strong>
             {user.mfaEnabled ? t('secEnabled') : t('secNotEnrolled')}
           </strong>
         </p>
+        {/*
+            🔴 WHAT AN ENROLLED READER IS TOLD — message 72 item 17.
+
+            Everything below this point is `user.mfaEnabled ? null : …`, so before this sentence
+            existed the whole pane was ONE WORD («مُفعَّلة») for a reader who had already paired
+            an authenticator — a tab that opens onto nothing, which is the defect decision 170 and
+            the frontend directive's four-states rule both name.
+
+            ⛔ The alternative was a «pair a new authenticator» control, and it is refused on a
+            MEASUREMENT: the route would work, but activating the new credential does not
+            deactivate the old one, so a lost phone would keep working. See `secMfaEnrolledNote`.
+        */}
+        {user.mfaEnabled ? <p>{t('secMfaEnrolledNote')}</p> : null}
         {!user.mfaPolicySatisfied && user.mfaEnabled ? (
           <p style={{ fontSize: '0.85rem', opacity: 0.8 }}>
             {t('secHardwareKeyPending')}
@@ -366,7 +441,7 @@ export default function SecuritySettingsPage() {
         ) : null}
 
         {tab === 'password' ? (
-          <div data-testid="security-password">
+          <div data-testid="security-password" style={securityFormPaneStyle}>
         <p>{t('secPasswordIntro')}</p>
         <form onSubmit={(e) => void handleChangePassword(e)}>
           <label htmlFor="currentPassword" style={labelStyle}>
@@ -436,7 +511,7 @@ export default function SecuritySettingsPage() {
         ) : null}
 
         {tab === 'devices' ? (
-          <div data-testid="security-devices">
+          <div data-testid="security-devices" style={securityFormPaneStyle}>
         <p>{t('secDevicesIntro')}</p>
         {deviceError ? (
           <p role="alert" style={errorStyle}>
@@ -515,7 +590,7 @@ export default function SecuritySettingsPage() {
         ) : null}
 
         {tab === 'session' ? (
-          <div data-testid="security-session">
+          <div data-testid="security-session" style={securityFormPaneStyle}>
         <p>{tPlural('secIdleTimeoutMinutes', user.idleTimeoutMinutes)}</p>
         <p>
           {tPlural('secHardLogoutMinutes', user.hardLogoutAfterIdleMinutes)}
@@ -527,52 +602,52 @@ export default function SecuritySettingsPage() {
             })}
           </p>
         ) : null}
+
+            {/* ⚠️ SIGN OUT IS IN THIS TAB NOW. It used to sit below the whole strip, belonging to
+              * no tab -- which is half of why the strip did not govern the screen. It ends the
+              * session this tab describes, so this is the tab it belongs to. */}
+            <Button variant="secondary" onClick={() => void handleLogout()}>
+              {t('signOut')}
+            </Button>
+          </div>
+        ) : null}
+        {/*
+          * OWNER DECISION 47, the READ half -- the OFFICE'S policy, gated on
+          * `security-config.read`, where the session tab is the reader's OWN session.
+          *
+          * The two overlap on two numbers (idle timeout, hard logout) and that is deliberate: the
+          * session tab answers "when will I be signed out", which every role needs and which is why
+          * it is ungated, and this one answers "what is this office's policy of record", which is
+          * what an inspector asks. Removing the self-service lines to avoid the repetition would
+          * take that answer away from ten of eleven roles.
+          *
+          * RESOLVED 2026-10-23 -- the owner ruled «مدّة», because it is the word in the six labels
+          * she had already approved. «مهلة» SURVIVES EVERYWHERE ELSE AND MUST: in this product it
+          * means an SLA DEADLINE, which is a different concept from a session DURATION.
+          */}
+        {tab === 'config' ? (
+          <div data-testid="security-config">
+            <OfficeSecurityConfiguration />
+          </div>
+        ) : null}
+
+        {tab === 'keys' ? (
+          <div data-testid="security-keys">
+            <EncryptionKeyInventory />
+          </div>
+        ) : null}
+
+        {/* MODULE 0-ب, decision 36 -- the conflict-of-interest disclosure register. The DECLARING
+          * half renders for everybody (the discloser is the subject, so there is no code for it and
+          * there cannot be one); the REGISTER half renders only for a holder of
+          * `conflict-of-interest.register.read`. ⛔ Which is why this tab is UNGATED while the two
+          * above are: gating it would take away the one place a person can disclose. */}
+        {tab === 'coi' ? (
+          <div data-testid="security-coi">
+            <ConflictOfInterestRegister />
           </div>
         ) : null}
       </SettingsPage>
-
-      {/*
-       * OWNER DECISION 47, the READ half — the OFFICE'S policy, gated on
-       * `security-config.read`, where the session tab above is the reader's OWN session.
-       *
-       * The two overlap on two numbers (idle timeout, hard logout) and that is deliberate: the tab
-       * above answers "when will I be signed out", which every role needs and which is why it is
-       * ungated, and this one answers "what is this office's policy of record", which is what an
-       * inspector asks. Removing the self-service lines to avoid the repetition would take that
-       * answer away from ten of eleven roles.
-       *
-       * RESOLVED 2026-10-23 — the owner ruled «مدّة», because it is the word in the six labels she
-       * had already approved, and the five CLDR forms of `secIdleTimeoutMinutes` above were
-       * corrected to it. The divergence this comment used to report is closed, and the word was
-       * DERIVED by slicing her own `secCfgIdleLabel` rather than retyped.
-       *
-       * «مهلة» SURVIVES EVERYWHERE ELSE AND MUST: in this product it means an SLA DEADLINE — a
-       * complaint's resolution window, a DSR's statutory clock, a service request's target — which
-       * is a different concept from a session DURATION. 38 of its 43 occurrences are that, and
-       * sweeping them would be decision 42's discipline thrown away rather than applied.
-       */}
-      <OfficeSecurityConfiguration />
-
-      {/* Renders only for a holder of `encryption-key.read`. A gated SECTION on an
-       * ungated page: this route is the only way through the MFA enrolment guard, so
-       * gating the PAGE would lock ten of eleven roles out of pairing an
-       * authenticator. */}
-      <EncryptionKeyInventory />
-
-      {/* MODULE 0-ب, decision 36 — the conflict-of-interest disclosure register. The DECLARING half
-       * renders for everybody (the discloser is the subject, so there is no code for it and there
-       * cannot be one); the REGISTER half renders only for a holder of
-       * `conflict-of-interest.register.read`. Here for the same reason the inventory above is: this
-       * is the only universally reachable page in the application, and the declaring half has to be
-       * reachable by every role. */}
-      <ConflictOfInterestRegister />
-
-      {/* ⚠️ SIGN OUT KEEPS ITS PLACE AT THE FOOT, and it is a `Button` now rather than a raw
-          element with a spread `buttonStyle` and its own `marginTop`. It belongs to no tab: it
-          ends the session the session tab describes. */}
-      <Button variant="secondary" onClick={() => void handleLogout()}>
-        {t('signOut')}
-      </Button>
     </main>
   );
 }

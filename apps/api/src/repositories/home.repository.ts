@@ -374,4 +374,101 @@ export class HomeRepository {
       where: { status: 'ACTIVE', ...(ownerUserId ? { ownerUserId } : {}) },
     });
   }
+  /*
+   * ────────────────────────────────────────────────────────────────────────────────────────
+   * OWNER DECISION 199 RULING 2, ITEM 5 — THE OFFICE ADMINISTRATOR'S OWN WORK.
+   *
+   * 🔴 «For an office administrator it must not be near-empty.» Measured against the generated
+   * permission fixture: that role holds 48 codes and NOT ONE of them gates any of the nine
+   * sources above, so their queue was empty by construction -- nine rows about selling, placing,
+   * claiming and collecting, which is not what an administrator does.
+   *
+   * ⛔ ALL THREE ARE OFFICE-WIDE AND TAKE NO OWNER FILTER, which is a fact about the work rather
+   * than a shortcut: an account with no role, a departing employee's access and an uncontained
+   * incident belong to the OFFICE, and "my accounts with no role" is not a question anybody asks.
+   * ────────────────────────────────────────────────────────────────────────────────────────
+   */
+
+  /**
+   * An account that can sign in and do nothing.
+   *
+   * ⚠️ `none` RATHER THAN A COUNT OF ZERO, because Prisma expresses "has no related row" as a
+   * relation filter and a `_count` comparison is not available in a `where`. ⛔ And it is the
+   * ASSIGNMENT that is counted, not the role: a user holding only a RETIRED role still reaches
+   * nothing, but that is `Role.status`'s question and the Role screen's row -- counting it here
+   * would make one figure answer two questions and be wrong about both.
+   */
+  countUsersWithoutRole(): Promise<number> {
+    return this.prisma.client.user.count({
+      where: { roles: { none: {} } },
+    });
+  }
+
+  /**
+   * A de-provisioning checklist still open.
+   *
+   * ⚠️ THE DEADLINE IS REAL. `termination_access_revocation` is in `SLA_REGISTRY` at two business
+   * days, so the bar this row draws measures something the office is actually held to -- unlike a
+   * threshold invented to give a row a bar.
+   */
+  countOpenDeprovisioningChecklists(): Promise<number> {
+    return this.prisma.client.accessDeprovisioningChecklist.count({
+      where: { completedAt: null },
+    });
+  }
+
+  /**
+   * The oldest open de-provisioning, in whole HOURS, or null when there is none.
+   *
+   * 🔴 HOURS, NOT DAYS, AND THE REGISTRY IS WHY. `termination_access_revocation` is
+   * `{ value: 0, unit: 'hours' }` -- «same business day as trigger» -- escalating to IT management
+   * at 24 hours. My first version returned DAYS and the comment beside it claimed a two-business-
+   * day target, which is the VENDOR entry (`vendor_termination_access_revocation`). A day-grained
+   * age against an hour-grained obligation renders every fresh row as 0, and a bar that reads
+   * zero for the whole of the day it is due is worse than no bar.
+   */
+  async oldestOpenDeprovisioningAgeHours(asOf: Date): Promise<number | null> {
+    const row =
+      await this.prisma.client.accessDeprovisioningChecklist.findFirst({
+        where: { completedAt: null },
+        orderBy: { triggeredAt: 'asc' },
+        select: { triggeredAt: true },
+      });
+    if (!row) return null;
+    return Math.floor(
+      (asOf.getTime() - row.triggeredAt.getTime()) / (60 * 60 * 1000),
+    );
+  }
+
+  /**
+   * An incident reported and not yet contained.
+   *
+   * ⛔ `containedAt: null` AND NOT a status check. `IncidentReport.containedAt` is the instant the
+   * FIRST containment action was taken, and the schema's own constraint
+   * (`IncidentReport_contained_needs_an_action`) refuses a contained report with no action -- so
+   * the timestamp is the fact, where a status can be moved by hand.
+   */
+  countIncidentsAwaitingContainment(): Promise<number> {
+    return this.prisma.client.incidentReport.count({
+      where: { containedAt: null },
+    });
+  }
+
+  /**
+   * The oldest uncontained incident, in whole HOURS, or null when there is none.
+   *
+   * ⚠️ HOURS because `incident_containment` is `{ value: 4, unit: 'hours' }`. Reported in days,
+   * every incident inside its own target would read 0 against a limit of 0.
+   */
+  async oldestUncontainedIncidentAgeHours(asOf: Date): Promise<number | null> {
+    const row = await this.prisma.client.incidentReport.findFirst({
+      where: { containedAt: null },
+      orderBy: { reportedAt: 'asc' },
+      select: { reportedAt: true },
+    });
+    if (!row) return null;
+    return Math.floor(
+      (asOf.getTime() - row.reportedAt.getTime()) / (60 * 60 * 1000),
+    );
+  }
 }

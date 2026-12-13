@@ -198,18 +198,9 @@ export const orgUnitColumnStyle: CSSProperties = {
   borderRadius: '0.5rem',
 };
 
-export const orgUnitRowStyle: CSSProperties = {
-  display: 'flex',
-  flexWrap: 'wrap',
-  alignItems: 'center',
-  gap: '0.5rem',
-  padding: '0.45rem 0',
-  borderTop: '1px solid var(--border-subtle)',
-};
-
 /*
  * The two rename inputs — the Latin name and the Arabic one — STACKED, in one cell of
- * `orgUnitRowStyle`'s flex row.
+ * the row, which is a `<Tr>` since message 72 item 14.
  *
  * A COLUMN deliberately, and measured rather than assumed. `inputStyle` is `width: 100%`, so two of
  * them in a flex ROW each demand the full cell and wrap anyway — the stacking would have happened
@@ -276,4 +267,38 @@ export const dpoReasonHintStyle: CSSProperties = {
   color: 'var(--ink-secondary)',
   fontSize: '0.8rem',
   margin: '0.25rem 0',
+};
+
+/* ────────────────────────────────────────────────────────────────────────────────────────────
+ * THE USER ROW'S MANAGEMENT PANEL — owner decision 199 ruling 2, item 8.
+ *
+ * ⚠️ DECLARED HERE RATHER THAN AT THE CALL SITES, and `check:inline-styles` is why: moving the
+ * row's acts into its own panel added three style sites and took the SCREEN figure 750 -> 752.
+ * That ratchet may only fall, and it is right to refuse -- a layout decision written inline is a
+ * decision nobody can find again. ⛔ The budget was not raised to absorb it.
+ * ──────────────────────────────────────────────────────────────────────────────────────────── */
+
+/** The panel's body: one column, the design system's own gap between its parts. */
+export const managePanelBodyStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-4)',
+};
+
+/** The account's e-mail, under the name the panel is headed with. */
+export const managePanelSubtitleStyle: CSSProperties = {
+  margin: 0,
+  color: 'var(--ink-secondary)',
+};
+
+/**
+ * The panel's acts, side by side.
+ *
+ * ⚠️ `flexWrap` is load-bearing rather than defensive: the pair is «منح» and either «تعطيل» or
+ * «تفعيل», and it has to survive a narrower panel without either control being clipped -- which
+ * is the defect this whole item is about, one layer down.
+ */
+export const managePanelActionsStyle: CSSProperties = {
+  display: 'flex',
+  gap: 'var(--space-3)',
+  flexWrap: 'wrap',
 };

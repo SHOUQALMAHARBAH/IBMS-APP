@@ -26,6 +26,10 @@ import {
   ErrorState,
   PageHeader,
   SidePanel,
+  Table,
+  Td,
+  Th,
+  Tr,
 } from '../../../../components/ui';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { SettingsPage } from '../../../../components/templates';
@@ -38,7 +42,6 @@ import {
 } from '../../../../components/auth/auth-form.styles';
 import {
   orgUnitRenameFieldsStyle,
-  orgUnitRowStyle,
 } from '../../../../components/admin/admin.styles';
 import { permissionRefusalAnyOf } from '../../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
@@ -312,10 +315,30 @@ export default function OrgUnitsPage() {
           </p>
         ) : null}
 
+        {/*
+          🔴 A LIST, NOT A STACK OF BARE ROWS — OWNER DECISION 199 RULING 2, ITEM 14: «one bare
+          row with two buttons; make it a list».
+
+          Each unit was a flex `<div>` with a top border, so the register had no column headings,
+          no alignment between a name and the controls beside it, and nothing a screen reader could
+          announce as a table. ⟶ `Table`: the name in its own column, the acts in theirs.
+
+          ⛔ The row's own hook stays on the `<Tr>`: three specs find a unit by `data-org-unit`,
+          and a re-layout must not move what a test addresses.
+        */}
+        <Table>
+          <thead>
+            <Tr>
+              <Th>{t('orgUnitNameAr')}</Th>
+              <Th>{t('usrAction')}</Th>
+            </Tr>
+          </thead>
+          <tbody>
         {(units ?? []).map((u) => {
           const draft = editing[u.id];
           return (
-            <div key={u.id} style={orgUnitRowStyle} data-org-unit={u.id}>
+            <Tr key={u.id} data-org-unit={u.id}>
+              <Td>
               {draft === undefined ? (
                 <span>
                   <bdi>{orgUnitDisplayName(u, language) ?? t('commonNameNotResolved')}</bdi>
@@ -349,6 +372,8 @@ export default function OrgUnitsPage() {
                 </span>
               )}
 
+              </Td>
+              <Td>
               {can.update && draft === undefined ? (
                 <button
                   type="button"
@@ -440,9 +465,12 @@ export default function OrgUnitsPage() {
                   testId="org-unit-retire"
                 />
               ) : null}
-            </div>
+              </Td>
+            </Tr>
           );
         })}
+          </tbody>
+        </Table>
       </div>
     );
   }

@@ -9,10 +9,11 @@
  */
 
 import { Button } from '../ui/Button';
-import { DateEcho, Field, Hint, Select, TextInput } from '../ui/Field';
+import { Field, Hint, Select, TextInput } from '../ui/Field';
 import { Form } from '../ui/Form';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { InsuranceLine } from '../../lib/insurer/insurance-line-api';
+import { DateInput } from '../../components/ui';
 
 /** Only what this form offers from an insurer row: its id and the name it was entered under. */
 export interface InsurerOption {
@@ -148,18 +149,16 @@ export function CommissionRateForm({
       <Field label={t('crateEffectiveFromLabel')} name="effectiveFrom">
         {(fieldProps) => (
           <>
-            <TextInput
+            <DateInput
               {...fieldProps}
               name="effectiveFrom"
               aria-describedby="crate-effective-from-hint"
-              type="date"
               value={effectiveFrom}
               onChange={(e) => onEffectiveFrom(e.target.value)}
             />
             <Hint id="crate-effective-from-hint">
               {t('crateEffectiveFromHint')}
             </Hint>
-            <DateEcho value={effectiveFrom} />
           </>
         )}
       </Field>

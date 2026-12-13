@@ -100,24 +100,28 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     labelKey: 'navGroupNewBusiness',
     icon: 'plus',
     items: [
-      { href: '/leads', labelKey: 'navLeads', permissions: ['lead.list.read'] },
+      { href: '/leads', icon: 'flag', labelKey: 'navLeads', permissions: ['lead.list.read'] },
       {
         href: '/prospects',
+        icon: 'target',
         labelKey: 'navProspects',
         permissions: ['prospect.read'],
       },
       {
         href: '/needs-assessments',
+        icon: 'checklist',
         labelKey: 'navNeedsAssessments',
         permissions: ['needs-assessment.read'],
       },
       {
         href: '/risk-profiles',
+        icon: 'shield',
         labelKey: 'navRiskSurveys',
         permissions: ['risk-profile.read'],
       },
       {
         href: '/insurance-programs',
+        icon: 'layout',
         labelKey: 'navInsurancePrograms',
         permissions: ['program.read'],
       },
@@ -129,6 +133,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
          * else; the RFQ list below had no entry at all. The label now says what it opens.
          */
         href: '/opportunities',
+        icon: 'briefcase',
         labelKey: 'navOpportunitiesMarket',
         permissions: ['opportunity.read'],
       },
@@ -148,6 +153,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
          * single customer of, which is the shape that teaches a person the product is broken.
          */
         href: '/rfqs',
+        icon: 'mail',
         labelKey: 'navRfqs',
         permissions: ['rfq.read'],
       },
@@ -168,6 +174,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // the market `/opportunities` takes business to.
       {
         href: '/insurers',
+        icon: 'building',
         labelKey: 'navInsurers',
         permissions: ['insurer.read'],
       },
@@ -188,8 +195,36 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     items: [
       // `customer.read`, not `customer.360-view.read`: the list moved onto the narrow code, and a nav
       // entry gated on the old one would hide a screen five roles can now open.
+      /*
+       * 🔴 THE DESTINATION STAYS — OWNER DECISION 199 RULING 2, ITEM 13, AND THE MEASUREMENT
+       * REVERSED MY FIRST ANSWER.
+       *
+       * Her two options are «this role reads all customers» or «the screen is not in this role's
+       * navigation», with «report which you did and why». Measured against the generated fixture:
+       *
+       *   `customer.read`              10 roles
+       *   `customer.all-owners.read`    8 roles  — what actually unfilters the list
+       *   read but NOT all-owners       OFFICE_ADMINISTRATOR, SALES_RELATIONSHIP_OFFICER,
+       *                                 SYSTEM_SECURITY_ADMINISTRATOR
+       *   of those three, can CREATE    SALES_RELATIONSHIP_OFFICER alone
+       *
+       * ⟶ On that alone I took option two and re-gated this entry, and it was WRONG.
+       * `legacy-import.service.ts` stamps `ownerUserId: actorUserId`, so an administrator who
+       * imports an office's back-book OWNS every row of it — which is the argument
+       * `home-launcher.spec.ts` already recorded beside this destination, and which I would have
+       * deleted. A role that can own customers must not be sent somewhere else to find them.
+       *
+       * ⛔ AND OPTION ONE IS REFUSED FOR A DIFFERENT REASON: decision 170 ruling 1 is about a
+       * screen's GATE, and `customer.read` already opens this screen. `customer.all-owners.read`
+       * decides the SCOPE inside it, and widening that to `customer.read` would hand a sales
+       * officer the whole office's book — an access-scope change nobody asked for.
+       *
+       * ⟶ So what is fixed is the DEAD END she actually met: see `/customers`' own empty state,
+       * which now tells a reader who owns none and cannot see others what to do about it.
+       */
       {
         href: '/customers',
+        icon: 'users',
         labelKey: 'navCustomers',
         permissions: ['customer.read'],
       },
@@ -201,6 +236,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // Measured by `scripts/measurements/permission-reachability.py`.
       {
         href: '/crm',
+        icon: 'link',
         labelKey: 'navCrm',
         permissions: ['customer.360-view.read', 'interaction.log'],
       },
@@ -214,11 +250,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // requires; `hasAnyPermission` is an OR, so this is one line.
       {
         href: '/customers/kyc-queue',
+        icon: 'inbox',
         labelKey: 'navKycQueue',
         permissions: ['kyc.capture', 'kyc.approve'],
       },
       {
         href: '/cross-sell',
+        icon: 'network',
         labelKey: 'navCrossSell',
         permissions: ['cross-sell.read'],
       },
@@ -235,6 +273,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     items: [
       {
         href: '/policies',
+        icon: 'file',
         labelKey: 'navPolicies',
         permissions: ['policy.read'],
       },
@@ -243,7 +282,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // operational claims screen to sit beside; the operational screen now
       // exists, and it belongs next to the policy a claim is made against —
       // Policy -> Claims -> Renewals is the lifecycle order.
-      { href: '/claims', labelKey: 'navClaims', permissions: ['claim.read'] },
+      { href: '/claims', icon: 'alert', labelKey: 'navClaims', permissions: ['claim.read'] },
       {
         href: '/renewal-cases',
         labelKey: 'navRenewalCases',
@@ -266,21 +305,25 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
          * no is worse than no link.
          */
         href: '/invoices',
+        icon: 'file',
         labelKey: 'navInvoices',
         permissions: ['client-accounting.read'],
       },
       {
         href: '/client-accounting',
+        icon: 'users',
         labelKey: 'navClientAccounting',
         permissions: ['client-accounting.read'],
       },
       {
         href: '/insurer-accounting',
+        icon: 'building',
         labelKey: 'navInsurerAccounting',
         permissions: ['insurer-accounting.read'],
       },
       {
         href: '/commission',
+        icon: 'coins',
         labelKey: 'navCommissionRates',
         /*
      * ROW 30 — NARROWED 2026-11-06 (module 0-c batch 6).
@@ -321,11 +364,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/payment-channels',
+        icon: 'card',
         labelKey: 'navPaymentChannels',
         permissions: ['payment-channel.read'],
       },
       {
         href: '/bank-reconciliation',
+        icon: 'bank',
         labelKey: 'navBankReconciliation',
         permissions: ['reconciliation-exception.investigate'],
       },
@@ -342,26 +387,31 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     items: [
       {
         href: '/service-requests',
+        icon: 'inbox',
         labelKey: 'navCustomerRequests',
         permissions: ['service-request.manage'],
       },
       {
         href: '/complaints',
+        icon: 'alert',
         labelKey: 'navComplaints',
         permissions: ['complaint.log'],
       },
       {
         href: '/communications',
+        icon: 'megaphone',
         labelKey: 'navCommunications',
         permissions: ['communication.send'],
       },
       {
         href: '/feedback',
+        icon: 'check',
         labelKey: 'navFeedback',
         permissions: ['feedback.log'],
       },
       {
         href: '/retention-cases',
+        icon: 'refresh',
         labelKey: 'navRetention',
         permissions: ['retention-case.manage'],
       },
@@ -378,36 +428,43 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     items: [
       {
         href: '/kpi-dashboard',
+        icon: 'trend',
         labelKey: 'navKpiDashboard',
         permissions: ['kpi-dashboard.view'],
       },
       {
         href: '/dashboards/sales',
+        icon: 'trend',
         labelKey: 'navSalesDashboard',
         permissions: ['dashboard.sales.view'],
       },
       {
         href: '/dashboards/policy',
+        icon: 'file',
         labelKey: 'navPolicyDashboard',
         permissions: ['dashboard.policy.view'],
       },
       {
         href: '/dashboards/claims',
+        icon: 'alert',
         labelKey: 'navClaimsDashboard',
         permissions: ['dashboard.claims.view'],
       },
       {
         href: '/dashboards/financial',
+        icon: 'coins',
         labelKey: 'navFinancialDashboard',
         permissions: ['dashboard.financial.view'],
       },
       {
         href: '/dashboards/compliance',
+        icon: 'scale',
         labelKey: 'navComplianceDashboard',
         permissions: ['dashboard.compliance.view'],
       },
       {
         href: '/dashboards/insurer-employee-performance',
+        icon: 'users',
         labelKey: 'navInsurerEmployeePerformanceDashboard',
         permissions: ['insurer-performance.view', 'employee-performance.view'],
       },
@@ -424,31 +481,37 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     items: [
       {
         href: '/sales-performance',
+        icon: 'target',
         labelKey: 'navSalesPerformance',
         permissions: ['dashboard.sales.view', 'sales-target.manage'],
       },
       {
         href: '/employee-performance',
+        icon: 'users',
         labelKey: 'navEmployeePerformance',
         permissions: ['employee-performance.view'],
       },
       {
         href: '/insurer-performance',
+        icon: 'building',
         labelKey: 'navInsurerPerformance',
         permissions: ['insurer-performance.view'],
       },
       {
         href: '/portfolio-analysis',
+        icon: 'pie',
         labelKey: 'navPortfolioAnalysis',
         permissions: ['portfolio-analysis.view'],
       },
       {
         href: '/claims-analytics',
+        icon: 'trend',
         labelKey: 'navClaimsAnalytics',
         permissions: ['claims-analytics.view'],
       },
       {
         href: '/profitability-analysis',
+        icon: 'coins',
         labelKey: 'navProfitabilityAnalysis',
         permissions: ['profitability-analysis.view'],
       },
@@ -465,6 +528,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     items: [
       {
         href: '/consent',
+        icon: 'check',
         labelKey: 'navConsent',
         permissions: ['consent.manage'],
       },
@@ -482,6 +546,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
        */
       {
         href: '/consent-text',
+        icon: 'file',
         labelKey: 'navConsentText',
         /*
          * 🔴 AN ANY-OF, AND `new-permission-mark.config.spec.ts` FOUND WHY BY REFUSING THE OTHER
@@ -503,9 +568,10 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
          */
         permissions: ['consent.manage', 'consent-text.publish'],
       },
-      { href: '/dsr', labelKey: 'navDsr', permissions: ['dsr.log'] },
+      { href: '/dsr', icon: 'inbox', labelKey: 'navDsr', permissions: ['dsr.log'] },
       {
         href: '/retention-disposal',
+        icon: 'archive',
         labelKey: 'navRetentionDisposal',
         permissions: [
           // The umbrella split (module 0 close, decision 3). BOTH listed: a destination gate is
@@ -524,26 +590,31 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/cross-border-transfers',
+        icon: 'network',
         labelKey: 'navCrossBorderTransfer',
         permissions: ['cross-border-transfer.approve'],
       },
       {
         href: '/data-sharing-approvals',
+        icon: 'link',
         labelKey: 'navDataSharing',
         permissions: ['data-sharing.approve', 'data-sharing.request'],
       },
       {
         href: '/dpia-screenings',
+        icon: 'shield',
         labelKey: 'navDpiaScreening',
         permissions: ['dpia.review'],
       },
       {
         href: '/privacy-notices',
+        icon: 'megaphone',
         labelKey: 'navNotices',
         permissions: ['privacy-notice.read'],
       },
       {
         href: '/ropa-entries',
+        icon: 'book',
         labelKey: 'navRopa',
         permissions: ['ropa.manage'],
       },
@@ -560,26 +631,31 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     items: [
       {
         href: '/transaction-monitoring',
+        icon: 'eye',
         labelKey: 'navAmlMonitoring',
         permissions: ['aml.monitor'],
       },
       {
         href: '/watchlist-sync',
+        icon: 'refresh',
         labelKey: 'navWatchlistSync',
         permissions: ['sanctions-pep.screen'],
       },
       {
         href: '/screening-matches',
+        icon: 'search',
         labelKey: 'navScreeningMatches',
         permissions: ['sanctions-pep.screen'],
       },
       {
         href: '/screening-health',
+        icon: 'trend',
         labelKey: 'navScreeningHealth',
         permissions: ['sanctions-pep.screen'],
       },
       {
         href: '/regulatory-compliance',
+        icon: 'scale',
         labelKey: 'navRegulatoryCompliance',
         /*
          * 🔴 `license-renewal.declare` IS HERE BY NECESSITY, not for symmetry — OWNER DECISION 128.
@@ -620,21 +696,25 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
        */
       {
         href: '/office-legal-values',
+        icon: 'coins',
         labelKey: 'navOfficeLegalValues',
         permissions: ['legal-value.read', 'legal-value.declare'],
       },
       {
         href: '/operational-pi-risk',
+        icon: 'shield',
         labelKey: 'navOperationalPiRisk',
         permissions: ['pi-policy.manage', 'risk-register.manage'],
       },
       {
         href: '/incidents',
+        icon: 'alert',
         labelKey: 'navIncidentManagement',
         permissions: ['incident.report'],
       },
       {
         href: '/internal-controls',
+        icon: 'checklist',
         labelKey: 'navInternalControls',
         permissions: ['internal-controls.view'],
       },
@@ -655,21 +735,25 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
        */
       {
         href: '/declared-acts',
+        icon: 'flag',
         labelKey: 'navDeclaredActs',
         permissions: ['internal-controls.view'],
       },
       {
         href: '/internal-audit-findings',
+        icon: 'eye',
         labelKey: 'navInternalAuditFindings',
         permissions: ['internal-audit.record', 'internal-audit.close'],
       },
       {
         href: '/sla-policies',
+        icon: 'clock',
         labelKey: 'navSlaPolicies',
         permissions: ['sla.policy.read'],
       },
       {
         href: '/audit-trail',
+        icon: 'eye',
         labelKey: 'navAuditTrail',
         permissions: ['audit-log.read'],
       },
@@ -696,26 +780,31 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     items: [
       {
         href: '/employees',
+        icon: 'users',
         labelKey: 'navEmployees',
         permissions: ['employee.read'],
       },
       {
         href: '/vendors',
+        icon: 'briefcase',
         labelKey: 'navVendors',
         permissions: ['vendor.read'],
       },
       {
         href: '/information-assets',
+        icon: 'archive',
         labelKey: 'navInformationAssets',
         permissions: ['information-asset.manage'],
       },
       {
         href: '/documents',
+        icon: 'folder',
         labelKey: 'navDocuments',
         permissions: ['document.read'],
       },
       {
         href: '/bcp-dr-plans',
+        icon: 'shield',
         labelKey: 'navBcpDrPlans',
         permissions: ['bcp-dr.manage'],
       },
@@ -732,6 +821,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     items: [
       {
         href: '/access-recertification',
+        icon: 'checklist',
         labelKey: 'navAccessRecertification',
         // BOTH codes, because the screen carries two different people's work and the list is
         // OR-ed. Measured: of the three roles holding `access-recertification.cycle.start`, two
@@ -746,6 +836,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/settings/users',
+        icon: 'users',
         labelKey: 'navUserAdmin',
         permissions: ['user.manage'],
       },
@@ -753,6 +844,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // that reads a customer — so this cannot sit on `/customers`, a screen they cannot use.
       {
         href: '/settings/customer-import',
+        icon: 'download',
         labelKey: 'navCustomerImport',
         permissions: ['customer.bulk-import'],
       },
@@ -770,6 +862,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // reader stops noticing which one they are looking at.
       {
         href: '/provider-offices',
+        icon: 'building',
         labelKey: 'navProviderOffices',
         permissions: ['provider.office-state.read'],
       },
@@ -789,6 +882,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
        */
       {
         href: '/provider-legal-values',
+        icon: 'coins',
         labelKey: 'navProviderLegalValues',
         permissions: ['provider.legal-value.declare'],
       },
@@ -805,6 +899,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
        */
       {
         href: '/company-record',
+        icon: 'folder',
         labelKey: 'navCompanyRecord',
         organizationTypes: ['INSURANCE_COMPANY'],
       },
@@ -817,6 +912,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // is a control whose blast radius does not match what the reader is looking at.
       {
         href: '/provider-register-office',
+        icon: 'plus',
         labelKey: 'navProviderRegisterOffice',
         permissions: ['provider.office.register'],
       },
@@ -825,11 +921,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // they are filling in has already made the only mistake this screen can make.
       {
         href: '/provider-register-insurer',
+        icon: 'plus',
         labelKey: 'navProviderRegisterInsurer',
         permissions: ['provider.insurer.register'],
       },
       {
         href: '/settings/email',
+        icon: 'mail',
         labelKey: 'navEmailIntegration',
         permissions: ['email.integration.read'],
       },
@@ -838,6 +936,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // at all. That is the whole reason the prep step split those two names.
       {
         href: '/settings/roles',
+        icon: 'key',
         labelKey: 'navRoleAdmin',
         permissions: ['role.read'],
         /*
@@ -866,6 +965,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/settings/duty-segregation',
+        icon: 'scale',
         labelKey: 'navDutySegregation',
         // BOTH codes, and the two see different screens: the office administrator can declare the mode,
         // while Compliance / Executive / the external auditor can only read it — which is the separation the
@@ -878,6 +978,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/settings/insurance-lines',
+        icon: 'bars',
         labelKey: 'navInsuranceLines',
         // BOTH write codes, following org-units: today OFFICE_ADMINISTRATOR holds
         // each, and a future role holding only one still gets in with the column it
@@ -887,6 +988,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/settings/org-units',
+        icon: 'network',
         labelKey: 'navOrgUnits',
         // Either code opens the screen; each column renders only for the one that gates it. A single
         // gate here would hide branches from someone who may read them but not departments.
@@ -988,5 +1090,35 @@ export const NAV_ORDER_BY_ROLE: Readonly<Record<string, RoleNavOrder>> = {
 /** Self-service account security. Never gated — see the note above. */
 export const SECURITY: Destination = {
   href: '/settings/security',
+  icon: 'lock',
   labelKey: 'navSecurity',
 };
+
+/**
+ * Can this reader reach a destination, named by its href?
+ *
+ * 🔴 IT EXISTS SO A SCREEN CAN ASK WITHOUT HOLDING A CODE — owner decision 199 ruling 2, item 13,
+ * and the reason is `scripts/generate-screen-permission-sets.mjs`: it scans a page for permission
+ * CODE LITERALS, and `screensWithCodes()` offers every screen with a non-empty set in the role
+ * administrator's GRANT list. Writing `hasPermission(user, 'customer.bulk-import')` in
+ * `/customers` put that code into `/customers`' set, so granting «the customers screen» would have
+ * begun handing out the ability to import an office's entire back-book. That is an access-scope
+ * change, which owner decision 195 ruling 6 names as one of the three things to stop for.
+ *
+ * ⟶ A screen that wants to say «you can get there from here» asks whether the DESTINATION is
+ * reachable. No literal, no new slot, and the question is asked where the answer already lives.
+ *
+ * ⛔ Returns false for an href that is not a destination, rather than throwing: a caller naming a
+ * route that was renamed should quietly stop offering a link, not break the screen it is on.
+ */
+export function canReachHref(
+  user: Parameters<typeof canReach>[0],
+  href: string,
+): boolean {
+  for (const group of DESTINATION_GROUPS) {
+    for (const item of group.items) {
+      if (item.href === href) return canReach(user, item);
+    }
+  }
+  return false;
+}

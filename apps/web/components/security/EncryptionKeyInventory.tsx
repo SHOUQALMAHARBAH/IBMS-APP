@@ -45,10 +45,36 @@ const head: CSSProperties = {
   borderBottom: '2px solid var(--border-default)',
 };
 
+/**
+ * May this reader see the field-encryption key inventory?
+ *
+ * 🔴 EXPORTED SO THE RULE HAS ONE HOME — and it exists because of a MEASUREMENT, not a
+ * preference. Owner decision 199 ruling 4 makes this block a tab on `/settings/security`, and
+ * decision 170 says a reader is not offered a tab that opens onto nothing — so the page has to
+ * know whether this block will render.
+ *
+ * ⛔ THE PAGE MUST NOT READ THE CODE ITSELF. `scripts/generate-screen-permission-sets.mjs` scans
+ * a page for permission-code literals, and `/settings/security` carries `codes: []` today.
+ * Writing `hasPermission(user, 'encryption-key.read')` in the page put the code in that map, and
+ * `screensWithCodes()` offers every screen with a non-empty set in the role administrator's grant
+ * list — so one click on a screen that previously granted NOTHING would have started handing out
+ * an office-wide read code. That is an access-scope change, which owner decision 195 ruling 6
+ * names as one of the three things to stop for.
+ *
+ * ⟶ A PREDICATE CARRIES NO LITERAL. The page asks this function; the code stays here, where the
+ * component that enforces it lives. Which also answers message 70's objection to tabbing this
+ * screen at all — «two homes for one rule is how a gate drifts» — by there being one home.
+ */
+export function canSeeEncryptionKeyInventory(
+  user: Parameters<typeof hasPermission>[0],
+): boolean {
+  return hasPermission(user, 'encryption-key.read');
+}
+
 export function EncryptionKeyInventory() {
   const { user } = useAuth();
   const { t } = useLanguage();
-  const canRead = hasPermission(user, 'encryption-key.read');
+  const canRead = canSeeEncryptionKeyInventory(user);
 
   const [rows, setRows] = useState<EncryptionKeyMetadata[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -74,7 +100,10 @@ export function EncryptionKeyInventory() {
 
   return (
     <section style={{ marginTop: '2rem' }} data-testid="encryption-keys">
-      <h2>{t('secKeysHeading')}</h2>
+      {/* ⛔ NO <h2> HERE. This block is a tab on `/settings/security` and its tab carries
+        * this exact heading, so drawing it again is decision 153 ruling 1's two copies in
+        * one viewport. The dictionary key is still the tab's label -- it did not become
+        * unused, it moved one level out. */}
       <p style={{ opacity: 0.75, maxWidth: '46rem' }}>{t('secKeysIntro')}</p>
 
       {loadError && (

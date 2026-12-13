@@ -20,11 +20,20 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  *
  * MEASURED, 3 December 2026: `consent.manage` reaches CLAIMS_OFFICER, DATA_PROTECTION_OFFICER,
  * PLACEMENT_TECHNICAL_OFFICER and SALES_RELATIONSHIP_OFFICER — the four roles that take consents at
- * a touchpoint — and `consent-text.publish` reaches NOBODY, by her ruling 4 and decision 131.
+ * a touchpoint — and `consent-text.publish` reached NOBODY.
  *
- * ⚠️ SO ON DAY ONE EVERY OFFICE CAN READ (and finds nothing) AND NONE CAN PUBLISH. Decision 173's
- * rows 28 and 29 are the words for exactly that state, and the «جديدة» mark plus the live
- * notification are how an administrator learns the control that ends it exists.
+ * 🔴 THAT LAST CLAUSE WENT STALE AND THE READ HAD TO FOLLOW IT — OWNER DECISION 199 RULING 2,
+ * ITEM 9. Decision 196 granted `consent-text.publish` to the office administrator in the two demo
+ * offices' seed, and that role does NOT hold `consent.manage` — so the one reader who can publish
+ * the office's consent text was refused the screen that publishes it, and would have been refused
+ * this read even if the screen had let them in.
+ *
+ * ⟶ The READ is an ANY-OF: `consent.manage` OR `consent-text.publish`. Decision 170 ruling 1 —
+ * the screen's own permission opens the screen's own read. ⛔ Still a ROUTE widening and NEVER a
+ * grant: nobody gains a code here, and the four capture roles are untouched.
+ *
+ * ⛔ AND THE WRITE IS NOT WIDENED. Publishing stays `consent-text.publish` alone, so the four
+ * capture roles still cannot change what a customer is shown.
  */
 @ApiTags('pdpl')
 @Controller('consent-text')
@@ -41,7 +50,7 @@ export class ConsentTextController {
    * ⛔ NO FILTERS AND NO PAGING. A consent text's series is one row per edit by one office, which
    * is a handful; paging it would be a mechanism with nothing to govern.
    */
-  @RequirePermissions('consent.manage')
+  @RequirePermissions('consent.manage', 'consent-text.publish')
   @Get()
   read() {
     return this.texts.read();

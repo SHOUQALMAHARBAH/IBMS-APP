@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectNone } from "./support/anchored";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 
@@ -56,7 +57,20 @@ test("home page greets the signed-in user and shows the primary nav", async ({ p
    * which is a stronger statement than the old one: it proves the account is still identifiable
    * after the greeting stopped naming it.
    */
-  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  /*
+   * ⟶ RE-POINTED AGAIN FOR OWNER DECISION 199 RULING 3, AND THE CLAIM GOT STRONGER.
+   *
+   * «مرحبا، كيفك يا هندسة» (EN «Welcome back») is the PLATFORM OPERATOR'S sentence — she wrote it
+   * on that account during her walk — and message 70 shipped it to every reader. This fixture is
+   * a SALES OFFICER, so the generic greeting is what they must get, and asserting the operator's
+   * sentence ABSENT is what stops it coming back for everybody a third time.
+   *
+   * ⚠️ Found by the FULL suite, not by a per-file run: `home.spec.ts` is named after a screen I
+   * did not think I had touched, and a dictionary change reaches fixtures in files named after
+   * something else — the recorded lesson, paid again.
+   */
+  await expect(page.getByRole("heading", { name: "Welcome", exact: true })).toBeVisible();
+  await expectNone(page.getByText("كيفك يا هندسة"), page.locator("main"));
   await expect(page.getByText("Sales Officer").first()).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Primary" });
   await expect(nav).toBeVisible();
@@ -108,7 +122,20 @@ test("home page has no serious/critical accessibility violations @a11y", async (
    * which is a stronger statement than the old one: it proves the account is still identifiable
    * after the greeting stopped naming it.
    */
-  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  /*
+   * ⟶ RE-POINTED AGAIN FOR OWNER DECISION 199 RULING 3, AND THE CLAIM GOT STRONGER.
+   *
+   * «مرحبا، كيفك يا هندسة» (EN «Welcome back») is the PLATFORM OPERATOR'S sentence — she wrote it
+   * on that account during her walk — and message 70 shipped it to every reader. This fixture is
+   * a SALES OFFICER, so the generic greeting is what they must get, and asserting the operator's
+   * sentence ABSENT is what stops it coming back for everybody a third time.
+   *
+   * ⚠️ Found by the FULL suite, not by a per-file run: `home.spec.ts` is named after a screen I
+   * did not think I had touched, and a dictionary change reaches fixtures in files named after
+   * something else — the recorded lesson, paid again.
+   */
+  await expect(page.getByRole("heading", { name: "Welcome", exact: true })).toBeVisible();
+  await expectNone(page.getByText("كيفك يا هندسة"), page.locator("main"));
   await expect(page.getByText("Sales Officer").first()).toBeVisible();
 
   const results = await new AxeBuilder({ page }).analyze();

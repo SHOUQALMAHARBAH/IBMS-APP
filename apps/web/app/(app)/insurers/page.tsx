@@ -7,14 +7,19 @@ import { useAuth } from '../../../lib/auth/auth-context';
 import { listInsurers, type Insurer } from '../../../lib/insurer/insurer-api';
 import { ApiError, isMfaEnrolmentError } from '../../../lib/auth/api-client';
 import {
+  Button,
   ErrorState,
+  Field,
+  FilterBar,
+  Form,
   PageHeader,
+  Select,
   SkeletonList,
+  TextInput,
 } from '../../../components/ui';
 import {
   cardMetaStyle,
   cardStyle,
-  formRowStyle,
   pageStackStyle,
 } from '../../../components/lead/lead.styles';
 import {
@@ -28,6 +33,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { insurerDisplayName } from '../../../lib/i18n/names';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { filterActionStyle } from '../../../components/ui/design-system.styles';
 
 /**
  * The office's own insurer list.
@@ -105,39 +111,72 @@ export default function InsurersPage() {
         description={t('insListIntro')}
       />
 
-      <form onSubmit={onSearchSubmit} style={formRowStyle}>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          {t('insSearchLabel')}
-          <input
-            aria-label={t('insSearchLabel')}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
-        <button type="submit">{t('insSearchButton')}</button>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          {t('insFilterAll')}
-          <select
-            aria-label={t('insFilterAll')}
-            data-status-filter=""
-            value={activeOnly === undefined ? 'all' : activeOnly ? 'active' : 'inactive'}
-            onChange={(e) =>
-              setActiveOnly(
-                e.target.value === 'all' ? undefined : e.target.value === 'active',
-              )
-            }
-          >
-            <option value="all">{t('insFilterAll')}</option>
-            <option value="active">{t('insFilterActive')}</option>
-            <option value="inactive">{t('insFilterInactive')}</option>
-          </select>
-        </label>
-        {canRegister ? (
-          <Link href="/insurers/new" style={{ alignSelf: 'end' }}>
-            {t('insRegisterButton')}
-          </Link>
-        ) : null}
-      </form>
+      {/*
+        🔴 ONE GRID LINE, ONE BASELINE — OWNER DECISION 199 RULING 2, ITEM 14: «search box, button
+        and filter on three different baselines».
+
+        This was a WRAPPING FLEX ROW in which the search and the filter each declared their own
+        `flexDirection: 'column'` label stack — so each child sized itself, a two-line label made
+        its neighbour ride high, and the three controls sat at three different heights. That is
+        the defect `FilterBar`'s own header says a flex row cannot fix, and this is the fourth
+        screen in this product to carry it.
+
+        ⟶ `FilterBar` is a GRID with `align-items: end`. ⚠️ And the bare `<form>` goes with it:
+        every control in it was raw, so an empty submit handed the reader «Please fill out this
+        field» in English — decision 172 #3's own subject.
+      */}
+      {/* ⚠️ `labels` is what `Form` words its native refusals with — the search box is
+          optional, so the map carries the one field a reader can be refused on. */}
+      <Form labels={{ search: t('insSearchLabel') }} onValidSubmit={onSearchSubmit}>
+        <FilterBar data-filter-bar="">
+          <Field label={t('insSearchLabel')} name="search">
+            {(p) => (
+              <TextInput
+                {...p}
+                name="search"
+                dir="auto"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label={t('insFilterAll')} name="activeOnly">
+            {(p) => (
+              <Select
+                {...p}
+                name="activeOnly"
+                data-status-filter=""
+                value={
+                  activeOnly === undefined ? 'all' : activeOnly ? 'active' : 'inactive'
+                }
+                onChange={(e) =>
+                  setActiveOnly(
+                    e.target.value === 'all'
+                      ? undefined
+                      : e.target.value === 'active',
+                  )
+                }
+              >
+                <option value="all">{t('insFilterAll')}</option>
+                <option value="active">{t('insFilterActive')}</option>
+                <option value="inactive">{t('insFilterInactive')}</option>
+              </Select>
+            )}
+          </Field>
+          {/* ⛔ `justify-self: start`, so the submit does not stretch to its track — the same
+              defect item 14 names on `/vendors`, one screen over. */}
+          <div style={filterActionStyle}>
+            <Button type="submit">{t('insSearchButton')}</Button>
+          </div>
+          {canRegister ? (
+            <div style={filterActionStyle}>
+              {/* ⚠️ A LINK, NOT A `Button`: it NAVIGATES. `Button` takes no `href` —
+                  `tsc` said so — and a control that goes somewhere is an `<a>`. */}
+              <Link href="/insurers/new">{t('insRegisterButton')}</Link>
+            </div>
+          ) : null}
+        </FilterBar>
+      </Form>
 
       {loadError ? (
         <ErrorState title={loadError} />

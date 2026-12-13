@@ -19,14 +19,17 @@ import {
   type InsuranceLine,
 } from '../../../../lib/insurer/insurance-line-api';
 import {
+  DateInput,
   ErrorState,
   PageHeader,
 } from '../../../../components/ui';
 import {
   fieldStyle,
   formRowStyle,
+  fullWidthControlStyle,
   pageStackStyle,
   sectionStyle,
+  stackedFieldStyle,
 } from '../../../../components/lead/lead.styles';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { useLanguage } from '../../../../lib/i18n/language-context';
@@ -214,7 +217,7 @@ export default function RegisterInsurerPage() {
           ) : null}
 
           {path === 'MASTER' ? (
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+            <label style={stackedFieldStyle}>
               {t('insNewMasterLabel')}
               <select
                 aria-label={t('insNewMasterLabel')}
@@ -260,7 +263,11 @@ export default function RegisterInsurerPage() {
             {t('insNewCompanyIntro')}
           </p>
           <div style={formRowStyle}>
-            <label style={fieldStyle}>
+            {/* ⚠️ `stackedFieldStyle` RATHER THAN `fieldStyle`: the latter is a flex BASIS only,
+                with no stacking, so the `<select>` inside it sized to its own content and the
+                eye-gate sweep measured it at 119px. A text box stretches on its own; a select
+                does not. */}
+            <label style={stackedFieldStyle}>
               {t('insNewStructureLabel')}
               <select
                 aria-label={t('insNewStructureLabel')}
@@ -314,7 +321,7 @@ export default function RegisterInsurerPage() {
               />
             </label>
           </div>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+          <label style={stackedFieldStyle}>
             {t('insLinesLabel')}
             {/* Multi-select rather than a chip picker: the API takes ONE array of ids mixing
                 catalogue lines and this office's own additions, because whether a line came from
@@ -322,6 +329,7 @@ export default function RegisterInsurerPage() {
                 have to make. */}
             <select
               multiple
+              style={fullWidthControlStyle}
               aria-label={t('insLinesLabel')}
               data-lines-picker=""
               value={lineIds}
@@ -374,9 +382,8 @@ export default function RegisterInsurerPage() {
             </label>
             <label style={fieldStyle}>
               {t('insNewRatingAsOfLabel')}
-              <input
+              <DateInput
                 aria-label={t('insNewRatingAsOfLabel')}
-                type="date"
                 value={financialStrengthRatingAsOf}
                 required={financialStrengthRating.trim() !== ''}
                 onChange={(e) => setFinancialStrengthRatingAsOf(e.target.value)}

@@ -36,6 +36,7 @@ import {
 import {
   Card,
   ConfirmButton,
+  DateInput,
   ErrorState,
   SkeletonList,
   Table,
@@ -669,8 +670,7 @@ export default function EmployeeDetailPage() {
               </label>
               <label style={labelStyle}>
                 {t('empdTrainingDueDate')}
-                <input
-                  type="date"
+                <DateInput
                   value={trainingDueAt}
                   onChange={(e) => setTrainingDueAt(e.target.value)}
                 />

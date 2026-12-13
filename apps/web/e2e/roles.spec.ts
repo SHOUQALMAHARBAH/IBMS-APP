@@ -206,6 +206,23 @@ async function mockRoles(
       }),
   );
 }
+/**
+ * Open the role-creation panel.
+ *
+ * ⟶ OWNER DECISION 199 RULING 2, ITEM 8: «Roles tab: opens on the LIST of roles. «+ دور جديد»
+ * opens the form.» The form's CONTENT is unchanged -- the generated machine name, the permission
+ * matrix inside it, the one-request creation -- so every claim below is intact and each test now
+ * reaches the form the way a reader does.
+ *
+ * ⚠️ KEYED ON `data-access-create`, NOT on the button's label: several tests in this file run the
+ * screen in ARABIC, and a label-taking helper fails there with «element(s) not found», which
+ * reads exactly like a missing control.
+ */
+async function openRoleCreate(page: Page) {
+  await page.locator('[data-access-create="roles"]').click();
+  await expect(page.locator('[data-testid="role-create-panel"]')).toBeVisible();
+}
+
 
 test("lists the office's own roles, retired ones included, with holder counts", async ({
   page,
@@ -578,6 +595,7 @@ test('creates a role the office named itself', async ({ page }) => {
   });
 
   await page.goto('/settings/roles');
+  await openRoleCreate(page);
   // The machine name is no longer typed — it is generated from the English name and shown read-only.
   // Owner decision, 2026-09-24: an office administrator must not be asked to invent an immutable
   // identifier that lands in the audit log.
@@ -735,6 +753,7 @@ test('creation carries the permissions with it, in ONE request', async ({
   });
 
   await page.goto('/settings/roles');
+  await openRoleCreate(page);
   // Scoped to the creation form: the edit panel carries its own English/Arabic name fields, so an
   // unscoped label query matches twice once a role is open.
   await page.locator('[data-create-name-en]').fill('Claims Triage Desk');
@@ -791,6 +810,7 @@ test('decision 164 — creating a role shows «تم إنشاء الدور بنج
   });
 
   await page.goto('/settings/roles');
+  await openRoleCreate(page);
 
   const toast = page.locator('[data-testid="role-created-toast"]');
 
@@ -854,6 +874,7 @@ test('shows the generated machine name before saving, and refuses an unreadable 
   await mockAuth(page, ['OFFICE_ADMINISTRATOR']);
   await mockRoles(page);
   await page.goto('/settings/roles');
+  await openRoleCreate(page);
 
   const english = page.locator('[data-create-name-en]');
   const shown = page.locator('[data-generated-machine-name]');
@@ -884,6 +905,7 @@ test('the matrix opens collapsed, counts each module, and searches across all of
   await mockAuth(page, ['OFFICE_ADMINISTRATOR']);
   await mockRoles(page);
   await page.goto('/settings/roles');
+  await openRoleCreate(page);
 
   const matrix = page.locator('form [data-permission-matrix]');
   // The answer to "what can this role do?" without expanding anything.
@@ -952,22 +974,40 @@ test('a system role offers no delete control at all', async ({ page }) => {
  * Part 1 — the four things the owner hit while using the screen. Every one of these asserts what she
  * would see, and each corresponds to a sentence in her feedback.
  */
-test('puts the create form ABOVE the table, so adding a role needs no scrolling past it', async ({
+test('opens on the LIST of roles, with the create form behind a named control', async ({
   page,
 }) => {
+  /*
+   * 🔴 INVERTED, AND THE OLD CLAIM IS KEPT IN THE SAME TEST — owner decision 199 ruling 2, item 8:
+   * «Roles tab: opens on the LIST of roles. «+ دور جديد» opens the form.»
+   *
+   * This used to read «puts the create form ABOVE the table, so adding a role needs no scrolling
+   * past it», and it was RIGHT about the comparison it was making: the form had been BELOW the
+   * table, so adding a role meant scrolling past every existing one. Ruling 2 settles it a third
+   * way — the form is not on the screen until it is asked for, which satisfies the old claim
+   * (nothing to scroll past) AND the new one (nothing in the way of the list).
+   *
+   * ⚠️ IT WOULD HAVE PASSED UNCHANGED, which is why it is rewritten rather than left: once the
+   * form opens in a panel docked at the top, its box really is above the table's, so the old
+   * assertion was true for a reason that had nothing to do with what it was written to protect.
+   */
   await mockAuth(page, ['OFFICE_ADMINISTRATOR']);
   await mockRoles(page);
   await page.goto('/settings/roles');
 
   const createForm = page.locator('form:has([data-generated-machine-name])');
   const table = page.locator('table');
-  await expect(createForm).toBeVisible();
-  await expect(table).toBeVisible();
 
-  // Position, not order in the DOM as a proxy for it: the form's top edge must be above the table's.
+  // The list is what the screen opens on; the form is not on it.
+  await expect(table).toBeVisible();
+  await expect(createForm).toHaveCount(0);
+
+  // And the named control brings it, so the old claim still holds: nothing is scrolled past.
+  await openRoleCreate(page);
+  await expect(createForm).toBeVisible();
   const formBox = await createForm.boundingBox();
   const tableBox = await table.boundingBox();
-  expect(formBox!.y).toBeLessThan(tableBox!.y);
+  expect(formBox!.y).toBeLessThanOrEqual(tableBox!.y);
 });
 
 test("the row's permissions button opens the editor and shows what that role holds", async ({
@@ -1008,6 +1048,7 @@ test('the section-level control selects EVERY permission in that section', async
   await mockAuth(page, ['OFFICE_ADMINISTRATOR']);
   await mockRoles(page);
   await page.goto('/settings/roles');
+  await openRoleCreate(page);
 
   const matrix = page.locator('form [data-permission-matrix]');
   const claims = matrix.locator('details[data-module="claims"]');
@@ -1035,6 +1076,7 @@ test('explains a permission in a line of prose beneath its name, not as the code
   await mockAuth(page, ['OFFICE_ADMINISTRATOR']);
   await mockRoles(page);
   await page.goto('/settings/roles');
+  await openRoleCreate(page);
 
   const matrix = page.locator('form [data-permission-matrix]');
   await matrix.locator('details[data-module="claims"] summary').click();
@@ -1445,6 +1487,7 @@ test('OWNER DECISION 134 — the create form shows the mark and no dismiss butto
   );
 
   await page.goto('/settings/roles');
+  await openRoleCreate(page);
   const create = page.locator('[data-permission-matrix]').first();
   await create
     .locator('details[data-module="compliance-risk"] summary')
@@ -1477,6 +1520,7 @@ test('the Arabic matrix renders names, and not one permission code', async ({
   await mockAuth(page, ['OFFICE_ADMINISTRATOR'], 'AR');
   await mockRoles(page);
   await page.goto('/settings/roles');
+  await openRoleCreate(page);
 
   const matrix = page.locator('form [data-permission-matrix]');
   await expect(matrix).toBeVisible();
@@ -1521,6 +1565,7 @@ test('the Arabic search finds a row by a word from its name', async ({
   await mockAuth(page, ['OFFICE_ADMINISTRATOR'], 'AR');
   await mockRoles(page);
   await page.goto('/settings/roles');
+  await openRoleCreate(page);
 
   const matrix = page.locator('form [data-permission-matrix]');
   await expect(matrix).toBeVisible();
@@ -1584,6 +1629,7 @@ test('THE FINAL WALK §ب-١ — the Arabic matrix renders a name as text, not i
     }),
   );
   await page.goto('/settings/roles');
+  await openRoleCreate(page);
 
   const matrix = page.locator('form [data-permission-matrix]');
   await expect(matrix).toBeVisible();
@@ -1627,6 +1673,7 @@ test('THE FINAL WALK §ب-١ — the Arabic matrix renders a name as text, not i
   // code IS an identifier, so there the `<code>` element is right.
   await mockAuth(page, ['OFFICE_ADMINISTRATOR'], 'EN');
   await page.goto('/settings/roles');
+  await openRoleCreate(page);
   const enMatrix = page.locator('form [data-permission-matrix]');
   await expect(enMatrix).toBeVisible();
   for (const detail of await enMatrix.locator('details[data-module]').all()) {
@@ -1656,6 +1703,7 @@ test.describe('@screens the per-screen grant control', () => {
     await mockAuth(page, ['OFFICE_ADMINISTRATOR'], 'AR');
     await mockRoles(page);
     await page.goto('/settings/roles');
+    await openRoleCreate(page);
 
     const toggle = page.getByTestId('screen-grants-toggle');
     // Presence first, which anchors the absence asserted below.
@@ -1665,6 +1713,15 @@ test.describe('@screens the per-screen grant control', () => {
     // The list is CLOSED until it is asked for — 86 screens unfolded over a permission matrix is
     // not a screen anybody can read.
     await expectNone(page.getByTestId('screen-grants-list'), toggle.first());
+
+    /*
+     * ⚠️ THE PANEL IS CLOSED BEFORE REACHING THE TABLE BEHIND IT. `SidePanel` is a modal, so its
+     * backdrop covers the role rows and the next click never finds an element that is «visible,
+     * enabled and stable» — it times out, which reads like a missing button. The same call
+     * `/operational-pi-risk` records.
+     */
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-testid="role-create-panel"]')).toBeHidden();
 
     await page
       .locator('[data-role="CLAIMS_TRIAGE_DESK"]')

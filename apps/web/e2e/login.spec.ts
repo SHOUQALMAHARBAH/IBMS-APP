@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { waitForEntrance } from "./support/entrance";
+import { expect, test } from '@playwright/test';
+import { expectNone } from './support/anchored';
+import AxeBuilder from '@axe-core/playwright';
+import { waitForEntrance } from './support/entrance';
 
 // These four screens render pre-authentication, so there is no
 // `user.languagePreference` to read and `LanguageProvider` falls back to the
@@ -14,54 +15,73 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("renders the sign-in form", async ({ page }) => {
-  await page.goto("/login");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  await expect(page.getByLabel("Email")).toBeVisible();
-  await expect(page.getByLabel("Password")).toBeVisible();
+test('renders the sign-in form', async ({ page }) => {
+  await page.goto('/login');
+  await expect(
+    page.getByRole('heading', { name: 'Welcome back' }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Email')).toBeVisible();
+  await expect(page.getByLabel('Password')).toBeVisible();
 });
 
 test("the brand panel says what the product is, in the reader's own language", async ({
   page,
 }) => {
   /*
-   * THE PILOT SHIPPED THIS PANEL WORDLESS ON PURPOSE and said so: the i18n tree held no product
-   * sentence to slice, and writing one here is what rule 8(d) forbids. The owner closed that on
-   * 2026-10-29 by naming the source — her own bilingual flyers, and the reference page that
-   * composes three of their capability lines.
+   * ⟶ RE-POINTED AT THE BOARD'S OWN TWO LINES, CLAIM INTACT -- owner decision 199 ruling 1.
    *
-   * ASSERTED IN BOTH LANGUAGES, because the failure this guards is not a missing element but a
-   * HALF-TRANSLATED one: a key that exists in EN and not in AR renders as its own key name, and
-   * the first screen a client sees is the worst place in the product for that. The i18n parity
-   * unit test covers the key SET; this covers the panel actually reaching for it.
+   * This asserted `BrandPitch`: a headline and three capability chips, which message 70 kept over
+   * `Login.dc.html` on the stated grounds that the brand pack arrived AFTER the board. Ruling 1
+   * settles it the other way -- the board IS the later source, the owner approved it as «شكل كل
+   * شاشة», and the slot the pitch filled is where it puts «وسيط 360» and its tagline.
+   *
+   * ⚠️ THE CLAIM IS UNCHANGED AND IS THE REASON THIS TEST EXISTS: the failure it guards is not a
+   * missing element but a HALF-TRANSLATED one -- a key present in EN and absent in AR renders as
+   * its own key name, on the first screen a client sees. So both languages are still read.
+   *
+   * ⚠️ AND IT READS THE PANEL BY LOCATOR rather than by `getByText` alone, because the whole dark
+   * half is `aria-hidden` as the board has it -- decorative, plus a restatement of the name the
+   * form half already carries in its heading.
    */
-  await page.goto("/login");
-  await expect(page.getByText("Go digital. Stay compliant.")).toBeVisible();
-  await expect(page.getByText("built for insurance brokers", { exact: false })).toBeVisible();
+  const panel = () => page.locator('section[aria-hidden="true"]').first();
 
-  for (const chip of ["Complete audit trail", "One channel to every insurer", "Privacy by design"]) {
-    await expect(page.getByText(chip, { exact: true })).toBeVisible();
-  }
+  await page.goto('/login');
+  await expect(panel()).toContainText(
+    'Running the brokerage office, from the first client to settlement',
+  );
+  await expect(panel()).toContainText('وسيط 360');
 
-  // The Arabic side, which is the one that ships by default. `getByText` on the headline is
-  // enough of an anchor that the chips below it are asserted against a rendered panel rather
-  // than against an empty page.
   await page.addInitScript(() => {
     localStorage.setItem('ibms.languagePreference', 'AR');
   });
-  await page.goto("/login");
-  await expect(page.getByText("تحوّل رقميّ، بامتثال كامل.")).toBeVisible();
-  await expect(page.getByText("سجلّ تدقيق كامل", { exact: true })).toBeVisible();
+  await page.goto('/login');
+  await expect(panel()).toContainText(
+    'إدارة مكتب الوساطة، من العميل الأول حتى التسوية',
+  );
+
+  /*
+   * ⛔ AND THE PITCH IS ASSERTED GONE, anchored on the tagline above. Without this the test would
+   * pass against a panel carrying BOTH, which is the composition the board does not have.
+   */
+  await expectNone(
+    page.getByText('تحوّل رقميّ، بامتثال كامل.'),
+    page.getByRole('main'),
+  );
 });
 
-test("shows her sentence on invalid credentials, and NOT «your session has ended»", async ({ page }) => {
-  await page.route("**/auth/login", (route) =>
-    route.fulfill({ status: 401, json: { message: "Invalid email or password" } }),
+test('shows her sentence on invalid credentials, and NOT «your session has ended»', async ({
+  page,
+}) => {
+  await page.route('**/auth/login', (route) =>
+    route.fulfill({
+      status: 401,
+      json: { message: 'Invalid email or password' },
+    }),
   );
-  await page.goto("/login");
-  await page.getByLabel("Email").fill("someone@ibms.test");
-  await page.getByLabel("Password").fill("wrong-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.goto('/login');
+  await page.getByLabel('Email').fill('someone@ibms.test');
+  await page.getByLabel('Password').fill('wrong-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
   // `getByRole("alert")` also matches Next.js's route-announcer div — scope
   // to the form's own error paragraph instead.
   /*
@@ -80,37 +100,46 @@ test("shows her sentence on invalid credentials, and NOT «your session has ende
    * her table has no sentence for it, so #32 is what her own ruling prescribes.
    */
   await expect(page.locator('main [role="alert"]')).toHaveText(
-    "Something went wrong — try again.",
+    'Something went wrong — try again.',
   );
 });
 
-test("switches to the MFA challenge step when the server requires it", async ({ page }) => {
-  await page.route("**/auth/login", (route) =>
-    route.fulfill({ status: 200, json: { mfaRequired: true, mfaChallengeToken: "fake-challenge-token" } }),
+test('switches to the MFA challenge step when the server requires it', async ({
+  page,
+}) => {
+  await page.route('**/auth/login', (route) =>
+    route.fulfill({
+      status: 200,
+      json: { mfaRequired: true, mfaChallengeToken: 'fake-challenge-token' },
+    }),
   );
-  await page.goto("/login");
-  await page.getByLabel("Email").fill("someone@ibms.test");
-  await page.getByLabel("Password").fill("Correct-Horse-9-Battery");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByLabel("Authentication code")).toBeVisible();
+  await page.goto('/login');
+  await page.getByLabel('Email').fill('someone@ibms.test');
+  await page.getByLabel('Password').fill('Correct-Horse-9-Battery');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByLabel('Authentication code')).toBeVisible();
 });
 
-test("login page has no serious/critical accessibility violations @a11y", async ({ page }) => {
-  await page.goto("/login");
+test('login page has no serious/critical accessibility violations @a11y', async ({
+  page,
+}) => {
+  await page.goto('/login');
   await waitForEntrance(page);
   const results = await new AxeBuilder({ page }).analyze();
-  const seriousOrCritical = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  const seriousOrCritical = results.violations.filter(
+    (v) => v.impact === 'serious' || v.impact === 'critical',
+  );
   expect(seriousOrCritical).toEqual([]);
 });
 
-test("every field is reachable via keyboard alone", async ({ page }) => {
-  await page.goto("/login");
-  await page.getByLabel("Email").focus();
-  await expect(page.getByLabel("Email")).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByLabel("Password")).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeFocused();
+test('every field is reachable via keyboard alone', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').focus();
+  await expect(page.getByLabel('Email')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Password')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeFocused();
 });
 
 // The pre-authentication default. Until this pass the sign-in screen was
@@ -118,21 +147,21 @@ test("every field is reachable via keyboard alone", async ({ page }) => {
 // they had any way to switch — and no test could tell, because there was
 // nothing else for it to render. `dir="rtl"` is asserted alongside the copy:
 // translated text in a left-to-right document is only half the job.
-test("renders in Arabic with RTL direction when no preference is stored", async ({
+test('renders in Arabic with RTL direction when no preference is stored', async ({
   page,
 }) => {
   await page.addInitScript(() => {
     localStorage.removeItem('ibms.languagePreference');
   });
-  await page.goto("/login");
+  await page.goto('/login');
 
   await expect(
-    page.getByRole("heading", { name: "تسجيل الدخول" }),
+    page.getByRole('heading', { name: 'أهلاً بعودتك' }),
   ).toBeVisible();
-  await expect(page.getByLabel("البريد الإلكتروني")).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByLabel('البريد الإلكتروني')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   // The English it used to show, and must not any more.
   await expect(
-    page.getByRole("heading", { name: "Sign in", exact: true }),
+    page.getByRole('heading', { name: 'Welcome back', exact: true }),
   ).toHaveCount(0);
 });

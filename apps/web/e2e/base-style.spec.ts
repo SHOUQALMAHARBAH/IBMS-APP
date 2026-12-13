@@ -90,10 +90,38 @@ async function openRoles(
     r.fulfill({ status: 200, json: [] }),
   );
   await page.goto('/settings/roles');
+  await page.locator('[data-access-create="roles"]').click();
   // The create-role form's own heading, so the reads below happen after hydration.
   await expect(
     page.getByRole('heading', { name: 'إنشاء دور' }),
   ).toBeVisible();
+  /*
+   * ⟶ THE CREATE FORM IS IN A PANEL NOW — owner decision 199 ruling 2, item 8. This file's
+   * SUBJECT is unchanged: it measures the bare `<input>` and `<button>` inside that form, which
+   * are still bare and still there. ⚠️ The control is found by `data-access-create` and not by its
+   * label, because this helper runs the screen in Arabic.
+   */
+  /*
+   * ⚠️ AND THE PANEL'S ENTRANCE HAS TO FINISH BEFORE ANY PIXEL IS READ. `SidePanel` slides in, so
+   * a `boundingBox()` taken mid-flight names coordinates the element has not reached and the 1x1
+   * clip lands where something else is still painted.
+   */
+  await page.waitForFunction(() => {
+    const panel = document.querySelector('[data-testid="role-create-panel"]');
+    if (!panel) return false;
+    return panel.getAnimations().every((a) => a.playState === 'finished');
+  });
+  /*
+   * 🔴 AND THE FOCUS IS RELEASED, because this file measures a control AT REST. `SidePanel` moves
+   * focus to the first field; `:focus-visible` paints `--focus-ring`, `rgba(32, 114, 184, 0.4)`,
+   * and over `--surface-card` that composites to EXACTLY `rgb(166, 199, 227)` — which is what the
+   * pixel read while the COMPUTED background was still correct. ⛔ Not released by clicking the
+   * page: the scrim would close the panel and take the probe with it.
+   */
+  await page.evaluate(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) active.blur();
+  });
 }
 
 /** The colour actually PAINTED at the centre of an element, read back off a screenshot. */

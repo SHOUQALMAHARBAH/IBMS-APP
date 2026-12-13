@@ -24,6 +24,7 @@ import { formatDate, formatMoney } from "../../lib/i18n/format";
 import { INVOICE_STATUS_LABEL_KEY } from '../../lib/finance/invoice-status';
 import { actionErrorText } from "../../lib/i18n/action-error";
 import { refusalSentence } from "../../lib/i18n/field-error";
+import { DateInput } from '../../components/ui';
 
 interface Props {
   opportunityId: string;
@@ -326,8 +327,7 @@ export function FinanceSection({
           </label>
           <label>
             {t("financeDueDateLabel")}
-            <input
-              type="date"
+            <DateInput
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
               style={{ width: "100%" }}

@@ -107,17 +107,23 @@ test("lists standard lines and this office's own additions, distinguishing them"
     page.getByRole("heading", { name: "Lines of business" }),
   ).toBeVisible();
 
-  // The origin is the load-bearing distinction: a standard line is published
-  // platform-wide and carries a CODE an office cannot mint.
+  /*
+   * ⟶ THE ORIGIN STAYS, THE CODE GOES — owner decision 199 ruling 2, item 11: «Remove the
+   * «المصدر» column of codes (`MOTOR_TPL_COMPULSORY`)».
+   *
+   * The distinction itself is load-bearing and is still asserted: «Standard» against «This
+   * office's addition» is what decides whether a row can be corrected at all. What went is the
+   * machine identifier beside it, which an office administrator has no use for and cannot act on.
+   * ⚠️ So the code is now asserted ABSENT, anchored on the origin word in the same row — which is
+   * a claim the old test could not make.
+   */
   await expect(page.locator('[data-pipeline-row="line-std"]')).toContainText("Standard");
-  await expect(page.locator('[data-pipeline-row="line-std"]')).toContainText(
+  await expect(page.locator('[data-pipeline-row="line-std"]')).not.toContainText(
     "MOTOR_COMPREHENSIVE",
   );
   await expect(page.locator('[data-pipeline-row="line-own"]')).toContainText(
     "This office's addition",
   );
-  // An office addition has no code, so none is shown.
-  await expect(page.locator('[data-pipeline-row="line-own"]')).not.toContainText("MOTOR");
 });
 
 test("🔴 the category column is worded, not the stored enum — walk finding 11", async ({
@@ -266,7 +272,19 @@ test("a standard line cannot be corrected here, and the row says why", async ({
   // Anchor: the editable row's control is present in the same render.
   await expect(page.getByTestId("line-edit-line-own")).toBeEnabled();
   await expect(page.getByTestId("line-edit-line-std")).toHaveCount(0);
-  await expect(page.getByTestId("line-locked-line-std")).toContainText(
+  /*
+   * ⟶ THE CELL IS EMPTY AND THE SCREEN SAYS IT ONCE — owner decision 199 ruling 2, item 11: «say
+   * it once above the table, and leave the cell empty for standard lines». The sentence was
+   * rendered PER ROW, so a catalogue of thirty-two standard lines printed it thirty-two times.
+   *
+   * ⚠️ BOTH HALVES, because either alone is satisfied by the wrong screen: the row's cell is
+   * present (so «no correction here» is still a fact a test can read) and EMPTY, and the note is
+   * on screen exactly once.
+   */
+  await expect(page.getByTestId("line-locked-line-std")).toBeAttached();
+  await expect(page.getByTestId("line-locked-line-std")).toHaveText("");
+  await expect(page.getByTestId("line-admin-standard-note")).toHaveCount(1);
+  await expect(page.getByTestId("line-admin-standard-note")).toContainText(
     "Standard line",
   );
 });

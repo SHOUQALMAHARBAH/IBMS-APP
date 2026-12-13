@@ -127,3 +127,69 @@ export function DateField({
     </div>
   );
 }
+
+/**
+ * A date control for a field whose LABEL is already drawn by `Field`.
+ *
+ * ## 🔴 WHY THIS EXISTS — OWNER DECISION 199 RULING 2, ITEM 12
+ *
+ * «Date fields show `mm/dd/yyyy`: use the design-system `DateField` everywhere (sweep all native
+ * date inputs).» Measured: 59 `type="date"` sites across 34 files, and most of them are already
+ * inside a `Field` — written as `<TextInput type="date">`, which draws the native control and
+ * NOTHING ELSE. `DateField` could not be swept onto them, because it draws its own `<label>` and
+ * the `Field` around them already has one: two labels for one control.
+ *
+ * ⟶ So this is `DateField` minus the label: the native input plus the ECHO.
+ *
+ * ## ⚠️ THE ECHO IS THE WHOLE POINT, AND `DateEcho`'s OWN HEADER SAYS WHY
+ *
+ * *«`<input type="date">` renders its placeholder in the user agent's own order, which on this
+ * machine is MONTH-FIRST: `03/04` meaning 3 April is stored as 4 March, a valid date that is
+ * silently wrong. A hint cannot carry the format — the format is not ours and differs per machine
+ * — so the echo shows what was read instead of claiming what to type.»*
+ *
+ * Measured in Chromium while building this: three date inputs on one page with `lang` unset,
+ * `lang="en-GB"` and `lang="ar-JO"` rendered IDENTICALLY. The format is the browser's and no page
+ * setting reaches it, which is why the answer is to show what was understood rather than to try
+ * to change what is asked for.
+ *
+ * ⛔ AND IT IS STILL `<input type="date">`, for the reason `DateField`'s own header gives: a
+ * hand-built calendar would have to invent the Arabic month and weekday vocabulary, which nobody
+ * here may do (decision 125, and decision 180's amendment covers refusal sentences, not calendars).
+ */
+export function DateInput({
+  notFuture = false,
+  max,
+  style,
+  ...rest
+}: {
+  value: string;
+  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  /** Caps the control at the reader's own today — decision 172 row ٢٠. */
+  notFuture?: boolean;
+  min?: string;
+  max?: string;
+  style?: CSSProperties;
+} & Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  'type' | 'value' | 'onChange' | 'style'
+>) {
+  /*
+   * ⚠️ AN EXPLICIT `max` WINS OVER `notFuture`, exactly as it does in `DateField` — a field that
+   * is both «not in the future» and «not after the cover ends» has ONE ceiling, and it is the
+   * earlier of the two, which the caller knows and this component does not.
+   */
+  const ceiling = max ?? (notFuture ? todayForDateInput() : undefined);
+  return (
+    <>
+      <input
+        {...rest}
+        type="date"
+        max={ceiling}
+        data-date-max={ceiling}
+        style={style ? { ...dateFieldInput, ...style } : dateFieldInput}
+      />
+      <DateEcho value={String(rest.value ?? '')} />
+    </>
+  );
+}

@@ -26,6 +26,7 @@ import {
   Select,
   TextInput,
 } from '../../../components/ui';
+import { filterActionStyle } from '../../../components/ui/design-system.styles';
 import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -178,12 +179,19 @@ export default function VendorsPage() {
             </Badge>,
           ],
           /*
-           * A vendor register has no workflow, so every row reports the one stage and no day
-           * count. ⛔ Inventing a «منذ» figure for a record that does not move would be a measured
-           * claim about nothing.
+           * 🔴 THE STAGE BADGE IS GONE — OWNER DECISION 199 RULING 2, ITEM 14: «the «النوع» column
+           * appears twice and the second prints the word «النوع» on every row».
+           *
+           * It did exactly that: `t('venColType')` is the COLUMN HEADING, «النوع», rendered into
+           * every row's stage badge — so a register of twelve vendors carried the word «النوع»
+           * twelve times beside a column already headed with it, and the badge said nothing about
+           * the vendor it was on. The comment that stood here was right that a vendor register has
+           * no workflow, and the conclusion it drew was to print a constant.
+           *
+           * ⟶ A register with no workflow reports no stage. `Pipeline` draws none for a row
+           * without one, and the TYPE is already the first column — where it is a fact about the
+           * vendor rather than a repetition of the heading above it.
            */
-          stage: <Badge tone="neutral">{t('venColType')}</Badge>,
-          daysInStage: '',
           onOpen: () => {
             setEditingId(vendor.id);
             setEditingName(vendor.name);
@@ -257,15 +265,53 @@ export default function VendorsPage() {
                 the owner's «قريد» asks for; the old shape was a label, an input and a button
                 strung along a bare `<form>`.
               */}
-              <Button onClick={() => setSearchTerm(search)}>{t('commonSearch')}</Button>
+              {/*
+                ⚠️ AND IT DOES NOT FILL ITS TRACK — owner decision 199 ruling 2, item 14: «the
+                search button is half the screen wide». `FilterBar` is a GRID, so a child stretches
+                to its column unless told otherwise, and a button stretched across a 500px track
+                reads as the screen's primary action rather than as the search's own control.
+                `justify-self: start` is the grid answer; ⛔ a width would be a second decision
+                about a control the design system already sizes.
+              */}
+              <div style={filterActionStyle}>
+                <Button onClick={() => setSearchTerm(search)}>
+                  {t('commonSearch')}
+                </Button>
+              </div>
             </>
           ),
           labels: {
             name: t('venColName'),
-            stage: t('venColType'),
-            daysInStage: '',
+            /*
+             * 🔴 NO `stage` AND NO `daysInStage` — AND THE HALF-FIX IS THE FINDING.
+             *
+             * Item 14 took the stage BADGE off this row (it drew the word «النوع» on every line
+             * beside the column that already holds the type), and left the LABEL. `Pipeline`
+             * draws its stage COLUMN from the label, so the register kept two columns both headed
+             * «النوع» — a defect removed from the rows and left standing in the header.
+             *
+             * ⚠️ Found by looking at item 18's screenshot of this screen, not by a test: the
+             * heading is a real dictionary key in a real column, and nothing on this screen reads
+             * the stage column at all.
+             *
+             * ⟶ Omitting the pair is the mechanism — `Pipeline` switches the whole stage column
+             * off when its LABEL is absent, which is the call `/prospects` records and the one
+             * `/information-assets` took earlier in this message.
+             */
             action: t('commonActions'),
-            orderLegend: t('venIntro'),
+            /*
+             * 🔴 NO `orderLegend` — IT WAS THIS SCREEN'S OWN INTRO, PRINTED A SECOND TIME.
+             *
+             * `description={t('venIntro')}` renders it under the title and this slot rendered the
+             * IDENTICAL sentence again below the table: two copies in one viewport, which is
+             * decision 153 ruling 1. Found by looking at item 18's screenshot of this screen, and
+             * swept rather than fixed once — `/information-assets` had it too, and `/claims` and
+             * `/leads` are correct because their legends really are about ORDER.
+             *
+             * ⚠️ And it was never an order legend. Every shipped one says «الأقدم في مرحلته
+             * أولاً» — a sentence about a STAGE — so a stage-less register given one makes a
+             * false claim about its own order on top of the duplication.
+             */
             empty: searchTerm ? t('venNoneMatch') : t('venNone'),
             stripLabel: t('venHeading'),
             terminalStripLabel: t('venHeading'),

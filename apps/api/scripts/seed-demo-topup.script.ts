@@ -16,6 +16,12 @@ import {
   seedRenewalCases,
   seedServiceRequests,
 } from './seed-demo-part-c';
+import {
+  seedBcpDrPlans,
+  seedInformationAssets,
+  seedKnowledgeBase,
+  seedRecertificationCycle,
+} from './seed-demo-part-d';
 import { haltedChainSchedule } from './demo-chain-plan';
 import {
   DEMO_ORGS,
@@ -823,6 +829,21 @@ it(
         const requests = await seedServiceRequests(app, actors, orgId, tally);
         const consents = await seedConsents(app, actors, orgId, tally);
 
+        /*
+         * PART D — THE FOUR TABLES THAT HELD ZERO ROWS ON HER OWN DATABASE (message 72 item 15).
+         * Measured rather than guessed; the counts and the reason each screen was empty are in
+         * `seed-demo-part-d.ts`'s own header.
+         */
+        const assets = await seedInformationAssets(app, actors, orgId, tally);
+        const bcp = await seedBcpDrPlans(app, actors, orgId, tally);
+        const kb = await seedKnowledgeBase(app, actors, orgId, tally);
+        const recert = await seedRecertificationCycle(
+          app,
+          actors,
+          orgId,
+          tally,
+        );
+
         console.log(
           `- ${orgSlug}: remitted ${money.remitted} (already ${money.alreadyRemitted}) · ` +
             `renewal cases ${renewals.detected} of which advanced ${renewals.advanced} · ` +
@@ -831,6 +852,11 @@ it(
             `recon exceptions ${recon} · service requests ${requests} · ` +
             `consents ${consents.created} ` +
             `(withdrawn ${consents.withdrawn})`,
+        );
+        console.log(
+          `  and the four empty screens: information assets ${assets} · ` +
+            `BCP/DR plans ${bcp.plans} (tested ${bcp.tested}) · ` +
+            `knowledge base ${kb} · recertification cycles ${recert}`,
         );
 
         /*

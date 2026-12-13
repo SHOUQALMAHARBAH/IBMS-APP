@@ -80,9 +80,27 @@ export function IconField({
           display: 'flex',
           alignItems: 'center',
           gap: 'var(--space-2)',
-          border: '1px solid var(--border-strong)',
+          /*
+           * 🔴 THE BOARD'S FIELD, AND THE TOKENS ARE ITS OWN VALUES -- owner decision 199 ruling 1.
+           *
+           * `docs/design-system/templates/Login.dc.html` draws every field as `height: 48px;
+           * border: 1px solid #dadee4` on WHITE. This wrapper was `--border-strong` on
+           * `--surface-sunken`, which is the grey filled box in
+           * `docs/message-72-shots/baseline-login.png` -- a different control from the one that
+           * was approved, on the first screen anybody sees.
+           *
+           * ⚠️ AND NO COLOUR WAS HAND-WRITTEN TO MATCH IT: `--border-default` IS `#dadee4` and
+           * `--surface-card` IS `#ffffff`, byte for byte, which is what
+           * `docs/design-system/design-system.json` means when it says the system and the code
+           * already agree. The board was describing tokens this product had.
+           *
+           * ⚠️ `minHeight` rather than `height`: the board's 48px is a floor, and a field that
+           * cannot grow clips its own error text at larger type sizes.
+           */
+          border: '1px solid var(--border-default)',
           borderRadius: 'var(--radius-md)',
-          background: 'var(--surface-sunken)',
+          background: 'var(--surface-card)',
+          minHeight: '3rem',
           padding: '0 var(--space-3)',
           transition: 'border-color var(--transition-base), background var(--transition-base)',
           minWidth: 0,

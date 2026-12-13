@@ -12,7 +12,7 @@ import {
   BarList,
   Button,
   Card,
-  DateEcho,
+  DateInput,
   ErrorState,
   Field,
   FigurePeriod,
@@ -210,16 +210,14 @@ export default function ExecutiveDashboardPage() {
             <FormCell span={4}>
               <Field label={t('execAsOf')} hint={t('execAsOfHint')}>
                 {(props) => (
-                  <TextInput
+                  <DateInput
                     {...props}
-                    type="date"
                     value={asOf}
                     onChange={(e) => setAsOf(e.target.value)}
                     data-exec-as-of=""
                   />
                 )}
               </Field>
-              <DateEcho value={asOf} />
             </FormCell>
             <FormCell span={12}>
               <Button type="submit" variant="primary">

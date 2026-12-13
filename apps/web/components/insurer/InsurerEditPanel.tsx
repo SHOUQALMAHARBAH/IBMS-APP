@@ -15,6 +15,7 @@ import { formatDate } from '../../lib/i18n/format';
 import { sectionStyle } from '../lead/lead.styles';
 import { editActionsStyle, editIntroStyle } from './insurer.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { DateInput } from '../../components/ui';
 
 /**
  * CORRECTING AN INSURER RECORD — the first and only caller of `updateInsurer`.
@@ -116,7 +117,7 @@ function draftFrom(insurer: Insurer): Draft {
     financialStrengthRating: insurer.financialStrengthRating ?? '',
     /*
      * ⛔ ITEM 14 DOES NOT TOUCH THIS ONE, AND THE NEAR-MISS IS WORTH THE COMMENT.
-     * This value feeds a `<TextInput type="date">` (line ~326), and a date input accepts ONLY
+     * This value feeds a `<DateInput>` (line ~326), and a date input accepts ONLY
      * `yyyy-mm-dd`. Running it through `formatDate` would hand the browser «5/12/2026», which it
      * silently rejects — the field would render EMPTY and the officer's stored date would look
      * unset. An ISO slice is never a date ON A SCREEN; it is exactly right in an input's value.
@@ -325,9 +326,8 @@ export function InsurerEditPanel({
       </Field>
       <Field label={t('insNewRatingAsOfLabel')} required={ratingTyped}>
         {(props) => (
-          <TextInput
+          <DateInput
             {...props}
-            type="date"
             required={ratingTyped}
             data-insurer-rating-as-of-input=""
             value={draft.financialStrengthRatingAsOf}

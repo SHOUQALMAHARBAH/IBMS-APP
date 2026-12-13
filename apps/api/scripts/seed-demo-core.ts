@@ -3534,12 +3534,39 @@ export async function runFullPipeline(
   };
 }
 
+/**
+ * 🔴 OWNER DECISION 198 — «بيانات العرض تزرع فواتير تستحقّ خلال ١–٧ أيام، فيمتلئ أول عمود تأخّر
+ * خلال أيام والباقي مع الوقت».
+ *
+ * EVERY SEEDED INVOICE WAS DUE IN 30 DAYS, which is why `/client-accounting`'s overdue ageing
+ * buckets read zero on a freshly seeded database -- measured in message 70 §3 finding 6: ten
+ * invoices, three genuinely outstanding, all due 27 days in the FUTURE. The arithmetic was
+ * correct and the book had nothing late in it.
+ *
+ * ⛔ AND THE GUARD IS NOT WRITTEN ROUND. `POST /invoices` refuses a past due date BY NAME («an
+ * invoice is due today or later»), there is no correction path, and message 70 recorded that
+ * writing one in raw SQL is refused: a demo row that could not exist through the product
+ * demonstrates something the product does not do. ⟶ So the dates are all in the FUTURE and the
+ * book ages into the buckets by itself -- which is her own sentence, «والباقي مع الوقت».
+ *
+ * ⚠️ 1, 3, 5 AND 7 DAYS, CYCLED RATHER THAN DRAWN. A random share «silently produce[s] nothing»
+ * on an unlucky run -- this file's own halted-chain chooser records that cost -- so the caller
+ * gets the same spread every time and the first bucket fills within a day of the demo being
+ * seeded.
+ *
+ * ⛔ And the old invoices an office carries in (the opening balance) are NOT seeded here: her
+ * sentence sends them to module 7, which is a different mechanism from raising an invoice.
+ */
+const DEMO_DUE_IN_DAYS = [1, 3, 5, 7, 30] as const;
+
 export async function maybeInvoicePolicy(
   app: INestApplication<App>,
   actors: Actors,
   policyId: string,
   premium: number,
   tally: Tally,
+  /** Which of `DEMO_DUE_IN_DAYS` this invoice takes. The caller cycles it; see decision 198. */
+  dueIndex = 0,
 ): Promise<{ id: string; totalAmount: string } | undefined> {
   // taxAmount and feesAmount must both be `<= premiumAmount` (server-enforced
   // against Policy.issuedPremium) — keep both as small fractions of the
@@ -3554,7 +3581,9 @@ export async function maybeInvoicePolicy(
         policyId,
         taxAmount: money(Math.max(1, Math.round(premium * 0.16))),
         feesAmount: money(Math.max(1, Math.round(premium * 0.02))),
-        dueDate: isoDateDaysFromNow(30),
+        dueDate: isoDateDaysFromNow(
+          DEMO_DUE_IN_DAYS[dueIndex % DEMO_DUE_IN_DAYS.length]!,
+        ),
       },
     ),
   );
@@ -4453,12 +4482,20 @@ export async function driveIssuedPolicies(
       commissionRecorded += 1;
     }
     if (Math.random() < 0.75) {
+      /*
+       * ⚠️ `invoicesCreated` IS THE CYCLE INDEX — owner decision 198. It counts the invoices this
+       * run has raised, so passing it spreads the due dates evenly across 1, 3, 5, 7 and 30 days
+       * without a second counter to keep in step. ⛔ Not `i`, which counts POLICIES: only about
+       * three quarters of them are invoiced, so `i` would bunch the spread wherever the draw
+       * happened to skip.
+       */
       const invoice = await maybeInvoicePolicy(
         app,
         actors,
         policies[i].policyId,
         policies[i].premium,
         tally,
+        invoicesCreated,
       );
       invoicesCreated += 1;
       /*

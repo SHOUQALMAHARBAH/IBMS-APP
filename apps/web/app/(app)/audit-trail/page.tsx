@@ -29,6 +29,7 @@ import { ApiError } from '../../../lib/auth/api-client';
 import {
   Button,
   Card,
+  DateInput,
   ErrorState,
   Field,
   FilterBar,
@@ -48,6 +49,7 @@ import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { refusalSentence } from '../../../lib/i18n/field-error';
 import {
   formatDate, formatDateTime } from '../../../lib/i18n/format';
+import { RecordChooser } from '../../../components/audit/RecordChooser';
 
 /**
  * Every action, ordered as the label map declares them rather than alphabetically.
@@ -69,7 +71,7 @@ interface BrowseFilters {
 }
 
 /**
- * A `<input type="date">` gives `YYYY-MM-DD`; the API wants an instant.
+ * A `<DateInput>` gives `YYYY-MM-DD`; the API wants an instant.
  *
  * The END of the day matters and is easy to get wrong. A compliance officer asking for "March" types
  * 1 March to 31 March and means the whole of the 31st — but `2026-03-31` as an instant is midnight at the
@@ -674,6 +676,23 @@ function AuditTrailScreen() {
                 )}
               </Field>
 
+              {/*
+                🔴 THE TWO-STEP CHOOSER — OWNER DECISION 199 RULING 2, ITEM 12: «Finish it for all
+                18 types with the two-step chooser (parent by name, then child from the parent's
+                list described by type · date · state).»
+
+                ⛔ IT SITS ABOVE THE IDENTIFIER BOX AND FILLS IT rather than replacing it, which is
+                the same call message 71 made for the three types it did build: sixteen screens
+                link here with `?entityType=&entityId=`, so an id that ARRIVES must still land in
+                a field. ⟶ A reader with the id types it; a reader without one picks the customer
+                and then the record.
+              */}
+              <RecordChooser
+                entityType={browseEntityType}
+                value={browseEntityId}
+                onChange={setBrowseEntityId}
+              />
+
               <Field label={t('atEntityIdLabel')} name="entityId">
                 {(fieldProps) => (
                   <TextInput
@@ -712,10 +731,9 @@ function AuditTrailScreen() {
 
               <Field label={t('atFromLabel')} name="from">
                 {(fieldProps) => (
-                  <TextInput
+                  <DateInput
                     {...fieldProps}
                     name="from"
-                    type="date"
                     value={browseFrom}
                     onChange={(e) => setBrowseFrom(e.target.value)}
                   />
@@ -724,10 +742,9 @@ function AuditTrailScreen() {
 
               <Field label={t('atToLabel')} name="to">
                 {(fieldProps) => (
-                  <TextInput
+                  <DateInput
                     {...fieldProps}
                     name="to"
-                    type="date"
                     value={browseToDate}
                     onChange={(e) => setBrowseToDate(e.target.value)}
                   />

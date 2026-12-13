@@ -83,6 +83,10 @@ const WORK_LABEL: Record<HomeWorkKind, TranslationKey> = {
   dsr_open: 'homeWorkDsrOpen',
   policy_awaiting_check: 'homeWorkPolicyAwaitingCheck',
   collection_overdue: 'homeWorkCollectionOverdue',
+  /* ── owner decision 199 ruling 2, item 5 — the office administrator's own three. ── */
+  user_without_role: 'homeWorkUserWithoutRole',
+  employee_awaiting_deprovisioning: 'homeWorkEmployeeAwaitingDeprovisioning',
+  incident_awaiting_containment: 'homeWorkIncidentAwaitingContainment',
 };
 
 const FIGURE_LABEL: Record<HomeFigureKind, TranslationKey> = {
@@ -206,7 +210,28 @@ export default function HomePage() {
         what she objected to. ⛔ The parameter is REMOVED rather than left unused: a `{name}`
         nobody reads is the next engineer's invitation to put it back.
       */}
-      <h1>{t('homeWelcome')}</h1>
+      {/*
+        🔴 OWNER DECISION 199 RULING 3 — «مرحبا، كيفك يا هندسة» IS THE PLATFORM OPERATOR'S ALONE.
+        She wrote that sentence ON the `operator` account in her walk, and message 70 shipped it
+        to every reader — so a broker signing in to their own office met a line addressed to the
+        person who runs the platform. Everybody else gets «مرحباً».
+
+        ⚠️ KEYED ON `organizationType`, NOT ON A PERMISSION. «Platform operator» is a fact about
+        which ORGANISATION the reader belongs to — the provider's, not a brokerage office — and no
+        permission code means «you run this platform». A code-based test would also drift the day
+        a broker is granted something the operator happens to hold.
+
+        ⛔ And an ABSENT type falls to the generic greeting, which is the safe direction:
+        `organizationType` is optional on `MeResponse`, and treating unknown as «the operator»
+        would greet an ordinary broker with her sentence on any stale session.
+      */}
+      <h1>
+        {t(
+          user.organizationType === 'PROVIDER'
+            ? 'homeWelcome'
+            : 'homeWelcomeGeneric',
+        )}
+      </h1>
       <p>
         {t('homeSignedInAs', {
           roles:
@@ -245,6 +270,28 @@ export default function HomePage() {
       ) : null}
 
       {/* ---- 1. «شغلي اليوم» ------------------------------------------------------------ */}
+      {/*
+        🔴 «ابدأ جديد» IS AT THE TOP — owner decision 199 ruling 2, item 5 puts it there by name.
+        It was section 3, below the work queue AND below the figures, so the one row on this
+        screen that STARTS something sat under everything that reports on what is already
+        running. A reader who came to open a lead scrolled past their own backlog to do it.
+
+        ⛔ Its own heading stays. The controls are destinations rather than a sentence, and
+        without «ابدأ جديد» over them a row of links under the page title says nothing about
+        what pressing one does.
+      */}
+      {home && home.create.length > 0 ? (
+        <section style={homeSectionStyle} data-home-create>
+          <h2 style={homeGroupHeadingStyle}>{t('commonStartNew')}</h2>
+          <div style={homeCreateRowStyle}>
+            {home.create.map((kind) => (
+              <Link key={kind} href={CREATE_HREF[kind]} data-home-create-action={kind}>
+                {t(CREATE_LABEL[kind])}
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <section style={homeSectionStyle} data-home-work>
         <h2 style={homeGroupHeadingStyle}>{t('commonMyWorkToday')}</h2>
         {loadError ? (
@@ -294,19 +341,6 @@ export default function HomePage() {
         </section>
       ) : null}
 
-      {/* ---- 3. «ابدأ جديد» ------------------------------------------------------------- */}
-      {home && home.create.length > 0 ? (
-        <section style={homeSectionStyle} data-home-create>
-          <h2 style={homeGroupHeadingStyle}>{t('commonStartNew')}</h2>
-          <div style={homeCreateRowStyle}>
-            {home.create.map((kind) => (
-              <Link key={kind} href={CREATE_HREF[kind]} data-home-create-action={kind}>
-                {t(CREATE_LABEL[kind])}
-              </Link>
-            ))}
-          </div>
-        </section>
-      ) : null}
     </main>
   );
 }

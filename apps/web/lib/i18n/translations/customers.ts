@@ -12,6 +12,21 @@ export const CUSTOMERS = {
     impLoading: 'جارٍ التحميل…',
     impRefusalAct: 'استيراد ملف عملاء',
     impUploadLegend: 'الملف وربط الأعمدة',
+    /*
+     * ── OWNER DECISION 199 RULING 2, ITEM 10 — the stepped import screen's own words. ──
+     *
+     * ⚠️ WRITTEN BY THE ENGINEER under decision 191 and REGISTERED in
+     * `docs/arabic-written-by-engineer.md`. ⛔ And the vocabulary is the product's own, checked
+     * first: «اختيار ملف» is the act, «لم يُختَر ملف» mirrors the browser's own «No file chosen»
+     * in Arabic, and «ربط الأعمدة» is already half of `impUploadLegend` above — the heading is
+     * SLICED from it rather than composed.
+     */
+    impMappingHeading: 'ربط الأعمدة',
+    impMappingOurField: 'الحقل عندنا',
+    impMappingTheirColumn: 'العمود في ملفك',
+    impMappingUnmapped: '— لا يوجد —',
+    impFileChoose: 'اختيار ملف',
+    impFileNone: 'لم يُختَر ملف',
     impFileLabel: 'ملف CSV',
     impTemplateButton: 'تنزيل قالب CSV',
     impTemplateExampleWord: 'مثال',
@@ -85,6 +100,17 @@ export const CUSTOMERS = {
        the list really is the office's, so «بعد» is true and the new sentence would be the
        false one. Two readers, two true sentences — the screen already knows which it has. */
     customersNoneAssignedToYou: 'لا يوجد عملاء مسندون إليك',
+    /*
+     * 🔴 THE SAME FACT WITH A WAY FORWARD — owner decision 199 ruling 2, item 13, for a reader who
+     * holds `customer.bulk-import`.
+     *
+     * ⚠️ WRITTEN BY THE ENGINEER under decision 191 and registered. ⛔ The first clause is the
+     * sentence above, unchanged, because it is still what is true; what is added is where this
+     * reader's own customers come from, which is a FACT about the product rather than advice —
+     * the import stamps the importer as owner.
+     */
+    customersNoneAssignedToYouImport:
+      'لا يوجد عملاء مسندون إليك. العملاء الذين تستوردهم من «استيراد العملاء» يُسنَدون إليك.',
 
     customerTypeIndividual: "فرد",
     customerTypeCorporate: "شركة",
@@ -356,6 +382,12 @@ export const CUSTOMERS = {
     impLoading: 'Loading…',
     impRefusalAct: 'import a customer file',
     impUploadLegend: 'The file, and which column is which',
+    impMappingHeading: 'Column mapping',
+    impMappingOurField: 'Our field',
+    impMappingTheirColumn: 'Column in your file',
+    impMappingUnmapped: '— none —',
+    impFileChoose: 'Choose a file',
+    impFileNone: 'No file chosen',
     impFileLabel: 'CSV file',
     impTemplateButton: 'Download CSV template',
     impTemplateExampleWord: 'example',
@@ -402,6 +434,8 @@ export const CUSTOMERS = {
     customersNoneMatch: "No customers match your search.",
     customersNoneYet: "No customers yet.",
     customersNoneAssignedToYou: 'No customers are assigned to you.',
+    customersNoneAssignedToYouImport:
+      'No customers are assigned to you. Customers you bring in through Customer import are assigned to you.',
 
     customerTypeIndividual: "Individual",
     customerTypeCorporate: "Corporate",

@@ -36,6 +36,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/i18n/format';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { DateInput } from '../../components/ui';
 
 /** `DELIVERY_METHOD_OPTIONS` carries an English `label` alongside each value;
  *  the select rendered it directly. The value is the contract with the API, the
@@ -324,18 +325,16 @@ export function PolicySection({
           <div style={{ marginTop: '1rem', maxWidth: '30rem' }}>
             <div style={quoteFieldStyle}>
               <label htmlFor="pol-inception">{t('policyInceptionDateLabel')}</label>
-              <input
+              <DateInput
                 id="pol-inception"
-                type="date"
                 value={inceptionDate}
                 onChange={(e) => setInceptionDate(e.target.value)}
               />
             </div>
             <div style={quoteFieldStyle}>
               <label htmlFor="pol-expiry">{t('policyExpiryDateLabel')}</label>
-              <input
+              <DateInput
                 id="pol-expiry"
-                type="date"
                 value={expiryDate}
                 onChange={(e) => setExpiryDate(e.target.value)}
               />

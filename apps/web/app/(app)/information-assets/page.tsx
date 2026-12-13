@@ -188,12 +188,25 @@ export default function InformationAssetsPage() {
             asset.ownerName ? <bdi key="o">{asset.ownerName}</bdi> : t('commonNameNotResolved'),
           ],
           /*
-           * This register has no workflow, so every row reports the one stage and no day count.
+           * 🔴 NO `stage` AND NO `daysInStage` — AND WHAT WAS HERE IS THE DEFECT THE SCREENSHOT
+           * FOUND (message 72 item 15, owner decision 199).
+           *
+           * This row used to carry `stage: <Badge>{t('iassetColType')}</Badge>` under a comment
+           * saying «every row reports the one stage». What that actually rendered was the COLUMN
+           * LABEL «النوع» as a badge VALUE on every row — beside a column already headed «النوع»
+           * and already holding the worded type. So the register had two columns with the same
+           * heading, and one of them said the same word on every line.
+           *
+           * ⚠️ NOTHING COULD HAVE CAUGHT IT. The cells are correct, the headings are correct
+           * individually, and the badge renders a real dictionary key — it is only looking at the
+           * screen that shows one column repeating a label down the page. Decision 199 is exactly
+           * this: a green gate is not done, and a green gate was never the question.
+           *
+           * ⟶ Omitting the pair is the documented mechanism — `Pipeline` switches the whole stage
+           * column off when its LABEL is absent, which is the call `/prospects` already records.
            * ⛔ Inventing a «منذ» figure for a record that does not move would be a measured claim
-           * about nothing — the same reason `RecordPage` draws no journey for an employee.
+           * about nothing.
            */
-          stage: <Badge tone="neutral">{t('iassetColType')}</Badge>,
-          daysInStage: '',
           /*
            * 🔴 THE ROW OPENS ITS DETAIL BESIDE IT — decision 195 ruling 2, and it is also the fix
            * for a regression this conversion introduced. The rename used to be an `<input>` swapped
@@ -250,10 +263,18 @@ export default function InformationAssetsPage() {
           onPageChange: () => undefined,
           labels: {
             name: t('iassetColName'),
-            stage: t('iassetColType'),
-            daysInStage: '',
+            /*
+             * ⛔ NO `stage`, NO `daysInStage` AND NO `orderLegend` — see the row note above.
+             *
+             * 🔴 THE LEGEND WAS `t('iassetIntro')`, SO THE SCREEN'S INTRO SENTENCE WAS PRINTED
+             * TWICE IN ONE VIEWPORT: once as `ListPage.description` under the title and again
+             * under the table. Decision 153 ruling 1, found by looking at the picture.
+             *
+             * ⚠️ And it was never an order legend. Every shipped one says «الأقدم في مرحلته
+             * أولاً» — a sentence about a STAGE — so a stage-less register given one makes a
+             * false claim about its own order on top of the duplication.
+             */
             action: t('commonActions'),
-            orderLegend: t('iassetIntro'),
             empty: t('iassetNone'),
             stripLabel: t('iassetHeading'),
             terminalStripLabel: t('iassetHeading'),

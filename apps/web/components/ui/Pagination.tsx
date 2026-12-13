@@ -85,6 +85,28 @@ export function Pagination({
 }) {
   const { language, t } = useLanguage();
 
+  /*
+   * 🔴 A FIGURE THAT IS NOT A NUMBER DRAWS NOTHING — message 72 item 19, found by LOOKING at a
+   * screenshot. `/customers` rendered «عرض ليس رقما-ليس رقما من ٥»: `apiGet<T>` is a CAST and not
+   * a check, so a response missing `page` or `pageSize` reaches here as `undefined`, and
+   * `0 <= undefined` is FALSE — the early return below did not fire, and `undefined * undefined
+   * + 1` is `NaN`, which `formatNumber` renders in Arabic as the WORDS «ليس رقما».
+   *
+   * ⚠️ It takes a malformed response to produce, and that is exactly why it must fail quietly: a
+   * paging bar is a convenience over a list the reader can already see, so the honest answer to
+   * «I cannot compute this range» is to draw no range — the same decision the line below already
+   * makes for a single page. ⛔ Not a thrown error, which would replace the whole tree over a
+   * caption.
+   */
+  if (
+    !Number.isFinite(page) ||
+    !Number.isFinite(pageSize) ||
+    !Number.isFinite(total) ||
+    pageSize <= 0
+  ) {
+    return null;
+  }
+
   // Nothing to page through: one page of results needs no control, and an
   // empty list already says so in its own empty state.
   if (total <= pageSize) return null;

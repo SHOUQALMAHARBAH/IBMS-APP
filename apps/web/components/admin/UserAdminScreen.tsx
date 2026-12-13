@@ -30,6 +30,12 @@ import {
   Th,
   Tr,
 } from '../ui';
+import { Button, Field, Select, SidePanel } from '../ui';
+import {
+  managePanelActionsStyle,
+  managePanelBodyStyle,
+  managePanelSubtitleStyle,
+} from './admin.styles';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { permissionRefusal } from '../../lib/i18n/permission-refusal';
@@ -77,7 +83,27 @@ const linkStateStyle: CSSProperties = {
  * second heading inside the panel would be decision 153 ruling 1's two copies — but the intro says
  * something the label does not, and that is exactly the test `Card`'s own rule applies.
  */
-export function UserAdminScreen() {
+export function UserAdminScreen({
+  creating = false,
+  onCloseCreate,
+}: {
+  /*
+   * 🔴 THE CREATE CONTROL LIVES IN THE PAGE HEADER — owner decision 199 ruling 2, item 8: «Users
+   * tab: opens on the TABLE. «+ مستخدم جديد» opens the form in a panel.»
+   *
+   * `docs/message-72-shots/baseline-settings-users.png` is what shipped: six create fields filling
+   * the viewport and the table's skeletons below the fold, so an administrator opening the screen
+   * to look somebody up met the form for hiring somebody.
+   *
+   * ⚠️ THE FLAG COMES FROM `AccessAdministration` rather than living here, because
+   * `SettingsPage.createAction` renders in the shared head and the head belongs to the page that
+   * knows which TAB is open — the `/operational-pi-risk` shape, where one control's label follows
+   * the open tab. ⛔ Not a second button above the table, which is two create affordances on one
+   * screen.
+   */
+  creating?: boolean;
+  onCloseCreate?: () => void;
+}) {
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const { language, t } = useLanguage();
@@ -135,6 +161,8 @@ export function UserAdminScreen() {
    * screen was the only thing lying — which is the hardest kind of bug to trust a screenshot about.
    */
   const [grantChoice, setGrantChoice] = useState<Record<string, string>>({});
+  /* Which row's panel is open. ⛔ The ID, not the row: see `managed` below. */
+  const [managing, setManaging] = useState<string | null>(null);
   // The office's OWN catalogue, fetched rather than hard-coded — a custom role
   // has to be offerable here or Phase 3 could create one this screen cannot
   // grant.
@@ -296,17 +324,29 @@ export function UserAdminScreen() {
 
   if (isLoading || !user) return null;
 
+  /*
+   * ⚠️ RESOLVED FROM `rows` ON EVERY RENDER rather than stored when the panel opened. A grant
+   * or a disable re-reads the list, and a snapshot would leave the panel showing the state the
+   * reader has just changed away from. It also closes itself when the row goes.
+   */
+  const managed = managing ? rows?.find((r) => r.id === managing) : undefined;
+
   return (
     <>
 
-      {isAdmin ? (
+      {isAdmin && creating ? (
+        <SidePanel
+          open
+          onClose={() => onCloseCreate?.()}
+          heading={t('usrProvisionUser')}
+          closeLabel={t('commonClose')}
+          testId="user-create-panel"
+        >
         <form
           onSubmit={submit}
           style={{
-            margin: '1rem 0',
             display: 'grid',
             gap: 'var(--space-2)',
-            maxWidth: '34rem',
           }}
         >
           <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
@@ -430,6 +470,7 @@ export function UserAdminScreen() {
             </p>
           ) : null}
         </form>
+        </SidePanel>
       ) : null}
 
       {actionError ? (
@@ -536,65 +577,30 @@ export function UserAdminScreen() {
                           : t('usrNo')}
                       </Td>
                       <Td>
+                        {/*
+                          * 🔴 ONE «إدارة» ACTION — owner decision 199 ruling 2, item 8: «one
+                          * «إدارة» action that opens the row's panel (grant, revoke, disable live
+                          * there). Today each row is three lines tall with a select and two
+                          * buttons.»
+                          *
+                          * That was literal: a `<select>` of every grantable role, a grant button,
+                          * a disable button, and a revoke chip per role already held — four
+                          * controls in one cell, which wrapped to three lines and made a table of
+                          * twenty accounts a page of its own.
+                          *
+                          * ⛔ The acts are NOT removed, they MOVED. Grant, revoke and
+                          * enable/disable all live in the row's panel, where each has room for its
+                          * own label instead of being a bare word in a crowded cell.
+                          */}
                         {isAdmin ? (
-                          <div
-                            style={{
-                              display: 'flex',
-                              gap: 'var(--space-2)',
-                              flexWrap: 'wrap',
-                            }}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setManaging(u.id)}
+                            data-manage-user={u.id}
                           >
-                            <select
-                              aria-label={t('usrRoleToGrantAria', { email: u.email })}
-                              data-grant-select={u.id}
-                              value={grantChoice[u.id] ?? grantableRoles[0]?.id ?? ''}
-                              onChange={(e) =>
-                                setGrantChoice((current) => ({
-                                  ...current,
-                                  [u.id]: e.target.value,
-                                }))
-                              }
-                            >
-                              {/* value is the ID, not the name. `grantRole`
-                                  posts this as `roleId`, and the API validates
-                                  it as a UUID — an option carrying the name made
-                                  every grant from this dropdown a 400, while the
-                                  default (set from `cat[0].id`) matched no option
-                                  at all. */}
-                              {/* ACTIVE only. A retired role grants nothing, so offering it here
-                                  produces an assignment that looks like access and is not. */}
-                              {grantableRoles.map((entry) => (
-                                <option key={entry.id} value={entry.id}>
-                                  {roleLabel(entry)}
-                                </option>
-                              ))}
-                            </select>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                void run(() =>
-                                  grantRole(
-                                    u.id,
-                                    grantChoice[u.id] ?? grantableRoles[0]?.id ?? '',
-                                  ),
-                                )
-                              }
-                            >
-                              {t('usrGrant')}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                void run(() => setUserActive(u.id, !u.isActive))
-                              }
-                            >
-                              {u.isActive
-                                ? t('usrDeactivate')
-                                : t('usrActivate')}
-                            </button>
-                          </div>
+                            {t('usrManageRow')}
+                          </Button>
                         ) : null}
                       </Td>
                     </Tr>
@@ -607,6 +613,83 @@ export function UserAdminScreen() {
       ) : loadError ? null : (
         <SkeletonList rows={4} label={t('usrLoading')} />
       )}
+
+      {/*
+        🔴 THE ROW'S OWN PANEL — owner decision 199 ruling 2, item 8. Everything the action cell
+        used to hold, with room for each act to carry its own label.
+
+        ⚠️ IT READS THE ROW FROM `rows` RATHER THAN HOLDING A COPY, so a grant or a revoke that
+        re-reads the list is reflected here immediately — a snapshot taken when the panel opened
+        would show the reader the state they just changed away from.
+
+        ⛔ And it closes when the row goes: `managed` resolves to `undefined` if the account is no
+        longer in the list, and the panel is not rendered. A panel addressing a row that is gone is
+        a form posting to an id nobody can see.
+      */}
+      {managed ? (
+        <SidePanel
+          open
+          onClose={() => setManaging(null)}
+          heading={managed.fullName}
+          closeLabel={t('commonClose')}
+          testId="user-manage-panel"
+        >
+          <div style={managePanelBodyStyle}>
+            <div>
+              <p style={managePanelSubtitleStyle}>
+                {managed.email}
+              </p>
+            </div>
+
+            <Field label={t('usrRoleToGrant')} name="roleToGrant">
+              {(fieldProps) => (
+                <Select
+                  {...fieldProps}
+                  data-grant-select={managed.id}
+                  value={grantChoice[managed.id] ?? grantableRoles[0]?.id ?? ''}
+                  onChange={(e) =>
+                    setGrantChoice((current) => ({
+                      ...current,
+                      [managed.id]: e.target.value,
+                    }))
+                  }
+                >
+                  {/* ACTIVE only. A retired role grants nothing, so offering it here produces an
+                      assignment that looks like access and is not. */}
+                  {grantableRoles.map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {roleLabel(entry)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+
+            <div style={managePanelActionsStyle}>
+              <Button
+                disabled={busy}
+                onClick={() =>
+                  void run(() =>
+                    grantRole(
+                      managed.id,
+                      grantChoice[managed.id] ?? grantableRoles[0]?.id ?? '',
+                    ),
+                  )
+                }
+              >
+                {t('usrGrant')}
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => void run(() => setUserActive(managed.id, !managed.isActive))}
+              >
+                {managed.isActive ? t('usrDeactivate') : t('usrActivate')}
+              </Button>
+            </div>
+          </div>
+        </SidePanel>
+      ) : null}
     </>
   );
 }

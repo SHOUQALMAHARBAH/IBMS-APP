@@ -178,9 +178,27 @@ describe('OWNER DECISION 192/7 — the two commission READ routes', () => {
     const at = destinations.indexOf("href: '/commission'");
     expect(at).toBeGreaterThan(-1);
     const block = destinations.slice(at, destinations.indexOf('},', at));
-    const declared = [...block.matchAll(/'([a-z0-9.-]+)'/g)]
+    /*
+     * 🔴 THE `permissions:` ARRAY, NOT EVERY QUOTED TOKEN IN THE BLOCK.
+     *
+     * This read `matchAll(/'([a-z0-9.-]+)'/g)` and filtered the href back out — so it was
+     * measuring «every lowercase string that happens to sit near this destination», and owner
+     * decision 199 ruling 2 item 2 gave every destination its own `icon`. `icon: 'coins'` matched
+     * the pattern, landed in the list, and this spec reported that `/commission` names a
+     * permission called «coins».
+     *
+     * ⟶ Reading the named field is right by construction: a destination gaining a THIRD property
+     * tomorrow cannot be mistaken for a code, which is what the filter was trying and failing to
+     * do by enumeration.
+     */
+    const list = /permissions:\s*\[([^\]]*)\]/.exec(block);
+    expect(
+      list,
+      'the `/commission` destination declares no `permissions:` array, so this assertion would ' +
+        'compare an empty list against the decided codes and pass for the wrong reason',
+    ).not.toBeNull();
+    const declared = [...list![1].matchAll(/'([a-z0-9.-]+)'/g)]
       .map((m) => m[1])
-      .filter((c) => c !== '/commission')
       .sort();
     expect(declared).toEqual(READ_CODES);
   });

@@ -12,7 +12,7 @@
  */
 
 import { Button } from '../ui/Button';
-import { DateEcho, Field, TextInput } from '../ui/Field';
+import { Field, TextInput } from '../ui/Field';
 import { Form } from '../ui/Form';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
@@ -21,6 +21,7 @@ import {
   type InternalAuditFinding,
 } from '../../lib/compliance-risk/internal-audit-finding-api';
 import { auditActionStackStyle, auditActionRowStyle } from './audit-finding.styles';
+import { DateInput } from '../../components/ui';
 
 /**
  * Recording a finding.
@@ -87,30 +88,26 @@ export function NewAuditFindingForm({
       <Field label={t('iafAuditPeriodStartLabel')} name="auditPeriodStart">
         {(fieldProps) => (
           <>
-            <TextInput
+            <DateInput
               {...fieldProps}
               name="auditPeriodStart"
-              type="date"
               value={auditPeriodStart}
               onChange={(e) => onAuditPeriodStart(e.target.value)}
               required
             />
-            <DateEcho value={auditPeriodStart} />
           </>
         )}
       </Field>
       <Field label={t('iafAuditPeriodEndLabel')} name="auditPeriodEnd">
         {(fieldProps) => (
           <>
-            <TextInput
+            <DateInput
               {...fieldProps}
               name="auditPeriodEnd"
-              type="date"
               value={auditPeriodEnd}
               onChange={(e) => onAuditPeriodEnd(e.target.value)}
               required
             />
-            <DateEcho value={auditPeriodEnd} />
           </>
         )}
       </Field>

@@ -1,7 +1,7 @@
 'use client';
 
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
-import { DateEcho, Hint } from '../ui/Field';
+import { Hint } from '../ui/Field';
 import {
   addFixedHolidaysForYear,
   addMovingOccasion,
@@ -21,6 +21,7 @@ import { hasPermission } from '../../lib/auth/permissions';
 import { errorStyle } from '../auth/auth-form.styles';
 import { reducedCapability } from '../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { DateInput } from '../../components/ui';
 
 /*
  * THE NON-WORKING-DAY CALENDAR, ONE YEAR AT A TIME.
@@ -307,8 +308,7 @@ export function SlaHolidayCalendar() {
                     <span style={{ fontSize: '0.8rem' }}>
                       {t('slapHolidayStartDate')}
                     </span>
-                    <input
-                      type="date"
+                    <DateInput
                       data-testid="sla-holiday-occasion-start"
                       value={startDay}
                       onChange={(e) => setStartDay(e.target.value)}
@@ -352,16 +352,14 @@ export function SlaHolidayCalendar() {
             <label htmlFor="sla-holiday-day" style={{ fontSize: '0.8rem' }}>
               {t('slapHolidayDate')}
             </label>
-            <input
+            <DateInput
               id="sla-holiday-day"
               aria-describedby="sla-holiday-day-hint"
-              type="date"
               data-testid="sla-holiday-date"
               value={day}
               onChange={(e) => setDay(e.target.value)}
             />
             <Hint id="sla-holiday-day-hint">{t('slapHolidayDateHint')}</Hint>
-            <DateEcho value={day} />
           </div>
           <label style={fieldStyle}>
             <span style={{ fontSize: '0.8rem' }}>{t('slapHolidayName')}</span>

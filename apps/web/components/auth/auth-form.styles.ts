@@ -215,9 +215,11 @@ export const authFormStyle: CSSProperties = {
   gap: 'var(--space-4)',
 };
 
-export const authHeadingStyle: CSSProperties = {
-  fontSize: 'var(--text-xl)',
-};
+/*
+ * ⛔ `authHeadingStyle` WENT WITH IT, for the same reason and found the same way. Its ONLY
+ * consumer was the slot above, so removing that left a second dead declaration one line up --
+ * which is how a dead pair survives a cleanup that removes one of them.
+ */
 
 /*
  * THE BOARD'S STAGGER, AS FOUR DECLARED SLOTS — `docs/design-system/templates/Login.dc.html`
@@ -231,10 +233,14 @@ export const authHeadingStyle: CSSProperties = {
  * ⚠️ AND THE HEADING'S SLOT IS COMPOSED HERE for the same reason — merging it at the call site
  * would put an object literal back on the screen to carry a value this file already owns.
  */
-export const authRiseHeadingStyle: CSSProperties = {
-  ...authHeadingStyle,
-  animationDelay: '300ms',
-};
+/*
+ * ⛔ `authRiseHeadingStyle` WAS HERE AND IS GONE, which is a measurement rather than a tidy-up.
+ * It composed `authHeadingStyle` with the 300ms delay for the sign-in screen's `<h1>`; owner
+ * decision 199 ruling 1 replaced that `<h1>` with the board's head BLOCK (a heading and its one
+ * line rising together), so after the change `grep` found it referenced nowhere in the app. A
+ * declaration nothing can see doing nothing is the `--space-6` class this repository already
+ * records, and leaving it would have left the next reader two slots for one decision.
+ */
 
 export const authRiseFirstFieldStyle: CSSProperties = {
   animationDelay: '420ms',
@@ -250,4 +256,156 @@ export const authRiseSubmitStyle: CSSProperties = { animationDelay: '620ms' };
 export const authPromptStyle: CSSProperties = {
   fontSize: 'var(--text-sm)',
   color: 'var(--ink-secondary)',
+};
+
+/*
+ * ────────────────────────────────────────────────────────────────────────────────────────────
+ * THE SIGN-IN BOARD'S OWN LAYOUT — owner decision 199 ruling 1.
+ *
+ * «شكل كل شاشة», and for this screen that is `docs/design-system/templates/Login.dc.html`, which
+ * ruling 1 says to COPY: same layout, same words, same motion, not redesigned.
+ *
+ * WHAT WAS THERE INSTEAD, measured in a browser rather than read off the source:
+ * `docs/message-72-shots/baseline-login.png` is a 58rem CARD floating in the middle of a grey
+ * page -- border, radius, shadow -- with the two halves INSIDE it, a 46px mark in the top corner
+ * of the brand half, and capability prose where the board puts the product's name. The board is
+ * not a card. It is the whole page, split down the middle, with a large mark centred in the dark
+ * half and the name and tagline along its bottom edge.
+ *
+ * ⚠️ AND THE MOTION DID NOT HAVE TO BE BUILT, which is worth recording because it looked like the
+ * biggest half. The board's `.logo-draw` (a ring drawing itself over 1600ms) and `.hub` (an amber
+ * disc popping in after it) are ALREADY what `BrandMark[data-animate]` does -- `waseet-mark-draw`
+ * then `waseet-mark-pop` on the hub -- and `.orbit`/`.orbit2` are already `ws-orbit`/
+ * `ws-orbit-outer` at the board's own 38s and 60s. The four `rise` delays below (300/420/520/620)
+ * were already the board's. So item 1 was LAYOUT and WORDS; message 70 had built the motion and
+ * hung it on the wrong composition.
+ * ────────────────────────────────────────────────────────────────────────────────────────────
+ */
+
+/**
+ * The whole page: two halves that wrap on a narrow screen.
+ *
+ * ⛔ `flex-wrap` AND NOT a media query, which is the board's own mechanism: each half declares a
+ * basis it would like (35rem / 27.5rem) and they stack when both cannot fit. ⛔ And not the
+ * `auto-fit` grid this frame used to have -- that gave both halves the SAME width, where the
+ * board deliberately gives the brand half more room than the form.
+ */
+export const authBoardPageStyle: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  minHeight: '100vh',
+  background: 'var(--surface-page)',
+};
+
+/** The dark half. 560px in the board; `minHeight` is its 420px, so it never collapses to a strip. */
+export const authBoardBrandPanelStyle: CSSProperties = {
+  flex: '1 1 35rem',
+  position: 'relative',
+  overflow: 'hidden',
+  display: 'grid',
+  placeItems: 'center',
+  minHeight: '26.25rem',
+  /*
+   * `--nav-gradient-*`, NOT `--brand-800/900`, and the reason is recorded where it was paid for:
+   * the ramp INVERTS in dark mode, so brand steps render this panel almost WHITE in the dark
+   * theme with white logo strokes on it. The nav pair is the one surface in the system that is
+   * deliberately dark in BOTH themes, which is what this panel is.
+   */
+  background: 'linear-gradient(155deg, var(--nav-gradient-from) 0%, var(--nav-gradient-to) 100%)',
+  color: 'var(--nav-ink)',
+};
+
+/** The white half. */
+export const authBoardFormPanelStyle: CSSProperties = {
+  flex: '1 1 27.5rem',
+  display: 'grid',
+  placeItems: 'center',
+  // The board's 40px/22px. ⚠️ `--space-6` DOES NOT EXIST -- the scale stops at `--space-5`,
+  // and a bare `var()` on an undefined property drops the WHOLE declaration.
+  padding: '2.5rem var(--space-5)',
+  background: 'var(--surface-card)',
+  minWidth: 0,
+};
+
+/** The form's own column -- the board's 380px. */
+export const authBoardFormColumnStyle: CSSProperties = {
+  width: '100%',
+  maxWidth: '23.75rem',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 'var(--space-4)',
+  minWidth: 0,
+};
+
+/**
+ * The name and tagline along the bottom of the dark half.
+ *
+ * ⚠️ ABSOLUTE, because the board centres the MARK in the panel and sets this block 48px from the
+ * bottom edge independently. In normal flow the two would share the space and the mark would sit
+ * above centre, which is a different composition from the one that was approved.
+ */
+export const authBoardBrandFootStyle: CSSProperties = {
+  position: 'absolute',
+  /*
+   * The board's 48px from the bottom edge.
+   *
+   * 🔴 THIS READ `var(--space-6)` AND THAT TOKEN DOES NOT EXIST. The scale stops at
+   * `--space-5` (1.375rem), so the whole `bottom` declaration was dropped, the block fell back
+   * to its static position, and the name and tagline rendered ON TOP OF THE MARK in the middle
+   * of the panel -- visible in a screenshot and in nothing else. `check:css-properties` named
+   * it by file and line the moment it was run, which is the gate working and me not having run
+   * it yet.
+   */
+  bottom: '3rem',
+  insetInline: 0,
+  textAlign: 'center',
+  color: 'var(--nav-ink)',
+  padding: '0 var(--space-5)',
+};
+
+/** «وسيط 360» -- the board's 34px/800. */
+export const authBoardBrandNameStyle: CSSProperties = {
+  fontSize: '2.125rem',
+  fontWeight: 800,
+  lineHeight: 1.2,
+  animationDelay: '900ms',
+};
+
+/** The tagline under it -- the board's 15px, and its muted ink is this panel's own token. */
+export const authBoardBrandTaglineStyle: CSSProperties = {
+  fontSize: '0.9375rem',
+  color: 'var(--nav-ink-muted)',
+  marginTop: 'var(--space-2)',
+  animationDelay: '1100ms',
+};
+
+/** The mark, centred and large. The board draws it at r=56 inside a 400px field. */
+export const authBoardMarkStyle: CSSProperties = {
+  position: 'relative',
+};
+
+/** The board's `<h1>`: 28px, the brand navy. */
+export const authBoardHeadingStyle: CSSProperties = {
+  margin: 0,
+  fontSize: '1.75rem',
+  color: 'var(--brand-800)',
+};
+
+/** The board's line under it: 14px, secondary ink. */
+export const authBoardSubheadingStyle: CSSProperties = {
+  margin: 'var(--space-2) 0 0',
+  fontSize: 'var(--text-sm)',
+  color: 'var(--ink-secondary)',
+};
+
+/**
+ * The board's head BLOCK — the heading and its one line, rising together at 300ms.
+ *
+ * ⚠️ IT CARRIES THE DELAY AND NOTHING ELSE. The slot it replaced composed `authHeadingStyle`, so
+ * it carried a `fontSize` — right for a head that is one `<h1>`, and wrong here, where the block
+ * wraps a heading AND a paragraph: the size would inherit into the line beneath and render it at
+ * heading size.
+ */
+export const authBoardHeadBlockStyle: CSSProperties = {
+  animationDelay: '300ms',
 };

@@ -226,12 +226,20 @@ export function LineRowActions({
 }) {
   const { t } = useLanguage();
 
+  /*
+   * ⛔ A STANDARD LINE'S ACTION CELL IS EMPTY NOW — owner decision 199 ruling 2, item 11: «say it
+   * once above the table, and leave the cell empty for standard lines».
+   *
+   * This returned the sentence «فرع تأمين قياسي — لا تُصحَّح من هنا» PER ROW, so a catalogue of
+   * thirty-two standard lines printed it thirty-two times down one column. The screen says it
+   * once, above the table, and only while a standard line is actually on screen.
+   *
+   * ⚠️ The hook stays on an empty cell rather than being deleted, because «this row offers no
+   * correction» is still the fact a test reads here — and a missing element and a row that
+   * silently lost its controls are the same observation without it.
+   */
   if (line.isStandard) {
-    return (
-      <span style={lineHintStyle} data-testid={`line-locked-${line.id}`}>
-        {t('lineAdminStandardLocked')}
-      </span>
-    );
+    return <span data-testid={`line-locked-${line.id}`} />;
   }
 
   if (!editing) {

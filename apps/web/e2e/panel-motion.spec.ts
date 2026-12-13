@@ -527,7 +527,15 @@ test("🔴 the sign-in form RISES in, staggered, and closes with her own line �
 
   /* ⟶ And the four slots above it, each on the control the board puts it on. */
   for (const [selector, delay] of [
-    ["h1.ws-rise", "0.3s"],
+    /*
+     * ⚠️ `h1` AND NOT `h1.ws-rise`, which is the board arriving rather than a loosening.
+     * Owner decision 199 ruling 1: `Login.dc.html` puts the heading and its one line
+     * («سجّل دخولك إلى مكتبك.») in ONE rising block at 300ms, so the class is on their
+     * shared wrapper now. The walk below already climbs to whichever ancestor carries
+     * `ws-rise`, so the claim -- «the heading rises at the board's 300ms» -- is unchanged
+     * and is now true however the block is composed.
+     */
+    ["h1", "0.3s"],
     ["#email", "0.42s"],
     ["#password", "0.52s"],
     ['button[type="submit"]', "0.62s"],

@@ -204,7 +204,16 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # ⚠️ PROVEN NOT TO HIDE A REAL ONE: a raw `<button>` planted beside two comments that
 # mention one read 289, and the self-test's 9 cases still pass. UI stayed EXACTLY 13 and
 # CHROME exactly 2, so the stripper did not disturb either exact-budget set.
-SCREEN_BUDGET = 277
+# 277 -> 275 on 2026-12-13, message 72 item 8. The users screen's create form moved into a
+# `SidePanel` and its row actions into the row's own panel, which took two hand-rolled
+# controls off the screen: the row's bare grant/disable pair became one `Button` opening a
+# panel whose acts are `Button`s too.
+# 275 -> 273 on 2026-12-13, message 72 item 10. `/settings/customer-import` lost its two bare
+# `<button>`s -- the template download and the submit -- when the screen became four steps.
+# 273 -> 272 on 2026-12-13, message 72 item 14. `/insurers`' search submit was a bare
+# `<button>` in a bare `<form>`; it is a `Button` inside `Form` + `FilterBar` now, which is
+# also what put its three controls on one baseline.
+SCREEN_BUDGET = 271
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

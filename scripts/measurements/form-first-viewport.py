@@ -152,6 +152,70 @@ def _bodies() -> dict[str, str]:
     return out
 
 
+# A helper declared INSIDE the component — `  function renderCreateForm(kind) {`. The leading
+# whitespace is what distinguishes it from the component's own `export default function`, which is
+# at column zero.
+NESTED_HELPER = re.compile(r'^[ \t]+function\s+(\w+)\s*\(', re.M)
+
+
+def _block_end(body: str, start: int) -> int:
+    """Offset just past the closing brace of the block opening at or after `start`."""
+    i = body.find('{', start)
+    if i < 0:
+        return len(body)
+    depth = 0
+    while i < len(body):
+        if body[i] == '{':
+            depth += 1
+        elif body[i] == '}':
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return len(body)
+
+
+def _rendered_at(body: str, create: int) -> int:
+    """
+    WHERE A CREATE FORM IS RENDERED, which is not always where it is WRITTEN.
+
+    🔴 THIS GATE'S OWN RECORDED BLINDNESS, ONE LEVEL IN. Its header says a rendering helper
+    defined ABOVE `export default` «shifts every offset in the file», and closes that by measuring
+    inside the default export's body. A helper defined INSIDE the component has exactly the same
+    effect and nothing protected against it: `/settings/org-units` writes its create form in
+    `renderCreateForm(kind)` at relative line 183 and CALLS it inside the `SidePanel` at 546, so
+    the form a reader only ever sees in the panel read as «183 — above the table», and the gate
+    refused a screen that already obeys decision 195 ruling 2.
+
+    ⚠️ IT SURFACED ONLY WHEN THE ROWS BECAME A `<Table>` (message 72 item 14). Before that the
+    screen had no table at all, so the comparison never ran and the false reading sat dormant
+    behind «create-only screen» — which is why this is fixed in the gate rather than worked round
+    in the screen.
+
+    ⟶ A form inside a nested named helper is resolved to that helper's FIRST CALL SITE, which is
+    where the reader meets it. ⛔ A helper that is never called keeps its declaration line: an
+    uncalled helper renders nowhere, but moving it would be this function guessing, and the
+    position it already has is the honest one.
+    """
+    best: tuple[int, str] | None = None
+    for h in NESTED_HELPER.finditer(body):
+        end = _block_end(body, h.end())
+        if h.start() <= create < end:
+            # Innermost wins: a helper nested in a helper is resolved by the inner one first.
+            if best is None or h.start() > best[0]:
+                best = (h.start(), h.group(1))
+    if best is None:
+        return create
+    decl_start, name = best
+    decl_end = _block_end(body, decl_start + len(name))
+    calls = [
+        c.start()
+        for c in re.finditer(r'\b' + re.escape(name) + r'\s*\(', body)
+        if not (decl_start <= c.start() < decl_end)
+    ]
+    return min(calls) if calls else create
+
+
 def violations(bodies: dict[str, str]) -> tuple[list[tuple[str, int, int]], list[str]]:
     """Returns (violations, notes). A violation is (route, create-form line, first-table line)."""
     bad: list[tuple[str, int, int]] = []
@@ -165,7 +229,10 @@ def violations(bodies: dict[str, str]) -> tuple[list[tuple[str, int, int]], list
             continue
         body = src[m.start():]
 
-        creates = [body[:c.start()].count('\n') for c in CREATE_FORM.finditer(body)]
+        creates = [
+            body[: _rendered_at(body, c.start())].count('\n')
+            for c in CREATE_FORM.finditer(body)
+        ]
         if not creates:
             continue
         tables = [body[:tm.start()].count('\n') for tm in TABLE.finditer(body)]
@@ -226,7 +293,18 @@ def main(argv: list[str]) -> int:
     if errors:
         print('\nREFUSED:')
         for e in errors:
-            print(f'  - {e}')
+            # THE RECORDED cp1252 FAULT, in a gate's own output, for the fourth time in this
+            # repository. A declared row's reason carries the owner's Arabic and this project's
+            # own marks, so printing a finding raised UnicodeEncodeError and the gate died
+            # MID-LIST -- reporting nothing and reading as BROKEN rather than as a refusal, which
+            # is worse than a wrong figure because a crashing gate gets re-run and then ignored.
+            # Fixed at the PRINT SITE; never by re-encoding stdout, which hides it from the next
+            # console.
+            encoding = getattr(sys.stdout, 'encoding', None) or 'utf-8'
+            try:
+                print(f'  - {e}')
+            except UnicodeEncodeError:
+                print(f'  - {e}'.encode(encoding, 'replace').decode(encoding))
         return 1
     print('\n  OK: no screen opens on its create form that is not declared.')
     return 0
@@ -247,6 +325,48 @@ def _self_test() -> int:
             'the same form BELOW the table is not',
             {'/x': 'export default function X() {\n<Table>\n</Table>\n<form onSubmit={onCreate}>\n'},
             0,
+        ),
+        # ── the nested-helper resolution, both directions ────────────────────────────────────
+        (
+            'a form written in a nested helper CALLED inside the panel is not a violation',
+            {
+                '/x': 'export default function X() {\n'
+                      '  function renderCreateForm() {\n'
+                      '    return <form onSubmit={onCreate}>x</form>;\n'
+                      '  }\n'
+                      '  return <><Table/><SidePanel>{renderCreateForm()}</SidePanel></>;\n'
+            },
+            0,
+        ),
+        (
+            'a form written in a nested helper CALLED above the table still is',
+            {
+                '/x': 'export default function X() {\n'
+                      '  function renderCreateForm() {\n'
+                      '    return <form onSubmit={onCreate}>x</form>;\n'
+                      '  }\n'
+                      # ⚠️ THE CALL AND THE TABLE ARE ON SEPARATE LINES ON PURPOSE. The gate
+                      # compares LINE numbers, so a first draft of this case that put both on one
+                      # line read «4 < 4» and reported no violation — the test's own artefact and
+                      # not a gate defect, but it is why the two are split here: a tie is not
+                      # «above», and a case written to prove «above» must actually be above.
+                      '  return (<>\n'
+                      '    {renderCreateForm()}\n'
+                      '    <Table/>\n'
+                      '  </>);\n'
+            },
+            1,
+        ),
+        (
+            'an UNCALLED nested helper keeps its declaration line',
+            {
+                '/x': 'export default function X() {\n'
+                      '  function renderCreateForm() {\n'
+                      '    return <form onSubmit={onCreate}>x</form>;\n'
+                      '  }\n'
+                      '  return <Table/>;\n'
+            },
+            1,
         ),
         (
             'a FILTER form above the table is not a create form',

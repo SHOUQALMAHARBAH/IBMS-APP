@@ -16,10 +16,9 @@ import {
 } from '../../../lib/supporting-operations/bcp-dr-plan-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
-  Badge,
   Button,
   Card,
-  DateEcho,
+  DateInput,
   EmptyState,
   ErrorState,
   Field,
@@ -31,8 +30,8 @@ import {
   Stepper,
   Table,
   Td,
-  Th,
   TextInput,
+  Th,
   Tr,
   type Step,
 } from '../../../components/ui';
@@ -252,9 +251,19 @@ export default function BcpDrPlansPage() {
             {open === null ? null : (
               <Card
                 title={t(ENUM_LABEL.BcpDrScenario[open.scenario])}
-                actions={
-                  open.hasPlan ? null : <Badge tone="warning">{t('bcpNoPlanOnFile')}</Badge>
-                }
+                /*
+                 * ⛔ NO BADGE — OWNER DECISION 199 RULING 2, ITEM 14: «the empty state prints
+                 * «— لا توجد خطة مسجّلة» twice».
+                 *
+                 * It did: a warning badge in the card's own actions AND the `EmptyState` below it,
+                 * which is the same four words twice inside one card (decision 153 ruling 1). The
+                 * `EmptyState` is the one that belongs — it sits where the table would be, which
+                 * is where a reader looks for the plan.
+                 *
+                 * ⚠️ AND THE CHAIN ABOVE ALREADY MARKS IT: a scenario with no plan is a `todo`
+                 * step carrying this same sentence as its state word, so the fact is on screen
+                 * three times before this card is even opened.
+                 */
                 padded={false}
               >
                 {open.plans.length === 0 ? (
@@ -304,16 +313,14 @@ export default function BcpDrPlansPage() {
                               <>
                                 <Field label={t('bcpNextTestDueLabel')} name="nextTestDueAt">
                                   {(p) => (
-                                    <TextInput
+                                    <DateInput
                                       {...p}
                                       name="nextTestDueAt"
-                                      type="date"
                                       value={nextTestDueAt}
                                       onChange={(e) => setNextTestDueAt(e.target.value)}
                                     />
                                   )}
                                 </Field>
-                                <DateEcho value={nextTestDueAt} />
                                 <Button size="sm" onClick={() => void submitTest(plan.id)}>
                                   {t('commonSave')}
                                 </Button>

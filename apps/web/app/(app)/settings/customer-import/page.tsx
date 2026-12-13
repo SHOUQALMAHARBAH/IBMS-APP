@@ -37,15 +37,20 @@
 
 import { errorStyle } from '../../../../components/auth/auth-form.styles';
 import {
+  Button,
   Card,
   ErrorState,
   PageHeader,
+  Select,
   SkeletonList,
+  Stepper,
+  Table,
   Td,
+  TextInput,
   Th,
   Tr,
 } from '../../../../components/ui';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ApiError, isMfaEnrolmentError } from '../../../../lib/auth/api-client';
 import { hasPermission } from '../../../../lib/auth/permissions';
@@ -53,6 +58,12 @@ import { useAuth } from '../../../../lib/auth/auth-context';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatDate } from '../../../../lib/i18n/format';
 import { pageStackStyle, sectionStyle } from '../../../../components/lead/lead.styles';
+import {
+  importFileNameStyle,
+  importFileRowStyle,
+  importHintStyle,
+  visuallyHiddenFileInput,
+} from '../../../../components/customer/customer-import.styles';
 import {
   getImportBatch,
   importCustomers,
@@ -114,6 +125,22 @@ export default function CustomerImportPage() {
   const canImport = !!user && hasPermission(user, 'customer.bulk-import');
 
   const [file, setFile] = useState<File | null>(null);
+  /*
+   * ── OWNER DECISION 199 RULING 2, ITEM 10 — the three things the stepped screen needs. ──
+   *
+   * `templateTaken` drives the FIRST step's state and nothing else; ⛔ it is not a «current step»
+   * counter, because a step is `done` when the thing it asks for is true and a counter is a
+   * second home for that fact, free to disagree with the screen.
+   */
+  const [templateTaken, setTemplateTaken] = useState(false);
+  /** The chosen file's own column headings, read from its first line. Empty = not read. */
+  const [headings, setHeadings] = useState<string[]>([]);
+  /*
+   * ⚠️ A REF ON THE NATIVE CONTROL, because `<input type="file">` draws the BROWSER'S OWN button
+   * with the BROWSER'S OWN English words and no stylesheet can reach them. The input stays in the
+   * DOM and stays the control; a `Button` opens it.
+   */
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [mapping, setMapping] = useState<Partial<Record<ImportField, string>>>(
     {},
   );
@@ -187,6 +214,36 @@ export default function CustomerImportPage() {
     }
   }
 
+  /**
+   * Take the chosen file, and read its column headings out of the first line.
+   *
+   * ⚠️ THE HEADINGS ARE WHAT TURNS «type the column name» INTO «pick your column», which is what
+   * ruling 2 item 10 asks for. ⛔ And a failure to read them is NOT an error the reader is shown:
+   * the mapping falls back to text boxes and the file is still importable, because the heading
+   * they would type is the same string either way.
+   *
+   * ⚠️ `split(',')` AND NOT A CSV PARSER. This reads a HEADING ROW to offer as options; a quoted
+   * comma inside a heading would split one option into two, which is a worse option list and not
+   * a wrong import -- the server parses the file itself. ⛔ Pulling a CSV library into the bundle
+   * for the first line of a file is not a trade this screen needs to make.
+   */
+  async function chooseFile(next: File | null) {
+    setFile(next);
+    setHeadings([]);
+    if (next === null) return;
+    try {
+      const text = await next.text();
+      const firstLine = text.split(/\r?\n/, 1)[0] ?? '';
+      const cells = firstLine
+        .split(',')
+        .map((cell) => cell.trim().replace(/^"|"$/g, ''))
+        .filter((cell) => cell.length > 0);
+      setHeadings(cells);
+    } catch {
+      // Left empty on purpose: the mapping falls back to text boxes. See the note above.
+    }
+  }
+
   function downloadTemplate() {
     const { csv, headings } = buildImportTemplate({
       label: (field) => t(FIELD_LABEL[field]),
@@ -198,6 +255,7 @@ export default function CustomerImportPage() {
     // string — so a template whose columns nobody mapped is a template that
     // imports nothing, and two sources for one heading is how they drift.
     setMapping(headings);
+    setTemplateTaken(true);
     // `charset=utf-8`, and the bytes already carry a BOM, because every heading is
     // Arabic and Excel on Windows reads a BOM-less UTF-8 CSV as mojibake. `parseCsv`
     // strips a leading BOM already, with a comment saying it survives an Excel
@@ -240,57 +298,168 @@ export default function CustomerImportPage() {
           void submit();
         }}
       >
-        <fieldset>
-          <legend>{t('impUploadLegend')}</legend>
+        {/*
+          * 🔴 FOUR STEPS, NOT ONE FIELDSET — OWNER DECISION 199 RULING 2, ITEM 10: «It has no
+          * design: a raw «Choose File / No file chosen», fields overlapping. Build it as steps:
+          * download template → choose file → map columns → preview → import.»
+          *
+          * `docs/message-72-shots/baseline-settings-customer-import.png` is literally that: a bare
+          * `<input type="file">` with the browser's own English button, and eight bare
+          * `<label><input>` pairs laid out by nothing, so every label sat ON TOP of the box beside
+          * it. The whole import -- a thing done in a sequence -- was one undifferentiated block.
+          *
+          * ⚠️ THE CHAIN IS DERIVED FROM STATE rather than from a step counter, so it cannot
+          * disagree with the screen: a step is `done` when the thing it asks for is true. ⛔ No
+          * `currentStep` variable to keep in sync -- that is a second home for one fact.
+          */}
+        <Stepper
+          steps={[
+            {
+              label: t('impTemplateButton'),
+              state: templateTaken ? 'done' : 'current',
+              testId: 'import-step-template',
+            },
+            {
+              label: t('impFileLabel'),
+              state: file !== null ? 'done' : templateTaken ? 'current' : 'todo',
+              testId: 'import-step-file',
+            },
+            {
+              label: t('impMappingHeading'),
+              state:
+                file !== null && missingRequired.length === 0
+                  ? 'done'
+                  : file !== null
+                    ? 'current'
+                    : 'todo',
+              testId: 'import-step-mapping',
+            },
+            {
+              label: t('impSubmit'),
+              state: result !== null ? 'done' : 'todo',
+              testId: 'import-step-import',
+            },
+          ]}
+          stateLabels={{
+            done: t('commonStageDone'),
+            current: t('commonStageCurrent'),
+            todo: t('commonStageTodo'),
+          }}
+          pathLabel={t('impUploadLegend')}
+          data-import-steps
+        />
 
-          {/* THE TEMPLATE COMES FIRST, because chronologically it does: the owner
-              opened this screen with no CSV to give it. «لما أجيت أضيف ملف ما
-              عندي واحد بصيغة csv… احنا احكينا مش رح يطلع من النظام زي قالب عشان
-              المكتب يعبّيه بمعلومات عملائه كاملين و يرفعهم مرة وحدة». Downloading
-              it also FILLS THE MAPPING below, so the round trip needs no mapping
-              step — which is what `customer-import.spec.ts` asserts end to end. */}
-          <button
-            type="button"
+        <Card title={t('impTemplateButton')}>
+          {/* THE TEMPLATE COMES FIRST, because chronologically it does: the owner opened this
+              screen with no CSV to give it. «لما أجيت أضيف ملف ما عندي واحد بصيغة csv… احنا
+              احكينا مش رح يطلع من النظام زي قالب عشان المكتب يعبّيه بمعلومات عملائه كاملين و
+              يرفعهم مرة وحدة». Downloading it also FILLS THE MAPPING below, so the round trip
+              needs no mapping step at all. */}
+          <Button
+            variant="secondary"
             onClick={downloadTemplate}
             data-testid="import-template-download"
           >
             {t('impTemplateButton')}
-          </button>
+          </Button>
+        </Card>
 
-          <label>
-            {t('impFileLabel')}
-            <input
-              type="file"
-              accept=".csv,text/csv"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              required
-              data-testid="import-file"
-            />
-          </label>
+        <Card title={t('impFileLabel')}>
+          {/*
+            * ⚠️ THE NATIVE CONTROL IS HIDDEN AND A `Button` DRIVES IT, because `<input
+            * type="file">` renders the BROWSER'S OWN button with the BROWSER'S OWN English words
+            * («Choose File», «No file chosen») and no stylesheet can reach them. That is the one
+            * control on this screen a reader cannot be given in Arabic any other way.
+            *
+            * ⛔ The input is still in the DOM and still `required` -- it is the control, and
+            * `customer-import.spec.ts` sets files on it. Hiding it visually is not removing it.
+            */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            onChange={(e) => void chooseFile(e.target.files?.[0] ?? null)}
+            required
+            data-testid="import-file"
+            style={visuallyHiddenFileInput}
+            aria-label={t('impFileLabel')}
+          />
+          <div style={importFileRowStyle}>
+            <Button
+              variant="secondary"
+              onClick={() => fileInputRef.current?.click()}
+              data-testid="import-file-choose"
+            >
+              {t('impFileChoose')}
+            </Button>
+            <span data-testid="import-file-name" style={importFileNameStyle}>
+              {file === null ? t('impFileNone') : file.name}
+            </span>
+          </div>
+        </Card>
 
-          <p style={{ fontSize: '0.85rem', color: 'var(--ink-secondary)' }}>
-            {t('impMappingIntro')}
-          </p>
+        <Card title={t('impMappingHeading')}>
+          <p style={importHintStyle}>{t('impMappingIntro')}</p>
 
-          {IMPORT_FIELDS.map((field) => (
-            <label key={field}>
-              {t(FIELD_LABEL[field])}
-              {IMPORT_REQUIRED_FIELDS.includes(field) ? ' *' : ''}
-              <input
-                value={mapping[field] ?? ''}
-                onChange={(e) =>
-                  setMapping((prev) => ({ ...prev, [field]: e.target.value }))
-                }
-                data-testid={`import-map-${field}`}
-              />
-            </label>
-          ))}
+          {/*
+            * 🔴 A TABLE OF «our field · their column», WHICH IS WHAT RULING 2 ITEM 10 ASKS FOR.
+            * It was eight bare label/input pairs in a row, which is why they overlapped.
+            *
+            * ⚠️ AND THE COLUMN IS A PICKER WHEN THE FILE'S HEADINGS ARE KNOWN. `chooseFile` reads
+            * the first line of the chosen CSV, so the office picks from the columns their own file
+            * actually has instead of retyping a heading and discovering the typo at import time.
+            * ⛔ It falls back to a text box when the headings could not be read -- an empty picker
+            * would be a control that cannot be used, and the file is still importable by typing.
+            */}
+          <Table>
+            <thead>
+              <tr>
+                <Th>{t('impMappingOurField')}</Th>
+                <Th>{t('impMappingTheirColumn')}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {IMPORT_FIELDS.map((field) => (
+                <Tr key={field}>
+                  <Td>
+                    {t(FIELD_LABEL[field])}
+                    {IMPORT_REQUIRED_FIELDS.includes(field) ? ' *' : ''}
+                  </Td>
+                  <Td>
+                    {headings.length > 0 ? (
+                      <Select
+                        value={mapping[field] ?? ''}
+                        aria-label={t(FIELD_LABEL[field])}
+                        onChange={(e) =>
+                          setMapping((prev) => ({ ...prev, [field]: e.target.value }))
+                        }
+                        data-testid={`import-map-${field}`}
+                      >
+                        <option value="">{t('impMappingUnmapped')}</option>
+                        {headings.map((heading) => (
+                          <option key={heading} value={heading}>
+                            {heading}
+                          </option>
+                        ))}
+                      </Select>
+                    ) : (
+                      <TextInput
+                        value={mapping[field] ?? ''}
+                        aria-label={t(FIELD_LABEL[field])}
+                        onChange={(e) =>
+                          setMapping((prev) => ({ ...prev, [field]: e.target.value }))
+                        }
+                        data-testid={`import-map-${field}`}
+                      />
+                    )}
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
 
           {missingRequired.length > 0 && (
-            <p
-              style={{ fontSize: '0.85rem', color: 'var(--ink-secondary)' }}
-              data-testid="import-missing-required"
-            >
+            <p style={importHintStyle} data-testid="import-missing-required">
               {t('impMissingRequired', {
                 fields: missingRequired
                   .map((field) => t(FIELD_LABEL[field]))
@@ -298,19 +467,17 @@ export default function CustomerImportPage() {
               })}
             </p>
           )}
+        </Card>
 
-          {error !== null && (
-            <ErrorState title={error} />
-          )}
+        {error !== null && <ErrorState title={error} />}
 
-          <button
-            type="submit"
-            disabled={busy || file === null || missingRequired.length > 0}
-            data-testid="import-submit"
-          >
-            {busy ? t('impImporting') : t('impSubmit')}
-          </button>
-        </fieldset>
+        <Button
+          type="submit"
+          disabled={busy || file === null || missingRequired.length > 0}
+          data-testid="import-submit"
+        >
+          {busy ? t('impImporting') : t('impSubmit')}
+        </Button>
       </form>
 
       {result !== null && (

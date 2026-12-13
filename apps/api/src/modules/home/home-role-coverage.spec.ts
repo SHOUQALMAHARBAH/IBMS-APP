@@ -160,6 +160,24 @@ describe('the home screen across all twelve seeded roles', () => {
       kind: 'collection_overdue',
       why: 'the receivables ledger is theirs',
     },
+    /* ── owner decision 199 ruling 2, item 5 — «for an office administrator it must not be
+     * near-empty». Measured before building: that role holds 48 codes and not one of them gated
+     * ANY of the nine sources, so their queue was empty by construction. ── */
+    {
+      role: 'OFFICE_ADMINISTRATOR',
+      kind: 'user_without_role',
+      why: 'they provision accounts, and one with no role can sign in and reach nothing',
+    },
+    {
+      role: 'OFFICE_ADMINISTRATOR',
+      kind: 'employee_awaiting_deprovisioning',
+      why: 'a departing employee keeps their access until somebody revokes it',
+    },
+    {
+      role: 'OFFICE_ADMINISTRATOR',
+      kind: 'incident_awaiting_containment',
+      why: 'they hold incident.contain, and containment is hour-grained',
+    },
   ];
 
   for (const { role, kind, why } of MUST_SEE) {
@@ -173,6 +191,44 @@ describe('the home screen across all twelve seeded roles', () => {
     });
   }
 
+  it('🔴 and the OFFICE ADMINISTRATOR reached NONE of the nine before decision 199', () => {
+    /*
+     * THE NON-VACUITY HALF OF ITEM 5, and it is a stronger claim than the one below it.
+     *
+     * The three new sources only mean something if this role really had nothing. Measured here
+     * rather than asserted in a comment: of the NINE sources that existed before decision 199,
+     * the office administrator's 48 codes gated exactly zero — so «their home screen was
+     * near-empty» is a fact about the permission grid rather than an impression from a walk.
+     *
+     * ⚠️ The nine are named by EXCLUSION of the three new ones rather than listed, so a tenth
+     * source added tomorrow is included in this «before» automatically and the test keeps
+     * meaning what it says.
+     */
+    const ADDED_BY_199 = [
+      'user_without_role',
+      'employee_awaiting_deprovisioning',
+      'incident_awaiting_containment',
+    ];
+    const before = HOME_WORK_SOURCES.filter(
+      (s) => !ADDED_BY_199.includes(s.kind),
+    );
+    expect(
+      before.length,
+      'the pre-199 population looks wrong',
+    ).toBeGreaterThanOrEqual(9);
+
+    const granted = GRANTS.get('OFFICE_ADMINISTRATOR');
+    expect(
+      granted,
+      'OFFICE_ADMINISTRATOR is not in the seeded fixture',
+    ).toBeDefined();
+    const reached = before.filter((s) => holdsAny(granted!, s.permission));
+    expect(
+      reached.map((s) => s.kind),
+      'the administrator already reached a pre-199 source, so decision 199 is not what gave them their work',
+    ).toEqual([]);
+  });
+
   it('🔴 and NONE of the four would have seen anything before §8', () => {
     /*
      * THE OTHER DIRECTION, AND IT IS WHAT MAKES THE FOUR ABOVE MEAN SOMETHING. A test that only
@@ -181,6 +237,12 @@ describe('the home screen across all twelve seeded roles', () => {
      * ⚠️ The four pre-§8 sources are named here rather than sliced from history, and that is a
      * stated choice: a list read from `HOME_WORK_SOURCES` by prefix would quietly re-classify
      * itself the day a source is renamed, and the point of this assertion is to pin the BEFORE.
+     */
+    /*
+     * ⚠️ NOTE FOR THE OFFICE ADMINISTRATOR, ADDED WITH DECISION 199: this list is the four that
+     * predate §8, and the assertion below is about the roles §8 was built for. The
+     * administrator's own «before» is stronger and is asserted separately -- they reached NONE of
+     * the NINE, not merely none of the four.
      */
     const BEFORE_SECTION_8 = [
       'my_rfq_awaiting_insurer',

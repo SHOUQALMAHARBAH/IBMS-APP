@@ -191,6 +191,23 @@ export default function InsuranceLinesPage() {
             {actionError ? (
               <ErrorState title={actionError} data-testid="line-admin-error" />
             ) : null}
+            {/*
+              * 🔴 THE STANDARD-LINE NOTE, SAID ONCE — owner decision 199 ruling 2, item 11: «The
+              * actions column repeats «فرع تأمين قياسي — لا تُصحَّح من هنا» on every row: say it
+              * once above the table, and leave the cell empty for standard lines.»
+              *
+              * It was rendered per ROW by `LineRowActions`, so a catalogue of thirty-two standard
+              * lines carried the same sentence thirty-two times down the action column — which is
+              * decision 153 ruling 1's two copies in one viewport, thirty times over.
+              *
+              * ⛔ It renders only where it is TRUE of something on screen: a list of the office's
+              * own lines alone needs no explanation of a lock nothing here is under.
+              */}
+            {canUpdate && (rows ?? []).some((l) => l.isStandard) ? (
+              <p style={muted} data-testid="line-admin-standard-note">
+                {t('lineAdminStandardLocked')}
+              </p>
+            ) : null}
             {canCreate ? null : (
               /* ⚠️ THE REFUSAL STAYS, and above the list rather than where the form was: a reader
                  who cannot add one still needs to know that is WHY there is no control, which is
@@ -216,8 +233,18 @@ export default function InsuranceLinesPage() {
               ? null
               : rows.map((l) => ({
                   id: l.id,
-                  name: l.nameEn,
-                  meta: l.nameAr,
+                  /*
+                   * 🔴 ARABIC FIRST AND LARGE, ENGLISH UNDER IT — owner decision 199 ruling 2,
+                   * item 11. It was the other way round, so on an Arabic-first platform the row's
+                   * NAME was the Latin one and the Arabic was the quiet line beneath it.
+                   *
+                   * ⛔ `lineDisplayName` is NOT used here, deliberately: this is the screen where
+                   * an office ADMINISTERS the pair, so both names must be visible at once —
+                   * collapsing them to the reader's own language would hide the field being
+                   * administered, which is the call `/knowledge-base` records in reverse.
+                   */
+                  name: l.nameAr,
+                  meta: l.nameEn,
                   cells: [
                     editingId === l.id ? (
                       <LineEditFields
@@ -244,11 +271,17 @@ export default function InsuranceLinesPage() {
                     l.isStandard ? (
                       <span key="origin">
                         {t('lineAdminStandard')}
-                        {/* The code is shown only for a standard line, because that is the whole
-                            distinction: an office cannot mint one. */}
-                        {l.code ? (
-                          <span style={muted}> {l.code}</span>
-                        ) : null}
+                        {/*
+                         * ⛔ THE CODE IS GONE — owner decision 199 ruling 2, item 11: «Remove the
+                         * «المصدر» column of codes (`MOTOR_TPL_COMPULSORY`)».
+                         *
+                         * It rendered `l.code` beside the word, so every standard row carried a
+                         * machine identifier an office administrator has no use for and cannot
+                         * act on. ⚠️ The COLUMN stays and its word with it: «قياسي» against
+                         * «خاص بالمكتب» is the one fact on this screen that decides whether a row
+                         * can be corrected at all, and it is what the note above the table
+                         * explains. The code was the part nobody reads.
+                         */}
                       </span>
                     ) : (
                       t('lineAdminOwn')

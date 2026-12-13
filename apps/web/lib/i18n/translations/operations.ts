@@ -26,6 +26,24 @@ export const OPERATIONS = {
     secEnabledMessage: 'تم تفعيل المصادقة متعدّدة العوامل على حسابك.',
     secInvalidCode: 'رمز غير صحيح — حاول مرة أخرى.',
     secEnabled: 'مُفعَّلة',
+    /*
+     * 🔴 THE ONLY THING THIS PANE SAID TO AN ENROLLED READER WAS «مُفعَّلة» — message 72 item 17,
+     * owner decision 199. Every block below it is `user.mfaEnabled ? null : …`, so a reader who
+     * had already paired an authenticator opened the tab and met one word and nothing to do.
+     *
+     * ⛔ AND THE OBVIOUS FILLING — «pair a new authenticator» — IS REFUSED ON A MEASUREMENT.
+     * `POST /auth/mfa/totp/enroll` really does mint a second credential for an already-enrolled
+     * user, so the control would work; but `MfaCredentialRepository.activate` does NOT deactivate
+     * the previous one, so re-pairing would leave the OLD authenticator valid. Whether replacing
+     * a device revokes the device it replaces is a decision about account access, which is one of
+     * the three things the standing rules stop for.
+     *
+     * ⟶ So the pane says what IS true: the account is protected, and the way to change the
+     * authenticator is through the administrator, because there is no self-service path. That is
+     * the «say what to do next» rule `check:load-error-way-forward` enforces one layer over.
+     */
+    secMfaEnrolledNote:
+      'حسابك محميّ بتطبيق مصادقة. إن غيّرت جهازك أو فقدته، راجع مسؤول النظام لإعادة التسجيل — لا يمكن تغيير التطبيق من هنا.',
     secNotEnrolled: 'غير مسجَّلة — مطلوبة قبل استخدام معظم أجزاء النظام',
     secQrAlt: 'رمز الاستجابة السريعة لتسجيل المصادقة',
     secAuthCodeLabel: 'رمز المصادقة',
@@ -495,7 +513,26 @@ export const OPERATIONS = {
      * that line instead: it reads «تسجيل الدخول باسم …», so putting «Platform Operator» there
      * would place the exact string she objected to one line lower.
      */
+    /*
+     * 🔴 OWNER DECISION 199 RULING 3 — THIS SENTENCE IS THE PLATFORM OPERATOR'S ALONE.
+     *
+     * Her walk wrote it ON the `operator` account, and message 70 shipped it to EVERY reader. So
+     * a broker signing in to their own office was greeted with a line addressed to the person who
+     * runs the platform. ⟶ `homeWelcomeGeneric` below is what everybody else gets.
+     *
+     * ⛔ The sentence is HERS and is not in the engineer register — it was given directly rather
+     * than written here, which is the opposite of what decision 191 authorises.
+     */
     homeWelcome: 'مرحبا، كيفك يا هندسة',
+    /**
+     * Everyone else's greeting.
+     *
+     * ⛔ «مرحباً» AND NOTHING ELSE, which is ruling 3's own wording («مرحباً with nothing else, or
+     * the office name»). The office name was available and is NOT interpolated: `AppNavbar`
+     * renders it in the chrome on every screen, so a second copy in the first line of the home
+     * screen is decision 153 ruling 1's two copies in one viewport.
+     */
+    homeWelcomeGeneric: 'مرحباً',
 
     /*
      * ---- THE HOME SCREEN'S THREE LAYERS — owner decisions 182 و183 ----------------------
@@ -532,6 +569,22 @@ export const OPERATIONS = {
     /* ⚠️ «تأخّر موعد سدادها» لا «متأخّرة»: الثانية تُقرأ وصفاً للفاتورة نفسها، والمعنى
      * هو أنّ تاريخ الاستحقاق مضى — وهو ما يقيسه `daysOverdue` حرفياً. */
     homeWorkCollectionOverdue: 'فواتير تأخّر موعد سدادها',
+    /*
+     * ── OWNER DECISION 199 RULING 2, ITEM 5 — the office administrator's three. ──
+     *
+     * ⚠️ WRITTEN BY THE ENGINEER under decision 191 and REGISTERED in
+     * `docs/arabic-written-by-engineer.md`, which is what keeps the words the owner's to change.
+     * Each follows the shape the nine above already use: a plural noun for what is waiting, then
+     * what is true of it — never an instruction and never a count, because `WorkQueue` renders
+     * the figure itself.
+     *
+     * ⛔ The vocabulary is the product's own, checked before writing: «دور» is the Role screen's
+     * word, «الصلاحيات» is what the de-provisioning checklist calls access, and «احتواء» is the
+     * incident screen's own term for the PDPL containment step.
+     */
+    homeWorkUserWithoutRole: 'حسابات بلا دور',
+    homeWorkEmployeeAwaitingDeprovisioning: 'موظفون لم تُسحب صلاحياتهم بعد',
+    homeWorkIncidentAwaitingContainment: 'حوادث بانتظار الاحتواء',
     /* الأرقام الثلاثة. */
     homeFigureOpenOpportunities: 'فرص مفتوحة',
     homeFigureRfqsAwaitingReply: 'طلبات عروض بانتظار ردّ',
@@ -610,6 +663,21 @@ export const OPERATIONS = {
     usrRoles2: 'الأدوار',
     usrActive: 'نشط',
     usrAction: 'إجراء',
+    /*
+     * 🔴 THE ROW'S ONE ACT — owner decision 199 ruling 2, item 8, and «إدارة» is HER OWN WORD:
+     * «one «إدارة» action that opens the row's panel (grant, revoke, disable live there)». ⛔ It
+     * is not in `docs/arabic-written-by-engineer.md` for that reason — the register is for
+     * sentences the ENGINEER composed, and claiming hers in it is the one thing it exists to
+     * prevent.
+     */
+    usrManageRow: 'إدارة',
+    /*
+     * The grant picker's own label, now that it is a `Field` in a panel rather than a bare
+     * `<select>` in a table cell with an `aria-label`. ⚠️ SLICED from `usrRoleToGrantAria`'s own
+     * opening clause rather than written: that string reads «الدور المراد منحه لـ{email}», so the
+     * label it already carried for a screen reader is the label it now shows.
+     */
+    usrRoleToGrant: 'الدور المراد منحه',
     usrNone: '— بلا دور',
     // The unified User/Employee screen (Phase 3). `usrNone` stays because it is
     // still the right word in a sentence; a TABLE CELL needed a badge.
@@ -940,6 +1008,8 @@ export const OPERATIONS = {
       'Multi-factor authentication is now enabled on your account.',
     secInvalidCode: 'Invalid code — try again.',
     secEnabled: 'Enabled',
+    secMfaEnrolledNote:
+      'Your account is protected by an authenticator app. If you change or lose your device, ask your system administrator to re-enrol you — the app cannot be changed from here.',
     secNotEnrolled: 'Not enrolled — required before you can use most of WASEET 360',
     secQrAlt: 'MFA enrollment QR code',
     secAuthCodeLabel: 'Authentication code',
@@ -1341,6 +1411,7 @@ export const OPERATIONS = {
      * rather than its idiom.
      */
     homeWelcome: 'Welcome back',
+    homeWelcomeGeneric: 'Welcome',
 
     /* ---- the home screen's three layers (owner decisions 182/183) ---- */
     homeFiguresHeading: 'Figures',
@@ -1353,6 +1424,9 @@ export const OPERATIONS = {
     homeWorkDsrOpen: 'Data-subject requests still running',
     homeWorkPolicyAwaitingCheck: 'Policies awaiting their check',
     homeWorkCollectionOverdue: 'Invoices past their due date',
+    homeWorkUserWithoutRole: 'Accounts with no role',
+    homeWorkEmployeeAwaitingDeprovisioning: 'Employees whose access is not yet revoked',
+    homeWorkIncidentAwaitingContainment: 'Incidents awaiting containment',
     homeFigureOpenOpportunities: 'Open opportunities',
     homeFigureRfqsAwaitingReply: 'Quote requests awaiting a reply',
     homeFigureActiveCustomers: 'Active customers',
@@ -1403,6 +1477,8 @@ export const OPERATIONS = {
     usrRoles2: 'Roles',
     usrActive: 'Active',
     usrAction: 'Action',
+    usrManageRow: 'Manage',
+    usrRoleToGrant: 'Role to grant',
     usrNone: '— none',
     usrNoRolesBadge: 'No roles assigned',
     usrHrRecordColumn: 'HR record',

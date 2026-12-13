@@ -19,6 +19,7 @@ import {
 import {
   Badge,
   Button,
+  DateInput,
   Field,
   FormCell,
   FormGrid,
@@ -538,9 +539,8 @@ export default function ProviderLegalValuesPage() {
                     required
                   >
                     {(props) => (
-                      <TextInput
+                      <DateInput
                         {...props}
-                        type="date"
                         value={effectiveFrom}
                         onChange={(e) => setEffectiveFrom(e.target.value)}
                         required

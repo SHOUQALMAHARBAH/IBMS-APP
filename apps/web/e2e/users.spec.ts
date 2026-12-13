@@ -211,6 +211,14 @@ test("names the missing prerequisite when the office has no departments or branc
 
   await page.goto("/settings/users");
 
+  /*
+   * ⟶ THE FORM IS IN A PANEL NOW — owner decision 199 ruling 2, item 8: the users tab «opens on
+   * the TABLE», and «+ مستخدم جديد» opens the create form. So this refusal is read where a reader
+   * meets it: after asking to create somebody. ⚠️ The claim is unchanged, and it is now also a
+   * statement that the panel OPENS, which the old flat render could not make.
+   */
+  await page.locator('[data-access-create="users"]').click();
+
   const blocked = page.locator("[data-account-blocked]");
   await expect(blocked).toBeVisible();
   // The sentence names the two things that are missing — not roles, which is what the old helper
@@ -286,6 +294,26 @@ test("labels a custom role from the role's own display names, in Arabic", async 
   await expect(page.getByText("CLAIMS_TRIAGE_DESK")).toHaveCount(0);
 });
 
+/**
+ * Open one account's management panel.
+ *
+ * ⟶ OWNER DECISION 199 RULING 2, ITEM 8 moved grant, revoke and disable out of the table cell and
+ * into the row's own panel: «one «إدارة» action that opens the row's panel». The acts did not
+ * change -- `grantRole` still posts a role ID, a retired role is still not offered -- so these
+ * tests keep their claims and reach the controls the way a reader does.
+ *
+ * ⚠️ KEYED ON `data-manage-user`, NOT on the button's label, because this screen renders in both
+ * languages in this very file and a label-taking helper fails an Arabic run with «element(s) not
+ * found» -- which reads exactly like a missing control.
+ */
+async function openManagePanel(page: Page, email: string) {
+  const row = page.locator('tr', { hasText: email });
+  await row.locator('[data-manage-user]').click();
+  const panel = page.locator('[data-testid="user-manage-panel"]');
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
 test("grants a role by ID, not by name", async ({ page }) => {
   // The defect this file exists for. `grantRole` posts the dropdown's value as
   // `roleId`, and the API validates it with `@IsUUID()` — so an option carrying
@@ -306,9 +334,9 @@ test("grants a role by ID, not by name", async ({ page }) => {
   );
 
   await page.goto("/settings/users");
-  const row = page.locator("tr", { hasText: "omar@ibms.test" });
+  const row = await openManagePanel(page, "omar@ibms.test");
   await row
-    .getByLabel("Role to grant to omar@ibms.test")
+    .getByLabel("Role to grant")
     .selectOption({ label: "Claims Triage Desk" });
   await row.getByRole("button", { name: "Grant", exact: true }).click();
 
@@ -396,43 +424,82 @@ test("does not offer a RETIRED role to grant, and does not offer one when provis
   await mockAdmin(page);
   await page.goto("/settings/users");
 
+  /*
+   * ⟶ BOTH CONTROLS ARE IN PANELS NOW (item 8), so both are opened the way a reader opens them.
+   * The claim is untouched: a retired role is offered in NEITHER place, because an account
+   * created with one would have no access on its first sign-in.
+   */
+  const panel = await openManagePanel(page, "omar@ibms.test");
+
   // Positive anchor: the active roles ARE offered, so the absence below is a filter and not an
   // empty screen.
-  const grant = page.locator("[data-grant-select]").first();
+  const grant = panel.locator("[data-grant-select]");
   // The anchor is the SELECT, not its options: an option inside a closed select has no bounding box,
   // so it could never anchor itself.
   const options = await anchoredTexts(grant.locator("option"), grant);
   expect(options.length).toBeGreaterThan(0);
   expect(options.join(" | ")).not.toContain("Old Desk");
 
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+
   // The provisioning fieldset too: a new account created with a retired role would have no access
   // on its first sign-in.
-  await expect(page.getByText("Old Desk")).toHaveCount(0);
+  await page.locator('[data-access-create="users"]').click();
+  const create = page.locator('[data-testid="user-create-panel"]');
+  await expect(create).toBeVisible();
+  await expect(create.getByText("Old Desk")).toHaveCount(0);
 });
 
-test("a role picked in one row does NOT appear selected in every other row", async ({ page }) => {
-  await mockAuth(page, ["OFFICE_ADMINISTRATOR"]);
+test('a role picked in one row does NOT appear selected in every other row', async ({
+  page,
+}) => {
+  /*
+   * ⟶ RE-POINTED FOR ITEM 8, AND THE CLAIM IS STRONGER THAN IT WAS.
+   *
+   * The defect was ONE shared value rendered inside every row's `<select>`, so picking a role in
+   * one row showed it selected in all of them. With the control in the row's own panel there is
+   * only ever one `<select>` on screen -- which could make this test vacuous, so it now walks:
+   * open row A, pick the other role, CLOSE, open row B, and assert B shows its own default.
+   *
+   * ⚠️ That is a harder thing to get right than the old version: shared state would survive the
+   * close and reappear in B, and nothing but opening a second row can see it.
+   */
+  await mockAuth(page, ['OFFICE_ADMINISTRATOR']);
   await mockAdmin(page);
-  await page.goto("/settings/users");
+  await page.goto('/settings/users');
 
-  const selects = page.locator("[data-grant-select]");
-  const count = await anchoredCount(selects);
-  expect(count, "this test needs at least two rows to mean anything").toBeGreaterThan(1);
+  const rows = page.locator('[data-manage-user]');
+  const count = await anchoredCount(rows);
+  expect(
+    count,
+    'this test needs at least two rows to mean anything',
+  ).toBeGreaterThan(1);
 
-  const first = selects.nth(0);
-  const second = selects.nth(1);
-  const before = await second.inputValue();
-  // Pick the OTHER role in the first row.
-  const options = await anchoredAttributes(first.locator("option"), "value", first);
-  const firstValue = await first.inputValue();
+  const firstPanel = await openManagePanel(page, 'omar@ibms.test');
+  const firstSelect = firstPanel.locator('[data-grant-select]');
+  const firstValue = await firstSelect.inputValue();
+  const options = await anchoredAttributes(
+    firstSelect.locator('option'),
+    'value',
+    firstSelect,
+  );
   const other = options.find((v) => v !== firstValue);
-  expect(other, "the fixture must offer at least two ACTIVE roles").toBeTruthy();
-  await first.selectOption(other!);
+  expect(
+    other,
+    'the fixture must offer at least two ACTIVE roles',
+  ).toBeTruthy();
+  await firstSelect.selectOption(other!);
+  expect(await firstSelect.inputValue()).toBe(other);
 
-  // The grant always went to the right user; the screen was the only thing lying. So this asserts
-  // the DISPLAY, which is what was wrong.
-  expect(await first.inputValue()).toBe(other);
-  expect(await second.inputValue()).toBe(before);
+  await page.keyboard.press('Escape');
+  await expect(firstPanel).toBeHidden();
+
+  const secondPanel = await openManagePanel(page, 'nadia@ibms.test');
+  expect(
+    await secondPanel.locator('[data-grant-select]').inputValue(),
+    "the second account shows the first account's pick, so the choice is shared state again",
+  ).toBe(firstValue);
 });
 
 /*

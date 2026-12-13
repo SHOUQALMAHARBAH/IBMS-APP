@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { DateEcho, FieldError, Hint } from '../ui/Field';
+import { FieldError, Hint } from '../ui/Field';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { sectionIntroStyle } from './policy-section.styles';
@@ -40,6 +40,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { formatMoney } from '../../lib/i18n/format';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { type FormErrors, useFieldErrors } from '../../lib/i18n/use-field-errors';
+import { DateInput } from '../../components/ui';
 
 interface Props {
   opportunityId: string;
@@ -487,11 +488,10 @@ export function EndorsementSection({
           </div>
           <div style={quoteFieldStyle}>
             <label htmlFor="end-effective">{t('endorsementEffectiveFromInputLabel')}</label>
-            <input
+            <DateInput
               {...endErrors.fieldProps('effectiveFrom', 'end-effective-error')}
               id="end-effective"
               aria-describedby="end-effective-hint"
-              type="date"
               value={effectiveFrom}
               onChange={(ev) => setEffectiveFrom(ev.target.value)}
             />
@@ -501,7 +501,6 @@ export function EndorsementSection({
             <Hint id="end-effective-hint">
               {t('endorsementEffectiveFromHint')}
             </Hint>
-            <DateEcho value={effectiveFrom} />
           </div>
           <button
             type="button"
@@ -578,11 +577,10 @@ export function EndorsementSection({
                 loss ON the cancellation date as NOT covered. A hint that contradicts the behaviour
                 is worse than no hint, because it is believed; this one cannot drift silently.
               */}
-              <input
+              <DateInput
                 {...cancelErrors.fieldProps('effectiveFrom', 'cancel-date-error')}
                 id="cancel-date"
                 aria-describedby="cancel-date-hint"
-                type="date"
                 value={cancelDate}
                 onChange={(ev) => setCancelDate(ev.target.value)}
               />
@@ -590,7 +588,6 @@ export function EndorsementSection({
                 <FieldError id="cancel-date-error">{cancelErrors.fieldError('effectiveFrom')}</FieldError>
               ) : null}
               <Hint id="cancel-date-hint">{t('endorsementCoverCeasesHint')}</Hint>
-              <DateEcho value={cancelDate} />
             </div>
             <button
               type="button"

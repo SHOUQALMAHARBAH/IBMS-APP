@@ -43,10 +43,31 @@ REGISTER = ROOT / "docs" / "arabic-written-by-engineer.md"
 
 # The seeder `--write-section` generates the register's demo section from.
 SRC = ROOT / "apps" / "api" / "scripts" / "seed-demo-part-c.ts"
+# Part D's groups are generated separately — see the note in `write_section`.
+SRC_D = ROOT / "apps" / "api" / "scripts" / "seed-demo-part-d.ts"
 REG = REGISTER
 
 # The seeders in scope. Each one's Arabic was written under decision 191.
-IN_SCOPE = ("apps/api/scripts/seed-demo-part-c.ts",)
+#
+# 🔴 FOUND BY GLOB, NOT NAMED -- AND THE REASON IS THAT THE NAMED VERSION FAILED THE DAY A SECOND
+# PART WAS WRITTEN. This tuple held `seed-demo-part-c.ts` alone. Message 72 item 15 added
+# `seed-demo-part-d.ts` with twelve new Arabic sentences in it, and this gate read «25 of 25
+# registered, 0 missing, budget 0» -- a clean pass over a file it was not opening. ⟶ The one
+# thing that would have caught an unregistered sentence reported success instead.
+#
+# ⚠️ SIXTH RECORDED INSTANCE OF «a sweep is only as wide as the population it opens», and the
+# second IN THIS COMMIT: `seed-demo-part-c.spec.ts` had the identical defect for the identical
+# reason. Both are closed by construction now, so a part E is read the day it is written.
+#
+# ⛔ The glob is deliberately narrow (`seed-demo-part-<letter>.ts`) rather than every file in the
+# directory: `seed-demo-core.ts` is OUT_OF_SCOPE below with its reason, and a wider glob would
+# silently overturn that declaration instead of leaving it to be argued.
+IN_SCOPE = tuple(
+    sorted(
+        "apps/api/scripts/" + p.name
+        for p in (ROOT / "apps" / "api" / "scripts").glob("seed-demo-part-?.ts")
+    )
+)
 
 # ⛔ Out of scope, with the reason. Not an exemption from the rule -- a statement that these
 # predate it, so a figure taken here would be about work this gate was not written to measure.
@@ -196,6 +217,11 @@ def write_section() -> int:
     second run could not find it. Proven idempotent: two runs, one sha256.
     """
     src = SRC.read_text(encoding='utf-8')
+    # PART D's sentences are generated from their OWN source and their own group reasons. ⛔ Not
+    # by widening `src`: the catch-all at the end of this function attributes anything it does not
+    # recognise to «the office's PI insurer», so folding part D in would have given twelve correct
+    # sentences a reason that is false about every one of them.
+    src_d = SRC_D.read_text(encoding='utf-8')
     # A field's value, possibly wrapped onto the next line by prettier.
     FIELD = re.compile(r"^\s{4}([a-zA-Z]+):\s*(?:\n\s*)?'([^']*)',?\s*$", re.M)
     
@@ -219,15 +245,15 @@ def write_section() -> int:
     }
     
     
-    def block(name: str) -> str:
-        m = re.search(r"^const " + name + r" = \[\n(.*?)^\] as const;", src, re.S | re.M)
+    def block(name: str, where: str = '') -> str:
+        m = re.search(r"^const " + name + r" = \[\n(.*?)^\] as const;", where or src, re.S | re.M)
         assert m, name
         return m.group(1)
-    
-    
-    def items(name: str) -> list[dict]:
+
+
+    def items(name: str, where: str = '') -> list[dict]:
         out = []
-        for chunk in re.split(r"^  \{\n", block(name), flags=re.M)[1:]:
+        for chunk in re.split(r"^  \{\n", block(name, where), flags=re.M)[1:]:
             chunk = chunk.split("\n  },")[0]
             out.append({k: v for k, v in FIELD.findall(chunk + "\n")})
         return out
@@ -280,6 +306,60 @@ def write_section() -> int:
             )
         )
     
+    # ── PART D — message 72 item 15, the four screens that held zero rows ──────────────────────
+    ASSET_KIND = {
+        "customer_data": "بياناتِ العملاء",
+        "policy_data": "بياناتِ الوثائق",
+        "document_store": "مستودعِ المستندات",
+        "backup": "النسخِ الاحتياطيّة",
+        "integration": "الربطِ مع جهةٍ خارجيّة",
+        "other": "أصلٍ آخَر",
+    }
+    KB_KIND = {
+        "product_knowledge": "معرفةِ المنتَج",
+        "insurer_appetite": "رغبةِ شركاتِ التأمين",
+        "rate_guide": "دليلِ التسعير",
+        "regulatory_update": "التحديثِ الرقابيّ",
+    }
+
+    for it in items("INFORMATION_ASSETS", src_d):
+        rows.append(
+            (
+                "`INFORMATION_ASSETS` · " + it["assetType"],
+                "اسمُ أصلِ معلوماتٍ من نوعِ " + ASSET_KIND[it["assetType"]]
+                + " في جردِ المكتب",
+                it["name"],
+            )
+        )
+
+    for it in items("KB_ARTICLES", src_d):
+        rows.append(
+            (
+                "`KB_ARTICLES` · " + it["category"] + " · العنوان",
+                "عنوانُ مقالةٍ في قاعدةِ المعرفةِ عن " + KB_KIND[it["category"]],
+                it["titleAr"],
+            )
+        )
+        rows.append(
+            (
+                "`KB_ARTICLES` · " + it["category"] + " · المتن",
+                "متنُ المقالةِ نفسِها — ما يَقرؤُه الموظّفُ حين يَفتحُها",
+                it["bodyAr"],
+            )
+        )
+
+    m_label = re.search(
+        r"^const RECERTIFICATION_CYCLE_LABEL = '([^']*)';", src_d, re.M
+    )
+    assert m_label, "RECERTIFICATION_CYCLE_LABEL"
+    rows.append(
+        (
+            "`RECERTIFICATION_CYCLE_LABEL`",
+            "اسمُ دورةِ مراجعةِ الصلاحيات — ما يَقرؤُه المُراجِعُ أعلى قائمتِه",
+            m_label.group(1),
+        )
+    )
+
     # The three singles: the PI event, the two PI insurer names, the office's own claims history.
     rest = sorted(
         {

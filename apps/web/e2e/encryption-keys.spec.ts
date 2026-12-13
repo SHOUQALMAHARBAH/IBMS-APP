@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { openSecurityPane } from "./support/security-tab";
 
 /*
  * THE PII FIELD-ENCRYPTION KEY INVENTORY — a gated section on `/settings/security`.
@@ -61,6 +62,7 @@ test("shows which key is active and which are retained only to decrypt", async (
   await mockKeys(page);
 
   await page.goto("/settings/security");
+  await openSecurityPane(page, "keys");
   await expect(page.getByTestId("encryption-keys")).toBeVisible();
 
   // The distinction is the whole content: exactly one key is active, and a retired one
@@ -86,6 +88,7 @@ test("an office administrator also holds the code and sees the inventory", async
   await mockKeys(page);
 
   await page.goto("/settings/security");
+  await openSecurityPane(page, "keys");
   await expect(page.getByTestId("encryption-key-pii-2026-09")).toBeVisible();
 });
 
@@ -111,6 +114,19 @@ test("renders NOTHING for a reader without the code, not a refusal", async ({
   await expect(
     page.getByRole("heading", { name: "Security", level: 1 }),
   ).toBeVisible();
+  /*
+   * ⟶ AND THE ABSENCE IS THE TAB NOW, WHICH IS A STRONGER CLAIM THAN THE ONE IT REPLACES.
+   *
+   * This used to open the pane and assert the block was not in it. Owner decision 199
+   * ruling 4 made this block a tab, and decision 170 says a reader is not offered a tab
+   * that opens onto nothing -- so for this reader the tab is not in the strip at all.
+   * Opening it is no longer possible, and that impossibility is the finding: they are not
+   * offered the SUBJECT, rather than being offered a tab that turns out to be empty. The
+   * same call `/retention-disposal` and `/vendors/[id]` already record.
+   */
+  await expect(
+    page.locator(`[data-settings-tabs] [data-tab="keys"]`),
+  ).toHaveCount(0);
   await expect(page.getByTestId("encryption-keys")).toHaveCount(0);
 });
 
@@ -121,6 +137,7 @@ test("an empty registry says so rather than rendering an empty table", async ({
   await mockKeys(page, []);
 
   await page.goto("/settings/security");
+  await openSecurityPane(page, "keys");
   await expect(page.getByTestId("encryption-keys")).toContainText(
     "No keys are configured",
   );

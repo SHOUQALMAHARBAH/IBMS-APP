@@ -602,8 +602,22 @@ export const COMPLIANCE_RISK = {
 
     // ---- Incident management (#55) -----------------------------------------
     incHeading: 'إدارة الحوادث',
+    /*
+     * 🔴 ONE SENTENCE — OWNER DECISION 199 RULING 2, ITEM 14: «the intro is five lines of arrows;
+     * one sentence, the chain is already drawn below».
+     *
+     * It was the seven stages written out with arrows plus two parentheticals — five lines of
+     * screen above a `Stepper` that DRAWS those same seven stages. Two copies in one viewport
+     * (decision 153 ruling 1), and the copy nobody can scan.
+     *
+     * ⚠️ WRITTEN BY THE ENGINEER under decision 191 and registered. ⛔ Nothing is lost that the
+     * screen does not already show: the chain is the strip, the four-hour containment target is
+     * the row's own limit bar, and the classification's dual approval is stated where that act is
+     * performed. ⛔ And the vocabulary is the product's own — «الحوادث» is this screen's heading
+     * and «الإغلاق» its last stage.
+     */
     incIntro:
-      'مُبلَّغ عنه ← جرى احتواؤه (بهدف أربع ساعات للحوادث الحرجة) ← جرى تقييم أثره ← مُصنَّف (ويستوجب التصنيف المادي اعتماد مسؤول حماية البيانات مع توقيع منفصل من الإدارة التنفيذية) ← جرى الإبلاغ ← جرى التعافي ← مغلق (وتحليل السبب الجذري إلزامي). وقد يستوجب الحادث الواحد الإبلاغ إلى أكثر من جهة رقابية.',
+      'سجل حوادث أمن المعلومات وحماية البيانات. كل حادثة تُتابَع عبر المراحل أدناه حتى الإغلاق.',
     incTitleLabel: 'عنوان الحادث',
     incDescriptionLabel: 'وصف الحادث',
     incColTitle: 'العنوان',
@@ -924,7 +938,16 @@ export const COMPLIANCE_RISK = {
     atColCreated: 'تاريخ الإنشاء',
     atEntityTypeLabel: 'نوع الكيان',
     atEntityIdLabel: 'معرّف الكيان',
-    atActionLabel: 'نوع العملية',
+    /*
+     * ── OWNER DECISION 199 RULING 2, ITEM 12 — the two-step record chooser's own words. ──
+     *
+     * ⚠️ WRITTEN BY THE ENGINEER under decision 191 and registered in
+     * `docs/arabic-written-by-engineer.md`. ⛔ The nouns are the product's own: «العميل» is what
+     * four screens already key, and «السجل» is the word this screen's own Entity column uses.
+     */
+    atChooseCustomerLabel: 'اختر العميل',
+    atChooseRecordLabel: 'اختر السجل',
+    atChooseRecordNone: '— لم يُختَر سجل —',    atActionLabel: 'نوع العملية',
     atActionAny: 'كل العمليات',
     atFromLabel: 'من تاريخ',
     atToLabel: 'إلى تاريخ',
@@ -1636,7 +1659,7 @@ export const COMPLIANCE_RISK = {
 
     incHeading: 'Incident Management',
     incIntro:
-      "Reported → Contained (4-hour target for critical) → Impact Assessed → Classified (Material needs a Data Protection Officer AND a separate Executive Management co-sign) → Notified → Recovered → Closed (root cause mandatory). One incident may trigger more than one regulator's notification obligation.",
+      'A register of information-security and data-protection incidents. Each one is followed through the stages below until it is closed.',
     incTitleLabel: 'Incident title',
     incDescriptionLabel: 'Incident description',
     incColTitle: 'Title',
@@ -1826,6 +1849,9 @@ export const COMPLIANCE_RISK = {
     atColCreated: 'Created',
     atEntityTypeLabel: 'Entity type',
     atEntityIdLabel: 'Entity id',
+    atChooseCustomerLabel: 'Choose the customer',
+    atChooseRecordLabel: 'Choose the record',
+    atChooseRecordNone: '— no record chosen —',
     atActionLabel: 'Action',
     atActionAny: 'Any action',
     atFromLabel: 'From',

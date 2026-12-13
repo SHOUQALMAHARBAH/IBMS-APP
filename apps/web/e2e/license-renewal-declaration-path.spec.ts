@@ -167,6 +167,10 @@ test('step 1 — the office administrator creates a role and ticks the declarati
   );
 
   await page.goto('/settings/roles');
+  /* ⟶ The create form is in a panel (owner decision 199 ruling 2, item 8); the walk opens it the
+   * way an administrator does. Every claim below is unchanged. */
+  await page.locator('[data-access-create="roles"]').click();
+  await expect(page.locator('[data-testid="role-create-panel"]')).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Create a role' }),
   ).toBeVisible();
@@ -264,6 +268,14 @@ test('step 2 — the new role is grantable to a person from the users screen', a
   // reason this step exists. Non-vacuity: if the badge were missing the grant below would be
   // proving nothing about a person who could already declare.
   await expect(page.locator('[data-no-roles]')).toBeVisible();
+
+  /*
+   * ⟶ GRANT LIVES IN THE ROW'S PANEL (owner decision 199 ruling 2, item 8). The act is unchanged
+   * — `grantRole` still posts a role ID — and this walk now performs it where an administrator
+   * performs it.
+   */
+  await page.locator('[data-manage-user="user-9"]').click();
+  await expect(page.locator('[data-testid="user-manage-panel"]')).toBeVisible();
 
   const select = page.locator('[data-grant-select="user-9"]');
   await expect(select).toBeVisible();

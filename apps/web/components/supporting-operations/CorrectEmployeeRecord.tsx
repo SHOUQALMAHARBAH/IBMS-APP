@@ -37,11 +37,12 @@ import {
   type EmployeeDetail,
 } from '../../lib/supporting-operations/employee-api';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { DateInput } from '../../components/ui';
 
 /*
  * `YYYY-MM-DD`, or '' when the record carries nothing.
  *
- * ⛔ ITEM 14 DOES NOT TOUCH THIS ONE. Every value it produces fills a `<input type="date">`, which
+ * ⛔ ITEM 14 DOES NOT TOUCH THIS ONE. Every value it produces fills a `<DateInput>`, which
  * accepts ONLY `yyyy-mm-dd` — `formatDate` would hand the browser «5/12/2026», which it silently
  * rejects, so the field would render EMPTY and the stored date would look unset. The `''` branch is
  * the tell: an empty string is an input's "nothing typed", never a thing a reader is shown.
@@ -174,8 +175,7 @@ export function CorrectEmployeeRecord({
 
         <label>
           {t('empdCorrectConfidentiality')}
-          <input
-            type="date"
+          <DateInput
             max={today}
             value={confidentiality}
             onChange={(e) => setConfidentiality(e.target.value)}
@@ -185,8 +185,7 @@ export function CorrectEmployeeRecord({
 
         <label>
           {t('empdCorrectBackgroundCheck')}
-          <input
-            type="date"
+          <DateInput
             max={today}
             value={backgroundCheck}
             onChange={(e) => setBackgroundCheck(e.target.value)}

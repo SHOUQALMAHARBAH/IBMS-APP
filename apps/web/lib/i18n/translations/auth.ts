@@ -20,7 +20,18 @@ export const AUTH = {
     authBrandChipChannel: 'قناة موحّدة مع شركات التأمين',
     authBrandChipPrivacy: 'خصوصيّة مدمجة',
 
-    authSignInHeading: 'تسجيل الدخول',
+    /*
+     * ⚠️ THE BOARD'S OWN HEADING -- owner decision 199 ruling 1, «copy it ... you do not
+     * rewrite its text». `docs/design-system/templates/Login.dc.html` reads «أهلاً بعودتك»
+     * over «سجّل دخولك إلى مكتبك.», where this screen shipped the bare act «تسجيل الدخول».
+     * ⛔ Both sentences are HERS, from the board she approved, so neither belongs in
+     * `docs/arabic-written-by-engineer.md` -- claiming her words in that register is the
+     * one thing it exists to prevent.
+     */
+    authSignInHeading: 'أهلاً بعودتك',
+    authSignInSubheading: 'سجّل دخولك إلى مكتبك.',
+    /** The board's line under «وسيط 360» on the dark half. Her words, byte for byte. */
+    authBrandTagline: 'إدارة مكتب الوساطة، من العميل الأول حتى التسوية',
     authMfaPrompt: 'أدخل الرمز المكوَّن من 6 أرقام من تطبيق المصادقة.',
     authMfaCodeLabel: 'رمز المصادقة',
     authVerifying: 'جارٍ التحقق…',
@@ -119,7 +130,9 @@ export const AUTH = {
     authBrandChipChannel: 'One channel to every insurer',
     authBrandChipPrivacy: 'Privacy by design',
 
-    authSignInHeading: 'Sign in',
+    authSignInHeading: 'Welcome back',
+    authSignInSubheading: 'Sign in to your office.',
+    authBrandTagline: 'Running the brokerage office, from the first client to settlement',
     authMfaPrompt: 'Enter the 6-digit code from your authenticator app.',
     authMfaCodeLabel: 'Authentication code',
     authVerifying: 'Verifying…',

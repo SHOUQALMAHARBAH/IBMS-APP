@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
@@ -12,16 +12,22 @@ import {
   type InsuranceLine,
 } from '../../../lib/insurer/insurance-line-api';
 import { STRUCTURE_LABEL_KEY } from '../../../lib/insurer/insurer-api';
+import { filterActionStyle } from '../../../components/ui/design-system.styles';
 import { ApiError, isMfaEnrolmentError } from '../../../lib/auth/api-client';
 import {
+  Button,
   ErrorState,
+  Field,
+  FilterBar,
+  Form,
   PageHeader,
+  Select,
   SkeletonList,
+  TextInput,
 } from '../../../components/ui';
 import {
   cardMetaStyle,
   cardStyle,
-  formRowStyle,
   pageStackStyle,
 } from '../../../components/lead/lead.styles';
 import {
@@ -125,8 +131,9 @@ export default function InsurerDirectoryPage() {
     [t],
   );
 
-  function onSubmit(e: FormEvent) {
-    e.preventDefault();
+  /* ⚠️ NO `FormEvent`: it existed only to `preventDefault()`, which has been the PRIMITIVE's duty
+     since message 70 §5 found every valid `Form` submit navigating the page. */
+  function onSubmit() {
     setApplied({ search, lineCode });
   }
 
@@ -166,33 +173,59 @@ export default function InsurerDirectoryPage() {
         {t('insDirBoundaryNote')}
       </p>
 
-      <form onSubmit={onSubmit} style={formRowStyle}>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          {t('insDirSearchLabel')}
-          <input
-            aria-label={t('insDirSearchLabel')}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          {t('insDirLineLabel')}
-          <select
-            aria-label={t('insDirLineLabel')}
-            data-line-filter=""
-            value={lineCode}
-            onChange={(e) => setLineCode(e.target.value)}
-          >
-            <option value="">{t('insDirLineAny')}</option>
-            {lines.map((l) => (
-              <option key={l.id} value={l.code ?? ''}>
-                {language === 'AR' ? l.nameAr : l.nameEn}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit">{t('insDirSearchButton')}</button>
-      </form>
+      {/*
+        THE LOOKUP ON ONE GRID LINE AT ONE LEVEL — owner decision 195 ruling 2, and the same
+        conversion item 14 made on `/insurers` one screen over.
+
+        🔴 FOUND BY THE EYE-GATE SWEEP (item 17): this row was three hand-drawn `<label>`s, each
+        declaring its own `flexDirection: 'column'` stack, so every control sized ITSELF — and the
+        line filter rendered **117px wide**, under the 120px floor a reader needs to read an
+        insurance line's name. That is the `FilterBar` class message 70 closed on six dashboards,
+        still standing here: «مش ع قريد واحد … كل وحدة تصميم».
+
+        ⚠️ And it was a BARE `<form>`, so an empty submit was answered «Please fill out this
+        field» in English — decision 172 #3's own subject.
+      */}
+      <Form
+        labels={{ search: t('insDirSearchLabel'), lineCode: t('insDirLineLabel') }}
+        onValidSubmit={onSubmit}
+      >
+        <FilterBar data-filter-bar="">
+          <Field label={t('insDirSearchLabel')} name="search">
+            {(p) => (
+              <TextInput
+                {...p}
+                name="search"
+                dir="auto"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label={t('insDirLineLabel')} name="lineCode">
+            {(p) => (
+              <Select
+                {...p}
+                name="lineCode"
+                data-line-filter=""
+                value={lineCode}
+                onChange={(e) => setLineCode(e.target.value)}
+              >
+                <option value="">{t('insDirLineAny')}</option>
+                {lines.map((l) => (
+                  <option key={l.id} value={l.code ?? ''}>
+                    {language === 'AR' ? l.nameAr : l.nameEn}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          {/* ⛔ `justify-self: start`, so the submit does not stretch to fill its track. */}
+          <div style={filterActionStyle}>
+            <Button type="submit">{t('insDirSearchButton')}</Button>
+          </div>
+        </FilterBar>
+      </Form>
 
       {lineError ? (
         <ErrorState title={lineError} data-line-error="" />

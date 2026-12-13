@@ -114,7 +114,22 @@ export function PageHeader({
           </p>
         ) : null}
       </div>
-      {actions ? <div style={{ display: 'flex', gap: 'var(--space-2)', flexShrink: 0 }}>{actions}</div> : null}
+      {/*
+        ⚠️ THE SLOT IS NAMED — `data-page-actions`, the same shape `data-record-head` already uses
+        one component over. A screen's create control lives here (195/2: «+ مطالبة جديدة», on the
+        far edge), and every screen names its own act in its own Arabic — so a test that wanted
+        «the create control» had to match thirteen different strings, which is exactly the
+        label-taking locator that fails an Arabic run with «element(s) not found» and reads like a
+        missing control rather than like a wrong locator.
+      */}
+      {actions ? (
+        <div
+          data-page-actions=""
+          style={{ display: 'flex', gap: 'var(--space-2)', flexShrink: 0 }}
+        >
+          {actions}
+        </div>
+      ) : null}
     </header>
   );
 }

@@ -265,7 +265,17 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
      */
     'consent-text.publish': {
       screen: '/consent-text',
-      routes: ['POST /consent-text'],
+      /*
+       * ⚠️ THE READ IS HERE TOO SINCE OWNER DECISION 199 RULING 2, ITEM 9. `GET /consent-text` is
+       * an ANY-OF on `consent.manage` OR this code, because decision 196 granted this one to the
+       * office administrator — a role that does not hold `consent.manage` — and the reader who
+       * can PUBLISH the office's consent text was being refused the read of it.
+       *
+       * ⛔ Both routes are listed because this file's own claim is DERIVED rather than authored:
+       * its spec reads every controller and fails when a declared list disagrees with the
+       * decorators, which is exactly how this row was caught.
+       */
+      routes: ['GET /consent-text', 'POST /consent-text'],
     },
   };
 

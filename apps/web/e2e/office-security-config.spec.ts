@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { permissionsForRoles } from './fixtures/role-permissions';
+import { openSecurityPane } from './support/security-tab';
 
 /*
  * THE OFFICE'S OWN SESSION AND LOCKOUT POLICY — OWNER DECISION 47, THE READ HALF.
@@ -89,6 +90,7 @@ test('renders all seven numbers, each with its unit and the owner’s own explan
   await mockConfig(page);
 
   await page.goto('/settings/security');
+  await openSecurityPane(page, 'config');
   const block = page.getByTestId('office-security-config');
   await expect(block).toBeVisible();
 
@@ -143,6 +145,7 @@ test('renders the Arabic labels and the Arabic unit, with noun agreement followi
   await mockConfig(page);
 
   await page.goto('/settings/security');
+  await openSecurityPane(page, 'config');
   const block = page.getByTestId('office-security-config');
   await expect(block).toBeVisible();
 
@@ -186,6 +189,19 @@ test('renders NOTHING for a reader without the code, not a refusal', async ({
   await expect(
     page.getByRole('heading', { name: 'Security', level: 1 }),
   ).toBeVisible();
+  /*
+   * ⟶ AND THE ABSENCE IS THE TAB NOW, WHICH IS A STRONGER CLAIM THAN THE ONE IT REPLACES.
+   *
+   * This used to open the pane and assert the block was not in it. Owner decision 199
+   * ruling 4 made this block a tab, and decision 170 says a reader is not offered a tab
+   * that opens onto nothing -- so for this reader the tab is not in the strip at all.
+   * Opening it is no longer possible, and that impossibility is the finding: they are not
+   * offered the SUBJECT, rather than being offered a tab that turns out to be empty. The
+   * same call `/retention-disposal` and `/vendors/[id]` already record.
+   */
+  await expect(
+    page.locator(`[data-settings-tabs] [data-tab="config"]`),
+  ).toHaveCount(0);
   await expect(page.getByTestId('office-security-config')).toHaveCount(0);
 });
 
@@ -196,6 +212,7 @@ test('a failed load says what to do about it, rather than rendering a blank poli
   await mockConfig(page, 500);
 
   await page.goto('/settings/security');
+  await openSecurityPane(page, 'config');
   const block = page.getByTestId('office-security-config');
   await expect(block).toBeVisible();
   /*

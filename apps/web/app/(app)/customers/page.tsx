@@ -21,6 +21,7 @@ import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { canReachHref } from '../../../components/app/destinations';
 
 const TYPE_LABEL_KEY: Record<CustomerType, TranslationKey> = {
   INDIVIDUAL: 'customerTypeIndividual',
@@ -67,6 +68,16 @@ export default function CustomersPage() {
    */
   const [ownerFilter, setOwnerFilter] = useState('');
   const canFilterByOwner = hasPermission(user, 'customer.all-owners.read');
+  /*
+   * Decision 199 ruling 2 item 13 — the way forward out of an empty own-book.
+   *
+   * 🔴 ASKED AS «can this reader REACH the import screen», not as a code. Writing
+   * `hasPermission(user, 'customer.bulk-import')` here put that code into this screen's generated
+   * permission set, and `grantScreen` hands out a screen's codes — so granting «the customers
+   * screen» would have begun handing out the ability to import an office's entire back-book. ⛔ An
+   * access-scope change, which decision 195 ruling 6 says to stop for.
+   */
+  const canImportCustomers = canReachHref(user, '/settings/customer-import');
 
   const loadCustomers = useCallback(
     async (term: string, nextPage = 0, owner = '') => {
@@ -302,11 +313,28 @@ export default function CustomersPage() {
                statement about the office made to somebody who only ever saw their own slice of it.
                ⛔ `canFilterByOwner` is REUSED rather than a second read of the same code: one
                answer to «is this reader scoped to themselves» cannot drift from itself. */
+            /*
+             * 🔴 AND «لا يوجد عملاء مسندون إليك» IS NO LONGER A DEAD END — OWNER DECISION 199
+             * RULING 2, ITEM 13: «`/customers` for the office administrator says «لا يوجد عملاء
+             * مسندون إليك» in an office of 512 customers … A menu link that leads to an empty
+             * screen is a defect either way.»
+             *
+             * The sentence is TRUE — without `customer.all-owners.read` the api forces the owner
+             * filter to the caller's own id — and it says nothing about what to do next, which is
+             * exactly what `check:load-error-way-forward` exists to refuse one screen over.
+             *
+             * ⟶ A reader who holds `customer.bulk-import` is told where their own customers come
+             * from: `legacy-import.service.ts` stamps `ownerUserId: actorUserId`, so importing a
+             * back-book is literally how this reader comes to own rows. ⛔ No new destination and
+             * no new code — the sentence points at a screen they already hold.
+             */
             empty: searchTerm
               ? t('customersNoneMatch')
               : canFilterByOwner
                 ? t('customersNoneYet')
-                : t('customersNoneAssignedToYou'),
+                : canImportCustomers
+                  ? t('customersNoneAssignedToYouImport')
+                  : t('customersNoneAssignedToYou'),
             stripLabel: t('customersHeading'),
             terminalStripLabel: t('customersHeading'),
             stageStates: {

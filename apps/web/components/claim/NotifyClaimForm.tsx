@@ -16,6 +16,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { fieldErrors, fieldSummaryLine, refusalSentence } from '../../lib/i18n/field-error';
 import { useFocusFirstFieldError } from '../../lib/i18n/use-field-errors';
 import { FieldError, todayForDateInput } from '../ui/Field';
+import { DateInput } from '../../components/ui';
 
 /**
  * RECORD A CLAIM NOTIFICATION — one implementation, two mount points.
@@ -177,9 +178,8 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
             <label htmlFor="claim-loss-date">
               {t('claimLossDueDateLabel')}
             </label>
-            <input
+            <DateInput
               id="claim-loss-date"
-              type="date"
               value={lossDate}
               onChange={(ev) => setLossDate(ev.target.value)}
               max={todayForDateInput()}

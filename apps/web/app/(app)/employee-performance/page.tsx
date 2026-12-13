@@ -12,19 +12,20 @@ import { ApiError } from '../../../lib/auth/api-client';
 import {
   Button,
   Card,
-  DateEcho,
+  DateInput,
   EmptyState,
   ErrorState,
   Field,
   FilterBar,
   Form,
+  FormCell,
   FormGrid,
   Hint,
   KpiTile,
   Table,
   Td,
-  Th,
   TextInput,
+  Th,
   Tr,
 } from '../../../components/ui';
 import { DashboardPage } from '../../../components/templates';
@@ -259,52 +260,54 @@ export default function EmployeePerformancePage() {
         <Card title={t('epComputeNow')} description={t('epComputeNote')}>
           <Form labels={labels} onValidSubmit={onCompute} data-ep-compute="">
             <FormGrid>
-              <Field label={t('ipPeriodOptionalLabel')} name="periodLabel">
-                {(fieldProps) => (
-                  <TextInput
-                    {...fieldProps}
-                    name="periodLabel"
-                    value={computePeriodLabel}
-                    onChange={(e) => setComputePeriodLabel(e.target.value)}
-                  />
-                )}
-              </Field>
-              <Field
-                label={t('ipPeriodStartOptionalLabel')}
-                name="periodStart"
-                hint={t('ipPeriodStartHint')}
-              >
-                {(fieldProps) => (
-                  <>
+              <FormCell span={4}>
+                <Field label={t('ipPeriodOptionalLabel')} name="periodLabel">
+                  {(fieldProps) => (
                     <TextInput
                       {...fieldProps}
-                      name="periodStart"
-                      type="date"
-                      value={computePeriodStart}
-                      onChange={(e) => setComputePeriodStart(e.target.value)}
+                      name="periodLabel"
+                      value={computePeriodLabel}
+                      onChange={(e) => setComputePeriodLabel(e.target.value)}
                     />
-                    <DateEcho value={computePeriodStart} />
-                  </>
-                )}
-              </Field>
-              <Field
-                label={t('ipPeriodEndOptionalLabel')}
-                name="periodEnd"
-                hint={t('ipPeriodEndHint')}
-              >
-                {(fieldProps) => (
-                  <>
-                    <TextInput
-                      {...fieldProps}
-                      name="periodEnd"
-                      type="date"
-                      value={computePeriodEnd}
-                      onChange={(e) => setComputePeriodEnd(e.target.value)}
-                    />
-                    <DateEcho value={computePeriodEnd} />
-                  </>
-                )}
-              </Field>
+                  )}
+                </Field>
+              </FormCell>
+              <FormCell span={4}>
+                <Field
+                  label={t('ipPeriodStartOptionalLabel')}
+                  name="periodStart"
+                  hint={t('ipPeriodStartHint')}
+                >
+                  {(fieldProps) => (
+                    <>
+                      <DateInput
+                        {...fieldProps}
+                        name="periodStart"
+                        value={computePeriodStart}
+                        onChange={(e) => setComputePeriodStart(e.target.value)}
+                      />
+                    </>
+                  )}
+                </Field>
+              </FormCell>
+              <FormCell span={4}>
+                <Field
+                  label={t('ipPeriodEndOptionalLabel')}
+                  name="periodEnd"
+                  hint={t('ipPeriodEndHint')}
+                >
+                  {(fieldProps) => (
+                    <>
+                      <DateInput
+                        {...fieldProps}
+                        name="periodEnd"
+                        value={computePeriodEnd}
+                        onChange={(e) => setComputePeriodEnd(e.target.value)}
+                      />
+                    </>
+                  )}
+                </Field>
+              </FormCell>
             </FormGrid>
             <Button type="submit" variant="primary" disabled={!employeeId}>
               {t('epComputeButton')}

@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  DateEcho,
+  DateInput,
   Field,
   FilterBar,
   TextInput,
@@ -123,7 +123,7 @@ export default function ClientAccountingPage() {
         * know a currency and must not sum anything the server already owns.
         *
         * ⚠️ THE «as of» DATE IS THE FILTER ROW, where it was a hand-spaced `inline-flex` with a
-        * bare `<label>` and a bare `<input type="date">`.
+        * bare `<label>` and a bare `<DateInput>`.
         *
         * ⚠️ AND HER SENTENCE STAYS ABOVE THE TABLE, in `above`, with the same departure recorded
         * as before: decision 146 ruling 7 says «تحت», and an ageing column reads as «30 days» —
@@ -191,14 +191,12 @@ export default function ClientAccountingPage() {
               <Field label={t('caAsOf')}>
                 {(fieldProps) => (
                   <>
-                    <TextInput
+                    <DateInput
                       {...fieldProps}
-                      type="date"
                       value={asOf}
                       max={new Date().toISOString().slice(0, 10)}
                       onChange={(ev) => setAsOf(ev.target.value)}
                     />
-                    <DateEcho value={asOf} />
                   </>
                 )}
               </Field>

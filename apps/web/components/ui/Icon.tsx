@@ -46,6 +46,25 @@ const PATHS = {
     </>
   ),
   /** Ranked quantities — a report, a dashboard. */
+  /** A closed register kept for its retention period. */
+  archive: (
+    <>
+      <path d="M3 8h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      <path d="M2 4h20v4H2z" />
+      <path d="M10 12h4" />
+    </>
+  ),
+  /** A bank, and the accounts an office reconciles against one. */
+  bank: (
+    <>
+      <path d="M12 3 3 8h18z" />
+      <path d="M6 11v7" />
+      <path d="M10 11v7" />
+      <path d="M14 11v7" />
+      <path d="M18 11v7" />
+      <path d="M3 21h18" />
+    </>
+  ),
   bars: (
     <>
       <path d="M12 20V10" />
@@ -54,6 +73,20 @@ const PATHS = {
     </>
   ),
   /** An office, a counterparty, a vendor. */
+  /** Written guidance somebody reads rather than acts on. */
+  book: (
+    <>
+      <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" />
+      <path d="M4 19h15v2" />
+    </>
+  ),
+  /** A piece of new business being worked. */
+  briefcase: (
+    <>
+      <path d="M3 8h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      <path d="M9 8V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v3" />
+    </>
+  ),
   building: (
     <>
       <rect x="4" y="2" width="16" height="20" rx="2" />
@@ -69,6 +102,14 @@ const PATHS = {
     </>
   ),
   /** Done, agreed, approved. */
+  /** A way money arrives or leaves. */
+  card: (
+    <>
+      <path d="M2 6h20v12H2z" />
+      <path d="M2 10h20" />
+      <path d="M6 15h4" />
+    </>
+  ),
   check: <path d="M20 6 9 17l-5-5" />,
   /** A review that has been worked through — KYC, a checklist. */
   checklist: (
@@ -103,6 +144,13 @@ const PATHS = {
     </>
   ),
   /** A document, a record, a file. */
+  /** A read somebody is accountable for having made. */
+  eye: (
+    <>
+      <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
   file: (
     <>
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -110,6 +158,26 @@ const PATHS = {
     </>
   ),
   /** Something worth reading before acting — never a refusal. */
+  /** Something raised for attention and still standing. */
+  flag: (
+    <>
+      <path d="M5 21V4" />
+      <path d="M5 4h12l-2 4 2 4H5" />
+    </>
+  ),
+  /** A record's file, holding everything filed against it. */
+  folder: (
+    <>
+      <path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    </>
+  ),
+  /** A queue somebody works through. */
+  inbox: (
+    <>
+      <path d="M5 4h14l3 8v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z" />
+      <path d="M2 12h5l2 3h6l2-3h5" />
+    </>
+  ),
   info: (
     <>
       <circle cx="12" cy="12" r="9" />
@@ -117,6 +185,15 @@ const PATHS = {
     </>
   ),
   /** The layout of a screen itself. */
+  /** A credential, or the material that protects one. */
+  key: (
+    <>
+      <circle cx="7" cy="15" r="4" />
+      <path d="M10 12 20 2" />
+      <path d="M17 5l2 2" />
+      <path d="M14 8l2 2" />
+    </>
+  ),
   layout: (
     <>
       <path d="M3 3h18v18H3z" />
@@ -124,6 +201,13 @@ const PATHS = {
     </>
   ),
   /** Privacy, a consent record, something withheld. */
+  /** Two records joined, or a party joined to the office. */
+  link: (
+    <>
+      <path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" />
+      <path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" />
+    </>
+  ),
   lock: (
     <>
       <rect x="3" y="11" width="18" height="11" rx="2" />
@@ -145,6 +229,13 @@ const PATHS = {
    * channel to every insurer*. Using anything else beside that line would put a second visual
    * vocabulary next to the one on the panel above it.
    */
+  /** Something the office SENDS, rather than records. */
+  megaphone: (
+    <>
+      <path d="M3 11v2a1 1 0 0 0 1 1h3l9 5V5L7 10H4a1 1 0 0 0-1 1z" />
+      <path d="M19 9a3 3 0 0 1 0 6" />
+    </>
+  ),
   network: (
     <>
       <circle cx="12" cy="7" r="2.5" />
@@ -154,8 +245,32 @@ const PATHS = {
     </>
   ),
   /** Add the one thing this screen is for. */
+  /** A book broken into its parts. */
+  pie: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 3v9h9" />
+    </>
+  ),
   plus: <path d="M12 5v14M5 12h14" />,
   /** Search, or look one record up. */
+  /** Something that comes round again on a cycle. */
+  refresh: (
+    <>
+      <path d="M21 12a9 9 0 1 1-3-6.7" />
+      <path d="M21 4v5h-5" />
+    </>
+  ),
+  /** A legal or regulatory obligation the office is held to. */
+  scale: (
+    <>
+      <path d="M12 3v18" />
+      <path d="M5 21h14" />
+      <path d="M3 8h18" />
+      <path d="M6 8 3 14h6z" />
+      <path d="M18 8l-3 6h6z" />
+    </>
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="7" />
@@ -172,6 +287,14 @@ const PATHS = {
   /** Cover, protection, a claim. */
   shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
   /** Performance over time. */
+  /** A figure somebody is measured against. */
+  target: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="12" cy="12" r="1" />
+    </>
+  ),
   trend: (
     <>
       <path d="m22 7-8.5 8.5-5-5L2 17" />

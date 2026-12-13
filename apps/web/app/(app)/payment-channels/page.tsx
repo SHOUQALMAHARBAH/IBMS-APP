@@ -556,7 +556,20 @@ export default function PaymentChannelsPage() {
             name: t('pcOwnerLabel'),
             /* ⛔ NO `stage` AND NO `daysInStage`: a channel is active or retired, which the status
                column carries, and nothing records when it became either. */
-            action: canDeactivate ? t('pcColStatus') : undefined,
+            /*
+             * 🔴 THE ACTION COLUMN WAS HEADED «الحالة» — the STATUS word, which this table
+             * already uses for the status column four lines up. So the register drew two columns
+             * with one heading, and the one holding the retire control claimed to hold a state.
+             *
+             * ⚠️ Found by the eye-gate's duplicate-heading check on its FIRST run (message 72
+             * item 19) — the fourth instance of this class in one message, after
+             * `/information-assets`, `/vendors` and message 70's `/knowledge-base`. ⛔ Nothing
+             * else can see it: both headings are real keys in real columns.
+             *
+             * ⟶ `commonActions` («الإجراءات»), which is what every other list in the product
+             * heads this column with.
+             */
+            action: canDeactivate ? t('commonActions') : undefined,
             empty: t('pcNone'),
             stripLabel: t('pcHeading'),
             terminalStripLabel: t('pcHeading'),

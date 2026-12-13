@@ -30,7 +30,7 @@ export { Toast, TOAST_DISMISS_MS } from './Toast';
 /* --- the design-system batch (owner decision 183 ruling 5) -------------------------------- */
 export { VISUALLY_HIDDEN } from './a11y.styles';
 export { ConfirmButton, ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
-export { DateField, type DateFieldProps } from './DateField';
+export { DateField, DateInput, type DateFieldProps } from './DateField';
 export { FormCell, FormGrid, FormSection, type FormSpan } from './FormGrid';
 export { deltaPercent, KpiTile, sparkPaths, type KpiTileProps, type SparkPoint } from './KpiTile';
 export {
@@ -60,7 +60,7 @@ export { sortByUrgency, WorkQueue, type QueueRow, type QueueTone, type WorkQueue
 
 /* --- the design batch's composition layer ------------------------------------------------- */
 export { AuthFrame } from './AuthFrame';
-export { BrandLockup, BrandMark } from './BrandMark';
+export { BRAND_NAME, BrandLockup, BrandMark } from './BrandMark';
 export { BrandPitch } from './BrandPitch';
 export { BarList, Ring, SegmentedBar, type ChartSlot } from './Figures';
 export { Icon, IconBadge, IconLabel, type IconName } from './Icon';
