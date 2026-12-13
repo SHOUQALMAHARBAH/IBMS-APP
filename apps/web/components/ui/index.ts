@@ -60,7 +60,7 @@ export { sortByUrgency, WorkQueue, type QueueRow, type QueueTone, type WorkQueue
 
 /* --- the design batch's composition layer ------------------------------------------------- */
 export { AuthFrame } from './AuthFrame';
-export { BrandLockup, BrandMark } from './BrandMark';
+export { BRAND_NAME, BrandLockup, BrandMark } from './BrandMark';
 export { BrandPitch } from './BrandPitch';
 export { BarList, Ring, SegmentedBar, type ChartSlot } from './Figures';
 export { Icon, IconBadge, IconLabel, type IconName } from './Icon';

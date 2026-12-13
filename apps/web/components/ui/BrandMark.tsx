@@ -109,6 +109,16 @@ export function BrandMark({
  * office, which is a fact about who you are rather than somewhere to go; on the sign-in screen it
  * is the Latin wordmark, because there is no office yet.
  */
+/**
+ * The application's name, in one place.
+ *
+ * ⚠️ IT IS NOT A DICTIONARY KEY, and that is deliberate: «وسيط 360» is the product's NAME and
+ * reads identically in both languages — `check:hardcoded-english`'s own carve-out for a product
+ * name. ⟶ It is a constant so the COLLAPSED rail's `aria-label` and the wordmark below cannot
+ * drift apart: a reader who collapses the rail must hear the same name they were reading.
+ */
+export const BRAND_NAME = 'وسيط 360';
+
 export function BrandLockup({
   size = 34,
   animate = false,
@@ -141,7 +151,7 @@ export function BrandLockup({
             color: 'inherit',
           }}
         >
-          وسيط 360
+          {BRAND_NAME}
         </strong>
         {subtitle ? (
           <span
