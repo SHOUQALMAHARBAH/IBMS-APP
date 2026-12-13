@@ -840,3 +840,47 @@ test.describe('item 10 — /settings/customer-import is a stepped screen', () =>
     await shot(page, 'item-10-customer-import');
   });
 });
+
+test.describe('item 11 — /settings/insurance-lines', () => {
+  test('Arabic first, no code column, and the standard note said once', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await page.route('http://localhost:4000/insurance-lines**', (route) =>
+      route.fulfill({
+        status: 200,
+        json: [
+          {
+            id: 'l1',
+            code: 'MOTOR_TPL_COMPULSORY',
+            nameEn: 'Motor third-party liability',
+            nameAr: 'المسؤولية المدنية للمركبات',
+            category: 'GENERAL',
+            isStandard: true,
+          },
+          {
+            id: 'l2',
+            code: null,
+            nameEn: 'Office add-on cover',
+            nameAr: 'تغطية إضافية للمكتب',
+            category: 'GENERAL',
+            isStandard: false,
+          },
+        ],
+      }),
+    );
+    await page.goto('/settings/insurance-lines');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1500);
+
+    // ⛔ The machine code is gone, anchored on the row that used to carry it.
+    const std = page.locator('[data-pipeline-row="l1"]');
+    await expect(std).toBeVisible();
+    await expect(std).not.toContainText('MOTOR_TPL_COMPULSORY');
+
+    // The note, once — not once per standard row.
+    await expect(page.getByTestId('line-admin-standard-note')).toHaveCount(1);
+
+    await shot(page, 'item-11-insurance-lines');
+  });
+});
