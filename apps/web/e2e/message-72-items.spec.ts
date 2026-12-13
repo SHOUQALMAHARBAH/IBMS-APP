@@ -92,8 +92,15 @@ test.describe('item 7 — a tab shows its own section and nothing else', () => {
     await page.goto('/settings/security');
     await page.waitForLoadState('domcontentloaded');
 
+    /*
+     * ⚠️ EACH ABSENCE IS ANCHORED ON THE PANE THAT IS OPEN AT THAT MOMENT, not on the one opened
+     * later. My first version anchored both on `security-coi` and the first failed by name —
+     * correctly: at that point the keys pane is open and the CoI pane does not exist, so the
+     * helper refused rather than let an absence be satisfied by a page that had not rendered.
+     * The guard caught a wrong anchor, which is the thing it is for.
+     */
     await openSecurityPane(page, 'keys');
-    await expectNone(page.getByTestId('security-mfa'), page.getByTestId('security-coi'));
+    await expectNone(page.getByTestId('security-mfa'), page.getByTestId('security-keys'));
 
     await openSecurityPane(page, 'coi');
     await expectNone(page.getByTestId('security-keys'), page.getByTestId('security-coi'));
@@ -187,9 +194,12 @@ test.describe('item 1 — the sign-in screen is Login.dc.html', () => {
      * board-shaped page that still carries the prose the board does not have. Anchored on the
      * heading above, so a page that failed to render cannot pass it.
      */
+    /* ⚠️ ANCHORED ON THE SUBHEADING ABOVE, which the comment already said — my first conversion
+       anchored it on `nav`, and `/login` is OUTSIDE the shell and has none, so the helper refused
+       by name. The guard caught the anchor, not the claim. */
     await expectNone(
       page.getByText('تحوّل رقميّ، بامتثال كامل'),
-      page.locator('nav').first(),
+      page.getByText('سجّل دخولك إلى مكتبك.'),
     );
 
     const form = page.locator('form').first();
