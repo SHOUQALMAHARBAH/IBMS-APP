@@ -13,7 +13,7 @@ import { ApiError } from '../../../lib/auth/api-client';
 import {
   Button,
   Card,
-  DateEcho,
+  DateInput,
   EmptyState,
   ErrorState,
   Field,
@@ -274,15 +274,13 @@ export default function SalesPerformancePage() {
                   >
                     {(fieldProps) => (
                       <>
-                        <TextInput
+                        <DateInput
                           {...fieldProps}
                           name="periodStart"
-                          type="date"
                           value={targetPeriodStart}
                           onChange={(e) => setTargetPeriodStart(e.target.value)}
                           required
                         />
-                        <DateEcho value={targetPeriodStart} />
                       </>
                     )}
                   </Field>
@@ -294,15 +292,13 @@ export default function SalesPerformancePage() {
                   >
                     {(fieldProps) => (
                       <>
-                        <TextInput
+                        <DateInput
                           {...fieldProps}
                           name="periodEnd"
-                          type="date"
                           value={targetPeriodEnd}
                           onChange={(e) => setTargetPeriodEnd(e.target.value)}
                           required
                         />
-                        <DateEcho value={targetPeriodEnd} />
                       </>
                     )}
                   </Field>

@@ -23,6 +23,7 @@ import { ApiError } from '../../../lib/auth/api-client';
 import { errorStyle, successStyle } from '../../../components/auth/auth-form.styles';
 import {
   Button,
+  DateInput,
   ErrorState,
   Field,
   Form,
@@ -494,10 +495,9 @@ export default function EmployeesPage() {
                   </Field>
                   <Field label={t('empHireDate')} name="hireDate">
                     {(p) => (
-                      <TextInput
+                      <DateInput
                         {...p}
                         name="hireDate"
-                        type="date"
                         value={hireDate}
                         onChange={(e) => setHireDate(e.target.value)}
                         required

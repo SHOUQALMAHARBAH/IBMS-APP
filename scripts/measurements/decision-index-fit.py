@@ -435,9 +435,26 @@ CLAIM_HEADER = re.compile(
 # ⚠️ The parenthetical is deliberately NOT captured. It is a note ABOUT the sentence, not part of
 # it, and folding it into the pinned text would make the index row repeat a date qualifier instead
 # of the decision -- which is the opposite of what this pin is for.
+# 🔴 THE INLINE FORM — DECISIONS 198 AND 199, 2026-12-13.
+#
+# Every paper before them states its one sentence as a HEADING followed by a paragraph. These two
+# state it inline on one line: `**القرار بجملة:** …`. The matcher found nothing, so both rows
+# would have gone UNCHECKED in the one direction that matters -- whether the index still says what
+# the document says -- and the gate reported «has no '## القرار بجملة' section» about papers that
+# plainly have one.
+#
+# ⛔ THE PAPERS ARE NOT RE-HEADED TO SUIT THE GATE. A decision paper is copied verbatim and this
+# gate PINS that copy, so editing one to match a regex would falsify the thing the regex exists to
+# protect. The gate is widened instead -- the same call this file already made for decision 150's
+# table-only form, recorded above.
+#
+# ⚠️ The inline alternative is written to stop at the end of the LINE, where the heading form runs
+# to the next `##`. A one-line statement followed by prose would otherwise swallow the prose into
+# the pinned sentence, and the index row would be asked to repeat a paragraph.
 ONE_SENTENCE = re.compile(
     r"## (?:[" + AR_DIGITS + r"]+ — )?القرار (?:[" + AR_DIGITS + r"]+ )?"
-    r"(?:بجملة(?: واحدة)?|بجملتين)(?: \([^)\n]*\))?\s*\n+(.+?)(?=\n##|\Z)",
+    r"(?:بجملة(?: واحدة)?|بجملتين)(?: \([^)\n]*\))?\s*\n+(.+?)(?=\n##|\Z)"
+    r"|\*\*القرار بجملة:\*\*\s*(.+?)\s*(?=\n|\Z)",
     re.S,
 )
 
@@ -797,7 +814,10 @@ def audit(root: str = ROOT) -> tuple[list[str], list[str]]:
         if not m:
             errors.append(f"docs/{on_disk[n]} has no '## القرار بجملة' section")
             continue
-        first = _norm(m.group(1).split("\n\n")[0])
+        # ⚠️ WHICHEVER ALTERNATIVE MATCHED. The heading form captures group 1 and the inline form
+        # group 2, so reading group 1 alone hands `None` to `.split` for every paper written the
+        # inline way -- which is how the first run of this widening failed, loudly.
+        first = _norm((m.group(1) or m.group(2)).split("\n\n")[0])
         if _norm(row_text) not in first and first not in _norm(row_text):
             errors.append(
                 f"index row {n} does not repeat its file's first sentence -- an index that "

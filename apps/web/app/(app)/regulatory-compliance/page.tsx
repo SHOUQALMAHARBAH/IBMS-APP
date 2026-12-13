@@ -2,6 +2,7 @@
 
 import { errorStyle } from '../../../components/auth/auth-form.styles';
 import {
+  DateInput,
   ErrorState,
   SkeletonList,
   Table,
@@ -929,8 +930,7 @@ export default function RegulatoryCompliancePage() {
                   </label>
                   <label style={labelStyle}>
                     {t('rcActionEffectiveFrom')}
-                    <input
-                      type="date"
+                    <DateInput
                       value={actionEffectiveFrom}
                       onChange={(e) => setActionEffectiveFrom(e.target.value)}
                     />
@@ -947,8 +947,7 @@ export default function RegulatoryCompliancePage() {
                   {actionKind === 'SUSPENSION' ? (
                     <label style={labelStyle}>
                       {t('rcActionSuspendedUntil')}
-                      <input
-                        type="date"
+                      <DateInput
                         value={actionSuspendedUntil}
                         onChange={(e) => setActionSuspendedUntil(e.target.value)}
                       />
@@ -995,8 +994,7 @@ export default function RegulatoryCompliancePage() {
                   </h3>
                   <label style={labelStyle}>
                     {t('rcRenewalRequestedAtLabel')}
-                    <input
-                      type="date"
+                    <DateInput
                       aria-label={t('rcRenewalRequestedAtLabel')}
                       value={renewalRequestedAt}
                       onChange={(e) => setRenewalRequestedAt(e.target.value)}
@@ -1195,16 +1193,14 @@ export default function RegulatoryCompliancePage() {
               </label>
               <label style={labelStyle}>
                 {t('rcIssuedAt')}
-                <input
-                  type="date"
+                <DateInput
                   value={issuedAt}
                   onChange={(e) => setIssuedAt(e.target.value)}
                 />
               </label>
               <label style={labelStyle}>
                 {t('rcExpiresAt')}
-                <input
-                  type="date"
+                <DateInput
                   value={expiresAt}
                   onChange={(e) => setExpiresAt(e.target.value)}
                   required
@@ -1544,8 +1540,7 @@ export default function RegulatoryCompliancePage() {
               />
               <label style={labelStyle}>
                 {t('rcDueDate')}
-                <input
-                  type="date"
+                <DateInput
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
                   required

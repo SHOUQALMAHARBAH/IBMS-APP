@@ -19,6 +19,7 @@ import {
   type InsuranceLine,
 } from '../../../../lib/insurer/insurance-line-api';
 import {
+  DateInput,
   ErrorState,
   PageHeader,
 } from '../../../../components/ui';
@@ -374,9 +375,8 @@ export default function RegisterInsurerPage() {
             </label>
             <label style={fieldStyle}>
               {t('insNewRatingAsOfLabel')}
-              <input
+              <DateInput
                 aria-label={t('insNewRatingAsOfLabel')}
-                type="date"
                 value={financialStrengthRatingAsOf}
                 required={financialStrengthRating.trim() !== ''}
                 onChange={(e) => setFinancialStrengthRatingAsOf(e.target.value)}

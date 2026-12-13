@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  DateEcho,
+  DateInput,
   ErrorState,
   PageHeader,
   SkeletonList,
@@ -102,14 +102,12 @@ export default function InsurerAccountingPage() {
         style={{ display: 'inline-flex', gap: '0.5rem', margin: '0.75rem 0', alignItems: 'baseline' }}
       >
         <label htmlFor="ia-as-of">{t('iaAsOf')}</label>
-        <input
+        <DateInput
           id="ia-as-of"
-          type="date"
           value={asOf}
           max={new Date().toISOString().slice(0, 10)}
           onChange={(ev) => setAsOf(ev.target.value)}
         />
-        <DateEcho value={asOf} />
       </div>
 
       {loadError ? (

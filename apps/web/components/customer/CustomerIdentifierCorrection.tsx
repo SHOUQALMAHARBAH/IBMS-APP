@@ -13,6 +13,7 @@ import { hasPermission } from '../../lib/auth/permissions';
 import { errorStyle } from '../auth/auth-form.styles';
 import { permissionRefusal } from '../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { DateInput } from '../../components/ui';
 
 /*
  * CORRECTING A CUSTOMER'S DATE OF BIRTH OR NATIONALITY — the owner's narrow strike of her own
@@ -168,8 +169,7 @@ export function CustomerIdentifierCorrection({
 
       <label style={field}>
         <span style={label}>{t('customerFieldDateOfBirth')}</span>
-        <input
-          type="date"
+        <DateInput
           data-testid="correct-date-of-birth"
           value={form.dateOfBirth ?? ''}
           onChange={(e) => set('dateOfBirth', e.target.value)}

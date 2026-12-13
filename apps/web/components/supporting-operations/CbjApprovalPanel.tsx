@@ -39,6 +39,7 @@ import {
   type InsuranceLine,
 } from '../../lib/insurer/insurance-line-api';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { DateInput } from '../../components/ui';
 
 const STATUSES: CbjApprovalStatus[] = ['CURRENT', 'SUSPENDED', 'CANCELLED'];
 
@@ -214,8 +215,7 @@ export function CbjApprovalPanel({
           </label>
           <label>
             {t('cbjApprovalDateLabel')}
-            <input
-              type="date"
+            <DateInput
               aria-label={t('cbjApprovalDateLabel')}
               value={approvalDate}
               onChange={(e) => setApprovalDate(e.target.value)}

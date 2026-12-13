@@ -12,7 +12,7 @@ import { ApiError } from '../../../lib/auth/api-client';
 import {
   Button,
   Card,
-  DateEcho,
+  DateInput,
   EmptyState,
   ErrorState,
   Field,
@@ -23,8 +23,8 @@ import {
   KpiTile,
   Table,
   Td,
-  Th,
   TextInput,
+  Th,
   Tr,
 } from '../../../components/ui';
 import { DashboardPage } from '../../../components/templates';
@@ -250,14 +250,12 @@ export default function InsurerPerformancePage() {
               >
                 {(fieldProps) => (
                   <>
-                    <TextInput
+                    <DateInput
                       {...fieldProps}
                       name="periodStart"
-                      type="date"
                       value={computePeriodStart}
                       onChange={(e) => setComputePeriodStart(e.target.value)}
                     />
-                    <DateEcho value={computePeriodStart} />
                   </>
                 )}
               </Field>
@@ -268,14 +266,12 @@ export default function InsurerPerformancePage() {
               >
                 {(fieldProps) => (
                   <>
-                    <TextInput
+                    <DateInput
                       {...fieldProps}
                       name="periodEnd"
-                      type="date"
                       value={computePeriodEnd}
                       onChange={(e) => setComputePeriodEnd(e.target.value)}
                     />
-                    <DateEcho value={computePeriodEnd} />
                   </>
                 )}
               </Field>

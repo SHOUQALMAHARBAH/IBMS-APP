@@ -30,6 +30,7 @@ import { ApiError } from '../../../lib/auth/api-client';
 import {
   Button,
   Card,
+  DateInput,
   ErrorState,
   Field,
   Form,
@@ -603,10 +604,9 @@ export default function OperationalPiRiskPage() {
                 </Field>
                 <Field label={t('opPiExpiresFieldLabel')} name="expiresAt">
                   {(fp) => (
-                    <TextInput
+                    <DateInput
                       {...fp}
                       name="expiresAt"
-                      type="date"
                       value={expiresAt}
                       onChange={(e) => setExpiresAt(e.target.value)}
                       required

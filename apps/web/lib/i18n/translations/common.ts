@@ -122,6 +122,15 @@ export const COMMON = {
     commonRename: 'إعادة تسمية',
     commonDelete: 'حذف',
     commonClose: 'إغلاق',
+    /*
+     * 🔴 THE ORDER A DATE IS TYPED IN — owner decision 199 ruling 2, item 12.
+     *
+     * ⚠️ WRITTEN BY THE ENGINEER under decision 191 and registered in
+     * `docs/arabic-written-by-engineer.md`. ⛔ The three words are the product's own: «يوم»,
+     * «شهر» and «سنة» each already ship in this dictionary, and the slash between them is what
+     * `formatDate` already prints under decision 156 ruling 1.
+     */
+    commonDateOrder: 'يوم/شهر/سنة',
     commonBack: 'رجوع',
     commonSubmit: 'إرسال',
     commonNext: 'التالي',
@@ -584,6 +593,7 @@ export const COMMON = {
     commonRename: 'Rename',
     commonDelete: 'Delete',
     commonClose: 'Close',
+    commonDateOrder: 'dd/mm/yyyy',
     commonBack: 'Back',
     commonSubmit: 'Submit',
     commonNext: 'Next',

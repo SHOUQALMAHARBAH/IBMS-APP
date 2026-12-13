@@ -43,6 +43,7 @@ import type { Language, TranslationKey } from '../../lib/i18n/translations';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { useFieldErrors } from '../../lib/i18n/use-field-errors';
 import { FieldError } from '../ui/Field';
+import { DateInput } from '../../components/ui';
 
 /*
  * One claim, rendered as the card the Claims desk actually works in — the
@@ -405,7 +406,7 @@ function ClaimAssessment({
 
   const stamp = (iso: string | null) =>
     iso ? formatDate(iso, language) : '—';
-  // an <input type="date"> yields YYYY-MM-DD; the API accepts a bare date.
+  // an <DateInput> yields YYYY-MM-DD; the API accepts a bare date.
   const instant = () => when.trim();
 
   return (
@@ -462,9 +463,8 @@ function ClaimAssessment({
             <label htmlFor={`asmt-when-${claim.id}`}>
               {t('claimCompletionDateLabel')}
             </label>
-            <input
+            <DateInput
               id={`asmt-when-${claim.id}`}
-              type="date"
               value={when}
               onChange={(ev) => setWhen(ev.target.value)}
             />
@@ -939,9 +939,8 @@ function ClaimClosure({
         <div style={{ maxWidth: '30rem' }}>
           <div style={quoteFieldStyle}>
             <label htmlFor={`close-paid-${claim.id}`}>{t('claimClientReceivedOn')}</label>
-            <input
+            <DateInput
               id={`close-paid-${claim.id}`}
-              type="date"
               value={confirmedOn}
               onChange={(ev) => setConfirmedOn(ev.target.value)}
             />

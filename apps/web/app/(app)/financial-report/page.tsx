@@ -2,7 +2,7 @@
 
 import {
   Card,
-  DateEcho,
+  DateInput,
   EmptyState,
   ErrorState,
   PageHeader,
@@ -96,14 +96,12 @@ export default function FinancialReportPage() {
         style={{ display: 'inline-flex', gap: '0.5rem', margin: '0.75rem 0', alignItems: 'baseline' }}
       >
         <label htmlFor="fr-as-of">{t('frAsOf')}</label>
-        <input
+        <DateInput
           id="fr-as-of"
-          type="date"
           value={asOf}
           max={new Date().toISOString().slice(0, 10)}
           onChange={(ev) => setAsOf(ev.target.value)}
         />
-        <DateEcho value={asOf} />
       </div>
 
       {loadError ? (

@@ -19,7 +19,7 @@ import {
   Badge,
   Button,
   Card,
-  DateEcho,
+  DateInput,
   EmptyState,
   ErrorState,
   Field,
@@ -31,8 +31,8 @@ import {
   Stepper,
   Table,
   Td,
-  Th,
   TextInput,
+  Th,
   Tr,
   type Step,
 } from '../../../components/ui';
@@ -304,16 +304,14 @@ export default function BcpDrPlansPage() {
                               <>
                                 <Field label={t('bcpNextTestDueLabel')} name="nextTestDueAt">
                                   {(p) => (
-                                    <TextInput
+                                    <DateInput
                                       {...p}
                                       name="nextTestDueAt"
-                                      type="date"
                                       value={nextTestDueAt}
                                       onChange={(e) => setNextTestDueAt(e.target.value)}
                                     />
                                   )}
                                 </Field>
-                                <DateEcho value={nextTestDueAt} />
                                 <Button size="sm" onClick={() => void submitTest(plan.id)}>
                                   {t('commonSave')}
                                 </Button>

@@ -18,6 +18,7 @@ import {
   sectionStyle,
 } from "./access-recertification.styles";
 import { actionErrorText } from "../../lib/i18n/action-error";
+import { DateInput } from '../../components/ui';
 
 interface StartCyclePanelProps {
   onCycleStarted: () => void;
@@ -94,9 +95,8 @@ export function StartCyclePanel({ onCycleStarted }: StartCyclePanelProps) {
             <label htmlFor="cycle-due-at" style={labelStyle}>
               {t("acrCycleDueDate")}
             </label>
-            <input
+            <DateInput
               id="cycle-due-at"
-              type="date"
               value={dueAt}
               onChange={(e) => setDueAt(e.target.value)}
               style={inputStyle}

@@ -29,6 +29,7 @@ import { ApiError } from '../../../lib/auth/api-client';
 import {
   Button,
   Card,
+  DateInput,
   ErrorState,
   Field,
   FilterBar,
@@ -69,7 +70,7 @@ interface BrowseFilters {
 }
 
 /**
- * A `<input type="date">` gives `YYYY-MM-DD`; the API wants an instant.
+ * A `<DateInput>` gives `YYYY-MM-DD`; the API wants an instant.
  *
  * The END of the day matters and is easy to get wrong. A compliance officer asking for "March" types
  * 1 March to 31 March and means the whole of the 31st — but `2026-03-31` as an instant is midnight at the
@@ -712,10 +713,9 @@ function AuditTrailScreen() {
 
               <Field label={t('atFromLabel')} name="from">
                 {(fieldProps) => (
-                  <TextInput
+                  <DateInput
                     {...fieldProps}
                     name="from"
-                    type="date"
                     value={browseFrom}
                     onChange={(e) => setBrowseFrom(e.target.value)}
                   />
@@ -724,10 +724,9 @@ function AuditTrailScreen() {
 
               <Field label={t('atToLabel')} name="to">
                 {(fieldProps) => (
-                  <TextInput
+                  <DateInput
                     {...fieldProps}
                     name="to"
-                    type="date"
                     value={browseToDate}
                     onChange={(e) => setBrowseToDate(e.target.value)}
                   />

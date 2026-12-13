@@ -15,6 +15,7 @@ import {
 } from '../../../lib/compliance-risk/declared-act-api';
 import {
   Button,
+  DateInput,
   Field,
   FilterBar,
   Select,
@@ -321,9 +322,8 @@ export default function DeclaredActsPage() {
             >
               <Field label={t('declaredActsFilterFrom')}>
                 {(props) => (
-                  <TextInput
+                  <DateInput
                     {...props}
-                    type="date"
                     value={from}
                     onChange={(e) => setFrom(e.target.value)}
                   />
@@ -331,9 +331,8 @@ export default function DeclaredActsPage() {
               </Field>
               <Field label={t('declaredActsFilterTo')}>
                 {(props) => (
-                  <TextInput
+                  <DateInput
                     {...props}
-                    type="date"
                     value={to}
                     onChange={(e) => setTo(e.target.value)}
                   />
