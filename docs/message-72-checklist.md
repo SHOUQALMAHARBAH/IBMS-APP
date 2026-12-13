@@ -34,7 +34,7 @@ proof non-empty, the screenshot present on disk at the ordered size.
 | 4 | «مرحبا، كيفك يا هندسة» is the platform operator's alone | open | | | |
 | 5 | home «شغلي اليوم» is a real work queue, and not near-empty for the office administrator | open | | | |
 | 6 | side-panel forms are one column of full-width fields, under the top bar, closing on Escape | open | | | |
-| 7 | a tab shows its own section and nothing else (199/4), and `/settings/security` is not full-screen width | open | | | |
+| 7 | a tab shows its own section and nothing else (199/4), and `/settings/security` is not full-screen width | done | 8609521d | docs/message-72-shots/item-07-settings-security.png | ten specs reach the screen (`grep -rln`), all run whole: 65/65. `message-72-items` 3/3 -- the three ex-sections asserted ABSENT under the MFA tab, the pane measured as a column, and each office tab proven still reachable. Pairs with `baseline-settings-security.png`. |
 | 8 | `/settings/users` + roles + duty segregation are `Settings.dc.html` -- table first, form in a panel | open | | | |
 | 9 | `/consent-text` opens for the holder of `consent-text.publish` (170), no grant | open | | | |
 | 10 | `/settings/customer-import` is a stepped screen, not a raw file input | open | | | |
