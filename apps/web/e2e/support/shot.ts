@@ -1,0 +1,184 @@
+import type { Page } from '@playwright/test';
+
+import { permissionsForRoles } from '../fixtures/role-permissions';
+
+/*
+ * THE SCREENSHOT HARNESS — OWNER DECISION 199.
+ *
+ * ## WHY THIS FILE EXISTS, WHICH IS THE ONLY INTERESTING THING ABOUT IT
+ *
+ * Messages 70 and 71 reported 76/76 and 17/17. Both figures were true of what they measured, and
+ * the owner then opened the product and found it unacceptable. The gates read SOURCE —
+ * `template-adoption.py` greps a page for the four template names, `check:form-first-viewport`
+ * compares the LINE of a create form against the line of a table — so none of them can see:
+ *
+ *   * a form sitting above its table at RENDER time (the template is there; the order is wrong),
+ *   * a rail whose sixty icons are hidden inside a quarter-height scroll box,
+ *   * a sign-in screen that is not the board,
+ *   * a field crushed to one character wide inside a panel.
+ *
+ * ⟶ Decision 199: a row is done when the screen was OPENED and the picture matches the board.
+ * This file is how the picture gets taken, so that «I looked at it» is a FILE rather than a claim.
+ *
+ * ## ⚠️ THE VIEWPORT IS SET PER PAGE, NOT IN `playwright.config.ts`
+ *
+ * 1400x900 is the ordered size and `check:message-72` reads it back out of each PNG's own IHDR
+ * header. Putting it in the config's `use` block would apply it to all ~1250 existing tests, which
+ * is a change to every spec in the suite on behalf of one of them — and several of those specs
+ * assert layout at the default 1280x720 on purpose. So the harness sets it, and a spec that does
+ * not use the harness is unaffected.
+ *
+ * ## ⚠️ AND THE THEME IS FORCED BOTH WAYS
+ *
+ * `colorScheme: 'light'` alone is not enough: the product's own toggle writes `ibms.theme` to
+ * `localStorage` and stamps `data-theme` on `<html>`, and `:root:not([data-theme="light"])` is
+ * what the dark block is guarded by. A capture that relied on the media query alone would come
+ * back dark on a machine whose OS is dark, which is exactly the difference the owner is reading
+ * these pictures for. ⟶ Both: the emulated scheme AND the stored preference.
+ *
+ * ## ⛔ WHAT IT DOES NOT DO
+ *
+ * It asserts nothing. A screenshot is evidence for a person, and a helper that also decided
+ * whether the screen was right would be the same mistake one layer up — a machine reporting that
+ * a picture it cannot see is acceptable. The per-item specs carry the assertions; this writes PNGs.
+ */
+
+/** Decision 199's viewport. The gate reads these back out of the file. */
+export const SHOT_WIDTH = 1400;
+export const SHOT_HEIGHT = 900;
+
+/**
+ * Where the pictures go. Relative to this spec's own directory, because Playwright resolves a
+ * screenshot `path` against the process's cwd and the suite is run from `apps/web` — so a bare
+ * `docs/...` would land in `apps/web/docs/`, which is not a directory and is not where the gate
+ * looks.
+ */
+const SHOTS_DIR = '../../docs/message-72-shots';
+
+/**
+ * Each seeded role's DISPLAY name, as the server really sends it in `roleNames`.
+ *
+ * 🔴 THIS MAP EXISTS BECAUSE THE FIRST BASELINE CAPTURE PHOTOGRAPHED MY OWN MOCK. Every other
+ * spec here writes `roleNames: roles.map((r) => ({ ar: r, en: r }))`, which is harmless when the
+ * test is asserting on a permission — and fatal when the artefact is a PICTURE A PERSON READS.
+ * The home screen renders the reader's role name in an Arabic sentence, so that shortcut printed
+ * «تسجيل الدخول باسم OFFICE_ADMINISTRATOR» — a machine code mid-sentence in Arabic, which is a
+ * defect this product has fixed repeatedly and did NOT have here. A baseline that shows a defect
+ * the harness invented is worse than no baseline, because the next reader fixes the wrong thing.
+ *
+ * ⚠️ THE VALUES ARE COPIED, NOT COMPOSED. The eleven are `ENUM_LABEL.RoleName`'s own dictionary
+ * values from `lib/i18n/translations/enums.ts`; `OFFICE_ADMINISTRATOR` is deliberately NOT in that
+ * enum (it is a seeded office role, not part of the legacy catalogue being retired), so its pair
+ * is `OFFICE_ADMINISTRATOR_ROLE` in `packages/db/prisma/seed-data/roles.ts`, byte for byte.
+ * ⛔ Nothing here was written by me.
+ */
+const ROLE_DISPLAY_NAMES: Record<string, { ar: string; en: string }> = {
+  OFFICE_ADMINISTRATOR: { ar: 'مدير المكتب', en: 'Office Administrator' },
+  SALES_RELATIONSHIP_OFFICER: {
+    ar: 'موظف المبيعات وعلاقات العملاء',
+    en: 'Sales / Relationship Officer',
+  },
+  PLACEMENT_TECHNICAL_OFFICER: { ar: 'موظف الاكتتاب والتنسيب', en: 'Placement / Technical Officer' },
+  POLICY_CHECKING_OFFICER: { ar: 'موظف تدقيق الوثائق', en: 'Policy Checking Officer' },
+  CLAIMS_OFFICER: { ar: 'موظف المطالبات', en: 'Claims Officer' },
+  FINANCE_COLLECTIONS_OFFICER: {
+    ar: 'موظف المالية والتحصيل',
+    en: 'Finance / Collections Officer',
+  },
+  COMPLIANCE_OFFICER: { ar: 'موظف الالتزام', en: 'Compliance Officer' },
+  DATA_PROTECTION_OFFICER: { ar: 'مسؤول حماية البيانات', en: 'Data Protection Officer' },
+  BRANCH_DEPARTMENT_MANAGER: {
+    ar: 'مدير فرع المكتب أو القسم',
+    en: 'Branch / Department Manager',
+  },
+  EXECUTIVE_MANAGEMENT: { ar: 'الإدارة التنفيذية', en: 'Executive Management' },
+  SYSTEM_SECURITY_ADMINISTRATOR: { ar: 'مدير النظام والأمن', en: 'System / Security Administrator' },
+  EXTERNAL_AUDITOR: { ar: 'مدقق خارجي', en: 'External Auditor' },
+};
+
+/**
+ * One demo reader. The permissions come from `ROLE_PERMISSIONS`, which is GENERATED from the
+ * seeded database, so «what the office administrator sees» is what they really see rather than
+ * what a spec wishes for.
+ */
+export function shotUser(roles: readonly string[], language: 'AR' | 'EN' = 'AR') {
+  return {
+    id: 'user-1',
+    email: 'admin@ibms.test',
+    fullName: 'Rami Nasser',
+    languagePreference: language,
+    roles: [...roles],
+    /*
+     * The recorded trap, kept here so it cannot be rediscovered once per harness: without
+     * `roleNames` the shell reads `.length` on `undefined` during render, the error boundary
+     * replaces the WHOLE SHELL, and the screenshot shows «This page couldn't load» — a picture of
+     * a stale mock that reads exactly like a product defect.
+     *
+     * ⚠️ AND THE FALLBACK IS THE CODE ON PURPOSE. An unknown role name printing its machine code
+     * is ugly in a picture, and that ugliness is the POINT: it says «this role is not in the
+     * map» rather than quietly inventing Arabic for a role nobody has named.
+     */
+    roleNames: roles.map((r) => ROLE_DISPLAY_NAMES[r] ?? { ar: r, en: r }),
+    permissions: permissionsForRoles(roles),
+    mfaEnabled: true,
+    mfaPolicySatisfied: true,
+    accessValidUntil: null,
+    department: null,
+    organizationName: { ar: 'مكتب ناصر للتأمينات', en: 'Nasser Insurance Office' },
+    idleTimeoutMinutes: 15,
+    hardLogoutAfterIdleMinutes: 30,
+    stepUpFresh: true,
+  };
+}
+
+/**
+ * Sign this page in as `roles`, in `language`, at the ordered viewport, in the light theme.
+ *
+ * ⚠️ Call it BEFORE `goto`. The init script has to be registered before the document loads or the
+ * first paint reads no stored theme, and `/auth/me` has to be routed before the shell asks.
+ */
+export async function shotAuth(
+  page: Page,
+  roles: readonly string[],
+  language: 'AR' | 'EN' = 'AR',
+): Promise<void> {
+  await page.setViewportSize({ width: SHOT_WIDTH, height: SHOT_HEIGHT });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.addInitScript(() => {
+    try {
+      window.localStorage.setItem('ibms.theme', 'light');
+    } catch {
+      // A capture in a context with no storage still gets the emulated scheme.
+    }
+  });
+
+  await page.route('**/auth/refresh', (route) =>
+    route.fulfill({ status: 200, json: { accessToken: 'fake-access-token' } }),
+  );
+  await page.route('**/auth/me', (route) =>
+    route.fulfill({ status: 200, json: shotUser(roles, language) }),
+  );
+}
+
+/**
+ * Save `docs/message-72-shots/<name>.png` at the ordered viewport.
+ *
+ * ⛔ NOT `fullPage`. The owner is reading these to see what a reader's screen shows, and a
+ * full-page capture of a long screen is a picture of the defect item 17 measures rather than a
+ * picture of the screen — it shows the whole page at once, which is precisely what a reader
+ * cannot do and why «لازم انزل كثيررر» is a complaint. A viewport capture is 1400x900 exactly,
+ * which is also what makes the gate's size check meaningful.
+ */
+export async function shot(page: Page, name: string): Promise<void> {
+  await page.screenshot({ path: `${SHOTS_DIR}/${name}.png` });
+}
+
+/**
+ * The same, for a screen whose whole subject is its length — item 17's evidence.
+ *
+ * ⚠️ SEPARATE AND NAMED, rather than a boolean on `shot`: these two pictures answer different
+ * questions, and a flag would let the long one be filed as the item's evidence by accident.
+ */
+export async function shotFullPage(page: Page, name: string): Promise<void> {
+  await page.screenshot({ path: `${SHOTS_DIR}/${name}.png`, fullPage: true });
+}
