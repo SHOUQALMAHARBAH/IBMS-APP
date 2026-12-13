@@ -351,6 +351,19 @@ export default function SecuritySettingsPage() {
             {user.mfaEnabled ? t('secEnabled') : t('secNotEnrolled')}
           </strong>
         </p>
+        {/*
+            🔴 WHAT AN ENROLLED READER IS TOLD — message 72 item 17.
+
+            Everything below this point is `user.mfaEnabled ? null : …`, so before this sentence
+            existed the whole pane was ONE WORD («مُفعَّلة») for a reader who had already paired
+            an authenticator — a tab that opens onto nothing, which is the defect decision 170 and
+            the frontend directive's four-states rule both name.
+
+            ⛔ The alternative was a «pair a new authenticator» control, and it is refused on a
+            MEASUREMENT: the route would work, but activating the new credential does not
+            deactivate the old one, so a lost phone would keep working. See `secMfaEnrolledNote`.
+        */}
+        {user.mfaEnabled ? <p>{t('secMfaEnrolledNote')}</p> : null}
         {!user.mfaPolicySatisfied && user.mfaEnabled ? (
           <p style={{ fontSize: '0.85rem', opacity: 0.8 }}>
             {t('secHardwareKeyPending')}

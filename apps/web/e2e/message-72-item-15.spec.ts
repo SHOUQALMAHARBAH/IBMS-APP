@@ -298,3 +298,39 @@ test.describe('item 16 — decision 198: the overdue column fills with time', ()
     await shot(page, 'item-16-ageing-fills');
   });
 });
+
+test.describe('item 17 — the MFA tab does not open onto one word', () => {
+  test('an enrolled reader is told what their state means and what to do next', async ({
+    page,
+  }) => {
+    /*
+     * 🔴 THE EMPTY PANE, WHICH ONLY LOOKING AT THE SCREEN FOUND. Every block in that tab is
+     * `user.mfaEnabled ? null : …` — the QR, the manual key, the code box, the enrol button — so
+     * a reader who had already paired an authenticator opened the tab and met «مُفعَّلة» and
+     * nothing else. A tab that opens onto nothing is decision 170's defect and the frontend
+     * directive's four-states rule, and no assertion on that screen could see it: every control
+     * it looks for is correctly absent.
+     */
+    /* ⚠️ `shotUser` already carries `mfaEnabled: true`, which is why this is the DEFAULT reader's
+       experience rather than an edge case — every shot in this message was taken by an enrolled
+       reader, and that tab was one word in all of them. */
+    await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
+    await page.goto('/settings/security');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1500);
+
+    await expect(page.getByTestId('security-mfa')).toBeVisible();
+    await expect(
+      page.getByText(
+        'حسابك محميّ بتطبيق مصادقة. إن غيّرت جهازك أو فقدته، راجع مسؤول النظام لإعادة التسجيل — لا يمكن تغيير التطبيق من هنا.',
+      ),
+    ).toBeVisible();
+    /*
+     * ⛔ AND THE ENROLMENT CONTROLS STAY ABSENT, which is the half that stops this being fixed by
+     * showing an enrolled reader a QR code for an authenticator they already have.
+     */
+    await expect(page.getByAltText('رمز الاستجابة السريعة لتسجيل المصادقة')).toHaveCount(0);
+
+    await shot(page, 'item-17-mfa-tab');
+  });
+});

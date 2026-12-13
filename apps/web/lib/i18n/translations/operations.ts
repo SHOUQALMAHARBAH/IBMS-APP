@@ -26,6 +26,24 @@ export const OPERATIONS = {
     secEnabledMessage: 'تم تفعيل المصادقة متعدّدة العوامل على حسابك.',
     secInvalidCode: 'رمز غير صحيح — حاول مرة أخرى.',
     secEnabled: 'مُفعَّلة',
+    /*
+     * 🔴 THE ONLY THING THIS PANE SAID TO AN ENROLLED READER WAS «مُفعَّلة» — message 72 item 17,
+     * owner decision 199. Every block below it is `user.mfaEnabled ? null : …`, so a reader who
+     * had already paired an authenticator opened the tab and met one word and nothing to do.
+     *
+     * ⛔ AND THE OBVIOUS FILLING — «pair a new authenticator» — IS REFUSED ON A MEASUREMENT.
+     * `POST /auth/mfa/totp/enroll` really does mint a second credential for an already-enrolled
+     * user, so the control would work; but `MfaCredentialRepository.activate` does NOT deactivate
+     * the previous one, so re-pairing would leave the OLD authenticator valid. Whether replacing
+     * a device revokes the device it replaces is a decision about account access, which is one of
+     * the three things the standing rules stop for.
+     *
+     * ⟶ So the pane says what IS true: the account is protected, and the way to change the
+     * authenticator is through the administrator, because there is no self-service path. That is
+     * the «say what to do next» rule `check:load-error-way-forward` enforces one layer over.
+     */
+    secMfaEnrolledNote:
+      'حسابك محميّ بتطبيق مصادقة. إن غيّرت جهازك أو فقدته، راجع مسؤول النظام لإعادة التسجيل — لا يمكن تغيير التطبيق من هنا.',
     secNotEnrolled: 'غير مسجَّلة — مطلوبة قبل استخدام معظم أجزاء النظام',
     secQrAlt: 'رمز الاستجابة السريعة لتسجيل المصادقة',
     secAuthCodeLabel: 'رمز المصادقة',
@@ -990,6 +1008,8 @@ export const OPERATIONS = {
       'Multi-factor authentication is now enabled on your account.',
     secInvalidCode: 'Invalid code — try again.',
     secEnabled: 'Enabled',
+    secMfaEnrolledNote:
+      'Your account is protected by an authenticator app. If you change or lose your device, ask your system administrator to re-enrol you — the app cannot be changed from here.',
     secNotEnrolled: 'Not enrolled — required before you can use most of WASEET 360',
     secQrAlt: 'MFA enrollment QR code',
     secAuthCodeLabel: 'Authentication code',

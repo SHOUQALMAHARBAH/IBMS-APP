@@ -63,6 +63,32 @@ export const formRowStyle: CSSProperties = {
 
 export const fieldStyle: CSSProperties = { flex: '1 1 12rem' };
 
+/**
+ * A LABEL THAT STACKS ITS OWN CONTROL, with a width floor.
+ *
+ * 🔴 TWO SCREENS HAD HAND-WRITTEN THIS INLINE and both produced a control under the 120px floor
+ * the eye-gate sweep enforces (message 72 item 17): `/insurers/new`'s lines multi-select rendered
+ * at **119px** and `/insurer-directory`'s line filter at **117px**, because a bare column stack
+ * sizes itself to its content and a `<select>` showing «الكل» is about seven characters wide.
+ *
+ * ⚠️ IT CARRIES `fieldStyle`'s OWN BASIS rather than a second number — `1 1 12rem` is already this
+ * file's answer to «how wide is a field», used at fourteen sites on one of those two screens, and
+ * a second figure here would be the same decision written twice and free to disagree.
+ *
+ * ⛔ The CONTROL still needs `width: 100%` to fill the stack — a `<select>` does not stretch to
+ * its parent on its own, which is why `fullWidthControlStyle` sits beside this rather than being
+ * folded into it: one is about the label's track, the other about the control inside it.
+ */
+export const stackedFieldStyle: CSSProperties = {
+  ...fieldStyle,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '0.25rem',
+};
+
+/** A control that fills the label stacking it — see `stackedFieldStyle`. */
+export const fullWidthControlStyle: CSSProperties = { width: '100%' };
+
 export const checkboxRowStyle: CSSProperties = {
   display: 'flex',
   alignItems: 'center',

@@ -18,6 +18,7 @@ import {
   Field,
   FilterBar,
   Form,
+  FormCell,
   FormGrid,
   Hint,
   KpiTile,
@@ -259,48 +260,54 @@ export default function EmployeePerformancePage() {
         <Card title={t('epComputeNow')} description={t('epComputeNote')}>
           <Form labels={labels} onValidSubmit={onCompute} data-ep-compute="">
             <FormGrid>
-              <Field label={t('ipPeriodOptionalLabel')} name="periodLabel">
-                {(fieldProps) => (
-                  <TextInput
-                    {...fieldProps}
-                    name="periodLabel"
-                    value={computePeriodLabel}
-                    onChange={(e) => setComputePeriodLabel(e.target.value)}
-                  />
-                )}
-              </Field>
-              <Field
-                label={t('ipPeriodStartOptionalLabel')}
-                name="periodStart"
-                hint={t('ipPeriodStartHint')}
-              >
-                {(fieldProps) => (
-                  <>
-                    <DateInput
+              <FormCell span={4}>
+                <Field label={t('ipPeriodOptionalLabel')} name="periodLabel">
+                  {(fieldProps) => (
+                    <TextInput
                       {...fieldProps}
-                      name="periodStart"
-                      value={computePeriodStart}
-                      onChange={(e) => setComputePeriodStart(e.target.value)}
+                      name="periodLabel"
+                      value={computePeriodLabel}
+                      onChange={(e) => setComputePeriodLabel(e.target.value)}
                     />
-                  </>
-                )}
-              </Field>
-              <Field
-                label={t('ipPeriodEndOptionalLabel')}
-                name="periodEnd"
-                hint={t('ipPeriodEndHint')}
-              >
-                {(fieldProps) => (
-                  <>
-                    <DateInput
-                      {...fieldProps}
-                      name="periodEnd"
-                      value={computePeriodEnd}
-                      onChange={(e) => setComputePeriodEnd(e.target.value)}
-                    />
-                  </>
-                )}
-              </Field>
+                  )}
+                </Field>
+              </FormCell>
+              <FormCell span={4}>
+                <Field
+                  label={t('ipPeriodStartOptionalLabel')}
+                  name="periodStart"
+                  hint={t('ipPeriodStartHint')}
+                >
+                  {(fieldProps) => (
+                    <>
+                      <DateInput
+                        {...fieldProps}
+                        name="periodStart"
+                        value={computePeriodStart}
+                        onChange={(e) => setComputePeriodStart(e.target.value)}
+                      />
+                    </>
+                  )}
+                </Field>
+              </FormCell>
+              <FormCell span={4}>
+                <Field
+                  label={t('ipPeriodEndOptionalLabel')}
+                  name="periodEnd"
+                  hint={t('ipPeriodEndHint')}
+                >
+                  {(fieldProps) => (
+                    <>
+                      <DateInput
+                        {...fieldProps}
+                        name="periodEnd"
+                        value={computePeriodEnd}
+                        onChange={(e) => setComputePeriodEnd(e.target.value)}
+                      />
+                    </>
+                  )}
+                </Field>
+              </FormCell>
             </FormGrid>
             <Button type="submit" variant="primary" disabled={!employeeId}>
               {t('epComputeButton')}

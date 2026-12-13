@@ -862,6 +862,32 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
   }
 }
 
+/*
+ * 🔴 A DIRECT CHILD WITH NO CELL SPANS THE WHOLE ROW — message 72 item 17, owner decision 199.
+ *
+ * `Field` is not a `FormCell` and never was, so a `Field` written straight inside a `FormGrid`
+ * became an ordinary grid item occupying ONE of the twelve tracks. Measured by the eye-gate
+ * sweep: `/employee-performance` and `/insurer-performance` each rendered their period box at
+ * **74px**, with two of the three inputs painted on top of each other by 49x41px — «الازرار الي
+ * فيه ملزقة في بعض», produced by a layout primitive rather than by either screen.
+ *
+ * ⚠️ NOTHING COULD SEE IT. The markup is correct JSX, both components are the right ones, `tsc`
+ * has nothing to say about a missing optional wrapper, and every assertion on those screens
+ * passed — a 74px input still has an accessible name and still takes typing.
+ *
+ * ⟶ Fixed in BOTH places, and the pair is the point: each screen gets the span it meant (that is
+ * the data, and it belongs on the field), and the GRID stops being able to produce a 74px control
+ * when somebody forgets. A field nobody has given a span to is full width, which is the safe
+ * reading of an absent value; one twelfth is the unsafe one and was the default by accident.
+ *
+ * ⛔ The rule is scoped to DIRECT children without `data-form-cell`, so it cannot touch a real
+ * cell's declared span — the inline `grid-column` on a `FormCell` keeps winning, because this
+ * rule never matches one.
+ */
+[data-form-grid='true'] > *:not([data-form-cell]) {
+  grid-column: span 12;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
