@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { shot, shotAuth } from './support/shot';
+import { expectNone } from './support/anchored';
 
 /**
  * ITEM 15 — THE FOUR SCREENS THAT HELD ZERO ROWS, PHOTOGRAPHED WITH THE ROWS THE SEEDER WRITES.
@@ -68,15 +69,16 @@ test.describe('item 15 — the four empty screens, with data', () => {
     await page.waitForLoadState('domcontentloaded');
     await page.waitForTimeout(1500);
 
-    await expect(page.getByText('قاعدة بيانات العملاء')).toBeVisible();
+    const anchor = page.getByText('قاعدة بيانات العملاء');
+    await expect(anchor).toBeVisible();
     /*
      * ⚠️ THE CLASSIFICATION IS ASSERTED WORDED RATHER THAN PRESENT. The register's whole subject
      * is which assets are the sensitive ones, and a row rendering `HIGHLY_CONFIDENTIAL` raw is the
      * defect message 70 closed on this screen's own type column — so the ABSENCE of the token is
      * what proves the worded half, anchored on a row from the same render.
      */
-    await expect(page.getByText('HIGHLY_CONFIDENTIAL')).toHaveCount(0);
-    await expect(page.getByText('customer_data')).toHaveCount(0);
+    await expectNone(page.getByText('HIGHLY_CONFIDENTIAL'), anchor);
+    await expectNone(page.getByText('customer_data'), anchor);
 
     /*
      * 🔴 THE TWO DEFECTS THE PICTURE FOUND AND NO TEST COULD — owner decision 199.
@@ -160,7 +162,10 @@ test.describe('item 15 — the four empty screens, with data', () => {
      * that failed to load.
      */
     await expect(page.getByTestId('bcp-scenario-system_outage')).toBeVisible();
-    await expect(page.getByText('لا توجد خطة مسجّلة')).toHaveCount(0);
+    await expectNone(
+      page.getByText('لا توجد خطة مسجّلة'),
+      page.getByTestId('bcp-scenario-system_outage'),
+    );
 
     await shot(page, 'item-15-bcp-dr-plans');
   });
@@ -207,9 +212,10 @@ test.describe('item 15 — the four empty screens, with data', () => {
      * English one at an Arabic reader — the defect message 70 closed on this screen's own columns,
      * and a seed without `titleAr` would have demonstrated it rather than the fix.
      */
-    await expect(
+    await expectNone(
       page.getByText('Motor comprehensive: what the cover includes'),
-    ).toHaveCount(0);
+      page.getByText('التأمين الشامل على المركبات: ما الذي تغطّيه الوثيقة'),
+    );
 
     await shot(page, 'item-15-knowledge-base');
   });
@@ -329,7 +335,10 @@ test.describe('item 17 — the MFA tab does not open onto one word', () => {
      * ⛔ AND THE ENROLMENT CONTROLS STAY ABSENT, which is the half that stops this being fixed by
      * showing an enrolled reader a QR code for an authenticator they already have.
      */
-    await expect(page.getByAltText('رمز الاستجابة السريعة لتسجيل المصادقة')).toHaveCount(0);
+    await expectNone(
+      page.getByAltText('رمز الاستجابة السريعة لتسجيل المصادقة'),
+      page.getByTestId('security-mfa'),
+    );
 
     await shot(page, 'item-17-mfa-tab');
   });

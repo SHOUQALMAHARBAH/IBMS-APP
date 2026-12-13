@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { permissionsForRoles } from './fixtures/role-permissions';
 
 /*
- * THE THREE EYE-GATES — OWNER DECISION 199, MESSAGE 72 ITEM 17.
+ * THE EYE-GATES — OWNER DECISION 199, MESSAGE 72 ITEMS 17 AND 19.
  *
  * ## 🔴 WHY THESE EXIST AT ALL, IN THE OWNER'S OWN FINDING
  *
@@ -118,7 +118,7 @@ async function signIn(page: Page) {
 /** One finding from one route in one theme. */
 interface Finding {
   route: string;
-  gate: 'form-first' | 'long-scroll' | 'crushed';
+  gate: 'form-first' | 'long-scroll' | 'crushed' | 'duplicate-heading';
   detail: string;
 }
 
@@ -251,6 +251,41 @@ async function measure(page: Page, viewportHeight: number) {
     }
 
     /*
+     * ── GATE 2b — NO TWO COLUMNS WITH THE SAME HEADING ───────────────────────────────────────
+     *
+     * 🔴 THREE INSTANCES IN THIS MESSAGE, every one found by LOOKING at a screenshot and none by
+     * a test: `/information-assets` drew «النوع» as a column AND as a stage badge saying the same
+     * word on every row; `/vendors` had the badge removed in item 14 and the LABEL left, so the
+     * header kept both columns; and message 70 records `/knowledge-base` shipping two adjacent
+     * columns both headed «العنوان».
+     *
+     * ⚠️ NOTHING ELSE CAN SEE IT. Each heading is a real dictionary key in a real column, and a
+     * reader cannot tell which column is which — which is precisely «الجدول تاعها بخزي» and
+     * precisely what no source-reading gate measures.
+     *
+     * ⛔ Scoped to ONE table's own header row, because two different tables on one screen may
+     * legitimately share a heading — «الاسم» over a register and over a sub-list is two subjects,
+     * not two copies.
+     */
+    for (const table of Array.from(main.querySelectorAll('table'))) {
+      if (!visible(table)) continue;
+      const heads = Array.from(table.querySelectorAll('thead th'))
+        .map((th) => (th.textContent ?? '').trim())
+        .filter((t) => t.length > 0);
+      const seen = new Set<string>();
+      for (const h of heads) {
+        if (seen.has(h)) {
+          out.push({
+            gate: 'duplicate-heading',
+            detail: `two columns of one table are both headed «${h}»`,
+          });
+          break;
+        }
+        seen.add(h);
+      }
+    }
+
+    /*
      * ── GATE 3 — NO CRUSHED CONTROL, AND NONE OVERLAPPING ────────────────────────────────────
      *
      * Her walk: «عمود الحالة الازرار الي فيه ملزقة في بعض». Two separate failures with one
@@ -321,7 +356,7 @@ for (const theme of ['light', 'dark'] as const) {
     test.describe.configure({ mode: 'serial', timeout: 15 * 60 * 1000 });
     test.use({ colorScheme: theme, viewport: { width: WIDTH, height: HEIGHT } });
 
-    test(`${theme}: no form first, no long scroll, no crushed control`, async ({ page }) => {
+    test(`${theme}: no form first, no long scroll, no crushed control, no duplicate heading`, async ({ page }) => {
       await signIn(page);
 
       const findings: Finding[] = [];

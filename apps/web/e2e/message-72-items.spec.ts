@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { shot, shotAuth, shotUser } from './support/shot';
 import { openSecurityPane } from './support/security-tab';
-import { anchoredCount } from './support/anchored';
+import { anchoredCount, expectNone } from './support/anchored';
 
 /*
  * ONE PICTURE PER ITEM — owner decision 199.
@@ -50,9 +50,10 @@ test.describe('item 7 — a tab shows its own section and nothing else', () => {
      * than a description of a blank page: a bare `toHaveCount(0)` is satisfied by a screen that
      * failed to render, and that is the shape `check:absence` exists to refuse.
      */
-    await expect(page.getByTestId('security-config')).toHaveCount(0);
-    await expect(page.getByTestId('security-keys')).toHaveCount(0);
-    await expect(page.getByTestId('security-coi')).toHaveCount(0);
+    const pane = page.getByTestId('security-mfa');
+    await expectNone(page.getByTestId('security-config'), pane);
+    await expectNone(page.getByTestId('security-keys'), pane);
+    await expectNone(page.getByTestId('security-coi'), pane);
 
     await shot(page, 'item-07-settings-security');
   });
@@ -92,10 +93,10 @@ test.describe('item 7 — a tab shows its own section and nothing else', () => {
     await page.waitForLoadState('domcontentloaded');
 
     await openSecurityPane(page, 'keys');
-    await expect(page.getByTestId('security-mfa')).toHaveCount(0);
+    await expectNone(page.getByTestId('security-mfa'), page.getByTestId('security-coi'));
 
     await openSecurityPane(page, 'coi');
-    await expect(page.getByTestId('security-keys')).toHaveCount(0);
+    await expectNone(page.getByTestId('security-keys'), page.getByTestId('security-coi'));
 
     await shot(page, 'item-07-settings-security-coi-pane');
   });
@@ -186,7 +187,10 @@ test.describe('item 1 — the sign-in screen is Login.dc.html', () => {
      * board-shaped page that still carries the prose the board does not have. Anchored on the
      * heading above, so a page that failed to render cannot pass it.
      */
-    await expect(page.getByText('تحوّل رقميّ، بامتثال كامل')).toHaveCount(0);
+    await expectNone(
+      page.getByText('تحوّل رقميّ، بامتثال كامل'),
+      page.locator('nav').first(),
+    );
 
     const form = page.locator('form').first();
     const box = await form.boundingBox();
@@ -338,7 +342,7 @@ test.describe('items 4 and 5 — the home screen', () => {
      * ⛔ Anchored on the generic greeting above, so a page that failed to render cannot satisfy
      * this absence — the shape `check:absence` exists to refuse.
      */
-    await expect(page.getByText('كيفك يا هندسة')).toHaveCount(0);
+    await expectNone(page.getByText('كيفك يا هندسة'), page.locator('main'));
 
     await shot(page, 'item-04-home-greeting');
   });
@@ -782,7 +786,7 @@ test.describe('item 9 — /consent-text opens for the holder of consent-text.pub
     await expect(
       page.getByRole('heading', { level: 1, name: 'نصّ الموافقة' }),
     ).toBeVisible();
-    await expect(page.getByText('ليست لديك صلاحية')).toHaveCount(0);
+    await expectNone(page.getByText('ليست لديك صلاحية'), page.locator('main'));
     // The seeded sample text really is on screen, which is the second half of item 9.
     /*
      * ⚠️ THE PURPOSE SENTENCE, NOT THE BARE MARK. «نصّ تجريبي» opens all THREE sample fields —
@@ -822,7 +826,7 @@ test.describe('item 10 — /settings/customer-import is a stepped screen', () =>
      * clipped out of view and a `Button` opens it.
      */
     await expect(page.getByTestId('import-file-choose')).toBeVisible();
-    await expect(page.getByText('No file chosen')).toHaveCount(0);
+    await expectNone(page.getByText('No file chosen'), page.locator('main'));
 
     // The mapping is a table of «our field · their column», not eight labels laid out by nothing.
     await expect(
@@ -989,7 +993,7 @@ test.describe('item 13 — /customers is not a dead end for the administrator', 
     await page.waitForTimeout(1500);
 
     await expect(page.getByText('لا يوجد عملاء مسندون إليك')).toBeVisible();
-    await expect(page.getByText('استيراد العملاء»')).toHaveCount(0);
+    await expectNone(page.getByText('استيراد العملاء»'), page.locator('main'));
   });
 });
 
@@ -1109,7 +1113,7 @@ test.describe('item 14 — the five small ones', () => {
       ),
     ).toBeVisible();
     /* ⛔ The arrow chain is gone, anchored on the sentence that replaced it. */
-    await expect(page.getByText('← جرى احتواؤه')).toHaveCount(0);
+    await expectNone(page.getByText('← جرى احتواؤه'), page.locator('main'));
 
     await shot(page, 'item-14-incidents');
   });

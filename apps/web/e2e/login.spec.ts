@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectNone } from './support/anchored';
 import AxeBuilder from '@axe-core/playwright';
 import { waitForEntrance } from './support/entrance';
 
@@ -62,7 +63,10 @@ test("the brand panel says what the product is, in the reader's own language", a
    * ⛔ AND THE PITCH IS ASSERTED GONE, anchored on the tagline above. Without this the test would
    * pass against a panel carrying BOTH, which is the composition the board does not have.
    */
-  await expect(page.getByText('تحوّل رقميّ، بامتثال كامل.')).toHaveCount(0);
+  await expectNone(
+    page.getByText('تحوّل رقميّ، بامتثال كامل.'),
+    page.getByRole('main'),
+  );
 });
 
 test('shows her sentence on invalid credentials, and NOT «your session has ended»', async ({

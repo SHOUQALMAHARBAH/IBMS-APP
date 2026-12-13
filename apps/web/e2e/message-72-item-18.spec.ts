@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { shot, shotAuth, SHOT_HEIGHT, SHOT_WIDTH } from './support/shot';
-import { anchoredCount } from './support/anchored';
+import { anchoredCount, expectNone } from './support/anchored';
 import { permissionsForRoles } from './fixtures/role-permissions';
 import { canReachHref } from '../components/app/destinations';
 
@@ -200,13 +200,14 @@ test.describe.configure({ timeout: 5 * 60 * 1000 });
  * customer list crashed» is a finding and «one of thirteen shots is wrong» is not.
  */
 async function assertNotCrashed(page: Page, where: string): Promise<void> {
-  await expect(
+  /* ⚠️ ANCHORED ON `main`, which is the only thing a crashed page does NOT have: Next's boundary
+     replaces the whole tree. So the anchor and the claim are the same fact read two ways, and a
+     bare absence here would be satisfied by the very page it is written to catch. */
+  await expect(page.locator('main'), `${where}: no <main> — the tree was replaced`).toBeVisible();
+  await expectNone(
     page.getByText("This page couldn't load"),
-    `${where}: the screen threw and Next replaced the tree — a shot here would photograph the ` +
-      'error boundary and report a pass. The usual cause is a fixture of the wrong SHAPE: a ' +
-      'screen reading `Paginated<T>` handed a bare array has no `.items`.',
-  ).toHaveCount(0);
-  await expect(page.locator('main')).toBeVisible();
+    page.locator('main'),
+  );
 }
 
 /** What this run could and could not photograph, printed at the end. */

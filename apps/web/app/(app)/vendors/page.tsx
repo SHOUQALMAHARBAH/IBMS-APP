@@ -192,7 +192,6 @@ export default function VendorsPage() {
            * without one, and the TYPE is already the first column — where it is a fact about the
            * vendor rather than a repetition of the heading above it.
            */
-          daysInStage: '',
           onOpen: () => {
             setEditingId(vendor.id);
             setEditingName(vendor.name);
@@ -283,10 +282,36 @@ export default function VendorsPage() {
           ),
           labels: {
             name: t('venColName'),
-            stage: t('venColType'),
-            daysInStage: '',
+            /*
+             * 🔴 NO `stage` AND NO `daysInStage` — AND THE HALF-FIX IS THE FINDING.
+             *
+             * Item 14 took the stage BADGE off this row (it drew the word «النوع» on every line
+             * beside the column that already holds the type), and left the LABEL. `Pipeline`
+             * draws its stage COLUMN from the label, so the register kept two columns both headed
+             * «النوع» — a defect removed from the rows and left standing in the header.
+             *
+             * ⚠️ Found by looking at item 18's screenshot of this screen, not by a test: the
+             * heading is a real dictionary key in a real column, and nothing on this screen reads
+             * the stage column at all.
+             *
+             * ⟶ Omitting the pair is the mechanism — `Pipeline` switches the whole stage column
+             * off when its LABEL is absent, which is the call `/prospects` records and the one
+             * `/information-assets` took earlier in this message.
+             */
             action: t('commonActions'),
-            orderLegend: t('venIntro'),
+            /*
+             * 🔴 NO `orderLegend` — IT WAS THIS SCREEN'S OWN INTRO, PRINTED A SECOND TIME.
+             *
+             * `description={t('venIntro')}` renders it under the title and this slot rendered the
+             * IDENTICAL sentence again below the table: two copies in one viewport, which is
+             * decision 153 ruling 1. Found by looking at item 18's screenshot of this screen, and
+             * swept rather than fixed once — `/information-assets` had it too, and `/claims` and
+             * `/leads` are correct because their legends really are about ORDER.
+             *
+             * ⚠️ And it was never an order legend. Every shipped one says «الأقدم في مرحلته
+             * أولاً» — a sentence about a STAGE — so a stage-less register given one makes a
+             * false claim about its own order on top of the duplication.
+             */
             empty: searchTerm ? t('venNoneMatch') : t('venNone'),
             stripLabel: t('venHeading'),
             terminalStripLabel: t('venHeading'),

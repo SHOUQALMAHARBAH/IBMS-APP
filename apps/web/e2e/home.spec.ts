@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectNone } from "./support/anchored";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 
@@ -69,7 +70,7 @@ test("home page greets the signed-in user and shows the primary nav", async ({ p
    * something else — the recorded lesson, paid again.
    */
   await expect(page.getByRole("heading", { name: "Welcome", exact: true })).toBeVisible();
-  await expect(page.getByText("كيفك يا هندسة")).toHaveCount(0);
+  await expectNone(page.getByText("كيفك يا هندسة"), page.locator("main"));
   await expect(page.getByText("Sales Officer").first()).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Primary" });
   await expect(nav).toBeVisible();
@@ -134,7 +135,7 @@ test("home page has no serious/critical accessibility violations @a11y", async (
    * something else — the recorded lesson, paid again.
    */
   await expect(page.getByRole("heading", { name: "Welcome", exact: true })).toBeVisible();
-  await expect(page.getByText("كيفك يا هندسة")).toHaveCount(0);
+  await expectNone(page.getByText("كيفك يا هندسة"), page.locator("main"));
   await expect(page.getByText("Sales Officer").first()).toBeVisible();
 
   const results = await new AxeBuilder({ page }).analyze();

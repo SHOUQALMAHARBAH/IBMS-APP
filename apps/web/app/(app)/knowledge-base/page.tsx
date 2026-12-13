@@ -229,7 +229,19 @@ export default function KnowledgeBasePage() {
             stage: t('kbColCategory'),
             daysInStage: '',
             action: t('commonActions'),
-            orderLegend: t('kbIntro'),
+            /*
+             * 🔴 NO `orderLegend` — IT WAS THIS SCREEN'S OWN INTRO, PRINTED A SECOND TIME.
+             *
+             * `description={t('kbIntro')}` renders it under the title and this slot rendered the
+             * IDENTICAL sentence again below the table: two copies in one viewport, which is
+             * decision 153 ruling 1. Found by looking at item 18's screenshot of this screen, and
+             * swept rather than fixed once — `/information-assets` had it too, and `/claims` and
+             * `/leads` are correct because their legends really are about ORDER.
+             *
+             * ⚠️ And it was never an order legend. Every shipped one says «الأقدم في مرحلته
+             * أولاً» — a sentence about a STAGE — so a stage-less register given one makes a
+             * false claim about its own order on top of the duplication.
+             */
             empty: t('kbNone'),
             stripLabel: t('kbHeading'),
             terminalStripLabel: t('kbHeading'),
