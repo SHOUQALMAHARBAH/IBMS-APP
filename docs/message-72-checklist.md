@@ -28,7 +28,7 @@ proof non-empty, the screenshot present on disk at the ordered size.
 
 | # | item | state | commit | screenshot | proof |
 |---|------|-------|--------|------------|-------|
-| 1 | sign-in is `Login.dc.html` exactly -- two halves, drawing ring, orbits, her own words | open | | | |
+| 1 | sign-in is `Login.dc.html` exactly -- two halves, drawing ring, orbits, her own words | done | 322f0eb9 | docs/message-72-shots/item-01-login.png | `message-72-items` 3/3 -- the halves measured full-height (a card cannot be), the mark, both orbits and the board's two lines read off the aria-hidden panel, the pitch asserted GONE, the form column at the board's measure. All eight specs driving an auth screen re-run: 36/36 with login + panel-motion re-pointed. Pairs with `baseline-login.png`. |
 | 2 | the collapsed rail works like VS Code -- every icon visible, one click navigates, tooltips | open | | | |
 | 3 | the open rail uses the full height between brand and collapse control | open | | | |
 | 4 | «مرحبا، كيفك يا هندسة» is the platform operator's alone | open | | | |
