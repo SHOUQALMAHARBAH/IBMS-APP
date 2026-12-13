@@ -713,3 +713,89 @@ test.describe('item 8 — users, roles and duty segregation', () => {
     await shot(page, 'item-08-settings-duty');
   });
 });
+
+test.describe('item 9 — /consent-text opens for the holder of consent-text.publish', () => {
+  /*
+   * `baseline-consent-text.png` is the refusal: the page gated its READ on `consent.manage`, and
+   * decision 196 granted `consent-text.publish` to the office administrator — a role that does
+   * NOT hold `consent.manage`. So the one reader who can publish the office's consent text met
+   * «ليست لديك صلاحية…» on the screen that publishes it.
+   */
+  test('the administrator reads the screen and gets the editor', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    /*
+     * ⚠️ THE API ORIGIN, NOT A BARE GLOB. A double-star glob also matches the PAGE navigation —
+     * the document request for `/consent-text` — so the first version answered the HTML request
+     * with JSON and the screen never rendered at all. The failure named a missing `<h1>`, two
+     * layers away from the cause.
+     */
+    await page.route('http://localhost:4000/consent-text', (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({
+            status: 200,
+            json: {
+              /*
+               * ⚠️ THE REAL `ConsentTextVersionView` SHAPE, read off `lib/pdpl/consent-text-api.ts`.
+               * My first fixture invented `bodyAr`/`version`/`publishedByName`, the page threw, and
+               * the error boundary replaced the shell — which the screenshot caught and the
+               * assertions did not.
+               */
+              inForce: {
+                id: 'ct-1',
+                versionNumber: 1,
+                purposeAr:
+                  'نصّ تجريبي — يكتب كل مكتب نصّه الخاص، ويحلّ محلّ هذا النصّ.',
+                purposeEn: null,
+                dataCategoriesAr: 'نصّ تجريبي — فئات البيانات.',
+                dataCategoriesEn: null,
+                sharingPartiesAr: 'نصّ تجريبي — الجهات.',
+                sharingPartiesEn: null,
+                publishedAt: '2026-12-10T09:00:00.000Z',
+                publishedByNameShown: 'رامي ناصر',
+              },
+              series: [],
+            },
+          })
+        : route.fallback(),
+    );
+    await page.goto('/consent-text');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1500);
+
+    /*
+     * ⛔ THE REFUSAL IS ASSERTED ABSENT, anchored on the screen's own heading — a bare absence
+     * would be satisfied by a page that failed to render, which is what `check:absence` refuses.
+     */
+    /*
+     * 🔴 THE SCREEN'S OWN HEADING BY TEXT, NOT «any `<h1>`» — and this is the finding the
+     * screenshot caught. My first version asserted `getByRole('heading', { level: 1 })` and a
+     * zero count for the refusal, and it PASSED over «This page couldn't load»: that error page
+     * IS an `<h1>`, and an Arabic string is trivially absent from it. A green test over a broken
+     * screen is the exact defect decision 199 exists to end, produced by the test I wrote to
+     * prove the opposite.
+     *
+     * ⚠️ The cause was the fixture, not the product: the view is `{ inForce, series }` and I
+     * mocked `versions`, so the page threw and the error boundary replaced the shell.
+     */
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'نصّ الموافقة' }),
+    ).toBeVisible();
+    await expect(page.getByText('ليست لديك صلاحية')).toHaveCount(0);
+    // The seeded sample text really is on screen, which is the second half of item 9.
+    /*
+     * ⚠️ THE PURPOSE SENTENCE, NOT THE BARE MARK. «نصّ تجريبي» opens all THREE sample fields —
+     * purpose, data categories, sharing parties — so matching it resolved to three elements and
+     * Playwright refused in strict mode. ⛔ Not `.first()`, which is an index into identically
+     * prefixed text and the shape this repository has recorded pointing at the wrong one.
+     */
+    await expect(
+      page.getByText(
+        'نصّ تجريبي — يكتب كل مكتب نصّه الخاص، ويحلّ محلّ هذا النصّ.',
+      ),
+    ).toBeVisible();
+
+    await shot(page, 'item-09-consent-text');
+  });
+});

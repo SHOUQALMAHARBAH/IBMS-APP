@@ -57,11 +57,27 @@ export default function ConsentTextPage() {
   const { t, language } = useLanguage();
   const { user, isLoading } = useAuth();
   const router = useRouter();
-  const canRead = !!user && hasPermission(user, 'consent.manage');
   /*
-   * 🔴 HER RULING 4's CODE. ⛔ No seeded role holds it, so this is false for every reader today and
-   * the editor does not exist on their screen — which is the directive's rule rather than a
-   * styling choice, and decision 131 working as intended rather than a gap.
+   * 🔴 AN ANY-OF — OWNER DECISION 199 RULING 2, ITEM 9, and decision 170 ruling 1: the screen's
+   * own permission opens the screen.
+   *
+   * This read `consent.manage` alone, on the stated grounds that `consent-text.publish` «reaches
+   * NOBODY». Decision 196 then granted it to the office administrator in the two demo offices'
+   * seed — a role that does NOT hold `consent.manage` — so the one reader who can publish the
+   * office's consent text met «ليست لديك صلاحية…» on the screen that publishes it.
+   *
+   * ⛔ A PAGE AND ROUTE WIDENING, NEVER A GRANT: nobody gains a code, the four capture roles are
+   * untouched, and the WRITE below is still `consent-text.publish` alone.
+   */
+  const canRead =
+    !!user &&
+    (hasPermission(user, 'consent.manage') ||
+      hasPermission(user, 'consent-text.publish'));
+  /*
+   * 🔴 HER RULING 4's CODE. ⚠️ The note that «no seeded role holds it» was true when written and
+   * decision 196 ended it: the office administrator holds it in the two demo offices' seed. The
+   * editor exists on THEIR screen and on nobody else's, which is the directive's rule working
+   * rather than a gap.
    */
   const canPublish = !!user && hasPermission(user, 'consent-text.publish');
 
