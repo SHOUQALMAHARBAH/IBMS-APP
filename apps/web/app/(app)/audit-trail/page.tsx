@@ -49,6 +49,7 @@ import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { refusalSentence } from '../../../lib/i18n/field-error';
 import {
   formatDate, formatDateTime } from '../../../lib/i18n/format';
+import { RecordChooser } from '../../../components/audit/RecordChooser';
 
 /**
  * Every action, ordered as the label map declares them rather than alphabetically.
@@ -674,6 +675,23 @@ function AuditTrailScreen() {
                   </>
                 )}
               </Field>
+
+              {/*
+                🔴 THE TWO-STEP CHOOSER — OWNER DECISION 199 RULING 2, ITEM 12: «Finish it for all
+                18 types with the two-step chooser (parent by name, then child from the parent's
+                list described by type · date · state).»
+
+                ⛔ IT SITS ABOVE THE IDENTIFIER BOX AND FILLS IT rather than replacing it, which is
+                the same call message 71 made for the three types it did build: sixteen screens
+                link here with `?entityType=&entityId=`, so an id that ARRIVES must still land in
+                a field. ⟶ A reader with the id types it; a reader without one picks the customer
+                and then the record.
+              */}
+              <RecordChooser
+                entityType={browseEntityType}
+                value={browseEntityId}
+                onChange={setBrowseEntityId}
+              />
 
               <Field label={t('atEntityIdLabel')} name="entityId">
                 {(fieldProps) => (

@@ -924,7 +924,16 @@ export const COMPLIANCE_RISK = {
     atColCreated: 'تاريخ الإنشاء',
     atEntityTypeLabel: 'نوع الكيان',
     atEntityIdLabel: 'معرّف الكيان',
-    atActionLabel: 'نوع العملية',
+    /*
+     * ── OWNER DECISION 199 RULING 2, ITEM 12 — the two-step record chooser's own words. ──
+     *
+     * ⚠️ WRITTEN BY THE ENGINEER under decision 191 and registered in
+     * `docs/arabic-written-by-engineer.md`. ⛔ The nouns are the product's own: «العميل» is what
+     * four screens already key, and «السجل» is the word this screen's own Entity column uses.
+     */
+    atChooseCustomerLabel: 'اختر العميل',
+    atChooseRecordLabel: 'اختر السجل',
+    atChooseRecordNone: '— لم يُختَر سجل —',    atActionLabel: 'نوع العملية',
     atActionAny: 'كل العمليات',
     atFromLabel: 'من تاريخ',
     atToLabel: 'إلى تاريخ',
@@ -1826,6 +1835,9 @@ export const COMPLIANCE_RISK = {
     atColCreated: 'Created',
     atEntityTypeLabel: 'Entity type',
     atEntityIdLabel: 'Entity id',
+    atChooseCustomerLabel: 'Choose the customer',
+    atChooseRecordLabel: 'Choose the record',
+    atChooseRecordNone: '— no record chosen —',
     atActionLabel: 'Action',
     atActionAny: 'Any action',
     atFromLabel: 'From',

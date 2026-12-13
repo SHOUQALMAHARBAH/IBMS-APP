@@ -884,3 +884,52 @@ test.describe('item 11 — /settings/insurance-lines', () => {
     await shot(page, 'item-11-insurance-lines');
   });
 });
+
+test.describe('item 12 — /audit-trail', () => {
+  const COMPLIANCE = ['COMPLIANCE_OFFICER'];
+
+  test('the entity field is a two-step chooser, and no native date input is left', async ({
+    page,
+  }) => {
+    await shotAuth(page, COMPLIANCE);
+    await page.route('http://localhost:4000/audit-trail**', (route) =>
+      route.fulfill({ status: 200, json: { items: [], total: 0 } }),
+    );
+    await page.goto('/audit-trail');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1500);
+
+    /*
+     * ⛔ THE CHOOSER APPEARS ONLY ONCE A TYPE IS CHOSEN, which is the «empty picker is a control
+     * that cannot be used» rule — so its absence here is asserted first, anchored on the type
+     * field that drives it.
+     */
+    await expect(page.getByLabel('نوع الكيان')).toBeVisible();
+    await expect(page.locator('[data-audit-choose-customer]')).toHaveCount(0);
+
+    await page.getByLabel('نوع الكيان').fill('Policy');
+    await expect(page.locator('[data-audit-choose-customer]')).toBeVisible();
+
+    /*
+     * ⛔ AND THE IDENTIFIER BOX IS STILL THERE. Sixteen screens link here with
+     * `?entityType=&entityId=`, so an id that ARRIVES must still land in a field — the chooser
+     * FILLS it rather than replacing it.
+     */
+    await expect(page.getByLabel('معرّف الكيان')).toBeVisible();
+
+    /*
+     * Item 12's other half: every date control on this screen is the design system's, which means
+     * it ECHOES what it understood. ⚠️ The claim is not a COUNT of date inputs — my first version
+     * asserted three because the source has three occurrences, and the third is inside a comment.
+     * What matters is that setting a date produces the echo, which a bare `<input type="date">`
+     * does not.
+     */
+    const dates = page.locator('input[type="date"]');
+    const dateCount = await anchoredCount(dates);
+    expect(dateCount).toBeGreaterThan(0);
+    await dates.first().fill('2026-03-04');
+    await expect(page.locator('[data-date-echo]').first()).toBeVisible();
+
+    await shot(page, 'item-12-audit-trail');
+  });
+});

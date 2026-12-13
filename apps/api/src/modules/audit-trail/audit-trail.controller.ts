@@ -3,6 +3,8 @@ import { ApiTags } from '@nestjs/swagger';
 import { AuditTrailService } from './audit-trail.service';
 import { ListAuditTrailQueryDto } from './dto/list-audit-trail-query.dto';
 import { WorkflowHistoryQueryDto } from './dto/workflow-history-query.dto';
+import { RecordChoicesQueryDto } from './dto/record-choices-query.dto';
+import { WorkflowRecordChoicesService } from './workflow-record-choices.service';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -32,7 +34,10 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 @ApiTags('audit-trail')
 @Controller('audit-trail')
 export class AuditTrailController {
-  constructor(private readonly auditTrail: AuditTrailService) {}
+  constructor(
+    private readonly auditTrail: AuditTrailService,
+    private readonly choices: WorkflowRecordChoicesService,
+  ) {}
 
   @RequirePermissions('audit-log.read')
   @Get()
@@ -60,6 +65,28 @@ export class AuditTrailController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.auditTrail.workflowHistory(query, user.id);
+  }
+
+  /**
+   * The SECOND step of the two-step record chooser — owner decision 199 ruling 2, item 12.
+   *
+   * «Finish it for all 18 types with the two-step chooser (parent by name, then child from the
+   * parent's list described by type · date · state).» The reader picks a CUSTOMER by name through
+   * the picker this screen already has, and this answers «which records of that type does that
+   * customer have».
+   *
+   * ⛔ `workflow-history.read` AND NOT EACH ENTITY'S OWN READ CODE, which is decision 170 ruling
+   * 1: the screen's own permission opens the screen's own read. Gating per entity would give a
+   * holder of this code some types and not others — an audit trail with holes in it.
+   *
+   * ⚠️ AND THE ANSWER CARRIES NO NAME, NO AMOUNT AND NO PARTY. Three fields: the id, the date and
+   * the stored state. A reader entitled to a record's workflow history already knows the record
+   * exists; anything further would make a chooser into a report gated on the wrong code.
+   */
+  @RequirePermissions('workflow-history.read')
+  @Get('record-choices')
+  recordChoices(@Query() query: RecordChoicesQueryDto) {
+    return this.choices.forCustomer(query.entityType, query.customerId);
   }
 
   @RequirePermissions('document-history.read')
