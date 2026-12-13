@@ -282,7 +282,10 @@ SITE = re.compile(r"style=\{\{")
 # `ClientDecisionSection`'s section intro stated `{ opacity: 0.7, margin: ... }` inline; it
 # reads item 4's shared `sectionIntroStyle` now, so the site left the population. Met on the
 # way while repairing that pane's branch order (owner decision 195 ruling 6).
-SCREEN_BUDGET = 750
+# 750 -> 749 on 2026-12-13, message 72 item 8. The users screen's row acts moved into the
+# row's own panel and their three declarations into `components/admin/admin.styles.ts`,
+# which is one more site than the hand-rolled action cell they replaced.
+SCREEN_BUDGET = 749
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

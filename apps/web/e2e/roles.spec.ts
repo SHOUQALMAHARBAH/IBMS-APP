@@ -206,7 +206,6 @@ async function mockRoles(
       }),
   );
 }
-
 /**
  * Open the role-creation panel.
  *
@@ -223,6 +222,7 @@ async function openRoleCreate(page: Page) {
   await page.locator('[data-access-create="roles"]').click();
   await expect(page.locator('[data-testid="role-create-panel"]')).toBeVisible();
 }
+
 
 test("lists the office's own roles, retired ones included, with holder counts", async ({
   page,
@@ -562,9 +562,7 @@ test('a permission save that would remove the last administrator shows her sente
    * 🔴 CORRECTED BY OWNER DECISION 172 — the api's own English. ⚠️ Same loss as the test above, and
    * reported with it.
    */
-  await expect(
-    page.getByText('Something went wrong — try again.'),
-  ).toBeVisible();
+  await expect(page.getByText('Something went wrong — try again.')).toBeVisible();
   /*
    * ⛔ SCOPED, BECAUSE A PAGE-WIDE TEXT ABSENCE CAN MATCH AN ELEMENT THE TEST IS NOT ABOUT.
    * `check:absence` refused the first version of this line — 44 page-wide `getByText` absences
@@ -1621,11 +1619,7 @@ test('THE FINAL WALK §ب-١ — the Arabic matrix renders a name as text, not i
       status: 200,
       json: [
         { code: 'claim.read', module: 'claims', description: 'View a claim' },
-        {
-          code: 'claim.update',
-          module: 'claims',
-          description: 'Amend a claim',
-        },
+        { code: 'claim.update', module: 'claims', description: 'Amend a claim' },
         {
           code: 'claim.register',
           module: 'claims',
@@ -1635,9 +1629,6 @@ test('THE FINAL WALK §ب-١ — the Arabic matrix renders a name as text, not i
     }),
   );
   await page.goto('/settings/roles');
-  /* ⚠️ BOTH HALVES NEED IT: this test reads the Arabic matrix, then re-mocks the session
-   * as English and navigates again. I removed this call once while moving the second one,
-   * and the failure named the MATRIX rather than the panel it was inside. */
   await openRoleCreate(page);
 
   const matrix = page.locator('form [data-permission-matrix]');
@@ -1665,17 +1656,16 @@ test('THE FINAL WALK §ب-١ — the Arabic matrix renders a name as text, not i
     // POSITIVE FIRST, from the same render: there is a ratified Arabic name in it.
     await expect(name).not.toBeEmpty();
     // ⛔ Not a `<code>`.
-    expect(await name.evaluate((el) => el.tagName.toLowerCase())).not.toBe(
-      'code',
-    );
+    expect(
+      await name.evaluate((el) => el.tagName.toLowerCase()),
+    ).not.toBe('code');
     // ⛔ And not monospace, however it got there.
     const family = await name.evaluate((el) =>
       getComputedStyle(el).fontFamily.toLowerCase(),
     );
-    expect(
-      family,
-      `an Arabic permission name is set in ${family}`,
-    ).not.toContain('mono');
+    expect(family, `an Arabic permission name is set in ${family}`).not.toContain(
+      'mono',
+    );
   }
 
   // NON-VACUITY, and it is what keeps the rule honest rather than a blanket ban: in ENGLISH
@@ -1683,11 +1673,6 @@ test('THE FINAL WALK §ب-١ — the Arabic matrix renders a name as text, not i
   // code IS an identifier, so there the `<code>` element is right.
   await mockAuth(page, ['OFFICE_ADMINISTRATOR'], 'EN');
   await page.goto('/settings/roles');
-  /*
-   * ⚠️ AFTER THE SECOND `goto`. This test navigates TWICE — it registers a wider
-   * permission catalogue and reloads — and a panel opened before the last navigation is
-   * closed by it, which reads as «the matrix is missing» rather than «the panel is shut».
-   */
   await openRoleCreate(page);
   const enMatrix = page.locator('form [data-permission-matrix]');
   await expect(enMatrix).toBeVisible();
@@ -1697,9 +1682,7 @@ test('THE FINAL WALK §ب-١ — the Arabic matrix renders a name as text, not i
   // Every name on the English screen is still a `<code>`, and there are no name spans at all.
   await expect(enMatrix.locator('code')).not.toHaveCount(0);
   await expect(enMatrix.locator('[data-permission-name]')).toHaveCount(0);
-  await expect(enMatrix.locator('[data-permission-family-name]')).toHaveCount(
-    0,
-  );
+  await expect(enMatrix.locator('[data-permission-family-name]')).toHaveCount(0);
   /* And it really is the CODE in there, which is what makes `<code>` right for that half.
      ⚠️ `claim.register`, the TOGGLE — a code inside a CRUD family is rendered as the family
      string plus its verb label, so `claim.read` never appears as a dotted code anywhere. */
@@ -1738,9 +1721,7 @@ test.describe('@screens the per-screen grant control', () => {
      * `/operational-pi-risk` records.
      */
     await page.keyboard.press('Escape');
-    await expect(
-      page.locator('[data-testid="role-create-panel"]'),
-    ).toBeHidden();
+    await expect(page.locator('[data-testid="role-create-panel"]')).toBeHidden();
 
     await page
       .locator('[data-role="CLAIMS_TRIAGE_DESK"]')
@@ -1794,9 +1775,7 @@ test.describe('@screens the per-screen grant control', () => {
      * `/retention-disposal` carries BOTH halves of two pairs — set/confirm a period, and
      * nominate/approve a disposal. The line is `dutySegIntro`'s own clause, sliced at render.
      */
-    const withPair = list.locator(
-      '[data-screen-grant-duty="/retention-disposal"]',
-    );
+    const withPair = list.locator('[data-screen-grant-duty="/retention-disposal"]');
     await expect(withPair).toHaveCount(1);
     await expect(withPair).toContainText(
       'من يسجّل الإجراء لا يمكن أن يكون من يعتمده.',

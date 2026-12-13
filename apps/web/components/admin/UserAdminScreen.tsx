@@ -31,6 +31,11 @@ import {
   Tr,
 } from '../ui';
 import { Button, Field, Select, SidePanel } from '../ui';
+import {
+  managePanelActionsStyle,
+  managePanelBodyStyle,
+  managePanelSubtitleStyle,
+} from './admin.styles';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { permissionRefusal } from '../../lib/i18n/permission-refusal';
@@ -629,9 +634,9 @@ export function UserAdminScreen({
           closeLabel={t('commonClose')}
           testId="user-manage-panel"
         >
-          <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
+          <div style={managePanelBodyStyle}>
             <div>
-              <p style={{ margin: 0, color: 'var(--ink-secondary)' }}>
+              <p style={managePanelSubtitleStyle}>
                 {managed.email}
               </p>
             </div>
@@ -660,7 +665,7 @@ export function UserAdminScreen({
               )}
             </Field>
 
-            <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+            <div style={managePanelActionsStyle}>
               <Button
                 disabled={busy}
                 onClick={() =>

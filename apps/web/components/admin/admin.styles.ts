@@ -277,3 +277,37 @@ export const dpoReasonHintStyle: CSSProperties = {
   fontSize: '0.8rem',
   margin: '0.25rem 0',
 };
+
+/* ────────────────────────────────────────────────────────────────────────────────────────────
+ * THE USER ROW'S MANAGEMENT PANEL — owner decision 199 ruling 2, item 8.
+ *
+ * ⚠️ DECLARED HERE RATHER THAN AT THE CALL SITES, and `check:inline-styles` is why: moving the
+ * row's acts into its own panel added three style sites and took the SCREEN figure 750 -> 752.
+ * That ratchet may only fall, and it is right to refuse -- a layout decision written inline is a
+ * decision nobody can find again. ⛔ The budget was not raised to absorb it.
+ * ──────────────────────────────────────────────────────────────────────────────────────────── */
+
+/** The panel's body: one column, the design system's own gap between its parts. */
+export const managePanelBodyStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-4)',
+};
+
+/** The account's e-mail, under the name the panel is headed with. */
+export const managePanelSubtitleStyle: CSSProperties = {
+  margin: 0,
+  color: 'var(--ink-secondary)',
+};
+
+/**
+ * The panel's acts, side by side.
+ *
+ * ⚠️ `flexWrap` is load-bearing rather than defensive: the pair is «منح» and either «تعطيل» or
+ * «تفعيل», and it has to survive a narrower panel without either control being clipped -- which
+ * is the defect this whole item is about, one layer down.
+ */
+export const managePanelActionsStyle: CSSProperties = {
+  display: 'flex',
+  gap: 'var(--space-3)',
+  flexWrap: 'wrap',
+};

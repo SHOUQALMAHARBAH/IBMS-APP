@@ -1,17 +1,13 @@
-import { expect, test, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
-import { permissionsForRoles } from './fixtures/role-permissions';
-import {
-  anchoredAttributes,
-  anchoredCount,
-  anchoredTexts,
-} from './support/anchored';
+import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { permissionsForRoles } from "./fixtures/role-permissions";
+import { anchoredAttributes, anchoredCount, anchoredTexts } from "./support/anchored";
 import {
   confirmThrough,
   expectBaseShapedPrimitive,
   useTheme,
   type BaseTheme,
-} from './fixtures/base-style';
+} from "./fixtures/base-style";
 
 /**
  * Office-scoped custom RBAC, PHASE 3 — the unified User/Employee screen.
@@ -30,10 +26,10 @@ import {
  */
 
 const ME_BASE = {
-  id: 'user-1',
-  email: 'office.admin@ibms.test',
-  fullName: 'Office Administrator',
-  languagePreference: 'EN',
+  id: "user-1",
+  email: "office.admin@ibms.test",
+  fullName: "Office Administrator",
+  languagePreference: "EN",
   mfaEnabled: true,
   mfaPolicySatisfied: true,
   accessValidUntil: null,
@@ -42,11 +38,11 @@ const ME_BASE = {
   stepUpFresh: true,
 };
 
-async function mockAuth(page: Page, roles: string[], language = 'EN') {
-  await page.route('**/auth/refresh', (route) =>
-    route.fulfill({ status: 200, json: { accessToken: 'fake-access-token' } }),
+async function mockAuth(page: Page, roles: string[], language = "EN") {
+  await page.route("**/auth/refresh", (route) =>
+    route.fulfill({ status: 200, json: { accessToken: "fake-access-token" } }),
   );
-  await page.route('**/auth/me', (route) =>
+  await page.route("**/auth/me", (route) =>
     route.fulfill({
       status: 200,
       json: {
@@ -61,34 +57,34 @@ async function mockAuth(page: Page, roles: string[], language = 'EN') {
 
 const ROLE_CATALOGUE = [
   {
-    id: '11111111-1111-4111-8111-111111111111',
-    name: 'SALES_RELATIONSHIP_OFFICER',
-    nameEn: 'Sales / Relationship Officer',
-    nameAr: 'موظف المبيعات وعلاقات العملاء',
+    id: "11111111-1111-4111-8111-111111111111",
+    name: "SALES_RELATIONSHIP_OFFICER",
+    nameEn: "Sales / Relationship Officer",
+    nameAr: "موظف المبيعات وعلاقات العملاء",
     description: null,
-    status: 'ACTIVE',
+    status: "ACTIVE",
   },
   {
     // A role the OFFICE defined. It has no translation key and never will, so its
     // own display names are the only thing standing between an Arabic page and a
     // Latin-script name mid-sentence.
-    id: '22222222-2222-4222-8222-222222222222',
-    name: 'CLAIMS_TRIAGE_DESK',
-    nameEn: 'Claims Triage Desk',
-    nameAr: 'مكتب فرز المطالبات',
-    description: 'First look at every new claim.',
-    status: 'ACTIVE',
+    id: "22222222-2222-4222-8222-222222222222",
+    name: "CLAIMS_TRIAGE_DESK",
+    nameEn: "Claims Triage Desk",
+    nameAr: "مكتب فرز المطالبات",
+    description: "First look at every new claim.",
+    status: "ACTIVE",
   },
   {
     // RETIRED. The endpoint returns it (an office must be able to reactivate one), and this screen
     // must not OFFER it: permission resolution filters on `role.status = 'ACTIVE'`, so granting it
     // would hand someone a row that reads as access and confers none.
-    id: '33333333-3333-4333-8333-333333333333',
-    name: 'OLD_DESK',
-    nameEn: 'Old Desk',
-    nameAr: 'مكتب قديم',
-    description: 'Retired last year.',
-    status: 'INACTIVE',
+    id: "33333333-3333-4333-8333-333333333333",
+    name: "OLD_DESK",
+    nameEn: "Old Desk",
+    nameAr: "مكتب قديم",
+    description: "Retired last year.",
+    status: "INACTIVE",
   },
 ];
 
@@ -96,89 +92,85 @@ const ROLE_CATALOGUE = [
  *  linked with roles, linked with none, and an account with no HR record. */
 const USERS = [
   {
-    id: 'u-linked',
-    fullName: 'Nadia Haddad',
-    email: 'nadia@ibms.test',
+    id: "u-linked",
+    fullName: "Nadia Haddad",
+    email: "nadia@ibms.test",
     isActive: true,
     mfaEnabled: true,
-    languagePreference: 'AR',
-    lastLoginAt: '2026-09-18T08:00:00.000Z',
+    languagePreference: "AR",
+    lastLoginAt: "2026-09-18T08:00:00.000Z",
     accessValidFrom: null,
     accessValidUntil: null,
-    createdAt: '2026-01-05T09:00:00.000Z',
-    roles: [{ id: ROLE_CATALOGUE[1].id, name: 'CLAIMS_TRIAGE_DESK' }],
-    employeeId: 'emp-1',
+    createdAt: "2026-01-05T09:00:00.000Z",
+    roles: [{ id: ROLE_CATALOGUE[1].id, name: "CLAIMS_TRIAGE_DESK" }],
+    employeeId: "emp-1",
   },
   {
-    id: 'u-no-roles',
-    fullName: 'Omar Saleh',
-    email: 'omar@ibms.test',
+    id: "u-no-roles",
+    fullName: "Omar Saleh",
+    email: "omar@ibms.test",
     isActive: true,
     mfaEnabled: false,
-    languagePreference: 'AR',
+    languagePreference: "AR",
     lastLoginAt: null,
     accessValidFrom: null,
     accessValidUntil: null,
-    createdAt: '2026-02-02T09:00:00.000Z',
+    createdAt: "2026-02-02T09:00:00.000Z",
     roles: [],
-    employeeId: 'emp-2',
+    employeeId: "emp-2",
   },
   {
-    id: 'u-unlinked',
-    fullName: 'Layla Mansour',
-    email: 'layla@ibms.test',
+    id: "u-unlinked",
+    fullName: "Layla Mansour",
+    email: "layla@ibms.test",
     isActive: false,
     mfaEnabled: false,
-    languagePreference: 'EN',
+    languagePreference: "EN",
     lastLoginAt: null,
     accessValidFrom: null,
     accessValidUntil: null,
-    createdAt: '2026-03-03T09:00:00.000Z',
-    roles: [{ id: ROLE_CATALOGUE[0].id, name: 'SALES_RELATIONSHIP_OFFICER' }],
+    createdAt: "2026-03-03T09:00:00.000Z",
+    roles: [{ id: ROLE_CATALOGUE[0].id, name: "SALES_RELATIONSHIP_OFFICER" }],
     employeeId: null,
   },
 ];
 
 const EMPLOYEES = [
   {
-    id: 'emp-1',
-    fullName: 'Nadia Ahmad Khalil Haddad',
-    givenName: 'Nadia',
-    fatherName: 'Ahmad',
-    grandfatherName: 'Khalil',
-    familyName: 'Haddad',
-    position: 'Claims Officer',
-    hireDate: '2020-06-01T00:00:00.000Z',
+    id: "emp-1",
+    fullName: "Nadia Ahmad Khalil Haddad",
+    givenName: "Nadia",
+    fatherName: "Ahmad",
+    grandfatherName: "Khalil",
+    familyName: "Haddad",
+    position: "Claims Officer",
+    hireDate: "2020-06-01T00:00:00.000Z",
     terminationDate: null,
     licensedRole: null,
   },
 ];
 
 async function mockAdmin(page: Page, users: unknown[] = USERS) {
-  await page.route('http://localhost:4000/admin/users**', (route) => {
-    if (route.request().method() !== 'GET') return route.fallback();
+  await page.route("http://localhost:4000/admin/users**", (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
     return route.fulfill({ status: 200, json: { users, total: users.length } });
   });
-  await page.route('http://localhost:4000/admin/departments', (route) =>
+  await page.route("http://localhost:4000/admin/departments", (route) =>
     route.fulfill({
       status: 200,
-      json: [
-        { id: 'dept-1', name: 'Claims', nameAr: 'المطالبات', retiredAt: null },
-      ],
+      json: [{ id: "dept-1", name: "Claims", nameAr: "المطالبات", retiredAt: null }],
     }),
   );
-  await page.route('http://localhost:4000/admin/branches', (route) =>
+  await page.route("http://localhost:4000/admin/branches", (route) =>
     route.fulfill({
       status: 200,
-      json: [
-        { id: 'branch-1', name: 'Amman', nameAr: 'عمّان', retiredAt: null },
-      ],
+      json: [{ id: "branch-1", name: "Amman", nameAr: "عمّان", retiredAt: null }],
     }),
   );
-  await page.route('http://localhost:4000/employees', (route) =>
+  await page.route("http://localhost:4000/employees", (route) =>
     route.fulfill({ status: 200, json: EMPLOYEES }),
   );
-  await page.route('http://localhost:4000/rbac/roles', (route) =>
+  await page.route("http://localhost:4000/rbac/roles", (route) =>
     route.fulfill({ status: 200, json: ROLE_CATALOGUE }),
   );
 }
@@ -194,62 +186,58 @@ async function mockAdmin(page: Page, users: unknown[] = USERS) {
  * The notice is `/employees`' own, reused verbatim in both languages rather than reworded, so there
  * is one answer to one question. The `data-account-blocked` hook is that screen's too.
  */
-test('names the missing prerequisite when the office has no departments or branches', async ({
+test("names the missing prerequisite when the office has no departments or branches", async ({
   page,
 }) => {
-  await mockAuth(page, ['OFFICE_ADMINISTRATOR']);
-  await page.route('http://localhost:4000/admin/users**', (route) => {
-    if (route.request().method() !== 'GET') return route.fallback();
-    return route.fulfill({
-      status: 200,
-      json: { users: USERS, total: USERS.length },
-    });
+  await mockAuth(page, ["OFFICE_ADMINISTRATOR"]);
+  await page.route("http://localhost:4000/admin/users**", (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    return route.fulfill({ status: 200, json: { users: USERS, total: USERS.length } });
   });
   // The whole point: BOTH lists empty, which is what an office created before default org units
   // looked like and what the screen had no words for.
-  await page.route('http://localhost:4000/admin/departments', (route) =>
+  await page.route("http://localhost:4000/admin/departments", (route) =>
     route.fulfill({ status: 200, json: [] }),
   );
-  await page.route('http://localhost:4000/admin/branches', (route) =>
+  await page.route("http://localhost:4000/admin/branches", (route) =>
     route.fulfill({ status: 200, json: [] }),
   );
-  await page.route('http://localhost:4000/employees', (route) =>
+  await page.route("http://localhost:4000/employees", (route) =>
     route.fulfill({ status: 200, json: EMPLOYEES }),
   );
-  await page.route('http://localhost:4000/rbac/roles', (route) =>
+  await page.route("http://localhost:4000/rbac/roles", (route) =>
     route.fulfill({ status: 200, json: ROLE_CATALOGUE }),
   );
 
-  await page.goto('/settings/users');
+  await page.goto("/settings/users");
 
   /*
    * ⟶ THE FORM IS IN A PANEL NOW — owner decision 199 ruling 2, item 8: the users tab «opens on
    * the TABLE», and «+ مستخدم جديد» opens the create form. So this refusal is read where a reader
-   * meets it: after asking to create somebody. ⚠️ The claim is unchanged — the screen still names
-   * the missing prerequisite rather than disabling the button silently — and it is now also a
+   * meets it: after asking to create somebody. ⚠️ The claim is unchanged, and it is now also a
    * statement that the panel OPENS, which the old flat render could not make.
    */
   await page.locator('[data-access-create="users"]').click();
 
-  const blocked = page.locator('[data-account-blocked]');
+  const blocked = page.locator("[data-account-blocked]");
   await expect(blocked).toBeVisible();
   // The sentence names the two things that are missing — not roles, which is what the old helper
   // line said — and carries the way forward as a real link.
-  await expect(blocked).toContainText('department');
-  await expect(blocked).toContainText('branch');
+  await expect(blocked).toContainText("department");
+  await expect(blocked).toContainText("branch");
   await expect(
-    blocked.getByRole('link', { name: 'Departments & branches' }),
-  ).toHaveAttribute('href', '/settings/org-units');
+    blocked.getByRole("link", { name: "Departments & branches" }),
+  ).toHaveAttribute("href", "/settings/org-units");
 });
 
-test('shows one row per person, with the state of the HR link on each', async ({
+test("shows one row per person, with the state of the HR link on each", async ({
   page,
 }) => {
-  await mockAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await mockAuth(page, ["OFFICE_ADMINISTRATOR"]);
   await mockAdmin(page);
 
-  await page.goto('/settings/users');
-  await expect(page.getByText('nadia@ibms.test')).toBeVisible();
+  await page.goto("/settings/users");
+  await expect(page.getByText("nadia@ibms.test")).toBeVisible();
 
   // Linked: a way into the HR record. Not linked: said plainly, because somebody
   // still owes this person an employee record — and an HR record is where the
@@ -258,10 +246,11 @@ test('shows one row per person, with the state of the HR link on each', async ({
   const unlinked = page.locator('[data-hr-link="none"]');
   await expect(linked).toHaveCount(2);
   await expect(unlinked).toHaveCount(1);
-  await expect(
-    linked.first().getByRole('link', { name: 'Open record' }),
-  ).toHaveAttribute('href', '/employees/emp-1');
-  await expect(page.getByText('No linked employee record')).toBeVisible();
+  await expect(linked.first().getByRole("link", { name: "Open record" })).toHaveAttribute(
+    "href",
+    "/employees/emp-1",
+  );
+  await expect(page.getByText("No linked employee record")).toBeVisible();
 });
 
 test("badges an account with no roles instead of writing 'none'", async ({
@@ -271,14 +260,14 @@ test("badges an account with no roles instead of writing 'none'", async ({
   // and `POST /auth/signup` has always created accounts with zero. An account with
   // no roles can sign in and reach nothing, which reads as a broken system rather
   // than an unfinished setup.
-  await mockAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await mockAuth(page, ["OFFICE_ADMINISTRATOR"]);
   await mockAdmin(page);
 
-  await page.goto('/settings/users');
-  await expect(page.locator('[data-no-roles]')).toHaveCount(1);
-  await expect(page.getByText('No roles assigned')).toBeVisible();
+  await page.goto("/settings/users");
+  await expect(page.locator("[data-no-roles]")).toHaveCount(1);
+  await expect(page.getByText("No roles assigned")).toBeVisible();
   // And only the one account: a row WITH roles must not carry the badge.
-  await expect(page.locator('[data-no-roles]')).toHaveText('No roles assigned');
+  await expect(page.locator("[data-no-roles]")).toHaveText("No roles assigned");
 });
 
 test("labels a custom role from the role's own display names, in Arabic", async ({
@@ -287,22 +276,22 @@ test("labels a custom role from the role's own display names, in Arabic", async 
   // The legacy roles keep their translated labels — real Arabic copy the office
   // did not write. A role an office DEFINES has no translation key, so it falls
   // back to its own `nameAr`, then the machine name. Both are on screen here.
-  await mockAuth(page, ['OFFICE_ADMINISTRATOR'], 'AR');
+  await mockAuth(page, ["OFFICE_ADMINISTRATOR"], "AR");
   await mockAdmin(page);
 
-  await page.goto('/settings/users');
+  await page.goto("/settings/users");
   // Scoped to the TABLE. Each role label also appears in the provisioning
   // fieldset's checkbox list and in every row's grant dropdown, so an unscoped
   // `getByText` resolves to five elements and says nothing about the cell.
-  const nadia = page.locator('tr', { hasText: 'nadia@ibms.test' });
-  const layla = page.locator('tr', { hasText: 'layla@ibms.test' });
-  await expect(nadia.getByText('مكتب فرز المطالبات').first()).toBeVisible();
+  const nadia = page.locator("tr", { hasText: "nadia@ibms.test" });
+  const layla = page.locator("tr", { hasText: "layla@ibms.test" });
+  await expect(nadia.getByText("مكتب فرز المطالبات").first()).toBeVisible();
   await expect(
-    layla.getByText('موظف المبيعات وعلاقات العملاء').first(),
+    layla.getByText("موظف المبيعات وعلاقات العملاء").first(),
   ).toBeVisible();
   // The machine name is the LAST resort and must not leak when display names
   // exist — nowhere on the page, dropdowns included.
-  await expect(page.getByText('CLAIMS_TRIAGE_DESK')).toHaveCount(0);
+  await expect(page.getByText("CLAIMS_TRIAGE_DESK")).toHaveCount(0);
 });
 
 /**
@@ -325,31 +314,31 @@ async function openManagePanel(page: Page, email: string) {
   return panel;
 }
 
-test('grants a role by ID, not by name', async ({ page }) => {
+test("grants a role by ID, not by name", async ({ page }) => {
   // The defect this file exists for. `grantRole` posts the dropdown's value as
   // `roleId`, and the API validates it with `@IsUUID()` — so an option carrying
   // the role NAME made every grant a 400, and the dropdown's default (set from
   // the catalogue's first id) matched no option at all.
-  await mockAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await mockAuth(page, ["OFFICE_ADMINISTRATOR"]);
   await mockAdmin(page);
   let granted: unknown = null;
   await page.route(
-    'http://localhost:4000/admin/users/u-no-roles/roles',
+    "http://localhost:4000/admin/users/u-no-roles/roles",
     async (route) => {
       granted = route.request().postDataJSON();
       return route.fulfill({
         status: 201,
-        json: { userId: 'u-no-roles', roles: [] },
+        json: { userId: "u-no-roles", roles: [] },
       });
     },
   );
 
-  await page.goto('/settings/users');
-  const row = await openManagePanel(page, 'omar@ibms.test');
+  await page.goto("/settings/users");
+  const row = await openManagePanel(page, "omar@ibms.test");
   await row
-    .getByLabel('Role to grant')
-    .selectOption({ label: 'Claims Triage Desk' });
-  await row.getByRole('button', { name: 'Grant', exact: true }).click();
+    .getByLabel("Role to grant")
+    .selectOption({ label: "Claims Triage Desk" });
+  await row.getByRole("button", { name: "Grant", exact: true }).click();
 
   await expect.poll(() => granted).not.toBeNull();
   // A UUID, and specifically the one whose label was chosen.
@@ -359,68 +348,68 @@ test('grants a role by ID, not by name', async ({ page }) => {
 test("revokes by the role's id, so a rename between requests cannot mislabel it", async ({
   page,
 }) => {
-  await mockAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await mockAuth(page, ["OFFICE_ADMINISTRATOR"]);
   await mockAdmin(page);
   let revoked: unknown = null;
   await page.route(
-    'http://localhost:4000/admin/users/u-linked/roles/revoke',
+    "http://localhost:4000/admin/users/u-linked/roles/revoke",
     async (route) => {
       revoked = route.request().postDataJSON();
       return route.fulfill({
         status: 201,
-        json: { userId: 'u-linked', roles: [] },
+        json: { userId: "u-linked", roles: [] },
       });
     },
   );
 
-  await page.goto('/settings/users');
-  const row = page.locator('tr', { hasText: 'nadia@ibms.test' });
-  await row.getByRole('button', { name: 'Revoke' }).click();
+  await page.goto("/settings/users");
+  const row = page.locator("tr", { hasText: "nadia@ibms.test" });
+  await row.getByRole("button", { name: "Revoke" }).click();
   /*
    * ⚠️ A SECOND PRESS SINCE 2026-12-01. Message 65 §2 put a confirm dialog in front of this act:
    * taking a role off somebody changes what they can do on their next request and the grid gives
    * no way back. The ASSERTION below is untouched — it still proves the request carries the
    * role's ID rather than its name, which is what this test is about.
    */
-  await confirmThrough(page, 'user-role-revoke', 'Revoke');
+  await confirmThrough(page, "user-role-revoke", "Revoke");
 
   await expect.poll(() => revoked).not.toBeNull();
   expect(revoked).toEqual({ roleId: ROLE_CATALOGUE[1].id });
 });
 
-test('a caller without user.manage sees the list read-only, not a 403 page', async ({
+test("a caller without user.manage sees the list read-only, not a 403 page", async ({
   page,
 }) => {
   // `user.manage` is what turns the controls on. The screen itself is reachable by
   // anyone the nav shows it to, and a caller who cannot provision must still get a
   // readable page rather than a wall.
-  await mockAuth(page, ['EXTERNAL_AUDITOR']);
-  await page.route('http://localhost:4000/admin/users**', (route) =>
+  await mockAuth(page, ["EXTERNAL_AUDITOR"]);
+  await page.route("http://localhost:4000/admin/users**", (route) =>
     route.fulfill({
       status: 403,
-      json: { statusCode: 403, message: 'forbidden' },
+      json: { statusCode: 403, message: "forbidden" },
     }),
   );
 
-  await page.goto('/settings/users');
-  await expect(page.getByText('user.manage', { exact: false })).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Grant', exact: true }),
-  ).toHaveCount(0);
+  await page.goto("/settings/users");
+  await expect(page.getByText("user.manage", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Grant", exact: true })).toHaveCount(
+    0,
+  );
 });
 
-test('users screen has no serious/critical accessibility violations @a11y', async ({
+test("users screen has no serious/critical accessibility violations @a11y", async ({
   page,
 }) => {
-  await mockAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await mockAuth(page, ["OFFICE_ADMINISTRATOR"]);
   await mockAdmin(page);
 
-  await page.goto('/settings/users');
-  await expect(page.getByText('nadia@ibms.test')).toBeVisible();
+  await page.goto("/settings/users");
+  await expect(page.getByText("nadia@ibms.test")).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(
     results.violations.filter(
-      (v) => v.impact === 'serious' || v.impact === 'critical',
+      (v) => v.impact === "serious" || v.impact === "critical",
     ),
   ).toEqual([]);
 });
@@ -428,30 +417,30 @@ test('users screen has no serious/critical accessibility violations @a11y', asyn
 /**
  * The two defects the owner hit on this screen, and the scope line for the new org units.
  */
-test('does not offer a RETIRED role to grant, and does not offer one when provisioning', async ({
+test("does not offer a RETIRED role to grant, and does not offer one when provisioning", async ({
   page,
 }) => {
-  await mockAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await mockAuth(page, ["OFFICE_ADMINISTRATOR"]);
   await mockAdmin(page);
-  await page.goto('/settings/users');
+  await page.goto("/settings/users");
 
   /*
    * ⟶ BOTH CONTROLS ARE IN PANELS NOW (item 8), so both are opened the way a reader opens them.
    * The claim is untouched: a retired role is offered in NEITHER place, because an account
    * created with one would have no access on its first sign-in.
    */
-  const panel = await openManagePanel(page, 'omar@ibms.test');
+  const panel = await openManagePanel(page, "omar@ibms.test");
 
   // Positive anchor: the active roles ARE offered, so the absence below is a filter and not an
   // empty screen.
-  const grant = panel.locator('[data-grant-select]');
+  const grant = panel.locator("[data-grant-select]");
   // The anchor is the SELECT, not its options: an option inside a closed select has no bounding box,
   // so it could never anchor itself.
-  const options = await anchoredTexts(grant.locator('option'), grant);
+  const options = await anchoredTexts(grant.locator("option"), grant);
   expect(options.length).toBeGreaterThan(0);
-  expect(options.join(' | ')).not.toContain('Old Desk');
+  expect(options.join(" | ")).not.toContain("Old Desk");
 
-  await page.keyboard.press('Escape');
+  await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
 
   // The provisioning fieldset too: a new account created with a retired role would have no access
@@ -459,7 +448,7 @@ test('does not offer a RETIRED role to grant, and does not offer one when provis
   await page.locator('[data-access-create="users"]').click();
   const create = page.locator('[data-testid="user-create-panel"]');
   await expect(create).toBeVisible();
-  await expect(create.getByText('Old Desk')).toHaveCount(0);
+  await expect(create.getByText("Old Desk")).toHaveCount(0);
 });
 
 test('a role picked in one row does NOT appear selected in every other row', async ({
@@ -525,15 +514,17 @@ test('a role picked in one row does NOT appear selected in every other row', asy
  * exactly like a product defect. ⚠️ And in BOTH themes, because ruling 4 says the presenter
  * shows the LIGHT one, which is why nobody will be looking at the dark one on the day.
  */
-for (const theme of ['light', 'dark'] as BaseTheme[]) {
+for (const theme of ["light", "dark"] as BaseTheme[]) {
   test(`decision 163 §1 — the role-revoke button takes the base shape in ${theme}`, async ({
     page,
   }) => {
     await useTheme(page, theme);
-    await mockAuth(page, ['SYSTEM_SECURITY_ADMINISTRATOR']);
+    await mockAuth(page, ["SYSTEM_SECURITY_ADMINISTRATOR"]);
     await mockAdmin(page);
-    await page.goto('/settings/users');
-    await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
+    await page.goto("/settings/users");
+    await expect(
+      page.getByRole("heading", { name: "Users" }),
+    ).toBeVisible();
     /*
      * ⚠️ `expectBaseShapedPrimitive`, NOT `expectLayoutOnlyControl`, SINCE 2026-12-01.
      *
@@ -550,9 +541,9 @@ for (const theme of ['light', 'dark'] as BaseTheme[]) {
      */
     // One row carries a held role, so one revoke control exists; `.first()` names which.
     await expectBaseShapedPrimitive(
-      page.getByRole('button', { name: 'Revoke' }).first(),
+      page.getByRole("button", { name: "Revoke" }).first(),
       theme,
-      '/settings/users role-revoke button',
+      "/settings/users role-revoke button",
     );
   });
 }

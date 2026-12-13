@@ -53,16 +53,8 @@ const CHROMIUM_NATIVE_DARK_FIELD = 'rgb(59, 59, 59)';
 
 /** Enough of a catalogue for the matrix — and so for its own styled search box — to render. */
 const CATALOGUE = [
-  {
-    code: 'claim.read',
-    module: 'claims',
-    description: 'عرض مطالبة ومستنداتها',
-  },
-  {
-    code: 'claim.register',
-    module: 'claims',
-    description: 'تسجيل مطالبة مبلَّغة',
-  },
+  { code: 'claim.read', module: 'claims', description: 'عرض مطالبة ومستنداتها' },
+  { code: 'claim.register', module: 'claims', description: 'تسجيل مطالبة مبلَّغة' },
 ];
 
 async function openRoles(
@@ -98,25 +90,21 @@ async function openRoles(
     r.fulfill({ status: 200, json: [] }),
   );
   await page.goto('/settings/roles');
-  /*
-   * ⟶ THE CREATE FORM IS IN A PANEL NOW — owner decision 199 ruling 2, item 8: «Roles tab: opens
-   * on the LIST of roles. «+ دور جديد» opens the form.» This file's SUBJECT is unchanged: it
-   * measures the bare `<input>` and `<button>` inside that form, which are still bare and still
-   * there. It just has to open the form, as a reader does.
-   *
-   * ⚠️ The control is found by `data-access-create`, not by its label: this helper runs the
-   * screen in Arabic, and a label-taking locator fails there with «element(s) not found».
-   */
   await page.locator('[data-access-create="roles"]').click();
   // The create-role form's own heading, so the reads below happen after hydration.
-  await expect(page.getByRole('heading', { name: 'إنشاء دور' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'إنشاء دور' }),
+  ).toBeVisible();
   /*
-   * ⚠️ AND THE PANEL'S ENTRANCE HAS TO FINISH BEFORE ANY PIXEL IS READ. `SidePanel` slides in
-   * over `--transition-open`, so a `boundingBox()` taken mid-flight names coordinates the element
-   * has not reached — and `paintedColour` then clips a 1×1 PNG at a point where something else is
-   * still painted. The first run after this file was re-pointed read `rgb(166, 199, 227)` out of a
-   * box whose COMPUTED background was correct, which is exactly that mismatch and reads like a
-   * token regression.
+   * ⟶ THE CREATE FORM IS IN A PANEL NOW — owner decision 199 ruling 2, item 8. This file's
+   * SUBJECT is unchanged: it measures the bare `<input>` and `<button>` inside that form, which
+   * are still bare and still there. ⚠️ The control is found by `data-access-create` and not by its
+   * label, because this helper runs the screen in Arabic.
+   */
+  /*
+   * ⚠️ AND THE PANEL'S ENTRANCE HAS TO FINISH BEFORE ANY PIXEL IS READ. `SidePanel` slides in, so
+   * a `boundingBox()` taken mid-flight names coordinates the element has not reached and the 1x1
+   * clip lands where something else is still painted.
    */
   await page.waitForFunction(() => {
     const panel = document.querySelector('[data-testid="role-create-panel"]');
@@ -124,17 +112,11 @@ async function openRoles(
     return panel.getAnimations().every((a) => a.playState === 'finished');
   });
   /*
-   * 🔴 AND THE FOCUS IS RELEASED, because this file measures a control AT REST.
-   *
-   * `SidePanel` moves focus to the first field when it opens — correct behaviour, and it is the
-   * probe. `:focus-visible` paints `--focus-ring`, `0 0 0 3px rgba(32, 114, 184, 0.4)`, and over
-   * `--surface-card` that composites to EXACTLY `rgb(166, 199, 227)` — which is what the pixel
-   * read, byte for byte, while the COMPUTED background was still correct. Decision 161 ruling 2 is
-   * about the colour a bare control takes when nothing is happening to it, so the ring is not what
-   * this test is for.
-   *
-   * ⛔ Not released by clicking the page: the scrim closes the panel, which would take the probe
-   * away with it.
+   * 🔴 AND THE FOCUS IS RELEASED, because this file measures a control AT REST. `SidePanel` moves
+   * focus to the first field; `:focus-visible` paints `--focus-ring`, `rgba(32, 114, 184, 0.4)`,
+   * and over `--surface-card` that composites to EXACTLY `rgb(166, 199, 227)` — which is what the
+   * pixel read while the COMPUTED background was still correct. ⛔ Not released by clicking the
+   * page: the scrim would close the panel and take the probe with it.
    */
   await page.evaluate(() => {
     const active = document.activeElement;
@@ -261,9 +243,7 @@ test('⛔ an element that carries its own style or className keeps it', async ({
   // the three look words. Without this, the day `matrixSearchStyle` loses its colours this test
   // would start asserting the opposite of what it claims and keep passing.
   expect(
-    ['background', 'color', 'border'].some((w) =>
-      own.toLowerCase().includes(w),
-    ),
+    ['background', 'color', 'border'].some((w) => own.toLowerCase().includes(w)),
     'the probe`s inline style no longer names a LOOK, so the rule REACHES it now and this ' +
       'test is measuring the wrong direction',
   ).toBe(true);
