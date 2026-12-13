@@ -874,3 +874,49 @@ item #7)` (`ci.yml:478`). Leave every surrounding line exactly as it is — incl
 what the model says today. (b) is only right if the owner reads «تقديم التوصية» as covering the whole
 programme. (c) is the real answer if a recommendation is ever allowed to recommend more than one
 quotation — and that is the question to put to her, because it is about the product and not the gate.
+
+---
+
+## Module 7 — opening-balance receivables
+
+**Recorded 2026-12-13 from owner decision 198** (`docs/decision-198-overdue-fills-with-time.md`),
+which answers message 71 item 10's measurement. Point of contact in code:
+`assertDueDateInWindow` in `apps/api/src/modules/finance/invoice.service.ts`, which carries the
+same note — **if the two diverge, the code is right and this entry is stale.**
+
+### What is deferred
+
+**Entering receivables that were ALREADY OVERDUE when an office joined the system** — an opening
+balance. A real brokerage migrating onto IBMS arrives with a book: invoices raised months ago,
+some of them past due. There is no way to record one today and that is deliberate.
+
+### Why it is not a change to the invoice route
+
+`POST /invoices` refuses a past `dueDate` by name (`INVOICE_DUE_DATE_IN_THE_PAST`, «an invoice is
+due today or later») and nothing corrects one afterwards. Message 71 item 10 measured that this
+makes `/client-accounting`'s overdue ageing buckets unreachable through the api, and refused to
+write round the guard in raw SQL: *a demo row that could not exist through the product
+demonstrates something the product does not do.*
+
+The owner's ruling on 13 December was **«keep the rule; fill with time»** — the guard stays, and
+the demo now seeds invoices due in 1–7 days so the first bucket fills within days and the rest
+follow on their own.
+
+⛔ **So this must not arrive as an exception inside that guard.** Carving out «unless it is an
+opening balance» would make one refusal mean two things on one route, and the exception would be
+reachable by every ordinary caller that learns to set the flag.
+
+### What decision 198 says it needs
+
+| | |
+|---|---|
+| **Its own permission code** | NEW, and **green with no roles** — held by nobody until an office decides who may do it. ⛔ Not folded into `invoice.create`, which every billing officer holds. |
+| **A stated reason per row** | Free text the person entering the balance writes. An overdue figure that nobody explained is a figure an auditor cannot follow back. |
+| **An audit entry** | The act is recorded like any other write, so «where did this overdue invoice come from» has an answer that is not «somebody typed it». |
+
+### What is NOT decided here
+
+Whether the act creates ordinary `Invoice` rows with a past `dueDate` (one model, one ageing
+query, and the guard bypassed only on this path) or a separate opening-balance model that the
+ageing query unions in. That is a module 7 design question and inventing an answer now would be
+the deferral pretending to be a specification.

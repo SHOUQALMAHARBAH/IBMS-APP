@@ -66,7 +66,26 @@ function parseDueDateInstant(dueDate: string): Date {
 /** Bounds a parsed due date: not before today, at most
  * {@link INVOICE_MAX_DUE_DAYS_AHEAD} days ahead. Only applied when raising a
  * NEW invoice — a byte-identical resume of an already-created invoice must not
- * start failing once its (originally future) due date has elapsed. */
+ * start failing once its (originally future) due date has elapsed.
+ *
+ * 🔴 OWNER DECISION 198 — THE PAST-DATE REFUSAL BELOW IS RATIFIED AND STAYS.
+ *
+ * Message 71 item 10 measured that `/client-accounting`'s OVERDUE ageing buckets all read zero
+ * and that they cannot be filled through the api at all: this guard refuses a past due date by
+ * name and no route corrects one. Writing round it in raw SQL was available and was refused,
+ * because a guard is the api's boundary and a demo row that could not exist through the product
+ * demonstrates something the product does not do.
+ *
+ * ⟶ The owner ruled «keep the rule; fill with time» on 13 December. The demo seeds invoices due
+ * in 1–7 days (`DEMO_DUE_IN_DAYS`), so the first ageing bucket fills within days of a seed and
+ * the rest follow on their own. ⛔ Do not relax this bound to make a column populate sooner.
+ *
+ * ⚠️ AND THE ONE LEGITIMATE PAST-DUE CASE IS DEFERRED TO MODULE 7, NOT TO THIS GUARD: a real
+ * office joining the system has receivables that were already overdue when it arrived (an opening
+ * balance). Decision 198 records that as its own act with its own permission code, its own stated
+ * reason per row and its own audit entry — ⛔ never as an exception carved out here, which would
+ * make «the date is in the past» mean two different things on one route.
+ * See `docs/deferred-register.md` § Module 7. */
 function assertDueDateInWindow(parsed: Date, raw: string): void {
   const now = new Date();
   const todayUtc = Date.UTC(

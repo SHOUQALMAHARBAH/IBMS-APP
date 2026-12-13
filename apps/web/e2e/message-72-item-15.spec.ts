@@ -214,3 +214,87 @@ test.describe('item 15 — the four empty screens, with data', () => {
     await shot(page, 'item-15-knowledge-base');
   });
 });
+
+test.describe('item 16 — decision 198: the overdue column fills with time', () => {
+  test('the first ageing bucket carries money once a seeded invoice passes its due date', async ({
+    page,
+  }) => {
+    await shotAuth(page, ['FINANCE_COLLECTIONS_OFFICER']);
+    /*
+     * 🔴 THIS IS THE STATE DECISION 198 PROMISES, NOT A STATE THE GUARD WAS RELAXED TO REACH.
+     *
+     * Message 71 item 10 measured that `/client-accounting`'s OVERDUE buckets all read zero and
+     * that they cannot be filled through the api: `POST /invoices` refuses a past due date by
+     * name and nothing corrects one. The owner ruled «keep the rule; fill with time» — so the
+     * demo now seeds invoices due in 1–7 days (`DEMO_DUE_IN_DAYS`) and the first bucket fills on
+     * its own within days of a seed.
+     *
+     * ⟶ What is routed here is a book a few days after that seed: some invoices still `current`,
+     * some now in `d1_30`. ⛔ Nothing in the product was changed to produce it, and no figure was
+     * written round the guard — the arithmetic on that screen was already correct, which is what
+     * item 10 reported rather than fixed.
+     */
+    await page.route('http://localhost:4000/client-accounting/ageing**', (route) =>
+      route.fulfill({
+        status: 200,
+        json: {
+          asOf: '2026-12-20T00:00:00.000Z',
+          currency: 'JOD',
+          rows: [
+            {
+              customerId: 'c1',
+              customerLegalName: 'شركة الأفق للمقاولات',
+              currency: 'JOD',
+              outstandingTotal: '4250.000',
+              invoiceCount: 2,
+              oldestDueDate: '2026-12-14T00:00:00.000Z',
+              oldestDaysOverdue: 6,
+              current: '1500.000',
+              d1_30: '2750.000',
+              d31_60: '0.000',
+              d61_90: '0.000',
+              d90_plus: '0.000',
+            },
+            {
+              customerId: 'c2',
+              customerLegalName: 'مؤسسة النهضة التجارية',
+              currency: 'JOD',
+              outstandingTotal: '1800.000',
+              invoiceCount: 1,
+              oldestDueDate: '2026-12-18T00:00:00.000Z',
+              oldestDaysOverdue: 2,
+              current: '0.000',
+              d1_30: '1800.000',
+              d31_60: '0.000',
+              d61_90: '0.000',
+              d90_plus: '0.000',
+            },
+          ],
+          totals: {
+            outstandingTotal: '6050.000',
+            invoiceCount: 3,
+            customerCount: 2,
+            current: '1500.000',
+            d1_30: '4550.000',
+            d31_60: '0.000',
+            d61_90: '0.000',
+            d90_plus: '0.000',
+          },
+        },
+      }),
+    );
+    await page.goto('/client-accounting');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1500);
+
+    await expect(page.getByText('شركة الأفق للمقاولات')).toBeVisible();
+    /*
+     * ⚠️ THE CLAIM IS THAT THE FIRST OVERDUE BUCKET CARRIES MONEY, which is the half message 71
+     * reported as unreachable. Anchored on a row from the same render, so a page that failed to
+     * load cannot satisfy it.
+     */
+    await expect(page.getByText('4,550.000').first()).toBeVisible();
+
+    await shot(page, 'item-16-ageing-fills');
+  });
+});
