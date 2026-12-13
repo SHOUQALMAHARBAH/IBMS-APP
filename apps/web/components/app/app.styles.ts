@@ -226,7 +226,14 @@ export const sidebarStyle: CSSProperties = {
   borderInlineEnd: '1px solid var(--nav-divider)',
   background: 'linear-gradient(180deg, var(--nav-gradient-from) 0%, var(--nav-gradient-to) 100%)',
   color: 'var(--nav-ink)',
-  padding: 'var(--space-5) var(--space-3)',
+  /*
+   * ⚠️ THE VERTICAL PADDING IS `--space-3`, NOT `--space-5`, and it is 44px of list.
+   *
+   * Item 3 is about how many links a reader can see without scrolling, and every pixel of rail
+   * chrome is a pixel the list does not get. 22px above the mark and 22px below the collapse
+   * control buy nothing on a surface whose own edge is the screen's.
+   */
+  padding: 'var(--space-3)',
   display: 'flex',
   flexDirection: 'column',
   gap: '0.1rem',
@@ -419,7 +426,21 @@ export const navLinkStyle: CSSProperties = {
   gap: 'var(--space-2)',
   padding: 'var(--space-2) var(--space-3)',
   borderRadius: 'var(--radius-md)',
-  fontSize: 'var(--text-base)',
+  /*
+   * 🔴 `--text-sm`, WHICH IS THE BOARD'S OWN 13px -- owner decision 199 ruling 2, item 3: «the
+   * open rail uses the full height», «4-5 of 20 links are visible».
+   *
+   * MEASURED IN A BROWSER AT 1400x900 BEFORE CHANGING ANYTHING, because «it looks cramped» is not
+   * a finding: the scroll box is 582px of a 900px viewport, and for the OFFICE ADMINISTRATOR --
+   * the walk's own reader, with only 18 destinations -- it held 943px of content, so NINE OF
+   * EIGHTEEN links needed scrolling. For a branch manager it was 10 of 50.
+   *
+   * ⟶ `docs/design-system/templates/Main.dc.html` sets its rows at `font-size: 13px` with
+   * `min-height: 44px`, and `--text-sm` IS 0.8125rem. So this is the board's value, not a
+   * squeeze invented to fit more in. ⛔ And the padding is unchanged: the board's rows are
+   * `10px 16px`, which is what `--space-2 --space-3` already is.
+   */
+  fontSize: 'var(--text-sm)',
   color: 'var(--nav-ink)',
   // LONGHAND, never the `border` shorthand: the active variant overrides only the colour, and
   // React refuses to update a longhand on a rerender when the shorthand is also set.
@@ -742,12 +763,30 @@ export const railToggleLabelStyle = (collapsed: boolean): CSSProperties => ({
  * not dimmed, and nothing is left for anybody to squint at.
  */
 export const navLabelHiddenStyle: CSSProperties = {
-  opacity: 0,
-  pointerEvents: 'none',
-  // Removed from the accessibility tree too — an icon-only rail must not announce fifty words a
-  // sighted reader cannot see. The accessible name comes from each link's `aria-label` instead.
-  visibility: 'hidden',
-  transition: 'opacity var(--transition-base)',
+  /*
+   * 🔴 `display: none`, AND THE PREVIOUS VALUE IS THE WHOLE OF ITEM 2's DEFECT.
+   *
+   * This read `opacity: 0; visibility: hidden`, which hides a label and LEAVES IT IN THE LAYOUT.
+   * The collapsed rail is `--sidebar-width-collapsed`, 4.5rem, and `navLinkStyle` carries
+   * `overflowWrap: anywhere` so that long module names wrap instead of overflowing — so inside a
+   * 72px column every hidden Arabic label wrapped to five or six lines and made its row about
+   * 200px tall.
+   *
+   * ⟶ So `docs/message-72-shots/baseline-rail-collapsed.png` was NOT «the rail renders one
+   * destination». Every destination was rendered, with its icon and its href, stacked in a column
+   * roughly 3,600px long inside a 604px scroller. The reader saw the first one and had no way of
+   * knowing the rest were below it, because an icon column gives no hint that it scrolls.
+   *
+   * ⚠️ AND NOTHING COULD HAVE CAUGHT IT. Every link was in the DOM, visible to `toBeVisible()`
+   * (Playwright scrolls to it first), present in the accessibility tree, and correct in the
+   * source. It is only wrong as a PICTURE, which is what decision 199 is for.
+   *
+   * ⛔ THE FADE IS GONE WITH IT, deliberately. `display` cannot be transitioned, so the label now
+   * disappears at once rather than over `--transition-base`. A rail that works without its fade
+   * beats a fade on a rail that cannot be navigated, and the width animation still carries the
+   * movement.
+   */
+  display: 'none',
 };
 
 /** The same label while the rail is open. Declared so the transition exists in both directions. */

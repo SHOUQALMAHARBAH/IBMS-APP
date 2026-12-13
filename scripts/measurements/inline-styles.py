@@ -384,7 +384,11 @@ SCREEN_BUDGET = 750
 # ⚠️ And the other three draw-ins cost NOTHING here, which is the measurement worth keeping:
 # `BarList`'s fill, `SegmentedBar`'s segments and the stepper's join all SPREAD
 # `growFromInlineStart()` into style objects that already existed.
-UI_BUDGET = 129
+# 129 -> 123 on 2026-12-13, message 72 item 1. `AuthFrame` was the sign-in screen's whole
+# layout stated inline -- a 58rem card, its two panels, their padding and their gradients --
+# and owner decision 199 ruling 1 replaced that composition with the board's. The layout went
+# into `auth-form.styles.ts` with it, which is where a style is supposed to live.
+UI_BUDGET = 123
 
 UI_DIR = pathlib.Path("apps/web/components/ui")
 

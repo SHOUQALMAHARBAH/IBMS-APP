@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { shot, shotAuth } from './support/shot';
 import { openSecurityPane } from './support/security-tab';
+import { anchoredCount } from './support/anchored';
 
 /*
  * ONE PICTURE PER ITEM — owner decision 199.
@@ -193,5 +194,95 @@ test.describe('item 1 — the sign-in screen is Login.dc.html', () => {
     // The board's 380px, with room for the border box; a bound, never an equality.
     expect(box!.width).toBeLessThanOrEqual(400);
     expect(box!.width).toBeGreaterThan(280);
+  });
+});
+
+test.describe('items 2 and 3 — the rail', () => {
+  /*
+   * `docs/message-72-shots/baseline-rail-collapsed.png`: the collapsed rail is the home icon, an
+   * empty search box, and nothing else. Sixty destinations, one icon — a reader who collapses the
+   * rail cannot navigate at all, which is worse than having no collapse control. Invisible to
+   * every gate here, because the links are all still in the DOM with their hrefs.
+   */
+  test('collapsed, every destination is an icon in one column', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await page.goto('/');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1200);
+
+    const links = page.locator('[data-nav-scroll] a');
+    /*
+     * ⚠️ `anchoredCount`, NOT `evaluateAll`. Both eslint and `test/e2e-anchored-reads.test.ts`
+     * refuse the raw form by name, for the reason this test depends on: a non-waiting read
+     * called before render answers 0, and 0 is a plausible answer -- which would make the
+     * comparison below assert that a collapsed rail has as many links as an unrendered one.
+     */
+    const openCount = await anchoredCount(links);
+
+    const toggle = page.locator('[data-rail-toggle]');
+    await toggle.waitFor({ state: 'visible' });
+    await toggle.click();
+    await page.waitForTimeout(600);
+
+    /*
+     * ⚠️ THE SAME DESTINATIONS, NOT MERELY «more than one». A collapsed rail that showed SOME
+     * icons would pass a count check and still hide whatever it dropped, which is the defect
+     * being fixed. ⛔ And not more either: the grouped markup is not rendered alongside the flat
+     * column, or every href would be in the DOM twice.
+     */
+    await expect(links).toHaveCount(openCount);
+
+    // One click navigates, with no group to open first.
+    const first = links.nth(1);
+    await expect(first).toHaveAttribute('title', /.+/);
+    await expect(first).toHaveAttribute('aria-label', /.+/);
+
+    await shot(page, 'item-02-rail-collapsed');
+  });
+
+  test('open, the list reaches the collapse control', async ({ page }) => {
+    await shotAuth(page, ADMIN);
+    await page.goto('/');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1200);
+
+    const toggles = page.locator('[data-nav-group-toggle]');
+    await toggles.first().waitFor({ state: 'visible' });
+    const groups = await anchoredCount(toggles);
+    for (let i = 0; i < groups; i += 1) await toggles.nth(i).click();
+    await page.waitForTimeout(500);
+
+    /*
+     * ⚠️ MEASURED AGAINST THE VIEWPORT, which is what item 3 is about. The scroll box must run
+     * from the search down to the foot rather than being a band at the top — «the links sit in a
+     * scroll box about a quarter of the screen high».
+     */
+    const geometry = await page.evaluate(() => {
+      const box = document.querySelector('[data-nav-scroll]') as HTMLElement;
+      const foot = document.querySelector('[data-rail-foot]') as HTMLElement;
+      return {
+        boxHeight: box.clientHeight,
+        viewport: window.innerHeight,
+        gapToFoot:
+          foot.getBoundingClientRect().top - box.getBoundingClientRect().bottom,
+      };
+    });
+    expect(geometry.boxHeight / geometry.viewport).toBeGreaterThan(0.6);
+    // No dead band between the list and the pinned foot.
+    expect(geometry.gapToFoot).toBeLessThan(24);
+
+    /*
+     * ⚠️ BACK TO THE TOP BEFORE THE PICTURE. Clicking the last group's toggle scrolls it into
+     * view, so the capture came back a few pixels down with the first group's label clipped under
+     * the search box -- a picture of the TEST's last click rather than of what a reader finds.
+     */
+    await page
+      .locator('[data-nav-scroll]')
+      .evaluate((el) => el.scrollTo({ top: 0 }));
+    await page.waitForTimeout(200);
+
+    await shot(page, 'item-03-rail-open');
   });
 });
