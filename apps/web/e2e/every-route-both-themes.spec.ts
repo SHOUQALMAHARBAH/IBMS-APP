@@ -58,6 +58,12 @@ function routesUnder(dir: string, prefix = ''): string[] {
 
 const ROUTES = routesUnder(APP).sort();
 
+/* The ordered viewport — decision 199: light theme, 1400x900, Arabic. The paint sweep never
+   needed a fixed size; the four geometry gates do, because «taller than a screen and a half» and
+   «narrower than 120px» are both claims about a SCREEN. */
+const WIDTH = 1400;
+const HEIGHT = 900;
+
 /*
  * ⚠️ ONE READER WHO HOLDS EVERYTHING, AND IT IS THE RIGHT CHOICE HERE RATHER THAN A SHORTCUT. This
  * sweep is about PAINT, not about permissions — decision 170's gating is asserted screen by screen
@@ -232,6 +238,275 @@ async function offTokenControls(page: Page): Promise<string[]> {
   });
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════
+ * THE FOUR EYE-GATES — OWNER DECISION 199, MESSAGE 72 ITEM 17 — MEASURED ON THIS SAME WALK.
+ *
+ * ## 🔴 WHY THEY LIVE HERE AND NOT IN THEIR OWN FILE
+ *
+ * They had one: `e2e/eye-gates.spec.ts`, which COPIED this file's harness — the same filesystem
+ * route list, the same all-roles reader, the same catch-all, the same shell anchor with the same
+ * reload-and-retry. And CI then failed BOTH of them, on a branch whose only change was one line of
+ * markdown: `every-route-both-themes` dark and `eye-gates` dark both failed their non-vacuity
+ * floor naming routes whose shell had not rendered, with the light pair flaky beside them.
+ *
+ * ⚠️ THE CAUSE IS THE ONE THIS FILE'S OWN HEADER ALREADY ARGUES, one level out. It records that
+ * its two THEME tests had to be made serial because «running them together buys nothing and
+ * doubles the load the sweep itself creates» — and a second FILE walking the same 111 routes in
+ * the same two themes is that same mistake across files, which `fullyParallel: true` guarantees
+ * will race. 222 route renders became 444 on two vCPUs.
+ *
+ * ⟶ ONE WALK, FIVE MEASUREMENTS. The navigation, the anchor and the reader are expensive; what
+ * each measurement does afterwards is cheap. ⛔ Not a wider timeout, for the reason stated above:
+ * that treats a number as the problem when the cause is a sweep competing with a copy of itself.
+ *
+ * ## ⚠️ WHAT THE FOUR CAN AND CANNOT SEE
+ *
+ * The fixtures are EMPTY, so the scroll gate is conservative in the honest direction: a page
+ * already over a screen and a half with NO rows is certainly over with rows. ⛔ It cannot report a
+ * page that only becomes long once data arrives — which is why `check:form-first-viewport`, which
+ * reads the source and does not care whether a row exists, stays and is not replaced by this.
+ *
+ * ⛔ AND NONE OF THEM LOOKS AT THE PICTURE. A screen can pass all four and still be wrong; the
+ * coordinator reads the screenshots, which is decision 199. These four only remove the four
+ * failures that are measurable.
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/** One finding from one route in one theme. */
+interface Finding {
+  route: string;
+  gate: 'form-first' | 'long-scroll' | 'crushed' | 'duplicate-heading';
+  detail: string;
+}
+
+/**
+ * THE THREE MEASUREMENTS, taken together in one pass so a route is navigated once.
+ *
+ * ⚠️ ALL THREE READ GEOMETRY, which is the whole point: `check:form-first-viewport` reads LINE
+ * NUMBERS and its own declaration for `/employees/[id]` records what that costs — «a tabbed record
+ * keeps every pane in one source file, so the training form still precedes its table by LINE while
+ * a reader sees neither until they open that tab». A rendered measurement has no such blind spot,
+ * and in exchange it cannot see a pane nobody opened. The two are complements.
+ */
+async function measure(page: Page, viewportHeight: number) {
+  return page.evaluate((vh) => {
+    const out: { gate: string; detail: string }[] = [];
+    const main = document.querySelector('main');
+    if (!main) return out;
+
+    /*
+     * 🔴 A VISUALLY-HIDDEN CONTROL IS NOT A CRUSHED ONE, AND THE FIRST RUN PROVED IT.
+     *
+     * `/settings/customer-import` reported «input[input] is 1px wide» — and that input is hidden
+     * ON PURPOSE: `<input type="file">` renders the BROWSER'S own button with the BROWSER'S own
+     * English words («Choose File», «No file chosen») and no stylesheet can reach them, so the
+     * native control is clipped and a `Button` drives it. It is the one control on that screen a
+     * reader can only be given in Arabic this way.
+     *
+     * ⚠️ Reporting it would have pushed a screen toward showing English to an Arabic reader in
+     * order to satisfy a width floor — the gate arguing against the product. This repository has
+     * recorded the same clipped-element trap once already, where `Stepper`'s state label is in a
+     * `VISUALLY_HIDDEN` span and a `toBeVisible()` was asserting a clipped element.
+     *
+     * ⟶ Detected by the PATTERN rather than by the file: a 1px box with `overflow: hidden`, or a
+     * `clip`/`clip-path` that collapses it. ⛔ Not by naming the route, which would leave the next
+     * hidden control to be discovered the same way.
+     */
+    const clipped = (el: Element): boolean => {
+      const cs = getComputedStyle(el);
+      if (cs.clipPath === 'inset(50%)') return true;
+      if (cs.clip !== 'auto' && cs.clip.replace(/\s|px/g, '') === 'rect(0,0,0,0)') return true;
+      const r = el.getBoundingClientRect();
+      return r.width <= 1 && r.height <= 1 && cs.overflow === 'hidden';
+    };
+
+    const visible = (el: Element): boolean => {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) return false;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.display === 'none') return false;
+      return !clipped(el);
+    };
+
+    /*
+     * ── GATE 1 — NO CREATE FORM ABOVE THE DATA IT SITS ON ────────────────────────────────────
+     *
+     * Owner decision 195 ruling 2: «the data comes first and the form opens in a SidePanel behind
+     * a named button». Measured by TOP EDGE rather than by source line.
+     *
+     * ⛔ A FORM INSIDE A DIALOG IS EXCLUDED, AND THAT IS NOT A LOOPHOLE — it IS the fix. `SidePanel`
+     * renders `role="dialog"`, so a create form that has moved into the panel is a form in a
+     * dialog, and flagging it would refuse the thing the ruling asks for.
+     *
+     * ⚠️ AND A FILTER FORM IS NOT A CREATE FORM, which is the distinction
+     * `check:form-first-viewport` had to make too: a lookup row above a table is the template's own
+     * shape. Told apart by having a SUBMIT of its own and more than two fields — a filter row
+     * submits a search, a create form asks for a record.
+     */
+    /*
+     * 🔴 A WIZARD IS NOT A LIST WITH A FORM ON TOP OF IT, which the first run also found.
+     *
+     * `/settings/customer-import` reported «an 8-field form at y=221, above the data at y=658».
+     * The form is STEP TWO OF AN IMPORT — the act the screen exists for — and the table below it
+     * is the history of past runs. Decision 195 ruling 2 says the data comes first on a screen
+     * whose subject is the data; it does not say an import wizard must put its own log above the
+     * import.
+     *
+     * ⚠️ `check:form-first-viewport` already draws this line in its own words — «a create-only
+     * screen (an import wizard, a single form) … there is no data it is sitting on top of» — and
+     * missed this one only because here there IS a table further down.
+     *
+     * ⟶ Detected by the STEP CHAIN rather than by the route: a screen that draws a `Stepper`
+     * (`[data-node]`) is walking a reader through an act, and its current step is what they came
+     * for. ⛔ Not a declaration, which would leave the next wizard to be argued about again.
+     */
+    const isWizard = main.querySelector('[data-node]') !== null;
+    const dataBlock = isWizard
+      ? null
+      : main.querySelector('table, [data-pipeline-table], [role="tabpanel"]');
+    if (dataBlock && visible(dataBlock)) {
+      const dataTop = dataBlock.getBoundingClientRect().top;
+      for (const form of Array.from(main.querySelectorAll('form'))) {
+        if (!visible(form)) continue;
+        if (form.closest('[role="dialog"]')) continue;
+        const fields = form.querySelectorAll(
+          'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea',
+        );
+        if (fields.length <= 2) continue;
+        const top = form.getBoundingClientRect().top;
+        if (top < dataTop) {
+          out.push({
+            gate: 'form-first',
+            detail: `a ${fields.length}-field form renders at y=${Math.round(top)}, above the data at y=${Math.round(dataTop)}`,
+          });
+          break;
+        }
+      }
+    }
+
+    /*
+     * ── GATE 2 — NO PAGE LONGER THAN A SCREEN AND A HALF ─────────────────────────────────────
+     *
+     * Her walk, repeatedly: «بدي اضل انززززززززل لتحت». Decision 195 ruling 2 sets the bound —
+     * «no page is longer than a screen and a half» — and names the answer: a long page becomes
+     * tabs.
+     *
+     * ⛔ SO A SCREEN WITH TABS IS EXEMPT, because the tab strip IS the remedy. What is measured
+     * then is the OPEN PANE, which is what a reader actually sees — a `SettingsPage` with six
+     * panes is six short screens, not one long one.
+     */
+    const hasTabs = main.querySelector('[role="tab"], [role="tablist"]') !== null;
+    const measured = hasTabs
+      ? (main.querySelector('[role="tabpanel"]') ?? main)
+      : main;
+    const height = (measured as HTMLElement).scrollHeight;
+    if (height > vh * 1.5) {
+      out.push({
+        gate: 'long-scroll',
+        detail: `${hasTabs ? 'the open pane' : 'the page'} is ${height}px against a ${vh}px viewport (${(height / vh).toFixed(1)} screens)`,
+      });
+    }
+
+    /*
+     * ── GATE 2b — NO TWO COLUMNS WITH THE SAME HEADING ───────────────────────────────────────
+     *
+     * 🔴 THREE INSTANCES IN THIS MESSAGE, every one found by LOOKING at a screenshot and none by
+     * a test: `/information-assets` drew «النوع» as a column AND as a stage badge saying the same
+     * word on every row; `/vendors` had the badge removed in item 14 and the LABEL left, so the
+     * header kept both columns; and message 70 records `/knowledge-base` shipping two adjacent
+     * columns both headed «العنوان».
+     *
+     * ⚠️ NOTHING ELSE CAN SEE IT. Each heading is a real dictionary key in a real column, and a
+     * reader cannot tell which column is which — which is precisely «الجدول تاعها بخزي» and
+     * precisely what no source-reading gate measures.
+     *
+     * ⛔ Scoped to ONE table's own header row, because two different tables on one screen may
+     * legitimately share a heading — «الاسم» over a register and over a sub-list is two subjects,
+     * not two copies.
+     */
+    for (const table of Array.from(main.querySelectorAll('table'))) {
+      if (!visible(table)) continue;
+      const heads = Array.from(table.querySelectorAll('thead th'))
+        .map((th) => (th.textContent ?? '').trim())
+        .filter((t) => t.length > 0);
+      const seen = new Set<string>();
+      for (const h of heads) {
+        if (seen.has(h)) {
+          out.push({
+            gate: 'duplicate-heading',
+            detail: `two columns of one table are both headed «${h}»`,
+          });
+          break;
+        }
+        seen.add(h);
+      }
+    }
+
+    /*
+     * ── GATE 3 — NO CRUSHED CONTROL, AND NONE OVERLAPPING ────────────────────────────────────
+     *
+     * Her walk: «عمود الحالة الازرار الي فيه ملزقة في بعض». Two separate failures with one
+     * symptom — a control too narrow to use, and two controls painted on top of each other.
+     *
+     * ⛔ CHECKBOXES AND RADIOS ARE EXCLUDED BY TYPE, not by size: a tick box is SUPPOSED to be
+     * small, and a floor that flagged one would be measuring the wrong thing on every form in the
+     * product. ⚠️ So is a `color` and a `range`, for the same reason.
+     */
+    const MIN = 120;
+    const controls = Array.from(
+      main.querySelectorAll(
+        'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]), select, textarea',
+      ),
+    ).filter(visible);
+
+    for (const el of controls) {
+      const r = el.getBoundingClientRect();
+      if (r.width < MIN) {
+        const name = el.getAttribute('name') ?? el.getAttribute('id') ?? el.tagName.toLowerCase();
+        out.push({
+          gate: 'crushed',
+          detail: `${el.tagName.toLowerCase()}[${name}] is ${Math.round(r.width)}px wide, under ${MIN}px`,
+        });
+      }
+    }
+
+    /*
+     * OVERLAP — two controls whose painted boxes intersect by more than a hairline.
+     *
+     * ⚠️ THE TOLERANCE IS NOT COSMETIC. Adjacent controls legitimately share a 1px border and
+     * sub-pixel layout puts rectangles a fraction over one another constantly; a zero tolerance
+     * would report every form in the product. 4px is «a reader can see these sitting on each
+     * other».
+     */
+    const boxes = controls.map((el) => ({ el, r: el.getBoundingClientRect() }));
+    for (let i = 0; i < boxes.length; i += 1) {
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const a = boxes[i].r;
+        const b = boxes[j].r;
+        const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (overlapX > 4 && overlapY > 4) {
+          out.push({
+            gate: 'crushed',
+            detail: `two controls overlap by ${Math.round(overlapX)}x${Math.round(overlapY)}px (${boxes[i].el.tagName.toLowerCase()} / ${boxes[j].el.tagName.toLowerCase()})`,
+          });
+          return out;
+        }
+      }
+    }
+
+    return out;
+  }, viewportHeight);
+}
+
+/**
+ * DECLARED, WITH THE REASON — the `check:form-first-viewport` construction.
+ *
+ * ⛔ A SCREEN LEAVES THIS LIST BY BEING FIXED, never by being re-declared, and ⛔ nothing may be
+ * added without a reason that is about the SCREEN rather than about the gate. A stale entry fails
+ * too, so the figure falls in the commit that earns it.
+ */
+const DECLARED: Record<string, string> = {};
+
 /*
  * 🔴 THE TWO THEME SWEEPS RUN ONE AFTER THE OTHER, AND CI ON `main` IS WHY.
  *
@@ -283,9 +558,9 @@ for (const theme of ['light', 'dark'] as const) {
      * `dark-mode.spec.ts` already owns that control's own behaviour and this sweep must not depend
      * on something it is not testing.
      */
-    test.use({ colorScheme: theme });
+    test.use({ colorScheme: theme, viewport: { width: WIDTH, height: HEIGHT } });
 
-    test(`${theme}: no screen leaves the user agent's grey showing`, async ({ page }) => {
+    test(`${theme}: no UA grey, no form first, no long scroll, no crushed control, no duplicate heading`, async ({ page }) => {
       /*
        * ⚠️ ONE PAGE FOR ALL OF THEM, deliberately: a page per route is 111 launches, and the thing
        * being measured — computed paint — does not leak between navigations.
@@ -294,6 +569,8 @@ for (const theme of ['light', 'dark'] as const) {
 
       const offenders: string[] = [];
       const unmounted: string[] = [];
+      /* The four eye-gates' findings, taken on the SAME navigation — see the block above. */
+      const findings: Finding[] = [];
       {
         for (const route of ROUTES) {
           await page.goto(route);
@@ -347,6 +624,17 @@ for (const theme of ['light', 'dark'] as const) {
           }
           const found = await offTokenControls(page);
           for (const f of found) offenders.push(`${route} → ${f}`);
+
+          /*
+           * ⚠️ THE ENTRANCE IS WAITED FOR ONLY HERE, not before the paint read: `.ws-rise` holds
+           * a block at `opacity: 0` for its own delay, and a block that has not arrived has no
+           * BOX — so the geometry gates would measure zero height while the paint gate, which
+           * reads computed colour, does not care.
+           */
+          await page.waitForTimeout(1200);
+          for (const f of await measure(page, HEIGHT)) {
+            findings.push({ route, gate: f.gate as Finding['gate'], detail: f.detail });
+          }
         }
       }
 
@@ -360,6 +648,22 @@ for (const theme of ['light', 'dark'] as const) {
       expect(
         offenders,
         'a control painted a colour no token names is a surface the design system does not own — «لون الديف رمادي و اللون الخط ابيض»',
+      ).toEqual([]);
+
+      const undeclared = findings.filter((f) => !(`${f.route} ${f.gate}` in DECLARED));
+      expect(
+        undeclared.map((f) => `${f.route} [${f.gate}] ${f.detail}`),
+        'owner decision 199 item 17 — budget ZERO. A screen leaves this list by being FIXED: ' +
+          'move the create form into the SidePanel (195/2), split the long page into tabs, give ' +
+          'the control room, or stop heading two columns with one word. ⛔ Do not declare it away.',
+      ).toEqual([]);
+
+      const stale = Object.keys(DECLARED).filter(
+        (k) => !findings.some((f) => `${f.route} ${f.gate}` === k),
+      );
+      expect(
+        stale,
+        'declared but no longer violating — remove the declaration in the commit that fixed it',
       ).toEqual([]);
     });
   });
