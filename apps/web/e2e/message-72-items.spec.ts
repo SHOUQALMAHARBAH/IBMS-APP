@@ -907,7 +907,14 @@ test.describe('item 12 — /audit-trail', () => {
   }) => {
     await shotAuth(page, COMPLIANCE);
     await page.route('http://localhost:4000/audit-trail**', (route) =>
-      route.fulfill({ status: 200, json: { items: [], total: 0 } }),
+      route.fulfill({
+        status: 200,
+        /* ⚠️ ALL FOUR FIELDS: `Paginated<T>` requires `page` and `pageSize` too, and my first
+           fixtures omitted them -- which is how a NaN paging bar («عرض ليس رقما-ليس رقما») got
+           into item 13's screenshot. A fixture that does not match the contract is the
+           recorded «the spec carried the defect faithfully» class. */
+        json: { items: [], total: 0, page: 0, pageSize: 25 },
+      }),
     );
     await page.goto('/audit-trail');
     await page.waitForLoadState('domcontentloaded');
@@ -971,7 +978,14 @@ test.describe('item 13 — /customers is not a dead end for the administrator', 
   }) => {
     await shotAuth(page, ADMIN);
     await page.route('http://localhost:4000/customers**', (route) =>
-      route.fulfill({ status: 200, json: { items: [], total: 0 } }),
+      route.fulfill({
+        status: 200,
+        /* ⚠️ ALL FOUR FIELDS: `Paginated<T>` requires `page` and `pageSize` too, and my first
+           fixtures omitted them -- which is how a NaN paging bar («عرض ليس رقما-ليس رقما») got
+           into item 13's screenshot. A fixture that does not match the contract is the
+           recorded «the spec carried the defect faithfully» class. */
+        json: { items: [], total: 0, page: 0, pageSize: 25 },
+      }),
     );
     await page.goto('/customers');
     await page.waitForLoadState('domcontentloaded');
@@ -996,7 +1010,14 @@ test.describe('item 13 — /customers is not a dead end for the administrator', 
      */
     await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
     await page.route('http://localhost:4000/customers**', (route) =>
-      route.fulfill({ status: 200, json: { items: [], total: 0 } }),
+      route.fulfill({
+        status: 200,
+        /* ⚠️ ALL FOUR FIELDS: `Paginated<T>` requires `page` and `pageSize` too, and my first
+           fixtures omitted them -- which is how a NaN paging bar («عرض ليس رقما-ليس رقما») got
+           into item 13's screenshot. A fixture that does not match the contract is the
+           recorded «the spec carried the defect faithfully» class. */
+        json: { items: [], total: 0, page: 0, pageSize: 25 },
+      }),
     );
     await page.goto('/customers');
     await page.waitForLoadState('domcontentloaded');
