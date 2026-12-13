@@ -195,6 +195,33 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     items: [
       // `customer.read`, not `customer.360-view.read`: the list moved onto the narrow code, and a nav
       // entry gated on the old one would hide a screen five roles can now open.
+      /*
+       * 🔴 THE DESTINATION STAYS — OWNER DECISION 199 RULING 2, ITEM 13, AND THE MEASUREMENT
+       * REVERSED MY FIRST ANSWER.
+       *
+       * Her two options are «this role reads all customers» or «the screen is not in this role's
+       * navigation», with «report which you did and why». Measured against the generated fixture:
+       *
+       *   `customer.read`              10 roles
+       *   `customer.all-owners.read`    8 roles  — what actually unfilters the list
+       *   read but NOT all-owners       OFFICE_ADMINISTRATOR, SALES_RELATIONSHIP_OFFICER,
+       *                                 SYSTEM_SECURITY_ADMINISTRATOR
+       *   of those three, can CREATE    SALES_RELATIONSHIP_OFFICER alone
+       *
+       * ⟶ On that alone I took option two and re-gated this entry, and it was WRONG.
+       * `legacy-import.service.ts` stamps `ownerUserId: actorUserId`, so an administrator who
+       * imports an office's back-book OWNS every row of it — which is the argument
+       * `home-launcher.spec.ts` already recorded beside this destination, and which I would have
+       * deleted. A role that can own customers must not be sent somewhere else to find them.
+       *
+       * ⛔ AND OPTION ONE IS REFUSED FOR A DIFFERENT REASON: decision 170 ruling 1 is about a
+       * screen's GATE, and `customer.read` already opens this screen. `customer.all-owners.read`
+       * decides the SCOPE inside it, and widening that to `customer.read` would hand a sales
+       * officer the whole office's book — an access-scope change nobody asked for.
+       *
+       * ⟶ So what is fixed is the DEAD END she actually met: see `/customers`' own empty state,
+       * which now tells a reader who owns none and cannot see others what to do about it.
+       */
       {
         href: '/customers',
         icon: 'users',

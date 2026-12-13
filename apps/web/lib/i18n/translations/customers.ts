@@ -100,6 +100,17 @@ export const CUSTOMERS = {
        the list really is the office's, so «بعد» is true and the new sentence would be the
        false one. Two readers, two true sentences — the screen already knows which it has. */
     customersNoneAssignedToYou: 'لا يوجد عملاء مسندون إليك',
+    /*
+     * 🔴 THE SAME FACT WITH A WAY FORWARD — owner decision 199 ruling 2, item 13, for a reader who
+     * holds `customer.bulk-import`.
+     *
+     * ⚠️ WRITTEN BY THE ENGINEER under decision 191 and registered. ⛔ The first clause is the
+     * sentence above, unchanged, because it is still what is true; what is added is where this
+     * reader's own customers come from, which is a FACT about the product rather than advice —
+     * the import stamps the importer as owner.
+     */
+    customersNoneAssignedToYouImport:
+      'لا يوجد عملاء مسندون إليك. العملاء الذين تستوردهم من «استيراد العملاء» يُسنَدون إليك.',
 
     customerTypeIndividual: "فرد",
     customerTypeCorporate: "شركة",
@@ -423,6 +434,8 @@ export const CUSTOMERS = {
     customersNoneMatch: "No customers match your search.",
     customersNoneYet: "No customers yet.",
     customersNoneAssignedToYou: 'No customers are assigned to you.',
+    customersNoneAssignedToYouImport:
+      'No customers are assigned to you. Customers you bring in through Customer import are assigned to you.',
 
     customerTypeIndividual: "Individual",
     customerTypeCorporate: "Corporate",

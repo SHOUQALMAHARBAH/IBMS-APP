@@ -933,3 +933,62 @@ test.describe('item 12 — /audit-trail', () => {
     await shot(page, 'item-12-audit-trail');
   });
 });
+
+test.describe('item 13 — /customers is not a dead end for the administrator', () => {
+  /*
+   * 🔴 THE MEASUREMENT REVERSED MY FIRST ANSWER, which is the finding worth keeping.
+   *
+   * Her two options are «this role reads all customers» or «the screen is not in this role's
+   * navigation». Measured: `customer.all-owners.read` is what unfilters the list, and of the
+   * three roles holding `customer.read` without it only the SALES officer can create a customer
+   * — so I took option two and removed the destination. That was WRONG:
+   * `legacy-import.service.ts` stamps `ownerUserId: actorUserId`, so an administrator who imports
+   * a back-book OWNS every row of it, and `home-launcher.spec.ts` already recorded that argument
+   * beside the destination I was deleting.
+   *
+   * ⛔ And option one is refused for its own reason: decision 170 ruling 1 is about a screen's
+   * GATE, and `customer.read` already opens this one. Widening the SCOPE code would hand a sales
+   * officer the whole office's book.
+   *
+   * ⟶ So what is fixed is the dead end she actually met.
+   */
+  test('the empty own-book says where this reader’s customers come from', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await page.route('http://localhost:4000/customers**', (route) =>
+      route.fulfill({ status: 200, json: { items: [], total: 0 } }),
+    );
+    await page.goto('/customers');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1500);
+
+    await expect(
+      page.getByText(
+        'لا يوجد عملاء مسندون إليك. العملاء الذين تستوردهم من «استيراد العملاء» يُسنَدون إليك.',
+      ),
+    ).toBeVisible();
+
+    await shot(page, 'item-13-customers-empty');
+  });
+
+  test('…and a reader who cannot import still gets the bare fact', async ({
+    page,
+  }) => {
+    /*
+     * ⛔ THE OTHER DIRECTION. The added clause is a FACT about how this reader comes to own rows,
+     * so it must not be shown to somebody for whom it is false: a sales officer holds no
+     * `customer.bulk-import`, and telling them to import would be advice they cannot take.
+     */
+    await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
+    await page.route('http://localhost:4000/customers**', (route) =>
+      route.fulfill({ status: 200, json: { items: [], total: 0 } }),
+    );
+    await page.goto('/customers');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1500);
+
+    await expect(page.getByText('لا يوجد عملاء مسندون إليك')).toBeVisible();
+    await expect(page.getByText('استيراد العملاء»')).toHaveCount(0);
+  });
+});
