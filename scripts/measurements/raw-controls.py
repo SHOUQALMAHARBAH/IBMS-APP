@@ -210,7 +210,10 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # panel whose acts are `Button`s too.
 # 275 -> 273 on 2026-12-13, message 72 item 10. `/settings/customer-import` lost its two bare
 # `<button>`s -- the template download and the submit -- when the screen became four steps.
-SCREEN_BUDGET = 273
+# 273 -> 272 on 2026-12-13, message 72 item 14. `/insurers`' search submit was a bare
+# `<button>` in a bare `<form>`; it is a `Button` inside `Form` + `FilterBar` now, which is
+# also what put its three controls on one baseline.
+SCREEN_BUDGET = 272
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

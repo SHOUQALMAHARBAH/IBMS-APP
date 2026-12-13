@@ -198,18 +198,9 @@ export const orgUnitColumnStyle: CSSProperties = {
   borderRadius: '0.5rem',
 };
 
-export const orgUnitRowStyle: CSSProperties = {
-  display: 'flex',
-  flexWrap: 'wrap',
-  alignItems: 'center',
-  gap: '0.5rem',
-  padding: '0.45rem 0',
-  borderTop: '1px solid var(--border-subtle)',
-};
-
 /*
  * The two rename inputs — the Latin name and the Arabic one — STACKED, in one cell of
- * `orgUnitRowStyle`'s flex row.
+ * the row, which is a `<Tr>` since message 72 item 14.
  *
  * A COLUMN deliberately, and measured rather than assumed. `inputStyle` is `width: 100%`, so two of
  * them in a flex ROW each demand the full cell and wrap anyway — the stacking would have happened

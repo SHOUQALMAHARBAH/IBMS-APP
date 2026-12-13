@@ -992,3 +992,125 @@ test.describe('item 13 — /customers is not a dead end for the administrator', 
     await expect(page.getByText('استيراد العملاء»')).toHaveCount(0);
   });
 });
+
+test.describe('item 14 — the five small ones', () => {
+  test('vendors: the search button does not fill its track, and «النوع» is said once', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await page.route('http://localhost:4000/vendors**', (route) =>
+      route.fulfill({
+        status: 200,
+        json: [
+          {
+            id: 'v1',
+            name: 'القمّة للوازم المكتبية',
+            vendorType: 'other',
+            riskTier: null,
+            isActive: true,
+          },
+        ],
+      }),
+    );
+    await page.goto('/vendors');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1500);
+
+    /*
+     * «the search button is half the screen wide» — `FilterBar` is a grid, so a child fills its
+     * column unless told not to. ⚠️ A BOUND, not an equality: what is wrong is a button the width
+     * of a table, and a design system that retunes its button padding must not fail this.
+     */
+    const search = page.getByRole('button', { name: 'بحث' });
+    const box = await search.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeLessThan(220);
+
+    /*
+     * ⛔ «النوع» ONCE. It was the column heading AND every row's stage badge, so a register of
+     * twelve vendors printed the heading twelve times beside the column already headed with it.
+     */
+    /*
+     * ⚠️ SCOPED TO THE TABLE. «النوع» is also the create panel's own field label, which is a
+     * different control on a different surface and legitimately carries the word — my first
+     * version counted the page and found two.
+     */
+    /*
+     * ⚠️ THE CLAIM IS ABOUT THE ROWS, NOT A PAGE-WIDE COUNT. «النوع» is a column heading here, a
+     * field label in the create panel, and a heading again in the row panel — all legitimate, and
+     * my first two versions counted them and failed on a correct screen. What item 14 names is
+     * the SECOND column: «the «النوع» column appears twice and the second prints the word «النوع»
+     * on every row».
+     */
+    /*
+     * ⛔ AND NO ROW REPEATS IT, which is the actual claim: the word was the column heading AND
+     * every row's stage badge, so a register of twelve vendors printed the heading twelve times
+     * beside the column already headed with it. Anchored on the row being there at all.
+     */
+    const row = page.locator('[data-pipeline-row="v1"]');
+    await expect(row).toBeVisible();
+    await expect(row.getByText('النوع', { exact: true })).toHaveCount(0);
+
+    await shot(page, 'item-14-vendors');
+  });
+
+  test('insurers: the search, the filter and the submit share one baseline', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await page.route('http://localhost:4000/insurers**', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    await page.goto('/insurers');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1500);
+
+    /*
+     * «search box, button and filter on three different baselines» — the recorded flex-row defect.
+     * `FilterBar` is a grid with `align-items: end`, so the three BOTTOM edges agree. ⚠️ Measured
+     * with a one-pixel tolerance rather than exact equality: sub-pixel layout is the browser's
+     * business and this claim is about three controls sitting on a line.
+     */
+    const bottoms = await Promise.all(
+      /*
+       * ⚠️ SCOPED TO THE FILTER BAR. My first version read `getByLabel('بحث')` page-wide and
+       * matched the RAIL's own search box 91px away — a locator that leaves the surface under
+       * test measures the shell instead.
+       */
+      [
+        page.locator('[data-filter-bar] input').first(),
+        page.locator('[data-status-filter]'),
+        page.locator('[data-filter-bar] button[type="submit"]'),
+      ].map(async (l) => {
+        const b = await l.boundingBox();
+        expect(b).not.toBeNull();
+        return Math.round(b!.y + b!.height);
+      }),
+    );
+    expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThanOrEqual(1);
+
+    await shot(page, 'item-14-insurers');
+  });
+
+  test('incidents: the intro is one sentence, not the chain written out', async ({
+    page,
+  }) => {
+    await shotAuth(page, ['COMPLIANCE_OFFICER']);
+    await page.route('http://localhost:4000/incidents**', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    await page.goto('/incidents');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1500);
+
+    await expect(
+      page.getByText(
+        'سجل حوادث أمن المعلومات وحماية البيانات. كل حادثة تُتابَع عبر المراحل أدناه حتى الإغلاق.',
+      ),
+    ).toBeVisible();
+    /* ⛔ The arrow chain is gone, anchored on the sentence that replaced it. */
+    await expect(page.getByText('← جرى احتواؤه')).toHaveCount(0);
+
+    await shot(page, 'item-14-incidents');
+  });
+});

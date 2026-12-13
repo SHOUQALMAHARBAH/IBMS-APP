@@ -1065,3 +1065,20 @@ export const pipelineBusy: CSSProperties = {
    */
   padding: 'var(--space-5)',
 };
+
+/**
+ * A control inside `FilterBar` that must NOT stretch to its grid track.
+ *
+ * 🔴 OWNER DECISION 199 RULING 2, ITEM 14: «the search button is half the screen wide». `FilterBar`
+ * is a grid with `align-items: end`, so every child fills its column unless told otherwise — and a
+ * button stretched across a 500px track reads as the screen's primary action rather than as the
+ * search's own control.
+ *
+ * ⛔ `justify-self` AND NOT A WIDTH. In a grid, a margin or a width on the child moves the content
+ * INSIDE its track and leaves the track where it was — the same distinction `FilterBar`'s own
+ * header records for `actions`. And a width would be a second decision about a control the design
+ * system already sizes.
+ */
+export const filterActionStyle: CSSProperties = {
+  justifySelf: 'start',
+};

@@ -1093,3 +1093,32 @@ export const SECURITY: Destination = {
   icon: 'lock',
   labelKey: 'navSecurity',
 };
+
+/**
+ * Can this reader reach a destination, named by its href?
+ *
+ * 🔴 IT EXISTS SO A SCREEN CAN ASK WITHOUT HOLDING A CODE — owner decision 199 ruling 2, item 13,
+ * and the reason is `scripts/generate-screen-permission-sets.mjs`: it scans a page for permission
+ * CODE LITERALS, and `screensWithCodes()` offers every screen with a non-empty set in the role
+ * administrator's GRANT list. Writing `hasPermission(user, 'customer.bulk-import')` in
+ * `/customers` put that code into `/customers`' set, so granting «the customers screen» would have
+ * begun handing out the ability to import an office's entire back-book. That is an access-scope
+ * change, which owner decision 195 ruling 6 names as one of the three things to stop for.
+ *
+ * ⟶ A screen that wants to say «you can get there from here» asks whether the DESTINATION is
+ * reachable. No literal, no new slot, and the question is asked where the answer already lives.
+ *
+ * ⛔ Returns false for an href that is not a destination, rather than throwing: a caller naming a
+ * route that was renamed should quietly stop offering a link, not break the screen it is on.
+ */
+export function canReachHref(
+  user: Parameters<typeof canReach>[0],
+  href: string,
+): boolean {
+  for (const group of DESTINATION_GROUPS) {
+    for (const item of group.items) {
+      if (item.href === href) return canReach(user, item);
+    }
+  }
+  return false;
+}

@@ -288,7 +288,9 @@ SITE = re.compile(r"style=\{\{")
 # 749 -> 747 on 2026-12-13, message 72 item 10. `/settings/customer-import`'s two bare hint
 # paragraphs moved into `components/customer/customer-import.styles.ts` with the rest of that
 # screen's layout, which the rebuild into four steps gave a home for.
-SCREEN_BUDGET = 747
+# 747 -> 744 on 2026-12-13, message 72 item 14. `/insurers`' two hand-drawn label stacks and
+# its `alignSelf` link went when the filter row became `Form` + `FilterBar` + `Field`.
+SCREEN_BUDGET = 744
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

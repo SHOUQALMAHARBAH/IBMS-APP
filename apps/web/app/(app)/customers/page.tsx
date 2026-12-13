@@ -21,6 +21,7 @@ import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { canReachHref } from '../../../components/app/destinations';
 
 const TYPE_LABEL_KEY: Record<CustomerType, TranslationKey> = {
   INDIVIDUAL: 'customerTypeIndividual',
@@ -67,8 +68,16 @@ export default function CustomersPage() {
    */
   const [ownerFilter, setOwnerFilter] = useState('');
   const canFilterByOwner = hasPermission(user, 'customer.all-owners.read');
-  /* Decision 199 ruling 2 item 13 — the way forward out of an empty own-book. */
-  const canImportCustomers = hasPermission(user, 'customer.bulk-import');
+  /*
+   * Decision 199 ruling 2 item 13 — the way forward out of an empty own-book.
+   *
+   * 🔴 ASKED AS «can this reader REACH the import screen», not as a code. Writing
+   * `hasPermission(user, 'customer.bulk-import')` here put that code into this screen's generated
+   * permission set, and `grantScreen` hands out a screen's codes — so granting «the customers
+   * screen» would have begun handing out the ability to import an office's entire back-book. ⛔ An
+   * access-scope change, which decision 195 ruling 6 says to stop for.
+   */
+  const canImportCustomers = canReachHref(user, '/settings/customer-import');
 
   const loadCustomers = useCallback(
     async (term: string, nextPage = 0, owner = '') => {

@@ -26,6 +26,7 @@ import {
   Select,
   TextInput,
 } from '../../../components/ui';
+import { filterActionStyle } from '../../../components/ui/design-system.styles';
 import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -178,11 +179,19 @@ export default function VendorsPage() {
             </Badge>,
           ],
           /*
-           * A vendor register has no workflow, so every row reports the one stage and no day
-           * count. ⛔ Inventing a «منذ» figure for a record that does not move would be a measured
-           * claim about nothing.
+           * 🔴 THE STAGE BADGE IS GONE — OWNER DECISION 199 RULING 2, ITEM 14: «the «النوع» column
+           * appears twice and the second prints the word «النوع» on every row».
+           *
+           * It did exactly that: `t('venColType')` is the COLUMN HEADING, «النوع», rendered into
+           * every row's stage badge — so a register of twelve vendors carried the word «النوع»
+           * twelve times beside a column already headed with it, and the badge said nothing about
+           * the vendor it was on. The comment that stood here was right that a vendor register has
+           * no workflow, and the conclusion it drew was to print a constant.
+           *
+           * ⟶ A register with no workflow reports no stage. `Pipeline` draws none for a row
+           * without one, and the TYPE is already the first column — where it is a fact about the
+           * vendor rather than a repetition of the heading above it.
            */
-          stage: <Badge tone="neutral">{t('venColType')}</Badge>,
           daysInStage: '',
           onOpen: () => {
             setEditingId(vendor.id);
@@ -257,7 +266,19 @@ export default function VendorsPage() {
                 the owner's «قريد» asks for; the old shape was a label, an input and a button
                 strung along a bare `<form>`.
               */}
-              <Button onClick={() => setSearchTerm(search)}>{t('commonSearch')}</Button>
+              {/*
+                ⚠️ AND IT DOES NOT FILL ITS TRACK — owner decision 199 ruling 2, item 14: «the
+                search button is half the screen wide». `FilterBar` is a GRID, so a child stretches
+                to its column unless told otherwise, and a button stretched across a 500px track
+                reads as the screen's primary action rather than as the search's own control.
+                `justify-self: start` is the grid answer; ⛔ a width would be a second decision
+                about a control the design system already sizes.
+              */}
+              <div style={filterActionStyle}>
+                <Button onClick={() => setSearchTerm(search)}>
+                  {t('commonSearch')}
+                </Button>
+              </div>
             </>
           ),
           labels: {
