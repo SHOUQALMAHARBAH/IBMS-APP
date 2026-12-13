@@ -519,3 +519,197 @@ test.describe('item 6 — side panels', () => {
     await expect(panel).toBeHidden();
   });
 });
+
+test.describe('item 8 — users, roles and duty segregation', () => {
+  /*
+   * ⚠️ THE ADMIN READS ARE MOCKED so the picture shows the TABLE, which is what item 8 is about.
+   * Without them the screen draws its load refusal — true of the harness, not of the product, and
+   * a photograph of a refusal proves nothing about where a form sits.
+   */
+  const ROLES = [
+    {
+      id: 'r1',
+      name: 'OFFICE_ADMINISTRATOR',
+      nameAr: 'مدير المكتب',
+      nameEn: 'Office Administrator',
+      status: 'ACTIVE',
+      isSystem: true,
+    },
+    {
+      id: 'r2',
+      name: 'CLAIMS_OFFICER',
+      nameAr: 'موظف المطالبات',
+      nameEn: 'Claims Officer',
+      status: 'ACTIVE',
+      isSystem: true,
+    },
+  ];
+  const USERS = [
+    {
+      id: 'u1',
+      fullName: 'رامي ناصر',
+      email: 'rami@ibms.test',
+      isActive: true,
+      employeeId: null,
+      roles: [
+        {
+          id: 'r1',
+          name: 'OFFICE_ADMINISTRATOR',
+          nameAr: 'مدير المكتب',
+          nameEn: 'Office Administrator',
+        },
+      ],
+    },
+    {
+      id: 'u2',
+      fullName: 'سارة خالد',
+      email: 'sara@ibms.test',
+      isActive: true,
+      employeeId: null,
+      roles: [],
+    },
+  ];
+
+  async function mockAdminReads(page: import('@playwright/test').Page) {
+    await page.route('**/admin/users**', (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({
+            status: 200,
+            json: { users: USERS, total: USERS.length },
+          })
+        : route.fallback(),
+    );
+    await page.route('**/admin/departments', (route) =>
+      route.fulfill({
+        status: 200,
+        json: [{ id: 'd1', name: 'Ops', nameAr: 'العمليات' }],
+      }),
+    );
+    await page.route('**/admin/branches', (route) =>
+      route.fulfill({
+        status: 200,
+        json: [{ id: 'b1', name: 'Main', nameAr: 'الرئيسي' }],
+      }),
+    );
+    await page.route('**/employees', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    await page.route('**/rbac/roles', (route) =>
+      route.fulfill({ status: 200, json: ROLES }),
+    );
+  }
+
+  /*
+   * `docs/message-72-shots/baseline-settings-users.png`: six create fields filling the viewport,
+   * the table's skeletons below the fold. «Users tab: opens on the TABLE.»
+   */
+  test('the users tab opens on the table, with the form behind a named control', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await mockAdminReads(page);
+    await page.goto('/settings/users');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1500);
+
+    /*
+     * ⚠️ GEOMETRY AGAIN: the claim is «opens on the table», so what is asserted is that no create
+     * field is on screen at load — not that the form is further down the source.
+     */
+    await expect(page.locator('[data-access-create="users"]')).toBeVisible();
+    await expect(page.locator('[data-testid="user-create-panel"]')).toHaveCount(
+      0,
+    );
+
+    await shot(page, 'item-08-settings-users');
+  });
+
+  test('…and the create control opens it in a panel', async ({ page }) => {
+    await shotAuth(page, ADMIN);
+    await mockAdminReads(page);
+    await page.goto('/settings/users');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1500);
+
+    await page.locator('[data-access-create="users"]').click();
+    const panel = page.locator('[data-testid="user-create-panel"]');
+    await expect(panel).toBeVisible();
+
+    await shot(page, 'item-08-settings-users-panel');
+  });
+
+  test('a row is one line with one «إدارة» action, and its acts live in its panel', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await mockAdminReads(page);
+    await page.goto('/settings/users');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1500);
+
+    /*
+     * «Today each row is three lines tall with a select and two buttons.» That was literal: a
+     * select of every grantable role, a grant button, a disable button and a revoke chip per
+     * role already held. ⛔ The acts are not removed — they MOVED — so this asserts both halves.
+     */
+    await expect(page.locator('tbody [data-grant-select]')).toHaveCount(0);
+    await page.locator('[data-manage-user="u1"]').click();
+    const panel = page.locator('[data-testid="user-manage-panel"]');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('[data-grant-select]')).toHaveCount(1);
+
+    await shot(page, 'item-08-settings-users-row-panel');
+  });
+
+  test('the roles tab opens on the list, and duty segregation says «الوضع الحالي» once', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await mockAdminReads(page);
+    await page.route('**/rbac/permissions', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    await page.goto('/settings/roles');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1500);
+
+    await expect(page.locator('[data-access-create="roles"]')).toBeVisible();
+    await expect(page.locator('[data-testid="role-create-panel"]')).toHaveCount(
+      0,
+    );
+    await shot(page, 'item-08-settings-roles');
+
+    /*
+     * «الوضع الحالي» was the state display AND the form's legend — the same four words twice in
+     * one viewport with two different meanings (153/1). ⛔ The legend names the ACT now, from
+     * this form's own shipped submit label, so no Arabic was written.
+     */
+    /*
+     * ⚠️ THE MODE READ IS MOCKED, or `view` stays null and the state section never renders —
+     * which would make the «say it once» assertion read ZERO and pass for the wrong reason on a
+     * screen that says it twice.
+     */
+    await page.route('**/duty-segregation/mode', (route) =>
+      route.fulfill({
+        status: 200,
+        json: {
+          mode: 'SEGREGATED',
+          declaredAt: '2026-12-01T09:00:00.000Z',
+          declaredByName: 'رامي ناصر',
+          reason: null,
+        },
+      }),
+    );
+    await page.route('**/duty-segregation/dpo-designation', (route) =>
+      route.fulfill({ status: 200, json: null }),
+    );
+    await page.goto('/settings/duty-segregation');
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(1200);
+    await expect(page.getByText('الوضع الحالي', { exact: true })).toHaveCount(
+      1,
+    );
+
+    await shot(page, 'item-08-settings-duty');
+  });
+});

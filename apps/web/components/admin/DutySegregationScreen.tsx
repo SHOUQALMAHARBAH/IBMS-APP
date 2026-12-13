@@ -180,7 +180,19 @@ export function DutySegregationScreen() {
       {canDeclare ? (
         <form onSubmit={(e) => void submit(e)} style={{ marginTop: '1.5rem', maxWidth: '34rem' }}>
           <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-            <legend style={labelStyle}>{t('dutyModeCurrentLabel')}</legend>
+            {/*
+              * 🔴 «الوضع الحالي» SAID ONCE — owner decision 199 ruling 2, item 8: «Duty segregation
+              * tab: «الوضع الحالي» appears twice; say it once.»
+              *
+              * It was this legend AND the `<strong>` above that reports what the office has
+              * actually declared, so one viewport carried the same four words twice with
+              * different meanings — one a STATE, one a QUESTION. Decision 153 ruling 1.
+              *
+              * ⛔ NO NEW ARABIC: `dutyModeDeclareButton` is «إعلان الوضع», this form's own act,
+              * already shipped on its submit. A legend naming the act is what a fieldset's legend
+              * is for, and it cannot be confused with the reading above it.
+              */}
+            <legend style={labelStyle}>{t('dutyModeDeclareButton')}</legend>
             <label style={{ display: 'block', margin: '0.4rem 0' }}>
               <input
                 type="radio"

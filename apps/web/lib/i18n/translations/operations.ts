@@ -645,6 +645,21 @@ export const OPERATIONS = {
     usrRoles2: 'الأدوار',
     usrActive: 'نشط',
     usrAction: 'إجراء',
+    /*
+     * 🔴 THE ROW'S ONE ACT — owner decision 199 ruling 2, item 8, and «إدارة» is HER OWN WORD:
+     * «one «إدارة» action that opens the row's panel (grant, revoke, disable live there)». ⛔ It
+     * is not in `docs/arabic-written-by-engineer.md` for that reason — the register is for
+     * sentences the ENGINEER composed, and claiming hers in it is the one thing it exists to
+     * prevent.
+     */
+    usrManageRow: 'إدارة',
+    /*
+     * The grant picker's own label, now that it is a `Field` in a panel rather than a bare
+     * `<select>` in a table cell with an `aria-label`. ⚠️ SLICED from `usrRoleToGrantAria`'s own
+     * opening clause rather than written: that string reads «الدور المراد منحه لـ{email}», so the
+     * label it already carried for a screen reader is the label it now shows.
+     */
+    usrRoleToGrant: 'الدور المراد منحه',
     usrNone: '— بلا دور',
     // The unified User/Employee screen (Phase 3). `usrNone` stays because it is
     // still the right word in a sentence; a TABLE CELL needed a badge.
@@ -1442,6 +1457,8 @@ export const OPERATIONS = {
     usrRoles2: 'Roles',
     usrActive: 'Active',
     usrAction: 'Action',
+    usrManageRow: 'Manage',
+    usrRoleToGrant: 'Role to grant',
     usrNone: '— none',
     usrNoRolesBadge: 'No roles assigned',
     usrHrRecordColumn: 'HR record',

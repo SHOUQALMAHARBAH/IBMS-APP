@@ -3,9 +3,11 @@
 import { useState } from 'react';
 import { EmptyState, Note, PageHeader } from '../ui';
 import { SettingsPage } from '../templates';
+import { Button } from '../ui';
 import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { useLanguage } from '../../lib/i18n/language-context';
+import type { TranslationKey } from '../../lib/i18n/translations';
 import { pageStackStyle } from '../lead/lead.styles';
 import {
   permissionRefusal,
@@ -71,6 +73,9 @@ export function AccessAdministration({
   const { t } = useLanguage();
   const { user } = useAuth();
   const [tab, setTab] = useState<AccessTab>(initialTab);
+  /* Owned HERE rather than in the child, because `SettingsPage.createAction` renders in the
+   * shared head and the head belongs to the page that knows which tab is open. */
+  const [creating, setCreating] = useState(false);
 
   /*
    * ⚠️ THE SAME CODES THE THREE ROUTES ARE GENERATED WITH, read from the screens they gate rather
@@ -166,6 +171,24 @@ export function AccessAdministration({
     duty: 'dutyModeHeading',
   };
 
+  /*
+   * ⚠️ HOISTED, NOT A TERNARY IN THE JSX — `check:hardcoded-english` reads two quoted KEYS inside
+   * a `t(...)` as two untranslated strings, which is the recorded class message 70 already paid
+   * for with the rail's toggle label. ⛔ And declaring a row would be worse than wrong: that gate
+   * says on every failure that a declared row is one of the owner's own backlog «each carrying a
+   * meaning she has to decide», and a dictionary KEY is not a meaning anybody decides.
+   *
+   * ⛔ `duty` has no entry: that tab creates nothing, it DECLARES a mode, and the head renders no
+   * control for it.
+   */
+  const CREATE_LABEL: Record<'users' | 'roles', TranslationKey> = {
+    users: 'usrProvisionUser',
+    roles: 'roleCreateHeading',
+  };
+  /* ⛔ `null` on the duty tab, which creates nothing — it DECLARES a mode. Derived here so the
+   * render has one condition rather than a ternary inside a `t(...)`. */
+  const createLabel = active === 'duty' ? null : CREATE_LABEL[active];
+
   return (
     <main style={pageStackStyle}>
       <SettingsPage
@@ -182,7 +205,37 @@ export function AccessAdministration({
           count: null,
         }))}
         activeTab={active}
-        onSelectTab={(key) => setTab(key as AccessTab)}
+        /*
+         * ⛔ CHANGING TAB CLOSES THE PANEL. The create form belongs to ONE tab, and a panel left
+         * open across a switch is a form writing to a register the reader is no longer looking at
+         * — the `/operational-pi-risk` finding, where the panel's own backdrop also covers the
+         * strip it would have to be closed from.
+         */
+        onSelectTab={(key) => {
+          setCreating(false);
+          setTab(key as AccessTab);
+        }}
+        /*
+         * 🔴 ONE CREATE CONTROL, AND ITS LABEL FOLLOWS THE OPEN TAB — owner decision 199 ruling 2,
+         * item 8: «+ مستخدم جديد» on the users tab, «+ دور جديد» on roles.
+         *
+         * ⛔ NOT THREE BUTTONS IN ONE HEAD, two of which would create something the open tab does
+         * not list. ⛔ And `null` on the duty tab, which creates nothing: it declares a MODE.
+         *
+         * ⛔ NO NEW ARABIC: `usrProvisionUser` («إنشاء المستخدم») and `roleCreateHeading` («إنشاء
+         * دور») both already ship and both already name their object, which is what decision 195
+         * ruling 2 asks of a create button.
+         */
+        createAction={
+          createLabel === null ? null : (
+            <Button
+              onClick={() => setCreating(true)}
+              data-access-create={active}
+            >
+              {t(createLabel)}
+            </Button>
+          )
+        }
         tabStripLabel={t('usrUsersRoles')}
         data-access-tabs
       >
@@ -196,8 +249,18 @@ export function AccessAdministration({
           </Note>
         ) : null}
 
-        {active === 'users' ? <UserAdminScreen /> : null}
-        {active === 'roles' ? <RoleAdminScreen /> : null}
+        {active === 'users' ? (
+          <UserAdminScreen
+            creating={creating}
+            onCloseCreate={() => setCreating(false)}
+          />
+        ) : null}
+        {active === 'roles' ? (
+          <RoleAdminScreen
+            creating={creating}
+            onCloseCreate={() => setCreating(false)}
+          />
+        ) : null}
         {active === 'duty' ? <DutySegregationScreen /> : null}
       </SettingsPage>
     </main>

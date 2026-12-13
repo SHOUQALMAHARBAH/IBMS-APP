@@ -20,6 +20,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { SidePanel } from '../ui';
 import { hasPermission } from '../../lib/auth/permissions';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { ApiError } from '../../lib/auth/api-client';
@@ -135,7 +136,18 @@ const codeRowStyle: CSSProperties = {
  * second heading inside the panel would be decision 153 ruling 1's two copies — but the intro says
  * something the label does not, and that is exactly the test `Card`'s own rule applies.
  */
-export function RoleAdminScreen() {
+export function RoleAdminScreen({
+  creating = false,
+  onCloseCreate,
+}: {
+  /*
+   * 🔴 THE CREATE CONTROL LIVES IN THE PAGE HEADER — owner decision 199 ruling 2, item 8. The
+   * flag comes from `AccessAdministration` because `SettingsPage.createAction` renders in the
+   * shared head, and the head belongs to the page that knows which tab is open.
+   */
+  creating?: boolean;
+  onCloseCreate?: () => void;
+} = {}) {
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const { language, t } = useLanguage();
@@ -675,14 +687,27 @@ export function RoleAdminScreen() {
 
       {roles && roles.length === 0 ? <p>{t('roleNoRoles')}</p> : null}
 
-      {/* ORDER MATTERS, and it was wrong. The create form sat BELOW the table, so adding a role
-          meant scrolling past every existing one — and the permissions editor sat below that, so
-          clicking a row's permissions button appeared to do nothing at all. Both were the same
-          defect: the thing a person just asked for was rendered last. Create, then the open
-          editor, then the table — which is also the users screen's arrangement. */}
+      {/* 🔴 ORDER, SETTLED A THIRD WAY — OWNER DECISION 199 RULING 2, ITEM 8: «Roles tab: opens on
+          the LIST of roles. «+ دور جديد» opens the form.»
 
-      {canCreate ? (
-        <Card title={t('roleCreateHeading')}>
+          This comment used to argue the opposite and was RIGHT about the comparison it was making:
+          the create form had sat BELOW the table, so adding a role meant scrolling past every
+          existing one, and it was moved above. ⟶ What ruling 2 settles is that neither position is
+          the answer — the form is not on the screen until it is asked for, so the list is first
+          AND nothing has to be scrolled past to create. The open editor and the table keep their
+          order behind it.
+
+          ⛔ Corrected rather than deleted, because the argument it records is why the form moved in
+          the first place. */}
+
+      {canCreate && creating ? (
+        <SidePanel
+          open
+          onClose={() => onCloseCreate?.()}
+          heading={t('roleCreateHeading')}
+          closeLabel={t('commonClose')}
+          testId="role-create-panel"
+        >
           <form onSubmit={onCreate} style={formStyle}>
             {/* English name FIRST, because the machine name is derived from it and a person should
                 see the cause before the effect. Required — owner decision, 2026-09-24 — precisely
@@ -769,7 +794,7 @@ export function RoleAdminScreen() {
               {busy ? t('roleCreating') : t('roleCreateButton')}
             </button>
           </form>
-        </Card>
+        </SidePanel>
       ) : null}
 
       {/* THE TWO-PERSON-OPERATIONS GRID SITS BELOW THE CREATE FORM, moved 2026-10-16 on the

@@ -60,7 +60,8 @@ const NEW_ROLE = {
   name: 'RENEWAL_DECLARER',
   nameEn: 'Renewal Declarer',
   nameAr: 'مُقِرّ التجديد',
-  description: 'May record the standing declaration while the licence is under renewal.',
+  description:
+    'May record the standing declaration while the licence is under renewal.',
   status: 'ACTIVE' as const,
   isSystem: false,
   requiresMfaAlways: true,
@@ -167,6 +168,10 @@ test('step 1 — the office administrator creates a role and ticks the declarati
   );
 
   await page.goto('/settings/roles');
+  /* ⟶ The create form is in a panel (owner decision 199 ruling 2, item 8); the walk opens it the
+   * way an administrator does. Every claim below is unchanged. */
+  await page.locator('[data-access-create="roles"]').click();
+  await expect(page.locator('[data-testid="role-create-panel"]')).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Create a role' }),
   ).toBeVisible();
@@ -264,6 +269,14 @@ test('step 2 — the new role is grantable to a person from the users screen', a
   // reason this step exists. Non-vacuity: if the badge were missing the grant below would be
   // proving nothing about a person who could already declare.
   await expect(page.locator('[data-no-roles]')).toBeVisible();
+
+  /*
+   * ⟶ GRANT LIVES IN THE ROW'S PANEL (owner decision 199 ruling 2, item 8: «one «إدارة» action
+   * that opens the row's panel»). The act is unchanged — `grantRole` still posts a role ID — and
+   * this walk now performs it where an administrator performs it.
+   */
+  await page.locator('[data-manage-user="user-9"]').click();
+  await expect(page.locator('[data-testid="user-manage-panel"]')).toBeVisible();
 
   const select = page.locator('[data-grant-select="user-9"]');
   await expect(select).toBeVisible();
@@ -438,9 +451,9 @@ test('step 3b — AFTER the grant the declaration control is there, with its oat
    * sentence IS shown to a caller who cannot declare, so this is about the CALLER and not about
    * the sentence having been deleted.
    */
-  await expect(
-    page.locator('[data-renewal-awaiting-declaration]'),
-  ).toHaveCount(0);
+  await expect(page.locator('[data-renewal-awaiting-declaration]')).toHaveCount(
+    0,
+  );
 });
 
 /* ─────────────────────────────────────────────────────────────────────────────────────────────
