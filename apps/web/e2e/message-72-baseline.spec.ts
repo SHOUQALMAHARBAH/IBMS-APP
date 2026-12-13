@@ -17,14 +17,20 @@ import { shot, shotAuth } from './support/shot';
  * read `jD_kyIIMcWREZXTKiS8Tx`, written 2026-12-12 20:41 — the merge of message 71, which is the
  * state she walked. Rebuilding first would have captured my own branch and called it the baseline.
  *
- * ## 🔴 DO NOT RE-RUN THIS FILE AFTER CHANGING A SCREEN
+ * ## 🔴 IT REFUSES TO RUN UNLESS ASKED, AND A COMMENT WAS NOT ENOUGH
  *
  * Every test here OVERWRITES its `baseline-*.png`. Run it once, against the build the owner
  * walked, and never again -- re-running it after a fix silently replaces the record of the
  * complaint with a picture of the fix, and then the pair that decision 199 rests on is two
- * photographs of the same thing. ⚠️ I did exactly that once while building item 1 and restored
- * the file from git; this paragraph is cheaper than the next person discovering it. The per-item
- * captures live in `message-72-items.spec.ts`, which is the file to add to.
+ * photographs of the same thing.
+ *
+ * ⚠️ THE FIRST VERSION SAID THAT IN A COMMENT AND NINETEEN BASELINES WERE OVERWRITTEN ANYWAY --
+ * not by anybody ignoring it, but by `npx playwright test` with no arguments, which is the sweep
+ * this message runs after every change. A rule that the test runner cannot read is not a rule.
+ * ⟶ `MESSAGE_72_BASELINE=1` is now required, so the default suite SKIPS this file and the record
+ * is safe from the one command most likely to destroy it.
+ *
+ * The per-item captures live in `message-72-items.spec.ts`, which is the file to add to.
  *
  * ## ⛔ IT ASSERTS NOTHING
  *
@@ -62,7 +68,9 @@ const SCREENS: ReadonlyArray<readonly [string, string]> = [
   ['/access-recertification', 'access-recertification'],
 ];
 
-test.describe('message 72 baseline', () => {
+const CAPTURE = process.env.MESSAGE_72_BASELINE === '1';
+
+(CAPTURE ? test.describe : test.describe.skip)('message 72 baseline', () => {
   for (const [route, name] of SCREENS) {
     test(`baseline ${name}`, async ({ page }) => {
       await shotAuth(page, ADMIN);
