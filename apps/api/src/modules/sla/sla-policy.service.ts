@@ -19,6 +19,7 @@ import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { refusal } from '../../common/domain-refusal-codes';
+import { durationLockOf } from './duration-lock.config';
 import type {
   CreateSlaPolicyDto,
   UpdateSlaPolicyDto,
@@ -49,6 +50,20 @@ export interface SlaPolicyView {
   /** Ready-to-render provenance, e.g. "Regulatory — PRIV-STD-01 §6.4" or
    * "Internal policy". */
   sourceLabel: string;
+  /**
+   * 🔴 OWNER DECISION 137 — IS THIS FIGURE THE OFFICE'S TO CHANGE? message 73 row 15.
+   *
+   * TRUE when the citation names a statute ARTICLE: the duration is read-only, because the
+   * article states it and an office cannot shorten what the law requires.
+   *
+   * ⚠️ MEASURED FALSE FOR EVERY SHIPPED ROW. Of the twelve rows classified REGULATORY, not one
+   * cites a statute — every citation is a `PRIV-STD-*` or `PRIV-SOP-*` section, which are the
+   * office's OWN privacy-management documents. ⛔ Locking them because they look regulatory would
+   * take twelve figures away from the people who wrote them.
+   */
+  durationLocked: boolean;
+  /** The article that locks it, for the sentence beside the figure. NULL when nothing locks it. */
+  lockedByArticle: string | null;
   effectiveFrom: string;
   effectiveTo: string | null;
   escalationEnabled: boolean;
@@ -247,6 +262,35 @@ export class SlaPolicyService {
     const touchesRegulatoryMetadata = REGULATORY_METADATA_FIELDS.some(
       (field) => dto[field] !== undefined && dto[field] !== existing[field],
     );
+    /*
+     * 🔴 OWNER DECISION 137 — A FIGURE A STATUTE ARTICLE STATES IS NOT THE OFFICE'S.
+     *
+     * ⛔ THE REFUSAL IS ON THE CITATION, NOT ON THE CLASSIFICATION. `sourceType: 'REGULATORY'` is a
+     * judgement somebody recorded about where a figure came from; an ARTICLE either appears in the
+     * citation or does not. Keying this on the first would make «we classified it regulatory»
+     * enough to take a figure away from the office that wrote it — and measured, that is twelve
+     * figures whose only citation is the office's own privacy standard.
+     *
+     * ⚠️ AND IT GUARDS THE DURATION ALONE. The description, the escalation stages and the calendar
+     * owner stay the office's on a locked row: the article states HOW LONG, not how an office
+     * warns itself on the way there.
+     */
+    const lock = durationLockOf(existing);
+    const touchesDuration =
+      (dto.durationValue !== undefined &&
+        dto.durationValue !== existing.durationValue) ||
+      (dto.durationUnit !== undefined &&
+        dto.durationUnit !== existing.durationUnit);
+    if (lock.locked && touchesDuration) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DURATION_STATED_BY_AN_ARTICLE',
+          'This duration is stated by a legal article and cannot be changed here.',
+          { article: lock.article ?? '' },
+        ),
+      );
+    }
+
     if (touchesRegulatoryMetadata && !canChangeRegulatoryMetadata) {
       throw new UnprocessableEntityException(
         refusal(
@@ -719,6 +763,8 @@ export function toView(policy: SlaPolicyWithEscalations): SlaPolicyView {
     sourceSection: policy.sourceSection,
     isRegulatory: policy.sourceType === 'REGULATORY',
     sourceLabel: sourceLabelFor(policy),
+    durationLocked: durationLockOf(policy).locked,
+    lockedByArticle: durationLockOf(policy).article,
     effectiveFrom: policy.effectiveFrom.toISOString(),
     effectiveTo: policy.effectiveTo?.toISOString() ?? null,
     escalationEnabled: policy.escalationEnabled,

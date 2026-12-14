@@ -1013,6 +1013,8 @@ export const ERRORS = {
       'اترك يوم عمل واحداً على الأقل في الأسبوع. أسبوع كله عطلة يعني أن المُهَل المحسوبة بأيام العمل لا تنتهي أبداً.',
     drWorkingWeekEffectiveInPast:
       'الأسبوع الجديد يسري من اليوم أو بعده. تاريخ ماضٍ يغيّر مُهَلاً حُسِبَت وأُبلِغَت من قبل.',
+    drDurationStatedByArticle:
+      'هذه المدة تنصّ عليها مادة قانونية ({article})، فتُقرأ ولا تُعدَّل. ما يضعه مكتبك ويغيّره هو المعايير الداخلية.',
     drHolidayEndsBeforeStart:
       'آخر يوم عطلة قبل أولها. صحّح التاريخين، أو اترك خانة «إلى» فارغة ليوم واحد.',
     drHolidayAlreadyOfficial:
@@ -1967,6 +1969,8 @@ export const ERRORS = {
       'Leave at least one working day in the week. A week that is entirely rest means business-day deadlines never run out.',
     drWorkingWeekEffectiveInPast:
       'A new week takes effect from today onwards. A past date would change deadlines that were already counted and reported.',
+    drDurationStatedByArticle:
+      'This duration is stated by a legal article ({article}), so it is read-only. What your office sets and changes are the internal standards.',
     drHolidayEndsBeforeStart:
       'The last day of the holiday is before its first. Correct the two dates, or leave the end empty for a single day.',
     drHolidayAlreadyOfficial:

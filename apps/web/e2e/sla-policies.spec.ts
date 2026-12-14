@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { shot, shotAuth, SHOTS_DIR_73 } from './support/shot';
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { expectNone } from "./support/anchored";
@@ -907,4 +908,104 @@ test("sla-policies screen has no serious/critical accessibility violations @a11y
       (v) => v.impact === "serious" || v.impact === "critical",
     ),
   ).toEqual([]);
+});
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ * WHO MAY CHANGE EACH DURATION — OWNER DECISION 137, message 73 row 15
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ *
+ * A duration a legal ARTICLE states is read-only and shows the article; everything else is an
+ * internal standard the office sets and changes.
+ *
+ * ⚠️ THE FIXTURE CARRIES ONE OF EACH, because the two render different sentences — and a fixture
+ * with only the office's kind could not tell «the lock renders» from «nothing is ever locked».
+ */
+const ARTICLE_POLICY = {
+  ...internalPolicy,
+  id: 'sla-locked',
+  policyCode: 'dsr_access_deletion',
+  policyName: 'Data subject request',
+  sourceType: 'REGULATORY',
+  isRegulatory: true,
+  sourceDocument: 'PDPL No. 24/2023',
+  sourceSection: 'art. 15/d',
+  durationLocked: true,
+  lockedByArticle: 'art. 15/d',
+};
+
+const OFFICE_POLICY = {
+  ...internalPolicy,
+  id: 'sla-office',
+  durationLocked: false,
+  lockedByArticle: null,
+};
+
+test('says which durations are the office OWN and which an article states', async ({
+  page,
+}) => {
+  await mockAuth(page, ['COMPLIANCE_OFFICER']);
+  await mockPolicies(page, [ARTICLE_POLICY, OFFICE_POLICY]);
+  await page.goto('/sla-policies');
+
+  const locked = page.locator('[data-duration-locked="true"]').first();
+  await expect(locked).toBeVisible();
+  // 🔴 AND THE ARTICLE IS NAMED. «Read-only» without it is an assertion a reader cannot check.
+  await expect(locked).toContainText('art. 15/d');
+
+  /*
+   * ⛔ AND THE LOCKED ROW OFFERS NO EDITABLE FIGURE AND NO SAVE. The api refuses a locked
+   * duration by name, so a box on screen would be a control whose every use is refused — the
+   * frontend directive's own rule, and the one `SlaRowActions` would otherwise inherit.
+   *
+   * ⚠️ The OTHER row keeps both, which is what makes this an absence rather than a screen with no
+   * controls at all.
+   */
+  await expect(page.locator('[data-sla-duration="sla-locked"]')).toHaveCount(0);
+  await expect(page.locator('[data-sla-duration="sla-office"]')).toHaveCount(1);
+
+  await expect(
+    page.locator('[data-duration-locked="false"]').first(),
+  ).toBeVisible();
+});
+
+test('🔴 no longer claims a legal text requires a deadline whose citation is our own standard', async ({
+  page,
+}) => {
+  /*
+   * THE DEFECT THE MEASUREMENT EXPOSED. The intro used to read «"تنظيمي" يعني أنّ هناك نصاً
+   * قانونياً يوجبها ويُذكر مرجعه» — a legal text requires it and its reference is given — while
+   * twelve of the twenty shipped rows cite a `PRIV-STD-*` section, which is the office's OWN
+   * privacy-management document. A compliance officer was told twelve deadlines are legally
+   * required with the office's own standard offered as the proof.
+   */
+  await mockAuth(page, ['COMPLIANCE_OFFICER']);
+  await mockPolicies(page, [OFFICE_POLICY]);
+  await page.goto('/sla-policies');
+
+  /*
+   * ⚠️ ANCHORED ON THE PAGE'S OWN HEADING rather than a test id: `ListPage` draws the description
+   * and the screen adds no hook of its own, and inventing one for an assertion is a test hook that
+   * exists only for the test.
+   */
+  const heading = page.getByRole('heading', { name: 'SLA policies' });
+  await expect(heading).toBeVisible();
+  await expect(page.getByText('who may change it')).toBeVisible();
+  /*
+   * ⛔ THE OLD CLAIM IS ASSERTED ABSENT, which is the half that matters: a test for the new
+   * sentence alone would pass against a screen carrying both.
+   */
+  await expectNone(page.getByText('an instrument requires it'), heading);
+});
+
+test('@shot the durations screen', async ({ page }) => {
+  /*
+   * ⚠️ `shotAuth` AND ARABIC — decision 199 is about what a reader's screen shows, and the
+   * sentence row 15 rewrote is the Arabic one.
+   */
+  await shotAuth(page, ['COMPLIANCE_OFFICER']);
+  await mockPolicies(page, [ARTICLE_POLICY, OFFICE_POLICY]);
+  await page.goto('/sla-policies');
+  await expect(page.locator('[data-duration-locked="true"]').first()).toBeVisible();
+  await shot(page, 'row-15-durations', SHOTS_DIR_73);
 });

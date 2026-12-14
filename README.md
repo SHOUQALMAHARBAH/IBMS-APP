@@ -368,6 +368,32 @@ already give).
   * ⚠️ **`db:divergence` catches a default that lives in the migration and not in the schema** —
     «ALTER COLUMN … DROP DEFAULT» is what the next `migrate dev` generates, which is the direction
     that bites.
+  * 🔴 **A duration is locked by an ARTICLE, never by a classification** — owner decision 137,
+    `durationLockOf`. `sourceType: 'REGULATORY'` is a judgement somebody recorded about where a
+    figure came from; an article either appears in the citation or does not. ⛔ Keying the lock on
+    the first would take a figure away from the office that wrote it.
+    * ⚠️ **Measured: 20 entries, 12 classified REGULATORY, and NOT ONE cites a statute.** Every
+      reference is a `PRIV-STD-*` or `PRIV-SOP-*` section — the office's own privacy-management
+      documents — so the screen's own intro had been telling a compliance officer twelve deadlines
+      are legally required with the office's own standard offered as the proof.
+    * ⚠️ **So nothing is locked today, and that is a consequence rather than a gap.** The day a
+      real article is recorded against a figure it locks with no code change. The test that pins
+      «none locked» pins the population beside it, or an empty table would satisfy it.
+    * ⛔ **And a locked row shows the plain figure — no input, no save.** `SlaPolicyRowControls`'s
+      own header states the rule: a disabled number box reads as «you could change this if you
+      tried harder» where the figure alone reads as what it is.
+  * 🔴 **The durations are on «أرقام يقرّرها مكتبك» (decision 138)** — and they are the first entry
+    there that no instrument DEFERS. The three before each name the article that hands them to a
+    Central Bank decision; a service deadline is the office's because no article states it. ⛔ So
+    `article` and `instrument` are null for it and **the absence is the fact**; an invented
+    citation would be the over-claim the catalogue exists to prevent. ⛔ And `value` stays null:
+    the figures live in `SlaPolicy`, one row per deadline.
+    * ⚠️ **An engineer-written legal-value name is DECLARED in `ENGINEER_WRITTEN_NAMES`** and
+      checked both ways — it must be in the map and must NOT be in her paper. ⛔ Never by loosening
+      the sliced-from-decision-123 check, which would stop telling her words from ours.
+    * ⚠️ **A pin that names a distinction sometimes moves by NOT moving** — «the three codes the
+      Central Bank has not issued» stays three and filters on «has an article», because raising it
+      to four would make it claim the Central Bank deferred a service deadline.
   * ⚠️ **A `<datalist>` puts the OPTION'S VALUE in the box** — so a worded Arabic option leaves the
     stored English token on screen, which is what `/audit-trail`'s type filter did for a whole
     message. Use a `<select>`, whose option TEXT is what a reader sees.

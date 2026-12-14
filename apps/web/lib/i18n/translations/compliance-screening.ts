@@ -88,7 +88,9 @@ export const COMPLIANCE_SCREENING = {
     slapThatActionFailedTryAgain: 'فشل تنفيذ الإجراء — حاول مرة أخرى.',
     slapSlaPolicies: 'سياسات مستوى الخدمة',
     slapEveryDeadlineInTheSystem:
-      'كل مهلة زمنية في النظام قابلة للتهيئة من هنا دون تغيير في الشيفرة. الأهم: يوضّح هذا الجدول مصدر كل مهلة — «تنظيمي» يعني أنّ هناك نصاً قانونياً يوجبها ويُذكر مرجعه، وأي تصنيف آخر يعني أنّها هدف داخلي وليست إلزاماً قانونياً.',
+      'كل مهلة زمنية في النظام قابلة للتهيئة من هنا دون تغيير في الشيفرة. ويوضّح هذا الجدول سند كل مهلة ومن يملك تغييرها: المهلة التي تنصّ عليها مادة قانونية تُقرأ ولا تُعدَّل ومعها رقم المادة، وما عداها معيار داخلي يضعه مكتبك ويغيّره.',
+    slapDurationLocked: 'تنصّ عليها مادة — تُقرأ ولا تُعدَّل',
+    slapDurationOffice: 'معيار داخلي — لمكتبك تغييره',
     slapNoPolicies: 'لا توجد سياسات.',
     calWeekHeading: 'تقويم العمل',
     calScreenIntro:
@@ -562,7 +564,9 @@ export const COMPLIANCE_SCREENING = {
     slapThatActionFailedTryAgain: 'That action failed — try again.',
     slapSlaPolicies: 'SLA policies',
     slapEveryDeadlineInTheSystem:
-      'Every deadline in the system is configured here, with no code change. More importantly, this table states where each deadline COMES FROM: “Regulatory” means an instrument requires it and names that instrument; any other classification means it is an internal target, not a legal obligation.',
+      "Every deadline in the system is configured here, with no code change. This table also states what each deadline RESTS ON and who may change it: a deadline a legal article states is read-only and shows the article; everything else is an internal standard your office sets and changes.",
+    slapDurationLocked: 'Stated by an article — read-only',
+    slapDurationOffice: "An internal standard — your office's to change",
     slapNoPolicies: 'No policies.',
     calWeekHeading: 'Working calendar',
     calScreenIntro:

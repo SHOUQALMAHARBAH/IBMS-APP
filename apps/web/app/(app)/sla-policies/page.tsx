@@ -278,7 +278,18 @@ export default function SlaPoliciesPage() {
                     ? `${p.policyCode} · ${p.workflowState}`
                     : p.policyCode,
                   cells: [
-                    canUpdate ? (
+                    /*
+                     * 🔴 A LOCKED FIGURE GETS THE PLAIN NUMBER — owner decision 137, message 73
+                     * row 15, and this file's own header already stated the rule: *«a reader who
+                     * may NOT change it gets a plain string — not this component with its input
+                     * disabled, because a disabled number box reads as «you could change this if
+                     * you tried harder» where the figure alone reads as what it is: a fact»*.
+                     *
+                     * ⛔ The api refuses a locked duration by name, so leaving the box on screen
+                     * would be a control whose every use is refused — the frontend directive's
+                     * own rule, and the defect `SlaRowActions` below would otherwise inherit.
+                     */
+                    canUpdate && !p.durationLocked ? (
                       <SlaDurationField
                         key="duration"
                         policy={p}
@@ -305,6 +316,24 @@ export default function SlaPoliciesPage() {
                           {t('slapNotALegalRequirement')}
                         </span>
                       ) : null}
+                      {/*
+                       * 🔴 WHO MAY CHANGE THIS FIGURE — owner decision 137, message 73 row 15.
+                       *
+                       * ⛔ IT READS THE CITATION, NOT THE CLASSIFICATION. The badge above says
+                       * where the figure came from; this says whether an ARTICLE states it, which
+                       * is the question «may I change this» actually turns on.
+                       *
+                       * ⚠️ AND MEASURED, EVERY SHIPPED ROW SAYS «the office's». Twelve rows are
+                       * classified regulatory and not one cites a statute — their reference is a
+                       * `PRIV-STD-*` section, which this office wrote. Saying «read-only» on those
+                       * would take twelve figures away from the people who set them.
+                       */}
+                      <span style={slaMetaStyle} data-duration-locked={p.durationLocked ? 'true' : 'false'}>
+                        {' · '}
+                        {p.durationLocked
+                          ? `${t('slapDurationLocked')}${p.lockedByArticle ? ` (${p.lockedByArticle})` : ''}`
+                          : t('slapDurationOffice')}
+                      </span>
                     </span>,
                     p.calendarType === 'CONTINUOUS_24_7'
                       ? t('slap247')
@@ -319,7 +348,7 @@ export default function SlaPoliciesPage() {
                         policy={p}
                         draft={drafts[p.id]}
                         busy={busy}
-                        canUpdate={canUpdate}
+                        canUpdate={canUpdate && !p.durationLocked}
                         canDeactivate={canDeactivate}
                         onSaved={() =>
                           setDrafts((d) => {
