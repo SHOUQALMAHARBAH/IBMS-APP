@@ -59,6 +59,30 @@ EXPECTED_ITEMS = 19
 
 STATES = ("open", "in progress", "done")
 
+# ---------------------------------------------------------------------------------------------
+# ROWS THAT ARE NOT SCREENS, DECLARED BY NUMBER WITH THE REASON.
+#
+# 🔴 DECISION 199 SAYS «a row is done when the screen was OPENED and the picture matches the
+# board», and three rows of this message produce no screen at all: a measurement report, the
+# proof-and-report row, and the decision papers. A picture of a markdown file proves nothing that
+# a reader of the file does not already have, and taking one would be a screenshot filed as
+# evidence for a claim it cannot support — which is the failure this gate exists for, wearing the
+# opposite costume.
+#
+# ⛔ SO THEY ARE DECLARED, NOT EXEMPT BY SHAPE. A rule like «rows whose proof mentions a document»
+# would let any row opt out by wording. A number and a reason cannot.
+#
+# ⚠️ AND IT IS CHECKED IN BOTH DIRECTIONS: a declared row that NAMES a screenshot fails too,
+# because that means it does have a screen and the declaration is stale.
+NOT_A_SCREEN: dict[str, str] = {
+    "7": "the two decision papers and their index rows — a transcription, checked by sha256 and "
+         "by `check:decision-index`, not by a picture",
+    "8": "the old-assumption REPORT, which module 2 §7/3 requires BEFORE any screen exists; its "
+         "evidence is `check:business-day-call-sites` refusing an unnamed call site",
+    "19": "the closing proof — `main` green by name, 0 flaky, and the two lists; every picture it "
+          "rests on belongs to the row that earned it",
+}
+
 # The ordered viewport. Decision 199 names 1400x900 so the picture shows what a reader's screen
 # shows -- a narrower capture hides exactly the defects these messages are about (a filter row
 # that wraps, a rail that overflows, a form wider than its column).
@@ -232,9 +256,19 @@ def failures(rows, check_shots=True):
         if not row["proof"]:
             out.append("#%s %s -- says done and names no proof" % (n, item))
         if check_shots:
-            problem = shot_problem(row["shot"])
-            if problem:
-                out.append("#%s %s -- %s" % (n, item, problem))
+            if n in NOT_A_SCREEN:
+                # Declared as producing no screen. The check INVERTS: naming one means the
+                # declaration is stale, which is the direction a declaration list rots in.
+                if row["shot"]:
+                    out.append(
+                        "#%s %s -- is declared as not a screen (%s) and yet names a screenshot. "
+                        "Either it has a screen, in which case remove the declaration, or the "
+                        "picture belongs to another row." % (n, item, NOT_A_SCREEN[n])
+                    )
+            else:
+                problem = shot_problem(row["shot"])
+                if problem:
+                    out.append("#%s %s -- %s" % (n, item, problem))
 
     if check_shots:
         out.extend(duplicate_shots(rows))
@@ -277,6 +311,19 @@ def run_self_test():
         ("a row deleted -- eighteen rows of done", table(rows=EXPECTED_ITEMS - 1), True),
         ("a row added without moving the pin", table(rows=EXPECTED_ITEMS + 1), True),
     ]
+
+    # The declared non-screen rows, both directions, with the shot checks ON.
+    declared = "\n".join(
+        [
+            "| 8 | the report | done | abc1234 |  | its gate |",
+            "| 19 | the proof | done | abc1234 |  | its run |",
+        ]
+    )
+    declared_named = "\n".join(
+        [
+            "| 8 | the report | done | abc1234 | docs/message-73-shots/x.png | its gate |",
+        ]
+    )
 
     failed = 0
     for name, body, must_fail in cases:
@@ -359,7 +406,25 @@ def run_self_test():
             SHOTS = kept
 
     total = len(cases) + len(shot_cases) + 2
-    say("  self-test: %d passed, %d failed" % (total - failed, failed))
+    total_extra = 0
+    for name, body, must_fail in [
+        ("a declared non-screen row with no picture", declared, False),
+        ("a declared non-screen row that names one anyway", declared_named, True),
+    ]:
+        rows = parse(body)
+        problems = [
+            line
+            for line in failures(rows, check_shots=True)
+            if "item rows" not in line  # the row-count line is about the TABLE, not these rows
+        ]
+        did_fail = bool(problems)
+        ok = did_fail == must_fail
+        if not ok:
+            failed += 1
+        say("  %s %s" % ("ok  " if ok else "FAIL", name))
+        total_extra = 2
+
+    say("  self-test: %d passed, %d failed" % (total + total_extra - failed, failed))
     return 1 if failed else 0
 
 

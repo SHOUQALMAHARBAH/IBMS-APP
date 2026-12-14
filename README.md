@@ -219,6 +219,18 @@ already give).
     * ⛔ **And a MONTH is `formatPeriodLabel`, never `toLocaleDateString('ar-JO')`** — a full
       region tag switches every numeral to Eastern Arabic-Indic, which decision 146 ruling 1 rules
       against. `check:date-formatting` refuses it by name.
+  * 🔴 **The calendar does not land before the old-assumption report** — module 2 §7 item 3, and
+    `docs/module-2-old-assumption.md` is it. `check:business-day-call-sites` refuses a branch in
+    which a call site that counts working days is not named in that paper, because a site nobody
+    recorded is a date that moves in silence. MEASURED: 11 non-spec importers, 13 call sites, 7
+    whose answer changes when each organisation gets its own week, 1 already caller-decided, and 5
+    that never read a calendar at all.
+    * ⚠️ **That last five is half the report.** `calendarDays` and `months` do not move whatever a
+      week looks like, so «13 sites» without them reads as thirteen wrong answers.
+    * 🔴 **And a classifier must read the CALL'S OWN ARGUMENTS, not a window.** Testing a
+      twelve-line window reported the regulatory fast track as already passing a calendar, because
+      four lines below it a different branch builds one. A false «this does not change» is the
+      worst answer that report can give.
   * ⚠️ **A `<datalist>` puts the OPTION'S VALUE in the box** — so a worded Arabic option leaves the
     stored English token on screen, which is what `/audit-trail`'s type filter did for a whole
     message. Use a `<select>`, whose option TEXT is what a reader sees.
