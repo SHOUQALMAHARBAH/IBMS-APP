@@ -1,8 +1,9 @@
+import { WorkingCalendarService } from '../../calendar/working-calendar.service';
+import { addBusinessDaysOn } from '../../calendar/working-calendar.config';
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { AccessRecertificationService } from './access-recertification.service';
 import { PerOrganizationRunner } from '../../../common/org-context/per-organization.runner';
-import { addBusinessDays } from '../../../common/business-days.util';
 
 const CYCLE_SLA_BUSINESS_DAYS = 15; // Part A.8 — "quarterly access review (15 business days)"
 
@@ -16,6 +17,7 @@ export class AccessRecertificationScheduler {
   constructor(
     private readonly recertification: AccessRecertificationService,
     private readonly perOrganization: PerOrganizationRunner,
+    private readonly calendars: WorkingCalendarService,
   ) {}
 
   // 00:00 on day-of-month 1 in January, April, July, October.
@@ -37,7 +39,17 @@ export class AccessRecertificationScheduler {
   private async startCycleForOrganization(systemUserId: string): Promise<void> {
     const now = new Date();
     const label = `Q${Math.floor(now.getUTCMonth() / 3) + 1}-${now.getUTCFullYear()}`;
-    const dueAt = addBusinessDays(now, CYCLE_SLA_BUSINESS_DAYS);
+    /*
+     * 🔴 THE OFFICE'S OWN WEEK — owner decision 200, the same deadline as the controller's and
+     * resolved the same way. ⛔ Two entry points to one cycle must not count on two calendars:
+     * a quarter started by the scheduler and one started by hand would otherwise be due on
+     * different days for the same office.
+     */
+    const dueAt = addBusinessDaysOn(
+      now,
+      CYCLE_SLA_BUSINESS_DAYS,
+      await this.calendars.forOffice(now),
+    );
     try {
       const cycle = await this.recertification.startCycle(
         label,

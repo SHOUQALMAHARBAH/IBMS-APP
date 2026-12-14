@@ -9,6 +9,14 @@ import {
   type RetentionCaseRow,
 } from './retention-case.config';
 
+/*
+ * 🔴 THE CALENDAR IS A PARAMETER NOW — owner decision 200 (MODULE 2 CALENDAR), message 73 row 13.
+ *
+ * ⚠️ EVERY CLAIM IN THIS FILE IS UNCHANGED. The Friday+Saturday week these figures were computed
+ * against is now stated BY THE TEST rather than hidden in the function, which is the whole change:
+ * the week stopped being a constant and became an organisation's answer.
+ */
+const JORDAN_WEEK = { weekendDays: [5, 6], holidays: new Set<string>() };
 const NOW = new Date('2026-09-04T00:00:00.000Z');
 // Well past the 30-business-day threshold from NOW.
 const LONG_AGO = new Date('2026-06-01T00:00:00.000Z');
@@ -21,6 +29,7 @@ describe('classifyRenewalCaseForRetention (Process 46)', () => {
       classifyRenewalCaseForRetention(
         { status: 'LAPSED', triggeredAt: RECENTLY },
         NOW,
+        JORDAN_WEEK,
       ),
     ).toBe('lapse_risk');
   });
@@ -30,6 +39,7 @@ describe('classifyRenewalCaseForRetention (Process 46)', () => {
       classifyRenewalCaseForRetention(
         { status: 'RENEWAL_DUE', triggeredAt: LONG_AGO },
         NOW,
+        JORDAN_WEEK,
       ),
     ).toBe('renewal_inactivity');
   });
@@ -42,7 +52,11 @@ describe('classifyRenewalCaseForRetention (Process 46)', () => {
       'CLIENT_DECISION',
     ] as const) {
       expect(
-        classifyRenewalCaseForRetention({ status, triggeredAt: LONG_AGO }, NOW),
+        classifyRenewalCaseForRetention(
+          { status, triggeredAt: LONG_AGO },
+          NOW,
+          JORDAN_WEEK,
+        ),
       ).toBe('renewal_inactivity');
     }
   });
@@ -52,6 +66,7 @@ describe('classifyRenewalCaseForRetention (Process 46)', () => {
       classifyRenewalCaseForRetention(
         { status: 'RENEWAL_DUE', triggeredAt: RECENTLY },
         NOW,
+        JORDAN_WEEK,
       ),
     ).toBeNull();
   });
@@ -61,6 +76,7 @@ describe('classifyRenewalCaseForRetention (Process 46)', () => {
       classifyRenewalCaseForRetention(
         { status: 'RENEWED', triggeredAt: LONG_AGO },
         NOW,
+        JORDAN_WEEK,
       ),
     ).toBeNull();
   });
@@ -70,6 +86,7 @@ describe('classifyRenewalCaseForRetention (Process 46)', () => {
       classifyRenewalCaseForRetention(
         { status: 'CANCELLED', triggeredAt: LONG_AGO },
         NOW,
+        JORDAN_WEEK,
       ),
     ).toBeNull();
   });

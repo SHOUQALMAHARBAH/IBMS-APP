@@ -1,3 +1,4 @@
+import { WorkingCalendarService } from '../calendar/working-calendar.service';
 import { describe, expect, it, vi } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import { RetentionCaseService } from './retention-case.service';
@@ -31,9 +32,31 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
     ...over.repo,
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
+  /*
+   * 🔴 THE WORKING CALENDAR — owner decision 200, message 73 row 13. A sweep resolves whose
+   * working days it is counting on before it computes a deadline.
+   *
+   * ⚠️ THE STUB ANSWERS THE WEEK THESE TESTS WERE WRITTEN AGAINST (Friday+Saturday, no holidays),
+   * which is why every figure in this file still holds: what changed is that the week is now a
+   * question the product asks rather than a constant it assumed.
+   */
+  const calendars = {
+    forOffice: vi.fn().mockResolvedValue({
+      restDays: [5, 6],
+      officialHolidays: new Set<string>(),
+      officeHolidays: [],
+    }),
+    forCounterparty: vi.fn().mockResolvedValue({
+      restDays: [5, 6],
+      officialHolidays: new Set<string>(),
+      officeHolidays: [],
+    }),
+  };
+
   const service = new RetentionCaseService(
     repo as unknown as RetentionCaseRepository,
     audit as unknown as AuditService,
+    calendars as unknown as WorkingCalendarService,
   );
   return { service, repo, audit };
 }

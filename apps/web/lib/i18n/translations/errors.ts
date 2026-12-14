@@ -998,6 +998,17 @@ export const ERRORS = {
       'هذا المبلغ المرتجَع بلغ حدَّ الاعتماد ولم يُعتمَد. يعتمده شخص ثانٍ — ولا يعتمده من سجّله.',
     drRegisterOrgIsOperators:
       'تسجيل جهة على هذه المنصّة من عمل مشغّل المنصّة وحده، ولا يُمنَح لمكتب: هو ينشئ مستأجراً مستقلاً، وذلك أثرٌ لا يملكه مكتب وساطة على آخر.',
+    /*
+     * ── OWNER DECISION 200 — a deadline that does not say whose days it counts on. ──
+     *
+     * Module 2 §4.2: «كلُّ مهلةٍ تقول على أيِّ تقويمٍ تُعَدّ… فمهلةٌ بلا تقويمٍ مسمّىً ترفض الحفظ.»
+     *
+     * ⚠️ WRITTEN BY THE ENGINEER under decision 180 ruling 1, registered in §٣٦. ⛔ It names the
+     * three answers rather than saying «a value is required», because the refusal is useful only
+     * if the reader can tell WHICH of the three this deadline is — and «مطلوب» cannot.
+     */
+    drCalendarOwnerRequired:
+      'حدّد على أيام مَن تُحسَب هذه المهلة: أيام عمل مكتبك، أو أيام عمل الطرف الآخر (شركة التأمين)، أو الأيام التقويمية كلها.',
     drRegulatorySlaNeedsInstrument:
       'المهلة النظامية تسمّي السند الذي يوجبها. اكتب السند، أو صنّفها سياسةً داخلية أو تعاقدية أو تشغيلية — ولا يُسجَّل هدفٌ داخليٌّ على أنه مطلبٌ قانوني.',
     drRegulatorySlaNeedsPermission:
@@ -1938,6 +1949,8 @@ export const ERRORS = {
       'This refund is at or above the approval threshold and has not been approved. A second person approves it — never whoever raised it.',
     drRegisterOrgIsOperators:
       "Registering an organization on this platform is the platform operator's work alone, and it is not something an office can be granted: it creates a separate tenant, which is an effect no brokerage office may have on another.",
+    drCalendarOwnerRequired:
+      "Say whose working days this deadline counts on: your office's, the other party's (the insurance company's), or every calendar day.",
     drRegulatorySlaNeedsInstrument:
       'A regulatory deadline names the instrument that requires it. Enter the instrument, or classify it as internal policy, contractual or operational — an internal target is never recorded as a legal requirement.',
     drRegulatorySlaNeedsPermission:

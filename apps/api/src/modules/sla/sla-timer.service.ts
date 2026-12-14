@@ -1,3 +1,6 @@
+import type { BusinessDayOptions } from '../../common/business-days.util';
+import { WorkingCalendarService } from '../calendar/working-calendar.service';
+import { businessDayOptionsFor } from '../calendar/working-calendar.config';
 import {
   ConflictException,
   Injectable,
@@ -15,7 +18,6 @@ import { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
 import {
   computePolicyDueAt,
   effectiveDueAt,
-  holidaySet,
   remainingMs,
   slaStatus,
   type SlaStatus,
@@ -152,6 +154,7 @@ export class SlaTimerService {
     private readonly audit: AuditService,
     private readonly users: UserRepository,
     private readonly policies: SlaPolicyRepository,
+    private readonly calendars: WorkingCalendarService,
   ) {}
 
   /** Applies a registry workflow's `duration` (or, when `regulatoryChannel`
@@ -192,14 +195,29 @@ export class SlaTimerService {
   computeDueAtFromRegistry(
     workflowName: string,
     baseDate: Date,
-    options?: { regulatoryChannel?: boolean },
+    options?: { regulatoryChannel?: boolean; calendar?: BusinessDayOptions },
   ): Date {
     const entry = getSlaRegistryEntry(workflowName);
     const duration =
       options?.regulatoryChannel && entry.regulatoryChannelDuration
         ? entry.regulatoryChannelDuration
         : entry.duration;
-    return applyDuration(baseDate, duration);
+    /*
+     * 🔴 ON THE CALLER'S CALENDAR — owner decision 200. `business-days.util.ts`'s own header named
+     * this as one of seven sites computing «weekend-only lower bounds», and
+     * `docs/module-2-old-assumption.md` measured it again before this change.
+     *
+     * ⚠️ `calendar` IS OPTIONAL HERE AND REQUIRED EVERYWHERE ELSE, which is a departure and has a
+     * reason. This method's own docblock says what it is for: *«the compile-time default — the
+     * seed baseline, and tests that assert the default has not moved»*. Those callers are asking
+     * «what does the REGISTRY say», not «when is this due for this office», and handing them an
+     * office's week would make a baseline that moves per tenant. ⟶ The RUNTIME path below always
+     * passes one.
+     */
+    return applyDuration(baseDate, {
+      ...duration,
+      businessDayOptions: options?.calendar ?? duration.businessDayOptions,
+    });
   }
 
   /**
@@ -241,18 +259,71 @@ export class SlaTimerService {
     // is one duration. Until it does, the fast track keeps its registry
     // value rather than silently being served the standard one, which would
     // LENGTHEN a deadline that exists to be shorter.
+    /*
+     * 🔴 THE CALENDAR, RESOLVED ONCE FOR BOTH BRANCHES BELOW — owner decision 200.
+     *
+     * ⚠️ AND THE FAST TRACK WAS THE SITE `docs/module-2-old-assumption.md` CAUGHT ITS OWN
+     * CLASSIFIER ON: its first version read a twelve-line window and saw the `holidaySet(...)`
+     * four lines further down, so it reported this call as already passing a calendar when it
+     * passed nothing at all. Both branches read the same `calendar` now, which is also why that
+     * confusion is no longer possible to repeat here.
+     */
+    const calendar = businessDayOptionsFor(
+      policy?.calendarOwner === 'COUNTERPARTY'
+        ? await this.calendars.forCounterparty(null, baseDate)
+        : await this.calendars.forOffice(baseDate),
+    );
+
     if (options?.regulatoryChannel) {
       const entry = getSlaRegistryEntry(workflowName);
       if (entry.regulatoryChannelDuration) {
         return {
-          dueAt: applyDuration(baseDate, entry.regulatoryChannelDuration),
+          dueAt: applyDuration(baseDate, {
+            ...entry.regulatoryChannelDuration,
+            businessDayOptions: calendar,
+          }),
           policy,
         };
       }
     }
 
-    const holidays = holidaySet(await this.policies.findHolidays());
-    return { dueAt: computePolicyDueAt(policy, baseDate, holidays), policy };
+    /*
+     * ⚠️ `computePolicyDueAt` STILL DECIDES THE WEEKEND FROM `calendarType`, which is the policy's
+     * own «which pattern» question and is unchanged. What decision 200 adds is WHOSE week, and
+     * that arrives as the holiday set and the rest days on `calendar` above — so a `CONTINUOUS_24_7`
+     * policy still counts every day, and a `JORDAN_STANDARD` one now counts this office's.
+     */
+    return {
+      dueAt: computePolicyDueAt(
+        {
+          ...policy,
+          /*
+           * 🔴 `CUSTOM`, AND THE FIRST VERSION OF THIS LINE WAS SILENTLY WRONG — which the new
+           * two-office test caught and nothing else would have.
+           *
+           * `businessDayOptionsFor` in `sla-status.config.ts` switches on `calendarType`, and its
+           * `JORDAN_STANDARD` branch returns `{ holidays }` ALONE: it ignores `customWeekendDays`
+           * entirely, because when it was written there was one weekend for everybody. So
+           * spreading the organisation's rest days onto a `JORDAN_STANDARD` policy passed them in
+           * and they reached nothing — two offices on two weeks got one date, and every existing
+           * test passed because they all stub Friday+Saturday.
+           *
+           * ⟶ The organisation's week IS a custom week now, so the policy is read as one. ⛔
+           * `CONTINUOUS_24_7` is preserved: «runs around the clock» is a statement about the
+           * DEADLINE and not about any office's opening days, and that branch returns no weekend
+           * and no holidays, which is what `CALENDAR_DAYS` means.
+           */
+          calendarType:
+            policy.calendarType === 'CONTINUOUS_24_7'
+              ? 'CONTINUOUS_24_7'
+              : 'CUSTOM',
+          customWeekendDays: [...(calendar.weekendDays ?? [])],
+        },
+        baseDate,
+        calendar.holidays ?? new Set<string>(),
+      ),
+      policy,
+    };
   }
 
   /** Creates one `SlaTimer` row per escalation stage defined for
@@ -275,6 +346,18 @@ export class SlaTimerService {
       null,
       baseDate,
     );
+    /*
+     * 🔴 THE CALENDAR THIS TIMER'S STAGES ARE COUNTED ON — owner decision 200.
+     *
+     * Resolved once, from the SAME policy the deadline came from, so an escalation stage cannot
+     * be computed on a different week than the deadline it warns about.
+     */
+    const stageCalendar = businessDayOptionsFor(
+      policy?.calendarOwner === 'COUNTERPARTY'
+        ? await this.calendars.forCounterparty(null, baseDate)
+        : await this.calendars.forOffice(baseDate),
+    );
+
     const stages: readonly {
       offset: { value: number; unit: SlaDurationUnitName };
       escalateTo: string | null;
@@ -304,7 +387,20 @@ export class SlaTimerService {
         effectiveStages.length === 1
           ? workflowName
           : `${workflowName}::${(stage.escalateTo ?? `stage${i}`).toLowerCase()}`;
-      const stageDueAt = applyDuration(dueAt, stage.offset);
+      /*
+       * 🔴 AN ESCALATION OFFSET IS COUNTED ON THE SAME CALENDAR AS ITS DEADLINE — decision 200.
+       *
+       * The DSR's T-minus-three-working-days alert is three days THIS OFFICE was open; before
+       * this it was three on a hard-coded Friday+Saturday, so on an office resting Thursday and
+       * Friday the warning fired on the wrong day relative to the deadline it warns about.
+       *
+       * ⛔ The SAME calendar object the deadline used, not a second read: a stage computed on a
+       * different week than its own deadline could land AFTER it.
+       */
+      const stageDueAt = applyDuration(dueAt, {
+        ...stage.offset,
+        businessDayOptions: stageCalendar,
+      });
 
       const timer = await this.prisma.client.slaTimer.create({
         data: {

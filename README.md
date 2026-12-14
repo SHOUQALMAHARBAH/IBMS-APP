@@ -231,6 +231,37 @@ already give).
       twelve-line window reported the regulatory fast track as already passing a calendar, because
       four lines below it a different branch builds one. A false «this does not change» is the
       worst answer that report can give.
+  * 🔴 **Every deadline names whose days it counts on, and there is NO default** — owner decision
+    200 ruling 4. `SlaPolicy.calendarOwner` is `OFFICE`, `COUNTERPARTY` or `CALENDAR_DAYS`, the
+    column has no default and the create DTO has no `@IsOptional()`, so a deadline that names
+    nobody does not save. ⛔ A default would answer the question on the office's behalf, which is
+    the state this exists to leave: the twenty existing rows were back-filled EXPLICITLY (17
+    `OFFICE`, 3 `CALENDAR_DAYS`) for the same reason. The refusal carries
+    `CALENDAR_OWNER_REQUIRED` rather than class-validator's own sentence, which is accurate and
+    useless to somebody reading an Arabic screen.
+    * ⚠️ **And `@IsOptional()` skips `null` as well as `undefined`** — so an update carrying an
+      explicit null passed the validator untouched and met the column's NOT NULL in Postgres as a
+      500 with no named code. `@ValidateIf` reads `undefined` as «I am not changing this» and
+      anything else as an answer; the constraint stays, being what makes the guarantee true of
+      every writer rather than of one route.
+  * 🔴 **`businessDayOptionsFor` in `sla-status.config.ts` reads `customWeekendDays` ONLY under a
+    `CUSTOM` calendar type** — so handing an organisation's own rest days to a `JORDAN_STANDARD`
+    policy passes them in and they reach nothing. ⚠️ **Every test in the suite passed over that**,
+    because they all stub Friday+Saturday: a constant that happens to be right for the fixture is
+    indistinguishable from a question actually being asked. The two-office proof — one receipt
+    giving a Fri+Sat office `2027-01-12` and a Thu+Fri office `2027-01-11` — is the only thing
+    that could see it.
+  * ⚠️ **A sweep resolves the counterparty's week INSIDE its loop** — decision 200 ruling 2: one
+    quote request goes to several insurers and their reply windows do not run out on the same day.
+    The per-company resolve is asserted SEPARATELY from the dates, because a correct pair of
+    figures would not notice the read moving out of the loop. ⛔ And an escalation offset uses the
+    SAME calendar object as the deadline it warns about, never a second read, or a stage can land
+    after the deadline it precedes.
+  * ⚠️ **`prettier --check` on a file outside the repo tree resolves no config** — a baseline copy
+    probed in a temp directory came back «code style issues found» against this repo's own
+    single-quote rule, which reads as pre-existing mess in a file about to be `--write`n. Probe
+    inside `apps/api/src/`, and prove a file prettier-clean at `main` BEFORE writing it: over a
+    pre-existing mess, `--write` destroys blame for lines nobody touched.
   * ⚠️ **A `<datalist>` puts the OPTION'S VALUE in the box** — so a worded Arabic option leaves the
     stored English token on screen, which is what `/audit-trail`'s type filter did for a whole
     message. Use a `<select>`, whose option TEXT is what a reader sees.

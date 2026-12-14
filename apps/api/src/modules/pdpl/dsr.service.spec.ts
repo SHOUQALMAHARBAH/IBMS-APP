@@ -1,3 +1,4 @@
+import { WorkingCalendarService } from '../calendar/working-calendar.service';
 import { describe, expect, it, vi } from 'vitest';
 import type { CustomerRepository } from '../../repositories/customer.repository';
 import { segregatedOfficeDutySegregation } from '../duty-segregation/duty-segregation.double';
@@ -122,6 +123,18 @@ function makeService(
   // The SHARED double, not a local `mockResolvedValue(null)`: a permissive mock would make this file's
   // own self-approval assertions pass on the mock rather than on the code.
   const dutySegregation = segregatedOfficeDutySegregation();
+  /*
+   * 🔴 THE WORKING CALENDAR — owner decision 200. ⚠️ The stub answers the Friday+Saturday week
+   * these tests were written against, which is why every figure in this file still holds.
+   */
+  const calendars = {
+    forOffice: vi.fn().mockResolvedValue({
+      restDays: [5, 6],
+      officialHolidays: new Set<string>(),
+      officeHolidays: [],
+    }),
+  };
+
   const service = new DsrService(
     repo as unknown as DsrRepository,
     legalHolds as unknown as LegalHoldRepository,
@@ -131,6 +144,7 @@ function makeService(
     audit as unknown as AuditService,
     dutySegregation,
     customers as unknown as CustomerRepository,
+    calendars as unknown as WorkingCalendarService,
   );
   return {
     service,

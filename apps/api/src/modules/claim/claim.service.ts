@@ -1,3 +1,5 @@
+import { WorkingCalendarService } from '../calendar/working-calendar.service';
+import { businessDayOptionsFor } from '../calendar/working-calendar.config';
 import { randomUUID } from 'node:crypto';
 import {
   ConflictException,
@@ -390,6 +392,13 @@ export class ClaimService {
      * scheduler needed the system service account.
      */
     private readonly users: UserRepository,
+    /*
+     * 🔴 OWNER DECISION 200 — whose working days this service's deadlines count on.
+     * ⚠️ LAST, deliberately: a parameter added in the MIDDLE of a constructor silently
+     * re-points every positional argument in every spec that builds this service by hand,
+     * and `tsc` only notices when two of them happen to have different types.
+     */
+    private readonly calendars: WorkingCalendarService,
   ) {}
 
   /**
@@ -1608,8 +1617,31 @@ export class ClaimService {
             `Claim follow-up sweep: claim ${claim.id} is ${claim.status} with no REGISTERED ClaimStatusHistory row — chasing from ${clockStart.toISOString()} instead (the #24 seam; a later register call would backfill it).`,
           );
         }
+        /*
+         * 🔴 THE INSURER'S WEEK, NOT THE OFFICE'S — owner decision 200 ruling 2.
+         *
+         * *«ولكلِّ شركةِ تأمينٍ أيامُها، ومهلةُ ردِّها تُعَدُّ على أيامِها هي لا أيامِ المكتب.»*
+         * What this sweep measures is a COMPANY that has not acknowledged a claim, so the grace
+         * window it had runs on its own working days. Before this it ran on a hard-coded
+         * Friday+Saturday with no holidays at all, for every company in the book.
+         *
+         * ⚠️ RESOLVED PER CLAIM rather than once for the sweep, because two claims in one run can
+         * sit with two companies on two different weeks — which is the whole of ruling 2's «حتى
+         * ولو هما مختلقين».
+         */
+        const calendar = businessDayOptionsFor(
+          await this.calendars.forCounterparty(
+            claim.policy?.insurerId ?? null,
+            now,
+          ),
+        );
         if (
-          !isClaimFollowUpDue(clockStart, claim.followUpAlertThresholdDays, now)
+          !isClaimFollowUpDue(
+            clockStart,
+            claim.followUpAlertThresholdDays,
+            now,
+            calendar,
+          )
         ) {
           continue;
         }

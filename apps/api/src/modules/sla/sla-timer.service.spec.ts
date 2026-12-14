@@ -1,3 +1,4 @@
+import { WorkingCalendarService } from '../calendar/working-calendar.service';
 import { describe, expect, it, vi } from 'vitest';
 import type { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
 import { SlaTimerService } from './sla-timer.service';
@@ -82,8 +83,34 @@ function makeDeps(overrides?: {
     ...((overrides as { policies?: object } | undefined)?.policies ?? {}),
   } as unknown as SlaPolicyRepository;
 
+  /*
+   * 🔴 THE WORKING CALENDAR — owner decision 200, message 73 row 13. ⚠️ The stub answers the
+   * Friday+Saturday week every figure in this file was computed against, so the claims are
+   * unchanged: what moved is that the week is now a question rather than a constant.
+   */
+  const calendars = {
+    forOffice: vi.fn().mockResolvedValue({
+      restDays: [5, 6],
+      officialHolidays: new Set<string>(),
+      officeHolidays: [],
+    }),
+    forCounterparty: vi.fn().mockResolvedValue({
+      restDays: [5, 6],
+      officialHolidays: new Set<string>(),
+      officeHolidays: [],
+    }),
+  };
+
   return {
-    service: new SlaTimerService(prisma, audit, users, policies),
+    calendars,
+
+    service: new SlaTimerService(
+      prisma,
+      audit,
+      users,
+      policies,
+      calendars as unknown as WorkingCalendarService,
+    ),
     create,
     findMany,
     updateMany,
@@ -139,29 +166,92 @@ describe('SlaTimerService.computeDueAt — reads the CONFIGURED policy', () => {
   });
 
   it('applies the configured HOLIDAY calendar', async () => {
-    const { service } = makeDeps({
+    /*
+     * 🔴 RE-POINTED AT THE CALENDAR SERVICE — owner decision 200, message 73 row 13. THE CLAIM IS
+     * UNCHANGED: a holiday inside the window pushes the deadline out by a day, same base date,
+     * same three working days, same answer.
+     *
+     * What moved is WHERE a holiday comes from. It used to be `SlaPolicyRepository.findHolidays()`
+     * — every office's rows in one table, with no official calendar at all. Decision 200 splits
+     * that in two (`OfficialHoliday` is the provider's and applies to everyone; `SlaHoliday` is
+     * each office's own), and `WorkingCalendarService` is the one place that reads both. ⟶ A test
+     * stubbing the old source would have gone on passing while the product read a different one.
+     */
+    const { service, calendars } = makeDeps({
       policies: {
         findActiveFor: vi.fn().mockResolvedValue({
           id: 'p-1',
           durationValue: 3,
           durationUnit: 'BUSINESS_DAYS',
           calendarType: 'JORDAN_STANDARD',
+          calendarOwner: 'OFFICE',
           customWeekendDays: [],
           escalationEnabled: true,
           escalations: [],
         }),
-        findHolidays: vi
-          .fn()
-          .mockResolvedValue([
-            { observedOn: new Date('2027-01-10T00:00:00.000Z') },
-          ]),
       },
+    });
+    calendars.forOffice.mockResolvedValue({
+      restDays: [5, 6],
+      officialHolidays: new Set(['2027-01-10']),
+      officeHolidays: [],
     });
     const due = await service.computeDueAt(
       'consent_withdrawal',
       new Date('2027-01-07T00:00:00.000Z'),
     );
     expect(due.toISOString().slice(0, 10)).toBe('2027-01-13');
+  });
+
+  it('🔴 counts the SAME deadline on the office’s OWN week — decision 200', async () => {
+    /*
+     * THE TWO-OFFICE EXAMPLE, at the level the SLA timer works on. Module 2's own §1: an office
+     * open Saturday to Wednesday and one open Sunday to Thursday take the same action on the same
+     * day and are due on two different dates — *«الفرقُ يومٌ كاملٌ — وهو فرق «متأخّر» أو «لا» أمام
+     * البنكِ المركزيّ»*.
+     *
+     * ⛔ WITHOUT THIS, EVERY TEST ABOVE WOULD PASS AGAINST A SERVICE THAT IGNORED THE CALENDAR
+     * ENTIRELY, because they all stub the Friday+Saturday week the old constant hard-coded.
+     */
+    const policy = {
+      id: 'p-1',
+      durationValue: 3,
+      durationUnit: 'BUSINESS_DAYS' as const,
+      calendarType: 'JORDAN_STANDARD' as const,
+      calendarOwner: 'OFFICE' as const,
+      customWeekendDays: [],
+      escalationEnabled: true,
+      escalations: [],
+    };
+    const base = new Date('2027-01-07T00:00:00.000Z'); // a Thursday
+
+    const friSat = makeDeps({
+      policies: { findActiveFor: vi.fn().mockResolvedValue(policy) },
+    });
+    friSat.calendars.forOffice.mockResolvedValue({
+      restDays: [5, 6],
+      officialHolidays: new Set<string>(),
+      officeHolidays: [],
+    });
+
+    const thuFri = makeDeps({
+      policies: { findActiveFor: vi.fn().mockResolvedValue(policy) },
+    });
+    thuFri.calendars.forOffice.mockResolvedValue({
+      restDays: [4, 5],
+      officialHolidays: new Set<string>(),
+      officeHolidays: [],
+    });
+
+    const a = await friSat.service.computeDueAt('consent_withdrawal', base);
+    const b = await thuFri.service.computeDueAt('consent_withdrawal', base);
+
+    expect(a.toISOString().slice(0, 10)).toBe('2027-01-12');
+    expect(b.toISOString().slice(0, 10)).toBe('2027-01-11');
+    expect(
+      a.getTime(),
+      'two offices on two weeks must not get one date — that is decision 200',
+    ).not.toBe(b.getTime());
   });
 
   it('keeps the regulatory-channel FAST TRACK on its registry value', async () => {

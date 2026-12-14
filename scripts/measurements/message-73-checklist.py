@@ -79,6 +79,12 @@ NOT_A_SCREEN: dict[str, str] = {
          "by `check:decision-index`, not by a picture",
     "8": "the old-assumption REPORT, which module 2 §7/3 requires BEFORE any screen exists; its "
          "evidence is `check:business-day-call-sites` refusing an unnamed call site",
+    "12": "the one calendar function and the refusal that a deadline naming nobody does not save "
+          "-- a DTO rule and a database constraint, proven by class-validator itself and by a "
+          "plant; the SCREENS that choose an owner are rows 9, 10, 11 and 17",
+    "13": "the twelve call sites, whose proof is two arithmetics a picture cannot show: one "
+          "receipt giving two offices two correct dates, and one quote request giving two "
+          "companies two different reply windows",
     "19": "the closing proof — `main` green by name, 0 flaky, and the two lists; every picture it "
           "rests on belongs to the row that earned it",
 }

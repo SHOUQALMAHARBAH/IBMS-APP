@@ -1,3 +1,4 @@
+import type { BusinessDayOptions } from '../../common/business-days.util';
 import { Prisma } from '@ibms/db';
 import type { CombinedDutyAct } from '@ibms/db';
 import {
@@ -611,15 +612,24 @@ export function followUpThresholdDaysFor(insuranceLine: string): number {
   ];
 }
 
-/** Is a follow-up alert now due for a claim registered at `registeredAt` with
- * a `thresholdDays` grace window? Thin wrapper over the shared
- * {@link isFollowUpDue} (Jordan business days, `now` injected). */
+/**
+ * Is a follow-up alert now due for a claim registered at `registeredAt` with a `thresholdDays`
+ * grace window? Thin wrapper over the shared {@link isFollowUpDue}, `now` injected.
+ *
+ * 🔴 AND THE CALENDAR IS THE INSURER'S — owner decision 200 ruling 2. What this measures is a
+ * COMPANY that has not acknowledged a claim, so the window it had runs on its own working days.
+ * The caller resolves which; this passes it through.
+ *
+ * ⚠️ The old docblock said «Jordan business days», which was true of the constant it used and is
+ * no longer a property of this function at all.
+ */
 export function isClaimFollowUpDue(
   registeredAt: Date,
   thresholdDays: number,
   now: Date,
+  calendar: BusinessDayOptions,
 ): boolean {
-  return isFollowUpDue(registeredAt, thresholdDays, now);
+  return isFollowUpDue(registeredAt, thresholdDays, now, calendar);
 }
 
 export interface ClaimFollowUpAlertView {

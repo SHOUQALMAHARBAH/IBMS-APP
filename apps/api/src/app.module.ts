@@ -11,6 +11,7 @@ import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { RbacModule } from './modules/rbac/rbac.module';
 import { SecurityModule } from './modules/security/security.module';
+import { CalendarModule } from './modules/calendar/calendar.module';
 import { SlaModule } from './modules/sla/sla.module';
 import { ScreeningProvidersModule } from './modules/screening-providers/screening-providers.module';
 import { WorkflowModule } from './modules/workflow/workflow.module';
@@ -110,6 +111,13 @@ import { OrganizationModule } from './modules/organization/organization.module';
     AuthModule,
     // Depends on AuthModule's exported UserRepository (system service
     // account lookup for escalation-sweep audit rows) — imported after it.
+    /*
+     * 🔴 OWNER DECISION 200 — the calendar every deadline reads. `@Global`, because
+     * `docs/module-2-old-assumption.md` counts thirteen call sites across six modules and the
+     * easy path has to be the right one: a deadline computed without importing anything is how
+     * seven of them ended up on a hard-coded week.
+     */
+    CalendarModule,
     SlaModule,
     ScreeningProvidersModule,
     // Imported after AuthModule — see rbac.module.ts's PermissionsGuard

@@ -1,3 +1,5 @@
+import { WorkingCalendarService } from '../calendar/working-calendar.service';
+import { businessDayOptionsFor } from '../calendar/working-calendar.config';
 import {
   ConflictException,
   Injectable,
@@ -302,6 +304,13 @@ export class RfqService {
      * where it was, so the only thing a spec has to get right is the new one.
      */
     private readonly branchStamp: BranchStampService,
+    /*
+     * 🔴 OWNER DECISION 200 — whose working days this service's deadlines count on.
+     * ⚠️ LAST, deliberately: a parameter added in the MIDDLE of a constructor silently
+     * re-points every positional argument in every spec that builds this service by hand,
+     * and `tsc` only notices when two of them happen to have different types.
+     */
+    private readonly calendars: WorkingCalendarService,
   ) {}
 
   private canReachAnyCustomer(actor: AuthenticatedUser): boolean {
@@ -1596,11 +1605,21 @@ export class RfqService {
         notSentYet += 1;
         continue;
       }
+      /*
+       * 🔴 THIS COMPANY'S WEEK — owner decision 200 ruling 2, and this is the case her own words
+       * describe: *«ايمتى بترد حتى ولو هما مختلقين بس بنحسب ع كل منظمة ايمتى بتعطل»*. One RFQ goes
+       * to several insurers; each had the same number of working days and they do not end on the
+       * same date.
+       */
+      const calendar = businessDayOptionsFor(
+        await this.calendars.forCounterparty(submission.insurerId ?? null, now),
+      );
       if (
         !isFollowUpDue(
           submission.sentAt,
           submission.rfq.followUpThresholdDays,
           now,
+          calendar,
         )
       ) {
         continue;

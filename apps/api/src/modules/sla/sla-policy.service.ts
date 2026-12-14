@@ -187,6 +187,16 @@ export class SlaPolicyService {
           description: dto.description ?? null,
           durationValue: dto.durationValue,
           durationUnit: dto.durationUnit,
+          /*
+           * 🔴 PASSED THROUGH WITH NO `??` — owner decision 200. Every other calendar field on
+           * this call has a fallback and this one must not: a deadline that does not say whose
+           * days it counts on is the thing module 2 §4.2 refuses to save, and a `?? 'OFFICE'`
+           * here would answer it for whoever did not think about it.
+           *
+           * ⚠️ The DTO is what refuses, and `tsc` is what found every caller that had not been
+           * told: making the column NOT NULL turned «somebody might forget» into a compile error.
+           */
+          calendarOwner: dto.calendarOwner,
           calendarType: dto.calendarType ?? 'JORDAN_STANDARD',
           customWeekendDays: dto.customWeekendDays ?? [],
           workingHoursStart: dto.workingHoursStart ?? null,

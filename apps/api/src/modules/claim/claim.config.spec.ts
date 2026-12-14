@@ -31,6 +31,14 @@ import {
   thirdPartyClaimantAuditSnapshot,
 } from './claim.config';
 
+/*
+ * 🔴 THE CALENDAR IS A PARAMETER NOW — owner decision 200 (MODULE 2 CALENDAR), message 73 row 13.
+ *
+ * ⚠️ EVERY CLAIM IN THIS FILE IS UNCHANGED. The Friday+Saturday week these figures were computed
+ * against is now stated BY THE TEST rather than hidden in the function, which is the whole change:
+ * the week stopped being a constant and became an organisation's answer.
+ */
+const JORDAN_WEEK = { weekendDays: [5, 6], holidays: new Set<string>() };
 const d = (iso: string) => new Date(iso);
 
 /** inception 2026-01-01, endorsed 2026-06-01, expiry 2027-01-01 */
@@ -661,23 +669,37 @@ describe('isClaimFollowUpDue', () => {
 
   it('false before the whole business-day window has elapsed', () => {
     expect(
-      isClaimFollowUpDue(REGISTERED_THURSDAY, 2, d('2026-01-04T12:00:00Z')),
+      isClaimFollowUpDue(
+        REGISTERED_THURSDAY,
+        2,
+        d('2026-01-04T12:00:00Z'),
+        JORDAN_WEEK,
+      ),
     ).toBe(false);
   });
 
   it('true once the window has elapsed', () => {
     expect(
-      isClaimFollowUpDue(REGISTERED_THURSDAY, 2, d('2026-01-05T09:00:00Z')),
+      isClaimFollowUpDue(
+        REGISTERED_THURSDAY,
+        2,
+        d('2026-01-05T09:00:00Z'),
+        JORDAN_WEEK,
+      ),
     ).toBe(true);
   });
 
   it('a non-positive / malformed threshold never auto-alerts', () => {
     const now = d('2026-02-01T00:00:00Z');
-    expect(isClaimFollowUpDue(REGISTERED_THURSDAY, 0, now)).toBe(false);
-    expect(isClaimFollowUpDue(REGISTERED_THURSDAY, -1, now)).toBe(false);
-    expect(isClaimFollowUpDue(REGISTERED_THURSDAY, Number.NaN, now)).toBe(
+    expect(isClaimFollowUpDue(REGISTERED_THURSDAY, 0, now, JORDAN_WEEK)).toBe(
       false,
     );
+    expect(isClaimFollowUpDue(REGISTERED_THURSDAY, -1, now, JORDAN_WEEK)).toBe(
+      false,
+    );
+    expect(
+      isClaimFollowUpDue(REGISTERED_THURSDAY, Number.NaN, now, JORDAN_WEEK),
+    ).toBe(false);
   });
 });
 

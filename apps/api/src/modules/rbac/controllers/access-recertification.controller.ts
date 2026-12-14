@@ -1,3 +1,5 @@
+import { WorkingCalendarService } from '../../calendar/working-calendar.service';
+import { addBusinessDaysOn } from '../../calendar/working-calendar.config';
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { AccessRecertificationService } from '../services/access-recertification.service';
@@ -6,7 +8,6 @@ import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../../auth/auth.types';
 import { StartRecertificationCycleDto } from '../dto/start-recertification-cycle.dto';
 import { RecertificationDecisionDto } from '../dto/recertification-decision.dto';
-import { addBusinessDays } from '../../../common/business-days.util';
 
 const CYCLE_SLA_BUSINESS_DAYS = 15; // Part A.8 — "quarterly access review (15 business days)"
 
@@ -62,17 +63,33 @@ const cycleListSchema = {
 @ApiTags('access-recertification')
 @Controller('access-recertification')
 export class AccessRecertificationController {
-  constructor(private readonly recertification: AccessRecertificationService) {}
+  constructor(
+    private readonly recertification: AccessRecertificationService,
+    private readonly calendars: WorkingCalendarService,
+  ) {}
 
   @RequirePermissions('access-recertification.cycle.start')
   @Post('cycles')
-  startCycle(
+  async startCycle(
     @Body() dto: StartRecertificationCycleDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
+    /*
+     * 🔴 THE OFFICE'S OWN WEEK — owner decision 200. A recertification cycle's window is the
+     * office's own reviewers working their own days; before this it was a hard-coded
+     * Friday+Saturday with no public holidays, for every office on the platform.
+     *
+     * ⚠️ ONLY WHEN THE CALLER SUPPLIES NO DATE. An explicit `dto.dueAt` is a person's decision and
+     * is not re-derived — which is why the calendar is read inside the branch rather than above it.
+     */
+    const now = new Date();
     const dueAt = dto.dueAt
       ? new Date(dto.dueAt)
-      : addBusinessDays(new Date(), CYCLE_SLA_BUSINESS_DAYS);
+      : addBusinessDaysOn(
+          now,
+          CYCLE_SLA_BUSINESS_DAYS,
+          await this.calendars.forOffice(now),
+        );
     return this.recertification.startCycle(
       dto.cycleLabel,
       dueAt,
