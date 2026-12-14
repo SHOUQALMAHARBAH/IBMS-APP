@@ -490,3 +490,19 @@ test.describe('the inspection book', () => {
     await shot(page, 'row-14-inspection-book', SHOTS_DIR_73);
   });
 });
+
+test('@shot the working week on its board', async ({ page }) => {
+  /*
+   * ROW 17's PICTURE — the `SettingsPage` board with all four tabs on screen, which is what «the
+   * screens are on the boards» means for a reader rather than for a gate. The eye-gates hold the
+   * measurable half (no form first, nothing under 120px, nothing overlapping, no page past 1.5
+   * viewports without tabs) over all 112 routes in both themes.
+   */
+  await shotAuth(page, READER);
+  await routeChain(page);
+  await routeHolidays(page);
+  await page.goto('/settings/working-calendar');
+  await expect(page.getByRole('tab', { name: 'دفتر التفتيش' })).toBeVisible();
+  await expect(page.getByTestId('working-week-in-force')).toBeVisible();
+  await shot(page, 'row-17-board-conformance', SHOTS_DIR_73);
+});
