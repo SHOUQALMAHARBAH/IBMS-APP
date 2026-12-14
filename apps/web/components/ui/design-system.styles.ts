@@ -1068,7 +1068,12 @@ export const pipelineRowMeta: CSSProperties = {
  *
  * ⚠️ The tone is the row's, so an overdue row's act carries the same colour as its dot. ⛔ `danger`
  * borrows the warning ground rather than a red one: the row is work to do, not a refusal, and
- * decision 109's «the system announces and does not judge» is the standing rule for this screen.
+ * decision 126's «the system warns and records and does not refuse» is the standing rule here.
+ * ⚠️ AND THE FIRST DRAFT CITED A DECISION NUMBER WITH NO PAPER AT ALL — written from memory, and
+ * `check:decision-index` named it in one line: «cited 1x in code and has NO file». The phrase is
+ * decision 126's own title. ⛔ The wrong number is not repeated here even to record the slip: that
+ * gate reads a comment, so a note ABOUT a citation is a citation, and naming it would leave a
+ * phantom for somebody to declare.
  *
  * ⚠️ AND THE FIRST VERSION NAMED TWO TOKENS THAT DO NOT EXIST — `--warning-surface` and
  * `--radius-pill`, both invented. A bare `var()` on an undefined custom property DROPS THE WHOLE
