@@ -18,6 +18,40 @@ import { anchoredCount, expectNone } from './support/anchored';
  * owner reads the other half.
  */
 
+/**
+ * 🔴 THE READS EVERY SCREEN IN THIS PRODUCT MAKES, WHATEVER SCREEN IT IS — message 73 §0.
+ *
+ * `shot()` refuses to write a picture while a load-failure sentence is on the page, and on its
+ * first run it named FOUR of this file's captures (items 2, 3, 6 and 8). Every one of those tests
+ * passed its own assertions — the rail really does hold every destination, the panel's fields
+ * really are full width — and every one of their pictures had «تعذّر الاتصال بالنظام» across it,
+ * because the shell asks for things the test was not about.
+ *
+ * ⚠️ THE NOTIFICATION READ IS ON EVERY SCREEN, not on any one of them: `NotificationBell` lives in
+ * the chrome. So a per-screen fixture could never have been complete, and this is the shell's own
+ * set rather than a list that grows per test.
+ *
+ * ⛔ AND IT ROUTES ONLY WHAT THE SHELL READS. A catch-all answering every unrouted call would be
+ * worse than the banner: message 72 item 18 recorded a capture that passed 13/13 while
+ * photographing Next's error boundary, because a bare `[]` reached a reader expecting
+ * `Paginated<T>` and the render threw. A fixture that does not match the contract is a defect the
+ * harness invented.
+ */
+async function mockShellReads(page: import('@playwright/test').Page) {
+  await page.route('**/home', (route) =>
+    route.fulfill({
+      status: 200,
+      json: { work: [], figures: [], create: [], bookWide: [] },
+    }),
+  );
+  await page.route('**/notifications', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route('**/auth/session/heartbeat', (route) =>
+    route.fulfill({ status: 200, json: { ok: true } }),
+  );
+}
+
 const ADMIN = ['OFFICE_ADMINISTRATOR'];
 
 test.describe('item 7 — a tab shows its own section and nothing else', () => {
@@ -222,6 +256,7 @@ test.describe('items 2 and 3 — the rail', () => {
     page,
   }) => {
     await shotAuth(page, ADMIN);
+    await mockShellReads(page);
     await page.goto('/');
     await page.waitForLoadState('domcontentloaded');
     await page.waitForTimeout(1200);
@@ -258,6 +293,7 @@ test.describe('items 2 and 3 — the rail', () => {
 
   test('open, the list reaches the collapse control', async ({ page }) => {
     await shotAuth(page, ADMIN);
+    await mockShellReads(page);
     await page.goto('/');
     await page.waitForLoadState('domcontentloaded');
     await page.waitForTimeout(1200);
@@ -460,6 +496,16 @@ test.describe('item 6 — side panels', () => {
     page,
   }) => {
     await shotAuth(page, ADMIN);
+    await mockShellReads(page);
+    /*
+     * ⚠️ THE API ORIGIN IN FULL, NOT `**`. `page.route` intercepts the DOCUMENT NAVIGATION too, so
+     * `'**\/information-assets'` matched `http://localhost:3000/information-assets` — the page
+     * itself — and answered it with `[]`. The screen then rendered nothing at all and the opener
+     * «was not found», which reads exactly like a missing control.
+     */
+    await page.route('http://localhost:4000/information-assets', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
     await page.goto('/information-assets');
     await page.waitForLoadState('domcontentloaded');
     await page.waitForTimeout(1200);
@@ -510,6 +556,16 @@ test.describe('item 6 — side panels', () => {
     page,
   }) => {
     await shotAuth(page, ADMIN);
+    await mockShellReads(page);
+    /*
+     * ⚠️ THE API ORIGIN IN FULL, NOT `**`. `page.route` intercepts the DOCUMENT NAVIGATION too, so
+     * `'**\/information-assets'` matched `http://localhost:3000/information-assets` — the page
+     * itself — and answered it with `[]`. The screen then rendered nothing at all and the opener
+     * «was not found», which reads exactly like a missing control.
+     */
+    await page.route('http://localhost:4000/information-assets', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
     await page.goto('/information-assets');
     await page.waitForLoadState('domcontentloaded');
     await page.waitForTimeout(1200);
@@ -690,8 +746,48 @@ test.describe('item 8 — users, roles and duty segregation', () => {
     page,
   }) => {
     await shotAuth(page, ADMIN);
+    await mockShellReads(page);
     await mockAdminReads(page);
     await page.route('**/rbac/permissions', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    /*
+     * ⚠️ THE OTHER TWO TABS' READS, because `/settings/roles` is a `SettingsPage` and its strip is
+     * rendered by the page whichever tab is open — so the duty-segregation readiness read and the
+     * insurance-line list both go out on arrival, and either failing puts a banner over the
+     * picture this row is filed under.
+     */
+    /*
+     * ⚠️ AN ARRAY, WHICH `role-admin-api.ts` DECLARES — `apiGet<DutySegregationReadiness[]>`. My
+     * first fixture here sent `{ mode, rows, generatedAt }`, an OBJECT, and the render threw: the
+     * capture came back as «This page couldn’t load», which is message 72 item 18's own recorded
+     * class («a fixture that does not match the contract is the defect the harness invented»).
+     * ⟶ Caught by the new refusal rather than photographed, which is the whole point of it.
+     */
+    await page.route('**/rbac/duty-segregation-readiness', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    /*
+     * ⚠️ THE DUTY TAB'S OWN THREE READS. `DutySegregationScreen` asks for the office's mode, its
+     * DPO designation and its settings — none of which is `rbac/*`, which is why routing the
+     * readiness alone still left TWO banners on the picture.
+     */
+    await page.route('**/duty-segregation/mode', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { mode: 'STRICT', updatedAt: null, updatedByUserId: null },
+      }),
+    );
+    await page.route('**/duty-segregation/dpo-designation', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { designatedUserId: null, designatedUserName: null, updatedAt: null },
+      }),
+    );
+    await page.route('http://localhost:4000/office-settings', (route) =>
+      route.fulfill({ status: 200, json: {} }),
+    );
+    await page.route('http://localhost:4000/insurance-lines', (route) =>
       route.fulfill({ status: 200, json: [] }),
     );
     await page.goto('/settings/roles');
@@ -725,8 +821,29 @@ test.describe('item 8 — users, roles and duty segregation', () => {
         },
       }),
     );
+    /*
+     * 🔴 THE REAL SHAPE, NOT `null`. This read `json: null`, and `DpoAssignmentSection` then put
+     * «تعذّر الاتصال بالنظام» in the middle of the picture this row is filed under — on a screen
+     * that is otherwise correct. The capture's own refusal is what found it; the assertions above
+     * passed either way, because they are about «الوضع الحالي» and the banner is two sections
+     * lower. ⟶ `DpoDesignationView`'s nine fields, with nobody designated, which is the state a
+     * fresh office is in.
+     */
     await page.route('**/duty-segregation/dpo-designation', (route) =>
-      route.fulfill({ status: 200, json: null }),
+      route.fulfill({
+        status: 200,
+        json: {
+          dataProtectionOfficerName: null,
+          generalManagerName: null,
+          combinedWithManager: false,
+          declarationRequired: false,
+          acknowledgedAt: null,
+          acknowledgedByUserId: null,
+          acknowledgedByName: null,
+          noticeShown: null,
+          reason: null,
+        },
+      }),
     );
     await page.goto('/settings/duty-segregation');
     await page.waitForLoadState('domcontentloaded');

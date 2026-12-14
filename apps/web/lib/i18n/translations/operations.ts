@@ -524,6 +524,45 @@ export const OPERATIONS = {
      * than written here, which is the opposite of what decision 191 authorises.
      */
     homeWelcomeOperator: 'مرحبا، كيفك يا هندسة',
+    /*
+     * ── ROW 3 OF MESSAGE 73 — THE ACT EVERY WORK-QUEUE ROW OPENS, IN WORDS. ──
+     *
+     * §0b: *«one action button that opens the filtered list («افتح» is not enough: name the
+     * act, e.g. «أسنِد دوراً»)»*. ⟶ One verb per kind, so a reader scanning the queue reads
+     * what each row ASKS OF THEM rather than «open» twelve times.
+     *
+     * ⚠️ WRITTEN BY THE ENGINEER under decision 180 ruling 1 as amended by decision 191, and
+     * registered in `docs/arabic-written-by-engineer.md` §٣٤.
+     *
+     * ⛔ EVERY VERB IS THE PRODUCT'S OWN FOR THAT ACT, not a new vocabulary: «أسنِد» is the
+     * owner's own example above, «دقِّق» is the policy-checking screen's word, «حصِّل» is the
+     * collection module's, «احتوِ» is the incident containment timer's. A second word for one
+     * act is the defect this product closed over twenty SLA process names in message 70.
+     */
+    homeActRfqAwaitingInsurer: 'تابِع الشركات',
+    homeActQuotationAwaitingComparison: 'قارِن العروض',
+    homeActNeedsAssessmentDraft: 'أكمِل التقييم',
+    homeActCustomerMissingConsent: 'سجِّل الموافقة',
+    homeActClaimOpen: 'تابِع المطالبات',
+    homeActComplaintOpen: 'عالِج الشكاوى',
+    homeActDsrOpen: 'نفِّذ الطلبات',
+    homeActPolicyAwaitingCheck: 'دقِّق الوثائق',
+    homeActCollectionOverdue: 'حصِّل المتأخرات',
+    homeActUserWithoutRole: 'أسنِد دوراً',
+    homeActEmployeeAwaitingDeprovisioning: 'اسحب الصلاحيات',
+    homeActIncidentAwaitingContainment: 'احتوِ الحادثة',
+    homeActSlaOverdue: 'عالِج المتأخّر',
+    homeActClaimFollowup: 'تابِع المطالبة',
+    homeActAmlAlert: 'راجِع التنبيه',
+    homeActScreeningMatch: 'احسِم التطابق',
+    homeActServiceRequestAssigned: 'ابدأ الطلب',
+    homeActCustomerPendingKyc: 'أكمِل اعرف عميلك',
+    homeActKycAwaitingDecision: 'احسِم الملف',
+    homeActNewPermission: 'وزِّع الصلاحية',
+    homeActClaimNew: 'سجِّل المطالبة',
+    homeActRecommendationAwaitingDisclosure: 'أفصِح عن التوصية',
+    homeActOwnerTransferReceived: 'استلِم العميل',
+    homeActLegalValueChanged: 'راجِع القيمة',
     /**
      * 🔴 EVERYBODY ELSE'S GREETING, AND IT CARRIES THEIR NAME AGAIN — THE OWNER, 14 DECEMBER.
      *
@@ -1425,6 +1464,30 @@ export const OPERATIONS = {
      * rather than its idiom.
      */
     homeWelcomeOperator: 'Welcome back',
+    homeActRfqAwaitingInsurer: 'Follow up the insurers',
+    homeActQuotationAwaitingComparison: 'Compare the quotes',
+    homeActNeedsAssessmentDraft: 'Finish the assessment',
+    homeActCustomerMissingConsent: 'Record the consent',
+    homeActClaimOpen: 'Follow up the claims',
+    homeActComplaintOpen: 'Work the complaints',
+    homeActDsrOpen: 'Fulfil the requests',
+    homeActPolicyAwaitingCheck: 'Check the policies',
+    homeActCollectionOverdue: 'Collect the arrears',
+    homeActUserWithoutRole: 'Assign a role',
+    homeActEmployeeAwaitingDeprovisioning: 'Revoke the access',
+    homeActIncidentAwaitingContainment: 'Contain the incident',
+    homeActSlaOverdue: 'Work what is overdue',
+    homeActClaimFollowup: 'Follow up the claim',
+    homeActAmlAlert: 'Review the alert',
+    homeActScreeningMatch: 'Decide the match',
+    homeActServiceRequestAssigned: 'Start the request',
+    homeActCustomerPendingKyc: 'Finish the KYC',
+    homeActKycAwaitingDecision: 'Decide the file',
+    homeActNewPermission: 'Grant the permission',
+    homeActClaimNew: 'Register the claim',
+    homeActRecommendationAwaitingDisclosure: 'Disclose the recommendation',
+    homeActOwnerTransferReceived: 'Take over the customer',
+    homeActLegalValueChanged: 'Review the value',
     homeWelcome: 'Welcome, {name}',
 
     /* ---- the home screen's three layers (owner decisions 182/183) ---- */
