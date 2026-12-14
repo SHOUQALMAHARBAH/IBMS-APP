@@ -204,11 +204,20 @@ export default function HomePage() {
   return (
     <main style={pageStackStyle}>
       {/*
-        🔴 §3 FINDING 13 — the greeting carries no name now, which is her own sentence. The
-        reader's name is in the navbar on every screen and their ROLES are on the line below;
-        `user.fullName` was an English role label on the platform and sample accounts, which is
-        what she objected to. ⛔ The parameter is REMOVED rather than left unused: a `{name}`
-        nobody reads is the next engineer's invitation to put it back.
+        🔴 CORRECTED 14 DECEMBER — THE GREETING CARRIES THE READER'S OWN NAME AGAIN, AND THE
+        COMMENT THAT STOOD HERE IS WHY IT HAD GONE.
+
+        It read: «the greeting carries no name now, which is her own sentence … ⛔ The parameter is
+        REMOVED rather than left unused: a `{name}` nobody reads is the next engineer's invitation
+        to put it back.» The owner's answer, verbatim: *«كانت تظهر اسم المستخدم الي معو الحساب…
+        بتمنى انو رجعها زي ما كانت و بس خلى "مرحبا، كيفك يا هندسة" للمزود فقطططط»*.
+
+        ⟶ So the name comes back, and the thing that was ACTUALLY wrong stays fixed: message 70 §3
+          finding 13 measured the defect correctly — `user.fullName` was an English role label on
+          the platform and sample accounts — and then removed the name instead of the English.
+          Decision 199 ruling 3 closed the platform half (the operator has her own sentence, below)
+          and message 69 item 9 closed the sample half (eleven Arabic names). ⛔ Nothing is left to
+          interpolate an English label.
       */}
       {/*
         🔴 OWNER DECISION 199 RULING 3 — «مرحبا، كيفك يا هندسة» IS THE PLATFORM OPERATOR'S ALONE.
@@ -226,11 +235,16 @@ export default function HomePage() {
         would greet an ordinary broker with her sentence on any stale session.
       */}
       <h1>
-        {t(
-          user.organizationType === 'PROVIDER'
-            ? 'homeWelcome'
-            : 'homeWelcomeGeneric',
-        )}
+        {user.organizationType === 'PROVIDER'
+          ? t('homeWelcomeOperator')
+          : /*
+             * ⚠️ `fullName` IS THE NAME EVERY OTHER SCREEN SHOWS THEM BY — `AppNavbar` renders it
+             * and its initials in the chrome on every screen — so the greeting and the chrome
+             * cannot disagree about who is signed in. ⛔ Not a second source: `MeResponse` carries
+             * one name, and inventing an «Arabic display name» beside it would be two homes for
+             * one fact, free to drift.
+             */
+            t('homeWelcome', { name: user.fullName })}
       </h1>
       <p>
         {t('homeSignedInAs', {

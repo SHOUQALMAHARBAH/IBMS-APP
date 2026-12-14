@@ -523,16 +523,30 @@ export const OPERATIONS = {
      * ⛔ The sentence is HERS and is not in the engineer register — it was given directly rather
      * than written here, which is the opposite of what decision 191 authorises.
      */
-    homeWelcome: 'مرحبا، كيفك يا هندسة',
+    homeWelcomeOperator: 'مرحبا، كيفك يا هندسة',
     /**
-     * Everyone else's greeting.
+     * 🔴 EVERYBODY ELSE'S GREETING, AND IT CARRIES THEIR NAME AGAIN — THE OWNER, 14 DECEMBER.
      *
-     * ⛔ «مرحباً» AND NOTHING ELSE, which is ruling 3's own wording («مرحباً with nothing else, or
-     * the office name»). The office name was available and is NOT interpolated: `AppNavbar`
-     * renders it in the chrome on every screen, so a second copy in the first line of the home
-     * screen is decision 153 ruling 1's two copies in one viewport.
+     * «كانت تظهر اسم المستخدم الي معو الحساب… بتمنى انو رجعها زي ما كانت و بس خلى "مرحبا، كيفك يا
+     * هندسة" للمزود فقطططط».
+     *
+     * ⟶ So this is THIS KEY'S OWN ORIGINAL VALUE, restored: it held «مرحباً، {name}» until
+     *   `1134a4d6` on 10 December, when message 70 §3 finding 13 took the slot out. That removal
+     *   was right about its own cause and wrong about the remedy — the offending half was never
+     *   the name, it was that `user.fullName` on the PLATFORM and SAMPLE accounts is an English
+     *   role label, so an Arabic reader was greeted «مرحباً، Platform Operator».
+     *
+     * ⚠️ AND BOTH HALVES OF THAT CAUSE ARE NOW CLOSED, which is why the slot can come back.
+     * Decision 199 ruling 3 gave the operator her own sentence (below), so no platform account
+     * reaches this line at all; and message 69 item 9 rewrote the eleven `sample.` accounts'
+     * `fullName` to each role's own ratified ARABIC name.
+     *
+     * ⛔ AND `homeWelcomeGeneric` IS GONE RATHER THAN LEFT UNRENDERED. The convention that keeps a
+     * string after its screen stops using it is about HER words; «مرحباً» alone was the
+     * coordinator's wording in message 72 item 4, she has said it was wrong, and leaving it in the
+     * dictionary is an invitation to put it back.
      */
-    homeWelcomeGeneric: 'مرحباً',
+    homeWelcome: 'مرحباً، {name}',
 
     /*
      * ---- THE HOME SCREEN'S THREE LAYERS — owner decisions 182 و183 ----------------------
@@ -1410,8 +1424,8 @@ export const OPERATIONS = {
      * would write. ⟶ The English keeps the register of the Arabic — a greeting with no name —
      * rather than its idiom.
      */
-    homeWelcome: 'Welcome back',
-    homeWelcomeGeneric: 'Welcome',
+    homeWelcomeOperator: 'Welcome back',
+    homeWelcome: 'Welcome, {name}',
 
     /* ---- the home screen's three layers (owner decisions 182/183) ---- */
     homeFiguresHeading: 'Figures',

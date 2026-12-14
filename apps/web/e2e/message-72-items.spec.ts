@@ -347,10 +347,21 @@ test.describe('items 4 and 5 — the home screen', () => {
     await page.goto('/');
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('مرحباً');
     /*
-     * ⛔ Anchored on the generic greeting above, so a page that failed to render cannot satisfy
-     * this absence — the shape `check:absence` exists to refuse.
+     * 🔴 RE-POINTED 14 DECEMBER. This read `toHaveText('مرحباً')` — the generic greeting message 72
+     * shipped — and the owner's answer was that the NAME should come back: *«كانت تظهر اسم
+     * المستخدم الي معو الحساب… بتمنى انو رجعها زي ما كانت»*. ⟶ So the office reader is greeted by
+     * name, and the operator's sentence must still be absent.
+     *
+     * ⚠️ AND `toHaveText` IS EXACT, which is what makes this half of the pair worth having: it
+     * refuses «مرحباً» alone as firmly as it refuses her sentence.
+     */
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      `مرحباً، ${shotUser(ADMIN).fullName}`,
+    );
+    /*
+     * ⛔ Anchored on the greeting above, so a page that failed to render cannot satisfy this
+     * absence — the shape `check:absence` exists to refuse.
      */
     await expectNone(page.getByText('كيفك يا هندسة'), page.locator('main'));
 
