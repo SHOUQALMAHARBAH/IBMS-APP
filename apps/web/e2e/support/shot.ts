@@ -242,15 +242,25 @@ export async function shot(
  * the author nothing about which fixture is missing.
  */
 async function refuseLoadError(page: Page, name: string): Promise<void> {
+  /*
+   * ⚠️ SCOPED TO `main`, WHICH `check:absence` ASKED FOR AND WHICH LOSES NOTHING HERE.
+   *
+   * The loop below used to read the whole page, and that gate's rule is that a page-wide text
+   * absence can match an element the test is not about. ⟶ A load-failure sentence always renders
+   * inside the page's own content, and the ONE case where it might not — a render that threw and
+   * took the shell with it — is already caught by the assertion directly above, which is why that
+   * one is still page-wide and is about the SHELL rather than about any text.
+   */
+  const content = page.locator('main');
   await expect(
-    page.locator('main'),
+    content,
     `shot «${name}»: the page has no <main>, so the render threw and this would photograph the ` +
       'error boundary rather than the screen (message 72 item 18).',
   ).toBeAttached();
 
   for (const sentence of LOAD_FAILURE_SENTENCES) {
     await expect(
-      page.getByText(sentence, { exact: false }),
+      content.getByText(sentence, { exact: false }),
       `shot «${name}»: the screen is showing «${sentence}», so this picture would prove nothing ` +
         'about the thing it is filed under. Route the fixture this screen reads.',
     ).toHaveCount(0);

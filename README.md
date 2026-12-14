@@ -358,7 +358,7 @@ already give).
       comment-quotes-the-pattern class, eighth instance; fixed structurally, not by rewording.
     * ⚠️ **And a self-test that re-states its gate's rule goes stale silently.** Making the gate
       block-aware left its cases testing the per-line rule that no longer shipped — green about an
-      implementation that did not exist. Drive the shipped helper.
+      implementation that had been replaced (measured 2026-12-14). Drive the shipped helper.
   * 🔴 **A mocked path proves nothing about a route** — a client asking for a URL the api does not
     serve passes every Playwright test, because the fixture mocks what the CLIENT asks for.
     `check:unreachable-routes` is what catches it: a declared route nothing calls.

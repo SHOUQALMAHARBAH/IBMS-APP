@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { shot, shotAuth, SHOTS_DIR_73 } from './support/shot';
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
-import { expectNone } from "./support/anchored";
+import { expectAbsentWithin, expectNone } from "./support/anchored";
 
 // Configurable SLA policies (task Part A).
 //
@@ -988,14 +988,23 @@ test('🔴 no longer claims a legal text requires a deadline whose citation is o
    * and the screen adds no hook of its own, and inventing one for an assertion is a test hook that
    * exists only for the test.
    */
-  const heading = page.getByRole('heading', { name: 'SLA policies' });
-  await expect(heading).toBeVisible();
-  await expect(page.getByText('who may change it')).toBeVisible();
+  /*
+   * ⚠️ SCOPED TO `PageHeader`'s OWN `<header>` — `check:absence` refused a page-wide `getByText`
+   * here, and rightly: a page-wide text absence can match an element the test is not about, and
+   * the sentence under test lives in exactly one place.
+   */
+  const header = page.locator('header').filter({
+    has: page.getByRole('heading', { name: 'SLA policies' }),
+  });
+  await expect(header).toBeVisible();
+  await expect(header.getByText('who may change it')).toBeVisible();
   /*
    * ⛔ THE OLD CLAIM IS ASSERTED ABSENT, which is the half that matters: a test for the new
    * sentence alone would pass against a screen carrying both.
    */
-  await expectNone(page.getByText('an instrument requires it'), heading);
+  await expectAbsentWithin(header, (scope) =>
+    scope.getByText('an instrument requires it'),
+  );
 });
 
 test('@shot the durations screen', async ({ page }) => {
