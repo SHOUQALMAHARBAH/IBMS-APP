@@ -10,7 +10,7 @@ import {
   dateFieldLabel,
   dateFieldWrap,
 } from './design-system.styles';
-import { DateEcho, FieldError, todayForDateInput } from './Field';
+import { DateEcho, FieldError, MonthEcho, todayForDateInput } from './Field';
 
 /*
  * ONE DATE CONTROL FOR THE WHOLE PRODUCT. Owner message 65 §2's «Arabic date picker … date shape
@@ -190,6 +190,55 @@ export function DateInput({
         style={style ? { ...dateFieldInput, ...style } : dateFieldInput}
       />
       <DateEcho value={String(rest.value ?? '')} />
+    </>
+  );
+}
+
+/**
+ * A MONTH control for a field whose label is already drawn by `Field`.
+ *
+ * ## 🔴 WHY THIS EXISTS — THE DATE GATE FOUND A FIELD NEITHER PRIMITIVE COULD SERVE
+ *
+ * `check:native-date-inputs` reads a placeholder's KEY against the dictionary rather than matching
+ * the literal, and on its first widened run it named one site: `/planning-export`'s market period,
+ * a bare `<input>` carrying `dashMonthPlaceholder` — whose value is `YYYY-MM`. So a reader was
+ * typing a month into a text box with no picker, no ceiling and no echo.
+ *
+ * ⛔ AND `DateInput` IS THE WRONG ANSWER FOR IT. That control asks for a DAY, and the api behind
+ * this field takes a month: handing it `2027-03-01` would make the screen ask for a precision the
+ * figure does not have, and a reader would then wonder which day of March the export covers.
+ *
+ * ⟶ `<input type="month">`, which every browser renders with its own month picker in the reader's
+ *   own language — the same argument `DateField`'s header makes about not inventing a calendar,
+ *   and with the same echo so the reader sees which month was understood.
+ *
+ * ⚠️ THE ECHO IS A DIFFERENT ONE. `DateEcho` matches `YYYY-MM-DD` and returns `null` for anything
+ * else, so a month value renders nothing at all through it. `MonthEcho` is beside it in `Field.tsx`
+ * for the same reason the date one is: the value shape and the format belong together.
+ */
+export function MonthInput({
+  max,
+  style,
+  ...rest
+}: {
+  value: string;
+  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  min?: string;
+  max?: string;
+  style?: CSSProperties;
+} & Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  'type' | 'value' | 'onChange' | 'style'
+>) {
+  return (
+    <>
+      <input
+        {...rest}
+        type="month"
+        max={max}
+        style={style ? { ...dateFieldInput, ...style } : dateFieldInput}
+      />
+      <MonthEcho value={String(rest.value ?? '')} />
     </>
   );
 }

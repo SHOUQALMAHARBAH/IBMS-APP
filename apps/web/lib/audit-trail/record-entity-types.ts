@@ -1,4 +1,8 @@
 import type { TranslationKey } from '../i18n/translations';
+import {
+  isWorkflowEntityType,
+  WORKFLOW_ENTITY_LABEL,
+} from './workflow-entity-types';
 
 /**
  * OWNER DECISION 53 — THE WORD FOR A RECORD TYPE ON `/internal-controls` AND `/sla-dashboard`,
@@ -306,4 +310,41 @@ export function auditEntityLabel(type: string): TranslationKey | null {
   return Object.prototype.hasOwnProperty.call(AUDIT_ENTITY_LABEL, type)
     ? AUDIT_ENTITY_LABEL[type as keyof typeof AUDIT_ENTITY_LABEL]
     : null;
+}
+
+/**
+ * THE ONE RESOLUTION FOR «what is this record type called», for every reader of an audit row.
+ *
+ * ## 🔴 WHY IT IS A FUNCTION AND NOT TWO BRANCHES AT TWO CALL SITES
+ *
+ * The chain — workflow map first, then the audit map, then nothing — was written out inline on
+ * `/audit-trail`'s table, and on 14 December the browse FILTER needed the same answer. Two copies
+ * of a precedence rule are free to disagree the day a type is added to one map, and the
+ * disagreement would be a type the table words and the filter does not (or the reverse), on one
+ * screen, about one column.
+ *
+ * ⛔ THE ORDER IS LOAD-BEARING AND IS THE EXISTING ONE: `WORKFLOW_ENTITY_LABEL` wins wherever both
+ * could answer, so a type that gains a workflow screen does not acquire a second word.
+ *
+ * ⚠️ `null` MEANS «nobody has written a word for this», which is decision 49's declared fallback
+ * and NOT an error: `AuditLogEntry.entityType` is an open set — measured, 77 distinct values on the
+ * dev database — and an honest token beats a name that quietly goes missing.
+ */
+export function auditTypeWordKey(type: string): TranslationKey | null {
+  if (isWorkflowEntityType(type)) return WORKFLOW_ENTITY_LABEL[type];
+  return auditEntityLabel(type);
+}
+
+/**
+ * The same answer, resolved to words — for a control that can only hold a string.
+ *
+ * A `<select>`'s option text and a `PickList`'s label are strings, so the «no word» case has to
+ * become one. ⟶ The STORED TOKEN, which is what the table beside it shows for the same type.
+ */
+export function auditTypeWord(
+  type: string,
+  t: (key: TranslationKey) => string,
+): string {
+  const key = auditTypeWordKey(type);
+  return key === null ? type : t(key);
 }

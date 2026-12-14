@@ -14,13 +14,17 @@ import {
 } from '../../../lib/audit-trail/workflow-entity-types';
 import type { EntityKind } from '../../../components/ui/EntitySearch';
 import type { TranslationKey } from '../../../lib/i18n/translations';
-import { auditEntityLabel } from '../../../lib/audit-trail/record-entity-types';
+import {
+  auditTypeWord,
+  auditTypeWordKey,
+} from '../../../lib/audit-trail/record-entity-types';
 import { Pagination } from '../../../components/ui/Pagination';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
   browseAuditTrail,
   getDocumentHistory,
   getWorkflowHistory,
+  listAuditEntityTypes,
   type AuditAction,
   type AuditLogEntry,
   type DocumentHistory,
@@ -43,6 +47,7 @@ import {
 } from '../../../components/ui';
 import { SettingsPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { quietLineStyle } from '../../../components/ui/design-system.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
@@ -133,6 +138,43 @@ function messageFor(
      * the caller's own sentence as the last resort, which is the identical ordering.
      */
     : (refusalSentence(err, t) ?? fallback);
+}
+
+/**
+ * «This record came from the link you opened» — and a way out of it.
+ *
+ * ## 🔴 WHAT THIS REPLACES, AND WHY IT IS NOT A READ-ONLY BOX
+ *
+ * The identifier box on this screen is the owner's «ولسا بده معرفات», and it is gone. The one job
+ * it was still doing is the arriving link: sixteen screens open `/audit-trail` with
+ * `?entityType=&entityId=`, and that id is already correct — there is nothing to choose.
+ *
+ * ⛔ SO THE ID IS HELD IN STATE AND NOT PRINTED. A disabled input showing a uuid is the same
+ * defect wearing the word «read-only»: the reader arrived FROM the record, so they know which one
+ * it is, and a uuid shown to prove it teaches nobody anything. What they need is the two facts
+ * this says — that a record is selected, and how to select a different one.
+ *
+ * ⚠️ AND THE CLEAR CONTROL IS WHAT MAKES THE SCREEN USABLE AFTER ARRIVING. Without it a reader who
+ * followed a link could never widen the search again without editing the URL, which is the dead
+ * end `check:load-error-way-forward` holds every refusal to.
+ */
+function RecordFromLinkNotice({
+  show,
+  onClear,
+}: {
+  show: boolean;
+  onClear: () => void;
+}) {
+  const { t } = useLanguage();
+  if (!show) return null;
+  return (
+    <div data-audit-record-from-link="">
+      <p style={quietLineStyle}>{t('atRecordFromLink')}</p>
+      <Button type="button" variant="ghost" onClick={onClear}>
+        {t('atRecordFromLinkClear')}
+      </Button>
+    </div>
+  );
 }
 
 function AuditLogTable({ rows }: { rows: AuditLogEntry[] }) {
@@ -229,12 +271,13 @@ function AuditLogTable({ rows }: { rows: AuditLogEntry[] }) {
                     ACTOR, so a word in this record-reference cell would assert that the uuid
                     identifies the thing named beside it. See the map's own header.
                   */}
-                  {isWorkflowEntityType(r.entityType) ||
-                  auditEntityLabel(r.entityType) !== null ? (
+                  {auditTypeWordKey(r.entityType) !== null ? (
                     (() => {
-                      const key = isWorkflowEntityType(r.entityType)
-                        ? WORKFLOW_ENTITY_LABEL[r.entityType]
-                        : auditEntityLabel(r.entityType)!;
+                      /* ⚠️ ONE RESOLUTION, SHARED WITH THE FILTER ABOVE. The chain used to be
+                         written out here, and on 14 December the browse filter needed the same
+                         answer — two copies of a precedence rule disagree the day a type joins one
+                         map. `auditTypeWordKey` is that rule, with the same order. */
+                      const key = auditTypeWordKey(r.entityType)!;
                       const label = t('atEntityRef', {
                         type: t(key),
                         ref: r.entityId,
@@ -370,8 +413,33 @@ function AuditTrailScreen() {
   const searchParams = useSearchParams();
 
   const [browseUserId, setBrowseUserId] = useState('');
-  const [browseEntityType, setBrowseEntityType] = useState('');
-  const [browseEntityId, setBrowseEntityId] = useState('');
+  const [browseEntityType, setBrowseEntityType] = useState(
+    () => searchParams.get('entityType') ?? '',
+  );
+  const [browseEntityId, setBrowseEntityId] = useState(
+    () => searchParams.get('entityId') ?? '',
+  );
+  /*
+   * 🔴 WHETHER THE IDENTIFIER THIS SCREEN HOLDS CAME FROM THE LINK, read ONCE at mount.
+   *
+   * The identifier box is gone (the owner's «ولسا بده معرفات»), and the one thing it was still
+   * carrying is an id that ARRIVES: sixteen screens link here with `?entityType=&entityId=`. ⟶ So
+   * an arriving id is kept and ANNOUNCED instead of being shown in a box.
+   *
+   * ⚠️ READ AT MOUNT AND NEVER RE-READ, which is the same call `?pane=` records on
+   * `/customers/[id]`: it is the INITIAL value, not a controlled URL. Once the reader picks a
+   * different record the query string is stale by definition, and re-reading it would put the
+   * link's record back under the chooser's own answer.
+   */
+  const [browseIdFromLink] = useState(() => searchParams.get('entityId') !== null);
+  /**
+   * The types this office's log actually holds, worded.
+   *
+   * ⚠️ `null` while the read is in flight, which is NOT the same as an empty list and is why this
+   * is not `[]`: a `Select` with one «كل الأنواع» option reads as «this office has no records»
+   * where what is true is «the list has not arrived». The four states are the loader's own.
+   */
+  const [browseTypes, setBrowseTypes] = useState<string[] | null>(null);
   // IMPROVEMENTS § 1.52 — the API has accepted these three all along and no control offered them, so
   // "every DELETE last March" meant asking a developer to build a URL.
   const [browseAction, setBrowseAction] = useState('');
@@ -399,6 +467,8 @@ function AuditTrailScreen() {
   const [wfEntityId, setWfEntityId] = useState(
     () => searchParams.get('entityId') ?? '',
   );
+  /** Read once at mount, for the reason `browseIdFromLink` above gives in full. */
+  const [wfIdFromLink] = useState(() => searchParams.get('entityId') !== null);
   const [wfRows, setWfRows] = useState<AuditLogEntry[] | null>(null);
   const [wfError, setWfError] = useState<string | null>(null);
   const [wfBusy, setWfBusy] = useState(false);
@@ -447,6 +517,58 @@ function AuditTrailScreen() {
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
   }, [isLoading, user, router, t]);
+
+  /*
+   * The browse filter's vocabulary, read once.
+   *
+   * ⛔ SWALLOWED ON FAILURE, and that is the right direction here for the reason `RecordChooser`
+   * records about its own read: this is an AID to filtering a log that still browses without it.
+   * An error banner over a filter row would report a broken screen when what failed is a list of
+   * words — and the list is also the ONLY way to pick a type now, so the empty-list case is
+   * handled below by keeping whatever the link supplied rather than by refusing the screen.
+   */
+  useEffect(() => {
+    if (!user || !hasPermission(user, 'audit-log.read')) return;
+    let cancelled = false;
+    listAuditEntityTypes()
+      .then((types) => {
+        /*
+         * ⚠️ `Array.isArray` AND NOT A BARE ASSIGNMENT. `new Set(someObject)` THROWS, so a reply
+         * that is not a list would take the whole screen down through the error boundary — and
+         * this is an AID to filtering a log that browses fine without it. Found while re-pointing
+         * `message-72-items.spec.ts`, where a `**`-globbed route answered this read with a PAGED
+         * ENVELOPE; the fixture is fixed there, and a screen that dies on a shape it did not
+         * expect is a second defect.
+         */
+        if (!cancelled) setBrowseTypes(Array.isArray(types) ? types : []);
+      })
+      .catch(() => {
+        if (!cancelled) setBrowseTypes([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  /*
+   * The options, worded, in the reader's own collation.
+   *
+   * ⚠️ THE ARRIVING TYPE IS UNIONED IN. A link can name a type whose rows this reader's log no
+   * longer holds, or arrive before the list does — and a `Select` whose `value` matches no option
+   * renders as if nothing were chosen, which would silently drop the filter the link asked for.
+   *
+   * ⚠️ AND THE SORT IS ON THE WORD, NOT THE TOKEN. Sorting by `entityType` would order an Arabic
+   * list by its English keys, so «وثيقة التأمين» would sit under P. `localeCompare` with the
+   * reader's own language is what puts the list in the order they read.
+   */
+  const browseTypeOptions = (() => {
+    const types = new Set(browseTypes ?? []);
+    if (browseEntityType) types.add(browseEntityType);
+    const locale = language === 'AR' ? 'ar' : 'en';
+    return [...types]
+      .map((type) => ({ type, label: auditTypeWord(type, t) }))
+      .sort((a, b) => a.label.localeCompare(b.label, locale));
+  })();
 
   async function runBrowse(ev: React.FormEvent) {
     ev.preventDefault();
@@ -654,25 +776,20 @@ function AuditTrailScreen() {
               */}
               <Field label={t('atEntityTypeLabel')} name="entityType">
                 {(fieldProps) => (
-                  <>
-                    <TextInput
-                      {...fieldProps}
-                      name="entityType"
-                      list="audit-entity-types"
-                      value={browseEntityType}
-                      onChange={(e) => setBrowseEntityType(e.target.value)}
-                    />
-                    <datalist id="audit-entity-types">
-                      {WORKFLOW_ENTITY_TYPES.map((type) => {
-                        const key = WORKFLOW_ENTITY_LABEL[type];
-                        return (
-                          <option key={type} value={type}>
-                            {key ? t(key) : type}
-                          </option>
-                        );
-                      })}
-                    </datalist>
-                  </>
+                  <Select
+                    {...fieldProps}
+                    name="entityType"
+                    value={browseEntityType}
+                    onChange={(e) => setBrowseEntityType(e.target.value)}
+                    data-audit-entity-type=""
+                  >
+                    <option value="">{t('atEntityTypeAny')}</option>
+                    {browseTypeOptions.map((option) => (
+                      <option key={option.type} value={option.type}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </Select>
                 )}
               </Field>
 
@@ -681,28 +798,31 @@ function AuditTrailScreen() {
                 18 types with the two-step chooser (parent by name, then child from the parent's
                 list described by type · date · state).»
 
-                ⛔ IT SITS ABOVE THE IDENTIFIER BOX AND FILLS IT rather than replacing it, which is
-                the same call message 71 made for the three types it did build: sixteen screens
-                link here with `?entityType=&entityId=`, so an id that ARRIVES must still land in
-                a field. ⟶ A reader with the id types it; a reader without one picks the customer
-                and then the record.
+                🔴 AND THE IDENTIFIER BOX IS GONE — CORRECTED 14 DECEMBER, AND THE COMMENT THAT
+                WAS HERE IS WHY. It read «IT SITS ABOVE THE IDENTIFIER BOX AND FILLS IT rather than
+                replacing it … a reader with the id types it». Both halves were true of message 71,
+                where the chooser covered three of the eighteen types and the box was the only way
+                to reach the other fifteen. ⟶ Message 72 built `GET /audit-trail/record-choices`
+                for ALL EIGHTEEN, so the box stopped being a way through and stayed as the thing
+                the owner's walk objects to by name: «ولسا بده معرفات».
+
+                ⚠️ AND THE ARRIVING LINK STILL WORKS, which is the half the box was really holding.
+                Sixteen screens link here with `?entityType=&entityId=`, and that id is already
+                correct — so it is kept in state and ANNOUNCED («this record came from the link you
+                opened») with a control that clears it and hands the reader the chooser. ⛔ The uuid
+                itself is not printed: a reader who arrived from the record knows which record it
+                is, and showing them a uuid to prove it is the defect wearing a label.
               */}
+              <RecordFromLinkNotice
+                show={browseEntityId !== '' && browseIdFromLink}
+                onClear={() => setBrowseEntityId('')}
+              />
+
               <RecordChooser
                 entityType={browseEntityType}
                 value={browseEntityId}
                 onChange={setBrowseEntityId}
               />
-
-              <Field label={t('atEntityIdLabel')} name="entityId">
-                {(fieldProps) => (
-                  <TextInput
-                    {...fieldProps}
-                    name="entityId"
-                    value={browseEntityId}
-                    onChange={(e) => setBrowseEntityId(e.target.value)}
-                  />
-                )}
-              </Field>
 
               {/*
                 IMPROVEMENTS § 1.52 — the three filters the API accepted with nothing to drive them.
@@ -848,20 +968,28 @@ function AuditTrailScreen() {
                 difference between a requirement and a dead end, and the standard
                 `check:load-error-way-forward` already holds every error sentence to.
               */}
-              <Field
-                label={t('atWorkflowEntityIdLabel')}
-                name="wfEntityId"
-                hint={t('atEntityIdSourceHint')}
-              >
-                {(fieldProps) => (
-                  <TextInput
-                    {...fieldProps}
-                    name="wfEntityId"
-                    value={wfEntityId}
-                    onChange={(e) => setWfEntityId(e.target.value)}
-                  />
-                )}
-              </Field>
+              {/*
+                🔴 THE TYPED IDENTIFIER IS GONE FROM THIS TAB TOO, AND THE COMMENT THAT STOOD HERE
+                IS THE REASON IT COULD GO. It read: «THE HINT IS WHAT ANSWERS «ولسا بده معرفات» FOR
+                THIS FIELD, because the field itself cannot go: thirteen of the eighteen types carry
+                NO human-readable column at all, so there is nothing for a picker to search over.»
+
+                That was true while a picker meant a NAME SEARCH. Decision 199 ruling 2 item 12
+                answers it with a different shape — parent by name, then child from the parent's
+                list — and message 72 built `GET /audit-trail/record-choices` for all eighteen. ⟶ So
+                there is now a way to every type without typing a uuid, and the box is only the
+                defect the owner names.
+
+                ⚠️ `atEntityIdSourceHint` and `atWorkflowEntityIdLabel` stay in the dictionary
+                unrendered, the `oppListCustomerLabel` precedent: a ratified string is not deleted
+                because a screen stopped needing it. ⛔ But `atWorkflowNeedsBothHint` SAID «الصق
+                معرّفه» — paste its identifier — and a sentence that is now false is corrected rather
+                than left standing.
+              */}
+              <RecordFromLinkNotice
+                show={wfEntityId !== '' && wfIdFromLink}
+                onClear={() => setWfEntityId('')}
+              />
 
               {/*
                 🔴 THE CHOOSER FOLLOWS THE CHOSEN TYPE — OWNER DECISION 197 (message 71 item 6),
@@ -882,25 +1010,34 @@ function AuditTrailScreen() {
                 two readers of this screen the picker was being withheld from somebody already
                 entitled to the route behind it. That is the sharper half of the finding.
 
-                ## ⛔ AND FIFTEEN OF THE EIGHTEEN TYPES KEEP THE TYPED FIELD, WHICH IS A DATA FACT
+                ## 🔴 AND THE FIFTEEN NO LONGER KEEP A TYPED FIELD — CORRECTED 14 DECEMBER
 
-                Not a permission one, and it is REPORTED rather than papered over. An `Endorsement`,
+                The paragraph that stood here said they did, and gave the reason: *«An `Endorsement`,
                 a `DisposalBatch`, an `RFQInsurer`, a `NeedsAssessment` carry no human-readable
-                column at all — no name, no number, no title — so there is nothing for a picker to
-                search OVER. Those keep the field and the hint that says where the identifier comes
-                from, which is the difference between a requirement and a dead end.
+                column at all … so there is nothing for a picker to search OVER. Those keep the
+                field.»* The DATA fact is still true and the conclusion stopped being true: decision
+                199 ruling 2 item 12 asks for a chooser that does not search at all — parent by
+                name, then child from the parent's list — and `RecordChooser` is that, for all
+                eighteen.
 
-                It FILLS the id field rather than replacing it. That is what keeps the
-                arriving-from-a-link case working: a prefilled uuid is already correct and has no
-                name to display, and `EntitySearch` can only show a name it fetched itself.
+                ⟶ So the two controls divide by what each is GOOD at rather than by what is
+                possible: a type with a name search gets `EntitySearch`, because typing three
+                letters of a policy number beats walking a customer; the other fifteen get the
+                two-step chooser. Neither asks for a uuid.
 
                 ⚠️ AND ITS TRACK IS HELD WHETHER OR NOT IT RENDERS. In the wrapping flex row this
                 replaces, the chooser appearing moved every control beside it; on a grid the third
-                column is simply empty for the other fifteen types, so choosing a type does not
-                re-lay out the row the reader is looking at.
+                column is simply empty while no type is chosen, so choosing a type does not re-lay
+                out the row the reader is looking at.
               */}
-              {workflowPickerKind === undefined ? (
+              {wfEntityType === '' ? (
                 <span aria-hidden="true" />
+              ) : workflowPickerKind === undefined ? (
+                <RecordChooser
+                  entityType={wfEntityType}
+                  value={wfEntityId}
+                  onChange={setWfEntityId}
+                />
               ) : (
                 <EntitySearch
                   kind={workflowPickerKind}
@@ -947,24 +1084,50 @@ function AuditTrailScreen() {
               }
               data-audit-document-filters
             >
-              <Field
-                label={t('atDocumentIdLabel')}
-                name="documentId"
-                hint={
-                  hasPermission(user, 'document.read')
-                    ? t('atEntityIdSourceHint')
-                    : t('atDocumentIdFromTableHint')
-                }
-              >
-                {(fieldProps) => (
-                  <TextInput
-                    {...fieldProps}
-                    name="documentId"
-                    value={documentId}
-                    onChange={(e) => setDocumentId(e.target.value)}
-                  />
-                )}
-              </Field>
+              {/*
+                🔴 THE PICKER FOR EVERYONE WHO MAY HAVE ONE, AND THE TYPED FIELD FOR THE ONE READER
+                WHO MAY NOT — WHICH IS A MEASUREMENT, NOT A SHORTCUT.
+
+                Measured off the seeded grid: `document-history.read` is held by COMPLIANCE_OFFICER
+                and EXTERNAL_AUDITOR; `document.read` by SALES, PLACEMENT, CLAIMS, FINANCE and
+                COMPLIANCE_OFFICER. ⟶ So of the two readers of this tab, one already holds the
+                picker's code and one does not.
+
+                ⛔ AND `DOCUMENT_SEARCH_CODES` IS NOT WIDENED TO CLOSE THE GAP. That array's own
+                header refuses it in full and names the consequence: adding the history code would
+                hand a read-only auditor «a NAME SEARCH over every document in the office — every
+                KYC pack, every incident report, every disposal batch's evidence», where what that
+                role is entitled to is the history of a document it already has the id of. It is
+                owner decision 41, `document-search-role-reach.e2e-spec.ts` asserts BOTH halves by
+                name, and this is the one id field on this screen that is a decided narrowness
+                rather than unfinished work.
+
+                ⟶ So five of six readers stop seeing a box, and the sixth keeps the field AND the
+                  hint saying where the id comes from — the audit table on this same screen.
+              */}
+              {hasPermission(user, 'document.read') ? (
+                /*
+                  ⚠️ A TRACK-HOLDING SPAN, NOT NOTHING. The picker below occupies the second column,
+                  and a cell that disappears for half the readers re-lays out the row they are
+                  looking at — which `FilterBar`'s own header is about.
+                */
+                <span aria-hidden="true" />
+              ) : (
+                <Field
+                  label={t('atDocumentIdLabel')}
+                  name="documentId"
+                  hint={t('atDocumentIdFromTableHint')}
+                >
+                  {(fieldProps) => (
+                    <TextInput
+                      {...fieldProps}
+                      name="documentId"
+                      value={documentId}
+                      onChange={(e) => setDocumentId(e.target.value)}
+                    />
+                  )}
+                </Field>
+              )}
 
               {/*
                 THE DOCUMENT CHOOSER, AND ITS ABSENCE IS PART OF THE DECISION.
@@ -981,10 +1144,14 @@ function AuditTrailScreen() {
                 Rendering the control for a reader who would be refused it is the thing the frontend
                 directive forbids, so the condition is on the permission and not on the response.
 
-                ⚠️ AND THAT IS WHY THE HINT ABOVE IS TWO SENTENCES RATHER THAN ONE: the auditor has
-                no list to choose from, so telling them to use one would be false. They are pointed
-                at the Entity column of the log instead, which is where their id actually comes
-                from.
+                🔴 AND ON 14 DECEMBER THE TYPED BOX WENT WITH IT FOR EVERYBODY ELSE. The field and
+                this picker used to render SIDE BY SIDE for a holder of `document.read` — two ways
+                to say the same thing, one of them a uuid — which is the «ولسا بده معرفات» the
+                coordinator photographed. ⟶ The box now renders ONLY for the reader who has no
+                picker, with the hint that points them at the Entity column of the log, which is
+                where their id actually comes from. ⛔ Its other hint (`atEntityIdSourceHint`, «choose
+                it from the list beside this») is gone from here: it described a list this reader
+                does not have.
               */}
               {hasPermission(user, 'document.read') ? (
                 <EntitySearch

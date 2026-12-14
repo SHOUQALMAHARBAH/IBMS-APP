@@ -1030,6 +1030,31 @@ export const pipelineRowMeta: CSSProperties = {
   color: 'var(--ink-secondary)',
 };
 
+/**
+ * A QUIET LINE OF PROSE — a short sentence a reader should read but not read first.
+ *
+ * ## ⚠️ WHY IT IS HERE AND NOT STATED AT THE TWO SITES THAT NEEDED IT
+ *
+ * Message 73 row 1 produced two: the note saying what «سنة-شهر» means on `/planning-export`, and
+ * «this record came from the link you opened» on `/audit-trail`. Both were about to be three
+ * declarations each, in two `page.tsx` files, and `check:inline-styles` refused the branch BY
+ * FIGURE (741 against a SCREEN budget of 740) — which is the ratchet working: two screens each
+ * stating the same three properties is the private-`Stat` class this product closed over six
+ * screens in one message.
+ *
+ * ⛔ AND IT IS NOT `sectionIntroStyle`. That one lives in `components/policy/` and is the intro to
+ * a PANE of `/opportunities/[id]`; importing it from the audit trail would point a dependency from
+ * two unrelated screens into the policy module. ⛔ Nor is it `Hint`, whose whole contract is a
+ * field's `aria-describedby` target — neither of these sentences describes a control.
+ *
+ * ⚠️ `--ink-secondary` AND NOT `opacity`, for the reason `pipelineRowMeta` above gives in full.
+ */
+export const quietLineStyle: CSSProperties = {
+  margin: 0,
+  fontSize: 'var(--text-xs)',
+  color: 'var(--ink-secondary)',
+};
+
 export const pipelineNamePlain: CSSProperties = {
   color: 'var(--ink-primary)',
   fontWeight: 'var(--weight-medium)' as CSSProperties['fontWeight'],

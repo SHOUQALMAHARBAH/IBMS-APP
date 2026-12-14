@@ -152,6 +152,62 @@ export class AuditTrailRepository {
     });
   }
 
+  /**
+   * The entity TYPES this office's log actually holds, so the browse filter can be a chooser
+   * instead of a box a reader types `Policy` into.
+   *
+   * ## 🔴 WHY THIS IS NOT A LIST OF EIGHTEEN IN THE WEB
+   *
+   * `AuditLogEntry.entityType` is a bare `String` with no enum — an OPEN set, as the screen's own
+   * comment has recorded all along — and **measured on the dev database there are 77 distinct
+   * values against the eighteen worded workflow types.** So a closed list of eighteen would hide
+   * fifty-nine kinds of record from the one screen whose subject is «what happened here», and the
+   * reader's only way to reach them would be typing the stored token exactly.
+   *
+   * ⟶ The list comes from the data. Worded where the product has a word, shown as stored where it
+   *   has none (decision 49's declared fallback, which this screen already applies to this very
+   *   column).
+   *
+   * ## ⚠️ A LOOSE INDEX SCAN, AND THE REASON IS THIS FILE'S OWN OBJECTION
+   *
+   * `findActors` above refuses a DISTINCT over this table in so many words — *«reads the
+   * fastest-growing table in the system to answer a question about the smallest one; on the test
+   * database that is 5.9M rows»* — and for actors there was a smaller table to ask instead. For
+   * `entityType` there is none, so the answer is to make the scan cheap rather than to ask
+   * somewhere else.
+   *
+   * `@@index([entityType, entityId])` makes each step one index seek: take the smallest value,
+   * then repeatedly seek to the next value strictly greater. That is O(distinct x log n) — about
+   * 77 seeks here — where a `groupBy` is O(n). Postgres has no skip-scan of its own and Prisma has
+   * no way to express one, so this is raw SQL.
+   *
+   * ⚠️ AND IT IS TENANT-SCOPED BY RLS, NOT BY A CLAUSE. `$queryRaw` goes through
+   * `tenant-scope.extension.ts`'s `orgAwareRaw`, which opens a transaction and sets
+   * `app.current_org_id` — so the policy applies here exactly as it does to a `findMany`. ⛔ An
+   * explicit `organizationId` parameter would need the caller to carry one for no gain, and this
+   * repository's other raw queries pass one only where they ALSO need it for a functional filter.
+   */
+  async findEntityTypes(take: number): Promise<string[]> {
+    const rows = await this.prisma.client.$queryRaw<
+      { entityType: string | null }[]
+    >`
+      WITH RECURSIVE walk AS (
+        (SELECT "entityType" FROM "AuditLogEntry" ORDER BY "entityType" LIMIT 1)
+        UNION ALL
+        SELECT (
+          SELECT a."entityType" FROM "AuditLogEntry" a
+          WHERE a."entityType" > walk."entityType"
+          ORDER BY a."entityType" LIMIT 1
+        )
+        FROM walk
+        WHERE walk."entityType" IS NOT NULL
+      )
+      SELECT "entityType" FROM walk WHERE "entityType" IS NOT NULL LIMIT ${take}`;
+    return rows
+      .map((r) => r.entityType)
+      .filter((t): t is string => t !== null && t.length > 0);
+  }
+
   findDocumentAuditTrail(
     documentIds: string[],
     take: number,

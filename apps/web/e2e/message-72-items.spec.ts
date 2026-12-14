@@ -916,6 +916,14 @@ test.describe('item 12 — /audit-trail', () => {
         json: { items: [], total: 0, page: 0, pageSize: 25 },
       }),
     );
+    /*
+     * ⚠️ REGISTERED AFTER THE GLOB ABOVE, WHICH IS THE WHOLE POINT: `page.route` MATCHES IN
+     * REVERSE REGISTRATION ORDER, so `/audit-trail**` would otherwise swallow this and answer the
+     * type list with a PAGED ENVELOPE. The recorded trap, twice in message 71.
+     */
+    await page.route('http://localhost:4000/audit-trail/entity-types', (route) =>
+      route.fulfill({ status: 200, json: ['Policy', 'Customer', 'DisposalBatch'] }),
+    );
     await page.goto('/audit-trail');
     await page.waitForLoadState('domcontentloaded');
     await page.waitForTimeout(1500);
@@ -928,15 +936,26 @@ test.describe('item 12 — /audit-trail', () => {
     await expect(page.getByLabel('نوع الكيان')).toBeVisible();
     await expect(page.locator('[data-audit-choose-customer]')).toHaveCount(0);
 
-    await page.getByLabel('نوع الكيان').fill('Policy');
+    await page.getByLabel('نوع الكيان').selectOption('Policy');
     await expect(page.locator('[data-audit-choose-customer]')).toBeVisible();
 
     /*
-     * ⛔ AND THE IDENTIFIER BOX IS STILL THERE. Sixteen screens link here with
-     * `?entityType=&entityId=`, so an id that ARRIVES must still land in a field — the chooser
-     * FILLS it rather than replacing it.
+     * 🔴 INVERTED 14 DECEMBER, AND THIS ASSERTION WAS THE DEFECT.
+     *
+     * It read `await expect(page.getByLabel('معرّف الكيان')).toBeVisible()` under the heading «AND
+     * THE IDENTIFIER BOX IS STILL THERE», and it was true of what message 72 built: the chooser
+     * filled the box rather than replacing it, because three of the eighteen types had a picker
+     * and the box was the only way to the other fifteen. ⟶ Message 72 then built
+     * `GET /audit-trail/record-choices` for all eighteen, and the box stopped being a way through
+     * and stayed as the thing the owner's walk names: «ولسا بده معرفات».
+     *
+     * ⛔ So the box must be ABSENT. Anchored on the chooser from the same render, so this cannot
+     * pass against a page that failed to hydrate.
      */
-    await expect(page.getByLabel('معرّف الكيان')).toBeVisible();
+    await expectNone(
+      page.getByLabel('معرّف الكيان'),
+      page.locator('[data-audit-choose-customer]'),
+    );
 
     /*
      * Item 12's other half: every date control on this screen is the design system's, which means

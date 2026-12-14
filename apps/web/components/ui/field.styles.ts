@@ -38,3 +38,15 @@ export const fieldErrorStyle: CSSProperties = {
   borderInlineStart: '2px solid var(--danger-border)',
   paddingInlineStart: 'var(--space-2)',
 };
+
+/**
+ * THE ECHO UNDER A DATE OR MONTH CONTROL — one declaration for both.
+ *
+ * `DateEcho` stated these two properties inline and `MonthEcho` was about to state them again,
+ * which is the private-`Stat` class this product closed over six screens in one message. They are
+ * read one under the other on the same form, which is exactly where a drift of one property shows.
+ */
+export const echoStyle: CSSProperties = {
+  fontSize: 'var(--text-xs)',
+  color: 'var(--ink-secondary)',
+};

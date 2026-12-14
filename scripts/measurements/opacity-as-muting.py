@@ -138,7 +138,12 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # meets on arriving was the least legible thing in it. It takes item 4's own shared
 # `sectionIntroStyle` now. Met on the way while repairing that pane's branch order, which is
 # what owner decision 195 ruling 6 licenses.
-BUDGET = 60
+# 60 -> 59 on 2026-12-14, message 73 row 1: `/planning-export`'s period note was `opacity: 0.7` —
+# the one sentence saying what «سنة-شهر» means on an export screen, made the least legible thing on
+# it, directly under the box it explains. ⟶ `--ink-secondary`. Met on the way while
+# `check:native-date-inputs` was naming that screen's bare month box, which is what owner decision
+# 195 ruling 6 (and now 201 ruling 2) licenses: the thing blocking the row gets fixed too.
+BUDGET = 59
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

@@ -58,6 +58,25 @@ export class AuditTrailController {
     return this.auditTrail.listActors(search?.trim() || undefined);
   }
 
+  /**
+   * The browse filter's own vocabulary — owner decision 199 ruling 2 item 12, finished.
+   *
+   * Message 72 left this filter as a text box with a `<datalist>` of the eighteen worded workflow
+   * types. A datalist puts the OPTION's value in the box, so an Arabic reader who picked «وثيقة
+   * التأمين» was looking at `Policy` — which is the English the coordinator photographed on 14
+   * December. ⟶ A chooser needs a list, and the list has to be the one the DATA has: measured, 77
+   * distinct types against eighteen worded ones.
+   *
+   * ⛔ `audit-log.read` AND NOT A NEW CODE — decision 170 ruling 1: the screen's own permission
+   * opens the screen's own read, and this answers a question about the log this reader may already
+   * browse. ⛔ And no grant: `route-role-reach.spec.ts` pins who reaches it.
+   */
+  @RequirePermissions('audit-log.read')
+  @Get('entity-types')
+  listEntityTypes() {
+    return this.auditTrail.listEntityTypes();
+  }
+
   @RequirePermissions('workflow-history.read')
   @Get('workflow-history')
   workflowHistory(

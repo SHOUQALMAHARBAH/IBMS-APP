@@ -3,6 +3,7 @@
 import {
   Button,
   Card,
+  DateInput,
   EmptyState,
   ErrorState,
   Field,
@@ -11,8 +12,8 @@ import {
   SkeletonList,
   Table,
   Td,
-  Th,
   TextInput,
+  Th,
   Tile,
   Tr,
 } from '../../../../components/ui';
@@ -146,10 +147,20 @@ export default function PolicyDashboardPage() {
            * ⟶ A grid with `align-items: end`, three tracks wide, so the seven controls land on
            * three lines at ONE level instead of wherever their content put them.
            *
-           * ⚠️ AND THE TWO PERIOD BOUNDS ARE STILL TEXT INPUTS, REPORTED AND NOT CHANGED: they
-           * carry `dashDatePlaceholder` rather than `type="date"`, and switching them would change
-           * what the api receives and what `formatPeriodEndInclusive` is given. That is a wire
-           * question, not a layout one.
+           * 🔴 AND THE TWO PERIOD BOUNDS ARE `DateInput` NOW — THE COMMENT THAT STOOD HERE WAS
+           * WRONG AND IS CORRECTED RATHER THAN DELETED. It read: *«still text inputs, REPORTED and
+           * not changed … switching them would change what the api receives and what
+           * `formatPeriodEndInclusive` is given. That is a wire question, not a layout one.»*
+           *
+           * ⟶ Measured: `dashDatePlaceholder`'s own English value IS `YYYY-MM-DD`, and that is
+           *   exactly what `<input type="date">` produces. **The wire is byte-identical**, so there
+           *   was no wire question — there was a reader typing a date into a box with no calendar,
+           *   no ceiling and no echo, which is the defect decision 199 ruling 2 item 12 names in a
+           *   worse form than the `mm/dd/yyyy` it quotes.
+           *
+           * ⛔ And the placeholder went with the box: a native date control draws its own, in the
+           *   browser's order, and a second one written by us would claim a shape we do not
+           *   control.
            */
           <Form labels={labels} onValidSubmit={applyFilters} data-dpol-filters="">
             <FilterBar columns="repeat(3, minmax(12rem, 1fr)) auto">
@@ -191,10 +202,9 @@ export default function PolicyDashboardPage() {
               </Field>
               <Field label={t('dashPeriodStart')} name="periodStart">
                 {(fieldProps) => (
-                  <TextInput
+                  <DateInput
                     {...fieldProps}
                     name="periodStart"
-                    placeholder={t('dashDatePlaceholder')}
                     value={periodStart}
                     onChange={(e) => setPeriodStart(e.target.value)}
                   />
@@ -202,10 +212,9 @@ export default function PolicyDashboardPage() {
               </Field>
               <Field label={t('dashPeriodEnd')} name="periodEnd">
                 {(fieldProps) => (
-                  <TextInput
+                  <DateInput
                     {...fieldProps}
                     name="periodEnd"
-                    placeholder={t('dashDatePlaceholder')}
                     value={periodEnd}
                     onChange={(e) => setPeriodEnd(e.target.value)}
                   />

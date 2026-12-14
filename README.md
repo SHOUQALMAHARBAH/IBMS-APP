@@ -206,6 +206,26 @@ already give).
   * ⚠️ **A gate must print its findings through the console's own encoding** — cp1252
     here, and a source line containing U+2212 crashed the run with a traceback instead of
     a finding.
+  * 🔴 **Every date control is `DateField` / `DateInput` / `MonthInput` — `check:native-date-inputs`,
+    budget ZERO.** The sweep was done in message 72 and nothing held it, so a new screen with a
+    bare `<input type="date">` would silently lose the ECHO (the chosen day printed through
+    `formatDate`, which is the only thing standing between `03/04` and a date read back as a
+    different day — the browser renders the placeholder in ITS OWN order and no page setting
+    reaches it).
+    * ⚠️ **It resolves a placeholder's KEY against the dictionary, not the literal.** Its first
+      version matched `placeholder="YYYY-MM-DD"` and reported zero while SIX hand-typed date boxes
+      shipped across four dashboards as `placeholder={t('dashDatePlaceholder')}` — a matcher
+      anchored on the call site measures how a placeholder is WRITTEN rather than what it SAYS.
+    * ⛔ **And a MONTH is `formatPeriodLabel`, never `toLocaleDateString('ar-JO')`** — a full
+      region tag switches every numeral to Eastern Arabic-Indic, which decision 146 ruling 1 rules
+      against. `check:date-formatting` refuses it by name.
+  * ⚠️ **A `<datalist>` puts the OPTION'S VALUE in the box** — so a worded Arabic option leaves the
+    stored English token on screen, which is what `/audit-trail`'s type filter did for a whole
+    message. Use a `<select>`, whose option TEXT is what a reader sees.
+  * ⚠️ **An `<option>` inside a closed `<select>` is NOT visible to Playwright** — `expectNone`
+    refuses it as an anchor (rightly: an absence with no visible anchor is satisfied by a blank
+    page). Read the options with `anchoredTexts` and compare EXACTLY: «Policy» is a substring of
+    «Policies», so a `hasText` match passes against the token being refused.
   * 🔴 **A matcher over SOURCE must tolerate `prettier`** — it wraps a long call and adds a
     trailing comma, so a LINE-ORIENTED scan can never see
     `.slice(`␣`0,`␣`10,`␣`)`. Scan the whole body and count the offset back to a line.

@@ -11,9 +11,13 @@ import {
 } from '../../../lib/management-reporting/planning-export-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
+  Button,
   Card,
   EmptyState,
   ErrorState,
+  Field,
+  Form,
+  MonthInput,
   PageHeader,
   SkeletonList,
   Table,
@@ -22,6 +26,7 @@ import {
   Tr,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { quietLineStyle } from '../../../components/ui/design-system.styles';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { lookupOptional } from '../../../lib/i18n/translations';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -34,11 +39,6 @@ const formStyle: CSSProperties = {
   display: 'grid',
   gap: 'var(--space-2)',
   maxWidth: '26rem',
-};
-const labelStyle: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 'var(--space-1)',
 };
 
 /*
@@ -152,22 +152,40 @@ export default function PlanningExportPage() {
         description={t('pexIntro')}
       />
 
-      <form onSubmit={onGenerate} style={formStyle}>
-        <label style={labelStyle}>
-          {t('pexMarketPeriodLabel')}
-          <input
-            value={periodLabel}
-            onChange={(e) => setPeriodLabel(e.target.value)}
-            placeholder={t('dashMonthPlaceholder')}
-          />
-        </label>
-        <p style={{ opacity: 0.7, fontSize: '0.85rem', margin: 0 }}>
-          {t('pexPeriodNote')}
-        </p>
-        <button type="submit" disabled={isGenerating}>
+      {/*
+        🔴 THE MONTH BOX WAS A BARE `<input>` A READER TYPED `YYYY-MM` INTO, AND
+        `check:native-date-inputs` IS WHAT FOUND IT — on its first run after the gate learned to
+        resolve a placeholder's KEY against the dictionary rather than matching the literal.
+        `dashMonthPlaceholder` is «سنة-شهر», so the screen asked for a shape and offered no picker,
+        no ceiling and no echo.
+
+        ⛔ AND IT IS `MonthInput`, NOT `DateInput`: the api behind this field takes a MONTH, so a
+        day control would make the screen ask for a precision the figure does not have.
+
+        ⚠️ AND THE NOTE UNDER IT WAS FADED WITH `opacity: 0.7` — the one sentence saying what the
+        period means on an export screen, made the least legible thing on it. `--ink-secondary` is
+        the declared way to say «quieter», and `check:opacity-muting` is the gate that says so.
+      */}
+      <Form
+        labels={{ periodLabel: t('pexMarketPeriodLabel') }}
+        onValidSubmit={onGenerate}
+        style={formStyle}
+      >
+        <Field label={t('pexMarketPeriodLabel')} name="periodLabel">
+          {(fieldProps) => (
+            <MonthInput
+              {...fieldProps}
+              name="periodLabel"
+              value={periodLabel}
+              onChange={(e) => setPeriodLabel(e.target.value)}
+            />
+          )}
+        </Field>
+        <p style={quietLineStyle}>{t('pexPeriodNote')}</p>
+        <Button type="submit" variant="primary" loading={isGenerating}>
           {isGenerating ? t('pexGeneratingButton') : t('pexGenerateButton')}
-        </button>
-      </form>
+        </Button>
+      </Form>
 
       {error ? (
         <ErrorState title={error} />

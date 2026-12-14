@@ -352,7 +352,11 @@ def self_test():
 # for a reader. It names the POLICY now, looked up among the invoices already on the screen, and
 # an exception whose invoice is not among them renders an ABSENCE rather than the id. The DOWN
 # direction demanded this by name on the commit that earned it, for the eleventh batch running.
-RENDERED_IDENTIFIER_BUDGET = 6
+# 6 -> 5 on 2026-12-14, message 73 row 1: `/audit-trail` stopped rendering the entity identifier.
+# The box the owner's walk names («ولسا بده معرفات») is gone, and an id arriving from a link is
+# ANNOUNCED rather than printed. The DOWN direction demanded this figure by name, which is the
+# half that stops the ratchet becoming a ceiling.
+RENDERED_IDENTIFIER_BUDGET = 5
 
 # The floor is the smaller of the two guards and the one that has fired for real. Four separate
 # measurements in this repository have reported a clean nothing because their matcher stopped

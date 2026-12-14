@@ -17,9 +17,34 @@ const ME_BASE = {
   stepUpFresh: true,
 };
 
+/*
+ * THE TYPES THIS OFFICE'S LOG HOLDS — row 1 of message 73.
+ *
+ * ⚠️ IT CARRIES A TYPE OUTSIDE THE EIGHTEEN ON PURPOSE. `AuditLogEntry.entityType` is a bare
+ * `String` with no enum, and measured on the dev database the log holds 77 distinct values against
+ * eighteen worded workflow types. `PaymentChannel` is one of the fifty-nine, so a list built from
+ * `WORKFLOW_ENTITY_TYPES` would hide it — which is what the fixture is here to catch.
+ */
+const LOG_ENTITY_TYPES = [
+  "Lead",
+  "Policy",
+  "Customer",
+  "DisposalBatch",
+  "PaymentChannel",
+];
+
 async function mockAuth(page: Page, roles: string[], language = "EN") {
   await page.route("**/auth/refresh", (route) =>
     route.fulfill({ status: 200, json: { accessToken: "fake-access-token" } }),
+  );
+  /*
+   * ⚠️ REGISTERED BEFORE `**\/auth/me` AND BEFORE EVERY TEST'S OWN `/audit-trail?**`, because
+   * `page.route` MATCHES IN REVERSE REGISTRATION ORDER — the recorded trap, twice in message 71.
+   * A later-registered glob swallows a specific path, so the specific one must be registered LAST
+   * and this one is registered FIRST among the audit-trail routes.
+   */
+  await page.route("**/audit-trail/entity-types", (route) =>
+    route.fulfill({ status: 200, json: LOG_ENTITY_TYPES }),
   );
   await page.route("**/auth/me", (route) =>
     route.fulfill({
@@ -144,7 +169,13 @@ test("browses the audit log, looks up workflow history, and looks up document hi
   await page.goto("/audit-trail");
   await expect(page.getByRole("heading", { name: "Audit Trail" })).toBeVisible();
 
-  await page.getByLabel("Entity type").first().fill("Lead");
+  /*
+   * `selectOption`, NOT `fill` — row 1 of message 73 made this a `<select>` over the types the
+   * office's own log holds. It was a text box with a `<datalist>`, and a datalist puts the
+   * option's VALUE in the box, so an Arabic reader who chose «وثيقة التأمين» was left looking at
+   * `Policy`.
+   */
+  await page.getByLabel("Entity type").first().selectOption("Lead");
   await page.getByRole("button", { name: "Browse" }).click();
   await expect(page.getByRole("cell", { name: "Status change" }).first()).toBeVisible();
 
@@ -160,7 +191,42 @@ test("browses the audit log, looks up workflow history, and looks up document hi
    */
   await openTab(page, "Workflow history");
   await page.getByLabel("Workflow entity type").selectOption("Lead");
-  await page.getByLabel("Workflow entity id").fill("lead-1");
+
+  /*
+   * 🔴 RE-POINTED THROUGH THE TWO-STEP CHOOSER — row 1 of message 73.
+   *
+   * This read `await page.getByLabel("Workflow entity id").fill("lead-1")`, which is the control
+   * the owner's walk objects to by name. ⟶ The reader now picks a CUSTOMER and then the record,
+   * which is decision 199 ruling 2 item 12's own shape, so this test drives the mechanism that
+   * replaced the box rather than asserting around it.
+   *
+   * ⚠️ `Lead` IS ONE OF THE FIFTEEN. `WORKFLOW_PICKER_KIND` covers policy, claim and customer, so
+   * a lead has no name search and the chooser is the only way — which makes it the right type to
+   * prove the path with.
+   */
+  await page.route("http://localhost:4000/customers/search**", (route) =>
+    route.fulfill({
+      status: 200,
+      json: [{ id: "cust-1", legalName: "Acme Trading", customerType: "CORPORATE" }],
+    }),
+  );
+  await page.route(
+    "http://localhost:4000/audit-trail/record-choices**",
+    (route) =>
+      route.fulfill({
+        status: 200,
+        json: [{ id: "lead-1", at: "2026-09-01T00:00:00.000Z", state: "CONTACTED" }],
+      }),
+  );
+
+  const chooseCustomer = page.locator("[data-audit-choose-customer] input");
+  await chooseCustomer.fill("Acme");
+  await page.getByRole("option", { name: /Acme Trading/ }).click();
+
+  await page
+    .locator("[data-audit-choose-record]")
+    .selectOption("lead-1");
+
   await page.getByRole("button", { name: "Look up" }).click();
   await expect(page.getByText("lead-1").first()).toBeVisible();
 
@@ -217,7 +283,7 @@ test("browses the audit log, looks up workflow history, and looks up document hi
   await expect(page.getByTitle("record type as stored").first()).toBeVisible();
 });
 
-test("🔴 the entity-type field suggests the worded types and still takes anything — walk finding 9", async ({
+test("🔴 the entity-type field offers the types the LOG holds, worded, and never a token — walk finding 9", async ({
   page,
 }) => {
   /*
@@ -242,20 +308,69 @@ test("🔴 the entity-type field suggests the worded types and still takes anyth
   const entityType = page.getByLabel("Entity type").first();
   await expect(entityType).toBeVisible();
 
-  // THE SUGGESTIONS ARE OFFERED, and they are the eighteen WORDED workflow types — every word
-  // from `WORKFLOW_ENTITY_LABEL`, which this screen's Entity column already renders.
-  const suggestions = page.locator("#audit-entity-types option");
-  await expect(suggestions).toHaveCount(18);
-  await expect(suggestions.filter({ hasText: "Leads" })).toHaveCount(1);
+  /*
+   * 🔴 RE-POINTED 14 DECEMBER, AND THE CLAIM IS STRONGER RATHER THAN DIFFERENT.
+   *
+   * It read: «THE SUGGESTIONS ARE OFFERED, and they are the eighteen WORDED workflow types», then
+   * filled the box with `SomeTypeNobodyWorded` to prove a `datalist` still takes anything. Both
+   * halves passed, and the coordinator photographed the result: a datalist puts the OPTION'S VALUE
+   * in the box, so a reader who chose «وثيقة التأمين» was then looking at `Policy` — English, on an
+   * Arabic screen, which is the whole subject of this item.
+   *
+   * ⟶ The control is a `<select>` whose options come from the DATA, so the open set stays open
+   *   without a token ever reaching the box. The two things that must both be true are asserted
+   *   here: every type the log holds is offered, INCLUDING one outside the eighteen; and the words
+   *   are the product's own.
+   */
+  const options = entityType.locator("option");
+  // Five types plus «Any type».
+  await expect(options).toHaveCount(LOG_ENTITY_TYPES.length + 1);
 
   /*
-   * ⛔ AND THE FIELD STILL TAKES ANYTHING, which is why it is a `datalist` and not a `<select>`.
-   * `AuditLogEntry.entityType` is a bare `String` with no enum — an OPEN set — so a closed list
-   * would HIDE every type the eighteen do not cover and make the field narrower than the data it
-   * searches. A type outside the eighteen must still be typeable.
+   * ⛔ THE OPEN SET IS STILL OPEN, which is what the `datalist` was protecting and is now
+   * protected by the list's SOURCE instead. `PaymentChannel` is not one of the eighteen worded
+   * workflow types, so a control built from `WORKFLOW_ENTITY_TYPES` would not offer it at all —
+   * and this reader would have no way to filter by it.
    */
-  await entityType.fill("SomeTypeNobodyWorded");
-  await expect(entityType).toHaveValue("SomeTypeNobodyWorded");
+  await expect(
+    options.filter({ hasText: "PaymentChannel" }),
+    "a type outside the worded eighteen must still be offered",
+  ).toHaveCount(1);
+
+  /*
+   * AND THE WORDED ONES ARE WORDED. `Lead` renders «Leads» from `WORKFLOW_ENTITY_LABEL`, the same
+   * key this screen's Entity column already uses — so the filter and the table cannot disagree
+   * about what a type is called.
+   */
+  await expect(options.filter({ hasText: "Leads" })).toHaveCount(1);
+
+  /*
+   * 🔴 AND THE RAW TOKEN IS ABSENT FROM THE CONTROL, which is the assertion that would have caught
+   * the defect the coordinator photographed.
+   *
+   * ⚠️ READ AS A LIST OF TEXTS, NOT THROUGH `expectNone`. That helper requires a VISIBLE anchor —
+   * rightly, because an absence with no anchor is satisfied by a blank page — and an `<option>`
+   * inside a closed `<select>` is not visible to Playwright: the first version of this assertion
+   * resolved the anchor thirteen times and was told «hidden». ⟶ The select's own visibility is
+   * the anchor (asserted above), and the options are compared as strings.
+   *
+   * ⚠️ AND THE COMPARISON IS EXACT. «Policy» is a substring of «Policies», the worded option, so a
+   * `hasText` match would pass against the very token being refused.
+   */
+  /*
+   * ⚠️ `anchoredTexts`, NOT `allTextContents()` — `e2e-anchored-reads` refused the first version
+   * BY NAME, and it is right: that read does NOT auto-wait, so before the type list arrives it
+   * answers `[]` and both assertions below would be vacuous. The helper anchors on the select
+   * being there first.
+   */
+  const optionTexts = (await anchoredTexts(options, entityType)).map((s) =>
+    s.trim(),
+  );
+  expect(optionTexts, "the worded option must be there").toContain("Policies");
+  expect(
+    optionTexts,
+    "the stored token must never be what the reader is shown",
+  ).not.toContain("Policy");
 });
 
 test("an action-and-date browse sends all three filters, and `to` covers the WHOLE last day", async ({
@@ -325,7 +440,13 @@ test("a user without any of the three permissions sees a friendly message per se
   await expect(
     page.getByRole("tab", { name: "Audit log" }),
   ).toHaveAttribute("aria-selected", "true");
-  await page.getByLabel("Entity type").first().fill("Lead");
+  /*
+   * ⛔ NO TYPE IS CHOSEN, AND THAT IS A CORRECTION RATHER THAN A WEAKENING. This line used to
+   * `fill("Lead")`, which row 1's `<select>` cannot take — and more to the point, this reader
+   * holds NO `audit-log.read`, so the type list never loads for them and there is nothing to
+   * choose. The subject of this test is the refusal sentence, which the Browse press is what
+   * produces; the filter was never part of the claim.
+   */
   await page.getByRole("button", { name: "Browse" }).click();
   await expect(
     page.getByText("(audit-log.read)", { exact: false }),
@@ -366,7 +487,25 @@ test("the two fields a person could not fill arrive FILLED from the URL", async 
   await expect(page.getByLabel("Workflow entity type")).toHaveValue(
     "DisposalBatch",
   );
-  await expect(page.getByLabel("Workflow entity id")).toHaveValue("batch-7");
+
+  /*
+   * 🔴 THE IDENTIFIER NO LONGER HAS A BOX, AND THIS IS WHAT REPLACED THE ASSERTION ON IT.
+   *
+   * It read `await expect(page.getByLabel("Workflow entity id")).toHaveValue("batch-7")` — a
+   * correct assertion about the control the owner's walk objects to by name («ولسا بده معرفات»).
+   * Row 1 removed the box; what the box was really holding is THIS case, the arriving link, and
+   * the id is still held and still sent.
+   *
+   * ⟶ Two assertions where there was one, and together they are stronger: the reader is TOLD a
+   *   record is selected, and ⛔ the uuid is NOT printed anywhere on the screen. A disabled box
+   *   showing `batch-7` would satisfy the first and is the same defect wearing the word
+   *   «read-only».
+   */
+  await expect(page.locator("[data-audit-record-from-link]")).toBeVisible();
+  await expectNone(
+    page.getByText("batch-7"),
+    page.locator("[data-audit-record-from-link]"),
+  );
 
   await openTab(page, "Document history");
   await expect(page.getByLabel("Document id")).toHaveValue("doc-9");
@@ -499,12 +638,40 @@ test("🔴 the chooser FOLLOWS the chosen type — walk finding 9, owner decisio
    * ⚠️ Anchored on the id field, which renders for every type, so the absence is not satisfied by
    * an unhydrated page.
    */
+  /*
+   * 🔴 AND A TYPE WITH NO NAME SEARCH GETS THE TWO-STEP CHOOSER, WHICH IS WHAT CHANGED.
+   *
+   * This block asserted the opposite and was right at the time: *«a type with no human-readable
+   * column KEEPS THE TYPED FIELD … a `DisposalBatch` has no name, no number and no title, so there
+   * is nothing for a picker to search OVER»*. The DATA fact still holds; what stopped holding is
+   * the conclusion, because decision 199 ruling 2 item 12 asks for a chooser that does not search
+   * at all — parent by name, then child from the parent's list — and message 72 built the route
+   * for all eighteen.
+   *
+   * ⟶ So the claim is INVERTED and the absence is kept: the typed box must be GONE, the
+   *   customer-first chooser must be there, and none of the three name searches may appear.
+   */
   await select.selectOption("DisposalBatch");
-  const typed = page.getByLabel("Workflow entity id");
-  await expect(typed).toBeVisible();
+  const chooseCustomer = page.locator("[data-audit-choose-customer]");
+  await expect(chooseCustomer).toBeVisible();
+
+  // ⛔ THE BOX THE OWNER'S WALK NAMES, ASSERTED ABSENT — anchored on the chooser from the same
+  //    render, so this cannot be satisfied by a page that failed to hydrate.
+  await expectNone(page.getByLabel("Workflow entity id"), chooseCustomer);
+
   for (const kind of ["policy", "claim", "customer"]) {
-    await expectNone(page.locator(`[name="wf-${kind}"]`), typed);
+    await expectNone(page.locator(`[name="wf-${kind}"]`), chooseCustomer);
   }
+
+  /*
+   * 🔴 AND «اختر العميل» APPEARS EXACTLY ONCE. The chooser wrapped its `EntitySearch` in a `Field`
+   * carrying the SAME label, and `EntitySearch` draws its own `<label>` — so the words were printed
+   * twice, one above the other, which the coordinator photographed. Two elements labelling one
+   * control are free to disagree, so this is an accessibility assertion and not a cosmetic one.
+   */
+  await expect(page.getByText("Choose the customer", { exact: true })).toHaveCount(
+    1,
+  );
 });
 
 test("the document chooser is ABSENT for the external auditor and PRESENT for compliance", async ({

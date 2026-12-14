@@ -1,0 +1,67 @@
+# message 73 — the plan
+
+Owner decisions 137, 138, **200** (each organisation sets its own days) and **201** (nothing comes
+back unfinished). Nineteen items, worked in order.
+
+**Decision 201 ruling 1 removes the end state this table used to allow.** Every row ends `done`.
+There is no «reported rather than built», no «measured and reported», and no fourth word. Ruling 2
+says that when something missing BLOCKS a row, the missing thing is built and gets a row of its
+own — so this table is allowed to grow, and `EXPECTED_ITEMS` in the gate moves in the commit that
+adds the row.
+
+**Decision 199 still decides what «done» means**, and message 72 showed why it is not enough on its
+own: nineteen rows closed against a gate that checks a picture's size, and the coordinator then
+opened the pictures and found four screens that were not done — **and two proof shots with
+«تعذّر الاتصال بالنظام» behind the thing they prove.**
+
+⟶ So the capture refuses a load error now (`e2e/support/shot.ts`), and `check:message-73` adds the
+cheap half: **two rows cannot be proven by one picture**, compared by bytes rather than by path.
+
+## the states are a closed set
+
+`open` / `in progress` / `done`. A fourth word is refused rather than read as something —
+«mostly done», «done (pending review)» and «n/a» are each an open row wearing a word that reads as
+closed.
+
+A `done` row names a COMMIT, a SCREENSHOT and a PROOF. All three are checked: the commit and proof
+non-empty, the screenshot present on disk at 1400x900 or larger, a real PNG by its own magic bytes,
+and distinct from every other row's.
+
+## rows 1–6 finish message 72
+
+They are first because they are defects the coordinator measured on 14 December against shots
+message 72 called done. Row 7 is the two decision papers. Rows 8–19 are the twelve items of the
+module 2 plan, in the order the plan states them.
+
+| # | item | state | commit | screenshot | proof |
+|---|------|-------|--------|------------|-------|
+| 1 | §0a `/audit-trail` — no identifier box for any type, Arabic type names, one label, and every date on `DateField` with a gate at zero | open |  |  |  |
+| 2 | §0a′ the greeting carries the person's own name again; «مرحبا، كيفك يا هندسة» is the platform operator's alone | open |  |  |  |
+| 3 | §0b home «شغلي اليوم» is a real queue — what it is · how many · how long the oldest has waited · one named act, the whole row a link | open |  |  |  |
+| 4 | §0c `/settings/customer-import` shows one step at a time, and the column mapping picks the file's own headers | open |  |  |  |
+| 5 | §0d the «إلغاء» button clear of the role name, and a distinct icon per destination in a collapsed rail that fits without scrolling | open |  |  |  |
+| 6 | §0e `docs/owner-steps-after-72-73.md` — the exact lines the owner runs for both messages | open |  |  |  |
+| 7 | decisions 200 and 201 copied with index rows, and the module paper corrected where ruling 5 strikes its limit | open |  |  |  |
+| 8 | #1 the old-assumption report, before any wiring — every call site, what it counts today, whether its answer changes | open |  |  |  |
+| 9 | #2 the office's working week — any set of weekdays, audited, a chain and not an overwrite | open |  |  |  |
+| 10 | #3 the insurer's working week, on the office's own insurer record and on the provider's directory entry | open |  |  |  |
+| 11 | #4 two holiday calendars — the provider's fixed-date official ones, and each office's own movable and private days | open |  |  |  |
+| 12 | #5 one function, and every deadline names whose days it counts on — a deadline without one refuses to save | open |  |  |  |
+| 13 | #6 every call site wired, proven by the two-office example and by an insurer whose week differs | open |  |  |  |
+| 14 | #7 extended by an office holiday: the note beside the date, the inspection book, and nothing refused | open |  |  |  |
+| 15 | #8 the durations screen — what cites an article is read-only, what cites our own standard is the office's | open |  |  |  |
+| 16 | #9 «أرقام يقرّرها مكتبك» gains its durations entry (138), in the list module 1 shipped | open |  |  |  |
+| 17 | #10 the three screens on the boards, and the insurer's week in its existing panel | open |  |  |  |
+| 18 | #11 demo data for every state, additive and safe to re-run | open |  |  |  |
+| 19 | #12 full proof, `main` green by name, 0 flaky, and the two lists the coordinator needs | open |  |  |  |
+
+## what this gate does not check
+
+It cannot tell whether a commit hash is real, whether the picture matches the board, or whether an
+item was built well. It reads the table, it stats the files, and it hashes them. The per-item tests
+named in the proof cell are what hold each item; the screenshot is what the coordinator reads.
+
+**And it cannot see the one thing message 72 was caught by**: a picture of a screen whose data
+never arrived. That is the CAPTURE's job — `e2e/support/shot.ts` refuses to write a file while a
+load-error sentence is on the page — and this gate holds only that no row was quietly left behind,
+no `done` row was written without a picture, and no two rows share one.

@@ -919,7 +919,13 @@ export const COMPLIANCE_RISK = {
      */
     atEntityIdSourceHint: 'اختره من القائمة المجاورة بدل لصق المعرّف.',
     atDocumentIdFromTableHint: 'المعرّف في عمود «الكيان» من سجل التدقيق.',
-    atWorkflowNeedsBothHint: 'اختر نوع السجل والصق معرّفه.',
+    /*
+     * 🔴 CORRECTED 14 DECEMBER. It read «اختر نوع السجل والصق معرّفه.» — *paste its identifier* —
+     * and row 1 removed the box there was to paste into. A sentence that tells a reader to do
+     * something the screen no longer offers is worse than no sentence: it reads as a missing
+     * control. ⟶ It now names the two steps that exist.
+     */
+    atWorkflowNeedsBothHint: 'اختر نوع السجل ثم اختر السجل نفسه.',
     atDocumentNeedsIdHint: 'الصق معرّف المستند أولاً.',
 
     atColUser: 'المستخدم',
@@ -947,7 +953,26 @@ export const COMPLIANCE_RISK = {
      */
     atChooseCustomerLabel: 'اختر العميل',
     atChooseRecordLabel: 'اختر السجل',
-    atChooseRecordNone: '— لم يُختَر سجل —',    atActionLabel: 'نوع العملية',
+    atChooseRecordNone: '— لم يُختَر سجل —',
+    /*
+     * ── ROW 1 OF MESSAGE 73 — THE IDENTIFIER BOX IS GONE, AND THESE TWO REPLACE IT. ──
+     *
+     * ⚠️ WRITTEN BY THE ENGINEER under decision 180 ruling 1 as amended by decision 191, and
+     * registered in `docs/arabic-written-by-engineer.md`. ⛔ Every noun is the product's own:
+     * «السجل» is the word this screen's Entity column uses, and «الرابط» is `commonLink`'s.
+     *
+     * ⛔ AND NEITHER SENTENCE PRINTS THE IDENTIFIER. A reader who followed a link from a record
+     * knows which record it is; showing them a uuid to prove it is the defect the owner names
+     * («ولسا بده معرفات») wearing the word «read-only».
+     */
+    atRecordFromLink: 'هذا السجل محدَّد من الرابط الذي فتحتَ منه.',
+    atRecordFromLinkClear: 'اختر سجلاً آخر',
+    /*
+     * The «any type» option, mirroring `atActionAny` one line below it — same shape, same
+     * screen, same control. ⛔ Not «الكل», which says nothing about what is being left open.
+     */
+    atEntityTypeAny: 'كل الأنواع',
+    atActionLabel: 'نوع العملية',
     atActionAny: 'كل العمليات',
     atFromLabel: 'من تاريخ',
     atToLabel: 'إلى تاريخ',
@@ -1830,7 +1855,7 @@ export const COMPLIANCE_RISK = {
     atColEntity: 'Entity',
     atEntityIdSourceHint: 'Choose it from the list beside this instead of pasting an identifier.',
     atDocumentIdFromTableHint: 'The identifier is in the audit log’s “Entity” column.',
-    atWorkflowNeedsBothHint: 'Choose a record type and paste its identifier.',
+    atWorkflowNeedsBothHint: 'Choose a record type, then choose the record itself.',
     atDocumentNeedsIdHint: 'Paste the document’s identifier first.',
 
     atColUser: 'User',
@@ -1852,6 +1877,9 @@ export const COMPLIANCE_RISK = {
     atChooseCustomerLabel: 'Choose the customer',
     atChooseRecordLabel: 'Choose the record',
     atChooseRecordNone: '— no record chosen —',
+    atRecordFromLink: 'This record came from the link you opened.',
+    atRecordFromLinkClear: 'Choose another record',
+    atEntityTypeAny: 'Any type',
     atActionLabel: 'Action',
     atActionAny: 'Any action',
     atFromLabel: 'From',

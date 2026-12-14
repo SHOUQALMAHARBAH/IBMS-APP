@@ -4,6 +4,7 @@ import {
   BarList,
   Button,
   Card,
+  DateInput,
   EmptyState,
   ErrorState,
   Field,
@@ -205,9 +206,8 @@ export default function ClaimsDashboardPage() {
             />
             <Field label={t('dashAsOf')}>
               {(props) => (
-                <TextInput
+                <DateInput
                   {...props}
-                  placeholder={t('dashDatePlaceholder')}
                   value={asOf}
                   onChange={(e) => setAsOf(e.target.value)}
                 />

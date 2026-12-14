@@ -127,6 +127,27 @@ export function listAuditActors(search?: string): Promise<AuditActor[]> {
   return apiGet(`/audit-trail/actors${qs}`);
 }
 
+/**
+ * The entity TYPES this office's log actually holds — the browse filter's own vocabulary.
+ *
+ * ## 🔴 WHY THE LIST IS FETCHED RATHER THAN WRITTEN HERE
+ *
+ * Message 72 drove this filter from `WORKFLOW_ENTITY_TYPES`, the eighteen worded workflow types,
+ * through a `<datalist>`. Two things were wrong with that and the coordinator photographed the
+ * first: a datalist puts the OPTION'S VALUE in the box, so a reader who chose «وثيقة التأمين» was
+ * then looking at `Policy` — English, on an Arabic screen. And `AuditLogEntry.entityType` is a
+ * bare `String` with no enum, so **measured, the log holds 77 distinct types against those
+ * eighteen** — a closed list of eighteen hides fifty-nine kinds of record.
+ *
+ * ⟶ The list comes from the data, through `audit-log.read`, the screen's own code.
+ *
+ * ⚠️ Worded where the product has a word and shown AS STORED where it has none — decision 49's
+ * declared fallback, which this screen already applies to this same column in its table.
+ */
+export function listAuditEntityTypes(): Promise<string[]> {
+  return apiGet('/audit-trail/entity-types');
+}
+
 export function browseAuditTrail(filters: {
   entityType?: string;
   entityId?: string;

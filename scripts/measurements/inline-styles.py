@@ -290,7 +290,12 @@ SITE = re.compile(r"style=\{\{")
 # screen's layout, which the rebuild into four steps gave a home for.
 # 747 -> 744 on 2026-12-13, message 72 item 14. `/insurers`' two hand-drawn label stacks and
 # its `alignSelf` link went when the filter row became `Form` + `FilterBar` + `Field`.
-SCREEN_BUDGET = 740
+# 740 -> 739 on 2026-12-14, message 73 row 1. TWO screens needed the same quiet line of prose —
+# `/planning-export`'s «what سنة-شهر means» note and `/audit-trail`'s «this record came from the
+# link you opened» — and this gate refused the branch BY FIGURE at 741 rather than letting two
+# `page.tsx` files each state the same three declarations. ⟶ One `quietLineStyle` in the design
+# system, which also absorbed `/planning-export`'s old `opacity: 0.7` note and its `labelStyle`.
+SCREEN_BUDGET = 739
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
@@ -396,7 +401,20 @@ SCREEN_BUDGET = 740
 # layout stated inline -- a 58rem card, its two panels, their padding and their gradients --
 # and owner decision 199 ruling 1 replaced that composition with the board's. The layout went
 # into `auth-form.styles.ts` with it, which is where a style is supposed to live.
-UI_BUDGET = 123
+# 🔴 123 -> 122 on 2026-12-14, message 73 row 1 — AND THE FIRST VERSION OF THIS DECLARATION SAID
+# 124, A RISE, WHICH THE GATE THEN REFUSED FOR THE RIGHT REASON.
+#
+# `check:native-date-inputs` found a bare month box on `/planning-export` that neither `DateField`
+# nor `DateInput` could serve — the api behind it takes a MONTH, so a day control would ask for a
+# precision the figure has not got — so `MonthInput` is a NEW PRIMITIVE, which is the one case this
+# gate permits a rise for. ⟶ Then `check:date-formatting` refused `MonthEcho` for formatting a month
+# itself, pointing at `formatPeriodLabel`, and repairing that put the echo's two declarations into
+# ONE `echoStyle` in `field.styles.ts` — which `DateEcho` had been stating inline all along.
+#
+# ⟶ So the net is a FALL of one rather than a rise of one, and the gate demanded the figure BY NAME.
+#   ⚠️ The lesson is the sequencing: a declared rise is a claim about a final state, and this one was
+#   written before two other gates had finished speaking.
+UI_BUDGET = 122
 
 UI_DIR = pathlib.Path("apps/web/components/ui")
 

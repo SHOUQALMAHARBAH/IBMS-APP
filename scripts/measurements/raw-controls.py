@@ -213,7 +213,11 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # 273 -> 272 on 2026-12-13, message 72 item 14. `/insurers`' search submit was a bare
 # `<button>` in a bare `<form>`; it is a `Button` inside `Form` + `FilterBar` now, which is
 # also what put its three controls on one baseline.
-SCREEN_BUDGET = 271
+# 272 -> 271 on 2026-12-13, message 72 item 14 (second half).
+# 271 -> 270 on 2026-12-14, message 73 row 1. `/planning-export`'s bare submit became a `Button`
+# when its bare `<form>` became `Form` — met on the way while `check:native-date-inputs` was naming
+# that screen's hand-typed month box, which owner decision 201 ruling 2 licenses.
+SCREEN_BUDGET = 270
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.
