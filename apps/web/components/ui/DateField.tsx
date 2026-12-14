@@ -10,7 +10,15 @@ import {
   dateFieldLabel,
   dateFieldWrap,
 } from './design-system.styles';
-import { DateEcho, FieldError, MonthEcho, todayForDateInput } from './Field';
+import {
+  DateEcho,
+  FieldError,
+  localDateOrderPlaceholder,
+  MonthEcho,
+  todayForDateInput,
+} from './Field';
+import { useLanguage } from '../../lib/i18n/language-context';
+import { datePlaceholderWrap, datePlaceholderText } from './field.styles';
 
 /*
  * ONE DATE CONTROL FOR THE WHOLE PRODUCT. Owner message 65 §2's «Arabic date picker … date shape
@@ -100,21 +108,31 @@ export function DateField({
       <label htmlFor={id} style={dateFieldLabel}>
         {label}
       </label>
-      <input
-        id={id}
-        type="date"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        min={min}
-        max={ceiling}
-        required={required}
-        disabled={disabled}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy || undefined}
-        data-testid={testId}
-        data-date-max={ceiling}
-        style={dateFieldInput}
-      />
+      {/*
+        🔴 THE BROWSER'S `mm/dd/yyyy` IS HIDDEN WHILE THE FIELD IS EMPTY — row 1 of message 73.
+        `globals.css` makes the native segments transparent for `[data-empty='true']:not(:focus)`,
+        and this says the same thing in the reader's own words, in the order this browser actually
+        draws. ⛔ `pointer-events: none`, so the overlay cannot take a click the control needs.
+      */}
+      <span style={datePlaceholderWrap}>
+        <input
+          id={id}
+          type="date"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          min={min}
+          max={ceiling}
+          required={required}
+          disabled={disabled}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy || undefined}
+          data-testid={testId}
+          data-date-max={ceiling}
+          data-empty={value === '' ? 'true' : undefined}
+          style={dateFieldInput}
+        />
+        {value === '' ? <DateOrderPlaceholder /> : null}
+      </span>
       {hint ? (
         <p id={hintId} style={dateFieldHint}>
           {hint}
@@ -180,17 +198,49 @@ export function DateInput({
    * earlier of the two, which the caller knows and this component does not.
    */
   const ceiling = max ?? (notFuture ? todayForDateInput() : undefined);
+  const empty = String(rest.value ?? '') === '';
   return (
     <>
-      <input
-        {...rest}
-        type="date"
-        max={ceiling}
-        data-date-max={ceiling}
-        style={style ? { ...dateFieldInput, ...style } : dateFieldInput}
-      />
+      <span style={datePlaceholderWrap}>
+        <input
+          {...rest}
+          type="date"
+          max={ceiling}
+          data-date-max={ceiling}
+          data-empty={empty ? 'true' : undefined}
+          style={style ? { ...dateFieldInput, ...style } : dateFieldInput}
+        />
+        {empty ? <DateOrderPlaceholder /> : null}
+      </span>
       <DateEcho value={String(rest.value ?? '')} />
     </>
+  );
+}
+
+/**
+ * The reader's own words for a date's three parts, over an empty control.
+ *
+ * ## 🔴 WHAT IT REPLACES, AND WHY THE OLD HEADERS SAID IT COULD NOT BE DONE
+ *
+ * §0a of message 73 photographs `mm/dd/yyyy` on an Arabic screen. This file's own header records
+ * the measurement that led to leaving it: *«the browser renders the placeholder in ITS OWN order,
+ * which no page setting reaches — measured in Chromium with `lang` unset, `en-GB` and `ar-JO`, all
+ * three identical»*. That is true, and the conclusion drawn from it was too narrow: a placeholder
+ * that cannot be TRANSLATED can be HIDDEN while the field is empty, which is a different thing.
+ *
+ * ⛔ AND IT IS `aria-hidden`. The control already has its own accessible name from `Field` or from
+ * `DateField`'s `<label>`, and a screen reader announces a date input's own format; a second
+ * description here would be the same fact twice on every focus — the call `DateEcho` already
+ * records one component over.
+ */
+function DateOrderPlaceholder() {
+  const { t } = useLanguage();
+  const shape = localDateOrderPlaceholder(t('dashDatePlaceholder'));
+  if (shape === null) return null;
+  return (
+    <span aria-hidden="true" data-date-placeholder={shape} style={datePlaceholderText}>
+      {shape}
+    </span>
   );
 }
 

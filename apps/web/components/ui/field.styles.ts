@@ -50,3 +50,43 @@ export const echoStyle: CSSProperties = {
   fontSize: 'var(--text-xs)',
   color: 'var(--ink-secondary)',
 };
+
+/**
+ * The frame a date control's own placeholder is positioned against — message 73 row 1.
+ *
+ * ⚠️ `display: block` AND NOT `inline-block`: the input inside is `width: 100%`, and an
+ * inline-block wrapper would shrink to its content and take the field off the grid line its
+ * `FilterBar` put it on.
+ */
+export const datePlaceholderWrap: CSSProperties = {
+  position: 'relative',
+  display: 'block',
+};
+
+/**
+ * The words themselves, over the empty control.
+ *
+ * ⛔ `pointerEvents: 'none'` is load-bearing: without it the overlay eats the click that opens the
+ * browser's own date picker, which would trade an English placeholder for a control that does not
+ * open. ⚠️ And the colour is `--ink-muted`, the same token every other placeholder in the product
+ * uses, so this reads as a placeholder rather than as a value.
+ */
+export const datePlaceholderText: CSSProperties = {
+  position: 'absolute',
+  insetInlineStart: 'var(--space-3)',
+  /*
+   * ⚠️ THE INLINE-END STOPS SHORT OF THE CALENDAR INDICATOR, which is what the first capture
+   * showed: the words ran underneath `::-webkit-calendar-picker-indicator` and the first glyph
+   * read as a smudge. 2rem is that control's own box plus the field's padding — and the overflow
+   * rules below mean a longer word set is cut cleanly rather than drawn over it.
+   */
+  insetInlineEnd: '2rem',
+  insetBlockStart: '50%',
+  transform: 'translateY(-50%)',
+  pointerEvents: 'none',
+  color: 'var(--ink-muted)',
+  fontSize: 'var(--text-sm)',
+  whiteSpace: 'nowrap',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+};

@@ -95,6 +95,42 @@ export function DateEcho({ value }: { value: string }) {
 }
 
 /**
+ * «يوم/شهر/سنة» in the order THIS BROWSER draws a date in — row 1 of message 73.
+ *
+ * ## 🔴 WHY A COMPUTED ORDER AND NOT THE SHIPPED STRING AS IT STANDS
+ *
+ * `dashDatePlaceholder` is «سنة-شهر-يوم», which describes the VALUE a date input carries
+ * (`YYYY-MM-DD`) and not necessarily the order its segments are DRAWN in — on this machine the
+ * native control draws month first. A placeholder claiming an order the browser does not use
+ * would replace an English wrong answer with an Arabic one.
+ *
+ * ⟶ `Intl.DateTimeFormat()` with NO locale resolves the browser's own, which is exactly what the
+ *   native control follows; `formatToParts` gives the order AND the separator. The three words are
+ *   SLICED from the shipped string rather than written (decision 180 ruling 1).
+ *
+ * ⛔ Returns `null` if the slice does not yield three parts, so a dictionary edit that changed that
+ *   string's shape loses the placeholder rather than rendering «undefined/undefined/undefined».
+ */
+export function localDateOrderPlaceholder(shipped: string): string | null {
+  const words = shipped.split('-').map((w) => w.trim());
+  if (words.length !== 3 || words.some((w) => w.length === 0)) return null;
+  const [year, month, day] = words;
+  const byType: Record<string, string> = { year, month, day };
+  try {
+    const parts = new Intl.DateTimeFormat().formatToParts(new Date(2026, 2, 4));
+    const out = parts
+      .map((p) =>
+        p.type === 'literal' ? p.value : (byType[p.type] ?? ''),
+      )
+      .join('');
+    return out.trim().length > 0 ? out : null;
+  } catch {
+    // A runtime with no `Intl` still gets the shipped string, which is better than nothing.
+    return shipped;
+  }
+}
+
+/**
  * The echo for a MONTH control — the same contract as `DateEcho`, for a value with no day in it.
  *
  * ⚠️ IT IS A SEPARATE FUNCTION BECAUSE `DateEcho` RETURNS `null` FOR A MONTH. Its matcher is

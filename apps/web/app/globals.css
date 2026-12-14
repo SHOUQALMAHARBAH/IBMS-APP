@@ -1405,3 +1405,26 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
     transform: none;
   }
 }
+
+/*
+ * 🔴 AN EMPTY DATE FIELD STOPS SAYING `mm/dd/yyyy` — message 73 row 1, owner §0a.
+ *
+ * The coordinator photographed `mm/dd/yyyy` and `03/04/2026` on an Arabic screen. `DateField`'s own
+ * header records why the placeholder cannot be TRANSLATED — measured in Chromium with `lang`
+ * unset, `en-GB` and `ar-JO`, all three identical, because the native control follows the BROWSER'S
+ * locale and no page setting reaches it. ⟶ It can still be HIDDEN while the field is empty, which
+ * is a different thing, and the product's own words go over it.
+ *
+ * ⚠️ `:not(:focus)` IS LOAD-BEARING. The moment a reader focuses the control its segments must come
+ * back, or they are typing into something they cannot see. The same applies the moment it has a
+ * value, which is why `data-empty` is set from the value rather than from `:placeholder-shown`
+ * (a date input is never «placeholder shown»).
+ *
+ * ⛔ AND THE INDICATOR IS LEFT ALONE: `::-webkit-calendar-picker-indicator` is the only affordance
+ * saying this box opens a calendar, and hiding it would trade an English placeholder for a control
+ * that looks like a text box.
+ */
+input[type='date'][data-empty='true']:not(:focus)::-webkit-datetime-edit,
+input[type='month'][data-empty='true']:not(:focus)::-webkit-datetime-edit {
+  color: transparent;
+}

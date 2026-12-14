@@ -448,3 +448,79 @@ test.describe('row 5 — the two small ones', () => {
     ).toBe(shapes.length);
   });
 });
+
+test.describe('row 1 — /audit-trail asks for no identifier', () => {
+  const COMPLIANCE = ['COMPLIANCE_OFFICER'];
+
+  test('the type is a worded chooser, the identifier box is gone, and «اختر العميل» is said once', async ({
+    page,
+  }) => {
+    /*
+     * §0a, measured against message 72's own proof shot: *«the «معرّف الكيان» text box still there
+     * … «نوع الكيان» showing `Policy` in English; «اختر العميل» printed twice»*.
+     *
+     * ⚠️ THE ASSERTIONS LIVE IN `audit-trail.spec.ts`, which drives all three lookups and both
+     * roles. This is the PICTURE, plus the three claims a reader of that picture is being asked to
+     * believe — so the shot and the sentence under it are checked together rather than one
+     * vouching for the other.
+     */
+    await shotAuth(page, COMPLIANCE);
+    await page.route('http://localhost:4000/audit-trail/entity-types', (route) =>
+      route.fulfill({
+        status: 200,
+        json: ['Policy', 'Customer', 'DisposalBatch', 'PaymentChannel'],
+      }),
+    );
+    await page.route('http://localhost:4000/audit-trail?**', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { items: [], total: 0, page: 0, pageSize: 25 },
+      }),
+    );
+    await page.route('**/notifications', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    await page.goto('/audit-trail');
+    await page.waitForLoadState('domcontentloaded');
+
+    const entityType = page.getByLabel('نوع الكيان');
+    await expect(entityType).toBeVisible();
+
+    /*
+     * 🔴 THE WORD, NOT THE TOKEN. A `<datalist>` puts the OPTION'S VALUE in the box, which is how
+     * an Arabic reader who chose «وثيقة التأمين» ended up looking at `Policy`. ⚠️ The comparison is
+     * EXACT: «Policy» is a substring of the worded option, so a `hasText` match would pass against
+     * the very thing being refused.
+     */
+    const options = (
+      await anchoredTexts(entityType.locator('option'), entityType)
+    ).map((s) => s.trim());
+    expect(options).not.toContain('Policy');
+    /*
+     * ⚠️ «الوثائق», which is `policiesListHeading` — the word the policies SCREEN carries, pointed
+     * at by `WORKFLOW_ENTITY_LABEL`. ⛔ Not a word written here: the whole mechanism is that the
+     * filter and the screen a reader came from say the same thing.
+     */
+    expect(options, 'the type list is worded').toContain('الوثائق');
+
+    // ⛔ AND NO IDENTIFIER BOX, anchored on the control that IS there.
+    await expectNone(page.getByLabel('معرّف الكيان'), entityType);
+
+    /*
+     * ⚠️ BY ITS LABEL, NOT BY `getByTestId`. The control carries `data-audit-entity-type`, and
+     * `getByTestId` reads `data-testid` — so the first version of this line waited thirty
+     * seconds for a control that was on screen the whole time.
+     */
+    await entityType.selectOption('Policy');
+    const chooser = page.locator('[data-audit-choose-customer]');
+    await expect(chooser).toBeVisible();
+    /*
+     * 🔴 «اختر العميل» EXACTLY ONCE. A `Field` and the `EntitySearch` inside it each drew a
+     * `<label>` for one control, which is an accessibility defect and not a cosmetic one: two
+     * elements labelling one control are free to disagree.
+     */
+    await expect(page.getByText('اختر العميل', { exact: true })).toHaveCount(1);
+
+    await shot(page, 'row-01-audit-trail', SHOTS_DIR_73);
+  });
+});
