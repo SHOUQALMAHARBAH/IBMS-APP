@@ -351,3 +351,142 @@ test.describe('the two holiday calendars', () => {
     await shot(page, 'row-11-holiday-calendars', SHOTS_DIR_73);
   });
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ * THE INSPECTION BOOK — OWNER DECISION 200 RULING 5, message 73 row 14
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ *
+ * *«كل عطلة يضيفها المكتب تُسجَّل (من ومتى) وتظهر في دفتر التفتيش، وبجانب كل موعد امتدّ بها:
+ * المهلة امتدّت بعطلة أعلنها المكتب.»*
+ *
+ * ⚠️ THE FIXTURE CARRIES ONE ENTRY WITH A WITHOUT-DATE AND ONE WITHOUT, because a timer written
+ * before this record existed renders a different cell — and a fixture with only the first could
+ * not tell «not recorded» from a blank.
+ */
+const BOOK = {
+  entries: [
+    {
+      timerId: 'timer-1',
+      entityType: 'DataSubjectRequest',
+      entityId: 'dsr-1',
+      workflowName: 'dsr_access_deletion',
+      dueAt: '2027-03-28T09:00:00.000Z',
+      dueAtWithoutOfficeHolidays: '2027-03-24T09:00:00.000Z',
+      extendedByOfficeHolidays: ['عيد الفطر'],
+    },
+    {
+      timerId: 'timer-2',
+      entityType: 'Complaint',
+      entityId: 'cmp-1',
+      workflowName: 'complaint_resolution',
+      dueAt: '2026-05-10T09:00:00.000Z',
+      dueAtWithoutOfficeHolidays: null,
+      extendedByOfficeHolidays: ['يوم تدريب المكتب'],
+    },
+  ],
+};
+
+async function routeBook(page: Page, body: unknown = BOOK): Promise<void> {
+  /*
+   * ⚠️ THE REAL PATH — `calendar/holidays/extended-deadlines`. The first version of this fixture
+   * mocked the path WITHOUT the `holidays` segment, which is what the client asked for and not
+   * what the api serves: every test passed over a route that would have 404'd on a live server,
+   * and `check:unreachable-routes` is what caught it.
+   *
+   * ⚠️ And this comment does not quote the glob, because a `*` followed by a `/` inside a block
+   * comment CLOSES it — which is how the first version of this note broke the file.
+   */
+  await page.route('**/calendar/holidays/extended-deadlines', (route) =>
+    route.fulfill({ status: 200, json: body }),
+  );
+}
+
+test.describe('the inspection book', () => {
+  test('says the deadline was extended, names the occasion, and shows BOTH dates', async ({
+    page,
+  }) => {
+    await shotAuth(page, READER);
+    await routeChain(page);
+    await routeBook(page);
+    await page.goto('/settings/working-calendar');
+    await page.getByRole('tab', { name: 'دفتر التفتيش' }).click();
+
+    const row = page.locator('[data-inspection-row="timer-1"]');
+    /*
+     * 🔴 HER OWN SENTENCE, BESIDE THE DATE. Ruling 5 names it word for word, and it is the whole
+     * content of the record: «the deadline is the 28th» explains nothing on its own.
+     */
+    await expect(row).toContainText('المهلة امتدّت بعطلة أعلنها المكتب');
+    await expect(row).toContainText('عيد الفطر');
+    // And BOTH dates, which is what makes the sentence checkable rather than a claim.
+    await expect(row).toContainText('2027');
+  });
+
+  test('says «not recorded» for a deadline older than the record, not a blank', async ({
+    page,
+  }) => {
+    await shotAuth(page, READER);
+    await routeChain(page);
+    await routeBook(page);
+    await page.goto('/settings/working-calendar');
+    await page.getByRole('tab', { name: 'دفتر التفتيش' }).click();
+
+    /*
+     * ⚠️ An empty cell on an inspection screen reads as a missing fact. The honest statement is
+     * that nobody wrote it down, because the deadline was produced before the system kept it.
+     */
+    await expect(page.locator('[data-inspection-row="timer-2"]')).toContainText(
+      'غير مسجَّل',
+    );
+  });
+
+  test('🔴 never calls an extension a breach, in either language', async ({
+    page,
+  }) => {
+    /*
+     * ⛔ RULING 5 STRUCK «تقويم المكتب لا يطوّل ولا يقصّر مهلة قانونية» AND REPLACED IT WITH «ينبّه
+     * ويسجّل ولا يمنع». An extension is a RECORD. A word here calling it a violation would put the
+     * struck limit back as a judgement printed beside a date — which is worse than the refusal,
+     * because nothing is refused and the office is told it did wrong anyway.
+     *
+     * ⚠️ The SOURCE half of this is `check:extension-is-not-a-breach` at budget zero; this is the
+     * RENDERED half, which a source gate cannot see — a word could arrive through a shared
+     * component or a status badge nobody edited.
+     */
+    await shotAuth(page, READER);
+    await routeChain(page);
+    await routeBook(page);
+    await page.goto('/settings/working-calendar');
+    await page.getByRole('tab', { name: 'دفتر التفتيش' }).click();
+
+    const book = page.locator('[data-inspection-book]');
+    await expect(book).toBeVisible();
+    for (const word of ['مخالف', 'انتهاك', 'violation', 'breach']) {
+      await expect(book).not.toContainText(word, { ignoreCase: true });
+    }
+  });
+
+  test('says so when nothing has been extended', async ({ page }) => {
+    await shotAuth(page, READER);
+    await routeChain(page);
+    await routeBook(page, { entries: [] });
+    await page.goto('/settings/working-calendar');
+    await page.getByRole('tab', { name: 'دفتر التفتيش' }).click();
+
+    // ⚠️ The ordinary state, and a fact worth reading: a blank table would read as a failed load.
+    await expect(page.locator('[data-inspection-book]')).toContainText(
+      'لم تمتدّ أي مهلة',
+    );
+  });
+
+  test('@shot the inspection book', async ({ page }) => {
+    await shotAuth(page, READER);
+    await routeChain(page);
+    await routeBook(page);
+    await page.goto('/settings/working-calendar');
+    await page.getByRole('tab', { name: 'دفتر التفتيش' }).click();
+    await expect(page.locator('[data-inspection-book-table]')).toBeVisible();
+    await shot(page, 'row-14-inspection-book', SHOTS_DIR_73);
+  });
+});

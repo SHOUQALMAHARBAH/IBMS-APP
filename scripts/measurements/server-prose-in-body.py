@@ -133,6 +133,17 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "«contains a space» heuristic.",
         ),
     },
+    os.path.join("components", "calendar", "InspectionBook.tsx"): {
+        "entry.extendedByOfficeHolidays": (
+            VOCABULARY,
+            "The OCCASION NAMES this office typed when it declared each holiday — «عيد الفطر», "
+            "«يوم تدريب المكتب». ⚠️ They are the office's own words rather than the server's: the "
+            "api COPIES them onto the timer at the moment the deadline is produced (owner decision "
+            "200 ruling 5), so an occasion later renamed does not change what an old deadline says "
+            "about itself. ⛔ And the DTO refuses a name that carries no Arabic, which is what "
+            "makes a plain join safe here — the frame around it is Arabic and so is every member.",
+        ),
+    },
     os.path.join("app", "(app)", "cross-sell", "page.tsx"): {
         "scan.heldLines": (VOCABULARY, "Insurance LINE names from the managed catalogue."),
         "scan.benchmarkLines": (VOCABULARY, "Insurance LINE names from the managed catalogue."),

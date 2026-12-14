@@ -196,6 +196,62 @@ export class OfficeHolidayService {
   }
 
   /**
+   * THE INSPECTION BOOK — OWNER DECISION 200 RULING 5, message 73 row 14.
+   *
+   * *«كل عطلة يضيفها المكتب تُسجَّل (من ومتى) وتظهر في دفتر التفتيش»*. Every deadline an office
+   * holiday actually moved, with what it would have been and which occasion moved it.
+   *
+   * ## ⛔ AND THE WORD «VIOLATION» APPEARS NOWHERE IN IT
+   *
+   * Ruling 5 replaced «لا يطوّل ولا يقصّر» with «ينبّه ويسجّل ولا يمنع». An extension is a RECORD,
+   * not a finding: the office declared a day off, the system counted it, and the book says so. A
+   * column or a label calling it a breach would be the struck limit coming back as a judgement,
+   * and `check:no-violation-word` refuses the word anywhere near this feature.
+   *
+   * ⚠️ IT READS WHAT WAS WRITTEN AT THE TIME, not what today's calendar would say. A holiday that
+   * has since been ended still appears here against the deadlines it moved — which is the whole
+   * reason the names are COPIED onto the timer rather than joined.
+   */
+  async inspectionBook(limit = 200): Promise<{
+    entries: {
+      timerId: string;
+      entityType: string;
+      entityId: string;
+      workflowName: string;
+      dueAt: string;
+      dueAtWithoutOfficeHolidays: string | null;
+      extendedByOfficeHolidays: string[];
+    }[];
+  }> {
+    const rows = await this.prisma.client.slaTimer.findMany({
+      where: { NOT: { extendedByOfficeHolidays: { isEmpty: true } } },
+      orderBy: { dueAt: 'desc' },
+      take: limit,
+      select: {
+        id: true,
+        entityType: true,
+        entityId: true,
+        workflowName: true,
+        dueAt: true,
+        dueAtWithoutOfficeHolidays: true,
+        extendedByOfficeHolidays: true,
+      },
+    });
+    return {
+      entries: rows.map((r) => ({
+        timerId: r.id,
+        entityType: r.entityType,
+        entityId: r.entityId,
+        workflowName: r.workflowName,
+        dueAt: r.dueAt.toISOString(),
+        dueAtWithoutOfficeHolidays:
+          r.dueAtWithoutOfficeHolidays?.toISOString() ?? null,
+        extendedByOfficeHolidays: r.extendedByOfficeHolidays,
+      })),
+    };
+  }
+
+  /**
    * End one — ⛔ never delete it.
    *
    * Decision 200 ruling 5: a holiday that has already extended a deadline may never vanish, or

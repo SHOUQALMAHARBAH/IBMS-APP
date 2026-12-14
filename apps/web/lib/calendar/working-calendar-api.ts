@@ -81,3 +81,38 @@ export function endOfficeHoliday(
 ): Promise<unknown> {
   return apiPost(`/calendar/holidays/${id}/end`, { reason });
 }
+
+/**
+ * THE INSPECTION BOOK — owner decision 200 ruling 5.
+ *
+ * ⛔ An entry here is a RECORD and never a finding. The office declared a day off, the system
+ * counted it, and the book says so beside the date — «ينبّه ويسجّل ولا يمنع».
+ */
+export interface ExtendedDeadline {
+  timerId: string;
+  entityType: string;
+  entityId: string;
+  workflowName: string;
+  dueAt: string;
+  /** What it would have been without the office's OWN declared holidays. */
+  dueAtWithoutOfficeHolidays: string | null;
+  extendedByOfficeHolidays: string[];
+}
+
+export function readExtendedDeadlines(): Promise<{
+  entries: ExtendedDeadline[];
+}> {
+  /*
+   * 🔴 `/calendar/holidays/extended-deadlines`, AND THE FIRST VERSION HAD IT WRONG.
+   *
+   * The handler sits on the holidays controller, so its prefix is `calendar/holidays`; the client
+   * asked for `/calendar/extended-deadlines` and would have met a 404 on a live server. ⚠️ EVERY
+   * TEST PASSED, because the spec mocks the path the CLIENT asks for — the fixture carried the
+   * defect faithfully, which is this repository's recorded class.
+   *
+   * ⟶ `check:unreachable-routes` is what named it: a declared route that nothing calls.
+   */
+  return apiGet<{ entries: ExtendedDeadline[] }>(
+    '/calendar/holidays/extended-deadlines',
+  );
+}

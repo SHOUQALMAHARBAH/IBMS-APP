@@ -321,6 +321,17 @@ describe('SlaTimerService.startTimer', () => {
         // the timer records WHICH policy set its deadline, so a historical
         // timer can still say whether it was regulatory or internal.
         slaPolicyId: null,
+        /*
+         * 🔴 OWNER DECISION 200 RULING 5 — what the office's own holidays did to this deadline,
+         * recorded at the moment it was produced.
+         *
+         * ⚠️ AND THIS FIXTURE'S ANSWER IS «NOTHING», which is the ordinary case and is worth
+         * pinning: the without-date EQUALS the real one and the list is EMPTY. «The question was
+         * asked and nothing moved it» is a different fact from «nobody asked», and the second is
+         * what `null` would mean here.
+         */
+        dueAtWithoutOfficeHolidays: dueAt,
+        extendedByOfficeHolidays: [],
       },
     });
     expect(record).toHaveBeenCalledTimes(1);
@@ -356,6 +367,14 @@ describe('SlaTimerService.startTimer', () => {
         dueAt: applyDuration(dueAt, { value: -3, unit: 'businessDays' }),
         escalatedTo: 'DATA_PROTECTION_OFFICER',
         slaPolicyId: null,
+        /*
+         * ⚠️ THE SAME EXTENSION ON EVERY STAGE — owner decision 200 ruling 5. The stages are
+         * offsets from one deadline, so whatever the office's holidays did to it is what they did
+         * to all of them; a stage claiming an extension its own deadline does not have would be a
+         * warning that disagrees with the date it warns about.
+         */
+        dueAtWithoutOfficeHolidays: dueAt,
+        extendedByOfficeHolidays: [],
       },
     });
     expect(create).toHaveBeenNthCalledWith(2, {
@@ -366,6 +385,8 @@ describe('SlaTimerService.startTimer', () => {
         dueAt: applyDuration(dueAt, { value: 0, unit: 'businessDays' }),
         escalatedTo: 'GENERAL_MANAGER',
         slaPolicyId: null,
+        dueAtWithoutOfficeHolidays: dueAt,
+        extendedByOfficeHolidays: [],
       },
     });
   });

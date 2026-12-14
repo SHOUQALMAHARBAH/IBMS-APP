@@ -335,6 +335,39 @@ already give).
   * ⚠️ **A test whose SUBJECT leaves the product is inverted, not deleted** — assert the absence,
     anchored on something still on screen. A deleted test loses the record that the control ever
     existed; a loosened one no longer distinguishes anything.
+  * 🔴 **A deadline an office holiday moved records it at the moment it is produced** — owner
+    decision 200 ruling 5. `SlaTimer.dueAtWithoutOfficeHolidays` and `extendedByOfficeHolidays`.
+    ⛔ Never recomputed: the calendar moves (a holiday is ended, a week is re-declared), so the
+    same question asked next year answers about a different calendar. ⛔ And never back-filled —
+    the calendar that produced the existing deadlines is gone, so a value there is invented.
+    * ⛔ **The occasion names are COPIED onto the timer, not joined.** A holiday later ended or
+      renamed must not change what an old deadline says about itself: a relation makes the record
+      follow the calendar, a copied name makes it stand still.
+    * 🔴 **And the extension is a DIFFERENCE, not a membership test.** A declared holiday landing
+      on a day the office already rested moved nothing, and reporting it is a false entry in the
+      inspection book; one landing just outside the window can still move the date, because every
+      day it covers pushes the whole tail along.
+  * ⛔ **Nothing in that feature calls an extension a breach** — `check:extension-is-not-a-breach`,
+    budget zero, both languages. Ruling 5 struck «تقويم المكتب لا يطوّل ولا يقصّر مهلة قانونية», so
+    a label calling it a violation puts the struck limit back **as a judgement printed beside a
+    date** — worse than the refusal, because nothing is refused and the office is told it did
+    wrong anyway. ⚠️ `breachedAt` and `/internal-controls`'s violation register are untouched: what
+    is forbidden is those words in THIS feature.
+    * ⚠️ **A comment exemption reads the BLOCK, not the line.** That gate's first run flagged the
+      paragraph explaining the rule it enforces — the marker sat four lines above the word. The
+      comment-quotes-the-pattern class, eighth instance; fixed structurally, not by rewording.
+    * ⚠️ **And a self-test that re-states its gate's rule goes stale silently.** Making the gate
+      block-aware left its cases testing the per-line rule that no longer shipped — green about an
+      implementation that did not exist. Drive the shipped helper.
+  * 🔴 **A mocked path proves nothing about a route** — a client asking for a URL the api does not
+    serve passes every Playwright test, because the fixture mocks what the CLIENT asks for.
+    `check:unreachable-routes` is what catches it: a declared route nothing calls.
+  * ⚠️ **A `*` followed by a `/` inside a block comment CLOSES it** — a note quoting a Playwright
+    glob made a spec unparseable, and `tsc` reported it as an unterminated template literal forty
+    lines later. Never quote a glob in a block comment.
+  * ⚠️ **`db:divergence` catches a default that lives in the migration and not in the schema** —
+    «ALTER COLUMN … DROP DEFAULT» is what the next `migrate dev` generates, which is the direction
+    that bites.
   * ⚠️ **A `<datalist>` puts the OPTION'S VALUE in the box** — so a worded Arabic option leaves the
     stored English token on screen, which is what `/audit-trail`'s type filter did for a whole
     message. Use a `<select>`, whose option TEXT is what a reader sees.

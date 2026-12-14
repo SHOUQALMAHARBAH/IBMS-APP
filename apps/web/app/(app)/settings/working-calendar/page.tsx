@@ -28,6 +28,7 @@ import {
 } from '../../../../components/ui';
 import { SettingsPage } from '../../../../components/templates';
 import { HolidayCalendars } from '../../../../components/calendar/HolidayCalendars';
+import { InspectionBook } from '../../../../components/calendar/InspectionBook';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { useFieldErrors } from '../../../../lib/i18n/use-field-errors';
@@ -82,7 +83,9 @@ export default function WorkingCalendarPage() {
    * recorded: writing the tab back to the URL on every switch would put a history entry behind
    * each of three panes, so Back would walk the tabs instead of leaving the screen.
    */
-  const [tab, setTab] = useState<'week' | 'official' | 'office'>('week');
+  const [tab, setTab] = useState<'week' | 'official' | 'office' | 'book'>(
+    'week',
+  );
   const labels = useMemo(
     () => ({
       restDays: t('calWeekRestDaysLabel'),
@@ -192,10 +195,19 @@ export default function WorkingCalendarPage() {
           { key: 'week', label: t('calWeekTab'), count: null },
           { key: 'official', label: t('calOfficialTab'), count: null },
           { key: 'office', label: t('calOfficeTab'), count: null },
+          /*
+           * 🔴 THE INSPECTION BOOK — owner decision 200 ruling 5, «وتظهر في دفتر التفتيش».
+           *
+           * ⚠️ ON THIS SCREEN rather than its own route, because the question it answers is «what
+           * did my calendar do to my deadlines» — and the two calendars that did it are the tabs
+           * beside it. A separate destination would make somebody hold a date in their head while
+           * they went to look.
+           */
+          { key: 'book', label: t('calBookTab'), count: null },
         ]}
         activeTab={tab}
         onSelectTab={(next) =>
-          setTab(next as 'week' | 'official' | 'office')
+          setTab(next as 'week' | 'official' | 'office' | 'book')
         }
         tabStripLabel={t('calWeekHeading')}
         /*
@@ -215,13 +227,15 @@ export default function WorkingCalendarPage() {
           ) : null
         }
       >
-        {tab !== 'week' ? (
+        {tab === 'official' || tab === 'office' ? (
           <HolidayCalendars
             which={tab}
             canDeclare={canAddHoliday}
             year={new Date().getUTCFullYear()}
           />
         ) : null}
+
+        {tab === 'book' ? <InspectionBook /> : null}
 
         {tab === 'week' && chain === null && loadError === null ? (
           <SkeletonList rows={3} label={t('slapHolidayLoading')} />

@@ -1,6 +1,9 @@
 import type { BusinessDayOptions } from '../../common/business-days.util';
 import { WorkingCalendarService } from '../calendar/working-calendar.service';
-import { businessDayOptionsFor } from '../calendar/working-calendar.config';
+import {
+  businessDayOptionsFor,
+  officeHolidayExtensionOf,
+} from '../calendar/working-calendar.config';
 import {
   ConflictException,
   Injectable,
@@ -352,11 +355,30 @@ export class SlaTimerService {
      * Resolved once, from the SAME policy the deadline came from, so an escalation stage cannot
      * be computed on a different week than the deadline it warns about.
      */
-    const stageCalendar = businessDayOptionsFor(
+    const calendar =
       policy?.calendarOwner === 'COUNTERPARTY'
         ? await this.calendars.forCounterparty(null, baseDate)
-        : await this.calendars.forOffice(baseDate),
-    );
+        : await this.calendars.forOffice(baseDate);
+    const stageCalendar = businessDayOptionsFor(calendar);
+
+    /*
+     * 🔴 WHAT THE OFFICE'S OWN HOLIDAYS DID TO THIS DEADLINE — OWNER DECISION 200 RULING 5.
+     *
+     * *«وبجانب كل موعد امتدّ بها: المهلة امتدّت بعطلة أعلنها المكتب»*. Recorded HERE, at the moment
+     * the deadline is produced, because the calendar moves: a holiday entered in error is ended, a
+     * week is re-declared, and the same question asked next year answers about a different
+     * calendar. ⛔ A stored record is the difference between an inspection book and a calculator.
+     *
+     * ⚠️ IT IS A DIFFERENCE AND NOT A MEMBERSHIP TEST, which `deadlineOn` explains in full: a
+     * declared holiday landing on a day that was ALREADY a rest day moves nothing, and reporting
+     * it would tell an inspector a deadline was extended when it was not.
+     *
+     * ⚠️ AND IT IS MEASURED FROM `baseDate` TO THE CALLER'S OWN `dueAt`, so it describes the
+     * deadline this timer actually carries rather than one recomputed from a duration this method
+     * does not have. ⛔ Nothing is refused and nothing is changed: `dueAt` is exactly what the
+     * caller passed.
+     */
+    const extension = officeHolidayExtensionOf(baseDate, dueAt, calendar);
 
     const stages: readonly {
       offset: { value: number; unit: SlaDurationUnitName };
@@ -413,6 +435,14 @@ export class SlaTimerService {
           // one can still answer "was this regulatory or internal?" even after
           // the policy is later edited.
           slaPolicyId: policy?.id ?? null,
+          /*
+           * ⚠️ THE SAME EXTENSION ON EVERY STAGE OF ONE TIMER, which is right rather than lazy:
+           * the stages are offsets from this deadline, so whatever the office's holidays did to it
+           * is what they did to all of them. ⛔ Recomputing per stage would let a warning claim an
+           * extension its own deadline does not.
+           */
+          dueAtWithoutOfficeHolidays: extension.withoutOfficeHolidays,
+          extendedByOfficeHolidays: extension.names,
         },
       });
       await this.audit.record({
@@ -684,6 +714,18 @@ export class SlaTimerService {
     isRegulatory: boolean;
     sourceType: string | null;
     policyCode: string | null;
+    /**
+     * 🔴 WHAT THE OFFICE'S OWN HOLIDAYS DID TO THIS DEADLINE — owner decision 200 ruling 5.
+     *
+     * *«وبجانب كل موعد امتدّ بها: المهلة امتدّت بعطلة أعلنها المكتب»*. It is on the STATUS read
+     * rather than on a screen of its own because the ruling says BESIDE THE DATE, and this is what
+     * every screen showing a deadline already asks for.
+     *
+     * ⚠️ EMPTY is the ordinary answer and means nothing the office declared moved this. `null` on
+     * `dueAtWithoutOfficeHolidays` means the timer predates the record — not that nothing moved it.
+     */
+    extendedByOfficeHolidays: string[];
+    dueAtWithoutOfficeHolidays: string | null;
   }> {
     const timer = await this.prisma.client.slaTimer.findUnique({
       where: { id: timerId },
@@ -704,6 +746,9 @@ export class SlaTimerService {
       isRegulatory: timer.slaPolicy?.sourceType === 'REGULATORY',
       sourceType: timer.slaPolicy?.sourceType ?? null,
       policyCode: timer.slaPolicy?.policyCode ?? null,
+      extendedByOfficeHolidays: timer.extendedByOfficeHolidays,
+      dueAtWithoutOfficeHolidays:
+        timer.dueAtWithoutOfficeHolidays?.toISOString() ?? null,
     };
   }
 

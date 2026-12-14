@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { WorkingCalendarService } from './working-calendar.service';
 import { WorkingWeekService } from './working-week.service';
-import { businessDayOptionsFor } from './working-calendar.config';
+import {
+  businessDayOptionsFor,
+  officeHolidayExtensionOf,
+} from './working-calendar.config';
 import { addBusinessDays } from '../../common/business-days.util';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { AuditService } from '../audit/audit.service';
@@ -315,5 +318,158 @@ describe('declaring a working week — a chain, not an overwrite', () => {
       service.declare({ restDays: [4, 5], effectiveFrom: '2020-01-06' }, USER),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
     expect(prisma.client.organizationWorkingWeek.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('what an office holiday did to a deadline — decision 200 ruling 5', () => {
+  /** Friday+Saturday, no national holidays, and whatever the office declared. */
+  function calendar(
+    officeHolidays: {
+      startsOn: Date;
+      endsOn: Date | null;
+      name: string;
+      nameAr: string | null;
+    }[],
+  ) {
+    return {
+      restDays: [5, 6],
+      officialHolidays: new Set<string>(),
+      officeHolidays,
+    };
+  }
+
+  const MONDAY = new Date('2027-01-11T09:00:00.000Z');
+
+  it('reports no extension when the office declared nothing', () => {
+    const out = officeHolidayExtensionOf(
+      MONDAY,
+      new Date('2027-01-14T09:00:00.000Z'),
+      calendar([]),
+    );
+    expect(out.names).toEqual([]);
+    /*
+     * ⚠️ AND THE WITHOUT-DATE EQUALS THE REAL ONE rather than being null. «The question was asked
+     * and nothing moved it» is a different fact from «nobody asked», and the column above is what
+     * carries the second.
+     */
+    expect(out.withoutOfficeHolidays.toISOString()).toBe(
+      '2027-01-14T09:00:00.000Z',
+    );
+  });
+
+  it('counts a declared WORKING day and names the occasion', () => {
+    /*
+     * Wednesday 13 January 2027 is an ordinary working day for a Fri+Sat office. Declaring it a
+     * holiday pushes a Thursday deadline to the Sunday — one working day later.
+     */
+    const out = officeHolidayExtensionOf(
+      MONDAY,
+      new Date('2027-01-17T09:00:00.000Z'),
+      calendar([
+        {
+          startsOn: new Date('2027-01-13T00:00:00.000Z'),
+          endsOn: null,
+          name: 'Office day out',
+          nameAr: 'يوم تدريب المكتب',
+        },
+      ]),
+    );
+    expect(out.names).toEqual(['يوم تدريب المكتب']);
+    // Sunday 17 minus one working day on a Fri+Sat week is Thursday 14.
+    expect(out.withoutOfficeHolidays.toISOString().slice(0, 10)).toBe(
+      '2027-01-14',
+    );
+  });
+
+  it('🔴 counts NOTHING for a holiday declared on a day the office already rested', () => {
+    /*
+     * THE CASE A MEMBERSHIP TEST GETS WRONG, and the reason this is a difference rather than a
+     * «did any holiday fall in the window» check. Friday 15 January is already a rest day for this
+     * office: declaring it changes no date at all, and telling an inspector the deadline was
+     * extended would be a FALSE ENTRY in the book — the one thing ruling 5's record cannot afford.
+     */
+    const out = officeHolidayExtensionOf(
+      MONDAY,
+      new Date('2027-01-17T09:00:00.000Z'),
+      calendar([
+        {
+          startsOn: new Date('2027-01-15T00:00:00.000Z'),
+          endsOn: null,
+          name: 'Already a rest day',
+          nameAr: 'يوم عطلة أصلاً',
+        },
+      ]),
+    );
+    expect(out.names).toEqual([]);
+    expect(out.withoutOfficeHolidays.toISOString()).toBe(
+      '2027-01-17T09:00:00.000Z',
+    );
+  });
+
+  it('counts every WORKING day of a multi-day occasion, once', () => {
+    /*
+     * Wednesday 13 to Sunday 17 January: Wed, Thu and Sun are working days for a Fri+Sat office
+     * and Fri and Sat are not — so three days, not five, and the occasion is named ONCE.
+     */
+    const out = officeHolidayExtensionOf(
+      MONDAY,
+      new Date('2027-01-21T09:00:00.000Z'),
+      calendar([
+        {
+          startsOn: new Date('2027-01-13T00:00:00.000Z'),
+          endsOn: new Date('2027-01-17T00:00:00.000Z'),
+          name: 'Eid',
+          nameAr: 'عيد الفطر',
+        },
+      ]),
+    );
+    expect(out.names).toEqual(['عيد الفطر']);
+    // Thursday 21 minus three working days: Wed 20, Tue 19, Mon 18.
+    expect(out.withoutOfficeHolidays.toISOString().slice(0, 10)).toBe(
+      '2027-01-18',
+    );
+  });
+
+  it('ignores a holiday that falls outside the deadline it is asked about', () => {
+    const out = officeHolidayExtensionOf(
+      MONDAY,
+      new Date('2027-01-14T09:00:00.000Z'),
+      calendar([
+        {
+          startsOn: new Date('2027-02-10T00:00:00.000Z'),
+          endsOn: null,
+          name: 'Later',
+          nameAr: 'لاحقاً',
+        },
+        {
+          startsOn: new Date('2026-12-10T00:00:00.000Z'),
+          endsOn: null,
+          name: 'Earlier',
+          nameAr: 'سابقاً',
+        },
+      ]),
+    );
+    expect(out.names).toEqual([]);
+  });
+
+  it('falls back to the stored English when a holiday has no Arabic name', () => {
+    /*
+     * ⚠️ DECISION 49's OWN SHAPE. The 24 inherited rows carry an English `name` and no Arabic, and
+     * back-filling one would have been inventing a word — so the record shows what is stored. An
+     * empty name beside an extended deadline would say «extended by nothing».
+     */
+    const out = officeHolidayExtensionOf(
+      MONDAY,
+      new Date('2027-01-17T09:00:00.000Z'),
+      calendar([
+        {
+          startsOn: new Date('2027-01-13T00:00:00.000Z'),
+          endsOn: null,
+          name: 'Independence Day',
+          nameAr: null,
+        },
+      ]),
+    );
+    expect(out.names).toEqual(['Independence Day']);
   });
 });

@@ -54,6 +54,20 @@ export class OfficeHolidayController {
     return this.holidays.forYear(year);
   }
 
+  /**
+   * THE INSPECTION BOOK — owner decision 200 ruling 5.
+   *
+   * ⚠️ `sla.policy.read` ALONE, which is wider than the write code on purpose: the people who ask
+   * «why is this date the 20th» are the ones who read deadlines, and an auditor who can read a
+   * deadline must be able to read what moved it. ⛔ Gating the explanation behind the code that
+   * DECLARES a holiday would mean only the person who caused an extension could see it.
+   */
+  @RequirePermissions('sla.policy.read')
+  @Get('extended-deadlines')
+  inspectionBook() {
+    return this.holidays.inspectionBook();
+  }
+
   @RequirePermissions('sla.holiday.create')
   @Post()
   declare(

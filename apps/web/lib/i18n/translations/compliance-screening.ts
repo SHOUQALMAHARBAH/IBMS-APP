@@ -101,6 +101,18 @@ export const COMPLIANCE_SCREENING = {
       'عُطل ثابتة التاريخ، مُدخَلة مرة واحدة لكل المكاتب. لا تُعدَّل من هنا.',
     calOfficialNone: 'لا عطل رسمية مسجّلة لهذه السنة.',
     calOfficeTab: 'عطل مكتبك',
+    calBookTab: 'دفتر التفتيش',
+    calBookIntro:
+      'كل موعد امتدّ بعطلة أعلنها مكتبك: التاريخ كما هو، والتاريخ لو لم تكن العطلة، ' +
+      'والمناسبة التي أخّرته. تسجيل لا حكم.',
+    calBookNone: 'لم تمتدّ أي مهلة بعطلة أعلنها مكتبك.',
+    calBookColRecord: 'السجل',
+    calBookColDueAt: 'الموعد',
+    calBookColWithout: 'لولا عطلة المكتب',
+    calBookColOccasions: 'ما أخّره',
+    calBookExtendedNote: 'المهلة امتدّت بعطلة أعلنها المكتب —',
+    calBookWithoutUnknown: 'غير مسجَّل',
+    calBookLoadError: 'تعذّر تحميل دفتر التفتيش — حاول مرة أخرى.',
     calOfficeIntro:
       'المناسبات المتحرّكة التي تُحدَّد بإعلان رسمي كل سنة، وإغلاقات مكتبك الخاصة. ' +
       'كل عطلة هنا تمدّ المُهَل المحسوبة بأيام العمل، ويُسجَّل ذلك بجانب كل موعد امتدّ بها.',
@@ -563,6 +575,19 @@ export const COMPLIANCE_SCREENING = {
       'Fixed-date holidays, entered once for every office. They are not edited here.',
     calOfficialNone: 'No official holidays recorded for this year.',
     calOfficeTab: 'Your office holidays',
+    calBookTab: 'Inspection book',
+    calBookIntro:
+      'Every deadline extended by a holiday your office declared: the date as it ' +
+      'stands, the date it would have been, and the occasion that moved it. A record, ' +
+      'not a judgement.',
+    calBookNone: 'No deadline has been extended by a holiday your office declared.',
+    calBookColRecord: 'Record',
+    calBookColDueAt: 'Due',
+    calBookColWithout: 'Without the office holiday',
+    calBookColOccasions: 'What moved it',
+    calBookExtendedNote: 'The deadline was extended by a holiday the office declared —',
+    calBookWithoutUnknown: 'Not recorded',
+    calBookLoadError: 'Could not load the inspection book — try again.',
     calOfficeIntro:
       'The moving occasions set by official announcement each year, and your own ' +
       'closures. Every holiday here extends deadlines counted in working days, and that ' +

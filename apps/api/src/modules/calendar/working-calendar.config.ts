@@ -1,6 +1,7 @@
 import {
   addBusinessDays,
   applyDuration,
+  isBusinessDay,
   utcDateKey,
   type BusinessDayOptions,
   type SlaDuration,
@@ -223,4 +224,72 @@ export function addBusinessDaysOn(
   calendar: WorkingCalendar,
 ): Date {
   return addBusinessDays(from, days, businessDayOptionsFor(calendar));
+}
+
+/**
+ * WHAT THE OFFICE'S OWN HOLIDAYS DID TO A DEADLINE SOMEBODY ELSE COMPUTED — DECISION 200 RULING 5.
+ *
+ * `deadlineOn` answers this while producing the date. This answers it for a date that ALREADY
+ * EXISTS — which is the shape `startTimer` needs, because its `dueAt` arrives from the caller and
+ * most callers compute it from a domain field rather than from a duration.
+ *
+ * ## ⛔ IT COUNTS THE DAYS RATHER THAN RE-RUNNING THE DURATION
+ *
+ * The number of DECLARED non-working days inside `[from, dueAt]` is how much later the deadline
+ * sits than it would have, because every such day pushes the whole tail along by one. ⟶ So the
+ * answer is `dueAt` minus that many business days on the calendar WITHOUT the office's own
+ * holidays, which is a date that can be shown beside the real one.
+ *
+ * ⚠️ A DECLARED DAY THAT WAS ALREADY A REST DAY COUNTS FOR NOTHING, which is the half a membership
+ * test gets wrong: an office declaring a holiday on its own Friday has moved no deadline, and
+ * telling an inspector otherwise is a false entry in the book.
+ *
+ * ⛔ AND IT REFUSES NOTHING. There is no branch here that can reject a date; ruling 5 struck «لا
+ * يطوّل» and replaced it with «ينبّه ويسجّل ولا يمنع».
+ */
+export function officeHolidayExtensionOf(
+  from: Date,
+  dueAt: Date,
+  calendar: WorkingCalendar,
+): { withoutOfficeHolidays: Date; names: string[] } {
+  const declared = officeHolidayKeys(calendar.officeHolidays);
+  if (declared.size === 0) {
+    return { withoutOfficeHolidays: dueAt, names: [] };
+  }
+
+  const withoutOffice = businessDayOptionsWithoutOfficeHolidays(calendar);
+  let moved = 0;
+  const names: string[] = [];
+
+  for (const window of calendar.officeHolidays) {
+    const last = window.endsOn ?? window.startsOn;
+    if (last.getTime() < from.getTime()) continue;
+    if (window.startsOn.getTime() > dueAt.getTime()) continue;
+
+    let counted = false;
+    for (
+      const day = new Date(window.startsOn.getTime());
+      day.getTime() <= last.getTime();
+      day.setUTCDate(day.getUTCDate() + 1)
+    ) {
+      if (day.getTime() < from.getTime() || day.getTime() > dueAt.getTime()) {
+        continue;
+      }
+      /*
+       * ⚠️ ONLY A DAY THE OFFICE WOULD OTHERWISE HAVE WORKED. On its own rest day or on a national
+       * holiday the declaration changes nothing, and counting it would overstate the extension.
+       */
+      if (!isBusinessDay(day, withoutOffice)) continue;
+      moved += 1;
+      counted = true;
+    }
+    if (counted) names.push(window.nameAr ?? window.name);
+  }
+
+  if (moved === 0) return { withoutOfficeHolidays: dueAt, names: [] };
+
+  return {
+    withoutOfficeHolidays: addBusinessDays(dueAt, -moved, withoutOffice),
+    names,
+  };
 }
