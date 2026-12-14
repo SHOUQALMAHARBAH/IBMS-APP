@@ -93,7 +93,6 @@ export interface HolidayYearView {
   year: number;
   holidays: SlaHoliday[];
   /** Fixed dates not yet present in this year — fillable in one action. */
-  missingFixed: { nameEn: string; nameAr: string; observedOn: string }[];
   /** Occasions with no row naming them in this year. `days` is how many consecutive
    * non-working days the occasion covers, which is why it cannot be entered as one. */
   missingOccasions: { key: string; nameEn: string; nameAr: string; days: number }[];
@@ -103,13 +102,12 @@ export function getHolidayYear(year: number): Promise<HolidayYearView> {
   return apiGet(`/sla/holidays/year/${year}`);
 }
 
-/** Creates only the fixed dates the year is missing. Idempotent server-side: two people
- * opening the same year must not give the second one a duplicate-date conflict. */
-export function addFixedHolidaysForYear(
-  year: number,
-): Promise<{ created: SlaHoliday[]; skipped: number }> {
-  return apiPost(`/sla/holidays/year/${year}/fixed`, {});
-}
+/*
+ * ⛔ `addFixedHolidaysForYear` IS GONE — owner decision 200 ruling 3, message 73 row 11. Its route
+ * went with it: the four fixed national dates are the platform's now, entered once for every
+ * office, and a per-office call that created them would re-make the duplication the migration
+ * removed.
+ */
 
 /** Enters a moving occasion from the year's announcement. Only the START date is sent —
  * the server supplies the length from the occasion, so a five-day Eid cannot be entered

@@ -685,6 +685,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navWorkingCalendar',
     codes: [
       'calendar.working-week.declare',
+      'sla.holiday.create',
       'sla.policy.read',
     ],
   },

@@ -27,6 +27,7 @@ import {
   Tr,
 } from '../../../../components/ui';
 import { SettingsPage } from '../../../../components/templates';
+import { HolidayCalendars } from '../../../../components/calendar/HolidayCalendars';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { useFieldErrors } from '../../../../lib/i18n/use-field-errors';
@@ -76,6 +77,12 @@ export default function WorkingCalendarPage() {
   const [effectiveFrom, setEffectiveFrom] = useState('');
   const [reason, setReason] = useState('');
   const [message, setMessage] = useState<string | null>(null);
+  /*
+   * ⛔ CLIENT STATE AND NOT A QUERY STRING, which is the call `/customers/[id]`'s panes made and
+   * recorded: writing the tab back to the URL on every switch would put a history entry behind
+   * each of three panes, so Back would walk the tabs instead of leaving the screen.
+   */
+  const [tab, setTab] = useState<'week' | 'official' | 'office'>('week');
   const labels = useMemo(
     () => ({
       restDays: t('calWeekRestDaysLabel'),
@@ -94,6 +101,13 @@ export default function WorkingCalendarPage() {
    * reader is entitled to.
    */
   const canRead = hasPermission(user, 'sla.policy.read') || canDeclare;
+  /*
+   * ⚠️ A DIFFERENT CODE FROM THE WEEK'S, and the one `permissions.ts` already wrote for this act:
+   * «Add a public holiday to the business-day calendar every SLA deadline is counted against»,
+   * held by three roles. ⛔ A new code would put a control three roles can already press behind a
+   * grant nobody has made.
+   */
+  const canAddHoliday = hasPermission(user, 'sla.holiday.create');
 
   const load = useCallback(async () => {
     if (!canRead) return;
@@ -160,13 +174,38 @@ export default function WorkingCalendarPage() {
 
       <SettingsPage
         title={t('calWeekHeading')}
-        description={t('calWeekIntro')}
-        tabs={[{ key: 'week', label: t('calWeekTab'), count: null }]}
-        activeTab="week"
-        onSelectTab={() => undefined}
+        /*
+         * ⚠️ THE SCREEN'S OWN SENTENCE, NOT THE WEEK'S — found by opening the holidays tab and
+         * reading the header above it, which still described the weekly rest days. A page
+         * description that belongs to one pane is a claim about something that is not on screen.
+         */
+        description={t('calScreenIntro')}
+        /*
+         * 🔴 THREE TABS, AND THE COUNTS ARE `null` ON ALL THREE — owner decision 200.
+         *
+         * ⚠️ A count beside «العطل الرسمية» would be a figure for ONE YEAR shown beside a tab that
+         * is not about a year, and a zero beside «عطل مكتبك» before the read lands reads as «this
+         * office has declared none» when what is true is that nothing has arrived yet. The
+         * `/retention-disposal` call, for the same reason.
+         */
+        tabs={[
+          { key: 'week', label: t('calWeekTab'), count: null },
+          { key: 'official', label: t('calOfficialTab'), count: null },
+          { key: 'office', label: t('calOfficeTab'), count: null },
+        ]}
+        activeTab={tab}
+        onSelectTab={(next) =>
+          setTab(next as 'week' | 'official' | 'office')
+        }
         tabStripLabel={t('calWeekHeading')}
+        /*
+         * ⚠️ THE HEADER ACTION FOLLOWS THE OPEN TAB. Declaring a WEEK and declaring a HOLIDAY are
+         * two different acts behind two different codes, and one button in the header naming the
+         * other tab's act is the `/operational-pi-risk` defect. ⟶ The week's control is here; the
+         * holiday's is inside its own pane, where the list it adds to is.
+         */
         createAction={
-          canDeclare ? (
+          canDeclare && tab === 'week' ? (
             <Button
               onClick={() => setPanelOpen(true)}
               data-testid="working-week-declare"
@@ -176,14 +215,24 @@ export default function WorkingCalendarPage() {
           ) : null
         }
       >
-        {chain === null && loadError === null ? (
+        {tab !== 'week' ? (
+          <HolidayCalendars
+            which={tab}
+            canDeclare={canAddHoliday}
+            year={new Date().getUTCFullYear()}
+          />
+        ) : null}
+
+        {tab === 'week' && chain === null && loadError === null ? (
           <SkeletonList rows={3} label={t('slapHolidayLoading')} />
         ) : null}
 
-        <div style={calendarStackStyle}>
+        <div style={tab === 'week' ? calendarStackStyle : { display: 'none' }}>
           {inForce !== null ? (
             <div data-testid="working-week-in-force" style={inForceBlockStyle}>
               <h3>{t('calWeekInForceHeading')}</h3>
+              {/* The pane's own sentence, which the two holiday panes already carried. */}
+              <p style={quietLineStyle}>{t('calWeekIntro')}</p>
               {/*
                * 🔴 BOTH HALVES, WHICH IS THE ONE THING THIS BLOCK MUST NOT GET WRONG. «Rest days:
                * Friday, Saturday» leaves the reader to work out what is left, and the question they

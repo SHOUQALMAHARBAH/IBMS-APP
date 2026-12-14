@@ -1013,6 +1013,14 @@ export const ERRORS = {
       'اترك يوم عمل واحداً على الأقل في الأسبوع. أسبوع كله عطلة يعني أن المُهَل المحسوبة بأيام العمل لا تنتهي أبداً.',
     drWorkingWeekEffectiveInPast:
       'الأسبوع الجديد يسري من اليوم أو بعده. تاريخ ماضٍ يغيّر مُهَلاً حُسِبَت وأُبلِغَت من قبل.',
+    drHolidayEndsBeforeStart:
+      'آخر يوم عطلة قبل أولها. صحّح التاريخين، أو اترك خانة «إلى» فارغة ليوم واحد.',
+    drHolidayAlreadyOfficial:
+      'هذا اليوم عطلة رسمية لكل المكاتب أصلاً، ولا يُحتسب مرتين. عطل مكتبك هي المناسبات المتحرّكة وإغلاقاتك الخاصة.',
+    drHolidayNotFound: 'هذه العطلة ليست في تقويم مكتبك.',
+    drHolidayAlreadyEnded: 'هذه العطلة مُنهاة من قبل، والمُهَل المحسوبة قبل إنهائها تبقى كما هي.',
+    drHolidayNameMustBeArabic:
+      'اكتب اسم المناسبة بالعربية. هذا الاسم يظهر بجانب كل موعد امتدّ بهذه العطلة، فيقرؤه من يسأل عن التاريخ.',
     drRegulatorySlaNeedsInstrument:
       'المهلة النظامية تسمّي السند الذي يوجبها. اكتب السند، أو صنّفها سياسةً داخلية أو تعاقدية أو تشغيلية — ولا يُسجَّل هدفٌ داخليٌّ على أنه مطلبٌ قانوني.',
     drRegulatorySlaNeedsPermission:
@@ -1959,6 +1967,15 @@ export const ERRORS = {
       'Leave at least one working day in the week. A week that is entirely rest means business-day deadlines never run out.',
     drWorkingWeekEffectiveInPast:
       'A new week takes effect from today onwards. A past date would change deadlines that were already counted and reported.',
+    drHolidayEndsBeforeStart:
+      'The last day of the holiday is before its first. Correct the two dates, or leave the end empty for a single day.',
+    drHolidayAlreadyOfficial:
+      'That day is already an official holiday for every office, and it is not counted twice. Your own calendar is for moving occasions and your own closures.',
+    drHolidayNotFound: 'That holiday is not on your office calendar.',
+    drHolidayAlreadyEnded:
+      'That holiday has already been ended, and deadlines counted before it ended keep the dates they were given.',
+    drHolidayNameMustBeArabic:
+      'Write the occasion in Arabic. This name is shown beside every deadline that was extended by it, so it is read by whoever asks about the date.',
     drRegulatorySlaNeedsInstrument:
       'A regulatory deadline names the instrument that requires it. Enter the instrument, or classify it as internal policy, contractual or operational — an internal target is never recorded as a legal requirement.',
     drRegulatorySlaNeedsPermission:

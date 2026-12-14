@@ -91,9 +91,43 @@ export const COMPLIANCE_SCREENING = {
       'كل مهلة زمنية في النظام قابلة للتهيئة من هنا دون تغيير في الشيفرة. الأهم: يوضّح هذا الجدول مصدر كل مهلة — «تنظيمي» يعني أنّ هناك نصاً قانونياً يوجبها ويُذكر مرجعه، وأي تصنيف آخر يعني أنّها هدف داخلي وليست إلزاماً قانونياً.',
     slapNoPolicies: 'لا توجد سياسات.',
     calWeekHeading: 'تقويم العمل',
+    calScreenIntro:
+      'أيام عمل مكتبك والعطل التي تتخطّاها المُهَل المحسوبة بأيام العمل.',
     calWeekIntro:
       'أيام العطلة الأسبوعية لمكتبك. كل مهلة محسوبة بأيام العمل تتخطّى هذه الأيام.',
     calWeekTab: 'أسبوع العمل',
+    calOfficialTab: 'العطل الرسمية',
+    calOfficialIntro:
+      'عُطل ثابتة التاريخ، مُدخَلة مرة واحدة لكل المكاتب. لا تُعدَّل من هنا.',
+    calOfficialNone: 'لا عطل رسمية مسجّلة لهذه السنة.',
+    calOfficeTab: 'عطل مكتبك',
+    calOfficeIntro:
+      'المناسبات المتحرّكة التي تُحدَّد بإعلان رسمي كل سنة، وإغلاقات مكتبك الخاصة. ' +
+      'كل عطلة هنا تمدّ المُهَل المحسوبة بأيام العمل، ويُسجَّل ذلك بجانب كل موعد امتدّ بها.',
+    calOfficeNone: 'لا عطل مسجّلة لمكتبك في هذه السنة.',
+    calHolidayColFrom: 'من',
+    calHolidayColTo: 'إلى',
+    calHolidayColOccasion: 'المناسبة',
+    calHolidayColDeclaredBy: 'أدخلها',
+    calHolidayEndedBadge: 'مُنهاة',
+    calHolidayAddButton: 'تسجيل عطلة لمكتبك',
+    calHolidayStartsOnLabel: 'من',
+    calHolidayEndsOnLabel: 'إلى (اتركها فارغة ليوم واحد)',
+    calHolidayNameArLabel: 'المناسبة',
+    calHolidayNameArHint:
+      'بالعربية. يظهر هذا الاسم بجانب كل موعد امتدّ بهذه العطلة.',
+    calHolidayNameEnLabel: 'المناسبة بالإنجليزية (اختياري)',
+    calHolidaySubmit: 'سجّل العطلة',
+    calHolidayAdded: 'سُجِّلت العطلة.',
+    calHolidayEndButton: 'إنهاء',
+    calHolidayEndHeading: 'إنهاء عطلة',
+    calHolidayEndReasonLabel: 'سبب الإنهاء',
+    calHolidayEndReasonHint:
+      'لماذا لم تعد هذه عطلة. المُهَل التي حُسِبت قبل الإنهاء تبقى كما هي.',
+    calHolidayEndSubmit: 'أنهِ العطلة',
+    calHolidayEnded: 'أُنهيت العطلة، والمُهَل المحسوبة قبل ذلك لم تتغيّر.',
+    calHolidayYearLabel: 'السنة',
+    calHolidayLoadError: 'تعذّر تحميل تقويم العطل — حاول مرة أخرى.',
     calWeekInForceHeading: 'الأسبوع السارية أيامه الآن',
     calWeekRestDaysLabel: 'أيام العطلة الأسبوعية',
     calWeekRestDaysHint:
@@ -519,9 +553,45 @@ export const COMPLIANCE_SCREENING = {
       'Every deadline in the system is configured here, with no code change. More importantly, this table states where each deadline COMES FROM: “Regulatory” means an instrument requires it and names that instrument; any other classification means it is an internal target, not a legal obligation.',
     slapNoPolicies: 'No policies.',
     calWeekHeading: 'Working calendar',
+    calScreenIntro:
+      "Your office's working days, and the holidays that deadlines counted in working days skip.",
     calWeekIntro:
       "Your office's weekly rest days. Every deadline counted in working days skips them.",
     calWeekTab: 'Working week',
+    calOfficialTab: 'Official holidays',
+    calOfficialIntro:
+      'Fixed-date holidays, entered once for every office. They are not edited here.',
+    calOfficialNone: 'No official holidays recorded for this year.',
+    calOfficeTab: 'Your office holidays',
+    calOfficeIntro:
+      'The moving occasions set by official announcement each year, and your own ' +
+      'closures. Every holiday here extends deadlines counted in working days, and that ' +
+      'is recorded beside each date it moved.',
+    calOfficeNone: 'No holidays recorded for your office this year.',
+    calHolidayColFrom: 'From',
+    calHolidayColTo: 'To',
+    calHolidayColOccasion: 'Occasion',
+    calHolidayColDeclaredBy: 'Entered by',
+    calHolidayEndedBadge: 'Ended',
+    calHolidayAddButton: 'Record an office holiday',
+    calHolidayStartsOnLabel: 'From',
+    calHolidayEndsOnLabel: 'To (leave empty for a single day)',
+    calHolidayNameArLabel: 'Occasion',
+    calHolidayNameArHint:
+      'In Arabic. This name is shown beside every deadline extended by this holiday.',
+    calHolidayNameEnLabel: 'Occasion in English (optional)',
+    calHolidaySubmit: 'Record the holiday',
+    calHolidayAdded: 'The holiday is recorded.',
+    calHolidayEndButton: 'End',
+    calHolidayEndHeading: 'End a holiday',
+    calHolidayEndReasonLabel: 'Why it is ending',
+    calHolidayEndReasonHint:
+      'Why this is no longer a holiday. Deadlines counted before it ends keep their dates.',
+    calHolidayEndSubmit: 'End the holiday',
+    calHolidayEnded:
+      'The holiday is ended, and deadlines counted before that have not moved.',
+    calHolidayYearLabel: 'Year',
+    calHolidayLoadError: 'Could not load the holiday calendar — try again.',
     calWeekInForceHeading: 'The week in force now',
     calWeekRestDaysLabel: 'Weekly rest days',
     calWeekRestDaysHint:

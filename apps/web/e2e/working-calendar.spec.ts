@@ -208,3 +208,146 @@ test.describe('the office working week', () => {
     await shot(page, 'row-09-working-week', SHOTS_DIR_73);
   });
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ * THE TWO HOLIDAY CALENDARS — OWNER DECISION 200 RULINGS 3 AND 4, message 73 row 11
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ *
+ * *«العُطل الرسمية الثابتة نضعها نحن مرة واحدة للجميع، والمتحرّكة والخاصّة يُدخلها كلُّ مكتب.»*
+ *
+ * ⚠️ THE FIXTURE PUTS A HOLIDAY IN EACH, because the one thing these two lists must never do is
+ * show each other's rows — and a fixture with one empty list could not tell «the office list is
+ * right» from «the office list is empty».
+ */
+const HOLIDAYS = {
+  year: 2027,
+  official: [
+    {
+      id: 'off-1',
+      startsOn: '2027-01-01',
+      endsOn: '2027-01-01',
+      nameAr: 'رأس السنة الميلادية',
+      nameEn: "New Year's Day",
+      declaredByName: null,
+      endedAt: null,
+    },
+  ],
+  office: [
+    {
+      id: 'own-1',
+      startsOn: '2027-03-20',
+      endsOn: '2027-03-23',
+      nameAr: 'عيد الفطر',
+      nameEn: null,
+      declaredByName: 'Rami Nasser',
+      endedAt: null,
+    },
+    {
+      id: 'own-2',
+      startsOn: '2027-05-04',
+      endsOn: '2027-05-04',
+      nameAr: 'يوم تدريب المكتب',
+      nameEn: null,
+      declaredByName: 'Rami Nasser',
+      endedAt: '2027-04-01T09:00:00.000Z',
+    },
+  ],
+};
+
+async function routeHolidays(page: Page): Promise<void> {
+  await page.route('**/calendar/holidays**', (route) =>
+    route.fulfill({ status: 200, json: HOLIDAYS }),
+  );
+}
+
+test.describe('the two holiday calendars', () => {
+  test('keeps the official list and the office list apart', async ({ page }) => {
+    await shotAuth(page, READER);
+    await routeChain(page);
+    await routeHolidays(page);
+    await page.goto('/settings/working-calendar');
+
+    await page.getByRole('tab', { name: 'العطل الرسمية' }).click();
+    const official = page.locator('[data-holiday-table="official"]');
+    await expect(official).toContainText('رأس السنة الميلادية');
+    /*
+     * 🔴 AND THE OFFICE'S OWN IS NOT IN IT. The migration deduplicated four dates out of every
+     * office's calendar into one platform table, and a screen that showed both lists in one place
+     * would make that invisible again.
+     */
+    await expect(official).not.toContainText('عيد الفطر');
+
+    await page.getByRole('tab', { name: 'عطل مكتبك' }).click();
+    const office = page.locator('[data-holiday-table="office"]');
+    await expect(office).toContainText('عيد الفطر');
+    await expect(office).not.toContainText('رأس السنة الميلادية');
+  });
+
+  test('offers no control at all on the official list', async ({ page }) => {
+    /*
+     * ⛔ NOT A DISABLED BUTTON AND NOT A REFUSAL SENTENCE. The frontend directive's rule is that a
+     * control a reader cannot use does not exist on their screen; the intro says who enters these,
+     * which answers «why can I not add 25 December» before it is asked.
+     */
+    await shotAuth(page, READER);
+    await routeChain(page);
+    await routeHolidays(page);
+    await page.goto('/settings/working-calendar');
+    await page.getByRole('tab', { name: 'العطل الرسمية' }).click();
+
+    await expectNone(
+      page.getByTestId('office-holiday-add'),
+      page.locator('[data-holiday-table="official"]'),
+    );
+  });
+
+  test('shows an ENDED holiday rather than hiding it, and offers no end control on it', async ({
+    page,
+  }) => {
+    await shotAuth(page, READER);
+    await routeChain(page);
+    await routeHolidays(page);
+    await page.goto('/settings/working-calendar');
+    await page.getByRole('tab', { name: 'عطل مكتبك' }).click();
+
+    /*
+     * 🔴 DECISION 200 RULING 5 — an ended holiday STAYS on the calendar. A deadline computed
+     * before it ended still counts it, so removing the row would leave that date with nothing
+     * accounting for it, which is the one state the inspection book cannot survive.
+     */
+    const row = page.locator('[data-holiday-row="own-2"]');
+    await expect(row).toContainText('يوم تدريب المكتب');
+    await expect(row).toContainText('مُنهاة');
+    // And it cannot be ended twice.
+    await expectNone(page.getByTestId('office-holiday-end-own-2'), row);
+  });
+
+  test("draws a single-day holiday's end date rather than leaving it blank", async ({
+    page,
+  }) => {
+    await shotAuth(page, READER);
+    await routeChain(page);
+    await routeHolidays(page);
+    await page.goto('/settings/working-calendar');
+    await page.getByRole('tab', { name: 'عطل مكتبك' }).click();
+
+    /*
+     * ⚠️ A blank «to» on a calendar that EXTENDS deadlines reads as «we do not know when this
+     * ends», which is the one thing it must not say. A one-day holiday repeats its own date.
+     */
+    const row = page.locator('[data-holiday-row="own-2"]');
+    await expect(row.locator('td').nth(0)).toHaveText(/2027/);
+    await expect(row.locator('td').nth(1)).toHaveText(/2027/);
+  });
+
+  test('@shot the office holiday calendar', async ({ page }) => {
+    await shotAuth(page, READER);
+    await routeChain(page);
+    await routeHolidays(page);
+    await page.goto('/settings/working-calendar');
+    await page.getByRole('tab', { name: 'عطل مكتبك' }).click();
+    await expect(page.locator('[data-holiday-table="office"]')).toBeVisible();
+    await shot(page, 'row-11-holiday-calendars', SHOTS_DIR_73);
+  });
+});

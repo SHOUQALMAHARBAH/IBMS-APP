@@ -3,7 +3,6 @@
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import { Hint } from '../ui/Field';
 import {
-  addFixedHolidaysForYear,
   addMovingOccasion,
   createSlaHoliday,
   getHolidayYear,
@@ -155,9 +154,12 @@ export function SlaHolidayCalendar() {
     [load, year, t],
   );
 
-  const owes =
-    view != null &&
-    (view.missingFixed.length > 0 || view.missingOccasions.length > 0);
+  /*
+   * ⚠️ THE MOVING OCCASIONS ALONE NOW — owner decision 200 ruling 3. The fixed dates are the
+   * platform's and this office cannot owe them; what it can still owe is this year's announced
+   * Eid dates, which is a question it can answer.
+   */
+  const owes = view != null && view.missingOccasions.length > 0;
 
   return (
     <section style={{ margin: '2rem 0' }} data-testid="sla-holidays">
@@ -229,36 +231,19 @@ export function SlaHolidayCalendar() {
         <div data-testid="sla-holiday-year-owes" style={{ margin: '0.75rem 0' }}>
           <strong>{t('slapHolidayYearOwes')}</strong>
 
-          {view.missingFixed.length > 0 && (
-            <div style={{ margin: '0.4rem 0' }}>
-              <div style={muted}>{t('slapHolidayFixedMissing')}</div>
-              <ul style={{ margin: '0.2rem 0', paddingInlineStart: '1.1rem' }}>
-                {view.missingFixed.map((f) => (
-                  <li key={f.observedOn} style={{ fontSize: '0.85rem' }}>
-                    {f.observedOn} · {f.nameEn}
-                  </li>
-                ))}
-              </ul>
-              {canCreate && (
-                <button
-                  type="button"
-                  data-testid="sla-holiday-add-fixed"
-                  disabled={busy}
-                  onClick={() =>
-                    void run(
-                      () => addFixedHolidaysForYear(year),
-                      'slapHolidayAddError',
-                    )
-                  }
-                >
-                  {t('slapHolidayAddFixed')}
-                </button>
-              )}
-              <p style={{ ...muted, maxWidth: '44rem' }}>
-                {t('slapHolidayFixedNote')}
-              </p>
-            </div>
-          )}
+          {/*
+            ⛔ THE «ADD THE FOUR FIXED HOLIDAYS» BLOCK IS GONE — owner decision 200 ruling 3,
+            message 73 row 11.
+
+            Those four dates moved to the platform's own `OfficialHoliday` table, one row per date
+            for every office, and the button here created a per-office COPY of each — which is
+            exactly the duplication migration `20270107100000` removed. A screen that offered it
+            would have undone the migration one press at a time.
+
+            ⚠️ The MOVING occasions below stay: ruling 4 leaves those with each office, because
+            their dates are set by announcement each year. The official list is read on
+            `/settings/working-calendar`.
+          */}
 
           {view.missingOccasions.length > 0 && (
             <div style={{ margin: '0.4rem 0' }}>

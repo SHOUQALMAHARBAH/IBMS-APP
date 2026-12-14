@@ -9,10 +9,7 @@ import { Prisma } from '@ibms/db';
 import type { SlaHoliday, SlaPolicy, SlaPolicyStatus } from '@ibms/db';
 import {
   consecutiveDays,
-  fixedHolidaysForYear,
-  JORDAN_FIXED_HOLIDAYS,
   JORDAN_MOVING_HOLIDAYS,
-  utcDayKey,
 } from './jordan-public-holidays.config';
 import {
   SlaPolicyRepository,
@@ -479,7 +476,6 @@ export class SlaPolicyService {
   async holidayCalendarForYear(year: number): Promise<{
     year: number;
     holidays: SlaHoliday[];
-    missingFixed: { nameEn: string; nameAr: string; observedOn: string }[];
     missingOccasions: {
       key: string;
       nameEn: string;
@@ -489,16 +485,29 @@ export class SlaPolicyService {
   }> {
     const all = await this.policies.findHolidays();
     const inYear = all.filter((h) => h.observedOn.getUTCFullYear() === year);
-    const keys = new Set(inYear.map((h) => utcDayKey(h.observedOn)));
+    /*
+     * ⚠️ THE DATE SET IS GONE WITH THE FIXED CHECK. It existed to answer «which of the four fixed
+     * dates is missing», and nothing asks that here since those moved to the platform's own table.
+     * The moving occasions below match on NAME — which is the whole reason they are a separate
+     * question: an occasion whose date is set by announcement has no date to match on until it is
+     * entered.
+     */
     const names = inYear.map((h) => h.name.toLowerCase());
 
-    const missingFixed = fixedHolidaysForYear(year)
-      .filter((h) => !keys.has(utcDayKey(h.observedOn)))
-      .map((h) => ({
-        nameEn: h.nameEn,
-        nameAr: h.nameAr,
-        observedOn: utcDayKey(h.observedOn),
-      }));
+    /*
+     * 🔴 THE FOUR FIXED NATIONAL DATES ARE NOT THIS OFFICE'S ANY MORE — owner decision 200 ruling
+     * 3, message 73 row 11. They live in `OfficialHoliday`, one row per date for the whole
+     * platform, entered by `packages/db/prisma/seed.ts`.
+     *
+     * ⛔ So there is no «missing fixed» to report HERE. Re-pointing the check at the provider's
+     * table was the obvious alternative and is worse: an office would be shown a gap it cannot
+     * close, which is a dead end — and the button beside it used to create the per-office copies
+     * the migration removed.
+     *
+     * ⚠️ The moving occasions below STAY, because ruling 4 leaves those with each office: their
+     * dates are set by announcement each year and genuinely differ between offices reading
+     * different announcements.
+     */
 
     // Matched on the NAME, because a moving occasion has no date to match on — that is
     // the whole reason it is entered rather than generated.
@@ -516,36 +525,21 @@ export class SlaPolicyService {
       days: o.days,
     }));
 
-    return { year, holidays: inYear, missingFixed, missingOccasions };
+    return { year, holidays: inYear, missingOccasions };
   }
 
-  /**
-   * Add the four fixed-date holidays for `year`, skipping any already present.
+  /*
+   * ⛔ `createFixedHolidaysForYear` IS GONE — owner decision 200 ruling 3, message 73 row 11.
    *
-   * Idempotent on purpose: two people opening the calendar for the same year is
-   * ordinary, and the second one must not get a duplicate-date conflict for pressing a
-   * button that describes itself as filling in what is missing.
+   * It filled an office's calendar with the four fixed national dates, and those are no longer an
+   * office's to enter: migration `20270107100000` moved them to `OfficialHoliday`, one row per
+   * date for the whole platform, written by the seed. Keeping the method would have been keeping
+   * the one thing that could re-create the duplication the migration removed.
+   *
+   * ⛔ And it is REMOVED rather than left refusing: a route that answers «this is not yours any
+   * more» is a route some screen still calls. Its button went in the same commit, and it had no
+   * other caller — measured.
    */
-  async createFixedHolidaysForYear(
-    year: number,
-    actor: AuthenticatedUser,
-  ): Promise<{ created: SlaHoliday[]; skipped: number }> {
-    const { missingFixed } = await this.holidayCalendarForYear(year);
-    const created: SlaHoliday[] = [];
-    for (const h of missingFixed) {
-      created.push(
-        await this.createHoliday(
-          {
-            observedOn: new Date(`${h.observedOn}T00:00:00.000Z`),
-            name: h.nameEn,
-            calendarType: null,
-          },
-          actor,
-        ),
-      );
-    }
-    return { created, skipped: JORDAN_FIXED_HOLIDAYS.length - created.length };
-  }
 
   /**
    * Enter a moving occasion from the year's announcement: a start date, expanded to the

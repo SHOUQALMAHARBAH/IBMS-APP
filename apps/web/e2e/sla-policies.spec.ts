@@ -753,20 +753,34 @@ test("names what the year still owes, in occasions and in days", async ({ page }
   );
 });
 
-test("fills the four fixed dates for the selected year in one action", async ({
+/*
+ * 🔴 INVERTED, NOT DELETED — owner decision 200 ruling 3, message 73 row 11.
+ *
+ * This test used to press «add the fixed holidays for this year» and assert the call went out. The
+ * four fixed national dates are the PLATFORM's now — one `OfficialHoliday` row per date for every
+ * office, written by the seed — and migration `20270107100000` deduplicated twenty-four per-office
+ * copies away. The button would have re-created them one press at a time.
+ *
+ * ⟶ So the claim is now the ABSENCE, which is the thing that must stay true. ⛔ A deleted test
+ * would lose the record that this control ever existed and why it went; a loosened one would no
+ * longer distinguish anything. The `/customers` and `/rfqs` base-shape probes are the precedent.
+ *
+ * ⚠️ AND THE ANCHOR IS THE MOVING-OCCASION PROMPT, which is still on this screen: an absence with
+ * no visible anchor is satisfied by a page that failed to load, which is the defect
+ * `check:absence` exists to refuse.
+ */
+test("does NOT offer to fill the four fixed dates — those are the platform's", async ({
   page,
 }) => {
   await mockAuth(page, ["COMPLIANCE_OFFICER"]);
   await mockPolicies(page, [internalPolicy]);
   await mockHolidays(page, []);
-  const calls = await captureYearWrites(page);
 
   await page.goto("/sla-policies");
-  await expect(page.getByTestId("sla-holiday-add-fixed")).toBeEnabled();
-  await page.getByTestId("sla-holiday-add-fixed").click();
-
-  await expect.poll(() => calls.length).toBe(1);
-  expect(calls[0].url).toContain("/fixed");
+  await expectNone(
+    page.getByTestId("sla-holiday-add-fixed"),
+    page.getByTestId("sla-holiday-year-owes"),
+  );
 });
 
 test("enters a moving occasion from its FIRST day only", async ({ page }) => {

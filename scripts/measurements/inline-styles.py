@@ -301,7 +301,10 @@ SITE = re.compile(r"style=\{\{")
 # confusing the two costs somebody their access. ⟶ `heldRoleRowStyle` in `admin.styles.ts`,
 # a flex row with a GAP (which applies between children only, so a reader who may not revoke
 # gets no trailing space).
-SCREEN_BUDGET = 738
+# ⚠️ 738 -> 734 ON 2026-12-14: the fixed-holiday block left `SlaHolidayCalendar.tsx` with
+# owner decision 200 ruling 3, taking its four inline declarations with it. Lowered in the
+# commit that earned it.
+SCREEN_BUDGET = 734
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

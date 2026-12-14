@@ -304,6 +304,37 @@ already give).
   * ⚠️ **A `DateField` inside a `Form` needs its `name`** — `Form` words «{الخانة} مطلوبة.» by
     reading the invalid control's `name`, so a required date without one is blocked by the browser
     with nothing under it to say why.
+  * 🔴 **An insurer's reply deadline counts on the INSURER's days** — owner decision 200 ruling 2.
+    `Insurer.restDays` is a COMPANY field and therefore directory-visible: which days a company is
+    closed is true for every broker in the country. ⛔ In the RELATIONSHIP half it would become
+    each office's private answer to a question with one answer, and two brokers would compute two
+    different reply deadlines for the same insurer on the same quote request.
+    * ⛔ **And an unrecorded company week falls back to the OFFICE's, never to «open seven days».**
+      The latter makes every reply deadline shorter than the hard-coded week it replaced, which is
+      the unsafe direction for a chase; the former moves nothing until somebody records one.
+    * ⛔ **And an office's own declared holiday is never lent to a company.** An insurer does not
+      answer more slowly because the broker chasing it took a day off.
+  * 🔴 **The four fixed national holidays are the PLATFORM's** — `OfficialHoliday`, one row per
+    date, written by `packages/db/prisma/seed.ts`. ⛔ No office route writes one, and the «add the
+    fixed holidays for this year» button is gone: after the deduplicating migration it would have
+    re-created the twenty-four per-office copies, one press at a time.
+    * ⚠️ **The office's own calendar is `SlaHoliday`** — the moving occasions, whose dates are set
+      by announcement each year and genuinely differ between offices, and private closures.
+    * ⛔ **An office holiday is ENDED, never deleted** (ruling 5). `endedAt` is a MOMENT, so a
+      deadline computed before it still sees the holiday and stays explainable; the row stays on
+      the calendar wearing its badge, and the reason is required — ending one changes what future
+      deadlines compute, where declaring a weekly rest day is a fact about the office.
+    * 🔴 **And the occasion's name is written in ARABIC**, which is a rule rather than a
+      preference: ruling 5 has that string read beside every date it moved, so an English name on
+      an Arabic screen explains nothing to the reader it is for. The English half is optional —
+      the opposite of most bilingual pairs here.
+  * ⛔ **No new permission code for an act a code already covers** — `sla.holiday.create` is held
+    by three roles and says exactly this. Minting a second would put a control they can already
+    press behind a grant nobody has made, which is decision 131's mechanism used as an obstacle
+    rather than as a decision.
+  * ⚠️ **A test whose SUBJECT leaves the product is inverted, not deleted** — assert the absence,
+    anchored on something still on screen. A deleted test loses the record that the control ever
+    existed; a loosened one no longer distinguishes anything.
   * ⚠️ **A `<datalist>` puts the OPTION'S VALUE in the box** — so a worded Arabic option leaves the
     stored English token on screen, which is what `/audit-trail`'s type filter did for a whole
     message. Use a `<select>`, whose option TEXT is what a reader sees.

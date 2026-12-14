@@ -3,6 +3,8 @@ import { Global, Module } from '@nestjs/common';
 import { WorkingCalendarService } from './working-calendar.service';
 import { WorkingWeekService } from './working-week.service';
 import { WorkingWeekController } from './working-week.controller';
+import { OfficeHolidayService } from './office-holiday.service';
+import { OfficeHolidayController } from './office-holiday.controller';
 import { AuditModule } from '../audit/audit.module';
 
 /**
@@ -28,8 +30,8 @@ import { AuditModule } from '../audit/audit.module';
    * module imports nothing from here, so the cycle this header warns about still cannot close.
    */
   imports: [AuditModule],
-  controllers: [WorkingWeekController],
-  providers: [WorkingCalendarService, WorkingWeekService],
+  controllers: [WorkingWeekController, OfficeHolidayController],
+  providers: [WorkingCalendarService, WorkingWeekService, OfficeHolidayService],
   /*
    * ⛔ ONLY THE READER IS EXPORTED. `WorkingWeekService` writes, and a deadline-computing caller
    * has no business being able to declare a week — the `@Global` reach is for the calendar every
