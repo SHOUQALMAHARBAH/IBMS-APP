@@ -44,6 +44,16 @@ export const INSURER_RECORD_SELECT = {
   insurerMasterId: true,
   // Conventional / takaful / takaful window — a COMPANY fact, so directory-visible.
   structure: true,
+  /*
+   * 🔴 THE DAYS THIS COMPANY IS CLOSED — owner decision 200 ruling 2, message 73 row 10. A COMPANY
+   * fact, directory-visible for the same reason `structure` is: every broker meets the same closed
+   * office on the same Friday.
+   *
+   * ⚠️ SELECTED EXPLICITLY, which is what `tsc` asked for when the view tried to read it: this
+   * select is the one place that decides what an insurer row IS, and a field added to the view
+   * without being added here is a field the view cannot have.
+   */
+  restDays: true,
   /**
    * What the company OFFERS, pointing at the managed vocabulary rather than at free
    * text. Replaced a `linesOffered String[]` that nothing ever wrote.
@@ -129,6 +139,21 @@ export interface InsurerCompanyFields {
   companyEmail?: string;
   companyWebsite?: string;
   companyCorrespondenceAddress?: string;
+  /**
+   * 🔴 THE DAYS THIS COMPANY IS CLOSED — owner decision 200 ruling 2, message 73 row 10.
+   *
+   * *«ولكلِّ شركةِ تأمينٍ أيامُها، ومهلةُ ردِّها تُعَدُّ على أيامِها هي لا أيامِ المكتب.»* A reply
+   * deadline is counted on the days the COMPANY was open, not the broker's.
+   *
+   * ⛔ A COMPANY FIELD AND NOT A RELATIONSHIP ONE, which this interface's own neighbour explains:
+   * the company half crosses into the shared directory and the relationship half must not. Every
+   * broker meets the same closed office on the same Friday, so a private per-office answer would
+   * let two brokers compute two different deadlines for one insurer on one request.
+   *
+   * ⚠️ `Date#getUTCDay()` numbering, 0 = Sunday — the same numbering the office's own week uses,
+   * so nothing translates between the two before they reach the arithmetic.
+   */
+  restDays?: number[];
 }
 
 /** The relationship fields a caller may set. Deliberately not `Prisma.InsurerUpdateInput`:

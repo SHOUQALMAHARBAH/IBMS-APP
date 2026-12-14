@@ -55,6 +55,15 @@ export interface Insurer {
   companyEmail: string | null;
   companyWebsite: string | null;
   companyCorrespondenceAddress: string | null;
+  /**
+   * 🔴 THE DAYS THIS COMPANY IS CLOSED — owner decision 200 ruling 2.
+   *
+   * `Date#getUTCDay()` numbering, 0 = Sunday, the same as the office's own week so nothing
+   * translates on the way to the arithmetic. **EMPTY means «not recorded»**, and a reply deadline
+   * then counts on the OFFICE's week — which the screen says in words, because an empty field
+   * leaves a reader guessing what is being used instead.
+   */
+  restDays: number[];
 
   financialStrengthRating: string | null;
   /**
@@ -117,6 +126,8 @@ export type RegisterInsurerInput = {
   companyEmail: string;
   companyWebsite?: string;
   companyCorrespondenceAddress?: string;
+  /** Owner decision 200 ruling 2. `[]` records «open every day»; an absent key changes nothing. */
+  restDays?: number[];
   lineIds?: string[];
   rfqContactName?: string;
   rfqContactEmail?: string;

@@ -138,6 +138,28 @@ export class RegisterInsurerDto {
   @Length(2, 300)
   companyCorrespondenceAddress?: string;
 
+  /**
+   * 🔴 THE DAYS THIS COMPANY IS CLOSED — owner decision 200 ruling 2.
+   *
+   * *«ولكلِّ شركةِ تأمينٍ أيامُها، ومهلةُ ردِّها تُعَدُّ على أيامِها هي لا أيامِ المكتب.»*
+   *
+   * ⚠️ AN EMPTY ARRAY IS MEANINGFUL AND IS NOT «unknown»: it says the company works every day.
+   * ⛔ There is therefore no way back to «nobody has asked them», which is deliberate — a third
+   * state would have to be rendered differently everywhere a deadline is explained, and «unknown»
+   * and «open every day» produce the same date.
+   *
+   * ⚠️ AND SEVEN IS REFUSED BY THE DATABASE rather than here, because the rule is about the
+   * company rather than about this request: an insurer that never works could never answer an
+   * RFQ, and a follow-up sweep counting on that week would never fire.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(7)
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  @Max(6, { each: true })
+  restDays?: number[];
+
   @IsOptional()
   @IsString()
   @Length(1, 200)
@@ -276,6 +298,28 @@ export class UpdateInsurerDto {
   @IsString()
   @Length(2, 300)
   companyCorrespondenceAddress?: string;
+
+  /**
+   * 🔴 THE DAYS THIS COMPANY IS CLOSED — owner decision 200 ruling 2.
+   *
+   * *«ولكلِّ شركةِ تأمينٍ أيامُها، ومهلةُ ردِّها تُعَدُّ على أيامِها هي لا أيامِ المكتب.»*
+   *
+   * ⚠️ AN EMPTY ARRAY IS MEANINGFUL AND IS NOT «unknown»: it says the company works every day.
+   * ⛔ There is therefore no way back to «nobody has asked them», which is deliberate — a third
+   * state would have to be rendered differently everywhere a deadline is explained, and «unknown»
+   * and «open every day» produce the same date.
+   *
+   * ⚠️ AND SEVEN IS REFUSED BY THE DATABASE rather than here, because the rule is about the
+   * company rather than about this request: an insurer that never works could never answer an
+   * RFQ, and a follow-up sweep counting on that week would never fire.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(7)
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  @Max(6, { each: true })
+  restDays?: number[];
 
   @IsOptional()
   @IsString()

@@ -62,6 +62,20 @@ export interface InsurerView {
    *  The screen LABELS this. An office looking at a phone number has to be able to tell what it typed
    *  itself from what the company published, or the two become one undifferentiated claim. */
   companyFactSource: 'REGISTERED_COMPANY' | 'GLOBAL_CATALOGUE' | 'OFFICE_LOCAL';
+  /**
+   * 🔴 THE DAYS THIS COMPANY IS CLOSED — owner decision 200 ruling 2, message 73 row 10.
+   *
+   * `Date#getUTCDay()` numbering, 0 = Sunday. **EMPTY means «not recorded»**, and the reply
+   * deadline then counts on the OFFICE's week — which `WorkingCalendarService.forCounterparty`
+   * does and the screen says in words, because a reader looking at an empty field needs to know
+   * what is being used instead.
+   *
+   * ⛔ IT COMES OFF THE ROW RATHER THAN THE COMPANY-FACT RESOLVER, which is a departure from the
+   * four fields above and is deliberate: `forCounterparty` reads `Insurer.restDays` to compute the
+   * deadline, so the screen must show that same column. A resolved value here could differ from
+   * the one the arithmetic used, which is the one thing a date explanation cannot survive.
+   */
+  restDays: number[];
   /** The registered company this record is linked to, or null. */
   insuranceCompanyId: string | null;
   /** Whether this office may still EDIT the local company columns. FALSE once linked — the company's
@@ -153,6 +167,7 @@ export function deriveInsurerView(row: InsurerRecord): InsurerView {
     companyWebsite: company.website,
     companyCorrespondenceAddress: company.correspondenceAddress,
     companyFactSource: company.source,
+    restDays: row.restDays,
     insuranceCompanyId: row.insuranceCompanyId,
     officeMayEditCompanyFacts: mayEdit,
     officeRecorded: mayEdit

@@ -125,6 +125,9 @@ export const INSURERS = {
     insDetailEmailLabel: 'البريد الإلكتروني',
     insDetailWebsiteLabel: 'الموقع',
     insDetailAddressLabel: 'عنوان المراسلات',
+    insDetailRestDaysLabel: 'أيام عطلة الشركة',
+    insDetailRestDaysUnknown:
+      'غير مسجّلة — تُحسَب مهلة ردّها على أيام عمل مكتبك.',
     insDetailCreditTermsLabel: 'مدة السداد',
     insDetailCreditTermsDays: '{days} يوماً',
     insDetailRatingLabel: 'التصنيف المالي',
@@ -299,6 +302,9 @@ export const INSURERS = {
     insDetailEmailLabel: 'Email',
     insDetailWebsiteLabel: 'Website',
     insDetailAddressLabel: 'Correspondence address',
+    insDetailRestDaysLabel: 'Company rest days',
+    insDetailRestDaysUnknown:
+      "Not recorded — its reply deadline counts on your office's working days.",
     insDetailCreditTermsLabel: 'Credit terms',
     insDetailCreditTermsDays: '{days} days',
     insDetailRatingLabel: 'Financial strength',

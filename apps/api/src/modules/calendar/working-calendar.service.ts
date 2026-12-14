@@ -87,12 +87,37 @@ export class WorkingCalendarService {
     const insurer = insurerId
       ? await this.prisma.client.insurer.findUnique({
           where: { id: insurerId },
-          select: { restDays: true },
+          /*
+           * ⚠️ THE CATALOGUE'S COPY TOO, which is «the provider's directory entry» half of row 10.
+           * `InsurerMaster` is a seeded, READ-ONLY catalogue — measured: the api reads it and never
+           * writes it — so its column is a fallback the provider can fill once for everybody
+           * rather than a field any office edits.
+           */
+          select: {
+            restDays: true,
+            insurerMaster: { select: { restDays: true } },
+          },
         })
       : null;
 
+    /*
+     * 🔴 THE OFFICE'S OWN RECORD FIRST, THEN THE CATALOGUE, THEN THIS OFFICE'S WEEK.
+     *
+     * ⚠️ AND «EMPTY» IS NOT A WEEK. A company with no recorded rest days is one nobody has asked,
+     * and answering «open seven days» there would make every reply deadline SHORTER than it should
+     * be — the unsafe direction for a chase, where the old hard-coded Friday+Saturday was at least
+     * a lower bound. ⟶ Falling back to the office's own week keeps the previous behaviour for
+     * every insurer whose week is unknown, so nothing moves until somebody records one.
+     *
+     * ⛔ An office that HAS recorded a week overrides the catalogue, because it is the one dealing
+     * with that company and the catalogue entry may be stale.
+     */
     const restDays =
-      insurer && insurer.restDays.length > 0 ? insurer.restDays : officeWeek;
+      insurer && insurer.restDays.length > 0
+        ? insurer.restDays
+        : insurer?.insurerMaster && insurer.insurerMaster.restDays.length > 0
+          ? insurer.insurerMaster.restDays
+          : officeWeek;
 
     return {
       restDays,

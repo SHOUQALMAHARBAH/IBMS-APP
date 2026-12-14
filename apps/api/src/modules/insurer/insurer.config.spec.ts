@@ -27,6 +27,9 @@ function refusalFrom(result: ReturnType<typeof resolveIdentityPath>): string {
 
 const LINKED: InsurerRecord = {
   id: 'ins-linked',
+  // Owner decision 200 ruling 2 — empty means «not recorded», and the reply deadline
+  // then counts on the OFFICE's week. Which is this fixture's state and most rows'.
+  restDays: [],
   insurerMasterId: 'master-1',
   insurerMaster: { legalName: 'AIG Jordan', legalNameAr: 'إي آي جي الأردن' },
   // DECISION 63 — NOT linked to a registered company, which is this fixture's point: it is the
@@ -366,6 +369,17 @@ describe('the view keeps company-level and relationship data distinguishable', (
       'companyEmail',
       'companyWebsite',
       'companyCorrespondenceAddress',
+      /*
+       * 🔴 OWNER DECISION 200 RULING 2 — THE COMPANY HALF, AND THIS PIN IS WHAT FORCED THE CHOICE.
+       *
+       * *«ولكلِّ شركةِ تأمينٍ أيامُها»*: which days a company is closed is a fact about the
+       * COMPANY, true for every broker in the country, so the directory may show it.
+       *
+       * ⛔ NOT the relationship half, where it would become each office's private answer to a
+       * question with ONE answer — and two brokers would compute two different reply deadlines for
+       * the same insurer on the same quote request.
+       */
+      'restDays',
       'createdAt',
     ];
     const RELATIONSHIP_HALF = [

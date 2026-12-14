@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+
+import { shot, shotAuth, SHOTS_DIR_73 } from './support/shot';
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { expectNone } from "./support/anchored";
@@ -74,6 +76,13 @@ const ACTIVE_INSURER = {
   companyEmail: "contact@yarmouk.test",
   companyWebsite: "yarmouk.test",
   companyCorrespondenceAddress: "Amman",
+  /*
+   * 🔴 OWNER DECISION 200 RULING 2 — the days this company is closed, which its reply deadline
+   * skips. Sunday and Monday, deliberately NOT the office's Friday+Saturday: a fixture that
+   * matched the office's week could not tell «the company's week is shown» from «the office's week
+   * is shown».
+   */
+  restDays: [0, 1],
   // RELATIONSHIP-level. Present in the fixture precisely so the test can prove these appear under
   // their own heading and not among the company facts.
   financialStrengthRating: "A-",
@@ -738,4 +747,60 @@ test("the correction panel has no serious/critical accessibility violations @a11
     (v) => v.impact === "serious" || v.impact === "critical",
   );
   expect(serious, serious.map((v) => v.id).join(", ")).toEqual([]);
+});
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ * OWNER DECISION 200 RULING 2 — THE COMPANY'S OWN WEEK, message 73 row 10
+ * ═══════════════════════════════════════════════════════════════════════════════════════════════
+ *
+ * *«ولكلِّ شركةِ تأمينٍ أيامُها، ومهلةُ ردِّها تُعَدُّ على أيامِها هي لا أيامِ المكتب.»*
+ */
+test("shows the company's own rest days among its company facts", async ({
+  page,
+}) => {
+  await mockAuth(page, ["BRANCH_DEPARTMENT_MANAGER"]);
+  await page.route("http://localhost:4000/insurers/ins-1", (route) =>
+    route.fulfill({ status: 200, json: ACTIVE_INSURER }),
+  );
+  await page.goto("/insurers/ins-1");
+
+  await expect(
+    page.getByRole("heading", { name: "Company details" }),
+  ).toBeVisible();
+  // Sunday and Monday — the COMPANY's week, which is not this office's.
+  await expect(page.getByText("Sunday، Monday")).toBeVisible();
+});
+
+test("says what an UNRECORDED week falls back to, rather than drawing a dash", async ({
+  page,
+}) => {
+  await mockAuth(page, ["BRANCH_DEPARTMENT_MANAGER"]);
+  await page.route("http://localhost:4000/insurers/ins-1", (route) =>
+    route.fulfill({ status: 200, json: { ...ACTIVE_INSURER, restDays: [] } }),
+  );
+  await page.goto("/insurers/ins-1");
+
+  /*
+   * 🔴 THE HALF THAT MATTERS. An unrecorded week is NOT «open every day»: the reply deadline falls
+   * back to this office's own week, and a reader looking at an em dash would have no way to know
+   * which. ⛔ A test asserting only the first case would pass against exactly that screen.
+   */
+  await expect(
+    page.getByText("counts on your office's working days", { exact: false }),
+  ).toBeVisible();
+});
+
+test("@shot the insurer's own working week", async ({ page }) => {
+  /*
+   * ⚠️ `shotAuth` RATHER THAN THIS FILE'S `mockAuth`: the capture needs the ordered viewport, the
+   * light theme and Arabic, and decision 199 is about what a reader's screen shows.
+   */
+  await shotAuth(page, ["BRANCH_DEPARTMENT_MANAGER"]);
+  await page.route("http://localhost:4000/insurers/ins-1", (route) =>
+    route.fulfill({ status: 200, json: ACTIVE_INSURER }),
+  );
+  await page.goto("/insurers/ins-1");
+  await expect(page.getByText("الأحد، الاثنين")).toBeVisible();
+  await shot(page, "row-10-insurer-week", SHOTS_DIR_73);
 });
