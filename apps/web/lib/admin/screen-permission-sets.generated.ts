@@ -681,6 +681,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'user.manage',
     ],
   },
+  '/settings/working-calendar': {
+    labelKey: 'navWorkingCalendar',
+    codes: [
+      'calendar.working-week.declare',
+      'sla.policy.read',
+    ],
+  },
   '/sla-dashboard': {
     labelKey: 'navSlaDashboard',
     codes: [

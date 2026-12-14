@@ -101,6 +101,18 @@ const PATHS = {
       <path d="M8 2v4M16 2v4M3 10h18" />
     </>
   ),
+  /**
+   * The working WEEK — a calendar with two of its columns struck out, which is what a weekly rest
+   * day is. ⛔ Not `calendar`: row 5 of this message put 90 destinations on 90 distinct glyphs, and
+   * a second destination sharing one would undo exactly that, in the commit after it landed.
+   */
+  'calendar-week': (
+    <>
+      <rect x="3" y="4" width="18" height="17" rx="2" />
+      <path d="M8 2v4M16 2v4M3 10h18" />
+      <path d="M15 13l4 5M19 13l-4 5" />
+    </>
+  ),
   /** Done, agreed, approved. */
   /** A way money arrives or leaves. */
   card: (

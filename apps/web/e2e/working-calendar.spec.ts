@@ -1,0 +1,210 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import { shot, shotAuth, SHOTS_DIR_73 } from './support/shot';
+import { expectNone } from './support/anchored';
+
+/*
+ * THE OFFICE'S OWN WORKING WEEK — OWNER DECISION 200 RULING 1, message 73 row 9.
+ *
+ * *«كلُّ مكتبٍ يحدّد أيامَ عطلتِه الأسبوعية»*. Every office on the platform counted working days on
+ * a hard-coded Friday+Saturday until this shipped.
+ *
+ * ## 🔴 WHAT THIS FILE HOLDS THAT A UNIT TEST CANNOT
+ *
+ * Three things, and each is a defect this message has already paid for once:
+ *
+ *   - the DECLARE control is withheld from a reader who does not hold the code, and the week in
+ *     force is NOT (decision 131 grants the code to nobody, so gating the screen on it would hide
+ *     the week from everybody);
+ *   - both halves of the week are on screen — the rest days AND the working days — because «rest
+ *     days: Friday, Saturday» leaves a reader to work out what a three-working-day deadline
+ *     actually counts;
+ *   - the first chain link says who declared it, and the migration's link says «the system» rather
+ *     than showing an empty cell that reads as a missing record.
+ */
+
+/** The five roles that read deadlines. `sla.policy.read` is what opens this screen. */
+const READER = ['COMPLIANCE_OFFICER'];
+
+/**
+ * A chain with TWO links, which is the only shape that proves anything about a chain.
+ *
+ * ⚠️ The older link is the migration's — `declaredByName: null` — and the newer one is a person's.
+ * A fixture with one link could not tell «the system» from a missing name, and a fixture where
+ * both had names could not prove the fallback renders at all.
+ */
+const CHAIN = {
+  inForceId: 'link-2',
+  restDaysInForce: [4, 5],
+  links: [
+    {
+      id: 'link-2',
+      restDays: [4, 5],
+      effectiveFrom: '2026-12-01T00:00:00.000Z',
+      declaredAt: '2026-11-20T09:30:00.000Z',
+      declaredByUserId: 'user-7',
+      declaredByName: 'Rami Nasser',
+      /*
+       * ⚠️ ARABIC, BECAUSE AN ARABIC OFFICE TYPES ARABIC. The first capture of this screen showed
+       * an English sentence in the «السبب» column of an Arabic screen — my own fixture, not a
+       * product defect, and a picture the owner reads is a picture of what she would see.
+       */
+      reason: 'نقل المكتب عطلته الأسبوعية إلى الخميس والجمعة.',
+    },
+    {
+      id: 'link-1',
+      restDays: [5, 6],
+      effectiveFrom: '1970-01-01T00:00:00.000Z',
+      declaredAt: '2026-12-07T00:00:00.000Z',
+      declaredByUserId: 'system',
+      declaredByName: null,
+      /*
+       * ⛔ LEFT IN ENGLISH ON PURPOSE — this is the MIGRATION's own column value, and the screen
+       * is asserted below to render the product's Arabic sentence INSTEAD of it. A fixture that
+       * carried Arabic here could not tell the fix from the defect.
+       */
+      reason:
+        'The week every deadline in this database was already computed with.',
+    },
+  ],
+};
+
+async function routeChain(page: Page): Promise<void> {
+  await page.route('**/calendar/working-week', (route) =>
+    route.fulfill({ status: 200, json: CHAIN }),
+  );
+}
+
+test.describe('the office working week', () => {
+  test('shows BOTH halves of the week in force, and names who declared each link', async ({
+    page,
+  }) => {
+    await shotAuth(page, READER);
+    await routeChain(page);
+    await page.goto('/settings/working-calendar');
+
+    const inForce = page.getByTestId('working-week-in-force');
+    await expect(inForce).toBeVisible();
+
+    /*
+     * 🔴 THE REST DAYS AND THE WORKING DAYS, BOTH. The fixture rests Thursday and Friday, so the
+     * five working days are Saturday through Wednesday — and a screen showing only the first half
+     * leaves the reader doing the subtraction the deadline arithmetic already did.
+     */
+    await expect(inForce).toContainText('الخميس');
+    await expect(inForce).toContainText('الجمعة');
+    await expect(inForce).toContainText('السبت');
+    await expect(inForce).toContainText('الأربعاء');
+
+    // ⛔ AND THE WEEK IT REPLACED IS NOT THE WEEK IN FORCE. `link-1` rests Saturday too, so a
+    // screen reading the newest row rather than the one in force would pass the lines above.
+    await expect(inForce).not.toContainText('سارٍ الآن');
+
+    const chain = page.locator('[data-working-week-chain]');
+    await expect(chain).toBeVisible();
+    await expect(chain).toContainText('Rami Nasser');
+    /*
+     * ⚠️ «النظام، عند التحديث» RATHER THAN AN EMPTY CELL — the migration's own link. An empty cell
+     * there reads as a record that lost its author, where the fact is that nobody declared it.
+     */
+    await expect(chain).toContainText('النظام، عند التحديث');
+    /*
+     * 🔴 AND THE MIGRATION'S ENGLISH REASON IS NOT ON SCREEN. It is in the column — the record —
+     * and the product words that one link itself, because the sentence is ours rather than the
+     * office's. Found by opening the screen, which is decision 201 ruling 4.
+     */
+    await expect(chain).not.toContainText('already computed with');
+    await expect(chain).toContainText('قبل هذه الشاشة');
+    await expect(chain.getByText('سارٍ الآن')).toHaveCount(1);
+  });
+
+  test('withholds the declare control from a reader who does not hold the code', async ({
+    page,
+  }) => {
+    await shotAuth(page, READER);
+    await routeChain(page);
+    await page.goto('/settings/working-calendar');
+
+    /*
+     * 🔴 THE SCREEN IS THEIRS AND THE CONTROL IS NOT — decision 131, and the anchor is what makes
+     * this an absence rather than a blank page: the week in force must be ON SCREEN while the
+     * button is not. A bare `toHaveCount(0)` here would pass against a screen that failed to load.
+     */
+    await expectNone(
+      page.getByTestId('working-week-declare'),
+      page.getByTestId('working-week-in-force'),
+    );
+
+    // ⛔ And they are NOT told they may not declare. A reader who will never hold the code does not
+    // need a refusal; the frontend directive's rule is that the control simply is not theirs.
+    await expectNone(
+      page.getByText('إعلان أسبوع عمل جديد'),
+      page.getByTestId('working-week-in-force'),
+    );
+  });
+
+  test('opens the declaration panel for a holder, and the panel asks for a date', async ({
+    page,
+  }) => {
+    /*
+     * ⚠️ THE CODE IS ADDED TO THE FIXTURE'S PERMISSIONS BY HAND, because no seeded role holds it —
+     * which is decision 131 working rather than a fixture problem. `permissionsForRoles` reads the
+     * generated grid, and the grid is right: nobody has it until an office grants it.
+     */
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.route('**/auth/refresh', (route) =>
+      route.fulfill({ status: 200, json: { accessToken: 'fake' } }),
+    );
+    await page.route('**/auth/me', (route) =>
+      route.fulfill({
+        status: 200,
+        json: {
+          id: 'user-1',
+          email: 'compliance@ibms.test',
+          fullName: 'Rami Nasser',
+          languagePreference: 'AR',
+          roles: READER,
+          roleNames: [{ ar: 'مسؤول الالتزام', en: 'Compliance officer' }],
+          permissions: ['sla.policy.read', 'calendar.working-week.declare'],
+          mfaEnabled: true,
+          mfaPolicySatisfied: true,
+          accessValidUntil: null,
+          department: null,
+          organizationName: {
+            ar: 'مكتب ناصر للتأمينات',
+            en: 'Nasser Insurance Office',
+          },
+          idleTimeoutMinutes: 15,
+          hardLogoutAfterIdleMinutes: 30,
+          stepUpFresh: true,
+        },
+      }),
+    );
+    await routeChain(page);
+    await page.goto('/settings/working-calendar');
+
+    await page.getByTestId('working-week-declare').click();
+    const panel = page.getByTestId('working-week-panel');
+    await expect(panel).toBeVisible();
+
+    // Seven tick boxes, one per day — not a chosen pattern from a list we approve (ruling 1).
+    await expect(panel.locator('input[type="checkbox"]')).toHaveCount(7);
+
+    /*
+     * ⚠️ `min` IS TODAY, which is the browser half of the api's own refusal: a backdated week would
+     * change what «three working days» meant for deadlines already counted and reported.
+     */
+    const date = page.getByTestId('working-week-effective-from');
+    await expect(date).toHaveAttribute('required', '');
+    await expect(date).toHaveAttribute('min', /\d{4}-\d{2}-\d{2}/);
+  });
+
+  test('@shot the working calendar', async ({ page }) => {
+    await shotAuth(page, READER);
+    await routeChain(page);
+    await page.goto('/settings/working-calendar');
+    await expect(page.getByTestId('working-week-in-force')).toBeVisible();
+    await shot(page, 'row-09-working-week', SHOTS_DIR_73);
+  });
+});

@@ -406,6 +406,23 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
    * Register row in `docs/arabic-written-by-engineer.md`.
    */
   'consent-text.publish': 'يكتب نصّ الموافقة لمكتبه ويعدّله',
+  /*
+   * 🔴 OWNER DECISION 200 RULING 1's CODE, AND ITS NAME IS THE ENGINEER'S.
+   *
+   * ⚠️ «أيامَ عطلتِه الأسبوعية» IS HER OWN PHRASE — ruling 1 reads *«كلُّ مكتبٍ يحدّد أيامَ عطلتِه
+   * الأسبوعية»*, so the noun is sliced rather than composed. What the engineer supplies is the VERB.
+   *
+   * ⛔ «يُعلن» RATHER THAN «يحدّد», which is a departure from her own verb and has a reason: in this
+   * product the act is a DECLARATION added to a chain, and «يحدّد» reads as setting a value that
+   * replaces the previous one — which is exactly what this never does. ⟶ «يُعلن» is the verb
+   * `legal-value.declare` already uses for the same shape of act one family over.
+   *
+   * ⛔ And NOT «أسبوع العمل»: an administrator reading the matrix is deciding who may change what
+   * the office RESTS on; the working week is the consequence, and naming it would read as a report.
+   *
+   * Register row in `docs/arabic-written-by-engineer.md`.
+   */
+  'calendar.working-week.declare': 'يُعلن أيامَ عطلةِ مكتبِه الأسبوعية',
 };
 
 /** The separator between a family name and its verb, as annex 144 §٢'s heading writes it. */

@@ -270,8 +270,18 @@ def classify(path, call, window):
     # builds a holiday set. A false «no, this does not change» is the worst answer this report can
     # give: it is a date that moves with nobody expecting it.
     args = call_arguments(window, call)
+    #
+    # ⚠️ `options` AND `calendar` ARE ON THE LIST NOW, and the reason is that the first version of
+    # this matcher named `follow-up.util.ts` as still hard-coded while its parameter had become
+    # REQUIRED — it hands its caller's calendar straight through under the name `options`, which is
+    # what a pure function's parameter is called. A matcher that only recognises the SHAPE of a
+    # calendar misses the one call site that cannot possibly be missing one.
     passes_options = bool(
-        re.search(r"businessDayOptions|holidays|weekendDays|businessDayOptionsFor", args)
+        re.search(
+            r"businessDayOptions|holidays|weekendDays|businessDayOptionsFor"
+            r"|\boptions\b|\bcalendar\b|\bstageCalendar\b",
+            args,
+        )
     )
 
     if unit in CALENDAR_FREE_UNITS:
@@ -397,16 +407,63 @@ def main():
     # this script re-derives — «the holidays reach exactly ONE evaluation path:
     # `sla-status.config.ts`». Two readings by different methods agreeing is what makes either
     # worth quoting; one of them silently changing is what this catches.
+    #
+    # ⚠️ 1 -> 9 ON 2026-12-14, AND THE FLOOR MOVED RATHER THAN BEING REMOVED. Row 13 wired every
+    # site that counts working days through `WorkingCalendarService`, so the figure this re-derives
+    # is now nine; `sla-status.config.ts` is still among them and is still named, because it is the
+    # one path that was already caller-decided and a check that stopped naming it would stop
+    # noticing if it regressed.
     decided = [r for r in found if r["changes"].startswith("yes")]
-    if len(decided) != 1 or "sla-status.config.ts" not in decided[0]["file"]:
-        say("REFUSED: %d call site(s) already take the caller's calendar, and the util's own"
+    if len(decided) != 9 or not any(
+        "sla-status.config.ts" in r["file"] for r in decided
+    ):
+        say("REFUSED: %d call site(s) take the caller's calendar; this check expects 9 and"
             % len(decided))
+        say("`sla-status.config.ts` among them. Two readings of the same tree disagree, so one of")
+        say("them is wrong -- read `business-days.util.ts`'s header and this file before trusting")
+        say("either. ⚠️ A FALLING figure is the dangerous direction: it means a call site stopped")
+        say("passing a calendar, which is a date that moves with nobody expecting it.")
         say("header says there is exactly ONE and names `sla-status.config.ts`. Two readings")
         say("disagree, so one of them is wrong — read both before trusting either.")
         return 1
 
     if "--markdown" in sys.argv:
         say(markdown(found))
+        return 0
+
+    # 🔴 `--write` WRITES THE TABLE INTO THE PAPER AS UTF-8 BYTES, AND IT EXISTS BECAUSE
+    # `--markdown` CANNOT BE PIPED ON THIS HOST.
+    #
+    # Every row carries a `—` and several carry Arabic, so `print` raises `UnicodeEncodeError` on
+    # this cp1252 console; and capturing the output of a run that `say()` has already re-encoded
+    # gives back mojibake, which is what a first attempt at regenerating the paper produced
+    # («'utf-8' codec can't decode byte 0x97»). ⛔ The fix is NOT to re-encode stdout — that leaves
+    # the next reader to rediscover it on a different console. The table is a FILE, so it is
+    # written as one, which is the repair message 70 §5 already chose for the §٥ worklist.
+    #
+    # ⚠️ IT REPLACES THE TABLE AND NOTHING ELSE. The paper's prose is the BEFORE measurement — what
+    # each site counted on before any of it was wired — and a regeneration that overwrote it would
+    # destroy the only record of what the system used to do.
+    if "--write" in sys.argv:
+        paper = PAPER
+        body = paper.read_bytes().decode("utf-8")
+        lines = body.split("\n")
+        start = None
+        for i, line in enumerate(lines):
+            if line.startswith("|---|---|---|---|---|---|"):
+                start = i - 1
+                break
+        if start is None:
+            say("REFUSED: the six-column table is not in %s" % PAPER)
+            return 1
+        end = start
+        while end < len(lines) and lines[end].startswith("|"):
+            end += 1
+        table = markdown(found).split("\n")
+        paper.write_bytes(
+            "\n".join(lines[:start] + table + lines[end:]).encode("utf-8")
+        )
+        say("wrote %d row(s) into %s" % (len(table) - 2, PAPER))
         return 0
 
     changing = [r for r in found if r["changes"].startswith("YES")]

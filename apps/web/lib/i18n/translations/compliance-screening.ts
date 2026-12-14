@@ -90,6 +90,45 @@ export const COMPLIANCE_SCREENING = {
     slapEveryDeadlineInTheSystem:
       'كل مهلة زمنية في النظام قابلة للتهيئة من هنا دون تغيير في الشيفرة. الأهم: يوضّح هذا الجدول مصدر كل مهلة — «تنظيمي» يعني أنّ هناك نصاً قانونياً يوجبها ويُذكر مرجعه، وأي تصنيف آخر يعني أنّها هدف داخلي وليست إلزاماً قانونياً.',
     slapNoPolicies: 'لا توجد سياسات.',
+    calWeekHeading: 'تقويم العمل',
+    calWeekIntro:
+      'أيام العطلة الأسبوعية لمكتبك. كل مهلة محسوبة بأيام العمل تتخطّى هذه الأيام.',
+    calWeekTab: 'أسبوع العمل',
+    calWeekInForceHeading: 'الأسبوع السارية أيامه الآن',
+    calWeekRestDaysLabel: 'أيام العطلة الأسبوعية',
+    calWeekRestDaysHint:
+      'اختر أيام عطلة مكتبك. اترك يوم عمل واحداً على الأقل.',
+    calWeekNoRestDays: 'لا يوجد يوم عطلة — المكتب يعمل كل أيام الأسبوع.',
+    calWeekWorkingDaysLabel: 'أيام العمل',
+    calWeekEffectiveFromLabel: 'يسري من',
+    calWeekEffectiveFromHint:
+      'اليوم الذي يبدأ فيه احتساب المهل على الأسبوع الجديد. اليوم أو بعده.',
+    calWeekReasonLabel: 'السبب (اختياري)',
+    calWeekDeclareButton: 'إعلان أسبوع عمل جديد',
+    calWeekSubmit: 'أعلن الأسبوع',
+    calWeekDeclared: 'سُجِّل الأسبوع الجديد.',
+    calWeekChainHeading: 'سجلّ الإعلانات',
+    calWeekChainIntro:
+      'الإعلان لا يمحو ما قبله. كل مهلة حُسِبت سابقاً تبقى على الأسبوع الذي أنتجها، ' +
+      'فيبقى تاريخها قابلاً للتفسير.',
+    calWeekColRestDays: 'أيام العطلة',
+    calWeekColEffectiveFrom: 'يسري من',
+    calWeekColDeclaredBy: 'أعلنه',
+    calWeekColDeclaredAt: 'تاريخ الإعلان',
+    calWeekColReason: 'السبب',
+    calWeekInForceBadge: 'سارٍ الآن',
+    calWeekBySystem: 'النظام، عند التحديث',
+    calWeekSystemReason:
+      'الأسبوع الذي كانت كل مهلة في النظام تُحسَب به قبل هذه الشاشة، مُسجَّلاً كما هو حتى لا يتغيّر أي تاريخ سابق إلى أن يختار مكتبك غيره.',
+    calWeekNone: 'لا توجد إعلانات.',
+    calWeekLoadError: 'تعذّر تحميل تقويم العمل — حاول مرة أخرى.',
+    calDaySunday: 'الأحد',
+    calDayMonday: 'الاثنين',
+    calDayTuesday: 'الثلاثاء',
+    calDayWednesday: 'الأربعاء',
+    calDayThursday: 'الخميس',
+    calDayFriday: 'الجمعة',
+    calDaySaturday: 'السبت',
     slapHolidaysHeading: 'أيام العطل الرسمية',
     slapHolidaysIntro:
       'كل مهلة محسوبة بأيام العمل تُحتسب مقابل هذا التقويم. الأيام المدرجة هنا ' +
@@ -479,6 +518,45 @@ export const COMPLIANCE_SCREENING = {
     slapEveryDeadlineInTheSystem:
       'Every deadline in the system is configured here, with no code change. More importantly, this table states where each deadline COMES FROM: “Regulatory” means an instrument requires it and names that instrument; any other classification means it is an internal target, not a legal obligation.',
     slapNoPolicies: 'No policies.',
+    calWeekHeading: 'Working calendar',
+    calWeekIntro:
+      "Your office's weekly rest days. Every deadline counted in working days skips them.",
+    calWeekTab: 'Working week',
+    calWeekInForceHeading: 'The week in force now',
+    calWeekRestDaysLabel: 'Weekly rest days',
+    calWeekRestDaysHint:
+      "Choose your office's rest days. Leave at least one working day.",
+    calWeekNoRestDays: 'No rest day — the office works every day of the week.',
+    calWeekWorkingDaysLabel: 'Working days',
+    calWeekEffectiveFromLabel: 'Effective from',
+    calWeekEffectiveFromHint:
+      'The day deadlines start being counted on the new week. Today or later.',
+    calWeekReasonLabel: 'Reason (optional)',
+    calWeekDeclareButton: 'Declare a new working week',
+    calWeekSubmit: 'Declare the week',
+    calWeekDeclared: 'The new week is recorded.',
+    calWeekChainHeading: 'Declaration history',
+    calWeekChainIntro:
+      'A declaration never erases the one before it. Every deadline already counted keeps the ' +
+      'week that produced it, so its date can still be explained.',
+    calWeekColRestDays: 'Rest days',
+    calWeekColEffectiveFrom: 'Effective from',
+    calWeekColDeclaredBy: 'Declared by',
+    calWeekColDeclaredAt: 'Declared on',
+    calWeekColReason: 'Reason',
+    calWeekInForceBadge: 'In force now',
+    calWeekBySystem: 'The system, at migration',
+    calWeekSystemReason:
+      'The week every deadline in the system was counted on before this screen existed, recorded as it was so that no past date moves until your office chooses otherwise.',
+    calWeekNone: 'No declarations.',
+    calWeekLoadError: 'Could not load the working calendar — try again.',
+    calDaySunday: 'Sunday',
+    calDayMonday: 'Monday',
+    calDayTuesday: 'Tuesday',
+    calDayWednesday: 'Wednesday',
+    calDayThursday: 'Thursday',
+    calDayFriday: 'Friday',
+    calDaySaturday: 'Saturday',
     slapHolidaysHeading: 'Non-working days',
     slapHolidaysIntro:
       'Every deadline measured in business days is counted against this calendar. ' +

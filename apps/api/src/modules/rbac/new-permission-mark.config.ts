@@ -277,6 +277,31 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
        */
       routes: ['GET /consent-text', 'POST /consent-text'],
     },
+    /*
+     * 🔴 OWNER DECISION 200 RULING 1 — THE OFFICE'S OWN WEEKLY REST DAYS, message 73 row 9.
+     *
+     * *«كلُّ مكتبٍ يحدّد أيامَ عطلتِه الأسبوعية»*. Granted to no role, so the «جديدة» mark and the
+     * bell are the whole of how an administrator learns the control exists — which is what makes a
+     * no-roles grant safe rather than a capability nobody can find.
+     *
+     * ⚠️ AND THE SCREEN IS REACHABLE BY THE READER, which is the trap `provider.legal-value.declare`
+     * records: `/settings/working-calendar` is gated on `sla.policy.read`, held by five roles, so
+     * an administrator pressing this link arrives at the week in force rather than at a refusal.
+     * The DECLARE control on it is what this code opens.
+     *
+     * ⛔ ONLY THE POST IS LISTED. The GET carries `sla.policy.read` and is not this code's — a
+     * route list that claimed it would be a claim about what the code opens, and this file's spec
+     * reads the decorators and would say so.
+     */
+    'calendar.working-week.declare': {
+      screen: '/settings/working-calendar',
+      /*
+       * ⚠️ BOTH ROUTES, because the GET is an ANY-OF that names this code too — and this list is
+       * DERIVED rather than authored: the spec reads the decorators and refused a one-route
+       * declaration by name. The POST is what the code OPENS; the GET is what it also admits.
+       */
+      routes: ['GET /calendar/working-week', 'POST /calendar/working-week'],
+    },
   };
 
 /** The item the bell carries for one marked code. The api returns KEYS and never a sentence —

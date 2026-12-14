@@ -1499,6 +1499,7 @@ async function main() {
   // BEFORE the holiday sweep and after every organization exists: the provider is created inside
   // `SEED_SAMPLE_DATA` above, so a sweep placed earlier would miss it on a from-empty run.
   await ensureDefaultOrgUnitsForEveryOrganization();
+  await ensureWorkingWeekForEveryOrganization();
   await ensureJordanFixedHolidays();
 
   // Runs in EVERY environment: in dev it is an optional extra alongside the
@@ -1577,50 +1578,134 @@ async function ensureDefaultOrgUnitsForEveryOrganization(): Promise<void> {
   );
 }
 
+/**
+ * THE FIXED OFFICIAL HOLIDAYS — ONE ROW PER DATE, FOR EVERYBODY. OWNER DECISION 200 RULING 3.
+ *
+ * *«العُطل الرسمية الثابتة نضعها نحن مرة واحدة للجميع»*.
+ *
+ * ## 🔴 THIS USED TO WRITE A COPY PER OFFICE, AND THE SEED IS WHERE THE DEFECT SHOWED
+ *
+ * It created four `SlaHoliday` rows per office per year — 24 on dev, measured, which was the four
+ * dates times two years times three organisations. Every copy said the same thing about the same
+ * country, and the only thing that could happen to them separately was DRIFT: an office editing
+ * «Independence Day» changed Independence Day for itself alone.
+ *
+ * ⚠️ AND IT WAS FOUND BY RUNNING THE SEED RATHER THAN BY READING IT. Migration
+ * `20270107100000` deduplicated those rows into `OfficialHoliday`, and `npm run db:test:seed`
+ * then printed «Seeded 16 fixed-date Jordanian public holiday(s) across 2 office(s)» — so the
+ * seed would have restored the duplication on the next run of either, on every database. A
+ * migration and a seed that disagree about the same table is a defect no gate here can see,
+ * because each half is correct on its own.
+ *
+ * ## ⛔ AND THE ARABIC IS NOT NEW
+ *
+ * All four names already ship, in `compliance-screening.ts`'s own sentence about these very four
+ * dates: *«رأس السنة الميلادية (1 كانون الثاني)، عيد العمال (1 أيار)، عيد الاستقلال (25 أيار)،
+ * عيد الميلاد المجيد (25 كانون الأول)»*. Decision 180 ruling 1 says to USE a shipped sentence
+ * rather than write a second one, so these are taken verbatim and nothing is registered.
+ */
 async function ensureJordanFixedHolidays(): Promise<void> {
   // Month is 1-based here and 0-based in `Date.UTC`, which is exactly the kind of
   // off-by-one that silently moves a holiday; the conversion happens once, below.
-  const FIXED: { month: number; day: number; name: string }[] = [
-    { month: 1, day: 1, name: "New Year's Day" },
-    { month: 5, day: 1, name: "Labour Day" },
-    { month: 5, day: 25, name: "Independence Day" },
-    { month: 12, day: 25, name: "Christmas" },
+  const FIXED: {
+    month: number;
+    day: number;
+    nameEn: string;
+    nameAr: string;
+  }[] = [
+    {
+      month: 1,
+      day: 1,
+      nameEn: "New Year's Day",
+      nameAr: "رأس السنة الميلادية",
+    },
+    { month: 5, day: 1, nameEn: "Labour Day", nameAr: "عيد العمال" },
+    { month: 5, day: 25, nameEn: "Independence Day", nameAr: "عيد الاستقلال" },
+    { month: 12, day: 25, nameEn: "Christmas", nameAr: "عيد الميلاد المجيد" },
   ];
 
-  const organizations = await prisma.organization.findMany({
-    select: { id: true },
-  });
   const thisYear = new Date().getUTCFullYear();
   let created = 0;
 
-  for (const org of organizations) {
-    for (const year of [thisYear, thisYear + 1]) {
-      for (const h of FIXED) {
-        const observedOn = new Date(Date.UTC(year, h.month - 1, h.day));
-        // An all-calendars entry is `calendarType: null`, and Postgres treats NULLs as
-        // distinct — so `findFirst` rather than an upsert on a unique that a null key
-        // cannot address.
-        const existing = await prisma.slaHoliday.findFirst({
-          where: { organizationId: org.id, observedOn, calendarType: null },
-          select: { id: true },
-        });
-        if (existing) continue;
-        await prisma.slaHoliday.create({
-          data: {
-            organizationId: org.id,
-            observedOn,
-            name: h.name,
-            calendarType: null,
-          },
-        });
-        created += 1;
-      }
+  /*
+   * ⚠️ THREE YEARS AND NOT TWO. A deadline computed in December can land in January, so a calendar
+   * that stops at the end of next year makes 1 January a working day for anything counted across
+   * the boundary — the hardest kind of date defect to notice, because it is correct for eleven
+   * months of the year.
+   */
+  for (const year of [thisYear, thisYear + 1, thisYear + 2]) {
+    for (const h of FIXED) {
+      const observedOn = new Date(Date.UTC(year, h.month - 1, h.day));
+      // ⛔ `upsert` on the date, which the table's own `@@unique([observedOn])` makes exact —
+      // the reason the old per-office version needed a `findFirst` was a nullable key it could
+      // not address, and that key is gone.
+      const before = await prisma.officialHoliday.findUnique({
+        where: { observedOn },
+        select: { id: true },
+      });
+      await prisma.officialHoliday.upsert({
+        where: { observedOn },
+        update: {},
+        create: { observedOn, nameEn: h.nameEn, nameAr: h.nameAr },
+      });
+      if (!before) created += 1;
     }
   }
 
+  const total = await prisma.officialHoliday.count();
   console.log(
-    `Seeded ${created} fixed-date Jordanian public holiday(s) across ${organizations.length} office(s) for ${thisYear} and ${thisYear + 1}. ` +
-      "The Islamic occasions are NOT seeded — they are set by official announcement and are entered per year.",
+    `Seeded ${created} fixed-date Jordanian public holiday(s) for ${thisYear}-${thisYear + 2}; ` +
+      `${total} official holiday(s) on file, ONE row per date for every office (owner decision 200 ruling 3). ` +
+      "The Islamic occasions are NOT seeded — they are set by official announcement and each office enters them.",
+  );
+}
+
+/**
+ * EVERY ORGANISATION HAS A FIRST LINK IN ITS WORKING-WEEK CHAIN — OWNER DECISION 200 RULING 1.
+ *
+ * ## ⚠️ WHY THE MIGRATION IS NOT ENOUGH
+ *
+ * `20270107100000` back-filled Friday+Saturday for every organisation that existed when it ran.
+ * An office registered AFTERWARDS has no link at all, and `findWeekInForce` then falls back to the
+ * same two days — the honest answer, and it leaves the office's chain empty, so its own history
+ * screen would open on nothing and the one link explaining why every date before today reads
+ * Friday+Saturday would be missing.
+ *
+ * ⛔ IDEMPOTENT BY READ, not by a flag. An office that has declared its own week keeps it: this
+ * writes only where there is no link at all, so running the seed on a live database can never
+ * put an office back on a week it moved off.
+ *
+ * ⚠️ `'system'` IS THE DECLARER, which is the same literal the migration used and is deliberate:
+ * nobody declared this, and naming a real user would attribute a decision to somebody who never
+ * made one. The column carries no foreign key precisely so this row can say so.
+ */
+async function ensureWorkingWeekForEveryOrganization(): Promise<void> {
+  const organizations = await prisma.organization.findMany({
+    select: { id: true },
+  });
+  let created = 0;
+  for (const org of organizations) {
+    const existing = await prisma.organizationWorkingWeek.findFirst({
+      where: { organizationId: org.id },
+      select: { id: true },
+    });
+    if (existing) continue;
+    await prisma.organizationWorkingWeek.create({
+      data: {
+        organizationId: org.id,
+        restDays: [5, 6],
+        effectiveFrom: new Date(Date.UTC(1970, 0, 1)),
+        declaredByUserId: "system",
+        reason:
+          "The week every deadline in this database was already computed with, recorded so that nothing moves until this office chooses otherwise.",
+      },
+    });
+    created += 1;
+  }
+  console.log(
+    `Seeded ${created} first working-week link(s) across ${organizations.length} organization(s) ` +
+      "(Friday+Saturday, effective from the epoch). Idempotent by read: an office that has declared " +
+      "its own week is left alone.",
   );
 }
 

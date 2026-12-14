@@ -759,6 +759,30 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         labelKey: 'navSlaPolicies',
         permissions: ['sla.policy.read'],
       },
+      /*
+       * 🔴 THE OFFICE'S WORKING CALENDAR — owner decision 200, message 73 row 9.
+       *
+       * ⚠️ GATED ON `sla.policy.read` AND NOT ON THE DECLARE CODE. The screen is a READ for the
+       * five roles that already read deadlines; `calendar.working-week.declare` is held by nobody
+       * (decision 131), so gating the destination on it would hide the week in force from
+       * everybody — a screen nobody can reach is not the same thing as a control nobody can press.
+       *
+       * ⚠️ AND IT SITS BESIDE `/sla-policies`, which is the code's own audience rather than a
+       * guess about where a calendar belongs: both are gated on the same read, so the group is
+       * visible to exactly the same people.
+       */
+      {
+        href: '/settings/working-calendar',
+        icon: 'calendar-week',
+        labelKey: 'navWorkingCalendar',
+        /*
+         * ⚠️ BOTH CODES, ANY-OF. The read is what five roles already hold; the declare code is held
+         * by nobody until an office grants it, and a role granted ONLY that one must still find
+         * the screen — which is also what lets the «جديدة» notification name a SCREEN rather than
+         * a route string (`new-permission-mark.config.spec.ts` asserts exactly that pairing).
+         */
+        permissions: ['sla.policy.read', 'calendar.working-week.declare'],
+      },
       {
         href: '/audit-trail',
         icon: 'trail',

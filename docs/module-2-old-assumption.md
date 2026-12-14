@@ -51,18 +51,19 @@ evaluation path: `sla-status.config.ts`»*. والقراءتان تتّفقان 
 
 | الموضِع | الاستدعاء | الوحدة | على أيامِ مَن اليوم | العُطَل | يتغيّر؟ |
 |---|---|---|---|---|---|
-| `apps/api/src/common/follow-up.util.ts:55` | `addBusinessDays` | `businessDays` | JORDAN_WEEKEND_DAYS (Fri+Sat, hard-coded) | no | YES — an office on another week gets a different date |
+| `apps/api/src/common/follow-up.util.ts:63` | `addBusinessDays` | `businessDays` | the caller's | yes | yes — the caller decides whose week |
+| `apps/api/src/modules/calendar/working-calendar.config.ts:170` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
+| `apps/api/src/modules/calendar/working-calendar.config.ts:174` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
+| `apps/api/src/modules/calendar/working-calendar.config.ts:225` | `addBusinessDays` | `businessDays` | the caller's | yes | yes — the caller decides whose week |
 | `apps/api/src/modules/compliance-risk/transaction-monitoring.service.ts:198` | `applyDuration` | `calendarDays` | - | - | no — this unit never reads a calendar |
 | `apps/api/src/modules/compliance-risk/transaction-monitoring.service.ts:222` | `applyDuration` | `calendarDays` | - | - | no — this unit never reads a calendar |
 | `apps/api/src/modules/customer/kyc.service.ts:556` | `applyDuration` | `months` | - | - | no — this unit never reads a calendar |
 | `apps/api/src/modules/customer/kyc.service.ts:633` | `applyDuration` | `months` | - | - | no — this unit never reads a calendar |
-| `apps/api/src/modules/pdpl/dsr.config.ts:95` | `applyDuration` | `businessDays` | JORDAN_WEEKEND_DAYS (Fri+Sat, hard-coded) | no | YES — an office on another week gets a different date |
-| `apps/api/src/modules/rbac/controllers/access-recertification.controller.ts:75` | `addBusinessDays` | `businessDays` | JORDAN_WEEKEND_DAYS (Fri+Sat, hard-coded) | no | YES — an office on another week gets a different date |
-| `apps/api/src/modules/rbac/services/access-recertification.scheduler.ts:40` | `addBusinessDays` | `businessDays` | JORDAN_WEEKEND_DAYS (Fri+Sat, hard-coded) | no | YES — an office on another week gets a different date |
+| `apps/api/src/modules/pdpl/dsr.config.ts:108` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
 | `apps/api/src/modules/sla/sla-status.config.ts:172` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
-| `apps/api/src/modules/sla/sla-timer.service.ts:202` | `applyDuration` | `from SLA_REGISTRY (varies by workflow)` | JORDAN_WEEKEND_DAYS (Fri+Sat, hard-coded) | no | YES — an office on another week gets a different date |
-| `apps/api/src/modules/sla/sla-timer.service.ts:248` | `applyDuration` | from the row (`entry.regulatoryChannelDuration`) | JORDAN_WEEKEND_DAYS (Fri+Sat, hard-coded) | no | YES — an office on another week gets a different date |
-| `apps/api/src/modules/sla/sla-timer.service.ts:307` | `applyDuration` | from the row (`stage.offset`) | JORDAN_WEEKEND_DAYS (Fri+Sat, hard-coded) | no | YES — an office on another week gets a different date |
+| `apps/api/src/modules/sla/sla-timer.service.ts:217` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
+| `apps/api/src/modules/sla/sla-timer.service.ts:281` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
+| `apps/api/src/modules/sla/sla-timer.service.ts:400` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
 | `apps/api/src/modules/sla-dashboard/sla-dashboard.config.ts:62` | `applyDuration` | `calendarDays` | - | - | no — this unit never reads a calendar |
 
 <!-- END GENERATED -->

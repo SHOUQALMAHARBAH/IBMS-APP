@@ -1,6 +1,9 @@
 import { Global, Module } from '@nestjs/common';
 
 import { WorkingCalendarService } from './working-calendar.service';
+import { WorkingWeekService } from './working-week.service';
+import { WorkingWeekController } from './working-week.controller';
+import { AuditModule } from '../audit/audit.module';
 
 /**
  * THE CALENDAR EVERY DEADLINE IN THE SYSTEM READS — owner decision 200, module 2.
@@ -19,7 +22,19 @@ import { WorkingCalendarService } from './working-calendar.service';
  */
 @Global()
 @Module({
-  providers: [WorkingCalendarService],
+  /*
+   * ⚠️ `AuditModule` IS THE ONE IMPORT, AND IT IS WHY THE «imports NOTHING» CLAIM ABOVE IS NOW
+   * QUALIFIED RATHER THAN DELETED. Declaring a working week writes an audit row, and the audit
+   * module imports nothing from here, so the cycle this header warns about still cannot close.
+   */
+  imports: [AuditModule],
+  controllers: [WorkingWeekController],
+  providers: [WorkingCalendarService, WorkingWeekService],
+  /*
+   * ⛔ ONLY THE READER IS EXPORTED. `WorkingWeekService` writes, and a deadline-computing caller
+   * has no business being able to declare a week — the `@Global` reach is for the calendar every
+   * deadline reads, not for everything in this directory.
+   */
   exports: [WorkingCalendarService],
 })
 export class CalendarModule {}

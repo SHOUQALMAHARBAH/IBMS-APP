@@ -184,6 +184,20 @@ const AWAITING_OWNER_REVIEW: string[] = [
    */
   'consent-text.publish',
   /*
+   * 🔴 A SIXTH, 2026-12-14 — owner decision 200 ruling 1's code for declaring the office's own
+   * weekly rest days. The engineer wrote its line, so `OWNER_REVIEWED_COUNT` does NOT move and the
+   * balance becomes 235 reviewed + 6 awaiting = 241 codes.
+   *
+   * ⚠️ ITS WORDS ARE MODELLED ON THE CODE IT MOST RESEMBLES rather than written fresh: the
+   * append-never-edit clause is `legal-value.declare`'s own shipped sentence, because a working
+   * week is the same shape of fact — a figure in force, closed at the next one's effective date,
+   * with every past computation still reading the value in force on its own day. ⛔ Nothing was
+   * invented where a shipped sentence already said it (decision 180 ruling 1).
+   *
+   * Register row in `docs/arabic-written-by-engineer.md`.
+   */
+  'calendar.working-week.declare',
+  /*
    * EMPTY SINCE 2026-11-10, AND THAT IS AN APPROVAL RATHER THAN A CLEARED LIST.
    *
    * The owner read all seven and approved them AS WRITTEN (message 34 §3.5):

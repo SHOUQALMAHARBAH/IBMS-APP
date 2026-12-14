@@ -60,6 +60,18 @@ export interface DateFieldProps extends DataAttributes {
   label: string;
   value: string;
   onChange: (next: string) => void;
+  /**
+   * The DTO property this field writes.
+   *
+   * 🔴 WITHOUT IT A REQUIRED DATE INSIDE A `Form` IS REFUSED WITH NO SENTENCE. `Form` reads the
+   * invalid control's `name` to word «{الخانة} مطلوبة.» from its own `labels` map, so a nameless
+   * control is one the browser blocks and nothing explains — the «Please fill out this field» in
+   * English that decision 172 #3 exists to replace, one step on.
+   *
+   * ⚠️ OPTIONAL, because the existing caller is `PeriodPicker`, whose two dates are a FILTER and
+   * are never submitted: a name there would put an unused field in a form that has none.
+   */
+  name?: string;
   /** Her sentence for this field, from the dictionary. Rendered UNDER the control. */
   error?: string | null;
   /** Caps the control at the reader's own today — decision 172 row ٢٠. */
@@ -76,6 +88,7 @@ export interface DateFieldProps extends DataAttributes {
 
 export function DateField({
   label,
+  name,
   value,
   onChange,
   error,
@@ -117,6 +130,7 @@ export function DateField({
       <span style={datePlaceholderWrap}>
         <input
           id={id}
+          name={name}
           type="date"
           value={value}
           onChange={(e) => onChange(e.target.value)}

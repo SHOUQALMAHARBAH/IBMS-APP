@@ -262,6 +262,48 @@ already give).
     single-quote rule, which reads as pre-existing mess in a file about to be `--write`n. Probe
     inside `apps/api/src/`, and prove a file prettier-clean at `main` BEFORE writing it: over a
     pre-existing mess, `--write` destroys blame for lines nobody touched.
+  * 🔴 **An office's working week is ANY set of weekdays, declared as a CHAIN** — owner decision
+    200 ruling 1, `/settings/working-calendar`. ⛔ Never a named-pattern enum: an office we had
+    not thought of would be unable to say what its week is, and the fourth pattern would arrive as
+    a schema change rather than a declaration. Zero rest days is valid (an office open seven days
+    a week is a real office); seven is refused, because an office with no working day can meet no
+    deadline.
+    * ⛔ **And a BACKDATED week is refused.** Ruling 5's «announce and record, do not prevent»
+      governs a holiday pushing a deadline FORWARD with a note beside it. A backdated week is the
+      opposite: it changes what «three working days» meant in the past, silently re-dating
+      deadlines already counted and reported, with nothing on any screen to say so.
+    * ⛔ **And declaring never updates.** Each declaration inserts a dated link carrying who and
+      when; nothing already computed is recomputed, so an old date can still be explained.
+  * 🔴 **A new permission code is granted to NO role, and it moves six pins** — decision 131. The
+    counts: the catalogue, the toggle families, the awaiting-ratification set, the
+    awaiting-review balance, the new-permission sentence split, and the arrival-date set — plus
+    `apps/web/e2e/fixtures/role-permissions.ts`, regenerated from db-test.
+    * ⚠️ **Its Arabic NAME goes in `PERMISSION_NAMES_AWAITING_RATIFICATION`, not her map.** A name
+      whose noun is sliced from a ruling and whose verb is the engineer's is not her name, and
+      `permission-names.test.ts` asserts that none of the awaiting names is in hers.
+    * ⚠️ **And if the screen is in the nav map, the entry in `PERMISSION_CONTROLS` must name a
+      SCREEN** — `new-permission-mark.config.spec.ts` pairs the two, which is what caught a
+      declare-only role that could change the office's week and could not find the page. The read
+      route became an ANY-OF: the same defect `consent-text.controller.ts` records one code earlier.
+  * 🔴 **A migration and a seed can disagree about one table with both halves correct** — found by
+    RUNNING the seed, which printed «Seeded 16 fixed-date Jordanian public holiday(s) across 2
+    office(s)» minutes after migration `20270107100000` deduplicated exactly those rows into
+    `OfficialHoliday`. No gate here can see it. ⟶ Run the seed after a deduplicating migration and
+    read what it prints.
+    * ⚠️ **And a holiday calendar seeds THREE years, not two.** A deadline computed in December
+      lands in January, so a calendar that stops at the end of next year makes 1 January a working
+      day for anything counted across the boundary — correct for eleven months of the year.
+  * 🔴 **A `\b` written through a heredoc becomes a literal BACKSPACE byte (0x08)** — the regex
+    compiles, matches nothing, and passes every gate. `check:business-day-call-sites` went on
+    reporting `follow-up.util.ts` as hard-coded for an hour after its calendar parameter became
+    required. Write regexes with the file tools, never a heredoc.
+  * ⚠️ **A gate's generated table is WRITTEN as a file, never piped** — `--markdown` raises
+    `UnicodeEncodeError` on this cp1252 console, and capturing a run whose `say()` already
+    re-encoded gives back mojibake («'utf-8' codec can't decode byte 0x97»). ⛔ Not fixed by
+    re-encoding stdout; `--write` replaces the table in the paper and leaves its prose alone.
+  * ⚠️ **A `DateField` inside a `Form` needs its `name`** — `Form` words «{الخانة} مطلوبة.» by
+    reading the invalid control's `name`, so a required date without one is blocked by the browser
+    with nothing under it to say why.
   * ⚠️ **A `<datalist>` puts the OPTION'S VALUE in the box** — so a worded Arabic option leaves the
     stored English token on screen, which is what `/audit-trail`'s type filter did for a whole
     message. Use a `<select>`, whose option TEXT is what a reader sees.

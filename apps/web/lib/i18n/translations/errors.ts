@@ -1009,6 +1009,10 @@ export const ERRORS = {
      */
     drCalendarOwnerRequired:
       'حدّد على أيام مَن تُحسَب هذه المهلة: أيام عمل مكتبك، أو أيام عمل الطرف الآخر (شركة التأمين)، أو الأيام التقويمية كلها.',
+    drWorkingWeekNoWorkingDay:
+      'اترك يوم عمل واحداً على الأقل في الأسبوع. أسبوع كله عطلة يعني أن المُهَل المحسوبة بأيام العمل لا تنتهي أبداً.',
+    drWorkingWeekEffectiveInPast:
+      'الأسبوع الجديد يسري من اليوم أو بعده. تاريخ ماضٍ يغيّر مُهَلاً حُسِبَت وأُبلِغَت من قبل.',
     drRegulatorySlaNeedsInstrument:
       'المهلة النظامية تسمّي السند الذي يوجبها. اكتب السند، أو صنّفها سياسةً داخلية أو تعاقدية أو تشغيلية — ولا يُسجَّل هدفٌ داخليٌّ على أنه مطلبٌ قانوني.',
     drRegulatorySlaNeedsPermission:
@@ -1951,6 +1955,10 @@ export const ERRORS = {
       "Registering an organization on this platform is the platform operator's work alone, and it is not something an office can be granted: it creates a separate tenant, which is an effect no brokerage office may have on another.",
     drCalendarOwnerRequired:
       "Say whose working days this deadline counts on: your office's, the other party's (the insurance company's), or every calendar day.",
+    drWorkingWeekNoWorkingDay:
+      'Leave at least one working day in the week. A week that is entirely rest means business-day deadlines never run out.',
+    drWorkingWeekEffectiveInPast:
+      'A new week takes effect from today onwards. A past date would change deadlines that were already counted and reported.',
     drRegulatorySlaNeedsInstrument:
       'A regulatory deadline names the instrument that requires it. Enter the instrument, or classify it as internal policy, contractual or operational — an internal target is never recorded as a legal requirement.',
     drRegulatorySlaNeedsPermission:
