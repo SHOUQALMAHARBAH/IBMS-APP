@@ -499,6 +499,23 @@ test('@shot the working week on its board', async ({ page }) => {
    * viewports without tabs) over all 112 routes in both themes.
    */
   await shotAuth(page, READER);
+  /*
+   * 🔴 THE DARK THEME, AND MY OWN DUPLICATE CHECK IS WHY. The first version of this capture landed
+   * byte-for-byte identical to row 9's — both open on the week pane, and `check:message-73` refused
+   * the pair: two rows cannot be proven by one picture.
+   *
+   * ⟶ And the right answer was not a different tab but a different THEME. Row 17's subject is that
+   *   the board holds, and the eye-gates measure it in BOTH — her own walk's complaint was «الوانها
+   *   في الوضع الداكن مش واضحة نهائيا», which is the half a light capture cannot show.
+   */
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.addInitScript(() => {
+    try {
+      window.localStorage.setItem('ibms.theme', 'dark');
+    } catch {
+      // A context with no storage still gets the emulated scheme.
+    }
+  });
   await routeChain(page);
   await routeHolidays(page);
   await page.goto('/settings/working-calendar');

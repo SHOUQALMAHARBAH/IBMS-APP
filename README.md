@@ -2214,3 +2214,21 @@ container; nothing here assumes AWS, Azure, Fly, Render, or any other target. Re
 decision in `ibms-brain/meta/designs/` the day it's made, and update this section in the
 same change — including enabling encryption at rest on whatever managed database/object
 storage is chosen (see § Security above).
+
+  * 🔴 **Two checklist rows cannot be proven by one picture** — `check:message-73` compares the
+    screenshots by BYTES, not by path, and it caught two of this message's own rows photographing
+    the same pane. A second row needs a genuinely different state; the DARK theme is one the
+    eye-gates already measure and a light capture cannot show.
+  * ⛔ **The demo seeder's working week is declared effective TOMORROW, with the days unchanged** —
+    a backdated week is refused by name, and changing the days would silently change what every
+    deadline computed from tomorrow means for the owner's own demo office.
+  * ⛔ **The inspection book is never seeded.** A row there is a deadline an office holiday
+    actually moved, recorded on the timer at the moment the deadline was produced; writing one
+    directly invents a record of an extension that never happened, on the one screen an inspector
+    reads. Report the count instead.
+  * ⚠️ **A seeder-part exemption is a SHAPE, not a name** — `seed-demo-part-c.spec.ts`'s «reads
+    before it writes» check exempted one reporter BY NAME, so the second reporter to arrive was
+    refused for not reading before a write it does not do. A step with no `postAs(` writes nothing.
+  * ⚠️ **`seed:demo:topup` is the owner's to run** — it needs `DEMO_PASSWORD`, and `ensureActor`
+    re-hashes every demo password on every run, so an invented value changes twenty credentials in
+    silence. Name it and build everything around it.

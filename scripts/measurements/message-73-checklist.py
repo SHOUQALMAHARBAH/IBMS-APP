@@ -87,6 +87,10 @@ NOT_A_SCREEN: dict[str, str] = {
           "companies two different reply windows",
     "16": "a ROW on a list `/office-legal-values` already draws -- owner decision 138 adds an "
           "entry, not a screen, and row 15's picture is the durations screen that entry points at",
+    "6": "the owner's own page of commands -- a document, proven by the commands in it being "
+         "the ones the repository really ships and by row 18 making its PART E row true",
+    "18": "a SEEDER -- its proof is its guards (`seed-demo-part-c.spec.ts`, `check:demo-arabic`) "
+          "and its own run output; the run itself is the owner's, because it needs a credential",
     "19": "the closing proof — `main` green by name, 0 flaky, and the two lists; every picture it "
           "rests on belongs to the row that earned it",
 }
