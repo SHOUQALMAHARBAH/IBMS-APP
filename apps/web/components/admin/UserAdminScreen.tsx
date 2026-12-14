@@ -32,6 +32,7 @@ import {
 } from '../ui';
 import { Button, Field, Select, SidePanel } from '../ui';
 import {
+  heldRoleRowStyle,
   managePanelActionsStyle,
   managePanelBodyStyle,
   managePanelSubtitleStyle,
@@ -544,10 +545,7 @@ export function UserAdminScreen({
                           </span>
                         ) : (
                           u.roles.map((held) => (
-                            <span
-                              key={held.id}
-                              style={{ display: 'block', fontSize: '0.85rem' }}
-                            >
+                            <span key={held.id} style={heldRoleRowStyle}>
                               {roleLabelForHeld(held)}
                               {isAdmin ? (
                                 /* OWNER MESSAGE 65 §2 — taking a role off somebody changes

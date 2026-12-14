@@ -121,7 +121,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/insurance-programs',
-        icon: 'layout',
+        icon: 'programs',
         labelKey: 'navInsurancePrograms',
         permissions: ['program.read'],
       },
@@ -184,6 +184,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // market without also being given its own panel. A tab would imply one grants the other.
       {
         href: '/insurer-directory',
+        icon: 'directory',
         labelKey: 'navInsurerDirectory',
         permissions: ['insurer.directory.read'],
       },
@@ -262,6 +263,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/up-sell',
+        icon: 'upsell',
         labelKey: 'navUpSell',
         permissions: ['up-sell.read'],
       },
@@ -285,6 +287,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       { href: '/claims', icon: 'alert', labelKey: 'navClaims', permissions: ['claim.read'] },
       {
         href: '/renewal-cases',
+        icon: 'renew',
         labelKey: 'navRenewalCases',
         permissions: ['renewal.read'],
       },
@@ -305,19 +308,19 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
          * no is worse than no link.
          */
         href: '/invoices',
-        icon: 'file',
+        icon: 'receipt',
         labelKey: 'navInvoices',
         permissions: ['client-accounting.read'],
       },
       {
         href: '/client-accounting',
-        icon: 'users',
+        icon: 'ledger-client',
         labelKey: 'navClientAccounting',
         permissions: ['client-accounting.read'],
       },
       {
         href: '/insurer-accounting',
-        icon: 'building',
+        icon: 'ledger-insurer',
         labelKey: 'navInsurerAccounting',
         permissions: ['insurer-accounting.read'],
       },
@@ -376,6 +379,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/financial-report',
+        icon: 'report',
         labelKey: 'navFinancialReport',
         permissions: ['financial-report.view'],
       },
@@ -387,13 +391,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     items: [
       {
         href: '/service-requests',
-        icon: 'inbox',
+        icon: 'headset',
         labelKey: 'navCustomerRequests',
         permissions: ['service-request.manage'],
       },
       {
         href: '/complaints',
-        icon: 'alert',
+        icon: 'speech-alert',
         labelKey: 'navComplaints',
         permissions: ['complaint.log'],
       },
@@ -417,6 +421,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/sla-dashboard',
+        icon: 'gauge',
         labelKey: 'navSlaDashboard',
         permissions: ['sla-dashboard.view'],
       },
@@ -434,25 +439,25 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/dashboards/sales',
-        icon: 'trend',
+        icon: 'chart-bars',
         labelKey: 'navSalesDashboard',
         permissions: ['dashboard.sales.view'],
       },
       {
         href: '/dashboards/policy',
-        icon: 'file',
+        icon: 'file-chart',
         labelKey: 'navPolicyDashboard',
         permissions: ['dashboard.policy.view'],
       },
       {
         href: '/dashboards/claims',
-        icon: 'alert',
+        icon: 'alert-chart',
         labelKey: 'navClaimsDashboard',
         permissions: ['dashboard.claims.view'],
       },
       {
         href: '/dashboards/financial',
-        icon: 'coins',
+        icon: 'coin-chart',
         labelKey: 'navFinancialDashboard',
         permissions: ['dashboard.financial.view'],
       },
@@ -464,12 +469,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/dashboards/insurer-employee-performance',
-        icon: 'users',
+        icon: 'people-chart',
         labelKey: 'navInsurerEmployeePerformanceDashboard',
         permissions: ['insurer-performance.view', 'employee-performance.view'],
       },
       {
         href: '/dashboards/executive',
+        icon: 'crown',
         labelKey: 'navExecutiveDashboard',
         permissions: ['dashboard.executive.view'],
       },
@@ -481,19 +487,19 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     items: [
       {
         href: '/sales-performance',
-        icon: 'target',
+        icon: 'medal',
         labelKey: 'navSalesPerformance',
         permissions: ['dashboard.sales.view', 'sales-target.manage'],
       },
       {
         href: '/employee-performance',
-        icon: 'users',
+        icon: 'badge-person',
         labelKey: 'navEmployeePerformance',
         permissions: ['employee-performance.view'],
       },
       {
         href: '/insurer-performance',
-        icon: 'building',
+        icon: 'building-star',
         labelKey: 'navInsurerPerformance',
         permissions: ['insurer-performance.view'],
       },
@@ -505,18 +511,19 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/claims-analytics',
-        icon: 'trend',
+        icon: 'scatter',
         labelKey: 'navClaimsAnalytics',
         permissions: ['claims-analytics.view'],
       },
       {
         href: '/profitability-analysis',
-        icon: 'coins',
+        icon: 'coin-up',
         labelKey: 'navProfitabilityAnalysis',
         permissions: ['profitability-analysis.view'],
       },
       {
         href: '/planning-export',
+        icon: 'export',
         labelKey: 'navPlanningExport',
         permissions: ['planning-export.generate'],
       },
@@ -528,7 +535,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     items: [
       {
         href: '/consent',
-        icon: 'check',
+        icon: 'signature',
         labelKey: 'navConsent',
         permissions: ['consent.manage'],
       },
@@ -546,7 +553,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
        */
       {
         href: '/consent-text',
-        icon: 'file',
+        icon: 'scroll',
         labelKey: 'navConsentText',
         /*
          * 🔴 AN ANY-OF, AND `new-permission-mark.config.spec.ts` FOUND WHY BY REFUSING THE OTHER
@@ -568,7 +575,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
          */
         permissions: ['consent.manage', 'consent-text.publish'],
       },
-      { href: '/dsr', icon: 'inbox', labelKey: 'navDsr', permissions: ['dsr.log'] },
+      { href: '/dsr', icon: 'person-question', labelKey: 'navDsr', permissions: ['dsr.log'] },
       {
         href: '/retention-disposal',
         icon: 'archive',
@@ -590,25 +597,25 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/cross-border-transfers',
-        icon: 'network',
+        icon: 'globe',
         labelKey: 'navCrossBorderTransfer',
         permissions: ['cross-border-transfer.approve'],
       },
       {
         href: '/data-sharing-approvals',
-        icon: 'link',
+        icon: 'share',
         labelKey: 'navDataSharing',
         permissions: ['data-sharing.approve', 'data-sharing.request'],
       },
       {
         href: '/dpia-screenings',
-        icon: 'shield',
+        icon: 'shield-search',
         labelKey: 'navDpiaScreening',
         permissions: ['dpia.review'],
       },
       {
         href: '/privacy-notices',
-        icon: 'megaphone',
+        icon: 'notice',
         labelKey: 'navNotices',
         permissions: ['privacy-notice.read'],
       },
@@ -620,6 +627,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/dpo-workspace',
+        icon: 'desk',
         labelKey: 'navDpoWorkspace',
         permissions: ['dpo-workspace.view'],
       },
@@ -637,7 +645,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/watchlist-sync',
-        icon: 'refresh',
+        icon: 'sync-list',
         labelKey: 'navWatchlistSync',
         permissions: ['sanctions-pep.screen'],
       },
@@ -649,13 +657,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/screening-health',
-        icon: 'trend',
+        icon: 'pulse',
         labelKey: 'navScreeningHealth',
         permissions: ['sanctions-pep.screen'],
       },
       {
         href: '/regulatory-compliance',
-        icon: 'scale',
+        icon: 'certificate',
         labelKey: 'navRegulatoryCompliance',
         /*
          * 🔴 `license-renewal.declare` IS HERE BY NECESSITY, not for symmetry — OWNER DECISION 128.
@@ -696,25 +704,25 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
        */
       {
         href: '/office-legal-values',
-        icon: 'coins',
+        icon: 'ruler',
         labelKey: 'navOfficeLegalValues',
         permissions: ['legal-value.read', 'legal-value.declare'],
       },
       {
         href: '/operational-pi-risk',
-        icon: 'shield',
+        icon: 'shield-alert',
         labelKey: 'navOperationalPiRisk',
         permissions: ['pi-policy.manage', 'risk-register.manage'],
       },
       {
         href: '/incidents',
-        icon: 'alert',
+        icon: 'siren',
         labelKey: 'navIncidentManagement',
         permissions: ['incident.report'],
       },
       {
         href: '/internal-controls',
-        icon: 'checklist',
+        icon: 'clipboard-check',
         labelKey: 'navInternalControls',
         permissions: ['internal-controls.view'],
       },
@@ -735,13 +743,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
        */
       {
         href: '/declared-acts',
-        icon: 'flag',
+        icon: 'stamp',
         labelKey: 'navDeclaredActs',
         permissions: ['internal-controls.view'],
       },
       {
         href: '/internal-audit-findings',
-        icon: 'eye',
+        icon: 'magnifier-doc',
         labelKey: 'navInternalAuditFindings',
         permissions: ['internal-audit.record', 'internal-audit.close'],
       },
@@ -753,7 +761,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/audit-trail',
-        icon: 'eye',
+        icon: 'trail',
         labelKey: 'navAuditTrail',
         permissions: ['audit-log.read'],
       },
@@ -769,6 +777,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // on a code its only holder does not have.
       {
         href: '/employees/reveal',
+        icon: 'eye-person',
         labelKey: 'navEmployeeReveal',
         permissions: ['employee.national-id.reveal'],
       },
@@ -780,19 +789,19 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     items: [
       {
         href: '/employees',
-        icon: 'users',
+        icon: 'person-card',
         labelKey: 'navEmployees',
         permissions: ['employee.read'],
       },
       {
         href: '/vendors',
-        icon: 'briefcase',
+        icon: 'truck',
         labelKey: 'navVendors',
         permissions: ['vendor.read'],
       },
       {
         href: '/information-assets',
-        icon: 'archive',
+        icon: 'database',
         labelKey: 'navInformationAssets',
         permissions: ['information-asset.manage'],
       },
@@ -804,12 +813,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/bcp-dr-plans',
-        icon: 'shield',
+        icon: 'lifebuoy',
         labelKey: 'navBcpDrPlans',
         permissions: ['bcp-dr.manage'],
       },
       {
         href: '/knowledge-base',
+        icon: 'lightbulb',
         labelKey: 'navKnowledgeBase',
         permissions: ['kb.publish'],
       },
@@ -821,7 +831,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     items: [
       {
         href: '/access-recertification',
-        icon: 'checklist',
+        icon: 'recheck',
         labelKey: 'navAccessRecertification',
         // BOTH codes, because the screen carries two different people's work and the list is
         // OR-ed. Measured: of the three roles holding `access-recertification.cycle.start`, two
@@ -836,7 +846,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/settings/users',
-        icon: 'users',
+        icon: 'user-gear',
         labelKey: 'navUserAdmin',
         permissions: ['user.manage'],
       },
@@ -862,7 +872,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // reader stops noticing which one they are looking at.
       {
         href: '/provider-offices',
-        icon: 'building',
+        icon: 'offices',
         labelKey: 'navProviderOffices',
         permissions: ['provider.office-state.read'],
       },
@@ -882,7 +892,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
        */
       {
         href: '/provider-legal-values',
-        icon: 'coins',
+        icon: 'balance-note',
         labelKey: 'navProviderLegalValues',
         permissions: ['provider.legal-value.declare'],
       },
@@ -899,7 +909,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
        */
       {
         href: '/company-record',
-        icon: 'folder',
+        icon: 'id-card',
         labelKey: 'navCompanyRecord',
         organizationTypes: ['INSURANCE_COMPANY'],
       },
@@ -921,13 +931,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // they are filling in has already made the only mistake this screen can make.
       {
         href: '/provider-register-insurer',
-        icon: 'plus',
+        icon: 'plus-building',
         labelKey: 'navProviderRegisterInsurer',
         permissions: ['provider.insurer.register'],
       },
       {
         href: '/settings/email',
-        icon: 'mail',
+        icon: 'at',
         labelKey: 'navEmailIntegration',
         permissions: ['email.integration.read'],
       },
@@ -965,7 +975,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/settings/duty-segregation',
-        icon: 'scale',
+        icon: 'split',
         labelKey: 'navDutySegregation',
         // BOTH codes, and the two see different screens: the office administrator can declare the mode,
         // while Compliance / Executive / the external auditor can only read it — which is the separation the
@@ -988,7 +998,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/settings/org-units',
-        icon: 'network',
+        icon: 'tree',
         labelKey: 'navOrgUnits',
         // Either code opens the screen; each column renders only for the one that gates it. A single
         // gate here would hide branches from someone who may read them but not departments.

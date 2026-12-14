@@ -65,6 +65,31 @@ export async function anchoredAttributes(
 }
 
 /**
+ * Any read over every match, anchored — the general form of the three above.
+ *
+ * 🔴 WHY THIS EXISTS RATHER THAN A FOURTH NAMED HELPER. Message 73 row 5 needed each rail link's
+ * own SVG geometry, to prove that no two destinations in the collapsed rail draw the same glyph.
+ * No existing helper answers that, and `.evaluateAll(` is refused by eslint and by
+ * `e2e-anchored-reads.test.ts` for the reason this whole file exists: it does not auto-wait, so
+ * before render it answers `[]` — and `[]` is what a clean sweep looks like.
+ *
+ * ⟶ So the escape is here, where the anchor is enforced, rather than one more exemption at a call
+ *   site. ⛔ Adding this file to the guard's allow-list a second time is how the guard stops being
+ *   one: `anchored.ts` is the single exemption precisely because every read in it waits first.
+ */
+export async function anchoredEvaluateAll<R>(
+  target: Locator,
+  fn: (elements: SVGElement[] | HTMLElement[]) => R,
+  anchor: Locator = target.first(),
+): Promise<R> {
+  await expect(
+    anchor,
+    'anchoredEvaluateAll: nothing to anchor on, so this would read an unrendered page.',
+  ).toBeVisible();
+  return target.evaluateAll(fn);
+}
+
+/**
  * Rendered text of every match, in DOM order.
  *
  * `innerText` and not `textContent`: it reports what is on the screen, so a heading uppercased in CSS

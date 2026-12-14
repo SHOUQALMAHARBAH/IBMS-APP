@@ -1,7 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { shot, shotAuth, shotUser, SHOTS_DIR_73 } from './support/shot';
-import { anchoredCount, anchoredTexts, expectNone } from './support/anchored';
+import {
+  anchoredCount,
+  anchoredEvaluateAll,
+  anchoredTexts,
+  expectNone,
+} from './support/anchored';
 
 /*
  * MESSAGE 73's PER-ITEM ASSERTIONS AND ITS PICTURES.
@@ -309,5 +314,137 @@ test.describe('row 4 — /settings/customer-import shows one step at a time', ()
     expect(options, 'the picker offers the file’s own headings').toContain('Kind');
 
     await shot(page, 'row-04-customer-import', SHOTS_DIR_73);
+  });
+});
+
+test.describe('row 5 — the two small ones', () => {
+  /** Measured on the seeded grid: 90 codes, the widest of the twelve. */
+  const BROADEST = ['BRANCH_DEPARTMENT_MANAGER'];
+
+  test('the collapsed rail fits without scrolling for the broadest role', async ({
+    page,
+  }) => {
+    /*
+     * §0d: *«make the rail fit without scrolling for the broadest role, grouping with separators
+     * if needed»*.
+     *
+     * 🔴 AND `toBeVisible()` IS STRUCTURALLY BLIND TO THIS, which message 70 recorded when the
+     * collapse control itself was 195px below the fold: an element scrolled out of its own
+     * container still has a box, so every existing assertion passed over it. ⟶ The claim is
+     * GEOMETRY: the scroller's content is no taller than the scroller.
+     */
+    await shotAuth(page, BROADEST);
+    await page.route('**/home', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { work: [], figures: [], create: [], bookWide: [] },
+      }),
+    );
+    await page.route('**/notifications', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    await page.goto('/');
+    await page.waitForLoadState('domcontentloaded');
+
+    const toggle = page.locator('[data-rail-toggle]');
+    await toggle.waitFor({ state: 'visible' });
+    await toggle.click();
+    await page.waitForTimeout(600);
+
+    const scroller = page.locator('[data-nav-scroll]');
+    await expect(scroller).toBeVisible();
+
+    /*
+     * ⚠️ NON-VACUITY FIRST: a rail that rendered NO links would «fit» perfectly. The broadest role
+     * reaches most of the ninety destinations, so a floor well above zero is what makes the
+     * measurement below mean anything.
+     */
+    const links = scroller.locator('a');
+    const count = await anchoredCount(links);
+    expect(count, 'the broadest role should reach most of the rail').toBeGreaterThan(40);
+
+    /*
+     * 🔴 EVERY LINK'S OWN BOX, INSIDE THE SCROLLER'S — AND MY FIRST VERSION OF THIS ASSERTION WAS
+     * SATISFIABLE BY TURNING SCROLLING OFF.
+     *
+     * It read `scrollHeight <= clientHeight`, which `overflow: hidden` makes TRUE BY DEFINITION.
+     * The test went green and the screenshot showed the same eighteen icons with thirty-two
+     * clipped off the bottom — a passing measurement over a worse screen, which is the failure
+     * decision 199 exists for, reproduced inside the message about it.
+     *
+     * ⟶ «Can the reader see every destination» is a question about each link's POSITION, and no
+     *   overflow setting can fake a box that is inside another box.
+     */
+    const outside = await scroller.evaluate((el) => {
+      const frame = el.getBoundingClientRect();
+      return [...el.querySelectorAll('a')]
+        .map((a) => ({ href: a.getAttribute('href') ?? '', box: a.getBoundingClientRect() }))
+        .filter(
+          ({ box }) =>
+            box.bottom > frame.bottom + 1 ||
+            box.top < frame.top - 1 ||
+            box.right > frame.right + 1 ||
+            box.left < frame.left - 1,
+        )
+        .map(({ href }) => href);
+    });
+    expect(
+      outside,
+      `${outside.length} of ${count} destinations fall outside the collapsed rail's own box. ` +
+        'A destination a reader cannot see is one they cannot find, and `toBeVisible()` cannot ' +
+        'say so because a clipped element still has a box.',
+    ).toEqual([]);
+
+    await shot(page, 'row-05-rail-collapsed-broadest', SHOTS_DIR_73);
+  });
+
+  test('every destination in the collapsed rail has its own glyph', async ({
+    page,
+  }) => {
+    /*
+     * §0d: *«one icon used for three destinations in the collapsed rail»*. MEASURED: 90
+     * destinations on 34 glyphs, 70 of them sharing one.
+     *
+     * ⚠️ THE ASSERTION IS ON THE RENDERED RAIL, not on the destination list — `rail-icons.test.ts`
+     * already holds the list, and this holds that the rail DRAWS what the list declares. A glyph
+     * named and never rendered would pass the unit test and leave the owner's defect on screen.
+     */
+    await shotAuth(page, BROADEST);
+    await page.route('**/home', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { work: [], figures: [], create: [], bookWide: [] },
+      }),
+    );
+    await page.route('**/notifications', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    await page.goto('/');
+    await page.waitForLoadState('domcontentloaded');
+    await page.locator('[data-rail-toggle]').click();
+    await page.waitForTimeout(600);
+
+    /*
+     * ⚠️ `anchoredEvaluateAll`, NOT a bare `.evaluateAll(` — eslint and `e2e-anchored-reads` both
+     * refuse the raw read by name, and they are right about this one: before the rail renders it
+     * answers `[]`, and an empty list satisfies every assertion below.
+     */
+    const links = page.locator('[data-nav-scroll] a');
+    const shapes = await anchoredEvaluateAll(links, (els) =>
+      els.map((el) => {
+        const svg = el.querySelector('svg');
+        return svg ? svg.innerHTML : '';
+      }),
+    );
+    expect(shapes.length).toBeGreaterThan(40);
+    expect(
+      shapes.filter((s) => s === '').length,
+      'every destination draws a glyph',
+    ).toBe(0);
+    expect(
+      new Set(shapes).size,
+      'two destinations drew the SAME geometry — collapsed, the rail is icons alone, so that is ' +
+        'two destinations a reader cannot tell apart',
+    ).toBe(shapes.length);
   });
 });

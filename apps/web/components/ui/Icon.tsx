@@ -309,6 +309,489 @@ const PATHS = {
       <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
     </>
   ),
+
+  /* ── MESSAGE 73 ROW 5 — A DISTINCT GLYPH FOR EVERY DESTINATION IN THE COLLAPSED RAIL. ──
+   *
+   * §0d: «one icon used for three destinations in the collapsed rail». MEASURED: 90
+   * destinations on 34 glyphs, 70 of them sharing. In the OPEN rail that costs nothing —
+   * the word is beside the icon — and the collapsed rail is icons ALONE, so a shared glyph
+   * makes two destinations literally indistinguishable.
+   *
+   * ⚠️ These are geometry only, like every entry above: `Icon` supplies the stroke, its
+   * width and its caps, which is what keeps one weight enforceable across the whole set.
+   */
+  'alert-chart': (
+    <>
+      <path d="M12 3 3 19h18L12 3z" />
+      <path d="M8 19l2-4 2 2 2-5" />
+    </>
+  ),
+  at: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
+    </>
+  ),
+  'badge-person': (
+    <>
+      <rect x="4" y="3" width="16" height="18" rx="2" />
+      <circle cx="12" cy="10" r="3" />
+      <path d="M7 18a5 5 0 0 1 10 0" />
+    </>
+  ),
+  'balance-note': (
+    <>
+      <path d="M12 4v16" />
+      <path d="M6 8h12" />
+      <path d="M6 8 3 14h6L6 8z" />
+      <path d="M18 8l-3 6h6l-3-6z" />
+      <path d="M9 20h6" />
+    </>
+  ),
+  'building-star': (
+    <>
+      <path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16" />
+      <path d="M8 8h3" />
+      <path d="M8 12h3" />
+      <path d="M2 21h20" />
+      <path d="M19 10l1 2 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2L17 12.3l2-.3z" />
+    </>
+  ),
+  certificate: (
+    <>
+      <rect x="3" y="4" width="18" height="12" rx="2" />
+      <path d="M7 8h6" />
+      <path d="M7 12h4" />
+      <circle cx="17" cy="17" r="3" />
+      <path d="M15.2 19.4 14.5 23l2.5-1.3 2.5 1.3-.7-3.6" />
+    </>
+  ),
+  'chart-bars': (
+    <>
+      <path d="M4 20h16" />
+      <rect x="5" y="11" width="4" height="7" />
+      <rect x="11" y="6" width="4" height="12" />
+      <rect x="17" y="14" width="3" height="4" />
+    </>
+  ),
+  'clipboard-check': (
+    <>
+      <rect x="5" y="4" width="14" height="17" rx="2" />
+      <path d="M9 4V3h6v1" />
+      <path d="M9 13l2 2 4-4" />
+    </>
+  ),
+  'coin-chart': (
+    <>
+      <circle cx="9" cy="9" r="6" />
+      <path d="M9 6v6" />
+      <path d="M7.5 7.5h3" />
+      <path d="M14 21v-5" />
+      <path d="M18 21v-9" />
+      <path d="M22 21H13" />
+    </>
+  ),
+  'coin-up': (
+    <>
+      <circle cx="12" cy="14" r="7" />
+      <path d="M12 11v6" />
+      <path d="M10 12.5h4" />
+      <path d="M9 5l3-3 3 3" />
+      <path d="M12 2v5" />
+    </>
+  ),
+  crown: (
+    <>
+      <path d="M3 18h18" />
+      <path d="M3 18 5 7l5 5 2-7 2 7 5-5 2 11" />
+      <circle cx="12" cy="21" r="0.5" />
+    </>
+  ),
+  database: (
+    <>
+      <ellipse cx="12" cy="6" rx="8" ry="3" />
+      <path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6" />
+      <path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
+    </>
+  ),
+  desk: (
+    <>
+      <path d="M3 11h18" />
+      <path d="M5 11V7a2 2 0 0 1 2-2h4v6" />
+      <path d="M5 11v9" />
+      <path d="M19 11v9" />
+      <path d="M14 8h5" />
+      <path d="M14 11V8" />
+    </>
+  ),
+  directory: (
+    <>
+      <path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4z" />
+      <path d="M9 8h6" />
+      <path d="M9 12h6" />
+      <path d="M19 20H7" />
+      <path d="M21 7v4" />
+    </>
+  ),
+  export: (
+    <>
+      <path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+      <path d="M12 3v12" />
+      <path d="M8 7l4-4 4 4" />
+    </>
+  ),
+  'eye-person': (
+    <>
+      <circle cx="9" cy="7" r="3.5" />
+      <path d="M2 20v-1.5a5 5 0 0 1 8.5-3.5" />
+      <path d="M13 17.5c1.4-2.3 3.1-3.5 4.5-3.5s3.1 1.2 4.5 3.5c-1.4 2.3-3.1 3.5-4.5 3.5s-3.1-1.2-4.5-3.5z" />
+      <circle cx="17.5" cy="17.5" r="1" />
+    </>
+  ),
+  'file-chart': (
+    <>
+      <path d="M6 2h8l5 5v15H6z" />
+      <path d="M14 2v5h5" />
+      <path d="M9 17l3-4 2 2 3-4" />
+    </>
+  ),
+  gauge: (
+    <>
+      <path d="M3 17a9 9 0 1 1 18 0" />
+      <path d="M12 17l5-5" />
+      <circle cx="12" cy="17" r="1.5" />
+      <path d="M3 17h2" />
+      <path d="M19 17h2" />
+    </>
+  ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <path d="M12 3a14 14 0 0 1 0 18" />
+      <path d="M12 3a14 14 0 0 0 0 18" />
+    </>
+  ),
+  headset: (
+    <>
+      <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
+      <rect x="2" y="13" width="5" height="7" rx="2" />
+      <rect x="17" y="13" width="5" height="7" rx="2" />
+      <path d="M20 20v1a2 2 0 0 1-2 2h-4" />
+    </>
+  ),
+  'id-card': (
+    <>
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <path d="M8 3v4" />
+      <path d="M16 3v4" />
+      <path d="M6 12h5" />
+      <path d="M6 15h8" />
+      <path d="M16 11h2" />
+    </>
+  ),
+  'ledger-client': (
+    <>
+      <path d="M5 3h14v18H5z" />
+      <path d="M5 8h14" />
+      <circle cx="10" cy="13" r="2" />
+      <path d="M7 18a3 3 0 0 1 6 0" />
+      <path d="M16 12h2" />
+      <path d="M16 16h2" />
+    </>
+  ),
+  'ledger-insurer': (
+    <>
+      <path d="M5 3h14v18H5z" />
+      <path d="M5 8h14" />
+      <path d="M9 20v-6h6v6" />
+      <path d="M11 14v-2" />
+      <path d="M13 14v-2" />
+    </>
+  ),
+  lifebuoy: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="3.5" />
+      <path d="M5.6 5.6 9.5 9.5" />
+      <path d="M18.4 5.6 14.5 9.5" />
+      <path d="M5.6 18.4 9.5 14.5" />
+      <path d="M18.4 18.4 14.5 14.5" />
+    </>
+  ),
+  lightbulb: (
+    <>
+      <path d="M9 18h6" />
+      <path d="M10 21h4" />
+      <path d="M12 3a6 6 0 0 1 3.6 10.8c-.6.5-1 1.2-1.1 2H9.5c-.1-.8-.5-1.5-1.1-2A6 6 0 0 1 12 3z" />
+    </>
+  ),
+  'magnifier-doc': (
+    <>
+      <path d="M7 3h7l4 4v6" />
+      <path d="M14 3v4h4" />
+      <path d="M7 3v18h4" />
+      <circle cx="16" cy="17" r="3.5" />
+      <path d="M18.5 19.5 21 22" />
+    </>
+  ),
+  medal: (
+    <>
+      <circle cx="12" cy="15" r="6" />
+      <path d="M12 12.5 13 14.5l2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2L9 14.8l2-.3z" />
+      <path d="M8 3l2 5" />
+      <path d="M16 3l-2 5" />
+    </>
+  ),
+  notice: (
+    <>
+      <rect x="3" y="4" width="18" height="14" rx="2" />
+      <path d="M7 9h10" />
+      <path d="M7 13h6" />
+      <path d="M9 18v3l3-3" />
+    </>
+  ),
+  offices: (
+    <>
+      <path d="M3 21V9a1 1 0 0 1 1-1h6v13" />
+      <path d="M10 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16" />
+      <path d="M2 21h20" />
+      <path d="M13 8h4" />
+      <path d="M13 12h4" />
+      <path d="M6 12h2" />
+    </>
+  ),
+  'people-chart': (
+    <>
+      <circle cx="7" cy="7" r="3" />
+      <circle cx="16" cy="7" r="2.5" />
+      <path d="M3 21v-3a4 4 0 0 1 8 0v3" />
+      <path d="M14 21v-4" />
+      <path d="M18 21v-7" />
+      <path d="M22 21h-9" />
+    </>
+  ),
+  'person-card': (
+    <>
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <circle cx="8" cy="11" r="2.5" />
+      <path d="M4.5 16.5a3.5 3.5 0 0 1 7 0" />
+      <path d="M14 10h5" />
+      <path d="M14 14h5" />
+    </>
+  ),
+  'person-question': (
+    <>
+      <circle cx="9" cy="7" r="3.5" />
+      <path d="M3 21v-2a5 5 0 0 1 10 0v2" />
+      <path d="M16.5 9.5a2 2 0 1 1 2.6 1.9c-.6.2-1.1.8-1.1 1.6" />
+      <path d="M18 16h.01" />
+    </>
+  ),
+  'plus-building': (
+    <>
+      <path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v5" />
+      <path d="M8 8h3" />
+      <path d="M8 12h3" />
+      <path d="M8 16h3" />
+      <path d="M2 21h12" />
+      <path d="M18 13v7" />
+      <path d="M14.5 16.5h7" />
+    </>
+  ),
+  programs: (
+    <>
+      <path d="M12 3 3 7.5l9 4.5 9-4.5L12 3z" />
+      <path d="M3 12.5 12 17l9-4.5" />
+      <path d="M3 17.5 12 22l9-4.5" />
+    </>
+  ),
+  pulse: (
+    <>
+      <path d="M3 12h4l2-6 3 12 2.5-7 1.5 3h5" />
+    </>
+  ),
+  receipt: (
+    <>
+      <path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21V3z" />
+      <path d="M9 8h6" />
+      <path d="M9 12h6" />
+    </>
+  ),
+  recheck: (
+    <>
+      <path d="M20 12a8 8 0 1 1-2.3-5.6" />
+      <path d="M20 3v4h-4" />
+      <path d="M9 12l2.2 2.2L16 9.5" />
+    </>
+  ),
+  renew: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M8 3v4" />
+      <path d="M16 3v4" />
+      <path d="M15 14a3 3 0 1 1-1-2.2" />
+      <path d="M15.5 10v2.2h-2.2" />
+    </>
+  ),
+  report: (
+    <>
+      <path d="M6 2h8l5 5v15H6z" />
+      <path d="M14 2v5h5" />
+      <path d="M9 18v-4" />
+      <path d="M12 18v-6" />
+      <path d="M15 18v-2" />
+    </>
+  ),
+  ruler: (
+    <>
+      <rect x="2" y="8" width="20" height="8" rx="1" />
+      <path d="M6 8v3" />
+      <path d="M10 8v4" />
+      <path d="M14 8v3" />
+      <path d="M18 8v4" />
+    </>
+  ),
+  scatter: (
+    <>
+      <path d="M4 20V4" />
+      <path d="M4 20h16" />
+      <circle cx="9" cy="15" r="1.5" />
+      <circle cx="13" cy="9" r="1.5" />
+      <circle cx="17" cy="13" r="1.5" />
+      <circle cx="11" cy="6" r="1.5" />
+    </>
+  ),
+  scroll: (
+    <>
+      <path d="M7 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6" />
+      <path d="M7 4a2 2 0 0 0-2 2v2h4" />
+      <path d="M18 20a2 2 0 0 0 2-2" />
+      <path d="M10 11h7" />
+      <path d="M10 15h7" />
+    </>
+  ),
+  share: (
+    <>
+      <circle cx="6" cy="12" r="2.5" />
+      <circle cx="18" cy="6" r="2.5" />
+      <circle cx="18" cy="18" r="2.5" />
+      <path d="M8.2 10.9 15.8 7.1" />
+      <path d="M8.2 13.1l7.6 3.8" />
+    </>
+  ),
+  'shield-alert': (
+    <>
+      <path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6l-8-3z" />
+      <path d="M12 8v4" />
+      <path d="M12 16h.01" />
+    </>
+  ),
+  'shield-search': (
+    <>
+      <path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 1.6-.5 3-1.3 4.2-2.4" />
+      <circle cx="16" cy="13" r="3" />
+      <path d="M18.2 15.2 21 18" />
+    </>
+  ),
+  signature: (
+    <>
+      <path d="M3 18c3 0 4-10 7-10s2 9 5 9 3-4 6-4" />
+      <path d="M3 21h18" />
+    </>
+  ),
+  siren: (
+    <>
+      <path d="M7 18v-5a5 5 0 0 1 10 0v5" />
+      <rect x="4" y="18" width="16" height="3" rx="1" />
+      <path d="M12 3v2" />
+      <path d="M5 7 6.5 8.5" />
+      <path d="M19 7 17.5 8.5" />
+    </>
+  ),
+  'speech-alert': (
+    <>
+      <path d="M21 12a8 8 0 0 1-8 8H8l-5 3 1.5-5A8 8 0 1 1 21 12z" />
+      <path d="M12 7v4" />
+      <path d="M12 15h.01" />
+    </>
+  ),
+  split: (
+    <>
+      <path d="M12 3v6" />
+      <path d="M12 9 7 14v7" />
+      <path d="M12 9l5 5v7" />
+      <circle cx="12" cy="3" r="1.5" />
+      <circle cx="7" cy="21" r="1.5" />
+      <circle cx="17" cy="21" r="1.5" />
+    </>
+  ),
+  stamp: (
+    <>
+      <path d="M9 3h6a2 2 0 0 1 2 2l-1 6H8L7 5a2 2 0 0 1 2-2z" />
+      <rect x="5" y="11" width="14" height="4" rx="1" />
+      <path d="M4 21h16" />
+    </>
+  ),
+  'sync-list': (
+    <>
+      <path d="M4 7h9" />
+      <path d="M4 12h6" />
+      <path d="M4 17h9" />
+      <path d="M16 5.5A5 5 0 0 1 21 11" />
+      <path d="M21 18.5A5 5 0 0 1 16 13" />
+      <path d="M21 8v3h-3" />
+      <path d="M16 16v-3h3" />
+    </>
+  ),
+  trail: (
+    <>
+      <circle cx="5" cy="6" r="2" />
+      <circle cx="12" cy="12" r="2" />
+      <circle cx="19" cy="18" r="2" />
+      <path d="M6.6 7.4 10.4 10.6" />
+      <path d="M13.6 13.4 17.4 16.6" />
+    </>
+  ),
+  tree: (
+    <>
+      <rect x="9" y="2" width="6" height="5" rx="1" />
+      <rect x="2" y="16" width="6" height="5" rx="1" />
+      <rect x="16" y="16" width="6" height="5" rx="1" />
+      <path d="M12 7v5" />
+      <path d="M5 16v-4h14v4" />
+    </>
+  ),
+  truck: (
+    <>
+      <rect x="2" y="7" width="12" height="9" rx="1" />
+      <path d="M14 10h4l3 3v3h-7z" />
+      <circle cx="7" cy="18" r="2" />
+      <circle cx="18" cy="18" r="2" />
+    </>
+  ),
+  upsell: (
+    <>
+      <path d="M4 20h16" />
+      <path d="M7 20v-5" />
+      <path d="M12 20v-9" />
+      <path d="M17 20v-13" />
+      <path d="M14.5 6.5 17 4l2.5 2.5" />
+    </>
+  ),
+  'user-gear': (
+    <>
+      <circle cx="9" cy="7" r="3.5" />
+      <path d="M2 21v-2a5 5 0 0 1 9-3" />
+      <circle cx="17.5" cy="16.5" r="2.5" />
+      <path d="M17.5 12.5v1.2" />
+      <path d="M17.5 19.3v1.2" />
+      <path d="M13.6 14.3l1 .6" />
+      <path d="M20.4 18.1l1 .6" />
+      <path d="M13.6 18.7l1-.6" />
+      <path d="M20.4 14.9l1-.6" />
+    </>
+  ),
 } as const;
 
 export function Icon({
