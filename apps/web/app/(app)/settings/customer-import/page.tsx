@@ -62,6 +62,7 @@ import {
   importFileNameStyle,
   importFileRowStyle,
   importHintStyle,
+  importStepNavStyle,
   visuallyHiddenFileInput,
 } from '../../../../components/customer/customer-import.styles';
 import {
@@ -118,6 +119,24 @@ const ISSUE_KIND_LABEL = {
   IMPORTED_NEEDS_REVIEW: 'impIssueKindNeedsReview',
 } satisfies Record<ImportIssue['kind'], TranslationKey>;
 
+/**
+ * Why «التالي» is not available on each step — message 73 row 4.
+ *
+ * ⚠️ A `disabledReason` AND NOT A HIDDEN BUTTON. A control that vanishes teaches nothing, and the
+ * reason IS the content of the step: a reader who has chosen no file needs to be told that is what
+ * is missing. `Button` already carries that shape, which is why this is a map of keys rather than
+ * a branch at the call site.
+ *
+ * ⛔ The last step has none: there is no «next» after the import, and a reason for a control that
+ * does not render would be dead text.
+ */
+const STEP_BLOCKED: readonly TranslationKey[] = [
+  'impStepNextTemplate',
+  'impStepNextFile',
+  'impStepNextMapping',
+  'impStepNextFile',
+];
+
 export default function CustomerImportPage() {
   const { t, language } = useLanguage();
   const router = useRouter();
@@ -133,6 +152,18 @@ export default function CustomerImportPage() {
    * second home for that fact, free to disagree with the screen.
    */
   const [templateTaken, setTemplateTaken] = useState(false);
+  /*
+   * 🔴 WHICH STEP IS ON SCREEN — §0c of message 73: *«The stepper is drawn and all four sections
+   * are open underneath in one long page. One step visible at a time, «السابق / التالي».»*
+   *
+   * ⛔ IT IS NOT THE «current step» COUNTER THE COMMENT ABOVE REFUSES, and the difference is the
+   * question each answers. The chain asks «is this step DONE», which the DATA answers —
+   * `templateTaken`, `file`, `missingRequired`, `result`. This asks «which one am I looking at»,
+   * which only the reader answers. Two questions, so they cannot contradict each other; one
+   * counter driving both would let the chain claim a step is done because somebody walked past it.
+   */
+  const [shownStep, setShownStep] = useState(0);
+
   /** The chosen file's own column headings, read from its first line. Empty = not read. */
   const [headings, setHeadings] = useState<string[]>([]);
   /*
@@ -185,6 +216,32 @@ export default function CustomerImportPage() {
   const missingRequired = IMPORT_REQUIRED_FIELDS.filter(
     (field) => (mapping[field] ?? '').trim() === '',
   );
+
+  /*
+   * ⚠️ DECLARED AFTER `missingRequired` AND `file`, NOT BESIDE `shownStep`. Its first home was at
+   * the top with the state, and it READ two consts declared sixty lines below it — which works at
+   * runtime (it is only called during render, after they exist) and made the React Compiler bail
+   * on the whole component: «Existing memoization could not be preserved … inferred different
+   * dependency than source», reported against a `useCallback` nothing here touched. A helper
+   * belongs under the facts it reads.
+   */
+  /**
+   * Whether the reader may move on from `step`.
+   *
+   * ⚠️ IT READS THE SAME FACTS THE CHAIN READS, deliberately: `templateTaken`, `file`,
+   * `missingRequired`. So «the chain says this step is done» and «the Next button is enabled» are
+   * the same statement rather than two that can drift.
+   *
+   * ⛔ The TEMPLATE step does not require the download. The office may already have a CSV of their
+   * own — which is how the owner arrived at this screen («لما أجيت أضيف ملف ما عندي واحد بصيغة
+   * csv») — so requiring it would lock out the reader who came prepared.
+   */
+  const stepSatisfied = (step: number): boolean => {
+    if (step === 0) return true;
+    if (step === 1) return file !== null;
+    if (step === 2) return file !== null && missingRequired.length === 0;
+    return true;
+  };
 
   async function submit() {
     if (file === null) return;
@@ -318,11 +375,13 @@ export default function CustomerImportPage() {
               label: t('impTemplateButton'),
               state: templateTaken ? 'done' : 'current',
               testId: 'import-step-template',
+              onSelect: () => setShownStep(0),
             },
             {
               label: t('impFileLabel'),
               state: file !== null ? 'done' : templateTaken ? 'current' : 'todo',
               testId: 'import-step-file',
+              onSelect: () => setShownStep(1),
             },
             {
               label: t('impMappingHeading'),
@@ -333,11 +392,13 @@ export default function CustomerImportPage() {
                     ? 'current'
                     : 'todo',
               testId: 'import-step-mapping',
+              onSelect: () => setShownStep(2),
             },
             {
               label: t('impSubmit'),
               state: result !== null ? 'done' : 'todo',
               testId: 'import-step-import',
+              onSelect: () => setShownStep(3),
             },
           ]}
           stateLabels={{
@@ -349,6 +410,7 @@ export default function CustomerImportPage() {
           data-import-steps
         />
 
+        {shownStep === 0 && (
         <Card title={t('impTemplateButton')}>
           {/* THE TEMPLATE COMES FIRST, because chronologically it does: the owner opened this
               screen with no CSV to give it. «لما أجيت أضيف ملف ما عندي واحد بصيغة csv… احنا
@@ -363,7 +425,9 @@ export default function CustomerImportPage() {
             {t('impTemplateButton')}
           </Button>
         </Card>
+        )}
 
+        {shownStep === 1 && (
         <Card title={t('impFileLabel')}>
           {/*
             * ⚠️ THE NATIVE CONTROL IS HIDDEN AND A `Button` DRIVES IT, because `<input
@@ -397,9 +461,28 @@ export default function CustomerImportPage() {
             </span>
           </div>
         </Card>
+        )}
 
+        {shownStep === 2 && (
         <Card title={t('impMappingHeading')}>
-          <p style={importHintStyle}>{t('impMappingIntro')}</p>
+          {/*
+            ⚠️ THE INTRO FOLLOWS THE CONTROL, on the SAME condition. The shipped sentence says
+            «اكتب» — type — which is right for the fallback text box and wrong beside a picker, and
+            §0c names that picker by contrast with «a box to type a header into». A card that shows
+            one and says the other is the two-copies-disagreeing defect inside one block.
+          */}
+          <p style={importHintStyle}>
+            {/*
+              ⚠️ TWO `t()` CALLS, NOT ONE `t()` OVER A TERNARY OF KEYS. `check:hardcoded-english`
+              refuses the second shape by name — a bare quoted string in markup is what it is
+              written to find, and it cannot tell a dictionary KEY from a sentence. The same call
+              message 70 made for `railToggleLabel`, and the gate's own self-test says «a ternary
+              of TRANSLATED calls is clean».
+            */}
+            {headings.length > 0
+              ? t('impMappingIntroPicked')
+              : t('impMappingIntro')}
+          </p>
 
           {/*
             * 🔴 A TABLE OF «our field · their column», WHICH IS WHAT RULING 2 ITEM 10 ASKS FOR.
@@ -468,16 +551,64 @@ export default function CustomerImportPage() {
             </p>
           )}
         </Card>
+        )}
 
         {error !== null && <ErrorState title={error} />}
 
-        <Button
-          type="submit"
-          disabled={busy || file === null || missingRequired.length > 0}
-          data-testid="import-submit"
-        >
-          {busy ? t('impImporting') : t('impSubmit')}
-        </Button>
+        {/*
+          🔴 THE SUBMIT IS THE FOURTH STEP'S OWN CARD, NOT A BUTTON UNDER EVERYTHING — §0c.
+          The chain already named a fourth step and nothing was behind it: the submit sat at the
+          foot of a page that showed all three other steps at once, so the chain's last link
+          pointed at a control the reader was already looking at.
+        */}
+        {shownStep === 3 && (
+          <Card title={t('impSubmit')}>
+            <p style={importHintStyle}>{t('impSubmitIntro')}</p>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={busy || file === null || missingRequired.length > 0}
+              disabledReason={t('impSubmitNeedsMapping')}
+              data-testid="import-submit"
+            >
+              {busy ? t('impImporting') : t('impSubmit')}
+            </Button>
+          </Card>
+        )}
+
+        {/*
+          🔴 «السابق / التالي» — §0c's own words, and the only way through a stepped screen.
+
+          ⚠️ «التالي» IS DISABLED WITH A REASON RATHER THAN HIDDEN, because the reason is the whole
+          content of this step: a reader who has chosen no file needs to be told that is what is
+          missing, and a control that vanishes teaches nothing. `Button`'s `disabledReason` is the
+          shape this product already uses for exactly that.
+
+          ⛔ AND THE FIRST STEP'S «السابق» IS ABSENT, not disabled: there is nothing before it, so a
+          greyed control would be a promise about a step that does not exist.
+        */}
+        <div style={importStepNavStyle} data-import-step-nav>
+          {shownStep > 0 ? (
+            <Button
+              variant="ghost"
+              onClick={() => setShownStep((n) => n - 1)}
+              data-testid="import-step-previous"
+            >
+              {t('commonPrevious')}
+            </Button>
+          ) : null}
+          {shownStep < 3 ? (
+            <Button
+              variant="secondary"
+              onClick={() => setShownStep((n) => n + 1)}
+              disabled={!stepSatisfied(shownStep)}
+              disabledReason={t(STEP_BLOCKED[shownStep])}
+              data-testid="import-step-next"
+            >
+              {t('commonNext')}
+            </Button>
+          ) : null}
+        </div>
       </form>
 
       {result !== null && (

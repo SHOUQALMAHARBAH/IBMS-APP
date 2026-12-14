@@ -229,3 +229,85 @@ test.describe('row 3 — «شغلي اليوم» is a queue a reader can act fro
     await shot(page, 'row-03-home-work-queue', SHOTS_DIR_73);
   });
 });
+
+test.describe('row 4 — /settings/customer-import shows one step at a time', () => {
+  /*
+   * §0c: *«The stepper is drawn and all four sections are open underneath in one long page. One
+   * step visible at a time, «السابق / التالي». Column mapping is a picker of the file's own headers
+   * read from the uploaded CSV, not a box to type a header into.»*
+   *
+   * ⚠️ THE SECOND HALF WAS ALREADY BUILT and is asserted anyway, because a claim nothing holds is
+   * a claim that goes back the first time somebody tidies the screen: `chooseFile` reads the CSV's
+   * first line and the mapping column is a `Select` over those headings.
+   */
+  test('one card is open, the others are not, and «السابق / التالي» walk between them', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await page.route(
+      'http://localhost:4000/imports/customers/batches**',
+      (route) => route.fulfill({ status: 200, json: [] }),
+    );
+    await page.goto('/settings/customer-import');
+    await page.waitForLoadState('domcontentloaded');
+
+    const chain = page.locator('[data-import-steps]');
+    await expect(chain).toBeVisible();
+
+    /*
+     * 🔴 THE FIRST STEP IS OPEN AND THE OTHER THREE ARE NOT — which is the whole of §0c's first
+     * half, and the thing the chain alone could not say. ⛔ Anchored on the control that IS there,
+     * so an unrendered page cannot satisfy the three absences.
+     */
+    const template = page.getByTestId('import-template-download');
+    await expect(template).toBeVisible();
+    await expectNone(page.getByTestId('import-file-choose'), template);
+    await expectNone(page.getByTestId('import-map-legalName'), template);
+    await expectNone(page.getByTestId('import-submit'), template);
+
+    /*
+     * ⛔ AND THE FIRST STEP HAS NO «السابق»: there is nothing before it, so a greyed control would
+     * promise a step that does not exist.
+     */
+    await expectNone(page.getByTestId('import-step-previous'), template);
+
+    // «التالي» walks forward…
+    await page.getByTestId('import-step-next').click();
+    await expect(page.getByTestId('import-file-choose')).toBeVisible();
+    await expectNone(
+      page.getByTestId('import-template-download'),
+      page.getByTestId('import-file-choose'),
+    );
+
+    // …and «السابق» walks back, which is the half a one-way wizard would fail.
+    await page.getByTestId('import-step-previous').click();
+    await expect(page.getByTestId('import-template-download')).toBeVisible();
+
+    /*
+     * 🔴 «التالي» IS DISABLED WITH A REASON RATHER THAN HIDDEN, on the step whose condition is not
+     * met: no file has been chosen, so the mapping step cannot be reached and the reader is told
+     * why. A control that vanishes teaches nothing.
+     */
+    await page.getByTestId('import-step-next').click();
+    await expect(page.getByTestId('import-step-next')).toBeDisabled();
+
+    /*
+     * AND THE MAPPING PICKS THE FILE'S OWN HEADINGS. ⚠️ `Kind` is a column of the CSV below and of
+     * no template we ship — so an option carrying it can only have come from the file.
+     */
+    await page.getByTestId('import-file').setInputFiles({
+      name: 'customers.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('Name,Kind\nAcme,CORPORATE\n'),
+    });
+    await page.getByTestId('import-step-mapping').click();
+    const column = page.getByTestId('import-map-legalName');
+    await expect(column).toBeVisible();
+    const options = (await anchoredTexts(column.locator('option'), column)).map(
+      (s) => s.trim(),
+    );
+    expect(options, 'the picker offers the file’s own headings').toContain('Kind');
+
+    await shot(page, 'row-04-customer-import', SHOTS_DIR_73);
+  });
+});

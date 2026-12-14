@@ -145,7 +145,27 @@ async function mockBatches(
   );
 }
 
+/**
+ * Open one of the four steps — message 73 row 4.
+ *
+ * 🔴 THE SCREEN SHOWS ONE STEP AT A TIME NOW. §0c: *«The stepper is drawn and all four sections are
+ * open underneath in one long page. One step visible at a time, «السابق / التالي».»* ⟶ So a control
+ * that used to be on screen from the first paint is behind its own step, and a test reaches it by
+ * pressing the chain — which is also what a reader does.
+ *
+ * ⚠️ IT PRESSES THE CHAIN RATHER THAN «التالي», and that is deliberate: «التالي» is DISABLED until
+ * the step is satisfied, so a helper built on it could not reach step 2 to do the mapping that
+ * satisfies step 2. The chain is how a reader goes back to a step as well as on to one.
+ */
+async function openStep(
+  page: Page,
+  step: "template" | "file" | "mapping" | "import",
+) {
+  await page.getByTestId(`import-step-${step}`).click();
+}
+
 async function attachCsv(page: Page) {
+  await openStep(page, "file");
   await page.getByTestId("import-file").setInputFiles({
     name: "customers.csv",
     mimeType: "text/csv",
@@ -164,19 +184,26 @@ test("refuses to send until every required field names a column", async ({ page 
   await attachCsv(page);
   // Both required fields are unmapped, and the screen says WHICH — the server refuses naming the
   // field, so saying it here is telling the reader the same thing earlier.
+  await openStep(page, "import");
   await expect(page.getByTestId("import-submit")).toBeDisabled();
+  await openStep(page, "mapping");
   await expect(page.getByTestId("import-missing-required")).toContainText(
     "Legal name",
   );
 
   // ONE at a time, so the assertion can tell "both are required" from "one is".
+  await openStep(page, "mapping");
   await page.getByTestId("import-map-legalName").selectOption("Name");
+  await openStep(page, "import");
   await expect(page.getByTestId("import-submit")).toBeDisabled();
+  await openStep(page, "mapping");
   await expect(page.getByTestId("import-missing-required")).toContainText(
     "Customer type",
   );
 
+  await openStep(page, "mapping");
   await page.getByTestId("import-map-customerType").selectOption("Kind");
+  await openStep(page, "import");
   await expect(page.getByTestId("import-submit")).toBeEnabled();
 });
 
@@ -214,9 +241,13 @@ test("sends the file as multipart, with an unmapped field absent from the mappin
    * cannot be read — and what is asserted here is the stronger property the picker gives: the
    * mapping sent is the heading EXACTLY.
    */
+  await openStep(page, "mapping");
   await page.getByTestId("import-map-legalName").selectOption("Name");
+  await openStep(page, "mapping");
   await page.getByTestId("import-map-customerType").selectOption("Kind");
+  await openStep(page, "mapping");
   await page.getByTestId("import-map-contactPhone").selectOption("Phone");
+  await openStep(page, "import");
   await page.getByTestId("import-submit").click();
 
   await expect(page.getByTestId("import-result")).toBeVisible();
@@ -250,8 +281,11 @@ test("reports a clear screening result apart from the rejections", async ({ page
   await page.goto("/settings/customer-import");
 
   await attachCsv(page);
+  await openStep(page, "mapping");
   await page.getByTestId("import-map-legalName").selectOption("Name");
+  await openStep(page, "mapping");
   await page.getByTestId("import-map-customerType").selectOption("Kind");
+  await openStep(page, "import");
   await page.getByTestId("import-submit").click();
 
   await expect(page.getByTestId("import-counts")).toContainText(
@@ -299,8 +333,11 @@ test("a screening hit is reported as work, and says the rows WERE imported", asy
   await page.goto("/settings/customer-import");
 
   await attachCsv(page);
+  await openStep(page, "mapping");
   await page.getByTestId("import-map-legalName").selectOption("Name");
+  await openStep(page, "mapping");
   await page.getByTestId("import-map-customerType").selectOption("Kind");
+  await openStep(page, "import");
   await page.getByTestId("import-submit").click();
 
   const screening = page.getByTestId("import-screening");
@@ -339,6 +376,7 @@ test("a refused mapping shows her sentence, and never our column name", async ({
    * exactly that case, and it is also the realistic one — an office's export with a title row
    * above its headings.
    */
+  await openStep(page, "file");
   await page.getByTestId("import-file").setInputFiles({
     name: "customers.csv",
     mimeType: "text/csv",
@@ -348,8 +386,11 @@ test("a refused mapping shows her sentence, and never our column name", async ({
       ),
     ),
   });
+  await openStep(page, "mapping");
   await page.getByTestId("import-map-legalName").fill("Nmae");
+  await openStep(page, "mapping");
   await page.getByTestId("import-map-customerType").fill("Kind");
+  await openStep(page, "import");
   await page.getByTestId("import-submit").click();
 
   // The server knows which column it could not find; a generic "could not import" would send the
@@ -547,12 +588,17 @@ test("downloads a template, uploads THAT file, and the mapping already matches i
 
   // THE MAPPING IS ALREADY FILLED — no typing between download and upload, which
   // is the behaviour the owner asked for: fill the rows and send it.
+  await openStep(page, "mapping");
   await expect(page.getByTestId("import-map-legalName")).not.toHaveValue("");
+  await openStep(page, "mapping");
   await expect(page.getByTestId("import-map-customerType")).not.toHaveValue("");
   // And it must be submittable with nothing else done to it.
+  await openStep(page, "mapping");
   await expect(page.getByTestId("import-missing-required")).toHaveCount(0);
 
+  await openStep(page, "file");
   await page.getByTestId("import-file").setInputFiles(path!);
+  await openStep(page, "import");
   await page.getByTestId("import-submit").click();
   await expect(page.getByTestId("import-result")).toBeVisible();
 

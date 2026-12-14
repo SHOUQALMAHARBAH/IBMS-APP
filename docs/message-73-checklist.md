@@ -36,12 +36,12 @@ module 2 plan, in the order the plan states them.
 | # | item | state | commit | screenshot | proof |
 |---|------|-------|--------|------------|-------|
 | 1 | §0a `/audit-trail` — no identifier box for any type, Arabic type names, one label, and every date on `DateField` with a gate at zero | open |  |  |  |
-| 2 | §0a′ the greeting carries the person's own name again; «مرحبا، كيفك يا هندسة» is the platform operator's alone | open |  |  |  |
-| 3 | §0b home «شغلي اليوم» is a real queue — what it is · how many · how long the oldest has waited · one named act, the whole row a link | open |  |  |  |
+| 2 | §0a′ the greeting carries the person's own name again; «مرحبا، كيفك يا هندسة» is the platform operator's alone | done | 48ef282e | docs/message-73-shots/row-02-home-greeting.png | `message-73-items` 2/2 — the office reader is greeted BY NAME and the operator's sentence is asserted ABSENT, anchored on the heading; and the operator gets hers with NO name anywhere in it. `exact: true` is load-bearing on the absence («Welcome» is a substring of «Welcome, Sales Officer»). `homeWelcomeGeneric` deleted, not left unrendered. home + home-three-layers + message-72-items 46/46. |
+| 3 | §0b home «شغلي اليوم» is a real queue — what it is · how many · how long the oldest has waited · one named act, the whole row a link | done | bac63b51 | docs/message-73-shots/row-03-home-work-queue.png | `message-73-items` 1/1 — every row carries an act word, «أسنِد دوراً» asserted by name and «افتح» refused; the oldest row's age read as words; the no-`elapsed` row asserted to show NO age (both-or-neither); and ZERO interactives inside a row, so it is one click target. 24 act words registered in §٣٤. The four message-72 captures that were photographing «تعذّر الاتصال بالنظام» are routed: 27/27. |
 | 4 | §0c `/settings/customer-import` shows one step at a time, and the column mapping picks the file's own headers | open |  |  |  |
 | 5 | §0d the «إلغاء» button clear of the role name, and a distinct icon per destination in a collapsed rail that fits without scrolling | open |  |  |  |
 | 6 | §0e `docs/owner-steps-after-72-73.md` — the exact lines the owner runs for both messages | open |  |  |  |
-| 7 | decisions 200 and 201 copied with index rows, and the module paper corrected where ruling 5 strikes its limit | open |  |  |  |
+| 7 | decisions 200 and 201 copied with index rows, and the module paper corrected where ruling 5 strikes its limit | in progress |  |  | decisions 200 and 201 copied byte-identically (sha256) and their index rows SLICED by script; module paper corrected where ruling 5 strikes its limit. `check:decision-index` refuses them until decision 200 is cited in code, which lands with the calendar. |
 | 8 | #1 the old-assumption report, before any wiring — every call site, what it counts today, whether its answer changes | open |  |  |  |
 | 9 | #2 the office's working week — any set of weekdays, audited, a chain and not an overwrite | open |  |  |  |
 | 10 | #3 the insurer's working week, on the office's own insurer record and on the provider's directory entry | open |  |  |  |

@@ -48,3 +48,18 @@ export const importHintStyle: CSSProperties = {
   fontSize: 'var(--text-sm)',
   color: 'var(--ink-secondary)',
 };
+
+/**
+ * The «السابق / التالي» bar under the open step — message 73 row 4.
+ *
+ * ⚠️ `space-between` AND NOT A GAP, so «السابق» sits at the inline start and «التالي» at the end
+ * whichever way the page reads — and the first step, which has no «السابق», still puts «التالي»
+ * where every other step put it. A flex gap would slide it to the start on that one step, which is
+ * the control moving under the reader's hand between steps.
+ */
+export const importStepNavStyle: CSSProperties = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  gap: 'var(--space-3)',
+  marginBlockStart: 'var(--space-3)',
+};

@@ -958,6 +958,15 @@ test.describe('item 10 — /settings/customer-import is a stepped screen', () =>
     await expect(page.locator('[data-import-steps]')).toBeVisible();
 
     /*
+     * 🔴 ONE STEP AT A TIME SINCE MESSAGE 73 ROW 4, so each of this test's three claims is now
+     * asserted on the step that holds it. §0c: *«The stepper is drawn and all four sections are
+     * open underneath in one long page.»* ⟶ The chain was right and the page under it was the
+     * long page it had always been, which is why pressing a step is now part of reaching a
+     * control — exactly as it is for a reader.
+     */
+    await page.getByTestId('import-step-file').click();
+
+    /*
      * ⛔ THE BROWSER'S OWN ENGLISH IS ASSERTED ABSENT, anchored on the Arabic control that
      * replaced it. «Choose File» and «No file chosen» are drawn by the browser inside
      * `<input type="file">` and no stylesheet can reach them — which is why the native control is
@@ -965,6 +974,8 @@ test.describe('item 10 — /settings/customer-import is a stepped screen', () =>
      */
     await expect(page.getByTestId('import-file-choose')).toBeVisible();
     await expectNone(page.getByText('No file chosen'), page.locator('main'));
+
+    await page.getByTestId('import-step-mapping').click();
 
     // The mapping is a table of «our field · their column», not eight labels laid out by nothing.
     await expect(
