@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { anchoredEvaluateAll } from './support/anchored';
 import { shot, shotAuth, SHOTS_DIR_74 } from './support/shot';
@@ -122,4 +122,262 @@ test('row 1 — the onboarding wizard resumes a saved draft, with a clickable st
   await expect(page.getByText('السجل التجاري.pdf')).toBeVisible();
 
   await shot(page, 'row-01-onboarding-wizard-free-navigation', SHOTS_DIR_74);
+});
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 2 — CONSENTS AND DSRs AS PANES IN THE CUSTOMER FILE.
+ *
+ * Message 70, verbatim: «consents and DSRs live as tabs in the customer file, with the office-wide
+ * queue under «حماية البيانات».»
+ *
+ * 🔴 THE GATING IS THE HALF THAT HAS TO BE PROVEN IN BOTH DIRECTIONS. Message 71 built the counted
+ * tab as a LINK and said why it stopped there: «without building a second, ungated path to rows
+ * `/consent` gates». The pane answers that by being gated on the SAME code — and a gate is only
+ * worth having if its refusal is tested, so the reader without the code is a test of its own.
+ */
+
+const CUSTOMER_ID = 'cust-1';
+
+const CUSTOMER_ROW = {
+  id: CUSTOMER_ID,
+  prospectId: null,
+  customerType: 'INDIVIDUAL',
+  legalName: 'أحمد الفلاني',
+  givenName: 'أحمد',
+  fatherName: null,
+  grandfatherName: null,
+  familyName: 'الفلاني',
+  dateOfBirth: '1988-02-29',
+  nationality: 'JO',
+  registrationNumber: null,
+  taxRegistrationNumber: null,
+  registeredAddress: null,
+  natureOfBusiness: null,
+  languagePreference: 'AR',
+  status: 'ACTIVE',
+  classification: 'CONFIDENTIAL',
+  ownerUserId: 'user-1',
+  createdAt: '2026-08-26T00:00:00.000Z',
+  updatedAt: '2026-08-26T00:00:00.000Z',
+  nationalId: '******2345',
+  contactPhone: '***-7890',
+  contactEmail: '***@example.test',
+  hasOnboardingConsent: true,
+};
+
+const CONSENT_ROWS = [
+  {
+    id: 'cons-1',
+    customerId: CUSTOMER_ID,
+    insuredPersonId: null,
+    leadId: null,
+    purpose: 'KYC_AML',
+    isMarketing: false,
+    granted: true,
+    consentTextVersion: 'v1',
+    grantedAt: '2026-09-01T00:00:00.000Z',
+    withdrawnAt: null,
+    isActive: true,
+    createdAt: '2026-09-01T00:00:00.000Z',
+    subjectName: 'أحمد الفلاني',
+  },
+  {
+    id: 'cons-2',
+    customerId: CUSTOMER_ID,
+    insuredPersonId: null,
+    leadId: null,
+    purpose: 'MARKETING',
+    isMarketing: true,
+    granted: true,
+    consentTextVersion: 'v1',
+    grantedAt: '2026-09-01T00:00:00.000Z',
+    withdrawnAt: '2026-11-02T00:00:00.000Z',
+    isActive: false,
+    createdAt: '2026-09-01T00:00:00.000Z',
+    subjectName: 'أحمد الفلاني',
+  },
+];
+
+const DSR_ROWS = [
+  {
+    id: 'dsr-1',
+    customerId: CUSTOMER_ID,
+    insuredPersonId: null,
+    type: 'ACCESS',
+    status: 'IN_PROGRESS',
+    receivedAt: '2026-12-01T00:00:00.000Z',
+    identityVerifiedAt: '2026-12-02T00:00:00.000Z',
+    slaDueAt: '2026-12-31T00:00:00.000Z',
+    accessExtensionAppliedAt: null,
+    extensionReason: null,
+    retentionScheduleReference: null,
+    partialFulfilmentJustification: null,
+    closedAt: null,
+    dpoHandlerUserId: null,
+    processedByUserId: null,
+    closedByUserId: null,
+    combinedDutyAct: null,
+    isOverdue: false,
+  },
+];
+
+/**
+ * Everything the customer file reads, so the screen renders rather than photographing a load error.
+ *
+ * ⚠️ THE GLOB IS REGISTERED FIRST AND THE SPECIFIC ROUTES LAST — `page.route` matches in REVERSE
+ * registration order, and message 72 recorded a `**` glob swallowing a specific route twice in one
+ * message.
+ *
+ * 🔴 AND THAT RULE REACHES ACROSS HELPERS, WHICH IS HOW THE FIRST VERSION OF THESE TESTS FAILED.
+ * Every caller must run THIS before `shotAuth`, because `shotAuth` registers a glob route for
+ * `/auth/me` — and a
+ * catch-all registered after it wins. The symptom was all three tests reporting «This page couldn't
+ * load» with the identity tab simply absent: the shell had no reader, so the tree threw and Next's
+ * boundary replaced it. ⟶ The glob being first INSIDE this function is not enough; the function
+ * itself has to be first.
+ *
+ * ⚠️ AND THE GLOB IS DESCRIBED RATHER THAN QUOTED ABOVE, because a star followed by a slash
+ * CLOSES a block comment — this very paragraph did it on its first draft and `tsc` reported a
+ * missing semicolon eight lines below, which is the recorded signature.
+ */
+async function mockCustomerFile(
+  page: Page,
+  opts: { consents?: unknown; dsrs?: unknown } = {},
+) {
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route(`http://localhost:4000/customers/${CUSTOMER_ID}`, (route) =>
+    route.fulfill({ status: 200, json: CUSTOMER_ROW }),
+  );
+  await page.route('http://localhost:4000/consent-records**', (route) =>
+    route.fulfill({ status: 200, json: opts.consents ?? CONSENT_ROWS }),
+  );
+  await page.route('http://localhost:4000/dsr**', (route) =>
+    route.fulfill({ status: 200, json: opts.dsrs ?? DSR_ROWS }),
+  );
+}
+
+/*
+ * 🔴 THE THREE WITNESSES ARE MEASURED, NOT CHOSEN — AND THE MEASUREMENT CHANGED THE TESTS.
+ *
+ * The first version of these tests had the COMPLIANCE OFFICER holding both codes and the SALES
+ * OFFICER holding neither, which is what the names suggest. `role-permissions.ts` is generated from
+ * the seeded database, and it says the opposite:
+ *
+ *   SALES_RELATIONSHIP_OFFICER    consent.manage ✓   dsr.log ✓   customer.360-view.read ✓
+ *   COMPLIANCE_OFFICER            consent.manage ✗   dsr.log ✓   customer.360-view.read ✓
+ *   BRANCH_DEPARTMENT_MANAGER     consent.manage ✗   dsr.log ✗   customer.360-view.read ✓
+ *   DATA_PROTECTION_OFFICER       consent.manage ✓   dsr.log ✓   customer.360-view.read ✗
+ *
+ * ⚠️ So the compliance officer is the ONE-PANE witness rather than the two-pane one, and that is
+ * the case worth having: a single `canReadPdplPanes` flag covering both tabs would pass the
+ * all-or-nothing tests and fail only this one.
+ *
+ * ⛔ AND THE DPO IS NOT A WITNESS AT ALL, which is a fact about the seed rather than about this
+ * row: the holder of both PDPL codes cannot open a customer file, so these panes are not reachable
+ * for them — recorded here because it is the kind of gap a test that picked its role by NAME would
+ * have hidden.
+ */
+
+test('row 2 — a reader holding both codes opens this customer consents and DSRs inside the file', async ({
+  page,
+}) => {
+  await mockCustomerFile(page);
+  await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
+  await page.goto(`/customers/${CUSTOMER_ID}`);
+
+  const consentsTab = page.locator('[data-tab="consents"]');
+  const dsrTab = page.locator('[data-tab="dsr"]');
+  await expect(consentsTab).toBeVisible();
+  await expect(dsrTab).toBeVisible();
+
+  // ── The consents pane shows this customer rows, and its acts ───────────────────────────
+  await consentsTab.click();
+  await expect(page.getByTestId('customer-consents-table')).toBeVisible();
+  /*
+   * ⚠️ TWO ROWS IN DIFFERENT STATES, because a pane rendering only ACTIVE consents would pass a
+   * one-row fixture and still be wrong about the register: a withdrawn consent is the row a PDPL
+   * reader most needs to see, and it is the row whose acts must NOT be offered.
+   */
+  await expect(
+    page.getByTestId('customer-consents-table').locator('tbody tr'),
+  ).toHaveCount(2);
+  await expect(page.getByTestId('customer-pane-consents')).toContainText(
+    'سارية',
+  );
+  // The two-step withdrawal is offered on the ACTIVE row and on that row alone.
+  await expect(
+    page.getByTestId('customer-pane-consents').getByRole('button'),
+  ).toHaveCount(2);
+
+  // ── The DSR pane shows this customer requests, with the way on to the queue ─────────────
+  await dsrTab.click();
+  await expect(page.getByTestId('customer-dsr-table')).toBeVisible();
+  /*
+   * 🔴 THE LINK CARRIES THE CUSTOMER, AND THAT WAS NOT ENOUGH BEFORE THIS ROW. `/dsr` never read
+   * `?customerId=` — nor did `/consent`, which the api counted tab has been linking to with one
+   * since message 71. Both read it now; this asserts the href the pane builds.
+   */
+  await expect(page.getByTestId('customer-dsr-queue-link')).toHaveAttribute(
+    'href',
+    `/dsr?customerId=${CUSTOMER_ID}`,
+  );
+
+  /*
+   * ⚠️ THE PICTURE IS TAKEN ON THE CONSENTS PANE, back where the acts are. Row 2 names capture and
+   * withdraw for consents and names no act for DSRs, so that is the pane whose state a reader has
+   * to be able to check — and it is the richer one: two rows, two outcomes, and the two-step
+   * withdrawal offered on exactly one of them.
+   */
+  await consentsTab.click();
+  await expect(page.getByTestId('customer-consents-table')).toBeVisible();
+  await shot(page, 'row-02-customer-file-consents-and-dsr', SHOTS_DIR_74);
+});
+
+test('row 2 — the compliance officer holds dsr.log and not consent.manage, and gets exactly one of the two panes', async ({
+  page,
+}) => {
+  /*
+   * 🔴 THE CASE A SINGLE FLAG WOULD FAIL. Two codes, two gates, and nothing that reads one and
+   * shows both. Measured on the seeded grid rather than assumed from the role name.
+   */
+  await mockCustomerFile(page);
+  await shotAuth(page, ['COMPLIANCE_OFFICER']);
+  await page.goto(`/customers/${CUSTOMER_ID}`);
+
+  await expect(page.locator('[data-tab="dsr"]')).toBeVisible();
+  await expect(page.locator('[data-tab="consents"]')).toHaveCount(0);
+
+  // And the pane behind the tab they DO hold opens.
+  await page.locator('[data-tab="dsr"]').click();
+  await expect(page.getByTestId('customer-dsr-table')).toBeVisible();
+});
+
+test('row 2 — a reader holding neither code gets neither tab, and cannot reach a pane by URL', async ({
+  page,
+}) => {
+  /*
+   * 🔴 THE REFUSAL HALF, AND IT IS TWO ASSERTIONS BECAUSE THERE ARE TWO LAYERS.
+   *
+   * The TAB absence hides the door; each pane own `&& canRead…` is the lock. `pane` is client
+   * state and `?pane=consents` is a value anybody can type, so a test that only checked the strip
+   * would pass on a screen whose pane opened to whoever asked for it in the URL.
+   *
+   * ⚠️ The branch manager is the witness by MEASUREMENT: they hold `customer.360-view.read` and
+   * neither PDPL code, so the file opens and the panes do not — the only shape that tests the gate
+   * rather than the screen.
+   */
+  await mockCustomerFile(page);
+  await shotAuth(page, ['BRANCH_DEPARTMENT_MANAGER']);
+  await page.goto(`/customers/${CUSTOMER_ID}?pane=consents`);
+
+  // The file itself opened — without this the absences below would be true of a blank page.
+  await expect(page.locator('[data-tab="identity"]')).toBeVisible();
+
+  await expect(page.locator('[data-tab="consents"]')).toHaveCount(0);
+  await expect(page.locator('[data-tab="dsr"]')).toHaveCount(0);
+  await expect(page.getByTestId('customer-pane-consents')).toHaveCount(0);
+  await expect(page.getByTestId('customer-dsr-table')).toHaveCount(0);
 });

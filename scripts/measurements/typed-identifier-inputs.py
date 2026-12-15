@@ -130,7 +130,11 @@ HAND_VERIFIED_CORRECT = {
 # owner's «ولسا بده معرفات», and both could go because message 72 built the two-step chooser for
 # all eighteen types — so the DATA fact that fifteen of them have no searchable name stopped
 # being a reason to keep a uuid box.
-TYPED_IDENTIFIER_BUDGET = 7
+# ⚠️ 7 → 6 ON 2026-12-15 (message 74 row 2). `/consent`'s customer FILTER became `EntitySearch` —
+# the picker its own create panel on the same screen had used for the same field all along. Met on
+# the way while row 2 was making the arriving `?customerId=` work (decision 195 ruling 6), and the
+# identical defect this gate had just refused on the `/dsr` filter row 2 added.
+TYPED_IDENTIFIER_BUDGET = 6
 #
 # 2 -> 0 on 2026-10-23, owner decision 41, and it is now a FLAT BAN with no switch to throw.
 #

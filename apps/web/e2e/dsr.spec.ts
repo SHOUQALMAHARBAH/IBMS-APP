@@ -444,10 +444,17 @@ test("logs a request carrying the subject's own words and the channel it arrived
   await page.goto("/dsr");
   // The intake form lives in the row panel since message 70 §5, so the act starts by opening it.
   await page.getByTestId("dsr-new").click();
-  const customerField = page.locator('[data-entity-search-term="customer"]');
+  /*
+   * ⚠️ SCOPED TO THE PANEL, FOR THE SAME REASON THE SUBMIT BELOW IS. Message 74 row 2 gave this
+   * screen a customer FILTER — so there are two `EntitySearch kind="customer"` controls on it now,
+   * and a page-wide `[data-entity-search-term="customer"]` resolves to the filter rather than to
+   * the form being filled. The test was right about the act and looking in the wrong place.
+   */
+  const panel = page.getByTestId("dsr-panel");
+  const customerField = panel.locator('[data-entity-search-term="customer"]');
   await customerField.fill("Yar");
   await expect(
-    page.locator('[data-entity-search-list="customer"]'),
+    panel.locator('[data-entity-search-list="customer"]'),
   ).toBeVisible();
   await customerField.press("Enter");
 
@@ -458,10 +465,7 @@ test("logs a request carrying the subject's own words and the channel it arrived
   // ⚠️ SCOPED TO THE PANEL. «Log request» names both the header control that OPENS this form
   // and the submit inside it — the act has one name, and that is right — so a page-wide
   // locator is ambiguous and Playwright says so in strict mode.
-  await page
-    .getByTestId("dsr-panel")
-    .getByRole("button", { name: "Log request" })
-    .click();
+  await panel.getByRole("button", { name: "Log request" }).click();
 
   await expect.poll(() => posted !== null).toBe(true);
   const body = posted as unknown as {

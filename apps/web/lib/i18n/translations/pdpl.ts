@@ -117,6 +117,9 @@ export const PDPL = {
     dsrIntro:
       'طلبات الاطلاع أو التصحيح أو الحذف أو الاعتراض، تُسجَّل لحظة ورودها. وتُتابَع مقابل مهلة خمسة عشر يوم عمل (الاطلاع/الحذف) أو عشرة أيام عمل (التصحيح/الاعتراض)، مع تصعيد إلى مسؤول حماية البيانات ثم المدير العام. ولا يجوز اعتبار طلب الحذف مُنفَّذاً بالكامل ما دام هناك حجز احتفاظ قائم — يُستخدم التنفيذ الجزئي بدلاً من ذلك. ويتطلب الإغلاق اعتماد مسؤول حماية بيانات غير الذي عالج الطلب.',
     dsrCustomerIdLabel: 'العميل',
+    /* ⛔ NO NEW ARABIC: «تصفية» is the word `consFilterButton` already ships. A key belongs to
+       its screen, which is why this is a second key and not a reuse of the consent one. */
+    dsrFilterButton: 'تصفية',
     dsrTypeLabel: 'النوع',
     dsrColCustomer: 'العميل',
     dsrColStatus: 'الحالة',
@@ -596,6 +599,7 @@ export const PDPL = {
     dsrIntro:
       'Access / Correction / Deletion / Objection requests, logged the moment they are received. Tracked against a 15-business-day (Access/Deletion) or 10-business-day (Correction/Objection) SLA with DPO-then-General-Manager escalation. A Deletion request cannot be marked fully fulfilled while a retention hold is open — use partial fulfilment instead. Closure needs sign-off from a different DPO officer than whoever processed it.',
     dsrCustomerIdLabel: 'Customer',
+    dsrFilterButton: 'Filter',
     dsrTypeLabel: 'Type',
     dsrColCustomer: 'Customer',
     dsrColStatus: 'Status',

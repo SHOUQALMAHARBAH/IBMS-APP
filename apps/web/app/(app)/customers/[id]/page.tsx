@@ -78,6 +78,8 @@ import {
 } from '../../../../lib/kyc/kyc-status-labels';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { RecordPage } from '../../../../components/templates';
+import { CustomerConsentsPane } from '../../../../components/customer/CustomerConsentsPane';
+import { CustomerDsrPane } from '../../../../components/customer/CustomerDsrPane';
 import { initialsFrom } from '../../../../lib/i18n/initials';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 
@@ -173,6 +175,16 @@ function ProfileField({
 const PANE_KEYS = [
   'identity',
   'documents',
+  /*
+   * 🔴 MESSAGE 74 ROW 2 — «consents and DSRs live as tabs in the customer file».
+   *
+   * They sit directly after `documents` because that is what they are: the record's own papers,
+   * read in the order a compliance officer opens a file — who they are, what we hold, what they
+   * agreed to, what they have asked of us. ⛔ Not at the end beside `activity`, which would put the
+   * two PDPL panes after six commercial ones on the screen whose statutory questions they answer.
+   */
+  'consents',
+  'dsr',
   'assessment',
   'survey',
   'program',
@@ -428,9 +440,37 @@ export default function CustomerProfilePage() {
    * `file.tabs`, which addresses other routes. A figure taken from one and shown against the
    * other would be a count of a different list.
    */
+  /*
+   * MESSAGE 74 ROW 2 — the two PDPL panes, each gated on THE CODE ITS OWN ROUTE REQUIRES.
+   *
+   * ⛔ `consent.manage` is what `GET /consent-records` demands and `dsr.log` is what `GET /dsr`
+   * demands — not a new code and not a looser one. A reader without the code never sees the tab,
+   * which is decision 182 ruling 6: a tab the reader may not open never arrives. A reader WITH the
+   * code was always entitled to these rows; they were three clicks and a filter away.
+   */
+  const canReadConsents = hasPermission(user, 'consent.manage');
+  const canReadDsrs = hasPermission(user, 'dsr.log');
+  /* ⚠️ ABOVE `paneTabs` AND THEREFORE ABOVE THE `!user` GUARD, which is safe by the helper's own
+     signature: `hasPermission` takes `null | undefined` and answers false. The strip is computed
+     before that guard, so a read placed with the others below it is a use-before-declaration —
+     `tsc` said so by name. */
+
   const paneTabs = [
     { key: 'identity', label: t('custIdentityTab'), count: null },
     { key: 'documents', label: t('customerDocumentsHeading'), count: null },
+    /*
+     * ⚠️ CONDITIONALLY PRESENT, not conditionally DISABLED. `paneTabs` is the strip's whole source,
+     * so a reader without the code gets a strip that never mentions the pane — rather than a tab
+     * that is visible, pressable and answers with a refusal.
+     *
+     * ⛔ And `PANE_KEYS` still carries both keys unconditionally: it is the type, and a `?pane=`
+     * arriving for a pane this reader cannot open falls back to `identity` through the check that
+     * already exists. Making the KEY list conditional would make the type depend on the viewer.
+     */
+    ...(canReadConsents
+      ? [{ key: 'consents', label: t('consHeading'), count: null }]
+      : []),
+    ...(canReadDsrs ? [{ key: 'dsr', label: t('dsrHeading'), count: null }] : []),
     {
       key: 'assessment',
       label: t('customerNeedsAssessmentHeading'),
@@ -966,6 +1006,26 @@ export default function CustomerProfilePage() {
                 </Card>
               </div>
             ) : null}
+
+            {/*
+              ═══════════════════════════════════════════════════════════════════════════════════
+              MESSAGE 74 ROW 2 — «consents and DSRs live as tabs in the customer file».
+
+              ⚠️ EACH IS GUARDED BY ITS OWN CODE AS WELL AS BY `pane`, which is not belt-and-braces:
+              `pane` is client state and `?pane=consents` from an old link is a value a reader
+              without `consent.manage` can type. The TAB's absence hides the door; this is the lock.
+            */}
+            {pane === 'consents' && canReadConsents ? (
+              <CustomerConsentsPane
+                customerId={customer.id}
+                canManage={canReadConsents}
+              />
+            ) : null}
+
+            {pane === 'dsr' && canReadDsrs ? (
+              <CustomerDsrPane customerId={customer.id} />
+            ) : null}
+
             {pane === 'assessment' ? (
               <div data-testid="customer-pane-assessment">
                 <Card title={t('customerNeedsAssessmentHeading')}>

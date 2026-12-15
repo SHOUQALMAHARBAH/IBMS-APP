@@ -1990,6 +1990,15 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 A customer's consents and DSRs are panes IN the customer file** (message 74 row 2).
+  `CustomerConsentsPane` and `CustomerDsrPane` are gated on `consent.manage` and `dsr.log` — the
+  codes `GET /consent-records` and `GET /dsr` already require — so a reader without the code never
+  sees the tab, and the pane itself refuses a hand-typed `?pane=consents` as well. `/consent` and
+  `/dsr` stay as the office-wide queue. ⚠️ Both of those screens now read `?customerId=` as their
+  initial filter: the customer file's counted `consents` tab has linked to `/consent?customerId=`
+  since message 71, and that screen never read it — so the reader arrived at the whole office's
+  register with a count beside the tab that belonged to one customer. A link can be dead without
+  being broken, and `api-hrefs-resolve.py` cannot see it because the screen does exist.
 - **🔴 A half-filled customer form never goes in browser storage** (message 74 row 1).
   `CustomerOnboardingDraft.payloadEnc` is the onboarding wizard's resumable draft, and it is a
   TABLE rather than `localStorage` because the form collects `nationalId`, the contact pair and

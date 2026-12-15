@@ -150,6 +150,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/customers': {
     labelKey: 'navCustomers',
     codes: [
+      'consent.manage',
       'cross-sell.read',
       'customer.360-view.read',
       'customer.all-owners.read',
@@ -157,6 +158,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'customer.national-id.reveal',
       'customer.owner.transfer',
       'customer.read',
+      'dsr.log',
       'kyc.approve',
       'kyc.capture',
       'needs-assessment.create',

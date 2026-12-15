@@ -1,9 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
   CONSENT_PURPOSES,
@@ -92,7 +92,38 @@ export default function ConsentPage() {
   const [channel, setChannel] = useState<string | null>(null);
   /** Separate from `loadError`: the records list and the text fail for different reasons. */
   const [textLoadError, setTextLoadError] = useState<string | null>(null);
-  const [filterCustomerId, setFilterCustomerId] = useState('');
+  /*
+   * ═══════════════════════════════════════════════════════════════════════════════════════════
+   * 🔴 MESSAGE 74 ROW 2 — THIS SCREEN NEVER READ `?customerId=`, AND SOMETHING HAS BEEN SENDING
+   * READERS HERE WITH IT SINCE MESSAGE 71.
+   *
+   * `customer-file.config.ts` builds the customer file's counted `consents` tab as
+   * `/consent?customerId=${id}` — a tab whose COUNT is that customer's consent records. The link
+   * resolved, the screen loaded, and it showed the WHOLE OFFICE's register: every customer's
+   * consents, with the count beside the tab belonging to one of them.
+   *
+   * ⚠️ THIS IS MESSAGE 71's OWN DEFECT CLASS, SHIPPED IN THE COMMIT THAT NAMED IT —
+   * «a link can be dead without being broken». `api-hrefs-resolve.py` asks whether an href
+   * resolves to a screen that EXISTS, and this one does; what it cannot ask is whether the screen
+   * then shows what the tab counted.
+   *
+   * ⟶ Read ONCE as the initial value, which is `/customers/[id]`'s own `?pane=` precedent.
+   * ⛔ NOT a controlled URL: writing it back on every filter would put a history entry behind each
+   *   keystroke, and Back would walk the filter instead of leaving the screen.
+   */
+  const searchParams = useSearchParams();
+  /*
+   * ⚠️ A REF, AND NOT BECAUSE A REF IS TIDIER. The arriving id is read ONCE and never changes, so
+   * the first load has to use a value the effect can depend on without re-firing — a plain state
+   * read made `react-hooks/exhaustive-deps` ask for `filterCustomerId` in the dependency array,
+   * which would re-fetch the register on every KEYSTROKE in the filter box. A ref is stable, the
+   * rule exempts it, and the shape now says what is true: this value arrived with the navigation.
+   */
+  const arriving = searchParams.get('customerId') ?? '';
+  const arrivingCustomerId = useRef(arriving);
+  /* ⚠️ The STATE reads the plain local, never `ref.current`: `react-hooks/refs` refuses a ref read
+     during render, and rightly — a ref is for what happens outside it, which here is the effect. */
+  const [filterCustomerId, setFilterCustomerId] = useState(arriving);
 
   /*
    * The office's own name for her row 17's slot. She answered «ب» — «اسم المكتب نفسه» — and her
@@ -148,7 +179,11 @@ export default function ConsentPage() {
   useEffect(() => {
     if (!user) return;
     void (async () => {
-      await load();
+      /*
+       * ⚠️ THE FIRST READ TAKES THE FILTER, or an arriving link would show the whole register for
+       * one paint and then stay that way until somebody pressed the filter button themselves.
+       */
+      await load(arrivingCustomerId.current.trim() || undefined);
       await loadText();
     })();
   }, [user, load, loadText, t]);
@@ -404,16 +439,21 @@ export default function ConsentPage() {
                   </Button>
                 }
               >
-                <Field label={t('consFilterLabel')} name="filterCustomerId">
-                  {(fp) => (
-                    <TextInput
-                      {...fp}
-                      name="filterCustomerId"
-                      value={filterCustomerId}
-                      onChange={(e) => setFilterCustomerId(e.target.value)}
-                    />
-                  )}
-                </Field>
+                {/*
+                  🔴 `EntitySearch`, NOT A TYPED BOX. Met on the way while row 2 was fixing the
+                  arriving `?customerId=` on this same screen (decision 195 ruling 6), and it is the
+                  identical defect `check:typed-identifiers` had just refused on `/dsr`: nobody
+                  knows a uuid, and an optional one makes the FILTER unusable rather than the
+                  screen. ⚠️ The CREATE panel on this very screen has used the picker for the same
+                  field all along — this was the one site that had not caught up.
+                */}
+                <EntitySearch
+                  kind="customer"
+                  name="filterCustomerId"
+                  value={filterCustomerId}
+                  onChange={setFilterCustomerId}
+                  label={t('consFilterLabel')}
+                />
               </FilterBar>
             </Form>
           ),
