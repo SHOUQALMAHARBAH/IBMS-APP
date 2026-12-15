@@ -152,6 +152,21 @@ describe("permission grid — every code is independent and traceable", () => {
         "is rare.",
     ).toEqual([
       /*
+       * 🔴 AND `calendar.working-week.declare` ON 2026-12-14 — OWNER DECISION 200 RULING 1.
+       *
+       * It sorts first, which is an accident of the alphabet and a useful one: it is the first
+       * code in this list whose subject is not a record but the SHAPE OF THE OFFICE. Declaring
+       * which days the office rests changes what «three working days» means for every deadline
+       * counted from then on, which is why it is its own code and not `sla.holiday.create`.
+       *
+       * ⛔ Granted to nobody, as this message's own plan says in so many words («permission, no
+       * roles»). The screen READS for the five roles that already read deadlines — `sla.policy.read`
+       * serves it, the same call this product already made for the holiday calendar — and the
+       * control that declares a week appears for nobody until an administrator grants this. ⛔ Do
+       * not pre-grant it.
+       */
+      "calendar.working-week.declare",
+      /*
        * 🔴 THREE MORE ON 2026-11-30, and the reason each is dated is the reason the mark exists.
        *
        * `commission-rate.read` (owner decision 167/7) and `provider.organization.deactivate`

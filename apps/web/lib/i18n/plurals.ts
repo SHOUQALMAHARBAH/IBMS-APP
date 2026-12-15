@@ -284,6 +284,26 @@ const AR: PluralDictionary = {
     many: '{count} محاولة',
     other: '{count} محاولة',
   },
+  /*
+   * 🔴 HOW LONG THE OLDEST ONE HAS WAITED — message 73 row 3, §0b.
+   *
+   * ⚠️ THE FIGURE WAS ALREADY ON THE WIRE AND THE SCREEN THREW IT AWAY. `HomeWorkItem.elapsed` is
+   * documented as «the oldest one's age in working days», and `QueueRow.ageLabel` has existed since
+   * the primitive was written — and NOT ONE caller ever passed it. So the age reached a sighted
+   * reader only as a 5rem bar, and the number only through a visually-hidden sentence.
+   *
+   * ⛔ «يوم عمل» AND NOT «يوم». Every limit in this system is counted in WORKING days (module 2's
+   * whole subject), and a queue row that said «منذ ٦ أيام» beside a bar measured in working days
+   * would be two different units in one row.
+   */
+  homeQueueOldest: {
+    zero: 'أقدمها اليوم',
+    one: 'أقدمها منذ يوم عمل واحد',
+    two: 'أقدمها منذ يومَي عمل',
+    few: 'أقدمها منذ {count} أيام عمل',
+    many: 'أقدمها منذ {count} يوم عمل',
+    other: 'أقدمها منذ {count} يوم عمل',
+  },
 };
 
 const EN: PluralDictionary = {
@@ -359,6 +379,11 @@ const EN: PluralDictionary = {
   secCfgUnitAttempts: {
     one: '{count} attempt',
     other: '{count} attempts',
+  },
+  homeQueueOldest: {
+    zero: 'oldest is from today',
+    one: 'oldest is {count} working day old',
+    other: 'oldest is {count} working days old',
   },
 };
 

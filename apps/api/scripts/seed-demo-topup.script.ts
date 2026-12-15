@@ -22,6 +22,11 @@ import {
   seedKnowledgeBase,
   seedRecertificationCycle,
 } from './seed-demo-part-d';
+import {
+  reportCalendarReach,
+  seedOfficeHolidays,
+  seedWorkingWeek,
+} from './seed-demo-part-e';
 import { haltedChainSchedule } from './demo-chain-plan';
 import {
   DEMO_ORGS,
@@ -857,6 +862,36 @@ it(
           `  and the four empty screens: information assets ${assets} · ` +
             `BCP/DR plans ${bcp.plans} (tested ${bcp.tested}) · ` +
             `knowledge base ${kb} · recertification cycles ${recert}`,
+        );
+
+        /*
+         * PART E — THE CALENDAR, IN EVERY STATE A READER CAN MEET (message 73 row 18).
+         *
+         * Owner decision 200 gave each office a working week, two holiday calendars and an
+         * inspection book, and four panes arrive empty: an empty calendar screen is
+         * indistinguishable from a broken one. See `seed-demo-part-e.ts`'s own header for what
+         * each step does and what it deliberately does NOT write.
+         */
+        console.log('=== PART E — the calendar (owner decision 200) ===');
+        const week = await seedWorkingWeek(app, actors, orgId, tally);
+        const holidays = await seedOfficeHolidays(app, actors, orgId, tally);
+        const calendar = await reportCalendarReach(orgId);
+        console.log(
+          `- ${orgSlug}: working-week links ${calendar.weekLinks} ` +
+            `(declared this run ${week.declared}) · official holidays ` +
+            `${calendar.officialHolidays} (ours, one row per date for every office) · ` +
+            `office holidays ${calendar.officeHolidays} ` +
+            `(declared this run ${holidays.declared}, already there ${holidays.alreadyThere})`,
+        );
+        /*
+         * ⚠️ THE INSPECTION BOOK IS REPORTED, NOT SEEDED. An entry there is a deadline an office
+         * holiday actually MOVED, recorded on the timer at the moment the deadline was produced —
+         * so writing one directly would invent a record of an extension that never happened, on
+         * the one screen an inspector reads.
+         */
+        console.log(
+          `  inspection book: ${calendar.extendedDeadlines} deadline(s) extended by a declared ` +
+            'holiday so far. Entries appear as deadlines are started while one falls in their window.',
         );
 
         /*

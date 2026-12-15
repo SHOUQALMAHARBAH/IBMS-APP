@@ -1,3 +1,5 @@
+import { WorkingCalendarService } from '../calendar/working-calendar.service';
+import { businessDayOptionsFor } from '../calendar/working-calendar.config';
 import {
   Injectable,
   Logger,
@@ -50,6 +52,13 @@ export class RetentionCaseService {
   constructor(
     private readonly repo: RetentionCaseRepository,
     private readonly audit: AuditService,
+    /*
+     * 🔴 OWNER DECISION 200 — whose working days this service's deadlines count on.
+     * ⚠️ LAST, deliberately: a parameter added in the MIDDLE of a constructor silently
+     * re-points every positional argument in every spec that builds this service by hand,
+     * and `tsc` only notices when two of them happen to have different types.
+     */
+    private readonly calendars: WorkingCalendarService,
   ) {}
 
   // --- 1. manual open -------------------------------------------------
@@ -104,6 +113,15 @@ export class RetentionCaseService {
   async runSweep(actorUserId: string): Promise<RetentionSweepResult> {
     const now = new Date();
     const candidates = await this.repo.findRenewalCasesForSweep();
+    /*
+     * 🔴 THE OFFICE'S OWN WEEK — owner decision 200. What «inactivity on a renewal case» measures
+     * is the office's own silence, so the days that count are the days the office was open.
+     *
+     * ⚠️ RESOLVED ONCE FOR THE WHOLE SWEEP, which is right here and would be wrong in the claim
+     * sweep one module over: every case in this run belongs to the same office, where two claims
+     * can sit with two companies on two different weeks.
+     */
+    const calendar = businessDayOptionsFor(await this.calendars.forOffice(now));
 
     let openedRenewalInactivity = 0;
     let openedLapseRisk = 0;
@@ -114,6 +132,7 @@ export class RetentionCaseService {
       const reason = classifyRenewalCaseForRetention(
         { status: renewalCase.status, triggeredAt: renewalCase.triggeredAt },
         now,
+        calendar,
       );
       if (reason === null) continue;
 

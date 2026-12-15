@@ -3,9 +3,9 @@
 import { useId } from 'react';
 import type { CSSProperties, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 
-import { formatDate } from '../../lib/i18n/format';
+import { formatDate, formatPeriodLabel } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { fieldErrorStyle } from './field.styles';
+import { echoStyle, fieldErrorStyle } from './field.styles';
 import { useFieldError } from './form-errors';
 
 /*
@@ -87,9 +87,85 @@ export function DateEcho({ value }: { value: string }) {
     <p
       aria-hidden="true"
       data-date-echo={value}
-      style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)' }}
+      style={echoStyle}
     >
       {formatDate(d, language)}
+    </p>
+  );
+}
+
+/**
+ * «يوم/شهر/سنة» in the order THIS BROWSER draws a date in — row 1 of message 73.
+ *
+ * ## 🔴 WHY A COMPUTED ORDER AND NOT THE SHIPPED STRING AS IT STANDS
+ *
+ * `dashDatePlaceholder` is «سنة-شهر-يوم», which describes the VALUE a date input carries
+ * (`YYYY-MM-DD`) and not necessarily the order its segments are DRAWN in — on this machine the
+ * native control draws month first. A placeholder claiming an order the browser does not use
+ * would replace an English wrong answer with an Arabic one.
+ *
+ * ⟶ `Intl.DateTimeFormat()` with NO locale resolves the browser's own, which is exactly what the
+ *   native control follows; `formatToParts` gives the order AND the separator. The three words are
+ *   SLICED from the shipped string rather than written (decision 180 ruling 1).
+ *
+ * ⛔ Returns `null` if the slice does not yield three parts, so a dictionary edit that changed that
+ *   string's shape loses the placeholder rather than rendering «undefined/undefined/undefined».
+ */
+export function localDateOrderPlaceholder(shipped: string): string | null {
+  const words = shipped.split('-').map((w) => w.trim());
+  if (words.length !== 3 || words.some((w) => w.length === 0)) return null;
+  const [year, month, day] = words;
+  const byType: Record<string, string> = { year, month, day };
+  try {
+    const parts = new Intl.DateTimeFormat().formatToParts(new Date(2026, 2, 4));
+    const out = parts
+      .map((p) =>
+        p.type === 'literal' ? p.value : (byType[p.type] ?? ''),
+      )
+      .join('');
+    return out.trim().length > 0 ? out : null;
+  } catch {
+    // A runtime with no `Intl` still gets the shipped string, which is better than nothing.
+    return shipped;
+  }
+}
+
+/**
+ * The echo for a MONTH control — the same contract as `DateEcho`, for a value with no day in it.
+ *
+ * ⚠️ IT IS A SEPARATE FUNCTION BECAUSE `DateEcho` RETURNS `null` FOR A MONTH. Its matcher is
+ * `YYYY-MM-DD`, so handing it `2027-03` renders nothing — the echo silently absent on exactly the
+ * control that needs it most, since a month picker's own display is the browser's and so is its
+ * order.
+ *
+ * ## 🔴 AND IT CALLS `formatPeriodLabel`, WHICH `check:date-formatting` IS WHAT FOUND
+ *
+ * The first version formatted the month itself — `toLocaleDateString(language === 'AR' ? 'ar-JO' :
+ * 'en-GB', { month: 'long' })` — and the gate refused the branch by name: **a full region tag
+ * switches every numeral to EASTERN Arabic-Indic**, which owner decision 146 ruling 1 rules against
+ * («كل رقم مكتوب في نصوص النظام غربي»). So the echo would have printed «آذار ٢٠٢٧» beside reference
+ * numbers written in Western digits on the same screen.
+ *
+ * ⟶ And the helper it pointed at ALREADY EXISTED and already solves exactly this: `formatPeriodLabel`
+ *   takes `'2026-10'`, renders «تشرين الأول 2026», and carries `ar-JO-u-nu-latn` with the whole
+ *   argument written beside it. ⛔ A second month formatter here would be a second answer to one
+ *   question, free to drift on the digits.
+ */
+export function MonthEcho({ value }: { value: string }) {
+  const { language } = useLanguage();
+  const trimmed = value.trim();
+  /*
+   * ⚠️ THE GUARD IS STILL HERE even though `formatPeriodLabel` returns a malformed label
+   * UNCHANGED. That behaviour is right for a label read off the wire — it should be visible as
+   * itself — and wrong for an ECHO, whose whole job is to say what the control understood: echoing
+   * a half-typed `2026-` back as `2026-` tells the reader nothing and looks like a rendering fault.
+   */
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(trimmed)) {
+    return null;
+  }
+  return (
+    <p aria-hidden="true" data-month-echo={trimmed} style={echoStyle}>
+      {formatPeriodLabel(trimmed, language)}
     </p>
   );
 }

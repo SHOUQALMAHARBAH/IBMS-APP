@@ -11,7 +11,7 @@ import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../../lib/auth/auth-context";
 import { ApiError } from "../../../lib/auth/api-client";
-import { Button, ErrorState } from '../../../components/ui';
+import { Button, ErrorState, Tabs } from '../../../components/ui';
 import { pageStackStyle } from "../../../components/lead/lead.styles";
 import { useLanguage } from "../../../lib/i18n/language-context";
 /*
@@ -26,7 +26,6 @@ import {
   type SlaPolicyStatus,
 } from "../../../lib/sla/sla-policy-api";
 import { hasPermission } from '../../../lib/auth/permissions';
-import { SlaHolidayCalendar } from '../../../components/sla/SlaHolidayCalendar';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from "../../../lib/i18n/action-error";
 import type { TranslationKey } from '../../../lib/i18n/translations';
@@ -220,6 +219,17 @@ export default function SlaPoliciesPage() {
         * `opacity: 0.75` on the one sentence explaining what the screen is — the fifth screen in
         * this message wearing that shape, and the class `check:opacity-muting` exists for.
         */}
+      {/*
+        * 🔴 THE SCREEN IS NAMED FOR WHAT IT HOLDS — message 73-b row 21.
+        *
+        * It was «سياسات مستوى الخدمة», which names a POLICY DOCUMENT; what this table holds is the
+        * DURATIONS an office sets. ⚠️ And «مُدَد» rather than «مُهَل» is decision 138's own
+        * distinction, already argued in `legal-value-names.config.ts`: a «مهلة» is the window one
+        * record has, which the deadline screens show row by row, and what an office SETS is the
+        * duration that window is cut from. The VALUE is that file's ratified phrase so the
+        * office's legal-values entry and the screen it points at say one thing; ⛔ its KEY is not
+        * borrowed (157/2).
+        */}
       <ListPage
         title={t('slapSlaPolicies')}
         description={t('slapEveryDeadlineInTheSystem')}
@@ -233,15 +243,43 @@ export default function SlaPoliciesPage() {
         above={actionError ? <ErrorState title={actionError} /> : null}
         list={{
           testId: 'sla-policies',
-          stages: STATUSES.map((s) => ({
-            key: s,
-            label:
-              s === 'ALL'
-                ? t('slaPolFilterAll')
-                : t(ENUM_LABEL.SlaPolicyStatus[s]),
-          })),
-          selected: status,
-          onSelectStage: (key) => setStatus(key as (typeof STATUSES)[number]),
+          /*
+           * 🔴 A STATUS HERE IS A FILTER, NOT A STAGE — message 73-b row 21.
+           *
+           * `Pipeline`'s strip is a `Stepper`, and a stepper asserts a PATH: this one drew four
+           * numbered dots reading «4 · 3 · 1» beside «غير سارية · مسودة · الكل» — step ORDINALS
+           * that read as counts on a screen whose other numbers are durations. And the path it
+           * asserted is false: a policy does not walk ACTIVE → DRAFT → INACTIVE, and «الكل» is
+           * not a stage of anything at all.
+           *
+           * ⟶ `Tabs`, in the `filters` slot: a real `role="tablist"` whose items are genuinely
+           *   alternative views of ONE list. ⛔ Not a `FilterBar` select, which would hide the
+           *   chosen state inside a closed control on the one screen whose subject is which
+           *   deadlines are live — that half of this screen's old note was right and is kept.
+           *
+           * ⚠️ AND NO COUNTS. The response holds only the rows for the status ASKED FOR, so
+           *   there is no count for the other three, and computing one client-side would be a
+           *   figure the server never sent.
+           */
+          stages: [],
+          filters: (
+            <Tabs
+              tabs={STATUSES.map((s) => ({
+                key: s,
+                label:
+                  s === 'ALL'
+                    ? t('slaPolFilterAll')
+                    : t(ENUM_LABEL.SlaPolicyStatus[s]),
+                count: null,
+              }))}
+              active={status}
+              onSelect={(key) =>
+                setStatus(key as (typeof STATUSES)[number])
+              }
+              label={t('slapStatus')}
+              data-testid="sla-status-tabs"
+            />
+          ),
           columns: [
             t('slapDuration'),
             t('slapSource'),
@@ -268,17 +306,39 @@ export default function SlaPoliciesPage() {
                    */
                   name: slaProcessName(p.processType, t),
                   /*
-                   * ⚠️ THE CODE AND THE STATE ARE `meta` NOW, not two hand-styled `<div>`s under
-                   * the name. The code stays because it is what an inspector cites and what the api
-                   * filters by; it is machine text and reads as such (decision 49). And
-                   * `workflowState` IS NULL ON ALL TWENTY ROWS — measured — so it renders only
-                   * where there is one, rather than drawing an empty muted line under every row.
+                   * 🔴 ONE ARABIC NAME PER DURATION, AND NO CODE — message 73-b row 21.
+                   *
+                   * This printed `policyCode` under every name — `dsr_access_deletion`,
+                   * `SLA-SANCTIONS-MATCH-REVIEW` — on the argument that it is «what an inspector
+                   * cites and what the api filters by». Both halves are true of the DATA and
+                   * neither is a reason to put it on this screen: the api filters by it without a
+                   * reader seeing it, and an inspector reading a deadline register needs to know
+                   * WHICH deadline, which the Arabic name says.
+                   *
+                   * ⚠️ AND IT WAS ACTIVELY MISLEADING HERE, because the code and the name do not
+                   * answer the same question: two rows can carry one `processType` — and so one
+                   * Arabic name — under two different codes, which is exactly what the row 15
+                   * capture showed. A machine code under a repeated name reads as the
+                   * disambiguator and is not one.
+                   *
+                   * ⚠️ `workflowState` IS NULL ON ALL TWENTY ROWS — measured — so this line renders
+                   * only where there is one rather than drawing an empty muted line under
+                   * every row.
                    */
-                  meta: p.workflowState
-                    ? `${p.policyCode} · ${p.workflowState}`
-                    : p.policyCode,
+                  meta: p.workflowState ?? undefined,
                   cells: [
-                    canUpdate ? (
+                    /*
+                     * 🔴 A LOCKED FIGURE GETS THE PLAIN NUMBER — owner decision 137, message 73
+                     * row 15, and this file's own header already stated the rule: *«a reader who
+                     * may NOT change it gets a plain string — not this component with its input
+                     * disabled, because a disabled number box reads as «you could change this if
+                     * you tried harder» where the figure alone reads as what it is: a fact»*.
+                     *
+                     * ⛔ The api refuses a locked duration by name, so leaving the box on screen
+                     * would be a control whose every use is refused — the frontend directive's
+                     * own rule, and the defect `SlaRowActions` below would otherwise inherit.
+                     */
+                    canUpdate && !p.durationLocked ? (
                       <SlaDurationField
                         key="duration"
                         policy={p}
@@ -305,6 +365,24 @@ export default function SlaPoliciesPage() {
                           {t('slapNotALegalRequirement')}
                         </span>
                       ) : null}
+                      {/*
+                       * 🔴 WHO MAY CHANGE THIS FIGURE — owner decision 137, message 73 row 15.
+                       *
+                       * ⛔ IT READS THE CITATION, NOT THE CLASSIFICATION. The badge above says
+                       * where the figure came from; this says whether an ARTICLE states it, which
+                       * is the question «may I change this» actually turns on.
+                       *
+                       * ⚠️ AND MEASURED, EVERY SHIPPED ROW SAYS «the office's». Twelve rows are
+                       * classified regulatory and not one cites a statute — their reference is a
+                       * `PRIV-STD-*` section, which this office wrote. Saying «read-only» on those
+                       * would take twelve figures away from the people who set them.
+                       */}
+                      <span style={slaMetaStyle} data-duration-locked={p.durationLocked ? 'true' : 'false'}>
+                        {' · '}
+                        {p.durationLocked
+                          ? `${t('slapDurationLocked')}${p.lockedByArticle ? ` (${p.lockedByArticle})` : ''}`
+                          : t('slapDurationOffice')}
+                      </span>
                     </span>,
                     p.calendarType === 'CONTINUOUS_24_7'
                       ? t('slap247')
@@ -319,7 +397,7 @@ export default function SlaPoliciesPage() {
                         policy={p}
                         draft={drafts[p.id]}
                         busy={busy}
-                        canUpdate={canUpdate}
+                        canUpdate={canUpdate && !p.durationLocked}
                         canDeactivate={canDeactivate}
                         onSaved={() =>
                           setDrafts((d) => {
@@ -381,11 +459,22 @@ export default function SlaPoliciesPage() {
         }}
       />
 
-      {/* The calendar every BUSINESS_DAYS policy above is counted against. On
-        * this screen rather than its own, because every role holding
-        * `sla.holiday.create` also holds `sla.policy.read` — measured, since a
-        * control on a screen its permission-holders cannot open is § 1.61. */}
-      <SlaHolidayCalendar />
+      {/*
+        * 🔴 THE HOLIDAY CALENDAR IS GONE FROM THIS SCREEN — message 73-b row 21.
+        *
+        * It was here with a reason that was true when it was written: every role holding
+        * `sla.holiday.create` also holds `sla.policy.read`, so the control had nowhere else to
+        * live. **Message 73 row 11 built it somewhere else** — `/settings/working-calendar` has
+        * an «العطل الرسمية» tab and an «عطل مكتبك» tab over `GET /calendar/holidays`, which is the
+        * subject's own screen. ⟶ So this block became a SECOND home for one subject, and the
+        * reason that justified it had expired without the block being revisited.
+        *
+        * ⚠️ AND IT IS WHAT MADE THIS PAGE RUN PAST ITS OWN TEMPLATE. The durations are a list;
+        * the holiday calendar is a year picker, a table and an alert stacked under it, so a
+        * reader scrolled past the thing they came for. ⛔ And it rendered the occasion names
+        * through `nameEn` — «Islamic New Year» on an Arabic screen — which the calendar screen
+        * does not do.
+        */}
     </main>
   );
 }

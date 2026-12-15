@@ -290,7 +290,26 @@ SITE = re.compile(r"style=\{\{")
 # screen's layout, which the rebuild into four steps gave a home for.
 # 747 -> 744 on 2026-12-13, message 72 item 14. `/insurers`' two hand-drawn label stacks and
 # its `alignSelf` link went when the filter row became `Form` + `FilterBar` + `Field`.
-SCREEN_BUDGET = 740
+# 740 -> 739 on 2026-12-14, message 73 row 1. TWO screens needed the same quiet line of prose —
+# `/planning-export`'s «what سنة-شهر means» note and `/audit-trail`'s «this record came from the
+# link you opened» — and this gate refused the branch BY FIGURE at 741 rather than letting two
+# `page.tsx` files each state the same three declarations. ⟶ One `quietLineStyle` in the design
+# system, which also absorbed `/planning-export`'s old `opacity: 0.7` note and its `labelStyle`.
+# 739 -> 738 on 2026-12-14, message 73 row 5. The held-role cell on `/settings/users` stated
+# `{ display: 'block', fontSize: '0.85rem' }` inline — which is why the «إلغاء» control sat as
+# the next inline box after the role name with NOTHING between them, on the screen where
+# confusing the two costs somebody their access. ⟶ `heldRoleRowStyle` in `admin.styles.ts`,
+# a flex row with a GAP (which applies between children only, so a reader who may not revoke
+# gets no trailing space).
+# ⚠️ 738 -> 734 ON 2026-12-14: the fixed-holiday block left `SlaHolidayCalendar.tsx` with
+# owner decision 200 ruling 3, taking its four inline declarations with it. Lowered in the
+# commit that earned it.
+# ⚠️ 734 → 716 ON 2026-12-15 (message 73-b row 21). `SlaHolidayCalendar` left the product: row 11
+# built `/settings/working-calendar` over the SAME `SlaHoliday` table and left the older block mounted on
+# the durations screen, so the office had two holiday interfaces over one table. Eighteen inline
+# declarations went with it, and the two capabilities that had no home on the calendar screen moved
+# there rather than being dropped.
+SCREEN_BUDGET = 716
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
@@ -396,7 +415,20 @@ SCREEN_BUDGET = 740
 # layout stated inline -- a 58rem card, its two panels, their padding and their gradients --
 # and owner decision 199 ruling 1 replaced that composition with the board's. The layout went
 # into `auth-form.styles.ts` with it, which is where a style is supposed to live.
-UI_BUDGET = 123
+# 🔴 123 -> 122 on 2026-12-14, message 73 row 1 — AND THE FIRST VERSION OF THIS DECLARATION SAID
+# 124, A RISE, WHICH THE GATE THEN REFUSED FOR THE RIGHT REASON.
+#
+# `check:native-date-inputs` found a bare month box on `/planning-export` that neither `DateField`
+# nor `DateInput` could serve — the api behind it takes a MONTH, so a day control would ask for a
+# precision the figure has not got — so `MonthInput` is a NEW PRIMITIVE, which is the one case this
+# gate permits a rise for. ⟶ Then `check:date-formatting` refused `MonthEcho` for formatting a month
+# itself, pointing at `formatPeriodLabel`, and repairing that put the echo's two declarations into
+# ONE `echoStyle` in `field.styles.ts` — which `DateEcho` had been stating inline all along.
+#
+# ⟶ So the net is a FALL of one rather than a rise of one, and the gate demanded the figure BY NAME.
+#   ⚠️ The lesson is the sequencing: a declared rise is a claim about a final state, and this one was
+#   written before two other gates had finished speaking.
+UI_BUDGET = 122
 
 UI_DIR = pathlib.Path("apps/web/components/ui")
 

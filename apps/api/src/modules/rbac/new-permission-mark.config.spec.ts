@@ -308,6 +308,12 @@ describe('decision 131 — what the notification says a code controls', () => {
        * this line landed, which is the fourth time this guard has made a declaration earn itself.
        */
       ['owner-transfers', ['transfer', 'transfer.controller.ts']],
+      /*
+       * 2026-12-14 — owner decision 200 ruling 1's working-week code. The spec refused it BY NAME
+       * («proven by NOTHING: no decorator for it exists in any controller this spec reads») until
+       * this line landed, which is the FIFTH time this guard has made a declaration earn itself.
+       */
+      ['calendar/working-week', ['calendar', 'working-week.controller.ts']],
     ];
 
     const pairs: { code: string; route: string }[] = [];

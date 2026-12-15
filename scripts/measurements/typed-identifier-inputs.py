@@ -125,7 +125,12 @@ HAND_VERIFIED_CORRECT = {
 # arriving `?entityId=` link working (a prefilled uuid is already correct and has no name to
 # display), and FIFTEEN of the eighteen entity types carry no human-readable column for a
 # picker to search over at all. A box a chooser fills is not the defect decision 41 banned.
-TYPED_IDENTIFIER_BUDGET = 9
+# 9 -> 7 on 2026-12-14, message 73 row 1. TWO boxes went from `/audit-trail` in one commit: the
+# browse filter's «معرّف الكيان» and the workflow lookup's «معرّف كيان سير العمل». Both were the
+# owner's «ولسا بده معرفات», and both could go because message 72 built the two-step chooser for
+# all eighteen types — so the DATA fact that fifteen of them have no searchable name stopped
+# being a reason to keep a uuid box.
+TYPED_IDENTIFIER_BUDGET = 7
 #
 # 2 -> 0 on 2026-10-23, owner decision 41, and it is now a FLAT BAN with no switch to throw.
 #

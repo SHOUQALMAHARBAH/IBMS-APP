@@ -69,8 +69,26 @@ test("home page greets the signed-in user and shows the primary nav", async ({ p
    * did not think I had touched, and a dictionary change reaches fixtures in files named after
    * something else — the recorded lesson, paid again.
    */
-  await expect(page.getByRole("heading", { name: "Welcome", exact: true })).toBeVisible();
+  /*
+   * 🔴 RE-POINTED A THIRD TIME, 14 DECEMBER — THE OWNER ASKED FOR THE NAME BACK.
+   *
+   * *«كانت تظهر اسم المستخدم الي معو الحساب… بتمنى انو رجعها زي ما كانت و بس خلى "مرحبا، كيفك يا
+   * هندسة" للمزود فقطططط»*. So the claim is BOTH halves now, and together they are stronger than
+   * either version before them: this office reader is greeted BY NAME, and the operator's own
+   * sentence is still absent — which is what stops it reaching every reader a third time.
+   *
+   * ⚠️ `exact: true` is load-bearing on the ABSENCE, not on the presence: «Welcome» is a substring
+   * of «Welcome, Sales Officer», so a non-exact match on the old generic heading would have
+   * passed against the fixed screen and proven nothing.
+   */
+  await expect(
+    page.getByRole("heading", { name: "Welcome, Sales Officer" }),
+  ).toBeVisible();
   await expectNone(page.getByText("كيفك يا هندسة"), page.locator("main"));
+  await expectNone(
+    page.getByRole("heading", { name: "Welcome", exact: true }),
+    page.getByRole("heading", { name: "Welcome, Sales Officer" }),
+  );
   await expect(page.getByText("Sales Officer").first()).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Primary" });
   await expect(nav).toBeVisible();
@@ -134,8 +152,26 @@ test("home page has no serious/critical accessibility violations @a11y", async (
    * did not think I had touched, and a dictionary change reaches fixtures in files named after
    * something else — the recorded lesson, paid again.
    */
-  await expect(page.getByRole("heading", { name: "Welcome", exact: true })).toBeVisible();
+  /*
+   * 🔴 RE-POINTED A THIRD TIME, 14 DECEMBER — THE OWNER ASKED FOR THE NAME BACK.
+   *
+   * *«كانت تظهر اسم المستخدم الي معو الحساب… بتمنى انو رجعها زي ما كانت و بس خلى "مرحبا، كيفك يا
+   * هندسة" للمزود فقطططط»*. So the claim is BOTH halves now, and together they are stronger than
+   * either version before them: this office reader is greeted BY NAME, and the operator's own
+   * sentence is still absent — which is what stops it reaching every reader a third time.
+   *
+   * ⚠️ `exact: true` is load-bearing on the ABSENCE, not on the presence: «Welcome» is a substring
+   * of «Welcome, Sales Officer», so a non-exact match on the old generic heading would have
+   * passed against the fixed screen and proven nothing.
+   */
+  await expect(
+    page.getByRole("heading", { name: "Welcome, Sales Officer" }),
+  ).toBeVisible();
   await expectNone(page.getByText("كيفك يا هندسة"), page.locator("main"));
+  await expectNone(
+    page.getByRole("heading", { name: "Welcome", exact: true }),
+    page.getByRole("heading", { name: "Welcome, Sales Officer" }),
+  );
   await expect(page.getByText("Sales Officer").first()).toBeVisible();
 
   const results = await new AxeBuilder({ page }).analyze();

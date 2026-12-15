@@ -93,7 +93,6 @@ export interface HolidayYearView {
   year: number;
   holidays: SlaHoliday[];
   /** Fixed dates not yet present in this year — fillable in one action. */
-  missingFixed: { nameEn: string; nameAr: string; observedOn: string }[];
   /** Occasions with no row naming them in this year. `days` is how many consecutive
    * non-working days the occasion covers, which is why it cannot be entered as one. */
   missingOccasions: { key: string; nameEn: string; nameAr: string; days: number }[];
@@ -103,20 +102,29 @@ export function getHolidayYear(year: number): Promise<HolidayYearView> {
   return apiGet(`/sla/holidays/year/${year}`);
 }
 
-/** Creates only the fixed dates the year is missing. Idempotent server-side: two people
- * opening the same year must not give the second one a duplicate-date conflict. */
-export function addFixedHolidaysForYear(
-  year: number,
-): Promise<{ created: SlaHoliday[]; skipped: number }> {
-  return apiPost(`/sla/holidays/year/${year}/fixed`, {});
-}
+/*
+ * ⛔ `addFixedHolidaysForYear` IS GONE — owner decision 200 ruling 3, message 73 row 11. Its route
+ * went with it: the four fixed national dates are the platform's now, entered once for every
+ * office, and a per-office call that created them would re-make the duplication the migration
+ * removed.
+ */
 
-/** Enters a moving occasion from the year's announcement. Only the START date is sent —
- * the server supplies the length from the occasion, so a five-day Eid cannot be entered
- * as four by a caller that forgot. */
-export function addMovingOccasion(
-  occasionKey: string,
-  startDate: string,
-): Promise<SlaHoliday[]> {
-  return apiPost('/sla/holidays/occasion', { occasionKey, startDate });
-}
+/*
+ * ⛔ `addMovingOccasion` IS GONE TOO — message 73-b row 21, and the reason is MEASURED rather
+ * than tidiness.
+ *
+ * It posted to `POST /sla/holidays/occasion`, whose service writes
+ * `name: occasion.nameEn` — «Eid al-Fitr (day 1 of 4)», in ENGLISH. Owner decision 200 ruling 5
+ * has an occasion's name read BESIDE a date it moved, so row 11 made the Arabic name REQUIRED on
+ * `POST /calendar/holidays`; this route predates that and cannot satisfy it.
+ *
+ * ⟶ So a one-click «enter this occasion» control would write exactly the rows the coordinator
+ *   reported seeing — «Islamic New Year» on an Arabic screen. An office enters a moving occasion
+ *   through the declare form on `/settings/working-calendar`, which takes the date RANGE and the
+ *   office's own Arabic name, and «what this year still owes» tells it which occasion and how
+ *   many days.
+ *
+ * ⚠️ The api route is left standing and is now addressed by nothing on the web. That is
+ *   reported rather than hidden: removing a route is an api decision, and `DEAD_ONLY_BY_PATH`
+ *   is where it is recorded until somebody takes it.
+ */

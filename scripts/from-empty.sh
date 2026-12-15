@@ -267,7 +267,10 @@ say "asserting the structure"
 #   ⚠️ THIRD TIME THIS PIN HAS CAUGHT A BATCH in the way its own paragraph above describes — and
 #   note what it caught that `permissions.spec.ts` could not: that pin reads the seed's INPUT,
 #   this one reads what a database reaches FROM NOTHING.
-check "permission codes seeded" 240 \
+#   ⚠️ 240 → 241 ON 2026-12-15 (message 73 row 9): `calendar.working-week.declare`, the code an
+#   office needs to state its own weekly rest days. Decision 131 — it is granted to NO role, so
+#   this figure moves and the grant pins below do not.
+check "permission codes seeded" 241 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
@@ -330,7 +333,13 @@ check "RegulatoryAction RLS is ENABLEd and FORCEd" "true|true" \
 # ════════════════════════════════════════════════════════════════════════════════════════════════
 TENANT_TABLES_SQL='SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = '"'"'public'"'"' JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = '"'"'organizationId'"'"' AND a.attnum > 0 AND NOT a.attisdropped WHERE c.relkind = '"'"'r'"'"''
 check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = '"'"'public'"'"' JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = '"'"'organizationId'"'"' AND a.attnum > 0 AND NOT a.attisdropped WHERE c.relkind = '"'"'r'"'"' AND (NOT c.relrowsecurity OR NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid))')"
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 150   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# ⚠️ 150 → 151 ON 2026-12-15 (message 73 row 9): `OrganizationWorkingWeek`, the dated chain an
+# office declares its week through. ⛔ AND THE FLOOR ABOVE STAYS AT 0 rather than moving with it —
+# that table shipped with NO row-level security at all and `ibms_app` already held full DML on it,
+# so one office could read and write another's working week, and every BUSINESS_DAYS deadline in
+# the system is computed from that row. Migration `20270107120000` is the fix. **The pin is what
+# found it**: a spec runs as one office, where a missing tenant filter is invisible.
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 151   "$(psql_scratch "$TENANT_TABLES_SQL")"
 check "the one-provider partial unique still carries its WHERE" 1 \
   "$(psql_scratch 'SELECT count(*) FROM pg_indexes WHERE indexname = '"'"'Organization_one_provider'"'"' AND indexdef ILIKE '"'"'%WHERE%'"'"'')"
 # 13 -> 14, batch 5 group 7b: `RetentionExtension_legalHold_same_org_fkey`, so an extension cannot

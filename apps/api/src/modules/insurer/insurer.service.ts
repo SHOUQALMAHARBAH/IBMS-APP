@@ -656,6 +656,13 @@ export class InsurerService {
     if (dto.companyCorrespondenceAddress !== undefined)
       fields.companyCorrespondenceAddress = dto.companyCorrespondenceAddress;
     if (dto.structure !== undefined) fields.structure = dto.structure;
+    /*
+     * ⚠️ DE-DUPLICATED AND SORTED HERE, so «Friday, Saturday» and «Saturday, Friday, Friday» are
+     * one week rather than two rows that read differently and compute the same.
+     */
+    if (dto.restDays !== undefined) {
+      fields.restDays = [...new Set(dto.restDays)].sort((a, b) => a - b);
+    }
     return fields;
   }
 

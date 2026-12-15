@@ -1,3 +1,5 @@
+import { WorkingCalendarService } from '../calendar/working-calendar.service';
+import { businessDayOptionsFor } from '../calendar/working-calendar.config';
 import {
   ConflictException,
   Injectable,
@@ -99,6 +101,7 @@ export class DsrService {
     // A shared REPOSITORY across modules, which is this codebase's rule — never a service. The gate needs
     // one fact: whether a correction was recorded against this request.
     private readonly customers: CustomerRepository,
+    private readonly calendars: WorkingCalendarService,
   ) {}
 
   // --- 1. create (RECEIVED, "logged the same business day") ---------
@@ -352,7 +355,15 @@ export class DsrService {
       );
     }
 
-    const newSlaDueAt = applyDsrExtension(dsr.slaDueAt);
+    /*
+     * 🔴 THE OFFICE'S OWN WORKING DAYS — owner decision 200. The one allowed PDPL extension is
+     * fifteen days THIS OFFICE was open; before this it was fifteen days on a hard-coded
+     * Friday+Saturday with no public holidays, on a statutory deadline.
+     */
+    const newSlaDueAt = applyDsrExtension(
+      dsr.slaDueAt,
+      businessDayOptionsFor(await this.calendars.forOffice()),
+    );
     const appliedAt = new Date();
     const res = await this.repo.applyExtension(
       id,

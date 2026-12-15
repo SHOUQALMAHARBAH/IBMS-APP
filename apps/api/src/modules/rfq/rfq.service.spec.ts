@@ -1,3 +1,4 @@
+import { WorkingCalendarService } from '../calendar/working-calendar.service';
 import { describe, expect, it, vi } from 'vitest';
 import type { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
 import { CustomerFileAnchorService } from './customer-file-anchor.service';
@@ -219,8 +220,30 @@ function makeDeps() {
     .mockResolvedValue({ id: 'opp-1', status: 'RFQ_ISSUED' });
   const workflow = { transition } as unknown as WorkflowTransitionService;
 
+  /*
+   * 🔴 THE WORKING CALENDAR — owner decision 200, message 73 row 13. A sweep resolves whose
+   * working days it is counting on before it computes a deadline.
+   *
+   * ⚠️ THE STUB ANSWERS THE WEEK THESE TESTS WERE WRITTEN AGAINST (Friday+Saturday, no holidays),
+   * which is why every figure in this file still holds: what changed is that the week is now a
+   * question the product asks rather than a constant it assumed.
+   */
+  const calendars = {
+    forOffice: vi.fn().mockResolvedValue({
+      restDays: [5, 6],
+      officialHolidays: new Set<string>(),
+      officeHolidays: [],
+    }),
+    forCounterparty: vi.fn().mockResolvedValue({
+      restDays: [5, 6],
+      officialHolidays: new Set<string>(),
+      officeHolidays: [],
+    }),
+  };
+
   return {
     resolveAnchor,
+
     service: new RfqService(
       rfqs,
       opportunities,
@@ -277,6 +300,7 @@ function makeDeps() {
       {
         forActor: () => Promise.resolve(null),
       } as unknown as BranchStampService,
+      calendars as unknown as WorkingCalendarService,
     ),
     mocks: {
       createRfq,
@@ -301,6 +325,8 @@ function makeDeps() {
       findCustomerById,
       record,
       transition,
+      /* Row 13's insurer-week proof reaches in here: one RFQ, several companies, a week each. */
+      calendars,
     },
   };
 }
@@ -761,6 +787,102 @@ describe('RfqService', () => {
       expect(auditArg.entityType).toBe('RFQInsurer');
       expect(auditArg.entityId).toBe('sub-1');
       expect(auditArg.afterValue.followUpAlert).toBe(true);
+    });
+
+    /*
+     * ======================================================================================
+     * ROW 13's SECOND PROOF - OWNER DECISION 200 RULING 2
+     * ======================================================================================
+     *
+     * *«ولكلِّ شركةِ تأمينٍ أيامُها، ومهلةُ ردِّها تُعَدُّ على أيامِها هي لا أيامِ المكتب»*, and
+     * her own gloss on the awkward half: *«ايمتى بترد حتى ولو هما مختلقين بس بنحسب ع كل منظمة
+     * ايمتى بتعطل»*.
+     *
+     * 🔴 THIS IS THE CASE THAT CANNOT BE FAKED BY A BETTER CONSTANT. One quote request goes to
+     * several companies on the same day with the same grace window, and they do not run out on
+     * the same date - so no single week, however correct, answers this sweep. Before row 13 both
+     * rows below were measured on a hard-coded Friday+Saturday and both would have been chased.
+     *
+     * The arithmetic, written out because a wrong one here would pass as a product defect:
+     *   sent Sunday 3 January 2027, 09:00, three working days each.
+     *   - `ins-friday` rests Friday+Saturday -> Mon 4, Tue 5, Wed 6. Its window ran out Wed 6.
+     *   - `ins-sunday` rests Sunday+Monday   -> Tue 5, Wed 6, Thu 7. Its window runs to Thu 7.
+     *   now = Wednesday 6 January, 12:00. One is silent; the other still has a day.
+     *
+     * ⛔ And the one NOT chased is the point: a sweep that alerted on both would be telling an
+     * officer a company had gone quiet during a window it is still inside.
+     */
+    it('counts every reply window on the COMPANY own week - decision 200 ruling 2', async () => {
+      const { service, mocks } = makeDeps();
+      const SENT = new Date('2027-01-03T09:00:00Z');
+
+      mocks.calendars.forCounterparty.mockImplementation(
+        (insurerId: string | null) =>
+          Promise.resolve({
+            // Sunday+Monday for the one company that rests then; Friday+Saturday for the other.
+            restDays: insurerId === 'ins-sunday' ? [0, 1] : [5, 6],
+            officialHolidays: new Set<string>(),
+            officeHolidays: [],
+          }),
+      );
+      mocks.findOpenSubmissionsForFollowUp.mockResolvedValue([
+        // ⚠️ THE THRESHOLD IS SAID HERE rather than taken from `dueRow`, whose default is nine —
+        // the first version of this test inherited that and both rows read «not due», which is a
+        // true figure about a window that had not run out and proves nothing about the week.
+        dueRow({
+          id: 'sub-friday',
+          insurerId: 'ins-friday',
+          sentAt: SENT,
+          rfq: { id: 'rfq-1', followUpThresholdDays: 3 },
+        }),
+        dueRow({
+          id: 'sub-sunday',
+          insurerId: 'ins-sunday',
+          sentAt: SENT,
+          rfq: { id: 'rfq-1', followUpThresholdDays: 3 },
+        }),
+      ]);
+      mocks.transition.mockResolvedValue({
+        id: 'sub-friday',
+        status: 'NO_RESPONSE',
+      });
+
+      vi.useFakeTimers();
+      try {
+        vi.setSystemTime(new Date('2027-01-06T12:00:00Z'));
+        const result = await service.runFollowUpScan('system-1');
+
+        expect(result.candidates).toBe(2);
+        expect(result.due).toBe(1);
+        expect(result.alerted).toBe(1);
+      } finally {
+        vi.useRealTimers();
+      }
+
+      // AND IT IS THE RIGHT ONE OF THE TWO. A `due: 1` alone is satisfied by chasing the company
+      // that still has a day and leaving the silent one alone, which is the same figure and the
+      // opposite product.
+      expect(mocks.stampFollowUpAlert).toHaveBeenCalledTimes(1);
+      expect(mocks.stampFollowUpAlert).toHaveBeenCalledWith(
+        'sub-friday',
+        expect.any(Date),
+      );
+      expect(mocks.transition).toHaveBeenCalledTimes(1);
+      expect(mocks.transition).toHaveBeenCalledWith(
+        expect.objectContaining({ entityId: 'sub-friday' }),
+      );
+
+      // ⚠️ AND THE WEEK WAS ASKED PER COMPANY rather than once for the sweep - which is the half a
+      // passing pair of figures would not notice if the resolve moved out of the loop.
+      expect(mocks.calendars.forCounterparty).toHaveBeenCalledTimes(2);
+      expect(mocks.calendars.forCounterparty).toHaveBeenCalledWith(
+        'ins-friday',
+        expect.any(Date),
+      );
+      expect(mocks.calendars.forCounterparty).toHaveBeenCalledWith(
+        'ins-sunday',
+        expect.any(Date),
+      );
     });
 
     it('auto-advances a VIEWED submission too', async () => {

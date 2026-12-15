@@ -9,10 +9,7 @@ import { Prisma } from '@ibms/db';
 import type { SlaHoliday, SlaPolicy, SlaPolicyStatus } from '@ibms/db';
 import {
   consecutiveDays,
-  fixedHolidaysForYear,
-  JORDAN_FIXED_HOLIDAYS,
   JORDAN_MOVING_HOLIDAYS,
-  utcDayKey,
 } from './jordan-public-holidays.config';
 import {
   SlaPolicyRepository,
@@ -22,6 +19,7 @@ import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { refusal } from '../../common/domain-refusal-codes';
+import { durationLockOf } from './duration-lock.config';
 import type {
   CreateSlaPolicyDto,
   UpdateSlaPolicyDto,
@@ -52,6 +50,20 @@ export interface SlaPolicyView {
   /** Ready-to-render provenance, e.g. "Regulatory — PRIV-STD-01 §6.4" or
    * "Internal policy". */
   sourceLabel: string;
+  /**
+   * 🔴 OWNER DECISION 137 — IS THIS FIGURE THE OFFICE'S TO CHANGE? message 73 row 15.
+   *
+   * TRUE when the citation names a statute ARTICLE: the duration is read-only, because the
+   * article states it and an office cannot shorten what the law requires.
+   *
+   * ⚠️ MEASURED FALSE FOR EVERY SHIPPED ROW. Of the twelve rows classified REGULATORY, not one
+   * cites a statute — every citation is a `PRIV-STD-*` or `PRIV-SOP-*` section, which are the
+   * office's OWN privacy-management documents. ⛔ Locking them because they look regulatory would
+   * take twelve figures away from the people who wrote them.
+   */
+  durationLocked: boolean;
+  /** The article that locks it, for the sentence beside the figure. NULL when nothing locks it. */
+  lockedByArticle: string | null;
   effectiveFrom: string;
   effectiveTo: string | null;
   escalationEnabled: boolean;
@@ -187,6 +199,16 @@ export class SlaPolicyService {
           description: dto.description ?? null,
           durationValue: dto.durationValue,
           durationUnit: dto.durationUnit,
+          /*
+           * 🔴 PASSED THROUGH WITH NO `??` — owner decision 200. Every other calendar field on
+           * this call has a fallback and this one must not: a deadline that does not say whose
+           * days it counts on is the thing module 2 §4.2 refuses to save, and a `?? 'OFFICE'`
+           * here would answer it for whoever did not think about it.
+           *
+           * ⚠️ The DTO is what refuses, and `tsc` is what found every caller that had not been
+           * told: making the column NOT NULL turned «somebody might forget» into a compile error.
+           */
+          calendarOwner: dto.calendarOwner,
           calendarType: dto.calendarType ?? 'JORDAN_STANDARD',
           customWeekendDays: dto.customWeekendDays ?? [],
           workingHoursStart: dto.workingHoursStart ?? null,
@@ -240,6 +262,35 @@ export class SlaPolicyService {
     const touchesRegulatoryMetadata = REGULATORY_METADATA_FIELDS.some(
       (field) => dto[field] !== undefined && dto[field] !== existing[field],
     );
+    /*
+     * 🔴 OWNER DECISION 137 — A FIGURE A STATUTE ARTICLE STATES IS NOT THE OFFICE'S.
+     *
+     * ⛔ THE REFUSAL IS ON THE CITATION, NOT ON THE CLASSIFICATION. `sourceType: 'REGULATORY'` is a
+     * judgement somebody recorded about where a figure came from; an ARTICLE either appears in the
+     * citation or does not. Keying this on the first would make «we classified it regulatory»
+     * enough to take a figure away from the office that wrote it — and measured, that is twelve
+     * figures whose only citation is the office's own privacy standard.
+     *
+     * ⚠️ AND IT GUARDS THE DURATION ALONE. The description, the escalation stages and the calendar
+     * owner stay the office's on a locked row: the article states HOW LONG, not how an office
+     * warns itself on the way there.
+     */
+    const lock = durationLockOf(existing);
+    const touchesDuration =
+      (dto.durationValue !== undefined &&
+        dto.durationValue !== existing.durationValue) ||
+      (dto.durationUnit !== undefined &&
+        dto.durationUnit !== existing.durationUnit);
+    if (lock.locked && touchesDuration) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DURATION_STATED_BY_AN_ARTICLE',
+          'This duration is stated by a legal article and cannot be changed here.',
+          { article: lock.article ?? '' },
+        ),
+      );
+    }
+
     if (touchesRegulatoryMetadata && !canChangeRegulatoryMetadata) {
       throw new UnprocessableEntityException(
         refusal(
@@ -469,7 +520,6 @@ export class SlaPolicyService {
   async holidayCalendarForYear(year: number): Promise<{
     year: number;
     holidays: SlaHoliday[];
-    missingFixed: { nameEn: string; nameAr: string; observedOn: string }[];
     missingOccasions: {
       key: string;
       nameEn: string;
@@ -479,16 +529,29 @@ export class SlaPolicyService {
   }> {
     const all = await this.policies.findHolidays();
     const inYear = all.filter((h) => h.observedOn.getUTCFullYear() === year);
-    const keys = new Set(inYear.map((h) => utcDayKey(h.observedOn)));
+    /*
+     * ⚠️ THE DATE SET IS GONE WITH THE FIXED CHECK. It existed to answer «which of the four fixed
+     * dates is missing», and nothing asks that here since those moved to the platform's own table.
+     * The moving occasions below match on NAME — which is the whole reason they are a separate
+     * question: an occasion whose date is set by announcement has no date to match on until it is
+     * entered.
+     */
     const names = inYear.map((h) => h.name.toLowerCase());
 
-    const missingFixed = fixedHolidaysForYear(year)
-      .filter((h) => !keys.has(utcDayKey(h.observedOn)))
-      .map((h) => ({
-        nameEn: h.nameEn,
-        nameAr: h.nameAr,
-        observedOn: utcDayKey(h.observedOn),
-      }));
+    /*
+     * 🔴 THE FOUR FIXED NATIONAL DATES ARE NOT THIS OFFICE'S ANY MORE — owner decision 200 ruling
+     * 3, message 73 row 11. They live in `OfficialHoliday`, one row per date for the whole
+     * platform, entered by `packages/db/prisma/seed.ts`.
+     *
+     * ⛔ So there is no «missing fixed» to report HERE. Re-pointing the check at the provider's
+     * table was the obvious alternative and is worse: an office would be shown a gap it cannot
+     * close, which is a dead end — and the button beside it used to create the per-office copies
+     * the migration removed.
+     *
+     * ⚠️ The moving occasions below STAY, because ruling 4 leaves those with each office: their
+     * dates are set by announcement each year and genuinely differ between offices reading
+     * different announcements.
+     */
 
     // Matched on the NAME, because a moving occasion has no date to match on — that is
     // the whole reason it is entered rather than generated.
@@ -506,36 +569,21 @@ export class SlaPolicyService {
       days: o.days,
     }));
 
-    return { year, holidays: inYear, missingFixed, missingOccasions };
+    return { year, holidays: inYear, missingOccasions };
   }
 
-  /**
-   * Add the four fixed-date holidays for `year`, skipping any already present.
+  /*
+   * ⛔ `createFixedHolidaysForYear` IS GONE — owner decision 200 ruling 3, message 73 row 11.
    *
-   * Idempotent on purpose: two people opening the calendar for the same year is
-   * ordinary, and the second one must not get a duplicate-date conflict for pressing a
-   * button that describes itself as filling in what is missing.
+   * It filled an office's calendar with the four fixed national dates, and those are no longer an
+   * office's to enter: migration `20270107100000` moved them to `OfficialHoliday`, one row per
+   * date for the whole platform, written by the seed. Keeping the method would have been keeping
+   * the one thing that could re-create the duplication the migration removed.
+   *
+   * ⛔ And it is REMOVED rather than left refusing: a route that answers «this is not yours any
+   * more» is a route some screen still calls. Its button went in the same commit, and it had no
+   * other caller — measured.
    */
-  async createFixedHolidaysForYear(
-    year: number,
-    actor: AuthenticatedUser,
-  ): Promise<{ created: SlaHoliday[]; skipped: number }> {
-    const { missingFixed } = await this.holidayCalendarForYear(year);
-    const created: SlaHoliday[] = [];
-    for (const h of missingFixed) {
-      created.push(
-        await this.createHoliday(
-          {
-            observedOn: new Date(`${h.observedOn}T00:00:00.000Z`),
-            name: h.nameEn,
-            calendarType: null,
-          },
-          actor,
-        ),
-      );
-    }
-    return { created, skipped: JORDAN_FIXED_HOLIDAYS.length - created.length };
-  }
 
   /**
    * Enter a moving occasion from the year's announcement: a start date, expanded to the
@@ -715,6 +763,8 @@ export function toView(policy: SlaPolicyWithEscalations): SlaPolicyView {
     sourceSection: policy.sourceSection,
     isRegulatory: policy.sourceType === 'REGULATORY',
     sourceLabel: sourceLabelFor(policy),
+    durationLocked: durationLockOf(policy).locked,
+    lockedByArticle: durationLockOf(policy).article,
     effectiveFrom: policy.effectiveFrom.toISOString(),
     effectiveTo: policy.effectiveTo?.toISOString() ?? null,
     escalationEnabled: policy.escalationEnabled,

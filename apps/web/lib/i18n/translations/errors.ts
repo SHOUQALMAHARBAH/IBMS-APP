@@ -998,6 +998,31 @@ export const ERRORS = {
       'هذا المبلغ المرتجَع بلغ حدَّ الاعتماد ولم يُعتمَد. يعتمده شخص ثانٍ — ولا يعتمده من سجّله.',
     drRegisterOrgIsOperators:
       'تسجيل جهة على هذه المنصّة من عمل مشغّل المنصّة وحده، ولا يُمنَح لمكتب: هو ينشئ مستأجراً مستقلاً، وذلك أثرٌ لا يملكه مكتب وساطة على آخر.',
+    /*
+     * ── OWNER DECISION 200 — a deadline that does not say whose days it counts on. ──
+     *
+     * Module 2 §4.2: «كلُّ مهلةٍ تقول على أيِّ تقويمٍ تُعَدّ… فمهلةٌ بلا تقويمٍ مسمّىً ترفض الحفظ.»
+     *
+     * ⚠️ WRITTEN BY THE ENGINEER under decision 180 ruling 1, registered in §٣٦. ⛔ It names the
+     * three answers rather than saying «a value is required», because the refusal is useful only
+     * if the reader can tell WHICH of the three this deadline is — and «مطلوب» cannot.
+     */
+    drCalendarOwnerRequired:
+      'حدّد على أيام مَن تُحسَب هذه المهلة: أيام عمل مكتبك، أو أيام عمل الطرف الآخر (شركة التأمين)، أو الأيام التقويمية كلها.',
+    drWorkingWeekNoWorkingDay:
+      'اترك يوم عمل واحداً على الأقل في الأسبوع. أسبوع كله عطلة يعني أن المُهَل المحسوبة بأيام العمل لا تنتهي أبداً.',
+    drWorkingWeekEffectiveInPast:
+      'الأسبوع الجديد يسري من اليوم أو بعده. تاريخ ماضٍ يغيّر مُهَلاً حُسِبَت وأُبلِغَت من قبل.',
+    drDurationStatedByArticle:
+      'هذه المدة تنصّ عليها مادة قانونية ({article})، فتُقرأ ولا تُعدَّل. ما يضعه مكتبك ويغيّره هو المعايير الداخلية.',
+    drHolidayEndsBeforeStart:
+      'آخر يوم عطلة قبل أولها. صحّح التاريخين، أو اترك خانة «إلى» فارغة ليوم واحد.',
+    drHolidayAlreadyOfficial:
+      'هذا اليوم عطلة رسمية لكل المكاتب أصلاً، ولا يُحتسب مرتين. عطل مكتبك هي المناسبات المتحرّكة وإغلاقاتك الخاصة.',
+    drHolidayNotFound: 'هذه العطلة ليست في تقويم مكتبك.',
+    drHolidayAlreadyEnded: 'هذه العطلة مُنهاة من قبل، والمُهَل المحسوبة قبل إنهائها تبقى كما هي.',
+    drHolidayNameMustBeArabic:
+      'اكتب اسم المناسبة بالعربية. هذا الاسم يظهر بجانب كل موعد امتدّ بهذه العطلة، فيقرؤه من يسأل عن التاريخ.',
     drRegulatorySlaNeedsInstrument:
       'المهلة النظامية تسمّي السند الذي يوجبها. اكتب السند، أو صنّفها سياسةً داخلية أو تعاقدية أو تشغيلية — ولا يُسجَّل هدفٌ داخليٌّ على أنه مطلبٌ قانوني.',
     drRegulatorySlaNeedsPermission:
@@ -1938,6 +1963,23 @@ export const ERRORS = {
       'This refund is at or above the approval threshold and has not been approved. A second person approves it — never whoever raised it.',
     drRegisterOrgIsOperators:
       "Registering an organization on this platform is the platform operator's work alone, and it is not something an office can be granted: it creates a separate tenant, which is an effect no brokerage office may have on another.",
+    drCalendarOwnerRequired:
+      "Say whose working days this deadline counts on: your office's, the other party's (the insurance company's), or every calendar day.",
+    drWorkingWeekNoWorkingDay:
+      'Leave at least one working day in the week. A week that is entirely rest means business-day deadlines never run out.',
+    drWorkingWeekEffectiveInPast:
+      'A new week takes effect from today onwards. A past date would change deadlines that were already counted and reported.',
+    drDurationStatedByArticle:
+      'This duration is stated by a legal article ({article}), so it is read-only. What your office sets and changes are the internal standards.',
+    drHolidayEndsBeforeStart:
+      'The last day of the holiday is before its first. Correct the two dates, or leave the end empty for a single day.',
+    drHolidayAlreadyOfficial:
+      'That day is already an official holiday for every office, and it is not counted twice. Your own calendar is for moving occasions and your own closures.',
+    drHolidayNotFound: 'That holiday is not on your office calendar.',
+    drHolidayAlreadyEnded:
+      'That holiday has already been ended, and deadlines counted before it ended keep the dates they were given.',
+    drHolidayNameMustBeArabic:
+      'Write the occasion in Arabic. This name is shown beside every deadline that was extended by it, so it is read by whoever asks about the date.',
     drRegulatorySlaNeedsInstrument:
       'A regulatory deadline names the instrument that requires it. Enter the instrument, or classify it as internal policy, contractual or operational — an internal target is never recorded as a legal requirement.',
     drRegulatorySlaNeedsPermission:

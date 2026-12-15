@@ -227,19 +227,27 @@ describe("the three non-waiting reads are reached only through the helper", () =
       // passing `page` is a COMPILE error rather than a review comment, which is what makes a
       // page-wide root unwritable instead of discouraged.
       "expectAbsentWithin",
+      /*
+       * MESSAGE 73 ROW 5 — the GENERAL anchored read. Row 5 needed each rail link's own SVG
+       * geometry, to prove no two destinations in the collapsed rail draw the same glyph, and no
+       * named helper answers that. ⛔ The alternative was a second exemption at a call site, which
+       * is how an exemption list stops being one: this file is the single exemption precisely
+       * because every read in it waits first.
+       */
+      "anchoredEvaluateAll",
     ]) {
       expect(helper, `${name} is missing from the helper`).toContain(`export async function ${name}`);
     }
     /*
      * Each one anchors before reading. Without this, the helper could be an alias for the raw read.
      *
-     * FIVE since `expectAbsentWithin` arrived, and this count failing is the guard working: a new
-     * helper in this file is a new way to assert an absence, and the property that matters is that
-     * it waits on something positive FIRST. Scoping fixes the wrong-element failure; it does not
-     * fix not-yet-rendered, because `toHaveCount(0)` passes on its first poll. So a helper that
-     * took a scope and did not assert it visible would close one trap and leave the other — which
-     * is what this number refuses.
+     * SIX since `anchoredEvaluateAll` arrived (five before it), and this count failing is the guard
+     * working: a new helper in this file is a new way to read or to assert an absence, and the
+     * property that matters is that it waits on something positive FIRST. Scoping fixes the
+     * wrong-element failure; it does not fix not-yet-rendered, because `toHaveCount(0)` passes on
+     * its first poll. So a helper that took a scope and did not assert it visible would close one
+     * trap and leave the other — which is what this number refuses.
      */
-    expect(helper.match(/toBeVisible/g)?.length, "every helper must assert its anchor first").toBe(5);
+    expect(helper.match(/toBeVisible/g)?.length, "every helper must assert its anchor first").toBe(6);
   });
 });

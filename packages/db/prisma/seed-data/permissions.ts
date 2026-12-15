@@ -2802,6 +2802,51 @@ const slaGovernance: PermissionSeed[] = [
     roles: [COMPLIANCE, MANAGER, EXEC],
   },
   {
+    /*
+     * 🔴 THE OFFICE'S OWN WEEKLY REST DAYS — OWNER DECISION 200 RULING 1, message 73 row 9.
+     *
+     * *«كلُّ مكتبٍ يحدّد أيامَ عطلتِه الأسبوعية»*. Until today every office on the platform counted
+     * working days on a hard-coded Friday+Saturday, which is right for most offices in Jordan and
+     * is not a thing anybody had decided.
+     *
+     * ## ⛔ WHY IT IS NOT `sla.holiday.create`
+     *
+     * That code says «Add a public holiday to the business-day calendar», and this is not a
+     * holiday: a holiday is one dated occasion, and a week is the standing shape of the office.
+     * Gating one with the other would be the lie about what a code gates that the comment above
+     * `sla.policy.create` refuses by name. ⛔ And it is not `sla.policy.update` either: changing
+     * the office's week moves EVERY deadline computed from now on, where updating one policy moves
+     * one.
+     *
+     * ## ⚠️ AND THE READ IS DELIBERATELY NOT HERE
+     *
+     * `sla.policy.read` serves it, which is the same call this file already made for the holiday
+     * calendar and for the same stated reason — reading which days a deadline skipped is part of
+     * reading the deadline, and a code nothing needs is worse than a shared one. ⟶ So this is a
+     * DECLARE-only code and the screen is readable by the five roles that already read deadlines.
+     */
+    code: "calendar.working-week.declare",
+    module: "sla",
+    scope: "OFFICE",
+    description:
+      "Declare which days of the week this office rests, from a chosen date onwards — which is what every deadline counted in working days then skips. Declaring never overwrites: each declaration is a new dated link in a chain carrying who declared it and when, and a deadline already computed keeps the week that produced it, so an old date can still be explained. It does NOT permit adding a public holiday or changing how long any deadline is, which are separate codes",
+    // OWNER DECISION 131 — the day it ships, so every office administrator is told it exists.
+    introducedAt: "2026-12-14",
+    /*
+     * EMPTY, which is decision 131's standing rule and this message's own instruction in the plan
+     * for item 2 («permission, no roles»). ⛔ Not granted to COMPLIANCE, MANAGER or EXEC even
+     * though all three hold `sla.holiday.create` and are the obvious audience: decision 181 ruling
+     * 1's precedent is that a grant with no word behind it does not ship, and the standing
+     * prohibition this message restates is that a code is never granted to a role in a real office
+     * by an engineer.
+     *
+     * ⟶ So the screen renders for the five roles that can READ the week, and the control that
+     * declares one appears for nobody until this office's administrator grants the code — which is
+     * exactly the state decision 131 describes, not an unfinished build.
+     */
+    roles: [],
+  },
+  {
     code: "sla.policy.regulatory",
     module: "sla",
     description:

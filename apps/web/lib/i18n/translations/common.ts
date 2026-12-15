@@ -133,6 +133,18 @@ export const COMMON = {
     commonDateOrder: 'يوم/شهر/سنة',
     commonBack: 'رجوع',
     commonSubmit: 'إرسال',
+    /*
+     * 🔴 «السابق», AND ITS VALUE IS COPIED RATHER THAN ITS KEY BORROWED — message 73 row 4.
+     *
+     * `pagingPrevious` already carries this exact word, and borrowing that key would put one
+     * word in two homes (157/2): paging's «previous» is about a PAGE of a list, and this is
+     * about a STEP of a wizard. The day either wants a different word, a shared key makes
+     * that impossible without renaming the other.
+     *
+     * ⚠️ `commonNext` above is NOT duplicated for the same reason reversed: it is already
+     * the generic word, with callers outside paging.
+     */
+    commonPrevious: 'السابق',
     commonNext: 'التالي',
     commonYes: 'نعم',
     commonNo: 'لا',
@@ -596,6 +608,7 @@ export const COMMON = {
     commonDateOrder: 'dd/mm/yyyy',
     commonBack: 'Back',
     commonSubmit: 'Submit',
+    commonPrevious: 'Previous',
     commonNext: 'Next',
     commonYes: 'Yes',
     commonNo: 'No',

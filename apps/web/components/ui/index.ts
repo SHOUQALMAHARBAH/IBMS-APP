@@ -30,7 +30,12 @@ export { Toast, TOAST_DISMISS_MS } from './Toast';
 /* --- the design-system batch (owner decision 183 ruling 5) -------------------------------- */
 export { VISUALLY_HIDDEN } from './a11y.styles';
 export { ConfirmButton, ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
-export { DateField, DateInput, type DateFieldProps } from './DateField';
+export {
+  DateField,
+  DateInput,
+  MonthInput,
+  type DateFieldProps,
+} from './DateField';
 export { FormCell, FormGrid, FormSection, type FormSpan } from './FormGrid';
 export { deltaPercent, KpiTile, sparkPaths, type KpiTileProps, type SparkPoint } from './KpiTile';
 export {

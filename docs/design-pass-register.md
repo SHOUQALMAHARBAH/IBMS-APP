@@ -1751,7 +1751,7 @@ why `Field`'s `hint` slot was measured as the wrong home for it.
 
 **The Date is built at LOCAL midnight from the ISO parts, never `new Date('2026-03-04')`** — that
 parses as UTC midnight and `toLocaleDateString` renders in local time, so west of UTC the echo would
-show THE DAY BEFORE. `SlaHolidayCalendar` already carries that warning in its own words.
+show THE DAY BEFORE. `SlaHolidayCalendar` already carries that warning in its own words. ⚠️ **CORRECTED 2026-12-15 (message 73-b row 21): that component was RETIRED** — `/settings/working-calendar` had already rebuilt the same subject over the same `SlaHoliday` table, so the durations screen was drawing a second holiday interface. The WARNING is unaffected and `format.ts` still carries it; only the file that quoted it is gone.
 
 **AND MEASURED RATHER THAN ASSUMED, which found the limit:**
 
@@ -2307,7 +2307,7 @@ measurement found it while closing § 5.**
 UNFIXED: a scroll region nothing can focus is one a keyboard user cannot scroll at all, and axe
 raises `scrollable-region-focusable` only when a region actually overflows. `/dpo-workspace` ×5,
 `/financial-report`, `/settings/customer-import` ×2, `AdminAccessRecord`, `WatchlistGenerations`,
-`EncryptionKeyInventory`, `SlaHolidayCalendar` — including the DPO's own workspace.
+`EncryptionKeyInventory`, `SlaHolidayCalendar` — including the DPO's own workspace. ⚠️ **CORRECTED 2026-12-15: `SlaHolidayCalendar` was RETIRED (message 73-b row 21)**, so that site left the census with it; the figure above is the measurement AS TAKEN and is dated rather than rewritten.
 
 **AND IT IS NOT PURELY MECHANICAL, WHICH IS WHY IT IS STOPPED RATHER THAN DECIDED.** The cheap fix
 — adding `tabIndex={0}` to twelve divs — **introduces a second defect**: a thing that takes focus and

@@ -222,7 +222,11 @@ describe('every screen speaks both languages (rule 6)', () => {
    opportunity's title, its programme link and its list card all printed eight characters of a
    uuid. The gate's DOWN direction demanded this figure BY NAME, which is the tenth batch
    running that it has caught its own author. */
-const RENDERED_IDENTIFIER_BUDGET = 6;
+/* 6 -> 5 on 2026-12-14, message 73 row 1: `/audit-trail` stopped rendering the entity identifier
+   altogether. The box that held it is gone — the owner's «ولسا بده معرفات» — and an id that
+   arrives from a link is now ANNOUNCED rather than printed, which is why the count fell by one
+   rather than moving. The ratchet demanded this figure BY NAME, for the eleventh batch running. */
+const RENDERED_IDENTIFIER_BUDGET = 5;
 
 describe('no identifier reaches a reader (rule 2)', () => {
   it('does not render more identifiers than the recorded budget', () => {

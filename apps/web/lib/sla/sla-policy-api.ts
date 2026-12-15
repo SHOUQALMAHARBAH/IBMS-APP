@@ -37,6 +37,16 @@ export interface SlaPolicy {
   isRegulatory: boolean;
   /** Ready-to-render, e.g. "Regulatory — PRIV-STD-01 §6.4". */
   sourceLabel: string;
+  /**
+   * 🔴 OWNER DECISION 137 — is this figure the office's to change? Message 73 row 15.
+   *
+   * TRUE when the citation names a statute ARTICLE. ⚠️ Measured FALSE for every shipped row: the
+   * twelve rows classified REGULATORY all cite a `PRIV-STD-*` section, which is the office's own
+   * document rather than a law.
+   */
+  durationLocked: boolean;
+  /** The article that locks it, for the sentence beside the figure. */
+  lockedByArticle: string | null;
   effectiveFrom: string;
   effectiveTo: string | null;
   escalationEnabled: boolean;

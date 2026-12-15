@@ -646,6 +646,7 @@ export class ClaimRepository {
       include: {
         statusHistory: true;
         followUpAlerts: { where: { resolvedAt: null } };
+        policy: { select: { insurerId: true } };
       };
     }>[]
   > {
@@ -654,6 +655,15 @@ export class ClaimRepository {
       include: {
         statusHistory: true,
         followUpAlerts: { where: { resolvedAt: null } },
+        /*
+         * 🔴 WHICH COMPANY IS BEING CHASED — owner decision 200 ruling 2. The sweep measures a
+         * company that has not acknowledged a claim, so the grace window it had runs on ITS
+         * working days, and this is the only way to know which company that is.
+         *
+         * ⛔ ONE COLUMN. The claim's own `policyId` is already here; what the calendar needs is
+         * the insurer behind it, and nothing else about the policy belongs in a sweep query.
+         */
+        policy: { select: { insurerId: true } },
       },
       orderBy: { createdAt: 'asc' },
       take: ClaimRepository.FOLLOWUP_SWEEP_LIMIT,

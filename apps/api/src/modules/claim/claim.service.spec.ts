@@ -1,3 +1,4 @@
+import { WorkingCalendarService } from '../calendar/working-calendar.service';
 import { describe, expect, it, vi } from 'vitest';
 import { segregatedOfficeDutySegregation } from '../duty-segregation/duty-segregation.double';
 import {
@@ -400,6 +401,27 @@ function makeDeps(opts: Opts = {}) {
       .mockResolvedValue(new Map<string, string>()),
   };
 
+  /*
+   * 🔴 THE WORKING CALENDAR — owner decision 200, message 73 row 13. A sweep resolves whose
+   * working days it is counting on before it computes a deadline.
+   *
+   * ⚠️ THE STUB ANSWERS THE WEEK THESE TESTS WERE WRITTEN AGAINST (Friday+Saturday, no holidays),
+   * which is why every figure in this file still holds: what changed is that the week is now a
+   * question the product asks rather than a constant it assumed.
+   */
+  const calendars = {
+    forOffice: vi.fn().mockResolvedValue({
+      restDays: [5, 6],
+      officialHolidays: new Set<string>(),
+      officeHolidays: [],
+    }),
+    forCounterparty: vi.fn().mockResolvedValue({
+      restDays: [5, 6],
+      officialHolidays: new Set<string>(),
+      officeHolidays: [],
+    }),
+  };
+
   const service = new ClaimService(
     claimRepo as unknown as ClaimRepository,
     policyRepo as unknown as PolicyRepository,
@@ -418,6 +440,7 @@ function makeDeps(opts: Opts = {}) {
      * it. `claims.spec.ts` (Playwright) is where the name on the screen is asserted.
      */
     users as unknown as UserRepository,
+    calendars as unknown as WorkingCalendarService,
   );
 
   return {

@@ -1,3 +1,4 @@
+import type { BusinessDayOptions } from '../../common/business-days.util';
 import { DsrIntakeChannel, DsrType } from '@ibms/db';
 import type { CombinedDutyAct } from '@ibms/db';
 import {
@@ -87,12 +88,27 @@ const DSR_EXTENSION_DURATION: SlaDuration = {
   unit: 'businessDays',
 };
 
-/** Re-bases the SLA deadline forward by the one allowed extension — additive
- * to the EXISTING `slaDueAt`, not restarted from `now()`: the point of an
- * extension is to push the same deadline further out, not open a fresh
- * 15-day window from whenever staff happen to invoke it. */
-export function applyDsrExtension(currentSlaDueAt: Date): Date {
-  return applyDuration(currentSlaDueAt, DSR_EXTENSION_DURATION);
+/**
+ * Re-bases the SLA deadline forward by the one allowed extension — additive to the EXISTING
+ * `slaDueAt`, not restarted from `now()`: the point of an extension is to push the same deadline
+ * further out, not open a fresh 15-day window from whenever staff happen to invoke it.
+ *
+ * 🔴 AND IT COUNTS ON THE OFFICE'S OWN WEEK — owner decision 200. Fifteen working days is fifteen
+ * days THIS OFFICE was open; before this it was fifteen days on a hard-coded Friday+Saturday with
+ * no public holidays at all, which on a statutory PDPL deadline is the safe direction and still
+ * the wrong date.
+ *
+ * ⛔ THE CALENDAR IS REQUIRED, not optional — see `follow-up.util.ts` for the reasoning: an
+ * optional one leaves every caller compiling with nothing, which is the state being fixed.
+ */
+export function applyDsrExtension(
+  currentSlaDueAt: Date,
+  calendar: BusinessDayOptions,
+): Date {
+  return applyDuration(currentSlaDueAt, {
+    ...DSR_EXTENSION_DURATION,
+    businessDayOptions: calendar,
+  });
 }
 
 /** `receivedAt` is never caller-suppliable (unlike the #10/#12/#44/#45

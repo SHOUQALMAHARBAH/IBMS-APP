@@ -302,3 +302,27 @@ export const managePanelActionsStyle: CSSProperties = {
   gap: 'var(--space-3)',
   flexWrap: 'wrap',
 };
+
+/**
+ * ONE HELD ROLE IN THE ROLES COLUMN — its name, and the control that takes it away.
+ *
+ * 🔴 §0d OF MESSAGE 73: *«the «إلغاء» button touching the role name on `/settings/users`»*. It was
+ * `style={{ display: 'block', fontSize: '0.85rem' }}`, so the `ConfirmButton` sat as the next
+ * inline box after the text with NOTHING between them — the name and the control that revokes it,
+ * touching, on the screen where getting that wrong costs somebody their access.
+ *
+ * ⚠️ A `gap` AND NOT A MARGIN ON THE BUTTON. A gap applies BETWEEN children only, so a row whose
+ * reader may NOT revoke (the button is conditional on `isAdmin`) does not carry a trailing space
+ * nobody can account for — which is the same call `InvoiceCollectionControls` records for its own
+ * three-of-which-two-render stack.
+ *
+ * ⚠️ AND `flexWrap`, because a long role name beside a control must wrap rather than push the
+ * column wider: this cell sits in a table that already carries six others.
+ */
+export const heldRoleRowStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  flexWrap: 'wrap',
+  gap: 'var(--space-2)',
+  fontSize: '0.85rem',
+};

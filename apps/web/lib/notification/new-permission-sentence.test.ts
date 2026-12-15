@@ -141,8 +141,17 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
      *   grant decision is read from, and shortening one to make a counter move would be writing
      *   for the test.
      */
-    expect(named).toBe(82);
-    expect(contained + named).toBe(240);
+    /*
+     * ⚠️ 82 → 83 AND 240 → 241 ON 2026-12-14 — owner decision 200 ruling 1's
+     * `calendar.working-week.declare`, and it lands in the NAMED half, which this pair is what
+     * reveals. Its description opens «يُعلن حاملُها أيامَ عطلةِ مكتبِه الأسبوعية» and its name is
+     * «يُعلن أيامَ عطلةِ مكتبِه الأسبوعية» — the same phrase with the holder named, so the
+     * description does not CONTAIN the name byte for byte and the sentence takes the
+     * name-then-description template. ⛔ Neither string is shortened to move a counter: the name
+     * is what the matrix row says and the description is what the grant decision is read from.
+     */
+    expect(named).toBe(83);
+    expect(contained + named).toBe(241);
   });
 
   /*
@@ -201,7 +210,8 @@ describe('owner decision 160 ruling 2 — no route in the Arabic sentence', () =
   it('no Arabic sentence for any of the 240 codes carries a route or its own code', () => {
     // ⚠️ 237 → 238 on 2026-12-02: `customer.owner.transfer` (owner decisions 185/187).
     // ⚠️ 238 → 239 the same day: `provider.legal-value.declare` (owner decision 135).
-    expect(PERMISSION_CATALOGUE.length).toBe(240);
+    // ⚠️ 240 → 241 on 2026-12-14: `calendar.working-week.declare` (owner decision 200 ruling 1).
+    expect(PERMISSION_CATALOGUE.length).toBe(241);
     const latinWord = /[A-Za-z]{2,}/;
     const offenders: string[] = [];
     for (const entry of PERMISSION_CATALOGUE) {

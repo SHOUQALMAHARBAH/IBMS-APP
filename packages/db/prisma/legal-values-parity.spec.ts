@@ -123,11 +123,30 @@ describe("legal values — the catalogue's own invariants", () => {
   it("the three codes the Central Bank has not issued are exactly the ones named", () => {
     // Named rather than counted: a fourth deferred code appearing is a decision about whose row it
     // is, and a count would absorb it silently.
-    expect(OFFICE_SUPPLIED_LEGAL_VALUES.map((v) => v.code).sort()).toEqual([
+    //
+    // 🔴 AND IT STAYS THREE AFTER OWNER DECISION 138, which is the distinction this pin exists to
+    // keep. `SERVICE_DEADLINE_DURATIONS` is OFFICE-owned too — but it is not DEFERRED by anything:
+    // the three above each name the article that hands them to a Central Bank decision, and a
+    // service deadline is the office's because NO article states it (decision 137). Raising this
+    // to four would make the test claim the Central Bank deferred a service deadline.
+    const deferred = OFFICE_SUPPLIED_LEGAL_VALUES.filter(
+      (v) => v.article !== null,
+    );
+    expect(deferred.map((v) => v.code).sort()).toEqual([
       "COMMISSION_BASIS_AND_CEILING",
       "DEFINED_BENEFIT_CONTRACT_LIST",
       "PROFESSIONAL_INDEMNITY_CONDITIONS",
     ]);
+    /*
+     * ⚠️ AND THE OTHER HALF, so «filter by article» cannot quietly become «filter everything out»:
+     * every office-owned code with NO article is one decision 138 put here, and there is exactly
+     * one today.
+     */
+    expect(
+      OFFICE_SUPPLIED_LEGAL_VALUES.filter((v) => v.article === null).map(
+        (v) => v.code,
+      ),
+    ).toEqual(["SERVICE_DEADLINE_DURATIONS"]);
   });
 
   it("art. 4/a's five figures are present and its two boundaries are ordered", () => {

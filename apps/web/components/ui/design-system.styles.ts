@@ -369,7 +369,17 @@ export const queueItem: CSSProperties = { display: 'grid', minWidth: 0 };
 
 const QUEUE_ROW: CSSProperties = {
   display: 'grid',
-  gridTemplateColumns: 'auto 1fr auto',
+  /*
+   * ⚠️ FOUR TRACKS SINCE MESSAGE 73 ROW 3: dot · body · age · act. It was three, and the act chip
+   * became a FOURTH grid item with no column to sit in — so auto-placement wrapped it onto an
+   * implicit second row, under the count. Found by opening the picture, which is what decision 201
+   * ruling 4 asks for and what no assertion in the spec could have said: the act was present,
+   * visible, and in the wrong place.
+   *
+   * ⛔ The fourth track is `auto`, so a row with no act collapses it to zero width rather than
+   * reserving a gap the reader cannot account for.
+   */
+  gridTemplateColumns: 'auto 1fr auto auto',
   gap: 'var(--space-3)',
   alignItems: 'center',
   padding: 'var(--space-3) var(--space-2)',
@@ -1027,6 +1037,66 @@ export const pipelineNameLink: CSSProperties = {
 export const pipelineRowMeta: CSSProperties = {
   display: 'block',
   fontSize: '0.78rem',
+  color: 'var(--ink-secondary)',
+};
+
+/**
+ * A QUIET LINE OF PROSE — a short sentence a reader should read but not read first.
+ *
+ * ## ⚠️ WHY IT IS HERE AND NOT STATED AT THE TWO SITES THAT NEEDED IT
+ *
+ * Message 73 row 1 produced two: the note saying what «سنة-شهر» means on `/planning-export`, and
+ * «this record came from the link you opened» on `/audit-trail`. Both were about to be three
+ * declarations each, in two `page.tsx` files, and `check:inline-styles` refused the branch BY
+ * FIGURE (741 against a SCREEN budget of 740) — which is the ratchet working: two screens each
+ * stating the same three properties is the private-`Stat` class this product closed over six
+ * screens in one message.
+ *
+ * ⛔ AND IT IS NOT `sectionIntroStyle`. That one lives in `components/policy/` and is the intro to
+ * a PANE of `/opportunities/[id]`; importing it from the audit trail would point a dependency from
+ * two unrelated screens into the policy module. ⛔ Nor is it `Hint`, whose whole contract is a
+ * field's `aria-describedby` target — neither of these sentences describes a control.
+ *
+ * ⚠️ `--ink-secondary` AND NOT `opacity`, for the reason `pipelineRowMeta` above gives in full.
+ */
+/**
+ * THE NAMED ACT AT THE END OF A WORK-QUEUE ROW — message 73 row 3.
+ *
+ * Drawn as a button and NOT one: it sits inside the row's own link, so making it an element that
+ * takes focus would nest two interactives. ⟶ A `<span>` that LOOKS pressable, which is honest here
+ * because the whole row IS pressable and this is where the pointer already is.
+ *
+ * ⚠️ The tone is the row's, so an overdue row's act carries the same colour as its dot. ⛔ `danger`
+ * borrows the warning ground rather than a red one: the row is work to do, not a refusal, and
+ * decision 126's «the system warns and records and does not refuse» is the standing rule here.
+ * ⚠️ AND THE FIRST DRAFT CITED A DECISION NUMBER WITH NO PAPER AT ALL — written from memory, and
+ * `check:decision-index` named it in one line: «cited 1x in code and has NO file». The phrase is
+ * decision 126's own title. ⛔ The wrong number is not repeated here even to record the slip: that
+ * gate reads a comment, so a note ABOUT a citation is a citation, and naming it would leave a
+ * phantom for somebody to declare.
+ *
+ * ⚠️ AND THE FIRST VERSION NAMED TWO TOKENS THAT DO NOT EXIST — `--warning-surface` and
+ * `--radius-pill`, both invented. A bare `var()` on an undefined custom property DROPS THE WHOLE
+ * DECLARATION, so the act would have rendered with no ground and no radius at all while the style
+ * object looked complete. The real ones are `--warning-bg` and `--radius-full`;
+ * `check:css-properties` is the gate that refuses the class.
+ */
+export function queueAct(tone: 'normal' | 'warning' | 'danger'): CSSProperties {
+  return {
+    flexShrink: 0,
+    padding: 'var(--space-1) var(--space-3)',
+    borderRadius: 'var(--radius-full)',
+    fontSize: 'var(--text-xs)',
+    fontWeight: 'var(--weight-medium)' as CSSProperties['fontWeight'],
+    whiteSpace: 'nowrap',
+    color: tone === 'normal' ? 'var(--brand-700)' : 'var(--warning-ink)',
+    background: tone === 'normal' ? 'var(--brand-50)' : 'var(--warning-bg)',
+  };
+}
+
+export const quietLineStyle: CSSProperties = {
+  margin: 0,
+  fontSize: 'var(--text-xs)',
   color: 'var(--ink-secondary)',
 };
 

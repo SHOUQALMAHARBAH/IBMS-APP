@@ -1,3 +1,4 @@
+import type { BusinessDayOptions } from '../../common/business-days.util';
 import type { Prisma, RenewalStatus } from '@ibms/db';
 import { isFollowUpDue } from '../../common/follow-up.util';
 
@@ -74,9 +75,18 @@ export function isRenewalCaseConcluded(status: RenewalStatus): boolean {
  * (`LAPSED` is not in `RENEWAL_CASE_CONCLUDED_STATUSES`, so it always falls
  * through to the lapse check before the inactivity check runs).
  */
+/*
+ * 🔴 THE CALENDAR IS THE OFFICE'S HERE, NOT A COUNTERPARTY'S — owner decision 200.
+ *
+ * ⚠️ AND THAT IS A JUDGEMENT WORTH WRITING DOWN, because this function shares a helper with two
+ * deadlines that ARE a counterparty's. What «inactivity on a renewal case» measures is the
+ * OFFICE's own silence — nobody here has moved it along — so the days that count are the days the
+ * office was open. An insurer's week has nothing to do with it.
+ */
 export function classifyRenewalCaseForRetention(
   renewalCase: { status: RenewalStatus; triggeredAt: Date },
   now: Date,
+  calendar: BusinessDayOptions,
 ): RetentionCaseReason | null {
   if (renewalCase.status === 'LAPSED') return 'lapse_risk';
   if (isRenewalCaseConcluded(renewalCase.status)) return null;
@@ -85,6 +95,7 @@ export function classifyRenewalCaseForRetention(
       renewalCase.triggeredAt,
       RENEWAL_INACTIVITY_THRESHOLD_BUSINESS_DAYS,
       now,
+      calendar,
     )
   ) {
     return 'renewal_inactivity';

@@ -6,6 +6,7 @@ import { VISUALLY_HIDDEN } from './a11y.styles';
 import type { DataAttributes } from './data-attributes';
 import {
   queueAbout,
+  queueAct,
   queueAge,
   queueBody,
   queueDot,
@@ -64,6 +65,20 @@ export interface QueueRow {
   limit?: number;
   /** The age in words, from the dictionary, e.g. «٩ أيام عمل». Shown beside the bar. */
   ageLabel?: string;
+  /**
+   * 🔴 WHAT PRESSING THIS ROW DOES, IN WORDS — owner §0b of message 73: *«one action button that
+   * opens the filtered list («افتح» is not enough: name the act, e.g. «أسنِد دوراً»)»*.
+   *
+   * ⛔ IT IS DRAWN INSIDE THE ROW'S OWN LINK, NOT AS A SECOND CONTROL. «The whole row is a link»
+   * and «an action button» cannot both be literally true — a `<button>` or `<a>` nested in an
+   * `<a>` is invalid HTML and gives a keyboard reader two stops for one destination. ⟶ So it is
+   * the link's trailing element, drawn as a button: one click target, and the act is the last
+   * thing in the link's accessible name.
+   *
+   * ⚠️ Optional, because the caller decides. A row whose destination has no single act to name is
+   * better with no word than with «افتح», which is the thing §0b rules out.
+   */
+  actLabel?: string;
   tone?: QueueTone;
 }
 
@@ -126,6 +141,16 @@ export function WorkQueue({ rows, label, limitLabel, style, ...dataAttributes }:
                   </>
                 ) : null}
               </span>
+              {/*
+                THE ACT, LAST IN THE ROW AND LAST IN ITS ACCESSIBLE NAME. ⛔ `aria-hidden` is NOT
+                set on it: it is the only thing on the row that says what pressing it does, and
+                hiding that from a screen reader would leave «12 · 6 working days» and no verb.
+              */}
+              {row.actLabel ? (
+                <span data-queue-act={row.id} style={queueAct(tone)}>
+                  {row.actLabel}
+                </span>
+              ) : null}
             </a>
           </li>
         );

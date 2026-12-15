@@ -39,6 +39,7 @@ import { DeactivatedInsurerBadge } from '../../../../components/insurer/Deactiva
 import { InsurerEditPanel } from '../../../../components/insurer/InsurerEditPanel';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { useLanguage } from '../../../../lib/i18n/language-context';
+import { restDayWords } from '../../../../lib/calendar/weekday-words';
 import { formatDate } from '../../../../lib/i18n/format';
 import type { TranslationKey } from '../../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
@@ -262,6 +263,21 @@ export default function InsurerDetailPage() {
           {field('insDetailEmailLabel', insurer.companyEmail)}
           {field('insDetailWebsiteLabel', insurer.companyWebsite)}
           {field('insDetailAddressLabel', insurer.companyCorrespondenceAddress)}
+          {/*
+           * 🔴 OWNER DECISION 200 RULING 2 — the days this company is closed, which is what its
+           * reply deadline skips.
+           *
+           * ⚠️ AND THE EMPTY CASE SAYS WHAT IS USED INSTEAD. An unrecorded week is not «open every
+           * day»: the deadline falls back to this OFFICE's own week, and a blank field would leave
+           * a reader to guess which. `field()` renders an em dash for null, which says «nothing
+           * here» and answers nothing.
+           */}
+          {field(
+            'insDetailRestDaysLabel',
+            insurer.restDays.length > 0
+              ? restDayWords(insurer.restDays, t)
+              : t('insDetailRestDaysUnknown'),
+          )}
           {field(
             'insDetailRegisteredLabel',
             insurer.createdAt ? formatDate(insurer.createdAt, language) : null,

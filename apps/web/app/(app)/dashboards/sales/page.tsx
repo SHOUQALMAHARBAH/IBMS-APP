@@ -12,6 +12,7 @@ import {
 import { ApiError } from '../../../../lib/auth/api-client';
 import {
   Button,
+  DateInput,
   ErrorState,
   Field,
   FilterBar,
@@ -202,9 +203,8 @@ export default function SalesDashboardPage() {
         </Field>
         <Field label={t('dashPeriodStart')}>
           {(fieldProps) => (
-            <TextInput
+            <DateInput
               {...fieldProps}
-              placeholder={t('dashDatePlaceholder')}
               value={periodStart}
               onChange={(e) => setPeriodStart(e.target.value)}
               />
@@ -212,9 +212,8 @@ export default function SalesDashboardPage() {
         </Field>
         <Field label={t('dashPeriodEnd')}>
           {(fieldProps) => (
-            <TextInput
+            <DateInput
               {...fieldProps}
-              placeholder={t('dashDatePlaceholder')}
               value={periodEnd}
               onChange={(e) => setPeriodEnd(e.target.value)}
               />

@@ -98,9 +98,21 @@ export interface LegalValueCatalogueEntry {
   /** English only. No screen ships in this batch and no Arabic is invented — every string a person
    *  will read goes to the owner as a table first (message 35 §6). */
   name: string;
-  /** The instrument's own article designation, as printed. */
-  article: string;
-  instrument: string;
+  /**
+   * The instrument's own article designation, as printed.
+   *
+   * 🔴 NULLABLE SINCE OWNER DECISION 138 — and only for an OFFICE-owned code, where the absence is
+   * the FACT. The three office codes that came before are figures the instrument DEFERS, so each
+   * names the article that defers it; a service deadline is the office's for the opposite reason —
+   * **no article states it at all** (decision 137). An invented citation there would be the
+   * over-claim this whole catalogue exists to prevent.
+   *
+   * ⚠️ `OfficeLegalValue.sourceArticle` has always been `String?` and `legalValueNameAr` already
+   * takes `string | null`, its own comment saying an article «may be absent on an office row». The
+   * seed's type was the last place that still demanded one.
+   */
+  article: string | null;
+  instrument: string | null;
   /** The printed page of the scanned instrument the figure was READ on. Null only for an
    *  OFFICE-owned code, where there is no figure of ours to cite. */
   printedPage: number | null;
@@ -364,6 +376,38 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
       "Deferred to a Central Bank decision, not issued as at 2026-11-11. It is art. 15/d's THIRD " +
       "exemption, which is why that exemption cannot be system-tagged: the list it depends on has " +
       "no value, and a dormant field tags nothing.",
+  },
+  /*
+   * 🔴 OWNER DECISION 138 — THE SERVICE DEADLINES BELONG ON THIS LIST, message 73 row 16.
+   *
+   * An office looking at «أرقام يقرّرها مكتبك» is asking which numbers are ITS to decide, and
+   * until now the deadlines were not among them — they lived on `/sla-policies` and nothing
+   * connected the two. Decision 137 settled that a duration no article states is the office's;
+   * decision 138 puts it where an office looks for exactly that.
+   *
+   * ⛔ NO ARTICLE AND NO INSTRUMENT, which is the entry's whole content rather than a missing
+   * field: the other three are deferred BY the instrument and name the article that defers them,
+   * and this one is the office's precisely because no article states it. ⚠️ Measured — of the
+   * twenty shipped durations, twelve are classified regulatory and NOT ONE cites a statute.
+   *
+   * ⛔ AND `value` STAYS NULL. The figures live in `SlaPolicy`, one row per deadline, and copying
+   * any of them here would be a second home for a number the durations screen owns — free to
+   * disagree the first time somebody changes one.
+   */
+  {
+    code: "SERVICE_DEADLINE_DURATIONS",
+    owner: "OFFICE",
+    kind: "TEXT_LIST",
+    name: "Service deadlines your office sets",
+    article: null,
+    instrument: null,
+    printedPage: null,
+    value: null,
+    note:
+      "Owner decisions 137 and 138. Every deadline no legal article states is an internal " +
+      "standard this office sets and changes, on /sla-policies. Listed here because that is " +
+      "where an office looks for the numbers that are its own; the figures themselves stay in " +
+      "SlaPolicy, one row per deadline, so there is no second home for them.",
   },
 ];
 

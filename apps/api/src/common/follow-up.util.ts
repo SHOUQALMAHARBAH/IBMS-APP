@@ -1,4 +1,5 @@
 import { addBusinessDays } from './business-days.util';
+import type { BusinessDayOptions } from './business-days.util';
 
 /**
  * The one pure, deterministic bit shared by every "chase the counterparty
@@ -9,32 +10,33 @@ import { addBusinessDays } from './business-days.util';
  * `REGISTERED` `ClaimStatusHistory.changedAt`) and a configurable
  * `thresholdBusinessDays`, is a follow-up now due?
  *
- * The threshold is counted in **Jordan business days** (Fri/Sat weekend) via
- * `addBusinessDays()`.
+ * The threshold is counted in the COUNTERPARTY's business days — see below.
  *
- * CORRECTED 2026-11-08, AND IT WAS WRONG TWICE. This block used to say that no
- * gazetted public-holiday calendar exists yet, citing
- * ibms-brain/meta/context/business-day-calendar.md — which said the same thing
- * and has now been corrected too. **It does exist**: `SlaHoliday` holds 48
- * rows on dev and is HTTP-editable. The claim was true when written and rotted
- * in place, in three files at once, the brain's copy being the one the other
- * two cited as their authority.
+ * 🔴 AND IT TAKES A CALENDAR NOW — OWNER DECISION 200, message 73 row 13.
  *
- * It also called this "consistent with every other deadline in this codebase
- * (the pdpl-sla-timers registry, the KYC review SLAs)". The KYC review cadence
- * is `unit: 'months'` (`kyc.service.ts`, `REVIEW_CADENCE_MONTHS`), which never
- * consults a business-day calendar at all — so that comparison named a
- * deadline of a different kind.
+ * This header carried the gap for a month and sized the fix without taking it: *«this function
+ * takes no `BusinessDayOptions`, so its due-date skips Friday/Saturday and ignores all 48
+ * holidays… Threading the calendar in means a signature change plus a holiday read in each of its
+ * three caller modules; sized, not done.»* That is the «reported rather than built» end state
+ * decision 201 ruling 1 removes, and `docs/module-2-old-assumption.md` names this as the first of
+ * seven call sites whose answer changes.
  *
- * WHAT IS STILL TRUE is the consequence, which is why this is reported rather
- * than silently patched: this function takes no `BusinessDayOptions`, so its
- * due-date skips Friday/Saturday and **ignores all 48 holidays**. The computed
- * date is a **lower bound** — the alert may fire a day or two before the true
- * business-day deadline, never after it. That is the safe direction for a
- * chase-the-counterparty nudge, and it is NOT the safe direction for a
- * statutory deadline. Threading the calendar in means a signature change plus
- * a holiday read in each of its three caller modules (`claim.config.ts`,
- * `retention-case.config.ts`, `rfq.service.ts`); sized, not done.
+ * ⛔ THE PARAMETER IS REQUIRED. An optional one would leave every existing caller passing nothing
+ * and compiling — which is exactly the state being fixed. Required means the COMPILER names each
+ * caller that has not been told whose week it is counting on.
+ *
+ * ## 🔴 AND THIS DEADLINE IS THE COUNTERPARTY'S, WHICH IS WHY IT MATTERS HERE FIRST
+ *
+ * Decision 200 ruling 2: *«ولكلِّ شركةِ تأمينٍ أيامُها، ومهلةُ ردِّها تُعَدُّ على أيامِها هي لا
+ * أيامِ المكتب.»* Both subjects of this function — an insurer that has not answered an RFQ, an
+ * insurer that has not acknowledged a claim — are a COMPANY failing to reply, so the window it
+ * had is measured on ITS working days. The caller resolves which calendar that is; this applies
+ * whatever it is handed.
+ *
+ * ⚠️ WHAT WAS TRUE BEFORE AND IS WORTH KEEPING: the old answer was a LOWER BOUND — the alert
+ * fired a day or two early, never late. That is the safe direction for a chase, which is why this
+ * sat unfixed without breaking anything, and it is NOT the safe direction for a statutory
+ * deadline. The correction is the date being right rather than the alert being later.
  *
  * `startedAt + N business days <= now` — i.e. the whole grace window has
  * elapsed. `now` is injected rather than read here so the sweep and its tests
@@ -44,6 +46,12 @@ export function isFollowUpDue(
   startedAt: Date,
   thresholdBusinessDays: number,
   now: Date,
+  /**
+   * Whose working days the counterparty's window is counted on — decision 200.
+   *
+   * ⛔ REQUIRED. See the header: optional is the state this change exists to leave.
+   */
+  options: BusinessDayOptions,
 ): boolean {
   if (!Number.isFinite(thresholdBusinessDays) || thresholdBusinessDays <= 0) {
     // A non-positive / malformed threshold would make every fresh record
@@ -52,6 +60,6 @@ export function isFollowUpDue(
     // value and the columns default to a positive number.
     return false;
   }
-  const dueAt = addBusinessDays(startedAt, thresholdBusinessDays);
+  const dueAt = addBusinessDays(startedAt, thresholdBusinessDays, options);
   return dueAt.getTime() <= now.getTime();
 }

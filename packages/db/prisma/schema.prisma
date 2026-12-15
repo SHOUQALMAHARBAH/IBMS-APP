@@ -617,6 +617,7 @@ model Organization {
   ultimateBeneficialOwners            UltimateBeneficialOwner[]
   upSellRecommendations               UpSellRecommendation[]
   slaHolidays                         SlaHoliday[]
+  workingWeeks                        OrganizationWorkingWeek[]
   slaPolicies                         SlaPolicy[]
   legalValues                         LegalValue[]
   slaPolicyEscalations                SlaPolicyEscalation[]
@@ -6713,6 +6714,11 @@ enum EmailIntegrationStatus {
 /// path — a coherent end state, not a loss, for a set of companies that stops growing.
 model InsurerMaster {
   id           String   @id @default(uuid())
+  /// The company's weekly rest days on the PROVIDER's directory entry — decision 200 ruling 2.
+  /// Seeds `Insurer.restDays` when an office registers a relationship with this company, so one
+  /// correction by the provider reaches every office that has not overridden it.
+  /// ⚠️ Empty means «not recorded»; see `Insurer.restDays` for what that falls back to.
+  restDays     Int[]    @default([])
   /// Unique platform-wide, which is what makes "one row per real company"
   /// enforceable rather than a convention. Divergent duplicate records are the
   /// exact failure §5 exists to prevent.
@@ -7480,6 +7486,20 @@ model InsurerOfferedLine {
 /// to another one: the negotiated commercial terms and the named contacts.
 model Insurer {
   id              String         @id @default(uuid())
+  /// 🔴 THIS COMPANY'S OWN WEEKLY REST DAYS — owner decision 200 ruling 2.
+  ///
+  /// «ولكلِّ شركةِ تأمينٍ أيامُها، ومهلةُ ردِّها تُعَدُّ على أيامِها هي لا أيامِ المكتب.» An insurer
+  /// answering an RFQ is meeting a deadline on ITS calendar, not on the broker's, and before this
+  /// the product counted both on one hard-coded week.
+  ///
+  /// ⚠️ EMPTY MEANS «NOT RECORDED», NOT «WORKS EVERY DAY». A company whose week nobody has entered
+  /// falls back to the OFFICE's week, which is what the product did for all of them until now —
+  /// so an un-filled row behaves exactly as it did before rather than suddenly counting Fridays.
+  ///
+  /// ⛔ And it is on the OFFICE'S OWN RECORD of the company rather than only on the global
+  /// catalogue, because ruling 2 says the office fills it in today and the company edits it when
+  /// it gets a sign-in of its own (module 19). `InsurerMaster.restDays` seeds this.
+  restDays        Int[]          @default([])
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
   organizationId  String         @default(dbgenerated())
@@ -8031,6 +8051,30 @@ enum SlaDurationUnit {
 }
 
 /// Which working calendar a BUSINESS_DAYS duration walks.
+/// WHOSE working days a deadline is counted on — OWNER DECISION 200.
+///
+/// 🔴 THIS IS NOT `SlaCalendarType`, AND THE DIFFERENCE IS THE WHOLE OF DECISION 200. That enum
+/// says WHICH WEEKEND PATTERN to use and was written when there was one answer for everybody
+/// («Jordan standard»). This says WHICH ORGANISATION'S week to read — and the organisation then
+/// says what its own week is.
+///
+/// ⛔ A deadline with no value here refuses to save. Module 2 §4.2: «كلُّ مهلةٍ تقول على أيِّ
+/// تقويمٍ تُعَدّ. وهذا حقلٌ إلزاميٌّ على المهلة، لا افتراضٌ في الدالّة — فمهلةٌ بلا تقويمٍ مسمّىً
+/// ترفض الحفظ.» A default would be a fourth answer nobody decided, applied silently.
+enum SlaCalendarOwner {
+  /// The office's own working week and its own holidays. The ordinary case.
+  OFFICE
+
+  /// The COUNTERPARTY's week — decision 200 ruling 2: «ولكلِّ شركةِ تأمينٍ أيامُها، ومهلةُ ردِّها
+  /// تُعَدُّ على أيامِها هي لا أيامِ المكتب». Used where the deadline is somebody else's to meet:
+  /// an insurer answering an RFQ, a company replying to a claim notification.
+  COUNTERPARTY
+
+  /// Every day counts. A containment clock does not stop for Friday, and a statutory period
+  /// stated in calendar days is not a working-day period with a different name.
+  CALENDAR_DAYS
+}
+
 enum SlaCalendarType {
   /// Jordan default: Friday+Saturday weekend, plus any `SlaHoliday` rows.
   JORDAN_STANDARD
@@ -8103,14 +8147,30 @@ model SlaPolicy {
   durationValue Int
   durationUnit  SlaDurationUnit
 
-  calendarType      SlaCalendarType @default(JORDAN_STANDARD)
+  /// 🔴 WHOSE DAYS THIS DEADLINE IS COUNTED ON — owner decision 200, message 73 item 5.
+  ///
+  /// Module 2 §4.2: «كلُّ مهلةٍ تقول على أيِّ تقويمٍ تُعَدّ. وهذا حقلٌ إلزاميٌّ على المهلة، لا
+  /// افتراضٌ في الدالّة — فمهلةٌ بلا تقويمٍ مسمّىً ترفض الحفظ.»
+  ///
+  /// ⛔ NO `@default`, WHICH IS THE WHOLE REQUIREMENT. A default would answer the question for
+  /// every policy nobody thought about, silently and in one direction — and the direction that
+  /// matters most (`COUNTERPARTY`) is never the one a default would pick. The api refuses a
+  /// create or an update without it, by a named refusal with its own sentence.
+  ///
+  /// ⚠️ EXISTING ROWS WERE GIVEN A VALUE BY THE MIGRATION, derived rather than defaulted:
+  /// `CONTINUOUS_24_7` became `CALENDAR_DAYS` because that is what it already meant, and
+  /// everything else became `OFFICE` because that is what it already did. ⛔ Nothing became
+  /// `COUNTERPARTY`: that is a statement about whose deadline it is, and the migration has no
+  /// standing to make it.
+  calendarOwner     SlaCalendarOwner
+  calendarType      SlaCalendarType  @default(JORDAN_STANDARD)
   /// `SlaCalendarType.CUSTOM` only — `Date#getUTCDay()` numbering (0=Sunday).
-  customWeekendDays Int[]           @default([])
+  customWeekendDays Int[]            @default([])
   /// "HH:MM", 24h. Both NULL = the clock runs across the whole day. Only
   /// meaningful for MINUTES/HOURS durations.
   workingHoursStart String?
   workingHoursEnd   String?
-  timezone          String          @default("Asia/Amman")
+  timezone          String           @default("Asia/Amman")
 
   /// THIS IS THE LEGAL-VALUES SHAPE MODULE 1 EXTENDS, and it already carries all four columns that
   /// module's §4.2 asks for: the value with its unit, its legal citation, its effective dating, and
@@ -8439,6 +8499,81 @@ model OfficeLegalValueNotice {
 ///
 /// `observedOn` is a DATE, not a timestamp — a holiday is a whole day in the
 /// policy's timezone, not an instant.
+/// 🔴 THE WEEKLY REST DAYS AN ORGANISATION DECLARED, AS A CHAIN — owner decision 200 ruling 1.
+///
+/// «كل مكتب بحدد أيام عطلهِ في الاسبوع… و منها ببلش يحسب أيام العمل.» Before this, the weekend was
+/// `JORDAN_WEEKEND_DAYS = [5, 6]`, hard-coded in `common/business-days.util.ts`, and NOTHING in the
+/// product could change it — no screen, no column, no setting.
+///
+/// ## ⛔ WHY A TABLE AND NOT A COLUMN ON `Organization`
+///
+/// Decision 137 ruling 3: *«والتعديلُ سلسلةٌ لا محو — مُدّةٌ تغيَّرَت يُقرأ أثرُها القديمُ بقيمتِه
+/// القديمة»*, and module 2's own §6 item 1 is about not changing old numbers in silence. A column
+/// holds ONE answer; this question has one answer PER INSTANT. An office that moved from Fri+Sat
+/// to Thu+Fri last month must still be able to read a deadline computed in September on
+/// September's week — and a column cannot say what it used to be.
+///
+/// ⚠️ APPEND-ONLY BY CONVENTION AND BY SHAPE: there is no `updatedAt` and nothing writes a second
+/// time. The row in force at an instant is the latest `effectiveFrom <= t`.
+model OrganizationWorkingWeek {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  /// The weekday NUMBERS the organisation rests on, in `Date#getUTCDay()` numbering
+  /// (0 = Sunday … 6 = Saturday) — the same numbering `business-days.util.ts` has always used, so
+  /// a value read here needs no translation before it reaches the arithmetic.
+  ///
+  /// ⛔ A CHECK constraint refuses seven rest days and refuses a number outside 0-6: an
+  /// organisation that never works cannot meet any deadline, and the system would answer every
+  /// «when is this due» with an infinite loop rather than a date.
+  restDays Int[]
+
+  /// When this week starts applying. ⚠️ Not `createdAt`: an office may declare on Sunday that its
+  /// week changes at the start of next month, and a deadline computed in between must still use
+  /// the week that is actually in force.
+  effectiveFrom DateTime
+
+  /// ⛔ WHO AND WHEN, because decision 200 ruling 5 makes this auditable: «كل عطلة يضيفها المكتب
+  /// تُسجَّل (من ومتى) وتظهر في دفتر التفتيش». The same applies to the week itself — a working week
+  /// is the strongest lever an office has over its own deadlines.
+  declaredByUserId String
+  declaredAt       DateTime @default(now())
+
+  /// Free text, optional. ⛔ NOT required: an office stating its own opening days is not making a
+  /// claim that needs defending, and a mandatory reason on an ordinary fact is how a field gets
+  /// filled with «.» forever.
+  reason String?
+
+  @@index([organizationId, effectiveFrom])
+  @@index([organizationId])
+}
+
+/// 🔴 A FIXED-DATE PUBLIC HOLIDAY, MAINTAINED BY THE PROVIDER, APPLYING TO EVERYONE — decision
+/// 200 ruling 3: «العُطَلُ الرسميةُ الثابتةُ نضعها نحن مرّةً وتسري على الكلّ».
+///
+/// ## ⛔ NO `organizationId`, AND THAT IS THE POINT
+///
+/// It is not tenant-scoped because it is not an office's fact: 1 January is 1 January for every
+/// office and every insurer. The 24 rows that were in `SlaHoliday` were these four dates repeated
+/// across two years and three organisations — the same fact stored nine times, free to diverge.
+///
+/// ⚠️ AND ONLY FIXED DATES LIVE HERE. `jordan-public-holidays.config.ts` states the rule this
+/// obeys: the Islamic occasions are set by ANNOUNCEMENT and must never be computed, so they are
+/// each office's to enter (ruling 4) and appear here never.
+model OfficialHoliday {
+  id              String   @id @default(uuid())
+  observedOn      DateTime @db.Date
+  nameAr          String
+  nameEn          String
+  createdByUserId String?
+  createdAt       DateTime @default(now())
+
+  /// One row per date, platform-wide. ⛔ Not scoped: see the header.
+  @@unique([observedOn])
+  @@index([observedOn])
+}
+
 model SlaHoliday {
   id              String           @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
@@ -8451,6 +8586,43 @@ model SlaHoliday {
   calendarType    SlaCalendarType?
   createdByUserId String?
   createdAt       DateTime         @default(now())
+
+  // ---------------------------------------------------------------------------------------
+  // 🔴 OWNER DECISION 200 RULINGS 4 AND 5 — THIS TABLE IS THE OFFICE'S OWN HOLIDAYS NOW.
+  //
+  // Ruling 4: «والمتغيّرةُ (الأعيادُ والمناسباتُ الدينية) والخاصّةُ يضعها كلُّ مكتبٍ لنفسه». The
+  // FIXED-date rows that used to be here moved to `OfficialHoliday` in the migration — they were
+  // the same four dates repeated across two years and three organisations.
+  //
+  // Ruling 5 strikes the module paper's own limit («تقويم المكتب لا يطوّل ولا يقصّر مهلة قانونية»)
+  // and replaces it with «ينبّه ويسجّل ولا يمنع»: an office holiday EXTENDS a statutory deadline,
+  // the system records it and says so beside the date, and refuses nothing. ⟶ Which is why the
+  // three columns below exist: without who, when, and a name a person recognises, the inspection
+  // book has nothing to show.
+  // ---------------------------------------------------------------------------------------
+
+  /// The Arabic name. ⚠️ NULLABLE because the 24 inherited rows carried only `name`, which is
+  /// English — and back-filling an Arabic name for a holiday would be inventing a word, which
+  /// decision 125 reserves. The screen falls back to `name`, which is decision 49's own shape.
+  nameAr String?
+
+  /// The LAST day, for an occasion that covers several — Eid al-Adha is five. NULL means one day,
+  /// which is what every inherited row is.
+  ///
+  /// ⛔ A CHECK refuses an end before the start: a «range» that runs backwards would silently
+  /// cover no days at all and read as a holiday that did nothing.
+  endsOn DateTime? @db.Date
+
+  /// Who declared it. ⚠️ Separate from `createdByUserId`, which is nullable and inherited: this
+  /// one is what the inspection book prints, and a row with neither is a holiday nobody owns.
+  declaredByUserId String?
+
+  /// 🔴 ENDED, NOT DELETED. Decision 200's record-and-do-not-prevent: once a deadline has been
+  /// computed with a holiday, deleting it would make that deadline unexplainable — the date would
+  /// sit there with nothing accounting for it. ⟶ An office ENDS a holiday, which stops it
+  /// applying from that moment and leaves every past computation legible.
+  endedAt       DateTime?
+  endedByUserId String?
 
   @@unique([organizationId, observedOn, calendarType])
   @@index([observedOn])
@@ -8504,6 +8676,38 @@ model SlaTimer {
   /// unresolved, so a breach is a queryable fact rather than a comparison
   /// every reader has to redo (and get the pause arithmetic right in).
   breachedAt DateTime?
+
+  // ---------------------------------------------------------------------------------------
+  // 🔴 OWNER DECISION 200 RULING 5 — «ينبّه ويسجّل ولا يمنع».
+  //
+  // «وبجانب كل موعد امتدّ بها: المهلة امتدّت بعطلة أعلنها المكتب». These two columns are what
+  // lets a date say that about itself a year later.
+  // ---------------------------------------------------------------------------------------
+
+  /// What the deadline would have been with the office's OWN declared holidays left out.
+  ///
+  /// ⚠️ NOT «the statutory date»: the national holidays and this office's working week still
+  /// apply to it. What is excluded is only the days the office itself declared.
+  ///
+  /// NULL means «not known for this timer» — every row written before this existed. ⛔ Not
+  /// back-filled: the calendar that produced those dates is gone, and today's answer would be
+  /// an invention rather than a record.
+  dueAtWithoutOfficeHolidays DateTime?
+
+  /// The declared occasions that moved it, BY NAME, in the office's own words.
+  ///
+  /// 🔴 NAMES AND NOT IDS, which is a departure from how everything else here links and is the
+  /// whole point: a holiday that is later ended or renamed must not change what an old deadline
+  /// says about itself. A relation would make this record follow the calendar; a copied name
+  /// makes it stand still.
+  ///
+  /// ⚠️ EMPTY is the ordinary case and says «the question was asked and nothing the office
+  /// declared moved this» — which is NOT the same as NULL on the column above.
+  /// ⚠️ `@default([])` IS DECLARED because the MIGRATION sets one, and `db:divergence` named
+  /// the gap: «ALTER TABLE "SlaTimer" ALTER COLUMN "extendedByOfficeHolidays" DROP DEFAULT»
+  /// is what the next `migrate dev` would have generated — a schema that does not say what
+  /// the database holds is a schema that silently undoes it.
+  extendedByOfficeHolidays String[] @default([])
 
   serviceRequest ServiceRequest?
   complaint      Complaint?

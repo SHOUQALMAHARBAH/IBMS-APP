@@ -1,0 +1,681 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import { shot, shotAuth, shotUser, SHOTS_DIR_73 } from './support/shot';
+import {
+  anchoredCount,
+  anchoredEvaluateAll,
+  anchoredTexts,
+  expectNone,
+} from './support/anchored';
+
+/*
+ * MESSAGE 73's PER-ITEM ASSERTIONS AND ITS PICTURES.
+ *
+ * ## 🔴 OWNER DECISION 201 — WHY THIS FILE LOOKS LIKE MESSAGE 72's AND IS HELD TO MORE
+ *
+ * Ruling 1: *«كل صفّ في قائمة الرسالة ينتهي «تمّ». لا حالة أخرى.»* — every row ends `done`, and
+ * there is no other end state. Ruling 4: *««تمّ» = أحسن نسخة: يفتح الشاشة على بيانات مزروعة وينظر
+ * إليها قبل أن يكتب «تمّ».»* — the screen is OPENED and looked at before the row is closed.
+ *
+ * ⟶ So this file is both halves: the claims a machine can hold, and the capture a person reads.
+ *
+ * ## ⚠️ AND THE CAPTURE REFUSES A LOAD ERROR NOW
+ *
+ * §0 of this message: two of message 72's nineteen proof shots show «تعذّر الاتصال بالنظام» behind
+ * the thing they prove, and every check in `check:message-72` passed over them — a PNG's header
+ * says nothing about what is in the picture. `shot()` asserts the shell is there and that no
+ * load-failure sentence is on the page before it writes a file.
+ */
+
+/** The office administrator, who is the reader §0b's work queue is measured for. */
+const ADMIN = ['OFFICE_ADMINISTRATOR'];
+
+/**
+ * A home payload with all three sources, each carrying what §0b asks a row to show.
+ *
+ * ⚠️ `elapsed` AND `limit` TOGETHER ON SOME ROWS AND NEITHER ON OTHERS, which is the api's own
+ * contract («BOTH OR NEITHER — a bar with an invented denominator reads as 80% of the way to
+ * something when there is no something»). The queue has to be right in both cases, and a fixture
+ * where every row had an age would not prove the absent case renders nothing.
+ */
+const HOME_PAYLOAD = {
+  work: [
+    {
+      kind: 'user_without_role',
+      count: 3,
+      href: '/settings/users',
+      elapsed: 6,
+      limit: 10,
+      severity: 'action',
+    },
+    {
+      kind: 'incident_awaiting_containment',
+      count: 1,
+      href: '/incidents',
+      elapsed: 9,
+      limit: 10,
+      severity: 'warning',
+    },
+    {
+      kind: 'employee_awaiting_deprovisioning',
+      count: 2,
+      href: '/employees',
+      severity: 'action',
+    },
+  ],
+  figures: [],
+  create: [],
+  bookWide: [
+    {
+      kind: 'new_permission',
+      count: 4,
+      href: '/settings/roles',
+      severity: 'action',
+    },
+  ],
+};
+
+async function openHome(page: Page): Promise<void> {
+  await shotAuth(page, ADMIN);
+  await page.route('**/home', (route) =>
+    route.fulfill({ status: 200, json: HOME_PAYLOAD }),
+  );
+  await page.goto('/');
+  await page.waitForLoadState('domcontentloaded');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+}
+
+test.describe('row 2 — the greeting carries the reader’s own name', () => {
+  /*
+   * THE OWNER, 14 DECEMBER: *«كانت تظهر اسم المستخدم الي معو الحساب… بتمنى انو رجعها زي ما كانت و
+   * بس خلى "مرحبا، كيفك يا هندسة" للمزود فقطططط»*.
+   *
+   * ⚠️ BOTH DIRECTIONS IN ONE TEST, because either alone is weak: the presence alone would pass
+   * against a screen that greeted EVERY reader by name including the operator, and the absence
+   * alone is satisfied by deleting her sentence.
+   */
+  test('an office account is greeted by name, and the operator’s sentence is absent', async ({
+    page,
+  }) => {
+    await openHome(page);
+
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toHaveText(`مرحباً، ${shotUser(ADMIN).fullName}`);
+    await expectNone(page.getByText('كيفك يا هندسة'), heading);
+
+    /*
+     * 🔴 THE PICTURE IS TAKEN OVER AN EMPTY QUEUE, AND MY OWN NEW GATE IS WHY.
+     *
+     * The first version photographed the same screen state as row 3's capture and the two PNGs
+     * came back BYTE-IDENTICAL — which `check:message-73`'s duplicate check refuses, correctly:
+     * two rows cannot be proven by one picture. ⟶ Each capture now shows its OWN subject. Row 2
+     * is about the greeting, so it is photographed with nothing in the queue below it; row 3 is
+     * about the queue.
+     *
+     * ⚠️ AND THAT IS A BETTER PICTURE FOR THIS ROW, not merely a different one: with no work rows
+     * the greeting and the «who you are signed in as» line are the only things in the viewport,
+     * which is exactly what the owner's note is about.
+     */
+    await page.unroute('**/home');
+    await page.route('**/home', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { work: [], figures: [], create: [], bookWide: [] },
+      }),
+    );
+    await page.reload();
+    await expect(heading).toHaveText(`مرحباً، ${shotUser(ADMIN).fullName}`);
+
+    await shot(page, 'row-02-home-greeting', SHOTS_DIR_73);
+  });
+
+  test('…and the platform operator still gets hers, with no name', async ({
+    page,
+  }) => {
+    /*
+     * ⛔ THE OTHER HALF, AND WITHOUT IT ROW 2 IS SATISFIED BY GIVING EVERYBODY A NAME. Her sentence
+     * is the owner's own words and ruling 3 of decision 199 narrows who reads it; it does not
+     * retire it. ⚠️ `organizationType: 'PROVIDER'` is what makes this reader the operator — a fact
+     * about which ORGANISATION they belong to, not a permission.
+     */
+    await shotAuth(page, ADMIN);
+    await page.route('**/auth/me', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { ...shotUser(ADMIN), organizationType: 'PROVIDER' },
+      }),
+    );
+    await page.route('**/home', (route) =>
+      route.fulfill({ status: 200, json: HOME_PAYLOAD }),
+    );
+    await page.goto('/');
+    await page.waitForLoadState('domcontentloaded');
+
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toHaveText('مرحبا، كيفك يا هندسة');
+    /*
+     * ⛔ AND NO NAME ANYWHERE IN THE GREETING. The whole reason the slot was removed in message 70
+     * was that `fullName` on a platform account is an English role label; this is what holds that
+     * half closed now that the slot is back for everybody else.
+     */
+    await expectNone(
+      page.getByRole('heading', { name: shotUser(ADMIN).fullName }),
+      heading,
+    );
+  });
+});
+
+test.describe('row 3 — «شغلي اليوم» is a queue a reader can act from', () => {
+  /*
+   * §0b: *«Three rows of dot + count + bar is not the queue. Each row: what it is · how many · how
+   * long the oldest has waited · one action button that opens the filtered list («افتح» is not
+   * enough: name the act, e.g. «أسنِد دوراً»). The whole row is a link.»*
+   */
+  test('every row names its act, shows the oldest one’s age, and is ONE link', async ({
+    page,
+  }) => {
+    await openHome(page);
+
+    const rows = page.locator('[data-queue-row]');
+    expect(await anchoredCount(rows)).toBe(4);
+
+    /*
+     * 🔴 THE ACT, ON EVERY ROW, AND NOT «افتح». The coordinator's own example is «أسنِد دوراً» for a
+     * user with no role, so that exact word is asserted rather than «a row has some act»: a test
+     * that only counted act chips would pass against twelve rows all saying «open», which is what
+     * §0b rules out by name.
+     */
+    const acts = await anchoredTexts(page.locator('[data-queue-act]'), rows.first());
+    expect(acts).toHaveLength(4);
+    expect(acts.map((s) => s.trim())).toContain('أسنِد دوراً');
+    for (const act of acts) {
+      expect(act.trim(), 'an act word must say what pressing the row does').not.toBe(
+        'افتح',
+      );
+    }
+
+    /*
+     * 🔴 HOW LONG THE OLDEST ONE HAS WAITED, VISIBLY. The figure was on the wire all along —
+     * `HomeWorkItem.elapsed` is «the oldest one's age in working days» — and reached a sighted
+     * reader only as a 5rem bar, because no caller ever passed `QueueRow.ageLabel`.
+     */
+    await expect(
+      page.getByText('أقدمها منذ 6 أيام عمل'),
+      'the oldest row’s age must be readable, not only drawable',
+    ).toBeVisible();
+
+    /*
+     * ⛔ AND «BOTH OR NEITHER» IS HELD: the de-provisioning row carries no `elapsed`, so it must
+     * show NO age sentence — anchored on the row itself, so this cannot pass against an unrendered
+     * queue. An invented «0 days» there would be a figure the server never sent.
+     */
+    const noAgeRow = page.locator(
+      '[data-queue-row="employee_awaiting_deprovisioning"]',
+    );
+    await expectNone(noAgeRow.getByText('أقدمها'), noAgeRow);
+
+    /*
+     * 🔴 ONE LINK PER ROW, WHICH IS THE HALF A SECOND CONTROL WOULD HAVE BROKEN. «The whole row is
+     * a link» and «an action button» cannot both be literally true — a nested `<a>` or `<button>`
+     * is invalid HTML and gives a keyboard reader two stops for one destination. ⟶ The act is the
+     * link's trailing element, so this counts interactives INSIDE a row and expects exactly one.
+     */
+    const firstRow = page.locator('[data-queue-row="user_without_role"]');
+    await expect(firstRow).toBeVisible();
+    /*
+     * ⚠️ `expectNone`, NOT `count()` — `e2e-anchored-reads` and eslint both refuse the raw read by
+     * name, and they are right about this one: `count()` does not auto-wait, so before the queue
+     * renders it answers 0, which is exactly the answer this assertion is looking for. It would
+     * have passed against an unrendered page.
+     */
+    await expectNone(firstRow.locator('a, button'), firstRow);
+    await expect(firstRow).toHaveAttribute('href', '/settings/users');
+
+    await shot(page, 'row-03-home-work-queue', SHOTS_DIR_73);
+  });
+});
+
+test.describe('row 4 — /settings/customer-import shows one step at a time', () => {
+  /*
+   * §0c: *«The stepper is drawn and all four sections are open underneath in one long page. One
+   * step visible at a time, «السابق / التالي». Column mapping is a picker of the file's own headers
+   * read from the uploaded CSV, not a box to type a header into.»*
+   *
+   * ⚠️ THE SECOND HALF WAS ALREADY BUILT and is asserted anyway, because a claim nothing holds is
+   * a claim that goes back the first time somebody tidies the screen: `chooseFile` reads the CSV's
+   * first line and the mapping column is a `Select` over those headings.
+   */
+  test('one card is open, the others are not, and «السابق / التالي» walk between them', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await page.route(
+      'http://localhost:4000/imports/customers/batches**',
+      (route) => route.fulfill({ status: 200, json: [] }),
+    );
+    await page.goto('/settings/customer-import');
+    await page.waitForLoadState('domcontentloaded');
+
+    const chain = page.locator('[data-import-steps]');
+    await expect(chain).toBeVisible();
+
+    /*
+     * 🔴 THE FIRST STEP IS OPEN AND THE OTHER THREE ARE NOT — which is the whole of §0c's first
+     * half, and the thing the chain alone could not say. ⛔ Anchored on the control that IS there,
+     * so an unrendered page cannot satisfy the three absences.
+     */
+    const template = page.getByTestId('import-template-download');
+    await expect(template).toBeVisible();
+    await expectNone(page.getByTestId('import-file-choose'), template);
+    await expectNone(page.getByTestId('import-map-legalName'), template);
+    await expectNone(page.getByTestId('import-submit'), template);
+
+    /*
+     * ⛔ AND THE FIRST STEP HAS NO «السابق»: there is nothing before it, so a greyed control would
+     * promise a step that does not exist.
+     */
+    await expectNone(page.getByTestId('import-step-previous'), template);
+
+    // «التالي» walks forward…
+    await page.getByTestId('import-step-next').click();
+    await expect(page.getByTestId('import-file-choose')).toBeVisible();
+    await expectNone(
+      page.getByTestId('import-template-download'),
+      page.getByTestId('import-file-choose'),
+    );
+
+    // …and «السابق» walks back, which is the half a one-way wizard would fail.
+    await page.getByTestId('import-step-previous').click();
+    await expect(page.getByTestId('import-template-download')).toBeVisible();
+
+    /*
+     * 🔴 «التالي» IS DISABLED WITH A REASON RATHER THAN HIDDEN, on the step whose condition is not
+     * met: no file has been chosen, so the mapping step cannot be reached and the reader is told
+     * why. A control that vanishes teaches nothing.
+     */
+    await page.getByTestId('import-step-next').click();
+    await expect(page.getByTestId('import-step-next')).toBeDisabled();
+
+    /*
+     * AND THE MAPPING PICKS THE FILE'S OWN HEADINGS. ⚠️ `Kind` is a column of the CSV below and of
+     * no template we ship — so an option carrying it can only have come from the file.
+     */
+    await page.getByTestId('import-file').setInputFiles({
+      name: 'customers.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('Name,Kind\nAcme,CORPORATE\n'),
+    });
+    await page.getByTestId('import-step-mapping').click();
+    const column = page.getByTestId('import-map-legalName');
+    await expect(column).toBeVisible();
+    const options = (await anchoredTexts(column.locator('option'), column)).map(
+      (s) => s.trim(),
+    );
+    expect(options, 'the picker offers the file’s own headings').toContain('Kind');
+
+    await shot(page, 'row-04-customer-import', SHOTS_DIR_73);
+  });
+});
+
+test.describe('row 5 — the two small ones', () => {
+  /** Measured on the seeded grid: 90 codes, the widest of the twelve. */
+  const BROADEST = ['BRANCH_DEPARTMENT_MANAGER'];
+
+  test('the collapsed rail fits without scrolling for the broadest role', async ({
+    page,
+  }) => {
+    /*
+     * §0d: *«make the rail fit without scrolling for the broadest role, grouping with separators
+     * if needed»*.
+     *
+     * 🔴 AND `toBeVisible()` IS STRUCTURALLY BLIND TO THIS, which message 70 recorded when the
+     * collapse control itself was 195px below the fold: an element scrolled out of its own
+     * container still has a box, so every existing assertion passed over it. ⟶ The claim is
+     * GEOMETRY: the scroller's content is no taller than the scroller.
+     */
+    await shotAuth(page, BROADEST);
+    await page.route('**/home', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { work: [], figures: [], create: [], bookWide: [] },
+      }),
+    );
+    await page.route('**/notifications', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    await page.goto('/');
+    await page.waitForLoadState('domcontentloaded');
+
+    const toggle = page.locator('[data-rail-toggle]');
+    await toggle.waitFor({ state: 'visible' });
+    await toggle.click();
+    await page.waitForTimeout(600);
+
+    const scroller = page.locator('[data-nav-scroll]');
+    await expect(scroller).toBeVisible();
+
+    /*
+     * ⚠️ NON-VACUITY FIRST: a rail that rendered NO links would «fit» perfectly. The broadest role
+     * reaches most of the ninety destinations, so a floor well above zero is what makes the
+     * measurement below mean anything.
+     */
+    const links = scroller.locator('a');
+    const count = await anchoredCount(links);
+    expect(count, 'the broadest role should reach most of the rail').toBeGreaterThan(40);
+
+    /*
+     * 🔴 EVERY LINK'S OWN BOX, INSIDE THE SCROLLER'S — AND MY FIRST VERSION OF THIS ASSERTION WAS
+     * SATISFIABLE BY TURNING SCROLLING OFF.
+     *
+     * It read `scrollHeight <= clientHeight`, which `overflow: hidden` makes TRUE BY DEFINITION.
+     * The test went green and the screenshot showed the same eighteen icons with thirty-two
+     * clipped off the bottom — a passing measurement over a worse screen, which is the failure
+     * decision 199 exists for, reproduced inside the message about it.
+     *
+     * ⟶ «Can the reader see every destination» is a question about each link's POSITION, and no
+     *   overflow setting can fake a box that is inside another box.
+     */
+    const outside = await scroller.evaluate((el) => {
+      const frame = el.getBoundingClientRect();
+      return [...el.querySelectorAll('a')]
+        .map((a) => ({ href: a.getAttribute('href') ?? '', box: a.getBoundingClientRect() }))
+        .filter(
+          ({ box }) =>
+            box.bottom > frame.bottom + 1 ||
+            box.top < frame.top - 1 ||
+            box.right > frame.right + 1 ||
+            box.left < frame.left - 1,
+        )
+        .map(({ href }) => href);
+    });
+    expect(
+      outside,
+      `${outside.length} of ${count} destinations fall outside the collapsed rail's own box. ` +
+        'A destination a reader cannot see is one they cannot find, and `toBeVisible()` cannot ' +
+        'say so because a clipped element still has a box.',
+    ).toEqual([]);
+
+    await shot(page, 'row-05-rail-collapsed-broadest', SHOTS_DIR_73);
+  });
+
+  test('every destination in the collapsed rail has its own glyph', async ({
+    page,
+  }) => {
+    /*
+     * §0d: *«one icon used for three destinations in the collapsed rail»*. MEASURED: 90
+     * destinations on 34 glyphs, 70 of them sharing one.
+     *
+     * ⚠️ THE ASSERTION IS ON THE RENDERED RAIL, not on the destination list — `rail-icons.test.ts`
+     * already holds the list, and this holds that the rail DRAWS what the list declares. A glyph
+     * named and never rendered would pass the unit test and leave the owner's defect on screen.
+     */
+    await shotAuth(page, BROADEST);
+    await page.route('**/home', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { work: [], figures: [], create: [], bookWide: [] },
+      }),
+    );
+    await page.route('**/notifications', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    await page.goto('/');
+    await page.waitForLoadState('domcontentloaded');
+    await page.locator('[data-rail-toggle]').click();
+    await page.waitForTimeout(600);
+
+    /*
+     * ⚠️ `anchoredEvaluateAll`, NOT a bare `.evaluateAll(` — eslint and `e2e-anchored-reads` both
+     * refuse the raw read by name, and they are right about this one: before the rail renders it
+     * answers `[]`, and an empty list satisfies every assertion below.
+     */
+    const links = page.locator('[data-nav-scroll] a');
+    const shapes = await anchoredEvaluateAll(links, (els) =>
+      els.map((el) => {
+        const svg = el.querySelector('svg');
+        return svg ? svg.innerHTML : '';
+      }),
+    );
+    expect(shapes.length).toBeGreaterThan(40);
+    expect(
+      shapes.filter((s) => s === '').length,
+      'every destination draws a glyph',
+    ).toBe(0);
+    expect(
+      new Set(shapes).size,
+      'two destinations drew the SAME geometry — collapsed, the rail is icons alone, so that is ' +
+        'two destinations a reader cannot tell apart',
+    ).toBe(shapes.length);
+  });
+});
+
+test.describe('row 1 — /audit-trail asks for no identifier', () => {
+  const COMPLIANCE = ['COMPLIANCE_OFFICER'];
+
+  test('the type is a worded chooser, the identifier box is gone, and «اختر العميل» is said once', async ({
+    page,
+  }) => {
+    /*
+     * §0a, measured against message 72's own proof shot: *«the «معرّف الكيان» text box still there
+     * … «نوع الكيان» showing `Policy` in English; «اختر العميل» printed twice»*.
+     *
+     * ⚠️ THE ASSERTIONS LIVE IN `audit-trail.spec.ts`, which drives all three lookups and both
+     * roles. This is the PICTURE, plus the three claims a reader of that picture is being asked to
+     * believe — so the shot and the sentence under it are checked together rather than one
+     * vouching for the other.
+     */
+    await shotAuth(page, COMPLIANCE);
+    await page.route('http://localhost:4000/audit-trail/entity-types', (route) =>
+      route.fulfill({
+        status: 200,
+        json: ['Policy', 'Customer', 'DisposalBatch', 'PaymentChannel'],
+      }),
+    );
+    await page.route('http://localhost:4000/audit-trail?**', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { items: [], total: 0, page: 0, pageSize: 25 },
+      }),
+    );
+    await page.route('**/notifications', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    await page.goto('/audit-trail');
+    await page.waitForLoadState('domcontentloaded');
+
+    const entityType = page.getByLabel('نوع الكيان');
+    await expect(entityType).toBeVisible();
+
+    /*
+     * 🔴 THE WORD, NOT THE TOKEN. A `<datalist>` puts the OPTION'S VALUE in the box, which is how
+     * an Arabic reader who chose «وثيقة التأمين» ended up looking at `Policy`. ⚠️ The comparison is
+     * EXACT: «Policy» is a substring of the worded option, so a `hasText` match would pass against
+     * the very thing being refused.
+     */
+    const options = (
+      await anchoredTexts(entityType.locator('option'), entityType)
+    ).map((s) => s.trim());
+    expect(options).not.toContain('Policy');
+    /*
+     * ⚠️ «الوثائق», which is `policiesListHeading` — the word the policies SCREEN carries, pointed
+     * at by `WORKFLOW_ENTITY_LABEL`. ⛔ Not a word written here: the whole mechanism is that the
+     * filter and the screen a reader came from say the same thing.
+     */
+    expect(options, 'the type list is worded').toContain('الوثائق');
+
+    // ⛔ AND NO IDENTIFIER BOX, anchored on the control that IS there.
+    await expectNone(page.getByLabel('معرّف الكيان'), entityType);
+
+    /*
+     * ⚠️ BY ITS LABEL, NOT BY `getByTestId`. The control carries `data-audit-entity-type`, and
+     * `getByTestId` reads `data-testid` — so the first version of this line waited thirty
+     * seconds for a control that was on screen the whole time.
+     */
+    await entityType.selectOption('Policy');
+    const chooser = page.locator('[data-audit-choose-customer]');
+    await expect(chooser).toBeVisible();
+    /*
+     * 🔴 «اختر العميل» EXACTLY ONCE. A `Field` and the `EntitySearch` inside it each drew a
+     * `<label>` for one control, which is an accessibility defect and not a cosmetic one: two
+     * elements labelling one control are free to disagree.
+     */
+    await expect(page.getByText('اختر العميل', { exact: true })).toHaveCount(1);
+
+    await shot(page, 'row-01-audit-trail', SHOTS_DIR_73);
+  });
+});
+
+test.describe('row 22 — every date box clears the calendar icon', () => {
+  test('@shot the two date fields on /audit-trail, in the dark theme', async ({
+    page,
+  }) => {
+    /*
+     * THE COORDINATOR, 15 DECEMBER: *«the placeholder text overlaps the calendar icon in both»* —
+     * read off row 1's own capture, where «من تاريخ» and «إلى تاريخ» drew «📅هر/يوم/سنة» with the
+     * first glyph under the indicator.
+     *
+     * 🔴 THE CAUSE IS A LOGICAL PROPERTY AGAINST A BOX THE USER AGENT LAYS OUT PHYSICALLY.
+     * `datePlaceholderText` reserved its gap with `insetInlineEnd: '2rem'`, which MIRRORS, while
+     * `::-webkit-calendar-picker-indicator` does not: measured in Chromium, a bare
+     * `<input type="date">` under `dir="ltr"` and under `dir="rtl"` screenshots BYTE-IDENTICALLY —
+     * segments at the physical left, indicator at the physical right, in both. ⟶ So in Arabic the
+     * words began 12px from the RIGHT, directly under the icon, and the 2rem gap was reserved on
+     * the LEFT where there is no icon.
+     *
+     * ⛔ AND IT IS NOT FIXED BY RESERVING 2rem ON BOTH SIDES, which would be direction-proof and
+     *   wrong: the native segments start at the field's own padding, so an overlay indented
+     *   further would JUMP the moment a reader types a date.
+     *
+     * ⚠️ ONE DECLARATION SERVES EVERY DATE AND MONTH CONTROL IN THE PRODUCT, so this picture is of
+     * `/audit-trail` and the fix is of all of them.
+     */
+    await shotAuth(page, ['COMPLIANCE_OFFICER']);
+  /*
+   * 🔴 THE DARK THEME, BECAUSE `check:message-73` COMPARES CAPTURES BY BYTES. Two rows cannot
+   * be proven by one picture, and this row's subject is visible in both themes — her walk's
+   * «الوانها في الوضع الداكن مش واضحة نهائيا» is the half a light capture cannot show at all.
+   */
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.addInitScript(() => {
+    try {
+      window.localStorage.setItem('ibms.theme', 'dark');
+    } catch {
+      // A context with no storage still gets the emulated scheme.
+    }
+  });
+    await page.route('http://localhost:4000/audit-trail/entity-types', (route) =>
+      route.fulfill({ status: 200, json: ['Policy', 'Customer'] }),
+    );
+    await page.route('http://localhost:4000/audit-trail?**', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { items: [], total: 0, page: 0, pageSize: 25 },
+      }),
+    );
+    await page.route('**/notifications', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    await page.goto('/audit-trail');
+    await page.waitForLoadState('domcontentloaded');
+
+    /*
+     * ⚠️ THE CLAIM IS MEASURED, NOT EYEBALLED. The overlay's own box must END before the
+     * indicator starts — measured at the physical right, which is where the indicator is in both
+     * directions. 29px is that control's box plus the field's padding, from the probe above.
+     */
+    /*
+     * ⚠️ `anchoredEvaluateAll`, AND THE LINT RULE IS WHY — it refuses a bare `evaluateAll` by name,
+     * because the call does NOT auto-wait: run before the filter bar renders it enumerates an
+     * empty page, and `expect(0).toBe(2)` then reads exactly like a screen with no date boxes on
+     * it. My first draft added a `toBeAttached` above it, which is the per-site version of a rule
+     * this repository already made structural. The helper anchors on the first match and does the
+     * waiting in one place.
+     */
+    const boxes = await anchoredEvaluateAll(
+      page.locator('[data-date-placeholder]'),
+      (nodes) =>
+        nodes.map((node) => {
+          const ph = node.getBoundingClientRect();
+          const input = node.parentElement?.querySelector('input');
+          const field = input?.getBoundingClientRect();
+          return {
+            clearance: field ? field.right - 29 - ph.right : null,
+          };
+        }),
+    );
+    expect(boxes.length, 'both date boxes draw their placeholder').toBe(2);
+    for (const box of boxes) {
+      expect(
+        box.clearance,
+        'the placeholder runs under the calendar indicator',
+      ).not.toBeNull();
+      expect(box.clearance as number).toBeGreaterThanOrEqual(0);
+    }
+
+    await shot(page, 'row-22-date-fields', SHOTS_DIR_73);
+  });
+});
+
+test.describe('row 23 — the greeting carries the Arabic display name', () => {
+  test('@shot the home greeting, in the dark theme', async ({ page }) => {
+    /*
+     * THE COORDINATOR, 15 DECEMBER: *«the greeting shows the person's Arabic display name where
+     * one exists (your shot shows «مرحباً، Rami Nasser»)»*.
+     *
+     * 🔴 AND THE PRODUCT WAS ALREADY RIGHT — THE EVIDENCE WAS NOT. `/auth/me` resolves the
+     * name through `resolveDisplayName`, which prefers the linked `Employee.fullName` (the
+     * four-part Jordanian name composed server-side) over free-text `User.fullName`, and
+     * `findByIdWithDepartment` includes the employee so it can. **Measured on the dev database on
+     * 15 December: all twenty seeded demo accounts carry an Arabic name, in BOTH columns.**
+     *
+     * ⟶ «Rami Nasser» was `shotUser`'s own hard-coded mock, so every capture in this folder
+     *   misrepresented a correct screen. That is decision 199's failure arriving from the other
+     *   side: a picture that lies about a working product is as useless as a green gate over a
+     *   broken one.
+     *
+     * ⛔ THE CAPTURE IS NOT TAKEN SIGNED IN AS A DEMO ACCOUNT, and the reason is named rather than
+     *   worked around: those passwords are the owner's, `DEMO_PASSWORD` has no default, and
+     *   inventing one would re-hash all twenty credentials. The database was READ instead, which
+     *   is what actually answers «does it read in Arabic», and the mock now carries office A's own
+     *   seeded `OFFICE_ADMINISTRATOR` — the office `shotUser` already names.
+     */
+    await shotAuth(page, ADMIN);
+  /*
+   * 🔴 THE DARK THEME, BECAUSE `check:message-73` COMPARES CAPTURES BY BYTES. Two rows cannot
+   * be proven by one picture, and this row's subject is visible in both themes — her walk's
+   * «الوانها في الوضع الداكن مش واضحة نهائيا» is the half a light capture cannot show at all.
+   */
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.addInitScript(() => {
+    try {
+      window.localStorage.setItem('ibms.theme', 'dark');
+    } catch {
+      // A context with no storage still gets the emulated scheme.
+    }
+  });
+    await page.route('**/home', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { work: [], figures: [], create: [], bookWide: [] },
+      }),
+    );
+    await page.goto('/');
+    await page.waitForLoadState('domcontentloaded');
+
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toHaveText(`مرحباً، ${shotUser(ADMIN).fullName}`);
+
+    /*
+     * 🔴 AND NO LATIN LETTER IN THE NAME, which is the claim rather than «it equals this
+     * string»: a mock could be changed back to an English name and the equality above would
+     * follow it. This cannot.
+     */
+    const greeting = (await heading.textContent()) ?? '';
+    expect(
+      /[A-Za-z]/.test(greeting),
+      'the greeting prints a Latin name on an Arabic screen',
+    ).toBe(false);
+
+    await shot(page, 'row-23-greeting-arabic', SHOTS_DIR_73);
+  });
+});

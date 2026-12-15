@@ -45,6 +45,7 @@ import {
   navSearchWrapStyle,
   brandStyle,
   navLinkLabelStyle,
+  navScrollCollapsedStyle,
   navScrollStyle,
   railFootStyle,
   railStyle,
@@ -386,7 +387,21 @@ export function AppNav() {
         reports it as missing. This wrapper is the scroller, so the foot below it is always
         on screen.
       */}
-      <div style={navScrollStyle} data-nav-scroll>
+      {/*
+        🔴 A COLLAPSED RAIL FLOWS INTO AS MANY COLUMNS AS IT NEEDS — message 73 row 5, §0d:
+        *«make the rail fit without scrolling for the broadest role»*. MEASURED in a browser for
+        the broadest of the twelve seeded roles: 1678px of links in a 663px scroller. Fifty icons
+        in one column is thirteen pixels a row.
+
+        ⚠️ TWO STYLES RATHER THAN ONE WITH A FLAG, because the open rail is a flex COLUMN of groups
+        and regions and the collapsed one is a GRID of icons — two layouts, not one layout with a
+        parameter. `navScrollCollapsedStyle` spreads the shared half, so the scroll contract stays
+        one declaration.
+      */}
+      <div
+        style={collapsed ? navScrollCollapsedStyle : navScrollStyle}
+        data-nav-scroll
+      >
       {renderLink(HOME)}
 
       {/*

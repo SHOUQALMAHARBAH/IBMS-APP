@@ -229,7 +229,12 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
      * is the difference from the figure's predecessor: the consent text is each office's own, so
      * the grid DOES offer this one, with no role holding it.
      */
-    expect(PERMISSION_CATALOGUE.length).toBe(240);
+    /*
+     * ⚠️ 240 → 241 ON 2026-12-14 — owner decision 200 ruling 1's `calendar.working-week.declare`,
+     * the ONE code message 73 mints. `scope: 'OFFICE'` like its predecessor, so the grid DOES offer
+     * it, with no role holding it (decision 131).
+     */
+    expect(PERMISSION_CATALOGUE.length).toBe(241);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -318,7 +323,14 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * consent TEXT is each office's own — her ruling 3, «كل مكتب بيكتب الي بده اياه». So this is
        * `scope: 'OFFICE'`, the grid offers it, and no role holds it.
        */
-      170,
+      /*
+       * ⚠️ 170 → 171 ON 2026-12-14: owner decision 200 ruling 1's `calendar.working-week.declare`,
+       * and it is a TOGGLE rather than one of the five CRUD states — «declare the office's rest
+       * days» is one capability, not a read/create/update/deactivate family. ⛔ It is NOT paired
+       * with a read: `sla.policy.read` already serves that, by `permissions.ts`'s own argument
+       * that a code nothing needs is worse than a shared one.
+       */
+      171,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

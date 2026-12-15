@@ -124,6 +124,7 @@ describe('Configurable SLA policies (e2e) — task Part A', () => {
         processType: `e2e_process_${RUN}`,
         durationValue: 3,
         durationUnit: 'BUSINESS_DAYS',
+        calendarOwner: 'OFFICE',
         sourceType: 'REGULATORY',
       })
       .expect(422);
@@ -137,6 +138,7 @@ describe('Configurable SLA policies (e2e) — task Part A', () => {
         processType: `e2e_process_${RUN}`,
         durationValue: 3,
         durationUnit: 'BUSINESS_DAYS',
+        calendarOwner: 'OFFICE',
         sourceType: 'INTERNAL_POLICY',
       })
       .expect(201);
@@ -162,6 +164,46 @@ describe('Configurable SLA policies (e2e) — task Part A', () => {
    * into the server is that a screen-only guard reopens the moment anything else calls the route.
    * A request built by hand IS that anything else.
    */
+  /*
+   * 🔴 A DEADLINE THAT NAMES NOBODY'S DAYS DOES NOT SAVE — owner decision 200 ruling 4,
+   * message 73 row 12, PROVEN ON THE WIRE.
+   *
+   * `SlaPolicy.calendarOwner` has no column default and no `@IsOptional()`, deliberately: a
+   * default would answer «whose days does this count on» on the office's behalf, which is the
+   * state that row was fixing. `sla-policy.dto.spec.ts` already drives class-validator directly.
+   *
+   * ⚠️ THIS TEST EXISTS BECAUSE THE UNIT SPEC COULD NOT CATCH WHAT CI DID. Making the field
+   * mandatory turned every create payload in THIS file into a 400 — validation now refuses before
+   * the service's own 422 ever runs — and six tests went red on a branch whose unit suites were
+   * all green. A DTO spec proves the decorator; only a request proves what a caller gets.
+   *
+   * ⛔ AND THE REFUSAL IS NAMED. `CALENDAR_OWNER_REQUIRED` rather than class-validator's own «must
+   * be one of the following values», which is accurate and useless to a compliance officer
+   * reading an Arabic screen.
+   */
+  it('refuses a policy that names no calendar owner, by NAME', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/sla/policies')
+      .set(bearer(compliance.accessToken))
+      .send({
+        policyCode: `SLA-E2E-NOOWNER-${RUN}`.toUpperCase().slice(0, 60),
+        policyName: 'No calendar named',
+        processType: `e2e_noowner_${RUN}`,
+        durationValue: 3,
+        durationUnit: 'BUSINESS_DAYS',
+        // ⛔ `calendarOwner` DELIBERATELY ABSENT -- that is the whole subject.
+        sourceType: 'INTERNAL_POLICY',
+      })
+      .expect(400);
+
+    /*
+     * ⚠️ THE CODE, NOT THE STATUS. A 400 alone is satisfied by any malformed body, so it
+     * would pass against a payload that was wrong for some other reason entirely -- which is
+     * exactly how this file's six failures read before they were diagnosed.
+     */
+    expect(JSON.stringify(res.body)).toContain('CALENDAR_OWNER_REQUIRED');
+  });
+
   it('refuses a REGULATORY policy created by a holder of sla.policy.create who lacks sla.policy.regulatory', async () => {
     // A DISTINCT label. `uniqueEmail` here is `${label}-${RUN}`, unique per run and DETERMINISTIC
     // per label, and a test further down this file already makes a `sla-manager` — so sharing the
@@ -189,6 +231,7 @@ describe('Configurable SLA policies (e2e) — task Part A', () => {
         processType: `e2e_regstamp_${RUN}`,
         durationValue: 3,
         durationUnit: 'BUSINESS_DAYS',
+        calendarOwner: 'OFFICE',
         sourceType: 'REGULATORY',
         sourceReference: 'PDPL Art. 23(b)',
         sourceDocument: 'PRIV-SOP-05',
@@ -211,6 +254,7 @@ describe('Configurable SLA policies (e2e) — task Part A', () => {
         processType: `e2e_regstamp_${RUN}`,
         durationValue: 3,
         durationUnit: 'BUSINESS_DAYS',
+        calendarOwner: 'OFFICE',
         sourceType: 'INTERNAL_POLICY',
       })
       .expect(201);
@@ -226,6 +270,7 @@ describe('Configurable SLA policies (e2e) — task Part A', () => {
         processType: `e2e_regstamp_${RUN}`,
         durationValue: 3,
         durationUnit: 'BUSINESS_DAYS',
+        calendarOwner: 'OFFICE',
         sourceType: 'REGULATORY',
         sourceReference: 'PDPL Art. 23(b)',
         sourceDocument: 'PRIV-SOP-05',
@@ -249,6 +294,7 @@ describe('Configurable SLA policies (e2e) — task Part A', () => {
         processType: `e2e_denied_${RUN}`,
         durationValue: 1,
         durationUnit: 'HOURS',
+        calendarOwner: 'OFFICE',
         sourceType: 'OPERATIONAL',
       })
       .expect(403);
@@ -338,6 +384,7 @@ describe('Configurable SLA policies (e2e) — task Part A', () => {
         processType: `e2e_process_${RUN}`,
         durationValue: 5,
         durationUnit: 'BUSINESS_DAYS',
+        calendarOwner: 'OFFICE',
         sourceType: 'INTERNAL_POLICY',
       })
       .expect(201);
@@ -477,12 +524,29 @@ describe('Configurable SLA policies (e2e) — task Part A', () => {
     });
   });
 
-  it('reports what a year still owes, fills the fixed four, and expands an Eid', async () => {
-    // Jordan's public holidays, per the Ministry of Foreign Affairs
-    // (https://www.mfa.gov.jo/content/public-holidays): four fixed dates that may be
-    // generated, and four Islamic occasions that may NOT — in Jordan the date is set by
-    // official announcement and can differ by a day from any calendar conversion, so
-    // they are entered from the announcement.
+  it('reports the MOVING occasions a year still owes, and no longer offers the fixed four', async () => {
+    /*
+     * 🔴 INVERTED, NOT DELETED — owner decision 200 ruling 3, message 73 row 11, caught by CI
+     * on 2026-12-15.
+     *
+     * This test used to fill «the fixed four» through `POST /sla/holidays/year/:year/fixed` and
+     * assert a `missingFixed` list. Row 11 moved the four fixed national dates to the platform's
+     * own `OfficialHoliday` table — ONE row per date for every office — and removed both the
+     * route and the field, because a per-office call that created them would re-make exactly the
+     * twenty-four copies migration `20270107100000` deduplicated away.
+     *
+     * ⚠️ AND NOBODY NOTICED FOR FOUR DAYS, which is the half worth recording: this suite needs
+     * the `ibms_app` credential on db-test and does not run on the engineer's host, so a spec
+     * driving a deleted route stayed green-by-absence until CI opened it. ⛔ The remedy is not to
+     * delete the test — that loses the record that the control ever existed — but to assert the
+     * ABSENCE, anchored on the read that still works.
+     *
+     * Jordan's public holidays, per the Ministry of Foreign Affairs
+     * (https://www.mfa.gov.jo/content/public-holidays): four fixed dates, which are OURS now, and
+     * four Islamic occasions that remain each office's — in Jordan their date is set by official
+     * announcement and can differ by a day from any calendar conversion, so they are entered from
+     * the announcement (ruling 4).
+     */
     //
     // A distant year, cleaned at both ends: db-test is cumulative, and the fixed four
     // are fixed DATES, so two runs against the same year would collide on the
@@ -502,7 +566,6 @@ describe('Configurable SLA policies (e2e) — task Part A', () => {
     interface YearView {
       year: number;
       holidays: { name: string; observedOn: string }[];
-      missingFixed: { nameEn: string; observedOn: string }[];
       missingOccasions: { key: string; days: number }[];
     }
 
@@ -515,12 +578,11 @@ describe('Configurable SLA policies (e2e) — task Part A', () => {
       .expect(200);
     const b = before.body as YearView;
     expect(b.holidays).toHaveLength(0);
-    expect(b.missingFixed.map((f) => f.observedOn)).toEqual([
-      `${YEAR}-01-01`,
-      `${YEAR}-05-01`,
-      `${YEAR}-05-25`,
-      `${YEAR}-12-25`,
-    ]);
+    /*
+     * ⛔ AND THE READ CARRIES NO `missingFixed` AT ALL. An office cannot close a gap in OUR table,
+     * so four dates it is shown and cannot act on would be a dead end — row 11's own call.
+     */
+    expect(b).not.toHaveProperty('missingFixed');
     expect(b.missingOccasions.map((o) => `${o.key}:${o.days}`)).toEqual([
       'islamic_new_year:1',
       'prophets_birthday:1',
@@ -528,23 +590,20 @@ describe('Configurable SLA policies (e2e) — task Part A', () => {
       'eid_al_adha:5',
     ]);
 
-    // FILL THE FIXED FOUR, then again — the second call must create nothing rather than
-    // conflict, because two people opening the same year is ordinary.
-    const first = await request(app.getHttpServer())
+    /*
+     * 🔴 AND THE ROUTE THAT FILLED THEM IS GONE — asserted, because this is the claim that
+     * must stay true. A press of it re-created a per-office copy of each national date, which is
+     * the duplication the migration removed; a screen that offered it would have undone that one
+     * press at a time.
+     *
+     * ⚠️ 404 AND NOT 403: the route does not exist, which is a different fact from a reader not
+     * being allowed to call it. The anchor is the 200 above — a 404 from a server that is simply
+     * not up would prove nothing.
+     */
+    await request(app.getHttpServer())
       .post(`/sla/holidays/year/${YEAR}/fixed`)
       .set(bearer(compliance.accessToken))
-      .expect(201);
-    expect(
-      (first.body as { created: unknown[]; skipped: number }).created,
-    ).toHaveLength(4);
-    const second = await request(app.getHttpServer())
-      .post(`/sla/holidays/year/${YEAR}/fixed`)
-      .set(bearer(compliance.accessToken))
-      .expect(201);
-    expect(
-      (second.body as { created: unknown[]; skipped: number }).created,
-    ).toHaveLength(0);
-    expect((second.body as { skipped: number }).skipped).toBe(4);
+      .expect(404);
 
     // AN EID IS FIVE DAYS, and the server supplies the length so an officer does not
     // have to remember it. Started on a Thursday so the run crosses Friday+Saturday —
@@ -572,8 +631,8 @@ describe('Configurable SLA policies (e2e) — task Part A', () => {
       .set(bearer(compliance.accessToken))
       .expect(200);
     const a = after.body as YearView;
-    expect(a.holidays).toHaveLength(9); // 4 fixed + 5 Eid days
-    expect(a.missingFixed).toHaveLength(0);
+    // ⚠️ FIVE, not nine: the four fixed dates are the platform's and were never written here.
+    expect(a.holidays).toHaveLength(5); // the 5 Eid days
     expect(a.missingOccasions.map((o) => o.key)).toEqual([
       'islamic_new_year',
       'prophets_birthday',
@@ -664,6 +723,7 @@ describe('Configurable SLA policies (e2e) — task Part A', () => {
           processType: `e2e_bad_${RUN}`,
           durationValue: 3,
           durationUnit: 'BUSINESS_DAYS',
+          calendarOwner: 'OFFICE',
           sourceType: 'INTERNAL_POLICY',
           ...body,
         })

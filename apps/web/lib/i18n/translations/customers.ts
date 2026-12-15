@@ -30,8 +30,22 @@ export const CUSTOMERS = {
     impFileLabel: 'ملف CSV',
     impTemplateButton: 'تنزيل قالب CSV',
     impTemplateExampleWord: 'مثال',
+    /*
+     * ⚠️ TWO INTROS, BECAUSE THERE ARE TWO CONTROLS — message 73 row 4.
+     *
+     * This one says «اكتب» — TYPE — and it is right only for the fallback text box, which renders
+     * when the file's headings could not be read. §0c's words are *«a picker of the file's own
+     * headers … not a box to type a header into»*, and a screen that shows a picker while telling
+     * the reader to type is the two-copies-disagreeing defect in one card.
+     *
+     * ⟶ `impMappingIntroPicked` below is what a reader with a readable file gets, and the screen
+     *   chooses between them on the SAME condition that chooses the control — so they cannot drift.
+     */
     impMappingIntro:
       'اكتب اسم العمود في ملفك مقابل كل حقل. اترك الحقل فارغاً إن لم يكن في ملفك. ' +
+      'الحقول المعلَّمة بنجمة مطلوبة.',
+    impMappingIntroPicked:
+      'اختر العمود من ملفك مقابل كل حقل. اترك الحقل «لا يوجد» إن لم يكن في ملفك. ' +
       'الحقول المعلَّمة بنجمة مطلوبة.',
     impFieldLegalName: 'الاسم القانوني',
     impFieldCustomerType: 'نوع العميل (فرد / شركة)',
@@ -42,6 +56,23 @@ export const CUSTOMERS = {
     impFieldRegisteredAddress: 'العنوان المسجَّل',
     impMissingRequired: 'لم تُربط الحقول المطلوبة: {fields}.',
     impSubmit: 'استيراد',
+    /*
+     * ── ROW 4 OF MESSAGE 73 — THE STEPPED SCREEN'S OWN WORDS. ──
+     *
+     * §0c: *«One step visible at a time, «السابق / التالي».»* ⟶ Three of these are the
+     * REASON «التالي» is not available on a step, which `Button`'s `disabledReason` shows:
+     * a control that vanishes teaches nothing, and the reason IS the content of the step.
+     *
+     * ⚠️ WRITTEN BY THE ENGINEER under decision 180 ruling 1 as amended by 191, registered
+     * in `docs/arabic-written-by-engineer.md` §٣٥. ⛔ Every noun is this screen's own:
+     * «الملف» and «الربط» are `impFileLabel` and `impMappingHeading`'s own words.
+     */
+    impStepNextTemplate: 'تابِع إلى اختيار الملف.',
+    impStepNextFile: 'اختر ملف CSV أولاً.',
+    impStepNextMapping: 'اربط كل حقل مطلوب بعمود من ملفك أولاً.',
+    impSubmitIntro:
+      'راجِع الخطوات الثلاث قبلها، ثم ابدأ الاستيراد. يُستورَد الملف مرة واحدة ويُسجَّل في دفتر الاستيراد أدناه.',
+    impSubmitNeedsMapping: 'اختر ملفاً واربط كل حقل مطلوب أولاً.',
     impImporting: 'جارٍ الاستيراد…',
     impFailed: 'تعذر استيراد الملف.',
     impResultHeading: 'نتيجة استيراد {fileName}',
@@ -394,6 +425,9 @@ export const CUSTOMERS = {
     impMappingIntro:
       'Name the column in your file for each field. Leave a field empty if your file does not ' +
       'carry it. Fields marked with an asterisk are required.',
+    impMappingIntroPicked:
+      'Choose the column from your file for each field. Leave a field unmapped if your file does ' +
+      'not carry it. Fields marked with an asterisk are required.',
     impFieldLegalName: 'Legal name',
     impFieldCustomerType: 'Customer type (individual / corporate)',
     impFieldRegistrationNumber: 'Registration number',
@@ -403,6 +437,12 @@ export const CUSTOMERS = {
     impFieldRegisteredAddress: 'Registered address',
     impMissingRequired: 'No column named yet for: {fields}.',
     impSubmit: 'Import',
+    impStepNextTemplate: 'Carry on to choosing the file.',
+    impStepNextFile: 'Choose a CSV file first.',
+    impStepNextMapping: 'Name a column for every required field first.',
+    impSubmitIntro:
+      'Check the three steps before this, then start the import. The file is imported once and recorded in the import book below.',
+    impSubmitNeedsMapping: 'Choose a file and map every required field first.',
     impImporting: 'Importing…',
     impFailed: 'Could not import the file.',
     impResultHeading: 'Result of importing {fileName}',

@@ -86,16 +86,12 @@ export class SlaTimerController {
     return this.policyService.holidayCalendarForYear(year);
   }
 
-  /** Fill in the four fixed-date holidays for a year. Idempotent — it creates only
-   * what is missing, because two people opening the same year is ordinary. */
-  @RequirePermissions('sla.holiday.create')
-  @Post('holidays/year/:year/fixed')
-  addFixedHolidays(
-    @Param('year', ParseIntPipe) year: number,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return this.policyService.createFixedHolidaysForYear(year, user);
-  }
+  /*
+   * ⛔ THE «FILL IN THE FOUR FIXED HOLIDAYS» ROUTE IS GONE — owner decision 200 ruling 3.
+   * Those four dates belong to the platform now (`OfficialHoliday`), entered once for every
+   * office by the seed; an office route that wrote them would write them for one office alone.
+   * An office's OWN holidays are `POST /calendar/holidays`.
+   */
 
   /**
    * Enter a moving occasion from the year's official announcement: a start date, which

@@ -17,7 +17,10 @@ import {
   type HomeWorkKind,
 } from '../../lib/home/home-api';
 import { actionErrorText } from '../../lib/i18n/action-error';
-import { NOTIFICATION_LABEL_KEY } from '../../lib/notification/notification-api';
+import {
+  NOTIFICATION_LABEL_KEY,
+  type NotificationKind,
+} from '../../lib/notification/notification-api';
 import {
   Button,
   ErrorState,
@@ -89,6 +92,57 @@ const WORK_LABEL: Record<HomeWorkKind, TranslationKey> = {
   incident_awaiting_containment: 'homeWorkIncidentAwaitingContainment',
 };
 
+/**
+ * 🔴 WHAT EACH ROW ASKS OF THE READER — message 73 row 3, owner §0b.
+ *
+ * *«one action button that opens the filtered list («افتح» is not enough: name the act, e.g. «أسنِد
+ * دوراً»)»*. A reader scanning twelve rows that all say «open» learns nothing from the control; a
+ * verb per kind tells them what the row is for before they press it.
+ *
+ * ⛔ A TOTAL `Record`, for the same reason `WORK_LABEL` above is one: a thirteenth kind cannot ship
+ * without somebody deciding its verb, and that has caught a missing word before a reader could five
+ * times in this file alone.
+ */
+const WORK_ACT: Record<HomeWorkKind, TranslationKey> = {
+  my_rfq_awaiting_insurer: 'homeActRfqAwaitingInsurer',
+  my_quotation_awaiting_comparison: 'homeActQuotationAwaitingComparison',
+  my_needs_assessment_draft: 'homeActNeedsAssessmentDraft',
+  my_customer_missing_consent: 'homeActCustomerMissingConsent',
+  claim_open: 'homeActClaimOpen',
+  complaint_open: 'homeActComplaintOpen',
+  dsr_open: 'homeActDsrOpen',
+  policy_awaiting_check: 'homeActPolicyAwaitingCheck',
+  collection_overdue: 'homeActCollectionOverdue',
+  user_without_role: 'homeActUserWithoutRole',
+  employee_awaiting_deprovisioning: 'homeActEmployeeAwaitingDeprovisioning',
+  incident_awaiting_containment: 'homeActIncidentAwaitingContainment',
+};
+
+/**
+ * The same, for the rows the bell contributes.
+ *
+ * ⚠️ A SEPARATE MAP RATHER THAN ONE MERGED WITH `WORK_ACT`, and that is the call
+ * `record-entity-types.ts` already records for two overlapping label maps: the two unions overlap
+ * (`policy_awaiting_check` is in both) without either containing the other, so a single merged map
+ * would be TOTAL over neither and a kind could go missing from the set that needed it while the map
+ * still looked complete.
+ */
+const BELL_ACT: Record<NotificationKind, TranslationKey> = {
+  sla_overdue: 'homeActSlaOverdue',
+  claim_followup: 'homeActClaimFollowup',
+  aml_alert: 'homeActAmlAlert',
+  screening_match: 'homeActScreeningMatch',
+  service_request_assigned: 'homeActServiceRequestAssigned',
+  customer_pending_kyc: 'homeActCustomerPendingKyc',
+  kyc_awaiting_decision: 'homeActKycAwaitingDecision',
+  new_permission: 'homeActNewPermission',
+  claim_new: 'homeActClaimNew',
+  policy_awaiting_check: 'homeActPolicyAwaitingCheck',
+  recommendation_awaiting_disclosure: 'homeActRecommendationAwaitingDisclosure',
+  owner_transfer_received: 'homeActOwnerTransferReceived',
+  legal_value_changed: 'homeActLegalValueChanged',
+};
+
 const FIGURE_LABEL: Record<HomeFigureKind, TranslationKey> = {
   open_opportunities: 'homeFigureOpenOpportunities',
   rfqs_awaiting_reply: 'homeFigureRfqsAwaitingReply',
@@ -116,7 +170,7 @@ const CREATE_HREF: Record<HomeCreateKind, string> = {
 export default function HomePage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const { language, t } = useLanguage();
+  const { language, t, tPlural } = useLanguage();
 
   const [home, setHome] = useState<HomeResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -178,6 +232,23 @@ export default function HomePage() {
       href: w.href,
       elapsed: w.elapsed,
       limit: w.limit,
+      /*
+       * 🔴 HOW LONG THE OLDEST ONE HAS WAITED, IN WORDS — message 73 row 3.
+       *
+       * ⚠️ THE FIGURE WAS ALREADY ON THE WIRE AND THIS SCREEN THREW IT AWAY. `elapsed` is
+       * documented on the api as «the oldest one's age in working days», and `QueueRow.ageLabel`
+       * has existed since `WorkQueue` was written — and NOT ONE caller ever passed it. So a sighted
+       * reader got a 5rem bar and the number reached only a screen reader, through the
+       * visually-hidden sentence beside it.
+       *
+       * ⛔ `undefined` where there is no figure, NOT «0 days»: an absent age and an age of zero are
+       * different facts, and `WorkQueue` renders nothing for the first.
+       */
+      ageLabel:
+        w.elapsed === undefined
+          ? undefined
+          : tPlural('homeQueueOldest', w.elapsed),
+      actLabel: t(WORK_ACT[w.kind]),
       tone: w.severity === 'warning' ? ('warning' as const) : ('normal' as const),
     })),
     /*
@@ -197,6 +268,7 @@ export default function HomePage() {
         what: t(NOTIFICATION_LABEL_KEY[n.kind]),
         about: String(n.count),
         href: n.href,
+        actLabel: t(BELL_ACT[n.kind]),
         tone: n.severity === 'warning' ? ('warning' as const) : ('normal' as const),
       })),
   ];
@@ -204,11 +276,20 @@ export default function HomePage() {
   return (
     <main style={pageStackStyle}>
       {/*
-        🔴 §3 FINDING 13 — the greeting carries no name now, which is her own sentence. The
-        reader's name is in the navbar on every screen and their ROLES are on the line below;
-        `user.fullName` was an English role label on the platform and sample accounts, which is
-        what she objected to. ⛔ The parameter is REMOVED rather than left unused: a `{name}`
-        nobody reads is the next engineer's invitation to put it back.
+        🔴 CORRECTED 14 DECEMBER — THE GREETING CARRIES THE READER'S OWN NAME AGAIN, AND THE
+        COMMENT THAT STOOD HERE IS WHY IT HAD GONE.
+
+        It read: «the greeting carries no name now, which is her own sentence … ⛔ The parameter is
+        REMOVED rather than left unused: a `{name}` nobody reads is the next engineer's invitation
+        to put it back.» The owner's answer, verbatim: *«كانت تظهر اسم المستخدم الي معو الحساب…
+        بتمنى انو رجعها زي ما كانت و بس خلى "مرحبا، كيفك يا هندسة" للمزود فقطططط»*.
+
+        ⟶ So the name comes back, and the thing that was ACTUALLY wrong stays fixed: message 70 §3
+          finding 13 measured the defect correctly — `user.fullName` was an English role label on
+          the platform and sample accounts — and then removed the name instead of the English.
+          Decision 199 ruling 3 closed the platform half (the operator has her own sentence, below)
+          and message 69 item 9 closed the sample half (eleven Arabic names). ⛔ Nothing is left to
+          interpolate an English label.
       */}
       {/*
         🔴 OWNER DECISION 199 RULING 3 — «مرحبا، كيفك يا هندسة» IS THE PLATFORM OPERATOR'S ALONE.
@@ -226,11 +307,16 @@ export default function HomePage() {
         would greet an ordinary broker with her sentence on any stale session.
       */}
       <h1>
-        {t(
-          user.organizationType === 'PROVIDER'
-            ? 'homeWelcome'
-            : 'homeWelcomeGeneric',
-        )}
+        {user.organizationType === 'PROVIDER'
+          ? t('homeWelcomeOperator')
+          : /*
+             * ⚠️ `fullName` IS THE NAME EVERY OTHER SCREEN SHOWS THEM BY — `AppNavbar` renders it
+             * and its initials in the chrome on every screen — so the greeting and the chrome
+             * cannot disagree about who is signed in. ⛔ Not a second source: `MeResponse` carries
+             * one name, and inventing an «Arabic display name» beside it would be two homes for
+             * one fact, free to drift.
+             */
+            t('homeWelcome', { name: user.fullName })}
       </h1>
       <p>
         {t('homeSignedInAs', {

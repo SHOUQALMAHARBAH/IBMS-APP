@@ -43,6 +43,17 @@ import type { WorkflowHistoryQueryDto } from './dto/workflow-history-query.dto';
  */
 export const ACTOR_SEARCH_LIMIT = 50;
 
+/**
+ * A bound on the entity-type list — a backstop, not a page.
+ *
+ * ⚠️ MEASURED BEFORE IT WAS CHOSEN: the dev database's log holds 77 distinct types and the schema
+ * has no enum behind the column, so the honest ceiling is «more than any office will really
+ * produce». 500 is that, and the loose index scan behind it costs one seek per value, so a high
+ * ceiling is cheap. ⛔ It is not 18: eighteen is the number of WORKFLOW types, which is a different
+ * set from the types that appear in an audit log, and capping at it would silently drop the rest.
+ */
+export const ENTITY_TYPE_LIMIT = 500;
+
 @Injectable()
 export class AuditTrailService {
   private readonly logger = new Logger(AuditTrailService.name);
@@ -78,6 +89,20 @@ export class AuditTrailService {
    */
   listActors(search: string | undefined): Promise<AuditActorView[]> {
     return this.repo.findActors(search, ACTOR_SEARCH_LIMIT);
+  }
+
+  /**
+   * The entity types this office's log holds — the browse filter's own vocabulary.
+   *
+   * ⛔ NO AUDIT ROW IS WRITTEN FOR THIS, and that is deliberate rather than an omission. Every
+   * READ above records one because what it returns is the content of the log; this returns the
+   * NAMES OF THE COLUMNS a reader may filter by, which is a property of the screen rather than of
+   * anybody's data. Recording «read the list of entity types» on every page load would put a row
+   * in the log for opening the screen that reads the log, which is noise an auditor then has to
+   * page past.
+   */
+  listEntityTypes(): Promise<string[]> {
+    return this.repo.findEntityTypes(ENTITY_TYPE_LIMIT);
   }
 
   async browseAuditLog(

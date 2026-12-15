@@ -10,7 +10,15 @@ import {
   dateFieldLabel,
   dateFieldWrap,
 } from './design-system.styles';
-import { DateEcho, FieldError, todayForDateInput } from './Field';
+import {
+  DateEcho,
+  FieldError,
+  localDateOrderPlaceholder,
+  MonthEcho,
+  todayForDateInput,
+} from './Field';
+import { useLanguage } from '../../lib/i18n/language-context';
+import { datePlaceholderWrap, datePlaceholderText } from './field.styles';
 
 /*
  * ONE DATE CONTROL FOR THE WHOLE PRODUCT. Owner message 65 §2's «Arabic date picker … date shape
@@ -52,6 +60,18 @@ export interface DateFieldProps extends DataAttributes {
   label: string;
   value: string;
   onChange: (next: string) => void;
+  /**
+   * The DTO property this field writes.
+   *
+   * 🔴 WITHOUT IT A REQUIRED DATE INSIDE A `Form` IS REFUSED WITH NO SENTENCE. `Form` reads the
+   * invalid control's `name` to word «{الخانة} مطلوبة.» from its own `labels` map, so a nameless
+   * control is one the browser blocks and nothing explains — the «Please fill out this field» in
+   * English that decision 172 #3 exists to replace, one step on.
+   *
+   * ⚠️ OPTIONAL, because the existing caller is `PeriodPicker`, whose two dates are a FILTER and
+   * are never submitted: a name there would put an unused field in a form that has none.
+   */
+  name?: string;
   /** Her sentence for this field, from the dictionary. Rendered UNDER the control. */
   error?: string | null;
   /** Caps the control at the reader's own today — decision 172 row ٢٠. */
@@ -68,6 +88,7 @@ export interface DateFieldProps extends DataAttributes {
 
 export function DateField({
   label,
+  name,
   value,
   onChange,
   error,
@@ -100,21 +121,32 @@ export function DateField({
       <label htmlFor={id} style={dateFieldLabel}>
         {label}
       </label>
-      <input
-        id={id}
-        type="date"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        min={min}
-        max={ceiling}
-        required={required}
-        disabled={disabled}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy || undefined}
-        data-testid={testId}
-        data-date-max={ceiling}
-        style={dateFieldInput}
-      />
+      {/*
+        🔴 THE BROWSER'S `mm/dd/yyyy` IS HIDDEN WHILE THE FIELD IS EMPTY — row 1 of message 73.
+        `globals.css` makes the native segments transparent for `[data-empty='true']:not(:focus)`,
+        and this says the same thing in the reader's own words, in the order this browser actually
+        draws. ⛔ `pointer-events: none`, so the overlay cannot take a click the control needs.
+      */}
+      <span style={datePlaceholderWrap}>
+        <input
+          id={id}
+          name={name}
+          type="date"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          min={min}
+          max={ceiling}
+          required={required}
+          disabled={disabled}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy || undefined}
+          data-testid={testId}
+          data-date-max={ceiling}
+          data-empty={value === '' ? 'true' : undefined}
+          style={dateFieldInput}
+        />
+        {value === '' ? <DateOrderPlaceholder /> : null}
+      </span>
       {hint ? (
         <p id={hintId} style={dateFieldHint}>
           {hint}
@@ -180,16 +212,97 @@ export function DateInput({
    * earlier of the two, which the caller knows and this component does not.
    */
   const ceiling = max ?? (notFuture ? todayForDateInput() : undefined);
+  const empty = String(rest.value ?? '') === '';
+  return (
+    <>
+      <span style={datePlaceholderWrap}>
+        <input
+          {...rest}
+          type="date"
+          max={ceiling}
+          data-date-max={ceiling}
+          data-empty={empty ? 'true' : undefined}
+          style={style ? { ...dateFieldInput, ...style } : dateFieldInput}
+        />
+        {empty ? <DateOrderPlaceholder /> : null}
+      </span>
+      <DateEcho value={String(rest.value ?? '')} />
+    </>
+  );
+}
+
+/**
+ * The reader's own words for a date's three parts, over an empty control.
+ *
+ * ## 🔴 WHAT IT REPLACES, AND WHY THE OLD HEADERS SAID IT COULD NOT BE DONE
+ *
+ * §0a of message 73 photographs `mm/dd/yyyy` on an Arabic screen. This file's own header records
+ * the measurement that led to leaving it: *«the browser renders the placeholder in ITS OWN order,
+ * which no page setting reaches — measured in Chromium with `lang` unset, `en-GB` and `ar-JO`, all
+ * three identical»*. That is true, and the conclusion drawn from it was too narrow: a placeholder
+ * that cannot be TRANSLATED can be HIDDEN while the field is empty, which is a different thing.
+ *
+ * ⛔ AND IT IS `aria-hidden`. The control already has its own accessible name from `Field` or from
+ * `DateField`'s `<label>`, and a screen reader announces a date input's own format; a second
+ * description here would be the same fact twice on every focus — the call `DateEcho` already
+ * records one component over.
+ */
+function DateOrderPlaceholder() {
+  const { t } = useLanguage();
+  const shape = localDateOrderPlaceholder(t('dashDatePlaceholder'));
+  if (shape === null) return null;
+  return (
+    <span aria-hidden="true" data-date-placeholder={shape} style={datePlaceholderText}>
+      {shape}
+    </span>
+  );
+}
+
+/**
+ * A MONTH control for a field whose label is already drawn by `Field`.
+ *
+ * ## 🔴 WHY THIS EXISTS — THE DATE GATE FOUND A FIELD NEITHER PRIMITIVE COULD SERVE
+ *
+ * `check:native-date-inputs` reads a placeholder's KEY against the dictionary rather than matching
+ * the literal, and on its first widened run it named one site: `/planning-export`'s market period,
+ * a bare `<input>` carrying `dashMonthPlaceholder` — whose value is `YYYY-MM`. So a reader was
+ * typing a month into a text box with no picker, no ceiling and no echo.
+ *
+ * ⛔ AND `DateInput` IS THE WRONG ANSWER FOR IT. That control asks for a DAY, and the api behind
+ * this field takes a month: handing it `2027-03-01` would make the screen ask for a precision the
+ * figure does not have, and a reader would then wonder which day of March the export covers.
+ *
+ * ⟶ `<input type="month">`, which every browser renders with its own month picker in the reader's
+ *   own language — the same argument `DateField`'s header makes about not inventing a calendar,
+ *   and with the same echo so the reader sees which month was understood.
+ *
+ * ⚠️ THE ECHO IS A DIFFERENT ONE. `DateEcho` matches `YYYY-MM-DD` and returns `null` for anything
+ * else, so a month value renders nothing at all through it. `MonthEcho` is beside it in `Field.tsx`
+ * for the same reason the date one is: the value shape and the format belong together.
+ */
+export function MonthInput({
+  max,
+  style,
+  ...rest
+}: {
+  value: string;
+  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  min?: string;
+  max?: string;
+  style?: CSSProperties;
+} & Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  'type' | 'value' | 'onChange' | 'style'
+>) {
   return (
     <>
       <input
         {...rest}
-        type="date"
-        max={ceiling}
-        data-date-max={ceiling}
+        type="month"
+        max={max}
         style={style ? { ...dateFieldInput, ...style } : dateFieldInput}
       />
-      <DateEcho value={String(rest.value ?? '')} />
+      <MonthEcho value={String(rest.value ?? '')} />
     </>
   );
 }

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 import { permissionsForRoles } from '../fixtures/role-permissions';
 import { waitForEntrance } from './entrance';
@@ -55,6 +55,35 @@ export const SHOT_HEIGHT = 900;
  * looks.
  */
 const SHOTS_DIR = '../../docs/message-72-shots';
+
+/**
+ * Message 73's own directory.
+ *
+ * ⚠️ A SECOND CONSTANT RATHER THAN A CHANGED ONE. Message 72's nineteen pictures are its evidence
+ * and `check:message-72` still reads them; re-pointing `SHOTS_DIR` would make every one of its
+ * specs overwrite a different message's proof the next time the suite ran.
+ */
+export const SHOTS_DIR_73 = '../../docs/message-73-shots';
+
+/**
+ * The sentences that mean «the data did not arrive», in both languages.
+ *
+ * 🔴 WHY A LIST OF SENTENCES AND NOT A SELECTOR. There is no single element that means «this
+ * screen failed»: `ErrorState`, `Note tone="warning"`, `ActionStatus` and a bare `<p>` all carry
+ * one, on different screens. What they share is the WORDS, which come from the dictionary — so
+ * the capture looks for what a reader would read.
+ *
+ * ⚠️ These are the two the coordinator actually photographed plus the shell's own boundary text.
+ * ⛔ Deliberately NOT every error sentence in the product: a row's own field refusal («اختر العميل
+ * من القائمة») is a correct thing for a picture to show, and refusing it would make the harness
+ * unable to photograph a validation state on purpose.
+ */
+const LOAD_FAILURE_SENTENCES = [
+  'تعذّر الاتصال بالنظام',
+  'Could not reach the system',
+  "This page couldn't load",
+  'تعذّر تحميل',
+];
 
 /**
  * Each seeded role's DISPLAY name, as the server really sends it in `roleNames`.
@@ -121,7 +150,26 @@ export function shotUser(
   return {
     id: 'user-1',
     email: 'admin@ibms.test',
-    fullName: 'Rami Nasser',
+    /*
+     * 🔴 AN ARABIC NAME, BECAUSE THAT IS WHAT A READER SEES — message 73-b row 23.
+     *
+     * This was «Rami Nasser», and every capture in `docs/message-73-shots/` therefore opened on
+     * «مرحباً، Rami Nasser» with an English name in the navbar beside it. ⚠️ **The PRODUCT was
+     * already right**: `/auth/me` resolves the display name through `resolveDisplayName`, which
+     * prefers the linked `Employee.fullName` — the four-part Jordanian name composed server-side —
+     * over free-text `User.fullName`, and `findByIdWithDepartment` includes the employee so it can.
+     * Measured on the dev database: **all twenty seeded demo accounts carry an Arabic name**, in
+     * both columns.
+     *
+     * ⟶ So the defect was in the EVIDENCE, not in the screen — which is the one failure decision
+     *   199 exists to catch, arriving from the other side: a picture that misrepresents a correct
+     *   product is as useless as a green gate over a broken one.
+     *
+     * ⚠️ AND THE VALUE IS A SEEDED ACCOUNT'S, NOT AN INVENTION: `organizationName` below is
+     * «مكتب ناصر للتأمينات», and this is that office's own `OFFICE_ADMINISTRATOR` as the seed
+     * writes them. A capture now shows what the owner sees when she signs in.
+     */
+    fullName: 'هبة رشيد فهد السعدي',
     languagePreference: language,
     roles: [...roles],
     /*
@@ -188,9 +236,54 @@ export async function shotAuth(
  * cannot do and why «لازم انزل كثيررر» is a complaint. A viewport capture is 1400x900 exactly,
  * which is also what makes the gate's size check meaningful.
  */
-export async function shot(page: Page, name: string): Promise<void> {
+export async function shot(
+  page: Page,
+  name: string,
+  dir: string = SHOTS_DIR,
+): Promise<void> {
   await settle(page);
-  await page.screenshot({ path: `${SHOTS_DIR}/${name}.png` });
+  await refuseLoadError(page, name);
+  await page.screenshot({ path: `${dir}/${name}.png` });
+}
+
+/**
+ * 🔴 REFUSE TO PHOTOGRAPH A SCREEN WHOSE DATA NEVER ARRIVED — §0 of message 73.
+ *
+ * Two of message 72's nineteen proof shots show «تعذّر الاتصال بالنظام» behind the thing they
+ * prove, and every check in `check:message-72` passed over them: a PNG's header says nothing about
+ * what is in the picture. ⟶ The capture is the only layer that can see it.
+ *
+ * ⚠️ IT ALSO ASSERTS THE SHELL IS STILL THERE, which is the one thing a crashed page does not have
+ * — message 72 item 18 recorded a capture that passed 13/13 while photographing Next's error
+ * boundary, because every assertion in it was satisfied before the render threw.
+ *
+ * ⛔ AND IT NAMES THE SHOT. A bare «expected 0, got 1» in a run that writes forty pictures tells
+ * the author nothing about which fixture is missing.
+ */
+async function refuseLoadError(page: Page, name: string): Promise<void> {
+  /*
+   * ⚠️ SCOPED TO `main`, WHICH `check:absence` ASKED FOR AND WHICH LOSES NOTHING HERE.
+   *
+   * The loop below used to read the whole page, and that gate's rule is that a page-wide text
+   * absence can match an element the test is not about. ⟶ A load-failure sentence always renders
+   * inside the page's own content, and the ONE case where it might not — a render that threw and
+   * took the shell with it — is already caught by the assertion directly above, which is why that
+   * one is still page-wide and is about the SHELL rather than about any text.
+   */
+  const content = page.locator('main');
+  await expect(
+    content,
+    `shot «${name}»: the page has no <main>, so the render threw and this would photograph the ` +
+      'error boundary rather than the screen (message 72 item 18).',
+  ).toBeAttached();
+
+  for (const sentence of LOAD_FAILURE_SENTENCES) {
+    await expect(
+      content.getByText(sentence, { exact: false }),
+      `shot «${name}»: the screen is showing «${sentence}», so this picture would prove nothing ` +
+        'about the thing it is filed under. Route the fixture this screen reads.',
+    ).toHaveCount(0);
+  }
 }
 
 /**
@@ -228,7 +321,12 @@ async function settle(page: Page): Promise<void> {
  * ⚠️ SEPARATE AND NAMED, rather than a boolean on `shot`: these two pictures answer different
  * questions, and a flag would let the long one be filed as the item's evidence by accident.
  */
-export async function shotFullPage(page: Page, name: string): Promise<void> {
+export async function shotFullPage(
+  page: Page,
+  name: string,
+  dir: string = SHOTS_DIR,
+): Promise<void> {
   await settle(page);
-  await page.screenshot({ path: `${SHOTS_DIR}/${name}.png`, fullPage: true });
+  await refuseLoadError(page, name);
+  await page.screenshot({ path: `${dir}/${name}.png`, fullPage: true });
 }

@@ -86,10 +86,97 @@ export const COMPLIANCE_SCREENING = {
     slapRefusalAct: 'عرض سياسات مستويات الخدمة',
     slapCouldNotLoadSlaPolicies: 'تعذّر تحميل سياسات مستوى الخدمة — حاول مرة أخرى.',
     slapThatActionFailedTryAgain: 'فشل تنفيذ الإجراء — حاول مرة أخرى.',
-    slapSlaPolicies: 'سياسات مستوى الخدمة',
+    slapSlaPolicies: 'مُدَدُ الخدمةِ التي يضعها مكتبك',
     slapEveryDeadlineInTheSystem:
-      'كل مهلة زمنية في النظام قابلة للتهيئة من هنا دون تغيير في الشيفرة. الأهم: يوضّح هذا الجدول مصدر كل مهلة — «تنظيمي» يعني أنّ هناك نصاً قانونياً يوجبها ويُذكر مرجعه، وأي تصنيف آخر يعني أنّها هدف داخلي وليست إلزاماً قانونياً.',
+      'كل مهلة زمنية في النظام قابلة للتهيئة من هنا دون تغيير في الشيفرة. ويوضّح هذا الجدول سند كل مهلة ومن يملك تغييرها: المهلة التي تنصّ عليها مادة قانونية تُقرأ ولا تُعدَّل ومعها رقم المادة، وما عداها معيار داخلي يضعه مكتبك ويغيّره.',
+    slapDurationLocked: 'تنصّ عليها مادة — تُقرأ ولا تُعدَّل',
+    slapDurationOffice: 'معيار داخلي — لمكتبك تغييره',
     slapNoPolicies: 'لا توجد سياسات.',
+    calWeekHeading: 'تقويم العمل',
+    calScreenIntro:
+      'أيام عمل مكتبك والعطل التي تتخطّاها المُهَل المحسوبة بأيام العمل.',
+    calWeekIntro:
+      'أيام العطلة الأسبوعية لمكتبك. كل مهلة محسوبة بأيام العمل تتخطّى هذه الأيام.',
+    calWeekTab: 'أسبوع العمل',
+    calOfficialTab: 'العطل الرسمية',
+    calOfficialIntro:
+      'عُطل ثابتة التاريخ، مُدخَلة مرة واحدة لكل المكاتب. لا تُعدَّل من هنا.',
+    calOfficialNone: 'لا عطل رسمية مسجّلة لهذه السنة.',
+    calOfficeTab: 'عطل مكتبك',
+    calBookTab: 'دفتر التفتيش',
+    calBookIntro:
+      'كل موعد امتدّ بعطلة أعلنها مكتبك: التاريخ كما هو، والتاريخ لو لم تكن العطلة، ' +
+      'والمناسبة التي أخّرته. تسجيل لا حكم.',
+    calBookNone: 'لم تمتدّ أي مهلة بعطلة أعلنها مكتبك.',
+    calBookColRecord: 'السجل',
+    calBookColDueAt: 'الموعد',
+    calBookColWithout: 'لولا عطلة المكتب',
+    calBookColOccasions: 'ما أخّره',
+    calBookExtendedNote: 'المهلة امتدّت بعطلة أعلنها المكتب —',
+    calBookWithoutUnknown: 'غير مسجَّل',
+    calBookLoadError: 'تعذّر تحميل دفتر التفتيش — حاول مرة أخرى.',
+    calOfficeIntro:
+      'المناسبات المتحرّكة التي تُحدَّد بإعلان رسمي كل سنة، وإغلاقات مكتبك الخاصة. ' +
+      'كل عطلة هنا تمدّ المُهَل المحسوبة بأيام العمل، ويُسجَّل ذلك بجانب كل موعد امتدّ بها.',
+    calOfficeNone: 'لا عطل مسجّلة لمكتبك في هذه السنة.',
+    calHolidayColFrom: 'من',
+    calHolidayColTo: 'إلى',
+    calHolidayColOccasion: 'المناسبة',
+    calHolidayColDeclaredBy: 'أدخلها',
+    calHolidayEndedBadge: 'مُنهاة',
+    calHolidayAddButton: 'تسجيل عطلة لمكتبك',
+    calHolidayStartsOnLabel: 'من',
+    calHolidayEndsOnLabel: 'إلى (اتركها فارغة ليوم واحد)',
+    calHolidayNameArLabel: 'المناسبة',
+    calHolidayNameArHint:
+      'بالعربية. يظهر هذا الاسم بجانب كل موعد امتدّ بهذه العطلة.',
+    calHolidayNameEnLabel: 'المناسبة بالإنجليزية (اختياري)',
+    calHolidaySubmit: 'سجّل العطلة',
+    calHolidayAdded: 'سُجِّلت العطلة.',
+    calHolidayEndButton: 'إنهاء',
+    calHolidayEndHeading: 'إنهاء عطلة',
+    calHolidayEndReasonLabel: 'سبب الإنهاء',
+    calHolidayEndReasonHint:
+      'لماذا لم تعد هذه عطلة. المُهَل التي حُسِبت قبل الإنهاء تبقى كما هي.',
+    calHolidayEndSubmit: 'أنهِ العطلة',
+    calHolidayEnded: 'أُنهيت العطلة، والمُهَل المحسوبة قبل ذلك لم تتغيّر.',
+    calHolidayYearLabel: 'السنة',
+    calHolidayLoadError: 'تعذّر تحميل تقويم العطل — حاول مرة أخرى.',
+    calWeekInForceHeading: 'الأسبوع السارية أيامه الآن',
+    calWeekRestDaysLabel: 'أيام العطلة الأسبوعية',
+    calWeekRestDaysHint:
+      'اختر أيام عطلة مكتبك. اترك يوم عمل واحداً على الأقل.',
+    calWeekNoRestDays: 'لا يوجد يوم عطلة — المكتب يعمل كل أيام الأسبوع.',
+    calWeekWorkingDaysLabel: 'أيام العمل',
+    calWeekEffectiveFromLabel: 'يسري من',
+    calWeekEffectiveFromHint:
+      'اليوم الذي يبدأ فيه احتساب المهل على الأسبوع الجديد. اليوم أو بعده.',
+    calWeekReasonLabel: 'السبب (اختياري)',
+    calWeekDeclareButton: 'إعلان أسبوع عمل جديد',
+    calWeekSubmit: 'أعلن الأسبوع',
+    calWeekDeclared: 'سُجِّل الأسبوع الجديد.',
+    calWeekChainHeading: 'سجلّ الإعلانات',
+    calWeekChainIntro:
+      'الإعلان لا يمحو ما قبله. كل مهلة حُسِبت سابقاً تبقى على الأسبوع الذي أنتجها، ' +
+      'فيبقى تاريخها قابلاً للتفسير.',
+    calWeekColRestDays: 'أيام العطلة',
+    calWeekColEffectiveFrom: 'يسري من',
+    calWeekColDeclaredBy: 'أعلنه',
+    calWeekColDeclaredAt: 'تاريخ الإعلان',
+    calWeekColReason: 'السبب',
+    calWeekInForceBadge: 'سارٍ الآن',
+    calWeekBySystem: 'النظام، عند التحديث',
+    calWeekSystemReason:
+      'الأسبوع الذي كانت كل مهلة في النظام تُحسَب به قبل هذه الشاشة، مُسجَّلاً كما هو حتى لا يتغيّر أي تاريخ سابق إلى أن يختار مكتبك غيره.',
+    calWeekNone: 'لا توجد إعلانات.',
+    calWeekLoadError: 'تعذّر تحميل تقويم العمل — حاول مرة أخرى.',
+    calDaySunday: 'الأحد',
+    calDayMonday: 'الاثنين',
+    calDayTuesday: 'الثلاثاء',
+    calDayWednesday: 'الأربعاء',
+    calDayThursday: 'الخميس',
+    calDayFriday: 'الجمعة',
+    calDaySaturday: 'السبت',
     slapHolidaysHeading: 'أيام العطل الرسمية',
     slapHolidaysIntro:
       'كل مهلة محسوبة بأيام العمل تُحتسب مقابل هذا التقويم. الأيام المدرجة هنا ' +
@@ -167,7 +254,13 @@ export const COMPLIANCE_SCREENING = {
     slaProcTerminationRevocation: 'إلغاء صلاحيات الموظف عند انتهاء الخدمة',
     slaProcVendorAnnualReview: 'المراجعة السنوية للمورّد',
     slaProcVendorRevocation: 'إلغاء وصول المورّد عند انتهاء التعامل',
-    slapDuration: 'المهلة',
+    /*
+     * ⚠️ «المدة» AND NOT «المهلة» — message 73-b row 21, the distinction decision 138 already
+     * drew in `legal-value-names.config.ts`: a «مهلة» is the window ONE record has, which the
+     * deadline screens show row by row, and what an office SETS here is the duration that window
+     * is cut from. The screen is named for the second, so its own column had to agree.
+     */
+    slapDuration: 'المدة',
     slapSource: 'المصدر',
     slapCalendar: 'التقويم',
     slapStatus: 'الحالة',
@@ -475,10 +568,100 @@ export const COMPLIANCE_SCREENING = {
     slapRefusalAct: 'view the service level policies',
     slapCouldNotLoadSlaPolicies: 'Could not load SLA policies — try again.',
     slapThatActionFailedTryAgain: 'That action failed — try again.',
-    slapSlaPolicies: 'SLA policies',
+    slapSlaPolicies: 'Service durations your office sets',
     slapEveryDeadlineInTheSystem:
-      'Every deadline in the system is configured here, with no code change. More importantly, this table states where each deadline COMES FROM: “Regulatory” means an instrument requires it and names that instrument; any other classification means it is an internal target, not a legal obligation.',
+      "Every deadline in the system is configured here, with no code change. This table also states what each deadline RESTS ON and who may change it: a deadline a legal article states is read-only and shows the article; everything else is an internal standard your office sets and changes.",
+    slapDurationLocked: 'Stated by an article — read-only',
+    slapDurationOffice: "An internal standard — your office's to change",
     slapNoPolicies: 'No policies.',
+    calWeekHeading: 'Working calendar',
+    calScreenIntro:
+      "Your office's working days, and the holidays that deadlines counted in working days skip.",
+    calWeekIntro:
+      "Your office's weekly rest days. Every deadline counted in working days skips them.",
+    calWeekTab: 'Working week',
+    calOfficialTab: 'Official holidays',
+    calOfficialIntro:
+      'Fixed-date holidays, entered once for every office. They are not edited here.',
+    calOfficialNone: 'No official holidays recorded for this year.',
+    calOfficeTab: 'Your office holidays',
+    calBookTab: 'Inspection book',
+    calBookIntro:
+      'Every deadline extended by a holiday your office declared: the date as it ' +
+      'stands, the date it would have been, and the occasion that moved it. A record, ' +
+      'not a judgement.',
+    calBookNone: 'No deadline has been extended by a holiday your office declared.',
+    calBookColRecord: 'Record',
+    calBookColDueAt: 'Due',
+    calBookColWithout: 'Without the office holiday',
+    calBookColOccasions: 'What moved it',
+    calBookExtendedNote: 'The deadline was extended by a holiday the office declared —',
+    calBookWithoutUnknown: 'Not recorded',
+    calBookLoadError: 'Could not load the inspection book — try again.',
+    calOfficeIntro:
+      'The moving occasions set by official announcement each year, and your own ' +
+      'closures. Every holiday here extends deadlines counted in working days, and that ' +
+      'is recorded beside each date it moved.',
+    calOfficeNone: 'No holidays recorded for your office this year.',
+    calHolidayColFrom: 'From',
+    calHolidayColTo: 'To',
+    calHolidayColOccasion: 'Occasion',
+    calHolidayColDeclaredBy: 'Entered by',
+    calHolidayEndedBadge: 'Ended',
+    calHolidayAddButton: 'Record an office holiday',
+    calHolidayStartsOnLabel: 'From',
+    calHolidayEndsOnLabel: 'To (leave empty for a single day)',
+    calHolidayNameArLabel: 'Occasion',
+    calHolidayNameArHint:
+      'In Arabic. This name is shown beside every deadline extended by this holiday.',
+    calHolidayNameEnLabel: 'Occasion in English (optional)',
+    calHolidaySubmit: 'Record the holiday',
+    calHolidayAdded: 'The holiday is recorded.',
+    calHolidayEndButton: 'End',
+    calHolidayEndHeading: 'End a holiday',
+    calHolidayEndReasonLabel: 'Why it is ending',
+    calHolidayEndReasonHint:
+      'Why this is no longer a holiday. Deadlines counted before it ends keep their dates.',
+    calHolidayEndSubmit: 'End the holiday',
+    calHolidayEnded:
+      'The holiday is ended, and deadlines counted before that have not moved.',
+    calHolidayYearLabel: 'Year',
+    calHolidayLoadError: 'Could not load the holiday calendar — try again.',
+    calWeekInForceHeading: 'The week in force now',
+    calWeekRestDaysLabel: 'Weekly rest days',
+    calWeekRestDaysHint:
+      "Choose your office's rest days. Leave at least one working day.",
+    calWeekNoRestDays: 'No rest day — the office works every day of the week.',
+    calWeekWorkingDaysLabel: 'Working days',
+    calWeekEffectiveFromLabel: 'Effective from',
+    calWeekEffectiveFromHint:
+      'The day deadlines start being counted on the new week. Today or later.',
+    calWeekReasonLabel: 'Reason (optional)',
+    calWeekDeclareButton: 'Declare a new working week',
+    calWeekSubmit: 'Declare the week',
+    calWeekDeclared: 'The new week is recorded.',
+    calWeekChainHeading: 'Declaration history',
+    calWeekChainIntro:
+      'A declaration never erases the one before it. Every deadline already counted keeps the ' +
+      'week that produced it, so its date can still be explained.',
+    calWeekColRestDays: 'Rest days',
+    calWeekColEffectiveFrom: 'Effective from',
+    calWeekColDeclaredBy: 'Declared by',
+    calWeekColDeclaredAt: 'Declared on',
+    calWeekColReason: 'Reason',
+    calWeekInForceBadge: 'In force now',
+    calWeekBySystem: 'The system, at migration',
+    calWeekSystemReason:
+      'The week every deadline in the system was counted on before this screen existed, recorded as it was so that no past date moves until your office chooses otherwise.',
+    calWeekNone: 'No declarations.',
+    calWeekLoadError: 'Could not load the working calendar — try again.',
+    calDaySunday: 'Sunday',
+    calDayMonday: 'Monday',
+    calDayTuesday: 'Tuesday',
+    calDayWednesday: 'Wednesday',
+    calDayThursday: 'Thursday',
+    calDayFriday: 'Friday',
+    calDaySaturday: 'Saturday',
     slapHolidaysHeading: 'Non-working days',
     slapHolidaysIntro:
       'Every deadline measured in business days is counted against this calendar. ' +

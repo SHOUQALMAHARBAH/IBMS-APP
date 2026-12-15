@@ -581,7 +581,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 240 codes across 13 modules at generation time.
+ * this rather than a hand-written sample: 241 codes across 13 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -806,6 +806,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'ropa.manage', module: 'pdpl', description: "Maintain the Records of Processing Activities register", scope: 'OFFICE' },
   { code: 'provider.legal-value.declare', module: 'provider', description: "Enter, for every office at once, a figure Instructions No. 9 of 2026 itself states — with its article, the printed page it was read on, and the date it takes effect — and correct one entered in error. Adding never edits: the figure in force is closed at the new one's effective date and kept, so an old transaction still computes at the value in force on its own day. A correction does not erase either: the wrong figure stays in the history marked as corrected, with who corrected it and when. Every office administrator is notified once of each change. It does NOT permit declaring a value the instrument defers to a decision the Central Bank has not issued — that is each office's own, under its own code", scope: 'PLATFORM' },
   { code: 'provider.organization.deactivate', module: 'provider', description: "Deactivate a brokerage office or an insurance company on the platform, or reactivate one. No deletion: the record and its history stay, a written reason is required, and both acts are audited", scope: 'PLATFORM' },
+  { code: 'calendar.working-week.declare', module: 'sla', description: "Declare which days of the week this office rests, from a chosen date onwards — which is what every deadline counted in working days then skips. Declaring never overwrites: each declaration is a new dated link in a chain carrying who declared it and when, and a deadline already computed keeps the week that produced it, so an old date can still be explained. It does NOT permit adding a public holiday or changing how long any deadline is, which are separate codes", scope: 'OFFICE' },
   { code: 'sla.holiday.create', module: 'sla', description: "Add a public holiday to the business-day calendar every SLA deadline is counted against", scope: 'OFFICE' },
   { code: 'sla.policy.create', module: 'sla', description: "Create an SLA policy — its duration, calendar and escalation stages", scope: 'OFFICE' },
   { code: 'sla.policy.deactivate', module: 'sla', description: "Switch an SLA policy off so it stops applying, and switch a dormant one back on", scope: 'OFFICE' },

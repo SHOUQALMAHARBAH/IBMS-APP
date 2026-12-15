@@ -246,9 +246,15 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
      * read it. Had decision 135 stated the name, the figure above would have moved instead and
      * this one would not — which is the distinction these three counts exist to make visible.
      */
+    /*
+     * ⚠ 5 → 6 ON 2026-12-14 with owner decision 200 ruling 1's `calendar.working-week.declare`, and
+     * the DENOMINATOR moved 240 → 241 in the same commit. This half rose, so the name is partly the
+     * ENGINEER's — the noun is sliced from her ruling and the verb is not, and a name that is partly
+     * hers is not her name.
+     */
     expect(
       CODES.filter((c) => PERMISSION_NAMES_AWAITING_RATIFICATION[c]),
-    ).toHaveLength(5);
+    ).toHaveLength(6);
     expect(
       CODES.filter(
         (c) =>
@@ -330,7 +336,13 @@ describe('the two names awaiting her ruling', () => {
      * here than for the four above — it is the only word an administrator has to go on when
      * deciding whether to grant the thing that unblocks their staff.
      */
+    /*
+     * 🔴 A SIXTH, 2026-12-14 — owner decision 200 ruling 1's working-week code. Its NOUN is sliced
+     * from her own ruling («أيامَ عطلتِه الأسبوعية») and its VERB is the engineer's, which is the
+     * whole reason it sits here: a name that is partly hers is not her name.
+     */
     expect(Object.keys(PERMISSION_NAMES_AWAITING_RATIFICATION).sort()).toEqual([
+      'calendar.working-week.declare',
       'commission-rate.read',
       'consent-text.publish',
       'provider.legal-value.declare',

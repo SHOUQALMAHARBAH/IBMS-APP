@@ -390,8 +390,24 @@ describe('the authorised mailbox widening — the sets, by name', () => {
      * red run happens» lesson, which this file's own paragraphs had already described. The two
      * pins ask different questions (that one reads what a database reaches FROM NOTHING, this one
      * reads the seeded catalogue), so moving one says nothing about the other.
+     *
+     * 🔴 240 -> 241 ON 2026-12-15 (message 73 row 9), AND THE PARAGRAPH ABOVE PREDICTED THIS
+     * EXACT FAILURE, WORD FOR WORD.
+     *
+     * The code is `calendar.working-week.declare`, owner decision 200 ruling 1's — an OFFICE code
+     * held by NO role anywhere (decision 131, and the message's own «permission, no roles»), so it
+     * moves THIS figure and ⛔ not `route-role-reach`'s provider pin, which stays at 15. That is
+     * the same OFFICE/PLATFORM distinction the paragraphs above draw, arriving a fourth time.
+     *
+     * ⚠️ AND THE LESSON ABOVE WAS REPEATED RATHER THAN LEARNT: `scripts/from-empty.sh`'s
+     * catalogue pin was moved 240 -> 241 in message 73-b's RLS commit, and this one was not — so
+     * CI went red a second time on the same mint, which is precisely what the previous paragraph
+     * says happens. The two pins ask different questions (that one reads what a database reaches
+     * FROM NOTHING, this one reads the seeded catalogue), so moving one still says nothing about
+     * the other. ⛔ The remedy is not a shared constant: a single figure could not tell an
+     * OFFICE code from a PLATFORM one, which is why there are two.
      */
-    expect(total).toBe(240);
+    expect(total).toBe(241);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {

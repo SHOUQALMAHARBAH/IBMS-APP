@@ -13,6 +13,7 @@ import { ApiError } from '../../../../lib/auth/api-client';
 import {
   Button,
   Card,
+  DateInput,
   ErrorState,
   Field,
   FilterBar,
@@ -237,9 +238,8 @@ export default function FinancialDashboardPage() {
         />
         <Field label={t('dashAsOfDateAria')}>
           {(fieldProps) => (
-            <TextInput
+            <DateInput
               {...fieldProps}
-              placeholder={t('dashDatePlaceholder')}
               value={asOf}
               onChange={(e) => setAsOf(e.target.value)}
               />

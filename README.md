@@ -206,6 +206,201 @@ already give).
   * ⚠️ **A gate must print its findings through the console's own encoding** — cp1252
     here, and a source line containing U+2212 crashed the run with a traceback instead of
     a finding.
+  * 🔴 **Every date control is `DateField` / `DateInput` / `MonthInput` — `check:native-date-inputs`,
+    budget ZERO.** The sweep was done in message 72 and nothing held it, so a new screen with a
+    bare `<input type="date">` would silently lose the ECHO (the chosen day printed through
+    `formatDate`, which is the only thing standing between `03/04` and a date read back as a
+    different day — the browser renders the placeholder in ITS OWN order and no page setting
+    reaches it).
+    * ⚠️ **It resolves a placeholder's KEY against the dictionary, not the literal.** Its first
+      version matched `placeholder="YYYY-MM-DD"` and reported zero while SIX hand-typed date boxes
+      shipped across four dashboards as `placeholder={t('dashDatePlaceholder')}` — a matcher
+      anchored on the call site measures how a placeholder is WRITTEN rather than what it SAYS.
+    * ⛔ **And a MONTH is `formatPeriodLabel`, never `toLocaleDateString('ar-JO')`** — a full
+      region tag switches every numeral to Eastern Arabic-Indic, which decision 146 ruling 1 rules
+      against. `check:date-formatting` refuses it by name.
+  * 🔴 **The calendar does not land before the old-assumption report** — module 2 §7 item 3, and
+    `docs/module-2-old-assumption.md` is it. `check:business-day-call-sites` refuses a branch in
+    which a call site that counts working days is not named in that paper, because a site nobody
+    recorded is a date that moves in silence. MEASURED: 11 non-spec importers, 13 call sites, 7
+    whose answer changes when each organisation gets its own week, 1 already caller-decided, and 5
+    that never read a calendar at all.
+    * ⚠️ **That last five is half the report.** `calendarDays` and `months` do not move whatever a
+      week looks like, so «13 sites» without them reads as thirteen wrong answers.
+    * 🔴 **And a classifier must read the CALL'S OWN ARGUMENTS, not a window.** Testing a
+      twelve-line window reported the regulatory fast track as already passing a calendar, because
+      four lines below it a different branch builds one. A false «this does not change» is the
+      worst answer that report can give.
+  * 🔴 **Every deadline names whose days it counts on, and there is NO default** — owner decision
+    200 ruling 4. `SlaPolicy.calendarOwner` is `OFFICE`, `COUNTERPARTY` or `CALENDAR_DAYS`, the
+    column has no default and the create DTO has no `@IsOptional()`, so a deadline that names
+    nobody does not save. ⛔ A default would answer the question on the office's behalf, which is
+    the state this exists to leave: the twenty existing rows were back-filled EXPLICITLY (17
+    `OFFICE`, 3 `CALENDAR_DAYS`) for the same reason. The refusal carries
+    `CALENDAR_OWNER_REQUIRED` rather than class-validator's own sentence, which is accurate and
+    useless to somebody reading an Arabic screen.
+    * ⚠️ **And `@IsOptional()` skips `null` as well as `undefined`** — so an update carrying an
+      explicit null passed the validator untouched and met the column's NOT NULL in Postgres as a
+      500 with no named code. `@ValidateIf` reads `undefined` as «I am not changing this» and
+      anything else as an answer; the constraint stays, being what makes the guarantee true of
+      every writer rather than of one route.
+  * 🔴 **`businessDayOptionsFor` in `sla-status.config.ts` reads `customWeekendDays` ONLY under a
+    `CUSTOM` calendar type** — so handing an organisation's own rest days to a `JORDAN_STANDARD`
+    policy passes them in and they reach nothing. ⚠️ **Every test in the suite passed over that**,
+    because they all stub Friday+Saturday: a constant that happens to be right for the fixture is
+    indistinguishable from a question actually being asked. The two-office proof — one receipt
+    giving a Fri+Sat office `2027-01-12` and a Thu+Fri office `2027-01-11` — is the only thing
+    that could see it.
+  * ⚠️ **A sweep resolves the counterparty's week INSIDE its loop** — decision 200 ruling 2: one
+    quote request goes to several insurers and their reply windows do not run out on the same day.
+    The per-company resolve is asserted SEPARATELY from the dates, because a correct pair of
+    figures would not notice the read moving out of the loop. ⛔ And an escalation offset uses the
+    SAME calendar object as the deadline it warns about, never a second read, or a stage can land
+    after the deadline it precedes.
+  * ⚠️ **`prettier --check` on a file outside the repo tree resolves no config** — a baseline copy
+    probed in a temp directory came back «code style issues found» against this repo's own
+    single-quote rule, which reads as pre-existing mess in a file about to be `--write`n. Probe
+    inside `apps/api/src/`, and prove a file prettier-clean at `main` BEFORE writing it: over a
+    pre-existing mess, `--write` destroys blame for lines nobody touched.
+  * 🔴 **An office's working week is ANY set of weekdays, declared as a CHAIN** — owner decision
+    200 ruling 1, `/settings/working-calendar`. ⛔ Never a named-pattern enum: an office we had
+    not thought of would be unable to say what its week is, and the fourth pattern would arrive as
+    a schema change rather than a declaration. Zero rest days is valid (an office open seven days
+    a week is a real office); seven is refused, because an office with no working day can meet no
+    deadline.
+    * ⛔ **And a BACKDATED week is refused.** Ruling 5's «announce and record, do not prevent»
+      governs a holiday pushing a deadline FORWARD with a note beside it. A backdated week is the
+      opposite: it changes what «three working days» meant in the past, silently re-dating
+      deadlines already counted and reported, with nothing on any screen to say so.
+    * ⛔ **And declaring never updates.** Each declaration inserts a dated link carrying who and
+      when; nothing already computed is recomputed, so an old date can still be explained.
+  * 🔴 **A new permission code is granted to NO role, and it moves six pins** — decision 131. The
+    counts: the catalogue, the toggle families, the awaiting-ratification set, the
+    awaiting-review balance, the new-permission sentence split, and the arrival-date set — plus
+    `apps/web/e2e/fixtures/role-permissions.ts`, regenerated from db-test.
+    * ⚠️ **Its Arabic NAME goes in `PERMISSION_NAMES_AWAITING_RATIFICATION`, not her map.** A name
+      whose noun is sliced from a ruling and whose verb is the engineer's is not her name, and
+      `permission-names.test.ts` asserts that none of the awaiting names is in hers.
+    * ⚠️ **And if the screen is in the nav map, the entry in `PERMISSION_CONTROLS` must name a
+      SCREEN** — `new-permission-mark.config.spec.ts` pairs the two, which is what caught a
+      declare-only role that could change the office's week and could not find the page. The read
+      route became an ANY-OF: the same defect `consent-text.controller.ts` records one code earlier.
+  * 🔴 **A migration and a seed can disagree about one table with both halves correct** — found by
+    RUNNING the seed, which printed «Seeded 16 fixed-date Jordanian public holiday(s) across 2
+    office(s)» minutes after migration `20270107100000` deduplicated exactly those rows into
+    `OfficialHoliday`. No gate here can see it. ⟶ Run the seed after a deduplicating migration and
+    read what it prints.
+    * ⚠️ **And a holiday calendar seeds THREE years, not two.** A deadline computed in December
+      lands in January, so a calendar that stops at the end of next year makes 1 January a working
+      day for anything counted across the boundary — correct for eleven months of the year.
+  * 🔴 **A `\b` written through a heredoc becomes a literal BACKSPACE byte (0x08)** — the regex
+    compiles, matches nothing, and passes every gate. `check:business-day-call-sites` went on
+    reporting `follow-up.util.ts` as hard-coded for an hour after its calendar parameter became
+    required. Write regexes with the file tools, never a heredoc.
+  * ⚠️ **A gate's generated table is WRITTEN as a file, never piped** — `--markdown` raises
+    `UnicodeEncodeError` on this cp1252 console, and capturing a run whose `say()` already
+    re-encoded gives back mojibake («'utf-8' codec can't decode byte 0x97»). ⛔ Not fixed by
+    re-encoding stdout; `--write` replaces the table in the paper and leaves its prose alone.
+  * ⚠️ **A `DateField` inside a `Form` needs its `name`** — `Form` words «{الخانة} مطلوبة.» by
+    reading the invalid control's `name`, so a required date without one is blocked by the browser
+    with nothing under it to say why.
+  * 🔴 **An insurer's reply deadline counts on the INSURER's days** — owner decision 200 ruling 2.
+    `Insurer.restDays` is a COMPANY field and therefore directory-visible: which days a company is
+    closed is true for every broker in the country. ⛔ In the RELATIONSHIP half it would become
+    each office's private answer to a question with one answer, and two brokers would compute two
+    different reply deadlines for the same insurer on the same quote request.
+    * ⛔ **And an unrecorded company week falls back to the OFFICE's, never to «open seven days».**
+      The latter makes every reply deadline shorter than the hard-coded week it replaced, which is
+      the unsafe direction for a chase; the former moves nothing until somebody records one.
+    * ⛔ **And an office's own declared holiday is never lent to a company.** An insurer does not
+      answer more slowly because the broker chasing it took a day off.
+  * 🔴 **The four fixed national holidays are the PLATFORM's** — `OfficialHoliday`, one row per
+    date, written by `packages/db/prisma/seed.ts`. ⛔ No office route writes one, and the «add the
+    fixed holidays for this year» button is gone: after the deduplicating migration it would have
+    re-created the twenty-four per-office copies, one press at a time.
+    * ⚠️ **The office's own calendar is `SlaHoliday`** — the moving occasions, whose dates are set
+      by announcement each year and genuinely differ between offices, and private closures.
+    * ⛔ **An office holiday is ENDED, never deleted** (ruling 5). `endedAt` is a MOMENT, so a
+      deadline computed before it still sees the holiday and stays explainable; the row stays on
+      the calendar wearing its badge, and the reason is required — ending one changes what future
+      deadlines compute, where declaring a weekly rest day is a fact about the office.
+    * 🔴 **And the occasion's name is written in ARABIC**, which is a rule rather than a
+      preference: ruling 5 has that string read beside every date it moved, so an English name on
+      an Arabic screen explains nothing to the reader it is for. The English half is optional —
+      the opposite of most bilingual pairs here.
+  * ⛔ **No new permission code for an act a code already covers** — `sla.holiday.create` is held
+    by three roles and says exactly this. Minting a second would put a control they can already
+    press behind a grant nobody has made, which is decision 131's mechanism used as an obstacle
+    rather than as a decision.
+  * ⚠️ **A test whose SUBJECT leaves the product is inverted, not deleted** — assert the absence,
+    anchored on something still on screen. A deleted test loses the record that the control ever
+    existed; a loosened one no longer distinguishes anything.
+  * 🔴 **A deadline an office holiday moved records it at the moment it is produced** — owner
+    decision 200 ruling 5. `SlaTimer.dueAtWithoutOfficeHolidays` and `extendedByOfficeHolidays`.
+    ⛔ Never recomputed: the calendar moves (a holiday is ended, a week is re-declared), so the
+    same question asked next year answers about a different calendar. ⛔ And never back-filled —
+    the calendar that produced the existing deadlines is gone, so a value there is invented.
+    * ⛔ **The occasion names are COPIED onto the timer, not joined.** A holiday later ended or
+      renamed must not change what an old deadline says about itself: a relation makes the record
+      follow the calendar, a copied name makes it stand still.
+    * 🔴 **And the extension is a DIFFERENCE, not a membership test.** A declared holiday landing
+      on a day the office already rested moved nothing, and reporting it is a false entry in the
+      inspection book; one landing just outside the window can still move the date, because every
+      day it covers pushes the whole tail along.
+  * ⛔ **Nothing in that feature calls an extension a breach** — `check:extension-is-not-a-breach`,
+    budget zero, both languages. Ruling 5 struck «تقويم المكتب لا يطوّل ولا يقصّر مهلة قانونية», so
+    a label calling it a violation puts the struck limit back **as a judgement printed beside a
+    date** — worse than the refusal, because nothing is refused and the office is told it did
+    wrong anyway. ⚠️ `breachedAt` and `/internal-controls`'s violation register are untouched: what
+    is forbidden is those words in THIS feature.
+    * ⚠️ **A comment exemption reads the BLOCK, not the line.** That gate's first run flagged the
+      paragraph explaining the rule it enforces — the marker sat four lines above the word. The
+      comment-quotes-the-pattern class, eighth instance; fixed structurally, not by rewording.
+    * ⚠️ **And a self-test that re-states its gate's rule goes stale silently.** Making the gate
+      block-aware left its cases testing the per-line rule that no longer shipped — green about an
+      implementation that had been replaced (measured 2026-12-14). Drive the shipped helper.
+  * 🔴 **A mocked path proves nothing about a route** — a client asking for a URL the api does not
+    serve passes every Playwright test, because the fixture mocks what the CLIENT asks for.
+    `check:unreachable-routes` is what catches it: a declared route nothing calls.
+  * ⚠️ **A `*` followed by a `/` inside a block comment CLOSES it** — a note quoting a Playwright
+    glob made a spec unparseable, and `tsc` reported it as an unterminated template literal forty
+    lines later. Never quote a glob in a block comment.
+  * ⚠️ **`db:divergence` catches a default that lives in the migration and not in the schema** —
+    «ALTER COLUMN … DROP DEFAULT» is what the next `migrate dev` generates, which is the direction
+    that bites.
+  * 🔴 **A duration is locked by an ARTICLE, never by a classification** — owner decision 137,
+    `durationLockOf`. `sourceType: 'REGULATORY'` is a judgement somebody recorded about where a
+    figure came from; an article either appears in the citation or does not. ⛔ Keying the lock on
+    the first would take a figure away from the office that wrote it.
+    * ⚠️ **Measured: 20 entries, 12 classified REGULATORY, and NOT ONE cites a statute.** Every
+      reference is a `PRIV-STD-*` or `PRIV-SOP-*` section — the office's own privacy-management
+      documents — so the screen's own intro had been telling a compliance officer twelve deadlines
+      are legally required with the office's own standard offered as the proof.
+    * ⚠️ **So nothing is locked today, and that is a consequence rather than a gap.** The day a
+      real article is recorded against a figure it locks with no code change. The test that pins
+      «none locked» pins the population beside it, or an empty table would satisfy it.
+    * ⛔ **And a locked row shows the plain figure — no input, no save.** `SlaPolicyRowControls`'s
+      own header states the rule: a disabled number box reads as «you could change this if you
+      tried harder» where the figure alone reads as what it is.
+  * 🔴 **The durations are on «أرقام يقرّرها مكتبك» (decision 138)** — and they are the first entry
+    there that no instrument DEFERS. The three before each name the article that hands them to a
+    Central Bank decision; a service deadline is the office's because no article states it. ⛔ So
+    `article` and `instrument` are null for it and **the absence is the fact**; an invented
+    citation would be the over-claim the catalogue exists to prevent. ⛔ And `value` stays null:
+    the figures live in `SlaPolicy`, one row per deadline.
+    * ⚠️ **An engineer-written legal-value name is DECLARED in `ENGINEER_WRITTEN_NAMES`** and
+      checked both ways — it must be in the map and must NOT be in her paper. ⛔ Never by loosening
+      the sliced-from-decision-123 check, which would stop telling her words from ours.
+    * ⚠️ **A pin that names a distinction sometimes moves by NOT moving** — «the three codes the
+      Central Bank has not issued» stays three and filters on «has an article», because raising it
+      to four would make it claim the Central Bank deferred a service deadline.
+  * ⚠️ **A `<datalist>` puts the OPTION'S VALUE in the box** — so a worded Arabic option leaves the
+    stored English token on screen, which is what `/audit-trail`'s type filter did for a whole
+    message. Use a `<select>`, whose option TEXT is what a reader sees.
+  * ⚠️ **An `<option>` inside a closed `<select>` is NOT visible to Playwright** — `expectNone`
+    refuses it as an anchor (rightly: an absence with no visible anchor is satisfied by a blank
+    page). Read the options with `anchoredTexts` and compare EXACTLY: «Policy» is a substring of
+    «Policies», so a `hasText` match passes against the token being refused.
   * 🔴 **A matcher over SOURCE must tolerate `prettier`** — it wraps a long call and adds a
     trailing comma, so a LINE-ORIENTED scan can never see
     `.slice(`␣`0,`␣`10,`␣`)`. Scan the whole body and count the offset back to a line.
@@ -911,7 +1106,10 @@ npm run db:provision-app-role
 # definitions. Type a name, press enter, and tenant isolation is quietly weakened on your machine.
 # `migrate deploy` only applies what is pending: it never prompts and never diffs against
 # `schema.prisma`. Verified on a fresh cluster — 164 applied, 138 tables with RLS (12 FORCEd),
-# all 15 `same_org` FKs present.
+# all 15 `same_org` FKs present. RE-MEASURED 2026-12-15 on db-test: **151 tables with RLS, 25
+# FORCEd**, after migration `20270107120000` closed the one gap below. ⚠️ And the figure a reader
+# should check after any migration that CREATES a tenant-scoped table is `from-empty.sh`'s
+# «tenant-scoped tables WITHOUT RLS and a policy», which is pinned at **0** and may not move.
 npm run db:migrate:deploy
 
 npm run db:seed   # per-office roles + the global permission catalogue — RBAC needs these
@@ -1522,7 +1720,7 @@ its own `.claude/` rather than relying on `ibms-brain/.claude/`:
 | `npm run check:eastern-digits` | **NO SHIPPED ARABIC STRING WRITES A NUMBER IN EASTERN ARABIC-INDIC DIGITS — OWNER DECISION 146 RULING 1-أ** (exits non-zero; part of `npm run check:screen-pass`, so it runs in CI). **Budget ZERO.** «كل رقم مكتوب في نصوص النظام غربي», and annex §٣ names the **fifty-three** strings it applied to plus the rule for the next one: *«الرقم وحده يتبدّل، حرفاً بحرف. لا تتغيّر كلمة»*. There is no correct instance, so a ratchet would only record how long the next one survived. **THIS IS THE SECOND HALF OF A RULE THE PRODUCT ALREADY HALF-ENFORCED**: `check:date-formatting` guards every number the PROGRAM formats (`format.ts` uses the bare `ar` locale precisely because `ar-JO` switches `Intl` to Eastern digits); this guards every number a HUMAN TYPED INTO THE DICTIONARY, which no locale tag can reach — a literal «٣٠ يوماً» inside a permission description is formatted by nothing. The fifty-three were invisible to every existing sweep for exactly that reason: the locale gates read CALLS, and these are CHARACTERS. **🔴 ITS FIRST RUN REPORTED A BLOCK COMMENT EXPLAINING THIS VERY RULING**, which quotes «١٥ يوماً» while doing so — the comment-quotes-the-pattern blindness for the **NINTH** time in this repository, found again inside the sentence warning about it. Both `//` and `/* */` are stripped now, ⛔ **WITH EVERY NEWLINE KEPT**, because a stripper that deletes comment bodies renumbers everything below it and reports real findings at wrong lines — the recorded `check:bilingual-names` defect. **U+06F0–U+06F9, the EXTENDED (Persian) block, is matched too and measured at ZERO** everywhere, in both language halves: a rule saying every number is Western that then passed ۳۰ because it is a different code range would be a rule nobody could state. ⛔ **`docs/` IS OUT OF SCOPE BY DESIGN** — the owner’s own decision papers are written in Eastern digits throughout («٥٣ نصّاً», «الحكم ١-أ»), and a gate reading them would demand the one thing this repository never does, which is editing her text to suit a matcher. The unit is a string the PRODUCT SHIPS. ⛔ And it does **not** `git init` — the recorded `Win32 error 299` flake. `--self-test` plants **12** conditions, including a WRAPPED value, one joined with `+`, both comment forms, ⛔ Arabic with no digits at all, and **a finding below a nested object** — the non-vacuity floor for the brace-counted `AR` block, because a counter that returned nothing would print a confident zero over the whole file. |
 | `npm run check:date-formatting` | **EVERY DATE A PERSON READS IS FORMATTED IN ONE PLACE — OWNER DECISION 146 RULING 1** (exits non-zero; part of `npm run check:screen-pass`, so it runs in CI). **Budget ZERO**, not a ratchet. `lib/i18n/format.ts` formats Arabic under the BARE `ar` locale precisely because the region tag `ar-JO` switches to Eastern Arabic-Indic numerals (٠١٢٣…) — and seven sites called `toLocaleDateString` themselves and passed `ar-JO`, so a reader in Arabic met Eastern digits on a policy date and Western digits in the money beside it, on one screen in one language. 🔴 **Three of the seven hid behind a DICTIONARY KEY**: `t('poldEnUs')` looks like a translated string, its VALUE was the locale name, and its own name says `EnUs` while it returned Arabic — invisible to anybody scanning for locale tags. Those five keys were DELETED rather than corrected: a locale is not a translation. ⛔ `apps/web/e2e` is out of scope BY DESIGN — a spec building an expected string must not be routed through the helper it is testing, or it agrees with the implementation by construction. `--self-test` plants **7** conditions, including that `format.ts` itself is the one home and not a finding, and that a comment discussing the call is not the call. |
 | `npm run check:loaders` | **A SCREEN THAT GATHERS TWO LISTS MUST NOT DISCARD THE ONE THAT ARRIVED** (exits non-zero; **a CI step of its own, and in NEITHER `check:guards` NOR `check:screen-pass`** — which is how message 45 §3 passed a full local gate sweep and was refused by CI). `Promise.all` rejects on the first failure, so a 403 on one list throws away the other and the reader gets an empty form plus one sentence about neither. `loadIndependently` is `Promise.allSettled`: keep what resolved, and NAME what did not, with a label in BOTH languages. ⛔ There is no allow-list, by design. **RUN IT BY NAME** — or run every `check:*` script, which is the habit message 45 adopted after this. |
-| `bash scripts/from-empty.sh` | **THE ONLY GATE THAT SEES THE SHAPE A DATABASE REACHES FROM NOTHING** (exits non-zero; a CI step in the `backend` job, *Database from empty*). **RUN IT BEFORE PUSHING ANY MIGRATION.** It creates a throwaway database, runs all 175 migrations from empty (**CORRECTED 2026-11-17: this said 165**, true when written and stale by ten), seeds, checks twenty-odd pins and drops it — it does NOT touch the dev or db-test databases and never runs `prisma migrate reset`. **`db:divergence` cannot answer its question**, by construction: a composite tenant FK is a DECLARED expected statement there, so that gate says nothing about the COUNT, and only this pin notices the shape has moved. **It has now fired in CI twice for the same reason — somebody ran the six database gates and not this script** — the second time on 2026-11-10 with art. 21/b/5's scope-line FK, after `db:validate`, `db:divergence`, three unit suites and six targeted e2e specs were all green. The pin's own comment had recorded that failure mode and it did not prevent the repeat, which is why the instruction is here too. |
+| `bash scripts/from-empty.sh` | **🔴 2026-12-15 — IT CAUGHT A CROSS-OFFICE LEAK NOTHING ELSE COULD SEE.** `OrganizationWorkingWeek` (message 73 row 9) carries `organizationId` and shipped with **no row-level security at all**, while `ibms_app` already held SELECT/INSERT/UPDATE/DELETE on it through the blanket grant — so one office could read and write another's working week, and every `BUSINESS_DAYS` deadline in the system is computed from that row. Its pin *«tenant-scoped tables WITHOUT RLS and a policy»* expected 0 and measured 1. **No spec could have seen it**: a spec runs as ONE office, where a missing tenant filter is invisible — the gap only shows when you ask the DATABASE which tenant-scoped tables have no policy. ⟶ Migration `20270107120000` adds `ENABLE` + `FORCE` + the `tenant_isolation` policy; ⛔ a NEW migration and never an edit to the applied one, whose checksum both dev and db-test already carry. **So: a migration that CREATES a tenant-scoped table must carry its RLS in the same migration, and this script is what proves it did.** **THE ONLY GATE THAT SEES THE SHAPE A DATABASE REACHES FROM NOTHING** (exits non-zero; a CI step in the `backend` job, *Database from empty*). **RUN IT BEFORE PUSHING ANY MIGRATION.** It creates a throwaway database, runs all 175 migrations from empty (**CORRECTED 2026-11-17: this said 165**, true when written and stale by ten), seeds, checks twenty-odd pins and drops it — it does NOT touch the dev or db-test databases and never runs `prisma migrate reset`. **`db:divergence` cannot answer its question**, by construction: a composite tenant FK is a DECLARED expected statement there, so that gate says nothing about the COUNT, and only this pin notices the shape has moved. **It has now fired in CI twice for the same reason — somebody ran the six database gates and not this script** — the second time on 2026-11-10 with art. 21/b/5's scope-line FK, after `db:validate`, `db:divergence`, three unit suites and six targeted e2e specs were all green. The pin's own comment had recorded that failure mode and it did not prevent the repeat, which is why the instruction is here too. |
 | `npm run check:legal-numbers` | **A LEGAL NUMBER MUST NOT BE HARD-CODED, AND THIS IS THE GATE THAT SAYS WHEN A NEW ONE IS** (exits non-zero; part of `npm run check:guards`, so it runs in CI). Module 1's first quality criterion. The unit is a **numeric constant DECLARATION whose OWN comment cites a legal source** — never *numeric literal* — so a page size of 50 is not flagged (nothing cites it) and a `LEGAL_VALUES.x` lookup is not flagged (not a literal). **It reads the declaration's own comment BLOCK, not a window**, which is the measured fix for its one false positive: a 12-line lookback dragged in a NEIGHBOUR's art. 11 citation and flagged `SECOND_NOTICE_DAYS_BEFORE_EXPIRY = 30`, whose own comment says *«NO ARTICLE — stated plainly»*. A gate that reads somebody else's citation is attributing a legal source to a number nobody claimed one for — the exact defect it exists to prevent, committed by the gate. **Its declared list is a LIST, not a count**, each entry carrying why the figure is still a literal, and it fails in BOTH directions: a new cited literal fails, and a declared one that is gone fails until its line is deleted. **It caught its own author on the first run** — a third entry written from memory named a constant that does not exist, and the gate refused as declared-but-not-found. `--self-test` plants 10 cases including the CAPITALISED `Art.` that took the first version to 5/7, and the `Part.` word-boundary case. Reads 149 declarations / 2 cited / 2 declared. **CORRECTED AND WIDENED 2026-11-10: it read `149 scanned / 2 cited / 2 declared / ok` over a population that could not contain its subject.** `CAPITAL_BANDS` carries art. 4/a's FIVE figures and was invisible twice over — the three amounts are STRINGS (because `money-decimal-jod.md` forbids a JOD figure as a JS number, so **the right rule for money hid the figures from the right rule for legal numbers**), and the `ART. 4/a's BANDS` comment was stacked above the WRONG declaration, two above the figures. **It reads STRUCTURED literals now** — an array or object whose values carry figures, with its type annotation allowed to span lines — and `DECLARED_FIGURES` pins each declared structured literal's figure SET, because a seventh band added to an already-declared array **changes no key** and a name-only declaration would have passed the plant. **`NOT_A_LEGAL_NUMBER` is the third list**: a declaration whose comment cites an article ABOUT ANOTHER FIGURE, each with its reason, checked in both directions — added because the alternative was to delete a citation and make the documentation worse, which is the recorded *stop explaining the fix* shape. `--self-test` is **19** cases and keeps the stacked-comment shape, the CAPITALISED `Art.`, the `Part.` word boundary, and **a lex FILENAME not being a citation** (`pdpl-sla-timers.md` had made a drafted dashboard heuristic read as a legal figure). **AND AS OF 2026-11-11 IT READS ZERO LITERALS AWAITING THE TABLE**, which is what OWNER DECISION 123's build earned: art. 4/a's five figures, art. 11's 45 days and art. 14/c's two years are `LegalValue` rows, and the gate REFUSED when they were deleted from source and left in `DECLARED` — the half of the ratchet that makes progress stick. A fourth list, **`SEEDS_THE_TABLE`**, now holds the two declarations that are the table's own SOURCE (the seed catalogue, and the api's test double pinned to it by `legal-values-parity.spec.ts`) — a DIFFERENT claim from *still a literal*, named rather than skipped by path, and the three lists are asserted disjoint. `--self-test` is **21**. Reads 147 declarations / 1 cited bare / 2 structured / **0 declared** / 2 the table's own source / 1 not-a-legal-number. **Its stated weakness: an UNCITED legal number is invisible to it**, so it rides on the standing rule that a regulatory obligation cites its source — and a figure in PROSE is deliberately out of scope (measured 2026-11-10: 101 citations in `.prisma`/`.sql` and 18 in `apps/web/app`+`components`, all prose or provenance, none a figure a program reads). |
 | `npm run check:rls-proof-shape` | **A SPEC THAT CLAIMS ROW-LEVEL SECURITY REFUSES SOMETHING MUST PROVE IT ON A CONNECTION RLS APPLIES TO** (exits non-zero; part of `npm run check:guards`, so it runs in CI at `ci.yml:378` with no workflow edit). **MEASURED 2026-11-11: on db-test the e2e suite's own role `ibms` is `rolsuper = t, rolbypassrls = t`, and on dev the same role NAME is `f, f`.** A superuser bypasses RLS entirely — **even `FORCE ROW LEVEL SECURITY`** — so a refusal asserted through `prisma`/`rawPrisma` passes with every policy dropped. The PRODUCT was never in doubt: `ci.yml`'s *Verify privileges* step has always checked the runtime role and stays exactly as it is. **The TESTS' proof of it was.** **THE UNIT IS THE FILE, AND THAT IS A CORRECTION MEASUREMENT MADE.** The first version asked, per `expect()`, whether the subject came from the suite's own client — and named **nine assertions in `tenant-isolation.e2e-spec.ts` where every one was correct code**. Asserting *office A's activity never wrote an audit row against office B* REQUIRES a client that can see office B's rows; through a filtered connection that query returns empty whatever the application did, and the test would pass against the very defect it exists to catch. **For an ORACLE the bypassing client is the point, and for a REFUSAL it is the flaw** — a difference no per-`expect` rule can read. So it asks whether a spec CLAIMS RLS refuses something (the mechanism and a refusal word in ONE sentence, read from comments AND from assertion failure messages, which are prose a reader meets at 3am) and, if so, requires a connection opened on `APP_DATABASE_URL`. **Otherwise the spec is DECLARED with what it actually proves**, which is a more useful artefact than a pass: five of the six specs measured claimed RLS and proved the application layer. **ITS SECOND CHECK IS THE ONE THE PLANTS FOUND**: a spec that opens that connection must assert `rolsuper`, `rolbypassrls` AND table OWNERSHIP are clear for **`current_user`** — of the CONNECTION, never of a role looked up by name. `tenant-isolation` already asserted all of that for the role NAMED `ibms_app`, correctly, and **that is a different claim**: point `APP_DATABASE_URL` at the owner and every one of those assertions still passes while every refusal below it goes hollow. Three of the four app-role specs had no such assertion and now do. **IT CORRECTED ITSELF THREE TIMES, EACH A RECORDED BLINDNESS** — its own self-test found the 17 real policy NAMES missing from the vocabulary (so *«the `tenant_isolation` policy refuses a cross-office read»* went undetected); the sentence splitter broke on `:`, which split one spec's claim into a mechanism half and a refusal half so the file read as claiming nothing; and **the sentence written to explain one of these fixes put both halves in one sentence and read as a claim**, which is this repository's comment-quotes-the-pattern blindness committed inside the correction. It is DECLARED with that account rather than reworded, because dodging the words would satisfy the gate by making the documentation worse. **`--self-test` plants 11 conditions** including a `//` inside a URL not blinding the scanner, a `prisma.` inside a string literal not counting as a call, and both stale directions of the declared list. **AND THE THING IT CANNOT ASK FOR, recorded so nobody adds it by reflex: an HTTP assertion cannot prove RLS and no rewrite makes it able to.** `tenantScopeExtension` adds `organizationId` before the query leaves the application, so the database is never asked a question it could refuse — measured by replacing a policy with `USING (true)`, which left `provider-self-administration.e2e-spec.ts` at 10/10. |
 | `npm run check:permission-migrations` | **A MIGRATION THAT ADDS A PERMISSION MUST NOT GRANT IT TO ANYBODY — OWNER DECISION 131** (exits non-zero; part of `npm run check:guards`, so it runs in CI at `ci.yml:378` with no workflow edit). «إحنا بنطلّع كل صلاحيات النظام بالمصفوفة وما بنعطي ولا وحدة لحدا» — we expose every permission in the matrix and grant none; the office decides, from a mark and a notification. **MEASURED 2026-11-12 over every migration that has ever added a `Permission` row: EIGHT OF EIGHT also backfilled its grant** to the roles that already held some broader code. Which answers a question decision 131 §5 asks and nobody had measured — *does any permission today guard a button that used to be open?* **No**, and the reason is exactly the mechanism 131 removes. `20261212100000`'s own comment says it out loud: *«every office that has one of these three roles gets it, which is what the seed would have done»*. ⟶ **So the next such code is the first in this product's life that will actually close a button**, and from that moment the notification's «تتحكّم في: [الشاشة أو الزر]» line is the only thing between an office's staff and a control that silently vanished. **The eight are DECLARED as history and ASSERTED**, so a stale declaration fails too — the `legal-numbers` / `unguarded-routes` property one level down, and what stops the list rotting into an amnesty. ⛔ **They are left alone rather than corrected**: a migration records what was done to a database, not what should have been, and rewriting one would make the file disagree with every database that has already run it — `db:checksums` would be right to refuse. Undoing those grants is a separate decision about taking capability away from offices that have it, which is the owner's. **It strips SQL comments before searching**, because a migration may legitimately DISCUSS `INSERT INTO "RolePermission"` — this decision is exactly the sort of thing a migration explains — and a gate that read a comment as code would refuse the file documenting why it does not do the thing. **It does NOT look at the seed**, deliberately: `seed.ts` writes grants from the catalogue's own `roles: [...]` arrays and must keep doing so, and those arrays reach `DEFAULT_ORGANIZATION_ID` — the DEMO office — and nowhere else (`seed.ts:1222`, measured). Decision 131 is about what a RELEASE does to a REAL office, and a migration is the only thing that touches one. **🔴 ITS SECOND DIRECTION CAUGHT ITS OWN AUTHOR IMMEDIATELY**: the first version computed the repo root with two `dirname`s instead of three, pointed at `scripts/packages/db/...`, found no migrations at all — and **a gate whose root is wrong would otherwise have printed a confident green over an empty population.** Only the asserted declaration list made it fail, naming all eight as stale. `--self-test` is **6** cases and keeps the two that matter permanently: a backfill named only in COMMENTS is not a finding, and a migration that writes grants while adding no code is out of scope. Reads 8 migrations that add a permission / 8 writing a grant / 8 declared. |
@@ -2019,3 +2217,21 @@ container; nothing here assumes AWS, Azure, Fly, Render, or any other target. Re
 decision in `ibms-brain/meta/designs/` the day it's made, and update this section in the
 same change — including enabling encryption at rest on whatever managed database/object
 storage is chosen (see § Security above).
+
+  * 🔴 **Two checklist rows cannot be proven by one picture** — `check:message-73` compares the
+    screenshots by BYTES, not by path, and it caught two of this message's own rows photographing
+    the same pane. A second row needs a genuinely different state; the DARK theme is one the
+    eye-gates already measure and a light capture cannot show.
+  * ⛔ **The demo seeder's working week is declared effective TOMORROW, with the days unchanged** —
+    a backdated week is refused by name, and changing the days would silently change what every
+    deadline computed from tomorrow means for the owner's own demo office.
+  * ⛔ **The inspection book is never seeded.** A row there is a deadline an office holiday
+    actually moved, recorded on the timer at the moment the deadline was produced; writing one
+    directly invents a record of an extension that never happened, on the one screen an inspector
+    reads. Report the count instead.
+  * ⚠️ **A seeder-part exemption is a SHAPE, not a name** — `seed-demo-part-c.spec.ts`'s «reads
+    before it writes» check exempted one reporter BY NAME, so the second reporter to arrive was
+    refused for not reading before a write it does not do. A step with no `postAs(` writes nothing.
+  * ⚠️ **`seed:demo:topup` is the owner's to run** — it needs `DEMO_PASSWORD`, and `ensureActor`
+    re-hashes every demo password on every run, so an invented value changes twenty credentials in
+    silence. Name it and build everything around it.

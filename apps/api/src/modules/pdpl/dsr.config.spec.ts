@@ -11,6 +11,13 @@ import {
   type DataSubjectRequestRow,
 } from './dsr.config';
 
+/*
+ * 🔴 THE CALENDAR IS A PARAMETER NOW — owner decision 200, message 73 row 13.
+ *
+ * ⚠️ THE CLAIM IS UNCHANGED: the same fifteen working days from the same base date. What changed
+ * is that the Friday+Saturday week is stated BY THE TEST rather than assumed by the function.
+ */
+const JORDAN_WEEK = { weekendDays: [5, 6], holidays: new Set<string>() };
 const NOW = new Date('2026-09-05T00:00:00.000Z');
 
 function row(
@@ -73,11 +80,11 @@ describe('canApplyDsrExtension (M04)', () => {
   });
 });
 
-describe('applyDsrExtension (M04)', () => {
+describe('applyDsrExtension (M04, JORDAN_WEEK)', () => {
   it('adds 15 business days to the CURRENT due date, not from now', () => {
     // 2026-09-06 is a Sunday (Jordan weekend is Fri/Sat); +15 business days.
     const current = new Date('2026-09-06T00:00:00.000Z');
-    const extended = applyDsrExtension(current);
+    const extended = applyDsrExtension(current, JORDAN_WEEK);
     expect(extended.getTime()).toBeGreaterThan(current.getTime());
     // 15 business days skipping Fri/Sat from 2026-09-06 lands on 2026-09-27.
     expect(extended.toISOString().slice(0, 10)).toBe('2026-09-27');

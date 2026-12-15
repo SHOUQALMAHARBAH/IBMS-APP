@@ -13,6 +13,7 @@ import {
   Max,
   Min,
   ValidateNested,
+  ValidateIf,
 } from 'class-validator';
 import { IsCalendarDate } from '../../../common/is-calendar-date.validator';
 import { Transform, Type } from 'class-transformer';
@@ -24,6 +25,24 @@ export const SLA_DURATION_UNITS = [
   'BUSINESS_DAYS',
   'CALENDAR_DAYS',
   'MONTHS',
+] as const;
+
+/**
+ * 🔴 WHOSE WORKING DAYS A DEADLINE IS COUNTED ON — OWNER DECISION 200, message 73 item 5.
+ *
+ * Module 2 §4.2: *«كلُّ مهلةٍ تقول على أيِّ تقويمٍ تُعَدّ. وهذا حقلٌ إلزاميٌّ على المهلة، لا
+ * افتراضٌ في الدالّة — فمهلةٌ بلا تقويمٍ مسمّىً ترفض الحفظ.»*
+ *
+ * ⛔ NOT OPTIONAL ON CREATE, WHICH IS THE WHOLE REQUIREMENT. `SLA_CALENDAR_TYPES` below IS
+ * optional and defaults, and that is right for it: it answers «which weekend pattern», and there
+ * was one answer for everybody. This answers «WHOSE week», and the answer that matters most —
+ * `COUNTERPARTY` — is never the one a default would pick. A default here is the question nobody
+ * asked, answered silently, on a statutory deadline.
+ */
+export const SLA_CALENDAR_OWNERS = [
+  'OFFICE',
+  'COUNTERPARTY',
+  'CALENDAR_DAYS',
 ] as const;
 
 export const SLA_CALENDAR_TYPES = [
@@ -107,6 +126,15 @@ export class CreateSlaPolicyDto {
 
   @IsIn([...SLA_DURATION_UNITS])
   durationUnit!: (typeof SLA_DURATION_UNITS)[number];
+
+  /**
+   * 🔴 REQUIRED — owner decision 200. A deadline that does not say whose days it counts on does
+   * not save. ⛔ No `@IsOptional()`, and the refusal carries a NAMED code rather than
+   * class-validator's default, because «calendarOwner should not be empty» tells a compliance
+   * officer nothing about what to choose.
+   */
+  @IsIn([...SLA_CALENDAR_OWNERS], { message: 'CALENDAR_OWNER_REQUIRED' })
+  calendarOwner!: (typeof SLA_CALENDAR_OWNERS)[number];
 
   @IsOptional()
   @IsIn([...SLA_CALENDAR_TYPES])
@@ -218,6 +246,29 @@ export class UpdateSlaPolicyDto {
   @IsOptional()
   @IsIn([...SLA_DURATION_UNITS])
   durationUnit?: (typeof SLA_DURATION_UNITS)[number];
+
+  /**
+   * ⚠️ OPTIONAL ON UPDATE AND REQUIRED ON CREATE, which is this DTO's own shape for every field:
+   * an update sends what it changes.
+   *
+   * 🔴 AND `@ValidateIf` RATHER THAN `@IsOptional()`, WHICH IS A CORRECTION TO THIS VERY COMMENT.
+   * It used to end *«It cannot be set to nothing — a policy that HAS an owner cannot have it
+   * removed, which the column's NOT NULL makes structural»* — and `sla-policy.dto.spec.ts` proved
+   * that false at this layer the first time it was run: **`@IsOptional()` skips validation when the
+   * value is `null` AS WELL AS `undefined`**, so `{ calendarOwner: null }` passed the validator
+   * untouched and the NOT NULL then refused it in Postgres — a 500 with no named code, where the
+   * reader sees «حدث خطأ ما» over a form whose one wrong box nobody named.
+   *
+   * ⟶ `undefined` is «I am not changing this» and is skipped; anything else, `null` included, is
+   * read as an ANSWER and checked against the three. ⛔ The database constraint stays — it is what
+   * makes the guarantee true of every writer rather than of this route.
+   */
+  @ValidateIf(
+    (o: UpdateSlaPolicyDto) =>
+      (o as Record<string, unknown>).calendarOwner !== undefined,
+  )
+  @IsIn([...SLA_CALENDAR_OWNERS], { message: 'CALENDAR_OWNER_REQUIRED' })
+  calendarOwner?: (typeof SLA_CALENDAR_OWNERS)[number];
 
   @IsOptional()
   @IsIn([...SLA_CALENDAR_TYPES])

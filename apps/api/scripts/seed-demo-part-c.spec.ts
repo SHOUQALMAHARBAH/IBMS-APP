@@ -156,7 +156,14 @@ describe('every seeder part names only routes and models that exist', () => {
       PARTS.map((p) => path.basename(p)),
       'the seeder-part glob found an unexpected set. A new part must be READ by this spec the ' +
         'day it is written, which is why the population is a glob and not a name.',
-    ).toEqual(['seed-demo-part-c.ts', 'seed-demo-part-d.ts']);
+      // ⚠️ A THIRD ON 2026-12-14 — `seed-demo-part-e.ts`, owner decision 200's calendar
+      // (message 73 row 18). The glob found it the day it was written, which is the whole
+      // reason the population is a glob and this list is a PIN rather than the source.
+    ).toEqual([
+      'seed-demo-part-c.ts',
+      'seed-demo-part-d.ts',
+      'seed-demo-part-e.ts',
+    ]);
     expect(
       source.length,
       'the parts read as (almost) empty — `stripComments` or the glob broke, and every ' +
@@ -250,7 +257,13 @@ describe('every seeder part names only routes and models that exist', () => {
      * the database before it posts — a `count` or a `findMany`/`findFirst` — because a step that
      * writes blind is the one that duplicates part B on the owner's second run.
      *
-     * ⚠️ `reportAgeingReach` is EXEMPT and named: it only counts, which is the whole of it.
+     * ⚠️ A STEP THAT NEVER POSTS IS EXEMPT, BY SHAPE RATHER THAN BY NAME. A reporter writes
+     * nothing, so it cannot duplicate anything on a second run — `reportAgeingReach` and
+     * `reportCalendarReach` are both of them.
+     *
+     * 🔴 AND THE NAMED FORM WAS WRONG THE FIRST TIME A SECOND REPORTER ARRIVED: this check
+     * refused `reportCalendarReach` for «posting without reading first» when it posts nothing at
+     * all. A per-name exemption answers for the writers that existed when it was written.
      */
     const exported = [...source.matchAll(/export async function (\w+)\(/g)].map(
       (m) => m[1],
@@ -262,14 +275,15 @@ describe('every seeder part names only routes and models that exist', () => {
 
     const blind: string[] = [];
     for (const name of exported) {
-      if (name === 'reportAgeingReach') continue;
       const start = source.indexOf(`export async function ${name}(`);
       const next = exported
         .map((n) => source.indexOf(`export async function ${n}(`))
         .filter((i) => i > start);
       const end = next.length > 0 ? Math.min(...next) : source.length;
       const body = source.slice(start, end);
-      if (!body.includes('await rawPrisma.')) blind.push(name);
+      // A step that never posts writes nothing, so «read before you write» has nothing to guard.
+      if (!body.includes('postAs(')) continue;
+      if (!body.includes('rawPrisma.')) blind.push(name);
     }
 
     expect(

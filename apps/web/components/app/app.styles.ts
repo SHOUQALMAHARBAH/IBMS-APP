@@ -317,6 +317,54 @@ export const navScrollStyle: CSSProperties = {
   overflowX: 'hidden',
 };
 
+/**
+ * 🔴 THE COLLAPSED RAIL FITS WITHOUT SCROLLING, BY CONSTRUCTION — message 73 row 5, owner §0d.
+ *
+ * ## THE MEASUREMENT THAT DECIDED THE SHAPE
+ *
+ * For `BRANCH_DEPARTMENT_MANAGER` — the broadest of the twelve seeded roles, 90 permission codes —
+ * the collapsed rail needs **1678px for 50 destinations and has 663px**. Fifty icons in one column
+ * is thirteen pixels a row, which is not a control.
+ *
+ * ⟶ `grid-auto-flow: column` fills ONE column to the bottom of the scroller and then starts
+ *   another, so the rail uses exactly as many columns as this reader's permissions need on this
+ *   reader's screen. The office administrator's eighteen stay in one; the branch manager's fifty
+ *   take two. ⛔ A number of columns pinned in CSS would be right for one role and wrong for the
+ *   other eleven, and would go stale the first time a permission moved.
+ *
+ * ## ⚠️ `overflowY: hidden` IS WHAT MAKES THE CLAIM CHECKABLE
+ *
+ * With it `auto`, a grid that did not fit would quietly scroll and the geometry assertion in
+ * `message-73-items.spec.ts` would be measuring a scroller that had given up. Hidden, a
+ * destination that does not fit is a VISIBLE defect rather than one more scroll.
+ *
+ * ⛔ AND THE ROW HEIGHT IS A `minmax`, not a fixed figure: the floor is what a finger needs and the
+ * ceiling lets a short list breathe rather than crowding at the top of a tall rail.
+ */
+export const navScrollCollapsedStyle: CSSProperties = {
+  ...navScrollStyle,
+  display: 'grid',
+  gridAutoFlow: 'column',
+  gridTemplateRows: 'repeat(auto-fill, minmax(2.1rem, max-content))',
+  gridAutoColumns: 'min-content',
+  alignContent: 'start',
+  justifyContent: 'start',
+  columnGap: '0.1rem',
+  rowGap: '0.1rem',
+  /*
+   * ⚠️ `auto`, NOT `hidden`, AND THE FIRST VERSION OF THIS IS THE FINDING. It was `hidden`, which
+   * makes `scrollHeight <= clientHeight` true BY DEFINITION on a block that cannot scroll — so the
+   * geometry assertion went green over a rail whose extra columns were clipped off a width that
+   * never changed. A measurement that stopped measuring, inside the message about exactly that.
+   *
+   * ⟶ With the rail sizing to its content the columns have somewhere to go, and leaving this
+   *   `auto` means that if a reader ever does exceed even the widest rail, they get a scrollbar
+   *   rather than a destination that is simply not there. The test reads each LINK'S OWN BOX
+   *   against the scroller's, which no overflow setting can fake.
+   */
+  overflowY: 'auto',
+};
+
 /*
  * THE RAIL'S HEADER — the mark, the product's name, and the office you are signed in to.
  *
@@ -629,8 +677,27 @@ export const homeGroupHeadingStyle: CSSProperties = {
 /** The rail when the reader has collapsed it: icons only, no words. */
 export const sidebarCollapsedStyle: CSSProperties = {
   ...sidebarStyle,
-  flex: `0 0 var(--sidebar-width-collapsed)`,
-  width: 'var(--sidebar-width-collapsed)',
+  /*
+   * 🔴 THE COLLAPSED RAIL SIZES TO ITS CONTENT — message 73 row 5, owner §0d.
+   *
+   * It was `flex: 0 0 var(--sidebar-width-collapsed)` with the same value as `width`: ONE column,
+   * fixed, whatever the reader's permissions. Measured for the broadest of the twelve seeded
+   * roles, that is 1678px of links in a 663px scroller — thirty-two destinations below the fold,
+   * and `toBeVisible()` cannot see it because a scrolled-out element still has a box.
+   *
+   * ⟶ The links flow into as many columns as they need (`navScrollCollapsedStyle`), and the rail
+   *   is as wide as they come to. The token becomes a FLOOR: the office administrator's eighteen
+   *   still make one column of exactly the width this rail has always had.
+   *
+   * ⛔ AND A CEILING, because «as wide as it needs» has to stop somewhere: a reader who could
+   *   reach every destination on a short screen would otherwise get a rail wider than the content
+   *   beside it. At the ceiling the scroller is allowed to scroll again — which is a worse rail
+   *   and a better failure than a destination silently clipped.
+   */
+  flex: '0 0 auto',
+  width: 'auto',
+  minWidth: 'var(--sidebar-width-collapsed)',
+  maxWidth: 'calc(var(--sidebar-width-collapsed) * 3)',
   // Nothing may bleed out of the narrow column while the labels fade.
   overflowX: 'hidden',
 };

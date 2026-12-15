@@ -19,20 +19,31 @@
  * not a default, it is an omission, and it is invisible at the call site
  * because `BusinessDayOptions` is optional.
  *
- * Measured 2026-11-08 — 12 non-spec files import this module, 9 of them
- * evaluate a duration, and the holidays reach exactly ONE evaluation path:
- * `sla-status.config.ts` builds the set (`holidaySet`, `businessDayOptionsFor`)
- * and `sla-timer.service.ts:234` fetches it and hands it to
- * `computePolicyDueAt` — the CONFIGURED-POLICY path.
+ * 🔴 MEASURED AGAIN 2026-12-14 (message 73 row 13) — EVERY EVALUATION PATH
+ * NOW TAKES ITS CALLER'S CALENDAR. Owner decision 200: each organisation sets
+ * its own rest days, each insurer has its own, and a reply deadline is counted
+ * on the INSURER's days rather than the office's.
  *
- * SEVEN call sites in SIX files compute in `businessDays` and pass no
- * holidays: `follow-up.util.ts:55`, `dsr.config.ts:95`,
- * `access-recertification.controller.ts:75`,
- * `access-recertification.scheduler.ts:40`, and three in
- * `sla-timer.service.ts` itself — `:181` the registry fallback, `:227` the
- * regulatory fast track, `:277` the one non-zero escalation offset. Those
- * deadlines are weekend-only lower bounds. Re-derive the importer list with
- * `grep -rl "business-days.util" --include=*.ts apps/api/src | grep -v spec`.
+ * `modules/calendar/working-calendar.service.ts` resolves one and
+ * `working-calendar.config.ts`'s `businessDayOptionsFor` turns it into the
+ * options below. Eight call sites take one: the SLA policy path through
+ * `sla-status.config.ts`, the registry fallback, the regulatory fast track and
+ * the escalation offset in `sla-timer.service.ts`, the DSR extension, both
+ * recertification entry points, and `follow-up.util.ts` — whose parameter is
+ * REQUIRED, so the compiler names any caller that has not been told whose week
+ * it is counting on.
+ *
+ * ⚠️ WHAT THE PREVIOUS MEASUREMENT SAID, KEPT BECAUSE IT IS WHY THIS EXISTS:
+ * on 2026-11-08 the holidays reached exactly ONE evaluation path, and SEVEN
+ * call sites in six files computed in `businessDays` and passed none — every
+ * one of them a weekend-only lower bound on a hard-coded Friday+Saturday. That
+ * was never a wrong answer so much as an unasked question, and
+ * `docs/module-2-old-assumption.md` measured it a second time before any of it
+ * was wired.
+ *
+ * Re-derive the importer list with
+ * `grep -rl "business-days.util" --include=*.ts apps/api/src | grep -v spec`,
+ * and `npm run check:business-day-call-sites` re-derives the whole table.
  *
  * A caller whose unit is `calendarDays`, `months`, or `minutes`/`hours` with
  * no `workingWindow` is NOT in that set — those units never consult

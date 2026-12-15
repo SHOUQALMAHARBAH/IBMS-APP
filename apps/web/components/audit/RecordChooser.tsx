@@ -95,28 +95,38 @@ export function RecordChooser({
         a `data-` attribute passed to it reaches nothing — and a test looking for it reports a
         missing control over a screen that renders one.
       */}
+      {/*
+        🔴 NO `Field` AROUND THIS — CORRECTED 14 DECEMBER, AND IT IS A RECORDED CLASS.
+
+        It was `<Field label={t('atChooseCustomerLabel')}>` wrapping an `EntitySearch` carrying the
+        SAME `label`, and `EntitySearch` draws its own `<label>` element (line 938 of that file). ⟶
+        So «اختر العميل» was printed TWICE, one above the other, which is what the coordinator
+        photographed — and it is also an accessibility defect rather than a cosmetic one: two
+        elements labelling one control are free to disagree, and a screen reader announces whichever
+        association wins.
+
+        ⛔ AND THE FIX IS TO DROP THE WRAPPER, NOT THE PROP. `EntitySearch` falls back to its
+        SOURCE's own label when the caller passes none (`label || t(source.searchLabel)`), which for
+        `kind="customer"` is «ابحث عن عميل» — a different sentence from the one this screen chose.
+        Removing `Field` keeps the chosen word and leaves exactly one label.
+      */}
       <div data-audit-choose-customer="">
-        <Field label={t('atChooseCustomerLabel')} name="chooseCustomer">
-          {(fieldProps) => (
-            <EntitySearch
-              {...fieldProps}
-              label={t('atChooseCustomerLabel')}
-              kind="customer"
-              name="chooseCustomer"
-              value={customerId}
-              onChange={(next) => {
-                setCustomerId(next);
-                /*
-                 * ⚠️ THE IDENTIFIER IS CLEARED WITH THE PARENT. Leaving the previous customer's
-                 * record id in the box while the name above says somebody else is the quiet half of
-                 * this defect: the filter would run against a record the reader is no longer
-                 * looking at, and the screen would agree with itself about the wrong thing.
-                 */
-                onChange('');
-              }}
-            />
-          )}
-        </Field>
+        <EntitySearch
+          label={t('atChooseCustomerLabel')}
+          kind="customer"
+          name="chooseCustomer"
+          value={customerId}
+          onChange={(next) => {
+            setCustomerId(next);
+            /*
+             * ⚠️ THE IDENTIFIER IS CLEARED WITH THE PARENT. Leaving the previous customer's record
+             * id held while the name above says somebody else is the quiet half of this defect: the
+             * filter would run against a record the reader is no longer looking at, and the screen
+             * would agree with itself about the wrong thing.
+             */
+            onChange('');
+          }}
+        />
       </div>
 
       {shown !== null && shown.length > 0 ? (

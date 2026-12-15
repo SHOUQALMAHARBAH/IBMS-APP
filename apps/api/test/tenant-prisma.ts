@@ -234,11 +234,27 @@ export async function deleteOrganizationCascade(
    * `SlaHoliday_organizationId_fkey` is RESTRICT.
    *
    * The rule this adds: a PER-ORGANIZATION SEED SWEEP creates rows in fixture organizations too, so
-   * every such sweep belongs here. There are three today — branches, departments and holidays — and
-   * `ensureDefaultOrgUnitsForEveryOrganization` / `ensureJordanFixedHolidays` are the two to check
+   * every such sweep belongs here. There are FOUR today — branches, departments, holidays and the
+   * working week — and `ensureDefaultOrgUnitsForEveryOrganization`,
+   * `ensureJordanFixedHolidays` / `ensureWorkingWeekForEveryOrganization` are the ones to check
    * against whenever this helper is read.
    */
   await rawPrisma.slaHoliday.deleteMany({ where: { organizationId } });
+
+  /*
+   * 🔴 THE WORKING WEEK — owner decision 200 ruling 1, message 73, and `check:seed-sweeps` is what
+   * caught it: *«`ensureWorkingWeekForEveryOrganization` writes organizationWorkingWeek»*, named
+   * the day that sweep was written.
+   *
+   * It gives EVERY organization a first chain link, fixture offices included, and
+   * `OrganizationWorkingWeek_organizationId_fkey` is RESTRICT like the rest — so one
+   * `db:test:seed` run after a leak makes that fixture permanently undeletable, and every later
+   * spec in the run then fails at `createTestApp` with a fault that looks like its own. That has
+   * happened twice in this repository for other tables.
+   */
+  await rawPrisma.organizationWorkingWeek.deleteMany({
+    where: { organizationId },
+  });
 
   /*
    * SWEEP FOUR: `ensureRetentionSchedule` — module 0-ب's shipped retention template.

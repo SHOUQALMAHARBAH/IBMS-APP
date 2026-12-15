@@ -60,6 +60,16 @@ export const LEGAL_VALUE_NAME_AR: Readonly<Record<string, string>> = {
   COMMISSION_BASIS_AND_CEILING: 'أسسُ احتسابِ العمولةِ وسقوفُها',
   PROFESSIONAL_INDEMNITY_CONDITIONS: 'شروطُ عقدِ المسؤوليةِ المهنية',
   DEFINED_BENEFIT_CONTRACT_LIST: 'قائمةُ العقودِ محدَّدةِ المنافعِ والتغطيات',
+  /*
+   * ✍️ WRITTEN BY THE ENGINEER — owner decision 138, register §٤٠. ⛔ Not sliced from decision
+   * 123's line, which names the three above and not this one: that line is a reading of the
+   * INSTRUMENT, and this entry is on the list for the opposite reason.
+   *
+   * ⚠️ «مُدَدُ الخدمة» AND NOT «المُهَل»: a «مهلة» is the window a particular record has, which is
+   * what the deadline screens show per row; what an office SETS is the DURATION the window is cut
+   * from. Naming the row after the window would make it read as a list of live deadlines.
+   */
+  SERVICE_DEADLINE_DURATIONS: 'مُدَدُ الخدمةِ التي يضعها مكتبك',
 
   /*
    * ── THE INSTRUMENT'S OWN, WHERE DECISION 123's READING TABLE NAMES ONE UNAMBIGUOUSLY ────────
@@ -132,6 +142,12 @@ export const OFFICE_OWNED_LEGAL_VALUE_CODES: readonly string[] = [
   'COMMISSION_BASIS_AND_CEILING',
   'PROFESSIONAL_INDEMNITY_CONDITIONS',
   'DEFINED_BENEFIT_CONTRACT_LIST',
+  /*
+   * ⚠️ A FOURTH, 2026-12-14 — owner decision 138. The first on this list that NO instrument
+   * defers: the other three name the article that hands them to a Central Bank decision, and a
+   * service deadline is the office's because no article states it at all (decision 137).
+   */
+  'SERVICE_DEADLINE_DURATIONS',
 ];
 
 /**

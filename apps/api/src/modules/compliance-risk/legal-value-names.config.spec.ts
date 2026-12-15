@@ -40,6 +40,24 @@ function read(path: string): string {
   return readFileSync(path, 'utf8');
 }
 
+/**
+ * THE NAMES THE ENGINEER WROTE, DECLARED BY CODE — owner decision 138, message 73 row 16.
+ *
+ * 🔴 EVERY OTHER NAME IN THE MAP IS A SPAN OF DECISION 123's PAPER, sliced and checked against it.
+ * This one cannot be: her paper is a reading of CBJ Instructions No. 9 of 2026, and
+ * `SERVICE_DEADLINE_DURATIONS` is on the office's list for the opposite reason — **no article
+ * states it** (decision 137), so there is nothing in that paper to slice.
+ *
+ * ⛔ So it is DECLARED rather than the check being loosened, which is the shape
+ * `PERMISSION_NAMES_AWAITING_RATIFICATION` already uses for exactly this distinction: a loosened
+ * check stops telling her words from ours, and that difference is the whole point of the file.
+ *
+ * ⚠️ Every code here has a row in `docs/arabic-written-by-engineer.md` (decision 180 ruling 4).
+ */
+const ENGINEER_WRITTEN_NAMES: readonly string[] = [
+  'SERVICE_DEADLINE_DURATIONS',
+];
+
 describe('legal-value names — hers, or the article', () => {
   it('finds both source files at all — a slicer that reads nothing reports everything as absent', () => {
     /*
@@ -70,6 +88,7 @@ describe('legal-value names — hers, or the article', () => {
      */
     const plain = paper.replace(/[*`]/g, '');
     for (const [code, name] of Object.entries(LEGAL_VALUE_NAME_AR)) {
+      if (ENGINEER_WRITTEN_NAMES.includes(code)) continue;
       expect(
         plain.includes(name),
         `${code}'s Arabic name is not in decision 123's paper — it was composed rather than ` +
@@ -78,6 +97,25 @@ describe('legal-value names — hers, or the article', () => {
     }
     // And the map is not empty, or the loop above proved nothing.
     expect(Object.keys(LEGAL_VALUE_NAME_AR).length).toBeGreaterThanOrEqual(7);
+
+    /*
+     * ⚠️ AND THE DECLARED EXCEPTIONS ARE CHECKED IN BOTH DIRECTIONS, or the skip above becomes a
+     * way to opt any name out of her paper. Each must really be in the map, and each must really
+     * be absent from her paper — a declared name that turns out to BE hers is a stale declaration
+     * claiming the engineer wrote something she ratified.
+     */
+    for (const code of ENGINEER_WRITTEN_NAMES) {
+      const name = LEGAL_VALUE_NAME_AR[code];
+      expect(
+        name,
+        `${code} is declared engineer-written and is not in the map`,
+      ).toBeDefined();
+      expect(
+        plain.includes(name),
+        `${code}'s name IS in decision 123's paper — remove it from ENGINEER_WRITTEN_NAMES ` +
+          "and let the check above hold it, because a name of hers is not the engineer's",
+      ).toBe(false);
+    }
   });
 
   it('⛔ and «رأسُ المال» is NOT used, because one name over five codes is five facts under one label', () => {
@@ -170,7 +208,13 @@ describe('legal-value names — hers, or the article', () => {
       .filter((p) => p.owner === 'OFFICE')
       .map((p) => p.code)
       .sort();
-    expect(officeInCatalogue.length).toBe(3);
+    /*
+     * ⚠️ 3 → 4 ON 2026-12-14 — owner decision 138's `SERVICE_DEADLINE_DURATIONS`. The first entry
+     * on the office's list that no instrument DEFERS: the other three name the article that hands
+     * them to a Central Bank decision, and a service deadline is the office's because no article
+     * states it at all.
+     */
+    expect(officeInCatalogue.length).toBe(4);
     expect([...OFFICE_OWNED_LEGAL_VALUE_CODES].sort()).toEqual(
       officeInCatalogue,
     );
