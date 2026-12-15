@@ -220,7 +220,10 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # ⚠️ 270 -> 269 ON 2026-12-14: the «add the four fixed holidays» button left
 # `SlaHolidayCalendar.tsx` with owner decision 200 ruling 3 — those dates are the
 # platform's now. Lowered in the commit that earned it.
-SCREEN_BUDGET = 269
+# ⚠️ 269 → 267 ON 2026-12-15 (message 73-b row 21). `SlaHolidayCalendar` left the product with its
+# two raw controls: row 11 had already built `/settings/working-calendar` over the SAME `SlaHoliday`
+# table, so the durations screen was drawing a second holiday interface over one table.
+SCREEN_BUDGET = 267
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

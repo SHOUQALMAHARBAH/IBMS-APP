@@ -143,7 +143,10 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # it, directly under the box it explains. ⟶ `--ink-secondary`. Met on the way while
 # `check:native-date-inputs` was naming that screen's bare month box, which is what owner decision
 # 195 ruling 6 (and now 201 ruling 2) licenses: the thing blocking the row gets fixed too.
-BUDGET = 59
+# ⚠️ 59 → 58 ON 2026-12-15 (message 73-b row 21). `SlaHolidayCalendar` left the product, taking its
+# one opacity-muted line with it — row 11 had already built the same subject on
+# `/settings/working-calendar` over the SAME `SlaHoliday` table.
+BUDGET = 58
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

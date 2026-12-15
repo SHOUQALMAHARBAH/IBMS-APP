@@ -55,7 +55,11 @@ SHOTS = pathlib.Path("docs/message-73-shots")
 # ⚠️ DECISION 201 RULING 2 LETS THIS GROW. A blocking gap that had to be built gets a row of its
 # own, and then this number moves WITH it, in the commit that adds the row. It is pinned so the
 # move is deliberate; it is not pinned to stop the table growing.
-EXPECTED_ITEMS = 19
+# ⟶ 19 -> 23 on 2026-12-15 (message 73-b). The coordinator opened the nineteen proof shots and
+#   found four more things: the owner's step sheet naming `db:migrate:dev`, the durations screen,
+#   the date placeholder under the calendar icon, and the greeting printing a Latin name. Each is
+#   a row of its own rather than a sentence appended to a closed one, which is ruling 2's shape.
+EXPECTED_ITEMS = 23
 
 STATES = ("open", "in progress", "done")
 
@@ -75,6 +79,9 @@ STATES = ("open", "in progress", "done")
 # ⚠️ AND IT IS CHECKED IN BOTH DIRECTIONS: a declared row that NAMES a screenshot fails too,
 # because that means it does have a screen and the declaration is stale.
 NOT_A_SCREEN: dict[str, str] = {
+    "20": "the owner's step sheet — a command line in a document, checked by reading the "
+          "document and by the sweep over `docs/` that found no other owner-facing "
+          "`migrate:dev`; a picture of a markdown file proves nothing a reader of it lacks",
     "7": "the two decision papers and their index rows — a transcription, checked by sha256 and "
          "by `check:decision-index`, not by a picture",
     "8": "the old-assumption REPORT, which module 2 §7/3 requires BEFORE any screen exists; its "

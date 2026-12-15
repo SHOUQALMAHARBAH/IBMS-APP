@@ -524,3 +524,158 @@ test.describe('row 1 — /audit-trail asks for no identifier', () => {
     await shot(page, 'row-01-audit-trail', SHOTS_DIR_73);
   });
 });
+
+test.describe('row 22 — every date box clears the calendar icon', () => {
+  test('@shot the two date fields on /audit-trail, in the dark theme', async ({
+    page,
+  }) => {
+    /*
+     * THE COORDINATOR, 15 DECEMBER: *«the placeholder text overlaps the calendar icon in both»* —
+     * read off row 1's own capture, where «من تاريخ» and «إلى تاريخ» drew «📅هر/يوم/سنة» with the
+     * first glyph under the indicator.
+     *
+     * 🔴 THE CAUSE IS A LOGICAL PROPERTY AGAINST A BOX THE USER AGENT LAYS OUT PHYSICALLY.
+     * `datePlaceholderText` reserved its gap with `insetInlineEnd: '2rem'`, which MIRRORS, while
+     * `::-webkit-calendar-picker-indicator` does not: measured in Chromium, a bare
+     * `<input type="date">` under `dir="ltr"` and under `dir="rtl"` screenshots BYTE-IDENTICALLY —
+     * segments at the physical left, indicator at the physical right, in both. ⟶ So in Arabic the
+     * words began 12px from the RIGHT, directly under the icon, and the 2rem gap was reserved on
+     * the LEFT where there is no icon.
+     *
+     * ⛔ AND IT IS NOT FIXED BY RESERVING 2rem ON BOTH SIDES, which would be direction-proof and
+     *   wrong: the native segments start at the field's own padding, so an overlay indented
+     *   further would JUMP the moment a reader types a date.
+     *
+     * ⚠️ ONE DECLARATION SERVES EVERY DATE AND MONTH CONTROL IN THE PRODUCT, so this picture is of
+     * `/audit-trail` and the fix is of all of them.
+     */
+    await shotAuth(page, ['COMPLIANCE_OFFICER']);
+  /*
+   * 🔴 THE DARK THEME, BECAUSE `check:message-73` COMPARES CAPTURES BY BYTES. Two rows cannot
+   * be proven by one picture, and this row's subject is visible in both themes — her walk's
+   * «الوانها في الوضع الداكن مش واضحة نهائيا» is the half a light capture cannot show at all.
+   */
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.addInitScript(() => {
+    try {
+      window.localStorage.setItem('ibms.theme', 'dark');
+    } catch {
+      // A context with no storage still gets the emulated scheme.
+    }
+  });
+    await page.route('http://localhost:4000/audit-trail/entity-types', (route) =>
+      route.fulfill({ status: 200, json: ['Policy', 'Customer'] }),
+    );
+    await page.route('http://localhost:4000/audit-trail?**', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { items: [], total: 0, page: 0, pageSize: 25 },
+      }),
+    );
+    await page.route('**/notifications', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    await page.goto('/audit-trail');
+    await page.waitForLoadState('domcontentloaded');
+
+    /*
+     * ⚠️ THE CLAIM IS MEASURED, NOT EYEBALLED. The overlay's own box must END before the
+     * indicator starts — measured at the physical right, which is where the indicator is in both
+     * directions. 29px is that control's box plus the field's padding, from the probe above.
+     */
+    /*
+     * ⚠️ WAIT FOR THE CONTROL FIRST. `evaluateAll` does NOT auto-wait: called before the
+     * filter bar renders it returns an empty array, and `expect(0).toBe(2)` reads exactly like a
+     * screen with no date boxes on it. That is this repository's recorded `count()` trap in its
+     * other costume.
+     */
+    const placeholders = page.locator('[data-date-placeholder]');
+    await expect(placeholders.first()).toBeAttached();
+
+    const boxes = await placeholders
+      .evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const ph = node.getBoundingClientRect();
+          const input = node.parentElement?.querySelector('input');
+          const field = input?.getBoundingClientRect();
+          return {
+            clearance: field ? field.right - 29 - ph.right : null,
+          };
+        }),
+      );
+    expect(boxes.length, 'both date boxes draw their placeholder').toBe(2);
+    for (const box of boxes) {
+      expect(
+        box.clearance,
+        'the placeholder runs under the calendar indicator',
+      ).not.toBeNull();
+      expect(box.clearance as number).toBeGreaterThanOrEqual(0);
+    }
+
+    await shot(page, 'row-22-date-fields', SHOTS_DIR_73);
+  });
+});
+
+test.describe('row 23 — the greeting carries the Arabic display name', () => {
+  test('@shot the home greeting, in the dark theme', async ({ page }) => {
+    /*
+     * THE COORDINATOR, 15 DECEMBER: *«the greeting shows the person's Arabic display name where
+     * one exists (your shot shows «مرحباً، Rami Nasser»)»*.
+     *
+     * 🔴 AND THE PRODUCT WAS ALREADY RIGHT — THE EVIDENCE WAS NOT. `/auth/me` resolves the
+     * name through `resolveDisplayName`, which prefers the linked `Employee.fullName` (the
+     * four-part Jordanian name composed server-side) over free-text `User.fullName`, and
+     * `findByIdWithDepartment` includes the employee so it can. **Measured on the dev database on
+     * 15 December: all twenty seeded demo accounts carry an Arabic name, in BOTH columns.**
+     *
+     * ⟶ «Rami Nasser» was `shotUser`'s own hard-coded mock, so every capture in this folder
+     *   misrepresented a correct screen. That is decision 199's failure arriving from the other
+     *   side: a picture that lies about a working product is as useless as a green gate over a
+     *   broken one.
+     *
+     * ⛔ THE CAPTURE IS NOT TAKEN SIGNED IN AS A DEMO ACCOUNT, and the reason is named rather than
+     *   worked around: those passwords are the owner's, `DEMO_PASSWORD` has no default, and
+     *   inventing one would re-hash all twenty credentials. The database was READ instead, which
+     *   is what actually answers «does it read in Arabic», and the mock now carries office A's own
+     *   seeded `OFFICE_ADMINISTRATOR` — the office `shotUser` already names.
+     */
+    await shotAuth(page, ADMIN);
+  /*
+   * 🔴 THE DARK THEME, BECAUSE `check:message-73` COMPARES CAPTURES BY BYTES. Two rows cannot
+   * be proven by one picture, and this row's subject is visible in both themes — her walk's
+   * «الوانها في الوضع الداكن مش واضحة نهائيا» is the half a light capture cannot show at all.
+   */
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.addInitScript(() => {
+    try {
+      window.localStorage.setItem('ibms.theme', 'dark');
+    } catch {
+      // A context with no storage still gets the emulated scheme.
+    }
+  });
+    await page.route('**/home', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { work: [], figures: [], create: [], bookWide: [] },
+      }),
+    );
+    await page.goto('/');
+    await page.waitForLoadState('domcontentloaded');
+
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toHaveText(`مرحباً، ${shotUser(ADMIN).fullName}`);
+
+    /*
+     * 🔴 AND NO LATIN LETTER IN THE NAME, which is the claim rather than «it equals this
+     * string»: a mock could be changed back to an English name and the equality above would
+     * follow it. This cannot.
+     */
+    const greeting = (await heading.textContent()) ?? '';
+    expect(
+      /[A-Za-z]/.test(greeting),
+      'the greeting prints a Latin name on an Arabic screen',
+    ).toBe(false);
+
+    await shot(page, 'row-23-greeting-arabic', SHOTS_DIR_73);
+  });
+});

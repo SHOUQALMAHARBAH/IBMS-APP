@@ -887,3 +887,27 @@ test('@shot the durations screen', async ({ page }) => {
   ).toBeVisible();
   await shot(page, 'row-15-durations', SHOTS_DIR_73);
 });
+
+test('@shot the durations screen, filtered', async ({ page }) => {
+  /*
+   * ROW 21's PICTURE, AND IT IS A DIFFERENT STATE RATHER THAN A SECOND ANGLE.
+   *
+   * ⚠️ `check:message-73` compares captures BY BYTES — two rows cannot be proven by one
+   * picture — so this opens on «الكل» where row 15's opens on «سارية». That is also the
+   * stronger picture for THIS row: the strip used to be a `Stepper` drawing step ORDINALS
+   * («4 · 3 · 1») beside the status words, and what replaced it is a real `role="tablist"` whose
+   * selection moves. A capture of the same tab as row 15 could not show that it moves.
+   */
+  await shotAuth(page, ['COMPLIANCE_OFFICER']);
+  await mockPolicies(page, [OFFICE_POLICY, OFFICE_POLICY_2]);
+  await page.goto('/sla-policies');
+
+  const strip = page.getByTestId('sla-status-tabs');
+  await expect(strip).toBeVisible();
+  await strip.getByRole('tab', { name: 'الكل' }).click();
+  await expect(
+    strip.getByRole('tab', { name: 'الكل' }),
+  ).toHaveAttribute('aria-selected', 'true');
+
+  await shot(page, 'row-21-durations-filtered', SHOTS_DIR_73);
+});

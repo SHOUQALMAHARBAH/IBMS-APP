@@ -614,7 +614,22 @@ if _positional:
 # `/provider-legal-values` calls all three of `GET|POST /legal-values/instrument` and
 # `POST /legal-values/instrument/:id/correction` on the commit that adds them. A route and its
 # control in one commit is the only arrangement this gate cannot complain about.
-UNREACHED_BY_PATH_BUDGET = 14
+# ⟶ 14 -> 15 on 2026-12-15 (message 73-b row 21), and this one is a route that STAYS UNREACHED
+#   DELIBERATELY — the same call as `GET /legal-values/:code/history` above, for a sharper reason.
+#
+#   `POST /sla/holidays/occasion` entered a moving occasion from its first day, and its service
+#   writes `name: occasion.nameEn` — «Eid al-Fitr (day 1 of 4)», in ENGLISH. Owner decision 200
+#   ruling 5 has an occasion's name read BESIDE a date it moved, which is why row 11 made the
+#   Arabic name REQUIRED on `POST /calendar/holidays`. This route predates that and cannot satisfy
+#   it, so a control calling it would write exactly the rows the coordinator reported seeing.
+#
+#   ⛔ So the WAY IN is not built, and that is the point rather than an omission: an office enters
+#     a moving occasion through the declare form, which takes the date range and the office's own
+#     Arabic name, and «what this year still owes» names the occasion and its length.
+#   ⛔ And the ROUTE is not deleted to satisfy a gate about CLIENTS, which is the wrong half and is
+#     this list's own recorded call one entry up. Retiring it is an api decision; until somebody
+#     takes it, this line is where it is recorded.
+UNREACHED_BY_PATH_BUDGET = 15
 
 # The second figure. 9 here against 19 in the verb-aware pass, and the gap is the point: this pass is
 # verb-agnostic, so a route reads as addressed whenever ANY verb on its path is called live —

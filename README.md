@@ -1107,7 +1107,9 @@ npm run db:provision-app-role
 # `migrate deploy` only applies what is pending: it never prompts and never diffs against
 # `schema.prisma`. Verified on a fresh cluster — 164 applied, 138 tables with RLS (12 FORCEd),
 # all 15 `same_org` FKs present. RE-MEASURED 2026-12-15 on db-test: **151 tables with RLS, 25
-# FORCEd**, after migration `20270107120000` closed the one gap below.
+# FORCEd**, after migration `20270107120000` closed the one gap below. ⚠️ And the figure a reader
+# should check after any migration that CREATES a tenant-scoped table is `from-empty.sh`'s
+# «tenant-scoped tables WITHOUT RLS and a policy», which is pinned at **0** and may not move.
 npm run db:migrate:deploy
 
 npm run db:seed   # per-office roles + the global permission catalogue — RBAC needs these

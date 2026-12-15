@@ -304,7 +304,12 @@ SITE = re.compile(r"style=\{\{")
 # ⚠️ 738 -> 734 ON 2026-12-14: the fixed-holiday block left `SlaHolidayCalendar.tsx` with
 # owner decision 200 ruling 3, taking its four inline declarations with it. Lowered in the
 # commit that earned it.
-SCREEN_BUDGET = 734
+# ⚠️ 734 → 716 ON 2026-12-15 (message 73-b row 21). `SlaHolidayCalendar` left the product: row 11
+# built `/settings/working-calendar` over the SAME `SlaHoliday` table and left the older block mounted on
+# the durations screen, so the office had two holiday interfaces over one table. Eighteen inline
+# declarations went with it, and the two capabilities that had no home on the calendar screen moved
+# there rather than being dropped.
+SCREEN_BUDGET = 716
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises
