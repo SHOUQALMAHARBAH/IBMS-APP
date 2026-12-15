@@ -9,12 +9,7 @@ import type { Paginated } from '../api/paginated';
 export type RfqInsurerStatus =
   /** OWNER DECISION 167/11 — the FIRST state. A shortlisted insurer has not been written to yet;
    *  the officer marks each one sent by hand, and `sentAt` is NULL until they do. */
-  | 'READY_TO_SEND'
-  | 'SENT'
-  | 'VIEWED'
-  | 'QUOTED'
-  | 'DECLINED'
-  | 'NO_RESPONSE';
+  'READY_TO_SEND' | 'SENT' | 'VIEWED' | 'QUOTED' | 'DECLINED' | 'NO_RESPONSE';
 
 /** The response statuses a caller may move a submission *to* on the generic transition route.
  * Keep in sync with `RFQ_INSURER_TARGET_STATUSES` in
@@ -46,6 +41,10 @@ export interface RfqInsurerSubmission {
   /** OWNER DECISION 167/11 — NULL until the officer marks this company sent. */
   sentAt: string | null;
   respondedAt: string | null;
+  /** Row 7h — why, when the status is DECLINED. A `DeclineReason.code`, or null. */
+  declineReasonCode?: string | null;
+  /** Row 7h — the optional note beside it (167/12). */
+  declineNote?: string | null;
   followUpAlertSentAt: string | null;
   insurer: SelectableInsurer;
 }
@@ -382,11 +381,27 @@ export function markRfqInsurerSent(
   return apiPost(`/rfq-insurers/${submissionId}/mark-sent`, {});
 }
 
+/**
+ * MESSAGE 74 ROW 7h — a DECLINE may carry why, and a note.
+ *
+ * ⚠️ BOTH OPTIONAL. A company that declines and says nothing is an ordinary outcome, and the
+ * register's own `NO_REASON_GIVEN` is for the case where that silence is itself what was
+ * reported — not a box to fill when nobody asked.
+ */
+export interface DeclineDetail {
+  declineReasonCode?: string;
+  declineNote?: string;
+}
+
 export function transitionRfqInsurer(
   submissionId: string,
   toStatus: RfqInsurerStatus,
+  decline?: DeclineDetail,
 ): Promise<RfqInsurerSubmission> {
-  return apiPost(`/rfq-insurers/${submissionId}/transition`, { toStatus });
+  return apiPost(`/rfq-insurers/${submissionId}/transition`, {
+    toStatus,
+    ...(decline ?? {}),
+  });
 }
 
 export function listRfqCommunications(

@@ -14,6 +14,7 @@ import {
   BUSINESS_SIZES,
   CITIES,
   CURRENCIES,
+  DECLINE_REASONS,
   LOSS_CAUSES,
   LEGAL_FORMS,
   LICENSING_AUTHORITIES,
@@ -52,11 +53,14 @@ const REFERENCE_TABLES: [
        where row 7b's ninth was caught by the seed one — `@ibms/db`'s typecheck is two
        runs and either can be the one that speaks. */
     | "lossCause"
+    /* MESSAGE 74 ROW 7h — the ELEVENTH list. */
+    | "declineReason"
   ),
   ReferenceSeed[],
 ][] = [
   ["country", ISO_COUNTRIES],
   ["lossCause", LOSS_CAUSES],
+  ["declineReason", DECLINE_REASONS],
   ["city", CITIES],
   ["bank", BANKS],
   ["currency", CURRENCIES],

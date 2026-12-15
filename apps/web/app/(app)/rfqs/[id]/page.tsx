@@ -1,6 +1,21 @@
 'use client';
 
-import { ErrorState, Td, Th, Tr } from '../../../../components/ui';
+import {
+  Button,
+  ErrorState,
+  Field,
+  Note,
+  SidePanel,
+  Td,
+  TextArea,
+  Th,
+  Tr,
+} from '../../../../components/ui';
+import { PickList } from '../../../../components/ui/PickList';
+import {
+  listDeclineReasons,
+  type ReferenceRow,
+} from '../../../../lib/provider/office-registration-api';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
@@ -12,6 +27,7 @@ import {
   logRfqCommunication,
   markRfqInsurerSent,
   transitionRfqInsurer,
+  type DeclineDetail,
   RFQ_INSURER_TARGET_STATUSES,
   type CommunicationDirection,
   type Rfq,
@@ -35,6 +51,8 @@ import {
   rfqFieldStyle,
   paneIntroStyle,
   rfqTableStyle,
+  rfqDeclineFieldStyle,
+  rfqDeclineReadbackStyle,
 } from '../../../../components/rfq/rfq.styles';
 import { ConsentCaptureWidget } from '../../../../components/pdpl/ConsentCaptureWidget';
 import {
@@ -190,6 +208,36 @@ export default function RfqDetailPage() {
   const [rowError, setRowError] = useState<string | null>(null);
   const [busyRow, setBusyRow] = useState<string | null>(null);
 
+  /*
+   * 🔴 MESSAGE 74 ROW 7h — CHOOSING «DECLINED» OPENS A PANEL RATHER THAN RECORDING AT ONCE.
+   *
+   * Every other target status is a bare fact — the company looked, the company quoted, the
+   * company never answered. A DECLINE has a second half the product had no column for until this
+   * row, and asking for it after the transition would mean a submission that is DECLINED with no
+   * reason for as long as the reader takes to answer.
+   *
+   * ⚠️ AND THE PANEL CAN BE CONFIRMED EMPTY. A company that declines and says nothing is an
+   * ordinary outcome; the register's own `NO_REASON_GIVEN` is for when that silence is what was
+   * REPORTED, not a box to fill when nobody asked.
+   */
+  const [decliningId, setDecliningId] = useState<string | null>(null);
+  const [declineReasonCode, setDeclineReasonCode] = useState('');
+  const [declineNote, setDeclineNote] = useState('');
+  const [declineReasons, setDeclineReasons] = useState<ReferenceRow[] | null>(
+    null,
+  );
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        setDeclineReasons(await listDeclineReasons());
+      } catch {
+        // The panel still works and still records the note: the reason is optional.
+        setDeclineReasons([]);
+      }
+    })();
+  }, []);
+
   const [adding, setAdding] = useState(false);
   const [insurers, setInsurers] = useState<SelectableInsurer[] | null>(null);
   const [toAdd, setToAdd] = useState<Set<string>>(new Set());
@@ -301,11 +349,12 @@ export default function RfqDetailPage() {
   async function changeStatus(
     submissionId: string,
     toStatus: RfqInsurerStatus,
+    decline?: DeclineDetail,
   ) {
     setRowError(null);
     setBusyRow(submissionId);
     try {
-      await transitionRfqInsurer(submissionId, toStatus);
+      await transitionRfqInsurer(submissionId, toStatus, decline);
       await load();
     } catch (err) {
       setRowError(actionErrorText(err, t, 'rfqUpdateStatusError'));
@@ -669,6 +718,39 @@ export default function RfqDetailPage() {
                               )}
                             </span>
                             {/*
+                              🔴 MESSAGE 74 ROW 7h — THE REASON IS READ BACK, which is the half a
+                              «the panel posts it» test cannot see. A decline reason nobody can
+                              find on the screen is a column, not a record.
+
+                              ⚠️ RESOLVED THROUGH THE SAME REGISTER THE PICKER OFFERS, so a
+                              retired reason still reads: `declineReasons` holds only the ACTIVE
+                              rows, and the stored CODE is shown when no row answers to it rather
+                              than nothing at all — a submission whose reason has been retired
+                              must not read as a decline with no reason.
+                            */}
+                            {submission.declineReasonCode ? (
+                              <div style={rfqDeclineReadbackStyle}>
+                                <bdi>
+                                  {(() => {
+                                    const row = declineReasons?.find(
+                                      (r) =>
+                                        r.code === submission.declineReasonCode,
+                                    );
+                                    if (!row)
+                                      return submission.declineReasonCode;
+                                    return language === 'AR'
+                                      ? row.nameAr
+                                      : row.nameEn;
+                                  })()}
+                                </bdi>
+                              </div>
+                            ) : null}
+                            {submission.declineNote ? (
+                              <div style={rfqDeclineReadbackStyle}>
+                                <bdi>{submission.declineNote}</bdi>
+                              </div>
+                            ) : null}
+                            {/*
                         Owner decision 41 — `RFQInsurer` is the workflow entity, and these rows are it.
                         In the STATUS cell rather than a column of its own: the last column here is
                         conditional on `isPlacement`, so a link placed there would be invisible to the
@@ -739,8 +821,15 @@ export default function RfqDetailPage() {
                                   onChange={(e) => {
                                     const next = e.target
                                       .value as RfqInsurerStatus;
-                                    if (next)
-                                      void changeStatus(submission.id, next);
+                                    if (!next) return;
+                                    // ROW 7h — a decline asks why first.
+                                    if (next === 'DECLINED') {
+                                      setDeclineReasonCode('');
+                                      setDeclineNote('');
+                                      setDecliningId(submission.id);
+                                      return;
+                                    }
+                                    void changeStatus(submission.id, next);
                                   }}
                                 >
                                   <option value="">
@@ -1039,6 +1128,83 @@ export default function RfqDetailPage() {
               </div>
             ) : null}
           </RecordPage>
+
+          {/*
+            🔴 MESSAGE 74 ROW 7h — THE DECLINE PANEL.
+
+            ⛔ A PANEL RATHER THAN TWO MORE CONTROLS IN THE ROW (195/2): the submissions table is
+            already a row per company with a status control in it, and two more boxes on every
+            row would put a reason field beside companies that have not declined.
+
+            ⚠️ AND IT CAN BE CONFIRMED EMPTY. A company that declines and says nothing is an
+            ordinary outcome; `NO_REASON_GIVEN` is for when that silence is what was REPORTED,
+            not a box to fill when nobody asked.
+          */}
+          <SidePanel
+            open={decliningId !== null}
+            heading={t('rfqDeclineHeading')}
+            closeLabel={t('commonClose')}
+            onClose={() => setDecliningId(null)}
+            testId="rfq-decline-panel"
+            footer={
+              <Button
+                variant="primary"
+                data-testid="rfq-decline-confirm"
+                disabled={busyRow === decliningId && decliningId !== null}
+                onClick={() => {
+                  const id = decliningId;
+                  if (!id) return;
+                  setDecliningId(null);
+                  void changeStatus(id, 'DECLINED', {
+                    declineReasonCode: declineReasonCode || undefined,
+                    declineNote: declineNote.trim() || undefined,
+                  });
+                }}
+              >
+                {t('rfqDeclineConfirm')}
+              </Button>
+            }
+          >
+            <Note>{t('rfqDeclineIntro')}</Note>
+            {declineReasons !== null && declineReasons.length > 0 ? (
+              <div style={rfqDeclineFieldStyle}>
+                <span id="rfq-decline-reason">
+                  {t('rfqDeclineReasonLabel')}
+                </span>
+                <PickList
+                  label={t('rfqDeclineReasonLabel')}
+                  searchLabel={t('commonSearch')}
+                  noMatchesLabel={t('commonNoMatches')}
+                  options={declineReasons.map((r) => ({
+                    value: r.code,
+                    label: language === 'AR' ? r.nameAr : r.nameEn,
+                    // ⚠️ THE SENTENCE IS SHOWN. A reason recorded against a NAMED COMPANY is the
+                    // value a reader could most easily take for a judgement about that company,
+                    // and each row's description is where it says it is not one.
+                    detail: r.descriptionAr ?? undefined,
+                  }))}
+                  selected={declineReasonCode ? [declineReasonCode] : []}
+                  onChange={(next) => setDeclineReasonCode(next[0] ?? '')}
+                  visibleRows={4}
+                  testId="rfq-decline-reason"
+                />
+              </div>
+            ) : null}
+            {/* ⚠️ `Field` passes the id and the aria wiring to a RENDER FUNCTION, which is how
+                the association is made by the primitive rather than by hand. */}
+            <Field label={t('rfqDeclineNoteLabel')}>
+              {(fieldProps) => (
+                <TextArea
+                  {...fieldProps}
+                  name="declineNote"
+                  rows={3}
+                  maxLength={2000}
+                  value={declineNote}
+                  onChange={(e) => setDeclineNote(e.target.value)}
+                />
+              )}
+            </Field>
+          </SidePanel>
         </>
       ) : null}
     </main>

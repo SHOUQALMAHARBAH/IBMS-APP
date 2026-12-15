@@ -151,4 +151,19 @@ export class ReferenceDataController {
   lossCauses() {
     return this.reference.lossCauses();
   }
+
+  /**
+   * 🔴 THE DECLINE REASONS — message 74 row 7h.
+   *
+   * ⛔ `rfq.insurer.update` ALONE, the `claim.notify` call: recording an insurer's response is
+   * that code's act, and the field exists on no other screen. A reader who may only LOOK at a
+   * quote request never meets it.
+   *
+   * ⛔ No code is minted and no role is granted anything; the admitted set is pinned by name.
+   */
+  @RequirePermissions('rfq.insurer.update')
+  @Get('decline-reasons')
+  declineReasons() {
+    return this.reference.declineReasons();
+  }
 }

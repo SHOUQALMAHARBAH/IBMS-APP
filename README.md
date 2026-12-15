@@ -1990,6 +1990,13 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 A reason and the state it explains are ONE write** (message 74 row 7h). Two writes is a
+  window in which a submission is `DECLINED` with no reason, and the database CHECK cannot
+  catch it because the second write is the one that sets it. ⟶ The decline panel collects the
+  reason BEFORE the transition.
+- **🔴 And a reason nobody can find on the screen is a column, not a record** (row 7h): the
+  read-back resolves through the same retire-able register, and shows the stored CODE when no
+  row answers to it — otherwise a decline WITH a reason reads exactly like one without.
 - **⛔ A closed list never replaces a narrative a person reads** (message 74 row 7g).
   `Claim.causeOfLoss` is HIGHLY_CONFIDENTIAL and may name an injured person; the picker is a
   reporting CATEGORY beside it, optional where the narrative is required, and ⛔ not validated

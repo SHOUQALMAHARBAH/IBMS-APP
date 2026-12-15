@@ -221,6 +221,19 @@ export const RFQ = {
        عمود» — a word per column — so the helper now TAKES the word and the three callers
        each pass their own. A shared default would have re-created the defect behind a
        parameter. */
+    /*
+     * MESSAGE 74 ROW 7h — the decline panel.
+     *
+     * ⛔ NO NEW WORDS INVENTED: «سبب» and «ملاحظة» are this screen's own vocabulary (the
+     * correspondence pane already logs a «ملاحظة»), «اعتذار» is the word the status label
+     * «اعتذرت» is built from, and «(اختياري)» is the suffix every optional field here carries.
+     */
+    rfqDeclineHeading: 'سبب اعتذار الشركة',
+    rfqDeclineIntro:
+      'يُسجَّل السببُ للتقارير ولمتابعة العلاقة مع الشركة. ولا يترتّب عليه حكمٌ، ولا يُلزم الشركةَ بشيء.',
+    rfqDeclineReasonLabel: 'السبب (اختياري)',
+    rfqDeclineNoteLabel: 'ملاحظة (اختياري)',
+    rfqDeclineConfirm: 'تسجيل الاعتذار',
     rfqInsurerStatusChoose: 'اختر الحالة…',
     rfqInsurerNotSentYet: 'لم يُرسَل بعد',
     rfqInsurerNoResponseYet: 'لم تستجب بعد',
@@ -662,6 +675,12 @@ export const RFQ = {
     // Enum labels — RfqInsurerStatus
     rfqInsurerStatusReadyToSend: 'Ready to send',
     rfqInsurerMarkSent: 'Mark as sent',
+    rfqDeclineHeading: 'Why the company declined',
+    rfqDeclineIntro:
+      'Recorded for reporting and for the relationship with the company. Nothing follows from it and it binds the company to nothing.',
+    rfqDeclineReasonLabel: 'Reason (optional)',
+    rfqDeclineNoteLabel: 'Note (optional)',
+    rfqDeclineConfirm: 'Record the decline',
     rfqInsurerStatusChoose: 'Choose a status…',
     rfqInsurerNotSentYet: 'Not sent yet',
     rfqInsurerNoResponseYet: 'No reply yet',

@@ -5,6 +5,7 @@ import {
   CITIES,
   BUSINESS_SIZES,
   CURRENCIES,
+  DECLINE_REASONS,
   LOSS_CAUSES,
   LEGAL_FORMS,
   LICENSING_AUTHORITIES,
@@ -38,6 +39,8 @@ const LISTS: [string, ReferenceSeed[]][] = [
    */
   ["BUSINESS_SIZES", BUSINESS_SIZES],
   ["LOSS_CAUSES", LOSS_CAUSES],
+  // Message 74 row 7h — the eleventh, under the same rules.
+  ["DECLINE_REASONS", DECLINE_REASONS],
   ["CITIES", CITIES],
   ["BANKS", BANKS],
   ["CURRENCIES", CURRENCIES],
@@ -51,11 +54,11 @@ const LISTS: [string, ReferenceSeed[]][] = [
  *  copied across, which is the way a bilingual field fails without anybody noticing. */
 const ARABIC = /[؀-ۿ]/;
 
-describe("the ten provider-maintained reference lists", () => {
-  it("is TEN lists, and none of them is empty", () => {
+describe("the eleven provider-maintained reference lists", () => {
+  it("is ELEVEN lists, and none of them is empty", () => {
     // Non-vacuity first: every per-list assertion below passes trivially on an empty array, and a
     // list that silently became empty would reach an administrator as a picker with no options.
-    expect(LISTS).toHaveLength(10);
+    expect(LISTS).toHaveLength(11);
     for (const [name, rows] of LISTS) {
       expect(rows.length, `${name} is empty`).toBeGreaterThan(0);
     }
@@ -208,7 +211,7 @@ describe("the ten provider-maintained reference lists", () => {
      *  disclaimer rather than a restatement of the name. */
     const DISCLAIMS = "\u0644\u0627 \u064a\u062a\u0631\u062a\u0651\u0628";
 
-    it("is SIX lists and FOUR — redrawn 2026-10-15 (was two and six) and 2026-12-16", () => {
+    it("is SIX lists and FIVE — redrawn 2026-10-15 (was two and six) and 2026-12-16", () => {
       /*
        * MEASURED, and it corrects the brief. The owner named four rule-bearing vocabularies —
        * legal form, business model, brokerage kind, integration method — but the last two are
@@ -224,7 +227,10 @@ describe("the ten provider-maintained reference lists", () => {
        * one thing a reader could get wrong about it.
        */
       expect(RULE_BEARING).toHaveLength(6);
-      expect(NO_CONSEQUENCE).toHaveLength(4);
+      // ⚠️ FIVE since row 7h: a decline reason carries nothing either, and its description says
+      // so — which matters more there than anywhere, because a reason recorded against a named
+      // company is the kind of value somebody could read as a judgement about that company.
+      expect(NO_CONSEQUENCE).toHaveLength(5);
     });
 
     describe.each(RULE_BEARING)("%s carries one on every row", (name, rows) => {

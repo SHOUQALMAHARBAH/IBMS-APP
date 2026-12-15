@@ -102,6 +102,16 @@ export function listCities(): Promise<BankRow[]> {
 }
 
 /**
+ * MESSAGE 74 ROW 7h — why an insurer declined a quote request.
+ *
+ * ⚠️ `ReferenceRow`'s shape: this picker SHOWS each row's description, which is where it says
+ * the reason binds the company to nothing.
+ */
+export function listDeclineReasons(): Promise<ReferenceRow[]> {
+  return apiGet('/reference-data/decline-reasons');
+}
+
+/**
  * MESSAGE 74 ROW 7g — the categories a loss is registered under.
  *
  * ⚠️ `ReferenceRow`'s shape rather than `BankRow`'s: this picker SHOWS each row's description,

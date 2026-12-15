@@ -433,6 +433,19 @@ _free(
     "claimCauseOfLossLabel",
 )
 _done(
+    "7h — WHY an insurer declined, read from `GET /reference-data/decline-reasons`. 🔴 The product "
+    "recorded the DECLINE and not the reason: `RFQInsurer` carried `status: DECLINED` and no "
+    "column for why, so a broker could see that four companies had said no and nothing about "
+    "whether they say no to THIS risk, this customer, or everything this quarter",
+    "rfqDeclineReasonLabel",
+)
+_free(
+    "7h's optional NOTE beside the reason — decision 167/12's «قائمة جاهزة … وملاحظة اختيارية». "
+    "⛔ Free by design: the reason is what a report groups by and this is what a person reads, "
+    "which is why the ready list may stay short",
+    "rfqDeclineNoteLabel",
+)
+_done(
     "7g — the reporting CATEGORY beside the narrative, read from `GET /reference-data/loss-causes`. "
     "⚠️ OPTIONAL where the narrative is required, which is the right way round: a required "
     "category would turn a reporting convenience into a reason a loss cannot be notified at all",

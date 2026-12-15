@@ -696,3 +696,92 @@ export const LOSS_CAUSES: ReferenceSeed[] = [
       "فقدانُ بضاعةٍ أو تلفُها وهي في الطريق. تصنيفٌ للتقارير: لا يترتّب عليه حكمٌ، ولا يُغيّر تغطيةً، ولا يُقرّر قبولَ المطالبة ولا رفضَها. والوصفُ التفصيلي يُكتب في خانة «سبب الخسارة».",
   },
 ];
+
+/**
+ * 🔴 MESSAGE 74 ROW 7h — WHY AN INSURER DECLINED A QUOTE REQUEST.
+ *
+ * ## 🔴 THE PRODUCT RECORDED THE DECLINE AND NOT THE REASON — MEASURED
+ *
+ * `RFQInsurer` carried `status: DECLINED` and **no column for why**, so a broker chasing the
+ * market could see that four companies had said no and nothing about whether they say no to
+ * THIS risk, to this CUSTOMER, or to everything this quarter. That is the one question a
+ * placement officer asks of a declined submission.
+ *
+ * ## ⚠️ AND NO INSTRUMENT STATES A DECLINE TAXONOMY EITHER
+ *
+ * Measured 2026-12-16 over `docs/legal/`, the same reading row 7g made: nothing in the
+ * instructions or the products paper enumerates why a company may decline. ⛔ So no row cites
+ * an article, and each description says that nothing follows from the value — the owner's
+ * 2026-10-15 rule, and here it carries real weight: a reason recorded against a company is
+ * the kind of thing somebody could read as a judgement about that company.
+ *
+ * ⚠️ AND `NO_REASON_GIVEN` IS A REAL ROW, NOT A PLACEHOLDER. «The company declined and said
+ * nothing» is a FACT about the market that a placement officer needs — it is not the
+ * «OTHER / TBD» escape `reference-tables.spec.ts` forbids, which is a box filled in when the
+ * answer is unknown. Its own description says which it is.
+ */
+export const DECLINE_REASONS: ReferenceSeed[] = [
+  {
+    code: "OUTSIDE_APPETITE",
+    nameEn: "Outside appetite",
+    nameAr: "خارج نطاق اكتتابها",
+    descriptionAr:
+      "الشركةُ لا تكتتب هذا النوعَ من الخطر أصلاً. سببٌ يُسجَّل للتقارير ومتابعة العلاقة مع الشركة: لا يترتّب عليه حكمٌ، ولا يُلزم الشركةَ بشيء، ولا يُغيّر حالةَ الطلب. والتفصيلُ يُكتب في خانة «ملاحظة».",
+  },
+  {
+    code: "CAPACITY_EXHAUSTED",
+    nameEn: "Capacity exhausted",
+    nameAr: "استنفاد الطاقة الاستيعابية",
+    descriptionAr:
+      "الشركةُ تكتتب هذا الخطرَ ولا تملك طاقةً متاحةً له الآن. سببٌ يُسجَّل للتقارير ومتابعة العلاقة مع الشركة: لا يترتّب عليه حكمٌ، ولا يُلزم الشركةَ بشيء، ولا يُغيّر حالةَ الطلب. والتفصيلُ يُكتب في خانة «ملاحظة».",
+  },
+  {
+    code: "LOSS_HISTORY",
+    nameEn: "Loss history",
+    nameAr: "سجل الخسائر",
+    descriptionAr:
+      "سجلُّ خسائرِ طالبِ التأمين هو سببُ الاعتذار. سببٌ يُسجَّل للتقارير ومتابعة العلاقة مع الشركة: لا يترتّب عليه حكمٌ، ولا يُلزم الشركةَ بشيء، ولا يُغيّر حالةَ الطلب. والتفصيلُ يُكتب في خانة «ملاحظة».",
+  },
+  {
+    code: "RISK_LOCATION",
+    nameEn: "Risk location",
+    nameAr: "موقع الخطر",
+    descriptionAr:
+      "موقعُ الخطر أو تراكمُه في منطقةٍ واحدة هو سببُ الاعتذار. سببٌ يُسجَّل للتقارير ومتابعة العلاقة مع الشركة: لا يترتّب عليه حكمٌ، ولا يُلزم الشركةَ بشيء، ولا يُغيّر حالةَ الطلب. والتفصيلُ يُكتب في خانة «ملاحظة».",
+  },
+  {
+    code: "INSUFFICIENT_INFORMATION",
+    nameEn: "Insufficient information",
+    nameAr: "معلومات غير كافية",
+    descriptionAr:
+      "الشركةُ طلبت معلوماتٍ لم تصلها، فلم تُسعّر. سببٌ يُسجَّل للتقارير ومتابعة العلاقة مع الشركة: لا يترتّب عليه حكمٌ، ولا يُلزم الشركةَ بشيء، ولا يُغيّر حالةَ الطلب. والتفصيلُ يُكتب في خانة «ملاحظة».",
+  },
+  {
+    code: "RATE_NOT_ACCEPTABLE",
+    nameEn: "Rate not acceptable",
+    nameAr: "السعر المطلوب غير مقبول",
+    descriptionAr:
+      "الشركةُ لم تقبل السعرَ أو الشروطَ المطلوبة. سببٌ يُسجَّل للتقارير ومتابعة العلاقة مع الشركة: لا يترتّب عليه حكمٌ، ولا يُلزم الشركةَ بشيء، ولا يُغيّر حالةَ الطلب. والتفصيلُ يُكتب في خانة «ملاحظة».",
+  },
+  {
+    code: "ALREADY_APPROACHED",
+    nameEn: "Already approached by another broker",
+    nameAr: "ورد إليها الطلب من وسيطٍ آخر",
+    descriptionAr:
+      "الطلبُ نفسُه وصل الشركةَ من وسيطٍ آخر قبلنا. سببٌ يُسجَّل للتقارير ومتابعة العلاقة مع الشركة: لا يترتّب عليه حكمٌ، ولا يُلزم الشركةَ بشيء، ولا يُغيّر حالةَ الطلب. والتفصيلُ يُكتب في خانة «ملاحظة».",
+  },
+  {
+    code: "SCREENING_CONCERN",
+    nameEn: "Screening concern",
+    nameAr: "ملاحظة على نتائج الفحص",
+    descriptionAr:
+      "نتيجةُ فحصِ العقوبات أو مكافحةِ غسل الأموال لدى الشركة هي سببُ الاعتذار. سببٌ يُسجَّل للتقارير ومتابعة العلاقة مع الشركة: لا يترتّب عليه حكمٌ، ولا يُلزم الشركةَ بشيء، ولا يُغيّر حالةَ الطلب. والتفصيلُ يُكتب في خانة «ملاحظة».",
+  },
+  {
+    code: "NO_REASON_GIVEN",
+    nameEn: "No reason given",
+    nameAr: "لم تُبدِ سبباً",
+    descriptionAr:
+      "اعتذرت الشركةُ ولم تذكر سبباً. ⛔ وهذا صفٌّ حقيقي وليس بديلاً عامّاً: «لم تُبدِ سبباً» واقعةٌ تُسجَّل، لا خانةٌ تُملأ حين لا يُعرف الجواب. سببٌ يُسجَّل للتقارير ومتابعة العلاقة مع الشركة: لا يترتّب عليه حكمٌ، ولا يُلزم الشركةَ بشيء، ولا يُغيّر حالةَ الطلب. والتفصيلُ يُكتب في خانة «ملاحظة».",
+  },
+];

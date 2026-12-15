@@ -1163,9 +1163,31 @@ export class RfqService {
     // A terminal response stamps respondedAt alongside the status, in the
     // same write; VIEWED / NO_RESPONSE do not (an insurer can still respond
     // after either).
+    /*
+     * 🔴 MESSAGE 74 ROW 7h — THE REASON RIDES IN THE SAME WRITE AS THE STATUS.
+     *
+     * ⛔ NEVER A SECOND UPDATE AFTERWARDS. A decline and its reason are one fact, and two writes
+     * is a window in which a submission is DECLINED with no reason — which the database's own
+     * `RFQInsurer_decline_reason_needs_a_decline` would not even catch, because the second write
+     * would be the one that sets it.
+     *
+     * ⚠️ AND THE REASON IS CARRIED ONLY ON A DECLINE, which is a guard against the CALLER rather
+     * than against the register: a `QUOTED` payload that happens to carry `declineReasonCode`
+     * would otherwise reach a CHECK constraint as a 500 with no named code — the `@IsOptional()`
+     * lesson message 73 paid for one DTO over.
+     */
+    const declined = dto.toStatus === 'DECLINED';
     const data =
-      dto.toStatus === 'QUOTED' || dto.toStatus === 'DECLINED'
-        ? { respondedAt: new Date() }
+      dto.toStatus === 'QUOTED' || declined
+        ? {
+            respondedAt: new Date(),
+            ...(declined
+              ? {
+                  declineReasonCode: dto.declineReasonCode ?? null,
+                  declineNote: dto.declineNote ?? null,
+                }
+              : {}),
+          }
         : undefined;
 
     await this.workflow.transition({

@@ -3059,6 +3059,17 @@ model RFQInsurer {
   /// asserted in `rfq-insurer-ready.config.spec.ts` rather than left to be inferred.
   sentAt              DateTime?
   respondedAt         DateTime?
+  /// MESSAGE 74 ROW 7h — WHY, when `status` is `DECLINED`. A `DeclineReason.code`.
+  ///
+  /// ⚠️ A CODE RATHER THAN A RELATION, the `Claim.causeOfLossCode` call: a retired reason must go
+  /// on reading correctly on every submission already recorded under it.
+  ///
+  /// ⛔ AND NULLABLE, because it is only ever set on ONE transition. A submission that is still
+  /// `SENT` has no reason and must not be made to carry one.
+  declineReasonCode   String?
+  /// The optional note beside it — decision 167/12's shape, «قائمة جاهزة … وملاحظة اختيارية».
+  /// ⚠️ The reason is what a report groups by; this is what a person reads.
+  declineNote         String?
   followUpAlertSentAt DateTime?
 
   communications CommunicationLog[]
@@ -7302,6 +7313,29 @@ model BusinessSize {
 /// ⚠️ No instrument in this repository states a cause-of-loss taxonomy (measured 2026-12-16 over
 /// `docs/legal/`), so no row cites an article and each description says in its own words that the
 /// category is for reporting and decides no coverage question.
+/// MESSAGE 74 ROW 7h — why an insurer declined a quote request.
+///
+/// 🔴 The product recorded the DECLINE and not the reason: `RFQInsurer` carried `status:
+/// DECLINED` and no column for why, so a broker could see that four companies had said no and
+/// nothing about whether they say no to this risk, this customer, or everything this quarter.
+///
+/// ⚠️ No instrument states a decline taxonomy (measured 2026-12-16 over `docs/legal/`), so no row
+/// cites an article and each description says that nothing follows from the value — which matters
+/// more here than usual, because a reason recorded against a company could be read as a judgement
+/// about that company.
+model DeclineReason {
+  id            String   @id @default(uuid())
+  code          String   @unique
+  nameEn        String
+  nameAr        String
+  /// Required by `DeclineReason_description_required`, like the other ten.
+  descriptionAr String?
+  displayOrder  Int
+  /// See the other ten — a reference row is retired, never deleted.
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+}
+
 model LossCause {
   id            String   @id @default(uuid())
   code          String   @unique

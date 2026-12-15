@@ -153,6 +153,27 @@ export class ReferenceDataService {
     });
   }
 
+  /**
+   * 🔴 THE DECLINE REASONS — message 74 row 7h.
+   *
+   * ⛔ IT CARRIES `descriptionAr`, like the loss causes and unlike the banks: each row's sentence
+   * says the reason is recorded for reporting and binds nobody, which on a screen that records
+   * why a NAMED COMPANY refused is the thing a reader could most easily take for a judgement.
+   */
+  async declineReasons() {
+    return this.prisma.client.declineReason.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
+      select: {
+        id: true,
+        code: true,
+        nameEn: true,
+        nameAr: true,
+        descriptionAr: true,
+      },
+    });
+  }
+
   async currencies() {
     return this.prisma.client.currency.findMany({
       where: { isActive: true },

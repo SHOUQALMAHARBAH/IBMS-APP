@@ -1828,3 +1828,204 @@ test('row 7g — an empty category register removes the field and leaves the nar
   await expect(page.locator('#claim-cause')).toBeVisible();
   await expect(page.getByTestId('claim-cause-category')).toHaveCount(0);
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 7h — WHY AN INSURER DECLINED.
+ *
+ * 🔴 THE PRODUCT RECORDED THE DECLINE AND NOT THE REASON. `RFQInsurer` carried `status: DECLINED`
+ * and no column for why, so a broker could see that four companies had said no and nothing about
+ * whether they say no to THIS risk, this CUSTOMER, or everything this quarter.
+ */
+
+const DECLINE_REASONS = [
+  {
+    id: 'dr-1',
+    code: 'OUTSIDE_APPETITE',
+    nameEn: 'Outside appetite',
+    nameAr: 'خارج نطاق اكتتابها',
+    descriptionAr:
+      'الشركةُ لا تكتتب هذا النوعَ من الخطر أصلاً. سببٌ يُسجَّل للتقارير ومتابعة العلاقة مع الشركة: لا يترتّب عليه حكمٌ، ولا يُلزم الشركةَ بشيء، ولا يُغيّر حالةَ الطلب. والتفصيلُ يُكتب في خانة «ملاحظة».',
+  },
+  {
+    id: 'dr-2',
+    code: 'CAPACITY_EXHAUSTED',
+    nameEn: 'Capacity exhausted',
+    nameAr: 'استنفاد الطاقة الاستيعابية',
+    descriptionAr:
+      'الشركةُ تكتتب هذا الخطرَ ولا تملك طاقةً متاحةً له الآن. سببٌ يُسجَّل للتقارير ومتابعة العلاقة مع الشركة: لا يترتّب عليه حكمٌ، ولا يُلزم الشركةَ بشيء، ولا يُغيّر حالةَ الطلب. والتفصيلُ يُكتب في خانة «ملاحظة».',
+  },
+  {
+    id: 'dr-3',
+    code: 'NO_REASON_GIVEN',
+    nameEn: 'No reason given',
+    nameAr: 'لم تُبدِ سبباً',
+    descriptionAr:
+      'اعتذرت الشركةُ ولم تذكر سبباً. سببٌ يُسجَّل للتقارير ومتابعة العلاقة مع الشركة: لا يترتّب عليه حكمٌ، ولا يُلزم الشركةَ بشيء، ولا يُغيّر حالةَ الطلب. والتفصيلُ يُكتب في خانة «ملاحظة».',
+  },
+];
+
+function row7hRfq(over: Record<string, unknown> = {}) {
+  return {
+    ...ROW_7E_RFQ,
+    insurerSubmissions: [
+      { ...ROW_7E_RFQ.insurerSubmissions[0], ...over },
+    ],
+  };
+}
+
+async function mockDeclineScreen(
+  page: Page,
+  opts: {
+    reasons?: unknown;
+    onTransition?: (b: Record<string, unknown>) => void;
+    submission?: Record<string, unknown>;
+  } = {},
+) {
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route('http://localhost:4000/rfqs/rfq-1', (route) =>
+    route.fulfill({ status: 200, json: row7hRfq(opts.submission) }),
+  );
+  await page.route('http://localhost:4000/rfqs/rfq-1/communications', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route('http://localhost:4000/rfq-insurers/**', (route) => {
+    if (route.request().method() === 'POST') {
+      opts.onTransition?.(
+        route.request().postDataJSON() as Record<string, unknown>,
+      );
+      return route.fulfill({
+        status: 201,
+        json: { ...ROW_7E_RFQ.insurerSubmissions[0], status: 'DECLINED' },
+      });
+    }
+    return route.fulfill({ status: 200, json: [] });
+  });
+  await page.route(
+    'http://localhost:4000/reference-data/decline-reasons',
+    (route) => route.fulfill({ status: 200, json: opts.reasons ?? DECLINE_REASONS }),
+  );
+}
+
+test('row 7h — choosing «declined» asks why, in a panel, and posts the reason WITH the status', async ({
+  page,
+}) => {
+  let body: Record<string, unknown> | null = null;
+  await mockDeclineScreen(page, { onTransition: (b) => (body = b) });
+  await shotAuth(page, ['PLACEMENT_TECHNICAL_OFFICER']);
+  await page.goto('/rfqs/rfq-1');
+  await page.getByRole('tab', { name: 'مشاركات شركات التأمين' }).click();
+
+  /*
+   * ⚠️ KEYED ON THE `aria-label`, WHICH NAMES THE COMPANY. `hasText` on a `<select>` matches its
+   * concatenated OPTIONS, so «اعتذرت» resolved to nothing a reader would recognise and the
+   * locator simply never settled.
+   */
+  await page
+    .getByRole('combobox', { name: /ضبط الحالة/ })
+    .selectOption('DECLINED');
+
+  const panel = page.getByTestId('rfq-decline-panel');
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('[data-pick-option]')).toHaveCount(3);
+  /*
+   * ⚠️ AND EACH REASON SHOWS ITS DISCLAIMING SENTENCE. A reason recorded against a NAMED COMPANY
+   * is the value a reader could most easily take for a judgement about that company, which is why
+   * this route carries `descriptionAr` where the banks' deliberately does not.
+   */
+  await expect(panel).toContainText('لا يترتّب عليه حكم');
+
+  await shot(page, 'row-07h-decline-reason-panel', SHOTS_DIR_74);
+
+  await panel.locator('[data-pick-search]').fill('خارج نطاق');
+  await panel.locator('[data-pick-option]').first().click();
+  await panel.locator('[name="declineNote"]').fill('قالوا إنهم لا يكتتبون المستودعات');
+  await page.getByTestId('rfq-decline-confirm').click();
+
+  await expect.poll(() => body !== null).toBe(true);
+  /*
+   * 🔴 ONE WRITE, NOT TWO. A decline and its reason are one fact; two writes is a window in which
+   * a submission is DECLINED with no reason — and the database's own CHECK would not catch it,
+   * because the second write would be the one that sets it.
+   */
+  expect(body!.toStatus).toBe('DECLINED');
+  expect(body!.declineReasonCode).toBe('OUTSIDE_APPETITE');
+  expect(body!.declineNote).toBe('قالوا إنهم لا يكتتبون المستودعات');
+});
+
+test('row 7h — the panel can be confirmed empty, because a company that says nothing is an ordinary outcome', async ({
+  page,
+}) => {
+  let body: Record<string, unknown> | null = null;
+  await mockDeclineScreen(page, { onTransition: (b) => (body = b) });
+  await shotAuth(page, ['PLACEMENT_TECHNICAL_OFFICER']);
+  await page.goto('/rfqs/rfq-1');
+  await page.getByRole('tab', { name: 'مشاركات شركات التأمين' }).click();
+
+  /*
+   * ⚠️ KEYED ON THE `aria-label`, WHICH NAMES THE COMPANY. `hasText` on a `<select>` matches its
+   * concatenated OPTIONS, so «اعتذرت» resolved to nothing a reader would recognise and the
+   * locator simply never settled.
+   */
+  await page
+    .getByRole('combobox', { name: /ضبط الحالة/ })
+    .selectOption('DECLINED');
+  await expect(page.getByTestId('rfq-decline-panel')).toBeVisible();
+  await page.getByTestId('rfq-decline-confirm').click();
+
+  await expect.poll(() => body !== null).toBe(true);
+  expect(body!.toStatus).toBe('DECLINED');
+  // ⛔ NOT `NO_REASON_GIVEN`. That row is for when the silence is what was REPORTED; a reader who
+  // simply did not answer the question has recorded nothing, and the product must not invent one.
+  expect(body!.declineReasonCode).toBeUndefined();
+});
+
+test('row 7h — a recorded reason is READ BACK on the row, which a posting test cannot see', async ({
+  page,
+}) => {
+  /*
+   * 🔴 A DECLINE REASON NOBODY CAN FIND ON THE SCREEN IS A COLUMN, NOT A RECORD. Every assertion
+   * above is about what the panel SENDS; this is the only one about what a broker chasing the
+   * market actually reads.
+   */
+  await mockDeclineScreen(page, {
+    submission: {
+      status: 'DECLINED',
+      respondedAt: '2026-03-05T00:00:00.000Z',
+      declineReasonCode: 'CAPACITY_EXHAUSTED',
+      declineNote: 'أعادوا النظر بعد شهر',
+    },
+  });
+  await shotAuth(page, ['PLACEMENT_TECHNICAL_OFFICER']);
+  await page.goto('/rfqs/rfq-1');
+  await page.getByRole('tab', { name: 'مشاركات شركات التأمين' }).click();
+
+  await expect(page.getByText('استنفاد الطاقة الاستيعابية')).toBeVisible();
+  await expect(page.getByText('أعادوا النظر بعد شهر')).toBeVisible();
+});
+
+test('row 7h — a RETIRED reason still reads, as its code, rather than vanishing', async ({
+  page,
+}) => {
+  /*
+   * ⚠️ THE REGISTER IS RETIRE-ABLE AND THE READ-BACK RESOLVES THROUGH IT, so a reason retired
+   * after it was recorded has no row to resolve against. ⛔ Showing nothing there would make a
+   * decline WITH a reason read exactly like one without — the stored code is shown instead.
+   */
+  await mockDeclineScreen(page, {
+    reasons: DECLINE_REASONS.filter((r) => r.code !== 'CAPACITY_EXHAUSTED'),
+    submission: {
+      status: 'DECLINED',
+      respondedAt: '2026-03-05T00:00:00.000Z',
+      declineReasonCode: 'CAPACITY_EXHAUSTED',
+      declineNote: null,
+    },
+  });
+  await shotAuth(page, ['PLACEMENT_TECHNICAL_OFFICER']);
+  await page.goto('/rfqs/rfq-1');
+  await page.getByRole('tab', { name: 'مشاركات شركات التأمين' }).click();
+
+  await expect(page.getByText('CAPACITY_EXHAUSTED')).toBeVisible();
+});

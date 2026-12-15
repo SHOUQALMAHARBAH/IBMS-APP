@@ -410,6 +410,19 @@ const DECIDED: {
     ],
   },
   {
+    route: 'GET /reference-data/decline-reasons',
+    why:
+      'MESSAGE 74 ROW 7h, 2026-12-16 — why an insurer declined, for the submissions pane on ' +
+      '`/rfqs/:id`. ⛔ `rfq.insurer.update` ALONE, the `claim.notify` call one row up: ' +
+      'recording what an insurer did is that code’s act and the field exists on no other ' +
+      'screen, so a reader who may only LOOK at a quote request never meets it. ' +
+      '⚠️ MEASURED, ONE ROLE — and the contrast with the loss causes is the ' +
+      'reason to read both rows together: that gate also names a single code and admits TWO, ' +
+      'because a broker takes the call when a customer rings about a loss. Same shape, different ' +
+      'answer, and only the SET says which.',
+    roles: ['PLACEMENT_TECHNICAL_OFFICER'],
+  },
+  {
     route: 'GET /reference-data/loss-causes',
     why:
       'MESSAGE 74 ROW 7g, 2026-12-16 — the categories a loss is registered under, for the ' +

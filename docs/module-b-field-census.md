@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 428 |
-| distinct fields | 258 |
-| decided `pick-list ✓` (done) | 61 |
+| text controls on screens | 430 |
+| distinct fields | 260 |
+| decided `pick-list ✓` (done) | 62 |
 | decided `pick-list` (owed) | 4 |
-| decided `free text` | 192 |
+| decided `free text` | 193 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -247,6 +247,8 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `reveal-reason` | free text | /customers/[id] | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `rfqCommBodyLabel` | free text | /rfqs/[id] | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `rfqCommSubjectLabel` | free text | /rfqs/[id] | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
+| `rfqDeclineNoteLabel` | free text | /rfqs/[id] | 7h's optional NOTE beside the reason — decision 167/12's «قائمة جاهزة … وملاحظة اختيارية». ⛔ Free by design: the reason is what a report groups by and this is what a person reads, which is why the ready list may stay short |
+| `rfqDeclineReasonLabel` | pick-list ✓ | /rfqs/[id] | 7h — WHY an insurer declined, read from `GET /reference-data/decline-reasons`. 🔴 The product recorded the DECLINE and not the reason: `RFQInsurer` carried `status: DECLINED` and no column for why, so a broker could see that four companies had said no and nothing about whether they say no to THIS risk, this customer, or everything this quarter |
 | `rpAnnualGrossProfit` | free text | components/risk-profile/RiskSurvey | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `rpAssetDescription` | free text | components/risk-profile/RiskSurvey | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `rpDeclaredValue` | free text | components/risk-profile/RiskSurvey | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
