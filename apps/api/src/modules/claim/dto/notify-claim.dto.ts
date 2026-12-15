@@ -78,6 +78,25 @@ export class NotifyClaimDto {
   @MaxLength(2000)
   causeOfLoss!: string;
 
+  /**
+   * MESSAGE 74 ROW 7g — the CATEGORY the narrative above is registered under.
+   *
+   * ⚠️ OPTIONAL, WHERE THE NARRATIVE IS REQUIRED, and that is the right way round: a cause
+   * nobody listed must still be recordable, and the narrative is where it goes. Making the
+   * category required would turn a reporting convenience into a reason a loss cannot be
+   * notified at all.
+   *
+   * ⛔ AND IT IS NOT VALIDATED AGAINST THE REGISTER. The register is retire-able, so a code that
+   * was offered yesterday may not be offered today — refusing it would make a form a reader
+   * filled in correctly unsubmittable, and the picker is what decides what is offered. The
+   * length bound is what stops it being a second narrative field.
+   */
+  @IsOptional()
+  @Transform(trimIfString)
+  @IsString()
+  @MaxLength(64)
+  causeOfLossCode?: string;
+
   @IsOptional()
   @IsString()
   @Transform(trimIfString)

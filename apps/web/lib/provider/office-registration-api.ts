@@ -102,6 +102,16 @@ export function listCities(): Promise<BankRow[]> {
 }
 
 /**
+ * MESSAGE 74 ROW 7g — the categories a loss is registered under.
+ *
+ * ⚠️ `ReferenceRow`'s shape rather than `BankRow`'s: this picker SHOWS each row's description,
+ * which is where it says the category is for reporting and decides no coverage question.
+ */
+export function listLossCauses(): Promise<ReferenceRow[]> {
+  return apiGet('/reference-data/loss-causes');
+}
+
+/**
  * MESSAGE 74 ROW 7f — ISO 3166-1's 249 countries, for every field that asks a nationality.
  *
  * ⚠️ `BankRow`'s shape and the VALUE is the `code`: the column's CHECK is `^[A-Z]{2}$`,

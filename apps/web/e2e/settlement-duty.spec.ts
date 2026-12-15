@@ -68,6 +68,7 @@ const CLAIM: Claim = {
   lossDate: "2026-09-05",
   lossLocation: "عمّان — المنطقة الصناعية",
   causeOfLoss: "Water damage following a burst riser",
+    causeOfLossCode: null,
   estimatedLoss: "48000.000",
   isThirdPartyInvolved: false,
   isLargeClaim: false,

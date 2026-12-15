@@ -590,3 +590,109 @@ export const BUSINESS_SIZES: ReferenceSeed[] = [
       "أكبر فئات المنشآت. ⚠️ من النصّ الإرشادي نفسِه على شاشة التأهيل، لا من المادة 2/ب — وحدُّها عند البنك المركزي كغيرها.",
   },
 ];
+
+/**
+ * 🔴 MESSAGE 74 ROW 7g — THE CAUSE A LOSS IS REGISTERED UNDER, AS A CATEGORY.
+ *
+ * ## ⛔ THE NARRATIVE IS NOT REPLACED, WHICH IS THE WHOLE DESIGN
+ *
+ * `Claim.causeOfLoss` is free text and stays free text and stays REQUIRED. It is
+ * HIGHLY_CONFIDENTIAL by classification — `claim.config.ts` records that it «may describe a
+ * medical event or name an injured person», which is why the audit snapshot stores its
+ * PRESENCE and never its content. A closed list cannot hold that, and replacing it would
+ * throw away the sentence an adjuster actually reads.
+ *
+ * ⟶ So this is a CATEGORY beside it: the thing a report groups by, where the narrative is
+ *   the thing a person reads. Row 7c's two levels, one record.
+ *
+ * ## ⚠️ AND NO INSTRUMENT IN THIS REPOSITORY STATES A CAUSE-OF-LOSS TAXONOMY
+ *
+ * Measured 2026-12-16 over `docs/legal/`: instructions No. (9) of 2026 and the draft products
+ * paper name insurance LINES and licence scopes, and neither states the causes a claim is
+ * registered under. ⛔ So no row here cites an article, exactly as the service durations
+ * carry none — the absence IS the fact, and an invented citation would be the over-claim
+ * message 73 recorded on the durations screen.
+ *
+ * ⟶ The list is the PLATFORM's starter set, written by the engineer under decision 195
+ *   ruling 5 and registered in `docs/arabic-written-by-engineer.md`. Each description says
+ *   in its own words that the category is for reporting and decides no coverage question —
+ *   the owner's 2026-10-15 rule, that where a value carries no consequence the description
+ *   says so, because a person who believes his choice changes the system's behaviour and
+ *   later finds it does not stops trusting every list after it.
+ *
+ * ⚠️ AND A CAUSE NOBODY LISTED IS NOT LOST: it goes in the narrative, which is required
+ * either way. That is what makes a closed category safe here where a closed BANK list would
+ * not be — nothing becomes unrecordable.
+ */
+export const LOSS_CAUSES: ReferenceSeed[] = [
+  {
+    code: "FIRE",
+    nameEn: "Fire and explosion",
+    nameAr: "حريق وانفجار",
+    descriptionAr:
+      "اشتعالٌ أو انفجارٌ أتلف المؤمَّنَ عليه. تصنيفٌ للتقارير: لا يترتّب عليه حكمٌ، ولا يُغيّر تغطيةً، ولا يُقرّر قبولَ المطالبة ولا رفضَها. والوصفُ التفصيلي يُكتب في خانة «سبب الخسارة».",
+  },
+  {
+    code: "THEFT",
+    nameEn: "Theft and burglary",
+    nameAr: "سرقة وسطو",
+    descriptionAr:
+      "أخذُ المؤمَّنِ عليه أو إتلافُه بفعلِ سطو. تصنيفٌ للتقارير: لا يترتّب عليه حكمٌ، ولا يُغيّر تغطيةً، ولا يُقرّر قبولَ المطالبة ولا رفضَها. والوصفُ التفصيلي يُكتب في خانة «سبب الخسارة».",
+  },
+  {
+    code: "VEHICLE_ACCIDENT",
+    nameEn: "Vehicle accident",
+    nameAr: "حادث مركبة",
+    descriptionAr:
+      "تصادمُ مركبةٍ أو انقلابُها أو اصطدامُها. تصنيفٌ للتقارير: لا يترتّب عليه حكمٌ، ولا يُغيّر تغطيةً، ولا يُقرّر قبولَ المطالبة ولا رفضَها. والوصفُ التفصيلي يُكتب في خانة «سبب الخسارة».",
+  },
+  {
+    code: "NATURAL_PERIL",
+    nameEn: "Natural peril",
+    nameAr: "خطر طبيعي",
+    descriptionAr:
+      "سيلٌ أو عاصفةٌ أو زلزالٌ أو ما في حكمها. تصنيفٌ للتقارير: لا يترتّب عليه حكمٌ، ولا يُغيّر تغطيةً، ولا يُقرّر قبولَ المطالبة ولا رفضَها. والوصفُ التفصيلي يُكتب في خانة «سبب الخسارة».",
+  },
+  {
+    code: "WATER_DAMAGE",
+    nameEn: "Water damage",
+    nameAr: "ضرر مياه",
+    descriptionAr:
+      "تسرّبُ مياهٍ أو انكسارُ أنابيب. تصنيفٌ للتقارير: لا يترتّب عليه حكمٌ، ولا يُغيّر تغطيةً، ولا يُقرّر قبولَ المطالبة ولا رفضَها. والوصفُ التفصيلي يُكتب في خانة «سبب الخسارة».",
+  },
+  {
+    code: "BREAKDOWN",
+    nameEn: "Breakdown or mechanical failure",
+    nameAr: "عطل أو خلل ميكانيكي",
+    descriptionAr:
+      "توقّفُ آلةٍ أو معدّةٍ عن العمل بخللٍ فيها. تصنيفٌ للتقارير: لا يترتّب عليه حكمٌ، ولا يُغيّر تغطيةً، ولا يُقرّر قبولَ المطالبة ولا رفضَها. والوصفُ التفصيلي يُكتب في خانة «سبب الخسارة».",
+  },
+  {
+    code: "THIRD_PARTY_LIABILITY",
+    nameEn: "Third-party liability",
+    nameAr: "مسؤولية تجاه الغير",
+    descriptionAr:
+      "ضررٌ لحق بشخصٍ أو مالٍ لا يملكه المؤمَّنُ له. تصنيفٌ للتقارير: لا يترتّب عليه حكمٌ، ولا يُغيّر تغطيةً، ولا يُقرّر قبولَ المطالبة ولا رفضَها. والوصفُ التفصيلي يُكتب في خانة «سبب الخسارة».",
+  },
+  {
+    code: "BODILY_INJURY",
+    nameEn: "Bodily injury or illness",
+    nameAr: "إصابة جسدية أو مرض",
+    descriptionAr:
+      "إصابةٌ أو مرضٌ أصاب شخصاً مشمولاً بالتغطية. تصنيفٌ للتقارير: لا يترتّب عليه حكمٌ، ولا يُغيّر تغطيةً، ولا يُقرّر قبولَ المطالبة ولا رفضَها. والوصفُ التفصيلي يُكتب في خانة «سبب الخسارة».",
+  },
+  {
+    code: "DEATH",
+    nameEn: "Death",
+    nameAr: "وفاة",
+    descriptionAr:
+      "وفاةُ شخصٍ مشمولٍ بالتغطية. تصنيفٌ للتقارير: لا يترتّب عليه حكمٌ، ولا يُغيّر تغطيةً، ولا يُقرّر قبولَ المطالبة ولا رفضَها. والوصفُ التفصيلي يُكتب في خانة «سبب الخسارة».",
+  },
+  {
+    code: "TRANSIT_LOSS",
+    nameEn: "Loss in transit",
+    nameAr: "خسارة أثناء النقل",
+    descriptionAr:
+      "فقدانُ بضاعةٍ أو تلفُها وهي في الطريق. تصنيفٌ للتقارير: لا يترتّب عليه حكمٌ، ولا يُغيّر تغطيةً، ولا يُقرّر قبولَ المطالبة ولا رفضَها. والوصفُ التفصيلي يُكتب في خانة «سبب الخسارة».",
+  },
+];

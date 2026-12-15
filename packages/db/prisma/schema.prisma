@@ -2212,7 +2212,7 @@ model UltimateBeneficialOwner {
 /// drafts would be a second inbox nobody asked for. Re-opening the wizard resumes the one draft;
 /// pressing «ابدأ من جديد» discards it.
 model CustomerOnboardingDraft {
-  id             String        @id @default(uuid())
+  id              String        @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
   ///
@@ -2221,18 +2221,18 @@ model CustomerOnboardingDraft {
   /// creates it. Message 73 row 20 is why that sentence is here: `OrganizationWorkingWeek` shipped
   /// with `organizationId` and no policy at all, and only `scripts/from-empty.sh` could see it,
   /// because a spec runs as one office and a missing tenant filter is invisible from inside one.
-  organizationId String        @default(dbgenerated())
-  organization   Organization  @relation(fields: [organizationId], references: [id])
+  organizationId  String        @default(dbgenerated())
+  organization    Organization  @relation(fields: [organizationId], references: [id])
   /// Whose draft. A half-filled customer is personal work in progress, not the office's shared
   /// queue: two officers onboarding two customers must not meet each other's typing.
   createdByUserId String
-  createdBy       User         @relation("CustomerOnboardingDraftAuthor", fields: [createdByUserId], references: [id])
+  createdBy       User          @relation("CustomerOnboardingDraftAuthor", fields: [createdByUserId], references: [id])
   /// Nullable because step 1 IS the type question — a draft may exist before it is answered, which
   /// is the state «she opened the wizard and typed a document reference first».
-  customerType   CustomerType?
-  payloadEnc     String // -- ENCRYPT
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  customerType    CustomerType?
+  payloadEnc      String // -- ENCRYPT
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   @@unique([organizationId, createdByUserId])
   @@index([organizationId])
@@ -3928,6 +3928,13 @@ model Claim {
   lossDate                   DateTime
   lossLocation               String?
   causeOfLoss                String?
+  /// MESSAGE 74 ROW 7g — the CATEGORY the narrative above is registered under, a `LossCause.code`.
+  ///
+  /// ⚠️ A CODE RATHER THAN A RELATION, which is how every other reference value on a record here
+  /// is stored (`Customer.nationality` is an ISO code, `PaymentChannel.bankName` a name): a
+  /// retired cause must go on reading correctly on every claim already registered under it, and a
+  /// foreign key to a row that may be retired puts the register in the claim's read path.
+  causeOfLossCode            String?
   estimatedLoss              Decimal            @db.Decimal(18, 3)
   isThirdPartyInvolved       Boolean            @default(false)
   isLargeClaim               Boolean            @default(false) // requires second approver
@@ -7285,6 +7292,29 @@ model BusinessSize {
   createdAt     DateTime @default(now())
 }
 
+/// MESSAGE 74 ROW 7g — the cause a loss is registered under, as a CATEGORY.
+///
+/// ⛔ `Claim.causeOfLoss` (the narrative) is NOT replaced and stays required: it is
+/// HIGHLY_CONFIDENTIAL by classification and may describe a medical event or name an injured
+/// person, which no closed list can hold. This is the thing a report groups by; that is the
+/// sentence a person reads.
+///
+/// ⚠️ No instrument in this repository states a cause-of-loss taxonomy (measured 2026-12-16 over
+/// `docs/legal/`), so no row cites an article and each description says in its own words that the
+/// category is for reporting and decides no coverage question.
+model LossCause {
+  id            String   @id @default(uuid())
+  code          String   @unique
+  nameEn        String
+  nameAr        String
+  /// Required by `LossCause_description_required`, like the other nine.
+  descriptionAr String?
+  displayOrder  Int
+  /// See the other nine — a reference row is retired, never deleted.
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+}
+
 model RatingAgency {
   id            String   @id @default(uuid())
   code          String   @unique
@@ -7308,7 +7338,7 @@ model RatingAgency {
   ///
   /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
   /// register by omission is the opposite of what this column is for.
-  isActive      Boolean        @default(true)
+  isActive      Boolean  @default(true)
   createdAt     DateTime @default(now())
 
   insurers Insurer[]

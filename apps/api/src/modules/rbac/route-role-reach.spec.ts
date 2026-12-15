@@ -410,6 +410,21 @@ const DECIDED: {
     ],
   },
   {
+    route: 'GET /reference-data/loss-causes',
+    why:
+      'MESSAGE 74 ROW 7g, 2026-12-16 — the categories a loss is registered under, for the ' +
+      'claim notification form. ⛔ GATED ON `claim.notify` ALONE, which is NARROWER than ' +
+      'every sibling picker route and deliberately so: the field is on that form and nowhere ' +
+      'else, so there is no reader of this list who does not hold the act. Decision 170 ruling 1 ' +
+      'opens the list the SCREEN needs — it does not open it to everybody who can read a ' +
+      'claim, and `claim.read` would have admitted exactly that. ' +
+      '⚠️ MEASURED, IT ADMITS TWO ROLES, AND THE SECOND IS THE REASON THIS ROW IS ' +
+      'WORTH READING: `SALES_RELATIONSHIP_OFFICER` holds `claim.notify` because a broker takes ' +
+      'the call when a customer rings about a loss. A single-code gate is not the same thing as ' +
+      'a single-role gate, and only the SET says which this is.',
+    roles: ['CLAIMS_OFFICER', 'SALES_RELATIONSHIP_OFFICER'],
+  },
+  {
     route: 'GET /reference-data/currencies',
     why:
       'MESSAGE 74 ROW 7e, 2026-12-15 — the currencies a premium may be quoted in, for the capture ' +

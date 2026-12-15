@@ -131,6 +131,28 @@ export class ReferenceDataService {
     });
   }
 
+  /**
+   * 🔴 THE LOSS CAUSES, FOR THE FORM THAT NOTIFIES A CLAIM — message 74 row 7g.
+   *
+   * ⛔ IT CARRIES `descriptionAr`, like the size bands and unlike the banks. Each row's
+   * description is where it says the category is for REPORTING and decides no coverage question —
+   * which on a claim form is the one thing a reader could get wrong about it, and decision 170
+   * ruling 3 bounds this route to what the picker displays. The picker displays it.
+   */
+  async lossCauses() {
+    return this.prisma.client.lossCause.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
+      select: {
+        id: true,
+        code: true,
+        nameEn: true,
+        nameAr: true,
+        descriptionAr: true,
+      },
+    });
+  }
+
   async currencies() {
     return this.prisma.client.currency.findMany({
       where: { isActive: true },

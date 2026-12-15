@@ -3,7 +3,9 @@ import {
   BANKS,
   BUSINESS_MODELS,
   CITIES,
+  BUSINESS_SIZES,
   CURRENCIES,
+  LOSS_CAUSES,
   LEGAL_FORMS,
   LICENSING_AUTHORITIES,
   RATING_AGENCIES,
@@ -23,6 +25,19 @@ import { ISO_COUNTRIES } from "./countries.generated";
 const LISTS: [string, ReferenceSeed[]][] = [
   // Row 7f: the countries are generated from ISO 3166-1 — see `countries.generated.ts`.
   ["COUNTRIES", ISO_COUNTRIES],
+  // Message 74 row 7g — the tenth list, under exactly the same rules as the nine.
+  /*
+   * 🔴 THE NINTH LIST WAS NEVER UNDER THESE RULES. Message 74 row 7b added `BusinessSize`
+   * to the seed and to the schema and did NOT add it here, so for two rows the longest-standing
+   * guard over this data — both scripts on every row, the Arabic really Arabic, no placeholder,
+   * SCREAMING_SNAKE codes, a description where a value carries a rule — was silent about one of
+   * the nine. Added 2026-12-16 with the tenth, and it passes.
+   *
+   * ⚠️ That is the SECOND list this message has found outside its own spec: row 7f found
+   * `COUNTRIES` the other way round, under test and no longer seeded.
+   */
+  ["BUSINESS_SIZES", BUSINESS_SIZES],
+  ["LOSS_CAUSES", LOSS_CAUSES],
   ["CITIES", CITIES],
   ["BANKS", BANKS],
   ["CURRENCIES", CURRENCIES],
@@ -36,11 +51,11 @@ const LISTS: [string, ReferenceSeed[]][] = [
  *  copied across, which is the way a bilingual field fails without anybody noticing. */
 const ARABIC = /[؀-ۿ]/;
 
-describe("the eight provider-maintained reference lists", () => {
-  it("is EIGHT lists, and none of them is empty", () => {
+describe("the ten provider-maintained reference lists", () => {
+  it("is TEN lists, and none of them is empty", () => {
     // Non-vacuity first: every per-list assertion below passes trivially on an empty array, and a
     // list that silently became empty would reach an administrator as a picker with no options.
-    expect(LISTS).toHaveLength(8);
+    expect(LISTS).toHaveLength(10);
     for (const [name, rows] of LISTS) {
       expect(rows.length, `${name} is empty`).toBeGreaterThan(0);
     }
@@ -178,6 +193,12 @@ describe("the eight provider-maintained reference lists", () => {
       ["LICENSING_AUTHORITIES", LICENSING_AUTHORITIES],
       ["RATING_AGENCIES", RATING_AGENCIES],
       ["CURRENCIES", CURRENCIES],
+      /*
+       * MESSAGE 74 ROW 7b — a size band's description is where it says that its THRESHOLD is
+       * Central Bank circular 2513/3/28's and not ours. That is a rule the NAME does not convey,
+       * which is exactly this bucket's test.
+       */
+      ["BUSINESS_SIZES", BUSINESS_SIZES],
     ];
     /** The three whose values carry NOTHING, and whose descriptions must SAY so. */
     const NO_CONSEQUENCE = LISTS.filter(
@@ -187,7 +208,7 @@ describe("the eight provider-maintained reference lists", () => {
      *  disclaimer rather than a restatement of the name. */
     const DISCLAIMS = "\u0644\u0627 \u064a\u062a\u0631\u062a\u0651\u0628";
 
-    it("is FIVE lists and THREE — redrawn 2026-10-15, was two and six", () => {
+    it("is SIX lists and FOUR — redrawn 2026-10-15 (was two and six) and 2026-12-16", () => {
       /*
        * MEASURED, and it corrects the brief. The owner named four rule-bearing vocabularies —
        * legal form, business model, brokerage kind, integration method — but the last two are
@@ -196,8 +217,14 @@ describe("the eight provider-maintained reference lists", () => {
        *
        * Pinned so that moving a table across is a deliberate edit here rather than a quiet one.
        */
-      expect(RULE_BEARING).toHaveLength(5);
-      expect(NO_CONSEQUENCE).toHaveLength(3);
+      /*
+       * ⚠️ SIX AND FOUR SINCE 2026-12-16. `BUSINESS_SIZES` (row 7b) carries a rule — whose the
+       * threshold is — and `LOSS_CAUSES` (row 7g) carries none and says so: its description is
+       * where each category states that nothing follows from it, which on a CLAIM form is the
+       * one thing a reader could get wrong about it.
+       */
+      expect(RULE_BEARING).toHaveLength(6);
+      expect(NO_CONSEQUENCE).toHaveLength(4);
     });
 
     describe.each(RULE_BEARING)("%s carries one on every row", (name, rows) => {

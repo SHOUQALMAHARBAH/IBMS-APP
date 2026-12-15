@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { anchoredEvaluateAll, anchoredTexts } from './support/anchored';
+import {
+  anchoredCount,
+  anchoredEvaluateAll,
+  anchoredTexts,
+} from './support/anchored';
 import { shot, shotAuth, SHOTS_DIR_74 } from './support/shot';
 
 /*
@@ -1583,4 +1587,244 @@ test('row 7f — an empty country register leaves the two-letter box exactly as 
   await expect(page.getByTestId('cust-nationality-picker')).toHaveCount(0);
   await expect(fallback).toHaveAttribute('maxlength', '2');
   await expect(fallback).toHaveAttribute('pattern', '[A-Za-z]{2}');
+});
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 7g — LOSS CAUSES, AS A CATEGORY BESIDE THE NARRATIVE.
+ *
+ * ⛔ THE NARRATIVE IS NOT REPLACED AND THAT IS THE DESIGN. `Claim.causeOfLoss` is
+ * HIGHLY_CONFIDENTIAL by classification — the api's own `claim.config.ts` records that it «may
+ * describe a medical event or name an injured person», which is why its audit snapshot stores
+ * PRESENCE and never content. No closed list can hold that sentence.
+ */
+
+const LOSS_CAUSES = [
+  {
+    id: 'lc-1',
+    code: 'FIRE',
+    nameEn: 'Fire and explosion',
+    nameAr: 'حريق وانفجار',
+    descriptionAr:
+      'اشتعالٌ أو انفجارٌ أتلف المؤمَّنَ عليه. تصنيفٌ للتقارير: لا يترتّب عليه حكمٌ، ولا يُغيّر تغطيةً، ولا يُقرّر قبولَ المطالبة ولا رفضَها. والوصفُ التفصيلي يُكتب في خانة «سبب الخسارة».',
+  },
+  {
+    id: 'lc-2',
+    code: 'THEFT',
+    nameEn: 'Theft and burglary',
+    nameAr: 'سرقة وسطو',
+    descriptionAr:
+      'أخذُ المؤمَّنِ عليه أو إتلافُه بفعلِ سطو. تصنيفٌ للتقارير: لا يترتّب عليه حكمٌ، ولا يُغيّر تغطيةً، ولا يُقرّر قبولَ المطالبة ولا رفضَها. والوصفُ التفصيلي يُكتب في خانة «سبب الخسارة».',
+  },
+  {
+    id: 'lc-3',
+    code: 'VEHICLE_ACCIDENT',
+    nameEn: 'Vehicle accident',
+    nameAr: 'حادث مركبة',
+    descriptionAr:
+      'تصادمُ مركبةٍ أو انقلابُها أو اصطدامُها. تصنيفٌ للتقارير: لا يترتّب عليه حكمٌ، ولا يُغيّر تغطيةً، ولا يُقرّر قبولَ المطالبة ولا رفضَها. والوصفُ التفصيلي يُكتب في خانة «سبب الخسارة».',
+  },
+];
+
+/**
+ * The policy `/policies/pol-1` answers with, COPIED from `policies.spec.ts`'s own builder.
+ *
+ * ⚠️ Copied rather than imported: a spec importing another spec's fixture couples two files
+ * that are meant to fail independently, and the shape is what the api sends either way.
+ */
+const ROW_7G_POLICY = (() => {
+  return {
+    id: 'pol-1',
+    opportunityId: 'opp-1',
+    customerId: 'cust-1',
+    customer: { id: 'cust-1', legalName: 'Rawabi Trading Co.' },
+    insurerId: 'ins-1',
+    insurer: { id: 'ins-1', name: 'Jordan Insurance', nameAr: null },
+    /*
+     * 🔴 OWNER DECISIONS 124 AND 173 ROW 23 — on the wire since §2.5, so the builder carries it.
+     *
+     * ⚠️ NOT NEEDED FOR THE TESTS TO PASS any more — the component guards nullishly — and here
+     * because a fixture that omits a shipped field is how the next `=== null` gets written and
+     * looks fine. ⛔ NULL, which is the product's real state: 0 of 41 employees carry a branch.
+     */
+    issuedFromBranch: null,
+    policyNumber: 'POL-2026-00341',
+    insuranceLine: 'Property All Risks',
+    status: 'ACTIVE',
+    inceptionDate: '2026-01-01T00:00:00.000Z',
+    expiryDate: '2026-12-31T00:00:00.000Z',
+    requestedPremium: '120000.000',
+    issuedPremium: '120000.000',
+    premiumVariance: '0.000',
+    currency: 'JOD',
+    placedByUserId: 'user-2',
+    issuedByUserId: 'user-2',
+    /*
+     * MESSAGE 60 §1 — AN OPEN SCHEDULE WITH THE KEYS REAL ROWS ACTUALLY CARRY.
+     *
+     * `schedules: []` here used to be harmless, because the check form took four free-text boxes
+     * and did not read the schedule at all. It now derives its ROWS from the open schedule, so an
+     * empty one is a form with nothing to fill — and the keys below are the ones measured on the
+     * owner's own database (owner decision 158 table ي), not invented: `لكل حادث`,
+     * `الإجمالي السنوي`, `الإجمالي`. A coverage key is DATA an employee typed, so it renders as
+     * stored in both languages (decision 49) and is deliberately Arabic in this English spec.
+     */
+    schedules: [
+      {
+        id: 'sch-1',
+        effectiveFrom: '2026-01-01T00:00:00.000Z',
+        effectiveTo: null,
+        limits: { 'لكل حادث': '63484.000', 'الإجمالي السنوي': '126968.000' },
+        sumsInsured: { الإجمالي: '63484.000' },
+        namedPerils: [],
+        extensions: [],
+        sourceEndorsementId: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    ],
+    documents: [],
+    /** Null on every real dev row — `Quotation.limits` is NULL on 225 of 225. */
+    acceptedCoverage: null,
+    checking: null,
+    delivery: null,
+    issuanceComplete: true,
+    checkingComplete: false,
+    deliveryComplete: false,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+})();
+
+/** The claim pane on `/policies/[id]`. Anchored on the strip, which renders only once the policy
+ *  read resolves — the recorded `anchoredCount` lesson, which `policies.spec.ts` paid for. */
+async function openClaimTab(page: Page): Promise<void> {
+  const strip = page.locator('[data-record-tabs]');
+  const tab = page.getByRole('tab', { name: 'إشعار بمطالبة', exact: true });
+  await anchoredCount(tab, strip);
+  await tab.click();
+}
+
+/**
+ * ⚠️ THE CATCH-ALL IS REGISTERED FIRST. `page.route` matches in REVERSE registration order.
+ */
+async function mockClaimScreen(
+  page: Page,
+  opts: { lossCauses?: unknown; onNotify?: (b: Record<string, unknown>) => void } = {},
+) {
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route('http://localhost:4000/policies/pol-1', (route) =>
+    route.fulfill({ status: 200, json: ROW_7G_POLICY }),
+  );
+  await page.route('http://localhost:4000/claims', (route) => {
+    if (route.request().method() === 'POST') {
+      opts.onNotify?.(route.request().postDataJSON() as Record<string, unknown>);
+      return route.fulfill({ status: 201, json: { id: 'clm-1' } });
+    }
+    return route.fulfill({ status: 200, json: [] });
+  });
+  await page.route('http://localhost:4000/reference-data/loss-causes', (route) =>
+    route.fulfill({ status: 200, json: opts.lossCauses ?? LOSS_CAUSES }),
+  );
+}
+
+test('row 7g — the loss cause is a CATEGORY, and the narrative is still there and still required', async ({
+  page,
+}) => {
+  await mockClaimScreen(page);
+  await shotAuth(page, ['CLAIMS_OFFICER']);
+  await page.goto('/policies/pol-1');
+  await openClaimTab(page);
+
+  const picker = page.getByTestId('claim-cause-category');
+  await expect(picker).toBeVisible();
+  await expect(picker.locator('[data-pick-option]')).toHaveCount(3);
+
+  /*
+   * 🔴 THE NARRATIVE IS STILL A FREE BOX AND STILL REQUIRED — the half this row is most likely
+   * to get wrong. A category that replaced it would pass every assertion about a picker.
+   */
+  const narrative = page.locator('#claim-cause');
+  await expect(narrative).toBeVisible();
+  await narrative.fill('سيارة العميل اصطدمت بعمود إنارة على طريق المطار');
+  await expect(narrative).toHaveValue(
+    'سيارة العميل اصطدمت بعمود إنارة على طريق المطار',
+  );
+
+  /*
+   * ⚠️ AND EACH OPTION SHOWS ITS DISCLAIMING SENTENCE, which is why this route carries
+   * `descriptionAr` where the banks' deliberately does not: a claim form is exactly where a
+   * reader could believe that choosing a category decides a coverage question.
+   */
+  await expect(picker).toContainText('لا يترتّب عليه حكم');
+
+  await shot(page, 'row-07g-loss-cause-category', SHOTS_DIR_74);
+});
+
+test('row 7g — the category is optional: a loss with a narrative and no category is notified', async ({
+  page,
+}) => {
+  /*
+   * 🔴 THE RIGHT WAY ROUND. A required category would turn a reporting convenience into a reason
+   * a loss cannot be notified at all — and a cause nobody listed has nowhere else to go, because
+   * the register is provider-maintained and an office cannot add a row to it.
+   */
+  let body: Record<string, unknown> | null = null;
+  await mockClaimScreen(page, { onNotify: (b) => (body = b) });
+  await shotAuth(page, ['CLAIMS_OFFICER']);
+  await page.goto('/policies/pol-1');
+  await openClaimTab(page);
+
+  await page.locator('#claim-loss-date').fill('2026-12-01');
+  await page
+    .locator('#claim-cause')
+    .fill('انفجار خزان مياه في الطابق العلوي، والسبب غير مدرج في التصنيفات');
+  await page.locator('#claim-estimate').fill('1200.000');
+  await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();
+
+  await expect.poll(() => body !== null).toBe(true);
+  expect(body!.causeOfLoss).toBe(
+    'انفجار خزان مياه في الطابق العلوي، والسبب غير مدرج في التصنيفات',
+  );
+  expect(body!.causeOfLossCode).toBeUndefined();
+});
+
+test('row 7g — a chosen category reaches the api as its CODE', async ({ page }) => {
+  let body: Record<string, unknown> | null = null;
+  await mockClaimScreen(page, { onNotify: (b) => (body = b) });
+  await shotAuth(page, ['CLAIMS_OFFICER']);
+  await page.goto('/policies/pol-1');
+  await openClaimTab(page);
+
+  await page.locator('#claim-loss-date').fill('2026-12-01');
+  await page.locator('#claim-cause').fill('تصادم على دوار الواحة');
+  await page.locator('#claim-estimate').fill('1200.000');
+  const picker = page.getByTestId('claim-cause-category');
+  await picker.locator('[data-pick-search]').fill('حادث مركبة');
+  await picker.locator('[data-pick-option]').first().click();
+  await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();
+
+  await expect.poll(() => body !== null).toBe(true);
+  // ⚠️ The CODE, not the Arabic name: `Claim.causeOfLossCode` stores a `LossCause.code`, and a
+  // form posting «حادث مركبة» would group under a label that moves the day somebody edits it.
+  expect(body!.causeOfLossCode).toBe('VEHICLE_ACCIDENT');
+});
+
+test('row 7g — an empty category register removes the field and leaves the narrative alone', async ({
+  page,
+}) => {
+  /*
+   * ⛔ THE FIELD SIMPLY IS NOT THERE, which is different from every other row in this part. The
+   * sibling pickers fall back to the TYPED box they replaced, because their field is required
+   * and a reader must be able to fill it; this one is optional and the narrative already carries
+   * the record, so a fallback box would be a second free-text cause field beside the real one.
+   */
+  await mockClaimScreen(page, { lossCauses: [] });
+  await shotAuth(page, ['CLAIMS_OFFICER']);
+  await page.goto('/policies/pol-1');
+  await openClaimTab(page);
+
+  await expect(page.locator('#claim-cause')).toBeVisible();
+  await expect(page.getByTestId('claim-cause-category')).toHaveCount(0);
 });

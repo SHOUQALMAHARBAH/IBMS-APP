@@ -135,4 +135,20 @@ export class ReferenceDataController {
   countries() {
     return this.reference.countries();
   }
+
+  /**
+   * 🔴 THE LOSS CAUSES, FOR THE FORM THAT NOTIFIES A CLAIM — message 74 row 7g.
+   *
+   * ⛔ `claim.notify` ALONE, which is narrower than the sibling routes and deliberately so: the
+   * field is on the notification form and nowhere else, so there is no reader of this list who
+   * does not hold the act. Decision 170 ruling 1 opens the list the screen needs — it does not
+   * open it to everybody who can read a claim.
+   *
+   * ⛔ No code is minted and no role is granted anything.
+   */
+  @RequirePermissions('claim.notify')
+  @Get('loss-causes')
+  lossCauses() {
+    return this.reference.lossCauses();
+  }
 }

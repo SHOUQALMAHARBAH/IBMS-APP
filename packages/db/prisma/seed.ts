@@ -14,6 +14,7 @@ import {
   BUSINESS_SIZES,
   CITIES,
   CURRENCIES,
+  LOSS_CAUSES,
   LEGAL_FORMS,
   LICENSING_AUTHORITIES,
   RATING_AGENCIES,
@@ -47,10 +48,15 @@ const REFERENCE_TABLES: [
        `@ibms/db`'s SECOND typecheck run and the one that compiles this file: the first run was
        already rc=0 while this union still named eight. */
     | "businessSize"
+    /* MESSAGE 74 ROW 7g — the TENTH list. ⚠️ Caught by the FIRST `tsc` run this time,
+       where row 7b's ninth was caught by the seed one — `@ibms/db`'s typecheck is two
+       runs and either can be the one that speaks. */
+    | "lossCause"
   ),
   ReferenceSeed[],
 ][] = [
   ["country", ISO_COUNTRIES],
+  ["lossCause", LOSS_CAUSES],
   ["city", CITIES],
   ["bank", BANKS],
   ["currency", CURRENCIES],

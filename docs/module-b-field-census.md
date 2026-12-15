@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 427 |
-| distinct fields | 257 |
-| decided `pick-list ✓` (done) | 60 |
-| decided `pick-list` (owed) | 5 |
-| decided `free text` | 191 |
+| text controls on screens | 428 |
+| distinct fields | 258 |
+| decided `pick-list ✓` (done) | 61 |
+| decided `pick-list` (owed) | 4 |
+| decided `free text` | 192 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -40,7 +40,8 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `calWeekReasonLabel` | free text | /settings/working-calendar | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `cdEvidenceRefLabel` | free text | components/client-decision/ClientDecisionSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `cdNotesLabel` | free text | components/client-decision/ClientDecisionSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
-| `claimCauseOfLossLabel` | pick-list | components/claim/NotifyClaimForm | 7g — the cause a loss is registered under. ⚠️ Typed free today on the one form that opens a claim, so two offices record «fire» and «حريق» for one cause and no analysis can group them |
+| `claimCauseCategoryLabel` | pick-list ✓ | components/claim/NotifyClaimForm | 7g — the reporting CATEGORY beside the narrative, read from `GET /reference-data/loss-causes`. ⚠️ OPTIONAL where the narrative is required, which is the right way round: a required category would turn a reporting convenience into a reason a loss cannot be notified at all |
+| `claimCauseOfLossLabel` | free text | components/claim/NotifyClaimForm | 7g — the NARRATIVE, which stays free text and stays REQUIRED. It is HIGHLY_CONFIDENTIAL by classification — `claim.config.ts` records that it «may describe a medical event or name an injured person», which is why the audit snapshot stores its PRESENCE and never its content. ⛔ No closed list can hold that sentence, and a cause nobody listed goes here |
 | `claimEstimatedLossLabel` | free text | components/claim/NotifyClaimForm | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `claimLocationLabel` | free text | components/claim/NotifyClaimForm | a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that ask for one, and an address field that forced a governorate would lose the rest of it |
 | `claimThirdPartyContact` | free text | components/claim/NotifyClaimForm | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |

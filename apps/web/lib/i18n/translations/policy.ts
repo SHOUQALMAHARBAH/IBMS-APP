@@ -160,6 +160,15 @@ export const POLICY = {
      * `usrSelfServiceSignupCreatesAn` precedent, message 50).
      */
     claimLossDueDateLabel: 'تاريخ وقوع الخسارة',
+    /*
+     * MESSAGE 74 ROW 7g — the CATEGORY, beside the narrative above.
+     *
+     * ⛔ NO NEW ARABIC INVENTED: «تصنيف» is the word this product already uses for a closed
+     * grouping a record is filed under, and «(اختياري)» is the suffix every optional field on
+     * these forms carries. ⚠️ And it is a SEPARATE label rather than a longer one on the
+     * narrative — two controls under one heading is the defect the eye-gates refuse.
+     */
+    claimCauseCategoryLabel: 'تصنيف سبب الخسارة (اختياري)',
     claimCauseOfLossLabel: 'سبب الخسارة',
     claimNotifyingButton: 'جارٍ الإشعار…',
     claimCreateError: 'تعذر إنشاء المطالبة — حاول مرة أخرى.',
@@ -555,6 +564,7 @@ export const POLICY = {
     claimNotifyButton: 'Notify a claim',
     // OWNER DECISION 176 RULING 1 — its engineer note gives this half too: "Date of loss".
     claimLossDueDateLabel: 'Date of loss',
+    claimCauseCategoryLabel: 'Cause category (optional)',
     claimCauseOfLossLabel: 'Cause of loss',
     claimNotifyingButton: 'Notifying…',
     claimCreateError: 'Could not create the claim — try again.',

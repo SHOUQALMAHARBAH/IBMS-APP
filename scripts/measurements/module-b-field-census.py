@@ -425,10 +425,18 @@ _free(
     "the old box",
     "cust-nationality-text", "correct-nationality-text",
 )
-_pick(
-    "7g — the cause a loss is registered under. ⚠️ Typed free today on the one form that opens a "
-    "claim, so two offices record «fire» and «حريق» for one cause and no analysis can group them",
+_free(
+    "7g — the NARRATIVE, which stays free text and stays REQUIRED. It is HIGHLY_CONFIDENTIAL by "
+    "classification — `claim.config.ts` records that it «may describe a medical event or name an "
+    "injured person», which is why the audit snapshot stores its PRESENCE and never its content. "
+    "⛔ No closed list can hold that sentence, and a cause nobody listed goes here",
     "claimCauseOfLossLabel",
+)
+_done(
+    "7g — the reporting CATEGORY beside the narrative, read from `GET /reference-data/loss-causes`. "
+    "⚠️ OPTIONAL where the narrative is required, which is the right way round: a required "
+    "category would turn a reporting convenience into a reason a loss cannot be notified at all",
+    "claimCauseCategoryLabel",
 )
 _done(
     "7e — ISO 4217, read from `GET /reference-data/currencies`. It was a three-letter box that "

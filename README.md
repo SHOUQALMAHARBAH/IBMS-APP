@@ -1990,6 +1990,14 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **⛔ A closed list never replaces a narrative a person reads** (message 74 row 7g).
+  `Claim.causeOfLoss` is HIGHLY_CONFIDENTIAL and may name an injured person; the picker is a
+  reporting CATEGORY beside it, optional where the narrative is required, and ⛔ not validated
+  against the register — a retired code would make a correctly-filled form unsubmittable.
+- **🔴 A new reference list goes into `reference-tables.spec.ts` in the same commit**
+  (message 74 row 7g). `BUSINESS_SIZES` was added to the schema and the seed in row 7b and not
+  to that spec, so its rules were silent about one of the nine for two rows. ⚠️ A
+  no-consequence description must carry the clause «لا يترتّب», which that spec checks by name.
 - **🔴 The country register is GENERATED from ISO 3166-1, and its Arabic is CLDR's**
   (message 74 row 7f). `packages/db/prisma/seed-data/countries.generated.ts`, 249 rows,
   derived by `generate-countries.mjs` from Node's own ICU. ⛔ Never edit it by hand —
