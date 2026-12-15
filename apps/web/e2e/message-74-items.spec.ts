@@ -935,3 +935,75 @@ test('row 6 — not connected is the third state, and it names the one action th
   // The act that fills it is on screen, which is what «with what to do» means for this state.
   await expect(page.getByTestId('email-begin')).toBeVisible();
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 7a — SECTORS. «already a pick-list; re-measured against the census rather than inherited.»
+ *
+ * 🔴 WHY A ROW AT ALL FOR SOMETHING ALREADY BUILT. Message 74's whole premise is that a gate went
+ * green about a list shorter than the message, so «it was already done» is the one claim this
+ * message may not inherit. ⟶ The census now reports it, and this re-measures the thing the census
+ * reports: twenty-one ISIC Rev.4 sections, A to U, in a searchable picker.
+ *
+ * ⛔ AND ITS VALUES LIVE IN CODE RATHER THAN IN A REFERENCE TABLE, WHICH IS CORRECT HERE AND IS NOT
+ * THE DEFAULT. Row 7 sub-point 2 asks for these lists «seeded as reference data (provider-
+ * maintained, retire-able)» — because a bank register changes with every merger and licence. ISIC
+ * sections do not: a section is not added without a revision of the standard, and `isic-sections.ts`
+ * says so in its own header. ⚠️ The distinction is the one the census makes for the eight selects
+ * whose options are literal: a list frozen in a release is a defect ONLY when the list moves.
+ */
+
+test('row 7a — the sector is a searchable picker over all twenty-one ISIC sections, found by code', async ({
+  page,
+}) => {
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  /*
+   * ⚠️ THE FORM ONLY EXISTS FOR A CHOSEN LEAD, and that is the screen being right rather than an
+   * obstacle: without `?leadId=` it says «لم يتم اختيار عميل محتمل» and sends the reader back to
+   * the pipeline, because a qualification record with nothing to qualify is not a thing. The first
+   * run of this test photographed exactly that sentence.
+   */
+  await page.route('http://localhost:4000/leads/lead-1', (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        id: 'lead-1',
+        fullName: 'شركة البناء الحديث',
+        email: 'info@modern.test',
+        phone: '+962-7-9111-1111',
+        status: 'QUALIFIED',
+        source: 'REFERRAL',
+        createdAt: '2026-11-01T00:00:00.000Z',
+      },
+    }),
+  );
+  await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
+  await page.goto('/prospects/new?leadId=lead-1');
+
+  const sector = page.getByTestId('prospect-sector');
+  await expect(sector).toBeVisible();
+
+  /*
+   * ⚠️ TWENTY-ONE, ASSERTED AS A NUMBER. «It is a picker» would pass on a picker offering three
+   * sections, and the whole point of a classification is that it is complete — a broker whose
+   * customer is in section U and cannot find it is back to free text.
+   */
+  await expect(sector.locator('[data-pick-option]')).toHaveCount(21);
+
+  /*
+   * 🔴 AND THE CODE LETTER IS SEARCHABLE, which is the half a count cannot show. `PickList` searches
+   * the detail line as well as the label, so a reader who knows the office files things under «K»
+   * finds financial activities by typing it — and that is the reason the letter is rendered at all.
+   */
+  await sector.locator('[data-pick-search]').fill('K');
+  /*
+   * ⚠️ ASSERTED AS A NARROWING, not as «K appears». Every section's letter is on screen before the
+   * search, so «contains K» was true of the unfiltered list too — an assertion satisfied by the
+   * thing it was meant to prove changed.
+   */
+  await expect(sector.locator('[data-pick-option]')).toHaveCount(1);
+
+  await shot(page, 'row-07a-sector-isic-picker', SHOTS_DIR_74);
+});
