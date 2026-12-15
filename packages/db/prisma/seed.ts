@@ -1032,6 +1032,29 @@ async function ensureSlaPolicies(): Promise<void> {
         durationValue: seed.durationValue,
         durationUnit: seed.durationUnit,
         calendarType: seed.calendarType,
+        /*
+         * 🔴 WHOSE DAYS THIS DEADLINE COUNTS ON — owner decision 200 ruling 4, message 73 row 12.
+         *
+         * `SlaPolicy.calendarOwner` has **no column default**, deliberately: a default would answer
+         * the question on the office's behalf, which is the state that row was fixing. ⟶ So every
+         * writer has to answer it, and this seed is a writer — it created twenty policies and named
+         * nobody, so `tsc -p tsconfig.seed.json` refused the file and **the seed could not run at
+         * all**. CI read that as four failed steps and a `/rbac/roles` 403, because the role grid
+         * is seeded by the script that would not compile.
+         *
+         * ⚠️ AND THE RULE IS THE MIGRATION'S, DERIVED RATHER THAN RETYPED.
+         * `20270107100000_module_2_organisation_calendars` back-filled the existing rows with
+         * exactly this expression (`CONTINUOUS_24_7` → `CALENDAR_DAYS`, everything else → `OFFICE`).
+         * Writing a per-row list here instead would be a second home for one rule, free to drift —
+         * which is the «a migration and a seed that disagree about one table» defect this same
+         * message already recorded for the holiday rows, where each half was correct on its own.
+         *
+         * ⛔ AND NOTHING IS SEEDED `COUNTERPARTY`, for the migration's own stated reason: that is a
+         * statement about whose deadline it is, and neither a migration nor a seed has standing to
+         * make it. It is set by a person, on the durations screen.
+         */
+        calendarOwner:
+          seed.calendarType === "CONTINUOUS_24_7" ? "CALENDAR_DAYS" : "OFFICE",
         sourceType: seed.sourceType,
         sourceReference: seed.sourceReference,
         sourceDocument: seed.sourceDocument,
