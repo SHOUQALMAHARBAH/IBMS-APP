@@ -507,3 +507,101 @@ test('row 3 — the administrator keeps the register, and the reveal is nowhere 
   expect(hrefs.filter((h) => h.includes('reveal'))).toEqual([]);
   expect(hrefs).toContain('/employees');
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 4 — THE OFFICE ADMINISTRATOR ADDS AN INSURER.
+ *
+ * Message 70, verbatim: «measure whether the office–insurer relationship can be created from the
+ * UI. If it is built and hidden, surface it as «+ إضافة شركة تأمين» on the company directory.»
+ *
+ * 🔴 IT WAS BUILT AND HIDDEN, AND «HIDDEN» IS LITERAL. Measured on the seeded grid,
+ * OFFICE_ADMINISTRATOR holds `insurer.create`; `POST /insurers` shipped with the insurer CRUD
+ * batch; and `/insurers` carried a control for it — as a bare `<Link>` INSIDE THE FILTER BAR,
+ * between the search box and the search button. Her walk: «بس في بحث ما في طريقة أضيف اي شركة».
+ *
+ * ⟶ So this asserts the three things that were wrong: the action is NAMED with her words, it is at
+ *   the TOP EDGE rather than in the filter row, and it is on the DIRECTORY — the screen a reader is
+ *   on when they decide they want a company.
+ */
+
+const DIRECTORY_PAGE = {
+  items: [
+    {
+      directoryKey: 'dir-1',
+      name: 'Jordan Insurance Company',
+      nameAr: 'الشركة الأردنية للتأمين',
+      structure: 'CONVENTIONAL',
+      companyPhone: '+962-6-5000-000',
+      companyEmail: 'info@jicjo.test',
+      companyWebsite: 'https://jicjo.test',
+      companyCorrespondenceAddress: 'عمّان — شارع الملك حسين',
+      lines: [{ code: 'MOTOR', nameEn: 'Motor', nameAr: 'المركبات' }],
+    },
+  ],
+  total: 1,
+  page: 0,
+  pageSize: 25,
+};
+
+async function mockDirectory(page: Page) {
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route('http://localhost:4000/insurer-directory**', (route) =>
+    route.fulfill({ status: 200, json: DIRECTORY_PAGE }),
+  );
+  await page.route('http://localhost:4000/insurance-lines**', (route) =>
+    route.fulfill({
+      status: 200,
+      json: [{ id: 'l-1', code: 'MOTOR', nameEn: 'Motor', nameAr: 'المركبات' }],
+    }),
+  );
+}
+
+test('row 4 — the office administrator gets «+ إضافة شركة تأمين» at the top edge of the company directory', async ({
+  page,
+}) => {
+  await mockDirectory(page);
+  await shotAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await page.goto('/insurer-directory');
+
+  const add = page.getByTestId('insurer-directory-add');
+  await expect(add).toBeVisible();
+  // Her words, byte for byte — the name says the act (195/2), not «+ جديد».
+  await expect(add).toHaveText('+ إضافة شركة تأمين');
+
+  /*
+   * ⛔ AT THE TOP EDGE, NOT IN THE FILTER ROW — which is the whole finding. Asserted by GEOMETRY
+   * rather than by markup: a test that checked which element contains it would pass the day
+   * somebody moves the filter bar above the header. The control must sit above the search box.
+   */
+  const addBox = await add.boundingBox();
+  const searchBox = await page.locator('[data-filter-bar]').boundingBox();
+  expect(addBox).not.toBeNull();
+  expect(searchBox).not.toBeNull();
+  expect(addBox!.y).toBeLessThan(searchBox!.y);
+
+  await shot(page, 'row-04-add-an-insurer-from-the-directory', SHOTS_DIR_74);
+});
+
+test('row 4 — a reader without insurer.create gets no add control on either insurer screen', async ({
+  page,
+}) => {
+  /*
+   * ⚠️ THE WITNESS IS MEASURED: SALES_RELATIONSHIP_OFFICER holds `insurer.read` and
+   * `insurer.directory.read` and NOT `insurer.create`, so both screens open for them and neither
+   * offers the act. A control that 403s on press is the dead control the frontend directive rules
+   * out, and it is also how this capability looked before row 4 — present and unusable to find.
+   */
+  await mockDirectory(page);
+  await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
+
+  await page.goto('/insurer-directory');
+  await expect(page.getByRole('main')).toBeVisible();
+  await expect(page.getByTestId('insurer-directory-add')).toHaveCount(0);
+
+  await page.goto('/insurers');
+  await expect(page.getByRole('main')).toBeVisible();
+  await expect(page.getByTestId('insurer-add')).toHaveCount(0);
+});

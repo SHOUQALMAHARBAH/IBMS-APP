@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { hasPermission } from '../../../lib/auth/permissions';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
   listInsurerDirectory,
@@ -70,6 +71,16 @@ export default function InsurerDirectoryPage() {
   const { t, language } = useLanguage();
   const router = useRouter();
   const { user, isLoading } = useAuth();
+
+  /*
+   * MESSAGE 74 ROW 4 — `insurer.create`, the same code `POST /insurers` requires.
+   *
+   * ⛔ NOT a new code: the act already has one, three roles' worth of grants already exist, and
+   * minting a second would put a control behind a grant nobody has made — decision 131's mechanism
+   * used as an obstacle. ⚠️ And a reader who may not register a company does not get the button at
+   * all, rather than one that 403s.
+   */
+  const canRegister = hasPermission(user, 'insurer.create');
 
   const [entries, setEntries] = useState<DirectoryEntry[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -165,6 +176,31 @@ export default function InsurerDirectoryPage() {
       <PageHeader
         title={t('insDirHeading')}
         description={t('insDirIntro')}
+        actions={
+          /*
+           * 🔴 MESSAGE 74 ROW 4 — «+ إضافة شركة تأمين» ON THE COMPANY DIRECTORY, HER OWN WORDS.
+           *
+           * Her walk, on this account: «شركات التأمين الي بهذا الحساب كيف بدنا نضيف شركة بالله؟؟؟؟
+           * بس في بحث ما في طريقة أضيف اي شركة لهذا الوسيط».
+           *
+           * ⚠️ AND THE CAPABILITY WAS NEVER MISSING. Measured on the seeded grid: OFFICE_ADMINISTRATOR
+           * holds `insurer.create`, `POST /insurers` has shipped since the insurer CRUD batch, and
+           * `/insurers` carried a control for it — as a bare link INSIDE THE FILTER BAR, between the
+           * search box and the search button. So «بس في بحث» is literally what the screen showed.
+           *
+           * ⛔ IT GOES ON THIS SCREEN TOO, AND NOT ONLY ON `/insurers`. The directory is where a
+           * reader LOOKS a company up, so it is where «I want this one» happens; sending them to
+           * find a different screen first is the step her sentence is complaining about.
+           */
+          canRegister ? (
+            <Button
+              data-testid="insurer-directory-add"
+              onClick={() => router.push('/insurers/new')}
+            >
+              {t('insAddCompanyButton')}
+            </Button>
+          ) : null
+        }
       />
       <p
         style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem', maxWidth: '46rem' }}

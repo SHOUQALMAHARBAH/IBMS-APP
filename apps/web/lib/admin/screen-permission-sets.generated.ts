@@ -319,6 +319,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/insurer-directory': {
     labelKey: 'navInsurerDirectory',
     codes: [
+      'insurer.create',
       'insurer.directory.read',
     ],
   },

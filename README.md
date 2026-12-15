@@ -1990,6 +1990,14 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 «+ إضافة شركة تأمين» is at the top edge of `/insurers` AND `/insurer-directory`** (message
+  74 row 4). The capability was never missing — `OFFICE_ADMINISTRATOR` holds `insurer.create` and
+  `POST /insurers` shipped with the insurer CRUD batch — but the control was a bare link INSIDE the
+  filter bar, which is why the owner's walk reads «بس في بحث ما في طريقة أضيف اي شركة». ⛔ And the
+  per-line insurer forms do NOT exist: measured on `schema.prisma`, there is no `FormTemplate`, no
+  `FormField` and no table linking a company to a form by insurance line, so nothing is shown on an
+  insurer's record. That measurement is recorded in
+  `docs/modules/module-05-insurers-agreements-and-forms.md`, not fixed here.
 - **🔴 The national-ID reveal is an action in the record, not a sidebar destination** (message 74
   row 3). `/employees/reveal` is gone. The reveal lives in `/customers/[id]` and `/employees/[id]`
   for a reader who can open the file; the one reader who CANNOT — `employee.national-id.reveal` is

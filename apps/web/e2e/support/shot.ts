@@ -75,6 +75,25 @@ export const SHOTS_DIR_73 = '../../docs/message-73-shots';
 export const SHOTS_DIR_74 = '../../docs/message-74-shots';
 
 /**
+ * 🔴 A CLOSED MESSAGE'S EVIDENCE IS FROZEN, AND `shot()` REFUSES TO REWRITE IT.
+ *
+ * Message 73 closed with 23 rows, each naming a picture the coordinator opened and accepted AT
+ * THOSE BYTES. Seven `shot(..., SHOTS_DIR_73)` calls were still standing in three LIVING specs
+ * — `insurers`, `sla-policies`, `working-calendar` — so every suite run silently re-photographed
+ * a closed message's proof. Found while staging message 74 row 4: `git status` came back dirty
+ * after a test run, with `row-10-insurer-week.png` changed by 77 bytes.
+ *
+ * ⚠️ THOSE CALLS WERE CORRECT WHEN WRITTEN. The natural place to photograph a screen is the spec
+ * that already drives it. What makes one wrong is the message CLOSING — a one-time artefact left
+ * behind as a standing side effect, which nothing in the suite could report.
+ *
+ * ⟶ The seven are removed, and this list is what stops the eighth. ⛔ It REFUSES rather than
+ *   skipping: a capture that silently does nothing is the same class of defect one layer down, and
+ *   message 72's whole premise is that evidence nobody checks is evidence nobody has.
+ */
+const CLOSED_SHOT_DIRS: readonly string[] = [SHOTS_DIR, SHOTS_DIR_73];
+
+/**
  * The sentences that mean «the data did not arrive», in both languages.
  *
  * 🔴 WHY A LIST OF SENTENCES AND NOT A SELECTOR. There is no single element that means «this
@@ -250,6 +269,15 @@ export async function shot(
   name: string,
   dir: string = SHOTS_DIR,
 ): Promise<void> {
+  if (CLOSED_SHOT_DIRS.includes(dir)) {
+    throw new Error(
+      `shot("${name}") writes into ${dir}, which belongs to a CLOSED message. Its pictures were ` +
+        'read and accepted at the bytes on disk, and re-taking one rewrites evidence nobody asked ' +
+        'to change. Point this capture at the directory of the CURRENT message, or delete ' +
+        'it: the ' +
+        'assertions around it are what live on.',
+    );
+  }
   await settle(page);
   await refuseLoadError(page, name);
   await page.screenshot({ path: `${dir}/${name}.png` });

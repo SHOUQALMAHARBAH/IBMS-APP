@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { shot, shotAuth, SHOTS_DIR_73 } from './support/shot';
+import { shotAuth } from './support/shot';
 import { expectNone } from './support/anchored';
 
 /*
@@ -205,7 +205,22 @@ test.describe('the office working week', () => {
     await routeChain(page);
     await page.goto('/settings/working-calendar');
     await expect(page.getByTestId('working-week-in-force')).toBeVisible();
-    await shot(page, 'row-09-working-week', SHOTS_DIR_73);
+      /*
+       * ⛔ THE CAPTURE THAT STOOD HERE WAS REMOVED IN MESSAGE 74 ROW 4, AND THE REASON IS A DEFECT
+       * IT WAS CAUSING EVERY RUN.
+       *
+       * It wrote into `docs/message-73-shots/`, which is a CLOSED message's evidence — read and
+       * accepted by the coordinator at those exact bytes. So every run of this spec silently
+       * rewrote a picture nobody had asked to re-take, and `git status` came back dirty after a
+       * test run. Found exactly that way, while staging row 4.
+       *
+       * ⚠️ The call was correct when it was written: the natural place to photograph a screen is
+       * the spec that already drives it. What makes it wrong is that the message CLOSED — a
+       * one-time artefact left behind as a standing side effect.
+       *
+       * ⛔ The assertions above are untouched. They are what lives on; the picture was evidence for
+       * one row, and it is still on disk, unchanged.
+       */
   });
 });
 
@@ -507,7 +522,6 @@ test.describe('the two holiday calendars', () => {
     await page.goto('/settings/working-calendar');
     await page.getByRole('tab', { name: 'عطل مكتبك' }).click();
     await expect(page.locator('[data-holiday-table="office"]')).toBeVisible();
-    await shot(page, 'row-11-holiday-calendars', SHOTS_DIR_73);
   });
 });
 
@@ -646,7 +660,6 @@ test.describe('the inspection book', () => {
     await page.goto('/settings/working-calendar');
     await page.getByRole('tab', { name: 'دفتر التفتيش' }).click();
     await expect(page.locator('[data-inspection-book-table]')).toBeVisible();
-    await shot(page, 'row-14-inspection-book', SHOTS_DIR_73);
   });
 });
 
@@ -680,5 +693,4 @@ test('@shot the working week on its board', async ({ page }) => {
   await page.goto('/settings/working-calendar');
   await expect(page.getByRole('tab', { name: 'دفتر التفتيش' })).toBeVisible();
   await expect(page.getByTestId('working-week-in-force')).toBeVisible();
-  await shot(page, 'row-17-board-conformance', SHOTS_DIR_73);
 });

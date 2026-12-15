@@ -66,6 +66,19 @@ export const INSURERS = {
     insFilterActive: 'المتعامل معها',
     insFilterInactive: 'غير المتعامل معها',
     insRegisterButton: 'سجّل شركة تأمين',
+    /*
+     * MESSAGE 74 ROW 4 — «+ إضافة شركة تأمين», HER OWN WORDS from message 70's request.
+     *
+     * ⛔ NOT A SECOND NAME FOR ONE ACT. `insRegisterButton` («سجّل شركة تأمين») is what the control
+     * said while it was a bare link inside the FILTER BAR on `/insurers` — which is why her walk
+     * reads «بس في بحث ما في طريقة أضيف اي شركة»: the capability was granted, the control existed,
+     * and it was rendered among the search controls where a reader looking for «add» does not look.
+     *
+     * ⟶ The act gets the name she gave it, on both screens, at the top edge (195/2: the create
+     *   button above, on the edge, and its name says its act). The old key is kept unrendered on
+     *   the `oppListCustomerLabel` precedent.
+     */
+    insAddCompanyButton: '+ إضافة شركة تأمين',
     insLinesLabel: 'فروع التأمين',
     insLinesNone: 'لم تُحدَّد فروع تأمين بعد',
     insOfficeLocalBadge: 'مُسجَّلة محلياً',
@@ -245,6 +258,7 @@ export const INSURERS = {
     insFilterActive: 'In play',
     insFilterInactive: 'Not dealt with',
     insRegisterButton: 'Register an insurer',
+    insAddCompanyButton: '+ Add an insurer',
     insLinesLabel: 'Lines written',
     insLinesNone: 'No lines recorded yet',
     insOfficeLocalBadge: 'Registered locally',

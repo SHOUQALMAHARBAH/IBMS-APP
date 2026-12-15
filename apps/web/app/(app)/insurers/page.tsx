@@ -109,6 +109,26 @@ export default function InsurersPage() {
       <PageHeader
         title={t('insListHeading')}
         description={t('insListIntro')}
+        actions={
+          /*
+           * 🔴 MESSAGE 74 ROW 4 — «+ إضافة شركة تأمين», AT THE TOP EDGE.
+           *
+           * ⚠️ `Button` + `router.push`, WHICH IS THIS REPOSITORY'S OWN SHAPE FOR A NAVIGATING
+           * CREATE — `/customers/[id]` does it for the needs assessment, and `ListPage`'s
+           * `createAction` is handed a `Button` everywhere it is handed anything. A bare `<a>` is
+           * the better SEMANTIC for something that navigates, and shipping one here would mean a
+           * link-styled-as-a-button declaration this design system does not have — a second answer
+           * to a question it has already answered, on one screen.
+           */
+          canRegister ? (
+            <Button
+              data-testid="insurer-add"
+              onClick={() => router.push('/insurers/new')}
+            >
+              {t('insAddCompanyButton')}
+            </Button>
+          ) : null
+        }
       />
 
       {/*
@@ -168,13 +188,13 @@ export default function InsurersPage() {
           <div style={filterActionStyle}>
             <Button type="submit">{t('insSearchButton')}</Button>
           </div>
-          {canRegister ? (
-            <div style={filterActionStyle}>
-              {/* ⚠️ A LINK, NOT A `Button`: it NAVIGATES. `Button` takes no `href` —
-                  `tsc` said so — and a control that goes somewhere is an `<a>`. */}
-              <Link href="/insurers/new">{t('insRegisterButton')}</Link>
-            </div>
-          ) : null}
+          {/*
+            ⛔ THE CREATE CONTROL LEFT THIS FILTER BAR IN MESSAGE 74 ROW 4.
+            It was a bare `<Link>` sitting between the search box and the search button, which is
+            her walk's «بس في بحث ما في طريقة أضيف اي شركة»: the capability was granted, the control
+            was on the page, and nobody looking for «add» looks inside a filter row. ⟶ It is a named
+            action at the TOP EDGE now (decision 195 ruling 2), in the page header above.
+          */}
         </FilterBar>
       </Form>
 
