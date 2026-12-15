@@ -101,6 +101,7 @@
     "check:message-71": "python scripts/measurements/message-71-checklist.py --check",
     "check:message-72": "python scripts/measurements/message-72-checklist.py --check",
     "check:message-73": "python scripts/measurements/message-73-checklist.py --self-test && python scripts/measurements/message-73-checklist.py --check",
+    "check:message-74": "python scripts/measurements/message-74-checklist.py --self-test && python scripts/measurements/message-74-checklist.py --check",
     "check:section-5-worklist": "python scripts/measurements/section-5-worklist.py --check",
     "measure:template-adoption": "python scripts/measurements/template-adoption.py",
     "check:form-first-viewport": "python scripts/measurements/form-first-viewport.py --self-test && python scripts/measurements/form-first-viewport.py --check",
