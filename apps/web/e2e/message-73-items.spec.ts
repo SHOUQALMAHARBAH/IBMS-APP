@@ -584,16 +584,16 @@ test.describe('row 22 — every date box clears the calendar icon', () => {
      * directions. 29px is that control's box plus the field's padding, from the probe above.
      */
     /*
-     * ⚠️ WAIT FOR THE CONTROL FIRST. `evaluateAll` does NOT auto-wait: called before the
-     * filter bar renders it returns an empty array, and `expect(0).toBe(2)` reads exactly like a
-     * screen with no date boxes on it. That is this repository's recorded `count()` trap in its
-     * other costume.
+     * ⚠️ `anchoredEvaluateAll`, AND THE LINT RULE IS WHY — it refuses a bare `evaluateAll` by name,
+     * because the call does NOT auto-wait: run before the filter bar renders it enumerates an
+     * empty page, and `expect(0).toBe(2)` then reads exactly like a screen with no date boxes on
+     * it. My first draft added a `toBeAttached` above it, which is the per-site version of a rule
+     * this repository already made structural. The helper anchors on the first match and does the
+     * waiting in one place.
      */
-    const placeholders = page.locator('[data-date-placeholder]');
-    await expect(placeholders.first()).toBeAttached();
-
-    const boxes = await placeholders
-      .evaluateAll((nodes) =>
+    const boxes = await anchoredEvaluateAll(
+      page.locator('[data-date-placeholder]'),
+      (nodes) =>
         nodes.map((node) => {
           const ph = node.getBoundingClientRect();
           const input = node.parentElement?.querySelector('input');
@@ -602,7 +602,7 @@ test.describe('row 22 — every date box clears the calendar icon', () => {
             clearance: field ? field.right - 29 - ph.right : null,
           };
         }),
-      );
+    );
     expect(boxes.length, 'both date boxes draw their placeholder').toBe(2);
     for (const box of boxes) {
       expect(

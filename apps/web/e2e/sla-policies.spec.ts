@@ -168,40 +168,16 @@ async function mockHolidays(
   });
 }
 
-/** The two per-year writes, captured so assertions are about the wire. */
-async function captureYearWrites(page: Page) {
-  const calls: { url: string; body: unknown }[] = [];
-  for (const pattern of [
-    "http://localhost:4000/sla/holidays/year/*/fixed",
-    "http://localhost:4000/sla/holidays/occasion",
-  ]) {
-    await page.route(pattern, (route) => {
-      calls.push({
-        url: route.request().url(),
-        body: route.request().postDataJSON(),
-      });
-      return route.fulfill({ status: 201, json: { created: [], skipped: 0 } });
-    });
-  }
-  return calls;
-}
-
-/** Every POST to the calendar, captured so an assertion is about the wire. */
-async function captureHolidayPosts(page: Page, status = 201) {
-  const calls: { body: unknown }[] = [];
-  await page.route("http://localhost:4000/sla/holidays", (route) => {
-    if (route.request().method() !== "POST") return route.fallback();
-    calls.push({ body: route.request().postDataJSON() });
-    return route.fulfill({
-      status,
-      json:
-        status === 409
-          ? { message: "2026-05-25 is already recorded as a non-working day for every calendar." }
-          : holidayRow(),
-    });
-  });
-  return calls;
-}
+/*
+ * ⬛ `captureYearWrites` AND `captureHolidayPosts` WENT WITH THE TESTS THEY SERVED — row 21.
+ *
+ * Both captured writes to `/sla/holidays*`, which is the route set the retired block posted to.
+ * ⚠️ eslint naming them unused is what surfaced it, and an unused helper after a move is a
+ * BEHAVIOUR question rather than a tidy-up — the question here is «does anything still write to
+ * those routes from this screen», and the answer is that this screen no longer draws a holiday
+ * calendar at all. The declare and end writes are `working-calendar.spec.ts`'s, over
+ * `/calendar/holidays`.
+ */
 
 /*
  * DEFINING AN SLA POLICY — `POST /sla/policies`, which had no web caller, so an office could edit
