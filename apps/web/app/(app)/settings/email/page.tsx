@@ -45,9 +45,14 @@ import { useAuth } from '../../../../lib/auth/auth-context';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatDate } from '../../../../lib/i18n/format';
 import {
+  Button,
   ConfirmButton,
   ErrorState,
+  Field,
+  Note,
   PageHeader,
+  Select,
+  TextInput,
 } from '../../../../components/ui';
 import { pageStackStyle, sectionStyle } from '../../../../components/lead/lead.styles';
 import { SettingsPage } from '../../../../components/templates';
@@ -139,6 +144,16 @@ export default function EmailIntegrationPage() {
   const seesInternalDetail = !!user && hasPermission(user, 'diagnostics.view');
 
   const [status, setStatus] = useState<EmailIntegrationStatus | null>(null);
+
+  /*
+   * ⚠️ FAILING IS DERIVED FROM THE STORED STATUS, NOT FROM `lastError` BEING SET.
+   *
+   * `lastError` is the provider's own complaint and it SURVIVES a recovery — a mailbox that failed
+   * last Tuesday and sends fine today still carries the string. Keying the state on it would mark
+   * a working mailbox as broken for ever. `EmailIntegrationStatus.ERROR` is the thing the api sets
+   * and clears.
+   */
+  const failing = status !== null && status.connected && status.status === 'ERROR';
   const [loadError, setLoadError] = useState<string | null>(null);
   const [gapDetail, setGapDetail] = useState<string | null>(null);
 
@@ -365,6 +380,21 @@ export default function EmailIntegrationPage() {
         <section style={sectionStyle} data-testid="email-status">
           <h2>{t('emailStatusHeading')}</h2>
 
+          {/*
+            🔴 MESSAGE 74 ROW 6 — THREE NAMED STATES, AND THE THIRD ONE EXISTED AS A FOOTNOTE.
+            «not connected · connected · failing, with what to do» is row 6's own wording. The
+            screen had every fact for the third — `status === 'ERROR'` is the provider rejecting
+            the stored credential — and printed the provider's complaint UNDER the connected
+            address, so a failing mailbox read as «connected, with a note».
+            ⟶ A mailbox that cannot send is not a connected one. It gets its own `Note`, its own
+              tone, and the two acts NAMED IN ORDER: verify, and only then disconnect-and-reconnect.
+          */}
+          {failing ? (
+            <Note tone="warning" role="alert" data-testid="email-failing">
+              {t('emailFailingState')}
+            </Note>
+          ) : null}
+
           {status.connected ? (
             /* POPULATED. */
             <div data-testid="email-connected">
@@ -430,22 +460,28 @@ export default function EmailIntegrationPage() {
 
           {status.connected ? (
             <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-              <button
-                type="button"
+              {/*
+                ⚠️ VERIFY IS THE PRIMARY WHEN THE MAILBOX IS FAILING, and the ordinary secondary
+                when it is not. Row 6's failing sentence names verify as the FIRST act, and a
+                sentence saying «افحص الاتصال أولاً» beside two identical buttons has told the reader
+                nothing they can act on.
+              */}
+              <Button
+                variant={failing ? 'primary' : 'secondary'}
                 onClick={() => void runVerify()}
                 disabled={busy}
                 data-testid="email-verify"
               >
                 {t('emailVerifyButton')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="secondary"
                 onClick={() => void runTest()}
                 disabled={busy}
                 data-testid="email-test"
               >
                 {t('emailTestButton')}
-              </button>
+              </Button>
               {/* OWNER MESSAGE 65 §2 — revoking the mailbox connection drops the office's
                   OAuth grant. Re-connecting means walking the consent screen again with the
                   provider, which is not something this screen can undo. */}
@@ -470,25 +506,28 @@ export default function EmailIntegrationPage() {
               }}
               data-testid="email-begin-form"
             >
-              <label>
-                {t('emailProviderLabel')}
-                <select
-                  value={provider}
-                  onChange={(e) =>
-                    setProvider(e.target.value as EmailProviderKind)
-                  }
-                  data-testid="email-provider"
-                >
-                  {PROVIDERS.map((kind) => (
-                    <option key={kind} value={kind}>
-                      {t(PROVIDER_LABEL[kind])}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button type="submit" disabled={busy} data-testid="email-begin">
+              <Field label={t('emailProviderLabel')} name="provider">
+                {(fp) => (
+                  <Select
+                    {...fp}
+                    name="provider"
+                    value={provider}
+                    onChange={(e) =>
+                      setProvider(e.target.value as EmailProviderKind)
+                    }
+                    data-testid="email-provider"
+                  >
+                    {PROVIDERS.map((kind) => (
+                      <option key={kind} value={kind}>
+                        {t(PROVIDER_LABEL[kind])}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+              <Button type="submit" disabled={busy} data-testid="email-begin">
                 {t('emailBeginButton')}
-              </button>
+              </Button>
             </form>
           ) : (
             <form
@@ -513,48 +552,58 @@ export default function EmailIntegrationPage() {
               </p>
               <p>{t('emailStep2')}</p>
 
-              <label>
-                {t('emailRedirectLabel')}
-                <input
-                  value={pastedRedirect}
-                  onChange={(e) => setPastedRedirect(e.target.value)}
-                  required
-                  data-testid="email-redirect"
-                />
-              </label>
+              <Field label={t('emailRedirectLabel')} name="redirect">
+                {(fp) => (
+                  <TextInput
+                    {...fp}
+                    name="redirect"
+                    value={pastedRedirect}
+                    onChange={(e) => setPastedRedirect(e.target.value)}
+                    required
+                    data-testid="email-redirect"
+                  />
+                )}
+              </Field>
 
-              <label>
-                {t('emailMailboxLabel')}
-                <input
-                  type="email"
-                  value={connectedEmail}
-                  onChange={(e) => setConnectedEmail(e.target.value)}
-                  required
-                  data-testid="email-mailbox"
-                />
-              </label>
+              <Field label={t('emailMailboxLabel')} name="mailbox">
+                {(fp) => (
+                  <TextInput
+                    {...fp}
+                    name="mailbox"
+                    type="email"
+                    value={connectedEmail}
+                    onChange={(e) => setConnectedEmail(e.target.value)}
+                    required
+                    data-testid="email-mailbox"
+                  />
+                )}
+              </Field>
 
               {provider === 'MICROSOFT365' && (
-                <label>
-                  {t('emailTenantLabel')}
-                  <input
-                    value={tenantId}
-                    onChange={(e) => setTenantId(e.target.value)}
-                    data-testid="email-tenant"
-                  />
-                </label>
+                <Field label={t('emailTenantLabel')} name="tenant">
+                  {(fp) => (
+                    <TextInput
+                      {...fp}
+                      name="tenant"
+                      value={tenantId}
+                      onChange={(e) => setTenantId(e.target.value)}
+                      data-testid="email-tenant"
+                    />
+                  )}
+                </Field>
               )}
 
               <div style={{ marginTop: '0.5rem' }}>
-                <button
+                <Button
                   type="submit"
+                  variant="primary"
                   disabled={busy || connectedEmail.trim() === ''}
                   data-testid="email-connect"
                 >
                   {t('emailConnectButton')}
-                </button>{' '}
-                <button
-                  type="button"
+                </Button>{' '}
+                <Button
+                  variant="secondary"
                   onClick={() => {
                     setAuthUrl(null);
                     setExpectedState(null);
@@ -563,7 +612,7 @@ export default function EmailIntegrationPage() {
                   }}
                 >
                   {t('emailCancelButton')}
-                </button>
+                </Button>
               </div>
             </form>
           )}

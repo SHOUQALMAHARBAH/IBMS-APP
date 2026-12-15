@@ -784,3 +784,154 @@ test('row 5 — «+ إضافة شركة تأمين» inside the panel carries th
     'الشركة الأردنية للتأمين',
   );
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 6 — THE OFFICE MAILBOX CONNECTION SCREEN.
+ *
+ * Message 70, verbatim: «build the office mailbox connection screen completely; it activates when
+ * there is a public address. Say in the report exactly what is waiting on hosting.»
+ *
+ * Her walk: «بريد المكتب الشاشة مش مرتبة و مش واضحة و مش معروف كيف المستخدم رح يربط البريد أصلا
+ * بدنا ux اوضح لهاي الشاشة».
+ *
+ * 🔴 THE CAPABILITY WAS COMPLETE AND THE SCREEN WAS NOT. Measured: the api has read, authorize-url,
+ * connect, verify, test and revoke; the flow runs end to end and `email-integration.spec.ts` has
+ * walked it since it shipped. What the screen lacked was ORGANISATION — thirteen raw controls, and
+ * a mailbox that CANNOT SEND rendered as «connected, with a note underneath».
+ *
+ * ⟶ Row 6's own wording is «shows its state (not connected · connected · failing, with what to
+ *   do)», so that is what these assert: three states, each named, each carrying its next act.
+ */
+
+const EMAIL_DISCONNECTED = {
+  connected: false,
+  provider: null,
+  connectedEmail: null,
+  status: null,
+  connectedAt: null,
+  lastSucceededAt: null,
+  lastFailedAt: null,
+  lastError: null,
+};
+
+const EMAIL_CONNECTED = {
+  connected: true,
+  provider: 'MICROSOFT365',
+  connectedEmail: 'broker@office.test',
+  status: 'ACTIVE',
+  connectedAt: '2026-12-01T00:00:00.000Z',
+  lastSucceededAt: '2026-12-14T00:00:00.000Z',
+  lastFailedAt: null,
+  lastError: null,
+};
+
+/**
+ * ⚠️ `status: 'ERROR'` AND A `lastError`, WHICH ARE TWO DIFFERENT FACTS.
+ *
+ * The screen derives «failing» from the STORED STATUS, never from `lastError` being set — that
+ * string survives a recovery, so a mailbox that failed last Tuesday and sends fine today still
+ * carries it. The third test below is the one that proves the derivation.
+ */
+const EMAIL_FAILING = {
+  ...EMAIL_CONNECTED,
+  status: 'ERROR',
+  lastFailedAt: '2026-12-15T06:00:00.000Z',
+  lastError: 'AADSTS70000: consent was revoked by an administrator',
+};
+
+async function mockEmail(page: Page, status: unknown) {
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route('http://localhost:4000/admin/email-integration', (route) =>
+    route.fulfill({ status: 200, json: status }),
+  );
+}
+
+test('row 6 — a mailbox that cannot send is a THIRD state, named, with the two acts in order', async ({
+  page,
+}) => {
+  await mockEmail(page, EMAIL_FAILING);
+  await shotAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await page.goto('/settings/email');
+
+  /*
+   * 🔴 THE STATE IS NAMED, WHERE IT USED TO BE A FOOTNOTE. The screen had every fact — the api sets
+   * `status: 'ERROR'` when the provider rejects the stored credential — and printed the provider's
+   * complaint UNDER the connected address. A mailbox that cannot send is not a connected one.
+   */
+  const failing = page.getByTestId('email-failing');
+  await expect(failing).toBeVisible();
+  // ⚠️ It names VERIFY first and reconnection second, which is the order the acts have to happen
+  // in: a transient rejection clears without anybody re-granting consent.
+  await expect(failing).toContainText('افحص الاتصال أولاً');
+
+  /*
+   * ⛔ AND THE PRIMARY CONTROL FOLLOWS THE SENTENCE. A sentence saying «verify first» beside two
+   * identical buttons has told the reader nothing they can act on.
+   */
+  await expect(page.getByTestId('email-verify')).toHaveAttribute(
+    'data-variant',
+    'primary',
+  );
+
+  await shot(page, 'row-06-office-mailbox-three-states', SHOTS_DIR_74);
+});
+
+test('row 6 — a connected mailbox that works is NOT shown as failing', async ({
+  page,
+}) => {
+  /*
+   * The other direction, and it is the one that makes the first test worth having: a screen that
+   * rendered the failing block unconditionally would pass every assertion above and tell every
+   * office its mailbox is broken.
+   */
+  await mockEmail(page, EMAIL_CONNECTED);
+  await shotAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await page.goto('/settings/email');
+
+  await expect(page.getByTestId('email-connected')).toBeVisible();
+  await expect(page.getByTestId('email-failing')).toHaveCount(0);
+  // And verify is the ordinary secondary when there is nothing to fix.
+  await expect(page.getByTestId('email-verify')).toHaveAttribute(
+    'data-variant',
+    'secondary',
+  );
+});
+
+test('row 6 — a mailbox that RECOVERED is not marked broken by a stale lastError', async ({
+  page,
+}) => {
+  /*
+   * 🔴 THE DERIVATION, ASSERTED DIRECTLY. `lastError` is the provider's own complaint and it
+   * SURVIVES a recovery — the api clears `status` and leaves the string. Keying «failing» on the
+   * string being present would mark a working mailbox as broken for ever, and no amount of
+   * re-testing the first two cases would catch it.
+   */
+  await mockEmail(page, {
+    ...EMAIL_CONNECTED,
+    lastFailedAt: '2026-12-09T06:00:00.000Z',
+    lastError: 'AADSTS70000: consent was revoked by an administrator',
+  });
+  await shotAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await page.goto('/settings/email');
+
+  await expect(page.getByTestId('email-connected')).toBeVisible();
+  await expect(page.getByTestId('email-failing')).toHaveCount(0);
+  // The complaint is still SHOWN — it is the only thing that says why sending once stopped.
+  await expect(page.getByTestId('email-last-error')).toBeVisible();
+});
+
+test('row 6 — not connected is the third state, and it names the one action that fills it', async ({
+  page,
+}) => {
+  await mockEmail(page, EMAIL_DISCONNECTED);
+  await shotAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await page.goto('/settings/email');
+
+  await expect(page.getByTestId('email-empty')).toBeVisible();
+  await expect(page.getByTestId('email-failing')).toHaveCount(0);
+  // The act that fills it is on screen, which is what «with what to do» means for this state.
+  await expect(page.getByTestId('email-begin')).toBeVisible();
+});

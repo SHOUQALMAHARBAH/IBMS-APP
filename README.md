@@ -1990,6 +1990,15 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 What the hosting decision unblocks is `docs/waiting-on-hosting.md`** (message 74 row 6) —
+  eight items, measured from the code rather than transcribed, each with its site and what the
+  system does today while it waits. Not one of them is broken: every one is built and says it is
+  waiting. ⛔ It also names what waits on the OWNER instead (the mandatory certificate's form, the
+  GitHub plan, the hosting place itself), which is what the paper is usually asked.
+- **🔴 `Button` emits `data-variant`** (message 74 row 6), so «which control is the primary one» is
+  assertable. The fill is a CSS custom property resolved by a class, and the eye-gates measure
+  size, overlap and position rather than hierarchy — so until this there was no way to prove a
+  screen's own sentence («verify first») was matched by its controls. ⛔ No styling reads it.
 - **🔴 A pressable card is `OpenableCard`** (message 74 row 5), not a bare `<button>` on a screen
   and not `Button` or `Tile`. Decision 195 ruling 2 — «every stage and every card is pressable» —
   and `check:raw-controls` refusing a screen's improvisation is what produced the primitive. The
@@ -2001,9 +2010,9 @@ Field-level encryption, TLS enforcement, and key management live in
   74 row 4). The capability was never missing — `OFFICE_ADMINISTRATOR` holds `insurer.create` and
   `POST /insurers` shipped with the insurer CRUD batch — but the control was a bare link INSIDE the
   filter bar, which is why the owner's walk reads «بس في بحث ما في طريقة أضيف اي شركة». ⛔ And the
-  per-line insurer forms do NOT exist: measured on `schema.prisma`, there is no `FormTemplate`, no
-  `FormField` and no table linking a company to a form by insurance line, so nothing is shown on an
-  insurer's record. That measurement is recorded in
+  per-line insurer forms do NOT exist: **measured 2026-12-15** on `schema.prisma`, there is no
+  `FormTemplate`, no `FormField` and no table linking a company to a form by insurance line, so
+  nothing is shown on an insurer's record. That measurement is recorded in
   `docs/modules/module-05-insurers-agreements-and-forms.md`, not fixed here.
 - **🔴 The national-ID reveal is an action in the record, not a sidebar destination** (message 74
   row 3). `/employees/reveal` is gone. The reveal lives in `/customers/[id]` and `/employees/[id]`

@@ -184,6 +184,21 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={[VARIANT_CLASS[variant], rest.className]
         .filter(Boolean)
         .join(' ')}
+      /*
+       * ⚠️ THE VARIANT, READABLE FROM OUTSIDE — added in message 74 row 6.
+       *
+       * «Which control is the primary one» is a real claim about a screen and nothing could assert
+       * it: the fill is a CSS custom property resolved by a class, so a test would have to read a
+       * computed colour and compare it against a token. The eye-gates cannot see it either — they
+       * measure size, overlap and position, not hierarchy.
+       *
+       * ⟶ Row 6 needed it because its failing-state sentence says «verify first», and a sentence
+       *   naming an order beside two identical buttons has told the reader nothing.
+       *
+       * ⛔ It is NOT read by any styling. A `data-*` the product itself depends on would be a
+       * second source of truth for the variant; this one is evidence only.
+       */
+      data-variant={variant}
       // ⛔ EXACTLY ONE OF THESE. `disabled` wins where there is nothing to read; `aria-disabled`
       // where there is, because the native attribute would hide the sentence it exists to show.
       disabled={explains ? undefined : isInert}

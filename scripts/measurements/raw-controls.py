@@ -236,7 +236,12 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # IS WHAT EARNED THE FALL: that screen had never had a design pass (it is one of the routes the
 # coordinator measured as wearing no template), so it shipped a bare `<input>`, two bare `<button>`s
 # and a hand-rolled `<label>` pair. Decision 195 ruling 6 — met on the way, fixed on the way.
-SCREEN_BUDGET = 260
+# ⚠️ 260 → 255 ON 2026-12-15 (message 74 row 6). `/settings/email` carried THIRTEEN raw controls —
+# two `<button>`s to manage a connected mailbox, a `<select>` and a `<button>` to begin, three
+# `<label>`/`<input>` pairs to finish, and two more buttons — which is her walk's «الشاشة مش مرتبة و
+# مش واضحة» said in markup. The five `<button>`s became `Button`s and the rest `Field`/`TextInput`/
+# `Select`; row 6's own build, not a sweep.
+SCREEN_BUDGET = 255
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.
