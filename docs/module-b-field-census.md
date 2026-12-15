@@ -12,10 +12,10 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 413 |
-| distinct fields | 250 |
-| decided `pick-list ✓` (done) | 52 |
-| decided `pick-list` (owed) | 10 |
+| text controls on screens | 419 |
+| distinct fields | 254 |
+| decided `pick-list ✓` (done) | 57 |
+| decided `pick-list` (owed) | 9 |
 | decided `free text` | 187 |
 | **undecided** | **0** |
 
@@ -55,6 +55,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `commonReasonLabel` | free text | /provider-offices | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `commonSearch` | free text | /insurance-programs · /invoices · /leads · /opportunities … | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
 | `commonTransferReasonLabel` | free text | components/transfer/TransferOwnerAction | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
+| `commonTransferToEmployeeLabel` | pick-list ✓ | components/transfer/TransferOwnerAction | already a pick-list, fed from data |
 | `complaintsActionLabel` | free text | /complaints | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `complaintsCategoryLabel` | pick-list ✓ | /complaints | already a pick-list, fed from data |
 | `complaintsEscalationReasonLabel` | free text | /complaints | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
@@ -189,6 +190,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `officeValuesValue` | free text | /office-legal-values | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `opClaimsHistoryLabel` | free text | /operational-pi-risk | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `opEventDescriptionLabel` | free text | /operational-pi-risk | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
+| `opEventPolicyIdLabel` | pick-list ✓ | /operational-pi-risk | already a pick-list, fed from data |
 | `opMitigationActionLabel` | free text | /operational-pi-risk | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `opPiCoverageLimitLabel` | free text | /operational-pi-risk | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `opPiInsurerLabel` | pick-list | /operational-pi-risk | a company this office deals with — `Insurer` is a register it keeps, so the name is a lookup rather than a typed string |
@@ -215,12 +217,14 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `policyPolicyNumberLabel` | free text | components/policy/PolicySection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `policySumsInsuredLabel` | free text | components/policy/PolicySection | a term of THIS contract, copied from the policy the insurer issued. ⚠️ Recorded for module 6 rather than picked: decision 175 puts the sums insured, the perils and the extensions on the QUOTE so policy checking can compare them, and «الأخطار والتوسعات قوائم» is that module's own note — a list invented here would be a second vocabulary for the same terms |
 | `prosnActivity` | free text | components/prospect/ProspectConversionForm | the company's own description of what it does — the sector beside it is the classification |
-| `prosnBusinessSize` | pick-list | components/prospect/ProspectConversionForm | 7b — the office's own size bands. ⛔ Nobody publishes these as a standard, so the values are written by the engineer from the official sources under 191 and registered |
+| `prosnBusinessSize` | pick-list ✓ | components/prospect/ProspectConversionForm | 7b — the four size bands, read from `GET /reference-data/business-sizes`, which is gated on this screen's own two codes (170/1). ⛔ Their THRESHOLDS are not ours: the products instruction art. 2/ب defers the definition of «المتناهية الصغر» and «الصغيرة» to Central Bank circular 2513/3/28 of 3/2/2026, which is not in this repository — so each band's DESCRIPTION carries that sentence and is shown as the option's detail line, and no headcount is invented. ⚠️ Falls back to free text on an empty register (the `bankName` call), and the stored value stays the NAME because the column holds free text on existing rows |
 | `prosnCompanyName` | free text | components/prospect/ProspectConversionForm | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `prosnContactPerson` | free text | components/prospect/ProspectConversionForm | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `prosnExpectedPremium` | free text | components/prospect/ProspectConversionForm | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `prosnLocation` | pick-list | components/prospect/ProspectConversionForm | 7c — the twelve GOVERNORATES as a pick-list, with the area left free text: a closed list of areas would drop العبدلي, and leaving the governorate free was the wrong half to keep |
 | `prosnProductsOfInterest` | pick-list | components/prospect/ProspectConversionForm | the insurance lines the prospect is interested in — `OfficeInsuranceLine` is the office's own vocabulary and this is the one field that asks for it in prose |
+| `prosnSector` | pick-list ✓ | components/prospect/ProspectConversionForm | 7a — ISIC Rev.4 sections A-U, shipped before message 74 |
+| `prospect-business-size-text` | pick-list ✓ | components/prospect/ProspectConversionForm | 7b — the four size bands, read from `GET /reference-data/business-sizes`. ⛔ Their THRESHOLDS are not ours: the products instruction art. 2/ب defers them to Central Bank circular 2513/3/28, so each band's description says so and no headcount is invented. ⚠️ This id is the FREE-TEXT FALLBACK the field keeps for an empty register — the `bankName` call, where a closed list over a register nobody populated is a field a reader cannot fill at all |
 | `quoteBiPeriodLabel` | free text | components/quotation/QuotationsSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `quoteCommissionRateLabel` | free text | components/quotation/QuotationsSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `quoteConditionsLabel` | free text | components/quotation/QuotationsSection | a term of THIS contract, copied from the policy the insurer issued. ⚠️ Recorded for module 6 rather than picked: decision 175 puts the sums insured, the perils and the extensions on the QUOTE so policy checking can compare them, and «الأخطار والتوسعات قوائم» is that module's own note — a list invented here would be a second vocabulary for the same terms |

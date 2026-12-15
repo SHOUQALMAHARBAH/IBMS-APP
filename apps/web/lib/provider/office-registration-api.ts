@@ -73,6 +73,29 @@ export function getBanks(): Promise<BankRow[]> {
   return apiGet('/reference-data/banks');
 }
 
+/**
+ * MESSAGE 74 ROW 7b — the size bands a prospect is classified under.
+ *
+ * ⚠️ IT CARRIES `descriptionAr`, UNLIKE `BankRow` ABOVE, and the difference is the point. A bank's
+ * description is a disclaiming line that belongs on a screen explaining a whole vocabulary; a size
+ * band's description is where it says that its THRESHOLD is Central Bank circular 2513/3/28's and
+ * not ours — the one sentence this list exists to carry, and the picker shows it as the option's
+ * own detail line. Decision 170 ruling 3 bounds a widened route to what the picker DISPLAYS, and
+ * this picker displays it.
+ */
+export interface BusinessSizeRow {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  descriptionAr: string | null;
+}
+
+/** `GET /reference-data/business-sizes` — gated on `/prospects/new`'s OWN two codes, any-of. */
+export function listBusinessSizes(): Promise<BusinessSizeRow[]> {
+  return apiGet('/reference-data/business-sizes');
+}
+
 export interface InsuranceLineOption {
   id: string;
   code: string;

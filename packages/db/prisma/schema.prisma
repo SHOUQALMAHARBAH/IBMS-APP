@@ -7112,6 +7112,16 @@ model Country {
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
   descriptionAr String?
   displayOrder  Int
+  /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
+  ///
+  /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
+  /// form a law retires — every one of them is still on records already written, and deleting the
+  /// row would leave those records pointing at nothing or, worse, render blank. ⟶ It is RETIRED:
+  /// the picker stops offering it and everything already recorded keeps reading.
+  ///
+  /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
+  /// register by omission is the opposite of what this column is for.
+  isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   organizations Organization[]
 }
@@ -7130,6 +7140,16 @@ model City {
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
   descriptionAr String?
   displayOrder  Int
+  /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
+  ///
+  /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
+  /// form a law retires — every one of them is still on records already written, and deleting the
+  /// row would leave those records pointing at nothing or, worse, render blank. ⟶ It is RETIRED:
+  /// the picker stops offering it and everything already recorded keeps reading.
+  ///
+  /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
+  /// register by omission is the opposite of what this column is for.
+  isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   organizations Organization[]
 }
@@ -7148,6 +7168,16 @@ model Bank {
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
   descriptionAr String?
   displayOrder  Int
+  /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
+  ///
+  /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
+  /// form a law retires — every one of them is still on records already written, and deleting the
+  /// row would leave those records pointing at nothing or, worse, render blank. ⟶ It is RETIRED:
+  /// the picker stops offering it and everything already recorded keeps reading.
+  ///
+  /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
+  /// register by omission is the opposite of what this column is for.
+  isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   organizations Organization[] @relation("OrganizationBank")
   guaranteeFor  Organization[] @relation("OrganizationGuaranteeBank")
@@ -7167,6 +7197,16 @@ model Currency {
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
   descriptionAr String?
   displayOrder  Int
+  /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
+  ///
+  /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
+  /// form a law retires — every one of them is still on records already written, and deleting the
+  /// row would leave those records pointing at nothing or, worse, render blank. ⟶ It is RETIRED:
+  /// the picker stops offering it and everything already recorded keeps reading.
+  ///
+  /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
+  /// register by omission is the opposite of what this column is for.
+  isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   organizations Organization[]
 }
@@ -7185,8 +7225,51 @@ model LicensingAuthority {
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
   descriptionAr String?
   displayOrder  Int
+  /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
+  ///
+  /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
+  /// form a law retires — every one of them is still on records already written, and deleting the
+  /// row would leave those records pointing at nothing or, worse, render blank. ⟶ It is RETIRED:
+  /// the picker stops offering it and everything already recorded keeps reading.
+  ///
+  /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
+  /// register by omission is the opposite of what this column is for.
+  isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   organizations Organization[]
+}
+
+/// MESSAGE 74 ROW 7b — THE SIZE BAND A PROSPECT IS CLASSIFIED UNDER.
+///
+/// 🔴 AND THE THRESHOLDS ARE NOT HERE, WHICH IS A MEASUREMENT RATHER THAN AN OMISSION.
+///
+/// `docs/legal/draft-products-and-contract-forms-2026.md` art. 2/ب: *«يعتمد تعريف كل من المنشأة
+/// المتناهية الصغر والمنشأة الصغيرة وفقاً لما جاء في تعميم البنك المركزي رقم (2513/3/28) تاريخ
+/// 2026/2/3 وأي تعميم يحل محله بالخصوص»* — the instrument DEFERS the definition to a Central Bank
+/// circular, and that circular is not in this repository.
+///
+/// ⟶ So this table carries the TIER NAMES and says, in each row's own description, that the
+///   threshold belongs to the named circular. ⛔ A headcount band invented here would be the
+///   over-claim message 73 recorded on the durations screen, enforced this time: a figure the
+///   product states as a classification rule that no instrument we hold actually states.
+///
+/// ⚠️ AND THE FOUR NAMES ARE SPANS, NOT INVENTIONS. «المتناهية الصغر» and «الصغيرة» are the
+/// instruction's own words above; «المتوسطة» and «الكبرى» are this screen's own shipped placeholder
+/// — «مثال: المنشآت الصغيرة والمتوسطة، الشركات الكبرى» — which has been in front of readers since
+/// the prospect form was built.
+model BusinessSize {
+  id            String   @id @default(uuid())
+  code          String   @unique
+  nameEn        String
+  nameAr        String
+  /// Arabic explanation of what this value MEANS — the same obligation the other eight carry, by
+  /// its own CHECK. Here it is load-bearing twice over: it is where each row says that its
+  /// threshold is the Central Bank's and not ours.
+  descriptionAr String?
+  displayOrder  Int
+  /// See the other eight — a reference row is retired, never deleted.
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
 }
 
 model RatingAgency {
@@ -7203,6 +7286,16 @@ model RatingAgency {
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
   descriptionAr String?
   displayOrder  Int
+  /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
+  ///
+  /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
+  /// form a law retires — every one of them is still on records already written, and deleting the
+  /// row would leave those records pointing at nothing or, worse, render blank. ⟶ It is RETIRED:
+  /// the picker stops offering it and everything already recorded keeps reading.
+  ///
+  /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
+  /// register by omission is the opposite of what this column is for.
+  isActive      Boolean        @default(true)
   createdAt     DateTime @default(now())
 
   insurers Insurer[]
@@ -7222,6 +7315,16 @@ model LegalForm {
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
   descriptionAr String?
   displayOrder  Int
+  /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
+  ///
+  /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
+  /// form a law retires — every one of them is still on records already written, and deleting the
+  /// row would leave those records pointing at nothing or, worse, render blank. ⟶ It is RETIRED:
+  /// the picker stops offering it and everything already recorded keeps reading.
+  ///
+  /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
+  /// register by omission is the opposite of what this column is for.
+  isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   organizations Organization[]
 }
@@ -7244,6 +7347,16 @@ model BusinessModel {
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
   descriptionAr String?
   displayOrder  Int
+  /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
+  ///
+  /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
+  /// form a law retires — every one of them is still on records already written, and deleting the
+  /// row would leave those records pointing at nothing or, worse, render blank. ⟶ It is RETIRED:
+  /// the picker stops offering it and everything already recorded keeps reading.
+  ///
+  /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
+  /// register by omission is the opposite of what this column is for.
+  isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   organizations Organization[]
 }

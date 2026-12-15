@@ -129,6 +129,29 @@ def sites() -> list[dict]:
                 }
             )
 
+        # ── 2a. a PICKLIST, which is a converted field and must stay VISIBLE ──────────
+        #
+        # 🔴 WITHOUT THIS, CONVERTING A FIELD REMOVES IT FROM THE CENSUS. `PickList` is neither a
+        # text control nor a `<Select>`, so the moment row 7b turned the size band into one the
+        # field vanished from the table and only its free-text FALLBACK remained — a census whose
+        # «done» rows disappear as they are done can never report progress, which is the exact
+        # failure this file replaced.
+        for m in re.finditer(r"<PickList([ \n/>][^>]*)", text, re.S):
+            attrs = m.group(1)
+            tid = re.search(r'testId="([^"]+)"', attrs)
+            lab = re.search(r"label=\{t\('([^']+)'\)\}", attrs)
+            out.append(
+                {
+                    "field": lab.group(1) if lab else (tid.group(1) if tid else "(unnamed)"),
+                    "label": lab.group(1) if lab else None,
+                    "kind": "picklist",
+                    "fed": "data",
+                    "file": path.as_posix(),
+                    "line": text.count(chr(10), 0, m.start()) + 1,
+                    "route": route_of(path),
+                }
+            )
+
         # ── 2. a SELECT, which is a field whose values are known BY CONSTRUCTION ──────
         #
         # 🔴 THE POPULATION WAS TOO NARROW AND ROW 7 SAID SO IN ADVANCE: «if your census finds
@@ -211,19 +234,34 @@ def sites() -> list[dict]:
 DECISIONS: dict[str, tuple[str, str]] = {}
 
 
-def _free(reason: str, *fields: str) -> None:
+def _declare(state: str, note: str, fields: tuple[str, ...]) -> None:
+    """Record one decision per field, and REFUSE a second.
+
+    🔴 THIS GUARD EXISTS BECAUSE IT WAS NEEDED WITHIN AN HOUR OF THE TABLE BEING WRITTEN. Row 7b
+    declared `prosnBusinessSize` as still-owed in one block and as done in another; `DECISIONS` is
+    a dict, so the later writer won silently and the census reported a finished conversion as
+    outstanding. ⛔ A decision recorded twice is a decision that can disagree with itself, which is
+    the defect this whole table exists to prevent one level up.
+    """
     for f in fields:
-        DECISIONS[f] = (FREE, reason)
+        if f in DECISIONS:
+            raise SystemExit(
+                "census: `%s` is declared twice — once as %r and again as %r. One field, one "
+                "decision." % (f, DECISIONS[f][0], state)
+            )
+        DECISIONS[f] = (state, note)
+
+
+def _free(reason: str, *fields: str) -> None:
+    _declare(FREE, reason, fields)
 
 
 def _pick(note: str, *fields: str) -> None:
-    for f in fields:
-        DECISIONS[f] = (PICK, note)
+    _declare(PICK, note, fields)
 
 
 def _done(note: str, *fields: str) -> None:
-    for f in fields:
-        DECISIONS[f] = (DONE, note)
+    _declare(DONE, note, fields)
 
 
 # ── names, which are never a known set ─────────────────────────────────────────────────────
@@ -297,7 +335,17 @@ _done(
 
 # ── THE ELEVEN LISTS ROW 7 NAMES, each with its sub-row ────────────────────────────────────
 _done("7a — ISIC Rev.4 sections A-U, shipped before message 74", "prosnSector")
-_pick("7b — the office's own size bands, which nobody publishes as a standard", "prosnSize")
+_done(
+    "7b — the four size bands, read from `GET /reference-data/business-sizes`, which is gated on "
+    "this screen's own two codes (170/1). ⛔ Their THRESHOLDS are not ours: the products "
+    "instruction art. 2/ب defers the definition of «المتناهية الصغر» and «الصغيرة» to Central "
+    "Bank circular 2513/3/28 of 3/2/2026, which is not in this repository — so each band's "
+    "DESCRIPTION carries that sentence and is shown as the option's detail line, and no "
+    "headcount is invented. ⚠️ Falls back to free text on an empty register (the `bankName` "
+    "call), and the stored value stays the NAME because the column holds free text on existing "
+    "rows",
+    "prosnBusinessSize",
+)
 _pick(
     "7c — the twelve GOVERNORATES as a pick-list, with the area left free text: a closed list of "
     "areas would drop العبدلي, and leaving the governorate free was the wrong half to keep",
@@ -324,6 +372,15 @@ _free(
     "the legal capacity beside it",
     "empPosition",
 )
+_done(
+    "7b — the four size bands, read from `GET /reference-data/business-sizes`. ⛔ Their THRESHOLDS "
+    "are not ours: the products instruction art. 2/ب defers them to Central Bank circular "
+    "2513/3/28, so each band's description says so and no headcount is invented. ⚠️ This id is the "
+    "FREE-TEXT FALLBACK the field keeps for an empty register — the `bankName` call, where a closed "
+    "list over a register nobody populated is a field a reader cannot fill at all",
+    "prospect-business-size-text",
+)
+
 _free(
     "the company's own description of what it does — the sector beside it is the classification",
     "prosnActivity",
@@ -357,11 +414,6 @@ _pick(
     "7e — ISO 4217. ⚠️ Typed on the quotation panel beside a premium, so a quote can carry a "
     "currency the invoice cannot read back",
     "quoteCurrencyLabel",
-)
-_pick(
-    "7b — the office's own size bands. ⛔ Nobody publishes these as a standard, so the values are "
-    "written by the engineer from the official sources under 191 and registered",
-    "prosnBusinessSize",
 )
 _pick(
     "the insurance lines the prospect is interested in — `OfficeInsuranceLine` is the office's own "
@@ -446,7 +498,9 @@ def rows() -> list[dict]:
     out = []
     for field, found in sorted(by_field.items()):
         decision, reason = DECISIONS.get(field, ("", ""))
-        if not decision and all(f.get("kind") == "select" for f in found):
+        if not decision and all(
+            f.get("kind") in ("select", "picklist") for f in found
+        ):
             """
             ⚠️ A SELECT IS ALREADY A PICK-LIST, so it does not need a declaration to say so — what
             it needs is to be COUNTED, which is the half the first census missed. ⛔ The one thing
@@ -454,6 +508,8 @@ def rows() -> list[dict]:
             rather than declared: `literal` means a list frozen in a release.
             """
             literal = any(f.get("fed") == "literal" for f in found)
+            if any(f.get("kind") == "picklist" for f in found):
+                literal = False
             decision = DONE
             reason = (
                 "already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a "

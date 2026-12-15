@@ -1,7 +1,11 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
+import {
+  listBusinessSizes,
+  type BusinessSizeRow,
+} from '../../lib/provider/office-registration-api';
 import { convertLeadToProspect, type Prospect } from '../../lib/prospect/prospect-api';
 import { buttonStyle, errorStyle, inputStyle, labelStyle } from '../auth/auth-form.styles';
 import { fieldStyle, formRowStyle, sectionStyle } from '../lead/lead.styles';
@@ -30,12 +34,37 @@ export function ProspectConversionForm({
   defaultCompanyName,
   onProspectCreated,
 }: ProspectConversionFormProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [companyName, setCompanyName] = useState(defaultCompanyName ?? '');
   const [sector, setSector] = useState('');
   const [activity, setActivity] = useState('');
   const [employeeCount, setEmployeeCount] = useState('');
   const [businessSize, setBusinessSize] = useState('');
+
+  /*
+   * MESSAGE 74 ROW 7b — the office's size-band register, read through this screen's own codes.
+   *
+   * `null` means «not asked yet», which is a different state from «asked and empty»: the field
+   * falls back to free text on BOTH, and the distinction is why this is not a bare array.
+   */
+  const [businessSizes, setBusinessSizes] = useState<BusinessSizeRow[] | null>(
+    null,
+  );
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        setBusinessSizes(await listBusinessSizes());
+      } catch {
+        /*
+         * ⛔ SILENT, AND THE FIELD STILL WORKS. A reader who may create a prospect and cannot read
+         * the reference list gets the typing they had before — telling them a register they never
+         * asked for could not be loaded is a sentence about our plumbing on a form about a company.
+         */
+        setBusinessSizes([]);
+      }
+    })();
+  }, []);
   const [location, setLocation] = useState('');
   const [contactPerson, setContactPerson] = useState('');
   const [productsOfInterest, setProductsOfInterest] = useState('');
@@ -148,14 +177,57 @@ export function ProspectConversionForm({
         </div>
         <div style={formRowStyle}>
           <div style={fieldStyle}>
-            <label htmlFor="prospect-business-size" style={labelStyle}>{t('prosnBusinessSize')}</label>
-            <input
-              id="prospect-business-size"
-              value={businessSize}
-              onChange={(e) => setBusinessSize(e.target.value)}
-              style={inputStyle}
-              placeholder={t('prosnSegmentPlaceholder')}
-            />
+            {/*
+              🔴 MESSAGE 74 ROW 7b — THE SIZE BAND IS A PICKER, AND ITS THRESHOLDS ARE NOT OURS.
+
+              Decision 195 ruling 5. `GET /reference-data/business-sizes` is gated on THIS screen's
+              own two codes (an any-of over `prospect.read`/`prospect.create`), which is decision
+              170 ruling 1 — ⛔ no code minted and no role granted anything, and a narrow route
+              rather than a wider gate on the nine-list one, because ruling 3 bounds a widened route
+              to what the picker DISPLAYS.
+
+              ⛔ AND THE FOUR BANDS CARRY NAMES WITHOUT FIGURES. The products instruction's art. 2/ب
+              defers the definition of «المنشأة المتناهية الصغر» and «الصغيرة» to Central Bank
+              circular 2513/3/28 of 3/2/2026, which is not in this repository — so each row's
+              DESCRIPTION says whose the threshold is, and no headcount is invented here.
+
+              ⚠️ IT FALLS BACK TO FREE TEXT ON AN EMPTY REGISTER, the `bankName` call: a closed list
+              over a register nobody populated is a field a reader cannot fill at all, and the api
+              accepts any string. ⛔ The stored value stays the NAME — `Prospect.businessSize` is a
+              `String?` holding free text on existing rows, so a code would make the old rows and
+              the new ones two different kinds of thing in one column.
+            */}
+            <span id="prospect-business-size" style={labelStyle}>
+              {t('prosnBusinessSize')}
+            </span>
+            {businessSizes !== null && businessSizes.length > 0 ? (
+              <PickList
+                label={t('prosnBusinessSize')}
+                searchLabel={t('commonSearch')}
+                noMatchesLabel={t('commonNoMatches')}
+                options={businessSizes.map((b) => ({
+                  value: language === 'AR' ? b.nameAr : b.nameEn,
+                  label: language === 'AR' ? b.nameAr : b.nameEn,
+                  /* ⚠️ THE DESCRIPTION IS THE `detail` LINE, which is the one place a reader meets
+                     «the threshold is the Central Bank's». A band shown as a bare word would be
+                     exactly the «هاي القيمة لشو» row 5 fixed one screen over. */
+                  detail: b.descriptionAr ?? undefined,
+                }))}
+                selected={businessSize ? [businessSize] : []}
+                onChange={(next) => setBusinessSize(next[0] ?? '')}
+                visibleRows={4}
+                testId="prospect-business-size"
+              />
+            ) : (
+              <input
+                id="prospect-business-size-text"
+                value={businessSize}
+                onChange={(e) => setBusinessSize(e.target.value)}
+                style={inputStyle}
+                placeholder={t('prosnSegmentPlaceholder')}
+                aria-labelledby="prospect-business-size"
+              />
+            )}
           </div>
           <div style={fieldStyle}>
             <label htmlFor="prospect-location" style={labelStyle}>{t('prosnLocation')}</label>

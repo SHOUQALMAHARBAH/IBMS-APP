@@ -59,4 +59,24 @@ export class ReferenceDataController {
   banks() {
     return this.reference.banks();
   }
+
+  /**
+   * 🔴 THE SIZE BANDS, FOR THE SCREEN THAT QUALIFIES A PROSPECT — message 74 row 7b.
+   *
+   * The same shape as `banks()` above and for the same reason: `/prospects/new` cannot work without
+   * naming a size band, and `all()` answers with nine vocabularies where this picker shows one.
+   *
+   * ⛔ NO CODE IS MINTED and no role is granted anything. `prospect.create` is the act this screen
+   * performs and `prospect.read` is what a reader who only looks holds — an any-of over the two,
+   * which is the widening ruling 2 allows.
+   *
+   * ⚠️ AND IT CARRIES `descriptionAr`, UNLIKE `banks()`. Each band's description is where it says
+   * that its THRESHOLD belongs to Central Bank circular 2513/3/28 and not to us — so dropping the
+   * field to match the sibling would drop the one sentence this list exists to carry.
+   */
+  @RequirePermissions('prospect.read', 'prospect.create')
+  @Get('business-sizes')
+  businessSizes() {
+    return this.reference.businessSizes();
+  }
 }

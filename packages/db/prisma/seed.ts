@@ -11,6 +11,7 @@ import { INSURANCE_LINES } from "./seed-data/insurance-lines";
 import {
   BANKS,
   BUSINESS_MODELS,
+  BUSINESS_SIZES,
   CITIES,
   COUNTRIES,
   CURRENCIES,
@@ -33,6 +34,10 @@ const REFERENCE_TABLES: [
     | "ratingAgency"
     | "legalForm"
     | "businessModel"
+    /* MESSAGE 74 ROW 7b — the ninth list. ⚠️ Caught by `tsc -p tsconfig.seed.json`, which is
+       `@ibms/db`'s SECOND typecheck run and the one that compiles this file: the first run was
+       already rc=0 while this union still named eight. */
+    | "businessSize"
   ),
   ReferenceSeed[],
 ][] = [
@@ -44,6 +49,7 @@ const REFERENCE_TABLES: [
   ["ratingAgency", RATING_AGENCIES],
   ["legalForm", LEGAL_FORMS],
   ["businessModel", BUSINESS_MODELS],
+  ["businessSize", BUSINESS_SIZES],
 ];
 import { RETENTION_TEMPLATE_SEED } from "./seed-data/retention-template";
 import {

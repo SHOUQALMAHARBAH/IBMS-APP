@@ -531,3 +531,58 @@ export const BUSINESS_MODELS: ReferenceSeed[] = [
       "نمط النشاط التكافلي. يحدّد صياغة العروض والوثائق ومصطلحاتها (اشتراك بدل قسط، وفائض بدل ربح)، وتُشتقّ من قوالب مرتبطة بهذا السطر لا من شرط في الشيفرة. قوالب المصطلحات التكافلية لم تُبنَ بعد — انظر سجلّ المؤجَّل.",
   },
 ];
+
+/*
+ * MESSAGE 74 ROW 7b — THE SIZE BANDS A PROSPECT IS CLASSIFIED UNDER.
+ *
+ * 🔴 THE NAMES ARE HERE AND THE THRESHOLDS ARE NOT, WHICH IS A MEASUREMENT RATHER THAN AN OMISSION.
+ *
+ * `docs/legal/draft-products-and-contract-forms-2026.md` art. 2/ب:
+ *   «يعتمد تعريف كل من المنشأة المتناهية الصغر والمنشأة الصغيرة وفقاً لما جاء في تعميم البنك
+ *    المركزي رقم (2513/3/28) تاريخ 2026/2/3 وأي تعميم يحل محله بالخصوص.»
+ *
+ * The instrument DEFERS the definition to a Central Bank circular, and that circular is not in this
+ * repository. ⛔ So no headcount, no turnover and no asset band is written here: a figure the
+ * product states as a classification rule that no instrument we hold actually states is the
+ * over-claim message 73 recorded on the durations screen, enforced this time.
+ *
+ * ⚠️ AND THE FOUR NAMES ARE SPANS, NOT INVENTIONS. «المتناهية الصغر» and «الصغيرة» are the
+ * instruction's own words; «المتوسطة» and «الكبرى» are this screen's own shipped placeholder —
+ * «مثال: المنشآت الصغيرة والمتوسطة، الشركات الكبرى» — in front of readers since the prospect form
+ * was built. ⟶ Every one of the four is already text this product or its sources carry.
+ *
+ * ⛔ AND `Prospect.businessSize` IS A `String?` AND STAYS SO. The stored value is the NAME, for the
+ * same reason `Prospect.sector` stores the section's name: the column already holds free text on
+ * existing rows, and storing a code would make the old rows and the new ones two different kinds of
+ * thing in one column.
+ */
+export const BUSINESS_SIZES: ReferenceSeed[] = [
+  {
+    code: "MICRO",
+    nameEn: "Micro enterprise",
+    nameAr: "منشأة متناهية الصغر",
+    descriptionAr:
+      "أصغر فئات المنشآت. ⛔ وحدُّها ليس هنا: المادة 2/ب من تعليمات المنتجات تُحيل تعريف المنشأة المتناهية الصغر إلى تعميم البنك المركزي رقم (2513/3/28) تاريخ 2026/2/3 وما يحل محله — فالرقم للبنك المركزي، والاسم وحده هو ما يسجّله المكتب هنا.",
+  },
+  {
+    code: "SMALL",
+    nameEn: "Small enterprise",
+    nameAr: "منشأة صغيرة",
+    descriptionAr:
+      "الفئة التي تلي المتناهية الصغر. ⛔ وحدُّها كذلك مُحال إلى تعميم البنك المركزي رقم (2513/3/28) تاريخ 2026/2/3 بنصّ المادة 2/ب — ولا يُكتَب هنا رقمٌ لا تنصّ عليه أداةٌ بين أيدينا.",
+  },
+  {
+    code: "MEDIUM",
+    nameEn: "Medium enterprise",
+    nameAr: "منشأة متوسطة",
+    descriptionAr:
+      "الفئة بين الصغيرة والكبرى. ⚠️ ولا تسمّيها المادة 2/ب صراحةً — فهي من النصّ الإرشادي الذي يشحن على شاشة تأهيل العميل المرتقب منذ بنائها: «مثال: المنشآت الصغيرة والمتوسطة، الشركات الكبرى» — وحدُّها، كغيرها، عند البنك المركزي.",
+  },
+  {
+    code: "LARGE",
+    nameEn: "Large enterprise",
+    nameAr: "منشأة كبرى",
+    descriptionAr:
+      "أكبر فئات المنشآت. ⚠️ من النصّ الإرشادي نفسِه على شاشة التأهيل، لا من المادة 2/ب — وحدُّها عند البنك المركزي كغيرها.",
+  },
+];

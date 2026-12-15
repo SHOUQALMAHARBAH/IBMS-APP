@@ -1990,6 +1990,12 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 A reference row is RETIRED, never deleted** (message 74 row 7b). All nine reference tables
+  carry `isActive`, default true: a bank that merges, a currency that is withdrawn or a legal form
+  a law retires is still on records already written, so the picker stops offering it and everything
+  recorded keeps reading. ⛔ And `BusinessSize` ships its four tier NAMES without thresholds — the
+  products instruction art. 2/ب defers the definition to Central Bank circular 2513/3/28, which is
+  not in this repository, so each row's description says whose the figure is and none is invented.
 - **🔴 Module B's field census is GENERATED, not declared** (message 74 row 7).
   `npm run census:module-b` writes `docs/module-b-field-census.md` from the screens —
   **measured 2026-12-15: 413 control sites, 250 distinct fields, 0 undecided, 62 of them pick-lists

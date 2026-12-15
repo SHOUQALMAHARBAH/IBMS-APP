@@ -82,6 +82,33 @@ export class ReferenceDataService {
     return rows;
   }
 
+  /**
+   * 🔴 THE SIZE BANDS ALONE, FOR A BROKER — message 74 row 7b, the `banks()` shape above.
+   *
+   * `/prospects/new` asks which size band a prospect is, and that field was FREE TEXT because the
+   * eight-list route carries a PROVIDER code a broker does not hold. Decision 170 ruling 1: the
+   * screen's own permission opens the list the screen needs, and ruling 3 bounds the widened route
+   * to what the picker DISPLAYS — one vocabulary, not nine.
+   *
+   * ⚠️ `isActive` IS FILTERED HERE AND NOWHERE ELSE YET. A retired band stays on every prospect
+   * already classified under it; it simply stops being offered. That is the whole of row 7 sub-point
+   * 2's «retire-able», and the filter belongs in the route the PICKER reads rather than in the
+   * table, so a report that counts prospects by band still sees them all.
+   */
+  async businessSizes() {
+    return this.prisma.client.businessSize.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
+      select: {
+        id: true,
+        code: true,
+        nameEn: true,
+        nameAr: true,
+        descriptionAr: true,
+      },
+    });
+  }
+
   async all() {
     const order = {
       orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],

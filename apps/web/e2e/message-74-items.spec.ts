@@ -1007,3 +1007,121 @@ test('row 7a — the sector is a searchable picker over all twenty-one ISIC sect
 
   await shot(page, 'row-07a-sector-isic-picker', SHOTS_DIR_74);
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 7b — COMPANY SIZES.
+ *
+ * 🔴 AND THE THRESHOLDS ARE NOT OURS, WHICH IS THE WHOLE SHAPE OF THIS ROW. The products
+ * instruction art. 2/ب: «يعتمد تعريف كل من المنشأة المتناهية الصغر والمنشأة الصغيرة وفقاً لما جاء
+ * في تعميم البنك المركزي رقم (2513/3/28) تاريخ 2026/2/3» — the instrument DEFERS the definition to
+ * a Central Bank circular that is not in this repository.
+ *
+ * ⟶ So the table carries the four tier NAMES, each row's description says whose the threshold is,
+ *   and no headcount is invented. ⛔ A band stated as «1–4 employees» here would be the over-claim
+ *   message 73 recorded on the durations screen, enforced this time.
+ */
+
+const SIZE_BANDS = [
+  {
+    id: 'bs-1',
+    code: 'MICRO',
+    nameEn: 'Micro enterprise',
+    nameAr: 'منشأة متناهية الصغر',
+    descriptionAr:
+      'أصغر فئات المنشآت. ⛔ وحدُّها ليس هنا: المادة 2/ب تُحيل التعريف إلى تعميم البنك المركزي رقم (2513/3/28).',
+  },
+  {
+    id: 'bs-2',
+    code: 'SMALL',
+    nameEn: 'Small enterprise',
+    nameAr: 'منشأة صغيرة',
+    descriptionAr: 'الفئة التي تلي المتناهية الصغر. ⛔ وحدُّها مُحال إلى تعميم البنك المركزي.',
+  },
+  {
+    id: 'bs-3',
+    code: 'MEDIUM',
+    nameEn: 'Medium enterprise',
+    nameAr: 'منشأة متوسطة',
+    descriptionAr: 'الفئة بين الصغيرة والكبرى. ⚠️ ولا تسمّيها المادة 2/ب صراحةً.',
+  },
+  {
+    id: 'bs-4',
+    code: 'LARGE',
+    nameEn: 'Large enterprise',
+    nameAr: 'منشأة كبرى',
+    descriptionAr: 'أكبر فئات المنشآت. ⚠️ من النصّ الإرشادي على شاشة التأهيل.',
+  },
+];
+
+async function mockProspectForm(page: Page, sizes: unknown = SIZE_BANDS) {
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route('http://localhost:4000/leads/lead-1', (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        id: 'lead-1',
+        fullName: 'شركة البناء الحديث',
+        email: 'info@modern.test',
+        phone: '+962-7-9111-1111',
+        status: 'QUALIFIED',
+        source: 'REFERRAL',
+        createdAt: '2026-11-01T00:00:00.000Z',
+      },
+    }),
+  );
+  await page.route(
+    'http://localhost:4000/reference-data/business-sizes',
+    (route) => route.fulfill({ status: 200, json: sizes }),
+  );
+}
+
+test('row 7b — the size band is a picker over four bands, each carrying whose the threshold is', async ({
+  page,
+}) => {
+  await mockProspectForm(page);
+  await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
+  await page.goto('/prospects/new?leadId=lead-1');
+
+  const size = page.getByTestId('prospect-business-size');
+  await expect(size).toBeVisible();
+  await expect(size.locator('[data-pick-option]')).toHaveCount(4);
+
+  /*
+   * 🔴 THE DESCRIPTION IS ON SCREEN, AND IT IS THE REASON THIS LIST EXISTS AT ALL. A band shown as
+   * a bare word («منشأة صغيرة») tells a reader nothing about where the line falls — and the line is
+   * the Central Bank's, not ours. ⛔ The assertion names the CIRCULAR rather than just «a
+   * description is present», because the sentence that matters is the one that defers.
+   */
+  await expect(size).toContainText('2513/3/28');
+
+  await shot(page, 'row-07b-business-size-picker', SHOTS_DIR_74);
+});
+
+test('row 7b — an empty register leaves the field typable rather than unfillable', async ({
+  page,
+}) => {
+  /*
+   * ⚠️ THE `bankName` CALL, AND IT IS NOT DEFENSIVE CLUTTER. A closed list over a register nobody
+   * populated is a field a reader cannot fill AT ALL, and the api accepts any string — so the
+   * honest behaviour for a reference list that may be empty is to fall back to the typing it
+   * replaced. ⛔ This is also what stops the picker becoming a reason the screen cannot be used on
+   * a database seeded before row 7b.
+   */
+  await mockProspectForm(page, []);
+  await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
+  await page.goto('/prospects/new?leadId=lead-1');
+
+  /*
+   * ⚠️ THE POSITIVE FIRST — `e2e-anchored-reads` refused this test and was right: «the picker is
+   * absent» is satisfied just as well by a page that never rendered. The FALLBACK being on screen
+   * is the thing that proves both halves at once.
+   */
+  const fallback = page.locator('#prospect-business-size-text');
+  await expect(fallback).toBeVisible();
+  await expect(page.getByTestId('prospect-business-size')).toHaveCount(0);
+  await fallback.fill('منشأة متوسطة');
+  await expect(fallback).toHaveValue('منشأة متوسطة');
+});
