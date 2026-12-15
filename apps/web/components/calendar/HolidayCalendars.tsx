@@ -32,6 +32,7 @@ import {
 } from '../../lib/sla/sla-holiday-api';
 import { quietLineStyle } from '../ui/design-system.styles';
 import { successStyle } from '../auth/auth-form.styles';
+import { reducedCapability } from '../../lib/i18n/permission-refusal';
 import { useFieldErrors } from '../../lib/i18n/use-field-errors';
 import { formatDate } from '../../lib/i18n/format';
 import { calendarStackStyle } from './working-calendar.styles';
@@ -200,15 +201,46 @@ export function HolidayCalendars({
         {which === 'official' ? t('calOfficialIntro') : t('calOfficeIntro')}
       </p>
 
-      {canDeclare && which === 'office' ? (
-        <div>
-          <Button
-            onClick={() => setPanelOpen(true)}
-            data-testid="office-holiday-add"
-          >
-            {t('calHolidayAddButton')}
-          </Button>
-        </div>
+      {which === 'office' ? (
+        canDeclare ? (
+          <div>
+            <Button
+              onClick={() => setPanelOpen(true)}
+              data-testid="office-holiday-add"
+            >
+              {t('calHolidayAddButton')}
+            </Button>
+          </div>
+        ) : (
+          /*
+           * 🔴 WHY THIS READER CANNOT ADD ONE — message 73-b row 21, and a TEST is what
+           * stopped it being lost.
+           *
+           * The retired block on `/sla-policies` said this sentence through `reducedCapability`,
+           * and moving the subject here dropped it: a reader holding `sla.policy.read` and not
+           * `sla.holiday.create` met the office's own list with no control and no reason. ⚠️
+           * `screen-copy.test.ts` named both act keys as ORPHANED, which is that test's whole
+           * subject — «a screen that used to refuse a reader now says NOTHING, and the reader
+           * gets an empty table and no reason for it».
+           *
+           * ⛔ So the keys are NOT deleted to silence the test. They are declared Arabic for a
+           *   refusal this screen still has to make, and deleting them would have turned a real
+           *   regression into a green run.
+           *
+           * ⚠️ AND THE OFFICIAL LIST STILL SAYS NOTHING, deliberately — that half is this file's
+           *   own recorded call: nobody may add to the official calendar, its intro says who
+           *   maintains it, and «why can I not add 25 December» is answered before it is asked.
+           *   Here the act is one an office CAN hold, so the absence is about this reader.
+           */
+          <p style={quietLineStyle} data-testid="office-holiday-refusal">
+            {reducedCapability(
+              t,
+              'slapHolidayCanAct',
+              'slapHolidayCannotAct',
+              'sla.holiday.create',
+            )}
+          </p>
+        )
       ) : null}
 
       {/*

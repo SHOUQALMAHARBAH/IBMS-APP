@@ -397,6 +397,52 @@ test.describe('the two holiday calendars', () => {
     await expect(office).not.toContainText('رأس السنة الميلادية');
   });
 
+  test('tells an office reader who may NOT declare one WHY, rather than just hiding the control', async ({
+    page,
+  }) => {
+    /*
+     * 🔴 THE REFUSAL THAT ALMOST WENT WITH THE RETIRED BLOCK — message 73-b row 21.
+     *
+     * `/sla-policies`' old holiday block said this sentence through `reducedCapability`, and
+     * moving the subject here dropped it: a reader holding `sla.policy.read` and not
+     * `sla.holiday.create` met the office's own list with no control and NO REASON — an empty
+     * affordance that reads as «there is nothing to add».
+     *
+     * ⚠️ `screen-copy.test.ts` is what caught it, by naming both act keys ORPHANED, and
+     * ⛔ the wrong repair was available and obvious: delete the two keys and the suite goes
+     * green over a screen that stopped explaining itself.
+     *
+     * ⚠️ THE READER IS `DATA_PROTECTION_OFFICER`, chosen by MEASUREMENT rather than by
+     * guess: it is one of exactly two seeded roles holding `sla.policy.read` and not
+     * `sla.holiday.create`, so for it this screen is a read with no write — which is the state
+     * the sentence exists for.
+     */
+    await shotAuth(page, ['DATA_PROTECTION_OFFICER']);
+    await routeChain(page);
+    await routeHolidays(page);
+    await page.goto('/settings/working-calendar');
+    await page.getByRole('tab', { name: 'عطل مكتبك' }).click();
+
+    const office = page.locator('[data-holiday-table="office"]');
+    await expect(office).toBeVisible();
+
+    /*
+     * The sentence IS there, and it names BOTH halves - what this reader may do and what they may
+     * not. ⛔ AND NOT THE PERMISSION CODE: `reducedCapability` renders `permissionNameAr`, and
+     * `check:permission-code-in-text` refuses a machine code inside a reader-facing sentence by
+     * name. My first draft asserted the code, which was wrong about the product rather than the
+     * other way round.
+     */
+    const refusal = page.getByTestId('office-holiday-refusal');
+    await expect(refusal).toBeVisible();
+    await expect(refusal).toContainText('الاطلاع على أيام العطل');
+    await expect(refusal).toContainText('إدخال يوم عطلة');
+    await expect(refusal).not.toContainText('sla.holiday.create');
+
+    // ⛔ AND THE CONTROL IS NOT, anchored on the table from the same render.
+    await expectNone(page.getByTestId('office-holiday-add'), office);
+  });
+
   test('offers no control at all on the official list', async ({ page }) => {
     /*
      * ⛔ NOT A DISABLED BUTTON AND NOT A REFUSAL SENTENCE. The frontend directive's rule is that a
