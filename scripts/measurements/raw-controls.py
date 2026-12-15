@@ -230,7 +230,13 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # FULL-WIDTH BLUE BARS across the foot of the panel — `buttonStyle` is the sign-in form's style and
 # carries `width: 100%`, right for the one control on a login card and wrong for a row of three.
 # Decision 199 working: thirty-five tests were green and the screen was not.
-SCREEN_BUDGET = 263
+# ⚠️ 263 → 260 ON 2026-12-15 (message 74 row 3). The narrow employee-reveal search moved out of
+# `/employees/reveal` — a destination of its own — and into `EmployeeRevealSearch`, rendered by
+# `/employees` for the one reader who may reveal and may not read the register. 🔴 ROW 3's CAPTURE
+# IS WHAT EARNED THE FALL: that screen had never had a design pass (it is one of the routes the
+# coordinator measured as wearing no template), so it shipped a bare `<input>`, two bare `<button>`s
+# and a hand-rolled `<label>` pair. Decision 195 ruling 6 — met on the way, fixed on the way.
+SCREEN_BUDGET = 260
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

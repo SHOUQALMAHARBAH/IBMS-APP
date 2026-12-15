@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
+import { EmployeeRevealSearch } from '../../../components/employee/EmployeeRevealSearch';
 import {
   createEmployee,
   listEmployees,
@@ -27,6 +28,7 @@ import {
   ErrorState,
   Field,
   Form,
+  PageHeader,
   Select,
   TextInput,
 } from '../../../components/ui';
@@ -145,6 +147,12 @@ export default function EmployeesPage() {
   const [registrationType, setRegistrationType] = useState<'DEFAULT' | 'WINDOWS'>('DEFAULT');
 
   const canIssueLogin = hasPermission(user, 'user.manage');
+  /* MESSAGE 74 ROW 3 — see the early return below. */
+  const canReadEmployees = hasPermission(user, 'employee.read');
+  const canRevealNationalId = hasPermission(
+    user,
+    'employee.national-id.reveal',
+  );
   const canReadOrgUnits =
     hasPermission(user, 'department.read') && hasPermission(user, 'branch.read');
 
@@ -299,6 +307,38 @@ export default function EmployeesPage() {
   }
 
   if (isLoading || !user) return null;
+
+  /*
+   * ═══════════════════════════════════════════════════════════════════════════════════════════
+   * 🔴 MESSAGE 74 ROW 3 — THE COMPLIANCE OFFICER'S DOOR, AND IT IS THIS SCREEN NOW.
+   *
+   * Message 70: *«national-ID reveal becomes an action inside the customer and employee files, not
+   * a sidebar item.»* The reveal has always lived inside `/employees/[id]` for a reader who can
+   * open it; the half that needed a sidebar item was the one reader who CANNOT —
+   * `employee.national-id.reveal` is COMPLIANCE_OFFICER's alone and that role holds no
+   * `employee.read`.
+   *
+   * ⟶ Decision 170 ruling 1: the screen's own permission opens the search the screen needs. This
+   *   route is an ANY-OF in the nav now, and a reader who arrives holding ONLY the reveal code gets
+   *   the narrow search instead of a register they may not read — so the capability has a door
+   *   without having a destination of its own.
+   *
+   * ⛔ IT IS AN EARLY RETURN AND NOT A SECTION. Everything below reads `rows` from
+   * `listEmployees()`, which 403s for this reader; rendering the register's frame around an empty
+   * list would tell a compliance officer the office employs nobody.
+   *
+   * ⚠️ AND THE TEST IS `canReadEmployees === false`, NOT «is compliance». A role is not an identity
+   * here — `docs/office-scoped-rbac.md` constraint 1 — and an office may define its own role holding
+   * the reveal and not the read.
+   */
+  if (!canReadEmployees && canRevealNationalId) {
+    return (
+      <main style={pageStackStyle}>
+        <PageHeader title={t('empRevealHeading')} />
+        <EmployeeRevealSearch />
+      </main>
+    );
+  }
 
   const orgUnitsReady = departments.length > 0 && branches.length > 0;
 

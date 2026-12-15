@@ -1990,6 +1990,13 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 The national-ID reveal is an action in the record, not a sidebar destination** (message 74
+  row 3). `/employees/reveal` is gone. The reveal lives in `/customers/[id]` and `/employees/[id]`
+  for a reader who can open the file; the one reader who CANNOT — `employee.national-id.reveal` is
+  held by a role with no `employee.read` — gets `EmployeeRevealSearch` on `/employees`, whose nav
+  entry is an ANY-OF over the two codes (decision 170 ruling 1). ⛔ It is an early return rather
+  than a section: everything below it reads `listEmployees()`, which 403s for that reader, and an
+  empty register frame would tell a compliance officer the office employs nobody.
 - **🔴 A customer's consents and DSRs are panes IN the customer file** (message 74 row 2).
   `CustomerConsentsPane` and `CustomerDsrPane` are gated on `consent.manage` and `dsr.log` — the
   codes `GET /consent-records` and `GET /dsr` already require — so a reader without the code never

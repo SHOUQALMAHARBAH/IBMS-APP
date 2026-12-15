@@ -381,3 +381,129 @@ test('row 2 — a reader holding neither code gets neither tab, and cannot reach
   await expect(page.getByTestId('customer-pane-consents')).toHaveCount(0);
   await expect(page.getByTestId('customer-dsr-table')).toHaveCount(0);
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 3 — THE NATIONAL-ID REVEAL IS AN ACTION IN THE FILES, NOT A SIDEBAR ITEM.
+ *
+ * Message 70, verbatim: «national-ID reveal becomes an action inside the customer and employee
+ * files, not a sidebar item.» Her walk: «مش حاسة انو موقعها هون بالقائمة الجانبية».
+ *
+ * 🔴 ROW 3 SAYS TO REMOVE THE SIDEBAR ITEM «ONLY WHEN BOTH PATHS WORK, PROVEN BY ROLE NAME», so
+ * that is exactly what this asserts — the two paths and the absence, with the roles named:
+ *
+ *   PATH A, in the file. Already shipped and already covered: `customers.spec.ts` and
+ *   `employees.spec.ts` each prove the compliance officer gets the real value from the record.
+ *
+ *   PATH B, the narrow search, for the one reader who CANNOT open the employee file —
+ *   `employee.national-id.reveal` is held by a role with no `employee.read`. It was a destination
+ *   of its own; it is what `/employees` renders for that reader now (decision 170 ruling 1).
+ *
+ *   THE ABSENCE. No sidebar entry anywhere offers the reveal, for either role.
+ */
+
+/**
+ * Every link the rail renders, read off the DOM rather than off `destinations.ts`.
+ *
+ * ⚠️ ANCHORED ON `main`, NOT ON THE FIRST LINK. The rail's first anchor is inside a collapsed
+ * group and reports HIDDEN, so anchoring on it refused the read with «nothing to anchor on» — a
+ * guard doing its job about the wrong element. `main` is the thing whose presence means the page
+ * rendered, and if the rail then has no links the assertions below fail rather than pass emptily.
+ */
+async function railHrefs(page: Page): Promise<string[]> {
+  return anchoredEvaluateAll(
+    page.locator('nav a[href]'),
+    (els) => els.map((e) => (e as HTMLAnchorElement).getAttribute('href') ?? ''),
+    page.getByRole('main'),
+  );
+}
+
+test('row 3 — the reveal has no sidebar destination, and the compliance officer door is the employee screen', async ({
+  page,
+}) => {
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await shotAuth(page, ['COMPLIANCE_OFFICER']);
+  await page.route('http://localhost:4000/employees/search**', (route) =>
+    route.fulfill({
+      status: 200,
+      json: [
+        {
+          id: 'emp-7',
+          fullName: 'سامية رشيد الزعبي',
+          fullNameEn: 'Samia Rashid Al-Zoubi',
+          position: 'موظفة اكتتاب',
+          isCurrentEmployee: true,
+        },
+      ],
+    }),
+  );
+
+  await page.goto('/employees');
+
+  /*
+   * 🔴 PATH B. The compliance officer holds `employee.national-id.reveal` and NOT `employee.read`,
+   * so this screen gives them the narrow search rather than the register — and rather than the
+   * register's own refusal, which is what they met before row 3 if they typed the URL.
+   */
+  await expect(page.getByTestId('employee-reveal-search')).toBeVisible();
+
+  /*
+   * ⛔ AND NOT THE REGISTER. Asserted because the obvious way to «open the screen to them» is an
+   * any-of on the route alone, which would hand a role with no `employee.read` a list of every
+   * member of staff — the opposite of what the narrow search exists for.
+   */
+  await expect(page.locator('[data-pipeline="employees"]')).toHaveCount(0);
+
+  // The search works end to end from here, which is the whole of path B.
+  /*
+   * ⚠️ `data-testid`, NOT A LABEL — the capture runs in ARABIC (decision 199), so an English
+   * `getByLabel('Employee name')` times out and reads exactly like a search box that is not there.
+   * The recorded `/regulatory-compliance` lesson, for the second time in this message.
+   */
+  await page.getByTestId('emp-reveal-term').fill('Al-Zoubi');
+  await page.getByTestId('emp-reveal-search').click();
+  await expect(page.getByTestId('emp-reveal-results')).toBeVisible();
+
+  /*
+   * ⛔ THE ABSENCE, READ OFF THE RAIL ITSELF. `destinations.ts` is the source and a test that read
+   * IT would pass on a map nothing renders; these are the hrefs on screen for this reader.
+   */
+  const hrefs = await railHrefs(page);
+  expect(hrefs.filter((h) => h.includes('reveal'))).toEqual([]);
+  // And the door that replaces it IS on the rail for this role, which is the half that makes the
+  // removal safe rather than merely tidy.
+  expect(hrefs).toContain('/employees');
+
+  await shot(page, 'row-03-reveal-is-an-action-not-a-destination', SHOTS_DIR_74);
+});
+
+test('row 3 — the administrator keeps the register, and the reveal is nowhere on their rail either', async ({
+  page,
+}) => {
+  /*
+   * ⚠️ THE SECOND ROLE IS WHAT MAKES THE ABSENCE A FACT RATHER THAN A SIDE EFFECT OF ONE GRANT.
+   * BRANCH_DEPARTMENT_MANAGER holds `employee.read` and not the reveal — the mirror image — so a
+   * rail that still carried a reveal destination for anybody would show it here.
+   */
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await shotAuth(page, ['BRANCH_DEPARTMENT_MANAGER']);
+  await page.goto('/employees');
+
+  /*
+   * ⚠️ A POSITIVE ASSERTION FIRST — `e2e-anchored-reads` refused the first version of this test and
+   * was right: a bare `toHaveCount(0)` is satisfied just as well by a page that never rendered, so
+   * it cannot tell «correctly withheld» from «blank». The rail is what must be there.
+   */
+  await expect(page.getByRole('main')).toBeVisible();
+
+  // They get the register, not the search — path A's reader, unchanged.
+  await expect(page.getByTestId('employee-reveal-search')).toHaveCount(0);
+
+  const hrefs = await railHrefs(page);
+  expect(hrefs.filter((h) => h.includes('reveal'))).toEqual([]);
+  expect(hrefs).toContain('/employees');
+});

@@ -274,12 +274,6 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'user.manage',
     ],
   },
-  '/employees/reveal': {
-    labelKey: 'navEmployeeReveal',
-    codes: [
-      'employee.national-id.reveal',
-    ],
-  },
   '/feedback': {
     labelKey: 'navFeedback',
     codes: [
