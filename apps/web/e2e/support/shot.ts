@@ -66,6 +66,15 @@ const SHOTS_DIR = '../../docs/message-72-shots';
 export const SHOTS_DIR_73 = '../../docs/message-73-shots';
 
 /**
+ * Message 74's own directory.
+ *
+ * ⚠️ A THIRD CONSTANT, FOR THE REASON THE SECOND ONE CARRIES: messages 72 and 73 have 23 and 19
+ * pictures between them and both gates still read them, so re-pointing an existing constant would
+ * make one message's specs overwrite another message's evidence the next time the suite ran.
+ */
+export const SHOTS_DIR_74 = '../../docs/message-74-shots';
+
+/**
  * The sentences that mean «the data did not arrive», in both languages.
  *
  * 🔴 WHY A LIST OF SENTENCES AND NOT A SELECTOR. There is no single element that means «this

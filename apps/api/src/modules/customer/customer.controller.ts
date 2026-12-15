@@ -1,10 +1,12 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
@@ -23,6 +25,8 @@ import {
 import { CreateUboDto } from './dto/create-ubo.dto';
 import { CreateCustomerDocumentDto } from './dto/create-customer-document.dto';
 import { RevealFieldDto } from './dto/reveal-field.dto';
+import { SaveOnboardingDraftDto } from './dto/save-onboarding-draft.dto';
+import { OnboardingDraftService } from './onboarding-draft.service';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -39,6 +43,8 @@ export class CustomerController {
     private readonly customers: CustomerService,
     /* Owner decisions 182/183 — the record-file read behind the counted tabs and the journey. */
     private readonly recordFiles: RecordFileService,
+    /* MESSAGE 74 ROW 1 — the onboarding wizard's half-filled form, so a step is saved as she goes. */
+    private readonly onboardingDrafts: OnboardingDraftService,
   ) {}
 
   @RequirePermissions('customer.create')
@@ -147,6 +153,49 @@ export class CustomerController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.customers.recordAbandonedDuplicate(body, user.id);
+  }
+
+  /*
+   * ═══════════════════════════════════════════════════════════════════════════════════════════
+   * MESSAGE 74 ROW 1 — THE ONBOARDING WIZARD'S DRAFT. «each step saved as she goes».
+   *
+   * ⚠️ ALL THREE ARE DECLARED BEFORE `@Get(':id')`, which is this controller's own established
+   * ordering rule and is load-bearing here: `onboarding-draft` would otherwise be parsed as a
+   * customer id, and the reader would get «this customer does not exist» about a draft.
+   *
+   * ⛔ NO NEW PERMISSION CODE. Drafting a customer IS creating one, interrupted — so all three ride
+   * on `customer.create`, the code the create route itself carries. A second code would put a
+   * control behind a grant nobody has made, which is decision 131's mechanism used as an obstacle.
+   *
+   * ⚠️ AND THE DRAFT IS THE CALLER'S OWN. Every method resolves the row from the SESSION's user id,
+   * never from a path or a body — so there is no route here that can name somebody else's draft,
+   * and none that needs an id at all.
+   */
+
+  @RequirePermissions('customer.create')
+  @Get('onboarding-draft')
+  readOnboardingDraft(@CurrentUser() user: AuthenticatedUser) {
+    return this.onboardingDrafts.read(user);
+  }
+
+  /**
+   * `PUT`, not `PATCH`: the wizard sends its WHOLE state on every save, which is what makes «each
+   * step saved as she goes» a single statement rather than a merge the two sides can disagree
+   * about. A patch shape would need every field to distinguish «not sent» from «cleared».
+   */
+  @RequirePermissions('customer.create')
+  @Put('onboarding-draft')
+  saveOnboardingDraft(
+    @Body() dto: SaveOnboardingDraftDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.onboardingDrafts.save(user, dto);
+  }
+
+  @RequirePermissions('customer.create')
+  @Delete('onboarding-draft')
+  discardOnboardingDraft(@CurrentUser() user: AuthenticatedUser) {
+    return this.onboardingDrafts.discard(user);
   }
 
   /**

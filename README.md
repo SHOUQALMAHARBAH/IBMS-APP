@@ -1983,12 +1983,24 @@ Field-level encryption, TLS enforcement, and key management live in
 - **Field-level encryption.** Every `-- ENCRYPT` schema field
   (`Customer.nationalIdEnc/contactPhoneEnc/contactEmailEnc`,
   `UltimateBeneficialOwner.nationalIdEnc`, `InsuredPerson.nationalIdEnc`,
-  `Employee.nationalIdEnc`, `ThirdPartyClaimant.contactDetailsEnc`) is covered by
+  `Employee.nationalIdEnc`, `ThirdPartyClaimant.contactDetailsEnc`,
+  `CustomerOnboardingDraft.payloadEnc`) is covered by
   `encryptEntityFields`/`decryptEntityFields` in `encrypted-fields.ts`, AES-256-GCM via
   `EncryptionService`. `MfaCredential.secretEnc`/`webauthnPublicKeyEnc` keep their own,
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 A half-filled customer form never goes in browser storage** (message 74 row 1).
+  `CustomerOnboardingDraft.payloadEnc` is the onboarding wizard's resumable draft, and it is a
+  TABLE rather than `localStorage` because the form collects `nationalId`, the contact pair and
+  every UBO's national ID — Highly Confidential by name in
+  `ibms-brain/meta/lex/sensitive-data-handling.md`, whose rationale refuses "an unencrypted,
+  wide-retention, wide-access channel". Browser storage is all three at once, and `sessionStorage`
+  would have passed a reload test while failing the request that produced the feature ("later, at
+  leisure"). ⚠️ It is **one encrypted column for the whole payload**, not a mirror of `Customer`'s
+  three: this register encrypts COLUMNS, and a draft's nested UBO array is not one — so the
+  mirrored shape would leave every beneficial owner's id in the clear inside the Json beside the
+  three that were encrypted.
 - **Key management.** `PII_ENCRYPTION_KEYS` (`keyId:base64key,...`) and
   `PII_ENCRYPTION_ACTIVE_KEY_ID` — see `.env.example` for the exact format and a
   rotation walkthrough. `GET /security/encryption-keys` (SYSTEM_SECURITY_ADMINISTRATOR

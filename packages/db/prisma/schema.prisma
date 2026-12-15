@@ -670,6 +670,7 @@ model Organization {
   dutySegregationModeDeclaredByUserId String?
   combinedDutyActs                    CombinedDutyAct[]
   identifierCorrections               CustomerIdentifierCorrection[]
+  customerOnboardingDrafts            CustomerOnboardingDraft[]
   legacyImportBatches                 LegacyImportBatch[]
   legacyImportIssues                  LegacyImportIssue[]
   duplicateNameWarnings               DuplicateNameWarning[]
@@ -1069,6 +1070,7 @@ model User {
   /// one model apart.
   consentsCaptured                  ConsentRecord[]                   @relation("ConsentCapturedBy")
   consentTextsPublished             ConsentTextVersion[]              @relation("ConsentTextPublishedBy")
+  customerOnboardingDrafts          CustomerOnboardingDraft[]         @relation("CustomerOnboardingDraftAuthor")
 
   @@unique([organizationId, email])
   @@index([email])
@@ -2161,6 +2163,65 @@ model UltimateBeneficialOwner {
   isPep                 Boolean      @default(false)
   createdAt             DateTime     @default(now())
 
+  @@index([organizationId])
+}
+
+/// MESSAGE 74 ROW 1 — THE ONBOARDING WIZARD'S DRAFT, SO A STEP IS SAVED AS SHE GOES.
+///
+/// Message 70: *«Customer onboarding (individual or company): a wizard with free navigation —
+/// «السابق» / «التالي» and a step list she can click in any order, each step saved as she goes;
+/// the last button is the only one that creates the customer and starts KYC.»*
+///
+/// 🔴 WHY A TABLE AND NOT `localStorage`. The wizard collects `nationalId`, the contact pair and,
+/// for a company, every UBO's national ID — which `meta/lex/sensitive-data-handling.md` puts in the
+/// Highly Confidential tier BY NAME («UBO/beneficiary data», «scanned national ID»), and whose
+/// rationale refuses exactly «an unencrypted, wide-retention, wide-access channel». Browser storage
+/// is all three: unencrypted, persistent until something clears it, and readable by any script on
+/// the origin. ⛔ So the draft could not live there, and a tab-scoped store could not serve the
+/// request either — her own walk says *«بعدها ع رواق بعبي الملف الشخصي»*, «later, at leisure», which
+/// is across sessions and across machines.
+///
+/// ## THE WHOLE PAYLOAD IS ONE ENCRYPTED COLUMN, WHICH IS STRONGER THAN PER-FIELD HERE
+///
+/// `payloadEnc` carries the entire half-filled form — profile fields, the UBO list, the document
+/// list — as one AES-256-GCM value through `ENCRYPTED_FIELDS` (purpose `pii`), rather than
+/// mirroring `Customer`'s three `*Enc` columns beside a Json blob holding the rest.
+///
+/// ⟶ Mirroring would leave every UBO's national ID in the clear inside the Json, because the
+///   register encrypts COLUMNS and a nested array is not one. A draft is only ever read whole, by
+///   the one person filling it, so there is nothing to query inside it and nothing to trade away.
+///
+/// ⚠️ AND IT IS A DRAFT, NOT A CUSTOMER. Nothing joins to it, no report reads it, and it is deleted
+/// the moment the last button succeeds. The row exists so that closing the laptop is not the same
+/// as losing an afternoon's typing.
+///
+/// ONE PER PERSON PER OFFICE (`@@unique`): this wizard fills one customer at a time, and a list of
+/// drafts would be a second inbox nobody asked for. Re-opening the wizard resumes the one draft;
+/// pressing «ابدأ من جديد» discards it.
+model CustomerOnboardingDraft {
+  id             String        @id @default(uuid())
+  /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
+  /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
+  ///
+  /// ⚠️ AND BECAUSE IT CARRIES THIS COLUMN THE TABLE IS TENANT-SCOPED BY CONSTRUCTION —
+  /// `TENANT_SCOPED_MODELS` is derived from the DMMF — so its RLS lands in the SAME migration that
+  /// creates it. Message 73 row 20 is why that sentence is here: `OrganizationWorkingWeek` shipped
+  /// with `organizationId` and no policy at all, and only `scripts/from-empty.sh` could see it,
+  /// because a spec runs as one office and a missing tenant filter is invisible from inside one.
+  organizationId String        @default(dbgenerated())
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  /// Whose draft. A half-filled customer is personal work in progress, not the office's shared
+  /// queue: two officers onboarding two customers must not meet each other's typing.
+  createdByUserId String
+  createdBy       User         @relation("CustomerOnboardingDraftAuthor", fields: [createdByUserId], references: [id])
+  /// Nullable because step 1 IS the type question — a draft may exist before it is answered, which
+  /// is the state «she opened the wizard and typed a document reference first».
+  customerType   CustomerType?
+  payloadEnc     String // -- ENCRYPT
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([organizationId, createdByUserId])
   @@index([organizationId])
 }
 

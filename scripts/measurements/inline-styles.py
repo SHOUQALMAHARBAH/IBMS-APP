@@ -309,7 +309,12 @@ SITE = re.compile(r"style=\{\{")
 # the durations screen, so the office had two holiday interfaces over one table. Eighteen inline
 # declarations went with it, and the two capabilities that had no home on the calendar screen moved
 # there rather than being dropped.
-SCREEN_BUDGET = 716
+# ⚠️ 716 → 715 ON 2026-12-15 (message 74 row 1). `CustomerOnboardingWizard.tsx`'s two new
+# declarations — the draft's «آخر تحديث» line and the discard's placement at the end of the nav row
+# — were written INLINE first and this gate refused them at 717. They are `draftSavedLineStyle` and
+# `wizardDiscardStyle` in `customer.styles.ts` now, and five more went with the raw buttons that
+# became `Button`s. Lowered in the commit that earned it.
+SCREEN_BUDGET = 715
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

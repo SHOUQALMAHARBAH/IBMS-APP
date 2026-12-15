@@ -3,6 +3,8 @@ import { CustomerController } from './customer.controller';
 import { CustomerService } from './customer.service';
 import { RecordFileService } from './record-file.service';
 import { RecordFileRepository } from '../../repositories/record-file.repository';
+import { OnboardingDraftService } from './onboarding-draft.service';
+import { CustomerOnboardingDraftRepository } from '../../repositories/customer-onboarding-draft.repository';
 import { KycController } from './kyc.controller';
 import { KycService } from './kyc.service';
 import { ScreeningController } from './screening.controller';
@@ -77,6 +79,10 @@ import { PermissionsModule } from '../rbac/permissions.module';
   ],
   providers: [
     CustomerService,
+    /* MESSAGE 74 ROW 1 — the onboarding wizard's draft. Its encryption comes from
+       `SecurityModule`, already imported above for `Customer.nationalIdEnc`. */
+    OnboardingDraftService,
+    CustomerOnboardingDraftRepository,
     /* Owner decisions 182/183 — the record-file read. Exported below so `OpportunityModule` can
        reuse it rather than growing a second copy of the journey and the tab gating. */
     RecordFileService,

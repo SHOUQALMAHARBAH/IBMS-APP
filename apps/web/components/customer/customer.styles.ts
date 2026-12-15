@@ -23,6 +23,29 @@ export const wizardNavStyle: CSSProperties = {
   marginTop: '1.5rem',
 };
 
+/**
+ * MESSAGE 74 ROW 1 — the draft's «آخر تحديث» line, directly under the step strip.
+ *
+ * ⚠️ A DECLARATION HERE RATHER THAN INLINE, which is `check:inline-styles`' own instruction when a
+ * screen reaches its budget: the ratchet went 716 → 717 on these two the moment they were written
+ * inline, and that gate may only FALL.
+ */
+export const draftSavedLineStyle: CSSProperties = {
+  margin: '0 0 0.75rem',
+};
+
+/**
+ * «ابدأ جديد» sits at the FAR END of the nav row, away from «السابق» and «التالي».
+ *
+ * ⛔ Logical, not physical: `marginInlineStart` mirrors with the document, so the discard lands at
+ * the end of the row in Arabic AND in English. The opposite mistake — a physical `marginLeft` —
+ * would put it beside «التالي» in one of the two languages, which is the one place a destructive
+ * control must never be.
+ */
+export const wizardDiscardStyle: CSSProperties = {
+  marginInlineStart: 'auto',
+};
+
 export const repeatableRowStyle: CSSProperties = {
   border: '1px solid var(--border-default)',
   borderRadius: '0.4rem',

@@ -223,7 +223,14 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # ⚠️ 269 → 267 ON 2026-12-15 (message 73-b row 21). `SlaHolidayCalendar` left the product with its
 # two raw controls: row 11 had already built `/settings/working-calendar` over the SAME `SlaHoliday`
 # table, so the durations screen was drawing a second holiday interface over one table.
-SCREEN_BUDGET = 267
+# ⚠️ 267 → 263 ON 2026-12-15 (message 74 row 1). FIVE raw controls left
+# `CustomerOnboardingWizard.tsx` for the `Button` primitive and ONE arrived (the step strip's
+# pills, which were `<span>`s and had to become pressable). ⟶ Net four.
+# 🔴 AND THE CAPTURE IS WHAT FORCED IT, not this gate. Row 1's proof shot came back with three
+# FULL-WIDTH BLUE BARS across the foot of the panel — `buttonStyle` is the sign-in form's style and
+# carries `width: 100%`, right for the one control on a login card and wrong for a row of three.
+# Decision 199 working: thirty-five tests were green and the screen was not.
+SCREEN_BUDGET = 263
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

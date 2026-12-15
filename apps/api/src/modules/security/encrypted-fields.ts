@@ -20,6 +20,14 @@ export const ENCRYPTED_FIELDS = {
   // together rather than traded against each other.
   CustomerIdentifierCorrection: ['beforeValueEnc', 'afterValueEnc'],
   UltimateBeneficialOwner: ['nationalIdEnc'],
+  // MESSAGE 74 ROW 1 — the onboarding wizard's half-filled form, so «each step saved as she goes»
+  // does not mean an unencrypted copy of everything `Customer` and `UltimateBeneficialOwner` keep
+  // encrypted. ONE column for the WHOLE payload, which is stronger here than mirroring the three
+  // `Customer` columns beside a Json blob: the register encrypts COLUMNS, and a nested UBO array
+  // is not one — so the mirrored shape would leave every UBO's national ID in the clear inside the
+  // Json. A draft is only ever read whole, by the one person filling it, so there is nothing to
+  // query inside it and nothing traded away.
+  CustomerOnboardingDraft: ['payloadEnc'],
   // Module 0-ب item (d). The office's IBAN. Encrypted for the same reason a national ID is:
   // it is an account identifier that, in the clear, is directly actionable by anyone who
   // reads the row or a backup of it. The sheet marks it mandatory and says to store it
