@@ -1,0 +1,606 @@
+# -*- coding: utf-8 -*-
+"""EVERY TEXT INPUT AND TEXTAREA IN `apps/web`, WITH A DECISION AGAINST EACH.
+
+    python scripts/measurements/module-b-field-census.py            # the table
+    python scripts/measurements/module-b-field-census.py --write    # write docs/module-b-field-census.md
+    python scripts/measurements/module-b-field-census.py --check    # gate
+    python scripts/measurements/module-b-field-census.py --self-test
+
+## 🔴 WHY THIS FILE EXISTS, WHICH IS THE WHOLE OF MESSAGE 74 ROW 7
+
+Decision 195 ruling 5 ordered module B forward: *«every free-text field whose value is known becomes
+a searchable pick-list»*. `check:known-domain-fields` was built to hold it, and it holds a list that
+is DECLARED BY HAND — six rows. The owner's walk named about forty-five fields.
+
+⟶ So the gate reported «6 declared, 0 blocked» truthfully, for three messages, while the work it
+  was supposed to govern was barely started. That is message 74's premise in one gate: **a list
+  shorter than the message it came from, going green about itself.**
+
+## ⟶ THE POPULATION IS READ OFF THE SCREENS, AND THE DECISION IS DECLARED AGAINST IT
+
+This script finds every text control in `apps/web` — `TextInput`, `TextArea`, and a bare `<input>`
+or `<textarea>` of a texty type — and joins it to `DECISIONS` below. ⛔ A site whose field has NO
+declared decision FAILS the gate: «we have not decided about this one» is the state row 7 exists to
+end, and silence is how it survived.
+
+## ⚠️ THE UNIT OF DECISION IS THE FIELD, NOT THE SITE
+
+`legalName` is typed on six screens and it is one decision. So `DECISIONS` is keyed by the field's
+IDENTITY — its label key where it has one, else its `name` — and the census lists every SITE under
+it, so a reader can see where a decision lands. ⛔ Keyed by site, the table would be 350 rows of
+which 290 repeat, and nobody would read it.
+"""
+from __future__ import annotations
+
+import io
+import os
+import pathlib
+import re
+import sys
+
+WEB = pathlib.Path("apps/web")
+CENSUS = pathlib.Path("docs/module-b-field-census.md")
+
+PICK = "pick-list"
+FREE = "free text"
+DONE = "pick-list ✓"
+
+# Texty `<input>` types. A date, a number or a checkbox is a different control with its own gate
+# (`check:native-date-inputs` owns the first), so they are not this census's population.
+TEXTY = {"text", "email", "search", "tel", "url", "password", None}
+
+
+def say(line: str = "") -> None:
+    """`print`, on a console that cannot encode Arabic. The recorded cp1252 fault."""
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    try:
+        print(line)
+    except UnicodeEncodeError:
+        print(line.encode(encoding, "replace").decode(encoding))
+
+
+def route_of(path: pathlib.Path) -> str:
+    """The route a file belongs to, or the component's own name."""
+    posix = path.as_posix()
+    m = re.search(r"apps/web/app/\(\w+\)/(.*)/page\.tsx$", posix)
+    if m:
+        return "/" + m.group(1)
+    if posix.endswith("apps/web/app/(app)/page.tsx"):
+        return "/"
+    m = re.search(r"apps/web/components/(.*)\.tsx$", posix)
+    if m:
+        return "components/" + m.group(1)
+    return posix
+
+
+def label_for(text: str, control_id: str) -> str:
+    """The key of the `<label htmlFor="...">` that names this control, or the id itself.
+
+    🔴 THIS BRANCH IS WHY THE FIRST CENSUS WAS WRONG. A bare `<input id="cust-nationality">` labelled
+    by an adjacent `<label htmlFor="cust-nationality">{t('impFieldNationality')}</label>` has no
+    `name` and no `placeholder`, so it fell into the «(unnamed)» bucket — and that is exactly the
+    shape the customer wizard's profile step uses, which is where half the known-value fields in
+    this product live. ⟶ The census reported 9 pick-lists against a walk naming about forty-five,
+    and row 7 says in so many words that a census finding fewer than forty is the census being
+    wrong rather than the walk.
+    """
+    # ⚠️ A TRIPLE-QUOTED RAW STRING, because this pattern contains BOTH quote characters: the
+    # `htmlFor="…"` attribute and the `t('…')` call. A single-quoted raw string cannot hold the
+    # apostrophe and a backslash escape is not available inside `r'…'` — the first draft produced a
+    # SyntaxError, which is the loud version of the recorded «a regex that compiles and matches
+    # nothing» fault.
+    m = re.search(
+        r"""<label[^>]*htmlFor="%s"[^>]*>\s*\{t\('([^']+)'\)\}""" % re.escape(control_id),
+        text,
+        re.S,
+    )
+    return m.group(1) if m else control_id
+
+
+def sites() -> list[dict]:
+    """Every text control on a screen, with the field identity it belongs to."""
+    out: list[dict] = []
+    files = sorted(
+        list(WEB.glob("app/**/*.tsx")) + list(WEB.glob("components/**/*.tsx")),
+        key=lambda p: p.as_posix(),
+    )
+    for path in files:
+        text = io.open(path, encoding="utf-8").read()
+
+        # ── 1. a control inside a `Field`, which is where the label lives ──────────────
+        taken: list[tuple[int, int]] = []
+        for m in re.finditer(r"<Field\b(.*?)>(.*?)</Field>", text, re.S):
+            attrs, body = m.group(1), m.group(2)
+            if not re.search(r"<(TextInput|TextArea|input|textarea|Select)\b", body):
+                continue
+            taken.append((m.start(), m.end()))
+            is_select = bool(re.search(r"<Select\b", body))
+            label = re.search(r"label=\{t\('([^']+)'\)\}", attrs)
+            name = re.search(r'name="([^"]+)"', attrs)
+            out.append(
+                {
+                    "field": label.group(1) if label else (name.group(1) if name else "(unnamed)"),
+                    "label": label.group(1) if label else None,
+                    "kind": "select" if is_select else "text",
+                    "fed": ("data" if ".map(" in body else "literal") if is_select else None,
+                    "file": path.as_posix(),
+                    "line": text.count("\n", 0, m.start()) + 1,
+                    "route": route_of(path),
+                }
+            )
+
+        # ── 2. a SELECT, which is a field whose values are known BY CONSTRUCTION ──────
+        #
+        # 🔴 THE POPULATION WAS TOO NARROW AND ROW 7 SAID SO IN ADVANCE: «if your census finds
+        # fewer than 40 pick-list rows, the census is wrong, not the walk». Counting only TEXT
+        # controls answers «which known-value fields are still typed» — a useful question, and not
+        # the one decision 195 ruling 5 asks. A `<Select>` IS a field whose value set is known;
+        # leaving it out made the census silent about the half of the work already done, and
+        # therefore unable to say how much is left.
+        #
+        # ⚠️ AND WHERE THE OPTIONS COME FROM IS PART OF THE ANSWER. A select fed from a `.map()`
+        # over data is maintained; one with literal `<option>`s is a list frozen in a release, and
+        # «provider-maintained, retire-able» (row 7 sub-point 2) is exactly the difference.
+        for m in re.finditer(r"<Select\b(.*?)</Select>", text, re.S):
+            whole, attrs = m.group(0), m.group(1)
+            if any(a <= m.start() < b for a, b in taken):
+                # Inside a `Field`, so branch 1 already recorded it under its label.
+                continue
+            name = re.search(r'name="([^"]+)"', attrs)
+            ident_attr = re.search(r'id="([^"]+)"', attrs)
+            ident = (
+                name.group(1)
+                if name
+                else (label_for(text, ident_attr.group(1)) if ident_attr else "(unnamed)")
+            )
+            out.append(
+                {
+                    "field": ident,
+                    "label": None,
+                    "kind": "select",
+                    "fed": "data" if ".map(" in whole else "literal",
+                    "file": path.as_posix(),
+                    "line": text.count("\n", 0, m.start()) + 1,
+                    "route": route_of(path),
+                }
+            )
+
+        # ── 3. a bare control, outside any `Field` ────────────────────────────────────
+        for m in re.finditer(r"<(TextInput|TextArea|input|textarea)\b([^>]*)", text, re.S):
+            if any(a <= m.start() < b for a, b in taken):
+                continue
+            tag, attrs = m.group(1), m.group(2)
+            if tag in ("input", "textarea"):
+                ty = re.search(r'type="([^"]+)"', attrs)
+                if (ty.group(1) if ty else None) not in TEXTY:
+                    continue
+            name = re.search(r'name="([^"]+)"', attrs)
+            ident_attr = re.search(r'id="([^"]+)"', attrs)
+            placeholder = re.search(r"placeholder=\{t\('([^']+)'\)\}", attrs)
+            ident = (
+                name.group(1)
+                if name
+                else (
+                    label_for(text, ident_attr.group(1))
+                    if ident_attr
+                    else (placeholder.group(1) if placeholder else "(unnamed)")
+                )
+            )
+            out.append(
+                {
+                    "field": ident,
+                    "label": None,
+                    "kind": "text",
+                    "fed": None,
+                    "file": path.as_posix(),
+                    "line": text.count("\n", 0, m.start()) + 1,
+                    "route": route_of(path),
+                }
+            )
+    return out
+
+
+# ---------------------------------------------------------------------------------------------
+# THE DECISIONS. One row per FIELD, and every field a screen renders must be here.
+#
+# ⚠️ A `free text` ROW SAYS WHY. «we decided this one stays typed» is a judgement that goes stale
+# and should be re-read, which is `check:known-domain-fields`' own rule and is kept.
+#
+# ⛔ AND `pick-list` IS A PROMISE ABOUT WORK THAT IS NOT DONE YET. `pick-list ✓` is the done state;
+# the difference is what makes this table a worklist rather than a wish.
+DECISIONS: dict[str, tuple[str, str]] = {}
+
+
+def _free(reason: str, *fields: str) -> None:
+    for f in fields:
+        DECISIONS[f] = (FREE, reason)
+
+
+def _pick(note: str, *fields: str) -> None:
+    for f in fields:
+        DECISIONS[f] = (PICK, note)
+
+
+def _done(note: str, *fields: str) -> None:
+    for f in fields:
+        DECISIONS[f] = (DONE, note)
+
+
+# ── names, which are never a known set ─────────────────────────────────────────────────────
+_free(
+    "a person's or a company's own name — the thing a register exists to record, and no list "
+    "contains it",
+    "empGivenName", "empFatherName", "empGrandfatherName", "empFamilyName",
+    "empGivenNameEn", "empFatherNameEn", "empGrandfatherNameEn", "empFamilyNameEn",
+    "lineAdminNameAr", "lineAdminNameEn", "iassetColName", "venColName",
+    "kbTitleAr", "kbTitleEn", "calHolidayNameArLabel", "calHolidayNameEnLabel",
+    "pcLabelLabel", "legalValuesName", "slapCreateName", "incTitleLabel",
+)
+
+# ── free prose: a reason, a description, a note ────────────────────────────────────────────
+_free(
+    "prose somebody writes about THIS case — a closed list would make two different situations "
+    "share one sentence, which is the opposite of what a reason is for",
+    "calHolidayEndReasonLabel", "calWeekReasonLabel", "empRevealReasonLabel",
+    "complaintsActionLabel", "complaintsEscalationReasonLabel", "complaintsIssueLabel",
+    "complaintsResolutionLabel", "commMessageLabel", "commSubjectLabel",
+    "dsaDescriptionLabel", "dsrRequestTextLabel", "incContainDescLabel",
+    "incDescriptionLabel", "incRootCauseAria", "opEventDescriptionLabel",
+    "opRiskDescriptionLabel", "srDetailLabel", "tmDetailLabel", "iafFindingLabel",
+    "kbBodyArLabel", "kbBodyEn", "pnTextArLabel", "pnTextEnLabel",
+    "legalValuesNote", "officeValuesNote", "slapCreateDescription",
+    "incDataCategoriesLabel", "legalValuesInstrument", "slapCreateSourceDocument",
+    "slapCreateSourceReference", "slapCreateSourceSection", "officeValuesReference",
+)
+
+# ── a search box is not a field ────────────────────────────────────────────────────────────
+_free(
+    "a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed "
+    "list would make it impossible to search for anything not already in the data",
+    "commonSearch", "customersSearchLabel", "claimsQueueSearchLabel", "policiesSearchLabel",
+    "insSearchLabel", "insDirSearchLabel", "empRevealSearchLabel", "search",
+)
+
+# ── identifiers, codes and figures ─────────────────────────────────────────────────────────
+_free(
+    "an identifier or a figure this office types from a document in front of it — not a value set "
+    "anybody publishes",
+    "atDocumentIdLabel", "docFileName", "docStorageReference", "empNationalId",
+    "empAccountEmail", "empTempPassword", "authPasswordLabel", "emailMailboxLabel",
+    "emailRedirectLabel", "emailTenantLabel", "pcAccountLabel", "legalValuesCode",
+    "legalValuesColArticle", "legalValuesColPage", "legalValuesValue", "officeValuesValue",
+    "slapCreateCode", "slapCreateDuration", "bcpRpoHours", "bcpRtoHours",
+    "incSubjectsEstimateLabel", "spTargetNewProspects", "opPiCoverageLimitLabel",
+    "leadsStaleSettingLabel", "dpolRenewalWindowLabel", "crateRateAria", "crateVatAria",
+)
+
+# ── periods, which are dates in disguise ───────────────────────────────────────────────────
+_free(
+    "a PERIOD, which `MonthInput`/`DateField` own — `check:native-date-inputs` is that field's "
+    "gate, at budget zero, and a second answer here would be a second rule for one control",
+    "dashPeriodLabel", "ipPeriodOptionalLabel", "spPeriodOptionalLabel",
+    "iafAuditPeriodFieldLabel",
+)
+
+# ── the lines, which are ALREADY a pick-list ───────────────────────────────────────────────
+_done(
+    "the office's own insurance lines, read from `OfficeInsuranceLine` — a `Select` already",
+    "dashInsuranceLineLabel", "execInsuranceLine", "crateLineLabel", "slapCreateProcess",
+    "slapCreateWorkflowState",
+)
+
+_done(
+    "the office's own bank reference table, read from the api (`GET /reference-data/banks`, "
+    "message 71 item 8)",
+    "pcBankNameLabel",
+)
+
+# ── THE ELEVEN LISTS ROW 7 NAMES, each with its sub-row ────────────────────────────────────
+_done("7a — ISIC Rev.4 sections A-U, shipped before message 74", "prosnSector")
+_pick("7b — the office's own size bands, which nobody publishes as a standard", "prosnSize")
+_pick(
+    "7c — the twelve GOVERNORATES as a pick-list, with the area left free text: a closed list of "
+    "areas would drop العبدلي, and leaving the governorate free was the wrong half to keep",
+    "prosnLocation", "regOfficeCity",
+)
+_pick("7e — ISO 4217, the currencies this office actually transacts in", "currencyCode")
+_pick("7f — ISO 3166-1 complete, with Arabic names. Jordan alone is not it", "nationality")
+_pick("7g — the loss causes a claim is registered under", "claimLossCause")
+_pick("7h — why an insurer declined to quote", "rfqRefusalReason")
+_pick("7i — a financial strength grade, which the agency publishes", "insDetailRatingLabel")
+_pick("7j — the legal forms a Jordanian company may take", "legalForm")
+_pick("7k — the six recommendation reasons (167/12), with an optional note", "recommendationReason")
+_pick(
+    "a company this office deals with — `Insurer` is a register it keeps, so the name is a lookup "
+    "rather than a typed string",
+    "opPiInsurerLabel",
+)
+_pick(
+    "the licensed roles article 3 names, which is a closed legal set rather than a job title",
+    "empLicensedRole",
+)
+_free(
+    "the person's own job title, which is the office's to write — distinct from `empLicensedRole`, "
+    "the legal capacity beside it",
+    "empPosition",
+)
+_free(
+    "the company's own description of what it does — the sector beside it is the classification",
+    "prosnActivity",
+)
+
+
+# =============================================================================================
+# THE REST OF THE POPULATION, after the `<label htmlFor>` branch surfaced it.
+#
+# 🔴 THE FIRST CENSUS FOUND NINE PICK-LISTS AND ROW 7 SAYS WHY THAT IS WRONG: «if your census
+# finds fewer than 40 pick-list rows, the census is wrong, not the walk». It was the POPULATION
+# that was wrong — a bare `<input id="cust-nationality">` named by an adjacent `<label htmlFor>`
+# has no `name` and no `placeholder`, and that is the shape the customer wizard, the claim
+# notification, the quotation panel and the prospect conversion all use.
+# =============================================================================================
+
+# ── THE ELEVEN LISTS, AT THE SITES THAT ACTUALLY RENDER THEM ──────────────────────────────
+_pick(
+    "7f — the provider's countries table, complete from ISO 3166-1 with Arabic names. ⚠️ Typed "
+    "as two letters today, upper-cased by the screen because the column's CHECK is `^[A-Z]{2}$` "
+    "— so a reader has to KNOW the code, which is the definition of a known value nobody can "
+    "recall",
+    "impFieldNationality", "correct-nationality",
+)
+_pick(
+    "7g — the cause a loss is registered under. ⚠️ Typed free today on the one form that opens a "
+    "claim, so two offices record «fire» and «حريق» for one cause and no analysis can group them",
+    "claimCauseOfLossLabel",
+)
+_pick(
+    "7e — ISO 4217. ⚠️ Typed on the quotation panel beside a premium, so a quote can carry a "
+    "currency the invoice cannot read back",
+    "quoteCurrencyLabel",
+)
+_pick(
+    "7b — the office's own size bands. ⛔ Nobody publishes these as a standard, so the values are "
+    "written by the engineer from the official sources under 191 and registered",
+    "prosnBusinessSize",
+)
+_pick(
+    "the insurance lines the prospect is interested in — `OfficeInsuranceLine` is the office's own "
+    "vocabulary and this is the one field that asks for it in prose",
+    "prosnProductsOfInterest",
+)
+
+# ── NAMES AND CONTACT DETAILS, which no list contains ─────────────────────────────────────
+_free(
+    "a person's or a company's own name, or their contact details — the thing a register exists "
+    "to record, and no published list contains it",
+    "authEmailLabel", "authFullNameLabel", "leadsEmailLabel", "leadsFullNameLabel",
+    "leadsPhoneLabel", "prosnCompanyName", "prosnContactPerson", "dpoAssignNameLabel",
+    "claimThirdPartyName", "claimThirdPartyContact", "customerFieldContactEmail",
+    "customerFieldContactPhone", "customerFieldFamilyName", "customerFieldGivenName",
+    "customerWizardFatherNameOptionalLabel", "customerWizardGrandfatherNameOptionalLabel",
+    "customerWizardLegalNameLabel", "policyDeliveryRecipientLabel", "correct-email",
+    "correct-phone", "correct-address", "customerFieldRegisteredAddress",
+)
+
+# ── CREDENTIALS ───────────────────────────────────────────────────────────────────────────
+_free(
+    "a credential the reader chooses or types — the one field in this product whose value must "
+    "NOT come from any list",
+    "authConfirmPasswordLabel", "authNewPasswordLabel", "secCurrentPasswordLabel",
+)
+
+# ── PROSE: a reason, a note, a description, a disclosure ──────────────────────────────────
+_free(
+    "prose somebody writes about THIS case — a closed list would make two different situations "
+    "share one sentence, which is the opposite of what a reason is for",
+    "brResolutionNoteAria", "cdNotesLabel", "coiRegDisclosureLabel", "commonReasonLabel",
+    "commonTransferReasonLabel", "correct-reason", "correct-identifiers-reason", "crmWhatHappened",
+    "dpoAssignReasonLabel", "dutyModeReasonLabel", "endorsementCancellationReasonLabel",
+    "iafRemediationActionLabel", "nadReviewReasonLabel", "opClaimsHistoryLabel",
+    "opMitigationActionLabel", "quoteNegotiationNotesLabel", "rec-coi", "rec-rationale",
+    "retrieve-note", "reveal-reason", "rfqCommBodyLabel", "rfqCommSubjectLabel",
+    "smCaseEscalateReason", "smCaseNotePlaceholder", "srOutcomeNoteLabel",
+    "dsrTextPlaceholder", "nanPriorClaims", "rpPriorClaimsField", "rpAssetDescription",
+)
+
+# ── A POLICY'S AGREED TERMS, which are the CONTRACT's own words ───────────────────────────
+_free(
+    "a term of THIS contract, copied from the policy the insurer issued. ⚠️ Recorded for module 6 "
+    "rather than picked: decision 175 puts the sums insured, the perils and the extensions on the "
+    "QUOTE so policy checking can compare them, and «الأخطار والتوسعات قوائم» is that module's "
+    "own note — a list invented here would be a second vocabulary for the same terms",
+    "policyExtensionsLabel", "policyLimitsLabel", "policyNamedPerilsLabel",
+    "policySumsInsuredLabel", "quoteConditionsLabel", "quoteDeductibleLabel",
+    "quoteExclusionsLabel", "quoteLiabilityLimitLabel",
+)
+
+# ── IDENTIFIERS, REFERENCES AND FIGURES ───────────────────────────────────────────────────
+_free(
+    "an identifier, a reference or a figure this office types from a document in front of it — "
+    "not a value set anybody publishes",
+    "cdEvidenceRefLabel", "claimEstimatedLossLabel", "correct-dsr", "correct-identifiers-dsr",
+    "cycle-label", "dsrRetentionRefPlaceholder", "endorsementPremiumUnsigned",
+    "customerFieldNationalId", "customerWizardFileNameLabel", "customerWizardRegistrationNumberLabel",
+    "customerWizardStorageRefLabel", "customerWizardTaxRegLabel", "leadsConsentTextVersionLabel",
+    "ownerId", "policy-search", "policyDocFileNamePlaceholder", "policyDocStorageRefPlaceholder",
+    "policyIssuedPremiumLabel", "policyPolicyNumberLabel", "prosnExpectedPremium",
+    "quoteCommissionRateLabel", "quotePremiumLabel", "rec-threshold", "retrieve-records",
+    "rpAnnualGrossProfit", "rpDeclaredValue", "dashPeriodLabelPlaceholder", "quoteBiPeriodLabel",
+)
+
+# ── PLACES AND DESCRIPTIONS THE OFFICE WRITES ─────────────────────────────────────────────
+_free(
+    "a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is "
+    "where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that "
+    "ask for one, and an address field that forced a governorate would lose the rest of it",
+    "claimLocationLabel", "nanNewProfileSite", "rpSiteLabelField",
+    "customerFieldNatureOfBusiness", "retrieve-category",
+)
+
+
+def rows() -> list[dict]:
+    """One row per FIELD, carrying every site it appears at."""
+    by_field: dict[str, list[dict]] = {}
+    for site in sites():
+        by_field.setdefault(site["field"], []).append(site)
+    out = []
+    for field, found in sorted(by_field.items()):
+        decision, reason = DECISIONS.get(field, ("", ""))
+        if not decision and all(f.get("kind") == "select" for f in found):
+            """
+            ⚠️ A SELECT IS ALREADY A PICK-LIST, so it does not need a declaration to say so — what
+            it needs is to be COUNTED, which is the half the first census missed. ⛔ The one thing
+            still worth declaring about one is where its options come from, and that is measured
+            rather than declared: `literal` means a list frozen in a release.
+            """
+            literal = any(f.get("fed") == "literal" for f in found)
+            decision = DONE
+            reason = (
+                "already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a "
+                "release rather than maintained as reference data (row 7 sub-point 2)"
+                if literal
+                else "already a pick-list, fed from data"
+            )
+        out.append(
+            {
+                "field": field,
+                "decision": decision,
+                "reason": reason,
+                "sites": found,
+                "routes": sorted({s["route"] for s in found}),
+            }
+        )
+    return out
+
+
+def undecided(all_rows: list[dict]) -> list[dict]:
+    """Fields a screen renders and nobody has decided about."""
+    return [r for r in all_rows if not r["decision"] and r["field"] != "(unnamed)"]
+
+
+def markdown(all_rows: list[dict]) -> str:
+    counts = {PICK: 0, FREE: 0, DONE: 0}
+    for r in all_rows:
+        if r["decision"] in counts:
+            counts[r["decision"]] += 1
+    lines = [
+        "# Module B — the field census",
+        "",
+        "**GENERATED. Do not hand-edit** — run `npm run census:module-b` after changing a screen.",
+        "",
+        "Message 74 row 7, and decision 195 ruling 5: *«every free-text field whose value is known",
+        "becomes a searchable pick-list»*. The population here is read off the SCREENS; the decision",
+        "against each field is declared in `scripts/measurements/module-b-field-census.py`.",
+        "",
+        "🔴 **Why it is generated.** `check:known-domain-fields` held a list declared by hand — six",
+        "rows — and reported «6 declared, 0 blocked» truthfully while the owner's walk named about",
+        "forty-five fields. A list shorter than the message it came from goes green about itself.",
+        "",
+        "| figure | count |",
+        "|---|---|",
+        "| text controls on screens | %d |" % sum(len(r["sites"]) for r in all_rows),
+        "| distinct fields | %d |" % len(all_rows),
+        "| decided `pick-list ✓` (done) | %d |" % counts[DONE],
+        "| decided `pick-list` (owed) | %d |" % counts[PICK],
+        "| decided `free text` | %d |" % counts[FREE],
+        "| **undecided** | **%d** |" % len(undecided(all_rows)),
+        "",
+        "| field | decision | where it is rendered | why |",
+        "|---|---|---|---|",
+    ]
+    for r in all_rows:
+        if r["field"] == "(unnamed)":
+            continue
+        where = " · ".join(r["routes"][:4]) + (" …" if len(r["routes"]) > 4 else "")
+        lines.append(
+            "| `%s` | %s | %s | %s |"
+            % (r["field"], r["decision"] or "**—**", where, r["reason"] or "**not decided**")
+        )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def run_self_test() -> int:
+    failed = 0
+    cases = [
+        ("a field with no decision is undecided", [{"field": "zzz", "decision": "", "sites": [], "routes": []}], True),
+        ("a decided field is not", [{"field": "zzz", "decision": FREE, "sites": [], "routes": []}], False),
+        ("the unnamed bucket is never undecided", [{"field": "(unnamed)", "decision": "", "sites": [], "routes": []}], False),
+    ]
+    for name, rs, must in cases:
+        got = bool(undecided(rs))
+        ok = got == must
+        failed += 0 if ok else 1
+        say("  %s %s" % ("ok  " if ok else "FAIL", name))
+
+    # The population finder must actually find something, or every check below is vacuous.
+    found = sites()
+    ok = len(found) > 200
+    failed += 0 if ok else 1
+    say("  %s the scan finds a real population (%d sites)" % ("ok  " if ok else "FAIL", len(found)))
+
+    # And a route must resolve to a route rather than to a path.
+    ok = route_of(pathlib.Path("apps/web/app/(app)/customers/page.tsx")) == "/customers"
+    failed += 0 if ok else 1
+    say("  %s a page path resolves to its route" % ("ok  " if ok else "FAIL"))
+
+    say()
+    say("  %d/%d" % (5 - failed, 5))
+    return 1 if failed else 0
+
+
+def main() -> None:
+    argv = sys.argv[1:]
+    if "--self-test" in argv:
+        say("census:module-b self-test")
+        say()
+        raise SystemExit(run_self_test())
+
+    all_rows = rows()
+    text = markdown(all_rows)
+
+    if "--write" in argv:
+        # ⚠️ `write_bytes`, NEVER `write_text`: the recorded fault on this host is that `write_text`
+        # writes CRLF for every newline, so a regenerated file commits as every line changed.
+        CENSUS.write_bytes(text.encode("utf-8"))
+        say("wrote %s" % CENSUS.as_posix())
+        raise SystemExit(0)
+
+    missing = undecided(all_rows)
+    say("module B field census")
+    say()
+    say("  text controls on screens   %d" % sum(len(r["sites"]) for r in all_rows))
+    say("  distinct fields            %d" % len(all_rows))
+    for state in (DONE, PICK, FREE):
+        say("  %-26s %d" % (state, sum(1 for r in all_rows if r["decision"] == state)))
+    say("  undecided                  %d" % len(missing))
+    say()
+
+    if "--check" in argv:
+        problems = []
+        if missing:
+            for r in missing[:40]:
+                problems.append(
+                    "`%s` is rendered at %s and nobody has decided whether its values are known"
+                    % (r["field"], " · ".join(r["routes"][:3]))
+                )
+        on_disk = CENSUS.read_bytes().decode("utf-8") if CENSUS.is_file() else ""
+        if on_disk != text:
+            problems.append(
+                "%s is stale — run `npm run census:module-b` and commit it. A generated table "
+                "nobody regenerates is the hand-written list this replaced."
+                % CENSUS.as_posix()
+            )
+        if problems:
+            say("REFUSED -- %d finding(s):" % len(problems))
+            for p in problems:
+                say("  - %s" % p)
+            raise SystemExit(1)
+        say("OK -- every field a screen renders carries a decision, and the census is current.")
+        raise SystemExit(0)
+
+    say(text)
+
+
+if __name__ == "__main__":
+    main()

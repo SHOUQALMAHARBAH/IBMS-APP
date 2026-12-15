@@ -1990,6 +1990,14 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 Module B's field census is GENERATED, not declared** (message 74 row 7).
+  `npm run census:module-b` writes `docs/module-b-field-census.md` from the screens —
+  **measured 2026-12-15: 413 control sites, 250 distinct fields, 0 undecided, 62 of them pick-lists
+  (52 already, 10 owed)** — and `check:module-b-census` refuses both an undecided field and a stale
+  file. ⚠️ The population is every text control AND every `<Select>`: a select IS a field whose
+  value set is known, and leaving them out made the first census silent about the half of the work
+  already done. ⛔ The unit of decision is the FIELD, with its routes listed, and every `free text`
+  row says why.
 - **🔴 What the hosting decision unblocks is `docs/waiting-on-hosting.md`** (message 74 row 6) —
   eight items, measured from the code rather than transcribed, each with its site and what the
   system does today while it waits. Not one of them is broken: every one is built and says it is
