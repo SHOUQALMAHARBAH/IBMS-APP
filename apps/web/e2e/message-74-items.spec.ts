@@ -605,3 +605,182 @@ test('row 4 — a reader without insurer.create gets no add control on either in
   await expect(page.getByRole('main')).toBeVisible();
   await expect(page.getByTestId('insurer-add')).toHaveCount(0);
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 5 — THE DIRECTORY CARD OPENS A DETAIL PANEL.
+ *
+ * Message 70, verbatim: «company (directory card opens a detail panel: e-mails and website as
+ * links, every value labelled)», and her walk in full:
+ *
+ *   «دليل الشركات بدي اياه كل كارت لشركة صح بس لما اضغط ع وحدة منهم تظهرلي شاشة أكبر فيها كل
+ *   المعلومات بخط أوضح و فيو كل المعلومات بشكل مرتب و هاي القيمة لشو يعني يكون محطوط عناوين بريد
+ *   الكتروني موقع الشركة الالكتروني و يكون رابط اضغط عليه يفتحلي الموقع»
+ *
+ * 🔴 «هاي القيمة لشو» WAS LITERALLY TRUE OF THE MARKUP. The card drew the three contact values as a
+ * bare bullet list — a phone number, an address and a URL under one another, nothing saying which
+ * was which. So «every value labelled» is the assertion, and it is made on the LABEL being the
+ * accessible name of the value rather than merely being present somewhere nearby.
+ */
+
+const DIRECTORY_ONE = {
+  items: [
+    {
+      directoryKey: 'dir-1',
+      name: 'Jordan Insurance Company',
+      nameAr: 'الشركة الأردنية للتأمين',
+      structure: 'CONVENTIONAL',
+      companyPhone: '+962-6-5000-000',
+      companyEmail: 'info@jicjo.test',
+      companyWebsite: 'https://jicjo.test',
+      companyCorrespondenceAddress: 'عمّان — شارع الملك حسين، مبنى ٣٢',
+      lines: [
+        { code: 'MOTOR', nameEn: 'Motor', nameAr: 'المركبات' },
+        { code: 'MEDICAL', nameEn: 'Medical', nameAr: 'الطبي' },
+      ],
+    },
+  ],
+  total: 1,
+  page: 0,
+  pageSize: 25,
+};
+
+async function mockOneCompany(page: Page, entry = DIRECTORY_ONE) {
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route('http://localhost:4000/insurer-directory**', (route) =>
+    route.fulfill({ status: 200, json: entry }),
+  );
+  await page.route('http://localhost:4000/insurance-lines**', (route) =>
+    route.fulfill({
+      status: 200,
+      json: [{ id: 'l-1', code: 'MOTOR', nameEn: 'Motor', nameAr: 'المركبات' }],
+    }),
+  );
+}
+
+test('row 5 — pressing a directory card opens a panel where every value is labelled and the contacts are links', async ({
+  page,
+}) => {
+  await mockOneCompany(page);
+  await shotAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await page.goto('/insurer-directory');
+
+  // ⚠️ THE CARD IS A CONTROL, which is the half decision 195 ruling 2 asks for and the `<article>`
+  // did not have. Pressed by role, so a card that merely responds to a click would not satisfy it.
+  const card = page.getByRole('button', { name: /الشركة الأردنية للتأمين/ });
+  await expect(card).toBeVisible();
+  await card.click();
+
+  const panel = page.getByTestId('insurer-directory-panel');
+  await expect(panel).toBeVisible();
+
+  /*
+   * 🔴 EVERY VALUE LABELLED, AND THE ASSERTION IS ON THE PAIRING RATHER THAN ON THE WORDS BEING
+   * SOMEWHERE ON SCREEN. A `<dl>` associates each `<dt>` with the `<dd>` that follows it, so this
+   * reads the rendered pairs and compares them — which a test that merely looked for «الهاتف»
+   * anywhere in the panel could not do, and which would pass on a panel whose labels had all
+   * drifted one row down.
+   */
+  const pairs = await anchoredEvaluateAll(
+    panel.locator('dt'),
+    (els) =>
+      els.map((dt) => [
+        (dt.textContent ?? '').trim(),
+        ((dt.nextElementSibling as HTMLElement | null)?.textContent ?? '').trim(),
+      ]),
+    panel,
+  );
+  const byLabel = Object.fromEntries(pairs);
+  expect(byLabel['الهاتف']).toBe('+962-6-5000-000');
+  expect(byLabel['البريد الإلكتروني']).toBe('info@jicjo.test');
+  expect(byLabel['الموقع']).toBe('https://jicjo.test');
+  expect(byLabel['عنوان المراسلات']).toBe('عمّان — شارع الملك حسين، مبنى ٣٢');
+  // The label follows the NAME, not the reader: an Arabic reader gets the English name here.
+  expect(byLabel['الاسم القانوني (إنجليزي)']).toBe('Jordan Insurance Company');
+  expect(byLabel['فروع التأمين']).toBe('المركبات · الطبي');
+
+  /*
+   * ⛔ AND THE TWO CONTACTS ARE REAL LINKS WITH THE RIGHT SCHEME. `mailto:` for an address and
+   * `tel:` for a number — a value that merely LOOKS like an email is the thing her sentence asks to
+   * stop: «و يكون رابط اضغط عليه يفتحلي الموقع».
+   */
+  await expect(panel.getByRole('link', { name: 'info@jicjo.test', exact: true })).toHaveAttribute(
+    'href',
+    'mailto:info@jicjo.test',
+  );
+  await expect(panel.getByRole('link', { name: '+962-6-5000-000', exact: true })).toHaveAttribute(
+    'href',
+    'tel:+962-6-5000-000',
+  );
+  const site = panel.getByRole('link', { name: 'https://jicjo.test', exact: true });
+  await expect(site).toHaveAttribute('href', 'https://jicjo.test');
+  // ⚠️ A directory URL is a string ANOTHER office typed, so the opened page gets no handle on this
+  // window and this product's URL stays out of its referrer.
+  await expect(site).toHaveAttribute('rel', 'noopener noreferrer');
+
+  await shot(page, 'row-05-directory-card-detail-panel', SHOTS_DIR_74);
+});
+
+test('row 5 — a website with no scheme is shown and NOT linked, because a bare host is a relative path', async ({
+  page,
+}) => {
+  /*
+   * 🔴 THE CASE THAT LOOKS LIKE A MISSING FEATURE AND IS A REFUSAL.
+   *
+   * «jicjo.test» as an `href` is a RELATIVE path: the browser resolves it against this app and
+   * navigates to `/insurer-directory/jicjo.test`. A link that silently goes somewhere else INSIDE
+   * the product is worse than plain text — so the value is shown and not linked, and this is the
+   * test that stops somebody «fixing» it by linking everything.
+   */
+  await mockOneCompany(page, {
+    ...DIRECTORY_ONE,
+    items: [{ ...DIRECTORY_ONE.items[0]!, companyWebsite: 'jicjo.test' }],
+  });
+  await shotAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await page.goto('/insurer-directory');
+  await page.getByRole('button', { name: /الشركة الأردنية للتأمين/ }).click();
+
+  const panel = page.getByTestId('insurer-directory-panel');
+  await expect(panel).toContainText('jicjo.test');
+  /*
+   * 🔴 `exact: true`, AND WITHOUT IT THIS ASSERTION WAS ABOUT THE WRONG ELEMENT.
+   *
+   * Playwright's `getByRole(..., { name })` matches a SUBSTRING by default, so «jicjo.test»
+   * resolved to the EMAIL link — `info@jicjo.test` contains it. The absence read as present and
+   * the test failed on a correct product; the same matcher would have PASSED a real regression had
+   * the two strings been the other way round, which is the costlier direction of one trap.
+   */
+  await expect(
+    panel.getByRole('link', { name: 'jicjo.test', exact: true }),
+  ).toHaveCount(0);
+});
+
+test('row 5 — «+ إضافة شركة تأمين» inside the panel carries the company name to the create form', async ({
+  page,
+}) => {
+  /*
+   * ⚠️ THIS IS WHAT MAKES THE PANEL'S BUTTON DIFFERENT FROM THE HEADER'S. `POST /insurers` accepts
+   * either an `insurerMasterId` or the `legalName` + `legalNameAr` PAIR, and a directory entry
+   * carries exactly that pair — so «I want this one» becomes a create form with the company already
+   * named, rather than a blank one the reader retypes.
+   */
+  await mockOneCompany(page);
+  await shotAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await page.goto('/insurer-directory');
+  await page.getByRole('button', { name: /الشركة الأردنية للتأمين/ }).click();
+  await page.getByTestId('insurer-directory-panel-add').click();
+
+  await expect(page).toHaveURL(
+    '/insurers/new?legalName=Jordan+Insurance+Company&legalNameAr=%D8%A7%D9%84%D8%B4%D8%B1%D9%83%D8%A9+%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86%D9%8A%D8%A9+%D9%84%D9%84%D8%AA%D8%A3%D9%85%D9%8A%D9%86',
+  );
+  // And the form arrives filled, on the LOCAL path — the reader already chose a named company, so
+  // landing them on the catalogue picker would make them choose it again.
+  await expect(page.getByLabel('الاسم القانوني (إنجليزي)')).toHaveValue(
+    'Jordan Insurance Company',
+  );
+  await expect(page.getByLabel('الاسم القانوني (عربي)')).toHaveValue(
+    'الشركة الأردنية للتأمين',
+  );
+});

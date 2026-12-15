@@ -1990,6 +1990,13 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 A pressable card is `OpenableCard`** (message 74 row 5), not a bare `<button>` on a screen
+  and not `Button` or `Tile`. Decision 195 ruling 2 — «every stage and every card is pressable» —
+  and `check:raw-controls` refusing a screen's improvisation is what produced the primitive. The
+  insurer directory's card opens a `SidePanel` whose values are a `<dl>`: every value labelled by
+  the markup, the e-mail as `mailto:`, the phone as `tel:`, the website in a new tab with
+  `rel="noopener noreferrer"`. ⛔ A website with no scheme is shown and NOT linked — a bare host in
+  an `href` is a relative path, and the browser navigates inside this product.
 - **🔴 «+ إضافة شركة تأمين» is at the top edge of `/insurers` AND `/insurer-directory`** (message
   74 row 4). The capability was never missing — `OFFICE_ADMINISTRATOR` holds `insurer.create` and
   `POST /insurers` shipped with the insurer CRUD batch — but the control was a bare link INSIDE the

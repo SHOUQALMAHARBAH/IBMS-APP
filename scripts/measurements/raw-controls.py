@@ -240,7 +240,14 @@ SCREEN_BUDGET = 260
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.
-UI_BUDGET = 13
+# 🔴 13 -> 14 ON 2026-12-15 (message 74 row 5): `OpenableCard.tsx`. A RISE, and the second one this
+# gate has taken — declared here for the same reason as `Tiles.tsx`'s: the site did not exist to be
+# declared, and it exists BECAUSE this gate refused the alternative. Row 5 wrote a bare `<button>`
+# on `/insurer-directory` to make a company card open its detail panel (195/2: «every card is
+# pressable»), the SCREEN budget read 261 against 260, and the honest answer to «a control a screen
+# improvised» is a primitive rather than a bigger screen budget. ⟶ The shape moved into
+# `components/ui/`, where the next of the ~36 untemplated routes can use the same one.
+UI_BUDGET = 14
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button
 # appearing in a new primitive fails by name even if another primitive lost one the same day.
@@ -258,6 +265,16 @@ UI_SITES: dict[str, str] = {
     ),
     "apps/web/components/ui/EntitySearch.tsx": "each result row is a button that picks it",
     "apps/web/components/ui/Pagination.tsx": "previous and next",
+    "apps/web/components/ui/OpenableCard.tsx": (
+        "a CARD THAT IS ONE CONTROL -- owner decision 195 ruling 2's «every stage and every card "
+        "is pressable». ⛔ `Button` owns its fill, padding, height and radius and a card already "
+        "has its own surface from the screen, so every one of those would have to be overridden; "
+        "⛔ and `Tile` is the FIGURE tile (icon, value, label, meta), so a company card would mean "
+        "passing a whole card body as `value`. ⚠️ It arrived because `check:raw-controls` refused "
+        "the bare `<button>` message 74 row 5 wrote on `/insurer-directory` -- a control "
+        "improvised on a screen is how a product ends up with eleven slightly different pressable "
+        "cards"
+    ),
     "apps/web/components/ui/SentenceWithLink.tsx": (
         "the one inline control inside a ratified sentence, which cannot carry a Button's "
         "padding without breaking the line"

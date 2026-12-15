@@ -314,7 +314,11 @@ SITE = re.compile(r"style=\{\{")
 # — were written INLINE first and this gate refused them at 717. They are `draftSavedLineStyle` and
 # `wizardDiscardStyle` in `customer.styles.ts` now, and five more went with the raw buttons that
 # became `Button`s. Lowered in the commit that earned it.
-SCREEN_BUDGET = 715
+# ⚠️ 715 → 712 ON 2026-12-15 (message 74 row 5). The insurer directory's card lost three inline
+# declarations when its three unlabelled contact values moved into the detail panel — where they are
+# a `<dl>` whose grid is declared in `insurer.styles.ts`. Her «هاي القيمة لشو» was a bullet list
+# with nothing saying which value was which; labelling it removed the markup that carried it.
+SCREEN_BUDGET = 712
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

@@ -1152,3 +1152,25 @@ export const pipelineBusy: CSSProperties = {
 export const filterActionStyle: CSSProperties = {
   justifySelf: 'start',
 };
+
+/**
+ * MESSAGE 74 ROW 5 — `OpenableCard`'s control, which draws no button chrome.
+ *
+ * The card's surface, border and radius belong to the SCREEN (`cardStyle`); this strips the user
+ * agent's so the control IS the card rather than a button drawn inside one.
+ *
+ * ⚠️ `textAlign: start` AND `width: 100%` ARE LOAD-BEARING. A `<button>` centres its content and
+ * shrink-wraps, so without them every card re-lays-out the moment it becomes pressable — which is
+ * how a «make it clickable» change turns into a visual regression nobody attributes to it.
+ */
+export const openableCardControl: CSSProperties = {
+  display: 'block',
+  width: '100%',
+  textAlign: 'start',
+  background: 'none',
+  border: 0,
+  padding: 0,
+  font: 'inherit',
+  color: 'inherit',
+  cursor: 'pointer',
+};

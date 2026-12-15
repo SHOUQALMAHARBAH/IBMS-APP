@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { hasPermission } from '../../../lib/auth/permissions';
+import { InsurerDirectoryPanel } from '../../../components/insurer/InsurerDirectoryPanel';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
   listInsurerDirectory,
@@ -21,6 +22,7 @@ import {
   Field,
   FilterBar,
   Form,
+  OpenableCard,
   PageHeader,
   Select,
   SkeletonList,
@@ -81,6 +83,9 @@ export default function InsurerDirectoryPage() {
    * all, rather than one that 403s.
    */
   const canRegister = hasPermission(user, 'insurer.create');
+
+  /** MESSAGE 74 ROW 5 — the card whose panel is open, or `null`. */
+  const [openEntry, setOpenEntry] = useState<DirectoryEntry | null>(null);
 
   const [entries, setEntries] = useState<DirectoryEntry[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -284,62 +289,63 @@ export default function InsurerDirectoryPage() {
             <p style={cardMetaStyle}>{t('insDirTotal', { count: total })}</p>
             <div style={listGridStyle}>
               {entries.map((entry) => (
+                /*
+                  🔴 MESSAGE 74 ROW 5 — THE CARD IS ONE PRESSABLE CONTROL NOW.
+                  Her walk: «كل كارت لشركة صح بس لما اضغط ع وحدة منهم تظهرلي شاشة أكبر فيها كل
+                  المعلومات بخط أوضح و فيو كل المعلومات بشكل مرتب». Decision 195 ruling 2 says every
+                  card is pressable; this one was an `<article>` that did nothing.
+
+                  ⛔ AND THE THREE CONTACT VALUES LEFT THE CARD. They were a BARE BULLET LIST — a
+                  phone number, an address and a URL under one another with nothing saying which was
+                  which, which is literally her «هاي القيمة لشو». They are labelled rows in the panel
+                  now, where there is room to label them.
+
+                  ⚠️ A `<button>` WRAPPING THE CONTENT, not an `onClick` on the article: a card that
+                  responds to a click and is not a control is unreachable by keyboard and silent to a
+                  screen reader. The heading stays an `<h2>` INSIDE it, so the document still has its
+                  outline.
+                */
                 <article key={entry.directoryKey} style={cardStyle} data-directory-entry="">
-                  <h2 style={{ fontSize: '1.05rem', margin: 0 }}>
-                    <bdi>
-                      {(language === 'AR' ? entry.nameAr : entry.name) ??
-                        entry.name ??
-                        entry.nameAr}
-                    </bdi>
-                  </h2>
-                  {entry.structure ? (
-                    <p style={cardMetaStyle}>{t(STRUCTURE_LABEL_KEY[entry.structure])}</p>
-                  ) : null}
+                  <OpenableCard
+                    label={
+                      (language === 'AR' ? entry.nameAr : entry.name) ??
+                      entry.name ??
+                      entry.nameAr ??
+                      ''
+                    }
+                    data-directory-open={entry.directoryKey}
+                    onOpen={() => setOpenEntry(entry)}
+                  >
+                    <h2 style={{ fontSize: '1.05rem', margin: 0 }}>
+                      <bdi>
+                        {(language === 'AR' ? entry.nameAr : entry.name) ??
+                          entry.name ??
+                          entry.nameAr}
+                      </bdi>
+                    </h2>
+                    {entry.structure ? (
+                      <p style={cardMetaStyle}>{t(STRUCTURE_LABEL_KEY[entry.structure])}</p>
+                    ) : null}
 
-                  {entry.companyPhone || entry.companyEmail || entry.companyWebsite ? (
-                    <ul style={{ margin: '0.35rem 0', paddingInlineStart: '1rem' }}>
-                      {entry.companyPhone ? (
-                        <li>
-                          <bdi>{entry.companyPhone}</bdi>
-                        </li>
-                      ) : null}
-                      {entry.companyEmail ? (
-                        <li>
-                          <bdi>{entry.companyEmail}</bdi>
-                        </li>
-                      ) : null}
-                      {entry.companyWebsite ? (
-                        <li>
-                          <bdi>{entry.companyWebsite}</bdi>
-                        </li>
-                      ) : null}
-                    </ul>
-                  ) : (
-                    <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}>
-                      {t('insDirNoContact')}
-                    </p>
-                  )}
-
-                  {entry.lines.length === 0 ? (
-                    <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}>
-                      {t('insLinesNone')}
-                    </p>
-                  ) : (
-                    <div>
-                      {entry.lines.map((line) => (
-                        <span
-                          // No id on a directory line — the view returns names and an optional
-                          // code, deliberately, since an office line's id is not a fact any other
-                          // office may hold. The name is the key.
-                          key={`${line.code ?? 'local'}:${line.nameEn}`}
-                          style={line.code ? lineChipStyle : lineChipOfficeStyle}
-                          title={line.code ? undefined : t('insOfficeLineBadge')}
-                        >
-                          <bdi>{language === 'AR' ? line.nameAr : line.nameEn}</bdi>
-                        </span>
-                      ))}
-                    </div>
-                  )}
+                    {entry.lines.length === 0 ? (
+                      <p style={cardMetaStyle}>{t('insLinesNone')}</p>
+                    ) : (
+                      <div>
+                        {entry.lines.map((line) => (
+                          <span
+                            // No id on a directory line — the view returns names and an optional
+                            // code, deliberately, since an office line's id is not a fact any other
+                            // office may hold. The name is the key.
+                            key={`${line.code ?? 'local'}:${line.nameEn}`}
+                            style={line.code ? lineChipStyle : lineChipOfficeStyle}
+                            title={line.code ? undefined : t('insOfficeLineBadge')}
+                          >
+                            <bdi>{language === 'AR' ? line.nameAr : line.nameEn}</bdi>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </OpenableCard>
                 </article>
               ))}
             </div>
@@ -348,6 +354,37 @@ export default function InsurerDirectoryPage() {
       ) : loadError || lineError ? null : (
         <SkeletonList rows={4} label={t('insDirLoading')} />
       )}
+
+      {/*
+        ROW 5's PANEL. ⚠️ Rendered OUTSIDE the list rather than per card: one panel exists at a time
+        and it is the open entry that varies, so a panel per card would be one mounted dialog per
+        company on the page.
+      */}
+      <InsurerDirectoryPanel
+        entry={openEntry}
+        structureLabelKey={(e) => (e.structure ? STRUCTURE_LABEL_KEY[e.structure] : null)}
+        onClose={() => setOpenEntry(null)}
+        onAdd={
+          canRegister
+            ? (e) => {
+                /*
+                 * ⚠️ THE NAME TRAVELS WITH THE PRESS. `POST /insurers` accepts either an
+                 * `insurerMasterId` or the `legalName` + `legalNameAr` PAIR — and a directory entry
+                 * carries exactly that pair. ⛔ `directoryKey` is NOT sent: its own type says it «is
+                 * not an `Insurer.id` and cannot be used to fetch one».
+                 *
+                 * ⟶ So «I want this one» becomes a create form with the company already named,
+                 *   which is what makes the button on a CARD different from the one on the header.
+                 */
+                const params = new URLSearchParams();
+                if (e.name) params.set('legalName', e.name);
+                if (e.nameAr) params.set('legalNameAr', e.nameAr);
+                const qs = params.toString();
+                router.push(`/insurers/new${qs ? `?${qs}` : ''}`);
+              }
+            : null
+        }
+      />
     </main>
   );
 }

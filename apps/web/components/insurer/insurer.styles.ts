@@ -128,3 +128,29 @@ export const editActionsStyle: CSSProperties = {
   display: 'flex',
   gap: 'var(--space-2)',
 };
+
+/*
+ * MESSAGE 74 ROW 5 — the directory panel's labelled value list.
+ *
+ * ⚠️ A TWO-COLUMN `<dl>` GRID, declared here rather than inline: `check:inline-styles` may only
+ * fall, and a definition list is the right element for «every value labelled» — the label and its
+ * value are associated for a screen reader by the markup rather than by their position.
+ */
+export const directoryPanelGridStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'minmax(7rem, auto) 1fr',
+  gap: 'var(--space-2) var(--space-4)',
+  margin: 0,
+  alignItems: 'baseline',
+};
+
+export const directoryPanelLabelStyle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+  fontSize: 'var(--text-sm)',
+};
+
+export const directoryPanelValueStyle: CSSProperties = {
+  margin: 0,
+  overflowWrap: 'anywhere',
+};
+
