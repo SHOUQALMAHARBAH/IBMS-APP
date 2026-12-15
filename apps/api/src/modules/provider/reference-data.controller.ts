@@ -61,20 +61,6 @@ export class ReferenceDataController {
   }
 
   /**
-   * 🔴 THE SIZE BANDS, FOR THE SCREEN THAT QUALIFIES A PROSPECT — message 74 row 7b.
-   *
-   * The same shape as `banks()` above and for the same reason: `/prospects/new` cannot work without
-   * naming a size band, and `all()` answers with nine vocabularies where this picker shows one.
-   *
-   * ⛔ NO CODE IS MINTED and no role is granted anything. `prospect.create` is the act this screen
-   * performs and `prospect.read` is what a reader who only looks holds — an any-of over the two,
-   * which is the widening ruling 2 allows.
-   *
-   * ⚠️ AND IT CARRIES `descriptionAr`, UNLIKE `banks()`. Each band's description is where it says
-   * that its THRESHOLD belongs to Central Bank circular 2513/3/28 and not to us — so dropping the
-   * field to match the sibling would drop the one sentence this list exists to carry.
-   */
-  /**
    * THE GOVERNORATES, FOR THE SCREEN THAT QUALIFIES A PROSPECT — message 74 row 7c.
    *
    * ⛔ Gated on the same two codes as the size bands, for the same reason, and ⛔ no code is minted.
@@ -88,9 +74,43 @@ export class ReferenceDataController {
     return this.reference.cities();
   }
 
+  /**
+   * 🔴 THE SIZE BANDS, FOR THE SCREEN THAT QUALIFIES A PROSPECT — message 74 row 7b.
+   *
+   * The same shape as `banks()` above and for the same reason: `/prospects/new` cannot work without
+   * naming a size band, and `all()` answers with nine vocabularies where this picker shows one.
+   *
+   * ⛔ NO CODE IS MINTED and no role is granted anything. `prospect.create` is the act this screen
+   * performs and `prospect.read` is what a reader who only looks holds — an any-of over the two,
+   * which is the widening ruling 2 allows.
+   *
+   * ⚠️ AND IT CARRIES `descriptionAr`, UNLIKE `banks()`. Each band's description is where it says
+   * that its THRESHOLD belongs to Central Bank circular 2513/3/28 and not to us — so dropping the
+   * field to match the sibling would drop the one sentence this list exists to carry.
+   */
   @RequirePermissions('prospect.read', 'prospect.create')
   @Get('business-sizes')
   businessSizes() {
     return this.reference.businessSizes();
+  }
+
+  /**
+   * 🔴 THE CURRENCIES, FOR THE PANEL THAT CAPTURES A QUOTATION — message 74 row 7e.
+   *
+   * ⛔ GATED ON THE QUOTATION PANEL'S OWN TWO ACTS, NOT ON `quotation.read`. The field only exists
+   * inside the capture/revise form, and that form is drawn for a holder of `quotation.capture` or
+   * `quotation.negotiate` — a reader who may only LOOK at quotations never meets the box, so
+   * admitting them here would widen the route past anything that reads it. Decision 170 ruling 1
+   * opens the list the screen needs; ruling 3 bounds it to what the picker DISPLAYS.
+   *
+   * ⚠️ `route-role-reach.spec.ts` PINS THE ADMITTED SET BY NAME, and measured it is EXACTLY ONE
+   * seeded role — the plant that widened this decorator to `quotation.read` is named there.
+   *
+   * ⛔ No code is minted and no role is granted anything.
+   */
+  @RequirePermissions('quotation.capture', 'quotation.negotiate')
+  @Get('currencies')
+  currencies() {
+    return this.reference.currencies();
   }
 }

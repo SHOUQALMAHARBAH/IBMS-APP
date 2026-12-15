@@ -12,10 +12,10 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 421 |
+| text controls on screens | 423 |
 | distinct fields | 256 |
-| decided `pick-list ✓` (done) | 58 |
-| decided `pick-list` (owed) | 8 |
+| decided `pick-list ✓` (done) | 59 |
+| decided `pick-list` (owed) | 7 |
 | decided `free text` | 189 |
 | **undecided** | **0** |
 
@@ -230,7 +230,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `quoteBiPeriodLabel` | free text | components/quotation/QuotationsSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `quoteCommissionRateLabel` | free text | components/quotation/QuotationsSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `quoteConditionsLabel` | free text | components/quotation/QuotationsSection | a term of THIS contract, copied from the policy the insurer issued. ⚠️ Recorded for module 6 rather than picked: decision 175 puts the sums insured, the perils and the extensions on the QUOTE so policy checking can compare them, and «الأخطار والتوسعات قوائم» is that module's own note — a list invented here would be a second vocabulary for the same terms |
-| `quoteCurrencyLabel` | pick-list | components/quotation/QuotationsSection | 7e — ISO 4217. ⚠️ Typed on the quotation panel beside a premium, so a quote can carry a currency the invoice cannot read back |
+| `quoteCurrencyLabel` | pick-list ✓ | components/quotation/QuotationsSection | 7e — ISO 4217, read from `GET /reference-data/currencies`. It was a three-letter box that upper-cased whatever was typed, so a quote could carry a currency the invoice cannot read back: the api's `^[A-Za-z]{3}$` accepts «ZZZ» as readily as «JOD». ⚠️ The option shows the CODE and the name, because the code is the value the api stores |
 | `quoteDeductibleLabel` | free text | components/quotation/QuotationsSection | a term of THIS contract, copied from the policy the insurer issued. ⚠️ Recorded for module 6 rather than picked: decision 175 puts the sums insured, the perils and the extensions on the QUOTE so policy checking can compare them, and «الأخطار والتوسعات قوائم» is that module's own note — a list invented here would be a second vocabulary for the same terms |
 | `quoteExclusionsLabel` | free text | components/quotation/QuotationsSection | a term of THIS contract, copied from the policy the insurer issued. ⚠️ Recorded for module 6 rather than picked: decision 175 puts the sums insured, the perils and the extensions on the QUOTE so policy checking can compare them, and «الأخطار والتوسعات قوائم» is that module's own note — a list invented here would be a second vocabulary for the same terms |
 | `quoteLiabilityLimitLabel` | free text | components/quotation/QuotationsSection | a term of THIS contract, copied from the policy the insurer issued. ⚠️ Recorded for module 6 rather than picked: decision 175 puts the sums insured, the perils and the extensions on the QUOTE so policy checking can compare them, and «الأخطار والتوسعات قوائم» is that module's own note — a list invented here would be a second vocabulary for the same terms |

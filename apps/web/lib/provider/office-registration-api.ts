@@ -101,6 +101,17 @@ export function listCities(): Promise<BankRow[]> {
   return apiGet('/reference-data/cities');
 }
 
+/**
+ * MESSAGE 74 ROW 7e — the currencies a premium may be quoted in.
+ *
+ * ⚠️ `BankRow`'s shape, and the VALUE is the `code` rather than the name: the api stores a
+ * three-letter ISO 4217 code and `QuotationTermsDto` matches `^[A-Za-z]{3}$`, so «JOD» is what
+ * travels and the Arabic name is what the reader picks it by.
+ */
+export function listCurrencies(): Promise<BankRow[]> {
+  return apiGet('/reference-data/currencies');
+}
+
 /** `GET /reference-data/business-sizes` — gated on `/prospects/new`'s OWN two codes, any-of. */
 export function listBusinessSizes(): Promise<BusinessSizeRow[]> {
   return apiGet('/reference-data/business-sizes');

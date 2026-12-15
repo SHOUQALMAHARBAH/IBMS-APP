@@ -39,11 +39,16 @@ export class ReferenceDataService {
    * between renders and the provider's own ordering (JOD first in the currency list, Jordan first in
    * the countries) survives to the screen.
    *
-   * THERE IS NO `isActive` ON THESE TABLES, which the compiler is what told me: the first version of
-   * this file carried a paragraph explaining how retired rows are handled, and no such column exists.
-   * Retiring a reference row is therefore not expressible today — recorded in
-   * `docs/deferred-register.md` rather than invented here, because the question it raises (what
-   * happens to an office whose stored legal form is retired) is a decision, not a column.
+   * 🔴 `isActive` IS FILTERED, AND IT IS NEW — message 74 row 7b gave all nine tables the
+   * column and row 7e put the filter in every route that feeds a picker, this one included. This
+   * paragraph said «THERE IS NO `isActive` ON THESE TABLES» until 2026-12-15 and pointed at
+   * `docs/deferred-register.md` row 13, which is the row row 7b closed.
+   *
+   * ⚠️ AND BOTH CALLERS ARE REGISTRATION FORMS — `/provider-register-office` and
+   * `/provider-register-insurer` — so every list here is OFFERED rather than read back. A retired
+   * row stays on every record already carrying it and simply stops being offered; nothing resolves
+   * a stored value's name through this route, so filtering it cannot blank an existing record. The
+   * day something does, it reads the TABLE rather than the picker route.
    */
   /**
    * 🔴 THE BANKS ALONE -- owner decision 197 ruling 4, message 71 item 8.
@@ -76,10 +81,37 @@ export class ReferenceDataService {
    */
   async banks() {
     const rows = await this.prisma.client.bank.findMany({
+      // Every route here is a PICKER route, and a picker offers the active rows and nothing else.
+      where: { isActive: true },
       orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
       select: { id: true, code: true, nameEn: true, nameAr: true },
     });
     return rows;
+  }
+
+  /**
+   * 🔴 THE CURRENCIES, FOR THE PANEL THAT CAPTURES A QUOTATION — message 74 row 7e.
+   *
+   * The `banks()` shape and the same argument: `/rfqs/[id]`'s quotation panel asks which currency a
+   * premium is quoted in, and that field was a free three-letter box because the nine-list route
+   * carries a PROVIDER code a broker does not hold. Decision 170 ruling 1.
+   *
+   * ⚠️ AND THE VALUE IS THE CODE, WHICH IS WHY THIS PICKER SHOWS BOTH HALVES. The api stores a
+   * three-letter ISO 4217 code and `QuotationTermsDto` matches `^[A-Za-z]{3}$` — so the option's
+   * VALUE is «JOD» where the size bands' and the governorates' is the name. A picker showing the
+   * code alone would be the typed box with fewer keystrokes; one showing the name alone could not
+   * fill the field. Both, and the code is what travels.
+   *
+   * ⛔ NO `descriptionAr`. Each currency row carries a long sentence about which legal limits may
+   * be measured in it — that belongs on the screen explaining the vocabulary, and ruling 3 bounds
+   * this route to what the picker displays: three options beside a premium box.
+   */
+  async currencies() {
+    return this.prisma.client.currency.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
+      select: { id: true, code: true, nameEn: true, nameAr: true },
+    });
   }
 
   /**
@@ -90,10 +122,13 @@ export class ReferenceDataService {
    * screen's own permission opens the list the screen needs, and ruling 3 bounds the widened route
    * to what the picker DISPLAYS — one vocabulary, not nine.
    *
-   * ⚠️ `isActive` IS FILTERED HERE AND NOWHERE ELSE YET. A retired band stays on every prospect
-   * already classified under it; it simply stops being offered. That is the whole of row 7 sub-point
-   * 2's «retire-able», and the filter belongs in the route the PICKER reads rather than in the
-   * table, so a report that counts prospects by band still sees them all.
+   * ⚠️ `isActive` IS FILTERED IN EVERY PICKER ROUTE — `banks()`, `cities()` and `currencies()`
+   * too, since message 74 row 7e. It was in this one alone for two rows, which made row 7b's
+   * «a reference row is RETIRED, never deleted» true of one of the nine lists: retiring a merged
+   * bank or a withdrawn currency went on offering it. A retired row stays on every record already
+   * classified under it and simply stops being OFFERED, so the filter belongs in the route the
+   * PICKER reads rather than in the table — a report that counts prospects by band still sees
+   * them all.
    */
   async businessSizes() {
     return this.prisma.client.businessSize.findMany({
@@ -127,6 +162,7 @@ export class ReferenceDataService {
 
   async all() {
     const order = {
+      where: { isActive: true },
       orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
     };
     const [

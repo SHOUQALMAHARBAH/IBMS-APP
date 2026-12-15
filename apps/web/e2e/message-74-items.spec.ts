@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { anchoredEvaluateAll } from './support/anchored';
+import { anchoredEvaluateAll, anchoredTexts } from './support/anchored';
 import { shot, shotAuth, SHOTS_DIR_74 } from './support/shot';
 
 /*
@@ -1275,4 +1275,178 @@ test('row 7d — an empty bank register leaves the field typable, which is the w
   await expect(page.getByTestId('pc-bank')).toHaveCount(0);
   await fallback.fill('بنك لم يُسجَّل بعد');
   await expect(fallback).toHaveValue('بنك لم يُسجَّل بعد');
+});
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 7e — CURRENCIES (ISO 4217).
+ *
+ * 🔴 THE FIELD WAS A THREE-LETTER BOX THAT UPPER-CASED WHATEVER WAS TYPED, so a quote could carry
+ * a currency the invoice cannot read back: `QuotationTermsDto` matches `^[A-Za-z]{3}$`, which
+ * accepts «ZZZ» and «QQQ» as readily as «JOD».
+ *
+ * ⚠️ AND THE OPTION SHOWS THE CODE AND THE NAME, because the CODE is the value the api stores.
+ * A picker offering «JOD» alone is the typed box with fewer keystrokes; one offering
+ * «دينار أردني» alone could not fill the field at all.
+ */
+
+const CURRENCIES = [
+  { id: 'cur-1', code: 'JOD', nameEn: 'Jordanian Dinar', nameAr: 'دينار أردني' },
+  { id: 'cur-2', code: 'USD', nameEn: 'US Dollar', nameAr: 'دولار أمريكي' },
+  { id: 'cur-3', code: 'EUR', nameEn: 'Euro', nameAr: 'يورو' },
+];
+
+/*
+ * ⚠️ `name` / `nameAr`, NOT THE LEGAL PAIR — `insurerDisplayName` reads those two, and the first
+ * draft of this fixture carried `legalName`/`legalNameAr`, which rendered the insurer option with
+ * NO TEXT AT ALL. Copied from `rfq.spec.ts`'s own `INSURERS`, which mirrors `insurerIdentity()`'s
+ * checked wire shape; ⛔ no Arabic is invented here, not even for test data.
+ */
+const ROW_7E_INSURER = {
+  id: 'ins-1',
+  name: 'Jordan Insurance Co',
+  nameAr: 'وادي رم التعاونية',
+  financialStrengthRating: 'A-',
+  isActive: true,
+};
+
+const ROW_7E_RFQ = {
+  id: 'rfq-1',
+  opportunityId: 'opp-1',
+  insuranceLine: 'Property All Risks',
+  issuedAt: '2026-03-02T00:00:00.000Z',
+  followUpThresholdDays: 9,
+  issuedByUserId: 'user-1',
+  opportunity: { customerId: 'cust-1' },
+  insurerSubmissions: [
+    {
+      id: 'sub-1',
+      rfqId: 'rfq-1',
+      insurerId: 'ins-1',
+      status: 'SENT',
+      sentAt: '2026-03-02T00:00:00.000Z',
+      respondedAt: null,
+      followUpAlertSentAt: null,
+      insurer: ROW_7E_INSURER,
+    },
+  ],
+};
+
+/**
+ * ⚠️ THE CATCH-ALL IS REGISTERED FIRST AND THE NAMED ROUTES AFTER IT. `page.route` matches in
+ * REVERSE registration order, so a glob registered last swallows every specific route under it —
+ * the recorded trap, met twice in message 71 and once already in this spec.
+ */
+async function mockQuotationPanel(
+  page: Page,
+  opts: { currencies?: unknown; onCapture?: (b: Record<string, unknown>) => void } = {},
+) {
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route('http://localhost:4000/rfqs/rfq-1', (route) =>
+    route.fulfill({ status: 200, json: ROW_7E_RFQ }),
+  );
+  await page.route('http://localhost:4000/rfqs/rfq-1/communications', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route('http://localhost:4000/quotations**', (route) => {
+    if (route.request().method() === 'POST') {
+      opts.onCapture?.(route.request().postDataJSON() as Record<string, unknown>);
+      return route.fulfill({ status: 201, json: { id: 'q-1' } });
+    }
+    return route.fulfill({ status: 200, json: [] });
+  });
+  await page.route('http://localhost:4000/reference-data/currencies', (route) =>
+    route.fulfill({ status: 200, json: opts.currencies ?? CURRENCIES }),
+  );
+}
+
+test('row 7e — the currency is picked from the office register, code and name together', async ({
+  page,
+}) => {
+  await mockQuotationPanel(page);
+  await shotAuth(page, ['PLACEMENT_TECHNICAL_OFFICER']);
+  await page.goto('/rfqs/rfq-1');
+
+  await page.getByRole('tab', { name: 'العروض المقدَّمة' }).click();
+
+  const picker = page.getByTestId('quote-currency-picker');
+  await expect(picker).toBeVisible();
+
+  /*
+   * 🔴 THE WORD «العملة» IS ON SCREEN. `PickList` draws no visible label of its own — its
+   * `label` prop is an `aria-label` — so without this the three currencies sit between «القسط»
+   * and «التحمُّل» with nothing saying what they are. Found by reading the capture, not by a test.
+   */
+  await expect(page.locator('#quote-currency')).toHaveText('العملة');
+  /*
+   * ⚠️ THE COUNT IS ASSERTED AS A NUMBER (the row 7a call): «it is a picker» is satisfied by one
+   * offering a single currency, which is a field a reader whose quote is in dollars cannot fill.
+   */
+  await expect(picker.locator('[data-pick-option]')).toHaveCount(3);
+
+  /*
+   * 🔴 AND BOTH HALVES ARE ON THE OPTION. The code is what the api stores and the name is what a
+   * reader recognises — an assertion on either one alone would pass over a picker that had
+   * dropped the other.
+   */
+  const options = await anchoredTexts(picker.locator('[data-pick-option]'));
+  expect(options.some((o: string) => o.includes('JOD') && o.includes('دينار أردني'))).toBe(
+    true,
+  );
+  expect(options.some((o: string) => o.includes('USD') && o.includes('دولار أمريكي'))).toBe(
+    true,
+  );
+
+  await shot(page, 'row-07e-currency-picker', SHOTS_DIR_74);
+});
+
+test('row 7e — the CODE is what reaches the api, not the name', async ({ page }) => {
+  /*
+   * 🔴 THIS IS THE ASSERTION THE ROW TURNS ON. `QuotationTermsDto` matches `^[A-Za-z]{3}$`, so a
+   * picker posting «دولار أمريكي» would be refused by the api on every quote — and would pass
+   * every rendering assertion above. The sibling pickers in rows 7b and 7c store the NAME; this
+   * one must not.
+   */
+  let body: Record<string, unknown> | null = null;
+  await mockQuotationPanel(page, { onCapture: (b) => (body = b) });
+  await shotAuth(page, ['PLACEMENT_TECHNICAL_OFFICER']);
+  await page.goto('/rfqs/rfq-1');
+
+  await page.getByRole('tab', { name: 'العروض المقدَّمة' }).click();
+  await page.locator('#quote-insurer').selectOption('ins-1');
+  await page.locator('#quote-premium').fill('125000.500');
+
+  const picker = page.getByTestId('quote-currency-picker');
+  await picker.locator('[data-pick-search]').fill('USD');
+  await picker.locator('[data-pick-option]').first().click();
+
+  await page.getByRole('button', { name: 'تسجيل العرض' }).click();
+
+  await expect.poll(() => body !== null).toBe(true);
+  expect(body!.currency).toBe('USD');
+});
+
+test('row 7e — an empty currency register leaves the three-letter box exactly as it was', async ({
+  page,
+}) => {
+  /*
+   * ⛔ THE FALLBACK IS THE `bankName` CALL, and here it is stricter than usual: on this branch the
+   * control IS the old box, `maxLength={3}` and the upper-casing included. A fallback that quietly
+   * became a plain text input would let a currency the api refuses through on exactly the
+   * databases where the register is empty — which is every one that has not been seeded.
+   */
+  await mockQuotationPanel(page, { currencies: [] });
+  await shotAuth(page, ['PLACEMENT_TECHNICAL_OFFICER']);
+  await page.goto('/rfqs/rfq-1');
+
+  await page.getByRole('tab', { name: 'العروض المقدَّمة' }).click();
+
+  const fallback = page.locator('#quote-currency-text');
+  await expect(fallback).toBeVisible();
+  await expect(page.getByTestId('quote-currency-picker')).toHaveCount(0);
+  await expect(fallback).toHaveAttribute('maxlength', '3');
+  await fallback.fill('usd');
+  await expect(fallback).toHaveValue('USD');
 });

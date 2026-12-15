@@ -1990,6 +1990,19 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 `PickList` draws NO visible label** (message 74 row 7e). Its `label` prop is an
+  `aria-label` on the option group and a visually-hidden label on its search box — a field that
+  replaces an `<input>` with a `PickList` must keep a visible `<span>` above it, or the options
+  sit between their neighbours with nothing naming them. ⚠️ A `<span>`, not a second `<label>`.
+- **🔴 A NARROW PICKER ROUTE IS PINNED IN `route-role-reach.spec.ts`** (message 74 row
+  7e). Three were not — `business-sizes`, `cities` and `currencies` — while `banks`' own
+  docblock had said since message 71 that the admitted set is pinned BY NAME «because who can
+  read the office's bank register is the kind of answer a count cannot hold». ⚠️ Two routes
+  with the same gate get two rows: a set written once for both is a count wearing a set's
+  clothes.
+- **⛔ Every reference-data route that feeds a picker filters `isActive`** (message 74 row 7e):
+  `banks()`, `cities()`, `currencies()` and `all()`. It was in one of the four, which made
+  «a reference row is RETIRED, never deleted» true of one of the nine lists.
 - **⚠️ A pick-list over a register the engineer cannot verify FALLS BACK to typing**
   (message 74 row 7d, `bankName`). The CBJ's licensed-bank list moves with every merger and
   licence, so a closed list over a register nobody populated is a field a reader cannot fill AT

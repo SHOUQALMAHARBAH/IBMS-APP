@@ -424,10 +424,17 @@ _pick(
     "claim, so two offices record «fire» and «حريق» for one cause and no analysis can group them",
     "claimCauseOfLossLabel",
 )
-_pick(
-    "7e — ISO 4217. ⚠️ Typed on the quotation panel beside a premium, so a quote can carry a "
-    "currency the invoice cannot read back",
+_done(
+    "7e — ISO 4217, read from `GET /reference-data/currencies`. It was a three-letter box that "
+    "upper-cased whatever was typed, so a quote could carry a currency the invoice cannot read "
+    "back: the api's `^[A-Za-z]{3}$` accepts «ZZZ» as readily as «JOD». ⚠️ The option shows the "
+    "CODE and the name, because the code is the value the api stores",
     "quoteCurrencyLabel",
+)
+_free(
+    "7e's free-text FALLBACK for the currency, kept for an empty register — the `bankName` call. "
+    "⛔ It keeps `maxLength={3}` and the upper-casing, because on this branch it IS the old box",
+    "quote-currency-text",
 )
 _pick(
     "the insurance lines the prospect is interested in — `OfficeInsuranceLine` is the office's own "

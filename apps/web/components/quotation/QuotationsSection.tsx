@@ -25,6 +25,11 @@ import {
 } from '../../lib/i18n/field-error';
 import { useFocusFirstFieldError } from '../../lib/i18n/use-field-errors';
 import { FieldError, Hint } from '../ui/Field';
+import { PickList } from '../ui/PickList';
+import {
+  listCurrencies,
+  type BankRow,
+} from '../../lib/provider/office-registration-api';
 import { formatDateTime, formatMoney } from '../../lib/i18n/format';
 import type { RfqInsurerSubmission } from '../../lib/rfq/rfq-api';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
@@ -154,6 +159,26 @@ export function QuotationsSection({
   const [chains, setChains] = useState<QuotationChain[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+
+  /**
+   * MESSAGE 74 ROW 7e — the currencies a premium may be quoted in. `null` is «not asked yet».
+   *
+   * ⚠️ A FAILED READ FALLS BACK TO THE TYPED BOX RATHER THAN SURFACING. This list is one field in
+   * a capture form whose subject is a quotation; a page-level error over «the currency register
+   * did not answer» would hide the form a reader came to fill, and the box they had before still
+   * works. The api remains the thing that refuses a currency it does not accept.
+   */
+  const [currencies, setCurrencies] = useState<BankRow[] | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        setCurrencies(await listCurrencies());
+      } catch {
+        setCurrencies([]);
+      }
+    })();
+  }, []);
 
   // null = the capture form (a new insurer); a quotation id = revise that chain.
   const [mode, setMode] = useState<'capture' | { reviseId: string }>('capture');
@@ -634,19 +659,70 @@ export function QuotationsSection({
               ) : null}
             </div>
             <div style={quoteFieldStyle}>
-              <label htmlFor="quote-currency">{t('quoteCurrencyLabel')}</label>
-              <input
-                id="quote-currency"
-                value={form.currency}
-                maxLength={3}
-                onChange={(e) => set('currency', e.target.value.toUpperCase())}
-                aria-describedby={
-                  fieldErrorsByName.currency
-                    ? 'quote-currency-error'
-                    : undefined
-                }
-                aria-invalid={Boolean(fieldErrorsByName.currency)}
-              />
+              {/*
+                MESSAGE 74 ROW 7e — ISO 4217, from the office's own register.
+
+                This was a three-letter box that upper-cased whatever was typed, so a quote could
+                carry a currency the invoice cannot read back: the api's `^[A-Za-z]{3}$` accepts
+                «ZZZ» and «QQQ» as readily as «JOD».
+
+                ⚠️ AND THE VALUE IS THE CODE, which is why each option shows BOTH halves. A
+                picker offering «JOD» alone is the typed box with fewer keystrokes; one offering
+                «دينار أردني» alone could not fill a field the api matches three letters against.
+                ⛔ And it falls back to the typed box on an empty register — the `bankName` call:
+                a closed list over a register nobody populated is a field a reader cannot fill at
+                all.
+              */}
+              {/*
+                🔴 AND THE PICKER NEEDS ITS OWN VISIBLE LABEL, which the SCREENSHOT is what
+                caught. `PickList`'s `label` prop is an `aria-label` on the option group and a
+                VISUALLY-HIDDEN label on its search box — it draws nothing a sighted reader can
+                see. The first capture of this row showed the three currencies sitting between
+                «القسط» and «التحمُّل» with no word saying what they were.
+
+                ⚠️ A `<span>` RATHER THAN A `<label>`: the picker's control is the search box,
+                which already carries a label of its own, and a second `<label>` pointing at the
+                same place is the «اختر العميل» twice defect. The FALLBACK branch is a real
+                `<input>`, so there the `<label htmlFor>` this field has always had is correct.
+              */}
+              {currencies !== null && currencies.length > 0 ? (
+                <span id="quote-currency">{t('quoteCurrencyLabel')}</span>
+              ) : null}
+              {currencies !== null && currencies.length > 0 ? (
+                <PickList
+                  label={t('quoteCurrencyLabel')}
+                  searchLabel={t('commonSearch')}
+                  noMatchesLabel={t('commonNoMatches')}
+                  options={currencies.map((c) => ({
+                    value: c.code,
+                    label: `${c.code} — ${language === 'AR' ? c.nameAr : c.nameEn}`,
+                  }))}
+                  selected={form.currency ? [form.currency] : []}
+                  onChange={(next) => set('currency', next[0] ?? '')}
+                  visibleRows={3}
+                  testId="quote-currency-picker"
+                />
+              ) : (
+                <>
+                  <label htmlFor="quote-currency-text">
+                    {t('quoteCurrencyLabel')}
+                  </label>
+                  <input
+                    id="quote-currency-text"
+                    value={form.currency}
+                    maxLength={3}
+                    onChange={(e) =>
+                      set('currency', e.target.value.toUpperCase())
+                    }
+                    aria-describedby={
+                      fieldErrorsByName.currency
+                        ? 'quote-currency-error'
+                        : undefined
+                    }
+                    aria-invalid={Boolean(fieldErrorsByName.currency)}
+                  />
+                </>
+              )}
               {fieldErrorsByName.currency ? (
                 <FieldError id="quote-currency-error">
                   {fieldErrorsByName.currency}

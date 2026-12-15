@@ -374,6 +374,59 @@ const DECIDED: {
     roles: ['FINANCE_COLLECTIONS_OFFICER'],
   },
   {
+    route: 'GET /reference-data/business-sizes',
+    why:
+      'MESSAGE 74 ROW 7b, 2026-12-15 — the `GET /reference-data/banks` shape above, and these ' +
+      'three rows exist because that one did not have company. Rows 7b, 7c and 7e each added a ' +
+      'narrow picker route and NONE of them was pinned here, while the banks route below has ' +
+      'been pinned since message 71 and its own controller docblock says in so many words that ' +
+      '«`route-role-reach.spec.ts` pins the admitted set BY NAME, because who can read the ' +
+      'office\u2019s bank register is the kind of answer a count cannot hold». The same is true ' +
+      'of the size bands, the governorates and the currencies; the sentence was written once ' +
+      'and then not applied three times. ⟶ All three pinned together, measured 2026-12-15. ' +
+      '⛔ NO CODE WAS MINTED AND NO ROLE GRANTED ANYTHING: the route is gated on ' +
+      '`/prospects/new`\u2019s OWN two codes as an any-of (decision 170 ruling 1), and ruling 3 ' +
+      'is what makes it a second narrow route rather than a wider gate on `all()`, which ' +
+      'answers with nine vocabularies where this picker shows one.',
+    roles: [
+      'BRANCH_DEPARTMENT_MANAGER',
+      'EXECUTIVE_MANAGEMENT',
+      'SALES_RELATIONSHIP_OFFICER',
+    ],
+  },
+  {
+    route: 'GET /reference-data/cities',
+    why:
+      'MESSAGE 74 ROW 7c, 2026-12-15 — the twelve governorates, for the same screen and therefore ' +
+      'gated on the same two codes, so the admitted set is IDENTICAL to the size bands\u2019 by ' +
+      'construction. ⚠️ AND IT IS PINNED SEPARATELY ANYWAY rather than noted as «the same as ' +
+      'the row above»: the two routes are two decorators, and the day somebody widens one of ' +
+      'them the shared row would move for both and this spec would say nothing about which. A ' +
+      'set written once for two routes is a count wearing a set\u2019s clothes.',
+    roles: [
+      'BRANCH_DEPARTMENT_MANAGER',
+      'EXECUTIVE_MANAGEMENT',
+      'SALES_RELATIONSHIP_OFFICER',
+    ],
+  },
+  {
+    route: 'GET /reference-data/currencies',
+    why:
+      'MESSAGE 74 ROW 7e, 2026-12-15 — the currencies a premium may be quoted in, for the capture ' +
+      'panel on `/rfqs/:id`. \u26d4 GATED ON THE PANEL\u2019S TWO ACTS AND NOT ON ' +
+      '`quotation.read`, and the measurement is what makes that reviewable: the field exists ' +
+      'only INSIDE the capture/revise form, which is drawn for a holder of `quotation.capture` ' +
+      'or `quotation.negotiate` — so a reader who may only LOOK at quotations never meets the ' +
+      'box, and admitting them would widen the route past anything that reads it. ' +
+      '\ud83d\udd34 MEASURED, THAT ADMITS EXACTLY ONE SEEDED ROLE, which is also the thing ' +
+      'this row is here to make visible: `QuotationsSection`\u2019s own header has recorded ' +
+      'since 2026-11-06 that `quotation.capture` and `quotation.negotiate` are granted to ' +
+      '[PLACEMENT] alone, so no seeded role can tell the two codes apart and the any-of neither ' +
+      'adds nor removes anybody TODAY. An office that defines a role holding one and not the ' +
+      'other is what the any-of is for, and this set is what will move when it does.',
+    roles: ['PLACEMENT_TECHNICAL_OFFICER'],
+  },
+  {
     route: 'GET /policies/search',
     why:
       'OWNER DECISION 197, 2026-12-12 (message 71 item 6) \u2014 and this row exists because the ' +
