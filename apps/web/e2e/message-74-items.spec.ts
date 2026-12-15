@@ -1214,3 +1214,65 @@ test('row 7c — both levels reach the api, as two fields', async ({ page }) => 
   expect(body!.location).toBe('عمّان');
   expect(body!.locationArea).toBe('العبدلي');
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 7d — BANKS. Shipped in message 71 item 8; re-measured here rather than inherited.
+ *
+ * 🔴 AND IT IS THE ONE LIST ROW 7's OWN SUB-POINT 2 WAS WRITTEN ABOUT. `check:known-domain-fields`'
+ * header says it in so many words: *«a closed list over a register the engineer cannot verify is
+ * WORSE than the free text it replaces — a broker whose bank is missing from the list cannot record
+ * the account at all, where before they could type it»*. That is why this field falls back, and why
+ * the fallback is tested rather than assumed.
+ */
+
+const BANKS = [
+  { id: 'b-1', code: 'ARABBANK', nameEn: 'Arab Bank', nameAr: 'البنك العربي' },
+  { id: 'b-2', code: 'HBTF', nameEn: 'Housing Bank', nameAr: 'بنك الإسكان' },
+  { id: 'b-3', code: 'CAB', nameEn: 'Cairo Amman Bank', nameAr: 'بنك القاهرة عمان' },
+];
+
+async function mockPaymentChannels(page: Page, banks: unknown = BANKS) {
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route('http://localhost:4000/reference-data/banks', (route) =>
+    route.fulfill({ status: 200, json: banks }),
+  );
+}
+
+test('row 7d — the bank is picked from the office register, and falls back to typing when it is empty', async ({
+  page,
+}) => {
+  await mockPaymentChannels(page);
+  await shotAuth(page, ['FINANCE_COLLECTIONS_OFFICER']);
+  await page.goto('/payment-channels');
+
+  await page.getByTestId('pc-new').click();
+  const bank = page.getByTestId('pc-bank');
+  await expect(bank).toBeVisible();
+  await expect(bank.locator('[data-pick-option]')).toHaveCount(3);
+
+  await shot(page, 'row-07d-bank-picker', SHOTS_DIR_74);
+});
+
+test('row 7d — an empty bank register leaves the field typable, which is the whole reason it falls back', async ({
+  page,
+}) => {
+  /*
+   * ⛔ THE FALLBACK IS THE POINT, NOT DEFENSIVE CLUTTER. The CBJ's list of licensed banks changes
+   * with every merger and licence; a closed list over a register nobody populated is a field a
+   * reader cannot fill AT ALL, where before they could type it — and `PaymentChannel.bankName` is a
+   * `String?` the api accepts anything into.
+   */
+  await mockPaymentChannels(page, []);
+  await shotAuth(page, ['FINANCE_COLLECTIONS_OFFICER']);
+  await page.goto('/payment-channels');
+
+  await page.getByTestId('pc-new').click();
+  const fallback = page.locator('[name="bankName"]');
+  await expect(fallback).toBeVisible();
+  await expect(page.getByTestId('pc-bank')).toHaveCount(0);
+  await fallback.fill('بنك لم يُسجَّل بعد');
+  await expect(fallback).toHaveValue('بنك لم يُسجَّل بعد');
+});

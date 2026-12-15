@@ -1990,6 +1990,12 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **⚠️ A pick-list over a register the engineer cannot verify FALLS BACK to typing**
+  (message 74 row 7d, `bankName`). The CBJ's licensed-bank list moves with every merger and
+  licence, so a closed list over a register nobody populated is a field a reader cannot fill AT
+  ALL — where before they could type it. ⚠️ The empty-register case gets its own test, not a
+  comment: measured 2026-12-15, `GET /reference-data/banks` answering `[]` leaves
+  `[name="bankName"]` visible and typable.
 - **🔴 A prospect's location is two levels** (message 74 row 7c): the GOVERNORATE is picked from
   the twelve (`GET /reference-data/cities`) and `Prospect.locationArea` beside it stays typed. The
   recorded reason for leaving the whole thing free — «a closed governorate list would drop
