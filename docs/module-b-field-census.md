@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 423 |
-| distinct fields | 256 |
-| decided `pick-list ✓` (done) | 59 |
-| decided `pick-list` (owed) | 7 |
-| decided `free text` | 189 |
+| text controls on screens | 427 |
+| distinct fields | 257 |
+| decided `pick-list ✓` (done) | 60 |
+| decided `pick-list` (owed) | 5 |
+| decided `free text` | 191 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -69,7 +69,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `correct-email` | free text | components/customer/CustomerContactCorrection | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `correct-identifiers-dsr` | free text | components/customer/CustomerIdentifierCorrection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `correct-identifiers-reason` | free text | components/customer/CustomerIdentifierCorrection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
-| `correct-nationality` | pick-list | components/customer/CustomerIdentifierCorrection | 7f — the provider's countries table, complete from ISO 3166-1 with Arabic names. ⚠️ Typed as two letters today, upper-cased by the screen because the column's CHECK is `^[A-Z]{2}$` — so a reader has to KNOW the code, which is the definition of a known value nobody can recall |
+| `correct-nationality-text` | free text | components/customer/CustomerIdentifierCorrection | 7f's free-text FALLBACK for a nationality, kept for an empty register — the `bankName` call. ⛔ It keeps `maxLength={2}`, the pattern and the upper-casing, because on this branch it IS the old box |
 | `correct-phone` | free text | components/customer/CustomerContactCorrection | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `correct-reason` | free text | components/customer/CustomerContactCorrection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `crateInsurerLabel` | pick-list ✓ | components/finance/CommissionRateForm | already a pick-list, fed from data |
@@ -77,6 +77,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `crateRateAria` | free text | components/finance/CommissionRateForm | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `crateVatAria` | free text | components/finance/CommissionRateForm | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `crmWhatHappened` | free text | /crm | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
+| `cust-nationality-text` | free text | components/customer/CustomerOnboardingWizard | 7f's free-text FALLBACK for a nationality, kept for an empty register — the `bankName` call. ⛔ It keeps `maxLength={2}`, the pattern and the upper-casing, because on this branch it IS the old box |
 | `customerFieldContactEmail` | free text | components/customer/CustomerOnboardingWizard | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `customerFieldContactPhone` | free text | components/customer/CustomerOnboardingWizard | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `customerFieldFamilyName` | free text | components/customer/CustomerOnboardingWizard | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
@@ -143,7 +144,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `iassetColClassification` | pick-list ✓ | /information-assets | already a pick-list, fed from data |
 | `iassetColName` | free text | /information-assets | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `iassetColType` | pick-list ✓ | /information-assets | already a pick-list, fed from data |
-| `impFieldNationality` | pick-list | components/customer/CustomerOnboardingWizard | 7f — the provider's countries table, complete from ISO 3166-1 with Arabic names. ⚠️ Typed as two letters today, upper-cased by the screen because the column's CHECK is `^[A-Z]{2}$` — so a reader has to KNOW the code, which is the definition of a known value nobody can recall |
+| `impFieldNationality` | pick-list ✓ | components/customer/CustomerIdentifierCorrection · components/customer/CustomerOnboardingWizard | 7f — ISO 3166-1's 249, read from `GET /reference-data/countries` and named in Arabic from CLDR through Node's own ICU. 🔴 It was TWO LETTERS a reader had to KNOW, over a register holding ONE row: `Country` carried Jordan and nothing else. ⚠️ The option shows the name and the code, because the code is the value the column's `^[A-Z]{2}$` CHECK stores |
 | `incColSeverity` | pick-list ✓ | /incidents | already a pick-list, fed from data |
 | `incContainDescLabel` | free text | /incidents | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `incDataCategoriesLabel` | free text | /incidents | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |

@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useCallback, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import {
   correctCustomerIdentifiers,
   hasAnIdentifierToCorrect,
@@ -14,6 +14,11 @@ import { errorStyle } from '../auth/auth-form.styles';
 import { permissionRefusal } from '../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { DateInput } from '../../components/ui';
+import { PickList } from '../ui/PickList';
+import {
+  listCountries,
+  type BankRow,
+} from '../../lib/provider/office-registration-api';
 
 /*
  * CORRECTING A CUSTOMER'S DATE OF BIRTH OR NATIONALITY — the owner's narrow strike of her own
@@ -79,7 +84,21 @@ export function CustomerIdentifierCorrection({
   onCorrected: () => void | Promise<void>;
 }) {
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+
+  /** MESSAGE 74 ROW 7f — ISO 3166-1's 249. `null` is «not asked yet». */
+  const [countries, setCountries] = useState<BankRow[] | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        setCountries(await listCountries());
+      } catch {
+        // The two-letter box is still there; the api is what refuses an unknown code.
+        setCountries([]);
+      }
+    })();
+  }, []);
   const canUpdate = hasPermission(user, 'customer.update');
 
   const [open, setOpen] = useState(false);
@@ -109,9 +128,7 @@ export function CustomerIdentifierCorrection({
       setOpen(false);
       await onCorrected();
     } catch (err) {
-      setError(
-        actionErrorText(err, t, 'customerCorrectError'),
-      );
+      setError(actionErrorText(err, t, 'customerCorrectError'));
     } finally {
       setBusy(false);
     }
@@ -175,22 +192,51 @@ export function CustomerIdentifierCorrection({
           onChange={(e) => set('dateOfBirth', e.target.value)}
         />
       </label>
-      <label style={field}>
-        {/* `impFieldNationality` rather than a new key — it already ships this label in both
-            languages for the import field list, and a second key for one word is a second place
-            for it to drift. */}
-        <span style={label}>{t('impFieldNationality')}</span>
-        <input
-          type="text"
-          inputMode="text"
-          maxLength={2}
-          data-testid="correct-nationality"
-          value={form.nationality ?? ''}
-          // Upper-cased as it is typed: the server takes ISO 3166-1 alpha-2 in upper case and
-          // nothing else, and refusing `jo` after the fact would be a round trip for a shift key.
-          onChange={(e) => set('nationality', e.target.value.toUpperCase())}
-        />
-      </label>
+      {/*
+        🔴 MESSAGE 74 ROW 7f — PICKED, NOT TYPED. `Customer.nationality`'s CHECK is
+        `^[A-Z]{2}$`, so this was a two-letter box a reader had to know the answer to; the
+        register held ONE row until row 7f and holds ISO 3166-1's 249 now.
+
+        `impFieldNationality` rather than a new key — it already ships this label in both
+        languages for the import field list, and a second key for one word is a second place for
+        it to drift.
+
+        ⚠️ AND THE WHOLE FIELD STOPS BEING A `<label>` WRAPPER on the picker branch: a
+        `<label>` around a `PickList` would own its search box, which carries a label already.
+      */}
+      {countries !== null && countries.length > 0 ? (
+        <div style={field}>
+          <span style={label}>{t('impFieldNationality')}</span>
+          <PickList
+            label={t('impFieldNationality')}
+            searchLabel={t('commonSearch')}
+            noMatchesLabel={t('commonNoMatches')}
+            options={countries.map((c) => ({
+              value: c.code,
+              label:
+                (language === 'AR' ? c.nameAr : c.nameEn) + ' (' + c.code + ')',
+            }))}
+            selected={form.nationality ? [form.nationality] : []}
+            onChange={(next) => set('nationality', next[0] ?? '')}
+            visibleRows={5}
+            testId="correct-nationality"
+          />
+        </div>
+      ) : (
+        <label style={field}>
+          <span style={label}>{t('impFieldNationality')}</span>
+          <input
+            type="text"
+            inputMode="text"
+            maxLength={2}
+            data-testid="correct-nationality-text"
+            value={form.nationality ?? ''}
+            // Upper-cased as it is typed: the server takes ISO 3166-1 alpha-2 in upper case and
+            // nothing else, and refusing `jo` after the fact would be a round trip for a shift key.
+            onChange={(e) => set('nationality', e.target.value.toUpperCase())}
+          />
+        </label>
+      )}
 
       <label style={field}>
         <span style={label}>{t('customerCorrectReason')}</span>

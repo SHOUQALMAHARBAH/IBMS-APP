@@ -378,6 +378,7 @@ test("a customer card the caller cannot open says why, and is not a control", as
  * detail GET and the correction PATCH share a path, so the mock has to branch on the
  * method or the GET swallows the PATCH. */
 async function mockCustomerDetail(page: Page) {
+  await mockCountries(page);
   const patches: { body: unknown }[] = [];
   await page.route("http://localhost:4000/customers/cust-1", (route) => {
     if (route.request().method() === "PATCH") {
@@ -589,7 +590,27 @@ test("a reader without customer.update is told, not shown a dead form", async ({
  * else's half-filled form would be testing the resume rather than its own subject. The resume has
  * its own test.
  */
+/**
+ * MESSAGE 74 ROW 7f — the nationality register, which both the wizard and the correction panel
+ * read. ⚠️ It is a REAL slice rather than `[]`: with an empty register both screens fall back to
+ * the two-letter box they shipped before row 7f, and every test here would then be proving the
+ * fallback while reading as a test of the product.
+ */
+const NATIONALITY_REGISTER = [
+  { id: "c-jo", code: "JO", nameEn: "Jordan", nameAr: "الأردن" },
+  { id: "c-eg", code: "EG", nameEn: "Egypt", nameAr: "مصر" },
+  { id: "c-sa", code: "SA", nameEn: "Saudi Arabia", nameAr: "المملكة العربية السعودية" },
+  { id: "c-sy", code: "SY", nameEn: "Syria", nameAr: "سوريا" },
+];
+
+async function mockCountries(page: Page) {
+  await page.route("http://localhost:4000/reference-data/countries", (route) =>
+    route.fulfill({ status: 200, json: NATIONALITY_REGISTER }),
+  );
+}
+
 async function mockOnboardingDraft(page: Page, draft: unknown = null) {
+  await mockCountries(page);
   await page.route(
     "http://localhost:4000/customers/onboarding-draft",
     (route) => {
@@ -738,7 +759,13 @@ test("the onboarding wizard walks an individual customer through profile -> docu
   // which is the blast radius saying so out loud rather than a spec quietly asserting an impossible
   // path.
   await page.getByLabel("Date of birth").fill("1999-01-01");
-  await page.getByLabel("Nationality").fill("JO");
+  /*
+   * ⚠️ PICKED, NOT TYPED, SINCE MESSAGE 74 ROW 7f. Keyed on the TEST ID rather than the label:
+   * the option group and its search box both carry «Nationality» as an accessible name.
+   */
+  const nationality = page.getByTestId("cust-nationality-picker");
+  await nationality.locator("[data-pick-search]").fill("Jordan");
+  await nationality.locator("[data-pick-option]").first().click();
   await page.getByLabel("Contact phone").fill("+962-7-9000-0000");
   await page.getByLabel("Contact email").fill("ahmad@example.test");
 
@@ -855,7 +882,13 @@ test("the wizard LEAVES the profile step with a required field empty, and create
   await page.getByLabel("Given name").fill("Ahmad");
   await page.getByLabel("Family name").fill("Al-Fulani");
   await page.getByLabel("National ID").fill("9901012345");
-  await page.getByLabel("Nationality").fill("JO");
+  /*
+   * ⚠️ PICKED, NOT TYPED, SINCE MESSAGE 74 ROW 7f. Keyed on the TEST ID rather than the label:
+   * the option group and its search box both carry «Nationality» as an accessible name.
+   */
+  const nationality1 = page.getByTestId("cust-nationality-picker");
+  await nationality1.locator("[data-pick-search]").fill("Jordan");
+  await nationality1.locator("[data-pick-option]").first().click();
   await page.getByLabel("Contact phone").fill("+962-7-9000-0000");
   await page.getByLabel("Contact email").fill("ahmad@example.test");
 
@@ -974,7 +1007,13 @@ async function fillIndividualProfile(page: Page) {
   // which is the blast radius saying so out loud rather than a spec quietly asserting an impossible
   // path.
   await page.getByLabel("Date of birth").fill("1999-01-01");
-  await page.getByLabel("Nationality").fill("JO");
+  /*
+   * ⚠️ PICKED, NOT TYPED, SINCE MESSAGE 74 ROW 7f. Keyed on the TEST ID rather than the label:
+   * the option group and its search box both carry «Nationality» as an accessible name.
+   */
+  const nationality2 = page.getByTestId("cust-nationality-picker");
+  await nationality2.locator("[data-pick-search]").fill("Jordan");
+  await nationality2.locator("[data-pick-option]").first().click();
   await page.getByLabel("Contact phone").fill("+962-7-9000-0000");
   await page.getByLabel("Contact email").fill("ahmad@example.test");
 }
@@ -1449,7 +1488,13 @@ test("collects the date of birth and nationality, and sends both", async ({
   // Typed LOWER CASE on purpose: the column's CHECK is `^[A-Z]{2}$`, so a
   // lower-case code is a 400 from the api — the field has to upper-case it, or
   // the form sends something it knows will be refused.
-  await page.getByLabel("Nationality").fill("jo");
+  /*
+   * ⚠️ PICKED, NOT TYPED, SINCE MESSAGE 74 ROW 7f. Keyed on the TEST ID rather than the label:
+   * the option group and its search box both carry «Nationality» as an accessible name.
+   */
+  const nationality3 = page.getByTestId("cust-nationality-picker");
+  await nationality3.locator("[data-pick-search]").fill("Jordan");
+  await nationality3.locator("[data-pick-option]").first().click();
   await walkToReview(page);
   await page.getByTestId("wizard-finish").click();
 
@@ -1562,7 +1607,14 @@ test("records an identifier correction, with the reason floor enforced before th
   // arrive IN THE CLEAR (unlike the masked contact fields), so a prefill would be honest; what it
   // would also be is a form that can be submitted unchanged, which the server refuses with a 422.
   await expect(page.getByTestId("correct-date-of-birth")).toHaveValue("");
-  await expect(page.getByTestId("correct-nationality")).toHaveValue("");
+  /*
+   * ⚠️ A PICKER SINCE MESSAGE 74 ROW 7f, so «opens empty» is «no option chosen» rather than an
+   * empty string. ⛔ THE CLAIM IS UNCHANGED — the panel must open with nothing filled in, because
+   * a pre-filled correction form is one that can be submitted unchanged.
+   */
+  const nationalityPicker = page.getByTestId("correct-nationality");
+  await expect(nationalityPicker).toBeVisible();
+  await expect(nationalityPicker.locator('[aria-checked="true"]')).toHaveCount(0);
   await expect(
     page.getByTestId("customer-correct-identifiers-submit"),
   ).toBeDisabled();
@@ -1586,10 +1638,19 @@ test("records an identifier correction, with the reason floor enforced before th
   ).toBeDisabled();
 
   await page.getByTestId("correct-date-of-birth").fill("1979-11-02");
-  // Typed in lower case and upper-cased as it goes in: the server takes ISO 3166-1 alpha-2 in upper
-  // case and nothing else.
-  await page.getByTestId("correct-nationality").fill("sy");
-  await expect(page.getByTestId("correct-nationality")).toHaveValue("SY");
+  /*
+   * ⚠️ PICKED SINCE MESSAGE 74 ROW 7f. The upper-casing this used to prove went with the typing
+   * it protected: the VALUE is the code now, so «sy» cannot be entered and there is nothing to
+   * correct. ⛔ THE CLAIM IS MOVED RATHER THAN DROPPED — what mattered was that the api receives
+   * `SY`, which `expect(sent.nationality).toBe("SY")` below asserts on the request body, where
+   * it belongs.
+   */
+  const correctNationality = page.getByTestId("correct-nationality");
+  await correctNationality.locator("[data-pick-search]").fill("Syria");
+  await correctNationality.locator("[data-pick-option]").first().click();
+  await expect(correctNationality.locator('[aria-checked="true"]')).toHaveCount(
+    1,
+  );
 
   await page.getByTestId("customer-correct-identifiers-submit").click();
   await expect(
@@ -1844,7 +1905,14 @@ test("decision 172 — a refused field on the onboarding wizard shows her senten
    *   one without saying so.
    */
   await page.getByLabel("تاريخ الميلاد").fill("1986-01-22");
-  await page.getByLabel("الجنسية").fill("JO");
+  /*
+   * ⚠️ PICKED, NOT TYPED, SINCE MESSAGE 74 ROW 7f — keyed on the TEST ID, which is LANGUAGE-FREE.
+   * This test runs in Arabic and `getByLabel('الجنسية')` resolved to the option GROUP (a
+   * `<div>`), failing with «Element is not an <input>» rather than with anything about a picker.
+   */
+  const arNationality = page.getByTestId("cust-nationality-picker");
+  await arNationality.locator("[data-pick-search]").fill("الأردن");
+  await arNationality.locator("[data-pick-option]").first().click();
   await page.getByLabel("رقم الهاتف").fill("0790000000");
   await page.getByLabel("البريد الإلكتروني").fill("a@b.test");
   /*
@@ -1944,7 +2012,14 @@ test("decision 176 — two refused fields on the wizard: the line, both sentence
    *   one without saying so.
    */
   await page.getByLabel("تاريخ الميلاد").fill("1986-01-22");
-  await page.getByLabel("الجنسية").fill("jo");
+  /*
+   * ⚠️ PICKED, NOT TYPED, SINCE MESSAGE 74 ROW 7f — keyed on the TEST ID, which is LANGUAGE-FREE.
+   * This test runs in Arabic and `getByLabel('الجنسية')` resolved to the option GROUP (a
+   * `<div>`), failing with «Element is not an <input>» rather than with anything about a picker.
+   */
+  const arNationality1 = page.getByTestId("cust-nationality-picker");
+  await arNationality1.locator("[data-pick-search]").fill("الأردن");
+  await arNationality1.locator("[data-pick-option]").first().click();
   await page.getByLabel("رقم الهاتف").fill("0790000000");
   // ⛔ A VALID email: the browser refuses an invalid one before the server ever sees the form.
   await page.getByLabel("البريد الإلكتروني").fill("a@b.test");
@@ -1973,7 +2048,21 @@ test("decision 176 — two refused fields on the wizard: the line, both sentence
 
   // 3 — AND BOTH ARE MARKED, while a field the server did not name is NOT.
   await expect(page.locator("#cust-national-id")).toHaveAttribute("aria-invalid", "true");
-  await expect(page.locator("#cust-nationality")).toHaveAttribute("aria-invalid", "true");
+  /*
+   * ⚠️ THE NATIONALITY IS A PICKER SINCE MESSAGE 74 ROW 7f, so the mark is on its OPTION GROUP
+   * rather than on an `<input>` — `#cust-nationality` is the visible label now.
+   * ⛔ THE CLAIM IS UNCHANGED and this is the stronger half of this test: the conversion DROPPED
+   * `aria-invalid` and `aria-describedby`, and this assertion is what found it. `PickList` takes
+   * `invalid`/`describedBy` for exactly this.
+   */
+  const nationalityControl = page.locator(
+    '[data-testid="cust-nationality-picker"] [role="radiogroup"]',
+  );
+  await expect(nationalityControl).toHaveAttribute("aria-invalid", "true");
+  await expect(nationalityControl).toHaveAttribute(
+    "aria-describedby",
+    "cust-nationality-error",
+  );
   await expect(page.locator("#cust-given-name")).toHaveAttribute("aria-invalid", "false");
 
   // 4 — AND FOCUS IS ON THE FIRST WRONG FIELD IN DOCUMENT ORDER, which is the national id.

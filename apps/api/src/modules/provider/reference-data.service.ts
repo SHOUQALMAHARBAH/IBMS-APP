@@ -106,6 +106,31 @@ export class ReferenceDataService {
    * be measured in it — that belongs on the screen explaining the vocabulary, and ruling 3 bounds
    * this route to what the picker displays: three options beside a premium box.
    */
+  /**
+   * 🔴 THE COUNTRIES, FOR EVERY SCREEN THAT ASKS A NATIONALITY — message 74 row 7f.
+   *
+   * This table held ONE row (Jordan) until row 7f, so the customer wizard and the
+   * identifier-correction panel both asked a reader to TYPE a two-letter code they had to know —
+   * the definition of a known value nobody can recall. It holds ISO 3166-1's 249 now, named in
+   * Arabic from CLDR.
+   *
+   * ⚠️ IT IS THE LONGEST PICKER IN THE PRODUCT, and that is the argument for the narrow
+   * route rather than against it: `all()` answers with nine vocabularies, and this caller needs
+   * the one with 249 rows in it. Decision 170 ruling 3 bounds a widened route to what the picker
+   * DISPLAYS.
+   *
+   * ⛔ NO `descriptionAr`. Every row but Jordan's carries the same disclaiming sentence, so
+   * sending it would be 248 copies of one line down the wire to render under 248 options that do
+   * not differ.
+   */
+  async countries() {
+    return this.prisma.client.country.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
+      select: { id: true, code: true, nameEn: true, nameAr: true },
+    });
+  }
+
   async currencies() {
     return this.prisma.client.currency.findMany({
       where: { isActive: true },

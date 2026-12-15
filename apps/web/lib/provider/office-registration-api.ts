@@ -102,6 +102,16 @@ export function listCities(): Promise<BankRow[]> {
 }
 
 /**
+ * MESSAGE 74 ROW 7f — ISO 3166-1's 249 countries, for every field that asks a nationality.
+ *
+ * ⚠️ `BankRow`'s shape and the VALUE is the `code`: the column's CHECK is `^[A-Z]{2}$`,
+ * so «JO» is what travels and the Arabic name is what the reader picks it by.
+ */
+export function listCountries(): Promise<BankRow[]> {
+  return apiGet('/reference-data/countries');
+}
+
+/**
  * MESSAGE 74 ROW 7e — the currencies a premium may be quoted in.
  *
  * ⚠️ `BankRow`'s shape, and the VALUE is the `code` rather than the name: the api stores a

@@ -113,4 +113,26 @@ export class ReferenceDataController {
   currencies() {
     return this.reference.currencies();
   }
+
+  /**
+   * 🔴 THE COUNTRIES, FOR EVERY SCREEN THAT ASKS A NATIONALITY — message 74 row 7f.
+   *
+   * ⚠️ THE ANY-OF SPANS TWO SCREENS, which is the first of these picker routes to do so.
+   * `customer.create` is the onboarding wizard's act and `customer.update` is the
+   * identifier-correction panel's; both ask the SAME question of the SAME table, and splitting
+   * them into two routes would be two answers to «which countries exist» — the thing ruling 3
+   * bounds a route to displaying, not a reason to serve one list twice.
+   *
+   * ⛔ `customer.read` IS NOT HERE. A reader who may only LOOK at a customer never meets
+   * either field, so admitting them would widen the route past anything that reads it — the
+   * `currencies` call, one row up.
+   *
+   * ⛔ No code is minted and no role is granted anything; the admitted set is pinned by name
+   * in `route-role-reach.spec.ts`.
+   */
+  @RequirePermissions('customer.create', 'customer.update')
+  @Get('countries')
+  countries() {
+    return this.reference.countries();
+  }
 }

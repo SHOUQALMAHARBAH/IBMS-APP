@@ -412,12 +412,18 @@ _free(
 # =============================================================================================
 
 # ── THE ELEVEN LISTS, AT THE SITES THAT ACTUALLY RENDER THEM ──────────────────────────────
-_pick(
-    "7f — the provider's countries table, complete from ISO 3166-1 with Arabic names. ⚠️ Typed "
-    "as two letters today, upper-cased by the screen because the column's CHECK is `^[A-Z]{2}$` "
-    "— so a reader has to KNOW the code, which is the definition of a known value nobody can "
-    "recall",
+_done(
+    "7f — ISO 3166-1's 249, read from `GET /reference-data/countries` and named in Arabic from "
+    "CLDR through Node's own ICU. 🔴 It was TWO LETTERS a reader had to KNOW, over a register "
+    "holding ONE row: `Country` carried Jordan and nothing else. ⚠️ The option shows the name "
+    "and the code, because the code is the value the column's `^[A-Z]{2}$` CHECK stores",
     "impFieldNationality", "correct-nationality",
+)
+_free(
+    "7f's free-text FALLBACK for a nationality, kept for an empty register — the `bankName` call. "
+    "⛔ It keeps `maxLength={2}`, the pattern and the upper-casing, because on this branch it IS "
+    "the old box",
+    "cust-nationality-text", "correct-nationality-text",
 )
 _pick(
     "7g — the cause a loss is registered under. ⚠️ Typed free today on the one form that opens a "

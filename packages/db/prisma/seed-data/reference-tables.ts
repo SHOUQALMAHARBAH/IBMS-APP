@@ -83,15 +83,19 @@ export interface ReferenceSeed {
  * and an insurer may be foreign — but seeding a world list would be padding, and the provider adds
  * the one it needs as a row. That is precisely what makes this a table.
  */
-export const COUNTRIES: ReferenceSeed[] = [
-  {
-    code: "JO",
-    nameEn: "Jordan",
-    nameAr: "الأردن",
-    descriptionAr:
-      "المملكةُ الأردنية الهاشمية. بيانُ عنوانٍ يُسجَّل كما يُدخَل، ولا يترتّب عليه حكمٌ ولا يُقابَل بالمدينة المختارة.",
-  },
-];
+/*
+ * 🔴 THE COUNTRIES MOVED — `./countries.generated.ts`, message 74 row 7f.
+ *
+ * This list held ONE row, Jordan, and row 7f is «complete from ISO 3166-1 with Arabic names;
+ * Jordan alone is not it». The 249 are DERIVED rather than typed: see
+ * `generate-countries.mjs` for where CLDR's Arabic comes from and how the set is cut down
+ * from ICU's 280 two-letter regions.
+ *
+ * ⛔ AND THE ONE-ROW LIST IS DELETED RATHER THAN LEFT HERE. `reference-tables.spec.ts`
+ * reads these exports and enforces the description rules over them, so a `COUNTRIES` the
+ * seed no longer uses would be a list under test that ships nowhere — a spec green about a
+ * table it is not describing, which is this message's own premise.
+ */
 
 /**
  * Jordan's twelve governorates, by their capitals — the administrative division an address is

@@ -1450,3 +1450,137 @@ test('row 7e — an empty currency register leaves the three-letter box exactly 
   await fallback.fill('usd');
   await expect(fallback).toHaveValue('USD');
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 7f — NATIONALITIES.
+ *
+ * Row 7f, verbatim: «the provider's countries table, complete from ISO 3166-1 with Arabic names;
+ * Jordan alone is not it».
+ *
+ * 🔴 AND «JORDAN ALONE» WAS LITERAL: `Country` held ONE ROW. So both fields that ask a
+ * nationality were two-letter boxes a reader had to know the answer to — `Customer.nationality`'s
+ * CHECK is `^[A-Z]{2}$`, and the register that could have offered the codes had one of them.
+ */
+
+/** A slice of the register, in the order the route sends it: Jordan first, then English A→Z. */
+const COUNTRY_SLICE = [
+  { id: 'c-jo', code: 'JO', nameEn: 'Jordan', nameAr: 'الأردن' },
+  { id: 'c-af', code: 'AF', nameEn: 'Afghanistan', nameAr: 'أفغانستان' },
+  { id: 'c-eg', code: 'EG', nameEn: 'Egypt', nameAr: 'مصر' },
+  { id: 'c-na', code: 'NA', nameEn: 'Namibia', nameAr: 'ناميبيا' },
+  { id: 'c-ph', code: 'PH', nameEn: 'Philippines', nameAr: 'الفلبين' },
+  { id: 'c-sa', code: 'SA', nameEn: 'Saudi Arabia', nameAr: 'المملكة العربية السعودية' },
+];
+
+/**
+ * ⚠️ THE WIZARD IS DRIVEN BY A RESUMED DRAFT rather than by a walk: the nationality field lives
+ * on the INDIVIDUAL profile step, and a draft lands on it directly. The catch-all is registered
+ * FIRST — `page.route` matches in reverse registration order.
+ */
+const INDIVIDUAL_DRAFT = {
+  customerType: 'INDIVIDUAL',
+  step: 'profile',
+  profile: {
+    givenName: 'سامية',
+    fatherName: 'رشيد',
+    familyName: 'الزعبي',
+    nationalId: '9881012345',
+    dateOfBirth: '1990-04-11',
+    nationality: '',
+    contactPhone: '+962-7-9000-0000',
+    contactEmail: 'samia@example.test',
+    languagePreference: 'AR',
+  },
+  ubos: [],
+  documents: [],
+  updatedAt: '2026-12-15T09:12:00.000Z',
+};
+
+async function mockNationalityScreens(page: Page, countries: unknown = COUNTRY_SLICE) {
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route('http://localhost:4000/customers/onboarding-draft', (route) =>
+    route.fulfill({ status: 200, json: INDIVIDUAL_DRAFT }),
+  );
+  await page.route('http://localhost:4000/reference-data/countries', (route) =>
+    route.fulfill({ status: 200, json: countries }),
+  );
+}
+
+test('row 7f — the nationality is picked, by name, and the code is the value', async ({
+  page,
+}) => {
+  await mockNationalityScreens(page);
+  await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
+  await page.goto('/customers/new');
+
+  const picker = page.getByTestId('cust-nationality-picker');
+  await expect(picker).toBeVisible();
+
+  /*
+   * 🔴 THE OPTION CARRIES THE NAME **AND** THE CODE. The code is what the column stores, so a
+   * picker showing the name alone could not be checked against what is saved; one showing the
+   * code alone is the box it replaces. Both, and the ARABIC name is what an Arabic reader sees.
+   */
+  const options = await anchoredTexts(picker.locator('[data-pick-option]'));
+  expect(options.some((o: string) => o.includes('الأردن') && o.includes('JO'))).toBe(
+    true,
+  );
+  expect(
+    options.some((o: string) => o.includes('الفلبين') && o.includes('PH')),
+  ).toBe(true);
+
+  /*
+   * ⚠️ THE PICTURE IS TAKEN BEFORE THE SEARCH, which is a point about evidence rather than about
+   * the product: a capture of a narrowed list shows ONE country and says nothing about «complete
+   * from ISO 3166-1». The unfiltered pane is what row 7f is a picture of.
+   */
+  await shot(page, 'row-07f-nationality-picker', SHOTS_DIR_74);
+
+  /*
+   * ⚠️ AND THE SEARCH NARROWS, asserted as a narrowing rather than as a presence: every option
+   * is on screen before the search runs, so «مصر appears» is true of the unfiltered list too.
+   */
+  await picker.locator('[data-pick-search]').fill('مصر');
+  await expect(picker.locator('[data-pick-option]')).toHaveCount(1);
+});
+
+test('row 7f — searching by the Arabic name finds a country whose code shares two letters with a placeholder', async ({
+  page,
+}) => {
+  /*
+   * ⚠️ NAMIBIA IS `NA`, which is this row's own sharpest finding wearing its product face.
+   * `reference-tables.spec.ts` forbids a placeholder row by CODE — `OTHER`, `TBD`, `NA` — and
+   * ISO 3166-1 assigns `NA` to Namibia, so a real country was being refused by a guard written
+   * to stop «N/A». The guard reads the NAME too now, and the country is in the picker.
+   */
+  await mockNationalityScreens(page);
+  await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
+  await page.goto('/customers/new');
+
+  const picker = page.getByTestId('cust-nationality-picker');
+  await picker.locator('[data-pick-search]').fill('ناميبيا');
+  await expect(picker.locator('[data-pick-option]')).toHaveCount(1);
+  await expect(picker.locator('[data-pick-option]')).toContainText('NA');
+});
+
+test('row 7f — an empty country register leaves the two-letter box exactly as it was', async ({
+  page,
+}) => {
+  /*
+   * ⛔ THE `bankName` FALLBACK, and here it keeps the `pattern` and the `maxLength` as well: on
+   * this branch the control IS the old box. A fallback that quietly became a plain text input
+   * would let an unknown code through on every unseeded database.
+   */
+  await mockNationalityScreens(page, []);
+  await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
+  await page.goto('/customers/new');
+
+  const fallback = page.locator('#cust-nationality-text');
+  await expect(fallback).toBeVisible();
+  await expect(page.getByTestId('cust-nationality-picker')).toHaveCount(0);
+  await expect(fallback).toHaveAttribute('maxlength', '2');
+  await expect(fallback).toHaveAttribute('pattern', '[A-Za-z]{2}');
+});

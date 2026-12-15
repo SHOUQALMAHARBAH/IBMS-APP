@@ -3,13 +3,13 @@ import {
   BANKS,
   BUSINESS_MODELS,
   CITIES,
-  COUNTRIES,
   CURRENCIES,
   LEGAL_FORMS,
   LICENSING_AUTHORITIES,
   RATING_AGENCIES,
   type ReferenceSeed,
 } from "./reference-tables";
+import { ISO_COUNTRIES } from "./countries.generated";
 
 /**
  * MODULE 0-ب ITEM (c) — the properties the eight reference lists must hold.
@@ -21,7 +21,8 @@ import {
  */
 
 const LISTS: [string, ReferenceSeed[]][] = [
-  ["COUNTRIES", COUNTRIES],
+  // Row 7f: the countries are generated from ISO 3166-1 — see `countries.generated.ts`.
+  ["COUNTRIES", ISO_COUNTRIES],
   ["CITIES", CITIES],
   ["BANKS", BANKS],
   ["CURRENCIES", CURRENCIES],
@@ -95,11 +96,28 @@ describe("the eight provider-maintained reference lists", () => {
         "MISC",
         "NONE",
       ];
+      /*
+       * 🔴 A PLACEHOLDER IS A CODE **AND** A NAME, WHICH `NA` IS WHAT TAUGHT THIS GUARD.
+       *
+       * The code alone was the test until 2026-12-15, and message 74 row 7f replaced the one-row
+       * countries list with ISO 3166-1's 249 — where **`NA` is NAMIBIA**. A guard written to stop
+       * an «N/A» row was refusing a real country: the sentinel and the country share two letters
+       * and nothing else.
+       *
+       * ⛔ NARROWED STRUCTURALLY, NOT BY EXEMPTING A LIST. A row is a placeholder when its CODE is
+       * one of these AND its English NAME also reads as one — `{ code: 'NA', nameEn: 'Namibia' }`
+       * names a place, `{ code: 'NA', nameEn: 'N/A' }` names nothing. An exemption for COUNTRIES
+       * would have switched the guard off for the longest list in the product, which is exactly
+       * where an administrator is most likely to reach for «other».
+       */
+      const PLACEHOLDER_NAME =
+        /^(other|unknown|tbd|n\/?a|not applicable|misc(ellaneous)?|none)$/i;
       for (const row of rows) {
+        if (!FORBIDDEN.includes(row.code)) continue;
         expect(
-          FORBIDDEN,
-          `${name} carries the placeholder row ${row.code}`,
-        ).not.toContain(row.code);
+          PLACEHOLDER_NAME.test(row.nameEn.trim()),
+          `${name} carries the placeholder row ${row.code} (${row.nameEn})`,
+        ).toBe(false);
       }
     });
   });

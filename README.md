@@ -1990,6 +1990,19 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 The country register is GENERATED from ISO 3166-1, and its Arabic is CLDR's**
+  (message 74 row 7f). `packages/db/prisma/seed-data/countries.generated.ts`, 249 rows,
+  derived by `generate-countries.mjs` from Node's own ICU. ⛔ Never edit it by hand —
+  `check:iso-3166-countries` re-derives it and refuses a drifted row by name. ⚠️ It compares
+  ROWS, not bytes: prettier formats a generated file like any other, and a gate that fails on
+  formatting gets re-run and then ignored.
+- **🔴 A field that becomes a `PickList` keeps decision 176's mark** (message 74 row 7f).
+  `fieldProps` is an `<input>` spread and cannot go on a picker, so pass `invalid` and
+  `describedBy` by name — otherwise a refused field renders its sentence under an unmarked
+  control, and only a decision-176 test can see it.
+- **⚠️ A placeholder row is a CODE and a NAME** (message 74 row 7f). `NA` is Namibia, and the
+  code-only guard in `reference-tables.spec.ts` was refusing a real country. ⛔ Narrow such a
+  guard structurally, never by exempting the list it fires on.
 - **🔴 `PickList` draws NO visible label** (message 74 row 7e). Its `label` prop is an
   `aria-label` on the option group and a visually-hidden label on its search box — a field that
   replaces an `<input>` with a `PickList` must keep a visible `<span>` above it, or the options

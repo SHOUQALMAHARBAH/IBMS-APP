@@ -13,13 +13,22 @@ import {
   BUSINESS_MODELS,
   BUSINESS_SIZES,
   CITIES,
-  COUNTRIES,
   CURRENCIES,
   LEGAL_FORMS,
   LICENSING_AUTHORITIES,
   RATING_AGENCIES,
   type ReferenceSeed,
 } from "./seed-data/reference-tables";
+/*
+ * MESSAGE 74 ROW 7f — the countries are GENERATED from ISO 3166-1 with CLDR's Arabic names.
+ *
+ * This list held ONE row (Jordan) until 2026-12-15, so the nationality field on the customer
+ * wizard and the identifier-correction panel asked a reader to TYPE a two-letter code they had
+ * to know. ⛔ The 248 Arabic names are not the engineer's: see `generate-countries.mjs` for
+ * where they come from and how the set is derived, and `check:iso-3166-countries` for what
+ * refuses a drifted file.
+ */
+import { ISO_COUNTRIES } from "./seed-data/countries.generated";
 
 /** The eight, paired with the Prisma delegate each one seeds. A tuple list rather than eight
  *  copies of the same loop: the shape is identical by design, and eight near-identical blocks is
@@ -41,7 +50,7 @@ const REFERENCE_TABLES: [
   ),
   ReferenceSeed[],
 ][] = [
-  ["country", COUNTRIES],
+  ["country", ISO_COUNTRIES],
   ["city", CITIES],
   ["bank", BANKS],
   ["currency", CURRENCIES],
@@ -447,7 +456,7 @@ async function ensureProviderOrganization(): Promise<void> {
    * renamed or retired structure alone.
    */
   // (Item 1 half B is handled by `ensureDefaultOrgUnitsForEveryOrganization` below, which sweeps
-    //  every organization rather than naming two ids. See its header.)
+  //  every organization rather than naming two ids. See its header.)
 }
 
 /**
