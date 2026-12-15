@@ -257,9 +257,23 @@ export interface PipelinePanel {
 
 export interface PipelineProps extends DataAttributes {
   stages: readonly PipelineStage[];
-  /** The selected stage's `key`. */
-  selected: string;
-  onSelectStage: (key: string) => void;
+  /**
+   * The selected stage's `key`.
+   *
+   * ⚠️ OPTIONAL, AND ONLY BECAUSE `stages: []` IS A SHIPPED SHAPE. The strip below is the
+   * one reader of this prop and of `onSelectStage`, and it is guarded by `stages.length === 0` —
+   * so a stage-less list was required to pass a SELECTED STAGE and a handler for choosing one,
+   * on a screen that draws no stages. `/sla-policies` is the case that surfaced it: its four
+   * statuses are filters rather than a path, so they moved to `Tabs` in the `filters` slot and
+   * the strip went empty.
+   *
+   * ⛔ This is the same widening `PipelineStage.count` and `ListPage.description` already took,
+   * for the same reason each time: **a wrapper that cannot express what it renders is a wrapper
+   * people work around.** A caller WITH stages still passes both — there is no sensible default
+   * for «which stage is selected», and omitting them there leaves the strip with nothing current.
+   */
+  selected?: string;
+  onSelectStage?: (key: string) => void;
 
   /** The caller's middle column headings. The four fixed ones come from `labels`. */
   columns: readonly string[];
@@ -326,6 +340,16 @@ export function stripSteps(
   }));
 }
 
+/**
+ * The fallback for a stage-less list, which never reaches a strip at all.
+ *
+ * ⛔ It is a named no-op rather than an inline arrow so the two call sites below cannot be read
+ * as «this does something»: with `stages: []` the strip is not rendered and neither is this.
+ */
+function noSelect(): void {
+  return undefined;
+}
+
 export function Pipeline({
   stages,
   selected,
@@ -387,7 +411,7 @@ export function Pipeline({
         <div style={pipelineStrip} data-pipeline-strip>
           <div style={pipelineStripGroup(open.length)}>
             <Stepper
-              steps={stripSteps(open, selected, onSelectStage)}
+              steps={stripSteps(open, selected ?? '', onSelectStage ?? noSelect)}
               stateLabels={labels.stageStates}
               pathLabel={labels.stripLabel}
             />
@@ -397,7 +421,7 @@ export function Pipeline({
               <span aria-hidden="true" style={pipelineStripDivider} />
               <div style={pipelineStripGroup(terminal.length)}>
                 <Stepper
-                  steps={stripSteps(terminal, selected, onSelectStage)}
+                  steps={stripSteps(terminal, selected ?? '', onSelectStage ?? noSelect)}
                   stateLabels={labels.stageStates}
                   pathLabel={labels.terminalStripLabel}
                 />

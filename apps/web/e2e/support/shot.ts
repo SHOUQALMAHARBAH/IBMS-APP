@@ -150,7 +150,26 @@ export function shotUser(
   return {
     id: 'user-1',
     email: 'admin@ibms.test',
-    fullName: 'Rami Nasser',
+    /*
+     * 🔴 AN ARABIC NAME, BECAUSE THAT IS WHAT A READER SEES — message 73-b row 23.
+     *
+     * This was «Rami Nasser», and every capture in `docs/message-73-shots/` therefore opened on
+     * «مرحباً، Rami Nasser» with an English name in the navbar beside it. ⚠️ **The PRODUCT was
+     * already right**: `/auth/me` resolves the display name through `resolveDisplayName`, which
+     * prefers the linked `Employee.fullName` — the four-part Jordanian name composed server-side —
+     * over free-text `User.fullName`, and `findByIdWithDepartment` includes the employee so it can.
+     * Measured on the dev database: **all twenty seeded demo accounts carry an Arabic name**, in
+     * both columns.
+     *
+     * ⟶ So the defect was in the EVIDENCE, not in the screen — which is the one failure decision
+     *   199 exists to catch, arriving from the other side: a picture that misrepresents a correct
+     *   product is as useless as a green gate over a broken one.
+     *
+     * ⚠️ AND THE VALUE IS A SEEDED ACCOUNT'S, NOT AN INVENTION: `organizationName` below is
+     * «مكتب ناصر للتأمينات», and this is that office's own `OFFICE_ADMINISTRATOR` as the seed
+     * writes them. A capture now shows what the owner sees when she signs in.
+     */
+    fullName: 'هبة رشيد فهد السعدي',
     languagePreference: language,
     roles: [...roles],
     /*

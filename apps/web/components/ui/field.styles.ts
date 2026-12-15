@@ -73,14 +73,37 @@ export const datePlaceholderWrap: CSSProperties = {
  */
 export const datePlaceholderText: CSSProperties = {
   position: 'absolute',
-  insetInlineStart: 'var(--space-3)',
   /*
-   * ⚠️ THE INLINE-END STOPS SHORT OF THE CALENDAR INDICATOR, which is what the first capture
-   * showed: the words ran underneath `::-webkit-calendar-picker-indicator` and the first glyph
-   * read as a smudge. 2rem is that control's own box plus the field's padding — and the overflow
-   * rules below mean a longer word set is cut cleanly rather than drawn over it.
+   * 🔴 PHYSICAL `left`/`right`, AND THAT IS THE WHOLE FIX — message 73-b row 22.
+   *
+   * This reserved its gap with `insetInlineEnd: '2rem'`, which MIRRORS, against a calendar
+   * indicator that does NOT. Measured in Chromium on a bare `<input type="date">` rendered twice,
+   * once under `dir="ltr"` and once under `dir="rtl"`: **the two element screenshots are
+   * byte-identical** — the date segments sit at the PHYSICAL left (15px) and
+   * `::-webkit-calendar-picker-indicator` at the PHYSICAL right (~18px from that edge) in BOTH
+   * directions. The control does not mirror itself.
+   *
+   * ⟶ So in Arabic the logical pair resolved backwards: `insetInlineStart` put the words 12px
+   *   from the RIGHT, directly under the icon, and the 2rem gap was reserved on the LEFT where
+   *   there is no icon. `/audit-trail`'s two date boxes read «📅هر/يوم/سنة», the first glyph
+   *   under the glyph — and the defect was in the one declaration every date in the product reads.
+   *
+   * ⛔ AND IT IS NOT FIXED BY RESERVING 2rem ON BOTH SIDES, which would be direction-proof and
+   *   wrong: the native segments start at the field's own `var(--space-3)` padding, so an overlay
+   *   indented further would JUMP leftwards the moment a reader types a date.
+   *
+   * ⚠️ This is the recorded `transform-origin` class — a logical property paired with a box the
+   *   user agent lays out physically. The overflow rules below still cut a longer word set
+   *   cleanly rather than drawing it over the icon.
    */
-  insetInlineEnd: '2rem',
+  left: 'var(--space-3)',
+  right: '2rem',
+  /*
+   * ⚠️ AND THE WORDS ARE PHYSICALLY LEFT-ALIGNED, for the same measurement: they stand in for
+   * the native segments, which are at the physical left in both directions. `textAlign: 'start'`
+   * would flip them to the right in Arabic and re-create the collision inside the clear box.
+   */
+  textAlign: 'left',
   insetBlockStart: '50%',
   transform: 'translateY(-50%)',
   pointerEvents: 'none',

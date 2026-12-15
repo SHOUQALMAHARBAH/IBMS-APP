@@ -262,11 +262,25 @@ test("🔴 the operation column reads the process in Arabic — walk finding 12"
    */
   await expectNone(page.getByText("DSR — Access / Deletion", { exact: true }), named);
 
-  // ⚠️ AND THE CODE STAYS, because it is what an inspector cites and what the api filters by.
-  // It is machine text and reads as such (decision 49).
-  await expect(
+  /*
+   * ⛔ AND THE CODE IS GONE TOO — message 73-b row 21, INVERTED rather than deleted.
+   *
+   * This asserted the code is VISIBLE, «because it is what an inspector cites and what the api
+   * filters by». Both halves are facts about the DATA and neither is a reason to print it: the
+   * api filters by it without a reader seeing it, and an inspector reading a deadline register
+   * needs to know WHICH deadline, which the Arabic name says.
+   *
+   * 🔴 And it was actively misleading, because a code and a name do not answer the same
+   * question — two rows can share one `processType`, and so one Arabic name, under two different
+   * codes. A machine code under a repeated name reads as the disambiguator and is not one.
+   *
+   * ⚠️ The claim is kept and turned over: the whole first column is now the process in Arabic
+   * and NOTHING else, which is what «عمود العملية بطلع انجليزي» asked for.
+   */
+  await expectNone(
     page.getByText("SLA-DSR-ACCESS-DELETION", { exact: true }),
-  ).toBeVisible();
+    named,
+  );
 });
 test("offers the create form only where sla.policy.create is held", async ({ page }) => {
   await mockAuthWithCodes(page, ["sla.policy.read"]);
@@ -277,12 +291,15 @@ test("offers the create form only where sla.policy.create is held", async ({ pag
   /*
    * ⚠️ RE-POINTED TO THE POLICY CODE FOR §3 FINDING 12, and the code is a BETTER anchor than
    * what it replaced: the column used to render `policyName` and now renders the process NAME in
-   * the reader's language, so a display string anchors differently per language. The code does
-   * not — it is what an inspector cites and what the api filters by, identical in both runs.
+   * the reader's language, so a display string anchors differently per language.
+   *
+   * ⚠️ IT USED TO ANCHOR ON THE POLICY CODE, which was language-free because it was MACHINE text
+   * printed under every name. Message 73-b row 21 took that off the screen — one Arabic name per
+   * duration and no code — so the anchor is the row's own test hook now: `data-pipeline-row`
+   * carries the record's id, which is language-free for the same reason the code was and is not
+   * something a reader has to look at.
    */
-  await expect(
-    page.getByText("SLA-DSR-ACCESS-DELETION", { exact: true }),
-  ).toBeVisible();
+  await expect(page.locator('[data-pipeline-row="p-1"]')).toBeVisible();
   /*
    * ⚠️ RE-POINTED TO THE PAGE'S OWN CREATE BUTTON IN MESSAGE 70 §5. The control used to be the
    * form's own disclosure (`new-sla-policy-open`), rendered by `NewSlaPolicyForm` itself; now the
@@ -326,8 +343,9 @@ test("the data comes first and the create form opens from the named button", asy
   await mockPolicies(page, [policy()]);
   await page.goto("/sla-policies");
 
-  // The list is what the screen opens on.
-  const anchor = page.getByText("SLA-DSR-ACCESS-DELETION", { exact: true });
+  // The list is what the screen opens on. ⚠️ Anchored on the row's own hook rather than on the
+  // policy code, which message 73-b row 21 took off the screen.
+  const anchor = page.locator('[data-pipeline-row="p-1"]');
   await expect(anchor).toBeVisible();
 
   // And no field of the create form is, until it is asked for.
@@ -520,10 +538,11 @@ test("a read-only role sees the policies but cannot edit them", async ({
    * what it replaced: the column used to render `policyName` and now renders the process NAME in
    * the reader's language, so a display string anchors differently per language. The code does
    * not — it is what an inspector cites and what the api filters by, identical in both runs.
+   *
+   * ⚠️ RE-ANCHORED ON `data-pipeline-row` IN MESSAGE 73-b ROW 21 — the code is no longer printed
+   * under the name, and a row id is language-free in exactly the way the code was.
    */
-  await expect(
-    page.getByText("SLA-DSR-ACCESS-DELETION", { exact: true }),
-  ).toBeVisible();
+  await expect(page.locator('[data-pipeline-row="p-1"]')).toBeVisible();
   await expect(page.getByText("Read only")).toBeVisible();
   await expect(page.getByRole("button", { name: "Deactivate" })).toHaveCount(0);
 });
@@ -582,261 +601,49 @@ test("surfaces a permission failure rather than an empty list", async ({
 });
 
 /*
- * THE NON-WORKING-DAY CALENDAR — `GET`/`POST /sla/holidays`, which had no web
- * caller at all (IMPROVEMENTS § 1.44, § 1.57).
+ * ⬛ THE HOLIDAY CALENDAR IS NOT ON THIS SCREEN — message 73-b row 21.
  *
- * The empty state is the interesting one and it is not an empty state: the dev
- * database holds zero holiday rows, so every business-day deadline in the system
- * is computed as though Fridays were the only non-working days of the year, and
- * the resulting figures overstate the brokerage's lateness against itself.
+ * Eleven tests stood here, driving `SlaHolidayCalendar` through `/sla-policies`. Their subject
+ * left this screen, and the record of WHY is worth more than the tests were:
+ *
+ * 🔴 **ROW 11 BUILT THE REPLACEMENT AND LEFT THE ORIGINAL MOUNTED.** `/settings/working-calendar`
+ * reads `/calendar/holidays`, which is the SAME `SlaHoliday` table this block wrote — so the
+ * product carried two holiday user interfaces over one table, and the DURATIONS screen drew the
+ * older one. It is also the one that rendered occasion names through `nameEn`, so «Islamic New
+ * Year» appeared on an Arabic screen while `nameAr` sat in the same object.
+ *
+ * ⟶ The listing, declaring and ending tests are not re-homed because the calendar screen already
+ *   holds them, in a better form (`working-calendar.spec.ts`): an Arabic name is REQUIRED, a
+ *   holiday is ENDED rather than deleted, and the row names who declared it.
+ *
+ * ⚠️ The two things that had NO home there moved with the block rather than being dropped — the
+ *   empty-calendar warning and «what this year still owes» — and they are tested where they now
+ *   live. ⛔ A capability does not disappear because the screen that happened to host it was
+ *   tidied.
+ *
+ * ⚠️ AND ONE CLAIM STAYS HERE, INVERTED: the durations screen must not grow a holiday calendar
+ *   again. The anchor is the durations table from the same render, because an absence with no
+ *   visible anchor is satisfied by a page that failed to load.
  */
-
-test("says plainly that an EMPTY calendar makes every business-day deadline wrong", async ({
+test("the durations screen draws no holiday calendar at all", async ({
   page,
 }) => {
   await mockAuth(page, ["COMPLIANCE_OFFICER"]);
   await mockPolicies(page, [internalPolicy]);
 
   await page.goto("/sla-policies");
-  // Anchor: the section rendered at all.
-  await expect(page.getByTestId("sla-holidays")).toBeVisible();
-
-  const warning = page.getByTestId("sla-holidays-empty-warning");
-  await expect(warning).toBeVisible();
-  // The DIRECTION of the error is the part that matters to the owner, so it is
-  // asserted rather than just the presence of a warning.
-  await expect(warning).toContainText("overstate lateness");
-});
-
-test("does NOT warn once the calendar has days in it", async ({ page }) => {
-  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
-  await mockPolicies(page, [internalPolicy]);
-  await mockHolidays(page, [holidayRow()]);
-
-  await page.goto("/sla-policies");
-  // Positive anchor from the same render before asserting the absence.
-  await expect(page.getByTestId("sla-holiday-hol-1")).toContainText(
-    "Independence Day",
-  );
-  await expect(page.getByTestId("sla-holidays-empty-warning")).toHaveCount(0);
-  /* 🔴 CLOSURE B ITEM 14 — AND THIS COMMENT WAS RIGHT ABOUT THE HAZARD AND WRONG ABOUT THE
-     SHAPE, exactly as the helper it was describing. «Rendered as the stored UTC day, never shifted
-     by a local-time conversion» is the real danger — a whole-day value parsed as midnight UTC
-     renders the PREVIOUS day in any negative offset. The old answer was to print the ISO slice,
-     which avoided the shift and left an ISO date on screen.
-     ⟶ `formatWholeDay` is BOTH halves: the reader's shape AND `timeZone: 'UTC'`, so the day is
-       still unshifted. The assertion moves to the shape and the guarantee is unchanged. */
-  await expect(page.getByTestId("sla-holiday-hol-1")).toContainText(
-    "25/05/2026",
-  );
-  await expect(page.getByTestId("sla-holiday-hol-1")).toContainText(
-    "All calendars",
-  );
-});
-
-test("records a non-working day, defaulting to every calendar", async ({
-  page,
-}) => {
-  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
-  await mockPolicies(page, [internalPolicy]);
-  const calls = await captureHolidayPosts(page);
-
-  await page.goto("/sla-policies");
-  const add = page.getByTestId("sla-holiday-add");
-  // Neither field filled: the button must not send a request the DTO refuses.
-  await expect(add).toBeDisabled();
-
-  await page.getByTestId("sla-holiday-date").fill("2026-05-25");
-  await expect(add).toBeDisabled(); // a date with no occasion is still refused
-  await page.getByTestId("sla-holiday-name").fill("  Independence Day  ");
-  await expect(add).toBeEnabled();
-  await add.click();
-
-  await expect.poll(() => calls.length).toBe(1);
-  // No `calendarType` at all rather than a null: omitted means every calendar,
-  // and the DTO whitelist refuses a field it does not declare.
-  expect(calls[0].body).toEqual({
-    observedOn: "2026-05-25",
-    name: "Independence Day",
-  });
-});
-
-test("sends the named calendar when one is chosen", async ({ page }) => {
-  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
-  await mockPolicies(page, [internalPolicy]);
-  const calls = await captureHolidayPosts(page);
-
-  await page.goto("/sla-policies");
-  await page.getByTestId("sla-holiday-date").fill("2026-05-25");
-  await page.getByTestId("sla-holiday-name").fill("Office closure");
-  await page.getByTestId("sla-holiday-calendar").selectOption("CUSTOM");
-  await page.getByTestId("sla-holiday-add").click();
-
-  await expect.poll(() => calls.length).toBe(1);
-  expect(calls[0].body).toEqual({
-    observedOn: "2026-05-25",
-    name: "Office closure",
-    calendarType: "CUSTOM",
-  });
-});
-
-test("shows her #29 when the day is already recorded - not #30, and not the day", async ({
-  page,
-}) => {
-  // A duplicate used to be an unhandled P2002 and a 500. Two people working from
-  // the same published holiday list is ordinary, and "the system is broken" is
-  // the wrong thing to tell the second one.
-  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
-  await mockPolicies(page, [internalPolicy]);
-  await captureHolidayPosts(page, 409);
-
-  await page.goto("/sla-policies");
-  await page.getByTestId("sla-holiday-date").fill("2026-05-25");
-  await page.getByTestId("sla-holiday-name").fill("Independence Day");
-  await page.getByTestId("sla-holiday-add").click();
 
   /*
-   * 🔴 CORRECTED BY OWNER DECISION 172 — THIS ASSERTED THE SERVER'S OWN ENGLISH, and its own name
-   * said so: «shows the API's own sentence when the day is already recorded». A duplicate day is a
-   * 409, so it now takes her #29.
-   *
-   * ⚠️ AND #29 IS A STATED JUDGEMENT THE MAP ITSELF RECORDS. A 409 is both «somebody else edited
-   * this» (#29) and «that is a duplicate» (#30); nothing on the wire tells them apart, so
-   * `refusalSentence` chooses the one that says what to DO. Here the truth is #30, and the day's
-   * own date is lost with it. ⚠️ REPORTED — `SlaHolidayCalendar`'s comment used to call the api's
-   * sentence «more useful than a generic failure», which was true and was true IN ENGLISH.
+   * ⚠️ `data-pipeline-table`, NOT `getByTestId`. `Pipeline` publishes the caller's `testId` as
+   * `data-pipeline` on the frame and `data-pipeline-table` on the table — it does not append
+   * «-table» to a `data-testid`, which is what the first draft of this assertion assumed.
    */
-  await expect(page.getByTestId("sla-holiday-add-error")).toContainText(
-    "Someone else edited this record",
-  );
-  await expect(page.getByTestId("sla-holiday-add-error")).not.toContainText(
-    "non-working day",
-  );
-});
+  const table = page.locator('[data-pipeline-table="sla-policies"]');
+  await expect(table).toBeVisible();
 
-test("a reader without sla.holiday.create sees the calendar and no form", async ({
-  page,
-}) => {
-  // The External Auditor holds sla.policy.read and not sla.holiday.create.
-  await mockAuthWithCodes(page, ["sla.policy.read"]);
-  await mockPolicies(page, [internalPolicy]);
-  await mockHolidays(page, [holidayRow()]);
-
-  await page.goto("/sla-policies");
-  // Anchor: they can read the calendar.
-  await expect(page.getByTestId("sla-holiday-hol-1")).toBeVisible();
-  await expect(page.getByTestId("sla-holiday-add")).toHaveCount(0);
-  await expect(page.getByText("sla.holiday.create")).toBeVisible();
-});
-
-test("names what the year still owes, in occasions and in days", async ({ page }) => {
-  // THE POINT OF THE PER-YEAR VIEW. Jordan's Islamic holidays are set by official
-  // announcement and can differ by a day from any calendar conversion, so the system
-  // does not compute them — which means an office has to be TOLD which ones it has not
-  // entered. A calendar that only lists what is present cannot say that.
-  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
-  await mockPolicies(page, [internalPolicy]);
-  await mockHolidays(page, [holidayRow()]);
-
-  await page.goto("/sla-policies");
-  await expect(page.getByTestId("sla-holiday-year-owes")).toBeVisible();
-
-  // The LENGTHS are shown, because an officer entering Eid al-Adha has to know it is
-  // five days and not four.
-  await expect(page.getByTestId("sla-holiday-missing-eid_al_adha")).toContainText(
-    "5 days",
-  );
-  await expect(page.getByTestId("sla-holiday-missing-eid_al_fitr")).toContainText(
-    "4 days",
-  );
-  await expect(page.getByTestId("sla-holiday-missing-islamic_new_year")).toContainText(
-    "1 days",
-  );
-});
-
-/*
- * 🔴 INVERTED, NOT DELETED — owner decision 200 ruling 3, message 73 row 11.
- *
- * This test used to press «add the fixed holidays for this year» and assert the call went out. The
- * four fixed national dates are the PLATFORM's now — one `OfficialHoliday` row per date for every
- * office, written by the seed — and migration `20270107100000` deduplicated twenty-four per-office
- * copies away. The button would have re-created them one press at a time.
- *
- * ⟶ So the claim is now the ABSENCE, which is the thing that must stay true. ⛔ A deleted test
- * would lose the record that this control ever existed and why it went; a loosened one would no
- * longer distinguish anything. The `/customers` and `/rfqs` base-shape probes are the precedent.
- *
- * ⚠️ AND THE ANCHOR IS THE MOVING-OCCASION PROMPT, which is still on this screen: an absence with
- * no visible anchor is satisfied by a page that failed to load, which is the defect
- * `check:absence` exists to refuse.
- */
-test("does NOT offer to fill the four fixed dates — those are the platform's", async ({
-  page,
-}) => {
-  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
-  await mockPolicies(page, [internalPolicy]);
-  await mockHolidays(page, []);
-
-  await page.goto("/sla-policies");
-  await expectNone(
-    page.getByTestId("sla-holiday-add-fixed"),
-    page.getByTestId("sla-holiday-year-owes"),
-  );
-});
-
-test("enters a moving occasion from its FIRST day only", async ({ page }) => {
-  // Only the start date is collected. The server supplies the length from the
-  // occasion, so a five-day Eid cannot be entered as four by a screen that forgot —
-  // and no date is ever computed from a Hijri conversion.
-  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
-  await mockPolicies(page, [internalPolicy]);
-  await mockHolidays(page, [holidayRow()]);
-  const calls = await captureYearWrites(page);
-
-  await page.goto("/sla-policies");
-  const add = page.getByTestId("sla-holiday-add-occasion");
-  await expect(add).toBeDisabled();
-
-  await page.getByTestId("sla-holiday-occasion").selectOption("eid_al_adha");
-  await expect(add).toBeDisabled(); // an occasion with no date is still refused
-  await page.getByTestId("sla-holiday-occasion-start").fill("2026-05-27");
-  await expect(add).toBeEnabled();
-  await add.click();
-
-  await expect.poll(() => calls.length).toBe(1);
-  // No `days` field: the length is a fact about the occasion, not a caller's input.
-  expect(calls[0].body).toEqual({
-    occasionKey: "eid_al_adha",
-    startDate: "2026-05-27",
-  });
-});
-
-test("says a year is complete when nothing is missing", async ({ page }) => {
-  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
-  await mockPolicies(page, [internalPolicy]);
-  await mockHolidays(page, [holidayRow()], {
-    missingFixed: [],
-    missingOccasions: [],
-  });
-
-  await page.goto("/sla-policies");
-  await expect(page.getByTestId("sla-holiday-year-complete")).toBeVisible();
-  // Positive anchor above, so this absence cannot pass on an unrendered section.
-  await expect(page.getByTestId("sla-holiday-year-owes")).toHaveCount(0);
-});
-
-test("a reader without the write code is told what is missing but cannot fill it", async ({
-  page,
-}) => {
-  // The missing list is information an auditor wants even when they cannot act on it.
-  await mockAuthWithCodes(page, ["sla.policy.read"]);
-  await mockPolicies(page, [internalPolicy]);
-  await mockHolidays(page, []);
-
-  await page.goto("/sla-policies");
-  await expect(page.getByTestId("sla-holiday-year-owes")).toBeVisible();
-  await expect(page.getByTestId("sla-holiday-add-fixed")).toHaveCount(0);
-  await expect(page.getByTestId("sla-holiday-add-occasion")).toHaveCount(0);
+  await expectNone(page.getByTestId("sla-holiday-add"), table);
+  await expectNone(page.getByTestId("sla-holiday-year-owes"), table);
+  await expectNone(page.getByTestId("sla-holidays-empty-warning"), table);
 });
 
 test("renders in Arabic with RTL direction", async ({ page }) => {
@@ -846,7 +653,9 @@ test("renders in Arabic with RTL direction", async ({ page }) => {
   await page.goto("/sla-policies");
 
   await expect(
-    page.getByRole("heading", { name: "سياسات مستوى الخدمة" }),
+    page.getByRole("heading", {
+      name: "مُدَدُ الخدمةِ التي يضعها مكتبك",
+    }),
   ).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   // The distinction must survive translation — this is the claim that matters.
@@ -896,7 +705,9 @@ test("sla-policies screen has no serious/critical accessibility violations @a11y
 
   await page.goto("/sla-policies");
   await expect(
-    page.getByRole("heading", { name: "سياسات مستوى الخدمة" }),
+    page.getByRole("heading", {
+      name: "مُدَدُ الخدمةِ التي يضعها مكتبك",
+    }),
   ).toBeVisible();
   await expect(
     page.locator("table").first().getByText("ليست إلزاماً قانونياً"),
@@ -921,22 +732,66 @@ test("sla-policies screen has no serious/critical accessibility violations @a11y
  * ⚠️ THE FIXTURE CARRIES ONE OF EACH, because the two render different sentences — and a fixture
  * with only the office's kind could not tell «the lock renders» from «nothing is ever locked».
  */
+/*
+ * 🔴 A LOCKED ROW IS A RENDER FIXTURE FOR A STATE THE REGISTRY DOES NOT HOLD — row 21.
+ *
+ * This cited «PDPL No. 24/2023» + «art. 15/d», and BOTH halves were wrong:
+ *
+ *   1. **NOTHING IS LOCKED.** Measured over `SLA_POLICY_SOURCES`: 20 entries, **0 locked** —
+ *      12 are classified REGULATORY and not one cites a statute, every reference being a
+ *      `PRIV-STD-*` or `PRIV-SOP-*` section the office itself wrote. Row 15 says so in its own
+ *      proof; the fixture then put a lock on screen anyway, and the capture photographed it.
+ *   2. **THE CITATION NAMED TWO DIFFERENT INSTRUMENTS AT ONCE.** In this repository «art. 15/d»
+ *      is the CENTRAL BANK's — «تعليمات ترخيص وسيط التأمين … رقم (9) لسنة 2026», the three-insurer
+ *      rule, transcribed in `declared-act.config.ts`. PDPL No. 24/2023 is the data-protection
+ *      LAW. Gluing one's article number to the other's name produces a reference that looks
+ *      checkable and resolves to nothing.
+ *
+ * ⟶ So the citation is a declared PLACEHOLDER. The two tests below are a RENDER contract — «when
+ *   the api says a duration is locked, the screen shows the article and offers no box» — and the
+ *   article string is opaque to them. ⛔ The LOCK RULE itself is not tested here: that is
+ *   `duration-lock.config.spec.ts`, which drives the real registry.
+ *
+ * ⛔ AND NO CAPTURE IS TAKEN OVER THIS ROW. A screenshot is evidence a person reads, and a
+ *   picture of a deadline marked «تنصّ عليها مادة» is a claim about Jordanian law that this
+ *   product must not make while no article has been recorded against any figure.
+ */
+const PLACEHOLDER_ARTICLE = 'المادة (مثال)';
+
 const ARTICLE_POLICY = {
   ...internalPolicy,
   id: 'sla-locked',
-  policyCode: 'dsr_access_deletion',
+  /*
+   * ⚠️ A DIFFERENT `processType` FROM `internalPolicy`, WHICH IS LOAD-BEARING. The screen names a
+   * row from its process alone, and this fixture used to override the CODE and the English name
+   * while inheriting `sanctions_match_review` — so both rows rendered «البتّ في مطابقة قوائم
+   * العقوبات» and the capture showed one register with one name twice.
+   */
+  policyCode: 'SLA-DSR-ACCESS-DELETION',
+  processType: 'dsr_access_deletion',
   policyName: 'Data subject request',
   sourceType: 'REGULATORY',
   isRegulatory: true,
-  sourceDocument: 'PDPL No. 24/2023',
-  sourceSection: 'art. 15/d',
+  sourceDocument: 'نصّ تجريبي — ليس مرجعاً حقيقياً',
+  sourceSection: PLACEHOLDER_ARTICLE,
   durationLocked: true,
-  lockedByArticle: 'art. 15/d',
+  lockedByArticle: PLACEHOLDER_ARTICLE,
 };
 
 const OFFICE_POLICY = {
   ...internalPolicy,
   id: 'sla-office',
+  durationLocked: false,
+  lockedByArticle: null,
+};
+
+/** A second office-owned row, so a capture shows two durations with two DIFFERENT names. */
+const OFFICE_POLICY_2 = {
+  ...internalPolicy,
+  id: 'sla-office-2',
+  policyCode: 'SLA-COMPLAINT-RESOLUTION',
+  processType: 'complaint_resolution',
+  policyName: 'Complaint resolution',
   durationLocked: false,
   lockedByArticle: null,
 };
@@ -951,7 +806,7 @@ test('says which durations are the office OWN and which an article states', asyn
   const locked = page.locator('[data-duration-locked="true"]').first();
   await expect(locked).toBeVisible();
   // 🔴 AND THE ARTICLE IS NAMED. «Read-only» without it is an assertion a reader cannot check.
-  await expect(locked).toContainText('art. 15/d');
+  await expect(locked).toContainText(PLACEHOLDER_ARTICLE);
 
   /*
    * ⛔ AND THE LOCKED ROW OFFERS NO EDITABLE FIGURE AND NO SAVE. The api refuses a locked
@@ -994,7 +849,9 @@ test('🔴 no longer claims a legal text requires a deadline whose citation is o
    * the sentence under test lives in exactly one place.
    */
   const header = page.locator('header').filter({
-    has: page.getByRole('heading', { name: 'SLA policies' }),
+    has: page.getByRole('heading', {
+      name: 'Service durations your office sets',
+    }),
   });
   await expect(header).toBeVisible();
   await expect(header.getByText('who may change it')).toBeVisible();
@@ -1011,10 +868,22 @@ test('@shot the durations screen', async ({ page }) => {
   /*
    * ⚠️ `shotAuth` AND ARABIC — decision 199 is about what a reader's screen shows, and the
    * sentence row 15 rewrote is the Arabic one.
+   *
+   * 🔴 AND THE CAPTURE IS TAKEN OVER TWO OFFICE-OWNED ROWS, WHICH IS THE MEASURED STATE —
+   * message 73-b row 21. It used to include `ARTICLE_POLICY`, so the proof shot for «who may
+   * change each duration» showed a row marked «تنصّ عليها مادة» beside a citation naming a law
+   * nobody has read a duration out of. Measured over the real registry: **20 entries, 0 locked**.
+   * ⟶ A picture of this screen that shows a lock is a picture of something the product does not
+   *   do, and a coordinator reading it would close the row on a claim the office cannot stand on.
+   *
+   * ⚠️ TWO ROWS WITH TWO DIFFERENT PROCESSES, so the capture also shows what row 21 fixed: one
+   * Arabic name per duration, and no machine code under it.
    */
   await shotAuth(page, ['COMPLIANCE_OFFICER']);
-  await mockPolicies(page, [ARTICLE_POLICY, OFFICE_POLICY]);
+  await mockPolicies(page, [OFFICE_POLICY, OFFICE_POLICY_2]);
   await page.goto('/sla-policies');
-  await expect(page.locator('[data-duration-locked="true"]').first()).toBeVisible();
+  await expect(
+    page.locator('[data-duration-locked="false"]').first(),
+  ).toBeVisible();
   await shot(page, 'row-15-durations', SHOTS_DIR_73);
 });

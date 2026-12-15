@@ -26,6 +26,10 @@ import {
   TextInput,
   Tr,
 } from '../ui';
+import {
+  getHolidayYear,
+  type HolidayYearView,
+} from '../../lib/sla/sla-holiday-api';
 import { quietLineStyle } from '../ui/design-system.styles';
 import { successStyle } from '../auth/auth-form.styles';
 import { useFieldErrors } from '../../lib/i18n/use-field-errors';
@@ -65,6 +69,30 @@ export function HolidayCalendars({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [ending, setEnding] = useState<HolidayView | null>(null);
+  /*
+   * 🔴 WHAT THIS YEAR STILL OWES — message 73-b row 21, MOVED rather than dropped.
+   *
+   * Row 11 built this screen over `/calendar/holidays` and left the OLD holiday block mounted on
+   * `/sla-policies`, so the product carried TWO holiday user interfaces over ONE table
+   * (`SlaHoliday`). Row 21 takes that block off the durations screen, and two of the things it
+   * did had no home here — so they come with it rather than disappearing with the screen that
+   * happened to host them:
+   *
+   *   1. the warning that an EMPTY calendar makes every business-day deadline wrong, and
+   *   2. the MOVING occasions this year still has no row for.
+   *
+   * ⛔ AND NOTHING ELSE CAME. Listing, declaring and ending a holiday are already this
+   *   component's, in a better form: an Arabic name is REQUIRED, a holiday is ENDED rather than
+   *   deleted, and the row says who declared it. Copying those across would be the second table
+   *   this file's own header refuses. ⛔ The old one-click «enter this occasion» control did not
+   *   come either — the declare form above takes a date RANGE and an Arabic name, which is the
+   *   same act with the office's own words on it, and the report below now says exactly which
+   *   occasion and how many days.
+   *
+   * ⚠️ AND THE OCCASION NAMES RENDER IN ARABIC HERE. The block this replaces read `nameEn` while
+   *   `nameAr` sat in the same object, so «Islamic New Year» was printed on an Arabic screen.
+   */
+  const [owed, setOwed] = useState<HolidayYearView | null>(null);
   const [startsOn, setStartsOn] = useState('');
   const [endsOn, setEndsOn] = useState('');
   const [nameAr, setNameAr] = useState('');
@@ -136,6 +164,27 @@ export function HolidayCalendars({
     }
   }
 
+  /*
+   * ⚠️ THE OFFICE PANE ONLY, AND SILENT ON FAILURE. This is a COMPLETENESS PROMPT about the
+   * office's own entries, so it has nothing to say on the official list. And a failed read here
+   * must not raise an alert over a calendar that loaded perfectly: the holidays are the subject,
+   * this is advice about them, so it simply does not render.
+   */
+  useEffect(() => {
+    if (which !== 'office') return;
+    let live = true;
+    void getHolidayYear(year)
+      .then((v) => {
+        if (live) setOwed(v);
+      })
+      .catch(() => {
+        if (live) setOwed(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [which, year]);
+
   const rows = which === 'official' ? data?.official : data?.office;
 
   return (
@@ -159,6 +208,39 @@ export function HolidayCalendars({
           >
             {t('calHolidayAddButton')}
           </Button>
+        </div>
+      ) : null}
+
+      {/*
+        * ⚠️ AN EMPTY CALENDAR IS A WARNING, NOT AN EMPTY STATE. With no holiday on file every
+        * BUSINESS_DAYS deadline is computed as though the office worked through every feast —
+        * so the dates are WRONG in the direction that reports an office late when it is not.
+        * «There are none» would describe the table and say nothing about the arithmetic.
+        */}
+      {which === 'office' && owed !== null && owed.holidays.length === 0 ? (
+        <Note tone="warning" data-testid="office-holidays-empty-warning">
+          {t('slapHolidaysEmptyWarning')}
+        </Note>
+      ) : null}
+
+      {which === 'office' && owed !== null && owed.missingOccasions.length > 0 ? (
+        <div data-testid="office-holiday-year-owes">
+          <p style={quietLineStyle}>
+            <strong>{t('slapHolidayYearOwes')}</strong>
+          </p>
+          <ul style={{ margin: '0.2rem 0', paddingInlineStart: '1.1rem' }}>
+            {owed.missingOccasions.map((o) => (
+              <li
+                key={o.key}
+                style={quietLineStyle}
+                data-testid={`office-holiday-missing-${o.key}`}
+              >
+                {/* ⛔ `nameAr`, never `nameEn` — see this component's note above. */}
+                {o.nameAr} · {o.days} {t('slapHolidayDays')}
+              </li>
+            ))}
+          </ul>
+          <p style={quietLineStyle}>{t('slapHolidayMovingNote')}</p>
         </div>
       ) : null}
 

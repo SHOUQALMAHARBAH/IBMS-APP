@@ -86,7 +86,7 @@ export const COMPLIANCE_SCREENING = {
     slapRefusalAct: 'عرض سياسات مستويات الخدمة',
     slapCouldNotLoadSlaPolicies: 'تعذّر تحميل سياسات مستوى الخدمة — حاول مرة أخرى.',
     slapThatActionFailedTryAgain: 'فشل تنفيذ الإجراء — حاول مرة أخرى.',
-    slapSlaPolicies: 'سياسات مستوى الخدمة',
+    slapSlaPolicies: 'مُدَدُ الخدمةِ التي يضعها مكتبك',
     slapEveryDeadlineInTheSystem:
       'كل مهلة زمنية في النظام قابلة للتهيئة من هنا دون تغيير في الشيفرة. ويوضّح هذا الجدول سند كل مهلة ومن يملك تغييرها: المهلة التي تنصّ عليها مادة قانونية تُقرأ ولا تُعدَّل ومعها رقم المادة، وما عداها معيار داخلي يضعه مكتبك ويغيّره.',
     slapDurationLocked: 'تنصّ عليها مادة — تُقرأ ولا تُعدَّل',
@@ -254,7 +254,13 @@ export const COMPLIANCE_SCREENING = {
     slaProcTerminationRevocation: 'إلغاء صلاحيات الموظف عند انتهاء الخدمة',
     slaProcVendorAnnualReview: 'المراجعة السنوية للمورّد',
     slaProcVendorRevocation: 'إلغاء وصول المورّد عند انتهاء التعامل',
-    slapDuration: 'المهلة',
+    /*
+     * ⚠️ «المدة» AND NOT «المهلة» — message 73-b row 21, the distinction decision 138 already
+     * drew in `legal-value-names.config.ts`: a «مهلة» is the window ONE record has, which the
+     * deadline screens show row by row, and what an office SETS here is the duration that window
+     * is cut from. The screen is named for the second, so its own column had to agree.
+     */
+    slapDuration: 'المدة',
     slapSource: 'المصدر',
     slapCalendar: 'التقويم',
     slapStatus: 'الحالة',
@@ -562,7 +568,7 @@ export const COMPLIANCE_SCREENING = {
     slapRefusalAct: 'view the service level policies',
     slapCouldNotLoadSlaPolicies: 'Could not load SLA policies — try again.',
     slapThatActionFailedTryAgain: 'That action failed — try again.',
-    slapSlaPolicies: 'SLA policies',
+    slapSlaPolicies: 'Service durations your office sets',
     slapEveryDeadlineInTheSystem:
       "Every deadline in the system is configured here, with no code change. This table also states what each deadline RESTS ON and who may change it: a deadline a legal article states is read-only and shows the article; everything else is an internal standard your office sets and changes.",
     slapDurationLocked: 'Stated by an article — read-only',

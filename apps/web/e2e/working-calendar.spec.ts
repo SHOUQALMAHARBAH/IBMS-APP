@@ -43,7 +43,7 @@ const CHAIN = {
       effectiveFrom: '2026-12-01T00:00:00.000Z',
       declaredAt: '2026-11-20T09:30:00.000Z',
       declaredByUserId: 'user-7',
-      declaredByName: 'Rami Nasser',
+      declaredByName: 'هبة رشيد فهد السعدي',
       /*
        * ⚠️ ARABIC, BECAUSE AN ARABIC OFFICE TYPES ARABIC. The first capture of this screen showed
        * an English sentence in the «السبب» column of an Arabic screen — my own fixture, not a
@@ -102,7 +102,7 @@ test.describe('the office working week', () => {
 
     const chain = page.locator('[data-working-week-chain]');
     await expect(chain).toBeVisible();
-    await expect(chain).toContainText('Rami Nasser');
+    await expect(chain).toContainText('هبة رشيد فهد السعدي');
     /*
      * ⚠️ «النظام، عند التحديث» RATHER THAN AN EMPTY CELL — the migration's own link. An empty cell
      * there reads as a record that lost its author, where the fact is that nobody declared it.
@@ -162,7 +162,7 @@ test.describe('the office working week', () => {
         json: {
           id: 'user-1',
           email: 'compliance@ibms.test',
-          fullName: 'Rami Nasser',
+          fullName: 'هبة رشيد فهد السعدي',
           languagePreference: 'AR',
           roles: READER,
           roleNames: [{ ar: 'مسؤول الالتزام', en: 'Compliance officer' }],
@@ -240,7 +240,7 @@ const HOLIDAYS = {
       endsOn: '2027-03-23',
       nameAr: 'عيد الفطر',
       nameEn: null,
-      declaredByName: 'Rami Nasser',
+      declaredByName: 'هبة رشيد فهد السعدي',
       endedAt: null,
     },
     {
@@ -249,7 +249,7 @@ const HOLIDAYS = {
       endsOn: '2027-05-04',
       nameAr: 'يوم تدريب المكتب',
       nameEn: null,
-      declaredByName: 'Rami Nasser',
+      declaredByName: 'هبة رشيد فهد السعدي',
       endedAt: '2027-04-01T09:00:00.000Z',
     },
   ],
@@ -260,6 +260,119 @@ async function routeHolidays(page: Page): Promise<void> {
     route.fulfill({ status: 200, json: HOLIDAYS }),
   );
 }
+
+/*
+ * 🔴 WHAT THIS YEAR STILL OWES — message 73-b row 21, moved here from `/sla-policies`.
+ *
+ * Row 11 built this screen and left the OLD holiday block mounted on the durations screen, so the
+ * product had two holiday user interfaces over ONE table (`SlaHoliday`). Row 21 took that block
+ * off the durations screen; these two things had no home here, so they came with it.
+ *
+ * ⚠️ THE READ IS A SEPARATE ROUTE — `/sla/holidays/year/:year` — and it is SILENT when it fails:
+ * this is advice ABOUT the holidays, not the holidays, so a failure must not raise an alert over
+ * a calendar that loaded perfectly. Every other test in this file leaves it unrouted, which is
+ * what proves the silence.
+ */
+async function routeYearView(
+  page: Page,
+  body: {
+    year: number;
+    holidays: unknown[];
+    missingOccasions: {
+      key: string;
+      nameEn: string;
+      nameAr: string;
+      days: number;
+    }[];
+  },
+): Promise<void> {
+  await page.route('**/sla/holidays/year/**', (route) =>
+    route.fulfill({ status: 200, json: body }),
+  );
+}
+
+test.describe('what the office calendar still owes', () => {
+  test('names the missing occasions IN ARABIC, with how many days each covers', async ({
+    page,
+  }) => {
+    /*
+     * 🔴 THE BLOCK THIS REPLACES PRINTED `nameEn`. «Islamic New Year» on an Arabic screen,
+     * with `nameAr` sitting in the same object — which is what the coordinator read off the
+     * row-15 capture. ⟶ Asserted in BOTH directions: the Arabic present AND the English absent,
+     * because the presence alone passes against a row that prints both.
+     */
+    await shotAuth(page, READER);
+    await routeChain(page);
+    await routeHolidays(page);
+    await routeYearView(page, {
+      year: new Date().getUTCFullYear(),
+      holidays: [{ id: 'x' }],
+      missingOccasions: [
+        {
+          key: 'islamic_new_year',
+          nameEn: 'Islamic New Year',
+          nameAr: 'رأس السنة الهجرية',
+          days: 1,
+        },
+      ],
+    });
+    await page.goto('/settings/working-calendar');
+    await page.getByRole('tab', { name: 'عطل مكتبك' }).click();
+
+    const owes = page.getByTestId('office-holiday-year-owes');
+    await expect(owes).toBeVisible();
+    await expect(owes).toContainText('رأس السنة الهجرية');
+    await expect(owes).not.toContainText('Islamic New Year');
+  });
+
+  test('warns that an EMPTY calendar makes every business-day deadline wrong', async ({
+    page,
+  }) => {
+    /*
+     * ⛔ A WARNING, NOT AN EMPTY STATE. With no holiday on file every BUSINESS_DAYS deadline is
+     * computed as though the office worked through every feast, so the dates are wrong in the
+     * direction that reports an office late when it is not. «There are none» would describe the
+     * table and say nothing about the arithmetic.
+     */
+    await shotAuth(page, READER);
+    await routeChain(page);
+    await routeHolidays(page);
+    await routeYearView(page, {
+      year: new Date().getUTCFullYear(),
+      holidays: [],
+      missingOccasions: [],
+    });
+    await page.goto('/settings/working-calendar');
+    await page.getByRole('tab', { name: 'عطل مكتبك' }).click();
+
+    await expect(
+      page.getByTestId('office-holidays-empty-warning'),
+    ).toBeVisible();
+  });
+
+  test('says nothing at all when that read fails', async ({ page }) => {
+    /*
+     * ⚠️ THE SILENCE IS THE CLAIM. A 500 here must leave the calendar alone — anchored on the
+     * office table from the same render, so «nothing rendered» cannot pass for «stayed quiet».
+     */
+    await shotAuth(page, READER);
+    await routeChain(page);
+    await routeHolidays(page);
+    await page.route('**/sla/holidays/year/**', (route) =>
+      route.fulfill({ status: 500, json: { message: 'nope' } }),
+    );
+    await page.goto('/settings/working-calendar');
+    await page.getByRole('tab', { name: 'عطل مكتبك' }).click();
+
+    const office = page.locator('[data-holiday-table="office"]');
+    await expect(office).toBeVisible();
+    await expectNone(page.getByTestId('office-holiday-year-owes'), office);
+    await expectNone(
+      page.getByTestId('office-holidays-empty-warning'),
+      office,
+    );
+  });
+});
 
 test.describe('the two holiday calendars', () => {
   test('keeps the official list and the office list apart', async ({ page }) => {

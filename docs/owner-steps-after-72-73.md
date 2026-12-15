@@ -12,7 +12,7 @@
 
 ```powershell
 cd C:\Users\user\Downloads\ibms-app
-npm run db:migrate:dev
+npm run db:migrate:deploy
 $env:DEMO_PASSWORD = (Read-Host "كلمة سر حسابات العرض" -AsSecureString |
   ForEach-Object { [Runtime.InteropServices.Marshal]::PtrToStringAuto(
     [Runtime.InteropServices.Marshal]::SecureStringToBSTR($_)) })
@@ -39,14 +39,25 @@ docker compose up -d db
 ## ٢ — الترحيلات: الأعمدةُ الجديدةُ التي تحتاجها الشاشاتُ الجديدة
 
 ```powershell
-npm run db:migrate:dev
+npm run db:migrate:deploy
 ```
 
-**ما تتوقّعينه:** `Already in sync` إن لم يتغيّر شيء، أو أسماءُ الترحيلاتِ الجديدةِ وهي تُطبَّق ثم
-`Your database is now in sync with your schema`.
+**ما تتوقّعينه:** `No pending migrations to apply` إن كانت قاعدتُك مُهيَّأةً أصلاً، أو أسماءُ
+الترحيلاتِ وهي تُطبَّق ثمّ `All migrations have been successfully applied`. **والرسالتانِ كلتاهما
+سليمة.**
 
 ⚠️ **ولا يَمحو هذا الأمرُ شيئاً.** كلُّ ترحيلٍ في هذه الرسالةِ يُضيف أعمدةً وجداولَ ولا يحذف صفّاً —
 وهذا مُثبَتٌ في الترحيلِ نفسِه، لا موعودٌ به.
+
+🔴 **و`deploy` لا `dev`، وهذا هو الفرقُ الوحيدُ في هذه الخطوةِ الذي يُفسِد شيئاً إن أُهمِل.**
+`migrate dev` يقارن قاعدتَك بـ`schema.prisma`، وما لا يقدر المخطَّطُ أن يعبّر عنه يقرأهُ انحرافاً
+**ويعرض أن يكتب ترحيلةً تُلغيه** — وقد قيسَ ما تحذفُه تلك الترحيلةُ على هذه القاعدةِ بالذات:
+**١٦ مفتاحاً أجنبياً، خمسةَ عشرَ منها قيودُ `*_same_org_fkey`** التي تمنع تسرُّبَ بياناتِ مكتبٍ
+لمكتبٍ آخر، و٣ فهارسِ بحثٍ نصّيّ، و٦ أعمدةٍ محسوبة. ⟶ **تكتبين اسماً وتضغطين Enter، فيضعُف عزلُ
+المكاتبِ على جهازِك بالسكوت، بلا رسالةِ خطأٍ ولا تنبيه.** و`deploy` يُنزّل المعلَّقَ وبس: لا يسأل،
+ولا يقارن بالمخطَّطِ أبداً. التفصيلُ المقيسُ في
+[`docs/modules/00b-start-here-from-zero.md`](modules/00b-start-here-from-zero.md)،
+قسمِ «`deploy` — لا `dev`».
 
 ---
 
