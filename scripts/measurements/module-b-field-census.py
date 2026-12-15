@@ -346,10 +346,24 @@ _done(
     "rows",
     "prosnBusinessSize",
 )
-_pick(
-    "7c — the twelve GOVERNORATES as a pick-list, with the area left free text: a closed list of "
-    "areas would drop العبدلي, and leaving the governorate free was the wrong half to keep",
+_done(
+    "7c — the twelve GOVERNORATES, read from `GET /reference-data/cities`. 🔴 The reason "
+    "recorded for leaving this free was «a closed governorate list would drop العبدلي» — and "
+    "العبدلي is an AREA of Amman, so the objection was to the wrong LEVEL of a two-level "
+    "answer. ⟶ The governorate is picked and `prosnLocationArea` beside it stays typed. ⛔ "
+    "Nothing is migrated: rows written before this hold a whole address here",
     "prosnLocation", "regOfficeCity",
+)
+_free(
+    "7c's SECOND LEVEL — the area, quarter or street. ⛔ This is the half that cannot be a "
+    "list and is the whole reason the field was free text; only the level above it moved",
+    "prosnLocationArea",
+)
+_free(
+    "7c's free-text FALLBACK for the governorate, kept for an empty register — the `bankName` "
+    "call, where a closed list over a register nobody populated is a field a reader cannot "
+    "fill at all",
+    "prospect-location-text",
 )
 _pick("7e — ISO 4217, the currencies this office actually transacts in", "currencyCode")
 _pick("7f — ISO 3166-1 complete, with Arabic names. Jordan alone is not it", "nationality")

@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 419 |
-| distinct fields | 254 |
-| decided `pick-list ✓` (done) | 57 |
-| decided `pick-list` (owed) | 9 |
-| decided `free text` | 187 |
+| text controls on screens | 421 |
+| distinct fields | 256 |
+| decided `pick-list ✓` (done) | 58 |
+| decided `pick-list` (owed) | 8 |
+| decided `free text` | 189 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -221,10 +221,12 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `prosnCompanyName` | free text | components/prospect/ProspectConversionForm | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `prosnContactPerson` | free text | components/prospect/ProspectConversionForm | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `prosnExpectedPremium` | free text | components/prospect/ProspectConversionForm | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
-| `prosnLocation` | pick-list | components/prospect/ProspectConversionForm | 7c — the twelve GOVERNORATES as a pick-list, with the area left free text: a closed list of areas would drop العبدلي, and leaving the governorate free was the wrong half to keep |
+| `prosnLocation` | pick-list ✓ | components/prospect/ProspectConversionForm | 7c — the twelve GOVERNORATES, read from `GET /reference-data/cities`. 🔴 The reason recorded for leaving this free was «a closed governorate list would drop العبدلي» — and العبدلي is an AREA of Amman, so the objection was to the wrong LEVEL of a two-level answer. ⟶ The governorate is picked and `prosnLocationArea` beside it stays typed. ⛔ Nothing is migrated: rows written before this hold a whole address here |
+| `prosnLocationArea` | free text | components/prospect/ProspectConversionForm | 7c's SECOND LEVEL — the area, quarter or street. ⛔ This is the half that cannot be a list and is the whole reason the field was free text; only the level above it moved |
 | `prosnProductsOfInterest` | pick-list | components/prospect/ProspectConversionForm | the insurance lines the prospect is interested in — `OfficeInsuranceLine` is the office's own vocabulary and this is the one field that asks for it in prose |
 | `prosnSector` | pick-list ✓ | components/prospect/ProspectConversionForm | 7a — ISIC Rev.4 sections A-U, shipped before message 74 |
 | `prospect-business-size-text` | pick-list ✓ | components/prospect/ProspectConversionForm | 7b — the four size bands, read from `GET /reference-data/business-sizes`. ⛔ Their THRESHOLDS are not ours: the products instruction art. 2/ب defers them to Central Bank circular 2513/3/28, so each band's description says so and no headcount is invented. ⚠️ This id is the FREE-TEXT FALLBACK the field keeps for an empty register — the `bankName` call, where a closed list over a register nobody populated is a field a reader cannot fill at all |
+| `prospect-location-text` | free text | components/prospect/ProspectConversionForm | 7c's free-text FALLBACK for the governorate, kept for an empty register — the `bankName` call, where a closed list over a register nobody populated is a field a reader cannot fill at all |
 | `quoteBiPeriodLabel` | free text | components/quotation/QuotationsSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `quoteCommissionRateLabel` | free text | components/quotation/QuotationsSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `quoteConditionsLabel` | free text | components/quotation/QuotationsSection | a term of THIS contract, copied from the policy the insurer issued. ⚠️ Recorded for module 6 rather than picked: decision 175 puts the sums insured, the perils and the extensions on the QUOTE so policy checking can compare them, and «الأخطار والتوسعات قوائم» is that module's own note — a list invented here would be a second vocabulary for the same terms |

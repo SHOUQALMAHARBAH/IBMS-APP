@@ -91,6 +91,16 @@ export interface BusinessSizeRow {
   descriptionAr: string | null;
 }
 
+/**
+ * MESSAGE 74 ROW 7c — Jordan's twelve governorates.
+ *
+ * ⚠️ `BankRow`'s shape, not `BusinessSizeRow`'s: a governorate's name IS the value and there is no
+ * sentence to carry beside it.
+ */
+export function listCities(): Promise<BankRow[]> {
+  return apiGet('/reference-data/cities');
+}
+
 /** `GET /reference-data/business-sizes` — gated on `/prospects/new`'s OWN two codes, any-of. */
 export function listBusinessSizes(): Promise<BusinessSizeRow[]> {
   return apiGet('/reference-data/business-sizes');

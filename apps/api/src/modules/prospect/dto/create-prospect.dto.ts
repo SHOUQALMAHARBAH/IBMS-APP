@@ -60,11 +60,26 @@ export class CreateProspectDto {
   @Length(1, 100)
   businessSize?: string;
 
+  /**
+   * MESSAGE 74 ROW 7c — the GOVERNORATE's name, one of the twelve.
+   *
+   * ⛔ STILL `@IsString()` AND NOT AN ENUM OR A MEMBERSHIP TEST. This is a narrowing of what the
+   * SCREEN offers, not of what the api accepts — the `sector` call, and for the same reason: rows
+   * already recorded hold a whole typed address here, and a validator that refused anything off
+   * the list would make every one of them unsaveable the next time somebody edited the record.
+   */
   @IsOptional()
   @Transform(emptyStringToUndefined)
   @IsString()
   @Length(1, 200)
   location?: string;
+
+  /** The area, quarter or street — the half no closed list can hold (row 7c). */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsString()
+  @Length(1, 200)
+  locationArea?: string;
 
   @IsOptional()
   @Transform(emptyStringToUndefined)

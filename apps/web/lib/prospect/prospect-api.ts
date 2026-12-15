@@ -14,6 +14,7 @@ export interface Prospect {
   employeeCount: number | null;
   businessSize: string | null;
   location: string | null;
+  locationArea: string | null;
   contactPerson: string | null;
   productsOfInterest: string[];
   expectedPremium: string | null;
@@ -38,6 +39,8 @@ export interface ConvertLeadToProspectInput {
   employeeCount?: number;
   businessSize?: string;
   location?: string;
+  /** Row 7c — the area beside the governorate. */
+  locationArea?: string;
   contactPerson?: string;
   productsOfInterest?: string[];
   expectedPremium?: string;

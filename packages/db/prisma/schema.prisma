@@ -2010,7 +2010,20 @@ model Prospect {
   activity           String?
   employeeCount      Int?
   businessSize       String?
+  /// MESSAGE 74 ROW 7c — THE GOVERNORATE, PICKED FROM THE TWELVE.
+  ///
+  /// Row 7c: *«a closed governorate list would drop العبدلي» was your reason for leaving it free
+  /// text. Then two levels: governorate (pick-list, the twelve) and area (free text). Do not leave
+  /// the governorate free.»* — and that is exactly right: العبدلي is an AREA of Amman, so the
+  /// objection was to the wrong level of a two-level answer, not to picking at all.
+  ///
+  /// ⛔ NOTHING IS MIGRATED AND THIS COLUMN'S TYPE IS UNCHANGED. Rows written before row 7c hold a
+  /// whole typed address here («عمّان - العبدلي»), and splitting them by a separator we never
+  /// agreed would invent a governorate for every one of them. ⟶ Old rows keep reading exactly as
+  /// entered; new ones carry the governorate's NAME, which is what the twelve `City` rows hold.
   location           String?
+  /// The area, quarter or street — the half no closed list can hold. See `location` above.
+  locationArea       String?
   contactPerson      String?
   productsOfInterest String[] // e.g. Medical, Motor, Property, Fire, Liability
   expectedPremium    Decimal?                 @db.Decimal(18, 3)

@@ -431,6 +431,16 @@ export const DETAIL_PAGES = {
     prosnExpectedPremium: 'القسط المتوقَّع بالدينار الأردني (اختياري)',
     prosnContactPerson: 'جهة الاتصال (اختياري)',
     prosnLocation: 'الموقع (اختياري)',
+    /*
+     * MESSAGE 74 ROW 7c — the second level, beside the governorate.
+     *
+     * ⛔ NO NEW ARABIC INVENTED: «المنطقة» is the word `City`'s own seeded rows and the office
+     * registration screen already use for this level, and «(اختياري)» is the suffix the
+     * sibling labels on this very form carry. ⚠️ And it is a SEPARATE label rather than a
+     * longer one, because the two halves are two fields — a label reading «الموقع والمنطقة»
+     * over two controls is the «two columns under one heading» defect the eye-gates refuse.
+     */
+    prosnLocationArea: 'المنطقة (اختياري)',
     prosnBusinessSize: 'حجم النشاط (اختياري)',
     prosnEmployeeCount: 'عدد الموظفين (اختياري)',
     prosnActivity: 'النشاط (اختياري)',
@@ -1006,6 +1016,7 @@ export const DETAIL_PAGES = {
     prosnExpectedPremium: 'Expected premium, JOD (optional)',
     prosnContactPerson: 'Contact person (optional)',
     prosnLocation: 'Location (optional)',
+    prosnLocationArea: 'Area (optional)',
     prosnBusinessSize: 'Business size (optional)',
     prosnEmployeeCount: 'Employee count (optional)',
     prosnActivity: 'Activity (optional)',

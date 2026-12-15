@@ -1990,6 +1990,12 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 A prospect's location is two levels** (message 74 row 7c): the GOVERNORATE is picked from
+  the twelve (`GET /reference-data/cities`) and `Prospect.locationArea` beside it stays typed. The
+  recorded reason for leaving the whole thing free — «a closed governorate list would drop
+  العبدلي» — was right about the wrong level: العبدلي is an AREA of Amman. ⛔ Nothing is migrated,
+  and the DTO stays `@IsString()`, because a narrowing of what the SCREEN offers must not make
+  every pre-existing row unsaveable.
 - **🔴 A reference row is RETIRED, never deleted** (message 74 row 7b). All nine reference tables
   carry `isActive`, default true: a bank that merges, a currency that is withdrawn or a legal form
   a law retires is still on records already written, so the picker stops offering it and everything

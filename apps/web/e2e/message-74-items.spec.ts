@@ -1125,3 +1125,92 @@ test('row 7b — an empty register leaves the field typable rather than unfillab
   await fallback.fill('منشأة متوسطة');
   await expect(fallback).toHaveValue('منشأة متوسطة');
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 7c — CITIES, AS TWO LEVELS.
+ *
+ * Row 7c, verbatim: «a closed governorate list would drop العبدلي» was your reason for leaving it
+ * free text. Then two levels: governorate (pick-list, the twelve) and area (free text). Do not
+ * leave the governorate free.»
+ *
+ * 🔴 AND THE OLD OBJECTION WAS RIGHT ABOUT THE WRONG LEVEL. العبدلي is an AREA of Amman, not a
+ * governorate — so «a closed list would drop it» is true of a ONE-level answer and says nothing
+ * about picking the level that is closed. Jordan has twelve governorates and `City` has held all
+ * twelve since it was seeded.
+ */
+
+const GOVERNORATES = [
+  { id: 'c-1', code: 'AMMAN', nameEn: 'Amman', nameAr: 'عمّان' },
+  { id: 'c-2', code: 'IRBID', nameEn: 'Irbid', nameAr: 'إربد' },
+  { id: 'c-3', code: 'ZARQA', nameEn: 'Zarqa', nameAr: 'الزرقاء' },
+  { id: 'c-4', code: 'BALQA', nameEn: 'Balqa', nameAr: 'البلقاء' },
+  { id: 'c-5', code: 'MAFRAQ', nameEn: 'Mafraq', nameAr: 'المفرق' },
+  { id: 'c-6', code: 'KARAK', nameEn: 'Karak', nameAr: 'الكرك' },
+  { id: 'c-7', code: 'JERASH', nameEn: 'Jerash', nameAr: 'جرش' },
+  { id: 'c-8', code: 'MADABA', nameEn: 'Madaba', nameAr: 'مادبا' },
+  { id: 'c-9', code: 'AJLOUN', nameEn: 'Ajloun', nameAr: 'عجلون' },
+  { id: 'c-10', code: 'AQABA', nameEn: 'Aqaba', nameAr: 'العقبة' },
+  { id: 'c-11', code: 'MAAN', nameEn: "Ma'an", nameAr: 'معان' },
+  { id: 'c-12', code: 'TAFILAH', nameEn: 'Tafilah', nameAr: 'الطفيلة' },
+];
+
+test('row 7c — the governorate is picked from the twelve and the area is still typed', async ({
+  page,
+}) => {
+  await mockProspectForm(page);
+  await page.route('http://localhost:4000/reference-data/cities', (route) =>
+    route.fulfill({ status: 200, json: GOVERNORATES }),
+  );
+  await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
+  await page.goto('/prospects/new?leadId=lead-1');
+
+  // ── the level that IS closed ───────────────────────────────────────────────────────────
+  const governorate = page.getByTestId('prospect-location');
+  await expect(governorate).toBeVisible();
+  await expect(governorate.locator('[data-pick-option]')).toHaveCount(12);
+
+  /*
+   * ⛔ AND THE LEVEL THAT IS NOT. العبدلي is the owner's own example of what a closed list would
+   * lose — so the test types it, into the field that exists for exactly that. A row 7c that picked
+   * the governorate and then ALSO closed the area would have thrown away the thing the original
+   * objection was protecting.
+   */
+  const area = page.locator('#prospect-location-area');
+  await expect(area).toBeVisible();
+  await area.fill('العبدلي');
+  await expect(area).toHaveValue('العبدلي');
+
+  await shot(page, 'row-07c-governorate-and-area', SHOTS_DIR_74);
+});
+
+test('row 7c — both levels reach the api, as two fields', async ({ page }) => {
+  /*
+   * ⚠️ THE WIRE IS THE ASSERTION. A screen that picked a governorate and dropped it on submit would
+   * pass every rendering check above — and `Prospect.locationArea` is a NEW column, so «it is on
+   * the form» says nothing about whether anything stores it.
+   */
+  await mockProspectForm(page);
+  await page.route('http://localhost:4000/reference-data/cities', (route) =>
+    route.fulfill({ status: 200, json: GOVERNORATES }),
+  );
+  let body: Record<string, unknown> | null = null;
+  await page.route('http://localhost:4000/prospects', (route) => {
+    if (route.request().method() !== 'POST') {
+      return route.fulfill({ status: 200, json: [] });
+    }
+    body = route.request().postDataJSON() as Record<string, unknown>;
+    return route.fulfill({ status: 201, json: { id: 'pros-1' } });
+  });
+  await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
+  await page.goto('/prospects/new?leadId=lead-1');
+
+  await page.getByTestId('prospect-location').locator('[data-pick-search]').fill('عمّان');
+  await page.getByTestId('prospect-location').locator('[data-pick-option]').first().click();
+  await page.locator('#prospect-location-area').fill('العبدلي');
+  await page.getByRole('button', { name: 'تحويل إلى عميل مرتقب' }).click();
+
+  await expect.poll(() => body !== null).toBe(true);
+  expect(body!.location).toBe('عمّان');
+  expect(body!.locationArea).toBe('العبدلي');
+});

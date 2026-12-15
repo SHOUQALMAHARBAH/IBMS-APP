@@ -109,6 +109,22 @@ export class ReferenceDataService {
     });
   }
 
+  /**
+   * 🔴 THE GOVERNORATES ALONE, FOR A BROKER — message 74 row 7c, the `banks()` shape.
+   *
+   * ⚠️ TWELVE, AND THAT IS THE WHOLE ARGUMENT. Row 7c: *«a closed governorate list would drop
+   * العبدلي» was your reason for leaving it free text»* — and العبدلي is an AREA of Amman, so the
+   * objection was to the wrong LEVEL of a two-level answer. Jordan has twelve governorates, `City`
+   * has held all twelve since it was seeded, and the area beside it stays typed.
+   */
+  async cities() {
+    return this.prisma.client.city.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
+      select: { id: true, code: true, nameEn: true, nameAr: true },
+    });
+  }
+
   async all() {
     const order = {
       orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],

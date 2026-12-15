@@ -74,6 +74,20 @@ export class ReferenceDataController {
    * that its THRESHOLD belongs to Central Bank circular 2513/3/28 and not to us — so dropping the
    * field to match the sibling would drop the one sentence this list exists to carry.
    */
+  /**
+   * THE GOVERNORATES, FOR THE SCREEN THAT QUALIFIES A PROSPECT — message 74 row 7c.
+   *
+   * ⛔ Gated on the same two codes as the size bands, for the same reason, and ⛔ no code is minted.
+   * ⚠️ No `descriptionAr`: a governorate's name IS the value, and ruling 3 bounds a widened route
+   * to what the picker displays — unlike the size bands, whose description carries the one sentence
+   * that list exists for.
+   */
+  @RequirePermissions('prospect.read', 'prospect.create')
+  @Get('cities')
+  cities() {
+    return this.reference.cities();
+  }
+
   @RequirePermissions('prospect.read', 'prospect.create')
   @Get('business-sizes')
   businessSizes() {

@@ -4,6 +4,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
   listBusinessSizes,
+  listCities,
+  type BankRow,
   type BusinessSizeRow,
 } from '../../lib/provider/office-registration-api';
 import { convertLeadToProspect, type Prospect } from '../../lib/prospect/prospect-api';
@@ -66,6 +68,21 @@ export function ProspectConversionForm({
     })();
   }, []);
   const [location, setLocation] = useState('');
+  const [locationArea, setLocationArea] = useState('');
+
+  /** MESSAGE 74 ROW 7c — the twelve governorates. `null` is «not asked yet». */
+  const [cities, setCities] = useState<BankRow[] | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        setCities(await listCities());
+      } catch {
+        // Silent, and the field still works — see the size-band read above.
+        setCities([]);
+      }
+    })();
+  }, []);
   const [contactPerson, setContactPerson] = useState('');
   const [productsOfInterest, setProductsOfInterest] = useState('');
   const [expectedPremium, setExpectedPremium] = useState('');
@@ -85,6 +102,7 @@ export function ProspectConversionForm({
         employeeCount: employeeCount ? Number(employeeCount) : undefined,
         businessSize: businessSize || undefined,
         location: location || undefined,
+        locationArea: locationArea || undefined,
         contactPerson: contactPerson || undefined,
         productsOfInterest: productsOfInterest
           ? parseProductsOfInterest(productsOfInterest)
@@ -230,12 +248,58 @@ export function ProspectConversionForm({
             )}
           </div>
           <div style={fieldStyle}>
-            <label htmlFor="prospect-location" style={labelStyle}>{t('prosnLocation')}</label>
+            {/*
+              🔴 MESSAGE 74 ROW 7c — TWO LEVELS, AND THE OLD OBJECTION WAS RIGHT ABOUT THE WRONG ONE.
+
+              The reason recorded for leaving this free was «a closed governorate list would drop
+              العبدلي» — and العبدلي is an AREA of Amman, not a governorate. So the objection was to
+              a ONE-level answer and says nothing about picking the level that IS closed: Jordan has
+              twelve governorates and `City` has held all twelve since it was seeded.
+
+              ⟶ The governorate is picked and the area is typed. ⛔ Nothing is migrated: rows written
+                before this hold a whole address in `location`, and splitting them on a separator
+                nobody agreed would invent a governorate for every one of them.
+            */}
+            <span id="prospect-location" style={labelStyle}>
+              {t('prosnLocation')}
+            </span>
+            {cities !== null && cities.length > 0 ? (
+              <PickList
+                label={t('prosnLocation')}
+                searchLabel={t('commonSearch')}
+                noMatchesLabel={t('commonNoMatches')}
+                options={cities.map((c) => ({
+                  value: language === 'AR' ? c.nameAr : c.nameEn,
+                  label: language === 'AR' ? c.nameAr : c.nameEn,
+                }))}
+                selected={location ? [location] : []}
+                onChange={(next) => setLocation(next[0] ?? '')}
+                visibleRows={4}
+                testId="prospect-location"
+              />
+            ) : (
+              <input
+                id="prospect-location-text"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                dir="auto"
+                style={inputStyle}
+                aria-labelledby="prospect-location"
+              />
+            )}
+          </div>
+          <div style={fieldStyle}>
+            {/* ⛔ THE AREA STAYS TYPED, which is the half that cannot be a list: العبدلي, الصويفية,
+                a street, a building. That is the whole reason the field was free text, and it is
+                kept — only the level above it moved. */}
+            <label htmlFor="prospect-location-area" style={labelStyle}>
+              {t('prosnLocationArea')}
+            </label>
             <input
-              id="prospect-location"
+              id="prospect-location-area"
+              value={locationArea}
+              onChange={(e) => setLocationArea(e.target.value)}
               dir="auto"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
               style={inputStyle}
             />
           </div>
