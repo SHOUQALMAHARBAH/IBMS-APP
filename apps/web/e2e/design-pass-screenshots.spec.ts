@@ -719,6 +719,138 @@ test.describe("design pass — screenshots", () => {
     },
   );
 
+  /* --------------------------------------------------- /data-sharing-approvals · /privacy-notices */
+
+  /*
+   * 🔴 HER WALK SENTENCES 53, 54 AND 132 — «مشاركة البيانات و الاشعارات بدهم بيانات عشان نشوف شكلهم
+   * مش يضلوا فاضيين هيك و بدهم تصميم جديد و تكون المسافات موحدة ع مستوى واحد مش اشي طالع و اشي
+   * نازل».
+   *
+   * ⚠️ THE DATA HALF IS ALREADY TRUE AND WAS MEASURED BEFORE ANYTHING WAS DRAWN: on her own
+   * database, 2026-12-16, `dataSharingApproval` reads 3 and 3 and `privacyNotice` 7 and 7 across
+   * BOTH demo offices. So neither screen is empty, and ⛔ nothing was seeded for them. What was
+   * missing is a PICTURE: she asks for even spacing, and spacing is not a thing source can report.
+   *
+   * ⚠️ THE ROWS ARE THE STATES A READER MUST TELL APART — pending, approved and declined for the
+   * one, published and awaiting legal review for the other. A single row of one state shows
+   * nothing about whether the rows line up.
+   */
+  const SHARES = [
+    {
+      id: "dsa-1",
+      vendorId: null,
+      description: "مستندات مطالبة تُشارَك مع خبير معاينة خارجي لمرّة واحدة.",
+      classification: "CONFIDENTIAL",
+      channel: "ENCRYPTED_EMAIL",
+      isRegulatoryChannel: false,
+      requestedByUserId: "user-2",
+      approvedByUserId: null,
+      combinedDutyAct: null,
+      slaDueAt: "2026-09-10T00:00:00.000Z",
+      decidedAt: null,
+      createdAt: "2026-09-07T00:00:00.000Z",
+      isApproved: false,
+      isDeclined: false,
+      isPending: true,
+    },
+    {
+      id: "dsa-2",
+      vendorId: null,
+      description: "كشف أقساط يُرسَل إلى شركة التأمين عبر القناة الرقابيّة.",
+      classification: "INTERNAL",
+      /* ⚠️ `CBJ_REGULATORY_PORTAL` — the enum's own member. A first draft wrote
+         `REGULATOR_PORTAL`, which does not exist, and the channel cell rendered BLANK: a fixture
+         value the api could never return, nearly reported as a product defect. */
+      channel: "CBJ_REGULATORY_PORTAL",
+      isRegulatoryChannel: true,
+      requestedByUserId: "user-2",
+      approvedByUserId: "user-1",
+      combinedDutyAct: null,
+      slaDueAt: "2026-09-12T00:00:00.000Z",
+      decidedAt: "2026-09-09T00:00:00.000Z",
+      createdAt: "2026-09-06T00:00:00.000Z",
+      isApproved: true,
+      isDeclined: false,
+      isPending: false,
+    },
+    {
+      id: "dsa-3",
+      vendorId: null,
+      description: "طلب مشاركة بيانات عملاء لغرض تسويقي، وقد رُفِض.",
+      classification: "HIGHLY_CONFIDENTIAL",
+      channel: "ENCRYPTED_EMAIL",
+      isRegulatoryChannel: false,
+      requestedByUserId: "user-2",
+      approvedByUserId: "user-1",
+      combinedDutyAct: null,
+      slaDueAt: "2026-09-14T00:00:00.000Z",
+      decidedAt: "2026-09-11T00:00:00.000Z",
+      createdAt: "2026-09-05T00:00:00.000Z",
+      isApproved: false,
+      isDeclined: true,
+      isPending: false,
+    },
+  ];
+
+  screenshots(
+    "data-sharing-approvals",
+    "/data-sharing-approvals",
+    ["DATA_PROTECTION_OFFICER"],
+    async (page) => {
+      await page.route(
+        "http://localhost:4000/data-sharing-approvals**",
+        (route) => route.fulfill({ status: 200, json: SHARES }),
+      );
+    },
+    async (page) => {
+      await page
+        .getByText("مستندات مطالبة تُشارَك مع خبير معاينة", { exact: false })
+        .first()
+        .waitFor();
+    },
+  );
+
+  const PRIVACY_NOTICES = [
+    {
+      id: "pn-1",
+      touchpoint: "onboarding_kyc",
+      versionNumber: 2,
+      textAr: "نصّ تجريبي — يشرح هذا الإشعار البياناتِ التي يجمعها المكتب عند تهيئة العميل.",
+      textEn: "Sample text — what the office collects at customer onboarding.",
+      legallyReviewedAt: "2026-09-02T00:00:00.000Z",
+      publishedAt: "2026-09-07T00:00:00.000Z",
+    },
+    {
+      id: "pn-2",
+      /* ⚠️ `claims` — the member `PRIVACY_NOTICE_TOUCHPOINTS` actually declares. A first draft
+         wrote `claim_notification`, which does not exist, and the touchpoint cell rendered BLANK.
+         THIRD invented enum value in one sitting (`mitigated`, `REGULATOR_PORTAL`, this one), each
+         producing an empty cell that looked exactly like a product defect. ⟶ Read the enum. */
+      touchpoint: "claims",
+      versionNumber: 1,
+      textAr: "نصّ تجريبي — يشرح هذا الإشعار معالجةَ البيانات عند الإبلاغ عن مطالبة.",
+      textEn: "Sample text — processing at claim notification.",
+      legallyReviewedAt: null,
+      publishedAt: "2026-09-08T00:00:00.000Z",
+    },
+  ];
+
+  screenshots(
+    "privacy-notices",
+    "/privacy-notices",
+    ["DATA_PROTECTION_OFFICER"],
+    async (page) => {
+      await page.route("http://localhost:4000/privacy-notices**", (route) =>
+        route.fulfill({ status: 200, json: PRIVACY_NOTICES }),
+      );
+    },
+    async (page) => {
+      /* ⚠️ The row's NAME is the touchpoint through `ENUM_LABEL`, not the notice text — a first
+         settle locator waited on the Arabic body and timed out over a perfectly correct screen. */
+      await page.getByText("التهيئة واعرف عميلك", { exact: false }).first().waitFor();
+    },
+  );
+
   /* ------------------------------------------------------------------ /payment-channels */
 
   const CHANNELS = [
