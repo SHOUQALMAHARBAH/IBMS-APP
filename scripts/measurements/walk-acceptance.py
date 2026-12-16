@@ -91,7 +91,7 @@ ACCEPTANCE: dict[int, tuple[str, str]] = {
     9: (DONE, 'same as row 8 — the administrator enters the companies the office deals with'),
     10: (DONE, 'message 74 row 5 — the directory card opens a detail panel with every value labelled, shot `row-05-directory-card-detail-panel.png`'),
     11: (DONE, 'decision 197 ruling 1 — a counted tab does what its `href` says (message 71 item 3); the strip was dead on three record screens'),
-    12: (OPEN, '`/incidents`\' actions table reads as crowded and she could not work out how to use the screen — not yet redesigned'),
+    12: (DONE, '✅ FOUND IN THE PICTURE AND FIXED — the «الإجراء» column had a HEADER AND NOTHING UNDER IT on every row, which is her «فش اشي» exactly. The only thing that cell renders is `WorkflowHistoryLink`, and it returns null without `workflow-history.read` — held by COMPLIANCE and AUDITOR (measured against the seeded grid 2026-12-16) and ⛔ NOT by the DATA PROTECTION OFFICER, who is the only role holding `incident.classify`. So the officer whose screen this is met a dead column that would never fill. ⟶ `labels.action` is conditional now, which switches the COLUMN off — the frontend directive’s own rule that a control a role cannot use does not exist on their screen. ⚠️ Nothing could have failed: header and empty cells both rendered exactly as the code said and all twelve tests passed; it took reading the capture (199). ⛔ Both directions tested — a compliance officer still gets the column, so «hide it» cannot pass'),
     13: (DONE, '`/audit-trail` rebuilt — message 73 row 1, shot `row-01-audit-trail.png`'),
     14: (DONE, 'the identifier boxes are gone for all eighteen types — message 73 row 1'),
     15: (DONE, '`/employees` is `ListPage` — the table comes first (message 70 §5)'),

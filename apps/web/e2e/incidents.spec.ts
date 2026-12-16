@@ -619,3 +619,53 @@ test("the DPO is offered NEITHER containment nor the impact assessment — the S
     page.getByLabel("Describe the immediate containment action"),
   ).toHaveCount(0);
 });
+
+/*
+ * 🔴 HER WALK SENTENCE 12 — «جدول الاجراءات مش واضح بتحسه معجق و فش اشي … حاولت افهم كيف رح اشتغل
+ * ع هاي الشاشة و ما فهمت ابدا».
+ *
+ * THE ACTION COLUMN HAD A HEADER AND NOTHING UNDER IT, ON EVERY ROW, FOR THE ONE ROLE THIS SCREEN
+ * IS FOR. The only thing the cell renders is `WorkflowHistoryLink`, which returns `null` without
+ * `workflow-history.read` — held by COMPLIANCE and AUDITOR, measured against the seeded grid, and
+ * ⛔ NOT by the Data Protection Officer, who is the only role holding `incident.classify`.
+ *
+ * ⚠️ FOUND BY LOOKING AT A SCREENSHOT, which is decision 199, and NOTHING could have failed: the
+ * header and the empty cells both rendered exactly as the code said, and all twelve tests passed.
+ *
+ * ⛔ BOTH DIRECTIONS, because the fix is a condition and a condition that is always false removes
+ * a column somebody needs. A reader who CAN open the history must still get the column — otherwise
+ * «hide it» passes the first half and quietly costs the compliance officer their link.
+ */
+test("⛔ the action column does not exist for a reader who can never fill it (walk finding 12)", async ({
+  page,
+}) => {
+  await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
+  await mockIncidents(page);
+
+  await page.goto("/incidents");
+  await expect(
+    page.getByRole("cell", { name: "Ransomware on a claims workstation" }),
+  ).toBeVisible();
+
+  // The four that carry content, and NOT a fifth that never could.
+  await expect(page.getByRole("columnheader", { name: "Action" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole("columnheader", { name: "Title" })).toBeVisible();
+});
+
+test("⚠️ but a reader who holds `workflow-history.read` still gets it (walk finding 12)", async ({
+  page,
+}) => {
+  await mockAuth(page, ["COMPLIANCE_OFFICER"]);
+  await mockIncidents(page);
+
+  await page.goto("/incidents");
+  await expect(
+    page.getByRole("cell", { name: "Ransomware on a claims workstation" }),
+  ).toBeVisible();
+
+  await expect(
+    page.getByRole("columnheader", { name: "Action" }),
+  ).toBeVisible();
+});
