@@ -1387,3 +1387,85 @@ test('OWNER DECISION 43 — the retrieval bases come from the SERVER, and one th
   await expect(page.getByTestId('retrieve-done')).toBeVisible();
   expect(posted).toMatchObject({ basis: 'REGULATORY_INSPECTION' });
 });
+
+/*
+ * 🔴 HER WALK SENTENCE 130, MEASURED RATHER THAN ARGUED — «بدي اضل انززززززززل لتحت بالشاشة
+ * عشان الاقي الي بدي اياه», about the screen that was 1,807 lines on one page when she walked it.
+ *
+ * ⚠️ AND THIS CLOSES A BLIND SPOT THE EXISTING GATE DECLARES ABOUT ITSELF.
+ * `every-route-both-themes.spec.ts` already holds every route to decision 195 ruling 2's «no page
+ * is longer than a screen and a half» — but its own header states the limit: *«The fixtures are
+ * EMPTY, so the scroll gate is conservative in the honest direction … ⛔ It cannot report a page
+ * that only becomes long once data arrives.»*
+ *
+ * 🔴 AND «ONCE DATA ARRIVES» IS LITERALLY WHAT SHE WROTE — «قديش فيها بيانات و معلومات …
+ * كمية البيانات و المعلومات فيها رهيبة». So the one screen her walk named for length is measured HERE, where
+ * the fixtures are real, at the row counts her own office carries: nine retention categories
+ * (counted on her database on 2026-12-16), three legal holds and four disposal batches, which is
+ * what `seed-demo-part-f.ts` writes.
+ *
+ * ⛔ IT MEASURES EVERY PANE, NOT THE ONE THAT IS OBVIOUSLY LONGEST. A tab strip is only an answer
+ * to length if EVERY pane behind it is short; six panes where one is three screens is the same
+ * screen she met, with five places to hide it.
+ *
+ * ⚠️ AND THE BOUND IS HERS, not a number chosen to pass: 1.5 × 900px. Measured on the day it was
+ * written, the six panes read 1.15 · 1.01 · 0.61 · 0.73 · 0.73 · 1.21 screens.
+ */
+test('⛔ no pane on this screen is longer than a screen and a half, at her own row counts', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await mockAuth(page, ['DATA_PROTECTION_OFFICER']);
+  await mockRegister(page);
+  /* Her real office: 9 schedule categories, 3 holds, 4 batches. Registered AFTER mockRegister,
+     because page.route matches in REVERSE registration order. */
+  const nine = Array.from({ length: 9 }, (_, i) => ({
+    ...SCHEDULE[0],
+    id: 'rsi-big-' + i,
+    recordCategory: 'Category' + i,
+  }));
+  await page.route('http://localhost:4000/retention-schedule**', (route) =>
+    route.fulfill({ status: 200, json: nine }),
+  );
+  await page.route('http://localhost:4000/legal-holds**', (route) =>
+    route.fulfill({
+      status: 200,
+      json: [HOLDS[0], HOLDS[1], { ...HOLDS[0], id: 'lh-3' }],
+    }),
+  );
+  await page.route('http://localhost:4000/disposal-batches**', (route) =>
+    route.fulfill({
+      status: 200,
+      json: [0, 1, 2, 3].map((i) => ({ ...BATCHES[0], id: 'db-big-' + i })),
+    }),
+  );
+  await page.goto('/retention-disposal');
+  await expect(
+    page.getByRole('heading', { name: 'Retention & Disposal' }),
+  ).toBeVisible();
+  const report: { name: string; height: number; over: boolean }[] = [];
+  /* ⚠️ `anchoredTexts`, never a bare `allInnerTexts()` — before render that answers `[]` and this
+     test would report «no panes were measured» as a pass over an unrendered page. The web unit
+     suite reads this file as text and refuses the bare form by name. */
+  const tabs = await anchoredTexts(page.getByRole('tab'));
+  for (const name of tabs) {
+    await openPanel(page, name);
+    const h = await page.evaluate(() => {
+      const p =
+        document.querySelector('[role="tabpanel"]') ??
+        document.querySelector('main');
+      return p ? (p as HTMLElement).scrollHeight : -1;
+    });
+    report.push({ name, height: h, over: h > 900 * 1.5 });
+  }
+  const tooLong = report.filter((line) => line.over);
+  expect(
+    tooLong.map((p) => `${p.name}: ${p.height}px (${(p.height / 900).toFixed(2)} screens)`),
+    'a pane is longer than a screen and a half at her own row counts. Decision 195 ruling 2 sets ' +
+      'the bound and names the answer: a long pane becomes its own tab, or its content moves into ' +
+      'a side panel. ⛔ Do NOT raise the bound — it is the owner’s, and this screen is the one ' +
+      'her walk named for exactly this.',
+  ).toEqual([]);
+  // A measurement that found no panes is not a pass — the tab strip would have to be gone.
+  expect(report.length, 'no panes were measured, so this test read nothing').toBe(6);
+});
