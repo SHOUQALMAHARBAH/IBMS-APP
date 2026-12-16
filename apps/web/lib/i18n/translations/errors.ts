@@ -1101,6 +1101,16 @@ export const ERRORS = {
     drShortlistedInsurersMissing:
       'بعض الشركات التي اخترتها غير موجودة. اختر من قائمة شركات مكتبك.',
     drShortlistIsEmpty: 'اختر شركة تأمين واحدة على الأقل للقائمة القصيرة.',
+    /*
+     * 🔴 MODULE 2 QUALITY CRITERION 5 — «ولا رقمَ مهلةٍ في الكود». Message 74 row 9, written
+     * under decision 180 ruling 1 and registered in `docs/arabic-written-by-engineer.md` §٤٦.
+     *
+     * ⛔ It names the NEXT STEP rather than only the fault, which is ruling 1's own requirement:
+     * the reader of this sentence is an officer whose act was refused, and «run the seed» is
+     * not their job — «راجع مسؤول النظام» is.
+     */
+    drSlaPolicyNotInForce:
+      'لا توجد سياسةُ مدّةٍ سارية لهذا المسار، فلا مدّةَ تُحسب منها المهلة. ولا يستعيض النظامُ عن ذلك برقمٍ في برمجته. راجع مسؤولَ النظام في مكتبك.',
     drSlaSourceChangeNeedsPermission:
       'تغييرُ مصدرِ المهلة أو سندِها يحتاج صلاحية لا تحملها — الدعوى بأن مهلةً مطلوبةٌ قانوناً قرارٌ غير تغييرِ مدّتها، ويُضبَط وحده. راجع من يدير الصلاحيات في مكتبك.',
     drStatementBatchTooLarge:
@@ -2062,6 +2072,8 @@ export const ERRORS = {
     drShortlistedInsurersMissing:
       "Some of the insurers chosen do not exist. Pick from your office's own insurers list.",
     drShortlistIsEmpty: 'Choose at least one insurer for the shortlist.',
+    drSlaPolicyNotInForce:
+      'No SLA policy is in force for this workflow, so there is no duration to count the deadline from. This system does not substitute a figure from its own code. Ask whoever administers the system in your office.',
     drSlaSourceChangeNeedsPermission:
       "Changing a deadline's source or citation needs a permission you do not hold — asserting that a deadline is legally required is a different decision from changing its duration, and is controlled separately. Ask whoever manages permissions in your office.",
     drStatementBatchTooLarge:

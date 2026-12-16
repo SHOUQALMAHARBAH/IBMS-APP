@@ -133,14 +133,44 @@ function policiesRepoMock() {
 }
 
 describe('SlaTimerService.computeDueAt — reads the CONFIGURED policy', () => {
-  it('falls back to the registry duration when no policy is configured', async () => {
-    // The un-seeded path: behaviour must be exactly what it was before SLA
-    // policies existed.
+  it('REFUSES when no policy is in force, rather than computing from the registry', async () => {
+    /*
+     * 🔴 INVERTED, WITH ITS CLAIM INTACT — module 2 quality criterion 5, «ولا رقمَ مهلةٍ في
+     * الكود» (message 74 row 9).
+     *
+     * This asserted the opposite: «falls back to the registry duration when no policy is
+     * configured … behaviour must be exactly what it was before SLA policies existed». That was
+     * the right call when the policy table was new and the registry was still the authority —
+     * and it is the thing criterion 5 names, because a live deadline was then computed from a
+     * compile-time constant with nothing on any screen saying so.
+     *
+     * ⛔ The test is INVERTED rather than deleted, which is this repository's own rule for a
+     * claim whose subject leaves the product: the SUBJECT is still «what happens with no policy
+     * in force», and the answer changed.
+     *
+     * ⚠️ And it was measured before it was changed: 20 workflows in `SLA_REGISTRY`, 20 in
+     * `SLA_POLICY_SEEDS`, not one registry entry without a seeded policy — so this refusal
+     * cannot fire on a seeded database.
+     */
     const { service } = makeDeps();
     const base = new Date('2026-08-26T00:00:00.000Z');
     await expect(
       service.computeDueAt('consent_withdrawal', base),
-    ).resolves.toEqual(applyDuration(base, { value: 2, unit: 'businessDays' }));
+    ).rejects.toThrow(/SLA_POLICY_NOT_IN_FORCE|no SLA policy is in force/i);
+  });
+
+  it('and the registry computation is still there for the SEED baseline', async () => {
+    /*
+     * ⚠️ THE OTHER HALF, WHICH THE REFUSAL ABOVE COULD HIDE. `computeDueAtFromRegistry` is what
+     * `SLA_POLICY_SEEDS` is built from, and a change that removed it altogether would break the
+     * seed while every runtime test stayed green. ⛔ It is reachable on purpose, and only from
+     * callers that are asking for the compile-time default by name.
+     */
+    const { service } = makeDeps();
+    const base = new Date('2026-08-26T00:00:00.000Z');
+    expect(service.computeDueAtFromRegistry('consent_withdrawal', base)).toEqual(
+      applyDuration(base, { value: 2, unit: 'businessDays' }),
+    );
   });
 
   it('PREFERS the configured policy over the registry constant', async () => {
@@ -280,10 +310,29 @@ describe('SlaTimerService.computeDueAt — reads the CONFIGURED policy', () => {
   });
 
   it('still throws for an unknown workflow with no policy', async () => {
+    /*
+     * ⚠️ THE SENTENCE MOVED AND THE CLAIM DID NOT — message 74 row 9. With no policy in force
+     * this reached `getSlaRegistryEntry`, which refused «Unknown SLA workflow»; the no-policy
+     * branch refuses FIRST now, so an unknown workflow with no policy is refused for the reason
+     * that is true of it SOONER. ⛔ The test is not deleted: «an unknown workflow with no policy
+     * is refused» is the claim, and it still holds.
+     */
     const { service } = makeDeps();
     await expect(
       service.computeDueAt('not_a_workflow', new Date()),
-    ).rejects.toThrow(/Unknown SLA workflow/);
+    ).rejects.toThrow(/SLA_POLICY_NOT_IN_FORCE|no SLA policy is in force/i);
+  });
+
+  it('and an unknown workflow is STILL refused when it reaches the registry', async () => {
+    /*
+     * 🔴 THE HALF THE MOVE ABOVE WOULD OTHERWISE HIDE. `getSlaRegistryEntry`'s own refusal is
+     * what stops a typo'd workflow name from silently producing a date, and after this row the
+     * no-policy branch gets there first — so nothing would be left asserting it.
+     */
+    const { service } = makeDeps();
+    expect(() =>
+      service.computeDueAtFromRegistry('not_a_workflow', new Date()),
+    ).toThrow(/Unknown SLA workflow/);
   });
 
   it('computeDueAtFromRegistry stays synchronous for the default path', () => {

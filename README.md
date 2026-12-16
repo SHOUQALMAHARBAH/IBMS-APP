@@ -1990,6 +1990,12 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 No live deadline is computed from a number in this source** (message 74 row 9, module
+  2 quality criterion 5). `SLA_REGISTRY` is the SEED's baseline; `resolveDueAt` REFUSES
+  (`SLA_POLICY_NOT_IN_FORCE`) when no policy row is in force rather than falling back to it.
+  ⚠️ `check:sla-numbers-in-code` declares the two DISPLAY readers and checks the seed
+  baseline structurally — a number beside a bar is a label, a number a date is counted from
+  is the defect.
 - **⛔ Module 2 §٤.٥'s four deadlines have a PLACE and no figure** (message 74 row 8).
   `statutory-deadline-places.config.ts` carries the code, the name and the act that starts
   the clock; the figure and the article are the OWNER's to enter on the provider's screen.
