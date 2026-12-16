@@ -10,6 +10,8 @@ import {
   listRecommendationsForOpportunity,
   sendRecommendation,
   type RationaleFactors,
+  type RationaleReason,
+  listRationaleReasons,
   type Recommendation,
   type RecommendationSendBlocker,
 } from "../../lib/recommendation/recommendation-api";
@@ -38,6 +40,7 @@ import {
   needsCombinedDutyDeclaration,
 } from "../ui/CombinedDutyReasonField";
 import { useLanguage } from "../../lib/i18n/language-context";
+import { PickList } from "../ui/PickList";
 import { fieldErrors, fieldSummaryLine, refusalSentence } from "../../lib/i18n/field-error";
 import { useFocusFirstFieldError } from "../../lib/i18n/use-field-errors";
 import { FieldError } from "../ui/Field";
@@ -132,13 +135,24 @@ interface Props {
   onOpportunityChanged: () => void;
 }
 
+/** Row 7k — one shared declaration rather than an inline copy; `check:inline-styles` is a
+ *  ratchet that may only FALL. */
+/** ⛔ A COLOUR TOKEN, NOT `opacity`. `check:opacity-muting` read 58 against a budget of 57 on
+ *  the first draft of this line: opacity composites text into its BACKGROUND, so a muted
+ *  note is a different contrast ratio on every surface it lands on. `--ink-secondary` is
+ *  what the decline read-back one screen over uses for the same job. */
+const factorNoteStyle = {
+  display: "block",
+  color: "var(--ink-secondary)",
+} as const;
+
 const EMPTY_FACTORS: RationaleFactors = {
-  coverage: "",
-  price: "",
-  financialStrength: "",
-  claimsService: "",
-  deductible: "",
-  policyConditions: "",
+  coverage: { code: "" },
+  price: { code: "" },
+  financialStrength: { code: "" },
+  claimsService: { code: "" },
+  deductible: { code: "" },
+  policyConditions: { code: "" },
 };
 
 /**
@@ -194,6 +208,51 @@ export function RecommendationSection({
   /* OWNER DECISION 176 RULING 2 — focus moves to the first wrong field after a refusal. */
   useFocusFirstFieldError(fieldErrorsByName);
   const [factors, setFactors] = useState<RationaleFactors>(EMPTY_FACTORS);
+
+  /** MESSAGE 74 ROW 7k — the six ready lists, keyed by factor. `null` is «not asked yet». */
+  const [reasons, setReasons] = useState<Record<
+    string,
+    RationaleReason[]
+  > | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        setReasons(await listRationaleReasons());
+      } catch {
+        // ⛔ The note stays, which is why this is silent: a drafting form with no way to say
+        // anything at all is worse than one that takes the broker's sentence.
+        setReasons({});
+      }
+    })();
+  }, []);
+
+  /**
+   * 🔴 THE REASON A STORED ANSWER READS AS — message 74 row 7k, resolving BOTH stored shapes.
+   *
+   * ⚠️ IT RESOLVES THROUGH THE SAME LISTS THE PICKER OFFERS, so a reason reworded after a
+   * recommendation was drafted shows its CODE rather than nothing — a recommendation recorded
+   * under a reason since dropped must not read as one with no reason for that factor.
+   */
+  function factorReasonText(key: string, stored: unknown): string {
+    if (typeof stored === 'string') return stored;
+    if (stored && typeof stored === 'object') {
+      const code = (stored as { code?: unknown }).code;
+      if (typeof code !== 'string') return '';
+      const row = reasons?.[key]?.find((r) => r.code === code);
+      if (!row) return code;
+      return language === 'AR' ? row.ar : row.en;
+    }
+    return '';
+  }
+
+  function factorNoteText(stored: unknown): string {
+    if (stored && typeof stored === 'object') {
+      const note = (stored as { note?: unknown }).note;
+      if (typeof note === 'string' && note.trim().length > 0) return note;
+    }
+    return '';
+  }
   const [thresholdInput, setThresholdInput] = useState("");
   const [disclosureText, setDisclosureText] = useState("");
 
@@ -492,24 +551,61 @@ export function RecommendationSection({
             </div>
             {RATIONALE_FACTOR_FIELDS.map(({ key }) => (
               <div key={key} style={quoteFieldStyle}>
-                <label htmlFor={`rec-f-${key}`}>
-                  {t(FACTOR_LABEL_KEY[key])}
-                </label>
+                {/*
+                  🔴 OWNER DECISION 167 RULING 12 — «قائمة جاهزة لكل عامل وملاحظة اختيارية».
+
+                  This was a free textarea per factor, three characters minimum. The ruling does
+                  not remove the obligation to address all six — Part 3.3's «never price alone»
+                  control, which the api still enforces — it changes HOW each is answered.
+
+                  ⚠️ AND THE PICKER NEEDS ITS OWN VISIBLE LABEL (row 7e): `PickList`'s `label`
+                  prop is an `aria-label` on the option group, not a drawn one.
+                */}
+                <span id={`rec-f-${key}`}>{t(FACTOR_LABEL_KEY[key])}</span>
+                {reasons !== null && (reasons[key]?.length ?? 0) > 0 ? (
+                  <PickList
+                    label={t(FACTOR_LABEL_KEY[key])}
+                    searchLabel={t('commonSearch')}
+                    noMatchesLabel={t('commonNoMatches')}
+                    options={(reasons[key] ?? []).map((r) => ({
+                      value: r.code,
+                      label: language === 'AR' ? r.ar : r.en,
+                    }))}
+                    selected={factors[key].code ? [factors[key].code] : []}
+                    onChange={(next) =>
+                      setFactors((prev) => ({
+                        ...prev,
+                        [key]: { ...prev[key], code: next[0] ?? '' },
+                      }))
+                    }
+                    visibleRows={4}
+                    testId={`rec-reason-${key}`}
+                    invalid={Boolean(fieldErrorsByName[`rationaleFactors.${key}`])}
+                    describedBy={
+                      fieldErrorsByName[`rationaleFactors.${key}`]
+                        ? `rec-f-${key}-error`
+                        : undefined
+                    }
+                  />
+                ) : null}
+                {/*
+                  ⚠️ THE NOTE IS ALWAYS THERE, EVEN WITH NO LIST. The ruling calls it optional, and
+                  it is also the fallback: if the lists failed to arrive the reason cannot be
+                  picked, and a drafting form with no way to say anything at all is worse than one
+                  that takes the broker's sentence.
+                */}
                 <textarea
-                  id={`rec-f-${key}`}
-                  value={factors[key]}
+                  id={`rec-f-${key}-note`}
+                  aria-label={t('recFactorNoteLabel')}
+                  placeholder={t('recFactorNoteLabel')}
+                  value={factors[key].note ?? ''}
                   rows={2}
                   maxLength={2000}
                   onChange={(e) =>
-                    setFactors((prev) => ({ ...prev, [key]: e.target.value }))
-                  }
-                  aria-invalid={Boolean(
-                    fieldErrorsByName[`rationaleFactors.${key}`],
-                  )}
-                  aria-describedby={
-                    fieldErrorsByName[`rationaleFactors.${key}`]
-                      ? `rec-f-${key}-error`
-                      : undefined
+                    setFactors((prev) => ({
+                      ...prev,
+                      [key]: { ...prev[key], note: e.target.value },
+                    }))
                   }
                 />
                 {/*
@@ -643,7 +739,25 @@ export function RecommendationSection({
                 >
                   {t(FACTOR_LABEL_KEY[key])}
                 </dt>
-                <dd style={{ margin: 0 }}>{rec.rationaleFactors[key]}</dd>
+                {/*
+                  🔴 TWO STORED SHAPES — message 74 row 7k. A recommendation drafted before owner
+                  decision 167 ruling 12 holds the broker's own SENTENCE here; one drafted after
+                  holds a chosen reason and an optional note. ⛔ Nothing is migrated, because
+                  mapping an old sentence onto one of the ready reasons would be inventing which
+                  one the broker meant — so an old row reads as exactly what it says.
+
+                  ⚠️ AND A CODE THE LIST NO LONGER CARRIES READS AS THE CODE, never as blank: a
+                  recommendation recorded under a reason since reworded must not read as one with
+                  no reason for that factor.
+                */}
+                <dd style={{ margin: 0 }}>
+                  {factorReasonText(key, rec.rationaleFactors[key])}
+                  {factorNoteText(rec.rationaleFactors[key]) ? (
+                    <small style={factorNoteStyle}>
+                      {factorNoteText(rec.rationaleFactors[key])}
+                    </small>
+                  ) : null}
+                </dd>
               </div>
             ))}
           </dl>

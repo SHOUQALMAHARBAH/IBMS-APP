@@ -1990,6 +1990,14 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 A per-factor ready list is checked PER FACTOR** (message 74 row 7k, decision 167/12).
+  A single union over all six lists accepts the deductible's reason under coverage, which
+  relocates the defect a ready list removes. The check lives where the factor's NAME is in
+  hand — the normaliser, not `class-validator`.
+- **⛔ And `rationaleFactors` has TWO stored shapes with nothing migrated** (row 7k): six
+  strings before the ruling, `{ code, note? }` after. `rationaleFactorView` resolves both and
+  is shared by the document and the screen, so the two cannot describe one recommendation
+  differently. ⚠️ A code the list no longer carries reads as the code, never as blank.
 - **🔴 A COMPUTED `type` on an input is still a native date control** (message 74 row 7j).
   `check:native-date-inputs` matched a literal `type="date"` and reported ZERO against a
   budget of ZERO while four screens shipped `type={opts.type ?? 'text'}` and drew the

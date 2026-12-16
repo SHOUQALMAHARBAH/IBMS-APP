@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 432 |
-| distinct fields | 261 |
+| text controls on screens | 433 |
+| distinct fields | 262 |
 | decided `pick-list ✓` (done) | 64 |
 | decided `pick-list` (owed) | 3 |
-| decided `free text` | 193 |
+| decided `free text` | 194 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -242,6 +242,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `rec-coi` | free text | components/recommendation/RecommendationSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `rec-rationale` | free text | components/recommendation/RecommendationSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `rec-threshold` | free text | components/recommendation/RecommendationSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
+| `recFactorNoteLabel` | free text | components/recommendation/RecommendationSection | 7k's optional NOTE beside each factor's reason (167/12). ⛔ Free by design, and it is also the fallback: with no list the reason cannot be picked, and a drafting form that takes nothing at all is worse than one that takes the broker's sentence |
 | `retrieve-category` | free text | /retention-disposal | a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that ask for one, and an address field that forced a governorate would lose the rest of it |
 | `retrieve-note` | free text | /retention-disposal | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `retrieve-records` | free text | /retention-disposal | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |

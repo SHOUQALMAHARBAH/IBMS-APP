@@ -379,7 +379,21 @@ _done(
     "insDetailRatingLabel", "insDetailRatingAgencyLabel",
 )
 _pick("7j — the legal forms a Jordanian company may take", "legalForm")
-_pick("7k — the six recommendation reasons (167/12), with an optional note", "recommendationReason")
+_done(
+    "7k — owner decision 167 ruling 12, «قائمة جاهزة لكل عامل وملاحظة اختيارية». Each of the six "
+    "factors is a reason picked from THAT FACTOR'S OWN list, read from "
+    "`GET /recommendations/rationale-reasons`, with an optional note beside it. ⛔ The obligation "
+    "to address all six is unchanged — Part 3.3's «never price alone» control — only how each is "
+    "answered",
+    "recFactorCoverage", "recFactorPrice", "recFactorFinancialStrength",
+    "recFactorClaimsService", "recFactorDeductible", "recFactorPolicyConditions",
+)
+_free(
+    "7k's optional NOTE beside each factor's reason (167/12). ⛔ Free by design, and it is also "
+    "the fallback: with no list the reason cannot be picked, and a drafting form that takes "
+    "nothing at all is worse than one that takes the broker's sentence",
+    "recFactorNoteLabel",
+)
 _pick(
     "a company this office deals with — `Insurer` is a register it keeps, so the name is a lookup "
     "rather than a typed string",

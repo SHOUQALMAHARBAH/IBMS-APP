@@ -8,6 +8,7 @@ import {
   preferLanguage,
   type DocumentLanguage,
 } from '../document-generation/document-html.util';
+import { rationaleFactorView } from './recommendation.config';
 
 /** Part F item #7 — recommendation report, the third of the 6 named
  * document types. Unlike quotation comparison (an internal working
@@ -59,7 +60,9 @@ export interface RecommendationReportData {
    * (`apps/web/lib/recommendation/recommendation-api.ts`) already
    * establishes — `coverage`/`price`/`financialStrength`/
    * `claimsService`/`deductible`/`policyConditions`. */
-  rationaleFactors: Record<string, string>;
+  /** Row 7k — `{ code, note? }` on rows written after owner decision 167 ruling 12, and a
+   *  plain string on rows written before it. `rationaleFactorView` resolves both. */
+  rationaleFactors: Record<string, unknown>;
   conflictOfInterestFlagged: boolean;
   /** Guaranteed non-null whenever `conflictOfInterestFlagged` is true —
    * `getByIdWithCustomer()`'s own gate ensures a flagged recommendation
@@ -71,6 +74,31 @@ export interface RecommendationReportData {
    * `recommendation-report-document.service.ts`). */
   bodyEn: string;
   bodyAr: string;
+}
+
+/**
+ * 🔴 ONE FACTOR'S ROW — message 74 row 7k. The REASON, and the note under it when there is
+ * one.
+ *
+ * ⚠️ THE NOTE IS A SECOND LINE RATHER THAN A SENTENCE JOINED TO THE REASON. On the document a
+ * CLIENT is sent, «التغطية أوسع من البدائل المعروضة — وقد تحفّظوا على البند ٤» reads as one
+ * claim the office is making; two lines read as the reason and the broker's note on it, which is
+ * what they are. ⛔ And the resolver is shared with the screen, so the document and the screen
+ * cannot describe one recommendation differently.
+ */
+function factorCell(
+  stored: unknown,
+  key: string,
+  lang: 'ar' | 'en',
+  ar: string,
+  en: string,
+): string {
+  const view = rationaleFactorView(key, stored, lang);
+  const note = view.note ? `<br /><small>${escapeHtml(view.note)}</small>` : '';
+  return (
+    `<tr><th>${escapeHtml(lang === 'ar' ? ar : en)}</th>` +
+    `<td>${escapeHtml(view.reason)}${note}</td></tr>`
+  );
 }
 
 const FACTOR_LABELS: { key: string; en: string; ar: string }[] = [
@@ -207,9 +235,8 @@ function renderSection(
         .map((line) => `<p>${escapeHtml(line)}</p>`)
         .join('')}
       <table>
-        ${FACTOR_LABELS.map(
-          ({ key, en, ar }) =>
-            `<tr><th>${escapeHtml(lang === 'ar' ? ar : en)}</th><td>${escapeHtml(data.rationaleFactors[key] ?? '')}</td></tr>`,
+        ${FACTOR_LABELS.map(({ key, en, ar }) =>
+          factorCell(data.rationaleFactors[key], key, lang, ar, en),
         ).join('')}
       </table>
       ${

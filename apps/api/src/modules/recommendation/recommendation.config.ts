@@ -1,6 +1,7 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import { refusal } from '../../common/domain-refusal-codes';
+import { reasonCodesFor, reasonFor } from './recommendation-reasons';
 import {
   addMoney,
   applyPercentage,
@@ -31,11 +32,33 @@ export const RATIONALE_FACTOR_KEYS = [
 ] as const;
 
 export type RationaleFactorKey = (typeof RATIONALE_FACTOR_KEYS)[number];
-export type RationaleFactors = Record<RationaleFactorKey, string>;
+/**
+ * 🔴 OWNER DECISION 167 RULING 12 — a reason from the factor's own list, and an OPTIONAL note.
+ *
+ * ⚠️ THE STORED SHAPE CHANGED AND THE COLUMN DID NOT. `Recommendation.rationaleFactors` is a
+ * `Json` column, so rows written before this hold six STRINGS where new rows hold six objects.
+ * ⛔ Nothing is migrated: a string written by a broker is their own sentence about a real
+ * recommendation, and mapping it onto a code would be inventing which reason they meant. Every
+ * READER here resolves both shapes — see `rationaleFactorView`.
+ */
+export interface RationaleFactorAnswer {
+  code: string;
+  note?: string;
+}
 
-/** A rationale factor note must say something — a single word is not a
- * documented reason. Same spirit as the quotation `premium > 0` check. */
-const MIN_FACTOR_NOTE_LENGTH = 3;
+export type RationaleFactors = Record<
+  RationaleFactorKey,
+  RationaleFactorAnswer
+>;
+
+/*
+ * ⛔ `MIN_FACTOR_NOTE_LENGTH` WENT WITH THE FREE-TEXT FACTOR IT GUARDED — owner decision 167
+ * ruling 12, message 74 row 7k. It read «a rationale factor note must say something — a single
+ * word is not a documented reason», which was right about a REQUIRED note and is wrong about an
+ * OPTIONAL one: a note that must be three characters long is a note somebody types «ok» into,
+ * and the ready list is what carries the answer now. ⚠️ `eslint` is what named it, which is the
+ * useful part — a floor left behind a field it no longer guards is a rule nobody re-reads.
+ */
 /** The overall summary is required and must be more than a stray word. */
 const MIN_RATIONALE_LENGTH = 10;
 
@@ -56,6 +79,47 @@ export interface NormalizedRecommendationRationale {
  * present with a non-blank note; unknown keys are rejected (so a typo like
  * `finanicalStrength` is caught rather than silently dropped).
  */
+/**
+ * 🔴 WHAT ONE FACTOR'S ANSWER READS AS — message 74 row 7k.
+ *
+ * ## ⚠️ IT RESOLVES **TWO** STORED SHAPES, AND THAT IS NOT DEFENSIVENESS
+ *
+ * `Recommendation.rationaleFactors` is a `Json` column. Rows written before owner decision
+ * 167 ruling 12 hold six STRINGS — a broker's own sentence about a real recommendation — and
+ * rows written after hold `{ code, note? }`.
+ *
+ * ⛔ NOTHING IS MIGRATED. Mapping an old sentence onto one of the ready reasons would be
+ * inventing which one the broker meant, on a document a client was SENT. ⟶ An old row reads as
+ * exactly what it says, and this is the one place that decides so.
+ *
+ * ⚠️ AND A CODE THE LIST NO LONGER CARRIES READS AS THE CODE. The ready lists are the office's
+ * professional vocabulary and may be reworded; a recommendation recorded under a reason since
+ * dropped must not read as a recommendation with no reason for that factor.
+ */
+export function rationaleFactorView(
+  factor: string,
+  stored: unknown,
+  lang: 'ar' | 'en',
+): { reason: string; note: string | null } {
+  if (typeof stored === 'string') {
+    // Pre-ruling-12: the whole answer is the broker's sentence.
+    return { reason: stored, note: null };
+  }
+  if (stored && typeof stored === 'object') {
+    const value = stored as { code?: unknown; note?: unknown };
+    const code = typeof value.code === 'string' ? value.code : '';
+    const row = reasonFor(factor, code);
+    return {
+      reason: row ? (lang === 'ar' ? row.ar : row.en) : code,
+      note:
+        typeof value.note === 'string' && value.note.length > 0
+          ? value.note
+          : null,
+    };
+  }
+  return { reason: '', note: null };
+}
+
 export function normalizeRecommendationRationale(
   input: RecommendationRationaleInput,
 ): NormalizedRecommendationRationale {
@@ -97,16 +161,42 @@ export function normalizeRecommendationRationale(
   const factors = {} as RationaleFactors;
   for (const key of RATIONALE_FACTOR_KEYS) {
     const raw = factorsIn[key];
-    if (typeof raw !== 'string' || raw.trim().length < MIN_FACTOR_NOTE_LENGTH) {
+    /*
+     * 🔴 OWNER DECISION 167 RULING 12 — A REASON FROM THIS FACTOR'S OWN LIST, AND A NOTE.
+     *
+     * ⛔ AND THE LIST IS CHECKED PER FACTOR, WHICH IS WHY THE CHECK IS HERE RATHER THAN IN THE
+     * DTO. «The lowest deductible offered» is not a reason about COVERAGE; a single union over
+     * all six lists would accept it there, which relocates the defect a ready list removes. This
+     * function has the factor's NAME in hand, and `class-validator` does not.
+     *
+     * ⚠️ AND THE OBLIGATION TO ADDRESS ALL SIX SURVIVES THE RULING — Part 3.3's «never price
+     * alone». What changed is how each is answered.
+     */
+    const given = raw as { code?: unknown; note?: unknown } | null;
+    const code =
+      given && typeof given === 'object' && typeof given.code === 'string'
+        ? given.code.trim()
+        : '';
+    if (code.length === 0) {
       throw new UnprocessableEntityException(
         refusal(
-          'RATIONALE_FACTOR_NOTE_TOO_SHORT',
-          `rationaleFactors.${key} must be a non-empty note (at least ${MIN_FACTOR_NOTE_LENGTH} characters) — the recommendation must address ${key}, not just price`,
-          { الأدنى: MIN_FACTOR_NOTE_LENGTH },
+          'RATIONALE_FACTOR_REASON_MISSING',
+          `rationaleFactors.${key} must name a reason from that factor's own list — the recommendation must address ${key}, not just price`,
         ),
       );
     }
-    factors[key] = raw.trim();
+    if (!reasonCodesFor(key).includes(code)) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'RATIONALE_FACTOR_REASON_UNKNOWN',
+          `rationaleFactors.${key}: ${code} is not one of that factor's reasons`,
+          { العامل: key },
+        ),
+      );
+    }
+    const note =
+      given && typeof given.note === 'string' ? given.note.trim() : '';
+    factors[key] = note.length > 0 ? { code, note } : { code };
   }
 
   return { rationale, rationaleFactors: factors };

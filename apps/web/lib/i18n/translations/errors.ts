@@ -970,8 +970,20 @@ export const ERRORS = {
       'مبرّر التوصية يعالج كل عامل من عوامله، لا السعر وحده. اكتب ملاحظة لكل عامل على النموذج.',
     drRationaleFactorsUnknown:
       'في عوامل المبرّر عوامل ليست من عوامله. أعِد تحميل الصفحة واكتبها من النموذج.',
-    drRationaleFactorTooShort:
-      'ملاحظةُ هذا العامل تكون {الأدنى} أحرف على الأقل — التوصية تعالجه لا السعر وحده.',
+    /*
+     * 🔴 OWNER DECISION 167 RULING 12 CHANGED WHAT THESE TWO REFUSE — message 74 row 7k. The
+     * factors were six free notes and are a ready list each now, so «the note is too short» is
+     * about a control that no longer exists. ⛔ The sentence is REPLACED rather than reworded:
+     * it named a length a reader can no longer do anything about.
+     *
+     * ⚠️ AND THE OBLIGATION IT GUARDED IS THE SAME ONE — Part 3.3's «never price alone» — so
+     * both sentences keep its second clause verbatim. Written under decision 180 ruling 1,
+     * registered in `docs/arabic-written-by-engineer.md` §٤٥.
+     */
+    drRationaleFactorReasonMissing:
+      'اختر سببَ هذا العامل من قائمته — التوصية تعالجه لا السعر وحده.',
+    drRationaleFactorReasonUnknown:
+      'هذا السببُ ليس من أسباب هذا العامل. لكلِّ عاملٍ قائمتُه، واختر من قائمة «{العامل}».',
     drRationaleTooShort:
       'مبرّر التوصية يكون {الأدنى} أحرف على الأقل. اكتب لماذا هذه الشركة وهذا العرض.',
     drRecommendationBelowThreshold:
@@ -1020,7 +1032,8 @@ export const ERRORS = {
     drHolidayAlreadyOfficial:
       'هذا اليوم عطلة رسمية لكل المكاتب أصلاً، ولا يُحتسب مرتين. عطل مكتبك هي المناسبات المتحرّكة وإغلاقاتك الخاصة.',
     drHolidayNotFound: 'هذه العطلة ليست في تقويم مكتبك.',
-    drHolidayAlreadyEnded: 'هذه العطلة مُنهاة من قبل، والمُهَل المحسوبة قبل إنهائها تبقى كما هي.',
+    drHolidayAlreadyEnded:
+      'هذه العطلة مُنهاة من قبل، والمُهَل المحسوبة قبل إنهائها تبقى كما هي.',
     drHolidayNameMustBeArabic:
       'اكتب اسم المناسبة بالعربية. هذا الاسم يظهر بجانب كل موعد امتدّ بهذه العطلة، فيقرؤه من يسأل عن التاريخ.',
     drRegulatorySlaNeedsInstrument:
@@ -1935,8 +1948,10 @@ export const ERRORS = {
       'The rationale addresses each of its factors, not price alone. Write a note for each one on the form.',
     drRationaleFactorsUnknown:
       'The rationale factors name factors that are not its own. Reload the page and enter them from the form.',
-    drRationaleFactorTooShort:
-      "This factor's note has to be at least {الأدنى} characters — the recommendation addresses it, not price alone.",
+    drRationaleFactorReasonMissing:
+      "Choose this factor's reason from its list — the recommendation addresses it, not price alone.",
+    drRationaleFactorReasonUnknown:
+      "That reason is not one of this factor's. Each factor has its own list — choose from «{العامل}»'s.",
     drRationaleTooShort:
       "The recommendation's rationale has to be at least {الأدنى} characters. Say why this insurer and this quote.",
     drRecommendationBelowThreshold:

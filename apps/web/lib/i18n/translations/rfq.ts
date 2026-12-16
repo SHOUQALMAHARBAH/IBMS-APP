@@ -51,7 +51,8 @@ export const RFQ = {
     oppListCustomerLabel: 'العميل',
     oppListNoRecords: 'لا توجد سجلات.',
     oppNoCustomerSelectedPrefix: 'لم يُحدَّد عميل — افتح عميلاً من',
-    oppNoCustomerSelectedSuffix: 'وصولاً إلى فرصه التجارية من برنامج تأمين معتمد نهائياً.',
+    oppNoCustomerSelectedSuffix:
+      'وصولاً إلى فرصه التجارية من برنامج تأمين معتمد نهائياً.',
 
     // opportunities/[id]/page.tsx
     oppDetailBackButton: '← كل الفرص التجارية',
@@ -76,7 +77,8 @@ export const RFQ = {
       'تعذر العثور على الجهة الأصل — قد لا تكون موجودة، أو لا تملك صلاحية الوصول إليها.',
     rfqListLoadError: 'تعذر تحميل طلبات عروض الأسعار — حاول مرة أخرى.',
     rfqListNone: 'لا توجد طلبات عروض أسعار.',
-    rfqOpportunityStatusRefusal: 'لا يُنشأ طلب عرض أسعار على هذه الفرصة لأنها في مرحلة «{status}».',
+    rfqOpportunityStatusRefusal:
+      'لا يُنشأ طلب عرض أسعار على هذه الفرصة لأنها في مرحلة «{status}».',
     rfqListCustomerLabel: 'العميل',
     rfqListLineLabel: 'فرع التأمين',
     rfqListInsurerLabel: 'شركة التأمين',
@@ -107,7 +109,8 @@ export const RFQ = {
     // تأمين» is the adviser's own shipping phrase and «طلب عرض سعر» is `rfqNewRefusalAct` above.
     a15dDeclareRefusalAct:
       'الإعلان بأن طلب عرض السعر ذاهب إلى أقل من ثلاث شركات تأمين بلا إعفاء',
-    rfqNewInsurerListLoadError: 'تعذر تحميل قائمة شركات التأمين — حاول مرة أخرى.',
+    rfqNewInsurerListLoadError:
+      'تعذر تحميل قائمة شركات التأمين — حاول مرة أخرى.',
     rfqNewLineLabel: 'فرع التأمين',
     rfqNewShortlistLegend: 'القائمة المختصرة لشركات التأمين',
     rfqNewShortlistHint: 'اختر شركة تأمين واحدة على الأقل.',
@@ -118,7 +121,8 @@ export const RFQ = {
     rfqNewCreatingButton: 'جارٍ الإنشاء…',
     rfqNewCreateButton: 'إنشاء طلب عرض الأسعار',
     rfqNewCreateError: 'تعذر إنشاء طلب عرض الأسعار — حاول مرة أخرى.',
-    rfqNewNoOpportunitySelectedPrefix: 'لم تُحدَّد فرصة تجارية — افتح فرصة تجارية من',
+    rfqNewNoOpportunitySelectedPrefix:
+      'لم تُحدَّد فرصة تجارية — افتح فرصة تجارية من',
     rfqNewNoOpportunitySelectedSuffix: 'وأنشئ طلب عرض الأسعار من هناك.',
 
     // rfqs/[id]/page.tsx
@@ -140,7 +144,8 @@ export const RFQ = {
     rfqDetailCommsLoadError: 'تعذر تحميل سجل المراسلات — حاول مرة أخرى.',
     rfqDetailHeading: 'طلب عرض أسعار — {line}',
     rfqFollowUpThresholdOne: 'صدر بتاريخ {date} · حد المتابعة {count} يوم عمل',
-    rfqFollowUpThresholdOther: 'صدر بتاريخ {date} · حد المتابعة {count} أيام عمل',
+    rfqFollowUpThresholdOther:
+      'صدر بتاريخ {date} · حد المتابعة {count} أيام عمل',
     rfqConsentLabel: 'موافقة طلب عرض الأسعار / الطرح في السوق',
     rfqSubmissionsHeading: 'مشاركات شركات التأمين',
     rfqSubmissionsHint:
@@ -155,7 +160,8 @@ export const RFQ = {
     rfqUpdateStatusError: 'تعذر تحديث حالة المؤمِّن — حاول مرة أخرى.',
     rfqAddInsurersHeading: 'إضافة مؤمِّنين إلى القائمة المختصرة',
     rfqAddInsurersLoadError: 'تعذر تحميل قائمة شركات التأمين — حاول مرة أخرى.',
-    rfqAllInsurersAlreadyOnRfq: 'كل شركات التأمين المسجلة موجودة بالفعل على طلب عرض الأسعار هذا.',
+    rfqAllInsurersAlreadyOnRfq:
+      'كل شركات التأمين المسجلة موجودة بالفعل على طلب عرض الأسعار هذا.',
     rfqAddingButton: 'جارٍ الإضافة…',
     rfqAddSelectedButton: 'إضافة المحدد',
     rfqAddInsurersError: 'تعذرت إضافة المؤمِّنين — حاول مرة أخرى.',
@@ -262,22 +268,16 @@ export const RFQ = {
     // hold the figure; the figure is never typed in, and renders from
     // SINGLE_INSURER_EXEMPTION_PREMIUM_CEILING_JOD read at the request's own date.
     // ─────────────────────────────────────────────────────────────────────────────────
-    a15dQuestion:
-      'أُرسِل الطلب لأقل من ثلاث شركات تأمين. ما سبب الإعفاء؟',
-    a15dExemption1:
-      'عند تجديد عقود التأمين الطبي الفردي.',
+    a15dQuestion: 'أُرسِل الطلب لأقل من ثلاث شركات تأمين. ما سبب الإعفاء؟',
+    a15dExemption1: 'عند تجديد عقود التأمين الطبي الفردي.',
     a15dExemption2:
       'عند تجديد عقود التأمين الطبي الجماعي بحد اقصى ثلاث سنوات متتالية.',
-    a15dExemption3:
-      'في عقود التأمين محددة المنافع والتغطيات.',
+    a15dExemption3: 'في عقود التأمين محددة المنافع والتغطيات.',
     a15dExemption4:
       'في عقود تأمين المركبات وعقود التأمين الطبي وعقود التأمين على البضائع أثناء النقل التي لا يزيد القسط السنوي فيها عن {ceiling} دينار شريطة الاعتماد على سياسات اكتتابية لثلاث شركات تأمين على الأقل.',
-    a15dExemption5:
-      'بناءً على طلب العميل وفق وسائل التبليغ المعتمدة.',
-    a15dPremiumLabel:
-      'القسط السنوي المتوقَّع (دينار)',
-    a15dEvidenceLabel:
-      'طلب العميل، واصلاً بوسيلة تبليغ معتمدة',
+    a15dExemption5: 'بناءً على طلب العميل وفق وسائل التبليغ المعتمدة.',
+    a15dPremiumLabel: 'القسط السنوي المتوقَّع (دينار)',
+    a15dEvidenceLabel: 'طلب العميل، واصلاً بوسيلة تبليغ معتمدة',
     // 🔴 OWNER DECISION 139 ruling 6 — THE EMPTY LIST'S OWN SENTENCE, RATIFIED.
     //
     // `Article15DWindow.tsx` mapped `options.evidence` with NO empty branch, so an employee
@@ -323,10 +323,8 @@ export const RFQ = {
     a15dAttachEvidenceError: 'تعذّر إرفاق المراسلة.',
     a15dPremiumAlert:
       'تنبيه: قسط العرض الوارد أعلى من {ceiling} دينار، وهو حدّ الإعفاء المختار لهذا الطلب. الطلب لم يُرفَض.',
-    a15dChosenBy:
-      'اختاره: ',
-    a15dTaggedBySystem:
-      'حدّده النظام',
+    a15dChosenBy: 'اختاره: ',
+    a15dTaggedBySystem: 'حدّده النظام',
     rfqCommChannelPortal: 'بوابة إلكترونية',
     // OWNER DECISION 133 section 3 ruling 2 -- HERS, sliced from her own sentence.
     rfqCommChannelWrittenNotice: 'تبليغ خطي',
@@ -376,17 +374,20 @@ export const RFQ = {
     quoteSelectInsurerOption: 'اختر مؤمِّناً…',
     quoteAllShortlistedHaveQuote:
       'كل مؤمِّن في القائمة المختصرة لديه عرض بالفعل (راجعه) أو رفض.',
-    quoteRevisingHint: 'مراجعة الإصدار الحالي. معرّف طلب عرض الأسعار / المؤمِّن موروثان.',
+    quoteRevisingHint:
+      'مراجعة الإصدار الحالي. معرّف طلب عرض الأسعار / المؤمِّن موروثان.',
     quotePremiumLabel: 'القسط *',
     quoteCurrencyLabel: 'العملة',
     quoteDeductibleLabel: 'التحمُّل',
     quoteLiabilityLimitLabel: 'حد المسؤولية',
     quoteBiPeriodLabel: 'فترة تعطل الأعمال (أشهر)',
     quoteCommissionRateLabel: 'نسبة العمولة %',
-    quoteCommissionRateHint: 'إن تُرِك فارغاً فلن يُحسَب ارتجاعُ العمولة، ولا يُعدَّل العرضُ بعد التنسيب.',
+    quoteCommissionRateHint:
+      'إن تُرِك فارغاً فلن يُحسَب ارتجاعُ العمولة، ولا يُعدَّل العرضُ بعد التنسيب.',
     quoteExclusionsLabel: 'الاستثناءات',
     quoteConditionsLabel: 'الشروط',
-    quoteNegotiationNotesLabel: 'ملاحظات التفاوض (ما طُلب / ما تم التنازل عنه في هذه الجولة)',
+    quoteNegotiationNotesLabel:
+      'ملاحظات التفاوض (ما طُلب / ما تم التنازل عنه في هذه الجولة)',
     quoteSavingButton: 'جارٍ الحفظ…',
     quoteCaptureQuoteButton: 'تسجيل العرض',
     quoteSaveNewVersionButton: 'حفظ إصدار جديد',
@@ -398,7 +399,8 @@ export const RFQ = {
       'والتحمُّلات والحدود، وتقييمات جودة/خدمة المؤمِّن (اختياري). لا تُقارَن الأسعار وحدها أبداً.',
     comparisonLoadError: 'تعذر تحميل المقارنة — حاول مرة أخرى.',
     comparisonNoneYet: 'لم تُبنَ مقارنة بعد.',
-    comparisonNoneYetPlacementHint: ' سجّل عرضاً واحداً على الأقل، ثم ابنِ المصفوفة.',
+    comparisonNoneYetPlacementHint:
+      ' سجّل عرضاً واحداً على الأقل، ثم ابنِ المصفوفة.',
     comparisonBuiltAt: 'بُنيت بتاريخ {date}',
     comparisonDownloadButton: 'تنزيل المقارنة (PDF)',
     comparisonDownloadError: 'تعذر إنشاء مستند المقارنة — حاول مرة أخرى.',
@@ -411,7 +413,8 @@ export const RFQ = {
     comparisonColumnService: 'الخدمة',
     comparisonColumnExclusionsConditions: 'الاستثناءات / الشروط',
     comparisonSupersededSuffix: 'مستبدَل',
-    comparisonSupersededTitle: 'رُوجع هذا العرض بعد بناء المصفوفة — أعد البناء للتحديث.',
+    comparisonSupersededTitle:
+      'رُوجع هذا العرض بعد بناء المصفوفة — أعد البناء للتحديث.',
     comparisonBiPeriodAbbrev: '{months} شهر',
     comparisonMissingInsurersLabel: 'لا يوجد عرض للمقارنة:',
     comparisonDeclinedInsurersLabel: 'رافضون:',
@@ -460,6 +463,15 @@ export const RFQ = {
     recCommissionSuffix: ' · {percent}% عمولة',
     recNoCurrentQuotes: 'لا توجد عروض بإصدار حالي على هذه الفرصة التجارية بعد.',
     recRationaleLabel: 'المبرر العام',
+    /*
+     * MESSAGE 74 ROW 7k — the optional note beside each factor's chosen reason (167/12,
+     * «وملاحظة اختيارية»).
+     *
+     * ⛔ NO NEW WORD: «ملاحظة» is this product's own word for a free line beside a recorded
+     * fact — the RFQ correspondence pane and the decline panel both use it — and «(اختيارية)»
+     * is the suffix every optional field carries.
+     */
+    recFactorNoteLabel: 'ملاحظة (اختيارية)',
     recDraftingButton: 'جارٍ الصياغة…',
     recDraftButton: 'صياغة التوصية',
     recNoneYet: 'لم تُصَغ توصية بعد.',
@@ -505,7 +517,8 @@ export const RFQ = {
     cdDecisionLabel: 'القرار',
     cdEvidenceTypeLabel: 'نوع الإثبات',
     cdEvidenceRefLabel: 'مرجع الإثبات',
-    cdEvidenceRefPlaceholder: 'معرّف المستند / مغلف التوقيع الإلكتروني / مرجع البريد الإلكتروني',
+    cdEvidenceRefPlaceholder:
+      'معرّف المستند / مغلف التوقيع الإلكتروني / مرجع البريد الإلكتروني',
     cdNotesLabel: 'ملاحظات (اختياري)',
     cdRecordingButton: 'جارٍ التسجيل…',
     cdRecordButton: 'تسجيل قرار العميل',
@@ -554,7 +567,8 @@ export const RFQ = {
     oppListCustomerLabel: 'Client',
     oppListNoRecords: 'No records.',
     oppNoCustomerSelectedPrefix: 'No customer selected — open a customer from',
-    oppNoCustomerSelectedSuffix: 'and reach its opportunities from a finalized insurance program.',
+    oppNoCustomerSelectedSuffix:
+      'and reach its opportunities from a finalized insurance program.',
 
     // opportunities/[id]/page.tsx
     oppDetailBackButton: '← All opportunities',
@@ -566,7 +580,8 @@ export const RFQ = {
     oppDetailFromProgramPrefix: 'From insurance program',
     oppCreateRfqButton: 'Create RFQ for a line',
     oppRfqsHeading: 'RFQs',
-    oppRfqsNone: 'No RFQs yet. Create one per insurance line and send it to a shortlist of insurers.',
+    oppRfqsNone:
+      'No RFQs yet. Create one per insurance line and send it to a shortlist of insurers.',
     oppRfqIssuedMeta: 'Issued {date} · {breakdown}',
     oppRfqNoInsurersYet: 'no insurers yet',
     oppClaimsConsentLabel: 'Claims consent',
@@ -574,15 +589,18 @@ export const RFQ = {
     // rfqs/page.tsx
     rfqListHeading: 'RFQs',
     rfqListRefusalAct: 'view requests for quotation',
-    rfqListParentNotFound: 'That parent could not be found — it may not exist, or you may not have access to it.',
+    rfqListParentNotFound:
+      'That parent could not be found — it may not exist, or you may not have access to it.',
     rfqListLoadError: 'Could not load RFQs — try again.',
     rfqListNone: 'No RFQs.',
-    rfqOpportunityStatusRefusal: 'An RFQ cannot be raised on this opportunity because it is at {status}.',
+    rfqOpportunityStatusRefusal:
+      'An RFQ cannot be raised on this opportunity because it is at {status}.',
     rfqListCustomerLabel: 'Client',
     rfqListLineLabel: 'Insurance line',
     rfqListInsurerLabel: 'Insurer',
     rfqListIssuedMeta: 'Issued {date}',
-    rfqListNoParentPrefix: 'No opportunity or customer selected — open one from',
+    rfqListNoParentPrefix:
+      'No opportunity or customer selected — open one from',
     rfqListNoParentLinkLabel: 'RFQ / market',
 
     // rfqs/new/page.tsx
@@ -605,7 +623,8 @@ export const RFQ = {
     rfqNewCreatingButton: 'Creating…',
     rfqNewCreateButton: 'Create RFQ',
     rfqNewCreateError: 'Could not create the RFQ — try again.',
-    rfqNewNoOpportunitySelectedPrefix: 'No opportunity selected — open an opportunity from',
+    rfqNewNoOpportunitySelectedPrefix:
+      'No opportunity selected — open an opportunity from',
     rfqNewNoOpportunitySelectedSuffix: 'and create the RFQ from there.',
 
     // rfqs/[id]/page.tsx
@@ -614,10 +633,13 @@ export const RFQ = {
     rfqDetailNotFound:
       'This RFQ could not be found. If you expected this record and cannot see it, it may not be one of your files — check the reference, or ask the file’s owner.',
     rfqDetailLoadError: 'Could not load this RFQ — try again.',
-    rfqDetailCommsLoadError: 'Could not load the correspondence log — try again.',
+    rfqDetailCommsLoadError:
+      'Could not load the correspondence log — try again.',
     rfqDetailHeading: 'RFQ — {line}',
-    rfqFollowUpThresholdOne: 'Issued {date} · follow-up threshold {count} business day',
-    rfqFollowUpThresholdOther: 'Issued {date} · follow-up threshold {count} business days',
+    rfqFollowUpThresholdOne:
+      'Issued {date} · follow-up threshold {count} business day',
+    rfqFollowUpThresholdOther:
+      'Issued {date} · follow-up threshold {count} business days',
     rfqConsentLabel: 'RFQ / market placement consent',
     rfqSubmissionsHeading: 'Insurer submissions',
     rfqSubmissionsHint:
@@ -650,7 +672,8 @@ export const RFQ = {
     rfqLogExchangeError: 'Could not log the exchange — try again.',
     rfqDirectionLabel: 'Direction',
     rfqChannelLabel: 'Channel',
-    rfqNegotiationNotesPlaceholder: 'e.g. asked for 5% off and the flood exclusion struck',
+    rfqNegotiationNotesPlaceholder:
+      'e.g. asked for 5% off and the flood exclusion struck',
     rfqCommInsurerLabel: 'Insurer (optional)',
     rfqCommInsurerWholePanel: 'Whole panel',
     rfqCommSubjectLabel: 'Subject (optional)',
@@ -700,18 +723,15 @@ export const RFQ = {
     // renders from the legal-values row at the request's own date, never typed in.
     a15dQuestion:
       'This request is going to fewer than three insurance companies. What is the ground for exemption?',
-    a15dExemption1:
-      'On the renewal of individual medical insurance contracts.',
+    a15dExemption1: 'On the renewal of individual medical insurance contracts.',
     a15dExemption2:
       'On the renewal of group medical insurance contracts, to a maximum of three consecutive years.',
-    a15dExemption3:
-      'In defined-benefit and defined-coverage contracts.',
+    a15dExemption3: 'In defined-benefit and defined-coverage contracts.',
     a15dExemption4:
       'In motor insurance contracts, medical insurance contracts and goods-in-transit contracts whose annual premium does not exceed {ceiling} dinars, conditional on relying on the underwriting policies of at least three insurance companies.',
     a15dExemption5:
       "At the customer's request, through the approved means of notification.",
-    a15dPremiumLabel:
-      'Expected annual premium (JOD)',
+    a15dPremiumLabel: 'Expected annual premium (JOD)',
     a15dEvidenceLabel:
       "The customer's request, arriving by an approved means of notification",
     a15dEvidenceNoneYet:
@@ -722,10 +742,8 @@ export const RFQ = {
     a15dAttachEvidenceError: 'Could not attach the message.',
     a15dPremiumAlert:
       'Notice: the premium on the quotation received is above {ceiling} dinars, which is the ceiling of the exemption chosen for this request. The request has NOT been refused.',
-    a15dChosenBy:
-      'Chosen by: ',
-    a15dTaggedBySystem:
-      'Determined by the system',
+    a15dChosenBy: 'Chosen by: ',
+    a15dTaggedBySystem: 'Determined by the system',
     rfqCommChannelPortal: 'Portal',
     rfqCommChannelWrittenNotice: 'Written notice',
     rfqCommChannelMeeting: 'Meeting',
@@ -772,18 +790,22 @@ export const RFQ = {
     quoteSaveError: 'Could not save the quotation — try again.',
     quoteInsurerLabel: 'Insurer',
     quoteSelectInsurerOption: 'Select an insurer…',
-    quoteAllShortlistedHaveQuote: 'Every shortlisted insurer already has a quotation (revise it) or has declined.',
-    quoteRevisingHint: 'Revising the current version. rfqId / insurer are inherited.',
+    quoteAllShortlistedHaveQuote:
+      'Every shortlisted insurer already has a quotation (revise it) or has declined.',
+    quoteRevisingHint:
+      'Revising the current version. rfqId / insurer are inherited.',
     quotePremiumLabel: 'Premium *',
     quoteCurrencyLabel: 'Currency',
     quoteDeductibleLabel: 'Deductible',
     quoteLiabilityLimitLabel: 'Liability limit',
     quoteBiPeriodLabel: 'BI period (months)',
     quoteCommissionRateLabel: 'Commission rate %',
-    quoteCommissionRateHint: 'Leave blank only if the insurer quoted no rate. Without it the conflict-of-interest check cannot run, and a cancellation or negative endorsement on the resulting policy cannot be auto-computed — and a quotation cannot be edited after placement.',
+    quoteCommissionRateHint:
+      'Leave blank only if the insurer quoted no rate. Without it the conflict-of-interest check cannot run, and a cancellation or negative endorsement on the resulting policy cannot be auto-computed — and a quotation cannot be edited after placement.',
     quoteExclusionsLabel: 'Exclusions',
     quoteConditionsLabel: 'Conditions',
-    quoteNegotiationNotesLabel: 'Negotiation notes (what was requested / conceded this round)',
+    quoteNegotiationNotesLabel:
+      'Negotiation notes (what was requested / conceded this round)',
     quoteSavingButton: 'Saving…',
     quoteCaptureQuoteButton: 'Capture quote',
     quoteSaveNewVersionButton: 'Save new version',
@@ -796,10 +818,12 @@ export const RFQ = {
       'service scores. Never price alone.',
     comparisonLoadError: 'Could not load the comparison — try again.',
     comparisonNoneYet: 'No comparison built yet.',
-    comparisonNoneYetPlacementHint: ' Capture at least one quotation, then build the matrix.',
+    comparisonNoneYetPlacementHint:
+      ' Capture at least one quotation, then build the matrix.',
     comparisonBuiltAt: 'Built {date}',
     comparisonDownloadButton: 'Download comparison (PDF)',
-    comparisonDownloadError: 'Could not generate the comparison document — try again.',
+    comparisonDownloadError:
+      'Could not generate the comparison document — try again.',
     comparisonColumnPremium: 'Premium',
     comparisonColumnDeductible: 'Deductible',
     comparisonColumnLiabilityLimit: 'Liability limit',
@@ -809,11 +833,13 @@ export const RFQ = {
     comparisonColumnService: 'Service',
     comparisonColumnExclusionsConditions: 'Exclusions / conditions',
     comparisonSupersededSuffix: 'superseded',
-    comparisonSupersededTitle: 'This quotation was revised after the matrix was built — rebuild to refresh.',
+    comparisonSupersededTitle:
+      'This quotation was revised after the matrix was built — rebuild to refresh.',
     comparisonBiPeriodAbbrev: '{months} mo',
     comparisonMissingInsurersLabel: 'No quote to compare:',
     comparisonDeclinedInsurersLabel: 'Declined:',
-    comparisonScoresHeading: 'Insurer quality / service scores (0–100, optional)',
+    comparisonScoresHeading:
+      'Insurer quality / service scores (0–100, optional)',
     comparisonScoreColumnInsurer: 'Insurer',
     comparisonScoreColumnQuality: 'Quality',
     comparisonScoreColumnService: 'Service',
@@ -844,8 +870,10 @@ export const RFQ = {
     recQuoteLabel: 'Recommended quotation',
     recSelectQuoteOption: 'Select the recommended quote…',
     recCommissionSuffix: ' · {percent}% commission',
-    recNoCurrentQuotes: 'No current-version quotations on this opportunity yet.',
+    recNoCurrentQuotes:
+      'No current-version quotations on this opportunity yet.',
     recRationaleLabel: 'Overall rationale',
+    recFactorNoteLabel: 'Note (optional)',
     recDraftingButton: 'Drafting…',
     recDraftButton: 'Draft recommendation',
     recNoneYet: 'No recommendation drafted yet.',
@@ -864,7 +892,8 @@ export const RFQ = {
     recApproveButton: 'Approve',
     recSendButton: 'Send to client',
     recDownloadReportButton: 'Download report (PDF)',
-    recDownloadError: 'Could not generate the recommendation report — try again.',
+    recDownloadError:
+      'Could not generate the recommendation report — try again.',
     recActionError: 'That action could not be completed — try again.',
     recCoiDisclosureLabel: 'Conflict-of-interest disclosure',
     recCoiDisclosurePlaceholder: 'What was disclosed to the client, and when.',

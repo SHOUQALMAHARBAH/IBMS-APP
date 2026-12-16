@@ -10,13 +10,24 @@ import {
   type CoiQuote,
 } from './recommendation.config';
 
-const FACTORS = {
-  coverage: 'Matches every requested peril and the two extensions.',
-  price: 'Second-lowest premium; 4% above the cheapest.',
-  financialStrength: 'A- rated, adequate for this exposure.',
-  claimsService: 'Local adjuster panel, 10-day average settlement.',
-  deductible: 'JOD 1,000 — in line with the market for this class.',
-  policyConditions: 'No unusual warranties; standard subrogation clause.',
+/**
+ * 🔴 OWNER DECISION 167 RULING 12 — a reason from each factor's own list, plus an optional
+ * note. Message 74 row 7k.
+ *
+ * ⚠️ EVERY CODE IS A REAL ONE from `recommendation-reasons.ts`. A fixture inventing
+ * `coverage: { code: 'GOOD' }` would pass the DTO and be refused by the normaliser, so the suite
+ * would be testing the refusal rather than the act.
+ */
+const FACTORS: Record<string, { code: string; note?: string }> = {
+  coverage: {
+    code: 'MATCHES_SURVEY',
+    note: 'Matches every requested peril and the two extensions.',
+  },
+  price: { code: 'BEST_VALUE_NOT_LOWEST' },
+  financialStrength: { code: 'RATED_ADEQUATE' },
+  claimsService: { code: 'LOCAL_ADJUSTERS' },
+  deductible: { code: 'MATCHES_CAPACITY' },
+  policyConditions: { code: 'NO_ONEROUS_CLAUSE' },
 };
 
 describe('normalizeRecommendationRationale', () => {
@@ -38,6 +49,37 @@ describe('normalizeRecommendationRationale', () => {
         'price',
       ].sort(),
     );
+
+    /*
+     * 🔴 THE STORED SHAPE, WHICH «SIX KEYS» CANNOT SEE — message 74 row 7k. The six keys
+     * were there before the ruling too, holding six strings; what this asserts is that each now
+     * holds the CHOSEN REASON, and that a factor with no note stores no empty one.
+     */
+    expect(out.rationaleFactors.coverage).toEqual({
+      code: 'MATCHES_SURVEY',
+      note: 'Matches every requested peril and the two extensions.',
+    });
+    expect(out.rationaleFactors.price).toEqual({
+      code: 'BEST_VALUE_NOT_LOWEST',
+    });
+  });
+
+  it("rejects a reason that is not on THAT factor's list", () => {
+    /*
+     * 🔴 THE CHECK THAT MAKES A READY LIST REAL. `MATCHES_CAPACITY` is a genuine code — it
+     * is the deductible's — and it is not a reason about COVERAGE. ⛔ A single union over all six
+     * lists would accept it here, which relocates the defect a ready list removes rather than
+     * removing it, and is why the membership test is per factor.
+     */
+    expect(() =>
+      normalizeRecommendationRationale({
+        rationale: 'A sufficiently long written summary of the choice.',
+        rationaleFactors: {
+          ...FACTORS,
+          coverage: { code: 'MATCHES_CAPACITY' },
+        },
+      }),
+    ).toThrow(/coverage/);
   });
 
   it('rejects a too-short overall summary', () => {
@@ -50,7 +92,7 @@ describe('normalizeRecommendationRationale', () => {
   });
 
   it('rejects a missing factor, naming it', () => {
-    const rest: Record<string, string> = { ...FACTORS };
+    const rest: Record<string, unknown> = { ...FACTORS };
     delete rest.claimsService;
     expect(() =>
       normalizeRecommendationRationale({
@@ -60,20 +102,40 @@ describe('normalizeRecommendationRationale', () => {
     ).toThrow(/claimsService/);
   });
 
-  it('rejects a blank factor note', () => {
+  it('rejects a factor that names no reason, naming the factor', () => {
+    /*
+     * ⚠️ THE CLAIM IS UNCHANGED AND THE SHAPE IS NOT. This asserted a blank NOTE before owner
+     * decision 167 ruling 12; the note is OPTIONAL now and the REASON is what must be there. ⛔
+     * The test is re-pointed rather than deleted, because what it is really about — «a factor
+     * left unanswered is refused BY NAME», Part 3.3's «never price alone» control — survives the
+     * ruling untouched.
+     */
     expect(() =>
       normalizeRecommendationRationale({
         rationale: 'A sufficiently long written summary of the choice.',
-        rationaleFactors: { ...FACTORS, deductible: '  ' },
+        rationaleFactors: { ...FACTORS, deductible: { code: '  ' } },
       }),
     ).toThrow(/deductible/);
+  });
+
+  it('a note is optional, and a blank one is not stored as an empty string', () => {
+    const out = normalizeRecommendationRationale({
+      rationale: 'A sufficiently long written summary of the choice.',
+      rationaleFactors: {
+        ...FACTORS,
+        deductible: { code: 'LOWEST_OFFERED', note: '   ' },
+      },
+    });
+    // ⛔ `{ code }` and not `{ code, note: '' }`: an empty note stored is an empty line printed
+    //    under the reason on the document a client is SENT.
+    expect(out.rationaleFactors.deductible).toEqual({ code: 'LOWEST_OFFERED' });
   });
 
   it('rejects an unknown factor key (a typo is caught, not dropped)', () => {
     expect(() =>
       normalizeRecommendationRationale({
         rationale: 'A sufficiently long written summary of the choice.',
-        rationaleFactors: { ...FACTORS, finanicalStrength: 'typo' },
+        rationaleFactors: { ...FACTORS, finanicalStrength: { code: 'x' } },
       }),
     ).toThrow(/unknown key/);
   });
@@ -231,7 +293,7 @@ describe('recommendationAuditSnapshot', () => {
   });
 
   it('reports rationaleFactorsComplete false when a factor is missing', () => {
-    const partial: Record<string, string> = { ...FACTORS };
+    const partial: Record<string, unknown> = { ...FACTORS };
     delete partial.claimsService;
     const snap = recommendationAuditSnapshot({
       ...row,

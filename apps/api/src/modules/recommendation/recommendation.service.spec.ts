@@ -91,13 +91,25 @@ function competitorQuote() {
   });
 }
 
+/**
+ * 🔴 OWNER DECISION 167 RULING 12 — a reason from each factor's own list, and an optional note.
+ * Message 74 row 7k.
+ *
+ * ⚠️ EVERY CODE HERE IS A REAL ONE, taken from `recommendation-reasons.ts`. A fixture inventing
+ * `coverage: { code: 'GOOD' }` would pass the DTO and be refused by the normaliser, so the suite
+ * would be testing the refusal rather than the act — the «a fixture carries the defect
+ * faithfully» class, inverted.
+ */
 const FACTORS = {
-  coverage: 'Matches every requested peril and the two extensions.',
-  price: 'Second-lowest premium; 4% above the cheapest.',
-  financialStrength: 'A- rated, adequate for this exposure.',
-  claimsService: 'Local adjuster panel, 10-day average settlement.',
-  deductible: 'JOD 1,000 — in line with the market for this class.',
-  policyConditions: 'No unusual warranties; standard subrogation clause.',
+  coverage: {
+    code: 'MATCHES_SURVEY',
+    note: 'Matches every requested peril and the two extensions.',
+  },
+  price: { code: 'BEST_VALUE_NOT_LOWEST' },
+  financialStrength: { code: 'RATED_ADEQUATE' },
+  claimsService: { code: 'LOCAL_ADJUSTERS' },
+  deductible: { code: 'MATCHES_CAPACITY' },
+  policyConditions: { code: 'NO_ONEROUS_CLAUSE' },
 };
 
 const DRAFT_DTO = {

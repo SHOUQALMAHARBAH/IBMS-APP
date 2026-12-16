@@ -32,13 +32,49 @@ export interface RecommendationInsurer {
   isActive: boolean;
 }
 
+/**
+ * 🔴 OWNER DECISION 167 RULING 12 — six answers, each a chosen reason and an optional note.
+ *
+ * ⚠️ THE READ SIDE IS `unknown` AND THE WRITE SIDE IS THIS. A recommendation drafted before the
+ * ruling stores six STRINGS in the same `Json` column, so a type that promised objects on the
+ * read path would be a lie about every old row; `rationaleFactorText` resolves both.
+ */
 export interface RationaleFactors {
-  coverage: string;
-  price: string;
-  financialStrength: string;
-  claimsService: string;
-  deductible: string;
-  policyConditions: string;
+  coverage: RationaleFactorAnswer;
+  price: RationaleFactorAnswer;
+  financialStrength: RationaleFactorAnswer;
+  claimsService: RationaleFactorAnswer;
+  deductible: RationaleFactorAnswer;
+  policyConditions: RationaleFactorAnswer;
+}
+
+/**
+ * 🔴 OWNER DECISION 167 RULING 12 — one factor's answer: a reason from that factor's ready list,
+ * and an optional note. Message 74 row 7k.
+ */
+export interface RationaleFactorAnswer {
+  code: string;
+  note?: string;
+}
+
+/** One reason on a factor's ready list, as the api sends it. */
+export interface RationaleReason {
+  code: string;
+  en: string;
+  ar: string;
+}
+
+/**
+ * `GET /recommendations/rationale-reasons` — the six lists, keyed by factor.
+ *
+ * ⛔ READ FROM THE API RATHER THAN MIRRORED IN THE DICTIONARY: the api renders these same words
+ * on the document a CLIENT is sent, and a second copy here would send a client a reason the
+ * broker did not see when they picked it.
+ */
+export function listRationaleReasons(): Promise<
+  Record<string, RationaleReason[]>
+> {
+  return apiGet('/recommendations/rationale-reasons');
 }
 
 export const RATIONALE_FACTOR_FIELDS: {
