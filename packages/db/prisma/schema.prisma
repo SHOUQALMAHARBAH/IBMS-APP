@@ -491,8 +491,9 @@ model Organization {
   createdByUserId String?
   updatedByUserId String?
 
-  regulatoryActions          RegulatoryAction[]
-  regulatoryActionScopeLines RegulatoryActionScopeLine[]
+  regulatoryActions             RegulatoryAction[]
+  regulatoryActionScopeLines    RegulatoryActionScopeLine[]
+  regulatoryActionScopeBranches RegulatoryActionScopeBranch[]
 
   dpoAlternateApproverUserId String?
   createdAt                  DateTime @default(now())
@@ -1653,22 +1654,22 @@ enum RegistrationType {
 }
 
 model Branch {
-  id                     String           @id @default(uuid())
+  id                            String                        @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId         String           @default(dbgenerated())
-  organization           Organization     @relation(fields: [organizationId], references: [id])
+  organizationId                String                        @default(dbgenerated())
+  organization                  Organization                  @relation(fields: [organizationId], references: [id])
   /// OWNER DECISION 151/3 (closure B item 12) — OPTIONAL. The ARABIC name is the mandatory
   /// one for an office's branches; this is the office's English word for the same branch and
   /// an office need not have settled one. Relaxed by `20270104100000`, which widens only —
   /// `nameAr` is NOT made NOT NULL, and that migration's own DO block refuses it.
-  name                   String?
-  nameAr                 String?
+  name                          String?
+  nameAr                        String?
   /// Set when the office RETIRES this unit. Not deleted: `User.departmentId` and
   /// `Employee.departmentId` point here, and a unit a person was once assigned to is
   /// part of that person's record. A retired unit stops being offered for new people
   /// and keeps every existing assignment. See migration `20261023100000`.
-  deactivatedAt          DateTime?
+  deactivatedAt                 DateTime?
   /// 🔴 OWNER DECISION 124 ITEM 3 — inside the Kingdom, or outside it.
   ///
   /// MEASURED before it was added: `Branch` held FIVE columns and not one of them said where a
@@ -1682,19 +1683,32 @@ model Branch {
   /// the head office of a Jordanian brokerage, so the default states a fact. ⛔ NOT nullable — «we
   /// do not know where this branch is» is not a state any of them is in, and a NULL would have to
   /// be resolved before art. 23's deadline could be computed for anybody.
-  isInsideTheKingdom     Boolean          @default(true)
-  users                  User[]
-  employees              Employee[]
+  isInsideTheKingdom            Boolean                       @default(true)
+  users                         User[]
+  employees                     Employee[]
   /// 🔴 OWNER DECISION 124 — the transactions STAMPED with this branch at creation.
   ///
   /// Every one is `onDelete: Restrict`: the stamp is the evidence an inspector reads under art.
   /// 21/b/6, so a branch may not be removed from under a year of transactions. ⚠️ `deactivatedAt`
   /// above is how an office retires a branch without deleting it, so RESTRICT costs nothing real.
-  stampedPolicies        Policy[]
-  stampedRfqs            RFQ[]
-  stampedRecommendations Recommendation[]
-  stampedEndorsements    Endorsement[]
+  stampedPolicies               Policy[]
+  stampedRfqs                   RFQ[]
+  stampedRecommendations        Recommendation[]
+  stampedEndorsements           Endorsement[]
+  regulatoryActionScopeBranches RegulatoryActionScopeBranch[]
 
+  /// 🔴 THE COMPOSITE EVERY SAME-ORG FOREIGN KEY RESTS ON — message 74 row 9b.
+  ///
+  /// `RegulatoryActionScopeBranch` needs `FOREIGN KEY (branchId, organizationId)` so one
+  /// office's regulatory act cannot name another office's branch — the constraint class
+  /// message 73 measured as fifteen of the sixteen `migrate dev` silently offers to drop.
+  /// ⚠️ Postgres refuses such a key without a UNIQUE matching its referenced columns, which
+  /// is how this gap was found: the migration failed with «there is no unique constraint
+  /// matching given keys for referenced table "Branch"».
+  ///
+  /// ⛔ It adds no new rule — `id` is already the primary key, so `(id, organizationId)` is
+  /// unique by construction; it exists so the database can be ASKED.
+  @@unique([id, organizationId])
   @@index([organizationId])
 }
 
@@ -9634,7 +9648,9 @@ model RegulatoryAction {
   recordedAt       DateTime              @default(now())
 
   /// Art. 21/b/5 — the insurance branches this act is LIMITED TO. Empty means the whole licence.
-  scopeLines RegulatoryActionScopeLine[]
+  scopeLines    RegulatoryActionScopeLine[]
+  /// Art. 21/b/6 — the geographic branches this act stops. Message 74 row 9b.
+  scopeBranches RegulatoryActionScopeBranch[]
 
   @@index([organizationId, effectiveFrom])
 }
@@ -9669,6 +9685,47 @@ model RegulatoryAction {
 /// and this table takes that column once the stamp exists, never before. A scope dimension the gate
 /// cannot resolve must refuse rather than permit, and a column nobody can populate would be a
 /// recorded suspension that blocks nothing.
+/// 🔴 ART. 21/b/6 — THE GEOGRAPHIC BRANCHES AN ACT STOPS. Message 74 row 9b.
+///
+/// The instrument's own words: «**6-** وقف أو إلغاء ترخيص وسيط التأمين في **فرع أو أكثر داخل
+/// المملكة أو خارجها** للمدة التي يراها مناسبة».
+///
+/// ## ⚠️ A SIBLING OF `RegulatoryActionScopeLine`, NOT A SECOND USE OF IT
+///
+/// Art. 21/b carries BOTH partial sanctions and they are different things, which the source
+/// transcription says in so many words: **(5)** is partial **by insurance branch** («في جميع
+/// فروع التأمين … أو بأيٍّ منها») and **(6)** is partial **by geographic branch** («في فرع أو
+/// أكثر داخل المملكة أو خارجها»). ⛔ Both say «فرع» and they are not the same «فرع» — a single
+/// table with a `kind` column would be one row meaning two sanctions, and the column would be
+/// the only thing keeping them apart.
+///
+/// ⚠️ AND AN ACT MAY CARRY BOTH. «واحد أو أكثر من الإجراءات» is the paragraph's own opening, so
+/// a decision stopping motor in Irbid is two scope rows on one act rather than a contradiction.
+model RegulatoryActionScopeBranch {
+  id                 String           @id @default(uuid())
+  organizationId     String           @default(dbgenerated())
+  organization       Organization     @relation(fields: [organizationId], references: [id])
+  regulatoryActionId String
+  regulatoryAction   RegulatoryAction @relation(fields: [regulatoryActionId], references: [id], onDelete: Cascade)
+
+  /// ⛔ RESTRICT, like the line scope's: a branch named by a regulator's decision cannot be
+  /// deleted out from under the record of that decision.
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  /// ⚠️ «an act cannot list the same branch twice» IS expressible here, unlike on the line scope
+  /// — `branchId` is NOT NULL, so there is no § 1.25 NULL trap and a plain compound unique holds.
+  /// ⚠️ NAMED, because `prisma format`'s default would be
+  /// `RegulatoryActionScopeBranch_regulatoryActionId_branchId_key` and the migration created
+  /// `..._one_branch_per_act` — `db:divergence` reported the RENAME as the statement the next
+  /// `migrate dev` would generate, which is exactly what that gate is for.
+  @@unique([regulatoryActionId, branchId], map: "RegulatoryActionScopeBranch_one_branch_per_act")
+  @@index([regulatoryActionId])
+  @@index([organizationId])
+}
+
 model RegulatoryActionScopeLine {
   id                 String           @id @default(uuid())
   organizationId     String           @default(dbgenerated())

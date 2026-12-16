@@ -1120,6 +1120,21 @@ export const COMPLIANCE_RISK = {
     suspensionStateHeading: 'حالة الإيقاف',
     suspensionStateBlocked:
       'موقوف عن الإصدار في فرع التأمين «{الفرع}» منذ {التاريخ}.',
+    /*
+     * 🔴 ART. 21/b/6 — THE OFFICE BRANCH, BESIDE THE INSURANCE BRANCH ABOVE. Message 74
+     * row 9b, under decision 180 ruling 1 and registered in §٤٧.
+     *
+     * ⚠️ «فرع المكتب» AGAINST «فرع التأمين», and the two words are the whole reason this is a
+     * second sentence rather than a second row in the first list: art. 21/b says «فرع» for both
+     * sanctions, and a reader who sees «موقوف في الفرع «إربد»» beside «موقوف في الفرع
+     * «المركبات»» cannot tell which of the two their office is actually under.
+     *
+     * ⛔ AND «عن الإصدار **من**» RATHER THAN «**في**» — a geographic branch is where business is
+     * issued FROM, and an insurance branch is what it is issued IN. One preposition carries the
+     * whole difference for a reader.
+     */
+    suspensionStateBlockedBranch:
+      'موقوف عن الإصدار من فرع المكتب «{الفرع}» منذ {التاريخ}.',
     suspensionStateNone: 'لا إيقاف على مكتبك.',
     /*
      * 🔴 OWNER DECISION 173 ROW 23 — «على الوثيقة والطلب والتوصية», hers byte-exact.
@@ -1853,9 +1868,12 @@ export const COMPLIANCE_RISK = {
     atColOccurred: 'Occurred',
     atColAction: 'Action',
     atColEntity: 'Entity',
-    atEntityIdSourceHint: 'Choose it from the list beside this instead of pasting an identifier.',
-    atDocumentIdFromTableHint: 'The identifier is in the audit log’s “Entity” column.',
-    atWorkflowNeedsBothHint: 'Choose a record type, then choose the record itself.',
+    atEntityIdSourceHint:
+      'Choose it from the list beside this instead of pasting an identifier.',
+    atDocumentIdFromTableHint:
+      'The identifier is in the audit log’s “Entity” column.',
+    atWorkflowNeedsBothHint:
+      'Choose a record type, then choose the record itself.',
     atDocumentNeedsIdHint: 'Paste the document’s identifier first.',
 
     atColUser: 'User',
@@ -1963,6 +1981,8 @@ export const COMPLIANCE_RISK = {
     suspensionStateHeading: 'Suspension state',
     suspensionStateBlocked:
       'Stopped from issuing in the "{الفرع}" insurance branch since {التاريخ}.',
+    suspensionStateBlockedBranch:
+      'Stopped from issuing from the "{الفرع}" office branch since {التاريخ}.',
     suspensionStateNone: 'No suspension applies to your office.',
     consentTextHeading: 'Consent text',
     consentTextIntro:

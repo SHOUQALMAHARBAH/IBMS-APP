@@ -77,6 +77,11 @@ const EXPECTED = {
   // about which office it belongs to FAILS TO INSERT.
   'ALTER TABLE "RetentionExtension" DROP CONSTRAINT "RetentionExtension_legalHold_same_org_fkey";':
     'composite tenant FK, raw SQL by design — an extension that cited a legal hold belonging to a different office would make the retention of one office depend on a fact it cannot see',
+  // MESSAGE 74 ROW 9b — art. 21/b/6's geographic-branch scope. The same class as its siblings
+  // above: without it one office's regulatory act could name ANOTHER office's branch, and RLS
+  // would not see it because both rows pass their own policy.
+  'ALTER TABLE "RegulatoryActionScopeBranch" DROP CONSTRAINT "RegulatoryActionScopeBranch_branch_same_org_fkey";':
+    'composite tenant FK, raw SQL by design — an act that cited a branch belonging to a different office would suspend a branch the regulator never named',
   'ALTER TABLE "InsurerOfferedLine" DROP CONSTRAINT "InsurerOfferedLine_insurer_same_org_fkey";':
     'composite tenant FK, raw SQL by design',
   'ALTER TABLE "InsurerOfferedLine" DROP CONSTRAINT "InsurerOfferedLine_office_line_same_org_fkey";':

@@ -1990,6 +1990,15 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 Art. 21/b carries TWO partial sanctions and both say «فرع»** (message 74 row 9b).
+  (5) stops an insurance branch, (6) closes an office branch, and an act may carry both. Two
+  tables, two folds, two gate questions, two refusal pairs and two lists on the screen —
+  ⛔ never one table with a `kind` column. ⚠️ «الإصدار في فرع التأمين» against «الإصدار من
+  فرع المكتب»: one preposition carries the whole difference for a reader.
+- **⚠️ A same-org foreign key needs `@@unique([id, organizationId])` on the parent** (row 9b).
+  `Branch` had none and the migration failed with «there is no unique constraint matching
+  given keys» — without the FK, one office's act could name another office's branch and RLS
+  would not see it.
 - **🔴 No live deadline is computed from a number in this source** (message 74 row 9, module
   2 quality criterion 5). `SLA_REGISTRY` is the SEED's baseline; `resolveDueAt` REFUSES
   (`SLA_POLICY_NOT_IN_FORCE`) when no policy row is in force rather than falling back to it.

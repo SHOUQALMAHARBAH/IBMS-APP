@@ -140,6 +140,16 @@ export interface RegulatoryActRow {
    * meaning (measured: 0 rows on dev when that table landed, so nothing was reinterpreted).
    */
   scopeKeys?: readonly string[];
+  /**
+   * 🔴 ART. 21/b/6 — the GEOGRAPHIC branches this act stops. Message 74 row 9b.
+   *
+   * ⚠️ A SECOND FIELD RATHER THAN A SECOND KIND INSIDE `scopeKeys`. Art. 21/b carries BOTH
+   * partial sanctions and they are different things: (5) stops an INSURANCE branch and (6)
+   * a GEOGRAPHIC one. Mixing them into one list would make «is this office stopped here»
+   * answerable only by parsing a prefix, and an act may carry both at once —
+   * «واحد أو أكثر من الإجراءات» is the paragraph's own opening.
+   */
+  branchScopeKeys?: readonly string[];
 }
 
 /**
@@ -249,6 +259,20 @@ export function blockedInsuranceBranchKeys(
   return standing.blockedInsuranceBranches.map((b) => b.key);
 }
 
+/**
+ * THE GEOGRAPHIC KEYS, DERIVED — what the gate compares against. Message 74 row 9b.
+ *
+ * ⛔ A FUNCTION RATHER THAN A SECOND FIELD, the same argument its sibling makes: with a field, a
+ * future change could fill one and not the other, and the failure would be a recorded CBJ
+ * suspension that the screen reports and the gate permits — or the reverse, neither detectable
+ * by reading either side alone.
+ */
+export function blockedGeographicBranchKeys(
+  standing: Pick<DerivedLicenseStanding, 'blockedGeographicBranches'>,
+): readonly string[] {
+  return standing.blockedGeographicBranches.map((b) => b.key);
+}
+
 export interface DerivedLicenseStanding {
   status: DerivedLicenseStatus;
   /** May this office place new business today? NOT derivable from `status` by a reader — see the
@@ -279,6 +303,22 @@ export interface DerivedLicenseStanding {
    * is unchanged and costs one length check.
    */
   blockedInsuranceBranches: readonly BlockedInsuranceBranch[];
+  /**
+   * 🔴 ART. 21/b/6 — THE GEOGRAPHIC BRANCHES this office may not trade FROM today, while
+   * the licence as a whole still permits practice. `Branch.id`s, sorted. Message 74 row 9b.
+   *
+   * SEPARATE FROM `status`, FROM `mayPractise` AND FROM `blockedInsuranceBranches`, for the same
+   * reason each of those is separate — and the last separation is the one worth stating:
+   *
+   *  - Art. 21/b/5 stops an INSURANCE branch; 21/b/6 stops a GEOGRAPHIC one. An office stopped
+   *    in motor may still write motor nowhere, and an office stopped in Irbid may still write
+   *    every branch it is licensed for, from Amman. **Folding the two into one list would make
+   *    a motor suspension read as closing a city.**
+   *  - And an act may carry BOTH, «واحد أو أكثر من الإجراءات», so they are not alternatives.
+   *
+   * EMPTY on every office with no branch-scoped act, which is every office today.
+   */
+  blockedGeographicBranches: readonly BlockedInsuranceBranch[];
   /**
    * 🔴 OWNER DECISION 128 — WHERE THIS OFFICE STANDS ON ITS RENEWAL, past the printed expiry.
    *
@@ -470,6 +510,19 @@ export function deriveLicenseStanding(
     blockedInsuranceBranches: base.mayPractise
       ? foldScopedActs(acts, term?.issuedAt ?? null, now)
       : [],
+    /*
+     * ⚠️ GUARDED BY `mayPractise` LIKE ITS SIBLING, and for the same reason: an office whose
+     * licence as a whole is suspended is not «stopped in Irbid», it is stopped. Reporting a
+     * branch list beside an office-wide stop would invite a reader to think the others are open.
+     */
+    blockedGeographicBranches: base.mayPractise
+      ? foldScopedActs(
+          acts,
+          term?.issuedAt ?? null,
+          now,
+          (act) => act.branchScopeKeys ?? [],
+        )
+      : [],
   };
 }
 
@@ -493,9 +546,20 @@ function foldScopedActs(
   acts: readonly RegulatoryActRow[],
   termIssuedAt: Date | null,
   now: Date,
+  /**
+   * 🔴 WHICH SCOPE THIS FOLD IS OVER — message 74 row 9b.
+   *
+   * ⛔ THE SAME FUNCTION FOR BOTH, called twice, rather than a copy for art. 21/b/6. Everything
+   * below is the part that is hard to get right and identical for either sanction: the three
+   * filters, the total comparator, «a cancellation outranks a suspension», «an UNSCOPED
+   * reinstatement lifts a scoped block», and «the date travels with the act it belongs to». A
+   * second copy is the drift this file's own header already records paying for once.
+   */
+  keysOf: (act: RegulatoryActRow) => readonly string[] = (act) =>
+    act.scopeKeys ?? [],
 ): readonly BlockedInsuranceBranch[] {
   const keys = new Set<string>();
-  for (const act of acts) for (const key of act.scopeKeys ?? []) keys.add(key);
+  for (const act of acts) for (const key of keysOf(act)) keys.add(key);
 
   const blocked: BlockedInsuranceBranch[] = [];
   for (const key of keys) {
@@ -504,8 +568,7 @@ function foldScopedActs(
     // is the regulator undoing its own acts, and reading it as "everything except the branches"
     // would leave a block standing that the decision does not mention.
     const forBranch = acts.filter(
-      (a) =>
-        (a.scopeKeys?.length ?? 0) === 0 || (a.scopeKeys ?? []).includes(key),
+      (a) => keysOf(a).length === 0 || keysOf(a).includes(key),
     );
     const { suspension, cancellation } = foldActs(forBranch, termIssuedAt, now);
     /*
@@ -547,7 +610,10 @@ function deriveOfficeWideStanding(
   acts: readonly RegulatoryActRow[],
   now: Date,
   figures: LicenceLegalFigures,
-): Omit<DerivedLicenseStanding, 'blockedInsuranceBranches'> {
+): Omit<
+  DerivedLicenseStanding,
+  'blockedInsuranceBranches' | 'blockedGeographicBranches'
+> {
   if (!term) {
     /*
      * NO TERM ON RECORD — and it BLOCKS, which is module 0 item (c)'s decision under art. 21/a/9.

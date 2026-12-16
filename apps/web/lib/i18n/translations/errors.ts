@@ -250,6 +250,28 @@ export const ERRORS = {
      * the other branches are unaffected is what stops a partial suspension reading as a
      * total one.
      */
+    /*
+     * 🔴 ART. 21/b/6 — THE GEOGRAPHIC BRANCH, WHICH IS NOT THE INSURANCE BRANCH BESIDE IT.
+     * Message 74 row 9b, written under decision 180 ruling 1 and registered in §٤٧.
+     *
+     * ⚠️ «الفرع» IS THE SAME WORD FOR BOTH SANCTIONS AND THEY ARE NOT THE SAME THING, which is
+     * exactly why the sentence names what KIND of branch it means: art. 21/b/5 stops «فرع
+     * التأمين» and 21/b/6 stops «فرع المكتب». A reader who sees «أوقف … في الفرع» alone cannot
+     * tell whether their motor business is stopped everywhere or their Irbid office is shut.
+     *
+     * ⛔ AND IT SAYS WHAT IS **NOT** STOPPED, like its sibling: the instrument's sanction is
+     * partial by design («في فرع أو أكثر»), and a sentence that named only the refusal would
+     * read as the whole licence going.
+     */
+    drLicenceBlockedInGeographicBranch:
+      'أوقف البنك المركزي ترخيص مكتبك في فرع المكتب «{الفرع}»، فلا يمكن إصدار عمل جديد منه. وبقية فروع مكتبك تعمل كالمعتاد، والعمل على ما هو قائم من هذا الفرع لا يتأثّر: التحصيل والمطالبات والإلغاء والتقارير والالتزام.',
+    /*
+     * ⚠️ A SEPARATE SENTENCE, and it says the OPPOSITE thing about the office: the limit may not
+     * reach this act at all — what is missing is the BRANCH on the request. ⛔ Never folded into
+     * the one above, which would tell an office it is suspended when nobody said so.
+     */
+    drLicenceGeographicBranchUnresolved:
+      'ترخيصُ مكتبك موقوفٌ في فرعٍ أو أكثر من فروع المكتب، وهذا الطلب لا يذكر من أيِّ فرعٍ صدر، فلا يمكن تطبيق القيد عليه. أكمل فرعَ المكتب على الطلب وأعد المحاولة.',
     drLicenceBlockedInBranch:
       'أوقف البنك المركزي ترخيص مكتبك في فرع التأمين «{الفرع}»، فلا يمكن إصدار عمل جديد فيه. وبقية فروع تأمين مكتبك تعمل كالمعتاد، والعمل على ما هو قائم في هذا الفرع لا يتأثّر: التحصيل والمطالبات والإلغاء والتقارير والالتزام.',
     /*
@@ -1270,6 +1292,10 @@ export const ERRORS = {
     drRegistrationBranchNotLicensed:
       '“{الفرع}” is not one of this office’s licensed branches. Choose from the branches it is ' +
       'licensed for.',
+    drLicenceBlockedInGeographicBranch:
+      'The Central Bank has suspended your office’s licence in the «{الفرع}» office branch, so new business cannot be issued from it. Your office’s other branches are unaffected, and so is work on existing business from this one: collection, claims, cancellations, reporting and compliance.',
+    drLicenceGeographicBranchUnresolved:
+      'Your office’s licence is suspended in one or more of its branches, and this request does not say which branch it was issued from, so the limit cannot be applied to it. Complete the office branch on the request and try again.',
     drLicenceBlockedInBranch:
       'The Central Bank has suspended your office’s licence in the «{الفرع}» insurance branch, so new business cannot be issued in it. Your office’s other insurance branches are unaffected, and so is work on existing business in this one: collection, claims, cancellations, reporting and compliance.',
     drLicenceBranchUnresolved:

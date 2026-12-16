@@ -95,6 +95,8 @@ export const DOMAIN_REFUSAL_CODES = [
   'LEGAL_VALUE_CORRECTION_CHANGES_NOTHING',
 
   // -- message 67-B section 3: the licence gate (owner decision 126 criterion 4) -----------
+  'LICENCE_BLOCKED_IN_THIS_GEOGRAPHIC_BRANCH',
+  'LICENCE_GEOGRAPHIC_BRANCH_UNRESOLVED',
   'LICENCE_BLOCKED_IN_THIS_INSURANCE_BRANCH',
   'LICENCE_INSURANCE_BRANCH_UNRESOLVED',
   'LICENCE_NOT_IN_FORCE',
@@ -635,6 +637,9 @@ export const DOMAIN_REFUSAL_SENTENCE: Record<
    * api's own constant at test time, and it is declared in `RATIFIED_REFUSAL_SENTENCES` below
    * so the engineer's register cannot claim it.
    */
+  LICENCE_BLOCKED_IN_THIS_GEOGRAPHIC_BRANCH:
+    'drLicenceBlockedInGeographicBranch',
+  LICENCE_GEOGRAPHIC_BRANCH_UNRESOLVED: 'drLicenceGeographicBranchUnresolved',
   LICENCE_BLOCKED_IN_THIS_INSURANCE_BRANCH: 'drLicenceBlockedInBranch',
   LICENCE_INSURANCE_BRANCH_UNRESOLVED: 'drLicenceBranchUnresolved',
   LICENCE_NOT_IN_FORCE: 'drLicenceNotInForce',

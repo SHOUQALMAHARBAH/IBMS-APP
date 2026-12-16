@@ -104,8 +104,22 @@ function apiLicenceCodes(): string[] {
  * must fail here until somebody words it». A prefix shared by two families makes that assertion
  * unable to mean anything — it would be satisfied by any five of nine. The prefix is the family.
  */
+/*
+ * ⚠️ FIVE → SEVEN IN MESSAGE 74 ROW 9b, which is this pin working rather than being relaxed.
+ *
+ * Art. 21/b carries TWO partial sanctions: (5) by INSURANCE branch, already here, and (6) by
+ * GEOGRAPHIC branch, which row 9b built. Each needs the same pair — «you are stopped in this
+ * one» and «the request does not say which one» — because the second says the OPPOSITE thing
+ * about the office and folding them would tell an office it is suspended when nobody said so.
+ *
+ * ⛔ THE SET IS STILL EXACT IN BOTH DIRECTIONS, which is the half that matters: «an eighth
+ * licence refusal must fail here until somebody words it» is unchanged, and the two new codes
+ * arrived WITH their Arabic in the same commit.
+ */
 const EXPECTED = [
+  'LICENCE_BLOCKED_IN_THIS_GEOGRAPHIC_BRANCH',
   'LICENCE_BLOCKED_IN_THIS_INSURANCE_BRANCH',
+  'LICENCE_GEOGRAPHIC_BRANCH_UNRESOLVED',
   'LICENCE_INSURANCE_BRANCH_UNRESOLVED',
   'LICENCE_NOT_IN_FORCE',
   'LICENCE_RENEWAL_AWAITING_DECLARATION',
@@ -113,7 +127,7 @@ const EXPECTED = [
 ] as const;
 
 describe('the licence gate speaks Arabic (message 67-B §3)', () => {
-  it('the api declares exactly the five licence codes the web maps', () => {
+  it('the api declares exactly the seven licence codes the web maps', () => {
     expect(apiLicenceCodes()).toEqual([...EXPECTED]);
     for (const code of EXPECTED) {
       expect(

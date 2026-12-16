@@ -753,7 +753,8 @@ export default function RegulatoryCompliancePage() {
                       response that does not mention a suspension is not a response reporting one.
                   */}
                   {suspensionState == null ||
-                  suspensionState.branches.length === 0 ? (
+                  (suspensionState.branches.length === 0 &&
+                    (suspensionState.geographicBranches?.length ?? 0) === 0) ? (
                     <p style={noteUnderPanelStyle} data-suspension-state-none="">
                       {t('suspensionStateNone')}
                     </p>
@@ -789,6 +790,31 @@ export default function RegulatoryCompliancePage() {
                       </p>
                     ))
                   )}
+                  {/*
+                    🔴 ART. 21/b/6 — THE OFFICE BRANCHES, BESIDE THE INSURANCE BRANCHES. Row 9b.
+
+                    ⚠️ A SECOND LIST AND A SECOND SENTENCE. Art. 21/b says «فرع» for both
+                    sanctions and they are not the same «فرع»: one stops a line of business
+                    everywhere, the other closes an address. A reader meeting them in one list
+                    cannot tell which their office is under, and they are different instructions.
+
+                    ⚠️ A NULLISH CHECK ON THE ARRAY ITSELF, for the reason the block above
+                    records at length: a response written before this field existed leaves it
+                    UNDEFINED, and `.map` on nothing THROWS and unmounts the whole shell.
+                  */}
+                  {(suspensionState?.geographicBranches ?? []).map((branch) => (
+                    <p
+                      key={branch.key}
+                      style={warningStyle}
+                      role="status"
+                      data-suspension-state-geographic-branch=""
+                    >
+                      {t('suspensionStateBlockedBranch', {
+                        'الفرع': branch.name,
+                        'التاريخ': formatDate(branch.since, language),
+                      })}
+                    </p>
+                  ))}
                 </div>
               ) : null}
               {/*

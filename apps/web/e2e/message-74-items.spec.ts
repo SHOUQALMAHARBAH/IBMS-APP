@@ -2649,3 +2649,191 @@ test('row 8 — a place that HAS its figure and article shows both, read-only', 
   await expect(row.locator('input')).toHaveCount(0);
   await expect(row.locator('button')).toHaveCount(0);
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 9b — SUSPENSION BY GEOGRAPHIC BRANCH (ART. 21/b/6).
+ *
+ * The instrument carries TWO partial sanctions and they are not the same: «5- … في جميع فروع
+ * التأمين المرخص له … أو بأي منها» stops a LINE OF BUSINESS, and «6- … في فرع أو أكثر داخل
+ * المملكة أو خارجها» closes an ADDRESS.
+ *
+ * ⛔ BOTH SAY «فرع», which is why every layer keeps them apart — and why the sharpest assertion
+ * here is that a reader can tell the two sentences apart on one screen.
+ */
+
+/*
+ * ⚠️ A REAL LICENCE TERM, copied from `regulatory-compliance.spec.ts`. The suspension block sits
+ * inside the licence panel, and with `current: null` the screen draws «no licence term on record»
+ * instead — a fixture short of a term tests the wrong screen, which is the row 7i lesson again.
+ */
+const ROW_9B_LICENSE = {
+  // A uuid-shaped id, not "the-broker-license": Module 0 item (c) retired that constant, which had
+  // been the table's PRIMARY KEY and therefore allowed one licence row per PLATFORM.
+  id: 'b1f0c0de-0000-4000-8000-000000000001',
+  licenseNumber: 'CBJ-2026-001',
+  scopeOfAuthorization: 'General insurance brokerage',
+  issuedAt: '2026-01-01T00:00:00.000Z',
+  expiresAt: '2027-01-01T00:00:00.000Z',
+  // `status` IS GONE from the api view — module 0-ب's licence batch dropped the column. It was the
+  // third of three answers to whether the office may practise, and this screen rendered it BESIDE
+  // the live-derived `isCurrentlyLapsed` in one cell.
+  isCurrentlyLapsed: false,
+  certificateDocumentId: 'doc-certificate-1',
+  renewalRequestedAt: null,
+  // Module 0 item (d). Shaped from the endpoint: art. 11's deadline is 45 calendar days before
+  // expiry, and 2027-01-01 minus 45 days is 2026-11-17.
+  renewalDueBy: '2026-11-17T00:00:00.000Z',
+  renewalFiledOnTime: false,
+  validPendingRenewalDecision: false,
+  expiryIsEndOfCalendarYear: false,
+  expectedExpiryForThreeYearTerm: '2028-12-31T00:00:00.000Z',
+  // FALSE, and accurate rather than convenient: this fixture's term runs 2026-01-01 to
+  // 2027-01-01, which is neither a 31 December nor the three-year term art. 10/b requires.
+  expiryMatchesThreeYearTerm: false,
+};
+
+function row9bLicence(over: Record<string, unknown> = {}) {
+  return {
+    terms: [ROW_9B_LICENSE],
+    current: ROW_9B_LICENSE,
+    standing: {
+      status: 'ACTIVE',
+      mayPractise: true,
+      standingActDecisionRef: null,
+      deemedCancelledUnderArticle14C: false,
+      blockedInsuranceBranches: [],
+      blockedGeographicBranches: [],
+      renewalUnderStudy: { state: 'NOT_PAST_EXPIRY' },
+    },
+    suspensionState: { branches: [], geographicBranches: [] },
+    renewalNotice: {
+      stage: 'NONE',
+      daysToExpiry: 400,
+      expiresAt: '2027-01-01T00:00:00.000Z',
+      applicationDueBy: '2026-11-17T00:00:00.000Z',
+      renewalFiled: false,
+    },
+    ...over,
+  };
+}
+
+async function mockRegulatoryCompliance(
+  page: Page,
+  licence: Record<string, unknown>,
+) {
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route('http://localhost:4000/broker-license', (route) =>
+    route.fulfill({ status: 200, json: licence }),
+  );
+}
+
+test('row 9b — a stopped OFFICE branch and a stopped INSURANCE branch read as two different things', async ({
+  page,
+}) => {
+  await mockRegulatoryCompliance(
+    page,
+    row9bLicence({
+      suspensionState: {
+        branches: [
+          {
+            key: 'std:line-1',
+            nameAr: 'تأمين المركبات',
+            nameEn: 'Motor',
+            since: '2026-11-01',
+            kind: 'SUSPENSION',
+            decisionRef: 'CBJ/2026/41',
+          },
+        ],
+        geographicBranches: [
+          {
+            key: 'br-1',
+            name: 'فرع إربد',
+            since: '2026-12-01',
+            kind: 'SUSPENSION',
+            decisionRef: 'CBJ/2026/47',
+          },
+        ],
+      },
+    }),
+  );
+  await shotAuth(page, ['COMPLIANCE_OFFICER']);
+  await page.goto('/regulatory-compliance');
+
+  const panel = page.locator('[data-suspension-state]');
+  await expect(panel).toBeVisible();
+
+  /*
+   * 🔴 THE TWO SENTENCES SAY WHICH KIND OF «فرع» THEY MEAN. Art. 21/b uses one word for both
+   * sanctions, so a screen that printed «موقوف في الفرع «إربد»» beside «موقوف في الفرع
+   * «المركبات»» would leave a compliance officer unable to tell which limit their office is
+   * under — and the two are different instructions to the business.
+   */
+  await expect(panel).toContainText('فرع التأمين «تأمين المركبات»');
+  await expect(panel).toContainText('فرع المكتب «فرع إربد»');
+
+  /*
+   * ⚠️ AND THE PREPOSITION DIFFERS, which carries the whole distinction for a reader: business is
+   * issued IN an insurance branch and FROM an office branch.
+   */
+  await expect(panel).toContainText('الإصدار في فرع التأمين');
+  await expect(panel).toContainText('الإصدار من فرع المكتب');
+
+  // ⛔ AND «لا إيقاف على مكتبك» IS ABSENT — two suspensions stand.
+  await expect(panel).not.toContainText('لا إيقاف على مكتبك');
+
+  await shot(page, 'row-09b-suspension-by-geographic-branch', SHOTS_DIR_74);
+});
+
+test('row 9b — a GEOGRAPHIC suspension alone still ends «no suspension», which one list could not do', async ({
+  page,
+}) => {
+  /*
+   * 🔴 THE CASE A SINGLE LIST WOULD HAVE GOT WRONG. Before row 9b the screen's «nothing is
+   * stopped» sentence was decided by `branches.length === 0` alone — so an office closed in
+   * Irbid by art. 21/b/6, with no insurance-branch act at all, would have been told «لا إيقاف
+   * على مكتبك» on the one screen that exists to report a suspension.
+   */
+  await mockRegulatoryCompliance(
+    page,
+    row9bLicence({
+      suspensionState: {
+        branches: [],
+        geographicBranches: [
+          {
+            key: 'br-1',
+            name: 'فرع العقبة',
+            since: '2026-12-01',
+            kind: 'CANCELLATION',
+            decisionRef: 'CBJ/2026/48',
+          },
+        ],
+      },
+    }),
+  );
+  await shotAuth(page, ['COMPLIANCE_OFFICER']);
+  await page.goto('/regulatory-compliance');
+
+  const panel = page.locator('[data-suspension-state]');
+  await expect(panel).toContainText('فرع المكتب «فرع العقبة»');
+  await expect(panel).not.toContainText('لا إيقاف على مكتبك');
+});
+
+test('row 9b — and an office with neither still reads «لا إيقاف على مكتبك»', async ({
+  page,
+}) => {
+  /*
+   * ⚠️ THE NON-VACUITY HALF. A screen that had simply stopped printing «nothing is stopped»
+   * would pass both tests above, and would leave every office in the product unable to tell
+   * «nothing is stopped» from «I could not find out» — this product's four-state rule.
+   */
+  await mockRegulatoryCompliance(page, row9bLicence());
+  await shotAuth(page, ['COMPLIANCE_OFFICER']);
+  await page.goto('/regulatory-compliance');
+
+  await expect(
+    page.locator('[data-suspension-state-none]'),
+  ).toContainText('لا إيقاف على مكتبك');
+});

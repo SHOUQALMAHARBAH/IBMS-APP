@@ -235,6 +235,8 @@ export const DOMAIN_REFUSAL_CODES = [
    * than filler (decision 180 ruling 1's distinction): a reader told «your licence is limited»
    * cannot act, and one told which branch can place the business in another.
    */
+  'LICENCE_BLOCKED_IN_THIS_GEOGRAPHIC_BRANCH',
+  'LICENCE_GEOGRAPHIC_BRANCH_UNRESOLVED',
   'LICENCE_BLOCKED_IN_THIS_INSURANCE_BRANCH',
 
   /**
