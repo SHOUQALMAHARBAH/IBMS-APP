@@ -2007,6 +2007,12 @@ Field-level encryption, TLS enforcement, and key management live in
   (decision 167 ruling 12) and ten e2e fixtures still sent the old shape — 57 of 60 failures
   in one suite, found by CI because that suite needs db-test and a session that cannot run
   it cannot see them. ⛔ Change a request body's shape and `grep -rln` over `apps/api/test`.
+- **🔴 `bash scripts/from-empty.sh` RUNS LOCALLY and is the gate a migration owes** (row 10).
+  It needs only the docker postgres: 209 migrations from nothing, then the seed, then 28 pins.
+  ⛔ `db:validate` and `db:divergence` cannot answer what it answers, by construction — both
+  local databases are already populated, so a migration that only works on a database with
+  rows passes them and fails on a deploy. Three of its pins moved in message 74 and five rows
+  had each run everything EXCEPT this script.
 - **⚠️ `scripts/from-empty.sh` is the only thing that sees a new CHECK constraint** (row
   10). Its reference-description pin moved **8 → 11** because rows 7b, 7g and 7h each added
   a reference list; every one of those rows ran its own suites green. Move the pin WITH the

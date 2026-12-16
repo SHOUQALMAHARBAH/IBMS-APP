@@ -339,7 +339,14 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # so one office could read and write another's working week, and every BUSINESS_DAYS deadline in
 # the system is computed from that row. Migration `20270107120000` is the fix. **The pin is what
 # found it**: a spec runs as one office, where a missing tenant filter is invisible.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 151   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 151 -> 153 ON 2026-12-16 (MESSAGE 74): two tenant-scoped tables were ADDED, so this figure is
+# following its members rather than a budget being raised. `DeclineReason` (row 7h) and
+# `RegulatoryActionScopeBranch` (row 9b) each carry `organizationId`, which is what makes a model
+# tenant-scoped at all — `tenantScopeExtension` decides whether to set `app.current_org_id` from
+# exactly that column, so a policy on any other table matches nothing, forever.
+# ⚠️ `LossCause`, `FinancialRating` and the rating-agency rows are NOT here, and that is the point
+# of checking rather than assuming: they are PROVIDER-maintained registers with no office column.
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 153   "$(psql_scratch "$TENANT_TABLES_SQL")"
 check "the one-provider partial unique still carries its WHERE" 1 \
   "$(psql_scratch 'SELECT count(*) FROM pg_indexes WHERE indexname = '"'"'Organization_one_provider'"'"' AND indexdef ILIKE '"'"'%WHERE%'"'"'')"
 # 13 -> 14, batch 5 group 7b: `RetentionExtension_legalHold_same_org_fkey`, so an extension cannot
@@ -369,7 +376,15 @@ check "the one-provider partial unique still carries its WHERE" 1 \
 # script. The paragraph was written by somebody who had just made the mistake and it did not stop
 # the next person making it. **Run `bash scripts/from-empty.sh` before pushing any migration** —
 # `db:divergence` cannot answer this question, by construction.
-check "composite tenant FKs" 16 \
+# 16 -> 17 ON 2026-12-16 (MESSAGE 74 ROW 9b): `RegulatoryActionScopeBranch` carries a same-org FK
+# to `Branch`, so this figure follows its members. That row is also where `Branch` GAINED
+# `@@unique([id, organizationId])` — the migration failed with «there is no unique constraint
+# matching given keys for referenced table "Branch"» until it did — and without the FK one office's
+# regulatory act could name ANOTHER office's branch, with RLS blind to it because both rows pass
+# their own policy.
+# ⚠️ AND THIS PARAGRAPH'S WARNING ABOVE FIRED A THIRD TIME. Row 9b ran `db:validate`,
+# `db:divergence` 28/28, the db unit suite and two targeted e2e specs, and NOT this script.
+check "composite tenant FKs" 17 \
   "$(psql_scratch $'SELECT count(*) FROM pg_constraint WHERE contype = \'f\' AND conname LIKE \'%\\_same\\_org\\_fkey\'')"
 check "the eight reference tables are seeded" 8 \
   "$(psql_scratch 'SELECT count(*) FROM (SELECT 1 FROM "LegalForm" HAVING count(*) > 0 UNION ALL SELECT 1 FROM "LicensingAuthority" HAVING count(*) > 0 UNION ALL SELECT 1 FROM "Country" HAVING count(*) > 0 UNION ALL SELECT 1 FROM "City" HAVING count(*) > 0 UNION ALL SELECT 1 FROM "Bank" HAVING count(*) > 0 UNION ALL SELECT 1 FROM "Currency" HAVING count(*) > 0 UNION ALL SELECT 1 FROM "BusinessModel" HAVING count(*) > 0 UNION ALL SELECT 1 FROM "RatingAgency" HAVING count(*) > 0) t')"
