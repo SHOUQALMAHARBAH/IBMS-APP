@@ -174,6 +174,42 @@ export class ReferenceDataService {
     });
   }
 
+  /**
+   * 🔴 THE RATING AGENCIES **WITH** THEIR SCALES — message 74 row 7i.
+   *
+   * ⛔ ONE ROUTE AND NOT TWO, which ruling 3 decides rather than convenience: the insurer edit
+   * panel draws TWO pickers that are one question — «whose scale, and which grade on it» — and a
+   * grade list without its agency is the exact defect this row exists to fix. Two routes would
+   * let a screen read one and not the other.
+   *
+   * ⚠️ AND THE GRADES ARE NESTED UNDER THEIR AGENCY rather than sent flat with a key. A flat
+   * list makes the screen do the grouping, and a screen that groups wrongly shows S&P's scale
+   * under AM Best's name — which is this row's own defect arriving from the other side.
+   */
+  async ratingScales() {
+    const [agencies, grades] = await Promise.all([
+      this.prisma.client.ratingAgency.findMany({
+        where: { isActive: true },
+        orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
+        select: { id: true, code: true, nameEn: true, nameAr: true },
+      }),
+      this.prisma.client.financialRating.findMany({
+        where: { isActive: true },
+        orderBy: [
+          { agencyCode: 'asc' as const },
+          { displayOrder: 'asc' as const },
+        ],
+        select: { code: true, agencyCode: true, symbol: true },
+      }),
+    ]);
+    return agencies.map((agency) => ({
+      ...agency,
+      grades: grades
+        .filter((g) => g.agencyCode === agency.code)
+        .map((g) => ({ code: g.code, symbol: g.symbol })),
+    }));
+  }
+
   async currencies() {
     return this.prisma.client.currency.findMany({
       where: { isActive: true },

@@ -1990,6 +1990,15 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 A rating grade is meaningless without its agency** (message 74 row 7i, measured
+  2026-12-16). AM Best's «A»
+  is its third grade and S&P's is its sixth; the grade picker is empty until an agency is
+  chosen, and changing the agency BLOCKS the save until a grade on the new scale is picked —
+  a blank field here means «leave it alone», so the stale symbol would otherwise survive.
+- **🔴 A Latin symbol inside Arabic text needs a directional isolate** (message 74 row 7i).
+  «A++» renders as «++A» under RTL because bidi gives a trailing `+`/`-` the paragraph's
+  direction. Wrap it in U+2066…U+2069 (or `<bdi>` where a node is allowed) and ⚠️ assert the
+  isolate, not the text: the DOM string is identical either way and only the rendering differs.
 - **🔴 A reason and the state it explains are ONE write** (message 74 row 7h). Two writes is a
   window in which a submission is `DECLINED` with no reason, and the database CHECK cannot
   catch it because the second write is the one that sets it. ⟶ The decline panel collects the

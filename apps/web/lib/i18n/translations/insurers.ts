@@ -143,6 +143,29 @@ export const INSURERS = {
       'غير مسجّلة — تُحسَب مهلة ردّها على أيام عمل مكتبك.',
     insDetailCreditTermsLabel: 'مدة السداد',
     insDetailCreditTermsDays: '{days} يوماً',
+    /*
+     * MESSAGE 74 ROW 7i — WHOSE scale the grade is on.
+     *
+     * 🔴 The product had the column and no control, so every rating was a bare symbol: an «A»
+     * from AM Best is its THIRD grade and an «A» from S&P is its SIXTH. ⛔ No new Arabic —
+     * «جهة التصنيف» is `RATING_AGENCIES`' own description vocabulary, and this is its label.
+     */
+    insDetailRatingAgencyLabel: 'جهة التصنيف',
+    /*
+     * 🔴 MESSAGE 74 ROW 7i — THE REFUSAL THE AGENCY PICKER CREATED, written under decision 180
+     * ruling 1 and recorded in `docs/arabic-written-by-engineer.md` §٤٤.
+     *
+     * Changing the agency clears the grade in the FORM and cannot clear it on the SERVER: this
+     * panel reads a blank field as «leave it alone» (there is no wire value meaning «remove
+     * this» — clearing a rating is its own route). So a save in that state would store the new
+     * agency beside the OLD agency's symbol — «Aaa» under Fitch — which is this row's own defect
+     * wearing a picker.
+     *
+     * ⟶ The save is blocked and the sentence says what happened and what to do, which is what
+     *   ruling 1 asks of an engineer-written refusal.
+     */
+    insRatingRechooseOnScaleChange:
+      'غيّرتَ جهةَ التصنيف، ودرجاتُ كلِّ جهةٍ سلَّمٌ خاصٌّ بها. اختر الدرجةَ من سلَّم الجهة الجديدة قبل الحفظ.',
     insDetailRatingLabel: 'التصنيف المالي',
 
     // DECISION 93's OTHER HALF, RENDERED. The api has always sent
@@ -321,6 +344,9 @@ export const INSURERS = {
       "Not recorded — its reply deadline counts on your office's working days.",
     insDetailCreditTermsLabel: 'Credit terms',
     insDetailCreditTermsDays: '{days} days',
+    insDetailRatingAgencyLabel: 'Rating agency',
+    insRatingRechooseOnScaleChange:
+      'You changed the rating agency, and each agency has its own scale. Choose the grade on the new scale before saving.',
     insDetailRatingLabel: 'Financial strength',
     insDetailRatingAsOf: '(as of {at})',
     insDetailRfqContactLabel: 'RFQ contact',

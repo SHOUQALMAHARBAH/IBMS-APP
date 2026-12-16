@@ -12,10 +12,10 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 430 |
-| distinct fields | 260 |
-| decided `pick-list ✓` (done) | 62 |
-| decided `pick-list` (owed) | 4 |
+| text controls on screens | 432 |
+| distinct fields | 261 |
+| decided `pick-list ✓` (done) | 64 |
+| decided `pick-list` (owed) | 3 |
 | decided `free text` | 193 |
 | **undecided** | **0** |
 
@@ -153,7 +153,8 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `incRootCauseAria` | free text | /incidents | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `incSubjectsEstimateLabel` | free text | /incidents | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `incTitleLabel` | free text | /incidents | a person's or a company's own name — the thing a register exists to record, and no list contains it |
-| `insDetailRatingLabel` | pick-list | components/insurer/InsurerEditPanel | 7i — a financial strength grade, which the agency publishes |
+| `insDetailRatingAgencyLabel` | pick-list ✓ | components/insurer/InsurerEditPanel | 7i — the AGENCY and then that agency's own scale, read from `GET /reference-data/rating-scales`. 🔴 And the sharper half: `Insurer.ratingAgencyId` existed, the update DTO accepted it and NO SCREEN rendered a control for it (measured 2026-12-16) — so every rating was a bare symbol with nothing saying whose scale it is, and an «A» from AM Best is its THIRD grade where S&P's is its SIXTH. ⛔ The grade picker is empty until an agency is chosen |
+| `insDetailRatingLabel` | pick-list ✓ | components/insurer/InsurerEditPanel | 7i — the AGENCY and then that agency's own scale, read from `GET /reference-data/rating-scales`. 🔴 And the sharper half: `Insurer.ratingAgencyId` existed, the update DTO accepted it and NO SCREEN rendered a control for it (measured 2026-12-16) — so every rating was a bare symbol with nothing saying whose scale it is, and an «A» from AM Best is its THIRD grade where S&P's is its SIXTH. ⛔ The grade picker is empty until an agency is chosen |
 | `insDetailStructureLabel` | pick-list ✓ | components/insurer/InsurerEditPanel | already a pick-list, fed from data |
 | `insDirLineLabel` | pick-list ✓ | /insurer-directory | already a pick-list, fed from data |
 | `insDirSearchLabel` | free text | /insurer-directory | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |

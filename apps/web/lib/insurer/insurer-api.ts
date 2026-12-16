@@ -65,6 +65,8 @@ export interface Insurer {
    */
   restDays: number[];
 
+  /** Row 7i — WHOSE scale the grade above is on. A `RatingAgency.id`. */
+  ratingAgencyId: string | null;
   financialStrengthRating: string | null;
   /**
    * WHEN that rating was formed. The api has always sent it and this interface DROPPED it, so the
@@ -136,6 +138,8 @@ export type RegisterInsurerInput = {
   claimsContactEmail?: string;
   underwriterContact?: string;
   creditTermsDays?: number;
+  /** Row 7i — sent with the grade, because a grade without its agency is a different fact. */
+  ratingAgencyId?: string;
   financialStrengthRating?: string;
   /**
    * REQUIRED BY THE DATABASE WHENEVER THE RATING IS PRESENT, and absent from this type until now.
@@ -197,7 +201,8 @@ export function listInsurers(
   if (opts.search) params.set('search', opts.search);
   // Sent only when set: the API treats an ABSENT filter as "both", and `String(false)` would
   // silently mean "inactive only". The distinction matters because the default view is both.
-  if (opts.isActive !== undefined) params.set('isActive', String(opts.isActive));
+  if (opts.isActive !== undefined)
+    params.set('isActive', String(opts.isActive));
   if (opts.page !== undefined) params.set('page', String(opts.page));
   const query = params.toString();
   return apiGet(`/insurers${query ? `?${query}` : ''}`);

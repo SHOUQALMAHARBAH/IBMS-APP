@@ -102,6 +102,25 @@ export function listCities(): Promise<BankRow[]> {
 }
 
 /**
+ * MESSAGE 74 ROW 7i — a rating agency WITH its own scale.
+ *
+ * ⚠️ THE GRADES ARE NESTED, not a flat list with an agency key: a screen that groups a flat list
+ * wrongly shows S&P's scale under AM Best's name, which is this row's own defect from the other
+ * side. ⛔ No `nameAr` on a GRADE — «AA-» is the agency's published notation.
+ */
+export interface RatingScale {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  grades: { code: string; symbol: string }[];
+}
+
+export function listRatingScales(): Promise<RatingScale[]> {
+  return apiGet('/reference-data/rating-scales');
+}
+
+/**
  * MESSAGE 74 ROW 7h — why an insurer declined a quote request.
  *
  * ⚠️ `ReferenceRow`'s shape: this picker SHOWS each row's description, which is where it says

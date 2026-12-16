@@ -2029,3 +2029,225 @@ test('row 7h — a RETIRED reason still reads, as its code, rather than vanishin
 
   await expect(page.getByText('CAPACITY_EXHAUSTED')).toBeVisible();
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 7i — FINANCIAL RATINGS, AND THE AGENCY THAT WAS NEVER SETTABLE.
+ *
+ * 🔴 `Insurer.ratingAgencyId` has existed since module 0-ب item (e), `UpdateInsurerDto` accepts
+ * it, and NO SCREEN rendered a control for it. So every rating in the product was a bare symbol
+ * with nothing saying whose scale it is — and an «A» from AM Best is its THIRD grade where S&P's
+ * is its SIXTH. A grade without its agency is not a weaker fact, it is a different one.
+ */
+
+const RATING_SCALES = [
+  {
+    id: 'ag-1',
+    code: 'AM_BEST',
+    nameEn: 'AM Best',
+    nameAr: 'إيه إم بست',
+    grades: [
+      { code: 'AM_BEST:A++', symbol: 'A++' },
+      { code: 'AM_BEST:A+', symbol: 'A+' },
+      { code: 'AM_BEST:A', symbol: 'A' },
+      { code: 'AM_BEST:A-', symbol: 'A-' },
+    ],
+  },
+  {
+    id: 'ag-2',
+    code: 'SP_GLOBAL',
+    nameEn: 'S&P Global Ratings',
+    nameAr: 'إس آند بي جلوبال للتصنيف',
+    grades: [
+      { code: 'SP_GLOBAL:AAA', symbol: 'AAA' },
+      { code: 'SP_GLOBAL:AA+', symbol: 'AA+' },
+      { code: 'SP_GLOBAL:AA', symbol: 'AA' },
+    ],
+  },
+];
+
+/*
+ * ⚠️ THE REAL WIRE SHAPE, COPIED FROM `insurers.spec.ts`. My first fixture carried four fields
+ * and the page rendered «This page couldn't load» — the recorded class: a thin fixture is not a
+ * smaller version of the payload, it is a different one.
+ */
+const MOTOR_LINE = {
+  id: "line-motor",
+  code: "MOTOR_COMPREHENSIVE",
+  nameEn: "Motor Comprehensive",
+  nameAr: "تأمين المركبات الشامل",
+  category: "GENERAL",
+  isStandard: true,
+};
+/** An office's OWN added line — no code, by design. It must render as local vocabulary. */
+const OFFICE_LINE = {
+  id: "line-drone",
+  code: null,
+  nameEn: "Drone Hull",
+  nameAr: "أجسام الطائرات المسيرة",
+  category: "GENERAL",
+  isStandard: false,
+};
+
+const ROW_7I_INSURER = {
+  id: "ins-1",
+  name: "Al-Yarmouk Insurance",
+  nameAr: "شركة اليرموك للتأمين",
+  isOfficeLocal: false,
+  insurerMasterId: "master-1",
+  isActive: true,
+  linesOffered: [MOTOR_LINE, OFFICE_LINE],
+  structure: "TAKAFUL",
+  companyPhone: "+962 6 500 7000",
+  companyEmail: "contact@yarmouk.test",
+  companyWebsite: "yarmouk.test",
+  companyCorrespondenceAddress: "Amman",
+  /*
+   * 🔴 OWNER DECISION 200 RULING 2 — the days this company is closed, which its reply deadline
+   * skips. Sunday and Monday, deliberately NOT the office's Friday+Saturday: a fixture that
+   * matched the office's week could not tell «the company's week is shown» from «the office's week
+   * is shown».
+   */
+  restDays: [0, 1],
+  // RELATIONSHIP-level. Present in the fixture precisely so the test can prove these appear under
+  // their own heading and not among the company facts.
+  financialStrengthRating: "A-",
+  // THE DATE THE API HAS ALWAYS SENT AND THE WEB DROPPED. Decision 93's whole point is that the
+  // rating and its date move together, and this fixture could not have caught the omission — a mock
+  // supplies what the screen reads, so the missing field was invisible from here. It is in the
+  // fixture now so the two assertions below can tell a dated rating from a bare one.
+  financialStrengthRatingAsOf: "2026-03-01T00:00:00.000Z",
+  creditTermsDays: 45,
+  rfqContactName: "Rana Q.",
+  rfqContactEmail: "rana@yarmouk.test",
+  rfqContactPhone: "+962 7 900 0000",
+  claimsContactName: "Sami C.",
+  claimsContactEmail: "sami@yarmouk.test",
+  underwriterContact: "Underwriting desk",
+  createdAt: "2026-03-01T00:00:00.000Z",
+};
+
+async function mockInsurerEdit(
+  page: Page,
+  opts: { scales?: unknown; insurer?: Record<string, unknown> } = {},
+) {
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route('http://localhost:4000/insurers/ins-1', (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        ...ROW_7I_INSURER,
+        ratingAgencyId: null,
+        financialStrengthRating: null,
+        financialStrengthRatingAsOf: null,
+        ...opts.insurer,
+      },
+    }),
+  );
+  await page.route('http://localhost:4000/reference-data/rating-scales', (route) =>
+    route.fulfill({ status: 200, json: opts.scales ?? RATING_SCALES }),
+  );
+}
+
+test('row 7i — the agency is chosen first, and the grade picker offers THAT agency’s scale alone', async ({
+  page,
+}) => {
+  await mockInsurerEdit(page);
+  await shotAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await page.goto('/insurers/ins-1');
+  await page.locator('[data-insurer-edit-open]').click();
+
+  const agency = page.getByTestId('insurer-rating-agency');
+  const grade = page.getByTestId('insurer-rating');
+  await expect(agency).toBeVisible();
+
+  /*
+   * 🔴 EMPTY UNTIL AN AGENCY IS CHOSEN, which is the whole point. Offering all 79 grades at once
+   * would let a reader file an S&P symbol under AM Best — this row's own defect wearing a picker.
+   */
+  await expect(grade.locator('[data-pick-option]')).toHaveCount(0);
+
+  /*
+   * ⚠️ KEYED ON THE OPTION'S VALUE, WHICH IS LANGUAGE-FREE. `PickList` filters on the rendered
+   * LABEL, and this screen runs in Arabic — a search for «AM Best» matches nothing and fails as
+   * «element(s) not found», which reads exactly like a missing picker.
+   */
+  await agency.locator('[data-pick-option="ag-1"]').click();
+  await expect(grade.locator('[data-pick-option]')).toHaveCount(4);
+  await expect(grade).toContainText('A++');
+
+  /*
+   * 🔴 AND THE SYMBOL IS ISOLATED FROM THE PARAGRAPH'S DIRECTION, which the capture is what
+   * caught: on this Arabic screen «A++» rendered as «++A» and «A-» as «-A», because bidi gives a
+   * trailing `+`/`-` the paragraph's RTL direction. A rating symbol's whole value is that it is
+   * quoted exactly as the agency publishes it. ⚠️ Asserted on the ISOLATE CHARACTERS rather than
+   * on the visible order: `toContainText('A++')` passes either way, because the DOM string is
+   * the same and only the RENDERING differs — which is precisely why no test caught it.
+   */
+  const minus = grade.locator('[data-pick-option="A-"]');
+  await expect(minus).toHaveText('⁦A-⁩');
+
+  // ⛔ AND NOT THE OTHER AGENCY'S. «AAA» is S&P's top grade and AM Best does not issue it.
+  await expect(grade).not.toContainText('AAA');
+
+  await shot(page, 'row-07i-rating-agency-and-scale', SHOTS_DIR_74);
+});
+
+test('row 7i — changing the agency blocks the save until the grade is chosen again', async ({
+  page,
+}) => {
+  /*
+   * 🔴 THE DEFECT THIS GUARD EXISTS FOR. Clearing the grade in the FORM cannot clear it on the
+   * SERVER: this panel reads a blank field as «leave it alone», deliberately, because there is no
+   * wire value meaning «remove this». So a save in that state would store the NEW agency beside
+   * the OLD agency's symbol — «AAA» under AM Best — and it would survive, because the api stores
+   * the symbol as a string.
+   */
+  await mockInsurerEdit(page, {
+    insurer: {
+      ratingAgencyId: 'ag-2',
+      financialStrengthRating: 'AAA',
+      financialStrengthRatingAsOf: '2026-06-01',
+    },
+  });
+  await shotAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await page.goto('/insurers/ins-1');
+  await page.locator('[data-insurer-edit-open]').click();
+
+  const agency = page.getByTestId('insurer-rating-agency');
+  await agency.locator('[data-pick-option="ag-1"]').click();
+
+  await expect(
+    page.locator('[data-field-error="insurer-rating-rescale"]'),
+  ).toHaveText(
+    'غيّرتَ جهةَ التصنيف، ودرجاتُ كلِّ جهةٍ سلَّمٌ خاصٌّ بها. اختر الدرجةَ من سلَّم الجهة الجديدة قبل الحفظ.',
+  );
+  await expect(page.locator('[data-insurer-edit-save]')).toBeDisabled();
+
+  // ⟶ AND CHOOSING A GRADE ON THE NEW SCALE RELEASES IT, which is what makes the block a step
+  //   rather than a dead end.
+  const grade = page.getByTestId('insurer-rating');
+  await grade.locator('[data-pick-option="A++"]').click();
+  await expect(
+    page.locator('[data-field-error="insurer-rating-rescale"]'),
+  ).toHaveCount(0);
+  await expect(page.locator('[data-insurer-edit-save]')).toBeEnabled();
+});
+
+test('row 7i — an empty scale register leaves the typed rating box exactly as it was', async ({
+  page,
+}) => {
+  /*
+   * ⛔ THE `bankName` FALLBACK. A rating a reader cannot record at all is worse than one recorded
+   * without its agency, which is the state this row found.
+   */
+  await mockInsurerEdit(page, { scales: [] });
+  await shotAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await page.goto('/insurers/ins-1');
+  await page.locator('[data-insurer-edit-open]').click();
+
+  await expect(page.locator('[data-insurer-rating-input]')).toBeVisible();
+  await expect(page.getByTestId('insurer-rating-agency')).toHaveCount(0);
+});

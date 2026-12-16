@@ -410,6 +410,20 @@ const DECIDED: {
     ],
   },
   {
+    route: 'GET /reference-data/rating-scales',
+    why:
+      'MESSAGE 74 ROW 7i, 2026-12-16 — the four rating agencies WITH their own scales, for ' +
+      'the insurer edit panel. ⛔ `insurer.update` ALONE: the two pickers are on that ' +
+      'panel, which only a holder of the code is shown, and `insurer.read` would admit every ' +
+      'reader of the DIRECTORY to a list nothing on their screen asks for. ' +
+      '⚠️ MEASURED, ONE ROLE — `OFFICE_ADMINISTRATOR`, which is the whole ' +
+      'reach of `insurer.update` in the seeded grid. That is worth pinning precisely because it ' +
+      'is NARROW: the three sibling picker routes in this message admit one, two and three ' +
+      'roles respectively over gates that look alike, and a count would have said nothing about ' +
+      'which of them this is.',
+    roles: ['OFFICE_ADMINISTRATOR'],
+  },
+  {
     route: 'GET /reference-data/decline-reasons',
     why:
       'MESSAGE 74 ROW 7h, 2026-12-16 — why an insurer declined, for the submissions pane on ' +

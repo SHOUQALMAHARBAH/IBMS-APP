@@ -785,3 +785,519 @@ export const DECLINE_REASONS: ReferenceSeed[] = [
       "اعتذرت الشركةُ ولم تذكر سبباً. ⛔ وهذا صفٌّ حقيقي وليس بديلاً عامّاً: «لم تُبدِ سبباً» واقعةٌ تُسجَّل، لا خانةٌ تُملأ حين لا يُعرف الجواب. سببٌ يُسجَّل للتقارير ومتابعة العلاقة مع الشركة: لا يترتّب عليه حكمٌ، ولا يُلزم الشركةَ بشيء، ولا يُغيّر حالةَ الطلب. والتفصيلُ يُكتب في خانة «ملاحظة».",
   },
 ];
+
+/**
+ * 🔴 MESSAGE 74 ROW 7i — THE FINANCIAL-STRENGTH SCALES, ONE PER AGENCY.
+ *
+ * ## 🔴 AND THE SHARPER HALF IS THAT THE AGENCY WAS NEVER SETTABLE
+ *
+ * `Insurer.ratingAgencyId` exists, `UpdateInsurerDto` accepts it, and **no screen rendered a
+ * control for it** (measured 2026-12-16). So every rating in the product was a bare symbol
+ * with nothing saying whose scale it is — and **an «A» from AM Best is not an «A» from S&P**:
+ * AM Best's A is its third grade, S&P's is its sixth. A grade without its agency is not a
+ * weaker fact, it is a different one.
+ *
+ * ⟶ So row 7i is TWO pickers: the agency, then that agency's own scale.
+ *
+ * ## ⚠️ WHY THIS TABLE IS NOT ONE OF THE ELEVEN
+ *
+ * The eleven provider vocabularies carry `nameEn` + `nameAr` and an Arabic description, and
+ * `reference-tables.spec.ts` asserts the Arabic is really Arabic script. **A rating symbol has
+ * no Arabic**: «AA-» is the agency's published notation and transliterating it would invent a
+ * second name for a value whose whole point is that it is quoted exactly.
+ *
+ * ⛔ AND NO DESCRIPTION EITHER. What a grade MEANS is the agency's own definition, published
+ * in the agency's own words; writing twenty of them here would be this product stating a
+ * rating scale it does not own, which is the over-claim message 73 recorded on the durations
+ * screen. The symbol IS the value, as a governorate's name is.
+ *
+ * ⚠️ ORDERED BEST TO WORST WITHIN EACH AGENCY, which is a fact about the scale rather than a
+ * display preference: `displayOrder` 0 is the strongest grade the agency issues, so a picker
+ * and a report both read the same way round.
+ *
+ * ⛔ AND THE FOUR AGENCIES ARE THE FOUR ALREADY SEEDED in `RATING_AGENCIES`. No fifth scale
+ * is invented for an agency this product does not list.
+ */
+export interface FinancialRatingSeed {
+  code: string;
+  agencyCode: string;
+  symbol: string;
+  displayOrder: number;
+}
+
+export const FINANCIAL_RATINGS: FinancialRatingSeed[] = [
+  {
+    code: "AM_BEST:A++",
+    agencyCode: "AM_BEST",
+    symbol: "A++",
+    displayOrder: 0,
+  },
+  {
+    code: "AM_BEST:A+",
+    agencyCode: "AM_BEST",
+    symbol: "A+",
+    displayOrder: 1,
+  },
+  {
+    code: "AM_BEST:A",
+    agencyCode: "AM_BEST",
+    symbol: "A",
+    displayOrder: 2,
+  },
+  {
+    code: "AM_BEST:A-",
+    agencyCode: "AM_BEST",
+    symbol: "A-",
+    displayOrder: 3,
+  },
+  {
+    code: "AM_BEST:B++",
+    agencyCode: "AM_BEST",
+    symbol: "B++",
+    displayOrder: 4,
+  },
+  {
+    code: "AM_BEST:B+",
+    agencyCode: "AM_BEST",
+    symbol: "B+",
+    displayOrder: 5,
+  },
+  {
+    code: "AM_BEST:B",
+    agencyCode: "AM_BEST",
+    symbol: "B",
+    displayOrder: 6,
+  },
+  {
+    code: "AM_BEST:B-",
+    agencyCode: "AM_BEST",
+    symbol: "B-",
+    displayOrder: 7,
+  },
+  {
+    code: "AM_BEST:C++",
+    agencyCode: "AM_BEST",
+    symbol: "C++",
+    displayOrder: 8,
+  },
+  {
+    code: "AM_BEST:C+",
+    agencyCode: "AM_BEST",
+    symbol: "C+",
+    displayOrder: 9,
+  },
+  {
+    code: "AM_BEST:C",
+    agencyCode: "AM_BEST",
+    symbol: "C",
+    displayOrder: 10,
+  },
+  {
+    code: "AM_BEST:C-",
+    agencyCode: "AM_BEST",
+    symbol: "C-",
+    displayOrder: 11,
+  },
+  {
+    code: "AM_BEST:D",
+    agencyCode: "AM_BEST",
+    symbol: "D",
+    displayOrder: 12,
+  },
+  {
+    code: "AM_BEST:E",
+    agencyCode: "AM_BEST",
+    symbol: "E",
+    displayOrder: 13,
+  },
+  {
+    code: "AM_BEST:F",
+    agencyCode: "AM_BEST",
+    symbol: "F",
+    displayOrder: 14,
+  },
+  {
+    code: "AM_BEST:S",
+    agencyCode: "AM_BEST",
+    symbol: "S",
+    displayOrder: 15,
+  },
+  {
+    code: "SP_GLOBAL:AAA",
+    agencyCode: "SP_GLOBAL",
+    symbol: "AAA",
+    displayOrder: 0,
+  },
+  {
+    code: "SP_GLOBAL:AA+",
+    agencyCode: "SP_GLOBAL",
+    symbol: "AA+",
+    displayOrder: 1,
+  },
+  {
+    code: "SP_GLOBAL:AA",
+    agencyCode: "SP_GLOBAL",
+    symbol: "AA",
+    displayOrder: 2,
+  },
+  {
+    code: "SP_GLOBAL:AA-",
+    agencyCode: "SP_GLOBAL",
+    symbol: "AA-",
+    displayOrder: 3,
+  },
+  {
+    code: "SP_GLOBAL:A+",
+    agencyCode: "SP_GLOBAL",
+    symbol: "A+",
+    displayOrder: 4,
+  },
+  {
+    code: "SP_GLOBAL:A",
+    agencyCode: "SP_GLOBAL",
+    symbol: "A",
+    displayOrder: 5,
+  },
+  {
+    code: "SP_GLOBAL:A-",
+    agencyCode: "SP_GLOBAL",
+    symbol: "A-",
+    displayOrder: 6,
+  },
+  {
+    code: "SP_GLOBAL:BBB+",
+    agencyCode: "SP_GLOBAL",
+    symbol: "BBB+",
+    displayOrder: 7,
+  },
+  {
+    code: "SP_GLOBAL:BBB",
+    agencyCode: "SP_GLOBAL",
+    symbol: "BBB",
+    displayOrder: 8,
+  },
+  {
+    code: "SP_GLOBAL:BBB-",
+    agencyCode: "SP_GLOBAL",
+    symbol: "BBB-",
+    displayOrder: 9,
+  },
+  {
+    code: "SP_GLOBAL:BB+",
+    agencyCode: "SP_GLOBAL",
+    symbol: "BB+",
+    displayOrder: 10,
+  },
+  {
+    code: "SP_GLOBAL:BB",
+    agencyCode: "SP_GLOBAL",
+    symbol: "BB",
+    displayOrder: 11,
+  },
+  {
+    code: "SP_GLOBAL:BB-",
+    agencyCode: "SP_GLOBAL",
+    symbol: "BB-",
+    displayOrder: 12,
+  },
+  {
+    code: "SP_GLOBAL:B+",
+    agencyCode: "SP_GLOBAL",
+    symbol: "B+",
+    displayOrder: 13,
+  },
+  {
+    code: "SP_GLOBAL:B",
+    agencyCode: "SP_GLOBAL",
+    symbol: "B",
+    displayOrder: 14,
+  },
+  {
+    code: "SP_GLOBAL:B-",
+    agencyCode: "SP_GLOBAL",
+    symbol: "B-",
+    displayOrder: 15,
+  },
+  {
+    code: "SP_GLOBAL:CCC+",
+    agencyCode: "SP_GLOBAL",
+    symbol: "CCC+",
+    displayOrder: 16,
+  },
+  {
+    code: "SP_GLOBAL:CCC",
+    agencyCode: "SP_GLOBAL",
+    symbol: "CCC",
+    displayOrder: 17,
+  },
+  {
+    code: "SP_GLOBAL:CCC-",
+    agencyCode: "SP_GLOBAL",
+    symbol: "CCC-",
+    displayOrder: 18,
+  },
+  {
+    code: "SP_GLOBAL:CC",
+    agencyCode: "SP_GLOBAL",
+    symbol: "CC",
+    displayOrder: 19,
+  },
+  {
+    code: "SP_GLOBAL:C",
+    agencyCode: "SP_GLOBAL",
+    symbol: "C",
+    displayOrder: 20,
+  },
+  {
+    code: "SP_GLOBAL:R",
+    agencyCode: "SP_GLOBAL",
+    symbol: "R",
+    displayOrder: 21,
+  },
+  {
+    code: "SP_GLOBAL:NR",
+    agencyCode: "SP_GLOBAL",
+    symbol: "NR",
+    displayOrder: 22,
+  },
+  {
+    code: "MOODYS:Aaa",
+    agencyCode: "MOODYS",
+    symbol: "Aaa",
+    displayOrder: 0,
+  },
+  {
+    code: "MOODYS:Aa1",
+    agencyCode: "MOODYS",
+    symbol: "Aa1",
+    displayOrder: 1,
+  },
+  {
+    code: "MOODYS:Aa2",
+    agencyCode: "MOODYS",
+    symbol: "Aa2",
+    displayOrder: 2,
+  },
+  {
+    code: "MOODYS:Aa3",
+    agencyCode: "MOODYS",
+    symbol: "Aa3",
+    displayOrder: 3,
+  },
+  {
+    code: "MOODYS:A1",
+    agencyCode: "MOODYS",
+    symbol: "A1",
+    displayOrder: 4,
+  },
+  {
+    code: "MOODYS:A2",
+    agencyCode: "MOODYS",
+    symbol: "A2",
+    displayOrder: 5,
+  },
+  {
+    code: "MOODYS:A3",
+    agencyCode: "MOODYS",
+    symbol: "A3",
+    displayOrder: 6,
+  },
+  {
+    code: "MOODYS:Baa1",
+    agencyCode: "MOODYS",
+    symbol: "Baa1",
+    displayOrder: 7,
+  },
+  {
+    code: "MOODYS:Baa2",
+    agencyCode: "MOODYS",
+    symbol: "Baa2",
+    displayOrder: 8,
+  },
+  {
+    code: "MOODYS:Baa3",
+    agencyCode: "MOODYS",
+    symbol: "Baa3",
+    displayOrder: 9,
+  },
+  {
+    code: "MOODYS:Ba1",
+    agencyCode: "MOODYS",
+    symbol: "Ba1",
+    displayOrder: 10,
+  },
+  {
+    code: "MOODYS:Ba2",
+    agencyCode: "MOODYS",
+    symbol: "Ba2",
+    displayOrder: 11,
+  },
+  {
+    code: "MOODYS:Ba3",
+    agencyCode: "MOODYS",
+    symbol: "Ba3",
+    displayOrder: 12,
+  },
+  {
+    code: "MOODYS:B1",
+    agencyCode: "MOODYS",
+    symbol: "B1",
+    displayOrder: 13,
+  },
+  {
+    code: "MOODYS:B2",
+    agencyCode: "MOODYS",
+    symbol: "B2",
+    displayOrder: 14,
+  },
+  {
+    code: "MOODYS:B3",
+    agencyCode: "MOODYS",
+    symbol: "B3",
+    displayOrder: 15,
+  },
+  {
+    code: "MOODYS:Caa1",
+    agencyCode: "MOODYS",
+    symbol: "Caa1",
+    displayOrder: 16,
+  },
+  {
+    code: "MOODYS:Caa2",
+    agencyCode: "MOODYS",
+    symbol: "Caa2",
+    displayOrder: 17,
+  },
+  {
+    code: "MOODYS:Caa3",
+    agencyCode: "MOODYS",
+    symbol: "Caa3",
+    displayOrder: 18,
+  },
+  {
+    code: "MOODYS:Ca",
+    agencyCode: "MOODYS",
+    symbol: "Ca",
+    displayOrder: 19,
+  },
+  {
+    code: "MOODYS:C",
+    agencyCode: "MOODYS",
+    symbol: "C",
+    displayOrder: 20,
+  },
+  {
+    code: "FITCH:AAA",
+    agencyCode: "FITCH",
+    symbol: "AAA",
+    displayOrder: 0,
+  },
+  {
+    code: "FITCH:AA+",
+    agencyCode: "FITCH",
+    symbol: "AA+",
+    displayOrder: 1,
+  },
+  {
+    code: "FITCH:AA",
+    agencyCode: "FITCH",
+    symbol: "AA",
+    displayOrder: 2,
+  },
+  {
+    code: "FITCH:AA-",
+    agencyCode: "FITCH",
+    symbol: "AA-",
+    displayOrder: 3,
+  },
+  {
+    code: "FITCH:A+",
+    agencyCode: "FITCH",
+    symbol: "A+",
+    displayOrder: 4,
+  },
+  {
+    code: "FITCH:A",
+    agencyCode: "FITCH",
+    symbol: "A",
+    displayOrder: 5,
+  },
+  {
+    code: "FITCH:A-",
+    agencyCode: "FITCH",
+    symbol: "A-",
+    displayOrder: 6,
+  },
+  {
+    code: "FITCH:BBB+",
+    agencyCode: "FITCH",
+    symbol: "BBB+",
+    displayOrder: 7,
+  },
+  {
+    code: "FITCH:BBB",
+    agencyCode: "FITCH",
+    symbol: "BBB",
+    displayOrder: 8,
+  },
+  {
+    code: "FITCH:BBB-",
+    agencyCode: "FITCH",
+    symbol: "BBB-",
+    displayOrder: 9,
+  },
+  {
+    code: "FITCH:BB+",
+    agencyCode: "FITCH",
+    symbol: "BB+",
+    displayOrder: 10,
+  },
+  {
+    code: "FITCH:BB",
+    agencyCode: "FITCH",
+    symbol: "BB",
+    displayOrder: 11,
+  },
+  {
+    code: "FITCH:BB-",
+    agencyCode: "FITCH",
+    symbol: "BB-",
+    displayOrder: 12,
+  },
+  {
+    code: "FITCH:B+",
+    agencyCode: "FITCH",
+    symbol: "B+",
+    displayOrder: 13,
+  },
+  {
+    code: "FITCH:B",
+    agencyCode: "FITCH",
+    symbol: "B",
+    displayOrder: 14,
+  },
+  {
+    code: "FITCH:B-",
+    agencyCode: "FITCH",
+    symbol: "B-",
+    displayOrder: 15,
+  },
+  {
+    code: "FITCH:CCC",
+    agencyCode: "FITCH",
+    symbol: "CCC",
+    displayOrder: 16,
+  },
+  {
+    code: "FITCH:CC",
+    agencyCode: "FITCH",
+    symbol: "CC",
+    displayOrder: 17,
+  },
+  {
+    code: "FITCH:C",
+    agencyCode: "FITCH",
+    symbol: "C",
+    displayOrder: 18,
+  },
+];

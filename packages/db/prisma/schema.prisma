@@ -7323,6 +7323,34 @@ model BusinessSize {
 /// cites an article and each description says that nothing follows from the value — which matters
 /// more here than usual, because a reason recorded against a company could be read as a judgement
 /// about that company.
+/// MESSAGE 74 ROW 7i — the financial-strength scales, one per rating agency.
+///
+/// 🔴 `Insurer.ratingAgencyId` existed, the update DTO accepted it, and NO SCREEN rendered a
+/// control for it (measured 2026-12-16) — so every rating was a bare symbol with nothing saying
+/// whose scale it is, and an «A» from AM Best is not an «A» from S&P.
+///
+/// ⚠️ NOT ONE OF THE ELEVEN provider vocabularies: it carries no `nameAr` and no description. A
+/// rating symbol has no Arabic — «AA-» is the agency's published notation — and what a grade
+/// MEANS is the agency's own definition in the agency's own words.
+model FinancialRating {
+  id           String   @id @default(uuid())
+  /// `<agency>:<symbol>`, e.g. `SP_GLOBAL:AA-`. Unique across agencies, because two agencies
+  /// issue grades that are spelled the same and are not the same grade.
+  code         String   @unique
+  /// A `RatingAgency.code`. ⚠️ A CODE rather than a relation, the `causeOfLossCode` call.
+  agencyCode   String
+  /// The agency's own notation, quoted exactly.
+  symbol       String
+  /// ⚠️ 0 is the STRONGEST grade the agency issues — a fact about the scale, not a display
+  /// preference, so a picker and a report read the same way round.
+  displayOrder Int
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  @@unique([agencyCode, symbol])
+  @@index([agencyCode])
+}
+
 model DeclineReason {
   id            String   @id @default(uuid())
   code          String   @unique

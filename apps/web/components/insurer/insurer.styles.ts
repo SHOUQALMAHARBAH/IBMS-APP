@@ -154,3 +154,11 @@ export const directoryPanelValueStyle: CSSProperties = {
   overflowWrap: 'anywhere',
 };
 
+/** MESSAGE 74 ROW 7i — the label above a picker on the edit panel. ⚠️ A shared declaration
+ *  rather than two inline copies, and here rather than inline because `check:inline-styles` is a
+ *  ratchet that may only FALL. */
+export const insurerFieldLabelStyle: CSSProperties = {
+  display: 'block',
+  marginBlockStart: 'var(--space-3)',
+  marginBlockEnd: 'var(--space-1)',
+};

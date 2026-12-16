@@ -166,4 +166,19 @@ export class ReferenceDataController {
   declineReasons() {
     return this.reference.declineReasons();
   }
+
+  /**
+   * 🔴 THE RATING AGENCIES AND THEIR SCALES — message 74 row 7i.
+   *
+   * ⛔ `insurer.update` ALONE. The two pickers are on the insurer EDIT panel, which only a holder
+   * of that code is shown; `insurer.read` would admit every reader of the directory to a list
+   * nothing on their screen asks for.
+   *
+   * ⛔ No code is minted and no role is granted anything; the admitted set is pinned by name.
+   */
+  @RequirePermissions('insurer.update')
+  @Get('rating-scales')
+  ratingScales() {
+    return this.reference.ratingScales();
+  }
 }

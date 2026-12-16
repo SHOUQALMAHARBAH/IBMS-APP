@@ -369,7 +369,15 @@ _pick("7e — ISO 4217, the currencies this office actually transacts in", "curr
 _pick("7f — ISO 3166-1 complete, with Arabic names. Jordan alone is not it", "nationality")
 _pick("7g — the loss causes a claim is registered under", "claimLossCause")
 _pick("7h — why an insurer declined to quote", "rfqRefusalReason")
-_pick("7i — a financial strength grade, which the agency publishes", "insDetailRatingLabel")
+_done(
+    "7i — the AGENCY and then that agency's own scale, read from `GET /reference-data/"
+    "rating-scales`. 🔴 And the sharper half: `Insurer.ratingAgencyId` existed, the update DTO "
+    "accepted it and NO SCREEN rendered a control for it (measured 2026-12-16) — so every rating "
+    "was a bare symbol with "
+    "nothing saying whose scale it is, and an «A» from AM Best is its THIRD grade where S&P's is "
+    "its SIXTH. ⛔ The grade picker is empty until an agency is chosen",
+    "insDetailRatingLabel", "insDetailRatingAgencyLabel",
+)
 _pick("7j — the legal forms a Jordanian company may take", "legalForm")
 _pick("7k — the six recommendation reasons (167/12), with an optional note", "recommendationReason")
 _pick(

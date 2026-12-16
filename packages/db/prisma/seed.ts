@@ -14,6 +14,7 @@ import {
   BUSINESS_SIZES,
   CITIES,
   CURRENCIES,
+  FINANCIAL_RATINGS,
   DECLINE_REASONS,
   LOSS_CAUSES,
   LEGAL_FORMS,
@@ -1450,6 +1451,34 @@ async function main() {
     });
   }
   console.log(`Seeded ${INSURANCE_LINES.length} standard insurance lines.`);
+
+  /*
+   * MESSAGE 74 ROW 7i — the financial-strength scales.
+   *
+   * ⚠️ ITS OWN LOOP RATHER THAN A TWELFTH ENTRY IN `REFERENCE_TABLES`, because the shape is not
+   * theirs: no `nameEn`/`nameAr`, no description. A rating symbol has no Arabic, and forcing it
+   * into the shared tuple would mean seeding «AA-» as an Arabic name — which
+   * `reference-tables.spec.ts` would refuse, correctly.
+   */
+  for (const rating of FINANCIAL_RATINGS) {
+    await prisma.financialRating.upsert({
+      where: { code: rating.code },
+      update: {
+        agencyCode: rating.agencyCode,
+        symbol: rating.symbol,
+        displayOrder: rating.displayOrder,
+      },
+      create: {
+        code: rating.code,
+        agencyCode: rating.agencyCode,
+        symbol: rating.symbol,
+        displayOrder: rating.displayOrder,
+      },
+    });
+  }
+  console.log(
+    `Seeded ${FINANCIAL_RATINGS.length} financial-strength grade(s) across the four rating agencies.`,
+  );
 
   // MODULE 0-ب ITEM (c) — the eight provider-maintained reference tables.
   //
