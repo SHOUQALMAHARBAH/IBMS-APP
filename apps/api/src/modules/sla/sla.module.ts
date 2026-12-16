@@ -6,6 +6,10 @@ import { SlaPolicyService } from './sla-policy.service';
 import { SlaPolicyController } from './sla-policy.controller';
 import { SlaTimerController } from './sla-timer.controller';
 import { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
+/* MESSAGE 74 ROW 8 — the four §٤.٥ places read the legal-values table. ⚠️ The REPOSITORY
+   rather than `LegalValueService`: this module is `@Global` and its own note above records
+   that importing another module here closes a Nest cycle. */
+import { LegalValueRepository } from '../../repositories/legal-value.repository';
 
 @Global()
 @Module({
@@ -24,6 +28,7 @@ import { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
     SlaTimerScheduler,
     SlaPolicyService,
     SlaPolicyRepository,
+    LegalValueRepository,
   ],
   exports: [SlaTimerService, SlaPolicyService, SlaPolicyRepository],
 })

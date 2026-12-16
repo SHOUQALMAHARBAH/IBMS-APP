@@ -1990,6 +1990,12 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **⛔ Module 2 §٤.٥'s four deadlines have a PLACE and no figure** (message 74 row 8).
+  `statutory-deadline-places.config.ts` carries the code, the name and the act that starts
+  the clock; the figure and the article are the OWNER's to enter on the provider's screen.
+  ⚠️ And the KIND is not asserted either where the paper does not state the unit — «٣
+  للمطالبات» says only «٣», and working days against calendar days is a Thursday against a
+  Sunday. ⛔ The screen says «لم تُدخَل بعد», never a dash: «—» reads as «there is none».
 - **🔴 The repo's comment markers never reach a reader** (message 74 row 7l).
   `check:seeded-arabic-markers`, budget ZERO: five seeded descriptions carried ⛔ or ⚠️ into
   Arabic a broker reads on a picker, where ⛔ is a prohibition sign beside a description.

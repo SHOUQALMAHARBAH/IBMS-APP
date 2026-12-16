@@ -218,9 +218,7 @@ export function NewSlaPolicyForm({
           )}
         </Field>
         {/* The server's pattern, stated rather than discovered through a 422. */}
-        <p style={slaFormHintStyle}>
-          {t('slapCreateCodeHint')}
-        </p>
+        <p style={slaFormHintStyle}>{t('slapCreateCodeHint')}</p>
 
         <Field label={t('slapCreateName')} name="policyName">
           {(fieldProps) => (
@@ -300,12 +298,12 @@ export function NewSlaPolicyForm({
               }
               data-testid="new-sla-unit"
             >
-            {DURATION_UNITS.map((unit) => (
-              <option key={unit} value={unit}>
-                {/* Decision 59. These five rendered `MINUTES`, `HOURS`… in a list whose
+              {DURATION_UNITS.map((unit) => (
+                <option key={unit} value={unit}>
+                  {/* Decision 59. These five rendered `MINUTES`, `HOURS`… in a list whose
                     sibling `<select>` was already fully translated. */}
-                {t(ENUM_LABEL.SlaDurationUnit[unit])}
-              </option>
+                  {t(ENUM_LABEL.SlaDurationUnit[unit])}
+                </option>
               ))}
             </Select>
           )}
@@ -324,7 +322,7 @@ export function NewSlaPolicyForm({
               }
               data-testid="new-sla-calendar"
             >
-            {/* CUSTOM is absent on purpose: it needs `customWeekendDays`, and a calendar whose
+              {/* CUSTOM is absent on purpose: it needs `customWeekendDays`, and a calendar whose
                 weekend nobody set would count deadlines against Jordan's by accident. */}
               <option value="JORDAN_STANDARD">
                 {t('slapJordanWorkingDays')}
@@ -343,15 +341,15 @@ export function NewSlaPolicyForm({
               onChange={(e) => setSourceType(e.target.value as SlaSourceType)}
               data-testid="new-sla-source-type"
             >
-            {NON_REGULATORY_SOURCES.map((type) => (
-              <option key={type} value={type}>
-                {/* Decision 59, and this is the list where the defect was sharpest: the
+              {NON_REGULATORY_SOURCES.map((type) => (
+                <option key={type} value={type}>
+                  {/* Decision 59, and this is the list where the defect was sharpest: the
                     REGULATORY option below was ALREADY «نظامي» while these four were raw
                     English — one Arabic option and four English in one list. */}
-                {t(ENUM_LABEL.SlaSourceType[type])}
-              </option>
-            ))}
-            {/* REGULATORY only for somebody who may assert legal force — the same code that
+                  {t(ENUM_LABEL.SlaSourceType[type])}
+                </option>
+              ))}
+              {/* REGULATORY only for somebody who may assert legal force — the same code that
                 gates changing an existing policy's source type. */}
               {canAssertRegulatory && (
                 <option value="REGULATORY">{t('slapSourceRegulatory')}</option>
@@ -362,7 +360,12 @@ export function NewSlaPolicyForm({
 
         {!canAssertRegulatory && (
           <p style={slaFormHintStyle} data-testid="new-sla-regulatory-note">
-            {reducedCapability(t, 'slapRegulatoryCanAct', 'slapRegulatoryCannotAct', 'sla.policy.regulatory')}
+            {reducedCapability(
+              t,
+              'slapRegulatoryCanAct',
+              'slapRegulatoryCannotAct',
+              'sla.policy.regulatory',
+            )}
           </p>
         )}
 
@@ -371,7 +374,10 @@ export function NewSlaPolicyForm({
             <p style={errorStyle} data-testid="new-sla-regulatory-warning">
               {t('slapCreateRegulatoryWarning')}
             </p>
-            <Field label={t('slapCreateSourceReference')} name="sourceReference">
+            <Field
+              label={t('slapCreateSourceReference')}
+              name="sourceReference"
+            >
               {(fieldProps) => (
                 <TextInput
                   {...fieldProps}
@@ -416,9 +422,7 @@ export function NewSlaPolicyForm({
         {/* A new policy is born DRAFT — activation is its own audited decision — and the form
             says so, because somebody who creates one and sees no change in behaviour will
             otherwise assume it failed. */}
-        <p style={slaFormHintStyle}>
-          {t('slapCreateBornDraft')}
-        </p>
+        <p style={slaFormHintStyle}>{t('slapCreateBornDraft')}</p>
 
         <div style={slaFormActionsStyle}>
           <Button
@@ -431,11 +435,11 @@ export function NewSlaPolicyForm({
             {t('slapCreateSave')}
           </Button>
           {/*
-            * ⚠️ THE CANCEL CLOSES THE PANEL, which is the caller's business now — this component
-            * no longer owns a flag deciding whether it is visible. ⛔ And it is KEPT rather than
-            * left to the panel's own close control: a reader who has typed into a form expects
-            * the word «إلغاء» under it, and the panel's X is a different promise.
-            */}
+           * ⚠️ THE CANCEL CLOSES THE PANEL, which is the caller's business now — this component
+           * no longer owns a flag deciding whether it is visible. ⛔ And it is KEPT rather than
+           * left to the panel's own close control: a reader who has typed into a form expects
+           * the word «إلغاء» under it, and the panel's X is a different promise.
+           */}
           <Button
             variant="secondary"
             onClick={() => {

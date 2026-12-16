@@ -1,19 +1,20 @@
-"use client";
+'use client';
 
-import { type CSSProperties, useCallback, useEffect, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import { NewSlaPolicyForm } from '../../../components/sla/NewSlaPolicyForm';
 import {
   SlaDurationField,
   SlaRowActions,
 } from '../../../components/sla/SlaPolicyRowControls';
 import { ListPage } from '../../../components/templates';
+import { StatutoryDeadlinePlaces } from '../../../components/sla/StatutoryDeadlinePlaces';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
-import { useRouter } from "next/navigation";
-import { useAuth } from "../../../lib/auth/auth-context";
-import { ApiError } from "../../../lib/auth/api-client";
+import { useRouter } from 'next/navigation';
+import { useAuth } from '../../../lib/auth/auth-context';
+import { ApiError } from '../../../lib/auth/api-client';
 import { Button, ErrorState, Tabs } from '../../../components/ui';
-import { pageStackStyle } from "../../../components/lead/lead.styles";
-import { useLanguage } from "../../../lib/i18n/language-context";
+import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { useLanguage } from '../../../lib/i18n/language-context';
 /*
  * ⚠️ THE THREE WRITE CALLS MOVED WITH THE CONTROLS THAT MAKE THEM — `activateSlaPolicy`,
  * `deactivateSlaPolicy` and `updateSlaPolicy` are `SlaPolicyRowControls`' imports now. eslint named
@@ -24,18 +25,18 @@ import {
   listSlaPolicies,
   type SlaPolicy,
   type SlaPolicyStatus,
-} from "../../../lib/sla/sla-policy-api";
+} from '../../../lib/sla/sla-policy-api';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
-import { actionErrorText } from "../../../lib/i18n/action-error";
+import { actionErrorText } from '../../../lib/i18n/action-error';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import { slaProcessName } from '../../../lib/sla/sla-process-names';
 
-const STATUSES: (SlaPolicyStatus | "ALL")[] = [
-  "ALL",
-  "ACTIVE",
-  "DRAFT",
-  "INACTIVE",
+const STATUSES: (SlaPolicyStatus | 'ALL')[] = [
+  'ALL',
+  'ACTIVE',
+  'DRAFT',
+  'INACTIVE',
 ];
 
 /** Regulatory is visually distinct from every other source, deliberately. The
@@ -43,12 +44,12 @@ const STATUSES: (SlaPolicyStatus | "ALL")[] = [
  * missing a deadline breaks the law or misses an internal target. */
 function sourceBadgeStyle(isRegulatory: boolean): CSSProperties {
   return {
-    display: "inline-block",
-    padding: "0.1rem 0.45rem",
+    display: 'inline-block',
+    padding: '0.1rem 0.45rem',
     borderRadius: 4,
-    fontSize: "0.78rem",
+    fontSize: '0.78rem',
     fontWeight: 600,
-    border: "1px solid currentColor",
+    border: '1px solid currentColor',
     opacity: isRegulatory ? 1 : 0.75,
   };
 }
@@ -69,7 +70,7 @@ export default function SlaPoliciesPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const { language, t } = useLanguage();
-  const isArabic = language === "AR";
+  const isArabic = language === 'AR';
   // Four-action Phase 4 (owner-ruled) — editing an SLA's duration and switching it off are separate
   // capabilities. There is no create control on this screen to gate; see IMPROVEMENTS § 1.57.
   const canUpdate = hasPermission(user, 'sla.policy.update');
@@ -84,7 +85,7 @@ export default function SlaPoliciesPage() {
   const canCreate = hasPermission(user, 'sla.policy.create');
   const [panelOpen, setPanelOpen] = useState(false);
 
-  const [status, setStatus] = useState<SlaPolicyStatus | "ALL">("ACTIVE");
+  const [status, setStatus] = useState<SlaPolicyStatus | 'ALL'>('ACTIVE');
   const [rows, setRows] = useState<SlaPolicy[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -92,10 +93,10 @@ export default function SlaPoliciesPage() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
 
   const load = useCallback(
-    async (next: SlaPolicyStatus | "ALL") => {
+    async (next: SlaPolicyStatus | 'ALL') => {
       try {
         setRows(
-          await listSlaPolicies(next === "ALL" ? undefined : { status: next }),
+          await listSlaPolicies(next === 'ALL' ? undefined : { status: next }),
         );
         setLoadError(null);
       } catch (err) {
@@ -111,7 +112,7 @@ export default function SlaPoliciesPage() {
   );
 
   useEffect(() => {
-    if (!isLoading && !user) router.push("/login");
+    if (!isLoading && !user) router.push('/login');
   }, [isLoading, user, router, t]);
   useEffect(() => {
     if (!user) return;
@@ -127,9 +128,7 @@ export default function SlaPoliciesPage() {
       await action();
       await load(status);
     } catch (err) {
-      setActionError(
-        actionErrorText(err, t, 'slapThatActionFailedTryAgain'),
-      );
+      setActionError(actionErrorText(err, t, 'slapThatActionFailedTryAgain'));
     } finally {
       setBusy(false);
     }
@@ -187,60 +186,74 @@ export default function SlaPoliciesPage() {
     if (!policy.isRegulatory) return base;
     const cite = [policy.sourceDocument, policy.sourceSection]
       .filter(Boolean)
-      .join(" ");
+      .join(' ');
     return cite ? `${base} — ${cite}` : base;
   };
 
   return (
     <main style={pageStackStyle}>
       {/*
-        * `ListPage` — owner decision 195 ruling 1, and this one gets a REAL STAGE STRIP.
-        *
-        * ## ⚠️ THE STATUS FILTER WAS A HAND-ROLLED STRIP, WHICH IS WHAT `Pipeline` DRAWS
-        *
-        * It was a flex row of bare `<button>`s, each setting its own `fontWeight` inline to say
-        * which one is selected — so the selected state was a weight nobody could see at a glance
-        * and the row sized itself. ⟶ These three really ARE this list's stages: the api takes the
-        * status as its filter, every row carries exactly one, and the counts come off the same
-        * response. ⛔ Not a `FilterBar` select, which would hide the chosen state inside a closed
-        * control on the one screen whose whole subject is which deadlines are live.
-        *
-        * ## 🔴 AND THE CREATE FORM WAS ABOVE THE TABLE, UNDER A COMMENT CITING THE RULE THAT HAS
-        * SINCE BEEN REVERSED
-        *
-        * Its note read «ABOVE the list, per B.7 rule 1: a create form below the table it adds to is
-        * a control the reader scrolls past» — true of the choice it was defending, and **decision
-        * 195 ruling 2 settles the question the other way**: «المعلومات قبل النموذج», the form in a
-        * side panel behind a button that names its object. ⟶ The form moved into the panel and the
-        * stale citation is CORRECTED rather than left standing beside the opposite behaviour.
-        *
-        * ## ⚠️ AND THE HEAD WAS A BARE `<h1>` WITH A FADED `<p>`
-        *
-        * `opacity: 0.75` on the one sentence explaining what the screen is — the fifth screen in
-        * this message wearing that shape, and the class `check:opacity-muting` exists for.
-        */}
+       * `ListPage` — owner decision 195 ruling 1, and this one gets a REAL STAGE STRIP.
+       *
+       * ## ⚠️ THE STATUS FILTER WAS A HAND-ROLLED STRIP, WHICH IS WHAT `Pipeline` DRAWS
+       *
+       * It was a flex row of bare `<button>`s, each setting its own `fontWeight` inline to say
+       * which one is selected — so the selected state was a weight nobody could see at a glance
+       * and the row sized itself. ⟶ These three really ARE this list's stages: the api takes the
+       * status as its filter, every row carries exactly one, and the counts come off the same
+       * response. ⛔ Not a `FilterBar` select, which would hide the chosen state inside a closed
+       * control on the one screen whose whole subject is which deadlines are live.
+       *
+       * ## 🔴 AND THE CREATE FORM WAS ABOVE THE TABLE, UNDER A COMMENT CITING THE RULE THAT HAS
+       * SINCE BEEN REVERSED
+       *
+       * Its note read «ABOVE the list, per B.7 rule 1: a create form below the table it adds to is
+       * a control the reader scrolls past» — true of the choice it was defending, and **decision
+       * 195 ruling 2 settles the question the other way**: «المعلومات قبل النموذج», the form in a
+       * side panel behind a button that names its object. ⟶ The form moved into the panel and the
+       * stale citation is CORRECTED rather than left standing beside the opposite behaviour.
+       *
+       * ## ⚠️ AND THE HEAD WAS A BARE `<h1>` WITH A FADED `<p>`
+       *
+       * `opacity: 0.75` on the one sentence explaining what the screen is — the fifth screen in
+       * this message wearing that shape, and the class `check:opacity-muting` exists for.
+       */}
       {/*
-        * 🔴 THE SCREEN IS NAMED FOR WHAT IT HOLDS — message 73-b row 21.
-        *
-        * It was «سياسات مستوى الخدمة», which names a POLICY DOCUMENT; what this table holds is the
-        * DURATIONS an office sets. ⚠️ And «مُدَد» rather than «مُهَل» is decision 138's own
-        * distinction, already argued in `legal-value-names.config.ts`: a «مهلة» is the window one
-        * record has, which the deadline screens show row by row, and what an office SETS is the
-        * duration that window is cut from. The VALUE is that file's ratified phrase so the
-        * office's legal-values entry and the screen it points at say one thing; ⛔ its KEY is not
-        * borrowed (157/2).
-        */}
+       * 🔴 THE SCREEN IS NAMED FOR WHAT IT HOLDS — message 73-b row 21.
+       *
+       * It was «سياسات مستوى الخدمة», which names a POLICY DOCUMENT; what this table holds is the
+       * DURATIONS an office sets. ⚠️ And «مُدَد» rather than «مُهَل» is decision 138's own
+       * distinction, already argued in `legal-value-names.config.ts`: a «مهلة» is the window one
+       * record has, which the deadline screens show row by row, and what an office SETS is the
+       * duration that window is cut from. The VALUE is that file's ratified phrase so the
+       * office's legal-values entry and the screen it points at say one thing; ⛔ its KEY is not
+       * borrowed (157/2).
+       */}
       <ListPage
         title={t('slapSlaPolicies')}
         description={t('slapEveryDeadlineInTheSystem')}
         createAction={
           canCreate ? (
-            <Button onClick={() => setPanelOpen(true)} data-testid="new-sla-policy">
+            <Button
+              onClick={() => setPanelOpen(true)}
+              data-testid="new-sla-policy"
+            >
               {t('slapCreateOpen')}
             </Button>
           ) : null
         }
-        above={actionError ? <ErrorState title={actionError} /> : null}
+        above={
+          <>
+            {/*
+              🔴 MODULE 2 §٤.٥ — the four deadlines the law states, above the ones this office
+              sets. ⚠️ ABOVE rather than in the table: `/sla-policies` is «مُدَدُ الخدمةِ التي
+              يضعها مكتبك», and these are the opposite — numbers the office does not decide. One
+              table meaning two things would leave a COLUMN as the only thing saying which.
+            */}
+            <StatutoryDeadlinePlaces />
+            {actionError ? <ErrorState title={actionError} /> : null}
+          </>
+        }
         list={{
           testId: 'sla-policies',
           /*
@@ -273,9 +286,7 @@ export default function SlaPoliciesPage() {
                 count: null,
               }))}
               active={status}
-              onSelect={(key) =>
-                setStatus(key as (typeof STATUSES)[number])
-              }
+              onSelect={(key) => setStatus(key as (typeof STATUSES)[number])}
               label={t('slapStatus')}
               data-testid="sla-status-tabs"
             />
@@ -377,7 +388,12 @@ export default function SlaPoliciesPage() {
                        * `PRIV-STD-*` section, which this office wrote. Saying «read-only» on those
                        * would take twelve figures away from the people who set them.
                        */}
-                      <span style={slaMetaStyle} data-duration-locked={p.durationLocked ? 'true' : 'false'}>
+                      <span
+                        style={slaMetaStyle}
+                        data-duration-locked={
+                          p.durationLocked ? 'true' : 'false'
+                        }
+                      >
                         {' · '}
                         {p.durationLocked
                           ? `${t('slapDurationLocked')}${p.lockedByArticle ? ` (${p.lockedByArticle})` : ''}`
@@ -460,21 +476,21 @@ export default function SlaPoliciesPage() {
       />
 
       {/*
-        * 🔴 THE HOLIDAY CALENDAR IS GONE FROM THIS SCREEN — message 73-b row 21.
-        *
-        * It was here with a reason that was true when it was written: every role holding
-        * `sla.holiday.create` also holds `sla.policy.read`, so the control had nowhere else to
-        * live. **Message 73 row 11 built it somewhere else** — `/settings/working-calendar` has
-        * an «العطل الرسمية» tab and an «عطل مكتبك» tab over `GET /calendar/holidays`, which is the
-        * subject's own screen. ⟶ So this block became a SECOND home for one subject, and the
-        * reason that justified it had expired without the block being revisited.
-        *
-        * ⚠️ AND IT IS WHAT MADE THIS PAGE RUN PAST ITS OWN TEMPLATE. The durations are a list;
-        * the holiday calendar is a year picker, a table and an alert stacked under it, so a
-        * reader scrolled past the thing they came for. ⛔ And it rendered the occasion names
-        * through `nameEn` — «Islamic New Year» on an Arabic screen — which the calendar screen
-        * does not do.
-        */}
+       * 🔴 THE HOLIDAY CALENDAR IS GONE FROM THIS SCREEN — message 73-b row 21.
+       *
+       * It was here with a reason that was true when it was written: every role holding
+       * `sla.holiday.create` also holds `sla.policy.read`, so the control had nowhere else to
+       * live. **Message 73 row 11 built it somewhere else** — `/settings/working-calendar` has
+       * an «العطل الرسمية» tab and an «عطل مكتبك» tab over `GET /calendar/holidays`, which is the
+       * subject's own screen. ⟶ So this block became a SECOND home for one subject, and the
+       * reason that justified it had expired without the block being revisited.
+       *
+       * ⚠️ AND IT IS WHAT MADE THIS PAGE RUN PAST ITS OWN TEMPLATE. The durations are a list;
+       * the holiday calendar is a year picker, a table and an alert stacked under it, so a
+       * reader scrolled past the thing they came for. ⛔ And it rendered the occasion names
+       * through `nameEn` — «Islamic New Year» on an Arabic screen — which the calendar screen
+       * does not do.
+       */}
     </main>
   );
 }

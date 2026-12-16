@@ -20,6 +20,8 @@ import type { RecordAuditEntryInput } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { refusal } from '../../common/domain-refusal-codes';
 import { durationLockOf } from './duration-lock.config';
+import { LegalValueRepository } from '../../repositories/legal-value.repository';
+import { STATUTORY_DEADLINE_PLACES } from './statutory-deadline-places.config';
 import type {
   CreateSlaPolicyDto,
   UpdateSlaPolicyDto,
@@ -119,6 +121,17 @@ export class SlaPolicyService {
   constructor(
     private readonly policies: SlaPolicyRepository,
     private readonly audit: AuditService,
+    /**
+     * Module 2 §٤.٥ row 8 — the four places read whatever the OWNER has entered, never a
+     * default of our own.
+     *
+     * ⚠️ THE REPOSITORY RATHER THAN `LegalValueService`, which is a dependency-shape choice with
+     * a reason: this module is `@Global` and its own header records that importing another module
+     * here closes a Nest cycle. The service pulls in `PrismaService` and `UserRepository` for the
+     * WRITE side, and nothing here writes a legal value — the figures are entered on the
+     * provider's screen (decision 138), which is its own door.
+     */
+    private readonly legalValues: LegalValueRepository,
   ) {}
 
   async list(filter: {
@@ -645,6 +658,51 @@ export class SlaPolicyService {
         `SLA policy audit (${input.action} ${input.entityId}) failed after the write committed: ${(err as Error).message}`,
       );
     }
+  }
+
+  /**
+   * 🔴 MODULE 2 §٤.٥ — THE FOUR PLACES, EACH WITH WHATEVER THE OWNER HAS ENTERED. Row 8.
+   *
+   * ⛔ THIS READS; IT NEVER SUPPLIES. A place with no `LegalValue` row in force comes back with
+   * `value: null` and `article: null`, and the screen says so — it does not fall back to a
+   * figure from anywhere, because §٤.٥'s whole instruction is «قيمٌ من جدولِ م١، لا أرقامٌ هنا»
+   * and a fallback is a number in the code wearing a default.
+   *
+   * ⚠️ AND IT RESOLVES THROUGH THE SAME `durationLockOf` THE DURATIONS SCREEN USES. Decision 137
+   * locks a duration whose source cites an ARTICLE, and reading the lock a second way here would
+   * let one screen call a figure the office's and the other call it the regulator's.
+   */
+  async statutoryDeadlinePlaces() {
+    const rows = await this.legalValues.findAllInForce(new Date());
+    return STATUTORY_DEADLINE_PLACES.map((place) => {
+      const row = rows.find((r) => r.code === place.code) ?? null;
+      const lock = row
+        ? durationLockOf({
+            sourceDocument: row.sourceInstrument,
+            sourceSection: row.sourceReference,
+            sourceReference: row.sourceArticle,
+          })
+        : null;
+      return {
+        code: place.code,
+        nameAr: place.nameAr,
+        nameEn: place.nameEn,
+        unitFromThePaper: place.unitFromThePaper,
+        clock: place.clock,
+        /** `null` until the owner enters it on the provider's screen. */
+        /*
+         * ⚠️ THE FIGURE AS A STRING, NOT A NUMBER. `numericValue` is a `Decimal(18,3)`, and
+         * sending it as a JSON number would round «15» and «15.000» together and lose the
+         * precision the column was given on purpose. The screen prints what was entered.
+         */
+        value: row?.numericValue?.toString() ?? null,
+        kind: row?.kind ?? null,
+        article: row?.sourceArticle ?? null,
+        instrument: row?.sourceInstrument ?? null,
+        /** Read-only once it has its article — decision 137, read the one way. */
+        readOnly: lock?.locked ?? false,
+      };
+    });
   }
 }
 

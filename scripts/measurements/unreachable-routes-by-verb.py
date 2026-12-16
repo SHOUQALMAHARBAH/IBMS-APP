@@ -112,7 +112,11 @@ MISSING_METHOD_BUDGET = 9
 # correction). This one is a control. The dead-helper figure moves with it — 20 of 346 becomes 19 of
 # 346, because `updateInsurer` is simply no longer one of them. Both numbers move together on
 # purpose; if only one moves, read the matcher before the code.
-DEAD_ONLY_METHOD_BUDGET = 18
+# ⚠️ 18 → 17 in message 74 row 8: `GET /sla/policies/statutory-places` is addressed by a
+#    helper the durations screen calls, which resolved one of the inherited rows with it.
+#    Lowered in the commit that earned it — this half is what stops the ratchet becoming
+#    a ceiling.
+DEAD_ONLY_METHOD_BUDGET = 17
 
 # Blank is not zero, on both sides — see the sibling's floors for the argument, which applies
 # identically here and for the same two failure shapes.

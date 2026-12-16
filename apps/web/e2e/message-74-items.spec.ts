@@ -2509,3 +2509,143 @@ test('row 7l — the licensed-role placeholder no longer suggests the one value 
   //    leave a reader with no idea what the field is for.
   expect((placeholder ?? '').trim().length).toBeGreaterThan(10);
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 8 — MODULE 2 §٤.٥'s FOUR DEADLINES HAVE A PLACE, AND NOT A FIGURE.
+ *
+ * §٤.٥'s last sentence is the instruction this row is built against: «وكلُّها قيمٌ من جدولِ م١،
+ * لا أرقامٌ هنا». ⛔ So the test asserts the ABSENCE of a figure as hard as the presence of a
+ * place — a screen that helpfully defaulted «7» would satisfy every presence check and would be
+ * the exact thing §٤.٥ forbids.
+ */
+
+const ROW_8_PLACES = [
+  {
+    code: 'REMITTANCE_TO_INSURER',
+    nameAr: 'مهلةُ التوريد',
+    nameEn: 'Remittance to the insurer',
+    unitFromThePaper: 'أيام عمل',
+    clock: { startsAt: 'the collection', wiredAt: 'module 8' },
+    value: null,
+    kind: null,
+    article: null,
+    instrument: null,
+    readOnly: false,
+  },
+  {
+    code: 'CLAIM_NOTIFICATION_TO_INSURER',
+    nameAr: 'مهلةُ المطالبات',
+    nameEn: 'Claim notification to the insurer',
+    unitFromThePaper: null,
+    clock: { startsAt: 'the claim notification', wiredAt: 'claim.service.ts' },
+    value: null,
+    kind: null,
+    article: null,
+    instrument: null,
+    readOnly: false,
+  },
+  {
+    code: 'CUSTOMER_NOTICE_PERIOD',
+    nameAr: 'مهلةُ إشعارِ العميل',
+    nameEn: 'Notice period to the customer',
+    unitFromThePaper: 'شهر',
+    clock: { startsAt: null, wiredAt: 'module 4' },
+    value: null,
+    kind: null,
+    article: null,
+    instrument: null,
+    readOnly: false,
+  },
+  {
+    code: 'ANNUAL_TRAINING_HOURS',
+    nameAr: 'ساعاتُ التدريبِ السنوية',
+    nameEn: 'Annual training hours',
+    unitFromThePaper: 'ساعة سنوياً',
+    clock: { startsAt: null, wiredAt: 'module 12' },
+    value: null,
+    kind: null,
+    article: null,
+    instrument: null,
+    readOnly: false,
+  },
+];
+
+async function mockDurationsScreen(page: Page, places: unknown = ROW_8_PLACES) {
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route(
+    'http://localhost:4000/sla/policies/statutory-places',
+    (route) => route.fulfill({ status: 200, json: places }),
+  );
+}
+
+test('row 8 — the four places are on the durations screen, each saying it has no figure yet', async ({
+  page,
+}) => {
+  await mockDurationsScreen(page);
+  await shotAuth(page, ['COMPLIANCE_OFFICER']);
+  await page.goto('/sla-policies');
+
+  const block = page.getByTestId('statutory-deadline-places');
+  await expect(block).toBeVisible();
+  await expect(block.locator('[data-place]')).toHaveCount(4);
+
+  /*
+   * 🔴 THE SENTENCE, NOT A DASH. «—» on a statutory deadline reads as «there is none», and what
+   * is true is that nobody has entered it yet: one is a fact about the law, the other about this
+   * database.
+   */
+  await expect(block.locator('[data-place="REMITTANCE_TO_INSURER"]')).toContainText(
+    'لم تُدخَل بعد',
+  );
+
+  /*
+   * ⛔ AND THE FIGURES §٤.٥ NAMES ARE NOT ON SCREEN. This is the assertion the row turns on: the
+   * paper says «٧ أيامِ عملٍ للتوريد … ١٥ ساعةَ تدريبٍ سنوياً» and «لا أرقامٌ هنا», so a screen
+   * that helpfully showed the figure from anywhere — a default, a placeholder, a constant — would
+   * pass every presence check above and be the exact thing the paper forbids.
+   */
+  const text = (await block.textContent()) ?? '';
+  for (const figure of ['٧', '٣', '١٥', '7', '3', '15']) {
+    expect(text.includes(figure)).toBe(false);
+  }
+
+  await shot(page, 'row-08-statutory-deadline-places', SHOTS_DIR_74);
+});
+
+test('row 8 — a place that HAS its figure and article shows both, read-only', async ({
+  page,
+}) => {
+  /*
+   * ⚠️ THE OTHER DIRECTION, which a «says nothing yet» test cannot see on its own: once the owner
+   * enters a figure with its article, the place must print it. A block that always said «لم
+   * تُدخَل بعد» would pass the test above for ever.
+   *
+   * ⛔ AND THERE IS NO CONTROL. Decision 137: a duration whose source cites an ARTICLE is
+   * read-only, and «a disabled number box reads as "you could change this if you tried harder"
+   * where the figure alone reads as what it is: a fact».
+   */
+  await mockDurationsScreen(page, [
+    {
+      ...ROW_8_PLACES[0],
+      value: '7',
+      kind: 'CALENDAR_DAYS',
+      article: 'المادة (12)',
+      instrument: 'تعليمات رقم (9) لسنة 2026',
+      readOnly: true,
+    },
+    ...ROW_8_PLACES.slice(1),
+  ]);
+  await shotAuth(page, ['COMPLIANCE_OFFICER']);
+  await page.goto('/sla-policies');
+
+  const row = page.locator('[data-place="REMITTANCE_TO_INSURER"]');
+  await expect(row).toContainText('7');
+  await expect(row).toContainText('المادة (12)');
+  await expect(row).not.toContainText('لم تُدخَل بعد');
+  // ⛔ No input, no save — the figure is a fact, not a field.
+  await expect(row.locator('input')).toHaveCount(0);
+  await expect(row.locator('button')).toHaveCount(0);
+});
