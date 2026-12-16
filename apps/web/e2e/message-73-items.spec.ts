@@ -497,6 +497,23 @@ test.describe('row 1 — /audit-trail asks for no identifier', () => {
      * EXACT: «Policy» is a substring of the worded option, so a `hasText` match would pass against
      * the very thing being refused.
      */
+    /*
+     * 🔴 WAIT FOR THE LIST TO BE POPULATED BEFORE READING IT, AND CI IS WHAT ASKED. This test
+     * came back FLAKY on 2026-12-16 — one failure, then green on retry — with «the type list is
+     * worded: expect(received).toContain('الوثائق')» over an EMPTY array.
+     *
+     * ⚠️ `anchoredTexts` asserts its ANCHOR visible and then reads `allInnerTexts()` ONCE, and a
+     * `<select>` is visible from its first paint while its `<option>`s arrive with a fetch. So the
+     * anchor was doing its job — it refuses an unrendered page — and the thing it cannot see is a
+     * rendered control that is not yet FULL. That is the distinction `expectAbsentWithin`'s own
+     * docblock draws: scoping fixes the wrong-element failure and NOT the not-yet-rendered one.
+     *
+     * ⛔ AND THE WAIT IS A RETRYING LOCATOR ASSERTION, NOT `expect.poll` OVER THE TEXTS. Polling
+     * the array would make the NEGATIVE assertion below vacuous — `not.toContain('Policy')` passes
+     * on the first empty poll — so the list is settled first and both assertions then read one
+     * non-empty value.
+     */
+    await expect(entityType.locator('option')).not.toHaveCount(0);
     const options = (
       await anchoredTexts(entityType.locator('option'), entityType)
     ).map((s) => s.trim());
