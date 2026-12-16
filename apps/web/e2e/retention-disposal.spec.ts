@@ -376,12 +376,43 @@ test('lists the retention schedule, Legal Holds, and disposal batches with their
   await expect(
     page.getByRole('button', { name: 'Record review' }).first(),
   ).toBeVisible();
+  /*
+   * 🔴 AND THIS TABLE'S CATEGORY COLUMN SHOWS A CATEGORY TOO. `lh-1` points at `rsi-1`, whose
+   * record category is `AuditLogEntry`; `lh-2` points at nothing and keeps its dash. ⚠️ The cell
+   * DIRECTLY BELOW this one was repaired in batch six item 2 and this one was not — same table,
+   * same pass, same defect — and nothing failed because `legalHold` holds zero rows on the owner's
+   * database, so it had never rendered for a reader.
+   */
+  await expect(
+    page.getByRole('cell', { name: 'AuditLogEntry', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('rsi-1…')).toHaveCount(0);
 
   await openPanel(page, 'Disposal batches');
   await expect(page.getByRole('cell', { name: 'DPO approved' })).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Record execution' }),
   ).toBeVisible();
+
+  /*
+   * 🔴 THE CATEGORY COLUMN SHOWS A CATEGORY, NOT EIGHT CHARACTERS OF A UUID. This cell rendered
+   * `retentionScheduleItemId.slice(0, 8) + '…'` under a header that reads «الفئة», which owner
+   * decision 182 forbids outright.
+   *
+   * ⚠️ AND THE HOLDS TABLE ON THIS SAME SCREEN WAS ALREADY FIXED FOR IT — batch six item 2, «the
+   * api resolves the name now, so the Subject column renders this rather than eight characters of
+   * a uuid». The batches table beside it was left behind, and nothing failed, because
+   * `disposalBatch` holds ZERO rows on the owner's database: the cell had never rendered for a
+   * reader. It was found by seeding it (part F).
+   *
+   * ⛔ BOTH DIRECTIONS, because the fix is a lookup and a lookup that silently misses is the same
+   * defect wearing a dash: `db-1` points at `rsi-1`, whose category is `AuditLogEntry`, so the
+   * category must be PRESENT and the id must be ABSENT.
+   */
+  await expect(
+    page.getByRole('cell', { name: 'AuditLogEntry', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('rsi-1…')).toHaveCount(0);
 });
 
 test("shows a Legal Hold's named subject and lets a DPO place a new hold naming a customer", async ({

@@ -226,7 +226,18 @@ describe('every screen speaks both languages (rule 6)', () => {
    altogether. The box that held it is gone — the owner's «ولسا بده معرفات» — and an id that
    arrives from a link is now ANNOUNCED rather than printed, which is why the count fell by one
    rather than moving. The ratchet demanded this figure BY NAME, for the eleventh batch running. */
-const RENDERED_IDENTIFIER_BUDGET = 5;
+/* 5 -> 4 on 2026-12-16, part F: `/retention-disposal`'s DISPOSAL BATCHES table stopped printing
+   eight characters of a retention-schedule-item id in a column whose header reads «الفئة». It now
+   resolves the row's record CATEGORY from the schedule the screen already loads.
+
+   ⚠️ THE SAME SCREEN'S HOLDS TABLE WAS FIXED FOR THIS IN BATCH SIX ITEM 2 AND THE BATCHES TABLE
+   BESIDE IT WAS NOT — and nothing failed, because `disposalBatch` holds ZERO rows on the owner's
+   database, so that cell had never rendered for a reader. It was found by SEEDING the table
+   (`seed-demo-part-f.ts`), not by reading the screen. ⟶ A screen's second table is a second
+   population, and an empty one is a cell no gate and no reader has ever seen.
+
+   The ratchet demanded this figure BY NAME, for the twelfth batch running. */
+const RENDERED_IDENTIFIER_BUDGET = 3;
 
 describe('no identifier reaches a reader (rule 2)', () => {
   it('does not render more identifiers than the recorded budget', () => {

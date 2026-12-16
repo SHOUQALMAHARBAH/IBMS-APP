@@ -27,6 +27,11 @@ import {
   seedOfficeHolidays,
   seedWorkingWeek,
 } from './seed-demo-part-e';
+import {
+  seedDisposalBatches,
+  seedLegalHolds,
+  seedSalesTargets,
+} from './seed-demo-part-f';
 import { haltedChainSchedule } from './demo-chain-plan';
 import {
   DEMO_ORGS,
@@ -892,6 +897,35 @@ it(
         console.log(
           `  inspection book: ${calendar.extendedDeadlines} deadline(s) extended by a declared ` +
             'holiday so far. Entries appear as deadlines are started while one falls in their window.',
+        );
+
+        /*
+         * PART F — THE THREE TABLES NO SEEDER HAD EVER WRITTEN.
+         *
+         * Measured on the owner's own database on 2026-12-16: `salesTarget` 0, `legalHold` 0,
+         * `disposalBatch` 0, and no step in this directory had ever posted to any of the three.
+         * Two of them are the DPO's alone and the demo offices had no DPO account until this part.
+         * See `seed-demo-part-f.ts`'s own header for what it writes, what it confirms exactly once,
+         * and the three things it refuses to invent.
+         */
+        console.log('=== PART F — sales targets, legal holds, destruction ===');
+        const targets = await seedSalesTargets(app, actors, orgId, tally);
+        const holds = await seedLegalHolds(app, actors, orgId, tally);
+        const disposal = await seedDisposalBatches(app, actors, orgId, tally);
+        console.log(
+          `- ${orgSlug}: sales targets ${targets} · legal holds ${holds} · ` +
+            `disposal batches nominated ${disposal.nominated} ` +
+            `(manager-approved ${disposal.managerApproved} · ` +
+            `DPO-approved ${disposal.dpoApproved} · executed ${disposal.executed} · ` +
+            `closed with a certificate ${disposal.closed})`,
+        );
+        console.log(
+          disposal.confirmedCategory === null
+            ? '  retention periods: none confirmed by this run — a batch names no category. ' +
+                'Only `Quotation` is confirmable here; see part F’s header for the other eight.'
+            : `  retention period confirmed by this run: ${disposal.confirmedCategory} — ` +
+                'the office’s own default, which is the one the template allows. ' +
+                '⛔ `AuditLogEntry` needs a cited figure first and is untouched.',
         );
 
         /*

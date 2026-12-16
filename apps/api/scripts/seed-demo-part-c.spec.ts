@@ -128,14 +128,29 @@ function postedPaths(src: string): string[] {
   return [...found].sort();
 }
 
-/** Every `@Controller('x')` prefix plus every `@Post('y')` under it, as `/x/y`. */
+/**
+ * Every `@Controller('x')` prefix plus every `@Post('y')` under it, as `/x/y`.
+ *
+ * 🔴 AND A BARE `@Controller()` COUNTS, WHICH IT DID NOT UNTIL PART F. The pattern required a
+ * QUOTED prefix, so a controller that declares none was skipped whole — and five of them do,
+ * carrying about twenty POST routes between them: `/sales-targets`, `/kyc-records/:id/approve`,
+ * `/refunds/:id/approve`, every `/endorsements/:id/*` and every
+ * `/vendors/:vendorId/data-processing-agreements`. Those routes name their full path on the
+ * method precisely because the controller groups several resources.
+ *
+ * ⚠️ THE FAILURE WAS THE WRONG WAY ROUND, which is why it survived. A route missing from this set
+ * does not make the spec silent — it makes it REFUSE a seeder that posts to a route that exists,
+ * reported as «not a declared @Post route». So the first seeder to need one of those twenty would
+ * have been told the api had no such endpoint, and the obvious response is to go looking for a
+ * missing controller. Found by `seedSalesTargets`, which posts to `/sales-targets`.
+ */
 function declaredPostRoutes(): Set<string> {
   const routes = new Set<string>();
   for (const file of walk(API_SRC)) {
     const src = read(file);
-    const prefix = /@Controller\('([^']*)'\)/.exec(src);
+    const prefix = /@Controller\(\s*(?:'([^']*)')?\s*\)/.exec(src);
     if (!prefix) continue;
-    const base = `/${prefix[1]}`.replace(/\/$/, '');
+    const base = `/${prefix[1] ?? ''}`.replace(/\/$/, '');
     for (const m of src.matchAll(/@Post\(\s*(?:'([^']*)')?\s*\)/g)) {
       const tail = m[1] ?? '';
       routes.add(tail === '' ? base : `${base}/${tail}`);
@@ -159,10 +174,16 @@ describe('every seeder part names only routes and models that exist', () => {
       // ⚠️ A THIRD ON 2026-12-14 — `seed-demo-part-e.ts`, owner decision 200's calendar
       // (message 73 row 18). The glob found it the day it was written, which is the whole
       // reason the population is a glob and this list is a PIN rather than the source.
+      //
+      // ⚠️ AND A FOURTH ON 2026-12-16 — `seed-demo-part-f.ts`, the three tables no seeder had
+      // ever written (`salesTarget`, `legalHold`, `disposalBatch`). It failed this pin on its
+      // first run and passed the other four assertions, which is the behaviour this shape is for:
+      // a new part is REVIEWED rather than admitted, and its routes and models were already held.
     ).toEqual([
       'seed-demo-part-c.ts',
       'seed-demo-part-d.ts',
       'seed-demo-part-e.ts',
+      'seed-demo-part-f.ts',
     ]);
     expect(
       source.length,

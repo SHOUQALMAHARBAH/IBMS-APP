@@ -1710,8 +1710,22 @@ export default function RetentionDisposalPage() {
                     {holds.map((h) => (
                       <Tr key={h.id}>
                         <Td>{h.scope}</Td>
+                        {/*
+                         * 🔴 THE CATEGORY, NOT A UUID FRAGMENT — the same repair as the disposal
+                         * table's first cell, and the same reason it survived: `legalHold` holds
+                         * ZERO rows on the owner's database, so this cell had never rendered.
+                         *
+                         * ⚠️ AND THE CELL DIRECTLY BELOW THIS ONE WAS FIXED FOR THIS IN BATCH SIX
+                         * ITEM 2 — read its comment: «This rendered `Customer <8 chars of a uuid>`,
+                         * so a DPO … could not tell whose file each hold covers». The SUBJECT
+                         * column was repaired and the CATEGORY column immediately above it was
+                         * left, in the same table, in the same pass. ⟶ A fix applied per CELL ends
+                         * at the cell somebody was looking at.
+                         */}
                         <Td>
-                          {h.retentionScheduleItemId ? h.retentionScheduleItemId.slice(0, 8) + '…' : '—'}
+                          {schedule?.find(
+                            (item) => item.id === h.retentionScheduleItemId,
+                          )?.recordCategory ?? '—'}
                         </Td>
                         <Td>
                           {/*
@@ -1811,8 +1825,28 @@ export default function RetentionDisposalPage() {
                   <tbody>
                     {batches.map((b) => (
                       <Tr key={b.id}>
+                        {/*
+                         * 🔴 THE CATEGORY, NOT A UUID FRAGMENT. This cell read
+                         * `b.retentionScheduleItemId.slice(0, 8) + '…'` under a header that says
+                         * «الفئة» — so the column promised a record category and delivered eight
+                         * characters of an internal id, which owner decision 182 forbids outright.
+                         *
+                         * ⚠️ IT SURVIVED BECAUSE THE SECTION WAS EMPTY. Measured on the owner's own
+                         * database on 2026-12-16: `disposalBatch` held ZERO rows, so no reader had
+                         * ever seen this cell render. It was found by seeding it — her walk sentence
+                         * for this screen is «اقسام فاضية», and the first thing filling the section
+                         * would have shown her is `3f2a9c1b…` in the category column.
+                         *
+                         * ⛔ AND THE DASH STAYS FOR A BATCH WITH NO ITEM, because that batch
+                         * genuinely has no category — `retentionScheduleItemId` is optional on the
+                         * nomination. A batch whose item is no longer in the loaded schedule shows
+                         * the dash too rather than the id: an id a reader cannot act on is not a
+                         * weaker answer than «—», it is a worse one.
+                         */}
                         <Td>
-                          {b.retentionScheduleItemId ? b.retentionScheduleItemId.slice(0, 8) + '…' : '—'}
+                          {schedule?.find(
+                            (item) => item.id === b.retentionScheduleItemId,
+                          )?.recordCategory ?? '—'}
                         </Td>
                         <Td>
                           {t(ENUM_LABEL.DisposalBatchStatus[b.status])}
