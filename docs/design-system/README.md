@@ -44,7 +44,7 @@
 
 ## Adoption rules
 
-The product already has most of these tokens and several of these parts; screens bypass them. Measured on `abf868fd`: about 40 uses of `Button` against about 420 raw `<button>`s; about 1,190 inline `style={{…}}` blocks; `PageHeader` on 26 of 111 pages; `Ring`, `BarList`, `SegmentedBar`, `Pagination` and `FilterBar` on no page at all. So:
+The product already has most of these tokens and several of these parts; screens bypass them. **RE-MEASURED 2026-12-16, and every figure in the previous sentence was wrong** — it quoted `abf868fd` and was never re-read: **216** raw `<button>`s in screens (it said ~420), **609** inline `style={{…}}` blocks (it said ~1,190), `Button` on **78** screens (it said ~40), `FilterBar` on **24** (it said none), and `Ring` · `BarList` · `SegmentedBar` · `Pagination` on 2 · 2 · 1 · 1 (it said none). ⚠️ **And `PageHeader` FELL, 26 → 20 of 111, which is correct**: the four boards draw their own heading, so a page still calling `PageHeader` is one not yet on a board — a reader of the old paragraph would have read that drop as regression. ⛔ No gate reads prose, which is why this went unseen; the figures are dated now, and the full nine-section form lives in `DESIGN.md` beside this file. So:
 
 - Every action is the Button component; every list is the Table component; every page opens with PageHeader.
 - No inline colour, size, radius or shadow in a screen. A value that is not a token is not allowed.
