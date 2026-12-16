@@ -68,10 +68,25 @@ test("lists feedback with score/comments and the log form", async ({
     page.getByRole("cell", { name: "The adjuster was responsive throughout." }),
   ).toBeVisible();
   await expect(page.getByRole("cell", { name: "After policy issuance" })).toBeVisible();
+
+  /*
+   * ⚠️ THE FORM IS BEHIND ITS NAMED CONTROL NOW — message 74 row 9c put this screen on
+   * `ListPage`, so the feedback comes first and the create form opens in a side panel (195/2).
+   * 🔴 AND THE CLAIM IS STRONGER FOR IT: the assertion used to prove the fields were on screen
+   * beside the list, which is the very shape the template removes; it now proves the named
+   * control OPENS them, which is what a reader actually does.
+   */
+  await expect(page.getByLabel("Context")).toBeHidden();
+  await page.locator("[data-new-feedback]").click();
   await expect(page.getByLabel("Context")).toBeVisible();
   await expect(page.getByLabel("Score")).toBeVisible();
+  /*
+   * ⚠️ SCOPED TO THE PANEL. «Log feedback» names the act, so it is on BOTH the control that
+   * opens the panel and the submit inside it — which is correct on screen (the header button
+   * STARTS the act, the submit COMMITS it) and a strict-mode violation for a page-wide query.
+   */
   await expect(
-    page.getByRole("button", { name: "Log feedback" }),
+    page.locator("[data-panel], form").getByRole("button", { name: "Log feedback" }),
   ).toBeVisible();
 });
 

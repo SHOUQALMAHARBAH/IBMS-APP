@@ -254,10 +254,10 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
                 label: null,
                 value: t(ENUM_LABEL.CustomerType[view.customer.customerType]),
               },
-              { label: t('crmCountInteractions'), value: view.counts.interactions },
-              { label: t('crmCountPolicies'), value: view.counts.policies },
-              { label: t('crmCountClaims'), value: view.counts.claims },
-              { label: t('crmCountComplaints'), value: view.counts.complaints },
+              { label: withoutTrailingColon(t('crmCountInteractions')), value: view.counts.interactions },
+              { label: withoutTrailingColon(t('crmCountPolicies')), value: view.counts.policies },
+              { label: withoutTrailingColon(t('crmCountClaims')), value: view.counts.claims },
+              { label: withoutTrailingColon(t('crmCountComplaints')), value: view.counts.complaints },
             ]
           : []
       }
@@ -273,11 +273,14 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
        */
       alerts={
         <>
-          {viewError?.status === 403 ? (
-            <p role="alert" style={errorStyle}>
-              {viewError.sentence}
-            </p>
-          ) : null}
+          {/*
+            ⛔ THE 403 IS SAID ONCE, AND THE FULL SUITE IS WHAT CAUGHT THE SECOND COPY. Moving
+            this screen onto its board put the refusal in `alerts` while `reducedCapability` was
+            still saying the same thing where the timeline would be — «strict mode violation:
+            resolved to 2 elements», which is decision 153 ruling 1 arriving as a test failure.
+            ⟶ The sentence stays where the missing thing IS, which is the timeline, because that
+            is what the reader came for and what they are being refused.
+          */}
           {logError ? <ErrorState title={logError} /> : null}
           {logOk ? <p role="status" style={crmLoggedStyle}>{t('crmLogged')}</p> : null}
         </>
@@ -338,7 +341,14 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
       ) : view ? (
         <TimelineList view={view} />
       ) : (
-        <p style={crmTimelineUnreadableStyle}>
+        /*
+         * 🔴 `role="alert"`, WHICH MY FIRST CONVERSION DROPPED. The shipped screen announced the
+         * refusal; moving it here left it as a plain paragraph, so a sighted reader saw the
+         * sentence and a screen-reader user was told nothing — the lying-by-omission class
+         * `/leads/[id]`'s own comment records, reintroduced by a layout change.
+         * ⚠️ `crm.spec.ts` named it by looking for `main [role="alert"]` and finding none.
+         */
+        <p role="alert" style={crmTimelineUnreadableStyle}>
           {reducedCapability(
             t,
             'crmTimelineCanAct',
@@ -380,6 +390,22 @@ function CrmFlow() {
   }
 
   return <CrmForCustomer customerId={customerId} />;
+}
+
+/**
+ * The label without the colon it already carries.
+ *
+ * 🔴 `RecordPage` WRITES ITS OWN «label: », AND FOUR OF THIS SCREEN'S FOUR COUNT KEYS END IN
+ * ONE — «التفاعلات:» / «Interactions:» — because they were written for a flex row that paired
+ * each with its figure by hand. Passing them straight through rendered «Interactions:: 1».
+ *
+ * ⛔ THE DICTIONARY IS NOT EDITED. Those four strings are read by the shipped Arabic register and
+ * changing one would be writing a label, which decision 180 ruling 1 does not authorise — it
+ * covers refusals and errors. ⚠️ And the trim is on the VALUE rather than per key, so a fifth
+ * count added later cannot reintroduce the doubled colon by being forgotten.
+ */
+function withoutTrailingColon(label: string): string {
+  return label.replace(/[:؛：]\s*$/u, '');
 }
 
 export default function CrmPage() {

@@ -388,8 +388,14 @@ export const navGroupLabelStyle: CSSProperties = {
   padding: 'var(--space-4) var(--space-2) var(--space-1)',
   fontSize: 'var(--text-xs)',
   fontWeight: 'var(--weight-semibold)' as CSSProperties['fontWeight'],
-  textTransform: 'uppercase',
-  letterSpacing: '0.06em',
+  /*
+   * 🔴 NO `letterSpacing` AND NO `textTransform` — THE SAME ARABIC DEFECT AS THE HOME HEADING,
+   * met on the way (195/6). Arabic is cursive and tracking forces its joins apart, so every nav
+   * group label in the rail — «العملاء», «المطالبات», «الالتزام» — was drawn with broken
+   * ligatures. ⛔ There is no correct amount of tracking for joined script, so it goes rather
+   * than shrinking. And `uppercase` did nothing in Arabic while shouting in English, which is one
+   * declaration giving the two languages different emphasis.
+   */
   color: 'var(--nav-ink-muted)',
 };
 
@@ -636,13 +642,67 @@ export const mfaBannerCtaStyle: CSSProperties = {
 };
 
 /** Group heading on the home launcher, which now groups what it offers by module. */
+/*
+ * 🔴 THE HOME SECTIONS' HEADING, REDESIGNED AT THE OWNER'S REQUEST (16 DECEMBER).
+ *
+ * «الداشبورد تاعت شغلي اليوم بدي تعدلي تصميمها مش عاجبني بدي اياه الخط أكبر تصميم احلى أوضح
+ * للمستخدم».
+ *
+ * ⟶ It was **0.8rem, uppercase, tracked and muted** — an eyebrow label, which is a Latin editorial
+ *   convention for a line nobody is meant to read. «شغلي اليوم» is the name of the thing a broker
+ *   opens the product to see, and it was set smaller than the body text under it.
+ *
+ * 🔴 AND `letterSpacing` ON AN ARABIC HEADING IS A TYPOGRAPHIC DEFECT, NOT A STYLE CHOICE — which
+ * is the finding worth keeping. Arabic is CURSIVE: its letters join, and tracking forces the joins
+ * apart, so «شغلي اليوم» was being drawn with its ligatures broken. That is invisible to every
+ * gate here and to anybody reading the screen in English. ⛔ It is removed rather than reduced:
+ * there is no correct amount of tracking for joined script.
+ *
+ * ⚠️ `textTransform: 'uppercase'` GOES WITH IT, for a quieter reason: Arabic has no case, so the
+ * declaration did nothing on the Arabic screen and SHOUTED on the English one — the two languages
+ * were being given different emphasis from one line of CSS.
+ *
+ * ⛔ AND THE SIZE IS A TOKEN NOW. `0.8rem` and `600` were literals beside a scale that already has
+ * `--text-xl` and `--weight-semibold`; `check:design-tokens` holds the rest of this file to them.
+ */
 export const homeGroupHeadingStyle: CSSProperties = {
-  fontSize: '0.8rem',
-  fontWeight: 600,
-  textTransform: 'uppercase',
-  letterSpacing: '0.08em',
+  fontSize: 'var(--text-xl)',
+  fontWeight: 'var(--weight-semibold)' as CSSProperties['fontWeight'],
+  color: 'var(--ink-primary)',
+  margin: 0,
+};
+
+/**
+ * The heading line of a home section — the name on one side, the count on the other.
+ *
+ * ⚠️ THE COUNT IS A FIGURE WITH NO WORD, which is this product's own convention rather than a new
+ * one: `Tabs` renders a `count` beside every tab label exactly this way, so a reader has already
+ * met it. ⛔ No Arabic was written for it — a number beside «شغلي اليوم» says how much work there
+ * is without a sentence, and a sentence here would need her.
+ */
+export const homeSectionHeadStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  /*
+   * ⚠️ `flex-start`, NOT `space-between`, AND THE SCREENSHOT IS WHY. With the two pushed apart the
+   * count sat at the far end of a full-width row — eight hundred pixels from the words it counts,
+   * so it read as a figure about the page rather than about «شغلي اليوم».
+   */
+  justifyContent: 'flex-start',
+  gap: 'var(--space-3)',
+  flexWrap: 'wrap',
+};
+
+/** The count beside a home section's name. */
+export const homeSectionCountStyle: CSSProperties = {
+  paddingInline: 'var(--space-3)',
+  paddingBlock: 'var(--space-1)',
+  borderRadius: 'var(--radius-full)',
+  background: 'var(--surface-sunken)',
   color: 'var(--ink-secondary)',
-  margin: '0 0 0.6rem',
+  fontSize: 'var(--text-sm)',
+  fontWeight: 'var(--weight-semibold)' as CSSProperties['fontWeight'],
+  fontVariantNumeric: 'tabular-nums',
 };
 
 /* ==========================================================================================
@@ -728,9 +788,9 @@ export const navGroupButtonStyle: CSSProperties = {
   // would otherwise throw all four away, which is the one hazard of the `font` shorthand.
   fontSize: 'var(--text-xs)',
   fontWeight: 'var(--weight-semibold)' as CSSProperties['fontWeight'],
-  letterSpacing: '0.06em',
+  /* 🔴 The tracking and the case go here too — see `navGroupLabelStyle`, whose values this
+     mirrors. A mirror that kept them would have put the defect back on the collapsible groups. */
   color: 'var(--nav-ink-muted)',
-  textTransform: 'uppercase',
   textAlign: 'start',
   cursor: 'pointer',
   // A group header is not a text selection target.

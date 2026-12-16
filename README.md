@@ -1999,6 +1999,30 @@ Field-level encryption, TLS enforcement, and key management live in
   `Branch` had none and the migration failed with «there is no unique constraint matching
   given keys» — without the FK, one office's act could name another office's branch and RLS
   would not see it.
+- **⚠️ The deferred register is measured against itself** (row 9e) — `docs/deferred-with-no-reason-left.md`
+  applies its own standing rule («derived from the code and not from memory») and reports which
+  items' stated BLOCKER has arrived. ⛔ That is not «built»: it says nobody is waiting any more.
+- **🔴 A worklist's population is the FILESYSTEM, never a declared list** (message 74 row
+  9c). `check:section-5-worklist` reads every `page.tsx` under `app/(app)` and refuses a
+  route that is neither on one of the four boards nor declared with its reason — checked in
+  both directions, so a declaration left behind after a conversion fails too. It used to
+  carry a declared list of 76 and report «76 of 76» while **thirty-five screens wore no
+  board and were not in the table at all**.
+- **🔴 `letterSpacing` on an Arabic heading breaks the letter joins** (row 9c). Arabic is
+  cursive; tracking forces the joins apart, so «شغلي اليوم» and every nav group label were
+  drawn with broken ligatures. ⛔ Removed rather than reduced — there is no correct amount of
+  tracking for joined script. `textTransform: uppercase` goes with it: Arabic has no case, so
+  one declaration was giving the two languages different emphasis.
+- **🔴 `Pipeline` renders `loadError` IN PLACE OF the table** (row 9c). Pass it only the
+  failure that means the LIST did not load — `/risk-profiles` passed its consolidated
+  roll-up's refusal and blanked the site list, which is the state item 8 exists to prevent.
+- **⚠️ Her walk is `docs/walk-acceptance.md`, one row per sentence** (row 9d). The quoted
+  column is sliced from `docs/owner-walk-2026-12-10.txt` at run time, so a row cannot
+  shorten, merge or soften what she wrote; a `done` row that names no proof is refused.
+- **⛔ The recorded register is copied into each module's paper BY SCRIPT** (row 9e) —
+  `docs/modules/*.md`, section «قرارات مسجَّلة لهذا المديول». A hand copy is a second home
+  for one fact. ⚠️ Prose sections count too, or «ينتظر الاستضافة» and its two siblings are
+  the three that vanish.
 - **🔴 No live deadline is computed from a number in this source** (message 74 row 9, module
   2 quality criterion 5). `SLA_REGISTRY` is the SEED's baseline; `resolveDueAt` REFUSES
   (`SLA_POLICY_NOT_IN_FORCE`) when no policy row is in force rather than falling back to it.

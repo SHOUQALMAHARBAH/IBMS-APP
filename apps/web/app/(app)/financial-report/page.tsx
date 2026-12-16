@@ -170,10 +170,15 @@ export default function FinancialReportPage() {
             */}
             <div style={dashHalfRow}>
               <Card title={t('frClientReceivables')}>
-                <Figure
-                  label={t('frOutstandingTotal')}
-                  value={data.receivables.outstandingTotal}
-                />
+                {/*
+                  ⛔ THE OUTSTANDING TOTAL IS NOT REPEATED HERE — IT IS THE TILE ABOVE.
+                  Decision 153 ruling 1 forbids two copies of one fact in a viewport, and the
+                  first draft of this board drew all three headline figures twice: once as a
+                  `KpiTile` and again as the first `Figure` of its own card. ⚠️ Playwright is
+                  what said so, by name — «strict mode violation: getByText('JOD 1,750.000')
+                  resolved to 2 elements» — which is a spec catching a LAYOUT defect, and the
+                  reason the tiles read figures straight off the payload the cards render.
+                */}
                 <Figure label={t('frCurrent')} value={data.receivables.current} />
                 <Figure label={t('frAgeing1To30')} value={data.receivables.d1_30} />
                 <Figure label={t('frAgeing31To60')} value={data.receivables.d31_60} />
@@ -191,10 +196,7 @@ export default function FinancialReportPage() {
               </Card>
 
               <Card title={t('frInsurerPayables')}>
-                <Figure
-                  label={t('frOutstandingCollectedNotRemitted')}
-                  value={data.payables.outstandingAmount}
-                />
+                {/* ⛔ The outstanding payable is the tile above — see the receivables card. */}
                 <Figure
                   label={t('frRemittedToDate')}
                   value={data.payables.remittedAmount}
@@ -215,10 +217,7 @@ export default function FinancialReportPage() {
                 label={t('frReversedClawedBack')}
                 value={data.commission.reversed}
               />
-              <Figure
-                label={t('frNetEarnedAfterClawbacks')}
-                value={data.commission.netEarned}
-              />
+              {/* ⛔ Net earned is the third tile above — see the receivables card. */}
               <Figure label={t('frPaidReconciled')} value={data.commission.paid} />
               <Figure
                 label={t('frOutstandingStillToCollect')}

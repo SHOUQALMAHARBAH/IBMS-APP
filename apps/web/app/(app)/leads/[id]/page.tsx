@@ -254,7 +254,7 @@ export default function LeadDetailPage() {
         <p>
           <WorkflowHistoryLink entityType="Lead" entityId={lead.id} />
         </p>
-        <Button variant="ghost" onClick={() => router.push('/leads')}>
+        <Button variant="secondary" onClick={() => router.push('/leads')}>
           {t('leaddBack')}
         </Button>
       </RecordPage>

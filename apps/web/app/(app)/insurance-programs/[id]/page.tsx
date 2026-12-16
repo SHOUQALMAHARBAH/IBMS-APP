@@ -375,7 +375,7 @@ export default function InsuranceProgramDetailPage() {
             </table>
           )}
         <Button
-          variant="ghost"
+          variant="secondary"
           onClick={() =>
             router.push(
               ctx.customerId

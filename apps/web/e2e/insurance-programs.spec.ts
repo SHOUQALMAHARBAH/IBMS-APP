@@ -5,6 +5,7 @@ import {
   expectLayoutOnlyControl,
   useTheme,
   type BaseTheme,
+  expectBaseShapedPrimitive,
 } from './fixtures/base-style';
 
 const ME_BASE = {
@@ -265,7 +266,19 @@ test('a Placement Officer can finalize a DRAFT program', async ({ page }) => {
   await page.goto('/insurance-programs/prog-1');
   await page.getByRole('button', { name: 'Finalize' }).click();
   await expect.poll(() => finalized).toBe(true);
-  await expect(page.getByText('Status: FINALIZED')).toBeVisible();
+  /*
+   * ⚠️ RE-POINTED BY MESSAGE 74 ROW 9c, WITH THE CLAIM INTACT. The status was a
+   * `<p style={{ opacity: 0.8 }}>` reading «Status: FINALIZED» under the heading; on `RecordPage`
+   * it is the record's BADGE, which is both where a reader looks for it and legible — the faded
+   * line was `check:opacity-muting`'s own subject on the one fact saying where the programme is.
+   */
+  /*
+   * ⚠️ «Finalized», THE WORDED VALUE — and the case matters here where it did not before.
+   * The old assertion used `getByText('Status: FINALIZED')`, and `getByText` with a STRING is
+   * case-insensitive substring matching, so it passed over a screen rendering «Status: Finalized».
+   * `toContainText` is case-SENSITIVE, which is the stricter reading and the one worth having.
+   */
+  await expect(page.locator('[data-record-status]')).toContainText('Finalized');
 });
 
 test('assembles a program from an approved needs assessment', async ({
@@ -342,7 +355,14 @@ for (const theme of ['light', 'dark'] as BaseTheme[]) {
     await mockAuth(page, ['PLACEMENT_TECHNICAL_OFFICER']);
     await mockPrograms(page);
     await page.goto('/insurance-programs/prog-1');
-    await expectLayoutOnlyControl(
+    /*
+     * ⚠️ `expectBaseShapedPrimitive`, NOT `expectLayoutOnlyControl` — message 74 row 9c made
+     * this control the `Button` PRIMITIVE, where it was a bare `<button style={{cursor}}>`.
+     * 🔴 The decision's claim is unchanged: the back control takes the BASE shape in both
+     * themes. What changed is which probe can see it — the bare-control one refuses anything
+     * with a className by design, and the primitive carries one.
+     */
+    await expectBaseShapedPrimitive(
       page.getByRole('button', { name: '← All insurance programs' }),
       theme,
       '/insurance-programs/[id] back button',

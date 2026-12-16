@@ -6,6 +6,7 @@ import { Button, ErrorState } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
+import { SettingsPage } from '../../../components/templates';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { ApiError } from '../../../lib/auth/api-client';
 import { actionErrorText } from '../../../lib/i18n/action-error';
@@ -85,6 +86,7 @@ export default function ConsentTextPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<string>('inForce');
 
   const [purposeAr, setPurposeAr] = useState('');
   const [purposeEn, setPurposeEn] = useState('');
@@ -188,126 +190,172 @@ export default function ConsentTextPage() {
 
   return (
     <main style={pageStackStyle}>
-      <h1>{t('consentTextHeading')}</h1>
-      <p style={consentBoxNoteStyle}>{t('consentTextIntro')}</p>
+      <SettingsPage
+        title={t('consentTextHeading')}
+        description={t('consentTextIntro')}
+        /*
+         * ⛔ NO CREATE CONTROL IN THE HEADER. Publishing a new version is the EDITOR's own
+         * submit -- a form whose three bilingual sections must all be filled before it is legal
+         * to press -- so a button at the top edge would either duplicate it or open a panel the
+         * editor is already the panel for.
+         */
+        /*
+         * ⚠️ THE PUBLISH TAB EXISTS ONLY FOR A READER WHO MAY PUBLISH, which is the frontend
+         * directive's own rule — a strip offering «نشر إصدار جديد» to somebody who cannot is a
+         * control that refuses, and this code reaches nobody until an office grants it (196).
+         *
+         * ⛔ AND THE IN-FORCE NOTICE IS NOT A PANE. It is the screen's current state and it is
+         * true under either tab, so it renders above both rather than inside one.
+         */
+        tabs={
+          canPublish
+            ? [
+                { key: 'inForce', label: t('consentTextPublish'), count: null },
+                {
+                  key: 'series',
+                  label: t('consentTextSeriesHeading'),
+                  count:
+                    view === null ? null : Math.max(view.series.length - 1, 0),
+                },
+              ]
+            : [
+                {
+                  key: 'series',
+                  label: t('consentTextSeriesHeading'),
+                  count:
+                    view === null ? null : Math.max(view.series.length - 1, 0),
+                },
+              ]
+        }
+        activeTab={canPublish ? tab : 'series'}
+        onSelectTab={(key) => setTab(key)}
+        tabStripLabel={t('consentTextHeading')}
+      >
 
-      {loadError ? <ErrorState title={loadError} /> : null}
+        {loadError ? <ErrorState title={loadError} /> : null}
 
-      {/*
-        🔴 HER ROW 29's STATE, WORDED — and the sentence is the ENGINEER's, which is reported rather
-        than hidden.
+        {/*
+          🔴 HER ROW 29's STATE, WORDED — and the sentence is the ENGINEER's, which is reported rather
+          than hidden.
 
-        Her row 29 reads «لا يوجد نصّ موافقة منشور لـ«{نقطة التماس}»…» and «{نقطة التماس}» is a
-        TOUCHPOINT. Her decision 189 ruling 3, later the same day, makes the consent text the
-        OFFICE's — one text per office, no per-touchpoint version — so there is no touchpoint to
-        name. ⛔ Her sentence is not edited and half of it is not sliced; this is an engineer
-        sentence about the object her later ruling created, registered in
-        `docs/arabic-written-by-engineer.md`, and row 29 is reported as an empty cell.
-      */}
-      {view !== null && view.inForce === null ? (
-        <p role="status" data-consent-text-none="">
-          {canPublish ? t('consentTextAdminNotice') : t('consentTextNoneYet')}
-        </p>
-      ) : null}
-
-      {view?.inForce != null ? (
-        <div style={consentTextPanelStyle} data-consent-text-in-force="">
-          <p style={consentSectionHeadingStyle}>
-            {t('consentTextInForce', {
-              رقم: String(view.inForce.versionNumber),
-              الاسم: view.inForce.publishedByNameShown,
-              التاريخ: formatDate(view.inForce.publishedAt, language),
-            })}
+          Her row 29 reads «لا يوجد نصّ موافقة منشور لـ«{نقطة التماس}»…» and «{نقطة التماس}» is a
+          TOUCHPOINT. Her decision 189 ruling 3, later the same day, makes the consent text the
+          OFFICE's — one text per office, no per-touchpoint version — so there is no touchpoint to
+          name. ⛔ Her sentence is not edited and half of it is not sliced; this is an engineer
+          sentence about the object her later ruling created, registered in
+          `docs/arabic-written-by-engineer.md`, and row 29 is reported as an empty cell.
+        */}
+        {view !== null && view.inForce === null ? (
+          <p role="status" data-consent-text-none="">
+            {canPublish ? t('consentTextAdminNotice') : t('consentTextNoneYet')}
           </p>
-        </div>
-      ) : null}
+        ) : null}
 
-      {/*
-        THE EDITOR — only for a holder of her ruling 4's code, which is nobody until an office
-        grants it. `frontend-ux-directive.md`: a control a role cannot use does not exist on their
-        screen.
-      */}
-      {canPublish ? (
-        <form onSubmit={publish} data-consent-text-editor="">
-          <Section
-            heading={t('consentTextSectionPurpose')}
-            ar={purposeAr}
-            en={purposeEn}
-            onAr={setPurposeAr}
-            onEn={setPurposeEn}
-            field="purpose"
-          />
-          <Section
-            heading={t('consentTextSectionDataCategories')}
-            ar={dataCategoriesAr}
-            en={dataCategoriesEn}
-            onAr={setDataCategoriesAr}
-            onEn={setDataCategoriesEn}
-            field="dataCategories"
-          />
-          <Section
-            heading={t('consentTextSectionSharingParties')}
-            ar={sharingPartiesAr}
-            en={sharingPartiesEn}
-            onAr={setSharingPartiesAr}
-            onEn={setSharingPartiesEn}
-            field="sharingParties"
-          />
-          {actionError ? <ErrorState title={actionError} /> : null}
-          {/*
-            ⚠️ THE `Button` PRIMITIVE, AND `check:raw-controls` ASKED FOR IT BY NAME — SCREEN 406 →
-            407 on this one control. ⛔ The budget was not raised: that ratchet may only fall, and a
-            new control on a new screen is exactly the case the primitive exists for.
-          */}
-          <Button
-            type="submit"
-            variant="primary"
-            loading={busy}
-            disabled={
-              purposeAr.trim() === '' ||
-              dataCategoriesAr.trim() === '' ||
-              sharingPartiesAr.trim() === ''
-            }
-            /*
-             * ⚠️ AND IT SAYS WHY IT IS INERT, which `aria-disabled` makes reachable — a reason on a
-             * natively `disabled` element is a sentence nobody can read (message 65 §9). The
-             * database CHECK refuses a blank section too, so a press that got through would
-             * surface a constraint violation instead of this sentence.
-             */
-            disabledReason={t('consentTextAllSectionsRequired')}
-          >
-            {t('consentTextPublish')}
-          </Button>
-        </form>
-      ) : null}
+        {view?.inForce != null ? (
+          <div style={consentTextPanelStyle} data-consent-text-in-force="">
+            <p style={consentSectionHeadingStyle}>
+              {t('consentTextInForce', {
+                رقم: String(view.inForce.versionNumber),
+                الاسم: view.inForce.publishedByNameShown,
+                التاريخ: formatDate(view.inForce.publishedAt, language),
+              })}
+            </p>
+          </div>
+        ) : null}
 
-      {/*
-        THE SERIES — her ruling 3's «الإصدار القديم لا يُعدَّل ولا يُحذَف», visible.
+        {/*
+          THE EDITOR — only for a holder of her ruling 4's code, which is nobody until an office
+          grants it. `frontend-ux-directive.md`: a control a role cannot use does not exist on their
+          screen.
+        */}
+        {tab === 'inForce' && canPublish ? (
+          <form onSubmit={publish} data-consent-text-editor="">
+            <Section
+              heading={t('consentTextSectionPurpose')}
+              ar={purposeAr}
+              en={purposeEn}
+              onAr={setPurposeAr}
+              onEn={setPurposeEn}
+              field="purpose"
+            />
+            <Section
+              heading={t('consentTextSectionDataCategories')}
+              ar={dataCategoriesAr}
+              en={dataCategoriesEn}
+              onAr={setDataCategoriesAr}
+              onEn={setDataCategoriesEn}
+              field="dataCategories"
+            />
+            <Section
+              heading={t('consentTextSectionSharingParties')}
+              ar={sharingPartiesAr}
+              en={sharingPartiesEn}
+              onAr={setSharingPartiesAr}
+              onEn={setSharingPartiesEn}
+              field="sharingParties"
+            />
+            {actionError ? <ErrorState title={actionError} /> : null}
+            {/*
+              ⚠️ THE `Button` PRIMITIVE, AND `check:raw-controls` ASKED FOR IT BY NAME — SCREEN 406 →
+              407 on this one control. ⛔ The budget was not raised: that ratchet may only fall, and a
+              new control on a new screen is exactly the case the primitive exists for.
+            */}
+            <Button
+              type="submit"
+              variant="primary"
+              loading={busy}
+              disabled={
+                purposeAr.trim() === '' ||
+                dataCategoriesAr.trim() === '' ||
+                sharingPartiesAr.trim() === ''
+              }
+              /*
+               * ⚠️ AND IT SAYS WHY IT IS INERT, which `aria-disabled` makes reachable — a reason on a
+               * natively `disabled` element is a sentence nobody can read (message 65 §9). The
+               * database CHECK refuses a blank section too, so a press that got through would
+               * surface a constraint violation instead of this sentence.
+               */
+              disabledReason={t('consentTextAllSectionsRequired')}
+            >
+              {t('consentTextPublish')}
+            </Button>
+          </form>
+        ) : null}
 
-        ⛔ READ-ONLY WITH NO CONTROL OF ANY KIND, which is structural rather than styling: the
-        client offers no update and no delete, and two database triggers refuse both. A reader
-        asking whether an old version can be altered can answer from this screen's own absence of a
-        button.
-      */}
-      {view !== null && view.series.length > 1 ? (
-        <section data-consent-text-series="">
-          <h2>{t('consentTextSeriesHeading')}</h2>
-          {view.series.slice(1).map((v) => (
-            <div key={v.id} style={consentTextPanelStyle}>
-              <p style={consentSectionHeadingStyle}>
-                {t('consentTextInForce', {
-                  رقم: String(v.versionNumber),
-                  الاسم: v.publishedByNameShown,
-                  التاريخ: formatDate(v.publishedAt, language),
-                })}
-              </p>
-              <p style={consentSectionBodyStyle}>
-                {language === 'AR' ? v.purposeAr : (v.purposeEn ?? v.purposeAr)}
-              </p>
-            </div>
-          ))}
-        </section>
-      ) : null}
+        {/*
+          THE SERIES — her ruling 3's «الإصدار القديم لا يُعدَّل ولا يُحذَف», visible.
+
+          ⛔ READ-ONLY WITH NO CONTROL OF ANY KIND, which is structural rather than styling: the
+          client offers no update and no delete, and two database triggers refuse both. A reader
+          asking whether an old version can be altered can answer from this screen's own absence of a
+          button.
+        */}
+        {(!canPublish || tab === 'series') &&
+        view !== null &&
+        view.series.length > 1 ? (
+          <section data-consent-text-series="">
+            {/*
+              ⚠️ NO `<h2>` -- THE TAB CARRIES THE WORD (153/1). It was a heading over a block
+              stacked below the editor, so «الإصدارات السابقة» and the screen's own name sat in
+              one viewport with the live text between them.
+            */}
+            {view.series.slice(1).map((v) => (
+              <div key={v.id} style={consentTextPanelStyle}>
+                <p style={consentSectionHeadingStyle}>
+                  {t('consentTextInForce', {
+                    رقم: String(v.versionNumber),
+                    الاسم: v.publishedByNameShown,
+                    التاريخ: formatDate(v.publishedAt, language),
+                  })}
+                </p>
+                <p style={consentSectionBodyStyle}>
+                  {language === 'AR' ? v.purposeAr : (v.purposeEn ?? v.purposeAr)}
+                </p>
+              </div>
+            ))}
+          </section>
+        ) : null}
+      </SettingsPage>
     </main>
   );
 }

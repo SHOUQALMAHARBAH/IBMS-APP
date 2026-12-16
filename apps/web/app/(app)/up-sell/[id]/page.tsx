@@ -248,7 +248,7 @@ export default function UpSellRecommendationDetailPage() {
               canRead={hasPermission(user, 'privacy-notice.read')}
             />
             <Button
-              variant="ghost"
+              variant="secondary"
               onClick={() =>
                 router.push(`/up-sell?customerId=${recommendation.customerId}`)
               }

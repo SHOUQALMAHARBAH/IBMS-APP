@@ -70,15 +70,24 @@ test("lists retention cases with reason/status and the open form", async ({
   await expect(
     page.getByRole("cell", { name: "Renewal inactivity" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Reason")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Open retention case" }),
-  ).toBeVisible();
+  // the open case shows a Close action, the closed one does not
+  await expect(page.getByRole("button", { name: "Close" })).toHaveCount(1);
+  /*
+   * ⚠️ THE SWEEP IS ON THE LIST'S OWN CONTROL LINE AND THE FORM IS BEHIND ITS NAMED CONTROL —
+   * message 74 row 9c put this screen on `ListPage`: the register comes first, the create form
+   * opens in a panel (195/2), and the sweep is an act over the list rather than a second create.
+   */
   await expect(
     page.getByRole("button", { name: "Run detection sweep now" }),
   ).toBeVisible();
-  // the open case shows a Close action, the closed one does not
-  await expect(page.getByRole("button", { name: "Close" })).toHaveCount(1);
+  await expect(page.getByLabel("Reason")).toBeHidden();
+  await page.locator("[data-new-retention-case]").click();
+  await expect(page.getByLabel("Reason")).toBeVisible();
+  await expect(
+    page
+      .locator("[data-panel], form")
+      .getByRole("button", { name: "Open retention case" }),
+  ).toBeVisible();
 });
 
 test("a user without the permission sees a friendly message", async ({

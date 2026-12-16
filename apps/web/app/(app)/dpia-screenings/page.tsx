@@ -204,6 +204,16 @@ export default function DpiaScreeningsPage() {
           onPageChange: () => undefined,
           labels: {
             name: t('dpiaColSubject'),
+            /*
+             * 🔴 WITHOUT THIS THE ROW'S BUTTONS NEVER RENDER, AND THE a11y SPEC IS WHAT CAUGHT
+             * IT. `Pipeline` switches its action COLUMN off when `labels.action` is absent — that
+             * is the documented mechanism, and it is what a stage-less register wants for the
+             * stage and days columns — so a row carrying an `action` with no label is a control
+             * the product builds and never draws. ⚠️ Every assertion about the list still passed:
+             * the rows were there, the subjects were there, and the two acts a DPO opens this
+             * screen to perform were simply not on it.
+             */
+            action: t('dpiaColAction'),
             empty: t('dpiaNone'),
             stripLabel: t('dpiaHeading'),
             terminalStripLabel: t('dpiaHeading'),

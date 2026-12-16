@@ -71,24 +71,39 @@ def _adoption():
 
 Each entry is a route whose screen is none of قائمة · ملف سجل · لوحة · إعدادات, with the reason.
 
-⛔ A ROUTE IS NOT DECLARED HERE BECAUSE CONVERTING IT IS AWKWARD. Every entry below is a screen
-whose SHAPE is a fifth thing, and all of them are the same fifth thing: **a form the reader is
-sent to in order to create one record**, which decision 195 ruling 2 governs rather than any of
-the four boards — the data comes first and the create form opens in a side panel.
+⛔ A ROUTE IS NOT DECLARED HERE BECAUSE CONVERTING IT IS AWKWARD. Each entry names a screen whose
+SHAPE is a fifth thing, and there are only three such shapes:
 
-⚠️ AND THAT MAKES EVERY ENTRY HERE A ROUTE WITH A QUESTION OVER IT, not a settled exemption: a
-create route still reached from a list that also has a panel is a second way to do one thing.
+  1. **A form the reader is sent to in order to create one record.** Decision 195 ruling 2 governs
+     these rather than any of the four boards — the data comes first and the create form opens in
+     a side panel, so the LIST is the screen that wears a board and the form is what it opens.
+  2. **A card grid the owner approved by name.** `/insurer-directory` is one: message 74 row 5 is
+     her «كل كارت لشركة صح بس لما اضغط ع وحدة منهم تظهرلي شاشة أكبر», and the list template renders
+     a TABLE — so converting those cards would undo a row of this very checklist.
+  3. **The home screen.** Decision 199 ruling 2 gives `/` its own shape, section by section, and it
+     is the one screen the four boards were never about: it reports no population, holds no record
+     and sets nothing.
+
+⚠️ AND A CREATE-FORM ENTRY IS A ROUTE WITH A QUESTION OVER IT, not a settled exemption: a create
+route still reached from a list that also has a panel is a second way to do one thing.
 `check:unreachable-routes` is what measures which are still reached, and this list says so per row
 rather than implying the question is closed.
 """
 DECLARED_NO_TEMPLATE: dict[str, str] = {
+    # ---- 1. a create form the list sends the reader to --------------------------------------
     '/customers/new': 'a create form — 46 lines mounting the shared customer form; /customers opens the panel',
     '/prospects/new': 'a create form; /prospects opens the panel',
     '/insurers/new': 'a create form; /insurers opens the panel',
     '/insurance-programs/new': 'a create form; /insurance-programs opens the panel',
-    '/needs-assessments/new': 'a create form; /needs-assessments opens the panel',
+    '/needs-assessments/new': 'a create form; the list links to it (a multi-step interview, not a panel)',
     '/rfqs/new': 'a create form; /rfqs opens the panel',
     '/settings/customer-import': 'a wizard — one step at a time with «السابق / التالي» (message 73 §0)',
+    '/provider-register-office': 'a registration form with its own success state and pack — the provider registering an office',
+    '/provider-register-insurer': 'a registration form — the provider registering a company into the global catalogue',
+    # ---- 2. a card grid the owner approved by name --------------------------------------------
+    '/insurer-directory': 'a card grid with a detail panel — message 74 row 5 is her own «كل كارت لشركة صح»',
+    # ---- 3. the home screen -------------------------------------------------------------------
+    '/': 'the home screen — decision 199 ruling 2 gives it its own shape, section by section',
 }
 
 

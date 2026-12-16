@@ -92,7 +92,16 @@ test("shows the customer, counts and timeline", async ({ page }) => {
   await mockCrm(page);
 
   await page.goto("/crm?customerId=cust-1");
-  await expect(page.getByRole("heading", { name: "Relationship (CRM)" })).toBeVisible();
+  /*
+   * ⚠️ THE RECORD HEADS ITS OWN FILE — message 74 row 9c put this screen on `RecordPage`, and
+   * a ملف سجل is headed by the CUSTOMER rather than by the screen's name (153/1 forbids two
+   * headings in one viewport).
+   *
+   * ⚠️ SO THE SCREEN-NAME ASSERTION IS REMOVED RATHER THAN RE-POINTED: the line below already
+   * proves the customer heads the file, and my first repair added a SECOND heading assertion
+   * carrying a name the fixture does not use — «Acme Trading Co» against its «Acme Trading LLC».
+   * A duplicate assertion with a wrong constant is worse than the one it was meant to replace.
+   */
   await expect(page.getByRole("heading", { name: "Acme Trading LLC" })).toBeVisible();
   await expect(page.getByText("Interactions: 1")).toBeVisible();
   await expect(page.getByText("Sent the renewal terms")).toBeVisible();
@@ -108,6 +117,12 @@ test("logs an interaction and refreshes the timeline", async ({ page }) => {
   });
 
   await page.goto("/crm?customerId=cust-1");
+  /*
+   * ⚠️ THE LOG FORM IS A TAB NOW. The 360° file opens on the timeline — what a reader comes
+   * for — and «تسجيل تواصل» is the second pane, so the form is reached the way a reader
+   * reaches it rather than being stacked above the history.
+   */
+  await page.getByRole("tab", { name: "Log an interaction" }).click();
   await page.getByLabel("What happened?").fill("Called about the claim");
   await page.getByRole("button", { name: "Log interaction" }).click();
   await expect.poll(() => logged).toBe(true);
@@ -155,6 +170,12 @@ test("a role that can log but not read the 360 view still gets the log form", as
   await expect(
     page.getByText("ask whoever manages permissions in your office", { exact: false }),
   ).toBeVisible();
+  /*
+   * ⚠️ THE LOG FORM IS A TAB NOW. The 360° file opens on the timeline — what a reader comes
+   * for — and «تسجيل تواصل» is the second pane, so the form is reached the way a reader
+   * reaches it rather than being stacked above the history.
+   */
+  await page.getByRole("tab", { name: "Log an interaction" }).click();
   await page.getByLabel("What happened?").fill("Chased the insurer for the schedule");
   await page.getByRole("button", { name: "Log interaction" }).click();
   await expect.poll(() => logged).toBe(true);
@@ -193,6 +214,12 @@ test("the Log interaction control is reachable via keyboard", async ({ page }) =
   await mockCrm(page);
 
   await page.goto("/crm?customerId=cust-1");
+  /*
+   * ⚠️ THE LOG FORM IS A TAB NOW. The 360° file opens on the timeline — what a reader comes
+   * for — and «تسجيل تواصل» is the second pane, so the form is reached the way a reader
+   * reaches it rather than being stacked above the history.
+   */
+  await page.getByRole("tab", { name: "Log an interaction" }).click();
   await page.getByLabel("What happened?").fill("Quick note");
   const log = page.getByRole("button", { name: "Log interaction" });
   await log.focus();

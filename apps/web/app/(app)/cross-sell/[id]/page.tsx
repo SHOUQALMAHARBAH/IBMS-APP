@@ -237,7 +237,7 @@ export default function CrossSellOpportunityDetailPage() {
               canRead={hasPermission(user, 'privacy-notice.read')}
             />
             <Button
-              variant="ghost"
+              variant="secondary"
               onClick={() =>
                 router.push(`/cross-sell?customerId=${opportunity.customerId}`)
               }

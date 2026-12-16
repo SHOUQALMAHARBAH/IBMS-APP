@@ -264,6 +264,101 @@ def _done(note: str, *fields: str) -> None:
     _declare(DONE, note, fields)
 
 
+# ══════════════════════════════════════════════════════════════════════════════════════════
+# 🔴 MESSAGE 74 ROW 9c — SEVENTEEN FIELDS THIS CENSUS COULD NOT SEE UNTIL THE SCREENS MOVED.
+#
+# This file reported «263 fields · 0 owed · 0 undecided» and that was true of the population it
+# could open. It finds a field by reading `Field label={t('…')}` — and these seventeen were drawn
+# as hand-rolled `<label>` + `<input>` pairs on screens that wore no board at all, so putting those
+# screens on `ListPage` is what put their fields in front of the gate for the first time.
+#
+# ⚠️ THE CENSUS AND THE WORKLIST WERE SHORT IN THE SAME WAY, which is message 74's whole premise
+# arriving twice in one row: `check:section-5-worklist` could not see thirty-five screens because
+# its list was declared, and this census could not see their fields because they were not written
+# in the shape it reads. A green gate over a short population, both times.
+# ══════════════════════════════════════════════════════════════════════════════════════════
+
+# ── the one that IS a known set, and is owed rather than done ───────────────────────────────
+#
+# ⛔ `pick-list`, NOT `pick-list ✓`, AND THE DIFFERENCE IS MEASURED. A cross-border transfer's
+# destination is a COUNTRY, and the register exists — row 7 generated all 249 of ISO 3166-1 into
+# `packages/db/prisma/seed-data/countries.generated.ts`, served at `GET /reference-data/countries`.
+#
+# ⚠️ BUT THAT ROUTE IS GATED ON `customer.create` / `customer.update`, MEASURED, and this screen's
+# reader holds `cross-border-transfer.approve`. So the conversion needs a ROUTE WIDENING under
+# decision 170 ruling 1, its narrowness spec under ruling 3, and the admitted role SET pinned by
+# name in `route-role-reach.spec.ts` — which is a decision about who may read what, not a styling
+# change, and it is NOT smuggled into the commit that moved this screen onto its board.
+_pick(
+    "the destination COUNTRY — the ISO 3166-1 register already ships (row 7, 249 rows) and is "
+    "served at `GET /reference-data/countries`, but that route is gated on `customer.create` / "
+    "`customer.update` and this screen's reader holds `cross-border-transfer.approve`, so the "
+    "conversion is a route widening (170/1 + 170/3) rather than a swap of one control for another",
+    "cbtDestinationLabel",
+)
+
+# ── free text, each with the reason this file demands ───────────────────────────────────────
+_free(
+    "a free description of what is being transferred, written by the person approving it — the "
+    "PDPL record exists to capture a judgement in words, and a list of transfers somebody thought "
+    "of first is the opposite of that",
+    "cbtDescriptionLabel",
+    "dpiaSubjectLabel",
+    "ropaActivityLabel",
+    "ropaPurposeLabel",
+)
+_free(
+    "a reference to a document held outside this system — a contract clause, a decision number, a "
+    "file reference — so the set is every reference the office has ever issued",
+    "cbtEvidenceRefLabel",
+)
+_free(
+    "a MOMENT, typed into a `datetime-local` control rather than chosen from a vocabulary; the "
+    "set of valid values is every instant, and the control already constrains the shape",
+    "crmWhenOptional",
+)
+_free(
+    "what the customer actually said — the whole content of a feedback record, and the one field "
+    "on that screen no list could contain",
+    "fbCommentsLabel",
+)
+_free(
+    "a 1-5 score, bounded by the control's own `min` and `max` rather than by a vocabulary. ⛔ Not "
+    "a pick-list: five radio-shaped options for a figure a reader types in one keystroke is more "
+    "furniture than the field is worth, and the bound is already enforced by the api",
+    "fbScoreLabel",
+)
+_free(
+    "the categories of personal data an activity touches and the parties it reaches — PDPL "
+    "art. 10's own wording asks the controller to DESCRIBE these, and every office's processing "
+    "is a different shape; a closed list would make the register describe our imagination",
+    "ropaDataCategoriesLabel",
+    "ropaRecipientsLabel",
+)
+_free(
+    "a retention period in months, typed as a number — the set is every whole number of months, "
+    "and the office's own schedule decides it rather than a vocabulary of ours",
+    "ropaRetentionMonthsLabel",
+)
+_free(
+    "why a flagged opportunity is not being pursued — a judgement in the broker's own words, "
+    "recorded so somebody can read it later. ⛔ A list of reasons here would be the `DeclineReason` "
+    "register's shape applied to a decision nobody has codified, and row 7h's register is about an "
+    "INSURER declining a quote request, which is a different act by a different party",
+    "upsWhyNotPursued",
+    "upsdWhyNotPursued",
+    "xsWhyNotPursued",
+    "xsdWhyNotPursued",
+)
+# ⚠️ `rpSiteLabelField` IS NOT DECLARED HERE EITHER — same as `rpPriorClaimsField` below: both
+# risk-profile fields already carry decisions further down this file, and converting that screen
+# to its board changed only the CONTROL they are drawn with, not whether their values are a known
+# set. The duplicate-declaration guard caught both within a minute of their being written.
+# ⚠️ `rpPriorClaimsField` IS NOT DECLARED HERE. It already carries a decision further down this
+# file, and the duplicate-declaration guard caught the second one within a minute of it being
+# written — which is the second time that guard has earned its keep, the first being row 7b's own
+# `prosnBusinessSize`.
+
 # ── names, which are never a known set ─────────────────────────────────────────────────────
 _free(
     "a person's or a company's own name — the thing a register exists to record, and no list "

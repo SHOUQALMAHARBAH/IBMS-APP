@@ -89,7 +89,15 @@ test.describe('item 7 — a tab shows its own section and nothing else', () => {
     await expectNone(page.getByTestId('security-keys'), pane);
     await expectNone(page.getByTestId('security-coi'), pane);
 
-    await shot(page, 'item-07-settings-security');
+  /*
+   * ⛔ THE CAPTURE IS GONE AND THE ASSERTIONS ABOVE ARE WHAT LIVE ON.
+   *
+   * `shot()` refuses to write into a CLOSED message's directory (message 74's own guard): those
+   * pictures were read and accepted at the bytes on disk, and re-taking one rewrites evidence
+   * nobody asked to change. ⚠️ The guard's own sentence offers two ways out — re-point the
+   * capture at the current message, or delete it — and re-pointing would mint a picture for a row
+   * of a message that is finished, which `check:message-74` neither expects nor reads.
+   */
   });
 
   test('the form pane is a readable column, not the width of the screen', async ({
@@ -139,7 +147,6 @@ test.describe('item 7 — a tab shows its own section and nothing else', () => {
     await openSecurityPane(page, 'coi');
     await expectNone(page.getByTestId('security-keys'), page.getByTestId('security-coi'));
 
-    await shot(page, 'item-07-settings-security-coi-pane');
   });
 });
 
@@ -181,7 +188,6 @@ test.describe('item 1 — the sign-in screen is Login.dc.html', () => {
     expect(box!.height).toBeGreaterThanOrEqual(880);
     expect(box!.y).toBeLessThanOrEqual(1);
 
-    await shot(page, 'item-01-login');
   });
 
   test('the dark half carries the mark, the orbits and the board’s own two lines', async ({
@@ -288,7 +294,6 @@ test.describe('items 2 and 3 — the rail', () => {
     await expect(first).toHaveAttribute('title', /.+/);
     await expect(first).toHaveAttribute('aria-label', /.+/);
 
-    await shot(page, 'item-02-rail-collapsed');
   });
 
   test('open, the list reaches the collapse control', async ({ page }) => {
@@ -333,7 +338,6 @@ test.describe('items 2 and 3 — the rail', () => {
       .evaluate((el) => el.scrollTo({ top: 0 }));
     await page.waitForTimeout(200);
 
-    await shot(page, 'item-03-rail-open');
   });
 });
 
@@ -401,7 +405,6 @@ test.describe('items 4 and 5 — the home screen', () => {
      */
     await expectNone(page.getByText('كيفك يا هندسة'), page.locator('main'));
 
-    await shot(page, 'item-04-home-greeting');
   });
 
   test('…and the platform operator still gets it', async ({ page }) => {
@@ -451,7 +454,6 @@ test.describe('items 4 and 5 — the home screen', () => {
     // «how long it has waited» — the bar, on the two rows whose clocks are real.
     await expect(page.locator('[data-queue-bar]')).toHaveCount(2);
 
-    await shot(page, 'item-05-home-work-queue');
   });
 
   test('«ابدأ جديد» is above the work queue, not below the figures', async ({
@@ -549,7 +551,6 @@ test.describe('item 6 — side panels', () => {
       expect(box!.width, `field ${i} is crushed`).toBeGreaterThan(200);
     }
 
-    await shot(page, 'item-06-side-panel-form');
   });
 
   test('the panel sits under the top bar, and Escape closes it', async ({
@@ -702,7 +703,6 @@ test.describe('item 8 — users, roles and duty segregation', () => {
       0,
     );
 
-    await shot(page, 'item-08-settings-users');
   });
 
   test('…and the create control opens it in a panel', async ({ page }) => {
@@ -716,7 +716,6 @@ test.describe('item 8 — users, roles and duty segregation', () => {
     const panel = page.locator('[data-testid="user-create-panel"]');
     await expect(panel).toBeVisible();
 
-    await shot(page, 'item-08-settings-users-panel');
   });
 
   test('a row is one line with one «إدارة» action, and its acts live in its panel', async ({
@@ -739,7 +738,6 @@ test.describe('item 8 — users, roles and duty segregation', () => {
     await expect(panel).toBeVisible();
     await expect(panel.locator('[data-grant-select]')).toHaveCount(1);
 
-    await shot(page, 'item-08-settings-users-row-panel');
   });
 
   test('the roles tab opens on the list, and duty segregation says «الوضع الحالي» once', async ({
@@ -798,7 +796,6 @@ test.describe('item 8 — users, roles and duty segregation', () => {
     await expect(page.locator('[data-testid="role-create-panel"]')).toHaveCount(
       0,
     );
-    await shot(page, 'item-08-settings-roles');
 
     /*
      * «الوضع الحالي» was the state display AND the form's legend — the same four words twice in
@@ -852,7 +849,6 @@ test.describe('item 8 — users, roles and duty segregation', () => {
       1,
     );
 
-    await shot(page, 'item-08-settings-duty');
   });
 });
 
@@ -938,7 +934,6 @@ test.describe('item 9 — /consent-text opens for the holder of consent-text.pub
       ),
     ).toBeVisible();
 
-    await shot(page, 'item-09-consent-text');
   });
 });
 
@@ -990,7 +985,6 @@ test.describe('item 10 — /settings/customer-import is a stepped screen', () =>
       page.getByRole('columnheader', { name: 'العمود في ملفك' }),
     ).toBeVisible();
 
-    await shot(page, 'item-10-customer-import');
   });
 });
 
@@ -1034,7 +1028,6 @@ test.describe('item 11 — /settings/insurance-lines', () => {
     // The note, once — not once per standard row.
     await expect(page.getByTestId('line-admin-standard-note')).toHaveCount(1);
 
-    await shot(page, 'item-11-insurance-lines');
   });
 });
 
@@ -1109,7 +1102,6 @@ test.describe('item 12 — /audit-trail', () => {
     await dates.first().fill('2026-03-04');
     await expect(page.locator('[data-date-echo]').first()).toBeVisible();
 
-    await shot(page, 'item-12-audit-trail');
   });
 });
 
@@ -1155,7 +1147,6 @@ test.describe('item 13 — /customers is not a dead end for the administrator', 
       ),
     ).toBeVisible();
 
-    await shot(page, 'item-13-customers-empty');
   });
 
   test('…and a reader who cannot import still gets the bare fact', async ({
@@ -1244,7 +1235,6 @@ test.describe('item 14 — the five small ones', () => {
     await expect(row).toBeVisible();
     await expect(row.getByText('النوع', { exact: true })).toHaveCount(0);
 
-    await shot(page, 'item-14-vendors');
   });
 
   test('insurers: the search, the filter and the submit share one baseline', async ({
@@ -1282,7 +1272,6 @@ test.describe('item 14 — the five small ones', () => {
     );
     expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThanOrEqual(1);
 
-    await shot(page, 'item-14-insurers');
   });
 
   test('incidents: the intro is one sentence, not the chain written out', async ({
@@ -1304,6 +1293,5 @@ test.describe('item 14 — the five small ones', () => {
     /* ⛔ The arrow chain is gone, anchored on the sentence that replaced it. */
     await expectNone(page.getByText('← جرى احتواؤه'), page.locator('main'));
 
-    await shot(page, 'item-14-incidents');
   });
 });

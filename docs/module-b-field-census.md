@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 434 |
-| distinct fields | 263 |
-| decided `pick-list ✓` (done) | 65 |
-| decided `pick-list` (owed) | 0 |
-| decided `free text` | 197 |
+| text controls on screens | 448 |
+| distinct fields | 282 |
+| decided `pick-list ✓` (done) | 69 |
+| decided `pick-list` (owed) | 1 |
+| decided `free text` | 211 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -38,6 +38,10 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `calHolidayNameArLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `calHolidayNameEnLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `calWeekReasonLabel` | free text | /settings/working-calendar | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
+| `cbtDescriptionLabel` | free text | /cross-border-transfers | a free description of what is being transferred, written by the person approving it — the PDPL record exists to capture a judgement in words, and a list of transfers somebody thought of first is the opposite of that |
+| `cbtDestinationLabel` | pick-list | /cross-border-transfers | the destination COUNTRY — the ISO 3166-1 register already ships (row 7, 249 rows) and is served at `GET /reference-data/countries`, but that route is gated on `customer.create` / `customer.update` and this screen's reader holds `cross-border-transfer.approve`, so the conversion is a route widening (170/1 + 170/3) rather than a swap of one control for another |
+| `cbtEvidenceRefLabel` | free text | /cross-border-transfers | a reference to a document held outside this system — a contract clause, a decision number, a file reference — so the set is every reference the office has ever issued |
+| `cbtLegalBasisLabel` | pick-list ✓ | /cross-border-transfers | already a pick-list, fed from data |
 | `cdEvidenceRefLabel` | free text | components/client-decision/ClientDecisionSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `cdNotesLabel` | free text | components/client-decision/ClientDecisionSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `claimCauseCategoryLabel` | pick-list ✓ | components/claim/NotifyClaimForm | 7g — the reporting CATEGORY beside the narrative, read from `GET /reference-data/loss-causes`. ⚠️ OPTIONAL where the narrative is required, which is the right way round: a required category would turn a reporting convenience into a reason a loss cannot be notified at all |
@@ -77,7 +81,9 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `crateLineLabel` | pick-list ✓ | components/finance/CommissionRateForm | the office's own insurance lines, read from `OfficeInsuranceLine` — a `Select` already |
 | `crateRateAria` | free text | components/finance/CommissionRateForm | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `crateVatAria` | free text | components/finance/CommissionRateForm | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
+| `crmChannelLabel` | pick-list ✓ | /crm | already a pick-list, fed from data |
 | `crmWhatHappened` | free text | /crm | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
+| `crmWhenOptional` | free text | /crm | a MOMENT, typed into a `datetime-local` control rather than chosen from a vocabulary; the set of valid values is every instant, and the control already constrains the shape |
 | `cust-nationality-text` | free text | components/customer/CustomerOnboardingWizard | 7f's free-text FALLBACK for a nationality, kept for an empty register — the `bankName` call. ⛔ It keeps `maxLength={2}`, the pattern and the upper-casing, because on this branch it IS the old box |
 | `customerFieldContactEmail` | free text | components/customer/CustomerOnboardingWizard | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `customerFieldContactPhone` | free text | components/customer/CustomerOnboardingWizard | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
@@ -96,12 +102,12 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `customersSearchLabel` | free text | /customers | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
 | `cycle-label` | free text | components/access-recertification/StartCyclePanel | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `dashInsuranceLineLabel` | pick-list ✓ | /dashboards/claims · /dashboards/financial · /dashboards/policy · /dashboards/sales | the office's own insurance lines, read from `OfficeInsuranceLine` — a `Select` already |
-| `dashPeriodLabel` | free text | /dashboards/policy · /dashboards/sales | a PERIOD, which `MonthInput`/`DateField` own — `check:native-date-inputs` is that field's gate, at budget zero, and a second answer here would be a second rule for one control |
-| `dashPeriodLabelPlaceholder` | free text | /dashboards/insurer-employee-performance | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
+| `dashPeriodLabel` | free text | /dashboards/insurer-employee-performance · /dashboards/policy · /dashboards/sales | a PERIOD, which `MonthInput`/`DateField` own — `check:native-date-inputs` is that field's gate, at budget zero, and a second answer here would be a second rule for one control |
 | `declaredActsFilterArticle` | pick-list ✓ | /declared-acts | already a pick-list, fed from data |
 | `docColClassification` | pick-list ✓ | /documents | already a pick-list, fed from data |
 | `docFileName` | free text | /documents | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `docStorageReference` | free text | /documents | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
+| `dpiaSubjectLabel` | free text | /dpia-screenings | a free description of what is being transferred, written by the person approving it — the PDPL record exists to capture a judgement in words, and a list of transfers somebody thought of first is the opposite of that |
 | `dpoAssignNameLabel` | free text | components/admin/DpoAssignmentSection | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `dpoAssignReasonLabel` | free text | components/admin/DpoAssignmentSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `dpolRenewalWindowLabel` | free text | /dashboards/policy | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -139,6 +145,9 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `endorsementCancellationReasonLabel` | free text | components/policy/EndorsementSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `endorsementPremiumUnsigned` | free text | components/policy/EndorsementSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `execInsuranceLine` | pick-list ✓ | /dashboards/executive | the office's own insurance lines, read from `OfficeInsuranceLine` — a `Select` already |
+| `fbCommentsLabel` | free text | /feedback | what the customer actually said — the whole content of a feedback record, and the one field on that screen no list could contain |
+| `fbContextLabel` | pick-list ✓ | /feedback | already a pick-list, fed from data |
+| `fbScoreLabel` | free text | /feedback | a 1-5 score, bounded by the control's own `min` and `max` rather than by a vocabulary. ⛔ Not a pick-list: five radio-shaped options for a figure a reader types in one keystroke is more furniture than the field is worth, and the bound is already enforced by the api |
 | `iafAuditPeriodFieldLabel` | free text | components/compliance/AuditFindingControls | a PERIOD, which `MonthInput`/`DateField` own — `check:native-date-inputs` is that field's gate, at budget zero, and a second answer here would be a second rule for one control |
 | `iafFindingLabel` | free text | components/compliance/AuditFindingControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `iafRemediationActionLabel` | free text | components/compliance/AuditFindingControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
@@ -244,6 +253,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `rec-rationale` | free text | components/recommendation/RecommendationSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `rec-threshold` | free text | components/recommendation/RecommendationSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `recFactorNoteLabel` | free text | components/recommendation/RecommendationSection | 7k's optional NOTE beside each factor's reason (167/12). ⛔ Free by design, and it is also the fallback: with no list the reason cannot be picked, and a drafting form that takes nothing at all is worse than one that takes the broker's sentence |
+| `retReasonLabel` | pick-list ✓ | /retention-cases | already a pick-list, fed from data |
 | `retrieve-category` | free text | /retention-disposal | a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that ask for one, and an address field that forced a governorate would lose the rest of it |
 | `retrieve-note` | free text | /retention-disposal | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `retrieve-records` | free text | /retention-disposal | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -252,6 +262,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `rfqCommSubjectLabel` | free text | /rfqs/[id] | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `rfqDeclineNoteLabel` | free text | /rfqs/[id] | 7h's optional NOTE beside the reason — decision 167/12's «قائمة جاهزة … وملاحظة اختيارية». ⛔ Free by design: the reason is what a report groups by and this is what a person reads, which is why the ready list may stay short |
 | `rfqDeclineReasonLabel` | pick-list ✓ | /rfqs/[id] | 7h — WHY an insurer declined, read from `GET /reference-data/decline-reasons`. 🔴 The product recorded the DECLINE and not the reason: `RFQInsurer` carried `status: DECLINED` and no column for why, so a broker could see that four companies had said no and nothing about whether they say no to THIS risk, this customer, or everything this quarter |
+| `ropaActivityLabel` | free text | /ropa-entries | a free description of what is being transferred, written by the person approving it — the PDPL record exists to capture a judgement in words, and a list of transfers somebody thought of first is the opposite of that |
+| `ropaDataCategoriesLabel` | free text | /ropa-entries | the categories of personal data an activity touches and the parties it reaches — PDPL art. 10's own wording asks the controller to DESCRIBE these, and every office's processing is a different shape; a closed list would make the register describe our imagination |
+| `ropaPurposeLabel` | free text | /ropa-entries | a free description of what is being transferred, written by the person approving it — the PDPL record exists to capture a judgement in words, and a list of transfers somebody thought of first is the opposite of that |
+| `ropaRecipientsLabel` | free text | /ropa-entries | the categories of personal data an activity touches and the parties it reaches — PDPL art. 10's own wording asks the controller to DESCRIBE these, and every office's processing is a different shape; a closed list would make the register describe our imagination |
+| `ropaRetentionMonthsLabel` | free text | /ropa-entries | a retention period in months, typed as a number — the set is every whole number of months, and the office's own schedule decides it rather than a vocabulary of ours |
 | `rpAnnualGrossProfit` | free text | components/risk-profile/RiskSurvey | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `rpAssetDescription` | free text | components/risk-profile/RiskSurvey | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `rpDeclaredValue` | free text | components/risk-profile/RiskSurvey | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -279,7 +294,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `srTypeLabel` | pick-list ✓ | /service-requests | already a pick-list, fed from data |
 | `tmDetailLabel` | free text | components/compliance/AlertControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `tmPatternLabel` | pick-list ✓ | components/compliance/AlertControls | already a pick-list, fed from data |
+| `upsWhyNotPursued` | free text | /up-sell | why a flagged opportunity is not being pursued — a judgement in the broker's own words, recorded so somebody can read it later. ⛔ A list of reasons here would be the `DeclineReason` register's shape applied to a decision nobody has codified, and row 7h's register is about an INSURER declining a quote request, which is a different act by a different party |
+| `upsdWhyNotPursued` | free text | /up-sell/[id] | why a flagged opportunity is not being pursued — a judgement in the broker's own words, recorded so somebody can read it later. ⛔ A list of reasons here would be the `DeclineReason` register's shape applied to a decision nobody has codified, and row 7h's register is about an INSURER declining a quote request, which is a different act by a different party |
 | `usrRoleToGrant` | pick-list ✓ | components/admin/UserAdminScreen | already a pick-list, fed from data |
 | `venColName` | free text | /vendors | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `venColType` | pick-list ✓ | /vendors | already a pick-list, fed from data |
 | `vendRiskTierField` | pick-list ✓ | /vendors/[id] | already a pick-list, fed from data |
+| `xsWhyNotPursued` | free text | /cross-sell | why a flagged opportunity is not being pursued — a judgement in the broker's own words, recorded so somebody can read it later. ⛔ A list of reasons here would be the `DeclineReason` register's shape applied to a decision nobody has codified, and row 7h's register is about an INSURER declining a quote request, which is a different act by a different party |
+| `xsdWhyNotPursued` | free text | /cross-sell/[id] | why a flagged opportunity is not being pursued — a judgement in the broker's own words, recorded so somebody can read it later. ⛔ A list of reasons here would be the `DeclineReason` register's shape applied to a decision nobody has codified, and row 7h's register is about an INSURER declining a quote request, which is a different act by a different party |

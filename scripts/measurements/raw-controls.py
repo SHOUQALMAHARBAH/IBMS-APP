@@ -241,7 +241,7 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # `<label>`/`<input>` pairs to finish, and two more buttons — which is her walk's «الشاشة مش مرتبة و
 # مش واضحة» said in markup. The five `<button>`s became `Button`s and the rest `Field`/`TextInput`/
 # `Select`; row 6's own build, not a sweep.
-SCREEN_BUDGET = 255
+SCREEN_BUDGET = 216
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.

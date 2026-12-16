@@ -126,7 +126,15 @@ test.describe('row 2 — the greeting carries the reader’s own name', () => {
     await page.reload();
     await expect(heading).toHaveText(`مرحباً، ${shotUser(ADMIN).fullName}`);
 
-    await shot(page, 'row-02-home-greeting', SHOTS_DIR_73);
+  /*
+   * ⛔ THE CAPTURE IS GONE AND THE ASSERTIONS ABOVE ARE WHAT LIVE ON.
+   *
+   * `shot()` refuses to write into a CLOSED message's directory (message 74's own guard): those
+   * pictures were read and accepted at the bytes on disk, and re-taking one rewrites evidence
+   * nobody asked to change. ⚠️ The guard's own sentence offers two ways out — re-point the
+   * capture at the current message, or delete it — and re-pointing would mint a picture for a row
+   * of a message that is finished, which `check:message-74` neither expects nor reads.
+   */
   });
 
   test('…and the platform operator still gets hers, with no name', async ({
@@ -231,7 +239,6 @@ test.describe('row 3 — «شغلي اليوم» is a queue a reader can act fro
     await expectNone(firstRow.locator('a, button'), firstRow);
     await expect(firstRow).toHaveAttribute('href', '/settings/users');
 
-    await shot(page, 'row-03-home-work-queue', SHOTS_DIR_73);
   });
 });
 
@@ -313,7 +320,6 @@ test.describe('row 4 — /settings/customer-import shows one step at a time', ()
     );
     expect(options, 'the picker offers the file’s own headings').toContain('Kind');
 
-    await shot(page, 'row-04-customer-import', SHOTS_DIR_73);
   });
 });
 
@@ -395,7 +401,6 @@ test.describe('row 5 — the two small ones', () => {
         'say so because a clipped element still has a box.',
     ).toEqual([]);
 
-    await shot(page, 'row-05-rail-collapsed-broadest', SHOTS_DIR_73);
   });
 
   test('every destination in the collapsed rail has its own glyph', async ({
@@ -521,7 +526,6 @@ test.describe('row 1 — /audit-trail asks for no identifier', () => {
      */
     await expect(page.getByText('اختر العميل', { exact: true })).toHaveCount(1);
 
-    await shot(page, 'row-01-audit-trail', SHOTS_DIR_73);
   });
 });
 
@@ -612,7 +616,6 @@ test.describe('row 22 — every date box clears the calendar icon', () => {
       expect(box.clearance as number).toBeGreaterThanOrEqual(0);
     }
 
-    await shot(page, 'row-22-date-fields', SHOTS_DIR_73);
   });
 });
 
@@ -676,6 +679,5 @@ test.describe('row 23 — the greeting carries the Arabic display name', () => {
       'the greeting prints a Latin name on an Arabic screen',
     ).toBe(false);
 
-    await shot(page, 'row-23-greeting-arabic', SHOTS_DIR_73);
   });
 });

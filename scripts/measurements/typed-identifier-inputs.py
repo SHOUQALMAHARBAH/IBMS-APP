@@ -192,12 +192,41 @@ def _partly_closed() -> set:
     return set(mod.PARTLY_CLOSED)
 
 
+def _strip_comments(text: str) -> str:
+    """Blank comments, KEEPING NEWLINES so line numbers survive.
+
+    🔴 ADDED 2026-12-16 (message 74 row 9c), BECAUSE THIS GATE FIRED ON A COMMENT OF MINE.
+    `/dashboards/insurer-employee-performance` gained a note reading «a raw `<input>` beside two
+    `EntitySearch`es» while that screen was put on its board — and `INPUT_OPEN` matched the
+    COMMENT, after which the sixteen-line window reached a real `value={insurerId}` on the
+    `EntitySearch` below it. The figure rose 6 → 7 over a screen whose only typed box had just been
+    REMOVED, which is the worst direction for a ratchet to move in: it reports work undone.
+
+    ⚠️ THIS IS THE NINTH RECORDED INSTANCE OF «a comment quotes the pattern its gate matches» in
+    this repository, and the eighth was fixed per-site by rewording the comment. ⛔ Not again:
+    `check:raw-controls` paid for the per-site repair five times before taking the structural one,
+    and the lesson `check:extension-is-not-a-breach` recorded in message 73 is to fix the READER.
+
+    ⚠️ AND IT KEEPS EVERY NEWLINE, because this gate reports a LINE NUMBER. Blanking the newlines
+    collapses the numbering and reports findings at lines holding something else — measured on
+    `bilingual-names.py`, which did exactly that on its first run. The body is the same helper
+    `date-formatting.py` and four other gates already carry.
+    """
+
+    def blank(m: 're.Match[str]') -> str:
+        return ''.join('\n' if c == '\n' else ' ' for c in m.group(0))
+
+    out = re.sub(r'/\*.*?\*/', blank, text, flags=re.S)
+    return re.sub(r'//[^\n]*', blank, out)
+
+
 def main() -> int:
     rows: list[tuple[str, int, str, bool]] = []
     screens = sorted(SCREENS.rglob('page.tsx'))
     for path in screens:
         text = path.read_text(encoding='utf-8')
-        lines = text.split('\n')
+        # ⛔ COMMENTS FIRST. See `_strip_comments` — a note quoting `<input>` is not an input.
+        lines = _strip_comments(text).split('\n')
         for i, line in enumerate(lines):
             if not INPUT_OPEN.search(line):
                 continue

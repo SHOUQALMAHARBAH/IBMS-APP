@@ -8,6 +8,8 @@ import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
+import { ListPage } from '../../../components/templates';
+import { PIPELINE_ALL_OPEN } from '../../../components/ui/Pipeline';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import type { Language, TranslationKey } from '../../../lib/i18n/translations';
 import { ApiError } from '../../../lib/auth/api-client';
@@ -167,6 +169,17 @@ function day(iso: string | null, language: Language): string {
   return iso === null ? '—' : formatDate(iso, language);
 }
 
+/*
+ * 🔴 §5 — THIS SCREEN IS A قائمة, AND BEFORE MESSAGE 74 ROW 9c IT WORE NO BOARD AT ALL.
+ *
+ * Ten columns of raw `<th style={cell}>`/`<td style={cell}>` with a hand-declared
+ * `borderCollapse`, no paging line, no count above it and three different empty/loading states
+ * written by hand — on the screen a platform operator opens to see every office at once.
+ *
+ * ⚠️ AND NOTHING WENT RED ABOUT IT. `check:section-5-worklist` carried a DECLARED list of 76
+ * routes that did not include this one, so «76 of 76» was true while thirty-five screens wore no
+ * board and were absent from the list that would have said so. That gate reads the FILESYSTEM now.
+ */
 export default function ProviderOfficesPage() {
   const { t, language } = useLanguage();
   const { user, isLoading } = useAuth();
@@ -411,132 +424,127 @@ export default function ProviderOfficesPage() {
 
   return (
     <main style={pageStackStyle}>
-      <h1>{t('providerOfficesHeading')}</h1>
-
-      {/* Said BEFORE the first row. A cross-office table that looks like every other screen is the
-          kind of thing somebody shares without thinking about whose data it is. */}
-      <p style={bannerStyle} role="note" data-provider-cross-office="">
-        {t('providerOfficesCrossOfficeNote')}
-      </p>
-
-      {/*
-        🔴 OWNER DECISION 173 ROW 22 — «رقم مجمّع من كل المكاتب، بلا أسماء ولا تفاصيل.»
-        DECISION 126 ELEMENT 8's second half: «وعند المزوّدِ رقماً مجمَّعاً فقط».
-
-        THREE COUNTS AND ONE OF HER SENTENCES. ⛔ No office is named and none can be: the figures
-        come from `DeclaredActPlatformTotal`, a view whose relation has no `organizationId`, actor,
-        reason or entity column at all (migration `20270102140000`, which proves it in its own DO
-        block). So «بلا أسماء ولا تفاصيل» is a property of the schema rather than of this JSX.
-
-        ⚠️ AND «مكتب أقرّ» IS A COUNT, NOT A LIST. A list of which offices have declared under
-        art. 15/d would tell a platform operator which competing brokerages place quote requests
-        with fewer than three insurers. A count cannot, and that is the line this block must not
-        cross.
-
-        ⚠️ HER SENTENCE IS A CAVEAT, NOT A LABEL — it says what the figures are NOT. So it renders
-        as a `role="note"` beneath them, the same job `providerOfficesCrossOfficeNote` does for the
-        table. The heading and the three unit words beside the numbers are the engineer's and are
-        registered in `docs/arabic-written-by-engineer.md`; her row 22 gives one sentence for this
-        block and no words for its parts.
-      */}
-      <section data-provider-declared-act-total="">
-        <h2 style={providerAggregateHeadingStyle}>
-          {t('providerDeclaredActTotalHeading')}
-        </h2>
-        {totalLoadError !== null ? (
-          <p role="status" style={warningStyle} data-provider-total-error="">
-            {totalLoadError}
-          </p>
-        ) : declaredActTotal === null ? (
-          <p role="status">{t('providerOfficesLoading')}</p>
-        ) : (
+      <ListPage
+        title={t('providerOfficesHeading')}
+        /*
+         * ⛔ NO `description`. Decision 169 ruling 2 made this slot omittable for exactly this
+         * case — what this screen owes its reader first is not a sentence about itself but the
+         * CROSS-OFFICE caveat below, which is a `role="note"` and not a page intro.
+         */
+        /*
+         * ⛔ NO CREATE CONTROL HERE. An office is created by the registration form at
+         * `/provider-register-office`, which is DECLARED in `section-5-worklist.py` as a form
+         * rather than a board — and that form carries its own success state and pack, so a
+         * side panel would be the wrong container for it.
+         */
+        createAction={null}
+        above={
           <>
-            <p data-provider-total-figures="">
-              {formatNumber(declaredActTotal.declarations, language)}{' '}
-              {t('providerDeclaredActTotalDeclarations')} ·{' '}
-              {formatNumber(declaredActTotal.acts, language)}{' '}
-              {t('providerDeclaredActTotalActs')} ·{' '}
-              {formatNumber(declaredActTotal.offices, language)}{' '}
-              {t('providerDeclaredActTotalOffices')}
-            </p>
-            <p style={bannerStyle} role="note" data-provider-total-note="">
-              {t('providerDeclaredActTotalNote')}
-            </p>
+          {/* Said BEFORE the first row. A cross-office table that looks like every other screen is the
+              kind of thing somebody shares without thinking about whose data it is. */}
+          <p style={bannerStyle} role="note" data-provider-cross-office="">
+            {t('providerOfficesCrossOfficeNote')}
+          </p>
+          <section data-provider-declared-act-total="">
+            <h2 style={providerAggregateHeadingStyle}>
+              {t('providerDeclaredActTotalHeading')}
+            </h2>
+            {totalLoadError !== null ? (
+              <p role="status" style={warningStyle} data-provider-total-error="">
+                {totalLoadError}
+              </p>
+            ) : declaredActTotal === null ? (
+              <p role="status">{t('providerOfficesLoading')}</p>
+            ) : (
+              <>
+                <p data-provider-total-figures="">
+                  {formatNumber(declaredActTotal.declarations, language)}{' '}
+                  {t('providerDeclaredActTotalDeclarations')} ·{' '}
+                  {formatNumber(declaredActTotal.acts, language)}{' '}
+                  {t('providerDeclaredActTotalActs')} ·{' '}
+                  {formatNumber(declaredActTotal.offices, language)}{' '}
+                  {t('providerDeclaredActTotalOffices')}
+                </p>
+                <p style={bannerStyle} role="note" data-provider-total-note="">
+                  {t('providerDeclaredActTotalNote')}
+                </p>
+              </>
+            )}
+          </section>
           </>
-        )}
-      </section>
+        }
+        list={{
+          stages: [],
+          selected: PIPELINE_ALL_OPEN,
+          onSelectStage: () => undefined,
+          columns: [
+            t('providerOfficesColType'),
+            t('providerOfficesColStatus'),
+            t('providerOfficesColLicence'),
+            t('providerOfficesColExpiry'),
+            t('providerOfficesColStanding'),
+            t('providerOfficesColBranches'),
+            t('providerOfficesColUsers'),
+            t('providerOfficesColLastUsed'),
+            t('providerOfficesColAdministrator'),
+          ],
+          rows:
+            offices?.map((office) => {
+                // depend on it, and three separate comparisons are three chances to disagree.
+                const isOffice = office.organizationType === 'BROKERAGE_OFFICE';
+                const canInvite =
+                  !!user &&
+                  hasPermission(
+                    user,
+                    invitePermissionFor(
+                      office.organizationType as InvitableOrganizationType,
+                    ),
+                  );
+              return {
+                /*
+                 * ⚠️ THE SUBDOMAIN, NOT THE `organizationId`, AND THAT IS A TEST-HOOK DECISION
+                 * MADE DELIBERATELY. The `<tr>` this replaces carried `data-office={subdomain}` and
+                 * `Pipeline` renders its row key as `data-pipeline-row` — so keying on the
+                 * subdomain keeps every existing selector addressing the same row by the same
+                 * value. ⛔ It is still not an identifier a reader sees: a subdomain is how an
+                 * office is ADDRESSED, which this screen prints in its own column anyway.
+                 */
+                id: office.subdomain,
+                /*
+                 * 🔴 ITEM 10 — through the ONE helper. This cell hand-rolled the rule, and so
+                 * did the invitation panel below: a second and third home for «choose the
+                 * Arabic name where there is one», each free to stop agreeing with
+                 * `legalDisplayName`. ⚠️ `legalNameAr` is NULLABLE on an Organization (unlike
+                 * `Customer.legalNameAr`), and the helper checks it for CONTENT rather than
+                 * presence — a whitespace-only name is a blank cell, which the hand-rolled
+                 * `??` would have printed.
+                 */
+                name: legalDisplayName(office, language),
+                cells: [
+                  <div key={0}>
 
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : offices === null ? (
-        <p role="status">{t('providerOfficesLoading')}</p>
-      ) : offices.length === 0 ? (
-        // An EMPTY state rather than an empty table: "no offices" on a platform dashboard is a
-        // wrong-answer state, not a quiet nothing.
-        <p role="status" style={warningStyle} data-provider-empty="">
-          {t('providerOfficesEmpty')}
-        </p>
-      ) : (
-        <table data-provider-offices="" style={{ borderCollapse: 'collapse' }}>
-          <thead>
-            <tr>
-              <th style={cell}>{t('providerOfficesColOffice')}</th>
-              {/* 🔴 ITEM 22 — the column that makes a registered COMPANY findable in a
-                  table whose other rows are brokerage offices. */}
-              <th style={cell}>{t('providerOfficesColType')}</th>
-              <th style={cell}>{t('providerOfficesColStatus')}</th>
-              <th style={cell}>{t('providerOfficesColLicence')}</th>
-              <th style={cell}>{t('providerOfficesColExpiry')}</th>
-              <th style={cell}>{t('providerOfficesColStanding')}</th>
-              <th style={cell}>{t('providerOfficesColBranches')}</th>
-              <th style={cell}>{t('providerOfficesColUsers')}</th>
-              <th style={cell}>{t('providerOfficesColLastUsed')}</th>
-              <th style={cell}>{t('providerOfficesColAdministrator')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {offices.map((office) => {
-              // Read once per row: the licence cells, the branch counts and the invite code all
-              // depend on it, and three separate comparisons are three chances to disagree.
-              const isOffice = office.organizationType === 'BROKERAGE_OFFICE';
-              const canInvite =
-                !!user &&
-                hasPermission(
-                  user,
-                  invitePermissionFor(
-                    office.organizationType as InvitableOrganizationType,
-                  ),
-                );
-              return (
-              <tr key={office.organizationId} data-office={office.subdomain}>
-                <td style={cell}>
-                  {/* 🔴 ITEM 10 — through the ONE helper. This cell hand-rolled the rule, and
-                      so did the invitation panel below: a second and third home for «choose the
-                      Arabic name where there is one», each free to stop agreeing with
-                      `legalDisplayName`. ⚠️ `legalNameAr` is NULLABLE on an Organization (unlike
-                      `Customer.legalNameAr`), and the helper checks it for CONTENT rather than
-                      presence — a whitespace-only name is a blank cell, which the hand-rolled
-                      `??` would have printed. */}
-                  <bdi>{legalDisplayName(office, language)}</bdi>
-                </td>
-                <td style={cell}>
-                  {t(
+                    {t(
                     isOffice
-                      ? 'providerOfficesTypeBrokerageOffice'
-                      : 'providerOfficesTypeInsuranceCompany',
-                  )}
-                </td>
-                <td style={cell}>
-                  {t(ORGANIZATION_STATUS_LABEL[office.organizationStatus])}
-                </td>
-                <td style={cell}>
-                  {isOffice
+                    ? 'providerOfficesTypeBrokerageOffice'
+                    : 'providerOfficesTypeInsuranceCompany',
+                    )}
+                  </div>,
+                  <div key={1}>
+
+                    {t(ORGANIZATION_STATUS_LABEL[office.organizationStatus])}
+                  </div>,
+                  <div key={2}>
+
+                    {isOffice
                     ? (office.licenseNumber ?? t('providerOfficesNoLicence'))
                     : '—'}
-                </td>
-                <td style={cell}>{isOffice ? day(office.licenseExpiresAt, language) : '—'}</td>
-                <td style={cell} data-standing={office.subdomain}>
-                  {/*
+                  </div>,
+                  <div key={3}>
+                    {isOffice ? day(office.licenseExpiresAt, language) : '—'}
+                  </div>,
+                  <div key={4} data-standing={office.subdomain}>
+
+                    {/*
                     🔴 THE FULL WALK §A ITEM 10 / DECISION 167/17 — THE SAME STANDING WORD THE
                     LICENCE SCREEN PRINTS, FROM THE SAME FUNCTION.
 
@@ -558,13 +566,13 @@ export default function ProviderOfficesPage() {
                     `/regulatory-compliance`'s own cell paid for: a field the api stopped sending
                     arrives as `undefined`, and a strict `=== null` would send it into the label map
                     and take the whole table down.
-                  */}
-                  {!isOffice
+                    */}
+                    {!isOffice
                     ? t('providerOfficesLicenceNotApplicable')
                     : office.standing == null
-                      ? t('providerOfficesNoTermOnRecord')
-                      : t(PROVIDER_STANDING_LABEL[office.standing.status])}
-                  {/*
+                    ? t('providerOfficesNoTermOnRecord')
+                    : t(PROVIDER_STANDING_LABEL[office.standing.status])}
+                    {/*
                     THE ONE REGULATORY FACT — register entry 97, closed. *This office may not
                     issue.*
 
@@ -587,43 +595,47 @@ export default function ProviderOfficesPage() {
                     computes it from recorded regulatory acts rather than from a broker licence, so
                     it carries no false implication about a company having one. It is simply false
                     for every company today, because nothing records an act against one.
-                  */}
-                  {office.mayNotIssue ? (
+                    */}
+                    {office.mayNotIssue ? (
                     <strong
-                      style={{ display: 'block' }}
-                      data-may-not-issue={office.subdomain}
+                    style={{ display: 'block' }}
+                    data-may-not-issue={office.subdomain}
                     >
-                      {t('providerOfficesMayNotIssue')}
+                    {t('providerOfficesMayNotIssue')}
                     </strong>
-                  ) : null}
-                </td>
-                <td style={cell} data-branches={office.subdomain}>
-                  {/* The dormant figure beside the total, never instead of it: "3 dormant" means
-                      nothing without knowing of how many. Blank for a company: these count the
-                      BROKER licence's scope lines, and "0 (0 with no business)" would read as a
-                      finding about a company that cannot have any. */}
-                  {isOffice
+                    ) : null}
+                  </div>,
+                  <div key={5} data-branches={office.subdomain}>
+
+                    {/* The dormant figure beside the total, never instead of it: "3 dormant" means
+                    nothing without knowing of how many. Blank for a company: these count the
+                    BROKER licence's scope lines, and "0 (0 with no business)" would read as a
+                    finding about a company that cannot have any. */}
+                    {isOffice
                     ? t('providerOfficesBranchesValue', {
-                        total: String(office.licensedBranches),
-                        dormant: String(office.dormantLicensedBranches),
-                      })
+                    total: String(office.licensedBranches),
+                    dormant: String(office.dormantLicensedBranches),
+                    })
                     : '—'}
-                </td>
-                <td style={cell}>
-                  {t('providerOfficesUsersValue', {
+                  </div>,
+                  <div key={6}>
+
+                    {t('providerOfficesUsersValue', {
                     active: String(office.activeUsers),
                     total: String(office.users),
-                  })}
-                </td>
-                <td style={cell}>
-                  {/* An OFFICE-level maximum. Never a person's sign-in — the view cannot express
-                      one, and the column heading says "office", not "user". */}
-                  {office.lastActivityAt === null
+                    })}
+                  </div>,
+                  <div key={7}>
+
+                    {/* An OFFICE-level maximum. Never a person's sign-in — the view cannot express
+                    one, and the column heading says "office", not "user". */}
+                    {office.lastActivityAt === null
                     ? t('providerOfficesNeverUsed')
                     : day(office.lastActivityAt, language)}
-                </td>
-                <td style={cell} data-administrator={office.subdomain}>
-                  {/*
+                  </div>,
+                  <div key={8} data-administrator={office.subdomain}>
+
+                    {/*
                     THE INVITATION STATE, which was previously answerable only by querying the
                     database.
 
@@ -642,10 +654,10 @@ export default function ProviderOfficesPage() {
                     owner's dev database 2026-11-28: one office sits in exactly that state.
 
                     ⟶ THREE STATES NOW, and the middle one is keyed on the ROUTE'S OWN PREDICATE
-                      (`enteredUsers`), so the control cannot be a 403. ⛔ `lastActivityAt === null`
-                      would NOT do: it is a session MAX and is null for somebody who set their
-                      password through the link and never signed in, which the route counts as
-                      entered.
+                    (`enteredUsers`), so the control cannot be a 403. ⛔ `lastActivityAt === null`
+                    would NOT do: it is a session MAX and is null for somebody who set their
+                    password through the link and never signed in, which the route counts as
+                    entered.
 
                     ⛔ NOT ONE NEW WORD. The column takes `providerOfficesInviteFailed`
                     («لم تُرسل الدعوة» / «The invitation was not sent»), which already ships as a
@@ -654,136 +666,158 @@ export default function ProviderOfficesPage() {
                     same route, inviting the first administrator, and that account is still the first
                     administrator. ⚠️ «إعادة إرسال الدعوة» itself ships NOWHERE; a label that
                     distinguishes a repeat from a first attempt is hers to give.
-                  */}
-                  {office.users > 0 ? (
+                    */}
+                    {office.users > 0 ? (
                     <>
-                      <span data-has-administrator={office.subdomain}>
-                        {t('providerOfficesHasAdministrator')}
-                      </span>
-                      {/*
-                        🔴 THE WAY BACK IN, AND THE COLUMN'S WORD IS UNCHANGED — THE FULL WALK
-                        §A ITEM 11.
+                    <span data-has-administrator={office.subdomain}>
+                    {t('providerOfficesHasAdministrator')}
+                    </span>
+                    {/*
+                    🔴 THE WAY BACK IN, AND THE COLUMN'S WORD IS UNCHANGED — THE FULL WALK
+                    §A ITEM 11.
 
-                        ⚠️ MY FIRST VERSION OF THIS PRINTED «لم تُرسل الدعوة» HERE AND THAT WAS A
-                        FACT THE SCREEN DOES NOT KNOW. `enteredUsers === 0` means nobody has used
-                        the account — which is equally true of an invitation that ARRIVED and has
-                        not been opened yet. `invitation.outcome` is returned by the POST and shown
-                        in the banner; it is stored nowhere and is not on this list's payload, so a
-                        row cannot say whether delivery failed. The existing test caught it: the
-                        row stopped saying «has an account» for an office that has one.
+                    ⚠️ MY FIRST VERSION OF THIS PRINTED «لم تُرسل الدعوة» HERE AND THAT WAS A
+                    FACT THE SCREEN DOES NOT KNOW. `enteredUsers === 0` means nobody has used
+                    the account — which is equally true of an invitation that ARRIVED and has
+                    not been opened yet. `invitation.outcome` is returned by the POST and shown
+                    in the banner; it is stored nowhere and is not on this list's payload, so a
+                    row cannot say whether delivery failed. The existing test caught it: the
+                    row stopped saying «has an account» for an office that has one.
 
-                        ⟶ So the column says the thing that IS known — an account exists — and
-                          the «last used» column two cells to the left already reads «lم يُستخدم
-                          بعد» / «never used» for exactly these offices. What was missing was never
-                          the sentence; it was the CONTROL.
+                    ⟶ So the column says the thing that IS known — an account exists — and
+                    the «last used» column two cells to the left already reads «lم يُستخدم
+                    بعد» / «never used» for exactly these offices. What was missing was never
+                    the sentence; it was the CONTROL.
 
-                        ⚠️ AND A SENTENCE FOR «an account exists and nobody has entered it» IS AN
-                        EMPTY ARABIC CELL, reported rather than composed. So is
-                        «إعادة إرسال الدعوة»: the control keeps `providerOfficesInviteOpen`, which is
-                        the same act on the same route — that account IS still the first
-                        administrator — and a label distinguishing a repeat from a first attempt is
-                        hers to give.
+                    ⚠️ AND A SENTENCE FOR «an account exists and nobody has entered it» IS AN
+                    EMPTY ARABIC CELL, reported rather than composed. So is
+                    «إعادة إرسال الدعوة»: the control keeps `providerOfficesInviteOpen`, which is
+                    the same act on the same route — that account IS still the first
+                    administrator — and a label distinguishing a repeat from a first attempt is
+                    hers to give.
 
-                        ⛔ `office.users === 1` AS WELL AS `canInvite`, matching the route's branch
-                        exactly rather than nearly: `resolveInvitationTarget` returns REINVITE only
-                        for EXACTLY ONE never-entered account and refuses with two or more, because
-                        «choosing WHICH of several to keep is not a decision this route can make».
-                        Offered on `enteredUsers === 0` alone it could only 409.
-                      */}
-                      {canInvite &&
-                      office.enteredUsers === 0 &&
-                      office.users === 1 ? (
-                        <>
-                          {' '}
-                          <button
-                            type="button"
-                            data-invite-open={office.subdomain}
-                            onClick={() =>
-                              inviteFor?.organizationId ===
-                              office.organizationId
-                                ? setInviteFor(null)
-                                : openInvite(office)
-                            }
-                          >
-                            {inviteFor?.organizationId ===
-                            office.organizationId
-                              ? t('providerOfficesInviteCancel')
-                              : t('providerOfficesInviteOpen')}
-                          </button>
-                        </>
-                      ) : null}
-                    </>
-                  ) : (
+                    ⛔ `office.users === 1` AS WELL AS `canInvite`, matching the route's branch
+                    exactly rather than nearly: `resolveInvitationTarget` returns REINVITE only
+                    for EXACTLY ONE never-entered account and refuses with two or more, because
+                    «choosing WHICH of several to keep is not a decision this route can make».
+                    Offered on `enteredUsers === 0` alone it could only 409.
+                    */}
+                    {canInvite &&
+                    office.enteredUsers === 0 &&
+                    office.users === 1 ? (
                     <>
-                      <span data-no-account={office.subdomain}>
-                        {t('providerOfficesNoAccountYet')}
-                      </span>
-                      {/* A control a reader cannot use does not exist on their screen. */}
-                      {canInvite ? (
-                        <>
-                          {' '}
-                          <button
-                            type="button"
-                            data-invite-open={office.subdomain}
-                            onClick={() =>
-                              inviteFor?.organizationId === office.organizationId
-                                ? setInviteFor(null)
-                                : openInvite(office)
-                            }
-                          >
-                            {inviteFor?.organizationId === office.organizationId
-                              ? t('providerOfficesInviteCancel')
-                              : t('providerOfficesInviteOpen')}
-                          </button>
-                        </>
-                      ) : null}
+                    {' '}
+                    <button
+                    type="button"
+                    data-invite-open={office.subdomain}
+                    onClick={() =>
+                    inviteFor?.organizationId ===
+                    office.organizationId
+                    ? setInviteFor(null)
+                    : openInvite(office)
+                    }
+                    >
+                    {inviteFor?.organizationId ===
+                    office.organizationId
+                    ? t('providerOfficesInviteCancel')
+                    : t('providerOfficesInviteOpen')}
+                    </button>
                     </>
-                  )}
-                  {/*
+                    ) : null}
+                    </>
+                    ) : (
+                    <>
+                    <span data-no-account={office.subdomain}>
+                    {t('providerOfficesNoAccountYet')}
+                    </span>
+                    {/* A control a reader cannot use does not exist on their screen. */}
+                    {canInvite ? (
+                    <>
+                    {' '}
+                    <button
+                    type="button"
+                    data-invite-open={office.subdomain}
+                    onClick={() =>
+                    inviteFor?.organizationId === office.organizationId
+                    ? setInviteFor(null)
+                    : openInvite(office)
+                    }
+                    >
+                    {inviteFor?.organizationId === office.organizationId
+                    ? t('providerOfficesInviteCancel')
+                    : t('providerOfficesInviteOpen')}
+                    </button>
+                    </>
+                    ) : null}
+                    </>
+                    )}
+                    {/*
                     🔴 OWNER DECISION 168 — «تعطيل» / «إعادة تفعيل».
                     ⛔ A control a reader cannot use does not exist on their screen, and ⛔ the row
                     offers exactly ONE of the two: the act the organization's current status
                     admits. Offering both would put a button there that can only ever be refused
                     as a no-op.
-                  */}
-                  {canSetStanding ? (
+                    */}
+                    {canSetStanding ? (
                     <>
-                      {' '}
-                      <button
-                        type="button"
-                        data-standing-open={office.subdomain}
-                        onClick={() =>
-                          standingFor?.organizationId === office.organizationId
-                            ? setStandingFor(null)
-                            : (setStandingReason(''),
-                              setStandingError(null),
-                              setStandingFor({
-                                organizationId: office.organizationId,
-                                subdomain: office.subdomain,
-                                organizationType:
-                                  office.organizationType as InvitableOrganizationType,
-                                act:
-                                  office.organizationStatus === 'ACTIVE'
-                                    ? 'deactivate'
-                                    : 'reactivate',
-                              }))
-                        }
-                      >
-                        {standingFor?.organizationId === office.organizationId
-                          ? t('providerOfficesInviteCancel')
-                          : office.organizationStatus === 'ACTIVE'
-                            ? t('providerOfficesDeactivate')
-                            : t('providerOfficesReactivate')}
-                      </button>
+                    {' '}
+                    <button
+                    type="button"
+                    data-standing-open={office.subdomain}
+                    onClick={() =>
+                    standingFor?.organizationId === office.organizationId
+                    ? setStandingFor(null)
+                    : (setStandingReason(''),
+                    setStandingError(null),
+                    setStandingFor({
+                    organizationId: office.organizationId,
+                    subdomain: office.subdomain,
+                    organizationType:
+                    office.organizationType as InvitableOrganizationType,
+                    act:
+                    office.organizationStatus === 'ACTIVE'
+                    ? 'deactivate'
+                    : 'reactivate',
+                    }))
+                    }
+                    >
+                    {standingFor?.organizationId === office.organizationId
+                    ? t('providerOfficesInviteCancel')
+                    : office.organizationStatus === 'ACTIVE'
+                    ? t('providerOfficesDeactivate')
+                    : t('providerOfficesReactivate')}
+                    </button>
                     </>
-                  ) : null}
-                </td>
-              </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
+                    ) : null}
+                  </div>,
+                ],
+              };
+            }) ?? null,
+          loadError,
+          page: 0,
+          pageSize: offices?.length ?? 0,
+          total: offices?.length ?? 0,
+          onPageChange: () => undefined,
+          labels: {
+            name: t('providerOfficesColOffice'),
+            /*
+             * ⚠️ AN EMPTY STATE RATHER THAN AN EMPTY TABLE — the screen's own comment already
+             * said why: «no offices» on a platform dashboard is a wrong-answer state, not a
+             * quiet nothing.
+             */
+            empty: t('providerOfficesEmpty'),
+            stripLabel: t('providerOfficesHeading'),
+            terminalStripLabel: t('providerOfficesHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('providerOfficesLoading'),
+          },
+          testId: 'provider-offices',
+        }}
+      />
 
       {inviteDone ? (
         <p role="status" style={bannerStyle} data-invite-done="">

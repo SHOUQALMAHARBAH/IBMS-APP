@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { shot, SHOTS_DIR_74, SHOT_WIDTH, SHOT_HEIGHT } from './support/shot';
 import { permissionsForRoles, ROLE_PERMISSIONS } from './fixtures/role-permissions';
 
 /*
@@ -369,4 +370,115 @@ test.describe('the three seeded users §4 names, each by their own set', () => {
       }
     });
   }
+});
+
+/*
+ * 🔴 THE OWNER ASKED FOR THIS BOARD TO BE REDESIGNED, 16 DECEMBER.
+ *
+ * «الداشبورد تاعت شغلي اليوم بدي تعدلي تصميمها مش عاجبني بدي اياه الخط أكبر تصميم احلى أوضح
+ * للمستخدم بدي تصميم مميز الها … يكون ريلاتيف لتصميم النظام بس اشي يفتح النفس مش اشي هبل».
+ *
+ * ⚠️ IT IS A CAPTURE, AND THAT IS THE POINT. Every property this board has — which text is
+ * bigger than which, where the eye lands first, whether a rail reads as urgency — is invisible to
+ * an assertion and visible in a picture. Decision 199, and decision 201 ruling 4: the first draft
+ * of this redesign put the elapsed SENTENCE in the figure slot and the COUNT in the quiet one, and
+ * nothing but opening the file could have said so.
+ */
+test('the redesigned work board, photographed', async ({ page }) => {
+  /*
+   * 🔴 THE VIEWPORT IS SET HERE, AND `check:message-74` IS WHAT CAUGHT ITS ABSENCE.
+   * `shotAuth` sets 1400x900 for every other capture in this message — this file has its own
+   * `openHome` helper, so the default 1280x720 stood and the gate read the size back out of the
+   * PNG's own IHDR and refused the row. ⚠️ That is the check decision 199 asks for working
+   * exactly as written: evidence whose dimensions the submitter asserts is not checked at all.
+   */
+  await page.setViewportSize({ width: SHOT_WIDTH, height: SHOT_HEIGHT });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await openHome(page, ['OFFICE_ADMINISTRATOR'], {
+    ...EMPTY,
+    work: [
+      {
+        kind: 'my_rfq_awaiting_insurer',
+        count: 3,
+        href: '/rfqs',
+        elapsed: 7,
+        limit: 9,
+        severity: 'warning',
+      },
+      {
+        kind: 'my_customer_missing_consent',
+        count: 7,
+        href: '/customers',
+        severity: 'action',
+      },
+      {
+        kind: 'collection_overdue',
+        count: 2,
+        href: '/invoices',
+        elapsed: 11,
+        limit: 14,
+        severity: 'warning',
+      },
+      {
+        kind: 'my_needs_assessment_draft',
+        count: 1,
+        href: '/needs-assessments',
+        severity: 'action',
+      },
+    ],
+  });
+
+  /*
+   * ⛔ ARABIC, WHICH DECISION 199 ORDERS AND THE FIRST CAPTURE DID NOT HAVE. This file's own
+   * `me()` fixture carries `languagePreference: 'EN'` because every other test in it asserts on
+   * English labels, and `language-context` says in its own comment that the user's
+   * `languagePreference` is «the source of truth» — so neither storage nor a header can move it.
+   *
+   * ⚠️ REGISTERED AFTER `openHome`, BECAUSE `page.route` MATCHES IN REVERSE REGISTRATION ORDER.
+   * This handler is the later one and therefore the one that answers; registering it first would
+   * have been swallowed by the helper's own, which is the recorded trap this repository has walked
+   * into twice in one message before.
+   */
+  await page.route('**/auth/me', (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        ...me(['OFFICE_ADMINISTRATOR']),
+        languagePreference: 'AR',
+        /*
+         * 🔴 AN ARABIC NAME AND AN ARABIC ROLE WORD, WHICH IS MESSAGE 73 ROW 23's FINDING
+         * ARRIVING IN A SECOND FIXTURE. That row measured that all twenty seeded demo accounts
+         * carry an Arabic name in both columns — the product is RIGHT — and that «Rami Nasser»
+         * was a hard-coded mock, so every capture misrepresented a correct screen. This file's
+         * own `me()` does the same thing, and it also maps `roleNames` to the raw role CODE, so
+         * the greeting line read «تسجيل الدخول باسم OFFICE_ADMINISTRATOR».
+         * ⛔ The fixture is corrected for the CAPTURE only: the other sixteen tests in this file
+         * assert on English labels and must keep the mock they were written against.
+         */
+        fullName: 'هبة رشيد فهد السعدي',
+        roleNames: [{ ar: 'مدير المكتب', en: 'Office administrator' }],
+      },
+    }),
+  );
+  await page.reload();
+
+  const queue = page.locator('[data-home-queue]');
+  await expect(queue).toBeVisible();
+
+  /*
+   * 🔴 THE COUNT IS THE FIGURE AND THE AGE IS THE QUIET LINE — the one property of this
+   * redesign a test CAN hold, because it is a swap that was wrong in the first draft and would be
+   * silently wrong again if somebody put the sentence back in the figure slot.
+   */
+  await expect(queue.locator('[data-queue-count="my_rfq_awaiting_insurer"]')).toHaveText('3');
+
+  /*
+   * ⛔ AND THE SUBJECT IS NOT TRUNCATED TO ONE LINE ANY MORE — asserted in ARABIC, because that
+   * is the language decision 199 orders the capture in and therefore the language this screen is
+   * rendering. ⚠️ A test that asserted the English label here would be reading a screen the
+   * capture beside it does not show.
+   */
+  await expect(queue).toContainText('طلبات عروض لم تردّ عليها الشركة');
+
+  await shot(page, 'row-09c-my-work-today-redesigned', SHOTS_DIR_74);
 });

@@ -150,7 +150,7 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # `<p style={{ opacity: 0.8 }}>` over the one sentence saying what the last button is about to do —
 # a sentence a reader meets at the exact moment she decides to create a customer, rendered as the
 # least legible thing on the step. Lowered in the commit that earned it.
-BUDGET = 57
+BUDGET = 50
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

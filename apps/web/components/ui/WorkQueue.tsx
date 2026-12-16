@@ -9,7 +9,7 @@ import {
   queueAct,
   queueAge,
   queueBody,
-  queueDot,
+  queueCount,
   queueFill,
   queueItem,
   queueList,
@@ -120,14 +120,47 @@ export function WorkQueue({ rows, label, limitLabel, style, ...dataAttributes }:
           : 0;
         return (
           <li key={row.id} style={queueItem}>
-            <a href={row.href} data-queue-row={row.id} style={queueRow(i === rows.length - 1)}>
-              <span aria-hidden="true" style={queueDot(tone)} />
+            {/*
+              ⚠️ `className` CARRIES THE HOVER AND FOCUS LAYER, exactly as `Button` does for its
+              fill: the inline declaration reads `var(--queue-ground)` / `var(--queue-shadow)` and
+              `globals.css` moves those two values on `:hover` and `:focus-visible`. ⛔ Never an
+              `onMouseEnter` with state, which would make every card re-render the list.
+            */}
+            <a
+              href={row.href}
+              data-queue-row={row.id}
+              className="ws-queue-row"
+              style={queueRow(tone)}
+            >
+              {/*
+                🔴 THE COUNT LEADS, AND READING THE PICTURE IS WHAT SAID SO. The first
+                redesign put `ageLabel` in the figure slot and left `about` as a quiet line — and
+                `about` is `String(w.count)`, a bare NUMBER, while `ageLabel` is a SENTENCE
+                («أقدمها منذ ٧ أيام عمل»). So the prose was set at `--text-xl` semibold and
+                shouted over the subject, and the one real figure on the card was the smallest
+                thing on it. The two were simply the wrong way round.
+
+                ⚠️ The count is `aria-hidden` here because the row's accessible name already
+                reads it in order — subject, count, age, act — and a figure repeated twice reads
+                as two different numbers to somebody who cannot see the layout.
+              */}
+              <span style={queueCount} data-queue-count={row.id}>
+                {row.about}
+              </span>
               <span style={queueBody}>
                 <strong style={queueWhat}>{row.what}</strong>
-                <span style={queueAbout}>{row.about}</span>
+                {row.ageLabel ? (
+                  <span style={queueAbout}>{row.ageLabel}</span>
+                ) : null}
               </span>
               <span style={queueAge}>
-                {row.ageLabel ? <span>{row.ageLabel}</span> : null}
+                {/*
+                  🔴 THE ELAPSED FIGURE IS THE FIGURE NOW, NOT A CAPTION UNDER A STRIP. It was
+                  `--text-xs` in the same muted ink as everything else on the row, so «٦ أيام
+                  عمل» — the thing that decides which card a broker picks up first — was the
+                  smallest text on the screen.
+                */}
+
                 {hasBar ? (
                   <>
                     <span aria-hidden="true" data-queue-bar={row.id} style={queueTrack}>
