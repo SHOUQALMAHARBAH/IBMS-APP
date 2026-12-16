@@ -135,6 +135,14 @@ NOT_A_SCREEN: dict[str, str] = {
     "9": "the «no deadline number in code» measurement and its gate -- a statement about where a "
          "figure LIVES, proven by `check:deadline-numbers-in-code` at budget zero; the durations "
          "screen that shows the figures belongs to row 8",
+    "9d": "her walk as a checklist -- `docs/walk-acceptance.md`, generated so the quoted column is "
+          "sliced from her own file at run time; its evidence is `check:walk-acceptance` refusing "
+          "a sentence with no decision and a `done` row with no proof, which a picture of a "
+          "markdown table cannot show",
+    "9e": "the recorded register copied into each module's paper and the deferred items measured "
+          "against their own blockers -- `docs/modules/*.md` and "
+          "`docs/deferred-with-no-reason-left.md`, both generated; their evidence is "
+          "`check:module-papers` and `check:deferred-waiting`, in both directions",
     "10": "the closing proof -- `main` green by name, 0 flaky, and the owner's step sheet; every "
           "picture it rests on belongs to the row that earned it",
 }
