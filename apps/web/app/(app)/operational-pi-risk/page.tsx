@@ -93,6 +93,23 @@ export default function OperationalPiRiskPage() {
   const [eventMitigationDrafts, setEventMitigationDrafts] = useState<Record<string, string>>({});
   const [tab, setTab] = useState('risks');
   const [panelOpen, setPanelOpen] = useState(false);
+  /*
+   * 🔴 HER WALK SENTENCE 152 — «شوف شكل هاي الصفحة بس يعني بحياتك هاي شاشة تنشاف؟»
+   *
+   * EVERY OPEN RISK CARRIED A PERMANENTLY-EXPANDED EDIT FORM INSIDE ITS OWN ROW: a text box, a
+   * greyed-out save and a second button, in the action cell, for every row whose status is
+   * `open`. Read in a capture (decision 199), two open rows already doubled their own height and
+   * the office her walk is for carries five — so the register was a stack of half-filled forms
+   * with the data squeezed between them, which is the «معجق» she reported on `/incidents` as well.
+   *
+   * ⚠️ AND THE COLUMN BESIDE IT ALREADY SHOWED THE VALUE. «إجراء التخفيف» renders
+   * `r.mitigationAction`, and the box in the next cell was an empty editor for that same field —
+   * the row stated the answer and asked the question at once.
+   *
+   * ⟶ Decision 195 ruling 2: the row opens its detail BESIDE it. One control per row opens the
+   * panel this screen already has, and both acts live there.
+   */
+  const [mitigatingId, setMitigatingId] = useState<string | null>(null);
 
   const loadRisks = useCallback(async () => {
     try {
@@ -233,6 +250,12 @@ export default function OperationalPiRiskPage() {
       : tab === 'pi'
         ? t('opLogPiButton')
         : t('opLogEventButton');
+  /* The risk the panel is about, resolved from the loaded register rather than held as a second
+     copy of the row — a copy goes stale the moment the list reloads. */
+  const mitigatingRisk =
+    mitigatingId === null
+      ? null
+      : (risks ?? []).find((r) => r.id === mitigatingId) ?? null;
   const mayCreateHere =
     tab === 'risks' ? canManageRiskRegister : canManagePiPolicy;
 
@@ -317,36 +340,18 @@ export default function OperationalPiRiskPage() {
                 <Td>{t(ENUM_LABEL.TransactionMonitoringStatus[r.status])}</Td>
                 <Td>
                   {canManageRiskRegister && r.status === 'open' ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', minWidth: '14rem' }}>
-                      <input
-                        aria-label={t('opMitigationRowAria')}
-                        placeholder={t('opMitigationActionLabel')}
-                        value={mitigationDrafts[r.id] ?? ''}
-                        onChange={(e) =>
-                          setMitigationDrafts((d) => ({ ...d, [r.id]: e.target.value }))
-                        }
-                      />
-                      <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-                        <button
-                          type="button"
-                          disabled={busy || !(mitigationDrafts[r.id] ?? '').trim()}
-                          onClick={() =>
-                            void run(() =>
-                              recordRiskRegisterMitigation(r.id, (mitigationDrafts[r.id] ?? '').trim()),
-                            )
-                          }
-                        >
-                          {t('opSaveMitigationButton')}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void run(() => closeRiskRegisterItem(r.id))}
-                        >
-                          {t('opCloseButton')}
-                        </button>
-                      </div>
-                    </div>
+                    /* ⛔ ONE CONTROL, AND IT NAMES ITS ACT (195/2) — not «تعديل» and not a bare
+                       «فتح». Both acts for this risk are inside the panel it opens. */
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setMitigatingId(r.id);
+                        setPanelOpen(true);
+                      }}
+                      data-testid={`op-risk-open-${r.id}`}
+                    >
+                      {t('opOpenMitigationButton')}
+                    </Button>
                   ) : (
                     '—'
                   )}
@@ -515,12 +520,87 @@ export default function OperationalPiRiskPage() {
         */}
       <SidePanel
         open={panelOpen}
-        heading={createLabel}
+        /* ⚠️ The heading says WHICH risk, because a panel headed «تسجيل إجراء التخفيف» over a
+           register of five tells a reader nothing about the one they pressed. */
+        heading={mitigatingRisk ? mitigatingRisk.description : createLabel}
         closeLabel={t('commonClose')}
-        onClose={() => setPanelOpen(false)}
+        onClose={() => {
+          setPanelOpen(false);
+          setMitigatingId(null);
+        }}
         testId="op-panel"
       >
-        {tab === 'risks' && canManageRiskRegister ? (
+        {mitigatingRisk ? (
+          <Form
+            labels={{ mitigationAction: t('opMitigationActionLabel') }}
+            onValidSubmit={() =>
+              void run(async () => {
+                await recordRiskRegisterMitigation(
+                  mitigatingRisk.id,
+                  (mitigationDrafts[mitigatingRisk.id] ?? '').trim(),
+                );
+                setPanelOpen(false);
+                setMitigatingId(null);
+              })
+            }
+            data-testid="op-mitigation-form"
+          >
+            {/* ⚠️ The CURRENT value is stated above the box rather than prefilled into it: this
+                form RECORDS a mitigation, and a prefilled box invites an edit the route does not
+                perform. */}
+            <p style={{ color: 'var(--ink-secondary)' }}>
+              {mitigatingRisk.mitigationAction ?? t('opNoMitigationYet')}
+            </p>
+            <Field
+              label={t('opMitigationActionLabel')}
+              name="mitigationAction"
+            >
+              {(fp) => (
+                <TextInput
+                  {...fp}
+                  name="mitigationAction"
+                  value={mitigationDrafts[mitigatingRisk.id] ?? ''}
+                  onChange={(e) =>
+                    setMitigationDrafts((d) => ({
+                      ...d,
+                      [mitigatingRisk.id]: e.target.value,
+                    }))
+                  }
+                />
+              )}
+            </Field>
+            <Button
+              type="submit"
+              variant="primary"
+              loading={busy}
+              disabled={busy || !(mitigationDrafts[mitigatingRisk.id] ?? '').trim()}
+            >
+              {busy ? t('commonSaving') : t('opSaveMitigationButton')}
+            </Button>
+            {/*
+              * 🔴 A SECOND, DIFFERENT ACT — AND IT NO LONGER SHARES A WORD WITH THE PANEL'S OWN
+              * CLOSE CONTROL. `opCloseButton` read «إغلاق» / «Close», which is also what closes
+              * this panel; `operational-pi-risk.spec.ts` already carried a comment scoping around
+              * that collision — «⛔ SCOPED TO THE PANEL. «Close» matches the panel's own control
+              * AND anything else named that». ⟶ The label names the OBJECT now (195/2), so the
+              * test's workaround describes a problem that is gone.
+              */}
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await closeRiskRegisterItem(mitigatingRisk.id);
+                  setPanelOpen(false);
+                  setMitigatingId(null);
+                })
+              }
+              data-testid="op-risk-close"
+            >
+              {t('opCloseRiskButton')}
+            </Button>
+          </Form>
+        ) : tab === 'risks' && canManageRiskRegister ? (
               <Form
                 labels={{
                   riskType: t('opRiskTypeLabel'),

@@ -618,6 +618,107 @@ test.describe("design pass — screenshots", () => {
     },
   );
 
+  /* ------------------------------------------------------------- /operational-pi-risk */
+
+  /*
+   * 🔴 HER WALK SENTENCE 152 — «شوف شكل هاي الصفحة بس يعني بحياتك هاي شاشة تنشاف؟» — AND THE
+   * SCREEN SHE ASKED THAT ABOUT WAS NOT IN THIS CAPTURE SET AT ALL.
+   *
+   * ⚠️ So there was no picture of it anywhere in the repository, and decision 199 makes the
+   * picture the evidence. A question about whether a screen is fit to be seen cannot be answered
+   * from its source.
+   *
+   * ⚠️ THE ROWS ARE THE SEEDER'S OWN, not thinner English ones. `seed-demo-part-c.ts` writes these
+   * exact Arabic sentences to the owner's database, and a capture carrying «A phishing email
+   * reached three staff mailboxes.» would be a picture of a screen she will never open — Latin
+   * text sets its own line lengths and never wraps where Arabic does.
+   */
+  const PI_RISKS = [
+    {
+      id: "risk-1",
+      riskType: "operational",
+      description:
+        "اعتماد إصدار الوثائق على موظّف واحد في فرع واحد، فغيابه يوقف الإصدار في ذلك الفرع.",
+      mitigationAction:
+        "تدريب موظّف ثانٍ على الإصدار في كل فرع، ومراجعة التغطية كل ربع سنة.",
+      status: "open",
+      loggedAt: "2026-09-01T09:00:00.000Z",
+      closedAt: null,
+    },
+    {
+      id: "risk-2",
+      riskType: "cyber",
+      description:
+        "وصول بيانات العملاء من أجهزة شخصية خارج المكتب دون تشفير القرص.",
+      mitigationAction: "إلزام تشفير القرص على كل جهاز يصل إلى بيانات العملاء.",
+      /* ⚠️ `open`, because `RISK_REGISTER_STATUSES` is exactly `['open', 'closed']`. The first
+         draft of this fixture invented a third value and the screen rendered the status cell
+         BLANK — a defect I nearly reported as the product's, when the row could never exist. */
+      status: "open",
+      loggedAt: "2026-08-04T09:00:00.000Z",
+      closedAt: null,
+    },
+    {
+      id: "risk-3",
+      riskType: "compliance",
+      description:
+        "تأخّر تجديد وثيقة المسؤولية المهنية للمكتب عن موعد الاستحقاق.",
+      mitigationAction: null,
+      status: "closed",
+      loggedAt: "2026-07-02T09:00:00.000Z",
+      closedAt: "2026-09-20T09:00:00.000Z",
+    },
+  ];
+
+  const PI_POLICIES = [
+    {
+      id: "pi-1",
+      insurerName: "شركة الأردن للتأمين",
+      coverageLimit: "1000000.000",
+      expiresAt: "2027-03-01T00:00:00.000Z",
+      claimsHistorySummary: "لا مطالبات مسجّلة على الوثيقة حتى تاريخه.",
+      isCurrentlyLapsed: false,
+      isCurrent: true,
+    },
+  ];
+
+  const PI_EVENTS = [
+    {
+      id: "event-1",
+      piPolicyId: "pi-1",
+      sourcePolicyCheckingId: "check-1",
+      description:
+        "مبلغ التأمين المطلوب لا يطابق المبلغ المرسل إلى شركة التأمين.",
+      mitigationAction: null,
+      loggedAt: "2026-09-01T09:00:00.000Z",
+      isAutoLogged: true,
+    },
+  ];
+
+  screenshots(
+    "operational-pi-risk",
+    "/operational-pi-risk",
+    ["COMPLIANCE_OFFICER"],
+    async (page) => {
+      /* The api origin is named on all three, for the reason the `/incidents` entry states. */
+      await page.route("http://localhost:4000/risk-register**", (route) =>
+        route.fulfill({ status: 200, json: PI_RISKS }),
+      );
+      await page.route("http://localhost:4000/pi-policy**", (route) =>
+        route.fulfill({ status: 200, json: PI_POLICIES }),
+      );
+      await page.route("http://localhost:4000/pi-risk-events**", (route) =>
+        route.fulfill({ status: 200, json: PI_EVENTS }),
+      );
+    },
+    async (page) => {
+      await page
+        .getByText("اعتماد إصدار الوثائق على موظّف واحد", { exact: false })
+        .first()
+        .waitFor();
+    },
+  );
+
   /* ------------------------------------------------------------------ /payment-channels */
 
   const CHANNELS = [
