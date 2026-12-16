@@ -203,10 +203,16 @@ DECLARED_RAW = {
         'FREE TEXT — the same `LegalHold.scope`, reached through the extension row.',
     ('apps/web/app/(app)/retention-disposal/page.tsx', 'h.scope'):
         'FREE TEXT — the same `LegalHold.scope`, on the holds table.',
-    ('apps/web/app/(app)/ropa-entries/page.tsx', 'r.purpose'):
-        'FREE TEXT. `purpose String` on the RoPA entry — the processing purpose an '
-        'officer wrote. NOT `ConsentRecord.purpose`, which is a Prisma ENUM and WAS '
-        'a defect: same field name, two models, opposite answers.',
+    # ⛔ `/ropa-entries` × `r.purpose` WAS DECLARED HERE AND IS REMOVED, 2026-12-16 (message 74
+    # row 9c). The screen moved onto `ListPage`, so the purpose is a `cells:` entry rather than a
+    # `{r.purpose}` render and this matcher no longer sees it — and the gate refuses a declared row
+    # that is no longer rendered raw, in its own words because «a row that outlives its reason
+    # covers whatever lands next, which is how a declared list becomes a ceiling».
+    #
+    # ⚠️ THE REASONING IS KEPT RATHER THAN DELETED, because it is the thing that would be
+    # re-derived wrongly: `purpose` is FREE TEXT on a RoPA entry — the processing purpose an
+    # officer wrote — and NOT `ConsentRecord.purpose`, which is a Prisma ENUM and was a real
+    # defect. Same field name, two models, opposite answers.
     ('apps/web/app/(app)/page.tsx', 'n.kind'):
         'NOT A RENDER AT ALL — it is a REACT KEY. The site is `id: `bell-${n.kind}`` '
         'inside an object literal, and this matcher reads a `${x}` inside a template '

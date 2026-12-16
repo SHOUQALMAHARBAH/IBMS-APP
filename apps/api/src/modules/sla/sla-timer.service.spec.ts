@@ -159,7 +159,7 @@ describe('SlaTimerService.computeDueAt — reads the CONFIGURED policy', () => {
     ).rejects.toThrow(/SLA_POLICY_NOT_IN_FORCE|no SLA policy is in force/i);
   });
 
-  it('and the registry computation is still there for the SEED baseline', async () => {
+  it('and the registry computation is still there for the SEED baseline', () => {
     /*
      * ⚠️ THE OTHER HALF, WHICH THE REFUSAL ABOVE COULD HIDE. `computeDueAtFromRegistry` is what
      * `SLA_POLICY_SEEDS` is built from, and a change that removed it altogether would break the
@@ -168,9 +168,9 @@ describe('SlaTimerService.computeDueAt — reads the CONFIGURED policy', () => {
      */
     const { service } = makeDeps();
     const base = new Date('2026-08-26T00:00:00.000Z');
-    expect(service.computeDueAtFromRegistry('consent_withdrawal', base)).toEqual(
-      applyDuration(base, { value: 2, unit: 'businessDays' }),
-    );
+    expect(
+      service.computeDueAtFromRegistry('consent_withdrawal', base),
+    ).toEqual(applyDuration(base, { value: 2, unit: 'businessDays' }));
   });
 
   it('PREFERS the configured policy over the registry constant', async () => {
@@ -323,7 +323,7 @@ describe('SlaTimerService.computeDueAt — reads the CONFIGURED policy', () => {
     ).rejects.toThrow(/SLA_POLICY_NOT_IN_FORCE|no SLA policy is in force/i);
   });
 
-  it('and an unknown workflow is STILL refused when it reaches the registry', async () => {
+  it('and an unknown workflow is STILL refused when it reaches the registry', () => {
     /*
      * 🔴 THE HALF THE MOVE ABOVE WOULD OTHERWISE HIDE. `getSlaRegistryEntry`'s own refusal is
      * what stops a typo'd workflow name from silently producing a date, and after this row the
