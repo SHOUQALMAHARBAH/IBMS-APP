@@ -221,21 +221,21 @@ export default function OfficeLegalValuesPage() {
   return (
     <main style={pageStackStyle}>
       {/*
-        * `ListPage` — owner decision 195 ruling 1.
-        *
-        * ⚠️ AND THE WORKLIST'S TEMPLATE COLUMN IS CORRECTED, which is a measurement rather than a
-        * liberty — the `/company-record` precedent. My transcription filed this route under
-        * `SettingsPage`, and that template is a TAB STRIP over several panels: this screen is ONE
-        * table of the figures decision 123 defers to the office, with a side panel that fills one.
-        * A strip of a single tab is noise, and `SettingsPage.activeTab` is not even nullable.
-        *
-        * ⛔ `createAction={null}`: the rows are `OFFICE_SUPPLIED_CODES`, a FIXED set the instrument
-        * defines. Nothing is created here — a figure is DECLARED against a code that already
-        * exists, which is what the row's own panel is for.
-        *
-        * ⛔ NO STAGES: a legal value is filled or it is not, and that is the figure column's own
-        * badge. There is no position anybody walks one along.
-        */}
+       * `ListPage` — owner decision 195 ruling 1.
+       *
+       * ⚠️ AND THE WORKLIST'S TEMPLATE COLUMN IS CORRECTED, which is a measurement rather than a
+       * liberty — the `/company-record` precedent. My transcription filed this route under
+       * `SettingsPage`, and that template is a TAB STRIP over several panels: this screen is ONE
+       * table of the figures decision 123 defers to the office, with a side panel that fills one.
+       * A strip of a single tab is noise, and `SettingsPage.activeTab` is not even nullable.
+       *
+       * ⛔ `createAction={null}`: the rows are `OFFICE_SUPPLIED_CODES`, a FIXED set the instrument
+       * defines. Nothing is created here — a figure is DECLARED against a code that already
+       * exists, which is what the row's own panel is for.
+       *
+       * ⛔ NO STAGES: a legal value is filled or it is not, and that is the figure column's own
+       * badge. There is no position anybody walks one along.
+       */}
       <ListPage
         title={t('officeValuesHeading')}
         description={t('officeValuesIntro')}
@@ -251,61 +251,63 @@ export default function OfficeLegalValuesPage() {
             {!loadError && rows === null ? (
               <Spinner label={t('officeValuesHeading')} />
             ) : null}
-      {/*
-       * 🔴 HER ROW 10's REMINDER — «على مكتبك أن يقرّر هذه بنفسه».
-       *
-       * ⛔ IT RENDERS ONLY WHILE SOMETHING IS UNFILLED, which is the difference between a reminder
-       * and wallpaper: decision 131's own mark records that a notice an office sees every day is a
-       * notice its administrator learns to dismiss, and «the mark only works while it is rare».
-       *
-       * ⚠️ AND IT IS NOT AN `<ErrorState>` OR A REFUSAL. Decision 126's rule is «ينبّه ولا يمنع»,
-       * and her row 12 says it out loud: the office works before these are filled.
-       */}
-      {rows !== null && unfilled.length > 0 ? (
-        <section
-          style={officeValuesReminderStyle}
-          role="note"
-          aria-label={t('officeValuesReminderHeading')}
-          data-office-values-reminder="true"
-        >
-          <strong>{t('officeValuesReminderHeading')}</strong>
-          {unfilled.map((c) => (
-            <div key={c.code} style={officeValuesReminderRowStyle}>
-              <span>{t(c.labelKey)}</span>
-              <span style={officeValuesReminderRowStyle}>
-                <Badge tone="warning">{t('officeValuesNotFilled')}</Badge>
-                {/*
-                 * ⛔ THE WAY IN APPEARS ONLY FOR A HOLDER OF THE WRITE. Without it the control
-                 * would be one that answers 403 — decision 170's empty-beneath-its-own-gate
-                 * defect, and the measured reason `/customers`' owner filter renders conditionally.
-                 */}
-                {canDeclare ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => openFill(c)}
-                  >
-                    {t('officeValuesFillNow')}
-                  </Button>
-                ) : null}
-              </span>
-            </div>
-          ))}
-          <p style={officeValuesReminderNoteStyle}>
-            {t('officeValuesReminderNote')}
-          </p>
-        </section>
-      ) : null}
-      {/*
-       * ⚠️ AND WHEN ALL THREE ARE FILLED THE SCREEN SAYS SO, rather than rendering nothing.
-       *
-       * This is NOT an empty state — the table below has three rows. It is the answer to «is my
-       * office done here», which a reader who arrived from the reminder came to ask, and silence
-       * reads as «the reminder failed to load».
-       */}
-      {rows !== null && unfilled.length === 0 ? (
-        <p style={officeValuesReminderNoteStyle}>{t('officeValuesAllFilled')}</p>
-      ) : null}
+            {/*
+             * 🔴 HER ROW 10's REMINDER — «على مكتبك أن يقرّر هذه بنفسه».
+             *
+             * ⛔ IT RENDERS ONLY WHILE SOMETHING IS UNFILLED, which is the difference between a reminder
+             * and wallpaper: decision 131's own mark records that a notice an office sees every day is a
+             * notice its administrator learns to dismiss, and «the mark only works while it is rare».
+             *
+             * ⚠️ AND IT IS NOT AN `<ErrorState>` OR A REFUSAL. Decision 126's rule is «ينبّه ولا يمنع»,
+             * and her row 12 says it out loud: the office works before these are filled.
+             */}
+            {rows !== null && unfilled.length > 0 ? (
+              <section
+                style={officeValuesReminderStyle}
+                role="note"
+                aria-label={t('officeValuesReminderHeading')}
+                data-office-values-reminder="true"
+              >
+                <strong>{t('officeValuesReminderHeading')}</strong>
+                {unfilled.map((c) => (
+                  <div key={c.code} style={officeValuesReminderRowStyle}>
+                    <span>{t(c.labelKey)}</span>
+                    <span style={officeValuesReminderRowStyle}>
+                      <Badge tone="warning">{t('officeValuesNotFilled')}</Badge>
+                      {/*
+                       * ⛔ THE WAY IN APPEARS ONLY FOR A HOLDER OF THE WRITE. Without it the control
+                       * would be one that answers 403 — decision 170's empty-beneath-its-own-gate
+                       * defect, and the measured reason `/customers`' owner filter renders conditionally.
+                       */}
+                      {canDeclare ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => openFill(c)}
+                        >
+                          {t('officeValuesFillNow')}
+                        </Button>
+                      ) : null}
+                    </span>
+                  </div>
+                ))}
+                <p style={officeValuesReminderNoteStyle}>
+                  {t('officeValuesReminderNote')}
+                </p>
+              </section>
+            ) : null}
+            {/*
+             * ⚠️ AND WHEN ALL THREE ARE FILLED THE SCREEN SAYS SO, rather than rendering nothing.
+             *
+             * This is NOT an empty state — the table below has three rows. It is the answer to «is my
+             * office done here», which a reader who arrived from the reminder came to ask, and silence
+             * reads as «the reminder failed to load».
+             */}
+            {rows !== null && unfilled.length === 0 ? (
+              <p style={officeValuesReminderNoteStyle}>
+                {t('officeValuesAllFilled')}
+              </p>
+            ) : null}
           </>
         }
         list={{
@@ -319,16 +321,16 @@ export default function OfficeLegalValuesPage() {
             t('officeValuesReference'),
           ],
           rows:
-          /*
-           * 🔴 `null`, NOT `[]` — AND THAT WAS A FOUR-STATES DEFECT IN EVERY CONVERSION
-           * THIS MESSAGE MADE. `Pipeline` renders `labels.busy` while `rows` is `null` and
-           * the empty sentence when it is an empty ARRAY, so passing `[]` for a list that
-           * has not arrived told the reader THERE ARE NONE — a false claim, and the
-           * loading state the frontend directive requires, gone.
-           *
-           * ⚠️ Found by eslint naming `SkeletonList` as an unused import on `/complaints`:
-           * the old render had a loading branch, the new one had quietly dropped it.
-           */
+            /*
+             * 🔴 `null`, NOT `[]` — AND THAT WAS A FOUR-STATES DEFECT IN EVERY CONVERSION
+             * THIS MESSAGE MADE. `Pipeline` renders `labels.busy` while `rows` is `null` and
+             * the empty sentence when it is an empty ARRAY, so passing `[]` for a list that
+             * has not arrived told the reader THERE ARE NONE — a false claim, and the
+             * loading state the frontend directive requires, gone.
+             *
+             * ⚠️ Found by eslint naming `SkeletonList` as an unused import on `/complaints`:
+             * the old render had a loading branch, the new one had quietly dropped it.
+             */
             rows === null
               ? null
               : OFFICE_SUPPLIED_CODES.map((c) => {
@@ -390,7 +392,6 @@ export default function OfficeLegalValuesPage() {
         }}
       />
 
-
       <SidePanel
         open={filling !== null}
         heading={filling === null ? '' : t(filling.labelKey)}
@@ -423,14 +424,25 @@ export default function OfficeLegalValuesPage() {
                   errors.fieldError('dateValue')
                 }
               >
-                {(props) => (
-                  <TextInput
-                    {...props}
-                    type={filling?.kind === 'DATE' ? 'date' : 'text'}
-                    value={value}
-                    onChange={(e) => setValue(e.target.value)}
-                  />
-                )}
+                {/* 🔴 A COMPUTED `type` IS STILL A NATIVE DATE INPUT — message 74 row 7j.
+                    `check:native-date-inputs` is at budget ZERO and matches a LITERAL
+                    `type="date"`, so this expression shipped the browser's own `mm/dd/yyyy` on an
+                    Arabic page and the gate reported nothing. */}
+                {(props) =>
+                  filling?.kind === 'DATE' ? (
+                    <DateInput
+                      {...props}
+                      value={value}
+                      onChange={(e) => setValue(e.target.value)}
+                    />
+                  ) : (
+                    <TextInput
+                      {...props}
+                      value={value}
+                      onChange={(e) => setValue(e.target.value)}
+                    />
+                  )
+                }
               </Field>
             </FormCell>
             <FormCell span={6}>

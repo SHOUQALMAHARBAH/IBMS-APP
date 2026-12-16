@@ -174,6 +174,19 @@ const ROLE_DISPLAY_NAMES: Record<string, { ar: string; en: string }> = {
 export function shotUser(
   roles: readonly string[],
   language: 'AR' | 'EN' = 'AR',
+  /**
+   * 🔴 CODES THE OFFICE GRID CANNOT SUPPLY — message 74 row 7j.
+   *
+   * `permissionsForRoles` is generated from the seeded OFFICE roles, and a PLATFORM-scoped code
+   * is held by none of them: `provider.office.register` reaches `PLATFORM_OPERATOR` in the
+   * PROVIDER organisation, which that fixture does not describe and cannot, an office-scoped
+   * grid being unable to express it.
+   *
+   * ⟶ So a decision-199 capture of a platform screen takes its codes by name. ⛔ This is NOT a
+   *   way to hand a role a code it does not hold: the roles argument still decides everything
+   *   else on the screen, and a capture using this must say which platform reader it is of.
+   */
+  extraCodes: readonly string[] = [],
 ) {
   return {
     id: 'user-1',
@@ -211,7 +224,7 @@ export function shotUser(
      * map» rather than quietly inventing Arabic for a role nobody has named.
      */
     roleNames: roles.map((r) => ROLE_DISPLAY_NAMES[r] ?? { ar: r, en: r }),
-    permissions: permissionsForRoles(roles),
+    permissions: [...permissionsForRoles(roles), ...extraCodes],
     mfaEnabled: true,
     mfaPolicySatisfied: true,
     accessValidUntil: null,
@@ -236,6 +249,8 @@ export async function shotAuth(
   page: Page,
   roles: readonly string[],
   language: 'AR' | 'EN' = 'AR',
+  /** See `shotUser` — PLATFORM-scoped codes, which the office-role fixture cannot supply. */
+  extraCodes: readonly string[] = [],
 ): Promise<void> {
   await page.setViewportSize({ width: SHOT_WIDTH, height: SHOT_HEIGHT });
   await page.emulateMedia({ colorScheme: 'light' });
@@ -251,7 +266,10 @@ export async function shotAuth(
     route.fulfill({ status: 200, json: { accessToken: 'fake-access-token' } }),
   );
   await page.route('**/auth/me', (route) =>
-    route.fulfill({ status: 200, json: shotUser(roles, language) }),
+    route.fulfill({
+      status: 200,
+      json: shotUser(roles, language, extraCodes),
+    }),
   );
 }
 

@@ -2251,3 +2251,129 @@ test('row 7i — an empty scale register leaves the typed rating box exactly as 
   await expect(page.locator('[data-insurer-rating-input]')).toBeVisible();
   await expect(page.getByTestId('insurer-rating-agency')).toHaveCount(0);
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 7j — LEGAL FORMS. Already a pick-list; re-measured rather than inherited.
+ *
+ * ⚠️ RE-MEASURED, which is this message's whole premise: a green gate can be green about a list
+ * shorter than the message it came from, so «it was already done» is the one claim row 7j may
+ * not take on trust.
+ *
+ * 🔴 AND IT IS THE ONE LIST IN THIS PART WHOSE VALUES CARRY A LEGAL ARTICLE. `LEGAL_FORMS`'
+ * descriptions quote تعليمات رقم (٩) لسنة ٢٠٢٦ by article — «المادة 10/أ/1/أ … تشترط تسجيل طالب
+ * الترخيص كوسيط تأمين طبيعي كمؤسسة فردية» — where the size bands' say the threshold is the
+ * Central Bank's and the loss causes' say that nothing follows at all. The description is
+ * therefore not decoration here and the screen SHOWS it on choosing.
+ */
+
+const ROW_7J_LEGAL_FORMS = [
+  {
+    id: 'lf-1',
+    code: 'SOLE_ESTABLISHMENT',
+    nameEn: 'Sole establishment',
+    nameAr: 'مؤسسة فردية',
+    descriptionAr:
+      'الشكل القانوني لوسيط التأمين الطبيعي. المادة 10/أ/1/أ من تعليمات رقم (9) لسنة 2026 تشترط تسجيل طالب الترخيص كوسيط تأمين طبيعي كمؤسسة فردية. ولا يجوز لهذا الشكل فتح أكثر من خمسة فروع (المادة 13/ب).',
+  },
+  {
+    id: 'lf-2',
+    code: 'LIMITED_LIABILITY',
+    nameEn: 'Limited liability company',
+    nameAr: 'شركة ذات مسؤولية محدودة',
+    descriptionAr: 'أحد الأشكال المسموح بها لوسيط التأمين الاعتباري.',
+  },
+];
+
+const ROW_7J_REFERENCE = {
+  countries: [
+    { id: 'c-1', code: 'JO', nameEn: 'Jordan', nameAr: 'الأردن', descriptionAr: 'الدولة.' },
+  ],
+  cities: [
+    { id: 'city-1', code: 'AMMAN', nameEn: 'Amman', nameAr: 'عمّان', descriptionAr: 'المدينة.' },
+  ],
+  banks: [
+    { id: 'bank-1', code: 'ARAB_BANK', nameEn: 'Arab Bank', nameAr: 'البنك العربي', descriptionAr: null },
+  ],
+  currencies: [
+    { id: 'cur-1', code: 'JOD', nameEn: 'Jordanian Dinar', nameAr: 'دينار أردني', descriptionAr: 'العملة.' },
+  ],
+  licensingAuthorities: [
+    { id: 'auth-1', code: 'CBJ', nameEn: 'Central Bank of Jordan', nameAr: 'البنك المركزي الأردني', descriptionAr: 'الجهة المرخِّصة.' },
+  ],
+  ratingAgencies: [],
+  legalForms: ROW_7J_LEGAL_FORMS,
+  businessModels: [
+    { id: 'bm-1', code: 'DIRECT', nameEn: 'Direct', nameAr: 'مباشر', descriptionAr: 'نموذج العمل.' },
+  ],
+};
+
+test('row 7j — the legal form is picked from the register, and the chosen one shows the ARTICLE that requires it', async ({
+  page,
+}) => {
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route('http://localhost:4000/reference-data', (route) =>
+    route.fulfill({ status: 200, json: ROW_7J_REFERENCE }),
+  );
+  await page.route('http://localhost:4000/insurance-lines', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  /*
+   * ⚠️ A PLATFORM CODE, WHICH THE OFFICE-ROLE FIXTURE CANNOT SUPPLY. This screen registers a
+   * TENANT and `provider.office.register` reaches `PLATFORM_OPERATOR` in the PROVIDER
+   * organisation — an office-scoped grid cannot express it. The reader here is the platform
+   * operator, and the capture says so.
+   */
+  await shotAuth(page, ['PLATFORM_OPERATOR'], 'AR', ['provider.office.register']);
+  await page.goto('/provider-register-office');
+
+  const field = page.locator('[data-field="legalFormId"]');
+  await expect(field).toBeVisible();
+  // ⚠️ THE COUNT AS A NUMBER (the row 7a call), plus the empty option the form opens on.
+  await expect(field.locator('option')).toHaveCount(3);
+
+  /*
+   * 🔴 AND THE DESCRIPTION APPEARS ON CHOOSING, not beside the label — which is this screen's own
+   * recorded reasoning: «the belief that a choice matters forms when the choice is MADE». For a
+   * legal form that sentence carries the ARTICLE, so it is the half a reader needs.
+   */
+  await field.selectOption('lf-1');
+  await expect(page.getByText('المادة 10/أ/1/أ')).toBeVisible();
+  await expect(page.getByText('المادة 13/ب')).toBeVisible();
+
+  await shot(page, 'row-07j-legal-form-and-its-article', SHOTS_DIR_74);
+});
+
+test('row 7j — choosing another form replaces the article, rather than leaving the first one on screen', async ({
+  page,
+}) => {
+  /*
+   * ⚠️ THE HALF A «the description is shown» TEST CANNOT SEE. A description rendered once and
+   * never replaced would tell a reader who picked a limited-liability company that article
+   * 10/أ/1/أ requires a sole establishment — a legal claim about the wrong row, which is worse
+   * than showing nothing.
+   */
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await page.route('http://localhost:4000/reference-data', (route) =>
+    route.fulfill({ status: 200, json: ROW_7J_REFERENCE }),
+  );
+  await page.route('http://localhost:4000/insurance-lines', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  await shotAuth(page, ['PLATFORM_OPERATOR'], 'AR', ['provider.office.register']);
+  await page.goto('/provider-register-office');
+
+  const field = page.locator('[data-field="legalFormId"]');
+  await field.selectOption('lf-1');
+  await expect(page.getByText('المادة 10/أ/1/أ')).toBeVisible();
+
+  await field.selectOption('lf-2');
+  await expect(
+    page.getByText('أحد الأشكال المسموح بها لوسيط التأمين الاعتباري.'),
+  ).toBeVisible();
+  await expect(page.getByText('المادة 10/أ/1/أ')).toHaveCount(0);
+});

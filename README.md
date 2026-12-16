@@ -1990,6 +1990,14 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 A COMPUTED `type` on an input is still a native date control** (message 74 row 7j).
+  `check:native-date-inputs` matched a literal `type="date"` and reported ZERO against a
+  budget of ZERO while four screens shipped `type={opts.type ?? 'text'}` and drew the
+  browser's `mm/dd/yyyy` on an Arabic page. ⚠️ Found by reading a SCREENSHOT. ⛔ The three
+  remaining computed types are a DECLARED SET, each kept honest by a closed union in `tsc`.
+- **⚠️ A capture of a PLATFORM screen needs `shotAuth`'s `extraCodes`** (message 74 row 7j):
+  `permissionsForRoles` is generated from the seeded OFFICE roles, and an office-scoped grid
+  cannot express `provider.office.register`. ⛔ Never a way to hand a role a code it lacks.
 - **🔴 A rating grade is meaningless without its agency** (message 74 row 7i, measured
   2026-12-16). AM Best's «A»
   is its third grade and S&P's is its sixth; the grade picker is empty until an agency is

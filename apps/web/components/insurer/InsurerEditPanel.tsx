@@ -252,17 +252,27 @@ export function InsurerEditPanel({
   const textField = (
     key: keyof Draft,
     labelKey: Parameters<typeof t>[0],
-    type?: string,
+    // MESSAGE 74 ROW 7j — a CLOSED union, so `tsc` is what keeps `date` out of the branch
+    // below rather than a comment somebody has to re-check. ⛔ `'date'` goes to `DateInput`.
+    type?: 'text' | 'email' | 'number' | 'tel' | 'date',
   ) => (
     <Field label={t(labelKey)}>
-      {(props) => (
-        <TextInput
-          {...props}
-          type={type}
-          value={draft[key]}
-          onChange={(e) => set(key)(e.target.value)}
-        />
-      )}
+      {(props) =>
+        type === 'date' ? (
+          <DateInput
+            {...props}
+            value={draft[key]}
+            onChange={(e) => set(key)(e.target.value)}
+          />
+        ) : (
+          <TextInput
+            {...props}
+            type={type}
+            value={draft[key]}
+            onChange={(e) => set(key)(e.target.value)}
+          />
+        )
+      }
     </Field>
   );
 

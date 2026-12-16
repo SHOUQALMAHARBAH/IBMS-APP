@@ -6,12 +6,10 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
-import {
-  ErrorState,
-  PageHeader,
-} from '../../../components/ui';
+import { ErrorState, PageHeader } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { SelectedValueDescription } from '../../../components/ui/SelectedValueDescription';
+import { DateInput } from '../../../components/ui';
 import {
   loadIndependently,
   namedFailures,
@@ -246,7 +244,11 @@ export default function RegisterBrokerageOfficePage() {
       <main style={pageStackStyle}>
         <PageHeader title={t('regOfficeHeading')} />
         <p role="status">
-          {permissionRefusal(t, 'regOfficeRefusalAct', 'provider.office.register')}
+          {permissionRefusal(
+            t,
+            'regOfficeRefusalAct',
+            'provider.office.register',
+          )}
         </p>
       </main>
     );
@@ -277,23 +279,49 @@ export default function RegisterBrokerageOfficePage() {
   const text = (
     key: string,
     label: string,
-    opts: { type?: string; required?: boolean } = {},
+    // MESSAGE 74 ROW 7j — a CLOSED union, so `tsc` is what keeps `date` out of the
+    // fallback branch below rather than a comment somebody has to re-check.
+    opts: {
+      type?: 'text' | 'email' | 'number' | 'tel' | 'date';
+      required?: boolean;
+    } = {},
   ) => {
     const fieldError = errors.fieldError(key);
     return (
       <label key={key} style={fieldBlockStyle}>
         <span style={fieldLabelStyle}>{label}</span>
-        <input
-          name={key}
-          data-field={key}
-          type={opts.type ?? 'text'}
-          required={opts.required ?? false}
-          value={form[key]}
-          onChange={(e) => set(key)(e.target.value)}
-          style={fieldControlStyle}
-          aria-invalid={fieldError ? true : undefined}
-          aria-describedby={fieldError ? `${key}-error` : undefined}
-        />
+        {/*
+            🔴 A COMPUTED `type` IS STILL A NATIVE DATE INPUT — message 74 row 7j, found in the
+            CAPTURE. This helper rendered `type={opts.type ?? 'text'}`, so five date fields on
+            this screen shipped as raw `<input type="date">` and drew the browser's own
+            `mm/dd/yyyy` on an Arabic page. ⚠️ `check:native-date-inputs` is at budget ZERO and
+            reported ZERO, because it matches a LITERAL `type="date"` and the type here is an
+            expression — a gate blind to the one shape this screen uses.
+          */}
+        {opts.type === 'date' ? (
+          <DateInput
+            name={key}
+            data-field={key}
+            required={opts.required ?? false}
+            value={form[key]}
+            onChange={(e) => set(key)(e.target.value)}
+            style={fieldControlStyle}
+            aria-invalid={fieldError ? true : undefined}
+            aria-describedby={fieldError ? `${key}-error` : undefined}
+          />
+        ) : (
+          <input
+            name={key}
+            data-field={key}
+            type={opts.type ?? 'text'}
+            required={opts.required ?? false}
+            value={form[key]}
+            onChange={(e) => set(key)(e.target.value)}
+            style={fieldControlStyle}
+            aria-invalid={fieldError ? true : undefined}
+            aria-describedby={fieldError ? `${key}-error` : undefined}
+          />
+        )}
         {fieldError ? (
           <span
             id={`${key}-error`}
@@ -333,7 +361,11 @@ export default function RegisterBrokerageOfficePage() {
       </select>
       {/* The chosen value's own Arabic description. See the component for why it is here and not
           beside the label: the belief that a choice matters forms when the choice is made. */}
-      <SelectedValueDescription rows={rows} selectedId={form[key]} field={key} />
+      <SelectedValueDescription
+        rows={rows}
+        selectedId={form[key]}
+        field={key}
+      />
     </label>
   );
 
@@ -367,7 +399,9 @@ export default function RegisterBrokerageOfficePage() {
         licensedLineIds: selectedLines,
         premisesTenureFileName: optional('premisesTenureFileName'),
         premisesTenureStorageRef: optional('premisesTenureStorageRef'),
-        associationMembershipFileName: optional('associationMembershipFileName'),
+        associationMembershipFileName: optional(
+          'associationMembershipFileName',
+        ),
         associationMembershipStorageRef: optional(
           'associationMembershipStorageRef',
         ),
@@ -429,18 +463,20 @@ export default function RegisterBrokerageOfficePage() {
           })}
         </p>
         <p data-testid="licensed-types">
-          {t('regOfficeSuccessTypes', { types: result.licensedTypes.join(', ') })}
+          {t('regOfficeSuccessTypes', {
+            types: result.licensedTypes.join(', '),
+          })}
         </p>
 
         {/*
-          * DECISION 88 — THE MARKER. It NAMES what is missing and never counts it, and every word of
-          * it states what THIS SYSTEM holds. It is forbidden to say or imply that the office fails
-          * art. 10/a: an office licensed by the Central Bank has already submitted these documents to
-          * the regulator, so our not holding a copy is OUR gap. A marker worded the other way would be
-          * the system making a false regulatory finding against a compliant office.
-          *
-          * It GATES NOTHING — not sign-in, not role creation, not anything. A marker and a report.
-          */}
+         * DECISION 88 — THE MARKER. It NAMES what is missing and never counts it, and every word of
+         * it states what THIS SYSTEM holds. It is forbidden to say or imply that the office fails
+         * art. 10/a: an office licensed by the Central Bank has already submitted these documents to
+         * the regulator, so our not holding a copy is OUR gap. A marker worded the other way would be
+         * the system making a false regulatory finding against a compliant office.
+         *
+         * It GATES NOTHING — not sign-in, not role creation, not anything. A marker and a report.
+         */}
         <section style={sectionStyle} data-testid="registration-pack">
           <h2>{t('regOfficePackHeading')}</h2>
           {result.registrationPack.complete ? (
@@ -491,8 +527,8 @@ export default function RegisterBrokerageOfficePage() {
               </p>
               {!result.capital.meetsRequirement && (
                 <p role="status" data-testid="capital-short">
-                  {t('regOfficeCapitalShort')} ({t('regOfficeCapitalShortfall')}:{' '}
-                  {result.capital.shortfall})
+                  {t('regOfficeCapitalShort')} ({t('regOfficeCapitalShortfall')}
+                  : {result.capital.shortfall})
                 </p>
               )}
             </>
@@ -561,9 +597,7 @@ export default function RegisterBrokerageOfficePage() {
           <legend style={legendStyle}>{t('regOfficeSectionLicence')}</legend>
           <div style={fieldRow}>
             <label style={fieldBlockStyle}>
-              <span style={fieldLabelStyle}>
-                {t('regOfficeBrokerageKind')}
-              </span>
+              <span style={fieldLabelStyle}>{t('regOfficeBrokerageKind')}</span>
               <select
                 name="brokerageKind"
                 data-field="brokerageKind"
@@ -579,12 +613,12 @@ export default function RegisterBrokerageOfficePage() {
                 </option>
               </select>
               {/*
-                * DECLARED ON SCREEN, because the field is collected and carries no consequence.
-                * No guard reads it, and this product holds no text for reinsurance brokerage — so
-                * a reader choosing REINSURANCE must not believe the system will treat the office
-                * differently. Saying so here is the same rule as the derived-status note above: an
-                * unstated absence reads as a feature, a stated one reads as a decision.
-                */}
+               * DECLARED ON SCREEN, because the field is collected and carries no consequence.
+               * No guard reads it, and this product holds no text for reinsurance brokerage — so
+               * a reader choosing REINSURANCE must not believe the system will treat the office
+               * differently. Saying so here is the same rule as the derived-status note above: an
+               * unstated absence reads as a feature, a stated one reads as a decision.
+               */}
               <span
                 data-testid="brokerage-kind-note"
                 style={{ display: 'block', fontSize: '0.8rem', opacity: 0.85 }}
@@ -593,9 +627,7 @@ export default function RegisterBrokerageOfficePage() {
               </span>
             </label>
             <label style={fieldBlockStyle}>
-              <span style={fieldLabelStyle}>
-                {t('regOfficeBrokerKind')}
-              </span>
+              <span style={fieldLabelStyle}>{t('regOfficeBrokerKind')}</span>
               <select
                 name="brokerKind"
                 data-field="brokerKind"
@@ -628,9 +660,13 @@ export default function RegisterBrokerageOfficePage() {
             {text('certificateFileName', t('regOfficeCertificateFileName'), {
               required: true,
             })}
-            {text('certificateStorageRef', t('regOfficeCertificateStorageRef'), {
-              required: true,
-            })}
+            {text(
+              'certificateStorageRef',
+              t('regOfficeCertificateStorageRef'),
+              {
+                required: true,
+              },
+            )}
           </div>
 
           <fieldset>
@@ -691,9 +727,13 @@ export default function RegisterBrokerageOfficePage() {
             {text('generalManagerName', t('regOfficeGmName'), {
               required: true,
             })}
-            {text('complianceOfficerName', t('regOfficeComplianceOfficerName'), {
-              required: true,
-            })}
+            {text(
+              'complianceOfficerName',
+              t('regOfficeComplianceOfficerName'),
+              {
+                required: true,
+              },
+            )}
             {text(
               'complianceOfficerEmail',
               t('regOfficeComplianceOfficerEmail'),
@@ -731,7 +771,7 @@ export default function RegisterBrokerageOfficePage() {
             {text('piPolicyNumber', t('regOfficePiPolicyNo'), {
               required: true,
             })}
-{/*
+            {/*
               🔴 CLOSURE B ITEM 22 — CHOSEN FROM THE REGISTERED COMPANIES, NOT TYPED.
               «مُصدِر التأمين المهني كتابة حرّة مع وجود قائمة الشركات» — a free-text box beside a
               list that exists. It was text, with a documented reason: «the office's PI insurer is
@@ -752,32 +792,32 @@ export default function RegisterBrokerageOfficePage() {
               block every office registration behind one list read — the exact failure
               `loadIndependently` exists upstairs to prevent.
             */}
-            {insurerMasters.length === 0
-              ? text('piInsurerName', t('regOfficePiInsurerName'), {
-                  required: true,
-                })
-              : (
-                  <label key="piInsurerName" style={fieldBlockStyle}>
-                    <span style={fieldLabelStyle}>
-                      {t('regOfficePiInsurerName')}
-                    </span>
-                    <select
-                      name="piInsurerName"
-                      data-field="piInsurerName"
-                      required
-                      value={form.piInsurerName}
-                      onChange={(e) => set('piInsurerName')(e.target.value)}
-                      style={fieldControlStyle}
-                    >
-                      <option value="">—</option>
-                      {insurerMasters.map((m) => (
-                        <option key={m.id} value={m.legalName}>
-                          {legalDisplayName(m, language)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
+            {insurerMasters.length === 0 ? (
+              text('piInsurerName', t('regOfficePiInsurerName'), {
+                required: true,
+              })
+            ) : (
+              <label key="piInsurerName" style={fieldBlockStyle}>
+                <span style={fieldLabelStyle}>
+                  {t('regOfficePiInsurerName')}
+                </span>
+                <select
+                  name="piInsurerName"
+                  data-field="piInsurerName"
+                  required
+                  value={form.piInsurerName}
+                  onChange={(e) => set('piInsurerName')(e.target.value)}
+                  style={fieldControlStyle}
+                >
+                  <option value="">—</option>
+                  {insurerMasters.map((m) => (
+                    <option key={m.id} value={m.legalName}>
+                      {legalDisplayName(m, language)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {text('piCoverageLimit', t('regOfficePiLimit'), { required: true })}
             {text('piExpiresAt', t('regOfficePiExpiry'), {
               type: 'date',

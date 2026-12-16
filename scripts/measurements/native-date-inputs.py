@@ -64,6 +64,63 @@ BUDGET = 0
 
 NATIVE = re.compile(r"""type\s*=\s*(?:["']date["']|\{\s*['"]date['"]\s*\})""")
 
+# ══════════════════════════════════════════════════════════════════════════════════════════
+# A COMPUTED `type`, WHICH THIS GATE WAS BLIND TO — message 74 row 7j.
+#
+# `NATIVE` above matches a LITERAL `type="date"` or `type={'date'}`. FOUR screens rendered a
+# native date control through an EXPRESSION instead:
+#
+#     type={opts.type ?? 'text'}                            (both registration screens)
+#     type={filling?.kind === 'DATE' ? 'date' : 'text'}     (both legal-value screens)
+#
+# Every one drew the browser's own `mm/dd/yyyy` on an Arabic page, and this gate reported ZERO
+# against a budget of ZERO the whole time. It was found by READING A SCREENSHOT — decision 199
+# catching what a source matcher could not, which is the premise of the message it belongs to.
+#
+# ## ⚠️ WHY A SEPARATE PATTERN RATHER THAN A WIDER `NATIVE`
+#
+# A computed type is not a date control; it is a control whose type this gate CANNOT DECIDE.
+# Folding it into `NATIVE` would report `type={inputType}` on a password field as a native date
+# input, which is false and teaches everybody to write an exemption. ⟶ Its own finding with its
+# own sentence, and the repair is to branch at the CALL SITE so each branch names its control.
+#
+# ⛔ AND AT THE SAME BUDGET OF ZERO. Four sites existed and all four are repaired in the commit
+# that added this, so a fifth is a new one rather than an inherited population.
+# ══════════════════════════════════════════════════════════════════════════════════════════
+# THE THREE COMPUTED TYPES THAT REMAIN, EACH DECLARED WITH ITS REASON — message 74 row 7j.
+#
+# ⛔ A DECLARED SET AND NOT A BUDGET, which is this repository's own shape (`check:css-properties`
+# made the argument): a count survives a SUBSTITUTION — three sites could become three different
+# sites — and it says nothing about why any of them is allowed. This fails in BOTH directions: on
+# an undeclared site, and on a declared one that no longer occurs, so a repair is recorded by
+# deleting its row rather than left to cover the next regression.
+#
+# ⚠️ AND EVERY ROW HERE IS KEPT HONEST BY `tsc`, NOT BY THIS COMMENT. All three helpers narrow
+# their `type` prop to a CLOSED union, and each branches `'date'` out to `DateInput` above the
+# fallback — so the expression the matcher sees provably cannot be a date control, and a fourth
+# member added to the union is a compile-time decision rather than a silent one.
+DECLARED_COMPUTED = {
+    (
+        "apps/web/app/(app)/provider-register-office/page.tsx",
+        "the TEXT branch of `text()`, whose `'date'` goes to `DateInput` directly above it; the "
+        "prop is a closed union",
+    ),
+    (
+        "apps/web/app/(app)/provider-register-insurer/page.tsx",
+        "the TEXT branch of the same helper on the insurer registration screen",
+    ),
+    (
+        "apps/web/components/insurer/InsurerEditPanel.tsx",
+        "`textField()`'s pass-through `type`, a closed union whose `'date'` member goes to "
+        "`DateInput`",
+    ),
+}
+
+COMPUTED_TYPE = re.compile(
+    r"""<\s*(?:input|TextInput)\b[^>]*?type\s*=\s*\{""",
+    re.S,
+)
+
 # A text box wearing a date's clothes. Six of these shipped across four dashboards -- `<TextInput>`
 # carrying `dashDatePlaceholder`, whose value IS `YYYY-MM-DD` -- indistinguishable from a date
 # field except that no calendar opens, no ceiling applies and no echo confirms the day.
@@ -186,6 +243,7 @@ def findings(root: pathlib.Path = WEB):
     matching reports zero sites, which is exactly what a clean sweep looks like.
     """
     out = []
+    seen_declared = set()
     files = []
     for sub in ROOTS:
         files.extend(sorted((root / sub).rglob("*.tsx")))
@@ -210,6 +268,48 @@ def findings(root: pathlib.Path = WEB):
                         "a text input whose placeholder key %r reads as a date shape" % m.group(1),
                     )
                 )
+        # ── THE COMPUTED-TYPE HALF — message 74 row 7j ────────────────────────────────────
+        #
+        # ⚠️ SCANNED OVER THE WHOLE SOURCE RATHER THAN LINE BY LINE, which the first draft got
+        # wrong: `InsurerEditPanel` opens `<TextInput` on one line and carries `type={type}` four
+        # lines down, so a per-line matcher reported ZERO over a real site — the same blindness
+        # this half exists to close, one level in.
+        for m in COMPUTED_TYPE.finditer(source):
+            if NATIVE.search(m.group(0)):
+                continue
+            rel = str(path.relative_to(root.parent.parent)).replace(chr(92), "/")
+            if any(rel.endswith(d) for d, _ in DECLARED_COMPUTED):
+                seen_declared.add(rel)
+                continue
+            out.append(
+                (
+                    path,
+                    source.count(chr(10), 0, m.start()) + 1,
+                    "a COMPUTED `type` on an input — this gate cannot decide whether it is a "
+                    "date control, and four screens shipped one that way while it reported "
+                    "zero; branch at the call site so each branch names its own control",
+                )
+            )
+
+    # ⚠️ THE OTHER DIRECTION. A declared row that no longer occurs is a repair nobody recorded,
+    # and leaving it would let the declaration cover the NEXT site at that path.
+    #
+    # ⛔ OVER THE REAL TREE ONLY. The self-test writes ONE case to a temp directory and calls this
+    # function on it, so an unconditional sweep adds three findings to every case — which is what
+    # it did: seven cases that expect no finding all failed at once, and the cause was the GATE
+    # rather than any of them. A guard that fires on a fixture tells you nothing about the product.
+    if root == WEB:
+      for declared, why in sorted(DECLARED_COMPUTED):
+          if not any(x.endswith(declared) for x in seen_declared):
+              out.append(
+                  (
+                      pathlib.Path(declared),
+                      0,
+                      "is DECLARED as a computed type (%s) and no longer carries one — delete "
+                      "the declaration, or this row covers the next site at that path" % why,
+                  )
+              )
+
     return out, len(files)
 
 
@@ -228,6 +328,13 @@ def run_self_test():
         ("<TextInput placeholder={t('dashDatePlaceholder')} />", True),
         ("<TextInput placeholder={t('prosnSectorPlaceholder')} />", False),
         ('<TextInput placeholder="اسم العميل" />', False),
+        # MESSAGE 74 ROW 7j — the computed type, which this gate missed on four screens.
+        ("<input type={opts.type ?? 'text'} />", True),
+        ("<TextInput type={kind === 'DATE' ? 'date' : 'text'} />", True),
+        # ⛔ AND A MULTI-LINE OPENING TAG IS STILL ONE SITE, not two: the matcher is per LINE, so
+        #    the `type={` must sit on a line that also opens the control. That is a REPORTED
+        #    bound rather than a silent one — see the header.
+        ("<Select type={whatever} />", False),
     ]
 
     failed = 0
