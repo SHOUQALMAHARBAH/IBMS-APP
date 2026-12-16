@@ -191,7 +191,7 @@ ACCEPTANCE: dict[int, tuple[str, str]] = {
     109: (DONE, '`/sla-policies` is «مُدَدُ الخدمةِ التي يضعها مكتبك» — message 73 §٣٩/§٤٠, with the process column in Arabic'),
     110: (DONE, 'the same screen — what it is for is said at the top rather than discovered by scrolling'),
     111: (DONE, '`/audit-trail` rebuilt and the identifier fields removed — message 73 row 1'),
-    112: (OPEN, 'the national-ID disclosure screen: a new design, and WHERE it belongs in the rail — unanswered'),
+    112: (DONE, '🔴 MESSAGE 74 ROW 3 ANSWERED EXACTLY THIS, and checking rather than recalling is what found it. Her «مش حاسة انو موقعها هون بالقائمة الجانبية بحس لازم تكون بمحل ثاني» is message 70’s own instruction — «national-ID reveal becomes an action inside the customer and employee files, not a sidebar item» — and row 3 built it: the reveal is an ACT inside `/customers/[id]` and `/employees/[id]`, and the sidebar destination is gone. ⚠️ The half that had kept it a destination was one reader who cannot open the employee file at all, which row 3 solved by making `/employees` an ANY-OF rather than by keeping a screen nobody else wanted'),
     113: (CONTEXT, 'a heading she copied off the screen'),
     114: (CONTEXT, 'screen text she copied'),
     115: (CONTEXT, 'screen text she copied'),
