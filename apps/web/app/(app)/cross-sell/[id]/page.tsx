@@ -26,6 +26,8 @@ import {
   crossSellActionsStyle,
   crossSellBadgeStyle,
 } from '../../../../components/cross-sell/cross-sell.styles';
+import { Button, Field, TextInput } from '../../../../components/ui';
+import { RecordPage } from '../../../../components/templates';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatDateTime } from '../../../../lib/i18n/format';
 import { ConsentCaptureWidget } from '../../../../components/pdpl/ConsentCaptureWidget';
@@ -101,142 +103,160 @@ export default function CrossSellOpportunityDetailPage() {
 
   return (
     <main style={pageStackStyle}>
-      <button
-        type="button"
-        onClick={() =>
-          router.push(
-            opportunity
-              ? `/cross-sell?customerId=${opportunity.customerId}`
-              : '/cross-sell',
-          )
+      <RecordPage
+        monogram={(opportunity?.gapLine ?? '—').trim().slice(0, 2)}
+        name={opportunity?.gapLine ?? t('commonNameNotResolved')}
+        status={
+          opportunity
+            ? {
+                label: t(ENUM_LABEL.UpSellStatus[opportunity.status]),
+                tone: 'neutral',
+              }
+            : null
         }
-        style={{ cursor: 'pointer' }}
-      >
-        {t('xsdBackToList')}
-      </button>
-
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {opportunity ? (
-        <>
-          <h1>{opportunity.gapLine}</h1>
-          <p style={{ margin: '0 0 1rem' }}>
-            <WorkflowHistoryLink entityType='CrossSellOpportunity' entityId={opportunity.id} />
-          </p>
-          <p style={{ opacity: 0.8 }}>
-            <span style={crossSellBadgeStyle}>{t(ENUM_LABEL.UpSellStatus[opportunity.status])}</span>
-          </p>
-
-          <ConsentCaptureWidget
-            customerId={opportunity.customerId}
-            purpose="MARKETING"
-            label={t('xsdConsent')}
-          />
-          <PrivacyNoticeDisplay
-            touchpoint="renewal_cross_sell"
-            canRead={hasPermission(user, 'privacy-notice.read')}
-          />
-
-          <div
-            style={{
-              display: 'flex',
-              gap: '2rem',
-              flexWrap: 'wrap',
-              marginTop: '1rem',
-            }}
-          >
-            <div>
-              <div style={profileFieldLabelStyle}>{t('xsdFlagged')}</div>
-              <div style={profileFieldValueStyle}>
-                {formatDateTime(opportunity.detectedAt, language)}
-              </div>
-            </div>
-            {opportunity.resolvedAt ? (
-              <div>
-                <div style={profileFieldLabelStyle}>{t('xsdResolved')}</div>
-                <div style={profileFieldValueStyle}>
-                  {formatDateTime(opportunity.resolvedAt, language)}
-                </div>
-              </div>
-            ) : null}
-            {opportunity.dismissReason ? (
-              <div>
-                <div style={profileFieldLabelStyle}>{t('xsdDismissReason')}</div>
-                <div style={profileFieldValueStyle}>
-                  {opportunity.dismissReason}
-                </div>
-              </div>
-            ) : null}
-          </div>
-
-          {opportunity.status === 'OPEN' && canConvert ? (
-            <div style={crossSellActionsStyle}>
-              <button
-                type="button"
-                disabled={busy}
-                style={{ ...buttonStyle, width: 'auto' }}
-                onClick={() =>
-                  void run(
-                    () => convertCrossSellOpportunity(opportunity.id),
-                    t('xsConvertError'),
-                  )
-                }
-              >
-                {busy ? t('xsWorking') : t('xsConvertButton')}
-              </button>
-              {dismissing ? (
-                <>
-                  <input
-                    aria-label={t('xsdWhyNotPursued')}
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    placeholder={t('xsDismissPlaceholder')}
-                    style={{ minWidth: '18rem' }}
-                  />
-                  <button
-                    type="button"
-                    disabled={busy || reason.trim().length < 3}
-                    style={{ ...buttonStyle, width: 'auto' }}
-                    onClick={() =>
-                      void run(
-                        () =>
-                          dismissCrossSellOpportunity(
-                            opportunity.id,
-                            reason.trim(),
-                          ),
-                        t('xsDismissError'),
-                      )
-                    }
-                  >
-                    {t('xsConfirmDismiss')}
-                  </button>
-                  <button
-                    type="button"
-                    style={{ ...buttonStyle, width: 'auto' }}
-                    onClick={() => setDismissing(false)}
-                  >
-                    {t('commonCancel')}
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  style={{ ...buttonStyle, width: 'auto' }}
-                  onClick={() => setDismissing(true)}
+        /*
+         * ⚠️ THE THREE PAIRS WERE A FLEX ROW OF `<div>`s UNDER THE WIDGETS. They are facts about
+         * the record, which is what this slot is, and the board draws them beside the name where a
+         * reader looks for them.
+         */
+        facts={
+          opportunity
+            ? [
+                {
+                  label: t('xsdFlagged'),
+                  value: formatDateTime(opportunity.detectedAt, language),
+                },
+                ...(opportunity.resolvedAt
+                  ? [
+                      {
+                        label: t('xsdResolved'),
+                        value: formatDateTime(opportunity.resolvedAt, language),
+                      },
+                    ]
+                  : []),
+                ...(opportunity.dismissReason
+                  ? [
+                      {
+                        label: t('xsdDismissReason'),
+                        value: opportunity.dismissReason,
+                      },
+                    ]
+                  : []),
+              ]
+            : []
+        }
+        primaryAction={
+          opportunity && opportunity.status === 'OPEN' && canConvert ? (
+            <Button
+              disabled={busy}
+              onClick={() =>
+                void run(
+                  () => convertCrossSellOpportunity(opportunity.id),
+                  t('xsConvertError'),
+                )
+              }
+            >
+              {busy ? t('xsWorking') : t('xsConvertButton')}
+            </Button>
+          ) : null
+        }
+        moreActions={
+          opportunity && opportunity.status === 'OPEN' && canConvert ? (
+            dismissing ? (
+              <div style={xsdDismissRowStyle}>
+                <Field label={t('xsdWhyNotPursued')} name="reason" required>
+                  {(p) => (
+                    <TextInput
+                      {...p}
+                      name="reason"
+                      dir="auto"
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                      placeholder={t('xsDismissPlaceholder')}
+                    />
+                  )}
+                </Field>
+                <Button
+                  disabled={busy || reason.trim().length < 3}
+                  onClick={() =>
+                    void run(
+                      () =>
+                        dismissCrossSellOpportunity(opportunity.id, reason.trim()),
+                      t('xsDismissError'),
+                    )
+                  }
                 >
-                  Dismiss…
-                </button>
-              )}
-            </div>
-          ) : null}
-
-          {actionError ? (
-            <ErrorState title={actionError} />
-          ) : null}
-        </>
-      ) : null}
+                  {t('xsConfirmDismiss')}
+                </Button>
+                <Button variant="ghost" onClick={() => setDismissing(false)}>
+                  {t('commonCancel')}
+                </Button>
+              </div>
+            ) : (
+              /*
+               * 🔴 THIS BUTTON SAID «Dismiss…» IN ENGLISH ON AN ARABIC SCREEN, and it is the THIRD
+               * copy of that literal — `/cross-sell`, `/up-sell` and here. `check:hardcoded-english`
+               * REPORTS rather than fails on these screens by name, so nothing went red.
+               * ⛔ No Arabic was invented for it: «سبب الاستبعاد» is this feature's own shipped
+               * word (`xsdDismissReason`) and it is what the button collects.
+               */
+              <Button variant="ghost" onClick={() => setDismissing(true)}>
+                {t('xsdDismissReason')}
+              </Button>
+            )
+          ) : null
+        }
+        journey={[]}
+        journeyLabels={null}
+        alerts={
+          <>
+            {loadError ? <ErrorState title={loadError} /> : null}
+            {actionError ? <ErrorState title={actionError} /> : null}
+          </>
+        }
+        tabs={[]}
+        activeTab={null}
+        onSelectTab={() => undefined}
+        tabStripLabel={opportunity?.gapLine ?? t('xsHeading')}
+      >
+        {opportunity ? (
+          <>
+            <p>
+              <WorkflowHistoryLink
+                entityType="CrossSellOpportunity"
+                entityId={opportunity.id}
+              />
+            </p>
+            <ConsentCaptureWidget
+              customerId={opportunity.customerId}
+              purpose="MARKETING"
+              label={t('xsdConsent')}
+            />
+            <PrivacyNoticeDisplay
+              touchpoint="renewal_cross_sell"
+              canRead={hasPermission(user, 'privacy-notice.read')}
+            />
+            <Button
+              variant="ghost"
+              onClick={() =>
+                router.push(`/cross-sell?customerId=${opportunity.customerId}`)
+              }
+            >
+              {t('xsdBackToList')}
+            </Button>
+          </>
+        ) : loadError ? null : (
+          <p>{t('xsLoading')}</p>
+        )}
+      </RecordPage>
     </main>
   );
 }
+
+/** The dismiss row's own line — one declaration where three buttons each carried their own. */
+const xsdDismissRowStyle = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 'var(--space-3)',
+  alignItems: 'flex-end',
+} as const;

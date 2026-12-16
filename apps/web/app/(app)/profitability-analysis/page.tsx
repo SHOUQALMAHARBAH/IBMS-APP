@@ -14,13 +14,14 @@ import {
   Card,
   EmptyState,
   ErrorState,
-  PageHeader,
   SkeletonList,
   Table,
   Td,
   Th,
   Tr,
 } from '../../../components/ui';
+import { DashboardPage } from '../../../components/templates';
+import { dashHalfRow } from '../../../components/templates/templates.styles';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { formatMoney } from '../../../lib/i18n/format';
@@ -30,7 +31,6 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
-const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
 
 /**
  * 🔴 CLOSURE B ITEMS 9 AND 28 (OWNER DECISION 190 RULING 2) — THE SLICE KEY IS A WORD NOW.
@@ -154,32 +154,45 @@ export default function ProfitabilityAnalysisPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      <DashboardPage
         title={t('praHeading')}
         description={t('praIntro')}
-      />
+        /*
+         * ⚠️ NO PERIOD AND NO FILTER, AND NO KPI TILE EITHER -- the call its own sibling
+         * `/portfolio-analysis` already records: this report is as-of-now with nothing to choose,
+         * and every figure in it belongs to one of the two breakdowns rather than standing alone
+         * as the screen's answer. A hero tile here would have to be invented from one of them.
+         */
+        periodControl={null}
+        filters={null}
+        kpis={null}
+        provenance={
+          summary ? (
+            <ReportProvenance kind="generatedAt" at={summary.generatedAt} />
+          ) : null
+        }
+      >
+        {loadError ? <ErrorState title={loadError} /> : null}
 
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {summary ? (
-        <>
-          <ReportProvenance kind="generatedAt" at={summary.generatedAt} />
-
-          <section style={sectionStyle}>
-            <h2>{t('praByLine')}</h2>
-            <BreakdownTable rows={summary.byLine} keyKind="line" />
-          </section>
-
-          <section style={sectionStyle}>
-            <h2>{t('praByClientSegment')}</h2>
-            <BreakdownTable rows={summary.bySegment} keyKind="segment" />
-          </section>
-        </>
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('dashLoading')} />
-      )}
+        {summary ? (
+          /*
+           * 🔴 THE TWO BREAKDOWNS SIT SIDE BY SIDE RATHER THAN STACKED. They were two
+           * `<section>`s each with its own `<h2>`, one under the other, so reading the second
+           * meant scrolling past the first -- and `dashHalfRow` is the approved board's own
+           * track pair rather than a grid declared here, which is the same call the sibling made.
+           */
+          <div style={dashHalfRow}>
+            <Card title={t('praByLine')} padded={false}>
+              <BreakdownTable rows={summary.byLine} keyKind="line" />
+            </Card>
+            <Card title={t('praByClientSegment')} padded={false}>
+              <BreakdownTable rows={summary.bySegment} keyKind="segment" />
+            </Card>
+          </div>
+        ) : loadError ? null : (
+          <SkeletonList rows={4} label={t('dashLoading')} />
+        )}
+      </DashboardPage>
     </main>
   );
 }

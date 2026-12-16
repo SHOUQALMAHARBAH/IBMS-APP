@@ -6,6 +6,8 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
+import { Button } from '../../../../components/ui';
+import { RecordPage } from '../../../../components/templates';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { ApiError, apiGet } from '../../../../lib/auth/api-client';
 import {
@@ -44,6 +46,15 @@ interface LeadDetail {
   ownerName: string | null;
 }
 
+/*
+ * 🔴 §5 — THIS SCREEN IS A ملف سجل, AND BEFORE MESSAGE 74 ROW 9c IT WORE NO BOARD AT ALL.
+ *
+ * ⚠️ AND NOTHING WENT RED ABOUT IT. `check:section-5-worklist` carried a DECLARED list of 76
+ * routes that did not include this one, so «76 of 76» was true while thirty-five screens wore no
+ * board and were absent from the list that would have said so. That gate reads the FILESYSTEM now.
+ *
+ * ⛔ `tabs={[]}` — the template's own documented way to say «this record has one pane».
+ */
 export default function LeadDetailPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -158,113 +169,95 @@ export default function LeadDetailPage() {
         exactly the reader who most needs the shortcut. All four branches take it, because a
         landmark present only in the populated state is one the loading and refused states lack.
       */}
-      <h1>
-        {t('leaddLeadDetails')} — <bdi>{lead.fullName}</bdi>
-      </h1>
-      <p style={{ margin: '0 0 1rem' }}>
-        <WorkflowHistoryLink entityType='Lead' entityId={lead.id} />
-      </p>
-
-      {/*
-        «نقل العميل» — OWNER DECISIONS 185 AND 187. The same component and the same shape as the
-        customer file and the prospect (her ruling 2), and ⛔ absent entirely without
-        `customer.owner.transfer` rather than disabled.
-      */}
-      <p style={transferActionRowStyle}>
-        <TransferOwnerAction
-          kind="LEAD"
-          recordId={lead.id}
-          canTransfer={hasPermission(user, 'customer.owner.transfer')}
-          currentOwnerName={lead.ownerName}
-          currentOwnerUserId={lead.ownerUserId}
-          onTransferred={() => {
-            void load();
-          }}
-        />
-      </p>
-
-      <div style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '1rem' }}>
-          {t('leaddBasicInformation')}
-        </h2>
-        <div style={profileGridStyle}>
-          <div>
-            <div style={profileFieldLabelStyle}>{t('leaddFullName')}</div>
-            <div style={profileFieldValueStyle}>
-              <bdi>{lead.fullName}</bdi>
-            </div>
-          </div>
-
-          <div>
-            <div style={profileFieldLabelStyle}>{t('leaddStatus')}</div>
-            <div style={profileFieldValueStyle}>
-              <bdi>{displayStatus}</bdi>
-            </div>
-          </div>
-
-          <div>
-            <div style={profileFieldLabelStyle}>{t('leaddSource')}</div>
-            <div style={profileFieldValueStyle}>
-              <bdi>{t(ENUM_LABEL.LeadSource[lead.source])}</bdi>
-            </div>
-          </div>
-
-          {lead.contactPhone && (
-            <div>
-              <div style={profileFieldLabelStyle}>{t('leaddPhone')}</div>
-              <div style={profileFieldValueStyle}>
-                <bdi dir="ltr">{lead.contactPhone}</bdi>
-              </div>
-            </div>
-          )}
-
-          {lead.contactEmail && (
-            <div>
-              <div style={profileFieldLabelStyle}>{t('leaddEmail')}</div>
-              <div style={profileFieldValueStyle}>
-                <bdi dir="ltr">{lead.contactEmail}</bdi>
-              </div>
-            </div>
-          )}
-
-          <div>
-            <div style={profileFieldLabelStyle}>
-              {t('leaddMarketingConsent')}
-            </div>
-            <div style={profileFieldValueStyle}>
-              <bdi>
-                {lead.marketingConsentGranted ? t('leaddYes') : t('leaddNo')}
-              </bdi>
-            </div>
-          </div>
-
-          <div>
-            <div style={profileFieldLabelStyle}>{t('leaddCreated')}</div>
-            <div style={profileFieldValueStyle}>
-              <bdi>
-                {formatDate(lead.createdAt, language)}
-              </bdi>
-            </div>
-          </div>
-
-          <div>
-            <div style={profileFieldLabelStyle}>{t('leaddUpdated')}</div>
-            <div style={profileFieldValueStyle}>
-              <bdi>
-                {formatDate(lead.updatedAt, language)}
-              </bdi>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <button
-        type="button"
-        style={smallButtonStyle}
-        onClick={() => router.push('/leads')}
+      <RecordPage
+        monogram={lead.fullName.trim().slice(0, 2)}
+        name={<bdi>{lead.fullName}</bdi>}
+        /*
+         * ⚠️ THE STATUS IS THE RECORD'S BADGE, NOT A FIELD IN THE GRID. It was one of nine
+         * label/value pairs, indistinguishable from the phone number — on a screen whose first
+         * question is «where has this lead got to».
+         */
+        status={{ label: displayStatus, tone: 'neutral' }}
+        /*
+         * 🔴 NINE `<div>`-OF-`<div>`s BECAME NINE FACTS. Every pair was a hand-built
+         * `profileFieldLabelStyle`/`profileFieldValueStyle` couple inside a grid declared on the
+         * page, under an `<h2>` reading «المعلومات الأساسية» — a heading over the only block
+         * there was.
+         */
+        facts={[
+          { label: t('leaddFullName'), value: <bdi>{lead.fullName}</bdi> },
+          {
+            label: t('leaddSource'),
+            value: <bdi>{t(ENUM_LABEL.LeadSource[lead.source])}</bdi>,
+          },
+          ...(lead.contactPhone
+            ? [
+                {
+                  label: t('leaddPhone'),
+                  value: (
+                    <bdi dir="ltr">{lead.contactPhone}</bdi>
+                  ),
+                },
+              ]
+            : []),
+          ...(lead.contactEmail
+            ? [
+                {
+                  label: t('leaddEmail'),
+                  value: <bdi dir="ltr">{lead.contactEmail}</bdi>,
+                },
+              ]
+            : []),
+          {
+            label: t('leaddMarketingConsent'),
+            value: (
+              <bdi>{lead.marketingConsentGranted ? t('leaddYes') : t('leaddNo')}</bdi>
+            ),
+          },
+          {
+            label: t('leaddCreated'),
+            value: <bdi>{formatDate(lead.createdAt, language)}</bdi>,
+          },
+          {
+            label: t('leaddUpdated'),
+            value: <bdi>{formatDate(lead.updatedAt, language)}</bdi>,
+          },
+        ]}
+        /*
+         * «نقل العميل» — OWNER DECISIONS 185 AND 187. The same component and the same shape as the
+         * customer file and the prospect (her ruling 2), and ⛔ absent entirely without
+         * `customer.owner.transfer` rather than disabled.
+         *
+         * ⚠️ IT IS THE RECORD'S PRIMARY ACT NOW rather than a paragraph wedged between the
+         * heading and the fields, which is where the board puts a record's one step.
+         */
+        primaryAction={
+          <TransferOwnerAction
+            kind="LEAD"
+            recordId={lead.id}
+            canTransfer={hasPermission(user, 'customer.owner.transfer')}
+            currentOwnerName={lead.ownerName}
+            currentOwnerUserId={lead.ownerUserId}
+            onTransferred={() => {
+              void load();
+            }}
+          />
+        }
+        moreActions={null}
+        journey={[]}
+        journeyLabels={null}
+        tabs={[]}
+        activeTab={null}
+        onSelectTab={() => undefined}
+        tabStripLabel={lead.fullName}
       >
-        {t('leaddBack')}
-      </button>
+        <p>
+          <WorkflowHistoryLink entityType="Lead" entityId={lead.id} />
+        </p>
+        <Button variant="ghost" onClick={() => router.push('/leads')}>
+          {t('leaddBack')}
+        </Button>
+      </RecordPage>
     </main>
   );
 }

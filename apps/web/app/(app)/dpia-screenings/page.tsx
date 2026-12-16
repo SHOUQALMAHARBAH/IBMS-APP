@@ -14,16 +14,13 @@ import {
 } from '../../../lib/pdpl/dpia-screening-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
-  Card,
-  EmptyState,
+  Button,
   ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
+  Field,
+  TextInput,
 } from '../../../components/ui';
+import { PIPELINE_ALL_OPEN } from '../../../components/ui/Pipeline';
+import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -59,6 +56,21 @@ const QUESTIONS: {
   { key: 'qNewDigitalChannel', labelKey: 'dpiaQNewChannel' },
 ];
 
+/*
+ * 🔴 §5 — THIS SCREEN IS A قائمة, AND BEFORE MESSAGE 74 ROW 9c IT WORE NO BOARD AT ALL.
+ *
+ * It opened on a wrapping `<form>` of raw `<label>`/`<input>` pairs with the register it exists to
+ * show BELOW it — the shape decision 195 ruling 2 rules out: the data comes first and the create
+ * form opens in a side panel.
+ *
+ * ⚠️ AND NOTHING WENT RED ABOUT IT. `check:section-5-worklist` carried a DECLARED list of 76
+ * routes that did not include this one, so «76 of 76» was true while thirty-five screens wore no
+ * board and were absent from the list that would have said so. That gate reads the FILESYSTEM now.
+ *
+ * ⛔ NO STAGE STRIP. A register entry is a record of something decided, not a record moving through
+ * a path, so `stages` is empty and the stage/days columns switch off by their labels being absent —
+ * `Pipeline`'s own mechanism, and the call `/vendors` and `/prospects` already record.
+ */
 export default function DpiaScreeningsPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
@@ -69,6 +81,7 @@ export default function DpiaScreeningsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const [subjectDescription, setSubjectDescription] = useState('');
   const [answers, setAnswers] = useState(INITIAL_ANSWERS);
@@ -118,6 +131,7 @@ export default function DpiaScreeningsPage() {
       await createDpiaScreening({ subjectDescription: subjectDescription.trim(), ...answers });
       setSubjectDescription('');
       setAnswers(INITIAL_ANSWERS);
+      setPanelOpen(false);
     });
   }
 
@@ -125,108 +139,134 @@ export default function DpiaScreeningsPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      <ListPage
         title={t('dpiaHeading')}
         description={t('dpiaIntro')}
-      />
-
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {canManage ? (
-        <form
-          onSubmit={(ev) => void submit(ev)}
-          style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', alignItems: 'flex-end', margin: '0.75rem 0' }}
-        >
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('dpiaSubjectLabel')}
-            <input
-              value={subjectDescription}
-              onChange={(e) => setSubjectDescription(e.target.value)}
-              required
-            />
-          </label>
-          {QUESTIONS.map((q) => (
-            <label key={q.key} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-              <input
-                type="checkbox"
-                checked={answers[q.key]}
-                onChange={(e) => setAnswers((a) => ({ ...a, [q.key]: e.target.checked }))}
-              />
-              {t(q.labelKey)}
-            </label>
-          ))}
-          <button type="submit" disabled={busy}>
-            {busy ? t('dpiaSavingButton') : t('dpiaSubmitButton')}
-          </button>
-        </form>
-      ) : null}
-
-      {rows ? (
-        rows.length === 0 ? (
-          <EmptyState title={t('dpiaNone')} />
-        ) : (
-          <Card padded={false}>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('dpiaColSubject')}</Th>
-                  <Th>{t('dpiaColOutcome')}</Th>
-                  <Th>{t('dpiaColReviewDue')}</Th>
-                  <Th>{t('dpiaColAction')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <Tr key={r.id}>
-                    <Td>{r.subjectDescription}</Td>
-                    <Td>{t(ENUM_LABEL.DpiaOutcome[r.outcome])}</Td>
-                    <Td>{r.dpoReviewDueAt ? formatDate(r.dpoReviewDueAt, language) : '—'}</Td>
-                    <Td>
-                      {!canManage ? (
-                        '—'
-                      ) : r.outcome === 'AUTO_APPROVED' && !r.dpoSpotCheckedAt ? (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void run(() => recordDpiaSpotCheck(r.id))}
-                        >
-                          {t('dpiaSpotCheckButton')}
-                        </button>
-                      ) : r.outcome === 'DPO_REVIEW_REQUIRED' && !r.dpoReviewedAt ? (
-                        <div style={{ display: 'flex', gap: '0.35rem' }}>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void run(() => recordDpiaReview(r.id))}
-                          >
-                            {t('dpiaRecordReviewButton')}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void run(() => escalateDpiaToFullDpia(r.id))}
-                          >
-                            {t('dpiaEscalateButton')}
-                          </button>
-                        </div>
-                      ) : (
-                        '—'
-                      )}
-                    </Td>
-                  </Tr>
+        createAction={
+          canManage ? (
+            <Button onClick={() => setPanelOpen(true)} data-new-screening="">
+              {t('dpiaSubmitButton')}
+            </Button>
+          ) : null
+        }
+        above={actionError ? <ErrorState title={actionError} /> : null}
+        list={{
+          stages: [],
+          selected: PIPELINE_ALL_OPEN,
+          onSelectStage: () => undefined,
+          columns: [t('dpiaColOutcome'), t('dpiaColReviewDue')],
+          rows:
+            rows?.map((r) => ({
+              id: r.id,
+              name: r.subjectDescription,
+              cells: [
+                t(ENUM_LABEL.DpiaOutcome[r.outcome]),
+                r.dpoReviewDueAt ? formatDate(r.dpoReviewDueAt, language) : '—',
+              ],
+              /*
+               * ⚠️ THE ROW'S OWN STEP GOES IN `action`, NOT IN A CELL. `Pipeline` heads that
+               * column with `labels.action` and heads the cells with `columns` — so leaving it
+               * among the cells would have given this register two columns under one heading,
+               * which is the fourth eye-gate's own subject.
+               */
+              action: !canManage ? undefined : r.outcome === 'AUTO_APPROVED' &&
+                !r.dpoSpotCheckedAt ? (
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => void run(() => recordDpiaSpotCheck(r.id))}
+                >
+                  {t('dpiaSpotCheckButton')}
+                </Button>
+              ) : r.outcome === 'DPO_REVIEW_REQUIRED' && !r.dpoReviewedAt ? (
+                <>
+                  <Button
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => void run(() => recordDpiaReview(r.id))}
+                  >
+                    {t('dpiaRecordReviewButton')}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => void run(() => escalateDpiaToFullDpia(r.id))}
+                  >
+                    {t('dpiaEscalateButton')}
+                  </Button>
+                </>
+              ) : undefined,
+            })) ?? null,
+          loadError,
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          labels: {
+            name: t('dpiaColSubject'),
+            empty: t('dpiaNone'),
+            stripLabel: t('dpiaHeading'),
+            terminalStripLabel: t('dpiaHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('dpiaLoading'),
+          },
+          panel: {
+            open: panelOpen,
+            heading: t('dpiaSubmitButton'),
+            closeLabel: t('commonClose'),
+            onClose: () => setPanelOpen(false),
+            children: (
+              <form onSubmit={(ev) => void submit(ev)} style={panelFormStyle}>
+                <Field label={t('dpiaSubjectLabel')} name="subjectDescription" required>
+                  {(p) => (
+                    <TextInput
+                      {...p}
+                      name="subjectDescription"
+                      dir="auto"
+                      value={subjectDescription}
+                      onChange={(e) => setSubjectDescription(e.target.value)}
+                      required
+                    />
+                  )}
+                </Field>
+                {QUESTIONS.map((q) => (
+                  <label key={q.key} style={dpiaQuestionStyle}>
+                    <input
+                      type="checkbox"
+                      checked={answers[q.key]}
+                      onChange={(e) =>
+                        setAnswers((a) => ({ ...a, [q.key]: e.target.checked }))
+                      }
+                    />
+                    {t(q.labelKey)}
+                  </label>
                 ))}
-              </tbody>
-            </Table>
-          </Card>
-        )
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('dpiaLoading')} />
-      )}
+                <Button type="submit" disabled={busy}>
+                  {busy ? t('dpiaSavingButton') : t('dpiaSubmitButton')}
+                </Button>
+              </form>
+            ),
+          },
+          testId: 'dpia-screenings',
+        }}
+      />
     </main>
   );
 }
+
+/** A checkbox and its words on one line — the one shape a `Field` column cannot express. */
+const dpiaQuestionStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 'var(--space-2)',
+} as const;
+
+/** The panel's own column. One declaration, where the old screen had one per field. */
+const panelFormStyle = {
+  display: 'grid',
+  gap: 'var(--space-3)',
+} as const;

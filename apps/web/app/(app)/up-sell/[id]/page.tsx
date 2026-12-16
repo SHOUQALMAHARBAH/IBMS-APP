@@ -30,8 +30,10 @@ import {
 } from '../../../../components/up-sell/up-sell.styles';
 import { ConsentCaptureWidget } from '../../../../components/pdpl/ConsentCaptureWidget';
 import { PrivacyNoticeDisplay } from '../../../../components/pdpl/PrivacyNoticeDisplay';
+import { Button, Field, TextInput } from '../../../../components/ui';
+import { RecordPage } from '../../../../components/templates';
 import { useLanguage } from '../../../../lib/i18n/language-context';
-import { formatDateTime } from '../../../../lib/i18n/format';
+import { formatDateTime, formatMoney } from '../../../../lib/i18n/format';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
@@ -102,161 +104,170 @@ export default function UpSellRecommendationDetailPage() {
 
   return (
     <main style={pageStackStyle}>
-      <button
-        type="button"
-        onClick={() =>
-          router.push(
-            recommendation
-              ? `/up-sell?customerId=${recommendation.customerId}`
-              : '/up-sell',
-          )
+      <RecordPage
+        monogram={t('upsdHeading').trim().slice(0, 2)}
+        name={t('upsdHeading')}
+        status={
+          recommendation
+            ? {
+                label: t(ENUM_LABEL.UpSellStatus[recommendation.status]),
+                tone: 'neutral',
+              }
+            : null
         }
-        style={{ cursor: 'pointer' }}
-      >
-        {t('upsdBackToList')}
-      </button>
-
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {recommendation ? (
-        <>
-          <PageHeader title={t('upsdHeading')} />
-          <p style={{ margin: '0 0 1rem' }}>
-            <WorkflowHistoryLink entityType='UpSellRecommendation' entityId={recommendation.id} />
-          </p>
-          <p style={{ opacity: 0.8 }}>
-            <span style={upSellBadgeStyle}>{t(ENUM_LABEL.UpSellStatus[recommendation.status])}</span>
-          </p>
-
-          <ConsentCaptureWidget
-            customerId={recommendation.customerId}
-            purpose="MARKETING"
-            label={t('upsdConsent')}
-          />
-          <PrivacyNoticeDisplay
-            touchpoint="renewal_cross_sell"
-            canRead={hasPermission(user, 'privacy-notice.read')}
-          />
-
-          <div style={upSellFigureRowStyle}>
-            <div>
-              <div style={profileFieldLabelStyle}>
-                {t('upsDesignedSumInsured')}
-              </div>
-              <div style={profileFieldValueStyle}>
-                {recommendation.currentSumInsured}
-              </div>
-            </div>
-            <div>
-              <div style={profileFieldLabelStyle}>
-                {t('upsCurrentAssetValue')}
-              </div>
-              <div style={profileFieldValueStyle}>
-                {recommendation.currentAssetValue}
-              </div>
-            </div>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              gap: '2rem',
-              flexWrap: 'wrap',
-              marginTop: '1rem',
-            }}
-          >
-            <div>
-              <div style={profileFieldLabelStyle}>{t('upsdFlagged')}</div>
-              <div style={profileFieldValueStyle}>
-                {formatDateTime(recommendation.detectedAt, language)}
-              </div>
-            </div>
-            {recommendation.resolvedAt ? (
-              <div>
-                <div style={profileFieldLabelStyle}>{t('upsdResolved')}</div>
-                <div style={profileFieldValueStyle}>
-                  {formatDateTime(recommendation.resolvedAt, language)}
-                </div>
-              </div>
-            ) : null}
-            {recommendation.dismissReason ? (
-              <div>
-                <div style={profileFieldLabelStyle}>{t('upsdDismissReason')}</div>
-                <div style={profileFieldValueStyle}>
-                  {recommendation.dismissReason}
-                </div>
-              </div>
-            ) : null}
-          </div>
-
-          {recommendation.status === 'OPEN' && canConvert ? (
-            <div style={upSellActionsStyle}>
-              <button
-                type="button"
-                disabled={busy}
-                style={{ ...buttonStyle, width: 'auto' }}
-                onClick={() =>
-                  void run(
-                    () => convertUpSellRecommendation(recommendation.id),
-                    t('upsConvertError'),
-                  )
-                }
-              >
-                {busy ? t('upsWorking') : t('upsConvertButton')}
-              </button>
-              {dismissing ? (
-                <>
-                  <input
-                    aria-label={t('upsdWhyNotPursued')}
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    placeholder={t('upsDismissPlaceholder')}
-                    style={{ minWidth: '18rem' }}
-                  />
-                  <button
-                    type="button"
-                    disabled={busy || reason.trim().length < 3}
-                    style={{ ...buttonStyle, width: 'auto' }}
-                    onClick={() =>
-                      void run(
-                        () =>
-                          dismissUpSellRecommendation(
-                            recommendation.id,
-                            reason.trim(),
-                          ),
-                        t('upsDismissError'),
-                      )
-                    }
-                  >
-                    {t('upsConfirmDismiss')}
-                  </button>
-                  <button
-                    type="button"
-                    style={{ ...buttonStyle, width: 'auto' }}
-                    onClick={() => setDismissing(false)}
-                  >
-                    {t('commonCancel')}
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  style={{ ...buttonStyle, width: 'auto' }}
-                  onClick={() => setDismissing(true)}
+        /*
+         * ⚠️ THE FIGURES AND THE DATES WERE TWO FLEX ROWS OF `<div>`s UNDER THE WIDGETS. They are
+         * facts about the record, which is what this slot is.
+         *
+         * 🔴 AND THE TWO MONEY FIGURES WERE PRINTED RAW — `{recommendation.currentSumInsured}`,
+         * the api's own decimal STRING, with no currency and no locale digits, on the one screen
+         * whose whole subject is that one figure is smaller than the other. Its own list two
+         * routes away has always used `formatMoney`; this detail screen never did.
+         */
+        facts={
+          recommendation
+            ? [
+                {
+                  label: t('upsDesignedSumInsured'),
+                  value: formatMoney(recommendation.currentSumInsured, language),
+                },
+                {
+                  label: t('upsCurrentAssetValue'),
+                  value: formatMoney(recommendation.currentAssetValue, language),
+                },
+                {
+                  label: t('upsdFlagged'),
+                  value: formatDateTime(recommendation.detectedAt, language),
+                },
+                ...(recommendation.resolvedAt
+                  ? [
+                      {
+                        label: t('upsdResolved'),
+                        value: formatDateTime(recommendation.resolvedAt, language),
+                      },
+                    ]
+                  : []),
+                ...(recommendation.dismissReason
+                  ? [
+                      {
+                        label: t('upsdDismissReason'),
+                        value: recommendation.dismissReason,
+                      },
+                    ]
+                  : []),
+              ]
+            : []
+        }
+        primaryAction={
+          recommendation && recommendation.status === 'OPEN' && canConvert ? (
+            <Button
+              disabled={busy}
+              onClick={() =>
+                void run(
+                  () => convertUpSellRecommendation(recommendation.id),
+                  t('upsConvertError'),
+                )
+              }
+            >
+              {busy ? t('upsWorking') : t('upsConvertButton')}
+            </Button>
+          ) : null
+        }
+        moreActions={
+          recommendation && recommendation.status === 'OPEN' && canConvert ? (
+            dismissing ? (
+              <div style={upsdDismissRowStyle}>
+                <Field label={t('upsdWhyNotPursued')} name="reason" required>
+                  {(p) => (
+                    <TextInput
+                      {...p}
+                      name="reason"
+                      dir="auto"
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                      placeholder={t('upsDismissPlaceholder')}
+                    />
+                  )}
+                </Field>
+                <Button
+                  disabled={busy || reason.trim().length < 3}
+                  onClick={() =>
+                    void run(
+                      () =>
+                        dismissUpSellRecommendation(recommendation.id, reason.trim()),
+                      t('upsDismissError'),
+                    )
+                  }
                 >
-                  Dismiss…
-                </button>
-              )}
-            </div>
-          ) : null}
-
-          {actionError ? (
-            <ErrorState title={actionError} />
-          ) : null}
-        </>
-      ) : null}
+                  {t('upsConfirmDismiss')}
+                </Button>
+                <Button variant="ghost" onClick={() => setDismissing(false)}>
+                  {t('commonCancel')}
+                </Button>
+              </div>
+            ) : (
+              /*
+               * 🔴 THIS BUTTON SAID «Dismiss…» IN ENGLISH ON AN ARABIC SCREEN — the fourth copy of
+               * that literal across this feature. ⛔ No Arabic was invented: «سبب الاستبعاد» is
+               * this feature's own shipped word and it is what the button collects.
+               */
+              <Button variant="ghost" onClick={() => setDismissing(true)}>
+                {t('upsdDismissReason')}
+              </Button>
+            )
+          ) : null
+        }
+        journey={[]}
+        journeyLabels={null}
+        alerts={
+          <>
+            {loadError ? <ErrorState title={loadError} /> : null}
+            {actionError ? <ErrorState title={actionError} /> : null}
+          </>
+        }
+        tabs={[]}
+        activeTab={null}
+        onSelectTab={() => undefined}
+        tabStripLabel={t('upsdHeading')}
+      >
+        {recommendation ? (
+          <>
+            <p>
+              <WorkflowHistoryLink
+                entityType="UpSellRecommendation"
+                entityId={recommendation.id}
+              />
+            </p>
+            <ConsentCaptureWidget
+              customerId={recommendation.customerId}
+              purpose="MARKETING"
+              label={t('upsdConsent')}
+            />
+            <PrivacyNoticeDisplay
+              touchpoint="renewal_cross_sell"
+              canRead={hasPermission(user, 'privacy-notice.read')}
+            />
+            <Button
+              variant="ghost"
+              onClick={() =>
+                router.push(`/up-sell?customerId=${recommendation.customerId}`)
+              }
+            >
+              {t('upsdBackToList')}
+            </Button>
+          </>
+        ) : loadError ? null : (
+          <p>{t('upsLoading')}</p>
+        )}
+      </RecordPage>
     </main>
   );
 }
+
+/** The dismiss row's own line — one declaration where three buttons each carried their own. */
+const upsdDismissRowStyle = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 'var(--space-3)',
+  alignItems: 'flex-end',
+} as const;
