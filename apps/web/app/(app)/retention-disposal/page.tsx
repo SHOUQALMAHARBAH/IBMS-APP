@@ -1695,7 +1695,7 @@ export default function RetentionDisposalPage() {
               holds.length === 0 ? (
                 <EmptyState title={t('rdNoHolds')} />
               ) : (
-                <Table>
+                <Table data-testid="retention-holds-table">
                   <thead>
                     <tr>
                       <Th>{t('rdScopeLabel')}</Th>
@@ -1812,7 +1812,7 @@ export default function RetentionDisposalPage() {
               batches.length === 0 ? (
                 <EmptyState title={t('rdNoBatches')} />
               ) : (
-                <Table>
+                <Table data-testid="retention-batches-table">
                   <thead>
                     <tr>
                       <Th>{t('rdColCategory')}</Th>

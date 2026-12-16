@@ -5,10 +5,13 @@ import { prisma as rawPrisma } from '@ibms/db';
 import {
   attempt,
   postAs,
+  runFullPipeline,
   stepUpActor,
   type Actors,
+  type OrgInsurer,
   type Tally,
 } from './seed-demo-core';
+import { HALTED_CHAINS_PER_OFFICE } from './demo-chain-plan';
 
 /**
  * PART F — THE THREE TABLES THAT NO SEEDER HAD EVER WRITTEN, AND THE ACTOR WHO COULD NOT EXIST.
@@ -451,4 +454,111 @@ export async function seedDisposalBatches(
   }
 
   return out;
+}
+
+/* ────────────── the office whose chain was stranded, not halted (her ruling 3) ──────────────── */
+
+/**
+ * Drive every opportunity that is stuck at `NEEDS_CONFIRMED` through to an issued policy.
+ *
+ * 🔴 HALF THE DEMO HAD NO POLICY, NO INVOICE AND NO CLAIM AT ALL. Measured on the owner's own
+ * database on 2026-12-16, the two offices are identical up to the programme and then diverge
+ * completely:
+ *
+ *                      office A                                office B
+ *   insuranceProgram   22 FINALIZED                            22 FINALIZED
+ *   opportunity        16 PLACEMENT · 2 RFQ_ISSUED · 2 NEEDS    20 NEEDS_CONFIRMED
+ *   RFQ · quotation · policy · invoice · claim
+ *                      18 · 57 · 16 · 10 · 7                   0 · 0 · 0 · 0 · 0
+ *
+ * ⟶ So five of her «this screen needs data» sentences are true of office B for ONE reason, and it
+ * is not that those screens were never seeded: `/renewal-cases`, the remitted column on
+ * `/invoices`, `/bank-reconciliation` and the claims screens all read rows that hang off a POLICY,
+ * and office B has none to hang them on.
+ *
+ * ⚠️ AND IT IS STRANDED RATHER THAN HALTED, WHICH IS THE WHOLE FINDING. `demo-chain-plan.ts`
+ * halts chains ON PURPOSE so every stage has an example — and a halted chain is recorded, counted
+ * and reported. These twenty are not in that plan. `carryForwardOneOffice` resumes from a needs
+ * assessment at `REVIEWED`, and BOTH offices now hold 24 at `APPROVED`, so the resume point has
+ * moved past them: ⛔ re-running the top-up gives office B nothing, however many times it is run.
+ *
+ * ⛔ AND NOTHING IS RE-CREATED. `runFullPipeline`'s `resumeOpportunity` skips the risk profile,
+ * the assessment, the programme and the opportunity — all four exist — and starts at the quote
+ * request, which is the first step that never happened.
+ */
+export async function resumeStrandedOpportunities(
+  app: INestApplication<App>,
+  actors: Actors,
+  orgId: string,
+  orgSlug: string,
+  insurers: OrgInsurer[],
+  tally: Tally,
+): Promise<{ stranded: number; issued: number }> {
+  /*
+   * READ FIRST, and the read IS the guard: an office whose chain already ran has no opportunity at
+   * `NEEDS_CONFIRMED` beyond the ones the halt plan put there, so this writes nothing on a second
+   * run. ⚠️ `insuranceProgramId` must be present — an opportunity with no programme has no
+   * designed lines, and a quote request for lines nobody designed is the one thing this must not
+   * send.
+   */
+  const stranded = await rawPrisma.opportunity.findMany({
+    where: {
+      organizationId: orgId,
+      status: 'NEEDS_CONFIRMED',
+      insuranceProgramId: { not: null },
+    },
+    orderBy: { createdAt: 'asc' },
+    select: {
+      id: true,
+      insuranceProgram: {
+        select: {
+          lines: { select: { insuranceLine: true } },
+          riskProfile: {
+            select: { customer: { select: { id: true, legalName: true } } },
+          },
+        },
+      },
+    },
+  });
+
+  /*
+   * ⛔ THE HALT PLAN'S OWN CHAINS ARE LEFT ALONE. `HALTED_CHAINS_PER_OFFICE` puts a deliberate
+   * number of chains at `opportunityNeedsConfirmed`, and finishing those would destroy the one
+   * example of that stage — the state a reader has to be able to recognise. ⟶ The newest N are
+   * kept, because the halt plan runs AFTER the full chains in `carryForwardOneOffice`.
+   */
+  const keep = HALTED_CHAINS_PER_OFFICE.opportunityNeedsConfirmed;
+  const toResume = stranded.slice(0, Math.max(0, stranded.length - keep));
+  if (toResume.length === 0) {
+    return { stranded: stranded.length, issued: 0 };
+  }
+
+  let issued = 0;
+  for (const row of toResume) {
+    const customer = row.insuranceProgram?.riskProfile?.customer;
+    const lines = (row.insuranceProgram?.lines ?? []).map(
+      (line) => line.insuranceLine,
+    );
+    if (!customer || lines.length === 0) {
+      /* Named rather than stepped over — an opportunity with no customer or no designed line is a
+         data fault worth seeing, which is the reading `carryForwardOneOffice` already takes. */
+      tally.errors.push(
+        `[strandedOpportunity] ${row.id} has no customer or no designed line through its programme`,
+      );
+      continue;
+    }
+    const result = await runFullPipeline(
+      app,
+      actors,
+      orgSlug,
+      insurers,
+      customer.id,
+      tally,
+      undefined,
+      customer.legalName,
+      { resumeOpportunity: { opportunityId: row.id, designedLines: lines } },
+    );
+    if (result && !('halted' in result)) issued += 1;
+  }
+  return { stranded: stranded.length, issued };
 }

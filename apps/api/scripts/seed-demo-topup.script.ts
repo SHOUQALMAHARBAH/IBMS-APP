@@ -28,6 +28,7 @@ import {
   seedWorkingWeek,
 } from './seed-demo-part-e';
 import {
+  resumeStrandedOpportunities,
   seedDisposalBatches,
   seedLegalHolds,
   seedSalesTargets,
@@ -909,6 +910,30 @@ it(
          * and the three things it refuses to invent.
          */
         console.log('=== PART F — sales targets, legal holds, destruction ===');
+        /*
+         * 🔴 FIRST, BECAUSE EVERYTHING AFTER IT HANGS OFF A POLICY. Measured 2026-12-16: office B
+         * held 20 opportunities at `NEEDS_CONFIRMED` and ZERO RFQs, quotations, policies, invoices
+         * and claims, where office A held 18 · 57 · 16 · 10 · 7. ⚠️ Stranded, not halted — the halt
+         * plan's chains are counted and reported, and these twenty are in no plan. See
+         * `resumeStrandedOpportunities` for why no number of re-runs would have reached them.
+         */
+        /* ⚠️ Resolved here rather than carried from part A's loop: this is a SECOND pass over the
+           offices, so `carryForwardOneOffice`'s locals are long out of scope. `ensureInsurersForOrg`
+           reads what the office has and returns it. */
+        const insurersForF = await ensureInsurersForOrg(orgId, tally);
+        const revived = await resumeStrandedOpportunities(
+          app,
+          actors,
+          orgId,
+          orgSlug,
+          insurersForF,
+          tally,
+        );
+        console.log(
+          `- ${orgSlug}: ${revived.stranded} opportunity(ies) at NEEDS_CONFIRMED, ` +
+            `${revived.issued} driven to an issued policy ` +
+            '(the halt plan’s own chains are left where they are, on purpose)',
+        );
         const targets = await seedSalesTargets(app, actors, orgId, tally);
         const holds = await seedLegalHolds(app, actors, orgId, tally);
         const disposal = await seedDisposalBatches(app, actors, orgId, tally);

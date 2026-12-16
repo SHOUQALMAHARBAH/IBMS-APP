@@ -384,9 +384,17 @@ test('lists the retention schedule, Legal Holds, and disposal batches with their
    * database, so it had never rendered for a reader.
    */
   await expect(
-    page.getByRole('cell', { name: 'AuditLogEntry', exact: true }),
+    page.getByTestId('retention-holds-table').getByRole('cell', {
+      name: 'AuditLogEntry',
+      exact: true,
+    }),
   ).toBeVisible();
-  await expect(page.getByText('rsi-1…')).toHaveCount(0);
+  /* ⚠️ `expectAbsentWithin`, never a page-wide `getByText(...).toHaveCount(0)`: a page-wide text
+     absence can match an element the test is not about, and `check:page-wide-absence` refuses one
+     by name. Scoped to this table, which is also the only place the id could have appeared. */
+  await expectAbsentWithin(page.getByTestId('retention-holds-table'), (scope) =>
+    scope.getByText('rsi-1…'),
+  );
 
   await openPanel(page, 'Disposal batches');
   await expect(page.getByRole('cell', { name: 'DPO approved' })).toBeVisible();
@@ -410,9 +418,15 @@ test('lists the retention schedule, Legal Holds, and disposal batches with their
    * category must be PRESENT and the id must be ABSENT.
    */
   await expect(
-    page.getByRole('cell', { name: 'AuditLogEntry', exact: true }),
+    page.getByTestId('retention-batches-table').getByRole('cell', {
+      name: 'AuditLogEntry',
+      exact: true,
+    }),
   ).toBeVisible();
-  await expect(page.getByText('rsi-1…')).toHaveCount(0);
+  await expectAbsentWithin(
+    page.getByTestId('retention-batches-table'),
+    (scope) => scope.getByText('rsi-1…'),
+  );
 });
 
 test("shows a Legal Hold's named subject and lets a DPO place a new hold naming a customer", async ({

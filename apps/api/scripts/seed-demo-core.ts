@@ -2926,15 +2926,49 @@ export async function runFullPipeline(
    */
   opts: {
     resumeFrom?: { needsAssessmentId: string };
+    /*
+     * 🔴 THE SECOND RESUME POINT — AND WITHOUT IT HALF THE DEMO HAS NO POLICY, EVER.
+     *
+     * MEASURED on the owner's own database on 2026-12-16. The two demo offices are identical up to
+     * the programme and then stop being comparable:
+     *
+     *                        office A                office B
+     *   insuranceProgram     22 FINALIZED            22 FINALIZED
+     *   opportunity          16 PLACEMENT · 2 RFQ_ISSUED · 2 NEEDS_CONFIRMED
+     *                                                20 NEEDS_CONFIRMED
+     *   RFQ / quotation / policy / invoice / claim
+     *                        18 · 57 · 16 · 10 · 7   0 · 0 · 0 · 0 · 0
+     *
+     * ⚠️ AND `resumeFrom.needsAssessmentId` CANNOT REACH THEM, which is the part worth reading.
+     * `carryForwardOneOffice` looks for assessments at `REVIEWED`, and BOTH offices now hold 24 at
+     * `APPROVED` — the resume point has moved past them. So office B's twenty opportunities are
+     * invisible to the top-up and a re-run gives them nothing: the chain is not halted at a stage
+     * the plan chose, it is stranded at one nothing is watching.
+     *
+     * ⟶ So the opportunity is a resume point too, and the three creates before it are skipped.
+     * ⛔ Not a second copy of the 570 lines after it: this function's own header says it «finishes
+     * what is there rather than laying a second copy beside it», and that is exactly this case.
+     *
+     * ⚠️ `designedLines` COMES WITH IT, because it is derived from the programme's own rows and
+     * this path never sees the programme's create response. A resume that guessed the lines would
+     * request quotes for cover the programme never designed.
+     */
+    resumeOpportunity?: {
+      opportunityId: string;
+      designedLines: string[];
+    };
     expiringSoon?: boolean;
   } = {},
 ): Promise<PipelineResult | HaltedChain | undefined> {
-  const { resumeFrom, expiringSoon } = opts;
+  const { resumeFrom, resumeOpportunity, expiringSoon } = opts;
   const halt = (stage: HaltedStage, extra: Partial<HaltedChain> = {}) => {
     bump(tally, 'created', `halted:${stage}`);
     return { halted: stage, customerId, customerLabel, ...extra };
   };
-  const riskProfile = resumeFrom
+  /* ⛔ AND A RESUME CREATES NO SECOND RISK PROFILE. Both resume points reach a customer that
+     already has one; posting again would file a second site for the same office under the same
+     name, which is a duplicate record rather than a duplicate request. */
+  const riskProfile = (resumeFrom ?? resumeOpportunity)
     ? { id: '(already recorded)' }
     : await attempt(tally, 'riskProfile', () =>
         postAs<{ id: string }>(app, actors.sales.token, '/risk-profiles', {
@@ -2946,17 +2980,29 @@ export async function runFullPipeline(
       );
   if (!riskProfile) return undefined;
 
-  const needsAssessment = resumeFrom
-    ? { id: resumeFrom.needsAssessmentId }
-    : await attempt(tally, 'needsAssessment', () =>
-        postAs<{ id: string }>(app, actors.sales.token, '/needs-assessments', {
-          riskProfileId: riskProfile.id,
-          questionnaireAnswers: randomQuestionnaire(),
-        }),
-      );
+  /* ⚠️ A chain resumed AT ITS OPPORTUNITY has an assessment, a programme and an opportunity
+     already — all three were written by an earlier run. Nothing before the quote request is
+     replayed, and the id is never read on this path. */
+  const needsAssessment = resumeOpportunity
+    ? { id: '' }
+    : resumeFrom
+      ? { id: resumeFrom.needsAssessmentId }
+      : await attempt(tally, 'needsAssessment', () =>
+          postAs<{ id: string }>(
+            app,
+            actors.sales.token,
+            '/needs-assessments',
+            {
+              riskProfileId: riskProfile.id,
+              questionnaireAnswers: randomQuestionnaire(),
+            },
+          ),
+        );
   if (!needsAssessment) return undefined;
 
-  const naOk = await attempt(tally, 'needsAssessmentApproval', async () => {
+  const naOk =
+    resumeOpportunity !== undefined ||
+    (await attempt(tally, 'needsAssessmentApproval', async () => {
     /*
      * A RESUMED chain is already at `REVIEWED` — both of these succeeded on the seeder's own run
      * and would 422 now, because `workflow-state-transitions` permits each move exactly once.
@@ -2984,14 +3030,14 @@ export async function runFullPipeline(
      * on `ActorKey`'s `managerApprover` member — including why this is a second PERSON and
      * neither a grant nor a declared merger of duties.
      */
-    await postAs(
-      app,
-      actors.managerApprover.token,
-      `/needs-assessments/${needsAssessment.id}/approve`,
-      {},
-    );
-    return true;
-  });
+      await postAs(
+        app,
+        actors.managerApprover.token,
+        `/needs-assessments/${needsAssessment.id}/approve`,
+        {},
+      );
+      return true;
+    }));
   if (!naOk) return undefined;
 
   // STAGE 1 — an APPROVED needs assessment that no programme was built from.
@@ -2999,14 +3045,21 @@ export async function runFullPipeline(
     return halt('needsAssessmentApproved');
   }
 
-  const program = await attempt(tally, 'insuranceProgram', () =>
-    postAs<{ id: string; lines: { insuranceLine: string }[] }>(
-      app,
-      actors.placement.token,
-      '/insurance-programs',
-      { needsAssessmentId: needsAssessment.id },
-    ),
-  );
+  const program = resumeOpportunity
+    ? {
+        id: '',
+        lines: resumeOpportunity.designedLines.map((insuranceLine) => ({
+          insuranceLine,
+        })),
+      }
+    : await attempt(tally, 'insuranceProgram', () =>
+        postAs<{ id: string; lines: { insuranceLine: string }[] }>(
+          app,
+          actors.placement.token,
+          '/insurance-programs',
+          { needsAssessmentId: needsAssessment.id },
+        ),
+      );
   if (!program) return undefined;
 
   // Which lines this programme actually designed. Derived from the needs
@@ -3016,27 +3069,28 @@ export async function runFullPipeline(
     (program.lines ?? []).map((l) => l.insuranceLine),
   );
 
-  const programFinalized = await attempt(
-    tally,
-    'insuranceProgramFinalize',
-    () =>
+  const programFinalized =
+    resumeOpportunity !== undefined ||
+    (await attempt(tally, 'insuranceProgramFinalize', () =>
       postAs(
         app,
         actors.placement.token,
         `/insurance-programs/${program.id}/finalize`,
         {},
       ),
-  );
+    ));
   if (!programFinalized) return undefined;
 
   // STAGE 2 — a FINALIZED programme that no opportunity was opened on.
   if (stopAfter === 'programmeFinalized') return halt('programmeFinalized');
 
-  const opportunity = await attempt(tally, 'opportunity', () =>
-    postAs<{ id: string }>(app, actors.placement.token, '/opportunities', {
-      insuranceProgramId: program.id,
-    }),
-  );
+  const opportunity = resumeOpportunity
+    ? { id: resumeOpportunity.opportunityId }
+    : await attempt(tally, 'opportunity', () =>
+        postAs<{ id: string }>(app, actors.placement.token, '/opportunities', {
+          insuranceProgramId: program.id,
+        }),
+      );
   if (!opportunity) return undefined;
 
   /*
