@@ -394,13 +394,25 @@ _free(
     "nothing at all is worse than one that takes the broker's sentence",
     "recFactorNoteLabel",
 )
-_pick(
-    "a company this office deals with — `Insurer` is a register it keeps, so the name is a lookup "
-    "rather than a typed string",
+_free(
+    "7l — FREE TEXT, and the earlier decision here («`Insurer` is a register it keeps, so the name "
+    "is a lookup») was wrong about WHICH set. \U0001f534 A professional-indemnity policy insures "
+    "the BROKER, where `Insurer` is the register of companies the office PLACES BUSINESS WITH — "
+    "the two overlap and are not the same, so a picker over that register would refuse the "
+    "office's own PI insurer whenever it is not one of its markets. \u26d4 And "
+    "`ProfessionalIndemnityPolicy` carries no `insurerId` to resolve against: the column is a "
+    "NAME because the company may be anyone",
     "opPiInsurerLabel",
 )
-_pick(
-    "the licensed roles article 3 names, which is a closed legal set rather than a job title",
+_free(
+    "7l — FREE TEXT, and the earlier decision here («the licensed roles article 3 names, which is "
+    "a closed legal set») was wrong about this field. \U0001f534 Module 0 item (g) MIGRATED the "
+    "CBJ capacity OUT of this column into a structured approval of its own, and "
+    "`looksLikeCbjApproval` refuses it here by name; what is left is OTHER regulated "
+    "certifications, which no instrument enumerates. \u26d4 A closed list here would rebuild the "
+    "second home item (g) removed. \u26a0\ufe0f And its PLACEHOLDER suggested «CBJ-licensed "
+    "Broker Representative» — verbatim one of the two spellings item (g) migrated out, and the "
+    "one the validator refuses on sight",
     "empLicensedRole",
 )
 _free(
@@ -485,10 +497,17 @@ _free(
     "⛔ It keeps `maxLength={3}` and the upper-casing, because on this branch it IS the old box",
     "quote-currency-text",
 )
-_pick(
-    "the insurance lines the prospect is interested in — `OfficeInsuranceLine` is the office's own "
-    "vocabulary and this is the one field that asks for it in prose",
+_done(
+    "7l — the office's own insurance lines, picked (MULTIPLE), from `GET /insurance-lines` with "
+    "`prospect.create` added to its any-of. It was a free box with examples, so one prospect read "
+    "\u00abتأمين مركبات\u00bb and the next \u00abمركبات شامل\u00bb and nothing could count "
+    "either. \u26d4 The stored value stays a STRING — `Prospect.productsOfInterest` is prose "
+    "today, and joining the chosen names keeps every row already written readable exactly as it is",
     "prosnProductsOfInterest",
+)
+_free(
+    "7l's free-text FALLBACK for the lines, kept for an empty catalogue — the `bankName` call",
+    "prospect-products-text",
 )
 
 # ── NAMES AND CONTACT DETAILS, which no list contains ─────────────────────────────────────

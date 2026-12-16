@@ -1990,6 +1990,12 @@ Field-level encryption, TLS enforcement, and key management live in
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 The repo's comment markers never reach a reader** (message 74 row 7l).
+  `check:seeded-arabic-markers`, budget ZERO: five seeded descriptions carried ⛔ or ⚠️ into
+  Arabic a broker reads on a picker, where ⛔ is a prohibition sign beside a description.
+  ⚠️ A marker in a COMMENT is what they are for and is not a finding.
+- **⚠️ And a placeholder must not suggest a value the api refuses** (row 7l): `licensedRole`'s
+  example was verbatim the string module 0 item (g) migrated out of that column.
 - **🔴 A per-factor ready list is checked PER FACTOR** (message 74 row 7k, decision 167/12).
   A single union over all six lists accepts the deductible's reason under coverage, which
   relocates the defect a ready list removes. The check lives where the factor's NAME is in

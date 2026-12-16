@@ -96,12 +96,24 @@ export class InsuranceLineController {
    * have produced the same set today and a different one the moment any of those grants moved.
    * `commission.calculate` names the capability that actually needs the vocabulary.
    */
+  /*
+   * MESSAGE 74 ROW 7l — `prospect.create` JOINS THE ANY-OF.
+   *
+   * ⛔ A WIDENING RATHER THAN A SIXTH NARROW ROUTE, which is the opposite of what rows 7b, 7c,
+   * 7e, 7g and 7h did and is right for the same reason they were: decision 170 ruling 3 bounds a
+   * widened route to what the picker DISPLAYS, and this route already answers with exactly ONE
+   * vocabulary — the insurance lines. `/reference-data` answers with eleven, which is why those
+   * five got routes of their own; there is nothing here to narrow.
+   *
+   * ⛔ No code is minted and no role is granted anything; the admitted set is pinned by name.
+   */
   @RequirePermissions(
     'insurer.read',
     'provider.office.register',
     'provider.insurer.register',
     'role.read',
     'commission.calculate',
+    'prospect.create',
   )
   @Get()
   list() {

@@ -2378,3 +2378,134 @@ test('row 7j — choosing another form replaces the article, rather than leaving
   ).toBeVisible();
   await expect(page.getByText('المادة 10/أ/1/أ')).toHaveCount(0);
 });
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ROW 7l — THE THREE FIELDS ROW 7's WORKLIST NAMED AND NO LETTERED ROW COVERED.
+ *
+ * Row 7's census measured ten fields still owed and rows 7a–7k are eleven LISTS, not eleven
+ * FIELDS: three of the ten — the licensed role, the PI insurer and the products of interest —
+ * belonged to no lettered row. ⛔ Leaving them would have closed Part B with its own census
+ * reporting three outstanding, which is this message's premise wearing a checklist.
+ *
+ * 🔴 AND TWO OF THE THREE ARE MEASUREMENTS THAT THE CENSUS'S OWN DECISION WAS WRONG, which is
+ * why they are here rather than quietly dropped.
+ */
+
+const ROW_7L_EMPLOYEE = {
+  id: 'emp-1',
+  fullName: 'Jane Employee',
+  position: 'Placement Officer',
+  hireDate: '2020-06-01T00:00:00.000Z',
+  terminationDate: null,
+  // NOT a CBJ approval any more. Module 0 item (g) moved that fact into a structured marker and
+  // the api REFUSES CBJ-ish text here, so a fixture carrying it would be a state the real endpoint
+  // can no longer produce — and a mock that cannot happen is a screen tested against fiction.
+  licensedRole: 'Chartered Insurance Institute, Dip CII',
+};
+
+const ROW_7L_LINES = [
+  { id: 'l-1', code: 'MOTOR_COMPREHENSIVE', nameEn: 'Motor comprehensive', nameAr: 'مركبات شامل', category: 'GENERAL' },
+  { id: 'l-2', code: 'PROPERTY_ALL_RISKS', nameEn: 'Property all risks', nameAr: 'ممتلكات ضد جميع الأخطار', category: 'GENERAL' },
+  { id: 'l-3', code: 'GROUP_LIFE', nameEn: 'Group life', nameAr: 'حياة جماعي', category: 'LIFE' },
+];
+
+test('row 7l — the prospect’s products of interest are picked from the office’s own lines, several at once', async ({
+  page,
+}) => {
+  await mockProspectForm(page);
+  await page.route('http://localhost:4000/insurance-lines', (route) =>
+    route.fulfill({ status: 200, json: ROW_7L_LINES }),
+  );
+  await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
+  await page.goto('/prospects/new?leadId=lead-1');
+
+  const picker = page.getByTestId('prospect-products');
+  await expect(picker).toBeVisible();
+  await expect(picker.locator('[data-pick-option]')).toHaveCount(3);
+
+  /*
+   * 🔴 SEVERAL AT ONCE, which is the half a single-choice picker would get wrong: a prospect is
+   * interested in more than one line, and the field it replaces was prose precisely because of
+   * that. ⛔ The stored value stays a STRING — `Prospect.productsOfInterest` is prose today and
+   * nothing is migrated — so the chosen names are joined.
+   */
+  await picker.locator('[data-pick-option="مركبات شامل"]').click();
+  await picker.locator('[data-pick-option="حياة جماعي"]').click();
+
+  await shot(page, 'row-07l-products-of-interest', SHOTS_DIR_74);
+});
+
+test('row 7l — both chosen lines reach the api, in one string', async ({ page }) => {
+  await mockProspectForm(page);
+  await page.route('http://localhost:4000/insurance-lines', (route) =>
+    route.fulfill({ status: 200, json: ROW_7L_LINES }),
+  );
+  let body: Record<string, unknown> | null = null;
+  await page.route('http://localhost:4000/prospects', (route) => {
+    if (route.request().method() !== 'POST') {
+      return route.fulfill({ status: 200, json: [] });
+    }
+    body = route.request().postDataJSON() as Record<string, unknown>;
+    return route.fulfill({ status: 201, json: { id: 'pros-1' } });
+  });
+  await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
+  await page.goto('/prospects/new?leadId=lead-1');
+
+  const picker = page.getByTestId('prospect-products');
+  await picker.locator('[data-pick-option="مركبات شامل"]').click();
+  await picker.locator('[data-pick-option="حياة جماعي"]').click();
+  await page.getByRole('button', { name: 'تحويل إلى عميل مرتقب' }).click();
+
+  await expect.poll(() => body !== null).toBe(true);
+  // ⚠️ IN THE OPTIONS' ORDER, NOT THE CLICKING ORDER — `PickList` orders a multiple selection by
+  //    the list, so two readers who tick the same lines produce the same stored string.
+  // ⚠️ AN ARRAY, which the column is (`String[]`), and in the OPTIONS' order rather than the
+  //    clicking order — `PickList` orders a multiple selection by the list, so two readers who
+  //    tick the same lines store the same thing.
+  expect(body!.productsOfInterest).toEqual(['مركبات شامل', 'حياة جماعي']);
+});
+
+test('row 7l — the licensed-role placeholder no longer suggests the one value the api refuses', async ({
+  page,
+}) => {
+  /*
+   * 🔴 IT READ «e.g. CBJ-licensed Broker Representative» — VERBATIM one of the two spellings
+   * module 0 item (g) migrated OUT of this column, and the one `looksLikeCbjApproval` refuses on
+   * sight. A reader following the example was refused and told to use a different field.
+   *
+   * ⛔ AND THE FIELD STAYS FREE TEXT. The census had it down as a closed legal set; it is the
+   * opposite — the CBJ capacity is a structured field of its own since item (g), and what is
+   * left here is other regulated certifications, which no instrument enumerates.
+   */
+  await page.route('http://localhost:4000/**', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  /*
+   * ⚠️ ONE REAL ROW, NOT AN EMPTY LIST. With nothing to show the screen draws its empty state
+   * and the create control it carries is a different one — so an empty fixture tests a control
+   * no reader with employees ever presses.
+   */
+  await page.route('http://localhost:4000/employees', (route) =>
+    route.fulfill({ status: 200, json: [ROW_7L_EMPLOYEE] }),
+  );
+  await shotAuth(page, ['OFFICE_ADMINISTRATOR']);
+  await page.goto('/employees');
+  /*
+   * ⚠️ THE LIST IS WAITED FOR BEFORE THE BUTTON IS PRESSED. The button renders before the
+   * employees read resolves and is REPLACED when it does — «element was detached from the DOM,
+   * retrying» for thirty seconds. Anchoring on the loaded list is what makes the press land on
+   * the control a reader would press.
+   */
+  await expect(page.getByRole('cell', { name: 'Jane Employee' })).toBeVisible();
+  await page.getByTestId('emp-new').click();
+
+  const field = page.locator('[name="licensedRole"]');
+  await expect(field).toBeVisible();
+  const placeholder = await field.getAttribute('placeholder');
+  expect(placeholder).not.toMatch(/cbj/i);
+  expect(placeholder).not.toContain('البنك المركزي الأردني');
+  // ⚠️ AND IT STILL SAYS SOMETHING. An empty placeholder would pass both absences above and
+  //    leave a reader with no idea what the field is for.
+  expect((placeholder ?? '').trim().length).toBeGreaterThan(10);
+});

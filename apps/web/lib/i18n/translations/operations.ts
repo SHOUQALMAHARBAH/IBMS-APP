@@ -64,8 +64,23 @@ export const OPERATIONS = {
     empColHireDate: 'تاريخ التعيين',
     empColTerminated: 'منتهية خدمته',
     empViewButton: 'عرض',
+    /*
+     * 🔴 MESSAGE 74 ROW 7l — THIS SUGGESTED THE ONE VALUE THE API REFUSES BY NAME.
+     *
+     * It read «مثال: ممثل وسيط مرخَّص من البنك المركزي الأردني», and the English twin read «e.g.
+     * CBJ-licensed Broker Representative» — which is **verbatim one of the two spellings module 0
+     * item (g) migrated OUT of this column**, and which `looksLikeCbjApproval` now refuses on
+     * sight. A reader following the example was refused, with a sentence telling them to use a
+     * different field.
+     *
+     * ⛔ AND THE FIELD IS NOT A LIST, WHICH IS THE OTHER HALF. The census had it down as a closed
+     * legal set — «the licensed roles article 3 names». It is the opposite: the CBJ capacity is
+     * a STRUCTURED field of its own since item (g), and this column is what is left for OTHER
+     * regulated certifications, which no instrument enumerates. ⟶ Free text, and the example now
+     * points at the kind of thing it is actually for.
+     */
     empLicensedRolePlaceholder:
-      'مثال: ممثل وسيط مرخَّص من البنك المركزي الأردني',
+      'مثال: شهادة مهنية في التأمين — واعتمادُ البنك المركزي يُسجَّل في خانته الخاصة',
     empLoading: 'جارٍ التحميل…',
     empLoadError: 'تعذّر تحميل الموظفين — حاول مرة أخرى.',
     empCreateError: 'تعذّر إنشاء سجل الموظف.',
@@ -1099,7 +1114,8 @@ export const OPERATIONS = {
     empColHireDate: 'Hire date',
     empColTerminated: 'Terminated',
     empViewButton: 'View',
-    empLicensedRolePlaceholder: 'e.g. CBJ-licensed Broker Representative',
+    empLicensedRolePlaceholder:
+      'e.g. a professional insurance certification — the Central Bank approval has its own field',
     empLoading: 'Loading…',
     empLoadError: 'Could not load employees — try again.',
     empCreateError: 'Could not create the employee record.',

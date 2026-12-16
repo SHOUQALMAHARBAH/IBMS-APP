@@ -5,6 +5,8 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import {
   listBusinessSizes,
   listCities,
+  listStandardInsuranceLines,
+  type InsuranceLineOption,
   type BankRow,
   type BusinessSizeRow,
 } from '../../lib/provider/office-registration-api';
@@ -85,6 +87,20 @@ export function ProspectConversionForm({
   }, []);
   const [contactPerson, setContactPerson] = useState('');
   const [productsOfInterest, setProductsOfInterest] = useState('');
+
+  /** MESSAGE 74 ROW 7l — the office's own insurance lines. `null` is «not asked yet». */
+  const [lines, setLines] = useState<InsuranceLineOption[] | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        setLines(await listStandardInsuranceLines());
+      } catch {
+        // The typed box is still there — the `bankName` call.
+        setLines([]);
+      }
+    })();
+  }, []);
   const [expectedPremium, setExpectedPremium] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -329,14 +345,54 @@ export function ProspectConversionForm({
         </div>
         <div style={formRowStyle}>
           <div style={{ ...fieldStyle, flexBasis: '100%' }}>
-            <label htmlFor="prospect-products" style={labelStyle}>{t('prosnProductsOfInterest')}</label>
-            <input
-              id="prospect-products"
-              value={productsOfInterest}
-              onChange={(e) => setProductsOfInterest(e.target.value)}
-              style={inputStyle}
-              placeholder={t('prosnLinesPlaceholder')}
-            />
+            {/*
+              🔴 MESSAGE 74 ROW 7l — THE OFFICE'S OWN LINES, PICKED.
+
+              This was a free box with a placeholder listing examples, so one prospect read
+              «تأمين مركبات» and the next «مركبات شامل» and nothing could count either. The
+              vocabulary exists: `GET /insurance-lines` is the 32-line standard catalogue plus
+              whatever this office added, and `prospect.create` joined its any-of for this field.
+
+              ⚠️ MULTIPLE, because a prospect is interested in more than one line — and the
+              column is `String[]`, which the free box already fed through `parseProductsOfInterest`
+              on a comma. ⛔ Nothing is migrated: a row written by typing is a list of whatever was
+              typed, and it reads back exactly as it was.
+            */}
+            <span id="prospect-products" style={labelStyle}>
+              {t('prosnProductsOfInterest')}
+            </span>
+            {lines !== null && lines.length > 0 ? (
+              <PickList
+                label={t('prosnProductsOfInterest')}
+                searchLabel={t('commonSearch')}
+                noMatchesLabel={t('commonNoMatches')}
+                multiple
+                options={lines.map((l) => ({
+                  value: language === 'AR' ? l.nameAr : l.nameEn,
+                  label: language === 'AR' ? l.nameAr : l.nameEn,
+                }))}
+                selected={parseProductsOfInterest(productsOfInterest)}
+                /*
+                  ⚠️ JOINED WITH THE SEPARATOR THE PARSER ALREADY SPLITS ON. The column is
+                  `String[]` and `parseProductsOfInterest` splits on a COMMA, so a prettier
+                  separator («·») arrived at the api as ONE array element containing both lines —
+                  a list of one, spelled like a list of two. The two halves are one fact and the
+                  parser is where it lives.
+                */
+                onChange={(next) => setProductsOfInterest(next.join(', '))}
+                visibleRows={5}
+                testId="prospect-products"
+              />
+            ) : (
+              <input
+                id="prospect-products-text"
+                value={productsOfInterest}
+                onChange={(e) => setProductsOfInterest(e.target.value)}
+                style={inputStyle}
+                placeholder={t('prosnLinesPlaceholder')}
+                aria-labelledby="prospect-products"
+              />
+            )}
           </div>
         </div>
         <button type="submit" disabled={isSubmitting} style={buttonStyle}>

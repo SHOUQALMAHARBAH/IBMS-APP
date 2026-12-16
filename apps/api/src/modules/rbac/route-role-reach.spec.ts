@@ -410,6 +410,34 @@ const DECIDED: {
     ],
   },
   {
+    route: 'GET /insurance-lines',
+    why:
+      'MESSAGE 74 ROW 7l, 2026-12-16 — `prospect.create` joined this any-of so the prospect ' +
+      'conversion form can offer the office’s own insurance lines instead of a free box. ' +
+      '⛔ A WIDENING RATHER THAN A SIXTH NARROW ROUTE, the opposite of what rows 7b, 7c, ' +
+      '7e, 7g and 7h did and right for the same reason they were: ruling 3 bounds a widened ' +
+      'route to what the picker DISPLAYS, and this one already answers with exactly ONE ' +
+      'vocabulary where `/reference-data` answers with eleven. ' +
+      '🔴 AND MEASURED, IT ADMITS NOBODY NEW — eleven roles before and the same ' +
+      'eleven after, because `SALES_RELATIONSHIP_OFFICER` already reached this route. That is ' +
+      'the finding rather than a formality: the picker was being withheld from a reader who ' +
+      'could already read the list behind it, which is decision 170’s own defect and the ' +
+      'same one message 71 item 6 measured on the policy picker.',
+    roles: [
+      'BRANCH_DEPARTMENT_MANAGER',
+      'COMPLIANCE_OFFICER',
+      'EXECUTIVE_MANAGEMENT',
+      'EXTERNAL_AUDITOR',
+      'FINANCE_COLLECTIONS_OFFICER',
+      'INSURANCE_COMPANY_ADMINISTRATOR',
+      'OFFICE_ADMINISTRATOR',
+      'PLACEMENT_TECHNICAL_OFFICER',
+      'PLATFORM_OPERATOR',
+      'SALES_RELATIONSHIP_OFFICER',
+      'SYSTEM_SECURITY_ADMINISTRATOR',
+    ],
+  },
+  {
     route: 'GET /reference-data/rating-scales',
     why:
       'MESSAGE 74 ROW 7i, 2026-12-16 — the four rating agencies WITH their own scales, for ' +

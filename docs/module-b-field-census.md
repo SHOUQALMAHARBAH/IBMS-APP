@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 433 |
-| distinct fields | 262 |
-| decided `pick-list ✓` (done) | 64 |
-| decided `pick-list` (owed) | 3 |
-| decided `free text` | 194 |
+| text controls on screens | 434 |
+| distinct fields | 263 |
+| decided `pick-list ✓` (done) | 65 |
+| decided `pick-list` (owed) | 0 |
+| decided `free text` | 197 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -129,7 +129,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `empGivenNameEn` | free text | /employees | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `empGrandfatherName` | free text | /employees | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `empGrandfatherNameEn` | free text | /employees | a person's or a company's own name — the thing a register exists to record, and no list contains it |
-| `empLicensedRole` | pick-list | /employees | the licensed roles article 3 names, which is a closed legal set rather than a job title |
+| `empLicensedRole` | free text | /employees | 7l — FREE TEXT, and the earlier decision here («the licensed roles article 3 names, which is a closed legal set») was wrong about this field. 🔴 Module 0 item (g) MIGRATED the CBJ capacity OUT of this column into a structured approval of its own, and `looksLikeCbjApproval` refuses it here by name; what is left is OTHER regulated certifications, which no instrument enumerates. ⛔ A closed list here would rebuild the second home item (g) removed. ⚠️ And its PLACEHOLDER suggested «CBJ-licensed Broker Representative» — verbatim one of the two spellings item (g) migrated out, and the one the validator refuses on sight |
 | `empNationalId` | free text | /employees | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `empPosition` | free text | /employees | the person's own job title, which is the office's to write — distinct from `empLicensedRole`, the legal capacity beside it |
 | `empRegistrationType` | pick-list ✓ | /employees | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
@@ -196,7 +196,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `opEventPolicyIdLabel` | pick-list ✓ | /operational-pi-risk | already a pick-list, fed from data |
 | `opMitigationActionLabel` | free text | /operational-pi-risk | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `opPiCoverageLimitLabel` | free text | /operational-pi-risk | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
-| `opPiInsurerLabel` | pick-list | /operational-pi-risk | a company this office deals with — `Insurer` is a register it keeps, so the name is a lookup rather than a typed string |
+| `opPiInsurerLabel` | free text | /operational-pi-risk | 7l — FREE TEXT, and the earlier decision here («`Insurer` is a register it keeps, so the name is a lookup») was wrong about WHICH set. 🔴 A professional-indemnity policy insures the BROKER, where `Insurer` is the register of companies the office PLACES BUSINESS WITH — the two overlap and are not the same, so a picker over that register would refuse the office's own PI insurer whenever it is not one of its markets. ⛔ And `ProfessionalIndemnityPolicy` carries no `insurerId` to resolve against: the column is a NAME because the company may be anyone |
 | `opRiskDescriptionLabel` | free text | /operational-pi-risk | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `opRiskTypeLabel` | pick-list ✓ | /operational-pi-risk | already a pick-list, fed from data |
 | `ownerId` | free text | /consent | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -226,10 +226,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `prosnExpectedPremium` | free text | components/prospect/ProspectConversionForm | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `prosnLocation` | pick-list ✓ | components/prospect/ProspectConversionForm | 7c — the twelve GOVERNORATES, read from `GET /reference-data/cities`. 🔴 The reason recorded for leaving this free was «a closed governorate list would drop العبدلي» — and العبدلي is an AREA of Amman, so the objection was to the wrong LEVEL of a two-level answer. ⟶ The governorate is picked and `prosnLocationArea` beside it stays typed. ⛔ Nothing is migrated: rows written before this hold a whole address here |
 | `prosnLocationArea` | free text | components/prospect/ProspectConversionForm | 7c's SECOND LEVEL — the area, quarter or street. ⛔ This is the half that cannot be a list and is the whole reason the field was free text; only the level above it moved |
-| `prosnProductsOfInterest` | pick-list | components/prospect/ProspectConversionForm | the insurance lines the prospect is interested in — `OfficeInsuranceLine` is the office's own vocabulary and this is the one field that asks for it in prose |
+| `prosnProductsOfInterest` | pick-list ✓ | components/prospect/ProspectConversionForm | 7l — the office's own insurance lines, picked (MULTIPLE), from `GET /insurance-lines` with `prospect.create` added to its any-of. It was a free box with examples, so one prospect read «تأمين مركبات» and the next «مركبات شامل» and nothing could count either. ⛔ The stored value stays a STRING — `Prospect.productsOfInterest` is prose today, and joining the chosen names keeps every row already written readable exactly as it is |
 | `prosnSector` | pick-list ✓ | components/prospect/ProspectConversionForm | 7a — ISIC Rev.4 sections A-U, shipped before message 74 |
 | `prospect-business-size-text` | pick-list ✓ | components/prospect/ProspectConversionForm | 7b — the four size bands, read from `GET /reference-data/business-sizes`. ⛔ Their THRESHOLDS are not ours: the products instruction art. 2/ب defers them to Central Bank circular 2513/3/28, so each band's description says so and no headcount is invented. ⚠️ This id is the FREE-TEXT FALLBACK the field keeps for an empty register — the `bankName` call, where a closed list over a register nobody populated is a field a reader cannot fill at all |
 | `prospect-location-text` | free text | components/prospect/ProspectConversionForm | 7c's free-text FALLBACK for the governorate, kept for an empty register — the `bankName` call, where a closed list over a register nobody populated is a field a reader cannot fill at all |
+| `prospect-products-text` | free text | components/prospect/ProspectConversionForm | 7l's free-text FALLBACK for the lines, kept for an empty catalogue — the `bankName` call |
 | `quoteBiPeriodLabel` | free text | components/quotation/QuotationsSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `quoteCommissionRateLabel` | free text | components/quotation/QuotationsSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `quoteConditionsLabel` | free text | components/quotation/QuotationsSection | a term of THIS contract, copied from the policy the insurer issued. ⚠️ Recorded for module 6 rather than picked: decision 175 puts the sums insured, the perils and the extensions on the QUOTE so policy checking can compare them, and «الأخطار والتوسعات قوائم» is that module's own note — a list invented here would be a second vocabulary for the same terms |

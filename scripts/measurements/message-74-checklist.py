@@ -65,7 +65,12 @@ SHOTS = pathlib.Path("docs/message-74-shots")
 # ⚠️ DECISION 201 RULING 2 LETS THIS GROW. A blocking gap that had to be built gets a row of its
 # own, and then this number moves WITH it, in the commit that adds the row. It is pinned so the
 # move is deliberate; it is not pinned to stop the table growing.
-EXPECTED_ITEMS = 25
+# ⚠️ 25 → 26 IN MESSAGE 74 ROW 7l, which the brief's own «You may add rows» authorises — and
+#    which is the only direction this pin may move. A row REMOVED is the defect `check:message-71`
+#    was built to catch («sixteen rows of `done` FAILS, because a row quietly removed is the same
+#    defect as a row quietly left open»), so the number rises with a reason beside it and never
+#    falls. Row 7l closes the three fields row 7's census still owed that no lettered row covered.
+EXPECTED_ITEMS = 26
 
 STATES = ("open", "in progress", "done")
 

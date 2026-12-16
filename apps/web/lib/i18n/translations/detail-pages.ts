@@ -427,7 +427,15 @@ export const DETAIL_PAGES = {
     prosnPremiumPlaceholder: 'مثال: 1250.500',
     prosnLinesPlaceholder:
       'مثال: التأمين الطبي، تأمين المركبات، تأمين الممتلكات',
-    prosnProductsOfInterest: 'المنتجات محل الاهتمام (اختياري، مفصولة بفواصل)',
+    /*
+     * 🔴 MESSAGE 74 ROW 7l — «مفصولة بفواصل» WAS AN INSTRUCTION FOR A BOX THAT IS GONE.
+     *
+     * The field is a picker now, so a label telling a reader to separate with commas describes a
+     * control nobody is shown — and the comma is an implementation detail of how the chosen names
+     * are joined, which is this product's business and not the reader's. Found by reading the
+     * capture, not by a test.
+     */
+    prosnProductsOfInterest: 'المنتجات محل الاهتمام (اختياري)',
     prosnExpectedPremium: 'القسط المتوقَّع بالدينار الأردني (اختياري)',
     prosnContactPerson: 'جهة الاتصال (اختياري)',
     prosnLocation: 'الموقع (اختياري)',
@@ -1012,7 +1020,7 @@ export const DETAIL_PAGES = {
     prosnSegmentPlaceholder: 'e.g. SME, Corporate',
     prosnPremiumPlaceholder: 'e.g. 1250.500',
     prosnLinesPlaceholder: 'e.g. Medical, Motor, Property',
-    prosnProductsOfInterest: 'Products of interest (optional, comma-separated)',
+    prosnProductsOfInterest: 'Products of interest (optional)',
     prosnExpectedPremium: 'Expected premium, JOD (optional)',
     prosnContactPerson: 'Contact person (optional)',
     prosnLocation: 'Location (optional)',
