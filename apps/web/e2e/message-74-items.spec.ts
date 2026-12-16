@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { openOpportunityPane } from './support/opportunity-pane';
 import {
+  expectAbsentWithin,
   anchoredCount,
   anchoredEvaluateAll,
   anchoredTexts,
@@ -2376,7 +2377,23 @@ test('row 7j — choosing another form replaces the article, rather than leaving
   await expect(
     page.getByText('أحد الأشكال المسموح بها لوسيط التأمين الاعتباري.'),
   ).toBeVisible();
-  await expect(page.getByText('المادة 10/أ/1/أ')).toHaveCount(0);
+  /*
+   * ⚠️ SCOPED, AND CI IS WHAT ASKED FOR IT. `check:absence` holds page-wide `getByText`
+   * absences at a falling budget, and this one took it 41 → 42 — a ratchet moving in the wrong
+   * direction, caught by the frontend job and by nothing I ran locally.
+   *
+   * 🔴 AND SCOPING MAKES THE CLAIM SHARPER, which is that gate's own argument. Page-wide, this
+   * said «that article string is nowhere on the document», which a second mention anywhere on the
+   * registration form would have broken for a reason that has nothing to do with the legal form.
+   * Inside `[data-value-description="legalFormId"]` it says the thing the test is about: THIS
+   * field's note no longer carries the previous form's article. ⚠️ And `expectAbsentWithin`
+   * asserts the scope VISIBLE first, so the absence cannot be satisfied by a block that has not
+   * rendered — `toHaveCount(0)` passes on its first poll.
+   */
+  await expectAbsentWithin(
+    page.locator('[data-value-description="legalFormId"]'),
+    (scope) => scope.getByText('المادة 10/أ/1/أ'),
+  );
 });
 
 /*

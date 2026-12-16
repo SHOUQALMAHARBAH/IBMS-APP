@@ -305,11 +305,21 @@ export default function CommunicationsPage() {
               ? null
               : rows.map((r) => ({
                   id: r.id,
-                  /* RULE 2 — the name, never the id. The em dash covers a log against no customer
-                     AND one whose `customerId` resolves to nothing: this is the one model in the
-                     group whose column has no foreign key, so both are reachable, and a LIST cell
-                     cannot usefully tell them apart.
-                     ⚠️ No `<bdi>` here — `Pipeline` wraps every name in its own. */
+                  /*
+                   * RULE 2 — the name, never the id. The em dash covers a log written against NO
+                   * customer, which `customerId` being nullable makes an ordinary state.
+                   *
+                   * ⚠️ CORRECTED 2026-12-16 (message 74 row 9d). This read «this is the one model
+                   * in the group whose column has no foreign key, so both are reachable» — true
+                   * when written and false now: the schema's own comment records that
+                   * `customerId` «was a bare `String?`, so a row could name a customer that does
+                   * not exist», and it carries `@relation(… onDelete: SetNull)` today. ⟶ So a
+                   * customer id that resolves to nothing is no longer reachable, and the sentence
+                   * explaining why the two cases cannot be told apart was explaining a case that
+                   * had stopped existing.
+                   *
+                   * ⚠️ No `<bdi>` here — `Pipeline` wraps every name in its own.
+                   */
                   name: r.customerName ?? t('commonEmptyField'),
                   cells: [
                     CHANNEL_LABEL_KEY[r.channel]
