@@ -455,7 +455,16 @@ check "enum member descriptions across the four new enums" 13 \
 # person who believes his choice changes the system's behaviour and later finds it does not stops
 # trusting every list after it. Each of the eight lists now carries its own CHECK, and a migration
 # that silently dropped one would leave a list able to take an undescribed row through a screen.
-check "every reference list requires an Arabic description" 8 \
+# 8 -> 11 ON 2026-12-16 (MESSAGE 74 ROWS 7b, 7g AND 7h): three reference lists were ADDED, each
+# with its own `_description_required` CHECK, so this figure is following its members rather than a
+# budget being raised. `BusinessSize` (row 7b), `LossCause` (row 7g) and `DeclineReason` (row 7h),
+# measured by name against the migrations that create them:
+#   20270108110000_reference_tables_retireable_and_business_size
+#   20270109100000_loss_cause_register
+#   20270109110000_decline_reason_register
+# AND THIS PIN IS WHAT SAW IT. Nothing else did: each of those rows ran its own suites green, and
+# the shape a database reaches FROM NOTHING is checked in exactly one place.
+check "every reference list requires an Arabic description" 11 \
   "$(psql_scratch "SELECT count(*) FROM pg_constraint WHERE conname LIKE '%_description_required'")"
 
 # MODULE 0-ب, THE CATEGORIES BATCH — the shipped retention template. Decisions 32 and 33.

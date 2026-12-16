@@ -2002,6 +2002,15 @@ Field-level encryption, TLS enforcement, and key management live in
 - **⚠️ The deferred register is measured against itself** (row 9e) — `docs/deferred-with-no-reason-left.md`
   applies its own standing rule («derived from the code and not from memory») and reports which
   items' stated BLOCKER has arrived. ⛔ That is not «built»: it says nobody is waiting any more.
+- **⚠️ The api e2e is the only place `/recommendations` is driven over HTTP** (message 74
+  row 10). Row 7k changed `rationaleFactors` from six free sentences to `{ code, note? }`
+  (decision 167 ruling 12) and ten e2e fixtures still sent the old shape — 57 of 60 failures
+  in one suite, found by CI because that suite needs db-test and a session that cannot run
+  it cannot see them. ⛔ Change a request body's shape and `grep -rln` over `apps/api/test`.
+- **⚠️ `scripts/from-empty.sh` is the only thing that sees a new CHECK constraint** (row
+  10). Its reference-description pin moved **8 → 11** because rows 7b, 7g and 7h each added
+  a reference list; every one of those rows ran its own suites green. Move the pin WITH the
+  reason, which is that script's own printed instruction.
 - **🔴 A worklist's population is the FILESYSTEM, never a declared list** (message 74 row
   9c). `check:section-5-worklist` reads every `page.tsx` under `app/(app)` and refuses a
   route that is neither on one of the four boards nor declared with its reason — checked in
