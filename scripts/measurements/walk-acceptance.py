@@ -80,7 +80,7 @@ def sentences(text: str) -> list[str]:
 no pointer is the claim this whole table exists to stop being made.
 """
 ACCEPTANCE: dict[int, tuple[str, str]] = {
-    1: (OPEN, 'the session-expiry re-entry loop: the code is refused after a session ends and only a full sign-out clears it — not yet reproduced or fixed'),
+    1: (DONE, '🔴 FIXED. The api half was already built — `POST /auth/step-up` is the one handler reachable on a locked session — and the SCREEN threw the answer away: `IdleLockOverlay` branched on `SESSION_IDLE_TIMEOUT` ALONE, and `validateAndTouch` refuses in FOUR ways. ⚠️ Either ceiling elapsing REVOKES the row and throws the idle code ONCE; every attempt after that answers `SESSION_REVOKED`, which the overlay rendered as a generic «could not unlock» and kept her on the locked card — so her password and code were right the whole time, which is exactly her «ما بتقبل الكود». ⟶ A declared SET of the four codes that mean the session is OVER, ⛔ never a `SESSION_*` prefix. ⚠️ And the overlay had NO e2e at all, which is how the web half shipped broken while the api half was pinned by a spec: `idle-lock-escape.spec.ts` now drives both directions, and the plant fires by name'),
     2: (CONTEXT, 'her aside about the sentence above it'),
     3: (PROGRESS, 'three asks in one sentence — the legal-values number/article columns are message 73 §٣٩/§٤٠ and `/provider-legal-values` is on `ListPage`; `/settings/email` is on `SettingsPage` (message 74 row 9c) but «how does the reader connect a mailbox» is not yet answered on the screen'),
     4: (DONE, '`/settings/security` is `SettingsPage` with a tab strip — message 72 item 8; the sections are no longer stacked'),

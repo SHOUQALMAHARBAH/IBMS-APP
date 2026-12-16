@@ -9,6 +9,46 @@ import { ApiError } from '../../lib/auth/api-client';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { Button, CodeInput, Field, Form, TextInput } from '../ui';
 
+/**
+ * Every refusal that means THIS SESSION IS OVER, so the only way forward is the sign-in screen.
+ *
+ * 🔴 OWNER WALK FINDING 1, AND THIS IS THE HALF THAT WAS STILL BROKEN. Her sentence: «لما تنتهي
+ * الجلسة و بدي ادخل بكلمة السر و الكود كمان مرة ما بتقبل الكود و ما بخليني ادخل الا اعمل تسجيل
+ * خروج و اسجل كمان مرة». The api side was built — `POST /auth/step-up` is the one handler
+ * reachable on a locked session and re-proves the password AND the code — and this screen then
+ * threw the answer away for every code but one.
+ *
+ * ⟶ MEASURED, `SessionService.validateAndTouch` can refuse in FOUR ways, and this branch tested
+ *   for ONE of them. The other three all reach a reader whose session is genuinely finished:
+ *
+ *     SESSION_IDLE_TIMEOUT     either ceiling elapsed on THIS request
+ *     SESSION_REVOKED          the row is already `revokedAt` — which is what the FIRST refusal
+ *                              set, so it is the code every attempt AFTER the first one gets
+ *     ACCESS_WINDOW_EXPIRED    the reader's `accessValidUntil` has passed
+ *     ORGANIZATION_NOT_ACTIVE  the office may no longer be entered
+ *
+ * 🔴 AND `SESSION_REVOKED` IS THE ONE SHE MET, which is why the bug reads as «it does not accept
+ * the code». Either ceiling elapsing REVOKES the row and throws `SESSION_IDLE_TIMEOUT` once; from
+ * the next request onward the row is revoked, so step-up answers `SESSION_REVOKED` — and this
+ * screen rendered it as «could not unlock», kept her on the overlay, and offered no way out but
+ * signing out. Her password and her code were right every time.
+ *
+ * ⛔ A SET, NOT A PREFIX AND NOT A `startsWith('SESSION_')`. `ACCESS_WINDOW_EXPIRED` and
+ * `ORGANIZATION_NOT_ACTIVE` share no prefix with the other two, and a prefix test would silently
+ * admit a future `SESSION_*` code that means something else entirely. Adding a row here is a
+ * decision about when a reader is thrown out, so it is written out.
+ *
+ * ⚠️ AND A WRONG PASSWORD OR A WRONG CODE IS NOT IN THIS SET, deliberately: that is the one case
+ * where the reader should stay on the overlay and try again, which is what `authUnlockError`
+ * below is for. Throwing them to sign-in for a typo would be the opposite defect.
+ */
+const SESSION_IS_OVER: ReadonlySet<string> = new Set([
+  'SESSION_IDLE_TIMEOUT',
+  'SESSION_REVOKED',
+  'ACCESS_WINDOW_EXPIRED',
+  'ORGANIZATION_NOT_ACTIVE',
+]);
+
 interface IdleLockOverlayProps {
   user: MeResponse;
   onLockedOut: () => void;
@@ -98,7 +138,7 @@ export function IdleLockOverlay({ user, onLockedOut }: IdleLockOverlayProps) {
        * and an instruction that cannot work. ⟶ Her own ratified sentence, and then the sign-in
        * screen, which is the way forward.
        */
-      if (err instanceof ApiError && err.code === 'SESSION_IDLE_TIMEOUT') {
+      if (err instanceof ApiError && SESSION_IS_OVER.has(err.code ?? '')) {
         setError(t('errSessionExpired'));
         handleHardLogout();
         return;

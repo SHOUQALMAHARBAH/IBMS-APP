@@ -2007,6 +2007,12 @@ Field-level encryption, TLS enforcement, and key management live in
   (decision 167 ruling 12) and ten e2e fixtures still sent the old shape — 57 of 60 failures
   in one suite, found by CI because that suite needs db-test and a session that cannot run
   it cannot see them. ⛔ Change a request body's shape and `grep -rln` over `apps/api/test`.
+- **🔴 Unlocking a locked session handles FOUR refusals, not one** (walk finding 1).
+  `IdleLockOverlay` carries a declared set — `SESSION_IDLE_TIMEOUT`, `SESSION_REVOKED`,
+  `ACCESS_WINDOW_EXPIRED`, `ORGANIZATION_NOT_ACTIVE` — because expiry REVOKES the row, so
+  only the FIRST attempt gets the idle code and every one after it gets `SESSION_REVOKED`.
+  ⛔ Never a `SESSION_*` prefix, and ⛔ a wrong code is not in the set: that reader stays and
+  tries again. `e2e/idle-lock-escape.spec.ts` drives both directions.
 - **✅ `docs/design-system/DESIGN.md` is the design system in nine sections** — the format the
   owner's link (`VoltAgent/awesome-design-md`) collects, filled from this product's OWN CSS and
   gates. ⛔ No other brand's look was taken: decision 195 ruling 1's four boards and sampled
