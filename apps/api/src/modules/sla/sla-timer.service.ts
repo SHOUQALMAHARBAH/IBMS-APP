@@ -9,6 +9,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import type { SlaTimer } from '@ibms/db';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -26,6 +27,7 @@ import {
   type SlaStatus,
 } from './sla-status.config';
 import { getSlaRegistryEntry } from './sla-registry.config';
+import { refusal } from '../../common/domain-refusal-codes';
 
 export interface StartSlaTimerParams {
   entityType: string;
@@ -251,10 +253,38 @@ export class SlaTimerService {
       baseDate,
     );
     if (!policy) {
-      return {
-        dueAt: this.computeDueAtFromRegistry(workflowName, baseDate, options),
-        policy: null,
-      };
+      /*
+       * 🔴 MODULE 2 QUALITY CRITERION 5 — «ولا رقمَ مهلةٍ في الكود». Message 74 row 9.
+       *
+       * This RETURNED `computeDueAtFromRegistry(...)` until now, so a live deadline was computed
+       * from a compile-time constant whenever no policy row was in force — the exact thing
+       * criterion 5 names, and invisible on every screen that then showed the date.
+       *
+       * ⚠️ AND THE REFUSAL WAS MEASURED BEFORE IT WAS WRITTEN: 20 workflows in `SLA_REGISTRY`,
+       * 20 in `SLA_POLICY_SEEDS`, **not one registry entry without a seeded policy** (measured
+       * 2026-12-16). So this cannot fire on a seeded database; it fires on an UNSEEDED one, and
+       * on one where somebody retired a policy without a replacement.
+       *
+       * ⛔ AND IT REFUSES RATHER THAN COMPUTING, which is the safe direction here even though it
+       * is the louder one: a refusal is a thing somebody fixes, and a silently-defaulted
+       * statutory deadline is a date nobody questions until a regulator does.
+       */
+      throw new UnprocessableEntityException(
+        refusal(
+          'SLA_POLICY_NOT_IN_FORCE',
+          `No SLA policy is in force for "${workflowName}" at the date given, so there is no ` +
+            `duration to count from. This system does not fall back to a figure in its own code ` +
+            `for a deadline (module 2, quality criterion 5). Run the seed, or check whether the ` +
+            `policy was retired without a replacement.`,
+          /*
+           * ⛔ NO PARAMS — and `domain-refusal-slots.test.ts` is what said so. A first draft
+           * passed `{ المسار: workflowName }`, and a workflow name is a MACHINE IDENTIFIER
+           * (`consent_withdrawal`): this product's own rule is «never show an internal id or a
+           * permission code», so there is no slot for it and the param would have been
+           * discarded in silence. The English message above still carries it, for the log.
+           */
+        ),
+      );
     }
 
     // M08's regulatory-channel fast track is a REGISTRY concept (a second

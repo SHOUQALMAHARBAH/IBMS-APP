@@ -427,10 +427,28 @@ export const DETAIL_PAGES = {
     prosnPremiumPlaceholder: 'مثال: 1250.500',
     prosnLinesPlaceholder:
       'مثال: التأمين الطبي، تأمين المركبات، تأمين الممتلكات',
-    prosnProductsOfInterest: 'المنتجات محل الاهتمام (اختياري، مفصولة بفواصل)',
+    /*
+     * 🔴 MESSAGE 74 ROW 7l — «مفصولة بفواصل» WAS AN INSTRUCTION FOR A BOX THAT IS GONE.
+     *
+     * The field is a picker now, so a label telling a reader to separate with commas describes a
+     * control nobody is shown — and the comma is an implementation detail of how the chosen names
+     * are joined, which is this product's business and not the reader's. Found by reading the
+     * capture, not by a test.
+     */
+    prosnProductsOfInterest: 'المنتجات محل الاهتمام (اختياري)',
     prosnExpectedPremium: 'القسط المتوقَّع بالدينار الأردني (اختياري)',
     prosnContactPerson: 'جهة الاتصال (اختياري)',
     prosnLocation: 'الموقع (اختياري)',
+    /*
+     * MESSAGE 74 ROW 7c — the second level, beside the governorate.
+     *
+     * ⛔ NO NEW ARABIC INVENTED: «المنطقة» is the word `City`'s own seeded rows and the office
+     * registration screen already use for this level, and «(اختياري)» is the suffix the
+     * sibling labels on this very form carry. ⚠️ And it is a SEPARATE label rather than a
+     * longer one, because the two halves are two fields — a label reading «الموقع والمنطقة»
+     * over two controls is the «two columns under one heading» defect the eye-gates refuse.
+     */
+    prosnLocationArea: 'المنطقة (اختياري)',
     prosnBusinessSize: 'حجم النشاط (اختياري)',
     prosnEmployeeCount: 'عدد الموظفين (اختياري)',
     prosnActivity: 'النشاط (اختياري)',
@@ -1002,10 +1020,11 @@ export const DETAIL_PAGES = {
     prosnSegmentPlaceholder: 'e.g. SME, Corporate',
     prosnPremiumPlaceholder: 'e.g. 1250.500',
     prosnLinesPlaceholder: 'e.g. Medical, Motor, Property',
-    prosnProductsOfInterest: 'Products of interest (optional, comma-separated)',
+    prosnProductsOfInterest: 'Products of interest (optional)',
     prosnExpectedPremium: 'Expected premium, JOD (optional)',
     prosnContactPerson: 'Contact person (optional)',
     prosnLocation: 'Location (optional)',
+    prosnLocationArea: 'Area (optional)',
     prosnBusinessSize: 'Business size (optional)',
     prosnEmployeeCount: 'Employee count (optional)',
     prosnActivity: 'Activity (optional)',

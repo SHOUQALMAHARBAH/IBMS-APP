@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { notifyClaim } from '../../lib/claim/claim-api';
 /*
  * ⛔ `ApiError` IS NO LONGER IMPORTED HERE, AND THAT IS THE POINT — OWNER DECISION 172.
@@ -13,6 +13,11 @@ import { notifyClaim } from '../../lib/claim/claim-api';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { quoteFieldStyle } from '../quotation/quotation.styles';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { PickList } from '../ui/PickList';
+import {
+  listLossCauses,
+  type ReferenceRow,
+} from '../../lib/provider/office-registration-api';
 import { fieldErrors, fieldSummaryLine, refusalSentence } from '../../lib/i18n/field-error';
 import { useFocusFirstFieldError } from '../../lib/i18n/use-field-errors';
 import { FieldError, todayForDateInput } from '../ui/Field';
@@ -68,7 +73,7 @@ interface Props {
 }
 
 export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -99,6 +104,23 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
 
   const [lossDate, setLossDate] = useState('');
   const [causeOfLoss, setCauseOfLoss] = useState('');
+  const [causeOfLossCode, setCauseOfLossCode] = useState('');
+
+  /** MESSAGE 74 ROW 7g — the reporting categories. `null` is «not asked yet». */
+  const [lossCauses, setLossCauses] = useState<ReferenceRow[] | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        setLossCauses(await listLossCauses());
+      } catch {
+        // ⛔ SILENT, AND THE FIELD SIMPLY IS NOT THERE. The category is optional and the
+        // narrative carries the record, so an error over a register that failed to answer would
+        // raise an alarm about something nobody has to fill in.
+        setLossCauses([]);
+      }
+    })();
+  }, []);
   const [lossLocation, setLossLocation] = useState('');
   const [estimatedLoss, setEstimatedLoss] = useState('');
   const [thirdParty, setThirdParty] = useState(false);
@@ -115,6 +137,7 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
         policyId: policy.id,
         lossDate,
         causeOfLoss: causeOfLoss.trim(),
+        causeOfLossCode: causeOfLossCode || undefined,
         lossLocation: lossLocation.trim() || undefined,
         estimatedLoss: estimatedLoss.trim(),
         isThirdPartyInvolved: thirdParty || undefined,
@@ -190,6 +213,41 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
               <FieldError id="claim-loss-date-error">{fieldErrorsByName['lossDate']}</FieldError>
             ) : null}
           </div>
+          {/*
+            🔴 MESSAGE 74 ROW 7g — THE CATEGORY IS BESIDE THE NARRATIVE, NOT INSTEAD OF IT.
+
+            `Claim.causeOfLoss` is HIGHLY_CONFIDENTIAL by classification — the api's own
+            `claim.config.ts` records that it «may describe a medical event or name an injured
+            person», which is why the audit snapshot stores its PRESENCE and never its content.
+            No closed list can hold that sentence, so the narrative stays, stays required, and is
+            where a cause nobody listed goes.
+
+            ⟶ This is the thing a REPORT groups by. ⚠️ And it is OPTIONAL where the narrative is
+              required, which is the right way round: a required category would turn a reporting
+              convenience into a reason a loss cannot be notified at all.
+          */}
+          {lossCauses !== null && lossCauses.length > 0 ? (
+            <div style={quoteFieldStyle}>
+              <span id="claim-cause-category">{t('claimCauseCategoryLabel')}</span>
+              <PickList
+                label={t('claimCauseCategoryLabel')}
+                searchLabel={t('commonSearch')}
+                noMatchesLabel={t('commonNoMatches')}
+                options={lossCauses.map((c) => ({
+                  value: c.code,
+                  label: language === 'AR' ? c.nameAr : c.nameEn,
+                  // ⚠️ THE DESCRIPTION IS SHOWN, which is the whole reason this route carries it:
+                  // each row's sentence says the category is for reporting and decides no
+                  // coverage question, and a claim form is where a reader could believe otherwise.
+                  detail: c.descriptionAr ?? undefined,
+                }))}
+                selected={causeOfLossCode ? [causeOfLossCode] : []}
+                onChange={(next) => setCauseOfLossCode(next[0] ?? '')}
+                visibleRows={4}
+                testId="claim-cause-category"
+              />
+            </div>
+          ) : null}
           <div style={quoteFieldStyle}>
             <label htmlFor="claim-cause">{t('claimCauseOfLossLabel')}</label>
             <input

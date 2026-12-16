@@ -11,14 +11,27 @@ import { INSURANCE_LINES } from "./seed-data/insurance-lines";
 import {
   BANKS,
   BUSINESS_MODELS,
+  BUSINESS_SIZES,
   CITIES,
-  COUNTRIES,
   CURRENCIES,
+  FINANCIAL_RATINGS,
+  DECLINE_REASONS,
+  LOSS_CAUSES,
   LEGAL_FORMS,
   LICENSING_AUTHORITIES,
   RATING_AGENCIES,
   type ReferenceSeed,
 } from "./seed-data/reference-tables";
+/*
+ * MESSAGE 74 ROW 7f — the countries are GENERATED from ISO 3166-1 with CLDR's Arabic names.
+ *
+ * This list held ONE row (Jordan) until 2026-12-15, so the nationality field on the customer
+ * wizard and the identifier-correction panel asked a reader to TYPE a two-letter code they had
+ * to know. ⛔ The 248 Arabic names are not the engineer's: see `generate-countries.mjs` for
+ * where they come from and how the set is derived, and `check:iso-3166-countries` for what
+ * refuses a drifted file.
+ */
+import { ISO_COUNTRIES } from "./seed-data/countries.generated";
 
 /** The eight, paired with the Prisma delegate each one seeds. A tuple list rather than eight
  *  copies of the same loop: the shape is identical by design, and eight near-identical blocks is
@@ -33,10 +46,22 @@ const REFERENCE_TABLES: [
     | "ratingAgency"
     | "legalForm"
     | "businessModel"
+    /* MESSAGE 74 ROW 7b — the ninth list. ⚠️ Caught by `tsc -p tsconfig.seed.json`, which is
+       `@ibms/db`'s SECOND typecheck run and the one that compiles this file: the first run was
+       already rc=0 while this union still named eight. */
+    | "businessSize"
+    /* MESSAGE 74 ROW 7g — the TENTH list. ⚠️ Caught by the FIRST `tsc` run this time,
+       where row 7b's ninth was caught by the seed one — `@ibms/db`'s typecheck is two
+       runs and either can be the one that speaks. */
+    | "lossCause"
+    /* MESSAGE 74 ROW 7h — the ELEVENTH list. */
+    | "declineReason"
   ),
   ReferenceSeed[],
 ][] = [
-  ["country", COUNTRIES],
+  ["country", ISO_COUNTRIES],
+  ["lossCause", LOSS_CAUSES],
+  ["declineReason", DECLINE_REASONS],
   ["city", CITIES],
   ["bank", BANKS],
   ["currency", CURRENCIES],
@@ -44,6 +69,7 @@ const REFERENCE_TABLES: [
   ["ratingAgency", RATING_AGENCIES],
   ["legalForm", LEGAL_FORMS],
   ["businessModel", BUSINESS_MODELS],
+  ["businessSize", BUSINESS_SIZES],
 ];
 import { RETENTION_TEMPLATE_SEED } from "./seed-data/retention-template";
 import {
@@ -441,7 +467,7 @@ async function ensureProviderOrganization(): Promise<void> {
    * renamed or retired structure alone.
    */
   // (Item 1 half B is handled by `ensureDefaultOrgUnitsForEveryOrganization` below, which sweeps
-    //  every organization rather than naming two ids. See its header.)
+  //  every organization rather than naming two ids. See its header.)
 }
 
 /**
@@ -1425,6 +1451,34 @@ async function main() {
     });
   }
   console.log(`Seeded ${INSURANCE_LINES.length} standard insurance lines.`);
+
+  /*
+   * MESSAGE 74 ROW 7i — the financial-strength scales.
+   *
+   * ⚠️ ITS OWN LOOP RATHER THAN A TWELFTH ENTRY IN `REFERENCE_TABLES`, because the shape is not
+   * theirs: no `nameEn`/`nameAr`, no description. A rating symbol has no Arabic, and forcing it
+   * into the shared tuple would mean seeding «AA-» as an Arabic name — which
+   * `reference-tables.spec.ts` would refuse, correctly.
+   */
+  for (const rating of FINANCIAL_RATINGS) {
+    await prisma.financialRating.upsert({
+      where: { code: rating.code },
+      update: {
+        agencyCode: rating.agencyCode,
+        symbol: rating.symbol,
+        displayOrder: rating.displayOrder,
+      },
+      create: {
+        code: rating.code,
+        agencyCode: rating.agencyCode,
+        symbol: rating.symbol,
+        displayOrder: rating.displayOrder,
+      },
+    });
+  }
+  console.log(
+    `Seeded ${FINANCIAL_RATINGS.length} financial-strength grade(s) across the four rating agencies.`,
+  );
 
   // MODULE 0-ب ITEM (c) — the eight provider-maintained reference tables.
   //

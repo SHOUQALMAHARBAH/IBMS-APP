@@ -26,6 +26,19 @@ export type RegulatoryActionWithScope = RegulatoryAction & {
     insuranceLine: { nameAr: string; nameEn: string } | null;
     officeInsuranceLine: { nameAr: string; nameEn: string } | null;
   }[];
+  /**
+   * 🔴 ART. 21/b/6's GEOGRAPHIC scope — message 74 row 9b. EMPTY means «not limited to a
+   * branch», the same compatibility hinge the lines above rest on.
+   *
+   * ⚠️ IN THIS READ FOR THE SAME REASON THE NAMES ABOVE ARE: a branch resolved in a later query
+   * could name a branch the fold did not block, and the screen would print a suspension against
+   * an office the regulator never closed.
+   */
+  scopeBranches: {
+    branchId: string;
+    /** `Branch.name` is NULLABLE, so a branch with none falls back to the clause-free sentence. */
+    branch: { name: string | null } | null;
+  }[];
 };
 
 /**
@@ -86,6 +99,19 @@ export class RegulatoryActionRepository {
             // THIS read and not a later one.
             insuranceLine: { select: { nameAr: true, nameEn: true } },
             officeInsuranceLine: { select: { nameAr: true, nameEn: true } },
+          },
+        },
+        /*
+         * ART. 21/b/6's geographic scope — message 74 row 9b. Same read, same instant, same
+         * argument: an act whose branch scope was missed reads as NOT branch-limited by the
+         * zero-rows rule, which is the widening direction — a one-branch suspension would then
+         * block nothing at all rather than too much, and that is the direction this gate must
+         * not take, so the rows travel with the act.
+         */
+        scopeBranches: {
+          select: {
+            branchId: true,
+            branch: { select: { name: true } },
           },
         },
       },

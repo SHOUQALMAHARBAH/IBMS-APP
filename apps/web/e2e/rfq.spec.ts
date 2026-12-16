@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { shot, shotAuth, SHOTS_DIR_74 } from './support/shot';
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { anchoredCount, expectAbsentWithin, expectNone } from "./support/anchored";
@@ -275,6 +276,8 @@ async function mockRfqApi(
     onDraftRecommendation?: (body: {
       recommendedQuotationId: string;
       rationale: string;
+      /* MESSAGE 74 ROW 7k — one object per factor: the chosen reason and an optional note. */
+      rationaleFactors?: Record<string, { code: string; note?: string }>;
     }) => void;
     onClientDecision?: (body: {
       decision: string;
@@ -647,7 +650,8 @@ async function mockRfqApi(
       const b = route.request().postDataJSON() as {
         recommendedQuotationId: string;
         rationale: string;
-        rationaleFactors: Record<string, string>;
+        /* MESSAGE 74 ROW 7k — one object per factor since owner decision 167 ruling 12. */
+        rationaleFactors: Record<string, { code: string; note?: string }>;
       };
       opts.onDraftRecommendation?.(b);
       const q = quote({ premium: "125000.500" });
@@ -689,6 +693,31 @@ async function mockRfqApi(
       json: recommendation ? [recommendation] : [],
     });
   });
+
+  /*
+   * MESSAGE 74 ROW 7k — the six ready lists the drafting form reads.
+   *
+   * ⚠️ REGISTERED **AFTER** the `/recommendations**` glob above, because `page.route` matches
+   * in REVERSE registration order — so the LAST registration wins and the glob must come first.
+   * ⛔ My first draft put it before the glob, quoting the trap and then walking into it: the
+   * glob swallowed this route, the lists never arrived and the pickers never rendered.
+   */
+  await page.route(
+    "http://localhost:4000/recommendations/rationale-reasons",
+    (route) =>
+      route.fulfill({
+        status: 200,
+        json: {
+          coverage: [{ code: "WIDER_COVER", en: "Wider cover than the alternatives", ar: "التغطية أوسع من البدائل المعروضة" }],
+          price: [{ code: "LOWEST_COMPARABLE", en: "Lowest premium among comparable offers", ar: "أقل قسط بين العروض المتكافئة" }],
+          financialStrength: [{ code: "RATED_ADEQUATE", en: "Rated adequately for a risk of this size", ar: "تصنيفها كافٍ لخطر بهذا الحجم" }],
+          claimsService: [{ code: "LOCAL_ADJUSTERS", en: "Local adjusters for this class of risk", ar: "خبراء كشف محليون لهذا النوع من الخطر" }],
+          deductible: [{ code: "LOWEST_OFFERED", en: "The lowest deductible offered", ar: "أقل تحمُّل معروض" }],
+          policyConditions: [{ code: "NO_ONEROUS_CLAUSE", en: "No clause that would be onerous for this customer", ar: "لا شرط مُرهِق على هذا العميل بعينه" }],
+        },
+      }),
+  );
+
 
   // Client decision (Part C #17) — starts empty; a POST records the single
   // decision and routes the mocked opportunity.
@@ -2570,7 +2599,11 @@ test("drafts a broker recommendation and clears the approval + conflict-of-inter
     "PLACEMENT_TECHNICAL_OFFICER",
     "BRANCH_DEPARTMENT_MANAGER",
   ]);
-  let drafted: { rationale: string } | null = null;
+  let drafted: {
+    rationale: string;
+    /* MESSAGE 74 ROW 7k — one object per factor since owner decision 167 ruling 12. */
+    rationaleFactors?: Record<string, { code: string; note?: string }>;
+  } | null = null;
   await mockRfqApi(page, {
     onDraftRecommendation: (b) => {
       drafted = b;
@@ -2613,21 +2646,52 @@ test("drafts a broker recommendation and clears the approval + conflict-of-inter
   await page
     .getByLabel("Overall rationale")
     .fill("Insurer One on balance of coverage and claims service.");
-  for (const label of [
-    "Coverage",
-    "Price",
-    "Insurer financial strength",
-    "Claims service",
-    "Deductible",
-    "Policy conditions",
+  /*
+   * 🔴 OWNER DECISION 167 RULING 12 — each factor is a reason PICKED from that factor's own
+   * ready list now, not a typed note (message 74 row 7k). ⛔ The claim is unchanged: all six are
+   * still answered, which is Part 3.3's «never price alone» control, and the draft is still
+   * refused without them. ⚠️ Keyed on the FACTOR rather than on a label, because the picker's
+   * option labels are the reasons and no longer the factor names.
+   */
+  for (const factor of [
+    "coverage",
+    "price",
+    "financialStrength",
+    "claimsService",
+    "deductible",
+    "policyConditions",
   ]) {
-    await page
-      .getByLabel(label, { exact: true })
-      .fill(`${label} reasoning here.`);
+    const picker = page.getByTestId(`rec-reason-${factor}`);
+    await picker.locator("[data-pick-option]").first().click();
   }
   await page.getByRole("button", { name: "Draft recommendation" }).click();
 
   await expect.poll(() => drafted?.rationale).toContain("balance of coverage");
+
+  /*
+   * 🔴 MESSAGE 74 ROW 7k — ONE OBJECT PER FACTOR, AND THE NOTE IS OPTIONAL.
+   *
+   * ⚠️ ASSERTED HERE RATHER THAN IN A TEST OF ITS OWN, because this is the only drive in the
+   * suite that reaches the drafting form with a CAPTURED quotation behind it — a standalone test
+   * meets «لا توجد عروض بإصدار حالي» and can press nothing.
+   *
+   * ⛔ `{ code }` ALONE on a factor with no note. A form that sent `note: ""` everywhere would
+   * pass every rendering assertion and print an empty line under each reason on the document a
+   * CLIENT is sent.
+   */
+  await expect
+    .poll(() => drafted?.rationaleFactors?.coverage?.code)
+    .toBe("WIDER_COVER");
+  /*
+   * ⚠️ READ THROUGH A LOCAL, which is a TypeScript narrowing quirk rather than a style choice:
+   * `drafted` is assigned inside a route callback, so after the `expect.poll` above the compiler
+   * has narrowed it to `never` and a second `drafted?.…` is an error on a value that is really
+   * there at runtime.
+   */
+  const sentFactors = (drafted as unknown as {
+    rationaleFactors?: Record<string, { code: string; note?: string }>;
+  } | null)?.rationaleFactors;
+  expect(sentFactors?.price).toEqual({ code: "LOWEST_COMPARABLE" });
   /*
    * Both gates block the send.
    *
@@ -4912,4 +4976,63 @@ test("decision 176 — two refused endorsement fields: the line, both sentences,
   await expect(page.locator("#end-premium")).toBeFocused();
 
   await expectNone(page.getByText("ISO 8601", { exact: false }), date);
+});
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * MESSAGE 74 ROW 7k — THE SIX RECOMMENDATION REASONS (167/12), WITH AN OPTIONAL NOTE.
+ *
+ * 🔴 Ruling 12, verbatim: «مبرّرات التوصية الستة: قائمة جاهزة لكل عامل وملاحظة اختيارية» — a
+ * ready list FOR EACH factor, and an optional note. They were six free textareas.
+ *
+ * ⛔ AND THE OBLIGATION TO ADDRESS ALL SIX IS UNCHANGED — Part 3.3's «never price alone»
+ * control, which the api still enforces. The ruling changes HOW each is answered, not WHETHER.
+ *
+ * ## ⚠️ AND THESE TWO LIVE HERE RATHER THAN IN `message-74-items.spec.ts`
+ *
+ * Every other row in message 74 carries its tests beside its capture in that file. This one
+ * needs `/opportunities/[id]` fully routed, and `mockRfqApi` above is 1,549 lines of exactly
+ * that. A hand-written fixture was attempted and crashed the page FOUR times in a row for four
+ * different reasons — a bare `[]` where a list reader wants `{ items }`, a record answered to a
+ * `/file` read that asserts its own shape, `null` where `recs[0]` is taken, and one more — each
+ * surfacing as «This page couldn't load» with the cause several components away.
+ *
+ * ⛔ COPYING IT WOULD HAVE BEEN WORSE than either, and extracting it is a 1,549-line move
+ * through a 4,900-line spec that this row has no business making. ⟶ The tests sit beside the
+ * fixture they need; the CHECKLIST names the picture, which is what decision 199 asks for.
+ */
+
+const ROW_7K_FACTORS = [
+  "coverage",
+  "price",
+  "financialStrength",
+  "claimsService",
+  "deductible",
+  "policyConditions",
+] as const;
+
+test("message 74 row 7k — each factor is a ready list of its OWN reasons, with an optional note", async ({
+  page,
+}) => {
+  await mockRfqApi(page);
+  await shotAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
+  await page.goto("/opportunities/opp-1");
+  await openOpportunityPane(page, "recommendation");
+
+  for (const factor of ROW_7K_FACTORS) {
+    await expect(page.getByTestId(`rec-reason-${factor}`)).toBeVisible();
+    // ⚠️ AND THE NOTE IS ALWAYS THERE — «ملاحظة اختيارية» is the ruling's own word.
+    await expect(page.locator(`#rec-f-${factor}-note`)).toBeVisible();
+  }
+
+  /*
+   * 🔴 EACH LIST IS THAT FACTOR'S OWN. «أقل تحمُّل معروض» is a reason about the DEDUCTIBLE and
+   * must not be offered under COVERAGE — a single list shared across the six would relocate the
+   * defect a ready list removes rather than removing it.
+   */
+  const coverage = page.getByTestId("rec-reason-coverage");
+  await expect(coverage).toContainText("التغطية أوسع من البدائل المعروضة");
+  await expect(coverage).not.toContainText("أقل تحمُّل معروض");
+
+  await shot(page, "row-07k-six-ready-lists", SHOTS_DIR_74);
 });

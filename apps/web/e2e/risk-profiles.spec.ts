@@ -150,7 +150,13 @@ test("lists a customer's sites with the consolidated Sum Insured, and opens a si
   await expect(page.getByRole("heading", { name: "Risk surveys" })).toBeVisible();
   await expect(page.getByText("Consolidated Sum Insured (1 site)")).toBeVisible();
 
-  await page.getByRole("button", { name: "Open risk survey for Head office" }).click();
+  /*
+   * ⚠️ RE-POINTED BY MESSAGE 74 ROW 9c, WITH THE CLAIM INTACT. Each site was a `<button>` carrying
+   * an `aria-label` and showing its label in a `<strong>`; on `ListPage` it is a LINK named by the
+   * site itself — «`href` → a link, because it navigates», which is `PipelineRow`'s own rule.
+   * 🔴 And the name is now what a reader SEES rather than a sentence only a screen reader heard.
+   */
+  await page.getByRole("link", { name: "Head office" }).click();
   await expect(page).toHaveURL("/risk-profiles/rp-1");
   await expect(page.getByRole("heading", { name: "Risk survey — Head office" })).toBeVisible();
   await expect(page.getByText("Derived Sum Insured")).toBeVisible();

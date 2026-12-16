@@ -1,15 +1,9 @@
 'use client';
 
-import {
-  DateInput,
-  ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
-} from '../../../components/ui';
+import { DateField, ErrorState } from '../../../components/ui';
+import { todayForDateInput } from '../../../components/ui/Field';
+import { PIPELINE_ALL_OPEN } from '../../../components/ui/Pipeline';
+import { ListPage } from '../../../components/templates';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -54,6 +48,13 @@ function oldest(
 }
 
 
+/*
+ * 🔴 §5 — THIS SCREEN IS A قائمة, AND BEFORE MESSAGE 74 ROW 9c IT WORE NO BOARD AT ALL.
+ *
+ * ⚠️ AND NOTHING WENT RED ABOUT IT. `check:section-5-worklist` carried a DECLARED list of 76
+ * routes that did not include this one, so «76 of 76» was true while thirty-five screens wore no
+ * board and were absent from the list that would have said so. That gate reads the FILESYSTEM now.
+ */
 export default function InsurerAccountingPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
@@ -93,90 +94,103 @@ export default function InsurerAccountingPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      <ListPage
         title={t('iaHeading')}
         description={t('iaIntro')}
+        /*
+         * ⛔ NO CREATE CONTROL, AND THAT IS WHAT THE DATA SAYS. Nothing on this screen creates
+         * anything: it is a reading of what every insurer is owed and what has been remitted, and
+         * the acts that move those figures live on the invoice and remittance screens. A named
+         * create button here would have to name an object this screen does not make.
+         */
+        createAction={null}
+        list={{
+          stages: [],
+          selected: PIPELINE_ALL_OPEN,
+          onSelectStage: () => undefined,
+          columns: [
+            t('iaColOutstanding'),
+            t('iaColInvoices'),
+            t('iaColOldest'),
+            t('iaColRemittedToDate'),
+            t('iaColRemittances'),
+          ],
+          rows:
+            data?.rows.map((r) => ({
+              id: r.insurerId,
+              /*
+               * Contents §أ row ١١ — the insurer in the reader's language. The Arabic name comes
+               * from the SAME chosen source as the Latin one (`resolveInsurerNamePair`), never
+               * coalesced field by field.
+               */
+              name: insurerDisplayName(
+                { name: r.insurerName, nameAr: r.insurerNameAr },
+                language,
+              ),
+              cells: [
+                formatMoney(r.outstandingAmount, language),
+                r.outstandingCount,
+                oldest(r.oldestDaysOutstanding, r.oldestCollectedAt, language, t),
+                formatMoney(r.remittedAmount, language),
+                r.remittedCount,
+              ],
+            })) ?? null,
+          loadError,
+          page: 0,
+          pageSize: data?.rows.length ?? 0,
+          total: data?.rows.length ?? 0,
+          onPageChange: () => undefined,
+          /*
+           * ⚠️ THE TOTALS ROW IS THE PRIMITIVE'S OWN SLOT, not a row appended to the list.
+           * `Pipeline` renders it under the body in its own `variant="total"` row — so it cannot
+           * be paged away from its own figures, and the list's count above the table still means
+           * the number of insurers rather than the number of insurers plus one.
+           */
+          totals: data
+            ? {
+                label: t('iaColTotal'),
+                cells: [
+                  formatMoney(data.totals.outstandingAmount, language),
+                  data.totals.outstandingCount,
+                  '',
+                  formatMoney(data.totals.remittedAmount, language),
+                  data.totals.remittedCount,
+                ],
+              }
+            : null,
+          filters: (
+            /*
+             * ⚠️ THE AS-OF DATE IS A FILTER ON THE LIST'S OWN GRID LINE — 195/2's «filters on one
+             * grid line at one level». It was an `inline-flex` div with a bare `<label>` beside
+             * the control, margined off the page.
+             *
+             * ⛔ AND `todayForDateInput()` RATHER THAN `new Date().toISOString().slice(0, 10)`,
+             * which is the UTC day: east of Greenwich after midnight local it names YESTERDAY, so
+             * a reader could not ask for today's position on the one screen about what is owed.
+             */
+            <DateField
+              label={t('iaAsOf')}
+              name="asOf"
+              value={asOf}
+              max={todayForDateInput()}
+              onChange={setAsOf}
+            />
+          ),
+          labels: {
+            name: t('iaColInsurer'),
+            empty: t('iaNone'),
+            stripLabel: t('iaHeading'),
+            terminalStripLabel: t('iaHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('iaLoading'),
+          },
+          testId: 'insurer-accounting',
+        }}
       />
-
-      <div
-        style={{ display: 'inline-flex', gap: '0.5rem', margin: '0.75rem 0', alignItems: 'baseline' }}
-      >
-        <label htmlFor="ia-as-of">{t('iaAsOf')}</label>
-        <DateInput
-          id="ia-as-of"
-          value={asOf}
-          max={new Date().toISOString().slice(0, 10)}
-          onChange={(ev) => setAsOf(ev.target.value)}
-        />
-      </div>
-
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {data ? (
-        data.rows.length === 0 ? (
-          <p style={{ color: 'var(--ink-secondary)' }}>
-            {t('iaNone')}
-          </p>
-        ) : (
-          <Table>
-            <thead>
-              <tr>
-                <Th>{t('iaColInsurer')}</Th>
-                <Th>{t('iaColOutstanding')}</Th>
-                <Th>{t('iaColInvoices')}</Th>
-                <Th>{t('iaColOldest')}</Th>
-                <Th>{t('iaColRemittedToDate')}</Th>
-                <Th>{t('iaColRemittances')}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.rows.map((r) => (
-                <Tr key={r.insurerId}>
-                  <Td>
-                    {/* Contents §أ row ١١ — the insurer in the reader's language. The
-                        Arabic name comes from the SAME chosen source as the Latin one
-                        (`resolveInsurerNamePair`), never coalesced field by field. */}
-                    <bdi>
-                      {insurerDisplayName(
-                        { name: r.insurerName, nameAr: r.insurerNameAr },
-                        language,
-                      )}
-                    </bdi>
-                  </Td>
-                  <Td>{formatMoney(r.outstandingAmount, language)}</Td>
-                  <Td>{r.outstandingCount}</Td>
-                  <Td>
-                    {oldest(r.oldestDaysOutstanding, r.oldestCollectedAt, language, t)}
-                  </Td>
-                  <Td>{formatMoney(r.remittedAmount, language)}</Td>
-                  <Td>{r.remittedCount}</Td>
-                </Tr>
-              ))}
-              {/* THE TOTALS ROW IS A ROW — see the same note on `/client-accounting`. */}
-              <Tr variant="total">
-                <Td>{t('iaColTotal')}</Td>
-                <Td numeric>
-                  {formatMoney(data.totals.outstandingAmount, language)}
-                </Td>
-                <Td numeric>
-                  {data.totals.outstandingCount}
-                </Td>
-                <Td />
-                <Td numeric>
-                  {formatMoney(data.totals.remittedAmount, language)}
-                </Td>
-                <Td numeric>
-                  {data.totals.remittedCount}
-                </Td>
-              </Tr>
-            </tbody>
-          </Table>
-        )
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('iaLoading')} />
-      )}
     </main>
   );
 }

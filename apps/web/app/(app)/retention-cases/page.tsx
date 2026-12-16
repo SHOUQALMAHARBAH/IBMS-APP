@@ -15,16 +15,13 @@ import {
 } from '../../../lib/customer-service/retention-case-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
-  Card,
-  EmptyState,
+  Button,
   ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
+  Field,
+  Select,
 } from '../../../components/ui';
+import { PIPELINE_ALL_OPEN } from '../../../components/ui/Pipeline';
+import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -43,6 +40,13 @@ const STATUS_LABEL_KEY: Record<string, TranslationKey> = {
 };
 
 
+/*
+ * 🔴 §5 — THIS SCREEN IS A قائمة, AND BEFORE MESSAGE 74 ROW 9c IT WORE NO BOARD AT ALL.
+ *
+ * ⚠️ AND NOTHING WENT RED ABOUT IT. `check:section-5-worklist` carried a DECLARED list of 76
+ * routes that did not include this one, so «76 of 76» was true while thirty-five screens wore no
+ * board and were absent from the list that would have said so. That gate reads the FILESYSTEM now.
+ */
 export default function RetentionCasesPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
@@ -53,6 +57,7 @@ export default function RetentionCasesPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [sweepMessage, setSweepMessage] = useState<string | null>(null);
 
   const [customerId, setCustomerId] = useState('');
@@ -102,6 +107,7 @@ export default function RetentionCasesPage() {
     await run(async () => {
       await createRetentionCase({ customerId: customerId.trim(), reason });
       setCustomerId('');
+      setPanelOpen(false);
     });
   }
 
@@ -124,112 +130,129 @@ export default function RetentionCasesPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      <ListPage
         title={t('retHeading')}
         description={t('retIntro')}
+        createAction={
+          canManage ? (
+            <Button onClick={() => setPanelOpen(true)} data-new-retention-case="">
+              {t('retOpenButton')}
+            </Button>
+          ) : null
+        }
+        above={
+          <>
+            {actionError ? <ErrorState title={actionError} /> : null}
+            {sweepMessage ? (
+              /*
+               * ⚠️ `--ink-secondary` RATHER THAN `opacity: 0.75`. This is the only report the
+               * sweep makes, and muting it by opacity dims it against whatever is behind it
+               * instead of naming a colour the design system owns — `check:opacity-muting`'s
+               * own subject, at a budget that may only fall.
+               */
+              <p role="status" style={retSweepMessageStyle}>
+                {sweepMessage}
+              </p>
+            ) : null}
+          </>
+        }
+        list={{
+          stages: [],
+          selected: PIPELINE_ALL_OPEN,
+          onSelectStage: () => undefined,
+          columns: [t('retColReason'), t('retColStatus'), t('retColOpened')],
+          rows:
+            rows?.map((r) => ({
+              id: r.id,
+              /* RULE 2 — the name, never the id. */
+              name: r.customerName,
+              cells: [
+                REASON_LABEL_KEY[r.reason] ? t(REASON_LABEL_KEY[r.reason]) : r.reason,
+                STATUS_LABEL_KEY[r.status] ? t(STATUS_LABEL_KEY[r.status]) : r.status,
+                formatDate(r.createdAt, language),
+              ],
+              action:
+                canManage && !r.isClosed ? (
+                  <Button
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => void run(() => closeRetentionCase(r.id))}
+                  >
+                    {t('retCloseButton')}
+                  </Button>
+                ) : undefined,
+            })) ?? null,
+          loadError,
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          filters: canManage ? (
+            /*
+             * ⚠️ THE SWEEP IS A CONTROL OVER THE LIST, NOT A SECOND CREATE BUTTON. `createAction`
+             * is the one named create control (195/2); detecting cases that should be open is an
+             * act on the list below, so it sits on the list's own control line.
+             */
+            <Button variant="ghost" disabled={busy} onClick={() => void sweep()}>
+              {t('retSweepButton')}
+            </Button>
+          ) : undefined,
+          labels: {
+            name: t('retColCustomer'),
+            action: t('retColAction'),
+            empty: t('retNone'),
+            stripLabel: t('retHeading'),
+            terminalStripLabel: t('retHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('retLoading'),
+          },
+          panel: {
+            open: panelOpen,
+            heading: t('retOpenButton'),
+            closeLabel: t('commonClose'),
+            onClose: () => setPanelOpen(false),
+            children: (
+              <form onSubmit={submit} style={retPanelFormStyle}>
+                <EntitySearch
+                  kind="customer"
+                  value={customerId}
+                  onChange={setCustomerId}
+                  label={t('retCustomerIdLabel')}
+                  required
+                />
+                <Field label={t('retReasonLabel')} name="reason">
+                  {(p) => (
+                    <Select
+                      {...p}
+                      name="reason"
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                    >
+                      {RETENTION_CASE_REASONS.map((r) => (
+                        <option key={r} value={r}>
+                          {t(ENUM_LABEL.RetentionCaseReason[r])}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+                <Button type="submit" disabled={busy}>
+                  {busy ? t('retSavingButton') : t('retOpenButton')}
+                </Button>
+              </form>
+            ),
+          },
+          testId: 'retention-cases',
+        }}
       />
-
-      {canManage ? (
-        <>
-          <form
-            onSubmit={submit}
-            style={{
-              margin: '1rem 0',
-              display: 'grid',
-              gap: 'var(--space-2)',
-              maxWidth: '30rem',
-            }}
-          >
-            <EntitySearch
-            kind="customer"
-              value={customerId}
-              onChange={setCustomerId}
-              label={t('retCustomerIdLabel')}
-              required
-            />
-            <label
-              style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}
-            >
-              {t('retReasonLabel')}
-              <select
-                aria-label={t('retReasonLabel')}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-              >
-                {RETENTION_CASE_REASONS.map((r) => (
-                  <option key={r} value={r}>
-                    {t(ENUM_LABEL.RetentionCaseReason[r])}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="submit" disabled={busy} style={{ marginTop: '0.3rem' }}>
-              {busy ? t('retSavingButton') : t('retOpenButton')}
-            </button>
-          </form>
-          <button type="button" disabled={busy} onClick={() => void sweep()}>
-            {t('retSweepButton')}
-          </button>
-          {sweepMessage ? <p style={{ opacity: 0.75 }}>{sweepMessage}</p> : null}
-        </>
-      ) : null}
-
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {rows ? (
-        rows.length === 0 ? (
-          <EmptyState title={t('retNone')} />
-        ) : (
-          <Card padded={false}>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('retColCustomer')}</Th>
-                  <Th>{t('retColReason')}</Th>
-                  <Th>{t('retColStatus')}</Th>
-                  <Th>{t('retColOpened')}</Th>
-                  <Th>{t('retColAction')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <Tr key={r.id}>
-                    {/* RULE 2 — the name, never the id. */}
-                    <Td>
-                      <bdi>{r.customerName}</bdi>
-                    </Td>
-                    <Td>
-                      {REASON_LABEL_KEY[r.reason] ? t(REASON_LABEL_KEY[r.reason]) : r.reason}
-                    </Td>
-                    <Td>
-                      {STATUS_LABEL_KEY[r.status] ? t(STATUS_LABEL_KEY[r.status]) : r.status}
-                    </Td>
-                    <Td>{formatDate(r.createdAt, language)}</Td>
-                    <Td>
-                      {canManage && !r.isClosed ? (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void run(() => closeRetentionCase(r.id))}
-                        >
-                          {t('retCloseButton')}
-                        </button>
-                      ) : null}
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card>
-        )
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('retLoading')} />
-      )}
     </main>
   );
 }
+
+/** The panel's own column, and the sweep report's own colour. */
+const retPanelFormStyle = { display: 'grid', gap: 'var(--space-3)' } as const;
+const retSweepMessageStyle = { color: 'var(--ink-secondary)' } as const;

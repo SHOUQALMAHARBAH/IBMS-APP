@@ -32,6 +32,22 @@ import {
 export class SlaPolicyController {
   constructor(private readonly policies: SlaPolicyService) {}
 
+  /**
+   * 🔴 MODULE 2 §٤.٥ — THE FOUR PLACES AND WHATEVER THE OWNER HAS ENTERED. Message 74 row 8.
+   *
+   * ⛔ `sla.policy.read` — the durations screen's own code, which the section renders inside.
+   * No code is minted and no role is granted anything.
+   *
+   * ⚠️ AND IT IS A READ WITH NO WRITE BESIDE IT, deliberately: the figures are entered on the
+   * PROVIDER's legal-values screen (decision 138 keeps that screen out of an office's reach),
+   * and a write here would be a second door into a register that has one.
+   */
+  @RequirePermissions('sla.policy.read')
+  @Get('statutory-places')
+  statutoryPlaces() {
+    return this.policies.statutoryDeadlinePlaces();
+  }
+
   @RequirePermissions('sla.policy.read')
   @Get()
   list(@Query() query: ListSlaPoliciesDto) {

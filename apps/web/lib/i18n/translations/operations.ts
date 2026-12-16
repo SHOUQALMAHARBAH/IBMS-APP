@@ -64,8 +64,23 @@ export const OPERATIONS = {
     empColHireDate: 'تاريخ التعيين',
     empColTerminated: 'منتهية خدمته',
     empViewButton: 'عرض',
+    /*
+     * 🔴 MESSAGE 74 ROW 7l — THIS SUGGESTED THE ONE VALUE THE API REFUSES BY NAME.
+     *
+     * It read «مثال: ممثل وسيط مرخَّص من البنك المركزي الأردني», and the English twin read «e.g.
+     * CBJ-licensed Broker Representative» — which is **verbatim one of the two spellings module 0
+     * item (g) migrated OUT of this column**, and which `looksLikeCbjApproval` now refuses on
+     * sight. A reader following the example was refused, with a sentence telling them to use a
+     * different field.
+     *
+     * ⛔ AND THE FIELD IS NOT A LIST, WHICH IS THE OTHER HALF. The census had it down as a closed
+     * legal set — «the licensed roles article 3 names». It is the opposite: the CBJ capacity is
+     * a STRUCTURED field of its own since item (g), and this column is what is left for OTHER
+     * regulated certifications, which no instrument enumerates. ⟶ Free text, and the example now
+     * points at the kind of thing it is actually for.
+     */
     empLicensedRolePlaceholder:
-      'مثال: ممثل وسيط مرخَّص من البنك المركزي الأردني',
+      'مثال: شهادة مهنية في التأمين — واعتمادُ البنك المركزي يُسجَّل في خانته الخاصة',
     empLoading: 'جارٍ التحميل…',
     empLoadError: 'تعذّر تحميل الموظفين — حاول مرة أخرى.',
     empCreateError: 'تعذّر إنشاء سجل الموظف.',
@@ -84,7 +99,24 @@ export const OPERATIONS = {
     empRevealNothingSearchedYet: 'اكتب اسمًا للبدء.',
     empRevealNoMatches: 'لا يوجد موظف بهذا الاسم.',
     empRevealSearchError: 'تعذّر تنفيذ البحث — حاول مرة أخرى.',
-    empRevealRefusalAct: 'كشف الأرقام الوطنية للموظفين',
+    /*
+     * ⛔ `empRevealRefusalAct` WAS REMOVED HERE IN MESSAGE 74 ROW 3, AND `screen-copy.test.ts` IS
+     * WHAT REQUIRED THE DECISION.
+     *
+     * It was the act in `/employees/reveal`'s own refusal: that screen was a DESTINATION whose only
+     * purpose was the reveal, so a reader arriving without the grant had come for exactly the thing
+     * being refused and naming it helped. Row 3 removed the destination — the search is a component
+     * `/employees` renders for the one reader who may reveal and may not read the register.
+     *
+     * ⟶ A reader with NEITHER code now asks for the REGISTER and is answered about `employee.read`,
+     *   which is the code they were actually refused. Naming the reveal at somebody who never asked
+     *   for it would be a worse sentence, so the act has no honest site left.
+     *
+     * ⚠️ AND THE ORPHAN-ACT GATE IS BINARY ON PURPOSE — «a screen that used to refuse a reader now
+     * says NOTHING» is the usual meaning of an unused act key, and it has no exemption list. This
+     * one is the rare correct drop, so the key goes rather than the gate being loosened; it is in
+     * git if a site for it ever returns.
+     */
     empRevealNoPosition: 'المسمّى الوظيفي غير مسجَّل',
     empRevealCurrent: 'على رأس عمله',
     empRevealFormer: 'انتهت خدمته',
@@ -1082,7 +1114,8 @@ export const OPERATIONS = {
     empColHireDate: 'Hire date',
     empColTerminated: 'Terminated',
     empViewButton: 'View',
-    empLicensedRolePlaceholder: 'e.g. CBJ-licensed Broker Representative',
+    empLicensedRolePlaceholder:
+      'e.g. a professional insurance certification — the Central Bank approval has its own field',
     empLoading: 'Loading…',
     empLoadError: 'Could not load employees — try again.',
     empCreateError: 'Could not create the employee record.',
@@ -1100,7 +1133,6 @@ export const OPERATIONS = {
     empRevealNothingSearchedYet: 'Type a name to begin.',
     empRevealNoMatches: 'No employee by that name.',
     empRevealSearchError: 'The search could not be run — try again.',
-    empRevealRefusalAct: "reveal an employee's national ID",
     empRevealNoPosition: 'No job title recorded',
     empRevealCurrent: 'Currently employed',
     empRevealFormer: 'No longer employed',

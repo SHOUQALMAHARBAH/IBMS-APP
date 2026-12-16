@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { pageStackStyle } from '../../components/lead/lead.styles';
 import { useAuth } from '../../lib/auth/auth-context';
+import { formatNumber } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { canReach, DESTINATION_GROUPS } from '../../components/app/destinations';
 import {
@@ -32,6 +33,8 @@ import {
 import {
   homeCreateRowStyle,
   homeGroupHeadingStyle,
+  homeSectionCountStyle,
+  homeSectionHeadStyle,
   homeKpiRowStyle,
   homeSectionStyle,
 } from '../../components/app/app.styles';
@@ -379,7 +382,21 @@ export default function HomePage() {
         </section>
       ) : null}
       <section style={homeSectionStyle} data-home-work>
-        <h2 style={homeGroupHeadingStyle}>{t('commonMyWorkToday')}</h2>
+        {/*
+          ⚠️ THE NAME AND THE SIZE OF THE DAY ON ONE LINE — the owner's 16 December request.
+          A reader arriving at «شغلي اليوم» wants to know how much of it there is before reading
+          any of it, and the count was only discoverable by counting the cards.
+          ⛔ No Arabic was written for it: a figure beside the name is the convention `Tabs`
+          already uses for every tab's count, so the number says it without a sentence.
+        */}
+        <div style={homeSectionHeadStyle}>
+          <h2 style={homeGroupHeadingStyle}>{t('commonMyWorkToday')}</h2>
+          {rows.length > 0 ? (
+            <span style={homeSectionCountStyle} data-home-work-count>
+              {formatNumber(rows.length, language)}
+            </span>
+          ) : null}
+        </div>
         {loadError ? (
           /* The load-error state, with a way forward — `check:load-error-way-forward`'s rule. */
           <ErrorState

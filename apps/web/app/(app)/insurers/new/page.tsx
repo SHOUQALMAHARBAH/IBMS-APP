@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { errorStyle } from '../../../../components/auth/auth-form.styles';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import {
   registerInsurer,
@@ -66,13 +66,36 @@ export default function RegisterInsurerPage() {
   const { user, isLoading } = useAuth();
   const canRegister = !!user && hasPermission(user, 'insurer.create');
 
-  const [path, setPath] = useState<'MASTER' | 'LOCAL'>('MASTER');
+  /*
+   * ═══════════════════════════════════════════════════════════════════════════════════════════
+   * MESSAGE 74 ROW 5 — ARRIVING FROM A DIRECTORY CARD, WITH THE COMPANY ALREADY NAMED.
+   *
+   * The directory's detail panel sends `?legalName=` + `?legalNameAr=`, which is exactly the PAIR
+   * this route's api accepts as the alternative to an `insurerMasterId`. ⛔ The directory's own
+   * `directoryKey` is NOT sent and could not be: its type says it «is not an `Insurer.id` and
+   * cannot be used to fetch one».
+   *
+   * ⟶ And arriving with a name means the LOCAL path, not the catalogue one: the reader has already
+   *   chosen a specific company by name, so landing them on the master picker would make them
+   *   choose it again from a list that may not contain it.
+   *
+   * ⚠️ READ ONCE, AS THE INITIAL VALUE — `/customers/[id]`'s `?pane=` precedent. ⛔ Not a controlled
+   * URL: it would put a history entry behind every keystroke in the name field.
+   */
+  const searchParams = useSearchParams();
+  const arrivingName = searchParams.get('legalName') ?? '';
+  const arrivingNameAr = searchParams.get('legalNameAr') ?? '';
+  const arrivedNamed = arrivingName !== '' || arrivingNameAr !== '';
+
+  const [path, setPath] = useState<'MASTER' | 'LOCAL'>(
+    arrivedNamed ? 'LOCAL' : 'MASTER',
+  );
   const [masters, setMasters] = useState<InsurerMaster[] | null>(null);
   const [lines, setLines] = useState<InsuranceLine[]>([]);
 
   const [insurerMasterId, setInsurerMasterId] = useState('');
-  const [legalName, setLegalName] = useState('');
-  const [legalNameAr, setLegalNameAr] = useState('');
+  const [legalName, setLegalName] = useState(arrivingName);
+  const [legalNameAr, setLegalNameAr] = useState(arrivingNameAr);
   const [structure, setStructure] = useState('');
   const [companyPhone, setCompanyPhone] = useState('');
   const [companyEmail, setCompanyEmail] = useState('');

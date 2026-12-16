@@ -87,6 +87,7 @@ export class ProspectService {
         employeeCount: dto.employeeCount,
         businessSize: dto.businessSize,
         location: dto.location,
+        locationArea: dto.locationArea,
         contactPerson: dto.contactPerson,
         productsOfInterest: dto.productsOfInterest ?? [],
         expectedPremium: dto.expectedPremium

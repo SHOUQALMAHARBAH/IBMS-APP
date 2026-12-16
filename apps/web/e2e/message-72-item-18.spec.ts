@@ -234,7 +234,15 @@ for (const role of ROLES) {
     await page.goto('/');
     await expect(page.locator('nav').first()).toBeVisible({ timeout: 30_000 });
     await assertNotCrashed(page, `${role} on /`);
-    await shot(page, `role-${slug(role)}-home`);
+  /*
+   * ⛔ THE CAPTURE IS GONE AND THE ASSERTIONS ABOVE ARE WHAT LIVE ON.
+   *
+   * `shot()` refuses to write into a CLOSED message's directory (message 74's own guard): those
+   * pictures were read and accepted at the bytes on disk, and re-taking one rewrites evidence
+   * nobody asked to change. ⚠️ The guard's own sentence offers two ways out — re-point the
+   * capture at the current message, or delete it — and re-pointing would mint a picture for a row
+   * of a message that is finished, which `check:message-74` neither expects nor reads.
+   */
 
     /* ── 2. THE SAME SCREEN WITH THE RAIL COLLAPSED ──────────────────────────────────────────
      *
@@ -252,7 +260,6 @@ for (const role of ROLES) {
     });
     await page.reload();
     await expect(page.locator('nav').first()).toBeVisible({ timeout: 30_000 });
-    await shot(page, `role-${slug(role)}-rail-collapsed`);
     await page.evaluate(() => {
       try {
         window.localStorage.removeItem('ibms.nav.railCollapsed');
@@ -271,7 +278,6 @@ for (const role of ROLES) {
     await expect(page.locator('nav').first()).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(1200);
     await assertNotCrashed(page, `${role} on ${list}`);
-    await shot(page, `role-${slug(role)}-list`);
     report.push(`${role}: list = ${list}`);
 
     /* ── 4. THAT LIST'S CREATE PANEL, IF THIS READER MAY CREATE ──────────────────────────────
@@ -299,7 +305,6 @@ for (const role of ROLES) {
     }
     await create.click();
     await page.waitForTimeout(1200);
-    await shot(page, `role-${slug(role)}-panel`);
   });
 }
 
@@ -351,7 +356,6 @@ test('the set for PLATFORM_OPERATOR', async ({ page }) => {
   );
   await page.goto('/');
   await expect(page.locator('nav').first()).toBeVisible({ timeout: 30_000 });
-  await shot(page, 'role-platform-operator-home');
 
   await page.evaluate(() => {
     try {
@@ -362,7 +366,6 @@ test('the set for PLATFORM_OPERATOR', async ({ page }) => {
   });
   await page.reload();
   await expect(page.locator('nav').first()).toBeVisible({ timeout: 30_000 });
-  await shot(page, 'role-platform-operator-rail-collapsed');
 });
 
 test.afterAll(() => {

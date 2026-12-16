@@ -146,6 +146,7 @@ export interface ClaimView {
   lossDate: Date;
   lossLocation: string | null;
   causeOfLoss: string | null;
+  causeOfLossCode: string | null;
   estimatedLoss: string;
   isThirdPartyInvolved: boolean;
   isLargeClaim: boolean;
@@ -603,6 +604,7 @@ export class ClaimService {
       lossDate: claim.lossDate,
       lossLocation: claim.lossLocation,
       causeOfLoss: claim.causeOfLoss,
+      causeOfLossCode: claim.causeOfLossCode,
       estimatedLoss: formatMoney(claim.estimatedLoss),
       isThirdPartyInvolved: claim.isThirdPartyInvolved,
       isLargeClaim: claim.isLargeClaim,
@@ -807,6 +809,10 @@ export class ClaimService {
         lossDate,
         lossLocation: dto.lossLocation ?? null,
         causeOfLoss: dto.causeOfLoss,
+        // MESSAGE 74 ROW 7g — the reporting category beside the narrative. `?? null` rather than
+        // `undefined`: a notification that names no category stores a NULL, which is what every
+        // claim registered before this column holds, so the two are one state and not two.
+        causeOfLossCode: dto.causeOfLossCode ?? null,
         estimatedLoss,
         isThirdPartyInvolved: thirdPartyInvolved,
         isLargeClaim: largeClaim,

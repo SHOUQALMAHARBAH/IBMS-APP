@@ -1711,6 +1711,7 @@ its own `.claude/` rather than relying on `ibms-brain/.claude/`:
 | `npm run check:docs` | **THE DOCUMENTATION GATE CHAIN — FIVE OF THEM, AND IT IS A CI STEP** (exits non-zero). Runs `check:undated-absence-claims`, `check:whats-new-cap`, `check:markdown-tables`, `check:hook-registration` and `check:decision-index`. **CORRECTED 2026-11-08 ON TWO COUNTS, both the doc rot this chain exists to catch.** It said *runs LOCALLY only — no CI step*: it has run in CI since the owner landed `ci.yml:382` (`backend`, *Every document gate runs*), between the maker/checker step and `prisma validate`, and it passed on both commits of batch 8 — its first runs for anybody. And it said **THE TWO** documentation gates and *runs the two below*, which stopped being true when batch 7 added `check:hook-registration` to the chain and is now five. It deliberately does NOT include `markdown-table-columns.py`, which exits non-zero on 3 DECLARED pre-existing malformed rows — bundling it would make a gate that can never pass, and a permanently red gate is one everybody learns to ignore. Run that one by hand. |
 | `npm run check:undated-absence-claims` | **EVERY ABSENCE CLAIM IN THE DOCUMENTATION MUST CARRY THE DATE IT WAS MEASURED** (exits non-zero). **AN ABSENCE ROTS AND A PRESENCE DOES NOT**: *"X is not built"* goes false the day somebody builds X, silently, with nothing failing, while *"X is built"* stays true — so the script reads only the negative direction. **THE PATTERN IS DECLARED IN THE SCRIPT AND THE FIGURE IT PRINTS IS THE ONLY ONE TO QUOTE**: two greps a week apart gave 36 and 62 over the same file, and a count whose method is not written down is the defect this gate exists to remove. Measured 2026-10-30: **167 undated of 385 matched, 13 declared shapes.** `never` (1,399 hits) and `cannot` (1,019) are deliberately EXCLUDED, measured before being excluded — both are overwhelmingly instructions and invariants, which do not rot; so is a claim inside QUOTATION MARKS, because it is being quoted rather than made (9 instances, each one checked). **A REPORT WITH A RATCHET, NOT A GATE AT ZERO** — a gate at zero forces a rushed sweep over 11,000 lines of register, which is how the wrong sentences got written. The budget MAY ONLY FALL, and it fails if it is left ABOVE the real figure. **AND `VERBATIM_OWNER_TEXT` DECLARES A HIT INSIDE ONE OF HER PAPERS, ADDED 2026-12-01.** `docs/decision-171-grant-whole-screen.md` says «report codes that belong to **no screen**» — her engineer note INSTRUCTING a measurement, which `no screen` matches and the claim class does not describe at all. ⛔ Her papers are copied byte for byte and `check:decision-index` pins each one's sentence to its index row, so «add a date beside the claim» is not available. ⛔ **And the budget was NOT raised instead** — «may only fall» exists so a ceiling cannot absorb new rot, and an unedited owner document is the opposite of rot. ⚠️ **It is NOT a `docs/decision-*.md` skip**: other papers carry REAL undated claims today (`decision-98-...` has three) and those are engineer measurement notes, exactly the class that rots. Checked in BOTH directions — a declaration whose line no longer matches FAILS the gate as stale, before the figure is even compared. |
 | `npm run check:message-72` | **MESSAGE 72's PLAN HAS NO OPEN ROW, AND EVERY `done` ROW HAS A PICTURE -- OWNER DECISION 199** (exits non-zero). `docs/message-72-checklist.md` is the plan; nineteen rows, three states as a CLOSED SET (`open` / `in progress` / `done`, and a fourth word is refused rather than read as something -- a free-text state column is how «mostly done» and «n/a» get in, each an open row wearing a word that reads as closed). **IT IS NOT `check:message-71` WITH A NEW NUMBER.** That gate refuses a closing claim written over unfinished work and it worked: message 71 closed 17/17 honestly against it. Then the owner opened the product and found it unacceptable. 🔴 **BOTH FIGURES WERE TRUE OF WHAT THEY MEASURED** -- `template-adoption.py` reads a page's SOURCE for the four template names and `check:form-first-viewport` reads a create form's position BY LINE, so neither can see a form sitting above its table at RENDER time, a rail whose icons are hidden inside a scroll box, or a sign-in that is not the board. ⟶ So a `done` row names a commit, a proof **and a SCREENSHOT**, and the screenshot must exist, be a real PNG by its magic bytes, and carry at least the ordered **1400x900 in its own IHDR header**. ⚠️ **That size is READ OFF THE FILE rather than trusted from the run that made it**: a screenshot is evidence, and evidence whose dimensions are asserted by the person submitting it is not checked at all -- so a crop, a thumbnail or a half-rendered capture is refused by the picture itself. ⛔ **IT CANNOT LOOK AT THE PICTURE**, and says so: a screenshot of a broken screen passes every check here. The coordinator reads the pictures; this gate only makes sure there are pictures to read at the size that makes them readable. ⚠️ **AND ITS OWN OUTPUT CRASHED ON ITS FIRST REAL RUN** -- the recorded cp1252 fault in a gate's own failure list, for the third time here, because two item names quote the owner's Arabic; fixed at the PRINT SITE through one `say()` helper (the message 70 item 17 repair), ⛔ never by re-encoding stdout, and ⛔ **the item names are NOT romanised to suit it** -- an item that cannot print the words it is about is the worse gate. `--self-test` plants **14** conditions in two halves: seven on the table (an open row, a fourth state word, a DELETED row, a `done` row missing each of its three cells) and seven on real bytes on disk (missing, not-a-PNG, too small, outside the shots directory, a markdown link to a good one) |
+| `npm run check:message-74` | **MESSAGE 74's PLAN HAS NO OPEN ROW, EVERY `done` ROW HAS A DISTINCT PICTURE, AND NO ROW OF PART A HAS BEEN REWORDED** (exits non-zero). `docs/message-74-checklist.md` is the plan; twenty-five rows, the same closed set of three states. **IT IS NOT `check:message-73` WITH A NEW NUMBER.** That gate holds three things and holds them well — no row quietly left behind, no `done` row without a picture, no two rows proven by one capture — and message 73 closed twenty-three rows against it. 🔴 **THEN THE COORDINATOR AUDITED MODULES 1 AND 2 AGAINST MESSAGE 70 LINE BY LINE AND FOUND SEVEN REQUESTS THAT WERE NEVER BUILT AND APPEAR IN NO REPORT** — with no gate red about any of them, because each was green about a DECLARED LIST that was shorter than the MESSAGE it came from: `check:known-domain-fields` said «6 declared, 0 blocked» against a walk naming ~45 fields, and `check:section-5-worklist` said **76 of 76** against **117 `page.tsx` files**. ⟶ So the new half is that **Part A's six rows are checked against the owner's own sentences**, pinned here, each row's item cell having to CONTAIN its sentence. ⚠️ **Containment rather than equality, deliberately** — a row carries a prefix and may carry a note; what must not happen is a word of hers going missing, and equality would force the pin to carry the table's formatting, which is how a pin starts being edited to suit the gate. ⛔ **And it cannot be satisfied by a summary**: «a wizard she can navigate freely» is a fair summary of row 1 and does not contain «each step saved as she goes», the half that was never built. ⚠️ **The Arabic spans are held separately from the English spine and checked by name**, so the pin itself stays pure ASCII — the recorded heredoc fault put a literal backspace byte inside a regex once — while her words still have to be present. 🔴 **IT CAUGHT ITS OWN AUTHOR TWICE ON ITS FIRST REAL RUN**: row 4 typed with a hyphen where «office–insurer» carries an EN DASH, and a containment check that stripped backticks from the ROW and not from the PIN. ⚠️ **An asymmetric normalisation reports a correct row as rewritten**, which is the one answer this check must never give. ⛔ **It still cannot look at the picture**, and it cannot tell whether rows 7 and 9c were really generated rather than hand-listed again — those are held by `check:known-domain-fields` reading the census and `check:section-5-worklist` reading the filesystem. `--self-test` plants **26** conditions in three halves: eight on the table, eight on the verbatim pin (a summary, a dropped clause, a translated Arabic span, a romanised button label, a row missing altogether) and ten on real bytes on disk |
 | `npm run check:whats-new-cap` | **`CLAUDE.md`'s What's New table is capped at 12 ROWS** (exits non-zero). It reached 136 rows in 923 KB — about 7 KB a row, which is the right length for a row and the wrong container for 136 of them in the one file loaded into every session, and it grew by 5 rows and 38 KB in the six days before this cleanup started. When the table passes 12 the OLDEST row moves to `docs/whats-new-history.md`, unchanged, **in the same commit**. It counts rows and reads nothing — it cannot tell whether a row is TRUE, which is what the gate above is for. |
 | `npm run check:guards` | **ONE COMMAND FOR THE TWO GATES THE GUARDS BATCH ADDED, AND IT IS A CI STEP** (exits non-zero). Runs `check:hook-registration`, `check:declaration-floor`, **`check:legal-numbers`**, `check:unguarded-routes`, `check:rls-proof-shape` and — added 2026-11-14 for OWNER DECISION 131 — **`check:permission-migrations`**, which refuses a migration that grants a permission it adds. Historically it ran `check:hook-registration`, `check:declaration-floor`, then **`check:legal-numbers`** (added 2026-11-10 — it reads source only, so it inherits this chain's CI step at `ci.yml:378` without a workflow edit, which is how module 1's first quality criterion reached CI at all). **CORRECTED 2026-11-08: this said *LOCAL ONLY — neither has a CI step yet, and that is owed*, and the owner landed it** at `ci.yml:378` (`backend`, *Every brain guard is present, registered where the code lives, and executable*), beside `check:docs` and ahead of `prisma validate` — it reads source and needs no database, so a cheap refusal sits in front of a twenty-minute suite. Green on both commits of batch 8. **A `ci.yml` step for each is the owner's to land**, for the recorded reason: the push authenticates as an OAuth App without `workflow` scope, which is why the two steps that landed on 2026-10-30 were edited in the browser. Until then this is the unwired-script state this repository already records against itself — stated rather than left to look like coverage. |
 | `npm run check:hook-registration` | **WHICH `ibms-brain` GUARDS ACTUALLY RUN HERE, AND WHICH DELIBERATELY DO NOT** (exits non-zero; also part of `npm run check:docs`). **The brain ships six enforcement hooks and this repo registered TWO**, so four guards — including the money-arithmetic and sensitive-data ones — did not run while anybody worked on the system. The absence WAS recorded, in prose, in § `.claude/` above, and it was correct; **prose does not fail a build**. **AND THE REGISTRATION SHAPE MADE ABSENCE LOOK LIKE SUCCESS**: every entry ended `[ -f "$script" ] && exec bash "$script" \|\| true` — `\|\| true` on the line that DECIDES whether the guard runs, so a deleted or renamed hook exited 0, indistinguishable from a clean pass. Same family as the missing `jq` binary that turned two CI watches into silence while the build was red. **FIVE ASSERTIONS, AND THE DECLARED SET FAILS IN BOTH DIRECTIONS** — a guard APPEARING is as much a finding as one disappearing, because it means somebody wired a hook without measuring what it refuses. It also checks the git-recorded file mode: **all seven brain hooks were `100644` until 2026-11-07**, and with `core.filemode=false` the local `rwxr-xr-x` is not what a fresh clone gets, so the brain's own `[ -x ]` registrations would have skipped every guard on CI in silence. **EVERY UNREGISTERED HOOK CARRIES THE COMMAND THAT PROVES THE CLAIM**, because an item recorded as not-built must carry its own disproof — a deferred row once called a gate *"sized, not attempted"* when it was built and already running in CI. `--self-test` plants all five conditions |
@@ -1982,12 +1983,222 @@ Field-level encryption, TLS enforcement, and key management live in
 - **Field-level encryption.** Every `-- ENCRYPT` schema field
   (`Customer.nationalIdEnc/contactPhoneEnc/contactEmailEnc`,
   `UltimateBeneficialOwner.nationalIdEnc`, `InsuredPerson.nationalIdEnc`,
-  `Employee.nationalIdEnc`, `ThirdPartyClaimant.contactDetailsEnc`) is covered by
+  `Employee.nationalIdEnc`, `ThirdPartyClaimant.contactDetailsEnc`,
+  `CustomerOnboardingDraft.payloadEnc`) is covered by
   `encryptEntityFields`/`decryptEntityFields` in `encrypted-fields.ts`, AES-256-GCM via
   `EncryptionService`. `MfaCredential.secretEnc`/`webauthnPublicKeyEnc` keep their own,
   separate encryption path (`apps/api/src/common/crypto.util.ts`,
   `MFA_ENCRYPTION_KEY`) — a deliberate second key pool, not an oversight; see the design
   doc.
+- **🔴 Art. 21/b carries TWO partial sanctions and both say «فرع»** (message 74 row 9b).
+  (5) stops an insurance branch, (6) closes an office branch, and an act may carry both. Two
+  tables, two folds, two gate questions, two refusal pairs and two lists on the screen —
+  ⛔ never one table with a `kind` column. ⚠️ «الإصدار في فرع التأمين» against «الإصدار من
+  فرع المكتب»: one preposition carries the whole difference for a reader.
+- **⚠️ A same-org foreign key needs `@@unique([id, organizationId])` on the parent** (row 9b).
+  `Branch` had none and the migration failed with «there is no unique constraint matching
+  given keys» — without the FK, one office's act could name another office's branch and RLS
+  would not see it.
+- **⚠️ The deferred register is measured against itself** (row 9e) — `docs/deferred-with-no-reason-left.md`
+  applies its own standing rule («derived from the code and not from memory») and reports which
+  items' stated BLOCKER has arrived. ⛔ That is not «built»: it says nobody is waiting any more.
+- **⚠️ The api e2e is the only place `/recommendations` is driven over HTTP** (message 74
+  row 10). Row 7k changed `rationaleFactors` from six free sentences to `{ code, note? }`
+  (decision 167 ruling 12) and ten e2e fixtures still sent the old shape — 57 of 60 failures
+  in one suite, found by CI because that suite needs db-test and a session that cannot run
+  it cannot see them. ⛔ Change a request body's shape and `grep -rln` over `apps/api/test`.
+- **🔴 `bash scripts/from-empty.sh` RUNS LOCALLY and is the gate a migration owes** (row 10).
+  It needs only the docker postgres: 209 migrations from nothing, then the seed, then 28 pins.
+  ⛔ `db:validate` and `db:divergence` cannot answer what it answers, by construction — both
+  local databases are already populated, so a migration that only works on a database with
+  rows passes them and fails on a deploy. Three of its pins moved in message 74 and five rows
+  had each run everything EXCEPT this script.
+- **⚠️ `scripts/from-empty.sh` is the only thing that sees a new CHECK constraint** (row
+  10). Its reference-description pin moved **8 → 11** because rows 7b, 7g and 7h each added
+  a reference list; every one of those rows ran its own suites green. Move the pin WITH the
+  reason, which is that script's own printed instruction.
+- **🔴 A worklist's population is the FILESYSTEM, never a declared list** (message 74 row
+  9c). `check:section-5-worklist` reads every `page.tsx` under `app/(app)` and refuses a
+  route that is neither on one of the four boards nor declared with its reason — checked in
+  both directions, so a declaration left behind after a conversion fails too. It used to
+  carry a declared list of 76 and report «76 of 76» while **thirty-five screens wore no
+  board and were not in the table at all**.
+- **🔴 `letterSpacing` on an Arabic heading breaks the letter joins** (row 9c). Arabic is
+  cursive; tracking forces the joins apart, so «شغلي اليوم» and every nav group label were
+  drawn with broken ligatures. ⛔ Removed rather than reduced — there is no correct amount of
+  tracking for joined script. `textTransform: uppercase` goes with it: Arabic has no case, so
+  one declaration was giving the two languages different emphasis.
+- **🔴 `Pipeline` renders `loadError` IN PLACE OF the table** (row 9c). Pass it only the
+  failure that means the LIST did not load — `/risk-profiles` passed its consolidated
+  roll-up's refusal and blanked the site list, which is the state item 8 exists to prevent.
+- **⚠️ Her walk is `docs/walk-acceptance.md`, one row per sentence** (row 9d). The quoted
+  column is sliced from `docs/owner-walk-2026-12-10.txt` at run time, so a row cannot
+  shorten, merge or soften what she wrote; a `done` row that names no proof is refused.
+- **⛔ The recorded register is copied into each module's paper BY SCRIPT** (row 9e) —
+  `docs/modules/*.md`, section «قرارات مسجَّلة لهذا المديول». A hand copy is a second home
+  for one fact. ⚠️ Prose sections count too, or «ينتظر الاستضافة» and its two siblings are
+  the three that vanish.
+- **🔴 No live deadline is computed from a number in this source** (message 74 row 9, module
+  2 quality criterion 5). `SLA_REGISTRY` is the SEED's baseline; `resolveDueAt` REFUSES
+  (`SLA_POLICY_NOT_IN_FORCE`) when no policy row is in force rather than falling back to it.
+  ⚠️ `check:sla-numbers-in-code` declares the two DISPLAY readers and checks the seed
+  baseline structurally — a number beside a bar is a label, a number a date is counted from
+  is the defect.
+- **⛔ Module 2 §٤.٥'s four deadlines have a PLACE and no figure** (message 74 row 8).
+  `statutory-deadline-places.config.ts` carries the code, the name and the act that starts
+  the clock; the figure and the article are the OWNER's to enter on the provider's screen.
+  ⚠️ And the KIND is not asserted either where the paper does not state the unit — «٣
+  للمطالبات» says only «٣», and working days against calendar days is a Thursday against a
+  Sunday. ⛔ The screen says «لم تُدخَل بعد», never a dash: «—» reads as «there is none».
+- **🔴 The repo's comment markers never reach a reader** (message 74 row 7l).
+  `check:seeded-arabic-markers`, budget ZERO: five seeded descriptions carried ⛔ or ⚠️ into
+  Arabic a broker reads on a picker, where ⛔ is a prohibition sign beside a description.
+  ⚠️ A marker in a COMMENT is what they are for and is not a finding.
+- **⚠️ And a placeholder must not suggest a value the api refuses** (row 7l): `licensedRole`'s
+  example was verbatim the string module 0 item (g) migrated out of that column.
+- **🔴 A per-factor ready list is checked PER FACTOR** (message 74 row 7k, decision 167/12).
+  A single union over all six lists accepts the deductible's reason under coverage, which
+  relocates the defect a ready list removes. The check lives where the factor's NAME is in
+  hand — the normaliser, not `class-validator`.
+- **⛔ And `rationaleFactors` has TWO stored shapes with nothing migrated** (row 7k): six
+  strings before the ruling, `{ code, note? }` after. `rationaleFactorView` resolves both and
+  is shared by the document and the screen, so the two cannot describe one recommendation
+  differently. ⚠️ A code the list no longer carries reads as the code, never as blank.
+- **🔴 A COMPUTED `type` on an input is still a native date control** (message 74 row 7j).
+  `check:native-date-inputs` matched a literal `type="date"` and reported ZERO against a
+  budget of ZERO while four screens shipped `type={opts.type ?? 'text'}` and drew the
+  browser's `mm/dd/yyyy` on an Arabic page. ⚠️ Found by reading a SCREENSHOT. ⛔ The three
+  remaining computed types are a DECLARED SET, each kept honest by a closed union in `tsc`.
+- **⚠️ A capture of a PLATFORM screen needs `shotAuth`'s `extraCodes`** (message 74 row 7j):
+  `permissionsForRoles` is generated from the seeded OFFICE roles, and an office-scoped grid
+  cannot express `provider.office.register`. ⛔ Never a way to hand a role a code it lacks.
+- **🔴 A rating grade is meaningless without its agency** (message 74 row 7i, measured
+  2026-12-16). AM Best's «A»
+  is its third grade and S&P's is its sixth; the grade picker is empty until an agency is
+  chosen, and changing the agency BLOCKS the save until a grade on the new scale is picked —
+  a blank field here means «leave it alone», so the stale symbol would otherwise survive.
+- **🔴 A Latin symbol inside Arabic text needs a directional isolate** (message 74 row 7i).
+  «A++» renders as «++A» under RTL because bidi gives a trailing `+`/`-` the paragraph's
+  direction. Wrap it in U+2066…U+2069 (or `<bdi>` where a node is allowed) and ⚠️ assert the
+  isolate, not the text: the DOM string is identical either way and only the rendering differs.
+- **🔴 A reason and the state it explains are ONE write** (message 74 row 7h). Two writes is a
+  window in which a submission is `DECLINED` with no reason, and the database CHECK cannot
+  catch it because the second write is the one that sets it. ⟶ The decline panel collects the
+  reason BEFORE the transition.
+- **🔴 And a reason nobody can find on the screen is a column, not a record** (row 7h): the
+  read-back resolves through the same retire-able register, and shows the stored CODE when no
+  row answers to it — otherwise a decline WITH a reason reads exactly like one without.
+- **⛔ A closed list never replaces a narrative a person reads** (message 74 row 7g).
+  `Claim.causeOfLoss` is HIGHLY_CONFIDENTIAL and may name an injured person; the picker is a
+  reporting CATEGORY beside it, optional where the narrative is required, and ⛔ not validated
+  against the register — a retired code would make a correctly-filled form unsubmittable.
+- **🔴 A new reference list goes into `reference-tables.spec.ts` in the same commit**
+  (message 74 row 7g). `BUSINESS_SIZES` was added to the schema and the seed in row 7b and not
+  to that spec, so its rules were silent about one of the nine for two rows. ⚠️ A
+  no-consequence description must carry the clause «لا يترتّب», which that spec checks by name.
+- **🔴 The country register is GENERATED from ISO 3166-1, and its Arabic is CLDR's**
+  (message 74 row 7f). `packages/db/prisma/seed-data/countries.generated.ts`, 249 rows,
+  derived by `generate-countries.mjs` from Node's own ICU. ⛔ Never edit it by hand —
+  `check:iso-3166-countries` re-derives it and refuses a drifted row by name. ⚠️ It compares
+  ROWS, not bytes: prettier formats a generated file like any other, and a gate that fails on
+  formatting gets re-run and then ignored.
+- **🔴 A field that becomes a `PickList` keeps decision 176's mark** (message 74 row 7f).
+  `fieldProps` is an `<input>` spread and cannot go on a picker, so pass `invalid` and
+  `describedBy` by name — otherwise a refused field renders its sentence under an unmarked
+  control, and only a decision-176 test can see it.
+- **⚠️ A placeholder row is a CODE and a NAME** (message 74 row 7f). `NA` is Namibia, and the
+  code-only guard in `reference-tables.spec.ts` was refusing a real country. ⛔ Narrow such a
+  guard structurally, never by exempting the list it fires on.
+- **🔴 `PickList` draws NO visible label** (message 74 row 7e). Its `label` prop is an
+  `aria-label` on the option group and a visually-hidden label on its search box — a field that
+  replaces an `<input>` with a `PickList` must keep a visible `<span>` above it, or the options
+  sit between their neighbours with nothing naming them. ⚠️ A `<span>`, not a second `<label>`.
+- **🔴 A NARROW PICKER ROUTE IS PINNED IN `route-role-reach.spec.ts`** (message 74 row
+  7e). Three were not — `business-sizes`, `cities` and `currencies` — while `banks`' own
+  docblock had said since message 71 that the admitted set is pinned BY NAME «because who can
+  read the office's bank register is the kind of answer a count cannot hold». ⚠️ Two routes
+  with the same gate get two rows: a set written once for both is a count wearing a set's
+  clothes.
+- **⛔ Every reference-data route that feeds a picker filters `isActive`** (message 74 row 7e):
+  `banks()`, `cities()`, `currencies()` and `all()`. It was in one of the four, which made
+  «a reference row is RETIRED, never deleted» true of one of the nine lists.
+- **⚠️ A pick-list over a register the engineer cannot verify FALLS BACK to typing**
+  (message 74 row 7d, `bankName`). The CBJ's licensed-bank list moves with every merger and
+  licence, so a closed list over a register nobody populated is a field a reader cannot fill AT
+  ALL — where before they could type it. ⚠️ The empty-register case gets its own test, not a
+  comment: measured 2026-12-15, `GET /reference-data/banks` answering `[]` leaves
+  `[name="bankName"]` visible and typable.
+- **🔴 A prospect's location is two levels** (message 74 row 7c): the GOVERNORATE is picked from
+  the twelve (`GET /reference-data/cities`) and `Prospect.locationArea` beside it stays typed. The
+  recorded reason for leaving the whole thing free — «a closed governorate list would drop
+  العبدلي» — was right about the wrong level: العبدلي is an AREA of Amman. ⛔ Nothing is migrated,
+  and the DTO stays `@IsString()`, because a narrowing of what the SCREEN offers must not make
+  every pre-existing row unsaveable.
+- **🔴 A reference row is RETIRED, never deleted** (message 74 row 7b). All nine reference tables
+  carry `isActive`, default true: a bank that merges, a currency that is withdrawn or a legal form
+  a law retires is still on records already written, so the picker stops offering it and everything
+  recorded keeps reading. ⛔ And `BusinessSize` ships its four tier NAMES without thresholds — the
+  products instruction art. 2/ب defers the definition to Central Bank circular 2513/3/28, which is
+  not in this repository, so each row's description says whose the figure is and none is invented.
+- **🔴 Module B's field census is GENERATED, not declared** (message 74 row 7).
+  `npm run census:module-b` writes `docs/module-b-field-census.md` from the screens —
+  **measured 2026-12-15: 413 control sites, 250 distinct fields, 0 undecided, 62 of them pick-lists
+  (52 already, 10 owed)** — and `check:module-b-census` refuses both an undecided field and a stale
+  file. ⚠️ The population is every text control AND every `<Select>`: a select IS a field whose
+  value set is known, and leaving them out made the first census silent about the half of the work
+  already done. ⛔ The unit of decision is the FIELD, with its routes listed, and every `free text`
+  row says why.
+- **🔴 What the hosting decision unblocks is `docs/waiting-on-hosting.md`** (message 74 row 6) —
+  eight items, measured from the code rather than transcribed, each with its site and what the
+  system does today while it waits. Not one of them is broken: every one is built and says it is
+  waiting. ⛔ It also names what waits on the OWNER instead (the mandatory certificate's form, the
+  GitHub plan, the hosting place itself), which is what the paper is usually asked.
+- **🔴 `Button` emits `data-variant`** (message 74 row 6), so «which control is the primary one» is
+  assertable. The fill is a CSS custom property resolved by a class, and the eye-gates measure
+  size, overlap and position rather than hierarchy — so until this there was no way to prove a
+  screen's own sentence («verify first») was matched by its controls. ⛔ No styling reads it.
+- **🔴 A pressable card is `OpenableCard`** (message 74 row 5), not a bare `<button>` on a screen
+  and not `Button` or `Tile`. Decision 195 ruling 2 — «every stage and every card is pressable» —
+  and `check:raw-controls` refusing a screen's improvisation is what produced the primitive. The
+  insurer directory's card opens a `SidePanel` whose values are a `<dl>`: every value labelled by
+  the markup, the e-mail as `mailto:`, the phone as `tel:`, the website in a new tab with
+  `rel="noopener noreferrer"`. ⛔ A website with no scheme is shown and NOT linked — a bare host in
+  an `href` is a relative path, and the browser navigates inside this product.
+- **🔴 «+ إضافة شركة تأمين» is at the top edge of `/insurers` AND `/insurer-directory`** (message
+  74 row 4). The capability was never missing — `OFFICE_ADMINISTRATOR` holds `insurer.create` and
+  `POST /insurers` shipped with the insurer CRUD batch — but the control was a bare link INSIDE the
+  filter bar, which is why the owner's walk reads «بس في بحث ما في طريقة أضيف اي شركة». ⛔ And the
+  per-line insurer forms do NOT exist: **measured 2026-12-15** on `schema.prisma`, there is no
+  `FormTemplate`, no `FormField` and no table linking a company to a form by insurance line, so
+  nothing is shown on an insurer's record. That measurement is recorded in
+  `docs/modules/module-05-insurers-agreements-and-forms.md`, not fixed here.
+- **🔴 The national-ID reveal is an action in the record, not a sidebar destination** (message 74
+  row 3). `/employees/reveal` is gone. The reveal lives in `/customers/[id]` and `/employees/[id]`
+  for a reader who can open the file; the one reader who CANNOT — `employee.national-id.reveal` is
+  held by a role with no `employee.read` — gets `EmployeeRevealSearch` on `/employees`, whose nav
+  entry is an ANY-OF over the two codes (decision 170 ruling 1). ⛔ It is an early return rather
+  than a section: everything below it reads `listEmployees()`, which 403s for that reader, and an
+  empty register frame would tell a compliance officer the office employs nobody.
+- **🔴 A customer's consents and DSRs are panes IN the customer file** (message 74 row 2).
+  `CustomerConsentsPane` and `CustomerDsrPane` are gated on `consent.manage` and `dsr.log` — the
+  codes `GET /consent-records` and `GET /dsr` already require — so a reader without the code never
+  sees the tab, and the pane itself refuses a hand-typed `?pane=consents` as well. `/consent` and
+  `/dsr` stay as the office-wide queue. ⚠️ Both of those screens now read `?customerId=` as their
+  initial filter: the customer file's counted `consents` tab has linked to `/consent?customerId=`
+  since message 71, and that screen never read it — so the reader arrived at the whole office's
+  register with a count beside the tab that belonged to one customer. A link can be dead without
+  being broken, and `api-hrefs-resolve.py` cannot see it because the screen does exist.
+- **🔴 A half-filled customer form never goes in browser storage** (message 74 row 1).
+  `CustomerOnboardingDraft.payloadEnc` is the onboarding wizard's resumable draft, and it is a
+  TABLE rather than `localStorage` because the form collects `nationalId`, the contact pair and
+  every UBO's national ID — Highly Confidential by name in
+  `ibms-brain/meta/lex/sensitive-data-handling.md`, whose rationale refuses "an unencrypted,
+  wide-retention, wide-access channel". Browser storage is all three at once, and `sessionStorage`
+  would have passed a reload test while failing the request that produced the feature ("later, at
+  leisure"). ⚠️ It is **one encrypted column for the whole payload**, not a mirror of `Customer`'s
+  three: this register encrypts COLUMNS, and a draft's nested UBO array is not one — so the
+  mirrored shape would leave every beneficial owner's id in the clear inside the Json beside the
+  three that were encrypted.
 - **Key management.** `PII_ENCRYPTION_KEYS` (`keyId:base64key,...`) and
   `PII_ENCRYPTION_ACTIVE_KEY_ID` — see `.env.example` for the exact format and a
   rotation walkthrough. `GET /security/encryption-keys` (SYSTEM_SECURITY_ADMINISTRATOR

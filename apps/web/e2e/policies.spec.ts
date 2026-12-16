@@ -24,6 +24,38 @@ const POLICY_TABS = {
   claim: ['Notify a claim', 'إشعار بمطالبة'],
 } as const;
 
+/**
+ * MESSAGE 74 ROW 7g — the loss-cause categories the claim form offers.
+ *
+ * ⚠️ ROUTED HERE RATHER THAN LEFT TO FAIL. Without it the register read rejects, the field is
+ * absent, and every test in this file goes on passing over a screen one control short of the
+ * shipped one — which is this message's own premise wearing a fixture.
+ */
+const POLICY_LOSS_CAUSES = [
+  {
+    id: "lc-1",
+    code: "FIRE",
+    nameEn: "Fire and explosion",
+    nameAr: "حريق وانفجار",
+    descriptionAr:
+      "اشتعالٌ أو انفجارٌ أتلف المؤمَّنَ عليه. تصنيفٌ للتقارير: لا يترتّب عليه حكمٌ، ولا يُغيّر تغطيةً، ولا يُقرّر قبولَ المطالبة ولا رفضَها. والوصفُ التفصيلي يُكتب في خانة «سبب الخسارة».",
+  },
+  {
+    id: "lc-2",
+    code: "VEHICLE_ACCIDENT",
+    nameEn: "Vehicle accident",
+    nameAr: "حادث مركبة",
+    descriptionAr:
+      "تصادمُ مركبةٍ أو انقلابُها أو اصطدامُها. تصنيفٌ للتقارير: لا يترتّب عليه حكمٌ، ولا يُغيّر تغطيةً، ولا يُقرّر قبولَ المطالبة ولا رفضَها. والوصفُ التفصيلي يُكتب في خانة «سبب الخسارة».",
+  },
+];
+
+async function mockLossCauses(page: Page, rows: unknown = POLICY_LOSS_CAUSES) {
+  await page.route("http://localhost:4000/reference-data/loss-causes", (route) =>
+    route.fulfill({ status: 200, json: rows }),
+  );
+}
+
 async function openPolicyTab(
   page: Page,
   pane: keyof typeof POLICY_TABS,
@@ -477,6 +509,7 @@ test('a Claims Officer records a claim notification from the policy screen', asy
   });
 
   await page.goto('/policies/pol-1');
+  await mockLossCauses(page);
   await openPolicyTab(page, 'claim');
 
   await page.getByLabel('Date of loss').fill('2026-06-01');
@@ -851,10 +884,11 @@ test('a refused loss date shows the owner\'s sentence under that field, not the 
   );
 
   await page.goto('/policies/pol-1');
+  await mockLossCauses(page);
   await openPolicyTab(page, 'claim');
 
   await page.getByLabel('تاريخ وقوع الخسارة').fill('2027-06-01');
-  await page.getByLabel('سبب الخسارة').fill('حريق في المستودع');
+  await page.getByLabel('سبب الخسارة', { exact: true }).fill('حريق في المستودع');
   await page.getByLabel('الخسارة التقديرية').fill('18500.000');
   await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();
 
@@ -890,6 +924,7 @@ test('the loss date input refuses tomorrow in the picker — her §2 item 4 clie
     route.fulfill({ status: 200, json: policy({ status: 'ACTIVE' }) }),
   );
   await page.goto('/policies/pol-1');
+  await mockLossCauses(page);
   await openPolicyTab(page, 'claim');
 
   /*
@@ -933,9 +968,10 @@ test('an unmapped refusal shows her generic sentence and NO code', async ({ page
   );
 
   await page.goto('/policies/pol-1');
+  await mockLossCauses(page);
   await openPolicyTab(page, 'claim');
   await page.getByLabel('تاريخ وقوع الخسارة').fill('2026-06-01');
-  await page.getByLabel('سبب الخسارة').fill('حريق في المستودع');
+  await page.getByLabel('سبب الخسارة', { exact: true }).fill('حريق في المستودع');
   await page.getByLabel('الخسارة التقديرية').fill('18500.000');
   await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();
 
@@ -986,9 +1022,10 @@ test('decision 176 — two wrong fields show the line, both sentences, and focus
   );
 
   await page.goto('/policies/pol-1');
+  await mockLossCauses(page);
   await openPolicyTab(page, 'claim');
   await page.getByLabel('تاريخ وقوع الخسارة').fill('2027-06-01');
-  await page.getByLabel('سبب الخسارة').fill('حريق في المستودع');
+  await page.getByLabel('سبب الخسارة', { exact: true }).fill('حريق في المستودع');
   await page.getByLabel('الخسارة التقديرية').fill('ألف');
   await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();
 
@@ -1048,9 +1085,10 @@ test('decision 176 — ONE wrong field shows its own sentence and NO line above 
   );
 
   await page.goto('/policies/pol-1');
+  await mockLossCauses(page);
   await openPolicyTab(page, 'claim');
   await page.getByLabel('تاريخ وقوع الخسارة').fill('2026-06-01');
-  await page.getByLabel('سبب الخسارة').fill('حريق في المستودع');
+  await page.getByLabel('سبب الخسارة', { exact: true }).fill('حريق في المستودع');
   await page.getByLabel('الخسارة التقديرية').fill('ألف');
   await page.getByRole('button', { name: 'الإبلاغ عن مطالبة' }).click();
 

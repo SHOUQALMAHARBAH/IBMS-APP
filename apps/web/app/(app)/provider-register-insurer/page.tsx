@@ -6,11 +6,7 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
-import {
-  ErrorState,
-  PageHeader,
-  PickList,
-} from '../../../components/ui';
+import { ErrorState, PageHeader, PickList } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import {
   getReferenceData,
@@ -22,6 +18,7 @@ import {
   type RegisteredInsuranceCompany,
 } from '../../../lib/provider/office-registration-api';
 import { SelectedValueDescription } from '../../../components/ui/SelectedValueDescription';
+import { DateInput } from '../../../components/ui';
 import {
   loadIndependently,
   namedFailures,
@@ -122,6 +119,11 @@ const EMPTY: Form = {
   subdomain: '',
 };
 
+/** MESSAGE 74 ROW 7j — one declaration rather than two copies: routing the date branch to
+ *  `DateInput` wrote this literal a second time and `check:inline-styles` read 713 against
+ *  a SCREEN budget of 712, which may only FALL. */
+const fullWidthControlStyle = { width: '100%' } as const;
+
 export default function RegisterInsuranceCompanyPage() {
   const { user } = useAuth();
   const { language, t } = useLanguage();
@@ -189,7 +191,11 @@ export default function RegisterInsuranceCompanyPage() {
       <main style={pageStackStyle}>
         <PageHeader title={t('regInsHeading')} />
         <p role="status">
-          {permissionRefusal(t, 'regInsRefusalAct', 'provider.insurer.register')}
+          {permissionRefusal(
+            t,
+            'regInsRefusalAct',
+            'provider.insurer.register',
+          )}
         </p>
       </main>
     );
@@ -201,19 +207,38 @@ export default function RegisterInsuranceCompanyPage() {
   const text = (
     key: string,
     label: string,
-    opts: { type?: string; required?: boolean } = {},
+    // MESSAGE 74 ROW 7j — a CLOSED union; see the office registration screen's twin.
+    opts: {
+      type?: 'text' | 'email' | 'number' | 'tel' | 'date';
+      required?: boolean;
+    } = {},
   ) => (
     <label key={key} style={{ display: 'block' }}>
       <span style={{ display: 'block', fontSize: '0.9rem' }}>{label}</span>
-      <input
-        name={key}
-        data-field={key}
-        type={opts.type ?? 'text'}
-        required={opts.required ?? false}
-        value={form[key]}
-        onChange={(e) => set(key)(e.target.value)}
-        style={{ width: '100%' }}
-      />
+      {/* 🔴 A COMPUTED `type` IS STILL A NATIVE DATE INPUT — message 74 row 7j. See the office
+          registration screen's own note: `check:native-date-inputs` is at budget ZERO and matches
+          a LITERAL `type="date"`, so an expression here shipped the browser's `mm/dd/yyyy` on an
+          Arabic page and the gate reported nothing. */}
+      {opts.type === 'date' ? (
+        <DateInput
+          name={key}
+          data-field={key}
+          required={opts.required ?? false}
+          value={form[key]}
+          onChange={(e) => set(key)(e.target.value)}
+          style={fullWidthControlStyle}
+        />
+      ) : (
+        <input
+          name={key}
+          data-field={key}
+          type={opts.type ?? 'text'}
+          required={opts.required ?? false}
+          value={form[key]}
+          onChange={(e) => set(key)(e.target.value)}
+          style={fullWidthControlStyle}
+        />
+      )}
     </label>
   );
 
@@ -245,7 +270,11 @@ export default function RegisterInsuranceCompanyPage() {
         data-field={key}
       />
       {/* See SelectedValueDescription: the owner's reason for these lines decides the placement. */}
-      <SelectedValueDescription rows={rows} selectedId={form[key]} field={key} />
+      <SelectedValueDescription
+        rows={rows}
+        selectedId={form[key]}
+        field={key}
+      />
     </div>
   );
 
@@ -287,10 +316,7 @@ export default function RegisterInsuranceCompanyPage() {
         quotationEmail: form.quotationEmail.trim(),
         claimsEmail: form.claimsEmail.trim(),
         integrationMethod: form.integrationMethod as
-          | 'API'
-          | 'PORTAL'
-          | 'EMAIL'
-          | 'MANUAL',
+          'API' | 'PORTAL' | 'EMAIL' | 'MANUAL',
         apiEndpoint: optional('apiEndpoint'),
         bankId: form.bankId,
         iban: form.iban.trim(),
@@ -503,7 +529,7 @@ export default function RegisterInsuranceCompanyPage() {
                 data-field="integrationMethod"
                 value={form.integrationMethod}
                 onChange={(e) => set('integrationMethod')(e.target.value)}
-                style={{ width: '100%' }}
+                style={fullWidthControlStyle}
               >
                 <option value="EMAIL">
                   {t(ENUM_LABEL.IntegrationMethod.EMAIL)}

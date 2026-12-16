@@ -1,38 +1,59 @@
 # -*- coding: utf-8 -*-
-"""§5's OWN LIST — message 70's table and the owner's walk, route by route.
+"""§5's OWN LIST — GENERATED FROM THE FILESYSTEM, one row per `page.tsx`.
 
-## 🔴 WHY THIS IS NOT `form-first-viewport.py`, AND THE MISTAKE IT CORRECTS
+## 🔴 WHY THIS FILE WAS REWRITTEN, AND THE CLAIM IT WAS MAKING
 
-§5 was first worked from `check:form-first-viewport`'s declared list — four routes. ⚠️ That is the
-wrong worklist and the owner said so: *«the form-first gate's list is not §5's list. §5 is the
-whole table in the message — every list, record, dashboard and settings screen named there, plus
-any screen her walk names — about seventy routes, most of which that gate cannot see (long stacked
-pages, dashboards without charts, lists without a pipeline, filters off the grid, paging below the
-table).»*
+It used to carry a DECLARED list of 76 routes transcribed from message 70's table, and its own
+header said in so many words that it was «a worklist, not a gate»: `--check` asserted only that
+each declared row named a real route, and deliberately did NOT fail on an unconverted screen.
 
-⟶ So §5's list is DECLARED here, from the message's own table, and every row is checked to name a
-  REAL route — which is what catches a name transcribed wrongly. The measured columns come from
-  `template-adoption.py`, imported rather than re-derived.
+⟶ So «76 of 76» was true and meant less than it read. **The filesystem holds 111 routes.** Thirty
+  five of them wore none of the four templates and were not in the table at all, so no figure
+  anywhere went red about them — the measurement was complete with respect to its own list, and
+  its own list was the thing that was short. That is message 74's whole premise, arriving in the
+  gate that was supposed to prevent it.
 
-## ⛔ IT IS A WORKLIST, NOT A GATE
+⟶ **The population is now the filesystem.** Every `page.tsx` under `app/(app)` is a row, so a new
+  screen joins this list the day it is written rather than the day somebody remembers to add it,
+  and a screen cannot be missing from the worklist by being forgotten.
 
-`--check` asserts only that every declared row resolves to a route that exists and that the
-decision column is one of the four templates. It does NOT fail on an unconverted screen: that is
-the work, and a gate that refused it would refuse the branch that is doing it. What makes the work
-finishable is that the list is complete and fixed, not that a number goes red.
+## ⛔ AND IT IS A GATE NOW: A ROUTE IS ON A TEMPLATE OR IT IS DECLARED
+
+`--check` refuses a route that wears none of the four templates and carries no entry in
+`DECLARED_NO_TEMPLATE`. The old header's reasoning for refusing nothing — «a gate that refused it
+would refuse the branch that is doing it» — was right while the work was open and is exactly what
+let the work stay open: nothing could ever report it unfinished.
+
+⚠️ **The declaration is not an escape hatch, because it is checked in BOTH directions.** A route
+declared here that turns out to wear a template is refused too, so a declaration left behind after
+a conversion fails rather than quietly excusing a screen nobody looks at again.
 
 Run:  python scripts/measurements/section-5-worklist.py              # the table
       python scripts/measurements/section-5-worklist.py --markdown   # for docs/
-      python scripts/measurements/section-5-worklist.py --check      # every row names a route
+      python scripts/measurements/section-5-worklist.py --write      # writes docs/section-5-worklist.md
+      python scripts/measurements/section-5-worklist.py --check      # the gate
+      python scripts/measurements/section-5-worklist.py --self-test
 """
 import io
 import importlib.util
-import os
 import pathlib
-import re
 import sys
 
 HERE = pathlib.Path(__file__).parent
+DOC = pathlib.Path('docs') / 'section-5-worklist.md'
+
+
+def say(line: str) -> None:
+    """Print on a console that cannot encode Arabic.
+
+    ⚠️ THE RECORDED cp1252 FAULT. Most of the notes below are the owner's own words, so a gate
+    that printed them directly would raise `UnicodeEncodeError` part-way through its findings and
+    read as BROKEN rather than as a refusal — which is worse, because a crashing gate gets re-run
+    and then ignored. ⛔ Fixed at the print site and never by re-encoding stdout, which hides it
+    from the next console.
+    """
+    enc = sys.stdout.encoding or 'utf-8'
+    sys.stdout.write(line.encode(enc, errors='replace').decode(enc, errors='replace') + '\n')
 
 
 def _adoption():
@@ -46,269 +67,267 @@ def _adoption():
     return mod
 
 
-"""§5's TABLE, TRANSCRIBED FROM MESSAGE 70 AND NOT INVENTED.
+"""🔴 THE FOUR TEMPLATES DO NOT COVER EVERY SHAPE, AND THIS IS WHERE THAT IS SAID OUT LOUD.
 
-Each entry is (route, template, note). The template is the one the message's table puts that
-screen under; the note carries her walk's own words where it names the screen, because that is
-what tells the next reader WHY a row is here rather than merely that it is.
+Each entry is a route whose screen is none of قائمة · ملف سجل · لوحة · إعدادات, with the reason.
 
-⚠️ `ListPage+` means a list that also wears the stage strip — the message's first table row.
+⛔ A ROUTE IS NOT DECLARED HERE BECAUSE CONVERTING IT IS AWKWARD. Each entry names a screen whose
+SHAPE is a fifth thing, and there are only three such shapes:
+
+  1. **A form the reader is sent to in order to create one record.** Decision 195 ruling 2 governs
+     these rather than any of the four boards — the data comes first and the create form opens in
+     a side panel, so the LIST is the screen that wears a board and the form is what it opens.
+  2. **A card grid the owner approved by name.** `/insurer-directory` is one: message 74 row 5 is
+     her «كل كارت لشركة صح بس لما اضغط ع وحدة منهم تظهرلي شاشة أكبر», and the list template renders
+     a TABLE — so converting those cards would undo a row of this very checklist.
+  3. **The home screen.** Decision 199 ruling 2 gives `/` its own shape, section by section, and it
+     is the one screen the four boards were never about: it reports no population, holds no record
+     and sets nothing.
+
+⚠️ AND A CREATE-FORM ENTRY IS A ROUTE WITH A QUESTION OVER IT, not a settled exemption: a create
+route still reached from a list that also has a panel is a second way to do one thing.
+`check:unreachable-routes` is what measures which are still reached, and this list says so per row
+rather than implying the question is closed.
 """
-WORKLIST: list[tuple[str, str, str]] = [
-    # ---- ListPage + pipeline -------------------------------------------------------------
-    ('/leads', 'ListPage+', 'already wears Pipeline (message 66 §3)'),
-    ('/prospects', 'ListPage+', ''),
-    ('/customers', 'ListPage+', 'لازم نوضح انو لي ما في عملاء ظاهرين و بس في محل للبحث'),
-    ('/customers/kyc-queue', 'ListPage+', 'بدها تصميم ثاني مش جدول بيضل يكبر هيك'),
-    ('/opportunities', 'ListPage+', 'شكلها مثل برامج التأمين … بدهم تصميم ثاني'),
-    ('/rfqs', 'ListPage+', 'نفس الشي طلبات عروض الأسعار شكلها مثل برامج التأمين'),
-    ('/insurance-programs', 'ListPage+', 'الوانها في الوضع الداكن مش واضحة نهائيا'),
-    ('/policies', 'ListPage+', 'بتحسها بيسك فش فيها تصميم واضح'),
-    ('/claims', 'ListPage+', 'already wears Pipeline (message 66 §4)'),
-    ('/renewal-cases', 'ListPage+', 'حطلي فيها بيانات … بدي بيانات لكل المراحل و اليوزكيسيز'),
-    ('/complaints', 'ListPage+', 'موجودة ع طرف واحد من الشاشة و الباقي فاضية و تحتها جدول'),
-    ('/service-requests', 'ListPage+', 'بدها شوية الشغل بس ماشي حالها'),
-    ('/incidents', 'ListPage+', 'السلسلة الي فيه ما بقدر اضغط عليها بس هيك شكل موجودة'),
-    ('/screening-matches', 'ListPage+', 'الجدول تاعها بخزي و عمود حالة الملف فيه الف زر'),
-    ('/dsr', 'ListPage+', 'بحس الشكل بيخزي و بده اشي ثاني'),
-    ('/consent', 'ListPage+', 'بدي فيها بيانات'),
-    ('/communications', 'ListPage+', 'لما اسجل مراسلة ما بتنحفظ باسم العميل'),
-    ('/documents', 'ListPage+', 'عجيبة من عجايب الدنيا السبع فاضية فيها بس بحث'),
-    # ---- ListPage -----------------------------------------------------------------------
-    ('/employees', 'ListPage', 'بتحس مش عملي اني انزل كثير عشان اشوف الجدول'),
-    ('/vendors', 'ListPage', 'DONE — message 70 §5'),
-    # ⟶ TEMPLATE CORRECTED 2026-12-11, ListPage -> SettingsPage. Its own note said it «merges into
-    # the settings screen with roles», and that is what happened — so the template it ends on is
-    # the one it merged INTO, not the one my transcription filed it under before the merge existed.
-    ('/settings/users', 'SettingsPage', 'merges into the settings screen with roles (her own request)'),
-    ('/information-assets', 'ListPage', 'DONE — message 70 §3'),
-    # 🔴 TEMPLATE CORRECTED 2026-12-11, ListPage -> SettingsPage, BY MEASUREMENT. My transcription
-    # filed this route with the lists. The list template is a page header plus the staged-list
-    # primitive, and a row of that primitive REQUIRES a name, a stage and a days-in-stage figure —
-    # an audit entry has none of the three, and putting a stage and a day-count on an immutable
-    # event that already happened would be the restructure asserting facts the data does not carry.
-    # ⟶ The screen is three LOOKUPS, which is `SettingsPage`'s shape exactly, and that template's
-    # own docblock anticipates the case: «`count` is `null` where the tab holds a FORM rather than a
-    # collection». ⛔ Her note is untouched; what changed is which of the four this is.
-    ('/audit-trail', 'SettingsPage', 'شكله بخزي و مش مرتب و ابدا أبدا مش مقبول. ولسا بده معرفات'),
-    ('/declared-acts', 'ListPage', 'بده بيانات عشان اشوف شكله و الازرار بدهم يكونوا ع قريد وحدة'),
-    ('/internal-audit-findings', 'ListPage', 'فترة التدقيق ما بتطلع تاريخ بكون هيك شكلها 2026-H2'),
-    ('/sla-policies', 'ListPage', 'فيها سبعة مليون معلومة و معجقة بيانات عمود العملية بطلع انجليزي'),
-    # ⚠️ THE TEMPLATE COLUMN IS CORRECTED, AND THE NOTE IS NOT — the `/company-record`
-    # precedent below. Measured 2026-12-11 (message 70 §5): this screen is THREE registers, each
-    # with a form of its own above its own table, and it was built as three `SettingsPage` tabs
-    # carrying their counts — which is also the honest answer to the second half of her note: an
-    # empty register says «0» on the strip rather than making her open it to find out.
-    # ⛔ Her note is left exactly as she wrote it.
-    ('/operational-pi-risk', 'SettingsPage', 'طويلة بشكل مش حلو … و بدها بيانات مش تضل فاضية'),
-    ('/payment-channels', 'ListPage', 'شاشتهم مش مفهومة بدها تصميم أوضح من هيك'),
-    ('/bank-reconciliation', 'ListPage', 'بدي فيها بيانات … و البحث فيها ماخذ كل السطر ع الفاضي'),
-    ('/invoices', 'ListPage', 'عمود الحالة الازرار الي فيه ملزقة في بعض'),
-    ('/client-accounting', 'ListPage', 'بدهم ارقام العمويد بتطلع أصفار فيهم'),
-    ('/commission', 'ListPage', 'كل الجدول بالانجليزي و مش مفهموم'),
-    ('/knowledge-base', 'ListPage', 'DONE — message 70 §5'),
-    ('/data-sharing-approvals', 'ListPage', 'بدها بيانات تتعبى عشان اشوف شكلها و تصميمها بيخزي من الاخر'),
-    ('/privacy-notices', 'ListPage', 'بدي فيها بيانات لاشوف الشكل تاعها'),
-    ('/settings/insurance-lines', 'ListPage', 'بتطلع انجليزي في خانة الفئة. و عمود الإجراءات كيف يعني'),
-    # ⚠️ THE TEMPLATE COLUMN IS CORRECTED, AND THE NOTE IS NOT. Measured 2026-12-11 (message 70
-    # §5): `/company-record` shows ONE record in four sections and has NO CARDS at all — the
-    # cards-per-company screens are `/insurers` and `/insurer-directory`. So her sentence here
-    # describes a sibling route, and the template column (which is this transcription, not her
-    # words) read `ListPage` for a screen that is one record. ⛔ Her note is left exactly as she
-    # wrote it, and ⛔ no cards were invented on this screen to make it match a sentence about
-    # another one — §5's own recorded lesson is that it was once worked from the wrong list.
-    ('/company-record', 'RecordPage', 'كل كارت لشركة صح بس لما اضغط ع وحدة منهم تظهرلي شاشة أكبر'),
-    ('/transaction-monitoring', 'ListPage', 'تشغيل مسح الكشف الآن خلي موقعها لفوق'),
-    ('/watchlist-sync', 'ListPage', 'بدها تصميم جديد يكون سهل و حلو للمستخدم مش شكل ممل'),
-    ('/access-recertification', 'ListPage', 'تصميمها بيخزي و مش مفهوم من وين تبلش'),
-    # ⚠️ TEMPLATE CORRECTED, NOTE UNTOUCHED. Six registers, each a section with its own
-    # heading and its own horizontally-scrolling table — built as six `SettingsPage` tabs with
-    # their counts, so discovering what is on the screen costs no scrolling.
-    # ⚠️ And the FIRST clause of her note is another screen: measured, this one has no «add»
-    # at all, every panel being read-only. Reported, with her words left alone.
-    ('/dpo-workspace', 'SettingsPage', 'الاضافة فوق الجدول ولازم انزل لتحت عشان اكتشف شو بالشاشة'),
-    # ---- RecordPage ---------------------------------------------------------------------
-    ('/customers/[id]', 'RecordPage', 'consents and DSRs become tabs here (her own proposal ask)'),
-    ('/prospects/[id]', 'RecordPage', ''),
-    ('/opportunities/[id]', 'RecordPage', 'بتفتحلك شاشة فيها كثير اقسام و بتضلك تنزل لتحت'),
-    ('/needs-assessments/[id]', 'RecordPage', ''),
-    ('/rfqs/[id]', 'RecordPage', ''),
-    ('/policies/[id]', 'RecordPage', ''),
-    ('/claims/[id]', 'RecordPage', ''),
-    ('/employees/[id]', 'RecordPage', 'the training form sits above its own table'),
-    ('/vendors/[id]', 'RecordPage', 'بيطلعلك التسجيل ناقص و تحت في أقسام'),
-    ('/risk-profiles/[id]', 'RecordPage', ''),
-    # ---- DashboardPage -----------------------------------------------------------------
-    ('/dashboards/sales', 'DashboardPage', 'كارثة بس معلومات مبعثرة فيها وما فيها تصميم موحد'),
-    ('/dashboards/policy', 'DashboardPage', 'DONE — بدها تمشي ع قريد واحد و مستوى واحد'),
-    ('/dashboards/claims', 'DashboardPage', 'بدها تمشي ع قريد واحد و الشاشة اطول مني'),
-    ('/dashboards/financial', 'DashboardPage', 'لازم انزل لتحتتتتت عشان اكتشف ايش بهاي الشاشة'),
-    ('/dashboards/compliance', 'DashboardPage', 'DONE — كلها بدها تغيير … ما فيها ذرة ui/ux'),
-    ('/dashboards/executive', 'DashboardPage', 'مقبولة نوعا ما بس برضو بدها كمان تعديل بسيط'),
-    ('/kpi-dashboard', 'DashboardPage', 'DONE — شكلها عرة و بيخزي … اغلبها فاضي'),
-    ('/sla-dashboard', 'DashboardPage', 'DONE — بس الشاشة بتكبر بننزل لتحت لتحتتتتت'),
-    ('/screening-health', 'DashboardPage', 'اوف شو طويلة الصفحة و كلها أقسام و جداول'),
-    ('/portfolio-analysis', 'DashboardPage', 'DONE — و بتطلع في عمود المفتاح انجليزي'),
-    ('/claims-analytics', 'DashboardPage', 'DONE — ممتازة … بس زر الفرز تاعها بده يمشي ع قريد'),
-    ('/sales-performance', 'DashboardPage', 'DONE — one performance dashboard with tabs — sales half'),
-    ('/employee-performance', 'DashboardPage', 'DONE — one performance dashboard with tabs — employees half'),
-    ('/insurer-performance', 'DashboardPage', 'DONE — one performance dashboard with tabs — insurers half'),
-    # ---- SettingsPage ------------------------------------------------------------------
-    ('/settings/roles', 'SettingsPage', 'merge users + roles + duty segregation on ONE page'),
-    ('/settings/duty-segregation', 'SettingsPage', 'تصميمها بيخزي نفس الادوار و الصلاحيات'),
-    ('/settings/security', 'SettingsPage', 'الاقسام تحت بعض … لكل النظام هاي الصفحة'),
-    ('/settings/org-units', 'SettingsPage', ''),
-    # ⚠️ TEMPLATE CORRECTED 2026-12-12, SettingsPage -> ListPage, BY MEASUREMENT — the
-    # `/company-record` precedent. `SettingsPage` is a TAB STRIP over several panels, and this
-    # screen is ONE table of the figures decision 123 defers to the office, with a side panel
-    # that fills one. A strip of a single tab is noise, and `SettingsPage.activeTab` is not
-    # even nullable. ⛔ Her note column is empty for this row and stays empty.
-    ('/office-legal-values', 'ListPage', ''),
-    # ⚠️ TEMPLATE CORRECTED 2026-12-12, SettingsPage -> ListPage, the same measurement as its
-    # sibling `/office-legal-values`: one register with a side panel, not a tab strip over several
-    # panels. ⛔ AND THE TWO ROUTES ARE NOT MERGED INTO ONE SETTINGS SCREEN WITH TWO TABS — the
-    # `/settings/users` call: they have DIFFERENT AUDIENCES (the provider's register against the
-    # office's own three figures), so one screen would show each audience the other's work.
-    # ⛔ Her note is untouched: «the figure and article columns are not clear at all» is about
-    #    those two columns, and both keep their own shipped headings on the converted screen.
-    ('/provider-legal-values', 'ListPage', 'عمود الرقم و المادة مش واضحين أبدا'),
-    ('/settings/email', 'SettingsPage', 'الشاشة مش مرتبة و مش معروف كيف المستخدم رح يربط البريد'),
-    ('/retention-disposal', 'SettingsPage', 'تعذّر تحميل بعض القوائم … بدي اضل انززززززززل لتحت'),
-    ('/bcp-dr-plans', 'SettingsPage', 'بدنا نعملها سلسلة … و يكون كل جزء بالسلسلة ينضغط'),
-    ('/regulatory-compliance', 'SettingsPage', 'كثير طويلة و فيها اقسام كثيرة و لازم انزل كثيرررررر'),
-    ('/internal-controls', 'SettingsPage', 'مش مفهومة هاي الصفحة بدها تصميم جديد كامل'),
-]
-
-VALID = {'ListPage', 'ListPage+', 'RecordPage', 'DashboardPage', 'SettingsPage'}
-
-
-# 🔴 A SCREEN WHOSE TEMPLATE IS DRAWN BY THE COMPONENT IT MOUNTS.
-#
-# Added 2026-12-11 (message 70 §5). `template-adoption.py` measures the PAGE file, and its child
-# walk is narrow BY CONSTRUCTION — it fires only where the page holds no work of its own. That is
-# the right rule there and it cannot see this case: `/customers/kyc-queue`s page holds the
-# permission read, the load, the filter state and two template slots, so it is real work, while the
-# 260 lines of per-row logic that decide the LAYOUT live in `KycQueue`, which renders `ListPage`
-# itself.
-#
-# ⛔ NOT A WIDER CHILD WALK, which would make this gate disagree with the other two about what a
-# screen IS. ⟶ A declaration, CHECKED IN BOTH DIRECTIONS: the named file must exist and must
-# really render the template, so a stale declaration fails here rather than quietly counting a
-# screen as converted. ⛔ And it is a measurement note, never a licence — a screen on no
-# template cannot be declared onto one, because the check reads the component.
-DELEGATED: dict[str, str] = {
-    '/customers/kyc-queue': 'apps/web/components/customer/KycQueue.tsx',
+DECLARED_NO_TEMPLATE: dict[str, str] = {
+    # ---- 1. a create form the list sends the reader to --------------------------------------
+    '/customers/new': 'a create form — 46 lines mounting the shared customer form; /customers opens the panel',
+    '/prospects/new': 'a create form; /prospects opens the panel',
+    '/insurers/new': 'a create form; /insurers opens the panel',
+    '/insurance-programs/new': 'a create form; /insurance-programs opens the panel',
+    '/needs-assessments/new': 'a create form; the list links to it (a multi-step interview, not a panel)',
+    '/rfqs/new': 'a create form; /rfqs opens the panel',
+    '/settings/customer-import': 'a wizard — one step at a time with «السابق / التالي» (message 73 §0)',
+    '/provider-register-office': 'a registration form with its own success state and pack — the provider registering an office',
+    '/provider-register-insurer': 'a registration form — the provider registering a company into the global catalogue',
+    # ---- 2. a card grid the owner approved by name --------------------------------------------
+    '/insurer-directory': 'a card grid with a detail panel — message 74 row 5 is her own «كل كارت لشركة صح»',
+    # ---- 3. the home screen -------------------------------------------------------------------
+    '/': 'the home screen — decision 199 ruling 2 gives it its own shape, section by section',
 }
 
-TEMPLATE_NAMES = ('ListPage', 'RecordPage', 'DashboardPage', 'SettingsPage')
+
+"""HER WALK'S OWN WORDS, route by route — carried over verbatim from the declared table.
+
+⛔ These are the owner's sentences and they are not edited, shortened or translated. A row with no
+note is a route her walk does not name; that is a fact about the walk, not a gap to fill.
+"""
+NOTES: dict[str, str] = {
+    '/leads': 'already wears Pipeline (message 66 §3)',
+    '/customers': 'لازم نوضح انو لي ما في عملاء ظاهرين و بس في محل للبحث',
+    '/customers/kyc-queue': 'بدها تصميم ثاني مش جدول بيضل يكبر هيك',
+    '/opportunities': 'شكلها مثل برامج التأمين … بدهم تصميم ثاني',
+    '/rfqs': 'نفس الشي طلبات عروض الأسعار شكلها مثل برامج التأمين',
+    '/insurance-programs': 'الوانها في الوضع الداكن مش واضحة نهائيا',
+    '/policies': 'بتحسها بيسك فش فيها تصميم واضح',
+    '/claims': 'already wears Pipeline (message 66 §4)',
+    '/renewal-cases': 'حطلي فيها بيانات … بدي بيانات لكل المراحل و اليوزكيسيز',
+    '/complaints': 'موجودة ع طرف واحد من الشاشة و الباقي فاضية و تحتها جدول',
+    '/service-requests': 'بدها شوية الشغل بس ماشي حالها',
+    '/incidents': 'السلسلة الي فيه ما بقدر اضغط عليها بس هيك شكل موجودة',
+    '/screening-matches': 'الجدول تاعها بخزي و عمود حالة الملف فيه الف زر',
+    '/dsr': 'بحس الشكل بيخزي و بده اشي ثاني',
+    '/consent': 'بدي فيها بيانات',
+    '/communications': 'لما اسجل مراسلة ما بتنحفظ باسم العميل',
+    '/documents': 'عجيبة من عجايب الدنيا السبع فاضية فيها بس بحث',
+    '/employees': 'بتحس مش عملي اني انزل كثير عشان اشوف الجدول',
+    '/vendors': 'DONE — message 70 §5',
+    '/settings/users': 'merges into the settings screen with roles (her own request)',
+    '/information-assets': 'DONE — message 70 §3',
+    '/transaction-monitoring': 'تشغيل مسح الكشف الآن خلي موقعها لفوق',
+    '/watchlist-sync': 'بدها تصميم جديد يكون سهل و حلو للمستخدم مش شكل ممل',
+    '/access-recertification': 'تصميمها بيخزي و مش مفهوم من وين تبلش',
+    '/dpo-workspace': 'الاضافة فوق الجدول ولازم انزل لتحت عشان اكتشف شو بالشاشة',
+    '/customers/[id]': 'consents and DSRs become tabs here (her own proposal ask)',
+    '/opportunities/[id]': 'بتفتحلك شاشة فيها كثير اقسام و بتضلك تنزل لتحت',
+    '/employees/[id]': 'the training form sits above its own table',
+    '/vendors/[id]': 'بيطلعلك التسجيل ناقص و تحت في أقسام',
+    '/dashboards/sales': 'كارثة بس معلومات مبعثرة فيها وما فيها تصميم موحد',
+    '/dashboards/policy': 'DONE — بدها تمشي ع قريد واحد و مستوى واحد',
+    '/dashboards/claims': 'بدها تمشي ع قريد واحد و الشاشة اطول مني',
+    '/dashboards/financial': 'لازم انزل لتحتتتتت عشان اكتشف ايش بهاي الشاشة',
+    '/dashboards/compliance': 'DONE — كلها بدها تغيير … ما فيها ذرة ui/ux',
+    '/dashboards/executive': 'مقبولة نوعا ما بس برضو بدها كمان تعديل بسيط',
+    '/kpi-dashboard': 'DONE — شكلها عرة و بيخزي … اغلبها فاضي',
+    '/sla-dashboard': 'DONE — بس الشاشة بتكبر بننزل لتحت لتحتتتتت',
+    '/screening-health': 'اوف شو طويلة الصفحة و كلها أقسام و جداول',
+    '/portfolio-analysis': 'DONE — و بتطلع في عمود المفتاح انجليزي',
+    '/claims-analytics': 'DONE — ممتازة … بس زر الفرز تاعها بده يمشي ع قريد',
+    '/sales-performance': 'DONE — one performance dashboard with tabs — sales half',
+    '/employee-performance': 'DONE — one performance dashboard with tabs — employees half',
+    '/insurer-performance': 'DONE — one performance dashboard with tabs — insurers half',
+    '/settings/roles': 'merge users + roles + duty segregation on ONE page',
+    '/settings/duty-segregation': 'تصميمها بيخزي نفس الادوار و الصلاحيات',
+    '/settings/security': 'الاقسام تحت بعض … لكل النظام هاي الصفحة',
+    '/provider-legal-values': 'عمود الرقم و المادة مش واضحين أبدا',
+    '/settings/email': 'الشاشة مش مرتبة و مش معروف كيف المستخدم رح يربط البريد',
+    '/retention-disposal': 'تعذّر تحميل بعض القوائم … بدي اضل انززززززززل لتحت',
+    '/bcp-dr-plans': 'بدنا نعملها سلسلة … و يكون كل جزء بالسلسلة ينضغط',
+    '/regulatory-compliance': 'كثير طويلة و فيها اقسام كثيرة و لازم انزل كثيرررررر',
+    '/internal-controls': 'مش مفهومة هاي الصفحة بدها تصميم جديد كامل',
+}
 
 
-def _delegated_template(repo_root: str, route: str) -> str | None:
-    """The template the declared component actually renders, read off that file."""
-    rel = DELEGATED.get(route)
-    if rel is None:
-        return None
-    path = os.path.join(repo_root, rel)
-    if not os.path.isfile(path):
-        return None
-    try:
-        src = io.open(path, encoding='utf-8').read()
-    except OSError:
-        return None
-    for name in TEMPLATE_NAMES:
-        if re.search(r'<' + name + r'[\s/>]', src):
-            return name
-    return None
+def measure(adoption=None) -> list[tuple[str, str, str, str]]:
+    """Every route under `app/(app)`, with the template it wears.
+
+    Returns (route, template or '', note, declared reason or '').
+    """
+    mod = adoption if adoption is not None else _adoption()
+    rows: list[tuple[str, str, str, str]] = []
+    for route, src in sorted(mod.routes().items()):
+        found = [t for t in mod.TEMPLATES if _has(mod, t, src)]
+        rows.append(
+            (
+                route,
+                found[0] if found else '',
+                NOTES.get(route, ''),
+                DECLARED_NO_TEMPLATE.get(route, ''),
+            )
+        )
+    return rows
 
 
-def main(argv: list[str]) -> int:
-    adoption = _adoption()
-    live = adoption.routes()
-    measured = {r: adoption.row_for(s) for r, s in live.items()}
+def _has(mod, template: str, src: str) -> bool:
+    import re
 
-    errors: list[str] = []
-    for route, template, _note in WORKLIST:
-        if route not in live:
-            errors.append(f'{route} is in §5\'s list and is not a route under app/(app)')
-        if template not in VALID:
-            errors.append(f'{route}: "{template}" is not one of the four templates')
-    seen = [r for r, _t, _n in WORKLIST]
-    for route in sorted(set(seen)):
-        if seen.count(route) > 1:
-            errors.append(f'{route} appears {seen.count(route)} times in §5\'s list')
+    return bool(re.search(r'\b' + template + r'\b', src))
 
-    repo_root = str(HERE.parent.parent)
-    declared_routes = [r for r, _t, _n in WORKLIST]
-    for route, rel in sorted(DELEGATED.items()):
-        if route not in declared_routes:
-            errors.append(f'{route} is declared as delegating but is not a row in the list')
-        elif not os.path.isfile(os.path.join(repo_root, rel)):
-            errors.append(f'{route} delegates to {rel}, which does not exist')
-        elif _delegated_template(repo_root, route) is None:
-            errors.append(
-                f'{route} is declared as delegating to {rel}, and that file renders none of the '
-                f'four templates — remove the declaration, or convert the component'
+
+def findings(rows: list[tuple[str, str, str, str]]) -> list[str]:
+    """What refuses the branch."""
+    out: list[str] = []
+    seen = {r for r, _, _, _ in rows}
+
+    for route, template, _note, declared in rows:
+        if not template and not declared:
+            out.append(
+                f'{route} wears none of the four templates and is not declared. '
+                f'Put it on its board, or declare it in DECLARED_NO_TEMPLATE with the reason.'
+            )
+        if template and declared:
+            out.append(
+                f'{route} is declared as wearing no template and wears {template}. '
+                f'Remove the declaration — it is stale.'
             )
 
-    def _template_of(route: str) -> str:
-        """What the route WEARS: the page own template, or the component it exists to mount."""
-        own = measured.get(route, {}).get('template', '-')
-        if own != '-':
-            return own
-        return _delegated_template(repo_root, route) or '-'
+    for route in sorted(DECLARED_NO_TEMPLATE):
+        if route not in seen:
+            out.append(f'{route} is declared here and is not a route. Remove it or fix the name.')
+    for route in sorted(NOTES):
+        if route not in seen:
+            out.append(f'{route} carries a walk note and is not a route. Remove it or fix the name.')
+    return out
 
-    done = [r for r, t, _n in WORKLIST if _template_of(r) == t.rstrip('+')]
-    print(f'  rows in §5\'s declared list            {len(WORKLIST)}')
-    print(f'  of them, already on their template     {len(done)}')
-    print(f'  outstanding                            {len(WORKLIST) - len(done)}')
-    print()
 
-    if '--markdown' in argv:
-        rows = ['| route | template | on it | lines | raw renders | her walk |',
-                '|---|---|---|---|---|---|']
-        for route, template, note in WORKLIST:
-            m = measured.get(route, {})
-            on = 'yes' if _template_of(route) == template.rstrip('+') else '—'
-            rows.append(f'| `{route}` | {template} | {on} | {m.get("lines", "?")} '
-                        f'| {m.get("rawEnum", "?")} | {note} |')
-        table = '\n'.join(rows) + '\n'
-        #
-        # ⚠️ WRITTEN AS BYTES, NEVER PRINTED — and this is a defect this script shipped with.
-        #
-        # Every one of the 76 notes is the owner's own Arabic sentence about that screen, and this
-        # host's stdout is cp1252: `print` raised `UnicodeEncodeError` on row three and took the
-        # whole run with it, so `--markdown` could not regenerate the table it exists to
-        # regenerate. ⛔ Not fixed by re-encoding stdout, which would leave the next reader of
-        # this file to discover the same thing on a different console: the table is a FILE, so it
-        # is written as one, with the encoding stated at the write.
-        #
-        # ⚠️ And the write is temp-file-then-replace, because `write_text` TRUNCATES BEFORE IT
-        # ENCODES — a raising write leaves the destination empty, which is how 876 lines of
-        # `deferred-register.md` were lost once.
-        out = argv[argv.index('--markdown') + 1] if len(argv) > argv.index('--markdown') + 1 else None
-        if out and not out.startswith('--'):
-            tmp = out + '.tmp'
-            with io.open(tmp, 'w', encoding='utf-8', newline='\n') as fh:
-                fh.write(table)
-            os.replace(tmp, out)
-            print(f'  wrote {len(rows) - 2} rows to {out}')
-        else:
-            sys.stdout.buffer.write(table.encode('utf-8'))
-    elif '--check' not in argv:
-        print('  %-34s %-13s %-6s %6s %5s' % ('route', 'template', 'on it', 'lines', 'raw'))
-        for route, template, _note in WORKLIST:
-            m = measured.get(route, {})
-            on = 'yes' if _template_of(route) == template.rstrip('+') else '-'
-            print('  %-34s %-13s %-6s %6s %5s'
-                  % (route, template, on, m.get('lines', '?'), m.get('rawEnum', '?')))
+def render(rows: list[tuple[str, str, str, str]], markdown: bool) -> str:
+    lines: list[str] = []
+    on = sum(1 for _, t, _, _ in rows if t)
+    declared = sum(1 for _, t, _, d in rows if not t and d)
+    if markdown:
+        lines.append('# §5 worklist — every screen and the board it wears')
+        lines.append('')
+        lines.append(
+            'GENERATED by `python scripts/measurements/section-5-worklist.py --write`. '
+            'Do not edit by hand.'
+        )
+        lines.append('')
+        lines.append(f'- routes under `app/(app)` — **{len(rows)}**')
+        lines.append(f'- on one of the four templates — **{on}**')
+        lines.append(f'- declared as none of the four — **{declared}**')
+        lines.append('')
+        lines.append('| route | board | her walk | declared |')
+        lines.append('|---|---|---|---|')
+        for route, template, note, dec in rows:
+            lines.append(
+                f'| `{route}` | {template or "—"} | {note.replace("|", "/")} | {dec.replace("|", "/")} |'
+            )
+    else:
+        lines.append(f'  routes under app/(app)        {len(rows)}')
+        lines.append(f'  on one of the four templates  {on}')
+        lines.append(f'  declared as none of the four  {declared}')
+        lines.append('')
+        for route, template, note, dec in rows:
+            lines.append(f'  {route:<45} {template or (dec and "declared") or "-":<14} {note}')
+    return '\n'.join(lines)
 
-    if errors:
-        print('\nREFUSED:')
-        for e in errors:
-            print(f'  - {e}')
-        return 1
+
+# ───────────────────────────────── self-test ─────────────────────────────────
+
+
+class _Fake:
+    TEMPLATES = ('ListPage', 'RecordPage', 'DashboardPage', 'SettingsPage')
+
+    def __init__(self, pages):
+        self._pages = pages
+
+    def routes(self):
+        return self._pages
+
+
+def _self_test() -> int:
+    cases: list[tuple[str, dict[str, str], dict[str, str], int, str]] = [
+        ('a route on a template passes', {'/a': 'const x = <ListPage />'}, {}, 0, ''),
+        ('a route on no template and undeclared REFUSES', {'/a': 'const x = <div />'}, {}, 1, 'none of the four'),
+        ('declaring it clears the refusal', {'/a': 'const x = <div />'}, {'/a': 'a create form'}, 0, ''),
+        (
+            'a DECLARED route that wears a template refuses the other way',
+            {'/a': 'const x = <ListPage />'},
+            {'/a': 'a create form'},
+            1,
+            'stale',
+        ),
+        ('a declaration for a route that does not exist refuses', {'/a': '<ListPage />'}, {'/b': 'x'}, 1, 'is not a route'),
+        ('every template counts, not just ListPage', {'/a': '<RecordPage />', '/b': '<DashboardPage />', '/c': '<SettingsPage />'}, {}, 0, ''),
+        ('a substring is not a template', {'/a': '<MyListPageThing />'}, {}, 1, 'none of the four'),
+        ('two undeclared routes give two findings', {'/a': '<div />', '/b': '<div />'}, {}, 2, ''),
+    ]
+    failures = 0
+    global DECLARED_NO_TEMPLATE, NOTES
+    saved, saved_notes = DECLARED_NO_TEMPLATE, NOTES
+    # The real NOTES name real routes, and the fake trees below hold none of them -- so without
+    # this the note check fires fifty-two times in every case and buries what each one tests.
+    NOTES = {}
+    for name, pages, declared, want, needle in cases:
+        DECLARED_NO_TEMPLATE = declared
+        got = findings(measure(_Fake(pages)))
+        ok = len(got) == want and (not needle or any(needle in g for g in got))
+        failures += 0 if ok else 1
+        say(f'  {"ok  " if ok else "FAIL"} {name} -- {len(got)} finding(s)')
+    DECLARED_NO_TEMPLATE, NOTES = saved, saved_notes
+
+    # ⚠️ THE NOTE HALF, which is the owner's words and the thing a careless rewrite loses.
+    ok = len(NOTES) >= 50 and 'بدي فيها بيانات' in NOTES.get('/consent', '')
+    failures += 0 if ok else 1
+    say(f'  {"ok  " if ok else "FAIL"} her walk notes survive the rewrite -- {len(NOTES)} rows')
+    say(f'self-test: {len(cases) + 1 - failures}/{len(cases) + 1}')
+    return 1 if failures else 0
+
+
+def main() -> int:
+    if '--self-test' in sys.argv:
+        return _self_test()
+    rows = measure()
+    if '--check' in sys.argv:
+        bad = findings(rows)
+        on = sum(1 for _, t, _, _ in rows if t)
+        say(f'  routes {len(rows)} -- on a template {on} -- declared {len(DECLARED_NO_TEMPLATE)}')
+        if bad:
+            say(f'REFUSED -- {len(bad)} finding(s):')
+            for b in bad:
+                say('  - ' + b)
+            return 1
+        say('OK -- every route is on one of the four boards or is declared.')
+        return 0
+    text = render(rows, markdown='--markdown' in sys.argv or '--write' in sys.argv)
+    if '--write' in sys.argv:
+        DOC.parent.mkdir(parents=True, exist_ok=True)
+        io.open(DOC, 'w', encoding='utf-8', newline='\n').write(text + '\n')
+        say(f'wrote {DOC}')
+        return 0
+    say(text)
     return 0
 
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1:]))
+    raise SystemExit(main())

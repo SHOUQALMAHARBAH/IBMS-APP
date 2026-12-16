@@ -20,6 +20,7 @@ import { RequirePermissions } from '../rbac/decorators/require-permissions.decor
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { DiscardDto } from '../../common/dto/discard.dto';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { RATIONALE_REASONS } from './recommendation-reasons';
 
 /** Process 16 — Broker Recommendation (backlog Part C #16, Domain B). Draft
  * the documented recommendation, gate it on a senior-officer approval above
@@ -34,6 +35,24 @@ export class RecommendationController {
     private readonly recommendations: RecommendationService,
     private readonly documents: RecommendationReportDocumentService,
   ) {}
+
+  /**
+   * 🔴 THE SIX READY LISTS — owner decision 167 ruling 12, message 74 row 7k.
+   *
+   * ⛔ SERVED RATHER THAN MIRRORED IN THE WEB DICTIONARY. The api already renders these words:
+   * `recommendation-report.template.ts` holds `FACTOR_LABELS` with its own `en`/`ar` pair for the
+   * document a CLIENT is sent, so a copy in the dictionary would make the document and the screen
+   * two homes for one sentence — and the first reworded one would send a client a reason the
+   * broker did not see when they picked it.
+   *
+   * ⛔ `recommendation.draft` ALONE: the lists exist on the drafting form and nowhere else, so a
+   * reader who may only READ a recommendation never meets them. No code minted, no grant.
+   */
+  @RequirePermissions('recommendation.draft')
+  @Get('rationale-reasons')
+  rationaleReasons() {
+    return RATIONALE_REASONS;
+  }
 
   @RequirePermissions('recommendation.draft')
   @Post()

@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, Field, Select, TextInput } from '../ui';
+import { FieldError } from '../ui/Field';
 import {
   STRUCTURE_LABEL_KEY,
   updateInsurer,
@@ -16,6 +17,12 @@ import { sectionStyle } from '../lead/lead.styles';
 import { editActionsStyle, editIntroStyle } from './insurer.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { DateInput } from '../../components/ui';
+import { PickList } from '../ui/PickList';
+import {
+  listRatingScales,
+  type RatingScale,
+} from '../../lib/provider/office-registration-api';
+import { insurerFieldLabelStyle } from './insurer.styles';
 
 /**
  * CORRECTING AN INSURER RECORD — the first and only caller of `updateInsurer`.
@@ -92,6 +99,8 @@ interface Draft {
   claimsContactEmail: string;
   underwriterContact: string;
   creditTermsDays: string;
+  /** Row 7i — whose scale the grade is on. */
+  ratingAgencyId: string;
   financialStrengthRating: string;
   financialStrengthRatingAsOf: string;
 }
@@ -114,6 +123,7 @@ function draftFrom(insurer: Insurer): Draft {
     underwriterContact: insurer.underwriterContact ?? '',
     creditTermsDays:
       insurer.creditTermsDays === null ? '' : String(insurer.creditTermsDays),
+    ratingAgencyId: insurer.ratingAgencyId ?? '',
     financialStrengthRating: insurer.financialStrengthRating ?? '',
     /*
      * ⛔ ITEM 14 DOES NOT TOUCH THIS ONE, AND THE NEAR-MISS IS WORTH THE COMMENT.
@@ -154,13 +164,30 @@ export function InsurerEditPanel({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const set = <K extends keyof Draft>(key: K) => (value: string) =>
-    setDraft((prev) => ({ ...prev, [key]: value }));
+  const set =
+    <K extends keyof Draft>(key: K) =>
+    (value: string) =>
+      setDraft((prev) => ({ ...prev, [key]: value }));
 
   const original = draftFrom(insurer);
   const originalLineIds = insurer.linesOffered.map((l) => l.id);
 
   /* The rating and its date are mutually required — the form-level twin of the database CHECK. */
+  /** MESSAGE 74 ROW 7i — the four agencies with their own scales. `null` is «not asked yet». */
+  const [scales, setScales] = useState<RatingScale[] | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        setScales(await listRatingScales());
+      } catch {
+        // ⛔ FALLS BACK TO THE TYPED BOX, the `bankName` call: a rating a reader cannot record at
+        // all is worse than one recorded without its agency, which is the state before this row.
+        setScales([]);
+      }
+    })();
+  }, []);
+
   const ratingTyped = draft.financialStrengthRating.trim() !== '';
   const asOfTyped = draft.financialStrengthRatingAsOf.trim() !== '';
 
@@ -191,6 +218,23 @@ export function InsurerEditPanel({
   const payload = changedPayload();
   const nothingChanged = Object.keys(payload).length === 0;
 
+  /**
+   * 🔴 MESSAGE 74 ROW 7i — THE AGENCY MOVED AND THE GRADE DID NOT COME WITH IT.
+   *
+   * Changing the agency clears the grade in the FORM and cannot clear it on the SERVER:
+   * `changedPayload` reads a blank field as «leave it alone», deliberately, because there is no
+   * wire value meaning «remove this» — clearing a rating is its own route. So saving here would
+   * store the NEW agency beside the OLD agency's symbol: «Aaa» under Fitch, a grade on a scale
+   * that does not contain it, and it would survive because the api stores the symbol as a string.
+   *
+   * ⛔ Blocked rather than quietly sent, and ⛔ not «fixed» by sending the blank: that would
+   * reach the api as a 400 about a field the reader did not touch.
+   */
+  const rescaleNeeded =
+    draft.ratingAgencyId !== original.ratingAgencyId &&
+    original.financialStrengthRating.trim() !== '' &&
+    draft.financialStrengthRating.trim() === '';
+
   function submit() {
     setSaving(true);
     setError(null);
@@ -208,17 +252,27 @@ export function InsurerEditPanel({
   const textField = (
     key: keyof Draft,
     labelKey: Parameters<typeof t>[0],
-    type?: string,
+    // MESSAGE 74 ROW 7j — a CLOSED union, so `tsc` is what keeps `date` out of the branch
+    // below rather than a comment somebody has to re-check. ⛔ `'date'` goes to `DateInput`.
+    type?: 'text' | 'email' | 'number' | 'tel' | 'date',
   ) => (
     <Field label={t(labelKey)}>
-      {(props) => (
-        <TextInput
-          {...props}
-          type={type}
-          value={draft[key]}
-          onChange={(e) => set(key)(e.target.value)}
-        />
-      )}
+      {(props) =>
+        type === 'date' ? (
+          <DateInput
+            {...props}
+            value={draft[key]}
+            onChange={(e) => set(key)(e.target.value)}
+          />
+        ) : (
+          <TextInput
+            {...props}
+            type={type}
+            value={draft[key]}
+            onChange={(e) => set(key)(e.target.value)}
+          />
+        )
+      }
     </Field>
   );
 
@@ -285,9 +339,7 @@ export function InsurerEditPanel({
       </Field>
 
       <h2>{t('insDetailRelationshipHeading')}</h2>
-      <p style={editIntroStyle}>
-        {t('insDetailRelationshipNote')}
-      </p>
+      <p style={editIntroStyle}>{t('insDetailRelationshipNote')}</p>
 
       {/*
         `rfqContactPhone` IS DELIBERATELY NOT HERE, and the reason is that it has no label.
@@ -313,17 +365,110 @@ export function InsurerEditPanel({
         `required` also FOCUSES the offending control when the submit is blocked, so the refusal is
         pointed at the field rather than reported as a sentence somewhere else on the page.
       */}
-      <Field label={t('insDetailRatingLabel')} required={asOfTyped}>
-        {(props) => (
-          <TextInput
-            {...props}
-            required={asOfTyped}
-            data-insurer-rating-input=""
-            value={draft.financialStrengthRating}
-            onChange={(e) => set('financialStrengthRating')(e.target.value)}
+      {/*
+        🔴 MESSAGE 74 ROW 7i — WHOSE SCALE, THEN WHICH GRADE ON IT.
+
+        `Insurer.ratingAgencyId` has existed since module 0-ب item (e) and `UpdateInsurerDto`
+        accepts it — and NO SCREEN rendered a control for it, measured 2026-12-16. So every
+        rating in the product was a bare symbol with nothing saying whose scale it is, and an
+        «A» from AM Best is not an «A» from S&P: AM Best's A is its third grade, S&P's is its
+        sixth. A grade without its agency is not a weaker fact, it is a different one.
+
+        ⚠️ AND THE GRADE PICKER IS EMPTY UNTIL AN AGENCY IS CHOSEN, which is the whole point —
+        offering all 79 grades at once would let a reader file an S&P symbol under AM Best, which
+        is the defect wearing a picker.
+      */}
+      {scales !== null && scales.length > 0 ? (
+        <>
+          <span id="insurer-rating-agency-label" style={insurerFieldLabelStyle}>
+            {t('insDetailRatingAgencyLabel')}
+          </span>
+          <PickList
+            label={t('insDetailRatingAgencyLabel')}
+            searchLabel={t('commonSearch')}
+            noMatchesLabel={t('commonNoMatches')}
+            options={scales.map((a) => ({
+              value: a.id,
+              label: language === 'AR' ? a.nameAr : a.nameEn,
+            }))}
+            selected={draft.ratingAgencyId ? [draft.ratingAgencyId] : []}
+            onChange={(next) => {
+              const agencyId = next[0] ?? '';
+              set('ratingAgencyId')(agencyId);
+              /*
+                ⛔ CHANGING THE AGENCY CLEARS THE GRADE. A symbol kept across a change of agency
+                is a grade on a scale that does not contain it — «Aaa» under Fitch — and it would
+                survive the save, because the api stores the symbol as a string.
+              */
+              if (
+                draft.financialStrengthRating &&
+                !scales
+                  .find((a) => a.id === agencyId)
+                  ?.grades.some(
+                    (g) => g.symbol === draft.financialStrengthRating,
+                  )
+              ) {
+                set('financialStrengthRating')('');
+              }
+            }}
+            visibleRows={4}
+            testId="insurer-rating-agency"
           />
-        )}
-      </Field>
+          <span id="insurer-rating-label" style={insurerFieldLabelStyle}>
+            {t('insDetailRatingLabel')}
+          </span>
+          <PickList
+            label={t('insDetailRatingLabel')}
+            searchLabel={t('commonSearch')}
+            noMatchesLabel={t('commonNoMatches')}
+            options={(
+              scales.find((a) => a.id === draft.ratingAgencyId)?.grades ?? []
+            ).map((g) => ({
+              value: g.symbol,
+              /*
+                🔴 WRAPPED IN A DIRECTIONAL ISOLATE, which the SCREENSHOT is what caught:
+                on this Arabic screen «A++» rendered as «++A» and «A-» as «-A». The bidi algorithm
+                gives a trailing `+`/`-` the paragraph's RTL direction, so the modifier jumps to
+                the other side of the letter — and a rating symbol's whole value is that it is
+                quoted exactly as the agency publishes it. «A-» and «-A» are not the same string
+                to a reader comparing it with a certificate.
+
+                ⚠️ U+2066 LRI … U+2069 PDI rather than a `<bdi>` element: `PickList`'s option
+                label is a STRING, and the isolate is the string-level form of what `<bdi>` does.
+                ⛔ Not `dir="ltr"` on the row, which would also flip the Arabic agency name.
+              */
+              label: `⁦${g.symbol}⁩`,
+            }))}
+            selected={
+              draft.financialStrengthRating
+                ? [draft.financialStrengthRating]
+                : []
+            }
+            onChange={(next) => set('financialStrengthRating')(next[0] ?? '')}
+            visibleRows={5}
+            testId="insurer-rating"
+            invalid={rescaleNeeded}
+            describedBy={rescaleNeeded ? 'insurer-rating-rescale' : undefined}
+          />
+          {rescaleNeeded ? (
+            <FieldError id="insurer-rating-rescale">
+              {t('insRatingRechooseOnScaleChange')}
+            </FieldError>
+          ) : null}
+        </>
+      ) : (
+        <Field label={t('insDetailRatingLabel')} required={asOfTyped}>
+          {(props) => (
+            <TextInput
+              {...props}
+              required={asOfTyped}
+              data-insurer-rating-input=""
+              value={draft.financialStrengthRating}
+              onChange={(e) => set('financialStrengthRating')(e.target.value)}
+            />
+          )}
+        </Field>
+      )}
       <Field label={t('insNewRatingAsOfLabel')} required={ratingTyped}>
         {(props) => (
           <DateInput
@@ -331,9 +476,7 @@ export function InsurerEditPanel({
             required={ratingTyped}
             data-insurer-rating-as-of-input=""
             value={draft.financialStrengthRatingAsOf}
-            onChange={(e) =>
-              set('financialStrengthRatingAsOf')(e.target.value)
-            }
+            onChange={(e) => set('financialStrengthRatingAsOf')(e.target.value)}
           />
         )}
       </Field>
@@ -348,7 +491,7 @@ export function InsurerEditPanel({
         <Button
           type="submit"
           variant="primary"
-          disabled={saving || nothingChanged}
+          disabled={saving || nothingChanged || rescaleNeeded}
           data-insurer-edit-save=""
         >
           {saving ? t('insNewSavingButton') : t('commonSave')}

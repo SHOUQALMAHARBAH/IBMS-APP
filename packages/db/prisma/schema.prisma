@@ -491,8 +491,9 @@ model Organization {
   createdByUserId String?
   updatedByUserId String?
 
-  regulatoryActions          RegulatoryAction[]
-  regulatoryActionScopeLines RegulatoryActionScopeLine[]
+  regulatoryActions             RegulatoryAction[]
+  regulatoryActionScopeLines    RegulatoryActionScopeLine[]
+  regulatoryActionScopeBranches RegulatoryActionScopeBranch[]
 
   dpoAlternateApproverUserId String?
   createdAt                  DateTime @default(now())
@@ -670,6 +671,7 @@ model Organization {
   dutySegregationModeDeclaredByUserId String?
   combinedDutyActs                    CombinedDutyAct[]
   identifierCorrections               CustomerIdentifierCorrection[]
+  customerOnboardingDrafts            CustomerOnboardingDraft[]
   legacyImportBatches                 LegacyImportBatch[]
   legacyImportIssues                  LegacyImportIssue[]
   duplicateNameWarnings               DuplicateNameWarning[]
@@ -1069,6 +1071,7 @@ model User {
   /// one model apart.
   consentsCaptured                  ConsentRecord[]                   @relation("ConsentCapturedBy")
   consentTextsPublished             ConsentTextVersion[]              @relation("ConsentTextPublishedBy")
+  customerOnboardingDrafts          CustomerOnboardingDraft[]         @relation("CustomerOnboardingDraftAuthor")
 
   @@unique([organizationId, email])
   @@index([email])
@@ -1651,22 +1654,22 @@ enum RegistrationType {
 }
 
 model Branch {
-  id                     String           @id @default(uuid())
+  id                            String                        @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId         String           @default(dbgenerated())
-  organization           Organization     @relation(fields: [organizationId], references: [id])
+  organizationId                String                        @default(dbgenerated())
+  organization                  Organization                  @relation(fields: [organizationId], references: [id])
   /// OWNER DECISION 151/3 (closure B item 12) — OPTIONAL. The ARABIC name is the mandatory
   /// one for an office's branches; this is the office's English word for the same branch and
   /// an office need not have settled one. Relaxed by `20270104100000`, which widens only —
   /// `nameAr` is NOT made NOT NULL, and that migration's own DO block refuses it.
-  name                   String?
-  nameAr                 String?
+  name                          String?
+  nameAr                        String?
   /// Set when the office RETIRES this unit. Not deleted: `User.departmentId` and
   /// `Employee.departmentId` point here, and a unit a person was once assigned to is
   /// part of that person's record. A retired unit stops being offered for new people
   /// and keeps every existing assignment. See migration `20261023100000`.
-  deactivatedAt          DateTime?
+  deactivatedAt                 DateTime?
   /// 🔴 OWNER DECISION 124 ITEM 3 — inside the Kingdom, or outside it.
   ///
   /// MEASURED before it was added: `Branch` held FIVE columns and not one of them said where a
@@ -1680,19 +1683,32 @@ model Branch {
   /// the head office of a Jordanian brokerage, so the default states a fact. ⛔ NOT nullable — «we
   /// do not know where this branch is» is not a state any of them is in, and a NULL would have to
   /// be resolved before art. 23's deadline could be computed for anybody.
-  isInsideTheKingdom     Boolean          @default(true)
-  users                  User[]
-  employees              Employee[]
+  isInsideTheKingdom            Boolean                       @default(true)
+  users                         User[]
+  employees                     Employee[]
   /// 🔴 OWNER DECISION 124 — the transactions STAMPED with this branch at creation.
   ///
   /// Every one is `onDelete: Restrict`: the stamp is the evidence an inspector reads under art.
   /// 21/b/6, so a branch may not be removed from under a year of transactions. ⚠️ `deactivatedAt`
   /// above is how an office retires a branch without deleting it, so RESTRICT costs nothing real.
-  stampedPolicies        Policy[]
-  stampedRfqs            RFQ[]
-  stampedRecommendations Recommendation[]
-  stampedEndorsements    Endorsement[]
+  stampedPolicies               Policy[]
+  stampedRfqs                   RFQ[]
+  stampedRecommendations        Recommendation[]
+  stampedEndorsements           Endorsement[]
+  regulatoryActionScopeBranches RegulatoryActionScopeBranch[]
 
+  /// 🔴 THE COMPOSITE EVERY SAME-ORG FOREIGN KEY RESTS ON — message 74 row 9b.
+  ///
+  /// `RegulatoryActionScopeBranch` needs `FOREIGN KEY (branchId, organizationId)` so one
+  /// office's regulatory act cannot name another office's branch — the constraint class
+  /// message 73 measured as fifteen of the sixteen `migrate dev` silently offers to drop.
+  /// ⚠️ Postgres refuses such a key without a UNIQUE matching its referenced columns, which
+  /// is how this gap was found: the migration failed with «there is no unique constraint
+  /// matching given keys for referenced table "Branch"».
+  ///
+  /// ⛔ It adds no new rule — `id` is already the primary key, so `(id, organizationId)` is
+  /// unique by construction; it exists so the database can be ASKED.
+  @@unique([id, organizationId])
   @@index([organizationId])
 }
 
@@ -2008,7 +2024,20 @@ model Prospect {
   activity           String?
   employeeCount      Int?
   businessSize       String?
+  /// MESSAGE 74 ROW 7c — THE GOVERNORATE, PICKED FROM THE TWELVE.
+  ///
+  /// Row 7c: *«a closed governorate list would drop العبدلي» was your reason for leaving it free
+  /// text. Then two levels: governorate (pick-list, the twelve) and area (free text). Do not leave
+  /// the governorate free.»* — and that is exactly right: العبدلي is an AREA of Amman, so the
+  /// objection was to the wrong level of a two-level answer, not to picking at all.
+  ///
+  /// ⛔ NOTHING IS MIGRATED AND THIS COLUMN'S TYPE IS UNCHANGED. Rows written before row 7c hold a
+  /// whole typed address here («عمّان - العبدلي»), and splitting them by a separator we never
+  /// agreed would invent a governorate for every one of them. ⟶ Old rows keep reading exactly as
+  /// entered; new ones carry the governorate's NAME, which is what the twelve `City` rows hold.
   location           String?
+  /// The area, quarter or street — the half no closed list can hold. See `location` above.
+  locationArea       String?
   contactPerson      String?
   productsOfInterest String[] // e.g. Medical, Motor, Property, Fire, Liability
   expectedPremium    Decimal?                 @db.Decimal(18, 3)
@@ -2161,6 +2190,65 @@ model UltimateBeneficialOwner {
   isPep                 Boolean      @default(false)
   createdAt             DateTime     @default(now())
 
+  @@index([organizationId])
+}
+
+/// MESSAGE 74 ROW 1 — THE ONBOARDING WIZARD'S DRAFT, SO A STEP IS SAVED AS SHE GOES.
+///
+/// Message 70: *«Customer onboarding (individual or company): a wizard with free navigation —
+/// «السابق» / «التالي» and a step list she can click in any order, each step saved as she goes;
+/// the last button is the only one that creates the customer and starts KYC.»*
+///
+/// 🔴 WHY A TABLE AND NOT `localStorage`. The wizard collects `nationalId`, the contact pair and,
+/// for a company, every UBO's national ID — which `meta/lex/sensitive-data-handling.md` puts in the
+/// Highly Confidential tier BY NAME («UBO/beneficiary data», «scanned national ID»), and whose
+/// rationale refuses exactly «an unencrypted, wide-retention, wide-access channel». Browser storage
+/// is all three: unencrypted, persistent until something clears it, and readable by any script on
+/// the origin. ⛔ So the draft could not live there, and a tab-scoped store could not serve the
+/// request either — her own walk says *«بعدها ع رواق بعبي الملف الشخصي»*, «later, at leisure», which
+/// is across sessions and across machines.
+///
+/// ## THE WHOLE PAYLOAD IS ONE ENCRYPTED COLUMN, WHICH IS STRONGER THAN PER-FIELD HERE
+///
+/// `payloadEnc` carries the entire half-filled form — profile fields, the UBO list, the document
+/// list — as one AES-256-GCM value through `ENCRYPTED_FIELDS` (purpose `pii`), rather than
+/// mirroring `Customer`'s three `*Enc` columns beside a Json blob holding the rest.
+///
+/// ⟶ Mirroring would leave every UBO's national ID in the clear inside the Json, because the
+///   register encrypts COLUMNS and a nested array is not one. A draft is only ever read whole, by
+///   the one person filling it, so there is nothing to query inside it and nothing to trade away.
+///
+/// ⚠️ AND IT IS A DRAFT, NOT A CUSTOMER. Nothing joins to it, no report reads it, and it is deleted
+/// the moment the last button succeeds. The row exists so that closing the laptop is not the same
+/// as losing an afternoon's typing.
+///
+/// ONE PER PERSON PER OFFICE (`@@unique`): this wizard fills one customer at a time, and a list of
+/// drafts would be a second inbox nobody asked for. Re-opening the wizard resumes the one draft;
+/// pressing «ابدأ من جديد» discards it.
+model CustomerOnboardingDraft {
+  id              String        @id @default(uuid())
+  /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
+  /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
+  ///
+  /// ⚠️ AND BECAUSE IT CARRIES THIS COLUMN THE TABLE IS TENANT-SCOPED BY CONSTRUCTION —
+  /// `TENANT_SCOPED_MODELS` is derived from the DMMF — so its RLS lands in the SAME migration that
+  /// creates it. Message 73 row 20 is why that sentence is here: `OrganizationWorkingWeek` shipped
+  /// with `organizationId` and no policy at all, and only `scripts/from-empty.sh` could see it,
+  /// because a spec runs as one office and a missing tenant filter is invisible from inside one.
+  organizationId  String        @default(dbgenerated())
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+  /// Whose draft. A half-filled customer is personal work in progress, not the office's shared
+  /// queue: two officers onboarding two customers must not meet each other's typing.
+  createdByUserId String
+  createdBy       User          @relation("CustomerOnboardingDraftAuthor", fields: [createdByUserId], references: [id])
+  /// Nullable because step 1 IS the type question — a draft may exist before it is answered, which
+  /// is the state «she opened the wizard and typed a document reference first».
+  customerType    CustomerType?
+  payloadEnc      String // -- ENCRYPT
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([organizationId, createdByUserId])
   @@index([organizationId])
 }
 
@@ -2985,6 +3073,17 @@ model RFQInsurer {
   /// asserted in `rfq-insurer-ready.config.spec.ts` rather than left to be inferred.
   sentAt              DateTime?
   respondedAt         DateTime?
+  /// MESSAGE 74 ROW 7h — WHY, when `status` is `DECLINED`. A `DeclineReason.code`.
+  ///
+  /// ⚠️ A CODE RATHER THAN A RELATION, the `Claim.causeOfLossCode` call: a retired reason must go
+  /// on reading correctly on every submission already recorded under it.
+  ///
+  /// ⛔ AND NULLABLE, because it is only ever set on ONE transition. A submission that is still
+  /// `SENT` has no reason and must not be made to carry one.
+  declineReasonCode   String?
+  /// The optional note beside it — decision 167/12's shape, «قائمة جاهزة … وملاحظة اختيارية».
+  /// ⚠️ The reason is what a report groups by; this is what a person reads.
+  declineNote         String?
   followUpAlertSentAt DateTime?
 
   communications CommunicationLog[]
@@ -3854,6 +3953,13 @@ model Claim {
   lossDate                   DateTime
   lossLocation               String?
   causeOfLoss                String?
+  /// MESSAGE 74 ROW 7g — the CATEGORY the narrative above is registered under, a `LossCause.code`.
+  ///
+  /// ⚠️ A CODE RATHER THAN A RELATION, which is how every other reference value on a record here
+  /// is stored (`Customer.nationality` is an ISO code, `PaymentChannel.bankName` a name): a
+  /// retired cause must go on reading correctly on every claim already registered under it, and a
+  /// foreign key to a row that may be retired puts the register in the claim's read path.
+  causeOfLossCode            String?
   estimatedLoss              Decimal            @db.Decimal(18, 3)
   isThirdPartyInvolved       Boolean            @default(false)
   isLargeClaim               Boolean            @default(false) // requires second approver
@@ -7051,6 +7157,16 @@ model Country {
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
   descriptionAr String?
   displayOrder  Int
+  /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
+  ///
+  /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
+  /// form a law retires — every one of them is still on records already written, and deleting the
+  /// row would leave those records pointing at nothing or, worse, render blank. ⟶ It is RETIRED:
+  /// the picker stops offering it and everything already recorded keeps reading.
+  ///
+  /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
+  /// register by omission is the opposite of what this column is for.
+  isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   organizations Organization[]
 }
@@ -7069,6 +7185,16 @@ model City {
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
   descriptionAr String?
   displayOrder  Int
+  /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
+  ///
+  /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
+  /// form a law retires — every one of them is still on records already written, and deleting the
+  /// row would leave those records pointing at nothing or, worse, render blank. ⟶ It is RETIRED:
+  /// the picker stops offering it and everything already recorded keeps reading.
+  ///
+  /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
+  /// register by omission is the opposite of what this column is for.
+  isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   organizations Organization[]
 }
@@ -7087,6 +7213,16 @@ model Bank {
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
   descriptionAr String?
   displayOrder  Int
+  /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
+  ///
+  /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
+  /// form a law retires — every one of them is still on records already written, and deleting the
+  /// row would leave those records pointing at nothing or, worse, render blank. ⟶ It is RETIRED:
+  /// the picker stops offering it and everything already recorded keeps reading.
+  ///
+  /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
+  /// register by omission is the opposite of what this column is for.
+  isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   organizations Organization[] @relation("OrganizationBank")
   guaranteeFor  Organization[] @relation("OrganizationGuaranteeBank")
@@ -7106,6 +7242,16 @@ model Currency {
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
   descriptionAr String?
   displayOrder  Int
+  /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
+  ///
+  /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
+  /// form a law retires — every one of them is still on records already written, and deleting the
+  /// row would leave those records pointing at nothing or, worse, render blank. ⟶ It is RETIRED:
+  /// the picker stops offering it and everything already recorded keeps reading.
+  ///
+  /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
+  /// register by omission is the opposite of what this column is for.
+  isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   organizations Organization[]
 }
@@ -7124,8 +7270,125 @@ model LicensingAuthority {
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
   descriptionAr String?
   displayOrder  Int
+  /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
+  ///
+  /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
+  /// form a law retires — every one of them is still on records already written, and deleting the
+  /// row would leave those records pointing at nothing or, worse, render blank. ⟶ It is RETIRED:
+  /// the picker stops offering it and everything already recorded keeps reading.
+  ///
+  /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
+  /// register by omission is the opposite of what this column is for.
+  isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   organizations Organization[]
+}
+
+/// MESSAGE 74 ROW 7b — THE SIZE BAND A PROSPECT IS CLASSIFIED UNDER.
+///
+/// 🔴 AND THE THRESHOLDS ARE NOT HERE, WHICH IS A MEASUREMENT RATHER THAN AN OMISSION.
+///
+/// `docs/legal/draft-products-and-contract-forms-2026.md` art. 2/ب: *«يعتمد تعريف كل من المنشأة
+/// المتناهية الصغر والمنشأة الصغيرة وفقاً لما جاء في تعميم البنك المركزي رقم (2513/3/28) تاريخ
+/// 2026/2/3 وأي تعميم يحل محله بالخصوص»* — the instrument DEFERS the definition to a Central Bank
+/// circular, and that circular is not in this repository.
+///
+/// ⟶ So this table carries the TIER NAMES and says, in each row's own description, that the
+///   threshold belongs to the named circular. ⛔ A headcount band invented here would be the
+///   over-claim message 73 recorded on the durations screen, enforced this time: a figure the
+///   product states as a classification rule that no instrument we hold actually states.
+///
+/// ⚠️ AND THE FOUR NAMES ARE SPANS, NOT INVENTIONS. «المتناهية الصغر» and «الصغيرة» are the
+/// instruction's own words above; «المتوسطة» and «الكبرى» are this screen's own shipped placeholder
+/// — «مثال: المنشآت الصغيرة والمتوسطة، الشركات الكبرى» — which has been in front of readers since
+/// the prospect form was built.
+model BusinessSize {
+  id            String   @id @default(uuid())
+  code          String   @unique
+  nameEn        String
+  nameAr        String
+  /// Arabic explanation of what this value MEANS — the same obligation the other eight carry, by
+  /// its own CHECK. Here it is load-bearing twice over: it is where each row says that its
+  /// threshold is the Central Bank's and not ours.
+  descriptionAr String?
+  displayOrder  Int
+  /// See the other eight — a reference row is retired, never deleted.
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+}
+
+/// MESSAGE 74 ROW 7g — the cause a loss is registered under, as a CATEGORY.
+///
+/// ⛔ `Claim.causeOfLoss` (the narrative) is NOT replaced and stays required: it is
+/// HIGHLY_CONFIDENTIAL by classification and may describe a medical event or name an injured
+/// person, which no closed list can hold. This is the thing a report groups by; that is the
+/// sentence a person reads.
+///
+/// ⚠️ No instrument in this repository states a cause-of-loss taxonomy (measured 2026-12-16 over
+/// `docs/legal/`), so no row cites an article and each description says in its own words that the
+/// category is for reporting and decides no coverage question.
+/// MESSAGE 74 ROW 7h — why an insurer declined a quote request.
+///
+/// 🔴 The product recorded the DECLINE and not the reason: `RFQInsurer` carried `status:
+/// DECLINED` and no column for why, so a broker could see that four companies had said no and
+/// nothing about whether they say no to this risk, this customer, or everything this quarter.
+///
+/// ⚠️ No instrument states a decline taxonomy (measured 2026-12-16 over `docs/legal/`), so no row
+/// cites an article and each description says that nothing follows from the value — which matters
+/// more here than usual, because a reason recorded against a company could be read as a judgement
+/// about that company.
+/// MESSAGE 74 ROW 7i — the financial-strength scales, one per rating agency.
+///
+/// 🔴 `Insurer.ratingAgencyId` existed, the update DTO accepted it, and NO SCREEN rendered a
+/// control for it (measured 2026-12-16) — so every rating was a bare symbol with nothing saying
+/// whose scale it is, and an «A» from AM Best is not an «A» from S&P.
+///
+/// ⚠️ NOT ONE OF THE ELEVEN provider vocabularies: it carries no `nameAr` and no description. A
+/// rating symbol has no Arabic — «AA-» is the agency's published notation — and what a grade
+/// MEANS is the agency's own definition in the agency's own words.
+model FinancialRating {
+  id           String   @id @default(uuid())
+  /// `<agency>:<symbol>`, e.g. `SP_GLOBAL:AA-`. Unique across agencies, because two agencies
+  /// issue grades that are spelled the same and are not the same grade.
+  code         String   @unique
+  /// A `RatingAgency.code`. ⚠️ A CODE rather than a relation, the `causeOfLossCode` call.
+  agencyCode   String
+  /// The agency's own notation, quoted exactly.
+  symbol       String
+  /// ⚠️ 0 is the STRONGEST grade the agency issues — a fact about the scale, not a display
+  /// preference, so a picker and a report read the same way round.
+  displayOrder Int
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  @@unique([agencyCode, symbol])
+  @@index([agencyCode])
+}
+
+model DeclineReason {
+  id            String   @id @default(uuid())
+  code          String   @unique
+  nameEn        String
+  nameAr        String
+  /// Required by `DeclineReason_description_required`, like the other ten.
+  descriptionAr String?
+  displayOrder  Int
+  /// See the other ten — a reference row is retired, never deleted.
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+}
+
+model LossCause {
+  id            String   @id @default(uuid())
+  code          String   @unique
+  nameEn        String
+  nameAr        String
+  /// Required by `LossCause_description_required`, like the other nine.
+  descriptionAr String?
+  displayOrder  Int
+  /// See the other nine — a reference row is retired, never deleted.
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
 }
 
 model RatingAgency {
@@ -7142,6 +7405,16 @@ model RatingAgency {
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
   descriptionAr String?
   displayOrder  Int
+  /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
+  ///
+  /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
+  /// form a law retires — every one of them is still on records already written, and deleting the
+  /// row would leave those records pointing at nothing or, worse, render blank. ⟶ It is RETIRED:
+  /// the picker stops offering it and everything already recorded keeps reading.
+  ///
+  /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
+  /// register by omission is the opposite of what this column is for.
+  isActive      Boolean  @default(true)
   createdAt     DateTime @default(now())
 
   insurers Insurer[]
@@ -7161,6 +7434,16 @@ model LegalForm {
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
   descriptionAr String?
   displayOrder  Int
+  /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
+  ///
+  /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
+  /// form a law retires — every one of them is still on records already written, and deleting the
+  /// row would leave those records pointing at nothing or, worse, render blank. ⟶ It is RETIRED:
+  /// the picker stops offering it and everything already recorded keeps reading.
+  ///
+  /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
+  /// register by omission is the opposite of what this column is for.
+  isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   organizations Organization[]
 }
@@ -7183,6 +7466,16 @@ model BusinessModel {
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
   descriptionAr String?
   displayOrder  Int
+  /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
+  ///
+  /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
+  /// form a law retires — every one of them is still on records already written, and deleting the
+  /// row would leave those records pointing at nothing or, worse, render blank. ⟶ It is RETIRED:
+  /// the picker stops offering it and everything already recorded keeps reading.
+  ///
+  /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
+  /// register by omission is the opposite of what this column is for.
+  isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   organizations Organization[]
 }
@@ -9355,7 +9648,9 @@ model RegulatoryAction {
   recordedAt       DateTime              @default(now())
 
   /// Art. 21/b/5 — the insurance branches this act is LIMITED TO. Empty means the whole licence.
-  scopeLines RegulatoryActionScopeLine[]
+  scopeLines    RegulatoryActionScopeLine[]
+  /// Art. 21/b/6 — the geographic branches this act stops. Message 74 row 9b.
+  scopeBranches RegulatoryActionScopeBranch[]
 
   @@index([organizationId, effectiveFrom])
 }
@@ -9390,6 +9685,47 @@ model RegulatoryAction {
 /// and this table takes that column once the stamp exists, never before. A scope dimension the gate
 /// cannot resolve must refuse rather than permit, and a column nobody can populate would be a
 /// recorded suspension that blocks nothing.
+/// 🔴 ART. 21/b/6 — THE GEOGRAPHIC BRANCHES AN ACT STOPS. Message 74 row 9b.
+///
+/// The instrument's own words: «**6-** وقف أو إلغاء ترخيص وسيط التأمين في **فرع أو أكثر داخل
+/// المملكة أو خارجها** للمدة التي يراها مناسبة».
+///
+/// ## ⚠️ A SIBLING OF `RegulatoryActionScopeLine`, NOT A SECOND USE OF IT
+///
+/// Art. 21/b carries BOTH partial sanctions and they are different things, which the source
+/// transcription says in so many words: **(5)** is partial **by insurance branch** («في جميع
+/// فروع التأمين … أو بأيٍّ منها») and **(6)** is partial **by geographic branch** («في فرع أو
+/// أكثر داخل المملكة أو خارجها»). ⛔ Both say «فرع» and they are not the same «فرع» — a single
+/// table with a `kind` column would be one row meaning two sanctions, and the column would be
+/// the only thing keeping them apart.
+///
+/// ⚠️ AND AN ACT MAY CARRY BOTH. «واحد أو أكثر من الإجراءات» is the paragraph's own opening, so
+/// a decision stopping motor in Irbid is two scope rows on one act rather than a contradiction.
+model RegulatoryActionScopeBranch {
+  id                 String           @id @default(uuid())
+  organizationId     String           @default(dbgenerated())
+  organization       Organization     @relation(fields: [organizationId], references: [id])
+  regulatoryActionId String
+  regulatoryAction   RegulatoryAction @relation(fields: [regulatoryActionId], references: [id], onDelete: Cascade)
+
+  /// ⛔ RESTRICT, like the line scope's: a branch named by a regulator's decision cannot be
+  /// deleted out from under the record of that decision.
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  /// ⚠️ «an act cannot list the same branch twice» IS expressible here, unlike on the line scope
+  /// — `branchId` is NOT NULL, so there is no § 1.25 NULL trap and a plain compound unique holds.
+  /// ⚠️ NAMED, because `prisma format`'s default would be
+  /// `RegulatoryActionScopeBranch_regulatoryActionId_branchId_key` and the migration created
+  /// `..._one_branch_per_act` — `db:divergence` reported the RENAME as the statement the next
+  /// `migrate dev` would generate, which is exactly what that gate is for.
+  @@unique([regulatoryActionId, branchId], map: "RegulatoryActionScopeBranch_one_branch_per_act")
+  @@index([regulatoryActionId])
+  @@index([organizationId])
+}
+
 model RegulatoryActionScopeLine {
   id                 String           @id @default(uuid())
   organizationId     String           @default(dbgenerated())

@@ -163,6 +163,8 @@ export interface CreateClaimInput {
   lossDate: Date;
   lossLocation: string | null;
   causeOfLoss: string;
+  /** Message 74 row 7g — the reporting category beside the narrative, or NULL. */
+  causeOfLossCode: string | null;
   estimatedLoss: Prisma.Decimal;
   isThirdPartyInvolved: boolean;
   isLargeClaim: boolean;
@@ -308,6 +310,7 @@ export class ClaimRepository {
           lossDate: claim.lossDate,
           lossLocation: claim.lossLocation,
           causeOfLoss: claim.causeOfLoss,
+          causeOfLossCode: claim.causeOfLossCode,
           estimatedLoss: claim.estimatedLoss,
           isThirdPartyInvolved: claim.isThirdPartyInvolved,
           isLargeClaim: claim.isLargeClaim,

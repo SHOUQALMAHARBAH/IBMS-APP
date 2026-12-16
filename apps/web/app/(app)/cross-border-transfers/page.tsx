@@ -13,16 +13,14 @@ import {
 } from '../../../lib/pdpl/cross-border-transfer-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
-  Card,
-  EmptyState,
+  Button,
   ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
+  Field,
+  Select,
+  TextInput,
 } from '../../../components/ui';
+import { PIPELINE_ALL_OPEN } from '../../../components/ui/Pipeline';
+import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -35,6 +33,21 @@ const ROLES = [
 ];
 
 
+/*
+ * 🔴 §5 — THIS SCREEN IS A قائمة, AND BEFORE MESSAGE 74 ROW 9c IT WORE NO BOARD AT ALL.
+ *
+ * It opened on a wrapping `<form>` of raw `<label>`/`<input>` pairs with the register it exists to
+ * show BELOW it — the shape decision 195 ruling 2 rules out: the data comes first and the create
+ * form opens in a side panel.
+ *
+ * ⚠️ AND NOTHING WENT RED ABOUT IT. `check:section-5-worklist` carried a DECLARED list of 76
+ * routes that did not include this one, so «76 of 76» was true while thirty-five screens wore no
+ * board and were absent from the list that would have said so. That gate reads the FILESYSTEM now.
+ *
+ * ⛔ NO STAGE STRIP. A register entry is a record of something decided, not a record moving through
+ * a path, so `stages` is empty and the stage/days columns switch off by their labels being absent —
+ * `Pipeline`'s own mechanism, and the call `/vendors` and `/prospects` already record.
+ */
 export default function CrossBorderTransfersPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
@@ -45,6 +58,7 @@ export default function CrossBorderTransfersPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const [description, setDescription] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
@@ -102,6 +116,7 @@ export default function CrossBorderTransfersPage() {
       setDescription('');
       setDestinationCountry('');
       setEvidenceRef('');
+      setPanelOpen(false);
     });
   }
 
@@ -109,114 +124,140 @@ export default function CrossBorderTransfersPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      <ListPage
         title={t('cbtHeading')}
         description={t('cbtIntro')}
+        createAction={
+          /* ⛔ `null` where this reader may not approve a transfer. */
+          canManage ? (
+            <Button onClick={() => setPanelOpen(true)} data-new-transfer="">
+              {t('cbtLogButton')}
+            </Button>
+          ) : null
+        }
+        above={actionError ? <ErrorState title={actionError} /> : null}
+        list={{
+          stages: [],
+          selected: PIPELINE_ALL_OPEN,
+          onSelectStage: () => undefined,
+          columns: [
+            t('cbtLegalBasisLabel'),
+            t('cbtDescriptionLabel'),
+            t('cbtColApprovedBy'),
+            t('cbtColTransferredAt'),
+          ],
+          rows:
+            records?.map((r) => ({
+              id: r.id,
+              name: r.destinationCountry,
+              cells: [
+                /*
+                 * 🔴 THE BASIS'S OWN WORD. This rendered the stored enum
+                 * (`ADEQUACY_DECISION`, `EXPLICIT_CONSENT`…) at an Arabic reader while
+                 * `ENUM_LABEL.CrossBorderLegalBasis` has carried both languages all along — and
+                 * `/dpo-workspace` carried the identical raw render, which is why the lookup has
+                 * ONE home.
+                 */
+                legalBasisWord(r.legalBasis, language),
+                r.description,
+                r.approvedByName ? (
+                  <bdi key="by">{r.approvedByName}</bdi>
+                ) : (
+                  t('commonNameNotResolved')
+                ),
+                formatDate(r.transferredAt, language),
+              ],
+            })) ?? null,
+          loadError,
+          page: 0,
+          pageSize: records?.length ?? 0,
+          total: records?.length ?? 0,
+          onPageChange: () => undefined,
+          labels: {
+            name: t('cbtColDestination'),
+            empty: t('cbtNone'),
+            stripLabel: t('cbtHeading'),
+            terminalStripLabel: t('cbtHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('cbtLoading'),
+          },
+          panel: {
+            open: panelOpen,
+            heading: t('cbtLogButton'),
+            closeLabel: t('commonClose'),
+            onClose: () => setPanelOpen(false),
+            children: (
+              <form onSubmit={(ev) => void submit(ev)} style={panelFormStyle}>
+                <Field label={t('cbtDescriptionLabel')} name="description" required>
+                  {(p) => (
+                    <TextInput
+                      {...p}
+                      name="description"
+                      dir="auto"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      required
+                    />
+                  )}
+                </Field>
+                <Field label={t('cbtDestinationLabel')} name="destinationCountry" required>
+                  {(p) => (
+                    <TextInput
+                      {...p}
+                      name="destinationCountry"
+                      dir="auto"
+                      value={destinationCountry}
+                      onChange={(e) => setDestinationCountry(e.target.value)}
+                      required
+                    />
+                  )}
+                </Field>
+                <Field label={t('cbtLegalBasisLabel')} name="legalBasis">
+                  {(p) => (
+                    <Select
+                      {...p}
+                      name="legalBasis"
+                      value={legalBasis}
+                      onChange={(e) => setLegalBasis(e.target.value)}
+                    >
+                      {CROSS_BORDER_LEGAL_BASES.map((b) => (
+                        <option key={b} value={b}>
+                          {t(ENUM_LABEL.CrossBorderLegalBasis[b])}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+                <Field label={t('cbtEvidenceRefLabel')} name="evidenceRef">
+                  {(p) => (
+                    <TextInput
+                      {...p}
+                      name="evidenceRef"
+                      dir="auto"
+                      value={evidenceRef}
+                      onChange={(e) => setEvidenceRef(e.target.value)}
+                    />
+                  )}
+                </Field>
+                <Button type="submit" disabled={busy}>
+                  {busy ? t('cbtSavingButton') : t('cbtLogButton')}
+                </Button>
+              </form>
+            ),
+          },
+          testId: 'cross-border-transfers',
+        }}
       />
-
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {canManage ? (
-        <form
-          onSubmit={(ev) => void submit(ev)}
-          style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.75rem 0' }}
-        >
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('cbtDescriptionLabel')}
-            <input
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              required
-            />
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('cbtDestinationLabel')}
-            <input
-              aria-label={t('cbtDestinationLabel')}
-              value={destinationCountry}
-              onChange={(e) => setDestinationCountry(e.target.value)}
-              required
-            />
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('cbtLegalBasisLabel')}
-            <select
-              aria-label={t('cbtLegalBasisLabel')}
-              value={legalBasis}
-              onChange={(e) => setLegalBasis(e.target.value)}
-            >
-              {CROSS_BORDER_LEGAL_BASES.map((b) => (
-                <option key={b} value={b}>
-                  {t(ENUM_LABEL.CrossBorderLegalBasis[b])}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('cbtEvidenceRefLabel')}
-            <input
-              aria-label={t('cbtEvidenceRefLabel')}
-              value={evidenceRef}
-              onChange={(e) => setEvidenceRef(e.target.value)}
-            />
-          </label>
-          <button type="submit" disabled={busy}>
-            {busy ? t('cbtSavingButton') : t('cbtLogButton')}
-          </button>
-        </form>
-      ) : null}
-
-      {records ? (
-        records.length === 0 ? (
-          <EmptyState title={t('cbtNone')} />
-        ) : (
-          <Card padded={false}>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('cbtColDestination')}</Th>
-                  <Th>{t('cbtLegalBasisLabel')}</Th>
-                  <Th>{t('cbtDescriptionLabel')}</Th>
-                  <Th>{t('cbtColApprovedBy')}</Th>
-                  <Th>{t('cbtColTransferredAt')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {records.map((r) => (
-                  <Tr key={r.id}>
-                    <Td>{r.destinationCountry}</Td>
-                    {/* 🔴 THE BASIS'S OWN WORD. This rendered the stored enum
-                        (`ADEQUACY_DECISION`, `EXPLICIT_CONSENT`…) at an Arabic reader
-                        while `ENUM_LABEL.CrossBorderLegalBasis` has carried both
-                        languages all along — and `/dpo-workspace` carried the identical
-                        raw render, which is why the lookup has ONE home. */}
-                    <Td>{legalBasisWord(r.legalBasis, language)}</Td>
-                    <Td>{r.description}</Td>
-                    {/*
-                      * RULE 2 — WHO approved this transfer, by name. It rendered eight characters
-                      * of a uuid, which on the register evidencing that a named person authorised
-                      * personal data leaving the country identifies nobody. The em dash is the real
-                      * absent case: creation IS publishing in this module, so a record can exist
-                      * before anybody approved it.
-                      */}
-                    <Td>
-                      {r.approvedByName ? <bdi>{r.approvedByName}</bdi> : t('commonNameNotResolved')}
-                    </Td>
-                    <Td>{formatDate(r.transferredAt, language)}</Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card>
-        )
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('cbtLoading')} />
-      )}
     </main>
   );
 }
+
+/** The panel's own column. One declaration, where the old screen had one per field. */
+const panelFormStyle = {
+  display: 'grid',
+  gap: 'var(--space-3)',
+} as const;

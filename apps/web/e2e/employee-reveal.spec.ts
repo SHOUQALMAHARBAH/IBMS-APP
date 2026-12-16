@@ -1,3 +1,14 @@
+/*
+ * ⚠️ MESSAGE 74 ROW 3 — THIS SCREEN MOVED, AND THE SPEC FOLLOWS IT RATHER THAN BEING REWRITTEN.
+ *
+ * The narrow reveal search was `/employees/reveal`, a sidebar destination of its own. Message 70:
+ * «national-ID reveal becomes an action inside the customer and employee files, not a sidebar
+ * item» — so the search is a COMPONENT now, rendered by `/employees` for a reader who holds
+ * `employee.national-id.reveal` and not `employee.read`.
+ *
+ * ⛔ Every claim below is unchanged: the mandatory term, the three states, the audited reveal, the
+ * reason floor. Only the URL moved, which is what a route change should cost a spec.
+ */
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { permissionsForRoles } from './fixtures/role-permissions';
@@ -12,7 +23,7 @@ import { expectNone } from './support/anchored';
  * answer, and her four conditions are what these tests assert.
  *
  * Note the API path is named EXACTLY (`http://localhost:4000/employees/search**`) rather than by a
- * wildcard: `**\/employees**` would also intercept this screen's own navigation to `/employees/reveal` and
+ * wildcard would also intercept this screen's own navigation and
  * serve JSON as the document, which renders as a page of raw text with no heading and no error — the trap
  * the insurance-lines screen hit (§ 1.78).
  */
@@ -74,7 +85,7 @@ test('finds a named person and shows only what distinguishes them', async ({
 }) => {
   await mockAuth(page, ['COMPLIANCE_OFFICER']);
   await mockSearch(page, RESULTS);
-  await page.goto('/employees/reveal');
+  await page.goto('/employees');
 
   await expect(
     page.getByRole('heading', { name: "Reveal an employee's national ID" }),
@@ -113,7 +124,7 @@ test('will not search on one character, and does not send a request it knows is 
     requests += 1;
     return route.fulfill({ status: 200, json: RESULTS });
   });
-  await page.goto('/employees/reveal');
+  await page.goto('/employees');
 
   const button = page.getByRole('button', { name: 'Search' });
   // The owner's condition 1, on the screen half. The server enforces the two-character floor regardless;
@@ -137,7 +148,7 @@ test('says nobody matched, which is not the same as nothing searched', async ({
 }) => {
   await mockAuth(page, ['COMPLIANCE_OFFICER']);
   await mockSearch(page, []);
-  await page.goto('/employees/reveal');
+  await page.goto('/employees');
 
   await page.getByLabel('Employee name').fill('Nobody');
   await page.getByRole('button', { name: 'Search' }).click();
@@ -164,7 +175,7 @@ test('reveals only after a reason of at least ten characters', async ({
       });
     },
   );
-  await page.goto('/employees/reveal');
+  await page.goto('/employees');
   await page.getByLabel('Employee name').fill('Al-Zoubi');
   await page.getByRole('button', { name: 'Search' }).click();
 
@@ -203,7 +214,7 @@ test('a new search drops an already-revealed national ID', async ({ page }) => {
         json: { field: 'nationalId', value: '9881234567' },
       }),
   );
-  await page.goto('/employees/reveal');
+  await page.goto('/employees');
   await page.getByLabel('Employee name').fill('Al-Zoubi');
   await page.getByRole('button', { name: 'Search' }).click();
   await page.getByTestId('emp-reveal-start-emp-1').click();
@@ -221,25 +232,33 @@ test('a new search drops an already-revealed national ID', async ({ page }) => {
   await expect(page.getByTestId('emp-reveal-value-emp-1')).toHaveCount(0);
 });
 
-test('a role without the grant gets a sentence, not a search box', async ({
+test('a role holding the read and not the reveal gets the register, and no search box', async ({
   page,
 }) => {
-  // BRANCH_DEPARTMENT_MANAGER holds `employee.read` and NOT the reveal — the mirror image of Compliance,
-  // which is what makes this assert the right permission rather than any permission.
+  /*
+   * ═══════════════════════════════════════════════════════════════════════════════════════════
+   * 🔴 INVERTED BY MESSAGE 74 ROW 3, WITH ITS CLAIM INTACT — AND ITS SUBJECT GENUINELY CHANGED.
+   *
+   * It used to assert that this role gets a SENTENCE naming `employee.national-id.reveal`, which
+   * was right while `/employees/reveal` was a destination of its own: a reader arriving there came
+   * for the capability being refused.
+   *
+   * ⟶ The search is a component rendered by `/employees` now, and BRANCH_DEPARTMENT_MANAGER holds
+   *   `employee.read` — so they are not refused anything: they get the REGISTER, which is the
+   *   screen they asked for. Asserting a refusal here would be asserting a defect.
+   *
+   * ⛔ The half that MUST stay true is the one this test was really protecting: the search box and
+   *   the reveal are not reachable without the grant. That is what is asserted, anchored on the
+   *   register being on screen so the absence cannot be satisfied by a page that never loaded.
+   */
   await mockAuth(page, ['BRANCH_DEPARTMENT_MANAGER']);
-  await page.goto('/employees/reveal');
+  await page.goto('/employees');
 
-  // Scoped to `main`: Next renders its own route announcer with `role="alert"`, so a page-wide
-  // `getByRole("alert")` is a strict-mode violation rather than a failing assertion. Recorded trap,
-  // and it fired here on the first run.
-  await expect(page.getByRole('main').getByRole('alert')).toContainText(
-    'employee.national-id.reveal',
-  );
-  // The reader came to this page FOR the capability being refused, so naming the missing grant helps.
   await expectNone(
     page.getByLabel('Employee name'),
-    page.getByRole('heading', { name: "Reveal an employee's national ID" }),
+    page.getByRole('main'),
   );
+  await expect(page.getByTestId('employee-reveal-search')).toHaveCount(0);
 });
 
 test('@a11y the reveal search has no serious accessibility violations', async ({
@@ -247,7 +266,7 @@ test('@a11y the reveal search has no serious accessibility violations', async ({
 }) => {
   await mockAuth(page, ['COMPLIANCE_OFFICER']);
   await mockSearch(page, RESULTS);
-  await page.goto('/employees/reveal');
+  await page.goto('/employees');
   await page.getByLabel('Employee name').fill('Al-Zoubi');
   await page.getByRole('button', { name: 'Search' }).click();
   await expect(page.getByTestId('emp-reveal-row-emp-1')).toBeVisible();

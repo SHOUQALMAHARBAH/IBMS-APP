@@ -789,22 +789,22 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         labelKey: 'navAuditTrail',
         permissions: ['audit-log.read'],
       },
-      // § 1.83 — the narrow employee reveal search, in the COMPLIANCE group and not Operations.
-      //
-      // The rule is not what KIND of thing a screen is, it is WHO holds the permission that gates it:
-      // `employee.national-id.reveal` is held by COMPLIANCE_OFFICER ALONE, and that role holds no
-      // `employee.read`, so it cannot see `/employees` in Operations and this entry must not sit beside it.
-      // Compliance already works in this group (measured: it holds `sanctions-pep.screen`,
-      // `internal-controls.view`, `audit-log.read` and more), which is what makes the group visible.
-      //
-      // A separate entry rather than a section on `/employees`, for the same reason: that screen is gated
-      // on a code its only holder does not have.
-      {
-        href: '/employees/reveal',
-        icon: 'eye-person',
-        labelKey: 'navEmployeeReveal',
-        permissions: ['employee.national-id.reveal'],
-      },
+      /*
+       * 🔴 MESSAGE 74 ROW 3 — THE NATIONAL-ID REVEAL IS NOT A DESTINATION ANY MORE.
+       *
+       * Message 70: «national-ID reveal becomes an action inside the customer and employee files,
+       * not a sidebar item», and her walk: «مش حاسة انو موقعها هون بالقائمة الجانبية».
+       *
+       * ⚠️ WHAT USED TO STAND HERE, AND WHY IT WAS RIGHT AT THE TIME. The entry read
+       * «A separate entry rather than a section on `/employees`, for the same reason: that screen
+       * is gated on a code its only holder does not have» — true of the nav AS IT STOOD, because
+       * `employee.national-id.reveal` is COMPLIANCE_OFFICER's alone and that role holds no
+       * `employee.read`.
+       *
+       * ⟶ Row 3 changes the NAV rather than accepting it. `/employees` is an ANY-OF below, and a
+       *   reader holding only the reveal code lands on the narrow search instead of the register —
+       *   decision 170 ruling 1, the same widening `/settings/working-calendar` took in message 73.
+       */
     ],
   },
   {
@@ -815,7 +815,19 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         href: '/employees',
         icon: 'person-card',
         labelKey: 'navEmployees',
-        permissions: ['employee.read'],
+        /*
+         * 🔴 AN ANY-OF — MESSAGE 74 ROW 3, DECISION 170 RULING 1.
+         *
+         * `employee.national-id.reveal` is held by a role with NO `employee.read`, so gating this
+         * entry on the read alone left the one reader trusted with the reveal unable to find the
+         * only screen that offers it. ⚠️ That is `new-permission-mark.config.spec.ts`'s defect from
+         * the far end and the `consent-text` one before it: a reader who may perform the act and
+         * cannot reach the page.
+         *
+         * ⛔ The SCREEN still refuses the register to a reader without the read — the widening is
+         * about finding the door, never about what is behind it.
+         */
+        permissions: ['employee.read', 'employee.national-id.reveal'],
       },
       {
         href: '/vendors',

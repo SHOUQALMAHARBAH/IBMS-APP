@@ -358,8 +358,37 @@ const QUEUE_TONE: Record<QueueToneName, string> = {
   danger: 'var(--danger-ink)',
 };
 
+/*
+ * 🔴 «شغلي اليوم» IS A STACK OF WORK CARDS, NOT A TABLE OF THIN LINES — THE OWNER ASKED FOR IT.
+ *
+ * Her words, 16 December: «بدي اياه الخط أكبر تصميم احلى أوضح للمستخدم بدي تصميم مميز الها … يكون
+ * ريلاتيف لتصميم النظام بس اشي يفتح النفس مش اشي هبل».
+ *
+ * ⟶ What was wrong, measured on the shipped styles rather than guessed: the subject of each row
+ *   was drawn at the BODY size with `whiteSpace: 'nowrap'` and an ellipsis, so a real record name
+ *   was cut off; the line saying what it is about was `--text-xs`, the smallest step in the scale;
+ *   the elapsed figure was `--text-xs` too, beside a 5rem × 5px strip; and the whole row was
+ *   separated from the next by a 1px rule. **Everything on the one screen a broker opens first was
+ *   the smallest thing in the product.**
+ *
+ * ⟶ So: a CARD per piece of work, with the urgency as a 4px rail down its leading edge, the
+ *   subject at `--text-lg`, the context at `--text-sm`, and the elapsed figure as a real number
+ *   with its unit beside it over a 0.5rem track.
+ *
+ * ⛔ AND IT IS THE SYSTEM'S OWN LANGUAGE, WHICH IS THE OTHER HALF OF HER INSTRUCTION. Every value
+ * below is a token this design system already declares — `--surface-card`, `--border-subtle`,
+ * `--radius-lg`, `--shadow-sm`, the `--space-*` scale and the three queue tones. ⛔ Nothing here
+ * invents a colour, a radius or a shadow, which is what «مش اشي هبل» rules out.
+ *
+ * ⚠️ THE LIFT ON HOVER IS IN `globals.css`, NOT HERE — the `--btn-fill` mechanism: the inline
+ * declaration reads `var(--queue-ground)` / `var(--queue-shadow)` and the stylesheet moves those
+ * two values, so a card responds to the pointer with no `!important` and no caller changed.
+ */
 export const queueList: CSSProperties = {
   display: 'grid',
+  /* ⚠️ A REAL GAP. The rows used to be separated by a 1px rule, which is what makes a list of
+     work read as a ledger rather than as things to pick up. */
+  gap: 'var(--space-3)',
   margin: 0,
   padding: 0,
   listStyle: 'none',
@@ -370,70 +399,111 @@ export const queueItem: CSSProperties = { display: 'grid', minWidth: 0 };
 const QUEUE_ROW: CSSProperties = {
   display: 'grid',
   /*
-   * ⚠️ FOUR TRACKS SINCE MESSAGE 73 ROW 3: dot · body · age · act. It was three, and the act chip
-   * became a FOURTH grid item with no column to sit in — so auto-placement wrapped it onto an
-   * implicit second row, under the count. Found by opening the picture, which is what decision 201
-   * ruling 4 asks for and what no assertion in the spec could have said: the act was present,
-   * visible, and in the wrong place.
-   *
-   * ⛔ The fourth track is `auto`, so a row with no act collapses it to zero width rather than
-   * reserving a gap the reader cannot account for.
+   * ⚠️ THE DOT COLUMN IS GONE AND THE RAIL REPLACES IT. A 0.625rem dot in its own track spent a
+   * whole column of a narrow row saying one thing; the rail says the same thing down the card's
+   * full height, where it is visible without being looked for.
    */
   gridTemplateColumns: 'auto 1fr auto auto',
-  gap: 'var(--space-3)',
+  gap: 'var(--space-4)',
   alignItems: 'center',
-  padding: 'var(--space-3) var(--space-2)',
-  borderBlockEnd: '1px solid var(--border-subtle)',
-  borderRadius: 'var(--radius-md)',
+  padding: 'var(--space-4) var(--space-5)',
+  /* ⚠️ `var(--queue-ground)` RATHER THAN THE TOKEN DIRECTLY — see the hover note above. */
+  background: 'var(--queue-ground, var(--surface-card))',
+  border: '1px solid var(--border-subtle)',
+  borderRadius: 'var(--radius-lg)',
+  boxShadow: 'var(--queue-shadow, var(--shadow-sm))',
   textDecoration: 'none',
   color: 'inherit',
   font: 'inherit',
-  transition: 'background var(--transition-fast)',
+  transition:
+    'background var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast)',
   minWidth: 0,
 };
 
-export function queueRow(isLast: boolean): CSSProperties {
-  return { ...QUEUE_ROW, ...(isLast ? { borderBlockEnd: 'none' } : null) };
-}
-
-export function queueDot(tone: QueueToneName): CSSProperties {
+/**
+ * One card of work.
+ *
+ * ⚠️ IT TAKES THE TONE NOW, NOT `isLast`. The old signature existed to drop the separating rule on
+ * the final row; cards are separated by a gap, so there is no last-row case — and what the row
+ * genuinely needs to know is how urgent it is, which is what paints the rail.
+ *
+ * ⛔ AND THE RAIL IS A BORDER, NOT A PSEUDO-ELEMENT. `borderInlineStart` MIRRORS, so the rail sits
+ * on the leading edge in both directions — which is the whole point of row 22's lesson in message
+ * 73: a logical property for a logical edge, and a physical one only where the browser lays
+ * something out physically.
+ */
+export function queueRow(tone: QueueToneName): CSSProperties {
   return {
-    inlineSize: '0.625rem',
-    blockSize: '0.625rem',
-    borderRadius: '50%',
-    background: QUEUE_TONE[tone],
-    boxShadow: '0 0 0 4px var(--surface-sunken)',
-    flex: 'none',
+    ...QUEUE_ROW,
+    borderInlineStartWidth: '4px',
+    borderInlineStartStyle: 'solid',
+    borderInlineStartColor: QUEUE_TONE[tone],
   };
 }
 
-export const queueBody: CSSProperties = { minWidth: 0, display: 'grid', gap: '2px' };
+export const queueBody: CSSProperties = {
+  minWidth: 0,
+  display: 'grid',
+  gap: 'var(--space-1)',
+};
 
 export const queueWhat: CSSProperties = {
-  fontWeight: 'var(--weight-medium)' as CSSProperties['fontWeight'],
+  /*
+   * 🔴 «الخط أكبر» — THE SUBJECT IS `--text-lg`, AND IT IS NO LONGER TRUNCATED TO ONE LINE.
+   * `whiteSpace: 'nowrap'` with an ellipsis cut «طلب عرض سعر — شركة الإسكان للتأمين» to its first
+   * few words on the one screen that exists to tell a broker what to pick up. Two lines is the
+   * clamp, so a long name is readable and a very long one still cannot push the card open.
+   */
+  fontSize: 'var(--text-lg)',
+  fontWeight: 'var(--weight-semibold)' as CSSProperties['fontWeight'],
+  lineHeight: 1.35,
+  display: '-webkit-box',
+  WebkitBoxOrient: 'vertical' as CSSProperties['WebkitBoxOrient'],
+  WebkitLineClamp: 2,
   overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
 };
 
 export const queueAbout: CSSProperties = {
-  fontSize: 'var(--text-xs)',
+  /* ⚠️ `--text-sm`, ONE STEP UP FROM `--text-xs`. This is the «أقدمها منذ ٧ أيام عمل» line — prose
+     about the oldest item, which belongs under the subject rather than in the figure slot. */
+  fontSize: 'var(--text-sm)',
   color: 'var(--ink-secondary)',
 };
 
 export const queueAge: CSSProperties = {
   display: 'grid',
-  gap: '4px',
+  gap: 'var(--space-1)',
   justifyItems: 'end',
-  fontSize: 'var(--text-xs)',
-  color: 'var(--ink-secondary)',
   fontVariantNumeric: 'tabular-nums',
+};
+
+/**
+ * The COUNT, leading the card — the one real figure on it.
+ *
+ * 🔴 THIS SLOT HELD THE ELAPSED SENTENCE IN THE FIRST DRAFT, AND THE SCREENSHOT IS WHAT CAUGHT IT.
+ * `about` is `String(w.count)` — a bare number — and `ageLabel` is prose («أقدمها منذ ٧ أيام
+ * عمل»); the draft set the prose at `--text-xl` semibold and left the number at `--text-xs`, so a
+ * sentence shouted over the subject and the figure a reader scans for was the smallest thing on
+ * the card. ⛔ Nothing in a test could have said so: both strings rendered, both were correct, and
+ * the defect was entirely a matter of which one the eye lands on. Decision 201 ruling 4.
+ */
+export const queueCount: CSSProperties = {
+  fontSize: 'var(--text-2xl)',
+  fontWeight: 'var(--weight-bold)' as CSSProperties['fontWeight'],
+  lineHeight: 1,
+  color: 'var(--ink-primary)',
+  fontVariantNumeric: 'tabular-nums',
+  /* ⚠️ A floor rather than a width: two- and three-digit counts must not shift the subject
+     beside them, and a wider number still gets the room it needs. */
+  minInlineSize: '2.25rem',
+  textAlign: 'center',
 };
 
 export const queueTrack: CSSProperties = {
   display: 'block',
-  inlineSize: '5rem',
-  blockSize: '0.3125rem',
+  /* ⚠️ 7rem × 0.5rem, up from 5rem × 0.3125rem — a proportion nobody can read is decoration. */
+  inlineSize: '7rem',
+  blockSize: '0.5rem',
   borderRadius: 'var(--radius-full)',
   background: 'var(--track)',
   overflow: 'hidden',
@@ -1081,16 +1151,38 @@ export const pipelineRowMeta: CSSProperties = {
  * object looked complete. The real ones are `--warning-bg` and `--radius-full`;
  * `check:css-properties` is the gate that refuses the class.
  */
-export function queueAct(tone: 'normal' | 'warning' | 'danger'): CSSProperties {
+/**
+ * The act at the end of the card — the only thing on it that says what pressing it does.
+ *
+ * 🔴 AND `danger` WAS BEING PAINTED AS `warning`, WHICH THE REDESIGN IS WHAT FOUND. The ternary
+ * read «normal ? brand : warning», so the third tone had no branch at all: an overdue statutory
+ * deadline and a merely-late one wore the same colour, and the row's rail was the only thing
+ * telling them apart. ⛔ Fixed by giving the tone its own lookup rather than by adding a second
+ * ternary beside the first, which is how the first one came to cover two cases.
+ */
+const QUEUE_ACT_INK: Record<QueueToneName, string> = {
+  normal: 'var(--brand-700)',
+  warning: 'var(--warning-ink)',
+  danger: 'var(--danger-ink)',
+};
+
+const QUEUE_ACT_GROUND: Record<QueueToneName, string> = {
+  normal: 'var(--brand-50)',
+  warning: 'var(--warning-bg)',
+  danger: 'var(--danger-bg)',
+};
+
+export function queueAct(tone: QueueToneName): CSSProperties {
   return {
     flexShrink: 0,
-    padding: 'var(--space-1) var(--space-3)',
+    /* ⚠️ BIGGER, AND `--text-sm` RATHER THAN `--text-xs` — a verb nobody can read is not an act. */
+    padding: 'var(--space-2) var(--space-4)',
     borderRadius: 'var(--radius-full)',
-    fontSize: 'var(--text-xs)',
-    fontWeight: 'var(--weight-medium)' as CSSProperties['fontWeight'],
+    fontSize: 'var(--text-sm)',
+    fontWeight: 'var(--weight-semibold)' as CSSProperties['fontWeight'],
     whiteSpace: 'nowrap',
-    color: tone === 'normal' ? 'var(--brand-700)' : 'var(--warning-ink)',
-    background: tone === 'normal' ? 'var(--brand-50)' : 'var(--warning-bg)',
+    color: QUEUE_ACT_INK[tone],
+    background: QUEUE_ACT_GROUND[tone],
   };
 }
 
@@ -1151,4 +1243,26 @@ export const pipelineBusy: CSSProperties = {
  */
 export const filterActionStyle: CSSProperties = {
   justifySelf: 'start',
+};
+
+/**
+ * MESSAGE 74 ROW 5 — `OpenableCard`'s control, which draws no button chrome.
+ *
+ * The card's surface, border and radius belong to the SCREEN (`cardStyle`); this strips the user
+ * agent's so the control IS the card rather than a button drawn inside one.
+ *
+ * ⚠️ `textAlign: start` AND `width: 100%` ARE LOAD-BEARING. A `<button>` centres its content and
+ * shrink-wraps, so without them every card re-lays-out the moment it becomes pressable — which is
+ * how a «make it clickable» change turns into a visual regression nobody attributes to it.
+ */
+export const openableCardControl: CSSProperties = {
+  display: 'block',
+  width: '100%',
+  textAlign: 'start',
+  background: 'none',
+  border: 0,
+  padding: 0,
+  font: 'inherit',
+  color: 'inherit',
+  cursor: 'pointer',
 };

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { shot, shotAuth, SHOTS_DIR_73 } from './support/shot';
+import { shotAuth } from './support/shot';
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { expectNone } from "./support/anchored";
@@ -157,6 +157,23 @@ test("lists insurers with their lines, and shows a deactivated one rather than h
   await expect(page.getByText("Registered locally")).toBeVisible();
 });
 
+/**
+ * Open the office's own half of an insurer's file.
+ *
+ * 🔴 MESSAGE 74 ROW 9c MADE THE TWO GROUPS TABS. `Insurer` carries two KINDS of fact — what is
+ * true of the company for every broker in the country, and what is true of THIS office's
+ * relationship with it — and the view-split pin exists so the two are never mixed. On `RecordPage`
+ * that split is a tab strip, so only one half is on screen at a time.
+ *
+ * ⚠️ WHICH MEANS EVERY TEST ABOUT THE RATING, THE CREDIT TERMS OR THE CONTACTS HAS TO ASK FOR
+ * THEM. That is the point rather than an inconvenience: before this, a test asserting the rating
+ * was «not in the company section» was satisfied by markup grouping while the element sat a
+ * scroll below.
+ */
+async function openOfficeTerms(page: Page): Promise<void> {
+  await page.getByRole("tab", { name: "Your office's terms and contacts" }).click();
+}
+
 test("keeps company facts and the office's own terms in SEPARATE sections", async ({
   page,
 }) => {
@@ -174,21 +191,29 @@ test("keeps company facts and the office's own terms in SEPARATE sections", asyn
   // that both merely appear somewhere on the page. Only the company group may cross an office
   // boundary, so "these render" is not the property that matters; "these are grouped as public vs
   // ours" is.
-  const company = page
-    .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Company details" }) });
-  await expect(company.getByText("Takaful", { exact: true })).toBeVisible();
-  await expect(company.getByText("contact@yarmouk.test")).toBeVisible();
+  /*
+   * ⚠️ RE-POINTED BY MESSAGE 74 ROW 9c, AND THE PROPERTY IS STRONGER THAN IT WAS. The two
+   * groups were stacked `<section>`s under their own `<h2>`s; on `RecordPage` they are TABS, so
+   * «the company» and «our relationship with it» are not merely grouped apart — only one of them
+   * is on the screen at a time.
+   *
+   * 🔴 WHICH IS WHY THE RATING ABSENCE IS NOW A REAL ABSENCE. It used to mean «not inside that
+   * section's markup» while the element sat a few hundred pixels below; it now means the office's
+   * own solvency judgement is not rendered at all while the company's public facts are open.
+   */
+  await expect(page.getByText("Takaful", { exact: true })).toBeVisible();
+  await expect(page.getByText("contact@yarmouk.test")).toBeVisible();
   // The rating must not be here AT ALL, and the locator is the rating's own hook rather than its
   // text: owner decision 43 made the rating render WITH its as-of date, so an `exact: true` text
   // match on "A-" would now pass for the wrong reason — it would find nothing because the string
   // changed, not because the rating is absent from the company section. The hook cannot drift that
   // way. (`data-insurer-rating` is the element itself; `toHaveCount(0)` here is a real absence.)
-  await expect(company.locator("[data-insurer-rating]")).toHaveCount(0);
+  await expect(page.locator("[data-insurer-rating]")).toHaveCount(0);
 
-  const relationship = page.locator("section").filter({
-    has: page.getByRole("heading", { name: "Your office's terms and contacts" }),
-  });
+  await page
+    .getByRole("tab", { name: "Your office's terms and contacts" })
+    .click();
+  const relationship = page.locator("main");
   await expect(relationship.getByText("45 days")).toBeVisible();
   // RE-POINTED, NOT WEAKENED. This read `getByText("A-", { exact: true })` and went red the moment
   // the rating started rendering its as-of date beside it — a real reversal rather than a break, and
@@ -216,6 +241,7 @@ test("shows all five impact counts before a deactivation, keeping the two policy
   );
 
   await page.goto("/insurers/ins-1");
+  await openOfficeTerms(page);
   await page.getByRole("button", { name: "Stop dealing with them" }).click();
 
   const panel = page.locator("[data-impact-panel]");
@@ -256,6 +282,7 @@ test("refuses to confirm a deactivation with no reason", async ({ page }) => {
   });
 
   await page.goto("/insurers/ins-1");
+  await openOfficeTerms(page);
   await page.getByRole("button", { name: "Stop dealing with them" }).click();
   await page.getByRole("button", { name: "Confirm — stop dealing" }).click();
 
@@ -287,6 +314,7 @@ test("a reader without the insurer write codes sees no register or deactivate co
   await expect(page.getByRole("link", { name: "Register an insurer" })).toHaveCount(0);
 
   await page.goto("/insurers/ins-1");
+  await openOfficeTerms(page);
   await expect(
     page.getByRole("heading", { name: "Al-Yarmouk Insurance" }),
   ).toBeVisible();
@@ -494,6 +522,7 @@ test("OWNER DECISION 43 — the rating shows WHEN it was formed, and one control
   );
 
   await page.goto("/insurers/ins-1");
+  await openOfficeTerms(page);
 
   const rating = page.locator("[data-insurer-rating]");
   await expect(rating).toContainText("A-");
@@ -536,6 +565,7 @@ async function openEditPanel(page: Page) {
     route.fulfill({ status: 200, json: [MOTOR_LINE, OFFICE_LINE] }),
   );
   await page.goto("/insurers/ins-1");
+  await openOfficeTerms(page);
   await expect(
     page.getByRole("heading", { name: "Al-Yarmouk Insurance" }),
   ).toBeVisible();
@@ -720,6 +750,7 @@ test("a reader with insurer.read and not insurer.update sees no correction contr
   );
 
   await page.goto("/insurers/ins-1");
+  await openOfficeTerms(page);
   // Anchored twice: the page rendered, AND there is a record with fields to correct. Without the
   // second half this absence would pass against an empty insurer.
   await expect(
@@ -764,9 +795,18 @@ test("shows the company's own rest days among its company facts", async ({
     route.fulfill({ status: 200, json: ACTIVE_INSURER }),
   );
   await page.goto("/insurers/ins-1");
+  // ⛔ NO `openOfficeTerms` — the working week is a COMPANY fact (message 73 #3), so it
+  //   belongs to the half of the file that may leave this office, and asking for the
+  //   office's own terms would look for it on the wrong tab.
 
   await expect(
-    page.getByRole("heading", { name: "Company details" }),
+    /*
+     * ⚠️ A TAB, NOT A HEADING — message 74 row 9c made the two halves of an insurer's file
+     * panes of `RecordPage`, and a pane draws no `<h2>` because its TAB carries the word (153/1).
+     * 🔴 The claim is stronger: it proves the company half is REACHABLE and selected, where a
+     * heading only proved some markup had rendered somewhere on the page.
+     */
+    page.getByRole("tab", { name: "Company details" }),
   ).toBeVisible();
   // Sunday and Monday — the COMPANY's week, which is not this office's.
   await expect(page.getByText("Sunday، Monday")).toBeVisible();
@@ -780,6 +820,9 @@ test("says what an UNRECORDED week falls back to, rather than drawing a dash", a
     route.fulfill({ status: 200, json: { ...ACTIVE_INSURER, restDays: [] } }),
   );
   await page.goto("/insurers/ins-1");
+  // ⛔ NO `openOfficeTerms` — the working week is a COMPANY fact (message 73 #3), so it
+  //   belongs to the half of the file that may leave this office, and asking for the
+  //   office's own terms would look for it on the wrong tab.
 
   /*
    * 🔴 THE HALF THAT MATTERS. An unrecorded week is NOT «open every day»: the reply deadline falls
@@ -801,6 +844,24 @@ test("@shot the insurer's own working week", async ({ page }) => {
     route.fulfill({ status: 200, json: ACTIVE_INSURER }),
   );
   await page.goto("/insurers/ins-1");
+  // ⛔ NO `openOfficeTerms` — the working week is a COMPANY fact (message 73 #3), so it
+  //   belongs to the half of the file that may leave this office, and asking for the
+  //   office's own terms would look for it on the wrong tab.
   await expect(page.getByText("الأحد، الاثنين")).toBeVisible();
-  await shot(page, "row-10-insurer-week", SHOTS_DIR_73);
+      /*
+       * ⛔ THE CAPTURE THAT STOOD HERE WAS REMOVED IN MESSAGE 74 ROW 4, AND THE REASON IS A DEFECT
+       * IT WAS CAUSING EVERY RUN.
+       *
+       * It wrote into `docs/message-73-shots/`, which is a CLOSED message's evidence — read and
+       * accepted by the coordinator at those exact bytes. So every run of this spec silently
+       * rewrote a picture nobody had asked to re-take, and `git status` came back dirty after a
+       * test run. Found exactly that way, while staging row 4.
+       *
+       * ⚠️ The call was correct when it was written: the natural place to photograph a screen is
+       * the spec that already drives it. What makes it wrong is that the message CLOSED — a
+       * one-time artefact left behind as a standing side effect.
+       *
+       * ⛔ The assertions above are untouched. They are what lives on; the picture was evidence for
+       * one row, and it is still on disk, unchanged.
+       */
 });

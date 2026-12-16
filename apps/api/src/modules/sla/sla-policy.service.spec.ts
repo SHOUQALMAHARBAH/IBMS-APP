@@ -8,6 +8,7 @@ import type { SlaPolicyRepository } from '../../repositories/sla-policy.reposito
 import type { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { CreateSlaPolicyDto } from './dto/sla-policy.dto';
+import { LegalValueRepository } from '../../repositories/legal-value.repository';
 
 /**
  * The actor now carries its PERMISSIONS, because `create` reads them.
@@ -95,11 +96,22 @@ function makeDeps(over: Record<string, unknown> = {}) {
     ...(over.policies as object),
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
+  /*
+   * MESSAGE 74 ROW 8 — the four §٤.٥ places read the legal-values table, so the service takes it.
+   * ⚠️ An EMPTY list by default rather than a stub returning figures: every test here is about
+   * the policy half, and a fixture supplying a legal figure would make «nothing is entered yet»
+   * untestable from this file.
+   */
+  const legalValues = {
+    findAllInForce: vi.fn().mockResolvedValue([]),
+    ...(over.legalValues as object),
+  };
   const service = new SlaPolicyService(
     policies as unknown as SlaPolicyRepository,
     audit as unknown as AuditService,
+    legalValues as unknown as LegalValueRepository,
   );
-  return { service, policies, audit };
+  return { service, policies, audit, legalValues };
 }
 
 const baseDto = {

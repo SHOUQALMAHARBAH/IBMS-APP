@@ -1,0 +1,383 @@
+# -*- coding: utf-8 -*-
+"""HER WALK IS THE CHECKLIST — one row per sentence, in her words.
+
+## 🔴 WHY THE SENTENCES ARE READ FROM HER FILE RATHER THAN RETYPED
+
+`docs/owner-walk-2026-12-10.txt` is the owner's own text, as she sent it. Every row of the
+generated table quotes a sentence sliced out of that file at run time — so a row cannot shorten,
+merge, soften or paraphrase what she wrote, which is message 74 row 9d's own instruction: «one row
+per sentence of hers that asks for something, in her words, no sentence left out, merged or
+summarised».
+
+⟶ The engineer's half is a STATE and a PROOF per sentence, and nothing else. ⛔ Her words are never
+  edited here, and a sentence this file disagrees with is still a row.
+
+## ⛔ AND IT REFUSES IN BOTH DIRECTIONS
+
+`--check` fails if a sentence of hers carries no decision, if a decision names a sentence index
+her file does not have, if a `done` row names no proof, or if a state is not one of the four. The
+count is pinned too: her file is finished, so a change in how many sentences it holds means either
+the file moved or the splitter did, and both are things a reader must be told about rather than
+have silently absorbed.
+
+⚠️ **A `context` ROW IS NOT AN EXCUSED ROW.** Twenty-nine of the 169 are an account heading, a
+pasted console stack, or UI text she copied off the screen to show what she was looking at — they
+ask for nothing, and saying so IS the decision. ⛔ They are not dropped: a sentence that vanishes
+from this table is exactly the thing row 9d exists to prevent.
+
+Run:  python scripts/measurements/walk-acceptance.py              # the table
+      python scripts/measurements/walk-acceptance.py --write      # writes docs/walk-acceptance.md
+      python scripts/measurements/walk-acceptance.py --check      # the gate
+      python scripts/measurements/walk-acceptance.py --self-test
+"""
+import io
+import pathlib
+import re
+import sys
+
+WALK = pathlib.Path('docs') / 'owner-walk-2026-12-10.txt'
+DOC = pathlib.Path('docs') / 'walk-acceptance.md'
+
+DONE = 'done'
+PROGRESS = 'in progress'
+OPEN = 'open'
+CONTEXT = 'context'
+STATES = (DONE, PROGRESS, OPEN, CONTEXT)
+
+# 🔴 PINNED. Her file is finished; if this number moves, the file or the splitter did.
+EXPECTED_SENTENCES = 169
+
+
+def say(line: str) -> None:
+    """Print on a console that cannot encode Arabic — the recorded cp1252 fault."""
+    enc = sys.stdout.encoding or 'utf-8'
+    sys.stdout.write(line.encode(enc, errors='replace').decode(enc, errors='replace') + '\n')
+
+
+def sentences(text: str) -> list[str]:
+    """Her walk, split the way a reader reads it.
+
+    ⚠️ ON THE ARABIC FULL STOP AND QUESTION MARK, and on line breaks — she writes long sentences
+    and the split must not invent boundaries inside one. ⛔ Fragments under 13 characters are not
+    sentences (a stray «)» or a lone number from a pasted table), and dropping them here is why
+    the count is pinned: the rule is visible and checkable rather than a silent filter.
+    """
+    out: list[str] = []
+    for line in text.split('\n'):
+        line = line.strip()
+        if not line:
+            continue
+        for part in re.split(r'(?<=[.؟!])\s+', line):
+            part = ' '.join(part.split())
+            if len(part) > 12:
+                out.append(part)
+    return out
+
+
+"""ONE DECISION PER SENTENCE: (state, proof-or-reason).
+
+⛔ A `done` row names WHERE it was done — a message and a row, a screen, a gate. «We did that» with
+no pointer is the claim this whole table exists to stop being made.
+"""
+ACCEPTANCE: dict[int, tuple[str, str]] = {
+    1: (OPEN, 'the session-expiry re-entry loop: the code is refused after a session ends and only a full sign-out clears it — not yet reproduced or fixed'),
+    2: (CONTEXT, 'her aside about the sentence above it'),
+    3: (PROGRESS, 'three asks in one sentence — the legal-values number/article columns are message 73 §٣٩/§٤٠ and `/provider-legal-values` is on `ListPage`; `/settings/email` is on `SettingsPage` (message 74 row 9c) but «how does the reader connect a mailbox» is not yet answered on the screen'),
+    4: (DONE, '`/settings/security` is `SettingsPage` with a tab strip — message 72 item 8; the sections are no longer stacked'),
+    5: (CONTEXT, 'she is saying the security screen serves the whole system'),
+    6: (DONE, 'decision 199 ruling 3 — «مرحبا، كيفك يا هندسة» is the platform operator\'s alone (message 72 item 7); ⚠️ the hosting/email half of this sentence is row 3 above'),
+    7: (DONE, '`/customers` is `ListPage` with its empty state said in words — message 70 §5, and her note is carried in `section-5-worklist.py`'),
+    8: (DONE, 'message 74 row 4 — an insurer is added to the office FROM the directory, with the shot `row-04-add-an-insurer-from-the-directory.png`'),
+    9: (DONE, 'same as row 8 — the administrator enters the companies the office deals with'),
+    10: (DONE, 'message 74 row 5 — the directory card opens a detail panel with every value labelled, shot `row-05-directory-card-detail-panel.png`'),
+    11: (DONE, 'decision 197 ruling 1 — a counted tab does what its `href` says (message 71 item 3); the strip was dead on three record screens'),
+    12: (OPEN, '`/incidents`\' actions table reads as crowded and she could not work out how to use the screen — not yet redesigned'),
+    13: (DONE, '`/audit-trail` rebuilt — message 73 row 1, shot `row-01-audit-trail.png`'),
+    14: (DONE, 'the identifier boxes are gone for all eighteen types — message 73 row 1'),
+    15: (DONE, '`/employees` is `ListPage` — the table comes first (message 70 §5)'),
+    16: (PROGRESS, '`/employees` is on `ListPage` (195/1) as a stage-less register, so the table spans the screen rather than sitting in one column — which is her «كلو ماخذ الايمنت ع الجنب» half. ⛔ Whether the result still reads as unbalanced is a judgement from a picture rather than a measurement, and she has not seen this one'),
+    17: (PROGRESS, '`/vendors` and `/vendors/[id]` are on their boards (message 70 §5), but «the registration shows as incomplete and I do not know what to fill» is not answered'),
+    18: (PROGRESS, '`/information-assets` got its rows and its purpose sentence (message 72 item 10); ⛔ the «حدث خطأ ما» she met on recording an asset is NOT reproduced or fixed'),
+    19: (PROGRESS, '`/bcp-dr-plans` is `SettingsPage` (message 70 §5); the five scenarios are not yet a pressable CHAIN with a registration section under it'),
+    20: (PROGRESS, '`/access-recertification` is `ListPage`; it still has no example data, so «where do I start» is unanswered'),
+    21: (DONE, '`/settings/users` merged with roles onto one `SettingsPage` — message 72 item 8'),
+    22: (PROGRESS, 'the merge is done (row 21); creating a ROLE from the users pane without leaving it is not built as of 2026-12-16, and she asks to discuss it'),
+    23: (DONE, '`/settings/customer-import` shows ONE step at a time with «السابق / التالي» — message 73 §0, shot `row-04-customer-import.png`; ⚠️ the CSV template\'s own columns are row 160\'s question'),
+    24: (DONE, '`/settings/roles` is a pane of the merged settings screen rather than an expanding stack — message 72 item 8'),
+    25: (DONE, '`/settings/duty-segregation` is a pane of the same screen — message 72 item 8'),
+    26: (DONE, '`/settings/insurance-lines` is Arabic-first — message 72 item 8'),
+    27: (OPEN, 'she asks where an insurance line IS corrected if not from that column — unanswered'),
+    28: (OPEN, 'a form per insurance line, held by the office or by the insurer and filled during the quote/recommendation process — a module-B question she asks to discuss'),
+    29: (CONTEXT, 'the account heading for the sales walk'),
+    30: (DONE, 'the «شغلي اليوم» board redesigned at her 16 December request — work cards, the count as the figure, `--text-lg` subjects, an urgency rail; shot `row-09c-my-work-today-redesigned.png`'),
+    31: (DONE, 'decision 199 ruling 2 — «ابدأ جديد» is the first section (message 72 item 7)'),
+    32: (DONE, 'the paging line is ABOVE the table — `Pipeline` renders «عرض ١–٢٥ من …» there (message 70 §5)'),
+    33: (DONE, 'same as row 32 — previous/next sit with the count above the table'),
+    34: (PROGRESS, '`/crm` is on `RecordPage` (message 74 row 9c); it still shows whatever the demo database holds, and she asks for every screen to carry data'),
+    35: (PROGRESS, '`/cross-sell`, `/up-sell` and `/risk-profiles` are on `ListPage` (message 74 row 9c); the data half is row 160'),
+    36: (OPEN, 'the lead→prospect→customer chain carrying its data forward, and the onboarding wizard\'s navigation and button names — a whole redesign she asks for, not built'),
+    37: (PROGRESS, '`Form` words the browser\'s refusal in Arabic where a field carries its `name`; ⚠️ not yet proven to be true of every form on every screen'),
+    38: (CONTEXT, 'the second half of row 37\'s sentence'),
+    39: (PROGRESS, '`/insurance-programs` is `ListPage` and `/insurance-programs/[id]` is `RecordPage` (message 74 row 9c); the dark-theme colours are measured by the eye-gates, and «each div takes a row» is answered by the board — her «redesign it, I do not know how» is the §5 plan'),
+    40: (PROGRESS, '`/rfqs` is `ListPage` and `/rfqs/[id]` is `RecordPage` with panes (message 71 item 4)'),
+    41: (PROGRESS, '`/documents` is `ListPage`; the «notify a claim» side panel she describes is not built as of 2026-12-16'),
+    42: (PROGRESS, '`/claims` wears `Pipeline` (message 66 §4); she still wants the design tightened'),
+    43: (OPEN, '`/renewal-cases` needs data across every stage and use case — not seeded'),
+    44: (PROGRESS, '`/service-requests` is `ListPage`; she asks for further adjustments'),
+    45: (DONE, '`/complaints` is `ListPage` — the form is in a panel and the list comes first (message 70 §5)'),
+    46: (DONE, '🔴 §3 FINDING 5 BUILT IT, and checking rather than recalling is what corrected this row — the schema quotes her sentence in full. MEASURED THEN: `CommunicationLog` carried `customerId`, `rfqId` and `rfqInsurerId` and NOTHING for an Opportunity, so there was no «assign it at the opportunities» to find. ⟶ `opportunityId` exists now, NULLABLE because most correspondence belongs to a customer rather than to one piece of work, `onDelete: SetNull` so the log outlives what it referenced, and ⛔ nothing back-filled — guessing a link from the customer would invent one nobody made'),
+    47: (PROGRESS, '`/feedback` and `/retention-cases` are on `ListPage` (message 74 row 9c); she has no picture yet of what she wants instead'),
+    48: (PROGRESS, '`/dashboards/sales` is `DashboardPage` (message 70 §5); she calls it a disaster and wants one unified design'),
+    49: (OPEN, '`/sales-performance` needs data — not seeded'),
+    50: (DONE, '`/documents` is `ListPage` with its purpose stated — message 70 §5'),
+    51: (DONE, 'every converted screen puts the data first and the create form in a panel — decision 195 ruling 2, and `check:form-first-viewport` holds it'),
+    52: (PROGRESS, '`/dsr` is `ListPage` with a customer filter (message 74 row 2); ⛔ WHERE the screen belongs in the rail is her open question'),
+    53: (OPEN, '`/data-sharing-approvals` needs data and a new design'),
+    54: (OPEN, '`/privacy-notices` needs data'),
+    55: (CONTEXT, 'the account heading for the placement walk'),
+    56: (DONE, 'the employee search no longer spans the screen for nothing — `FilterBar` puts filters on one grid line (message 70 §5)'),
+    57: (DONE, 'same as row 56 — the customer search sits on the same grid line'),
+    58: (PROGRESS, 'the customer lists below it are on their boards; she asks for more'),
+    59: (CONTEXT, 'she is pointing back at screens already named'),
+    60: (DONE, '`/dashboards/policy` filters run on one grid at one level — message 70 §5'),
+    61: (DONE, 'decision 197 ruling 1 — the counted cards open their pane or navigate (message 71 item 3)'),
+    62: (PROGRESS, '`/knowledge-base` got Arabic rows (message 72 item 10); the full redesign she asks for is not done'),
+    63: (PROGRESS, '`/data-sharing-approvals` is on its board; WHERE it belongs in the rail is her open question, as in row 52'),
+    64: (CONTEXT, 'the account heading for the policy-checking walk'),
+    65: (CONTEXT, 'she is pointing back at screens already named'),
+    66: (CONTEXT, 'the account heading for the claims walk'),
+    67: (CONTEXT, 'the opening of a console error she pasted'),
+    68: (DONE, '🔴 FIXED 10 DECEMBER, and checking it is what corrected this row. `STEP_NODE` uses `borderWidth`/`borderStyle`/`borderColor` longhands where it carried the `border` shorthand, with her pasted warning quoted in the comment — and `test/style-shorthand-conflict.test.ts` was widened in the same change, because it could not see a longhand inside a `Record<…, CSSProperties>`'),
+    69: (CONTEXT, 'the rest of the pasted React warning'),
+    70: (CONTEXT, 'a pasted stack frame'),
+    71: (CONTEXT, 'a pasted source line'),
+    72: (CONTEXT, 'a pasted source line'),
+    73: (CONTEXT, 'a pasted source line'),
+    74: (CONTEXT, 'a pasted stack line'),
+    75: (CONTEXT, 'a pasted stack frame'),
+    76: (CONTEXT, 'a pasted stack frame'),
+    77: (CONTEXT, 'a pasted stack frame'),
+    78: (CONTEXT, 'a pasted stack frame'),
+    79: (CONTEXT, 'a pasted stack frame'),
+    80: (DONE, 'she is saying the claims chain and cards are what she meant by a chain — decision 197 ruling 1 built it'),
+    81: (DONE, '`/dashboards/claims` runs on one grid at one level — message 70 §5'),
+    82: (DONE, '`/claims-analytics`\' sort control runs on the grid beside its label — message 70 §5'),
+    83: (CONTEXT, 'the account heading for the finance walk'),
+    84: (OPEN, '`/invoices`: the status column\'s buttons are crowded, and the remitted column needs data'),
+    85: (PROGRESS, '`/insurer-accounting` got its remittance figures (message 71 item 12); ⛔ `/client-accounting`\'s overdue buckets were measured unreachable through the api on 2026-12-12 and that is REPORTED rather than written round'),
+    86: (PROGRESS, '🔴 THE ENGLISH HALF IS FIXED, and checking rather than recalling is what found it: §3 finding 10 quotes this exact sentence. The table rendered `insuranceLine`, the STORED ENGLISH catalogue string, at an Arabic reader — and because the web may not look the Arabic up (the catalogue is behind a route a commission reader need not hold), the SERVER sends it now. ⚠️ What is still unanswered is her second question: whether this table is for DISPLAY or a person may edit it'),
+    87: (PROGRESS, '`/payment-channels` got its bank picker (message 71 item 8); «explain this screen to me» is unanswered'),
+    88: (OPEN, '`/bank-reconciliation` needs data and a sentence saying what it is for'),
+    89: (DONE, 'its search no longer spans the row for nothing — `FilterBar` (message 70 §5)'),
+    90: (DONE, '`/financial-report` is `DashboardPage` with its three headline figures at the top — message 74 row 9c'),
+    91: (DONE, '`/dashboards/financial` runs on one grid at one level — message 70 §5'),
+    92: (CONTEXT, 'the account heading for the compliance walk'),
+    93: (DONE, '`/customers/kyc-queue` is on its board rather than a table that keeps growing — message 74 row 9c'),
+    94: (DONE, '`/sla-dashboard` is `DashboardPage` — message 70 §5'),
+    95: (PROGRESS, 'English still appears in some of its tables — not swept'),
+    96: (DONE, '`/dashboards/compliance` redesigned — message 70 §5'),
+    97: (DONE, '`/transaction-monitoring` is `ListPage` with the scan control moved up — message 70 §5, and her note is carried in the worklist'),
+    98: (DONE, '`/watchlist-sync` is `ListPage` — message 70 §5'),
+    99: (PROGRESS, '`/screening-matches` is `ListPage`, and ⚠️ its five column headings are all `t()` keys — measured, so «بطلع في عواميد انجليزي» is about the VALUES rather than the headings and is not re-measured. ⛔ The crowded action column is not swept'),
+    100: (CONTEXT, 'her suggestion attached to row 99'),
+    101: (DONE, '`/screening-health` is `DashboardPage` — message 70 §5'),
+    102: (DONE, '`/regulatory-compliance` is `SettingsPage` with panes — message 70 §5'),
+    103: (PROGRESS, '`/operational-pi-risk` is on its board; the length she complains of is not re-measured'),
+    104: (DONE, '`/internal-controls` is ONE register of controls — message 71 item 18'),
+    105: (PROGRESS, '⚠️ THE GRID HALF IS DONE, and checking rather than recalling is what found it: `/declared-acts` renders its controls through the `actions` slot of `FilterBar`, so the buttons sit on one grid line with the fields beside them — her «ع قريد وحدة مع الحقول الي جنبهم». ⛔ The DATA half is open: the register is empty as of 2026-12-16 and she asks to see its shape'),
+    106: (OPEN, '`/internal-audit-findings`: «2026-H2» is not a date and she cannot tell what the employee records — not redesigned'),
+    107: (CONTEXT, 'the second half of row 106'),
+    108: (CONTEXT, 'her conclusion for rows 106-107'),
+    109: (DONE, '`/sla-policies` is «مُدَدُ الخدمةِ التي يضعها مكتبك» — message 73 §٣٩/§٤٠, with the process column in Arabic'),
+    110: (DONE, 'the same screen — what it is for is said at the top rather than discovered by scrolling'),
+    111: (DONE, '`/audit-trail` rebuilt and the identifier fields removed — message 73 row 1'),
+    112: (DONE, '🔴 MESSAGE 74 ROW 3 ANSWERED EXACTLY THIS, and checking rather than recalling is what found it. Her «مش حاسة انو موقعها هون بالقائمة الجانبية بحس لازم تكون بمحل ثاني» is message 70’s own instruction — «national-ID reveal becomes an action inside the customer and employee files, not a sidebar item» — and row 3 built it: the reveal is an ACT inside `/customers/[id]` and `/employees/[id]`, and the sidebar destination is gone. ⚠️ The half that had kept it a destination was one reader who cannot open the employee file at all, which row 3 solved by making `/employees` an ANY-OF rather than by keeping a screen nobody else wanted'),
+    113: (CONTEXT, 'a heading she copied off the screen'),
+    114: (CONTEXT, 'screen text she copied'),
+    115: (CONTEXT, 'screen text she copied'),
+    116: (CONTEXT, 'screen text she copied'),
+    117: (CONTEXT, 'screen text she copied'),
+    118: (CONTEXT, 'screen text she copied'),
+    119: (CONTEXT, 'screen text she copied'),
+    120: (CONTEXT, 'screen text she copied'),
+    121: (CONTEXT, 'screen text she copied'),
+    122: (CONTEXT, 'screen text she copied'),
+    123: (CONTEXT, 'screen text she copied'),
+    124: (OPEN, 'the BCP/DR screen needs a redesign AND complete data — row 19 is its chain half'),
+    125: (CONTEXT, 'a heading she copied off the screen'),
+    126: (CONTEXT, 'screen text she copied'),
+    127: (PROGRESS, 'the SENTENCE is fixed (row 129); ⛔ WHY those two lists failed to load for her on `/retention-disposal` is not reproduced, and a message that reads better is not the same as a read that works'),
+    128: (CONTEXT, 'the list of what failed to load, which is row 127\'s evidence'),
+    129: (DONE, 'her question «شو قصدك فيها؟» answered in the sentence itself: `commonListsMissing` now carries «حدّث الصفحة لإعادة المحاولة.» — §3 finding 7, the way-forward clause copied from `commonTryAgain` rather than composed'),
+    130: (OPEN, '`/retention-disposal` is overwhelming and needs a complete redesign — not done'),
+    131: (OPEN, 'the same screen needs data in its empty sections, and shows zeros and English'),
+    132: (OPEN, '`/data-sharing-approvals` and `/privacy-notices` need data and a new design with even spacing'),
+    133: (CONTEXT, 'the account heading for the manager walk'),
+    134: (PROGRESS, 'the finance screens are on their boards; she asks for a proposal'),
+    135: (DONE, '`/financial-report` — the figures are at the top rather than nine metres down (message 74 row 9c)'),
+    136: (DONE, '`/kpi-dashboard` redesigned — message 70 §5'),
+    137: (DONE, '`/dashboards/sales` redesigned — message 70 §5'),
+    138: (PROGRESS, '`/dashboards/executive` is on its board and she calls it acceptable; she still asks for a small change'),
+    139: (DONE, 'one performance dashboard with tabs for sales, employees and insurers — message 72 item 7'),
+    140: (OPEN, 'whether analytics screens should be charts at all — a design question she asks and nobody has answered'),
+    141: (CONTEXT, 'her conclusion for rows 136-140'),
+    142: (DONE, '`/portfolio-analysis` redesigned, including the English key column — message 70 §5'),
+    143: (CONTEXT, 'a heading she copied off the screen'),
+    144: (CONTEXT, 'screen text she copied'),
+    145: (CONTEXT, 'a table header she copied'),
+    146: (CONTEXT, 'screen text she copied'),
+    147: (CONTEXT, 'a heading she copied off the screen'),
+    148: (CONTEXT, 'a refusal sentence she copied'),
+    149: (CONTEXT, 'the grantor clause of row 148'),
+    150: (CONTEXT, 'a heading she copied off the screen'),
+    151: (CONTEXT, 'the same refusal, copied twice'),
+    152: (OPEN, '`/operational-pi-risk` as a whole — she asks whether it is fit to be seen'),
+    153: (OPEN, 'a design proposal for it, and data so it is not empty'),
+    154: (CONTEXT, 'the account heading for the admin walk'),
+    155: (CONTEXT, 'she is pointing back at screens already named'),
+    156: (PROGRESS, 'her summary: every screen holds too many sections and too much data — 100 of 111 routes are on one of the four boards (message 74 row 9c), and the remaining judgement is hers'),
+    157: (DONE, 'decision 195 ruling 2 — the create control is a button at the top edge that opens a side panel, on every converted screen'),
+    158: (CONTEXT, 'she offers the suggestion in row 157 as hers to change'),
+    159: (DONE, '`FilterBar` and the templates put fields, buttons and values on one grid at one level — message 70 §5 and `check:form-first-viewport`'),
+    160: (PROGRESS, 'the demo top-up seeds many stages (message 71 items 11-19); ⚠️ `seed:demo:topup` is the OWNER\'s to run — it needs `DEMO_PASSWORD` and re-hashes every demo credential'),
+    161: (PROGRESS, 'the §5 worklist is the design plan and it is complete as a LIST — 111 routes, 100 on a board, 11 declared; the per-screen design she asks for is the work the list makes finishable'),
+    162: (CONTEXT, 'she asks when this will end and proposes merging module B — decision 195 ruling 5 answers it'),
+    163: (OPEN, 'she sent a link she wants read for design ideas — not opened'),
+    164: (OPEN, 'the GitHub repository behind that link — not opened'),
+    165: (OPEN, 'choose what of it suits this system and apply it — not done'),
+    166: (CONTEXT, 'her reason for rows 163-165'),
+    167: (PROGRESS, 'the sign-in screen is `Login.dc.html` and the rail collapses (message 72 items 6 and 11); ⛔ the ANIMATIONS she asks for are not built as of 2026-12-16'),
+    168: (CONTEXT, 'her closing appeal'),
+    169: (CONTEXT, 'the separator line that ends her file'),
+}
+
+
+def rows(text: str) -> list[tuple[int, str, str, str]]:
+    out: list[tuple[int, str, str, str]] = []
+    for i, s in enumerate(sentences(text), start=1):
+        state, note = ACCEPTANCE.get(i, ('', ''))
+        out.append((i, s, state, note))
+    return out
+
+
+def findings(text: str) -> list[str]:
+    out: list[str] = []
+    found = sentences(text)
+    if len(found) != EXPECTED_SENTENCES:
+        out.append(
+            'her walk splits into %d sentences against a pinned %d. Either the file moved or the '
+            'splitter did; both are things a reader must be told about.'
+            % (len(found), EXPECTED_SENTENCES)
+        )
+    for i in range(1, len(found) + 1):
+        if i not in ACCEPTANCE:
+            out.append('sentence %d carries no decision: %s' % (i, found[i - 1][:70]))
+    for i in sorted(ACCEPTANCE):
+        if i < 1 or i > len(found):
+            out.append('decision %d names a sentence her walk does not have' % i)
+            continue
+        state, note = ACCEPTANCE[i]
+        if state not in STATES:
+            out.append('sentence %d has state %r, which is not one of the four' % (i, state))
+        if not note.strip():
+            out.append('sentence %d states %r and says nothing about why' % (i, state))
+        if state == DONE and len(note.strip()) < 25:
+            out.append(
+                'sentence %d is `done` and names no proof. «We did that» with no pointer is the '
+                'claim this table exists to stop being made.' % i
+            )
+    return out
+
+
+def render(data: list[tuple[int, str, str, str]], markdown: bool) -> str:
+    counts = {s: 0 for s in STATES}
+    for _, _, state, _ in data:
+        if state in counts:
+            counts[state] += 1
+    lines: list[str] = []
+    if markdown:
+        lines.append('# Her walk, sentence by sentence')
+        lines.append('')
+        lines.append(
+            'GENERATED by `python scripts/measurements/walk-acceptance.py --write` from '
+            '`docs/owner-walk-2026-12-10.txt`. Do not edit by hand — **the quoted column is the '
+            "owner's own text, sliced from her file at run time**, so it cannot be shortened, "
+            'merged or softened here.'
+        )
+        lines.append('')
+        lines.append(f'- sentences in her walk — **{len(data)}**')
+        for s in STATES:
+            lines.append(f'- {s} — **{counts[s]}**')
+        lines.append('')
+        lines.append('| # | her sentence | state | where it stands |')
+        lines.append('|---|---|---|---|')
+        for i, s, state, note in data:
+            lines.append(
+                '| %d | %s | %s | %s |'
+                % (i, s.replace('|', '/'), state or '—', note.replace('|', '/'))
+            )
+    else:
+        lines.append(f'  sentences   {len(data)}')
+        for s in STATES:
+            lines.append(f'  {s:<12}{counts[s]}')
+    return '\n'.join(lines)
+
+
+def _self_test() -> int:
+    cases = [
+        ('a sentence with no decision refuses', {1: (DONE, 'x' * 30)}, 2, 'carries no decision'),
+        ('a decision past the end refuses', {1: (DONE, 'x' * 30), 2: (OPEN, 'y'), 9: (OPEN, 'z')}, 2, 'does not have'),
+        ('a done row with no proof refuses', {1: (DONE, 'tiny'), 2: (OPEN, 'y')}, 2, 'names no proof'),
+        ('an unknown state refuses', {1: ('maybe', 'x' * 30), 2: (OPEN, 'y')}, 2, 'not one of the four'),
+        ('an empty note refuses', {1: (DONE, 'x' * 30), 2: (OPEN, '  ')}, 2, 'says nothing about why'),
+        ('two good rows pass', {1: (DONE, 'x' * 30), 2: (OPEN, 'y')}, 2, ''),
+    ]
+    text = 'جملة أولى كاملة هنا للاختبار.\nجملة ثانية كاملة هنا للاختبار.'
+    global ACCEPTANCE, EXPECTED_SENTENCES
+    saved, saved_n = ACCEPTANCE, EXPECTED_SENTENCES
+    EXPECTED_SENTENCES = 2
+    failures = 0
+    for name, table, _n, needle in cases:
+        ACCEPTANCE = table
+        got = findings(text)
+        ok = (any(needle in g for g in got) if needle else not got)
+        failures += 0 if ok else 1
+        say(f'  {"ok  " if ok else "FAIL"} {name} -- {len(got)} finding(s)')
+    ACCEPTANCE, EXPECTED_SENTENCES = saved, saved_n
+
+    # ⚠️ AND THE PIN ITSELF, which is the half a table of decisions cannot check.
+    ok = len(sentences(io.open(WALK, encoding='utf-8').read())) == EXPECTED_SENTENCES
+    failures += 0 if ok else 1
+    say(f'  {"ok  " if ok else "FAIL"} her real walk still splits into {EXPECTED_SENTENCES}')
+    say(f'self-test: {len(cases) + 1 - failures}/{len(cases) + 1}')
+    return 1 if failures else 0
+
+
+def main() -> int:
+    if '--self-test' in sys.argv:
+        return _self_test()
+    text = io.open(WALK, encoding='utf-8').read()
+    if '--check' in sys.argv:
+        bad = findings(text)
+        data = rows(text)
+        say(render(data, markdown=False))
+        if bad:
+            say(f'REFUSED -- {len(bad)} finding(s):')
+            for b in bad[:40]:
+                say('  - ' + b)
+            return 1
+        say('OK -- every sentence of her walk carries a decision, and every `done` names a proof.')
+        return 0
+    data = rows(text)
+    out = render(data, markdown='--markdown' in sys.argv or '--write' in sys.argv)
+    if '--write' in sys.argv:
+        DOC.parent.mkdir(parents=True, exist_ok=True)
+        io.open(DOC, 'w', encoding='utf-8', newline='\n').write(out + '\n')
+        say(f'wrote {DOC}')
+        return 0
+    say(out)
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

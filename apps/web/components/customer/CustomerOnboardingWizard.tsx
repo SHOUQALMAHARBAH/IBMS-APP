@@ -1,26 +1,44 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import { useRouter } from 'next/navigation';
 import {
   addCustomerDocument,
   addUbo,
   checkDuplicateCustomerName,
   createCustomer,
+  discardOnboardingDraft,
+  readOnboardingDraft,
   recordAbandonedDuplicate,
-  type Customer,
+  saveOnboardingDraft,
   type DuplicateNameCheck,
   type DuplicateNameMatch,
-  type CustomerDocument,
   type CustomerType,
+  type OnboardingDraftDocument,
+  type OnboardingDraftUbo,
   type DocumentClassification,
   type LanguagePreference,
-  type Ubo,
 } from '../../lib/customer/customer-api';
-import { startKyc, submitKyc, type KycRecord } from '../../lib/kyc/kyc-api';
+import { startKyc, submitKyc } from '../../lib/kyc/kyc-api';
 import { assertNoPresetSensitiveDefaults } from '../../lib/forms/privacy-by-default';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { PickList } from '../ui/PickList';
+import {
+  listCountries,
+  type BankRow,
+} from '../../lib/provider/office-registration-api';
+/* ⛔ `formatDateTimeToMinute`, not `formatDateTime`: a draft's save time to the SECOND is noise
+   on a line whose only job is «it is saved», and decision 191 already struck the seconds from
+   the one place they were read. */
+import { formatDateTimeToMinute } from '../../lib/i18n/format';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { useFieldErrors } from '../../lib/i18n/use-field-errors';
 import { FieldError } from '../ui/Field';
@@ -31,18 +49,16 @@ import {
   inputStyle,
   labelStyle,
 } from '../auth/auth-form.styles';
+import { fieldStyle, formRowStyle, sectionStyle } from '../lead/lead.styles';
 import {
-  fieldStyle,
-  formRowStyle,
-  sectionStyle,
-} from '../lead/lead.styles';
-import {
+  draftSavedLineStyle,
   repeatableRowStyle,
   stepIndicatorStyle,
   stepPillStyle,
+  wizardDiscardStyle,
   wizardNavStyle,
 } from './customer.styles';
-import { DateInput } from '../ui';
+import { Button, DateInput } from '../ui';
 
 // Part 10.6 — "no pre-filled or pre-selected sensitive fields"
 // (ibms-brain/meta/lex/sensitive-data-handling.md). The three national-ID/
@@ -62,12 +78,22 @@ import { DateInput } from '../ui';
  */
 const TODAY_ISO = new Date().toISOString().slice(0, 10);
 
-const SENSITIVE_FIELD_NAMES = ['nationalId', 'contactPhone', 'contactEmail'] as const;
+const SENSITIVE_FIELD_NAMES = [
+  'nationalId',
+  'contactPhone',
+  'contactEmail',
+] as const;
 
 type Step = 'type' | 'profile' | 'ubos' | 'documents' | 'review';
 
 const INDIVIDUAL_STEPS: Step[] = ['type', 'profile', 'documents', 'review'];
-const CORPORATE_STEPS: Step[] = ['type', 'profile', 'ubos', 'documents', 'review'];
+const CORPORATE_STEPS: Step[] = [
+  'type',
+  'profile',
+  'ubos',
+  'documents',
+  'review',
+];
 
 const STEP_LABEL_KEY: Record<Step, TranslationKey> = {
   type: 'customerWizardStepType',
@@ -82,10 +108,11 @@ const TYPE_LABEL_KEY: Record<CustomerType, TranslationKey> = {
   CORPORATE: 'customerTypeCorporate',
 };
 
-const CLASSIFICATION_LABEL_KEY: Record<DocumentClassification, TranslationKey> = {
-  CONFIDENTIAL: 'customerWizardClassificationConfidentialOption',
-  HIGHLY_CONFIDENTIAL: 'customerWizardClassificationHighlyConfidentialOption',
-};
+const CLASSIFICATION_LABEL_KEY: Record<DocumentClassification, TranslationKey> =
+  {
+    CONFIDENTIAL: 'customerWizardClassificationConfidentialOption',
+    HIGHLY_CONFIDENTIAL: 'customerWizardClassificationHighlyConfidentialOption',
+  };
 
 // Runs once per module load against the LITERAL initial-values object this
 // form actually starts every field from — never against live state. The
@@ -101,7 +128,7 @@ assertNoPresetSensitiveDefaults(
 
 export function CustomerOnboardingWizard() {
   const router = useRouter();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [customerType, setCustomerType] = useState<CustomerType | null>(null);
   const steps = useMemo(
     () => (customerType === 'CORPORATE' ? CORPORATE_STEPS : INDIVIDUAL_STEPS),
@@ -110,10 +137,27 @@ export function CustomerOnboardingWizard() {
   const [stepIndex, setStepIndex] = useState(0);
   const step = steps[stepIndex];
 
-  const [customer, setCustomer] = useState<Customer | null>(null);
-  const [kyc, setKyc] = useState<KycRecord | null>(null);
-  const [ubos, setUbos] = useState<Ubo[]>([]);
-  const [documents, setDocuments] = useState<CustomerDocument[]>([]);
+  /*
+   * ⛔ `customer` AND `kyc` STATE ARE GONE, AND ESLINT IS WHAT NAMED THEM.
+   *
+   * They existed because step 2 created the row and steps 3-5 then read it — `customer.id` to POST
+   * a UBO against, `customer.legalName` to print, `kyc.id` to submit. With the create at the last
+   * button `finishOnboarding` holds both as locals and then navigates away, so the state was
+   * WRITTEN and never READ: two setters called into nothing.
+   *
+   * ⚠️ Removed rather than left: dead state that still compiles is the `RecordFileFrame` class this
+   * repository already paid for once — a thing nothing uses, quietly kept, asking for more props.
+   */
+  /*
+   * 🔴 MESSAGE 74 ROW 1 — THESE HOLD WHAT WAS TYPED, NOT WHAT A SERVER RETURNED.
+   *
+   * They were `Ubo[]` and `CustomerDocument[]`, filled by a POST per row against a customer that
+   * already existed — which is WHY free navigation was impossible: step 2 had already committed, so
+   * there was nothing to go back to. «the last button is the only one that creates the customer and
+   * starts KYC» is not a label change; it is this.
+   */
+  const [ubos, setUbos] = useState<OnboardingDraftUbo[]>([]);
+  const [documents, setDocuments] = useState<OnboardingDraftDocument[]>([]);
 
   // Profile form fields — the sensitive three start empty on purpose (see
   // SENSITIVE_FIELD_NAMES above). `legalName` is CORPORATE-only now; an
@@ -150,13 +194,28 @@ export function CustomerOnboardingWizard() {
    */
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [nationality, setNationality] = useState('');
+
+  /** MESSAGE 74 ROW 7f — ISO 3166-1's 249. `null` is «not asked yet». */
+  const [countries, setCountries] = useState<BankRow[] | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        setCountries(await listCountries());
+      } catch {
+        // The two-letter box is still there and still works; the api is what refuses a code.
+        setCountries([]);
+      }
+    })();
+  }, []);
   const [registrationNumber, setRegistrationNumber] = useState('');
   const [taxRegistrationNumber, setTaxRegistrationNumber] = useState('');
   const [registeredAddress, setRegisteredAddress] = useState('');
   const [natureOfBusiness, setNatureOfBusiness] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [contactEmail, setContactEmail] = useState('');
-  const [languagePreference, setLanguagePreference] = useState<LanguagePreference>('AR');
+  const [languagePreference, setLanguagePreference] =
+    useState<LanguagePreference>('AR');
 
   // UBO mini-form — always an individual, so always the 4-part split.
   const [uboGivenName, setUboGivenName] = useState('');
@@ -177,9 +236,39 @@ export function CustomerOnboardingWizard() {
   // Document mini-form
   const [docFileName, setDocFileName] = useState('');
   const [docStorageRef, setDocStorageRef] = useState('');
-  const [docClassification, setDocClassification] = useState<DocumentClassification>('CONFIDENTIAL');
+  const [docClassification, setDocClassification] =
+    useState<DocumentClassification>('CONFIDENTIAL');
 
   const [error, setError] = useState<string | null>(null);
+
+  /*
+   * ═══════════════════════════════════════════════════════════════════════════════════════════
+   * THE DRAFT. «each step saved as she goes».
+   *
+   * `draftLoaded` gates the AUTOSAVE, not the render: saving before the first read has answered
+   * would write an empty draft over a real one, which is the one way an autosave can destroy work.
+   * The form renders immediately and fills in when the read lands, because a wizard that waits for
+   * a network round trip to show its first question is a worse screen than one that fills in.
+   */
+  /*
+   * 🔴 THE CUSTOMER THIS WIZARD HAS ALREADY CREATED, AND IT EXISTS TO MAKE A SECOND ONE IMPOSSIBLE.
+   *
+   * The last button does five things in order: create, attach the UBOs, attach the documents, start
+   * KYC, submit it. There is no transaction across five routes — so a failure at step 3 leaves a
+   * REAL customer behind, and the obvious handling («could not create the customer — try again»)
+   * would be false AND would invite the one press that creates a duplicate.
+   *
+   * ⟶ Once this is set the finish button is GONE, replaced by the way on to the customer's own
+   *   file. ⛔ Not merely disabled while submitting: a disabled control comes back, and what must
+   *   not come back is the create.
+   */
+  const [createdCustomerId, setCreatedCustomerId] = useState<string | null>(
+    null,
+  );
+  const [draftLoaded, setDraftLoaded] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+  /** A failed SAVE is said out loud; a failed READ is not — see the load effect. */
+  const [draftError, setDraftError] = useState<string | null>(null);
 
   /*
    * ═══════════════════════════════════════════════════════════════════════════════════════════
@@ -239,10 +328,226 @@ export function CustomerOnboardingWizard() {
   const [duplicateName, setDuplicateName] = useState('');
   const [duplicateAbandoned, setDuplicateAbandoned] = useState(false);
 
+  /*
+   * ═══════════════════════════════════════════════════════════════════════════════════════════
+   * FREE NAVIGATION — «a step list she can click in any order».
+   *
+   * ⛔ THERE IS NO «CAN I GO THERE» TEST, AND ITS ABSENCE IS THE FEATURE. The wizard used to refuse
+   * every move until the step before it had been submitted, which her walk names exactly:
+   * «ما بيسمحلي بهاي الحركة الا تأكون مخلصة الي قبل و هذا الشي مش منيح» — and
+   * «مثلا عندي في هاي اللحظة بس المستندات و بدي اعبيها هلقيت», I have only the documents right now
+   * and I want to fill them in now.
+   *
+   * ⚠️ WHAT STILL REFUSES IS THE LAST BUTTON, and that is the right place for it: an incomplete
+   * profile is refused by `CreateCustomerDto`, by name, at the one moment a customer is made.
+   */
   function goTo(target: Step) {
     const idx = steps.indexOf(target);
-    if (idx >= 0) setStepIndex(idx);
+    if (idx >= 0) {
+      setStepIndex(idx);
+      void persistDraft(target);
+    }
   }
+
+  /** The whole form, as the one document the api stores. Built in one place so a field added to the
+   *  wizard and forgotten here is a field that visibly fails to survive a reload. */
+  const draftBody = useCallback(
+    (step: Step) => ({
+      customerType,
+      step,
+      profile: {
+        legalName,
+        givenName,
+        fatherName,
+        grandfatherName,
+        familyName,
+        nationalId,
+        dateOfBirth,
+        nationality,
+        registrationNumber,
+        taxRegistrationNumber,
+        registeredAddress,
+        natureOfBusiness,
+        contactPhone,
+        contactEmail,
+        languagePreference,
+      },
+      ubos,
+      documents,
+    }),
+    [
+      customerType,
+      legalName,
+      givenName,
+      fatherName,
+      grandfatherName,
+      familyName,
+      nationalId,
+      dateOfBirth,
+      nationality,
+      registrationNumber,
+      taxRegistrationNumber,
+      registeredAddress,
+      natureOfBusiness,
+      contactPhone,
+      contactEmail,
+      languagePreference,
+      ubos,
+      documents,
+    ],
+  );
+
+  /*
+   * ⚠️ THE SAVE IS GUARDED BY `draftLoaded`, AND THAT GUARD IS LOAD-BEARING.
+   *
+   * Every field starts as `''`. A save that fired before the first read answered would write
+   * fifteen empty strings over a real draft — the one way an autosave can destroy the work it
+   * exists to protect. ⛔ So nothing is written until the read has returned, whatever it returned.
+   */
+  const persistDraft = useCallback(
+    async (step: Step) => {
+      if (!draftLoaded) return;
+      try {
+        const saved = await saveOnboardingDraft(draftBody(step));
+        setDraftSavedAt(saved.updatedAt);
+        setDraftError(null);
+      } catch (err) {
+        /*
+         * ⛔ A FAILED SAVE IS SAID OUT LOUD AND DOES NOT BLOCK THE MOVE. She is mid-form; refusing
+         * to let her reach step 4 because a background write failed would make the wizard WORSE
+         * than the one with no draft at all. The sentence tells her what is at risk, which is the
+         * only thing she can act on.
+         */
+        setDraftError(actionErrorText(err, t, 'customerWizardDraftSaveError'));
+      }
+    },
+    [draftLoaded, draftBody, t],
+  );
+
+  /*
+   * ⚠️ THE SAME SAVE, TAKING THE VALUES THAT HAVE NOT REACHED STATE YET.
+   *
+   * `setUbos(next)` does not change `ubos` until the next render, so an autosave fired from the
+   * same handler would send the list WITHOUT the row just added. The symptom is the worst kind: the
+   * row appears on screen, and is gone after a reload — so the feature looks built and silently is
+   * not. ⟶ The caller hands in what it just computed, and that is what is sent.
+   */
+  const saveDraftWith = useCallback(
+    async (override: {
+      ubos?: OnboardingDraftUbo[];
+      documents?: OnboardingDraftDocument[];
+      customerType?: CustomerType | null;
+    }) => {
+      if (!draftLoaded) return;
+      try {
+        const saved = await saveOnboardingDraft({
+          ...draftBody(steps[stepIndex] ?? 'type'),
+          ...override,
+        });
+        setDraftSavedAt(saved.updatedAt);
+        setDraftError(null);
+      } catch (err) {
+        setDraftError(actionErrorText(err, t, 'customerWizardDraftSaveError'));
+      }
+    },
+    [draftLoaded, draftBody, steps, stepIndex, t],
+  );
+
+  /*
+   * ═══════════════════════════════════════════════════════════════════════════════════════════
+   * RESUMING. Runs once, and `draftLoaded` is set WHATEVER happens.
+   *
+   * ⛔ A FAILED READ IS NOT REPORTED TO HER. «We could not load your draft» on a screen she opened
+   * to create a new customer is a sentence about a thing she may never have had — and the four of
+   * five readers who have no draft would be told a read failed that found nothing to find. What it
+   * must not do is leave `draftLoaded` false, because the autosave would then be dead for the whole
+   * session and «saved as she goes» would silently stop being true.
+   */
+  /*
+   * THE NAME TO SHOW BEFORE THERE IS A CUSTOMER.
+   *
+   * The UBO and document steps printed `customer.legalName` — which only existed because step 2 had
+   * already created the row. ⚠️ For an INDIVIDUAL the server composes the four parts
+   * (`composeFullName`, Part F item #4), so this is a LOCAL rendering of the same parts and not a
+   * second source of truth: nothing is stored from it, and the review step says so by showing the
+   * parts she typed rather than claiming a composed legal name.
+   */
+  const draftDisplayName = useMemo(() => {
+    if (customerType === 'CORPORATE') return legalName.trim();
+    return [givenName, fatherName, grandfatherName, familyName]
+      .map((part) => part.trim())
+      .filter((part) => part !== '')
+      .join(' ');
+  }, [
+    customerType,
+    legalName,
+    givenName,
+    fatherName,
+    grandfatherName,
+    familyName,
+  ]);
+
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current) return;
+    resumed.current = true;
+    void (async () => {
+      try {
+        const draft = await readOnboardingDraft();
+        /*
+         * ⚠️ `Array.isArray` AS WELL AS A TRUTH TEST, AND IT IS NOT DEFENSIVE NOISE.
+         *
+         * `every-route-both-themes.spec.ts` answers every api call with a bare `[]` — a catch-all
+         * this repository added on purpose, and the recorded trap is that a screen handed an array
+         * where it expects an envelope reads `[].profile` as `undefined` and carries on with
+         * garbage. `[]` is TRUTHY, so a bare `if (draft)` admits it. ⟶ An array is not a draft.
+         */
+        if (draft && !Array.isArray(draft)) {
+          setCustomerType(draft.customerType);
+          const pr = draft.profile ?? {};
+          setLegalName(pr.legalName ?? '');
+          setGivenName(pr.givenName ?? '');
+          setFatherName(pr.fatherName ?? '');
+          setGrandfatherName(pr.grandfatherName ?? '');
+          setFamilyName(pr.familyName ?? '');
+          setNationalId(pr.nationalId ?? '');
+          setDateOfBirth(pr.dateOfBirth ?? '');
+          setNationality(pr.nationality ?? '');
+          setRegistrationNumber(pr.registrationNumber ?? '');
+          setTaxRegistrationNumber(pr.taxRegistrationNumber ?? '');
+          setRegisteredAddress(pr.registeredAddress ?? '');
+          setNatureOfBusiness(pr.natureOfBusiness ?? '');
+          setContactPhone(pr.contactPhone ?? '');
+          setContactEmail(pr.contactEmail ?? '');
+          if (
+            pr.languagePreference === 'AR' ||
+            pr.languagePreference === 'EN'
+          ) {
+            setLanguagePreference(pr.languagePreference);
+          }
+          setUbos(draft.ubos ?? []);
+          setDocuments(draft.documents ?? []);
+          setDraftSavedAt(draft.updatedAt);
+          /*
+           * ⚠️ THE STEP IS RESTORED AGAINST THE STEP LIST THE RESTORED TYPE PRODUCES, not against
+           * the one on screen a moment ago. An individual's list has no `ubos`, so a corporate
+           * draft resumed on that step would otherwise land on `indexOf(...) === -1` and render
+           * nothing at all.
+           */
+          const restoredSteps =
+            draft.customerType === 'CORPORATE'
+              ? CORPORATE_STEPS
+              : INDIVIDUAL_STEPS;
+          const at = restoredSteps.indexOf(draft.step as Step);
+          if (at >= 0) setStepIndex(at);
+        }
+      } catch {
+        // Deliberately silent -- see the block comment above.
+      } finally {
+        setDraftLoaded(true);
+      }
+    })();
+  }, []);
 
   /**
    * LAYER 1 — the write, with the officer's answer attached when there was a question.
@@ -251,13 +556,24 @@ export function CustomerOnboardingWizard() {
    * ordinary submit reach the SAME code: two copies would be two places for the answer to stop being
    * sent, and the answer not being sent is indistinguishable from no warning having fired.
    */
-  async function createAndStartKyc(
-    answer?: { samePerson: boolean; matchCount: number },
-  ) {
+  async function finishOnboarding(answer?: {
+    samePerson: boolean;
+    matchCount: number;
+  }) {
     if (!customerType) return;
     setError(null);
     profileErrors.clear();
     setIsSubmitting(true);
+    /*
+     * ⚠️ A LOCAL, NOT THE STATE, AND THE DIFFERENCE IS WHETHER THE BRANCH BELOW EVER FIRES.
+     *
+     * `setCreatedCustomerId` does not change `createdCustomerId` until the next render, so a
+     * `catch` in this same invocation reads the value from BEFORE the create — `null` — and the
+     * «the customer is real» branch would be unreachable. The state still exists, for the RENDER;
+     * this is what the error path reads. Same stale-closure shape as the autosave in
+     * `handleAddUbo`, which is why both carry the note.
+     */
+    let created: string | null = null;
     try {
       const createdCustomer = await createCustomer({
         customerType,
@@ -265,12 +581,18 @@ export function CustomerOnboardingWizard() {
         duplicateNameMatchCount: answer?.matchCount,
         legalName: customerType === 'CORPORATE' ? legalName : undefined,
         givenName: customerType === 'INDIVIDUAL' ? givenName : undefined,
-        fatherName: customerType === 'INDIVIDUAL' ? (fatherName || undefined) : undefined,
-        grandfatherName: customerType === 'INDIVIDUAL' ? (grandfatherName || undefined) : undefined,
+        fatherName:
+          customerType === 'INDIVIDUAL' ? fatherName || undefined : undefined,
+        grandfatherName:
+          customerType === 'INDIVIDUAL'
+            ? grandfatherName || undefined
+            : undefined,
         familyName: customerType === 'INDIVIDUAL' ? familyName : undefined,
         nationalId: customerType === 'INDIVIDUAL' ? nationalId : undefined,
         dateOfBirth:
-          customerType === 'INDIVIDUAL' && dateOfBirth ? dateOfBirth : undefined,
+          customerType === 'INDIVIDUAL' && dateOfBirth
+            ? dateOfBirth
+            : undefined,
         // Upper case because the column's CHECK is `^[A-Z]{2}$` — a lower-case
         // code is a 500 from the database rather than a refusal a person can act
         // on, and the input accepts either.
@@ -278,19 +600,82 @@ export function CustomerOnboardingWizard() {
           customerType === 'INDIVIDUAL' && nationality
             ? nationality.toUpperCase()
             : undefined,
-        registrationNumber: customerType === 'CORPORATE' ? registrationNumber : undefined,
+        registrationNumber:
+          customerType === 'CORPORATE' ? registrationNumber : undefined,
         taxRegistrationNumber: taxRegistrationNumber || undefined,
-        registeredAddress: customerType === 'CORPORATE' ? registeredAddress : undefined,
-        natureOfBusiness: customerType === 'CORPORATE' ? natureOfBusiness : undefined,
+        registeredAddress:
+          customerType === 'CORPORATE' ? registeredAddress : undefined,
+        natureOfBusiness:
+          customerType === 'CORPORATE' ? natureOfBusiness : undefined,
         contactPhone,
         contactEmail,
         languagePreference,
       });
+      created = createdCustomer.id;
+      setCreatedCustomerId(createdCustomer.id);
+
+      /*
+       * ═══════════════════════════════════════════════════════════════════════════════════════
+       * THE ROWS SHE TYPED, ATTACHED NOW RATHER THAN AS SHE TYPED THEM.
+       *
+       * ⚠️ SEQUENTIAL AND NOT `Promise.all`. Each of these writes an audit row and, for a UBO, an
+       * `ENCRYPTION_KEY_USED` row — and the api's own rate limiter is per-caller. Firing twenty at
+       * once makes the order they land in undefined, which for a trail a compliance officer reads
+       * as «what was attached to this file, in what order» is a worse answer than being slower.
+       *
+       * ⛔ AND A FAILURE HERE DOES NOT ROLL THE CUSTOMER BACK. There is no transaction across three
+       * routes, and inventing one by deleting the customer would be worse: the customer is real,
+       * KYC has not started yet, and what she needs is to be told which row did not attach — not to
+       * find the whole afternoon gone. The catch below says exactly that.
+       */
+      for (const u of ubos) {
+        await addUbo(createdCustomer.id, {
+          givenName: u.givenName ?? '',
+          fatherName: u.fatherName || undefined,
+          grandfatherName: u.grandfatherName || undefined,
+          familyName: u.familyName ?? '',
+          nationalId: u.nationalId ?? '',
+          dateOfBirth: u.dateOfBirth || undefined,
+          nationality: u.nationality ? u.nationality.toUpperCase() : undefined,
+          ownershipPercent: u.ownershipPercent
+            ? Number(u.ownershipPercent)
+            : undefined,
+          isPep: u.isPep ?? false,
+        });
+      }
+
+      for (const d of documents) {
+        await addCustomerDocument(createdCustomer.id, {
+          classification: d.classification ?? 'CONFIDENTIAL',
+          fileName: d.fileName ?? '',
+          storageRef: d.storageRef ?? '',
+        });
+      }
+
       const createdKyc = await startKyc(createdCustomer.id);
-      setCustomer(createdCustomer);
-      setKyc(createdKyc);
       setDuplicateMatches(null);
-      goTo(customerType === 'CORPORATE' ? 'ubos' : 'documents');
+
+      /*
+       * SUBMITTING THE FILE IS PART OF THE SAME ACT. The wizard used to create at step 2 and submit
+       * at step 5, so «create» and «submit» were two presses with three screens between them. One
+       * button now does what those two did, in the order they did it, and the END STATE is
+       * unchanged — which is what makes this a navigation fix rather than a behaviour change.
+       */
+      await submitKyc(createdKyc.id);
+
+      /*
+       * ⛔ THE DRAFT IS DISCARDED ONLY AFTER THE CUSTOMER IS REAL AND ITS FILE IS IN. A discard
+       * placed before any of the above would delete the typing on the very failure it needs to
+       * survive. ⚠️ And a failed discard is SWALLOWED: the customer exists, and refusing to
+       * navigate because a cleanup did not land would strand her on a wizard whose work is done.
+       */
+      try {
+        await discardOnboardingDraft();
+      } catch {
+        // See above. A stale draft is resumed and overwritten; a lost customer is not.
+      }
+
+      router.push(`/customers/${createdCustomer.id}`);
     } catch (err) {
       /*
        * OWNER DECISION 172 — her sentences, under the fields, never the server's English.
@@ -300,15 +685,46 @@ export function CustomerOnboardingWizard() {
        * — a regular expression, at a broker. ⛔ And the banner is NOT set here: `capture` decides
        * between decision 176's line, a business refusal and nothing, from the fields it actually
        * found, so the two cannot disagree.
+       *
+       * ⚠️ AND IT SENDS HER TO THE PROFILE STEP, because that is where the fields it marks are. A
+       * refusal naming «الاسم الأول» read on the review step marks a control that is not on screen
+       * — the recorded «a marked control the reader never sees» defect, which this wizard already
+       * carries three copies of the field maps to avoid.
        */
+      /*
+       * 🔴 TWO FAILURES WEAR ONE `catch`, AND THEY ARE NOT THE SAME EVENT.
+       *
+       * If `createCustomer` was refused there is no customer and the fields it named are the fix —
+       * `capture` words them and the reader goes back to the step that holds them.
+       *
+       * ⛔ IF ANYTHING AFTER IT FAILED, THE CUSTOMER IS REAL. Saying «could not create the customer
+       * — try again» there is false twice over: it did create, and the retry it invites is what
+       * makes a duplicate. Layer 1 of duplicate prevention is a whole feature on this very screen;
+       * handing it a second create from the error path would be the defect it exists to stop.
+       */
+      if (created) {
+        setError(t('customerWizardPartlyAttachedError'));
+        return;
+      }
       profileErrors.capture(err, 'customerWizardCreateError');
+      setStepIndex(steps.indexOf('profile'));
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  async function handleProfileSubmit(e: FormEvent) {
-    e.preventDefault();
+  /*
+   * ═══════════════════════════════════════════════════════════════════════════════════════════
+   * THE LAST BUTTON. «the last button is the only one that creates the customer and starts KYC».
+   *
+   * 🔴 THE DUPLICATE CHECK MOVED HERE WITH THE CREATE, AND IT HAD TO. Layer 1 asks «is this person
+   * already on your book» and its whole purpose is to be answered BEFORE a row is written. While
+   * the create lived on step 2 the check lived there too; moving the create and leaving the check
+   * behind would have asked the question three screens before the act it governs, so an officer
+   * could answer «a different person», walk forward, and create on a judgement she made about a
+   * form she has since edited.
+   */
+  async function handleFinish() {
     if (!customerType) return;
 
     // CORPORATE goes straight through: a company is keyed on its registration number by a hard unique
@@ -316,7 +732,7 @@ export function CustomerOnboardingWizard() {
     // as the create's own error. Only a PERSON gets a warning, because only a person can legitimately
     // share a name with somebody else.
     if (customerType !== 'INDIVIDUAL') {
-      await createAndStartKyc();
+      await finishOnboarding();
       return;
     }
 
@@ -335,16 +751,14 @@ export function CustomerOnboardingWizard() {
       // a warning lookup was unavailable would make layer 1 stricter when it breaks than when it works,
       // which is the wrong direction for something that cannot prevent a duplicate anyway.
       setIsSubmitting(false);
-      setError(
-        actionErrorText(err, t, 'customerDuplicateCheckFailed'),
-      );
-      await createAndStartKyc();
+      setError(actionErrorText(err, t, 'customerDuplicateCheckFailed'));
+      await finishOnboarding();
       return;
     }
     setIsSubmitting(false);
 
     if (check.matches.length === 0) {
-      await createAndStartKyc();
+      await finishOnboarding();
       return;
     }
     setDuplicateName(enteredName);
@@ -364,97 +778,179 @@ export function CustomerOnboardingWizard() {
       });
       setDuplicateAbandoned(true);
     } catch (err) {
-      setError(
-        actionErrorText(err, t, 'customerDuplicateCheckFailed'),
-      );
+      setError(actionErrorText(err, t, 'customerDuplicateCheckFailed'));
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  async function handleAddUbo(e: FormEvent) {
+  /*
+   * ⚠️ NOT `async`, AND NOT A POST. A UBO row is added to the draft and travels to the server with
+   * every other field on the next save — because there is no customer yet to attach it to, which is
+   * the whole of row 1. `addUbo` is still the call that writes it, once, from `finishOnboarding`.
+   */
+  function handleAddUbo(e: FormEvent) {
     e.preventDefault();
-    if (!customer) return;
     setError(null);
     uboErrors.clear();
+    const row: OnboardingDraftUbo = {
+      givenName: uboGivenName,
+      fatherName: uboFatherName || undefined,
+      grandfatherName: uboGrandfatherName || undefined,
+      familyName: uboFamilyName,
+      nationalId: uboNationalId,
+      dateOfBirth: uboDateOfBirth || undefined,
+      nationality: uboNationality ? uboNationality.toUpperCase() : undefined,
+      ownershipPercent: uboOwnershipPercent || undefined,
+      isPep: uboIsPep,
+    };
+    const next = [...ubos, row];
+    setUbos(next);
+    setUboGivenName('');
+    setUboFatherName('');
+    setUboGrandfatherName('');
+    setUboFamilyName('');
+    setUboNationalId('');
+    setUboDateOfBirth('');
+    setUboNationality('');
+    setUboOwnershipPercent('');
+    setUboIsPep(false);
+    /*
+     * ⚠️ SAVED FROM `next`, NOT FROM A RE-READ OF STATE. `setUbos` does not update `ubos` until the
+     * next render, so a `persistDraft` call here would send the list WITHOUT the row just added —
+     * which is the classic stale-closure autosave, and it would look like the row saved and then
+     * vanished on reload.
+     */
+    void saveDraftWith({ ubos: next });
+  }
+
+  /*
+   * «ابدأ جديد» — discard the draft and empty the form.
+   *
+   * 🔴 THIS IS WHAT A RESUMABLE DRAFT COSTS. One draft per person means an abandoned half-filled
+   * form is resumed every time the wizard opens, so without this there is no way to begin a
+   * DIFFERENT customer — the feature would have made the screen unusable for its second use.
+   *
+   * ⚠️ THE SERVER ROW GOES FIRST. Clearing the fields and then failing to delete would leave an
+   * empty form over a live draft, and the next autosave would overwrite the draft with blanks —
+   * destroying the work she was trying to set aside, which is the opposite of what she pressed.
+   */
+  async function handleStartNew() {
+    setError(null);
     setIsSubmitting(true);
     try {
-      const ubo = await addUbo(customer.id, {
-        givenName: uboGivenName,
-        fatherName: uboFatherName || undefined,
-        grandfatherName: uboGrandfatherName || undefined,
-        familyName: uboFamilyName,
-        nationalId: uboNationalId,
-        dateOfBirth: uboDateOfBirth || undefined,
-        nationality: uboNationality ? uboNationality.toUpperCase() : undefined,
-        ownershipPercent: uboOwnershipPercent ? Number(uboOwnershipPercent) : undefined,
-        isPep: uboIsPep,
-      });
-      setUbos((prev) => [...prev, ubo]);
-      setUboGivenName('');
-      setUboFatherName('');
-      setUboGrandfatherName('');
-      setUboFamilyName('');
-      setUboNationalId('');
-      setUboOwnershipPercent('');
-      setUboIsPep(false);
+      await discardOnboardingDraft();
+      setCustomerType(null);
+      setLegalName('');
+      setGivenName('');
+      setFatherName('');
+      setGrandfatherName('');
+      setFamilyName('');
+      setNationalId('');
+      setDateOfBirth('');
+      setNationality('');
+      setRegistrationNumber('');
+      setTaxRegistrationNumber('');
+      setRegisteredAddress('');
+      setNatureOfBusiness('');
+      setContactPhone('');
+      setContactEmail('');
+      setLanguagePreference('AR');
+      setUbos([]);
+      setDocuments([]);
+      setDuplicateMatches(null);
+      setDuplicateAbandoned(false);
+      setDraftSavedAt(null);
+      setDraftError(null);
+      setStepIndex(0);
     } catch (err) {
-      uboErrors.capture(err, 'customerWizardUboError');
+      setError(actionErrorText(err, t, 'customerWizardDraftSaveError'));
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  async function handleAddDocument(e: FormEvent) {
+  /** Removing a row she typed by mistake. The draft is the only copy, so this is a real act. */
+  function handleRemoveUbo(index: number) {
+    const next = ubos.filter((_, i) => i !== index);
+    setUbos(next);
+    void saveDraftWith({ ubos: next });
+  }
+
+  /** Same as `handleAddUbo`: a row in the draft, written once by `finishOnboarding`. */
+  function handleAddDocument(e: FormEvent) {
     e.preventDefault();
-    if (!customer) return;
     setError(null);
     docErrors.clear();
-    setIsSubmitting(true);
-    try {
-      const document = await addCustomerDocument(customer.id, {
-        classification: docClassification,
-        fileName: docFileName,
-        storageRef: docStorageRef,
-      });
-      setDocuments((prev) => [...prev, document]);
-      setDocFileName('');
-      setDocStorageRef('');
-      setDocClassification('CONFIDENTIAL');
-    } catch (err) {
-      docErrors.capture(err, 'customerWizardDocError');
-    } finally {
-      setIsSubmitting(false);
-    }
+    const row: OnboardingDraftDocument = {
+      classification: docClassification,
+      fileName: docFileName,
+      storageRef: docStorageRef,
+    };
+    const next = [...documents, row];
+    setDocuments(next);
+    setDocFileName('');
+    setDocStorageRef('');
+    setDocClassification('CONFIDENTIAL');
+    void saveDraftWith({ documents: next });
   }
 
-  async function handleSubmitKyc() {
-    if (!customer || !kyc) return;
-    setError(null);
-    setIsSubmitting(true);
-    try {
-      await submitKyc(kyc.id);
-      router.push(`/customers/${customer.id}`);
-    } catch (err) {
-      /*
-       * ⛔ `actionErrorText` AND NOT A FIELD MAP: submitting the KYC file sends no fields of its
-       * own, so there is no box for «{الخانة}» to name. Her section ج answers it.
-       */
-      setError(actionErrorText(err, t, 'customerWizardKycError'));
-    } finally {
-      setIsSubmitting(false);
-    }
+  function handleRemoveDocument(index: number) {
+    const next = documents.filter((_, i) => i !== index);
+    setDocuments(next);
+    void saveDraftWith({ documents: next });
   }
 
   return (
     <section style={sectionStyle}>
-      <div style={stepIndicatorStyle}>
+      {/*
+        🔴 THE STEP LIST SHE CAN CLICK IN ANY ORDER — message 70, row 1, verbatim.
+
+        ⚠️ `<button>` AND NOT `<span>`. These were spans: the strip SHOWED where she was and could
+        not be used to go anywhere, which is her walk's «ما بيسمحلي بهاي الحركة الا تأكون مخلصة الي
+        قبل». A span styled to look pressable is the dead control the frontend directive rules out,
+        and this one was not even styled to look pressable.
+
+        ⛔ AND NONE OF THEM IS DISABLED. There is no step she may not open: the refusals belong to
+        the last button, where `CreateCustomerDto` names the field that is missing.
+
+        `aria-current` rather than `aria-selected`, because this is a `<nav>` of destinations within
+        one form and not a `tablist` — the distinction message 71 paid for on the record screens.
+      */}
+      {/* ⛔ NO NEW ARABIC FOR THE NAV'S NAME: `commonNextStep` is the key `RecordFileFrame`
+          already passes as a step strip's `pathLabel`, so this is the word the product already
+          uses to name a strip of steps rather than a fifth phrase for the same thing. */}
+      <nav style={stepIndicatorStyle} aria-label={t('commonNextStep')}>
         {steps.map((s, i) => (
-          <span key={s} style={stepPillStyle(i === stepIndex, i < stepIndex)}>
+          <button
+            key={s}
+            type="button"
+            data-step={s}
+            aria-current={i === stepIndex ? 'step' : undefined}
+            style={stepPillStyle(i === stepIndex, i < stepIndex)}
+            onClick={() => goTo(s)}
+          >
             {i + 1}. {t(STEP_LABEL_KEY[s])}
-          </span>
+          </button>
         ))}
-      </div>
+      </nav>
+
+      {/*
+        ⚠️ THE DRAFT'S OWN LINE, AND IT IS NOT AN ALERT. «each step saved as she goes» is invisible
+        unless the screen says so — a save she can only verify by reloading is a feature she has to
+        take on trust. The failure sentence IS `role="alert"`, because that one is about something
+        at risk.
+      */}
+      {draftError ? (
+        <p role="alert" style={errorStyle}>
+          {draftError}
+        </p>
+      ) : draftSavedAt ? (
+        <p data-testid="draft-saved-at" style={draftSavedLineStyle}>
+          {t('customerWizardDraftSavedLabel')}:{' '}
+          {formatDateTimeToMinute(draftSavedAt, language)}
+        </p>
+      ) : null}
 
       {/*
         ABOVE THE FORM: the step's own line, and `error` for the acts that have no fields.
@@ -469,9 +965,15 @@ export function CustomerOnboardingWizard() {
         every step. `error` comes FIRST because the duplicate-name and KYC-submit acts set it and
         carry no fields, so nothing else could be speaking when it is set.
       */}
-      {error ?? profileErrors.banner ?? uboErrors.banner ?? docErrors.banner ? (
+      {(error ??
+      profileErrors.banner ??
+      uboErrors.banner ??
+      docErrors.banner) ? (
         <p role="alert" style={errorStyle}>
-          {error ?? profileErrors.banner ?? uboErrors.banner ?? docErrors.banner}
+          {error ??
+            profileErrors.banner ??
+            uboErrors.banner ??
+            docErrors.banner}
         </p>
       ) : null}
 
@@ -504,7 +1006,30 @@ export function CustomerOnboardingWizard() {
       ) : null}
 
       {step === 'profile' ? (
-        <form onSubmit={(e) => void handleProfileSubmit(e)}>
+        /*
+         * 🔴 `noValidate`, AND IT IS WHAT MAKES «التالي» WORK ON AN EMPTY FORM.
+         *
+         * Her walk reports the browser's own English twice over: «و لسا بتطلع رسالة please fill out
+         * this field. لما ما اعبي اي خانة». A `<form>` with a `required` control and no `noValidate`
+         * never reaches its own `onSubmit` at all — so under free navigation the browser would
+         * refuse to let her leave a half-filled profile, in English, which is BOTH defects at once.
+         *
+         * ⚠️ THE `required` ATTRIBUTES STAY. They are what `aria-required` is read from, and the
+         * fields genuinely are required — to FINISH. What changed is who says so and when: the last
+         * button, in `CreateCustomerDto`'s own refusal, worded by `profileErrors.capture`.
+         *
+         * ⛔ NOT the `Form` primitive, which is the right answer for a form that must refuse and the
+         * wrong one here: `Form` blocks an invalid submit (in her Arabic, correctly) and this step
+         * must not block at all. The two mini-forms below DO refuse, and converting those to `Form`
+         * is recorded in `docs/walk-acceptance.md` rather than done here.
+         */
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            goTo(steps[stepIndex + 1] ?? 'review');
+          }}
+        >
           <h2 style={{ marginTop: 0 }}>
             {customerType === 'CORPORATE'
               ? t('customerWizardProfileHeadingCorporate')
@@ -517,7 +1042,10 @@ export function CustomerOnboardingWizard() {
                   {t('customerFieldGivenName')}
                 </label>
                 <input
-                  {...profileErrors.fieldProps('givenName', 'cust-given-name-error')}
+                  {...profileErrors.fieldProps(
+                    'givenName',
+                    'cust-given-name-error',
+                  )}
                   id="cust-given-name"
                   required
                   dir="auto"
@@ -526,7 +1054,9 @@ export function CustomerOnboardingWizard() {
                   style={inputStyle}
                 />
                 {profileErrors.fieldError('givenName') ? (
-                  <FieldError id="cust-given-name-error">{profileErrors.fieldError('givenName')}</FieldError>
+                  <FieldError id="cust-given-name-error">
+                    {profileErrors.fieldError('givenName')}
+                  </FieldError>
                 ) : null}
               </div>
               <div style={fieldStyle}>
@@ -534,7 +1064,10 @@ export function CustomerOnboardingWizard() {
                   {t('customerWizardFatherNameOptionalLabel')}
                 </label>
                 <input
-                  {...profileErrors.fieldProps('fatherName', 'cust-father-name-error')}
+                  {...profileErrors.fieldProps(
+                    'fatherName',
+                    'cust-father-name-error',
+                  )}
                   id="cust-father-name"
                   dir="auto"
                   value={fatherName}
@@ -542,7 +1075,9 @@ export function CustomerOnboardingWizard() {
                   style={inputStyle}
                 />
                 {profileErrors.fieldError('fatherName') ? (
-                  <FieldError id="cust-father-name-error">{profileErrors.fieldError('fatherName')}</FieldError>
+                  <FieldError id="cust-father-name-error">
+                    {profileErrors.fieldError('fatherName')}
+                  </FieldError>
                 ) : null}
               </div>
               <div style={fieldStyle}>
@@ -550,7 +1085,10 @@ export function CustomerOnboardingWizard() {
                   {t('customerWizardGrandfatherNameOptionalLabel')}
                 </label>
                 <input
-                  {...profileErrors.fieldProps('grandfatherName', 'cust-grandfather-name-error')}
+                  {...profileErrors.fieldProps(
+                    'grandfatherName',
+                    'cust-grandfather-name-error',
+                  )}
                   id="cust-grandfather-name"
                   dir="auto"
                   value={grandfatherName}
@@ -558,7 +1096,9 @@ export function CustomerOnboardingWizard() {
                   style={inputStyle}
                 />
                 {profileErrors.fieldError('grandfatherName') ? (
-                  <FieldError id="cust-grandfather-name-error">{profileErrors.fieldError('grandfatherName')}</FieldError>
+                  <FieldError id="cust-grandfather-name-error">
+                    {profileErrors.fieldError('grandfatherName')}
+                  </FieldError>
                 ) : null}
               </div>
               <div style={fieldStyle}>
@@ -566,7 +1106,10 @@ export function CustomerOnboardingWizard() {
                   {t('customerFieldFamilyName')}
                 </label>
                 <input
-                  {...profileErrors.fieldProps('familyName', 'cust-family-name-error')}
+                  {...profileErrors.fieldProps(
+                    'familyName',
+                    'cust-family-name-error',
+                  )}
                   id="cust-family-name"
                   required
                   dir="auto"
@@ -575,7 +1118,9 @@ export function CustomerOnboardingWizard() {
                   style={inputStyle}
                 />
                 {profileErrors.fieldError('familyName') ? (
-                  <FieldError id="cust-family-name-error">{profileErrors.fieldError('familyName')}</FieldError>
+                  <FieldError id="cust-family-name-error">
+                    {profileErrors.fieldError('familyName')}
+                  </FieldError>
                 ) : null}
               </div>
             </div>
@@ -587,7 +1132,10 @@ export function CustomerOnboardingWizard() {
                   {t('customerWizardLegalNameLabel')}
                 </label>
                 <input
-                  {...profileErrors.fieldProps('legalName', 'cust-legal-name-error')}
+                  {...profileErrors.fieldProps(
+                    'legalName',
+                    'cust-legal-name-error',
+                  )}
                   id="cust-legal-name"
                   required
                   dir="auto"
@@ -596,7 +1144,9 @@ export function CustomerOnboardingWizard() {
                   style={inputStyle}
                 />
                 {profileErrors.fieldError('legalName') ? (
-                  <FieldError id="cust-legal-name-error">{profileErrors.fieldError('legalName')}</FieldError>
+                  <FieldError id="cust-legal-name-error">
+                    {profileErrors.fieldError('legalName')}
+                  </FieldError>
                 ) : null}
               </div>
             ) : null}
@@ -606,7 +1156,10 @@ export function CustomerOnboardingWizard() {
                   {t('customerFieldNationalId')}
                 </label>
                 <input
-                  {...profileErrors.fieldProps('nationalId', 'cust-national-id-error')}
+                  {...profileErrors.fieldProps(
+                    'nationalId',
+                    'cust-national-id-error',
+                  )}
                   id="cust-national-id"
                   required
                   value={nationalId}
@@ -614,7 +1167,9 @@ export function CustomerOnboardingWizard() {
                   style={inputStyle}
                 />
                 {profileErrors.fieldError('nationalId') ? (
-                  <FieldError id="cust-national-id-error">{profileErrors.fieldError('nationalId')}</FieldError>
+                  <FieldError id="cust-national-id-error">
+                    {profileErrors.fieldError('nationalId')}
+                  </FieldError>
                 ) : null}
               </div>
             ) : (
@@ -623,7 +1178,10 @@ export function CustomerOnboardingWizard() {
                   {t('customerWizardRegistrationNumberLabel')}
                 </label>
                 <input
-                  {...profileErrors.fieldProps('registrationNumber', 'cust-registration-number-error')}
+                  {...profileErrors.fieldProps(
+                    'registrationNumber',
+                    'cust-registration-number-error',
+                  )}
                   id="cust-registration-number"
                   required
                   dir="auto"
@@ -632,13 +1190,15 @@ export function CustomerOnboardingWizard() {
                   style={inputStyle}
                 />
                 {profileErrors.fieldError('registrationNumber') ? (
-                  <FieldError id="cust-registration-number-error">{profileErrors.fieldError('registrationNumber')}</FieldError>
+                  <FieldError id="cust-registration-number-error">
+                    {profileErrors.fieldError('registrationNumber')}
+                  </FieldError>
                 ) : null}
               </div>
             )}
           </div>
 
-            {/* THE TWO SCREENING DISCRIMINATORS — the owner's walk: «مش المفروض
+          {/* THE TWO SCREENING DISCRIMINATORS — the owner's walk: «مش المفروض
                 نضيف شو الجنسية و البلد و تاريخ الميلاد عشان عملية اعرف عميلك ولا
                 ايش؟» Measured, every other layer already carried them and this
                 form was the only one that did not, so the control was built end
@@ -661,45 +1221,102 @@ export function CustomerOnboardingWizard() {
                 `nationalId` on this same step is ALREADY `required`, and in Jordan a
                 date of birth and nationality are printed on the very document that
                 national id comes from. A broker who holds the id holds both. */}
-            {customerType === 'INDIVIDUAL' ? (
-              <div style={formRowStyle}>
-                <div style={fieldStyle}>
-                  <label htmlFor="cust-date-of-birth" style={labelStyle}>
-                    {t('customerFieldDateOfBirth')}
-                  </label>
-                  <DateInput
-                    {...profileErrors.fieldProps('dateOfBirth', 'cust-date-of-birth-error')}
-                    id="cust-date-of-birth"
-                    required
-                    max={TODAY_ISO}
-                    value={dateOfBirth}
-                    onChange={(e) => setDateOfBirth(e.target.value)}
-                    style={inputStyle}
+          {customerType === 'INDIVIDUAL' ? (
+            <div style={formRowStyle}>
+              <div style={fieldStyle}>
+                <label htmlFor="cust-date-of-birth" style={labelStyle}>
+                  {t('customerFieldDateOfBirth')}
+                </label>
+                <DateInput
+                  {...profileErrors.fieldProps(
+                    'dateOfBirth',
+                    'cust-date-of-birth-error',
+                  )}
+                  id="cust-date-of-birth"
+                  required
+                  max={TODAY_ISO}
+                  value={dateOfBirth}
+                  onChange={(e) => setDateOfBirth(e.target.value)}
+                  style={inputStyle}
+                />
+                {profileErrors.fieldError('dateOfBirth') ? (
+                  <FieldError id="cust-date-of-birth-error">
+                    {profileErrors.fieldError('dateOfBirth')}
+                  </FieldError>
+                ) : null}
+              </div>
+              <div style={fieldStyle}>
+                {/*
+                    🔴 MESSAGE 74 ROW 7f — THE NATIONALITY IS PICKED, NOT TYPED.
+
+                    This was a two-letter box because `Customer.nationality`'s CHECK is
+                    `^[A-Z]{2}$` — so a reader had to KNOW that Jordan is «JO» and the Philippines
+                    «PH», which is the definition of a known value nobody can recall. The register
+                    held ONE row until row 7f and holds ISO 3166-1's 249 now, named in Arabic from
+                    CLDR.
+
+                    ⚠️ THE VALUE IS THE CODE, so each option shows both halves. And the
+                    picker needs its own VISIBLE label: `PickList`'s `label` prop is an
+                    `aria-label` on the option group, not a drawn one (row 7e).
+                  */}
+                <span id="cust-nationality" style={labelStyle}>
+                  {t('impFieldNationality')}
+                </span>
+                {countries !== null && countries.length > 0 ? (
+                  <PickList
+                    label={t('impFieldNationality')}
+                    searchLabel={t('commonSearch')}
+                    noMatchesLabel={t('commonNoMatches')}
+                    options={countries.map((c) => ({
+                      value: c.code,
+                      label:
+                        (language === 'AR' ? c.nameAr : c.nameEn) +
+                        ' (' +
+                        c.code +
+                        ')',
+                    }))}
+                    selected={nationality ? [nationality] : []}
+                    onChange={(next) => setNationality(next[0] ?? '')}
+                    visibleRows={5}
+                    testId="cust-nationality-picker"
+                    /*
+                      ⚠️ DECISION 176 SURVIVES THE CONVERSION. `profileErrors.fieldProps` is an
+                      `<input>` spread and cannot go on a picker, so the two things it carries
+                      are passed by name — without them a refused nationality renders its
+                      sentence under an UNMARKED control, which is what this row shipped first
+                      and what `customers.spec.ts`'s decision-176 test is what caught.
+                    */
+                    invalid={Boolean(profileErrors.fieldError('nationality'))}
+                    describedBy={
+                      profileErrors.fieldError('nationality')
+                        ? 'cust-nationality-error'
+                        : undefined
+                    }
                   />
-                  {profileErrors.fieldError('dateOfBirth') ? (
-                    <FieldError id="cust-date-of-birth-error">{profileErrors.fieldError('dateOfBirth')}</FieldError>
-                  ) : null}
-                </div>
-                <div style={fieldStyle}>
-                  <label htmlFor="cust-nationality" style={labelStyle}>
-                    {t('impFieldNationality')}
-                  </label>
+                ) : (
                   <input
-                    {...profileErrors.fieldProps('nationality', 'cust-nationality-error')}
-                    id="cust-nationality"
+                    {...profileErrors.fieldProps(
+                      'nationality',
+                      'cust-nationality-error',
+                    )}
+                    id="cust-nationality-text"
                     required
                     maxLength={2}
                     pattern="[A-Za-z]{2}"
                     value={nationality}
                     onChange={(e) => setNationality(e.target.value)}
+                    aria-labelledby="cust-nationality"
                     style={inputStyle}
                   />
-                  {profileErrors.fieldError('nationality') ? (
-                    <FieldError id="cust-nationality-error">{profileErrors.fieldError('nationality')}</FieldError>
-                  ) : null}
-                </div>
+                )}
+                {profileErrors.fieldError('nationality') ? (
+                  <FieldError id="cust-nationality-error">
+                    {profileErrors.fieldError('nationality')}
+                  </FieldError>
+                ) : null}
               </div>
-            ) : null}
+            </div>
+          ) : null}
 
           {customerType === 'CORPORATE' ? (
             <div style={formRowStyle}>
@@ -708,7 +1325,10 @@ export function CustomerOnboardingWizard() {
                   {t('customerFieldRegisteredAddress')}
                 </label>
                 <input
-                  {...profileErrors.fieldProps('registeredAddress', 'cust-address-error')}
+                  {...profileErrors.fieldProps(
+                    'registeredAddress',
+                    'cust-address-error',
+                  )}
                   id="cust-address"
                   required
                   dir="auto"
@@ -717,7 +1337,9 @@ export function CustomerOnboardingWizard() {
                   style={inputStyle}
                 />
                 {profileErrors.fieldError('registeredAddress') ? (
-                  <FieldError id="cust-address-error">{profileErrors.fieldError('registeredAddress')}</FieldError>
+                  <FieldError id="cust-address-error">
+                    {profileErrors.fieldError('registeredAddress')}
+                  </FieldError>
                 ) : null}
               </div>
               <div style={fieldStyle}>
@@ -725,7 +1347,10 @@ export function CustomerOnboardingWizard() {
                   {t('customerFieldNatureOfBusiness')}
                 </label>
                 <input
-                  {...profileErrors.fieldProps('natureOfBusiness', 'cust-nature-error')}
+                  {...profileErrors.fieldProps(
+                    'natureOfBusiness',
+                    'cust-nature-error',
+                  )}
                   id="cust-nature"
                   required
                   dir="auto"
@@ -734,7 +1359,9 @@ export function CustomerOnboardingWizard() {
                   style={inputStyle}
                 />
                 {profileErrors.fieldError('natureOfBusiness') ? (
-                  <FieldError id="cust-nature-error">{profileErrors.fieldError('natureOfBusiness')}</FieldError>
+                  <FieldError id="cust-nature-error">
+                    {profileErrors.fieldError('natureOfBusiness')}
+                  </FieldError>
                 ) : null}
               </div>
             </div>
@@ -746,7 +1373,10 @@ export function CustomerOnboardingWizard() {
                 {t('customerWizardTaxRegLabel')}
               </label>
               <input
-                {...profileErrors.fieldProps('taxRegistrationNumber', 'cust-tax-reg-error')}
+                {...profileErrors.fieldProps(
+                  'taxRegistrationNumber',
+                  'cust-tax-reg-error',
+                )}
                 id="cust-tax-reg"
                 dir="auto"
                 value={taxRegistrationNumber}
@@ -754,7 +1384,9 @@ export function CustomerOnboardingWizard() {
                 style={inputStyle}
               />
               {profileErrors.fieldError('taxRegistrationNumber') ? (
-                <FieldError id="cust-tax-reg-error">{profileErrors.fieldError('taxRegistrationNumber')}</FieldError>
+                <FieldError id="cust-tax-reg-error">
+                  {profileErrors.fieldError('taxRegistrationNumber')}
+                </FieldError>
               ) : null}
             </div>
             <div style={fieldStyle}>
@@ -762,17 +1394,28 @@ export function CustomerOnboardingWizard() {
                 {t('customerFieldLanguagePreference')}
               </label>
               <select
-                {...profileErrors.fieldProps('languagePreference', 'cust-language-error')}
+                {...profileErrors.fieldProps(
+                  'languagePreference',
+                  'cust-language-error',
+                )}
                 id="cust-language"
                 value={languagePreference}
-                onChange={(e) => setLanguagePreference(e.target.value as LanguagePreference)}
+                onChange={(e) =>
+                  setLanguagePreference(e.target.value as LanguagePreference)
+                }
                 style={inputStyle}
               >
-                <option value="AR">{t('customerWizardLanguageArabicOption')}</option>
-                <option value="EN">{t('customerWizardLanguageEnglishOption')}</option>
+                <option value="AR">
+                  {t('customerWizardLanguageArabicOption')}
+                </option>
+                <option value="EN">
+                  {t('customerWizardLanguageEnglishOption')}
+                </option>
               </select>
               {profileErrors.fieldError('languagePreference') ? (
-                <FieldError id="cust-language-error">{profileErrors.fieldError('languagePreference')}</FieldError>
+                <FieldError id="cust-language-error">
+                  {profileErrors.fieldError('languagePreference')}
+                </FieldError>
               ) : null}
             </div>
           </div>
@@ -783,7 +1426,10 @@ export function CustomerOnboardingWizard() {
                 {t('customerFieldContactPhone')}
               </label>
               <input
-                {...profileErrors.fieldProps('contactPhone', 'cust-phone-error')}
+                {...profileErrors.fieldProps(
+                  'contactPhone',
+                  'cust-phone-error',
+                )}
                 id="cust-phone"
                 required
                 value={contactPhone}
@@ -792,7 +1438,9 @@ export function CustomerOnboardingWizard() {
                 placeholder="+962-7-..."
               />
               {profileErrors.fieldError('contactPhone') ? (
-                <FieldError id="cust-phone-error">{profileErrors.fieldError('contactPhone')}</FieldError>
+                <FieldError id="cust-phone-error">
+                  {profileErrors.fieldError('contactPhone')}
+                </FieldError>
               ) : null}
             </div>
             <div style={fieldStyle}>
@@ -800,7 +1448,10 @@ export function CustomerOnboardingWizard() {
                 {t('customerFieldContactEmail')}
               </label>
               <input
-                {...profileErrors.fieldProps('contactEmail', 'cust-email-error')}
+                {...profileErrors.fieldProps(
+                  'contactEmail',
+                  'cust-email-error',
+                )}
                 id="cust-email"
                 type="email"
                 required
@@ -809,15 +1460,414 @@ export function CustomerOnboardingWizard() {
                 style={inputStyle}
               />
               {profileErrors.fieldError('contactEmail') ? (
-                <FieldError id="cust-email-error">{profileErrors.fieldError('contactEmail')}</FieldError>
+                <FieldError id="cust-email-error">
+                  {profileErrors.fieldError('contactEmail')}
+                </FieldError>
               ) : null}
             </div>
           </div>
+        </form>
+      ) : null}
 
-          {/* LAYER 1's WARNING. It sits above the submit button, because a warning below the control it
-              is about is a warning read after the click. It REPLACES the button rather than sitting
-              beside it: leaving "Create customer" live next to "is this the same person?" lets the
-              question be clicked past, which is the one way a warning fails while appearing to work. */}
+      {step === 'ubos' ? (
+        <div>
+          <h2 style={{ marginTop: 0 }}>{t('customerUbosHeading')}</h2>
+          <p style={{ opacity: 0.8 }}>
+            {t('customerWizardUbosIntroPrefix')} <bdi>{draftDisplayName}</bdi>
+            {t('customerWizardUbosIntroSuffix')}
+          </p>
+          {/*
+            ⚠️ KEYED BY INDEX, AND THAT IS CORRECT HERE RATHER THAN A SHORTCUT. These rows have no
+            id because they have never been to the server — the id used to come from `addUbo`'s
+            response, which is the POST that row 1 removed. The list is append-and-remove only,
+            never reordered, so the index IS the row's identity until it is written.
+
+            ⛔ And the name is the PARTS she typed, not a composed `fullName`: that string is
+            `composeFullName`'s to make, server-side, and inventing it here would put a second
+            composition rule in the product for the sake of one line of display.
+          */}
+          {ubos.map((u, i) => (
+            <div key={i} style={repeatableRowStyle}>
+              <strong>
+                <bdi>
+                  {[u.givenName, u.fatherName, u.grandfatherName, u.familyName]
+                    .filter((part) => (part ?? '').trim() !== '')
+                    .join(' ')}
+                </bdi>
+              </strong>
+              {u.ownershipPercent ? (
+                <span> — {u.ownershipPercent}%</span>
+              ) : null}
+              {u.isPep ? <span> — {t('customerUboPep')}</span> : null}{' '}
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="draft-remove-ubo"
+                onClick={() => handleRemoveUbo(i)}
+              >
+                {t('customerWizardRemoveRowButton')}
+              </Button>
+            </div>
+          ))}
+          <form
+            onSubmit={(e) => void handleAddUbo(e)}
+            style={repeatableRowStyle}
+          >
+            <div style={formRowStyle}>
+              <div style={fieldStyle}>
+                <label htmlFor="ubo-given-name" style={labelStyle}>
+                  {t('customerFieldGivenName')}
+                </label>
+                <input
+                  {...uboErrors.fieldProps('givenName', 'ubo-given-name-error')}
+                  id="ubo-given-name"
+                  required
+                  dir="auto"
+                  value={uboGivenName}
+                  onChange={(e) => setUboGivenName(e.target.value)}
+                  style={inputStyle}
+                />
+                {uboErrors.fieldError('givenName') ? (
+                  <FieldError id="ubo-given-name-error">
+                    {uboErrors.fieldError('givenName')}
+                  </FieldError>
+                ) : null}
+              </div>
+              <div style={fieldStyle}>
+                <label htmlFor="ubo-father-name" style={labelStyle}>
+                  {t('customerWizardFatherNameOptionalLabel')}
+                </label>
+                <input
+                  {...uboErrors.fieldProps(
+                    'fatherName',
+                    'ubo-father-name-error',
+                  )}
+                  id="ubo-father-name"
+                  dir="auto"
+                  value={uboFatherName}
+                  onChange={(e) => setUboFatherName(e.target.value)}
+                  style={inputStyle}
+                />
+                {uboErrors.fieldError('fatherName') ? (
+                  <FieldError id="ubo-father-name-error">
+                    {uboErrors.fieldError('fatherName')}
+                  </FieldError>
+                ) : null}
+              </div>
+              <div style={fieldStyle}>
+                <label htmlFor="ubo-grandfather-name" style={labelStyle}>
+                  {t('customerWizardGrandfatherNameOptionalLabel')}
+                </label>
+                <input
+                  {...uboErrors.fieldProps(
+                    'grandfatherName',
+                    'ubo-grandfather-name-error',
+                  )}
+                  id="ubo-grandfather-name"
+                  dir="auto"
+                  value={uboGrandfatherName}
+                  onChange={(e) => setUboGrandfatherName(e.target.value)}
+                  style={inputStyle}
+                />
+                {uboErrors.fieldError('grandfatherName') ? (
+                  <FieldError id="ubo-grandfather-name-error">
+                    {uboErrors.fieldError('grandfatherName')}
+                  </FieldError>
+                ) : null}
+              </div>
+              <div style={fieldStyle}>
+                <label htmlFor="ubo-family-name" style={labelStyle}>
+                  {t('customerFieldFamilyName')}
+                </label>
+                <input
+                  {...uboErrors.fieldProps(
+                    'familyName',
+                    'ubo-family-name-error',
+                  )}
+                  id="ubo-family-name"
+                  required
+                  dir="auto"
+                  value={uboFamilyName}
+                  onChange={(e) => setUboFamilyName(e.target.value)}
+                  style={inputStyle}
+                />
+                {uboErrors.fieldError('familyName') ? (
+                  <FieldError id="ubo-family-name-error">
+                    {uboErrors.fieldError('familyName')}
+                  </FieldError>
+                ) : null}
+              </div>
+            </div>
+            <div style={formRowStyle}>
+              <div style={fieldStyle}>
+                <label htmlFor="ubo-national-id" style={labelStyle}>
+                  {t('customerFieldNationalId')}
+                </label>
+                <input
+                  {...uboErrors.fieldProps(
+                    'nationalId',
+                    'ubo-national-id-error',
+                  )}
+                  id="ubo-national-id"
+                  required
+                  value={uboNationalId}
+                  onChange={(e) => setUboNationalId(e.target.value)}
+                  style={inputStyle}
+                />
+                {uboErrors.fieldError('nationalId') ? (
+                  <FieldError id="ubo-national-id-error">
+                    {uboErrors.fieldError('nationalId')}
+                  </FieldError>
+                ) : null}
+              </div>
+              {/* A company has no date of birth or nationality of its own —
+                  `screening-subjects.util.ts` names the UBO subjects as where they
+                  come from. Measured: 2 of 2 UBOs carried neither, so that designed
+                  fallback was empty and every corporate file was screened on a NAME
+                  with no discriminator anywhere on it. */}
+              <div style={fieldStyle}>
+                <label htmlFor="ubo-date-of-birth" style={labelStyle}>
+                  {t('customerFieldDateOfBirth')}
+                </label>
+                <DateInput
+                  {...uboErrors.fieldProps(
+                    'dateOfBirth',
+                    'ubo-date-of-birth-error',
+                  )}
+                  id="ubo-date-of-birth"
+                  max={TODAY_ISO}
+                  value={uboDateOfBirth}
+                  onChange={(e) => setUboDateOfBirth(e.target.value)}
+                  style={inputStyle}
+                />
+                {uboErrors.fieldError('dateOfBirth') ? (
+                  <FieldError id="ubo-date-of-birth-error">
+                    {uboErrors.fieldError('dateOfBirth')}
+                  </FieldError>
+                ) : null}
+              </div>
+              <div style={fieldStyle}>
+                <label htmlFor="ubo-nationality" style={labelStyle}>
+                  {t('impFieldNationality')}
+                </label>
+                <input
+                  {...uboErrors.fieldProps(
+                    'nationality',
+                    'ubo-nationality-error',
+                  )}
+                  id="ubo-nationality"
+                  maxLength={2}
+                  pattern="[A-Za-z]{2}"
+                  value={uboNationality}
+                  onChange={(e) => setUboNationality(e.target.value)}
+                  style={inputStyle}
+                />
+                {uboErrors.fieldError('nationality') ? (
+                  <FieldError id="ubo-nationality-error">
+                    {uboErrors.fieldError('nationality')}
+                  </FieldError>
+                ) : null}
+              </div>
+              <div style={fieldStyle}>
+                <label htmlFor="ubo-ownership" style={labelStyle}>
+                  {t('customerWizardOwnershipPercentLabel')}
+                </label>
+                <input
+                  {...uboErrors.fieldProps(
+                    'ownershipPercent',
+                    'ubo-ownership-error',
+                  )}
+                  id="ubo-ownership"
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={uboOwnershipPercent}
+                  onChange={(e) => setUboOwnershipPercent(e.target.value)}
+                  style={inputStyle}
+                />
+                {uboErrors.fieldError('ownershipPercent') ? (
+                  <FieldError id="ubo-ownership-error">
+                    {uboErrors.fieldError('ownershipPercent')}
+                  </FieldError>
+                ) : null}
+              </div>
+            </div>
+            <div style={{ marginTop: '0.75rem' }}>
+              <label htmlFor="ubo-pep">
+                <input
+                  id="ubo-pep"
+                  type="checkbox"
+                  checked={uboIsPep}
+                  onChange={(e) => setUboIsPep(e.target.checked)}
+                />{' '}
+                {t('customerWizardPepCheckboxLabel')}
+              </label>
+            </div>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              style={{ ...buttonStyle, width: 'auto' }}
+            >
+              {t('customerWizardAddOwnerButton')}
+            </button>
+          </form>
+        </div>
+      ) : null}
+
+      {step === 'documents' ? (
+        <div>
+          <h2 style={{ marginTop: 0 }}>
+            {t('customerWizardDocumentsHeading')}
+          </h2>
+          <p style={{ opacity: 0.8 }}>
+            {t('customerWizardDocumentsIntroPrefix')}{' '}
+            <bdi>{draftDisplayName}</bdi>
+            {t('customerWizardDocumentsIntroSuffix')}
+          </p>
+          {documents.map((d, i) => (
+            <div key={i} style={repeatableRowStyle}>
+              <strong>{d.fileName}</strong> —{' '}
+              {t(CLASSIFICATION_LABEL_KEY[d.classification ?? 'CONFIDENTIAL'])}{' '}
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="draft-remove-document"
+                onClick={() => handleRemoveDocument(i)}
+              >
+                {t('customerWizardRemoveRowButton')}
+              </Button>
+            </div>
+          ))}
+          <form
+            onSubmit={(e) => void handleAddDocument(e)}
+            style={repeatableRowStyle}
+          >
+            <div style={formRowStyle}>
+              <div style={fieldStyle}>
+                <label htmlFor="doc-file-name" style={labelStyle}>
+                  {t('customerWizardFileNameLabel')}
+                </label>
+                <input
+                  {...docErrors.fieldProps('fileName', 'doc-file-name-error')}
+                  id="doc-file-name"
+                  required
+                  value={docFileName}
+                  onChange={(e) => setDocFileName(e.target.value)}
+                  style={inputStyle}
+                />
+                {docErrors.fieldError('fileName') ? (
+                  <FieldError id="doc-file-name-error">
+                    {docErrors.fieldError('fileName')}
+                  </FieldError>
+                ) : null}
+              </div>
+              <div style={fieldStyle}>
+                <label htmlFor="doc-storage-ref" style={labelStyle}>
+                  {t('customerWizardStorageRefLabel')}
+                </label>
+                <input
+                  {...docErrors.fieldProps(
+                    'storageRef',
+                    'doc-storage-ref-error',
+                  )}
+                  id="doc-storage-ref"
+                  required
+                  value={docStorageRef}
+                  onChange={(e) => setDocStorageRef(e.target.value)}
+                  style={inputStyle}
+                />
+                {docErrors.fieldError('storageRef') ? (
+                  <FieldError id="doc-storage-ref-error">
+                    {docErrors.fieldError('storageRef')}
+                  </FieldError>
+                ) : null}
+              </div>
+              <div style={fieldStyle}>
+                <label htmlFor="doc-classification" style={labelStyle}>
+                  {t('customerWizardClassificationLabel')}
+                </label>
+                <select
+                  {...docErrors.fieldProps(
+                    'classification',
+                    'doc-classification-error',
+                  )}
+                  id="doc-classification"
+                  value={docClassification}
+                  onChange={(e) =>
+                    setDocClassification(
+                      e.target.value as DocumentClassification,
+                    )
+                  }
+                  style={inputStyle}
+                >
+                  <option value="CONFIDENTIAL">
+                    {t('customerWizardClassificationConfidentialOption')}
+                  </option>
+                  <option value="HIGHLY_CONFIDENTIAL">
+                    {t('customerWizardClassificationHighlyConfidentialOption')}
+                  </option>
+                </select>
+                {docErrors.fieldError('classification') ? (
+                  <FieldError id="doc-classification-error">
+                    {docErrors.fieldError('classification')}
+                  </FieldError>
+                ) : null}
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              style={{ ...buttonStyle, width: 'auto' }}
+            >
+              {t('customerWizardAttachDocumentButton')}
+            </button>
+          </form>
+        </div>
+      ) : null}
+
+      {step === 'review' ? (
+        <div>
+          <h2 style={{ marginTop: 0 }}>{t('customerWizardStepReview')}</h2>
+          {/*
+            🔴 THIS READS THE DRAFT, NOT A CREATED CUSTOMER.
+            It used to read `customer.legalName` off the create() response — which is why the step
+            was gated on `customer && kyc` and therefore unreachable until step 2 had committed. The
+            whole of row 1 is that the customer does not exist yet when she gets here.
+
+            ⛔ For an INDIVIDUAL this shows the PARTS she typed rather than a composed legal name:
+            `composeFullName` is the server's, and a second composition here would be a second rule
+            that could disagree with the one that actually writes the row.
+
+            ⚠️ And the contact pair is read from local state on purpose — the api returns both
+            MASKED, so after creation a typo in either would be impossible to catch. This is the one
+            screen where they can still be read back, which is what makes a review step worth having.
+          */}
+          <ul>
+            <li>
+              <strong>
+                <bdi>{draftDisplayName}</bdi>
+              </strong>{' '}
+              ({customerType ? t(TYPE_LABEL_KEY[customerType]) : ''})
+            </li>
+            <li>
+              {t('customerWizardReviewContactLine', {
+                phone: contactPhone,
+                email: contactEmail,
+              })}
+            </li>
+            {customerType === 'CORPORATE' ? (
+              <li>
+                {t('customerWizardReviewUbosLine', { count: ubos.length })}
+              </li>
+            ) : null}
+            <li>
+              {t('customerWizardReviewDocumentsLine', {
+                count: documents.length,
+              })}
+            </li>
+          </ul>
+          <p>{t('customerWizardReviewSubmitIntro')}</p>
+
           {duplicateMatches && duplicateMatches.length > 0 ? (
             <div
               data-testid="duplicate-name-warning"
@@ -865,7 +1915,10 @@ export function CustomerOnboardingWizard() {
               {duplicateAbandoned ? (
                 // The warning WORKED. Say so plainly and leave the officer on the open record rather
                 // than silently resetting the form, which would read as the create having failed.
-                <p data-testid="duplicate-name-abandoned" style={{ marginTop: '0.6rem' }}>
+                <p
+                  data-testid="duplicate-name-abandoned"
+                  style={{ marginTop: '0.6rem' }}
+                >
                   {t('customerDuplicateNameAbandoned')}
                 </p>
               ) : (
@@ -885,7 +1938,7 @@ export function CustomerOnboardingWizard() {
                     disabled={isSubmitting}
                     style={buttonStyle}
                     onClick={() =>
-                      void createAndStartKyc({
+                      void finishOnboarding({
                         samePerson: false,
                         matchCount: duplicateMatches.length,
                       })
@@ -896,318 +1949,109 @@ export function CustomerOnboardingWizard() {
                 </div>
               )}
             </div>
-          ) : (
-            <button type="submit" disabled={isSubmitting} style={buttonStyle}>
-              {isSubmitting ? t('customerWizardCreatingButton') : t('customerWizardCreateButton')}
+          ) : null}
+          {/*
+            🔴 THE LAST BUTTON, AND THE ONLY ONE THAT CREATES THE CUSTOMER AND STARTS KYC.
+            Message 70, row 1, verbatim. It is hidden while layer 1's question is open, for that
+            block's own recorded reason: leaving it live beside «is this the same person?» lets the
+            question be clicked past, which is the one way a warning fails while appearing to work.
+          */}
+          {createdCustomerId ? (
+            /*
+             * 🔴 THE CREATE IS GONE FROM THE SCREEN, NOT DISABLED.
+             *
+             * The customer is real and something after it did not land. A disabled button comes
+             * back; what must never come back is the create — pressing it again would make a second
+             * record for the same person, which is the defect layer 1 on this very screen exists to
+             * prevent. ⟶ The only control left is the way on to the file where the rest is finished.
+             */
+            <a
+              href={`/customers/${createdCustomerId}`}
+              data-testid="wizard-open-created"
+              style={buttonStyle}
+            >
+              {t('customerWizardOpenCreatedButton')}
+            </a>
+          ) : duplicateMatches && duplicateMatches.length > 0 ? null : (
+            <button
+              type="button"
+              data-testid="wizard-finish"
+              disabled={isSubmitting}
+              style={buttonStyle}
+              onClick={() => void handleFinish()}
+            >
+              {isSubmitting
+                ? t('customerWizardCreatingButton')
+                : t('customerWizardCreateButton')}
             </button>
           )}
-        </form>
-      ) : null}
-
-      {step === 'ubos' && customer ? (
-        <div>
-          <h2 style={{ marginTop: 0 }}>{t('customerUbosHeading')}</h2>
-          <p style={{ opacity: 0.8 }}>
-            {t('customerWizardUbosIntroPrefix')}{' '}
-            <bdi>{customer.legalName}</bdi>
-            {t('customerWizardUbosIntroSuffix')}
-          </p>
-          {ubos.map((u) => (
-            <div key={u.id} style={repeatableRowStyle}>
-              <strong>
-                <bdi>{u.fullName}</bdi>
-              </strong>
-              {u.ownershipPercent ? <span> — {u.ownershipPercent}%</span> : null}
-              {u.isPep ? <span> — {t('customerUboPep')}</span> : null}
-            </div>
-          ))}
-          <form onSubmit={(e) => void handleAddUbo(e)} style={repeatableRowStyle}>
-            <div style={formRowStyle}>
-              <div style={fieldStyle}>
-                <label htmlFor="ubo-given-name" style={labelStyle}>
-                  {t('customerFieldGivenName')}
-                </label>
-                <input
-                  {...uboErrors.fieldProps('givenName', 'ubo-given-name-error')}
-                  id="ubo-given-name"
-                  required
-                  dir="auto"
-                  value={uboGivenName}
-                  onChange={(e) => setUboGivenName(e.target.value)}
-                  style={inputStyle}
-                />
-                {uboErrors.fieldError('givenName') ? (
-                  <FieldError id="ubo-given-name-error">{uboErrors.fieldError('givenName')}</FieldError>
-                ) : null}
-              </div>
-              <div style={fieldStyle}>
-                <label htmlFor="ubo-father-name" style={labelStyle}>
-                  {t('customerWizardFatherNameOptionalLabel')}
-                </label>
-                <input
-                  {...uboErrors.fieldProps('fatherName', 'ubo-father-name-error')}
-                  id="ubo-father-name"
-                  dir="auto"
-                  value={uboFatherName}
-                  onChange={(e) => setUboFatherName(e.target.value)}
-                  style={inputStyle}
-                />
-                {uboErrors.fieldError('fatherName') ? (
-                  <FieldError id="ubo-father-name-error">{uboErrors.fieldError('fatherName')}</FieldError>
-                ) : null}
-              </div>
-              <div style={fieldStyle}>
-                <label htmlFor="ubo-grandfather-name" style={labelStyle}>
-                  {t('customerWizardGrandfatherNameOptionalLabel')}
-                </label>
-                <input
-                  {...uboErrors.fieldProps('grandfatherName', 'ubo-grandfather-name-error')}
-                  id="ubo-grandfather-name"
-                  dir="auto"
-                  value={uboGrandfatherName}
-                  onChange={(e) => setUboGrandfatherName(e.target.value)}
-                  style={inputStyle}
-                />
-                {uboErrors.fieldError('grandfatherName') ? (
-                  <FieldError id="ubo-grandfather-name-error">{uboErrors.fieldError('grandfatherName')}</FieldError>
-                ) : null}
-              </div>
-              <div style={fieldStyle}>
-                <label htmlFor="ubo-family-name" style={labelStyle}>
-                  {t('customerFieldFamilyName')}
-                </label>
-                <input
-                  {...uboErrors.fieldProps('familyName', 'ubo-family-name-error')}
-                  id="ubo-family-name"
-                  required
-                  dir="auto"
-                  value={uboFamilyName}
-                  onChange={(e) => setUboFamilyName(e.target.value)}
-                  style={inputStyle}
-                />
-                {uboErrors.fieldError('familyName') ? (
-                  <FieldError id="ubo-family-name-error">{uboErrors.fieldError('familyName')}</FieldError>
-                ) : null}
-              </div>
-            </div>
-            <div style={formRowStyle}>
-              <div style={fieldStyle}>
-                <label htmlFor="ubo-national-id" style={labelStyle}>
-                  {t('customerFieldNationalId')}
-                </label>
-                <input
-                  {...uboErrors.fieldProps('nationalId', 'ubo-national-id-error')}
-                  id="ubo-national-id"
-                  required
-                  value={uboNationalId}
-                  onChange={(e) => setUboNationalId(e.target.value)}
-                  style={inputStyle}
-                />
-                {uboErrors.fieldError('nationalId') ? (
-                  <FieldError id="ubo-national-id-error">{uboErrors.fieldError('nationalId')}</FieldError>
-                ) : null}
-              </div>
-              {/* A company has no date of birth or nationality of its own —
-                  `screening-subjects.util.ts` names the UBO subjects as where they
-                  come from. Measured: 2 of 2 UBOs carried neither, so that designed
-                  fallback was empty and every corporate file was screened on a NAME
-                  with no discriminator anywhere on it. */}
-              <div style={fieldStyle}>
-                <label htmlFor="ubo-date-of-birth" style={labelStyle}>
-                  {t('customerFieldDateOfBirth')}
-                </label>
-                <DateInput
-                  {...uboErrors.fieldProps('dateOfBirth', 'ubo-date-of-birth-error')}
-                  id="ubo-date-of-birth"
-                  max={TODAY_ISO}
-                  value={uboDateOfBirth}
-                  onChange={(e) => setUboDateOfBirth(e.target.value)}
-                  style={inputStyle}
-                />
-                {uboErrors.fieldError('dateOfBirth') ? (
-                  <FieldError id="ubo-date-of-birth-error">{uboErrors.fieldError('dateOfBirth')}</FieldError>
-                ) : null}
-              </div>
-              <div style={fieldStyle}>
-                <label htmlFor="ubo-nationality" style={labelStyle}>
-                  {t('impFieldNationality')}
-                </label>
-                <input
-                  {...uboErrors.fieldProps('nationality', 'ubo-nationality-error')}
-                  id="ubo-nationality"
-                  maxLength={2}
-                  pattern="[A-Za-z]{2}"
-                  value={uboNationality}
-                  onChange={(e) => setUboNationality(e.target.value)}
-                  style={inputStyle}
-                />
-                {uboErrors.fieldError('nationality') ? (
-                  <FieldError id="ubo-nationality-error">{uboErrors.fieldError('nationality')}</FieldError>
-                ) : null}
-              </div>
-              <div style={fieldStyle}>
-                <label htmlFor="ubo-ownership" style={labelStyle}>
-                  {t('customerWizardOwnershipPercentLabel')}
-                </label>
-                <input
-                  {...uboErrors.fieldProps('ownershipPercent', 'ubo-ownership-error')}
-                  id="ubo-ownership"
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={uboOwnershipPercent}
-                  onChange={(e) => setUboOwnershipPercent(e.target.value)}
-                  style={inputStyle}
-                />
-                {uboErrors.fieldError('ownershipPercent') ? (
-                  <FieldError id="ubo-ownership-error">{uboErrors.fieldError('ownershipPercent')}</FieldError>
-                ) : null}
-              </div>
-            </div>
-            <div style={{ marginTop: '0.75rem' }}>
-              <label htmlFor="ubo-pep">
-                <input
-                  id="ubo-pep"
-                  type="checkbox"
-                  checked={uboIsPep}
-                  onChange={(e) => setUboIsPep(e.target.checked)}
-                />{' '}
-                {t('customerWizardPepCheckboxLabel')}
-              </label>
-            </div>
-            <button type="submit" disabled={isSubmitting} style={{ ...buttonStyle, width: 'auto' }}>
-              {t('customerWizardAddOwnerButton')}
-            </button>
-          </form>
-          <div style={wizardNavStyle}>
-            <button type="button" style={buttonStyle} onClick={() => goTo('documents')}>
-              {t('customerWizardContinueButton')}
-            </button>
-          </div>
         </div>
       ) : null}
 
-      {step === 'documents' && customer ? (
-        <div>
-          <h2 style={{ marginTop: 0 }}>{t('customerWizardDocumentsHeading')}</h2>
-          <p style={{ opacity: 0.8 }}>
-            {t('customerWizardDocumentsIntroPrefix')} <bdi>{customer.legalName}</bdi>
-            {t('customerWizardDocumentsIntroSuffix')}
-          </p>
-          {documents.map((d) => (
-            <div key={d.id} style={repeatableRowStyle}>
-              <strong>{d.fileName}</strong> — {t(CLASSIFICATION_LABEL_KEY[d.classification])}
-            </div>
-          ))}
-          <form onSubmit={(e) => void handleAddDocument(e)} style={repeatableRowStyle}>
-            <div style={formRowStyle}>
-              <div style={fieldStyle}>
-                <label htmlFor="doc-file-name" style={labelStyle}>
-                  {t('customerWizardFileNameLabel')}
-                </label>
-                <input
-                  {...docErrors.fieldProps('fileName', 'doc-file-name-error')}
-                  id="doc-file-name"
-                  required
-                  value={docFileName}
-                  onChange={(e) => setDocFileName(e.target.value)}
-                  style={inputStyle}
-                />
-                {docErrors.fieldError('fileName') ? (
-                  <FieldError id="doc-file-name-error">{docErrors.fieldError('fileName')}</FieldError>
-                ) : null}
-              </div>
-              <div style={fieldStyle}>
-                <label htmlFor="doc-storage-ref" style={labelStyle}>
-                  {t('customerWizardStorageRefLabel')}
-                </label>
-                <input
-                  {...docErrors.fieldProps('storageRef', 'doc-storage-ref-error')}
-                  id="doc-storage-ref"
-                  required
-                  value={docStorageRef}
-                  onChange={(e) => setDocStorageRef(e.target.value)}
-                  style={inputStyle}
-                />
-                {docErrors.fieldError('storageRef') ? (
-                  <FieldError id="doc-storage-ref-error">{docErrors.fieldError('storageRef')}</FieldError>
-                ) : null}
-              </div>
-              <div style={fieldStyle}>
-                <label htmlFor="doc-classification" style={labelStyle}>
-                  {t('customerWizardClassificationLabel')}
-                </label>
-                <select
-                  {...docErrors.fieldProps('classification', 'doc-classification-error')}
-                  id="doc-classification"
-                  value={docClassification}
-                  onChange={(e) => setDocClassification(e.target.value as DocumentClassification)}
-                  style={inputStyle}
-                >
-                  <option value="CONFIDENTIAL">
-                    {t('customerWizardClassificationConfidentialOption')}
-                  </option>
-                  <option value="HIGHLY_CONFIDENTIAL">
-                    {t('customerWizardClassificationHighlyConfidentialOption')}
-                  </option>
-                </select>
-                {docErrors.fieldError('classification') ? (
-                  <FieldError id="doc-classification-error">{docErrors.fieldError('classification')}</FieldError>
-                ) : null}
-              </div>
-            </div>
-            <button type="submit" disabled={isSubmitting} style={{ ...buttonStyle, width: 'auto' }}>
-              {t('customerWizardAttachDocumentButton')}
-            </button>
-          </form>
-          <div style={wizardNavStyle}>
-            {customerType === 'CORPORATE' ? (
-              <button type="button" style={buttonStyle} onClick={() => goTo('ubos')}>
-                {t('commonBack')}
-              </button>
-            ) : null}
-            <button type="button" style={buttonStyle} onClick={() => goTo('review')}>
-              {t('customerWizardContinueButton')}
-            </button>
-          </div>
-        </div>
-      ) : null}
+      {/*
+        ═══════════════════════════════════════════════════════════════════════════════════════
+        «السابق» / «التالي» — ONE NAV FOR THE WHOLE WIZARD, NOT ONE PER STEP.
 
-      {step === 'review' && customer && kyc ? (
-        <div>
-          <h2 style={{ marginTop: 0 }}>{t('customerWizardStepReview')}</h2>
-          {/* legalName comes from the create() response, not local state:
-              for an individual it's server-computed from the 4 name parts
-              (Part F item #4), and it's never masked either way, so this is
-              the correct source for BOTH customer types. Contact fields
-              still render from local state (still in memory, not the
-              create() response), whose contactPhone/contactEmail come back
-              masked, so a typo in the contact fields would be impossible to
-              catch here. These stay client-side only; nothing is logged. */}
-          <ul>
-            <li>
-              <strong>
-                <bdi>{customer.legalName}</bdi>
-              </strong>{' '}
-              ({t(TYPE_LABEL_KEY[customer.customerType])})
-            </li>
-            <li>{t('customerWizardReviewContactLine', { phone: contactPhone, email: contactEmail })}</li>
-            {customerType === 'CORPORATE' ? (
-              <li>{t('customerWizardReviewUbosLine', { count: ubos.length })}</li>
-            ) : null}
-            <li>{t('customerWizardReviewDocumentsLine', { count: documents.length })}</li>
-          </ul>
-          <p style={{ opacity: 0.8 }}>{t('customerWizardReviewSubmitIntro')}</p>
-          <div style={wizardNavStyle}>
-            <button type="button" style={buttonStyle} onClick={() => goTo('documents')}>
-              {t('commonBack')}
-            </button>
-            <button type="button" disabled={isSubmitting} style={buttonStyle} onClick={() => void handleSubmitKyc()}>
-              {isSubmitting ? t('customerWizardSubmittingButton') : t('customerWizardSubmitButton')}
-            </button>
-          </div>
-        </div>
-      ) : null}
+        It was per step, and three of the five had no «السابق» at all — which is her walk's
+        «فما بسمح اله يروح ع السابق ولا اللاحق». One nav outside the step blocks cannot develop that
+        asymmetry again: every step gets both, derived from `stepIndex`, and the only thing that
+        varies is which ends are absent.
+
+        ⛔ The LAST step has no «التالي», because there is nowhere after review — the finish button
+        above is what comes next, and a «التالي» beside it would be a control that does nothing.
+      */}
+      {/*
+        🔴 THE `Button` PRIMITIVE, AND THE FIRST CAPTURE IS WHY.
+        Row 1's proof shot came back with THREE FULL-WIDTH BLUE BARS across the foot of the panel —
+        `buttonStyle` is the SIGN-IN form's style and it carries `width: 100%`, which is right for
+        the one control on a login card and wrong for a row of three. Decision 199 working: the
+        tests were green and the screen was not.
+
+        ⚠️ AND THE THREE ARE NOT PEERS. «التالي» is what a reader presses next, «السابق» is the way
+        back, and «ابدأ جديد» DISCARDS an afternoon's typing — so it is a `danger` pushed to the far
+        end rather than a third blue bar of equal weight beside the other two.
+      */}
+      <div style={wizardNavStyle} data-testid="wizard-nav">
+        {stepIndex > 0 ? (
+          <Button
+            variant="secondary"
+            data-testid="wizard-previous"
+            onClick={() => goTo(steps[stepIndex - 1])}
+          >
+            {t('commonPrevious')}
+          </Button>
+        ) : null}
+        {stepIndex < steps.length - 1 ? (
+          <Button
+            variant="primary"
+            data-testid="wizard-next"
+            onClick={() => goTo(steps[stepIndex + 1])}
+          >
+            {t('commonNext')}
+          </Button>
+        ) : null}
+        {/*
+          «ابدأ جديد» — decision 182 ruling 1's own words, already in `commonStartNew`.
+
+          🔴 REQUIRED BY THE DRAFT, NOT AN EXTRA. One draft per person means an abandoned
+          half-filled form is resumed for ever; without this there is no way to start a DIFFERENT
+          customer. ⛔ It is not shown on the first step with nothing typed, because there would be
+          nothing to discard and a control whose press does nothing is the dead control the
+          frontend directive rules out.
+        */}
+        {draftSavedAt ? (
+          <Button
+            variant="danger"
+            size="sm"
+            data-testid="wizard-start-new"
+            disabled={isSubmitting}
+            style={wizardDiscardStyle}
+            onClick={() => void handleStartNew()}
+          >
+            {t('commonStartNew')}
+          </Button>
+        ) : null}
+      </div>
     </section>
   );
 }

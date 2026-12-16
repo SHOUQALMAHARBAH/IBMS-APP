@@ -1,4 +1,4 @@
-import { IsIn } from 'class-validator';
+import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import type { RfqInsurerStatus } from '@ibms/db';
 
 /** The RfqInsurerStatus values a caller may move a submission *to* on THIS route. The legal-move
@@ -31,4 +31,29 @@ export const RFQ_INSURER_TARGET_STATUSES = [
 export class TransitionRfqInsurerDto {
   @IsIn(RFQ_INSURER_TARGET_STATUSES)
   toStatus!: (typeof RFQ_INSURER_TARGET_STATUSES)[number];
+
+  /**
+   * 🔴 MESSAGE 74 ROW 7h — WHY, when the company declined. A `DeclineReason.code`.
+   *
+   * ⚠️ OPTIONAL, AND THE DATABASE IS WHAT STOPS IT LANDING ON THE WRONG STATUS.
+   * `RFQInsurer_decline_reason_needs_a_decline` refuses a reason on anything but `DECLINED`,
+   * which is true of every writer where a check here would be true of one route.
+   *
+   * ⛔ AND IT IS NOT VALIDATED AGAINST THE REGISTER — the `causeOfLossCode` call: the list is
+   * retire-able, so a code offered yesterday may not be offered today, and refusing it would
+   * make a form a reader filled in correctly unsubmittable.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  declineReasonCode?: string;
+
+  /**
+   * Decision 167/12's other half — «قائمة جاهزة … وملاحظة اختيارية». ⚠️ The REASON is what a
+   * report groups by; this is what a person reads, and it is why the list may stay short.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  declineNote?: string;
 }

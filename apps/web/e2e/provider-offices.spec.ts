@@ -410,7 +410,7 @@ test('an office never used says so rather than showing a dash', async ({
   await mockOffices(page);
   await page.goto('/provider-offices');
 
-  const row = page.locator('[data-office="irbid"]');
+  const row = page.locator('[data-pipeline-row="irbid"]');
   await expect(row).toContainText('never used');
 });
 
@@ -427,29 +427,35 @@ test('a reader without the code gets the shared refusal, not an empty page', asy
   // The shared sentence: the act, the code in a parenthetical, and the grantor BY FUNCTION.
   await expect(refusal).toContainText('provider.office-state.read');
   await expect(refusal).toContainText('manages permissions');
-  await expect(page.locator('[data-provider-offices]')).toHaveCount(0);
+  await expect(page.locator('[data-pipeline-table="provider-offices"]')).toHaveCount(0);
 });
 
-test('an empty platform is a stated state, not an empty table', async ({
+test('an empty platform is a stated state, not a quiet nothing', async ({
   page,
 }) => {
-  // "No offices" on a platform dashboard is a wrong-answer state rather than a quiet nothing — an
-  // empty table would read as "nothing to see" for a condition that means something is broken.
+  // "No offices" on a platform dashboard is a wrong-answer state rather than a quiet nothing — a
+  // table with no rows and nothing said would read as "nothing to see" for a condition that means
+  // something is broken.
+  //
+  // ⚠️ RE-POINTED BY MESSAGE 74 ROW 9c, WITH THE CLAIM INTACT. This screen is on `ListPage` now, so
+  // the sentence lives in the list's own empty row (`labels.empty`) rather than in a banner above
+  // an absent table — which is the same sentence in the place a reader is looking for rows. The
+  // assertion that matters is unchanged: the state is SAID, and no office row is drawn.
   await mockAuth(page, ['provider.office-state.read']);
   await mockOffices(page, []);
   await page.goto('/provider-offices');
 
-  await expect(page.locator('[data-provider-empty]')).toContainText(
-    'not a normal result',
-  );
-  await expect(page.locator('[data-provider-offices]')).toHaveCount(0);
+  await expect(
+    page.locator('[data-pipeline-table="provider-offices"]'),
+  ).toContainText('not a normal result');
+  await expect(page.locator('[data-pipeline-row]')).toHaveCount(0);
 });
 
 test('@a11y the provider dashboard has no violations', async ({ page }) => {
   await mockAuth(page, ['provider.office-state.read']);
   await mockOffices(page);
   await page.goto('/provider-offices');
-  await expect(page.locator('[data-provider-offices]')).toBeVisible();
+  await expect(page.locator('[data-pipeline-table="provider-offices"]')).toBeVisible();
 
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa'])
@@ -846,7 +852,7 @@ test('the control is PER TYPE: holding the office code does not offer a company'
   await expect(page.locator('[data-invite-open="aqaba"]')).toBeVisible();
   // Anchored on the row that IS there, from the same render — an absence asserted against nothing
   // passes on an unhydrated page.
-  const companyRow = page.locator('[data-office="manarah"]');
+  const companyRow = page.locator('[data-pipeline-row="manarah"]');
   await expect(companyRow).toBeVisible();
   await expect(page.locator('[data-invite-open="manarah"]')).toHaveCount(0);
   // And the row still says the company has nobody in it, which is the fact a reader needs even
@@ -1183,7 +1189,7 @@ test('⛔ decision 173 row 22 — a failed figure says so and does NOT blank the
   await page.goto('/provider-offices');
 
   // The office table is still there — non-vacuity for the claim this test is making.
-  await expect(page.locator('[data-provider-offices]')).toBeVisible();
+  await expect(page.locator('[data-pipeline-table="provider-offices"]')).toBeVisible();
   await expect(page.locator('[data-provider-total-error]')).toContainText(
     'The aggregate figure could not be loaded',
   );

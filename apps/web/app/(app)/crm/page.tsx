@@ -33,6 +33,8 @@ import {
   crmTimelineItemStyle,
   crmTimelineWhenStyle,
 } from '../../../components/crm/crm.styles';
+import { RecordPage } from '../../../components/templates';
+import { Button, Field, Select, TextInput } from '../../../components/ui';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDateTime } from '../../../lib/i18n/format';
 import { hasPermission } from '../../../lib/auth/permissions';
@@ -133,6 +135,7 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
   const [submitting, setSubmitting] = useState(false);
   const [logError, setLogError] = useState<string | null>(null);
   const [logOk, setLogOk] = useState(false);
+  const [tab, setTab] = useState<string>('timeline');
 
   const load = useCallback(async () => {
     try {
@@ -207,116 +210,163 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
   }
   if (!view && !viewError) return <SkeletonList rows={4} label={t('crmLoading')} />;
 
-  return (
-    <div style={{ marginTop: '1rem' }}>
-      {view ? (
-        <>
-          <h2 style={{ marginBottom: 0 }}>
-            <bdi>{view.customer.legalName}</bdi>
-          </h2>
-          <p style={{ opacity: 0.8, marginTop: '0.2rem' }}>
-            {t(ENUM_LABEL.CustomerType[view.customer.customerType])} —{' '}
-            {t('commonStatusLabel')}{' '}
-            {t(ENUM_LABEL.CustomerStatus[view.customer.status])}
-          </p>
-          <div style={crmCountRowStyle}>
-            <span>
-              {t('crmCountInteractions')} {view.counts.interactions}
-            </span>
-            <span>
-              {t('crmCountPolicies')} {view.counts.policies}
-            </span>
-            <span>
-              {t('crmCountClaims')} {view.counts.claims}
-            </span>
-            <span>
-              {t('crmCountComplaints')} {view.counts.complaints}
-            </span>
-          </div>
-        </>
-      ) : null}
+  /*
+   * 🔴 §5 — THIS SCREEN IS A ملف سجل, AND BEFORE MESSAGE 74 ROW 9c IT WORE NO BOARD AT ALL.
+   *
+   * A 360° view IS a record file: one customer, their identity at the top, their counts beside it
+   * and their history below. It was drawn as a bare `<div>` with an `<h2>`, a faded line, a row of
+   * four counts, a panel of raw `<label>`/`<select>`/`<input>` triples and an `<h3>` over the
+   * timeline — so the thing a reader came for was below a form they may not even be able to use.
+   *
+   * ⚠️ AND THE TIMELINE AND THE LOG ARE TWO TABS. They are the two things anyone does here, and
+   * stacking them put the history below a form every time — her «بتضلك تنزل لتحت» in another
+   * costume. ⛔ No new Arabic: both tab words are this screen's own shipped headings.
+   */
+  const tabs = canLog
+    ? ([
+        { key: 'timeline', label: t('crmTimeline'), count: view?.counts.interactions ?? null },
+        { key: 'log', label: t('crmLogHeading'), count: null },
+      ] as const)
+    : ([
+        { key: 'timeline', label: t('crmTimeline'), count: view?.counts.interactions ?? null },
+      ] as const);
 
-      {canLog ? (
+  return (
+    <RecordPage
+      monogram={(view?.customer.legalName ?? '—').trim().slice(0, 2)}
+      name={<bdi>{view?.customer.legalName ?? t('commonNameNotResolved')}</bdi>}
+      status={
+        view
+          ? {
+              label: t(ENUM_LABEL.CustomerStatus[view.customer.status]),
+              tone: 'neutral',
+            }
+          : null
+      }
+      /*
+       * ⚠️ THE FOUR COUNTS ARE FACTS ABOUT THE RECORD, which is what this slot is. They were a
+       * flex row of four spans under the name, each pairing its own label with its own figure.
+       */
+      facts={
+        view
+          ? [
+              {
+                label: null,
+                value: t(ENUM_LABEL.CustomerType[view.customer.customerType]),
+              },
+              { label: withoutTrailingColon(t('crmCountInteractions')), value: view.counts.interactions },
+              { label: withoutTrailingColon(t('crmCountPolicies')), value: view.counts.policies },
+              { label: withoutTrailingColon(t('crmCountClaims')), value: view.counts.claims },
+              { label: withoutTrailingColon(t('crmCountComplaints')), value: view.counts.complaints },
+            ]
+          : []
+      }
+      primaryAction={null}
+      moreActions={null}
+      journey={[]}
+      journeyLabels={null}
+      /*
+       * ⚠️ A 403 ON THE 360° READ IS AN ALERT, NOT AN EMPTY SCREEN. A role holding
+       * `interaction.log` but not `customer.360-view.read` still logs interactions here — the
+       * comment above this function has said so since it was written — so the refusal belongs
+       * beside the work rather than in place of it.
+       */
+      alerts={
+        <>
+          {/*
+            ⛔ THE 403 IS SAID ONCE, AND THE FULL SUITE IS WHAT CAUGHT THE SECOND COPY. Moving
+            this screen onto its board put the refusal in `alerts` while `reducedCapability` was
+            still saying the same thing where the timeline would be — «strict mode violation:
+            resolved to 2 elements», which is decision 153 ruling 1 arriving as a test failure.
+            ⟶ The sentence stays where the missing thing IS, which is the timeline, because that
+            is what the reader came for and what they are being refused.
+          */}
+          {logError ? <ErrorState title={logError} /> : null}
+          {logOk ? <p role="status" style={crmLoggedStyle}>{t('crmLogged')}</p> : null}
+        </>
+      }
+      tabs={tabs}
+      activeTab={tab}
+      onSelectTab={(key) => setTab(key)}
+      tabStripLabel={view?.customer.legalName ?? t('crmHeading')}
+    >
+      {tab === 'log' && canLog ? (
         <div style={crmPanelStyle}>
-          <strong>{t('crmLogHeading')}</strong>
-          <div style={crmFormRowStyle}>
-            <div>
-              <label htmlFor="crm-channel" style={cardMetaStyle}>
-                {t('crmChannelLabel')}
-              </label>
-              <br />
-              <select
-                id="crm-channel"
+          <Field label={t('crmChannelLabel')} name="channel">
+            {(p) => (
+              <Select
+                {...p}
+                name="channel"
                 value={channel}
-                onChange={(e) =>
-                  setChannel(e.target.value as InteractionChannel)
-                }
+                onChange={(e) => setChannel(e.target.value as InteractionChannel)}
               >
                 {INTERACTION_CHANNELS.map((c) => (
                   <option key={c} value={c}>
                     {t(ENUM_LABEL.InteractionChannel[c])}
                   </option>
                 ))}
-              </select>
-            </div>
-            <div style={{ flex: '1 1 20rem' }}>
-              <label htmlFor="crm-summary" style={cardMetaStyle}>
-                {t('crmWhatHappened')}
-              </label>
-              <br />
-              <input
-                id="crm-summary"
+              </Select>
+            )}
+          </Field>
+          <Field label={t('crmWhatHappened')} name="summary" required>
+            {(p) => (
+              <TextInput
+                {...p}
+                name="summary"
+                dir="auto"
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
                 placeholder={t('crmDetailPlaceholder')}
-                style={{ width: '100%' }}
               />
-            </div>
-            <div>
-              <label htmlFor="crm-occurred" style={cardMetaStyle}>
-                {t('crmWhenOptional')}
-              </label>
-              <br />
-              <input
-                id="crm-occurred"
+            )}
+          </Field>
+          <Field label={t('crmWhenOptional')} name="occurredAt">
+            {(p) => (
+              <TextInput
+                {...p}
+                name="occurredAt"
                 type="datetime-local"
                 value={occurredAt}
                 onChange={(e) => setOccurredAt(e.target.value)}
               />
-            </div>
-            <button
-              type="button"
-              disabled={submitting || summary.trim().length === 0}
-              style={{ ...buttonStyle, width: 'auto' }}
-              onClick={() => void submit()}
-            >
-              {submitting ? t('crmLogging') : t('crmLogButton')}
-            </button>
-          </div>
-          {logOk ? (
-            <p style={{ ...cardMetaStyle, opacity: 1 }}>{t('crmLogged')}</p>
-          ) : null}
-          {logError ? (
-            <ErrorState title={logError} />
-          ) : null}
+            )}
+          </Field>
+          <Button
+            disabled={submitting || summary.trim().length === 0}
+            onClick={() => void submit()}
+          >
+            {submitting ? t('crmLogging') : t('crmLogButton')}
+          </Button>
         </div>
-      ) : viewError?.status === 403 ? (
-        <p role="alert" style={errorStyle}>
-          {viewError.sentence}
-        </p>
-      ) : null}
-
-      <h3 style={{ marginTop: '1.5rem' }}>{t('crmTimeline')}</h3>
-      {view ? (
+      ) : view ? (
         <TimelineList view={view} />
       ) : (
-        <p style={{ color: 'var(--ink-secondary)', marginTop: '1rem' }}>
-          {reducedCapability(t, 'crmTimelineCanAct', 'crmTimelineCannotAct', 'customer.360-view.read')}
+        /*
+         * 🔴 `role="alert"`, WHICH MY FIRST CONVERSION DROPPED. The shipped screen announced the
+         * refusal; moving it here left it as a plain paragraph, so a sighted reader saw the
+         * sentence and a screen-reader user was told nothing — the lying-by-omission class
+         * `/leads/[id]`'s own comment records, reintroduced by a layout change.
+         * ⚠️ `crm.spec.ts` named it by looking for `main [role="alert"]` and finding none.
+         */
+        <p role="alert" style={crmTimelineUnreadableStyle}>
+          {reducedCapability(
+            t,
+            'crmTimelineCanAct',
+            'crmTimelineCannotAct',
+            'customer.360-view.read',
+          )}
         </p>
       )}
-    </div>
+    </RecordPage>
   );
 }
+
+/** The log confirmation and the unreadable-timeline line — declared, never an opacity. */
+const crmLoggedStyle = { color: 'var(--ink-secondary)' } as const;
+const crmTimelineUnreadableStyle = {
+  color: 'var(--ink-secondary)',
+  marginTop: 'var(--space-4)',
+} as const;
 
 function CrmFlow() {
   const router = useRouter();
@@ -326,17 +376,36 @@ function CrmFlow() {
 
   if (!customerId) {
     return (
-      <p role="alert" style={errorStyle}>
+      <>
+        <PageHeader title={t('crmHeading')} description={t('crmIntro')} />
+        <p role="alert" style={errorStyle}>
         <SentenceWithLink
           sentence={t('crmNoCustomerSelected')}
           linkLabel={t('navCustomers')}
-          onLinkClick={() => router.push('/customers')}
-        />
-      </p>
+            onLinkClick={() => router.push('/customers')}
+          />
+        </p>
+      </>
     );
   }
 
   return <CrmForCustomer customerId={customerId} />;
+}
+
+/**
+ * The label without the colon it already carries.
+ *
+ * 🔴 `RecordPage` WRITES ITS OWN «label: », AND FOUR OF THIS SCREEN'S FOUR COUNT KEYS END IN
+ * ONE — «التفاعلات:» / «Interactions:» — because they were written for a flex row that paired
+ * each with its figure by hand. Passing them straight through rendered «Interactions:: 1».
+ *
+ * ⛔ THE DICTIONARY IS NOT EDITED. Those four strings are read by the shipped Arabic register and
+ * changing one would be writing a label, which decision 180 ruling 1 does not authorise — it
+ * covers refusals and errors. ⚠️ And the trim is on the VALUE rather than per key, so a fifth
+ * count added later cannot reintroduce the doubled colon by being forgotten.
+ */
+function withoutTrailingColon(label: string): string {
+  return label.replace(/[:؛：]\s*$/u, '');
 }
 
 export default function CrmPage() {
@@ -352,10 +421,13 @@ export default function CrmPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
-        title={t('crmHeading')}
-        description={t('crmIntro')}
-      />
+      {/*
+        ⚠️ NO `PageHeader` HERE ANY MORE, AND THAT IS THE BOARD'S OWN RULE. A record file is
+        headed by the RECORD — the customer's name, their status beside it — not by the screen's
+        name, and drawing both put two headings in one viewport (153/1). `CrmFlow` still heads the
+        «choose a customer first» state with the screen's name, because before a customer is
+        chosen there is no record to head it with.
+      */}
       <Suspense fallback={null}>
         <CrmFlow />
       </Suspense>

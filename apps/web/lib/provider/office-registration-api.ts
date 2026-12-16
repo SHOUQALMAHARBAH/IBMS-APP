@@ -73,6 +73,99 @@ export function getBanks(): Promise<BankRow[]> {
   return apiGet('/reference-data/banks');
 }
 
+/**
+ * MESSAGE 74 ROW 7b — the size bands a prospect is classified under.
+ *
+ * ⚠️ IT CARRIES `descriptionAr`, UNLIKE `BankRow` ABOVE, and the difference is the point. A bank's
+ * description is a disclaiming line that belongs on a screen explaining a whole vocabulary; a size
+ * band's description is where it says that its THRESHOLD is Central Bank circular 2513/3/28's and
+ * not ours — the one sentence this list exists to carry, and the picker shows it as the option's
+ * own detail line. Decision 170 ruling 3 bounds a widened route to what the picker DISPLAYS, and
+ * this picker displays it.
+ */
+export interface BusinessSizeRow {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  descriptionAr: string | null;
+}
+
+/**
+ * MESSAGE 74 ROW 7c — Jordan's twelve governorates.
+ *
+ * ⚠️ `BankRow`'s shape, not `BusinessSizeRow`'s: a governorate's name IS the value and there is no
+ * sentence to carry beside it.
+ */
+export function listCities(): Promise<BankRow[]> {
+  return apiGet('/reference-data/cities');
+}
+
+/**
+ * MESSAGE 74 ROW 7i — a rating agency WITH its own scale.
+ *
+ * ⚠️ THE GRADES ARE NESTED, not a flat list with an agency key: a screen that groups a flat list
+ * wrongly shows S&P's scale under AM Best's name, which is this row's own defect from the other
+ * side. ⛔ No `nameAr` on a GRADE — «AA-» is the agency's published notation.
+ */
+export interface RatingScale {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  grades: { code: string; symbol: string }[];
+}
+
+export function listRatingScales(): Promise<RatingScale[]> {
+  return apiGet('/reference-data/rating-scales');
+}
+
+/**
+ * MESSAGE 74 ROW 7h — why an insurer declined a quote request.
+ *
+ * ⚠️ `ReferenceRow`'s shape: this picker SHOWS each row's description, which is where it says
+ * the reason binds the company to nothing.
+ */
+export function listDeclineReasons(): Promise<ReferenceRow[]> {
+  return apiGet('/reference-data/decline-reasons');
+}
+
+/**
+ * MESSAGE 74 ROW 7g — the categories a loss is registered under.
+ *
+ * ⚠️ `ReferenceRow`'s shape rather than `BankRow`'s: this picker SHOWS each row's description,
+ * which is where it says the category is for reporting and decides no coverage question.
+ */
+export function listLossCauses(): Promise<ReferenceRow[]> {
+  return apiGet('/reference-data/loss-causes');
+}
+
+/**
+ * MESSAGE 74 ROW 7f — ISO 3166-1's 249 countries, for every field that asks a nationality.
+ *
+ * ⚠️ `BankRow`'s shape and the VALUE is the `code`: the column's CHECK is `^[A-Z]{2}$`,
+ * so «JO» is what travels and the Arabic name is what the reader picks it by.
+ */
+export function listCountries(): Promise<BankRow[]> {
+  return apiGet('/reference-data/countries');
+}
+
+/**
+ * MESSAGE 74 ROW 7e — the currencies a premium may be quoted in.
+ *
+ * ⚠️ `BankRow`'s shape, and the VALUE is the `code` rather than the name: the api stores a
+ * three-letter ISO 4217 code and `QuotationTermsDto` matches `^[A-Za-z]{3}$`, so «JOD» is what
+ * travels and the Arabic name is what the reader picks it by.
+ */
+export function listCurrencies(): Promise<BankRow[]> {
+  return apiGet('/reference-data/currencies');
+}
+
+/** `GET /reference-data/business-sizes` — gated on `/prospects/new`'s OWN two codes, any-of. */
+export function listBusinessSizes(): Promise<BusinessSizeRow[]> {
+  return apiGet('/reference-data/business-sizes');
+}
+
 export interface InsuranceLineOption {
   id: string;
   code: string;

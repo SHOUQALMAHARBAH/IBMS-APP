@@ -115,9 +115,21 @@ test("lists one entry per company, with public contact details and its lines", a
   const card = page.locator("[data-directory-entry]");
   await expect(card).toHaveCount(1);
   await expect(card.getByText("Al-Yarmouk Insurance")).toBeVisible();
-  await expect(card.getByText("contact@yarmouk.test")).toBeVisible();
   await expect(card.getByText("Motor Comprehensive")).toBeVisible();
   await expect(card.getByText("Drone Hull")).toBeVisible();
+
+  /*
+   * ⚠️ THE CONTACT DETAILS MOVED TO THE PANEL IN MESSAGE 74 ROW 5, AND THIS TEST FOLLOWS THEM
+   * RATHER THAN BEING LOOSENED.
+   *
+   * They were three values in a bare bullet list on the card, with nothing saying which was which
+   * — her «هاي القيمة لشو». They are labelled rows in the detail panel now, where there is room to
+   * label them, so the claim «this screen shows a company's public contact details» is asserted
+   * where the details actually are. ⛔ The claim itself is unchanged; only the place is.
+   */
+  await card.getByRole("button", { name: "Al-Yarmouk Insurance" }).click();
+  const panel = page.getByTestId("insurer-directory-panel");
+  await expect(panel.getByText("contact@yarmouk.test")).toBeVisible();
 
   // The boundary is STATED on the page, because a screen showing a company's phone number looks
   // like it might show more if asked.

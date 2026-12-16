@@ -11,16 +11,13 @@ import {
 } from '../../../lib/pdpl/ropa-entry-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
-  Card,
-  EmptyState,
+  Button,
   ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
+  Field,
+  TextInput,
 } from '../../../components/ui';
+import { PIPELINE_ALL_OPEN } from '../../../components/ui/Pipeline';
+import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -39,6 +36,21 @@ function splitList(value: string): string[] {
     .filter((s) => s.length > 0);
 }
 
+/*
+ * 🔴 §5 — THIS SCREEN IS A قائمة, AND BEFORE MESSAGE 74 ROW 9c IT WORE NO BOARD AT ALL.
+ *
+ * It opened on a wrapping `<form>` of raw `<label>`/`<input>` pairs with the register it exists to
+ * show BELOW it — the shape decision 195 ruling 2 rules out: the data comes first and the create
+ * form opens in a side panel.
+ *
+ * ⚠️ AND NOTHING WENT RED ABOUT IT. `check:section-5-worklist` carried a DECLARED list of 76
+ * routes that did not include this one, so «76 of 76» was true while thirty-five screens wore no
+ * board and were absent from the list that would have said so. That gate reads the FILESYSTEM now.
+ *
+ * ⛔ NO STAGE STRIP. A register entry is a record of something decided, not a record moving through
+ * a path, so `stages` is empty and the stage/days columns switch off by their labels being absent —
+ * `Pipeline`'s own mechanism, and the call `/vendors` and `/prospects` already record.
+ */
 export default function RopaEntriesPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
@@ -49,6 +61,7 @@ export default function RopaEntriesPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [exportedCount, setExportedCount] = useState<number | null>(null);
 
   const [processingActivity, setProcessingActivity] = useState('');
@@ -113,6 +126,7 @@ export default function RopaEntriesPage() {
       setPurpose('');
       setRecipients('');
       setRetentionPeriodMonths('');
+      setPanelOpen(false);
     });
   }
 
@@ -135,115 +149,165 @@ export default function RopaEntriesPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      <ListPage
         title={t('ropaHeading')}
         description={t('ropaIntro')}
+        createAction={
+          canManage ? (
+            <Button onClick={() => setPanelOpen(true)} data-new-ropa-entry="">
+              {t('ropaAddButton')}
+            </Button>
+          ) : null
+        }
+        above={
+          <>
+            {actionError ? <ErrorState title={actionError} /> : null}
+            {exportedCount !== null ? (
+              /*
+               * ⚠️ `--ink-secondary` RATHER THAN `opacity: 0.75`. This line is the only
+               * confirmation an export happened, and muting by opacity is what
+               * `check:opacity-muting` holds at a falling budget — it dims the text against
+               * whatever is behind it instead of naming a colour the design system owns.
+               */
+              <p role="status" style={ropaExportedStyle}>
+                {tPlural('ropaExportedEntries', exportedCount)}
+              </p>
+            ) : null}
+          </>
+        }
+        list={{
+          stages: [],
+          selected: PIPELINE_ALL_OPEN,
+          onSelectStage: () => undefined,
+          columns: [
+            t('ropaColDataCategories'),
+            t('ropaPurposeLabel'),
+            t('ropaColRecipients'),
+            t('ropaColRetentionMonths'),
+          ],
+          rows:
+            rows?.map((r) => ({
+              id: r.id,
+              name: r.processingActivity,
+              cells: [
+                r.categoriesOfData.join(', '),
+                r.purpose,
+                r.recipients.join(', '),
+                r.retentionPeriodMonths ?? '—',
+              ],
+            })) ?? null,
+          loadError,
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          filters: canManage ? (
+            /*
+             * ⚠️ THE EXPORT IS A FILTER-BAR CONTROL, NOT A CREATE BUTTON. `createAction` is the
+             * named create control (195/2) and there is exactly one; exporting the register is a
+             * second act on the list below, so it sits on the list's own control line.
+             */
+            <Button variant="ghost" disabled={busy} onClick={() => void doExport()}>
+              {t('ropaExportButton')}
+            </Button>
+          ) : undefined,
+          labels: {
+            name: t('ropaColActivity'),
+            empty: t('ropaNone'),
+            stripLabel: t('ropaHeading'),
+            terminalStripLabel: t('ropaHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('ropaLoading'),
+          },
+          panel: {
+            open: panelOpen,
+            heading: t('ropaAddButton'),
+            closeLabel: t('commonClose'),
+            onClose: () => setPanelOpen(false),
+            children: (
+              <form onSubmit={(ev) => void submit(ev)} style={panelFormStyle}>
+                <Field label={t('ropaActivityLabel')} name="processingActivity" required>
+                  {(p) => (
+                    <TextInput
+                      {...p}
+                      name="processingActivity"
+                      dir="auto"
+                      value={processingActivity}
+                      onChange={(e) => setProcessingActivity(e.target.value)}
+                      required
+                    />
+                  )}
+                </Field>
+                <Field label={t('ropaDataCategoriesLabel')} name="categoriesOfData" required>
+                  {(p) => (
+                    <TextInput
+                      {...p}
+                      name="categoriesOfData"
+                      dir="auto"
+                      value={categoriesOfData}
+                      onChange={(e) => setCategoriesOfData(e.target.value)}
+                      required
+                    />
+                  )}
+                </Field>
+                <Field label={t('ropaPurposeLabel')} name="purpose" required>
+                  {(p) => (
+                    <TextInput
+                      {...p}
+                      name="purpose"
+                      dir="auto"
+                      value={purpose}
+                      onChange={(e) => setPurpose(e.target.value)}
+                      required
+                    />
+                  )}
+                </Field>
+                <Field label={t('ropaRecipientsLabel')} name="recipients" required>
+                  {(p) => (
+                    <TextInput
+                      {...p}
+                      name="recipients"
+                      dir="auto"
+                      value={recipients}
+                      onChange={(e) => setRecipients(e.target.value)}
+                      required
+                    />
+                  )}
+                </Field>
+                <Field label={t('ropaRetentionMonthsLabel')} name="retentionPeriodMonths">
+                  {(p) => (
+                    <TextInput
+                      {...p}
+                      name="retentionPeriodMonths"
+                      type="number"
+                      min={1}
+                      value={retentionPeriodMonths}
+                      onChange={(e) => setRetentionPeriodMonths(e.target.value)}
+                    />
+                  )}
+                </Field>
+                <Button type="submit" disabled={busy}>
+                  {busy ? t('ropaSavingButton') : t('ropaAddButton')}
+                </Button>
+              </form>
+            ),
+          },
+          testId: 'ropa-entries',
+        }}
       />
-
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-      {exportedCount !== null ? (
-        <p role="status" style={{ opacity: 0.75 }}>
-          {tPlural('ropaExportedEntries', exportedCount)}
-        </p>
-      ) : null}
-
-      {canManage ? (
-        <>
-          <form
-            onSubmit={(ev) => void submit(ev)}
-            style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.75rem 0' }}
-          >
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-              {t('ropaActivityLabel')}
-              <input
-                aria-label={t('ropaActivityLabel')}
-                value={processingActivity}
-                onChange={(e) => setProcessingActivity(e.target.value)}
-                required
-              />
-            </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-              {t('ropaDataCategoriesLabel')}
-              <input
-                  value={categoriesOfData}
-                onChange={(e) => setCategoriesOfData(e.target.value)}
-                required
-              />
-            </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-              {t('ropaPurposeLabel')}
-              <input
-                aria-label={t('ropaPurposeLabel')}
-                value={purpose}
-                onChange={(e) => setPurpose(e.target.value)}
-                required
-              />
-            </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-              {t('ropaRecipientsLabel')}
-              <input
-                  value={recipients}
-                onChange={(e) => setRecipients(e.target.value)}
-                required
-              />
-            </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-              {t('ropaRetentionMonthsLabel')}
-              <input
-                aria-label={t('ropaRetentionMonthsLabel')}
-                type="number"
-                min={1}
-                value={retentionPeriodMonths}
-                onChange={(e) => setRetentionPeriodMonths(e.target.value)}
-              />
-            </label>
-            <button type="submit" disabled={busy}>
-              {busy ? t('ropaSavingButton') : t('ropaAddButton')}
-            </button>
-          </form>
-          <button type="button" disabled={busy} onClick={() => void doExport()}>
-            {t('ropaExportButton')}
-          </button>
-        </>
-      ) : null}
-
-      {rows ? (
-        rows.length === 0 ? (
-          <EmptyState title={t('ropaNone')} />
-        ) : (
-          <Card padded={false}>
-          <Table>
-            <thead>
-              <tr>
-                <Th>{t('ropaColActivity')}</Th>
-                <Th>{t('ropaColDataCategories')}</Th>
-                <Th>{t('ropaPurposeLabel')}</Th>
-                <Th>{t('ropaColRecipients')}</Th>
-                <Th>{t('ropaColRetentionMonths')}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <Tr key={r.id}>
-                  <Td>{r.processingActivity}</Td>
-                  <Td>{r.categoriesOfData.join(', ')}</Td>
-                  <Td>{r.purpose}</Td>
-                  <Td>{r.recipients.join(', ')}</Td>
-                  <Td>{r.retentionPeriodMonths ?? '—'}</Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        </Card>
-        )
-      ) : loadError ? null : (
-        <SkeletonList rows={4} label={t('ropaLoading')} />
-      )}
     </main>
   );
 }
+
+/** The export confirmation's own colour — a token, never an opacity. */
+const ropaExportedStyle = { color: 'var(--ink-secondary)' } as const;
+
+/** The panel's own column. One declaration, where the old screen had one per field. */
+const panelFormStyle = {
+  display: 'grid',
+  gap: 'var(--space-3)',
+} as const;

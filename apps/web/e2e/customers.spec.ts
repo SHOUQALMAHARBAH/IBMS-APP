@@ -378,6 +378,7 @@ test("a customer card the caller cannot open says why, and is not a control", as
  * detail GET and the correction PATCH share a path, so the mock has to branch on the
  * method or the GET swallows the PATCH. */
 async function mockCustomerDetail(page: Page) {
+  await mockCountries(page);
   const patches: { body: unknown }[] = [];
   await page.route("http://localhost:4000/customers/cust-1", (route) => {
     if (route.request().method() === "PATCH") {
@@ -577,6 +578,100 @@ test("a reader without customer.update is told, not shown a dead form", async ({
   );
 });
 
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * MESSAGE 74 ROW 1 — THE WIZARD'S DRAFT, AND WHY EVERY WIZARD TEST NOW ROUTES IT.
+ *
+ * The wizard reads `GET /customers/onboarding-draft` on mount and PUTs it on every move. ⚠️ An
+ * UNROUTED call does not fail quietly here: the save's refusal sentence would render over the step,
+ * so a test about something else would start failing on a sentence it never mentions.
+ *
+ * ⛔ Registered so the GET answers `null` — «no draft» — because a test that resumed somebody
+ * else's half-filled form would be testing the resume rather than its own subject. The resume has
+ * its own test.
+ */
+/**
+ * MESSAGE 74 ROW 7f — the nationality register, which both the wizard and the correction panel
+ * read. ⚠️ It is a REAL slice rather than `[]`: with an empty register both screens fall back to
+ * the two-letter box they shipped before row 7f, and every test here would then be proving the
+ * fallback while reading as a test of the product.
+ */
+const NATIONALITY_REGISTER = [
+  { id: "c-jo", code: "JO", nameEn: "Jordan", nameAr: "الأردن" },
+  { id: "c-eg", code: "EG", nameEn: "Egypt", nameAr: "مصر" },
+  { id: "c-sa", code: "SA", nameEn: "Saudi Arabia", nameAr: "المملكة العربية السعودية" },
+  { id: "c-sy", code: "SY", nameEn: "Syria", nameAr: "سوريا" },
+];
+
+async function mockCountries(page: Page) {
+  await page.route("http://localhost:4000/reference-data/countries", (route) =>
+    route.fulfill({ status: 200, json: NATIONALITY_REGISTER }),
+  );
+}
+
+async function mockOnboardingDraft(page: Page, draft: unknown = null) {
+  await mockCountries(page);
+  await page.route(
+    "http://localhost:4000/customers/onboarding-draft",
+    (route) => {
+      if (route.request().method() === "GET") {
+        return route.fulfill({ status: 200, json: draft });
+      }
+      if (route.request().method() === "DELETE") {
+        return route.fulfill({ status: 200, json: { discarded: true } });
+      }
+      // The PUT echoes what it was sent, which is what the real route does.
+      return route.fulfill({
+        status: 200,
+        json: {
+          ...(route.request().postDataJSON() as Record<string, unknown>),
+          updatedAt: "2026-12-15T09:00:00.000Z",
+        },
+      });
+    },
+  );
+}
+
+/**
+ * Profile -> ... -> review, pressing «Next» as a reader does.
+ *
+ * 🔴 THE WALK CHANGED SHAPE IN MESSAGE 74 AND THE TESTS HAD TO FOLLOW. The create used to happen on
+ * the PROFILE step, so every one of these tests pressed «Create customer & start KYC» there and
+ * then navigated a wizard whose customer already existed. The button is now the LAST one, which is
+ * message 70's own sentence — so reaching it means walking the steps, exactly as she does.
+ */
+async function walkToReview(page: Page, corporate = false) {
+  /*
+   * 🔴 KEYED ON `data-step` AND `aria-current`, WHICH ARE LANGUAGE-FREE — AND THE FIRST VERSION OF
+   * THIS HELPER WAS NOT.
+   *
+   * It asserted the heading «Supporting documents» between the clicks, and the decision-172 and
+   * decision-176 tests below run in ARABIC (`mockAuth(..., "AR")`). Both failed with
+   * «element(s) not found», which reads exactly like a wizard that refused to advance rather than
+   * like a helper looking for the wrong words — the recorded `/regulatory-compliance` lesson, and
+   * the reason `e2e/support/opportunity-pane.ts` exists at all.
+   *
+   * ⚠️ AND `aria-current` IS A STRONGER CHECK THAN THE HEADING WAS. A heading only proves that
+   * something rendered; `aria-current="step"` on the strip proves the wizard believes it is ON that
+   * step, which is the thing the click was supposed to change.
+   */
+  const onStep = async (step: string) => {
+    await expect(page.locator(`nav [data-step="${step}"]`)).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+  };
+
+  await page.getByTestId("wizard-next").click();
+  if (corporate) {
+    await onStep("ubos");
+    await page.getByTestId("wizard-next").click();
+  }
+  await onStep("documents");
+  await page.getByTestId("wizard-next").click();
+  await onStep("review");
+}
+
 test("the onboarding wizard walks an individual customer through profile -> documents -> submit", async ({
   page,
 }) => {
@@ -650,6 +745,7 @@ test("the onboarding wizard walks an individual customer through profile -> docu
       route.fulfill({ status: 200, json: { canonicalKey: "k", matches: [] } }),
   );
 
+  await mockOnboardingDraft(page);
   await page.goto("/customers/new");
   await page.getByRole("button", { name: "Individual" }).click();
 
@@ -663,21 +759,35 @@ test("the onboarding wizard walks an individual customer through profile -> docu
   // which is the blast radius saying so out loud rather than a spec quietly asserting an impossible
   // path.
   await page.getByLabel("Date of birth").fill("1999-01-01");
-  await page.getByLabel("Nationality").fill("JO");
+  /*
+   * ⚠️ PICKED, NOT TYPED, SINCE MESSAGE 74 ROW 7f. Keyed on the TEST ID rather than the label:
+   * the option group and its search box both carry «Nationality» as an accessible name.
+   */
+  const nationality = page.getByTestId("cust-nationality-picker");
+  await nationality.locator("[data-pick-search]").fill("Jordan");
+  await nationality.locator("[data-pick-option]").first().click();
   await page.getByLabel("Contact phone").fill("+962-7-9000-0000");
   await page.getByLabel("Contact email").fill("ahmad@example.test");
-  await page.getByRole("button", { name: "Create customer & start KYC" }).click();
 
-  await expect(page.getByRole("heading", { name: "Supporting documents" })).toBeVisible();
-  await page.getByRole("button", { name: "Continue" }).click();
+  /*
+   * 🔴 THE CREATE IS NO LONGER HERE. It used to be this step's own submit button, which is why the
+   * wizard could not be walked backwards at all. Message 70: «the last button is the only one that
+   * creates the customer and starts KYC.»
+   */
+  await walkToReview(page);
 
-  await expect(page.getByRole("heading", { name: "Review & submit" })).toBeVisible();
   // The review step must show the values the officer actually typed — not the
   // masked create() response (CUSTOMER.contactEmail is "***@example.test").
   await expect(page.getByText("+962-7-9000-0000")).toBeVisible();
   await expect(page.getByText("ahmad@example.test")).toBeVisible();
   await expect(page.getByText("***@example.test")).toHaveCount(0);
-  await page.getByRole("button", { name: "Submit for compliance review" }).click();
+  /*
+   * 🔴 ONE BUTTON WHERE THERE WERE TWO. The wizard used to create on step 2 and SUBMIT here, so
+   * this press was «Submit for compliance review» — a key that no longer exists, because the five
+   * acts (create, owners, documents, start KYC, submit) are now one press, in the same order, with
+   * the same end state. That is what makes row 1 a navigation fix rather than a behaviour change.
+   */
+  await page.getByTestId("wizard-finish").click();
 
   await expect(page).toHaveURL("/customers/cust-1");
 });
@@ -697,7 +807,7 @@ test("the onboarding wizard walks an individual customer through profile -> docu
  * Only `dateOfBirth` is left blank: one missing field proves the gate, where omitting both could
  * pass on a form that checks only nationality.
  */
-test("the wizard will not leave the profile step without a date of birth", async ({
+test("the wizard LEAVES the profile step with a required field empty, and creates nothing on the way", async ({
   page,
 }) => {
   await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
@@ -766,41 +876,67 @@ test("the wizard will not leave the profile step without a date of birth", async
     (route) => route.fulfill({ status: 200, json: { notice: null } }),
   );
 
+  await mockOnboardingDraft(page);
   await page.goto("/customers/new");
   await page.getByRole("button", { name: "Individual" }).click();
   await page.getByLabel("Given name").fill("Ahmad");
   await page.getByLabel("Family name").fill("Al-Fulani");
   await page.getByLabel("National ID").fill("9901012345");
-  await page.getByLabel("Nationality").fill("JO");
+  /*
+   * ⚠️ PICKED, NOT TYPED, SINCE MESSAGE 74 ROW 7f. Keyed on the TEST ID rather than the label:
+   * the option group and its search box both carry «Nationality» as an accessible name.
+   */
+  const nationality1 = page.getByTestId("cust-nationality-picker");
+  await nationality1.locator("[data-pick-search]").fill("Jordan");
+  await nationality1.locator("[data-pick-option]").first().click();
   await page.getByLabel("Contact phone").fill("+962-7-9000-0000");
   await page.getByLabel("Contact email").fill("ahmad@example.test");
 
-  // THE ASSERTION IS POSITIVE, AND THE FIRST VERSION OF IT RACED.
-  //
-  // It read `expect(documentsHeading).toHaveCount(0)` immediately after the click — which a page
-  // that has not re-rendered YET satisfies just as well as a page that refused to advance. Planted
-  // against the un-required field, it passed; the defect was in the test, not the plant, and the
-  // second plant is what found it.
-  //
-  // A blocked native submit focuses the first invalid control, so `toBeFocused` is TRUE only in the
-  // refused case and Playwright retries it until the timeout — it cannot be satisfied by a page
-  // that is merely slow. The request counter is the belt: native validation issues NO request at
-  // all, and by the time focus has settled any create would already have been sent.
+  /*
+   * ═══════════════════════════════════════════════════════════════════════════════════════════
+   * 🔴 THIS TEST IS INVERTED, WITH ITS CLAIM INTACT — ITS SUBJECT LEFT THE PRODUCT IN MESSAGE 74.
+   *
+   * It used to assert that the wizard REFUSES to leave the profile step with the date of birth
+   * empty, proven by the browser focusing the first invalid control. That refusal was the browser's
+   * own native constraint validation — and it is exactly what the owner's walk complains about
+   * twice over: «و لسا بتطلع رسالة please fill out this field. لما ما اعبي اي خانة», and
+   * «ما بيسمحلي بهاي الحركة الا تأكون مخلصة الي قبل و هذا الشي مش منيح».
+   *
+   * ⟶ Message 70 row 1 orders FREE navigation, so the step must now be leavable half-filled. The
+   *   refusal did not disappear: it moved to the last button, where `CreateCustomerDto` names the
+   *   field in her Arabic — which `decision 172`'s and `decision 176`'s own tests below already
+   *   cover, and which is a better refusal than a browser popup in English.
+   *
+   * ⛔ SO IT IS NOT DELETED, AND NOT LOOSENED. The thing that MUST stay true is the half this test
+   *   was really protecting: walking forward does not create anything. That is now asserted
+   *   directly — `createCalls` stays 0 across the whole walk — which is a STRONGER statement than
+   *   the old one, because the old one could only observe that one click made no request.
+   */
   let createCalls = 0;
   page.on("request", (r) => {
     if (r.method() === "POST" && r.url() === "http://localhost:4000/customers")
       createCalls += 1;
   });
 
-  await page
-    .getByRole("button", { name: "Create customer & start KYC" })
-    .click();
+  // The date of birth is deliberately NOT filled — that is the whole point.
+  await expect(page.getByLabel("Date of birth")).toHaveValue("");
 
-  await expect(page.getByLabel("Date of birth")).toBeFocused();
+  await walkToReview(page);
+
+  // Reached the last step with a required field empty, and nothing was created on the way.
   expect(createCalls).toBe(0);
-  await expect(
-    page.getByRole("heading", { name: "Supporting documents" }),
-  ).toHaveCount(0);
+  await expect(page.getByTestId("wizard-finish")).toBeVisible();
+
+  /*
+   * ⚠️ AND THE BROWSER'S ENGLISH IS GONE, WHICH IS THE OTHER HALF OF HER SENTENCE. A native
+   * validation bubble is not in the DOM, so it cannot be asserted directly — what CAN be asserted
+   * is the condition that produces it: the form carries `noValidate`, so the browser raises
+   * nothing. Read off the element rather than off the source, because a source check would pass on
+   * a file that never rendered.
+   */
+  await page.getByTestId("wizard-previous").click();
+  await page.getByTestId("wizard-previous").click();
+  await expect(page.locator("form[novalidate]")).toHaveCount(1);
 });
 
 /**
@@ -831,6 +967,24 @@ async function mockDuplicateWizard(
         json: { canonicalKey: "ahmad al-fulani", matches },
       }),
   );
+  /*
+   * ⚠️ THE WHOLE ONWARD CHAIN IS ROUTED NOW, AND IT WAS NOT BEFORE.
+   *
+   * While the create lived on step 2, the only calls this fixture had to answer were the create and
+   * the KYC start — the wizard then sat on the documents step waiting for input. The last button
+   * runs five routes to completion, so an unrouted `/kyc-records/kyc-1/submit` leaves the reader on
+   * the review step and `toHaveURL` then fails on a wizard that did everything right up to the one
+   * call nobody stubbed.
+   */
+  await page.route("http://localhost:4000/customers/cust-1", (route) =>
+    route.fulfill({ status: 200, json: CUSTOMER }),
+  );
+  await page.route("http://localhost:4000/customers/cust-1/ubos", (route) =>
+    route.fulfill({ status: 201, json: { id: "ubo-1" } }),
+  );
+  await page.route("http://localhost:4000/kyc-records/kyc-1/submit", (route) =>
+    route.fulfill({ status: 201, json: { ...KYC_RECORD, status: "SUBMITTED" } }),
+  );
   await page.route("http://localhost:4000/customers/cust-1/kyc", (route) =>
     route.fulfill({ status: 201, json: KYC_RECORD }),
   );
@@ -840,6 +994,7 @@ async function mockDuplicateWizard(
 }
 
 async function fillIndividualProfile(page: Page) {
+  await mockOnboardingDraft(page);
   await page.goto("/customers/new");
   await page.getByRole("button", { name: "Individual" }).click();
   await page.getByLabel("Given name").fill("Ahmad");
@@ -852,7 +1007,13 @@ async function fillIndividualProfile(page: Page) {
   // which is the blast radius saying so out loud rather than a spec quietly asserting an impossible
   // path.
   await page.getByLabel("Date of birth").fill("1999-01-01");
-  await page.getByLabel("Nationality").fill("JO");
+  /*
+   * ⚠️ PICKED, NOT TYPED, SINCE MESSAGE 74 ROW 7f. Keyed on the TEST ID rather than the label:
+   * the option group and its search box both carry «Nationality» as an accessible name.
+   */
+  const nationality2 = page.getByTestId("cust-nationality-picker");
+  await nationality2.locator("[data-pick-search]").fill("Jordan");
+  await nationality2.locator("[data-pick-option]").first().click();
   await page.getByLabel("Contact phone").fill("+962-7-9000-0000");
   await page.getByLabel("Contact email").fill("ahmad@example.test");
 }
@@ -874,7 +1035,15 @@ test("warns about an existing customer with the same name, and the create is not
   });
 
   await fillIndividualProfile(page);
-  await page.getByRole("button", { name: "Create customer & start KYC" }).click();
+  /*
+   * 🔴 LAYER 1's QUESTION MOVED TO THE REVIEW STEP WITH THE CREATE IT GOVERNS, and that is the
+   * point rather than a consequence. Its whole purpose is to be answered BEFORE a row is written;
+   * leaving the check on step 2 while the create moved to step 5 would ask the question three
+   * screens before the act, so an officer could answer «a different person», walk on, edit the
+   * profile, and create on a judgement about a form that no longer exists.
+   */
+  await walkToReview(page);
+  await page.getByTestId("wizard-finish").click();
 
   const warning = page.getByTestId("duplicate-name-warning");
   await expect(warning).toBeVisible();
@@ -907,13 +1076,18 @@ test("'a different person' creates the customer and sends the officer's answer",
   });
 
   await fillIndividualProfile(page);
-  await page.getByRole("button", { name: "Create customer & start KYC" }).click();
+  await walkToReview(page);
+  await page.getByTestId("wizard-finish").click();
   await page.getByTestId("duplicate-different-person").click();
 
-  // The create went through — layer 1 asks, it does not prevent.
-  await expect(
-    page.getByRole("heading", { name: "Supporting documents" }),
-  ).toBeVisible();
+  /*
+   * The create went through — layer 1 asks, it does not prevent.
+   *
+   * ⚠️ PROVEN BY THE NAVIGATION, NOT BY THE DOCUMENTS HEADING. It used to land on the documents
+   * step, because the create was step 2 and the wizard carried on. The create is the LAST act now,
+   * so what follows it is the customer's own file.
+   */
+  await expect(page).toHaveURL("/customers/cust-1");
   expect(body).not.toBeNull();
   // AND THE ANSWER IS ON THE REQUEST. Without this the create would still work and the measurement
   // would be empty, which is the failure that looks exactly like success.
@@ -940,7 +1114,8 @@ test("'same person' creates nothing, and the abandoned create is still recorded"
   );
 
   await fillIndividualProfile(page);
-  await page.getByRole("button", { name: "Create customer & start KYC" }).click();
+  await walkToReview(page);
+  await page.getByTestId("wizard-finish").click();
   await page.getByTestId("duplicate-same-person").click();
 
   await expect(page.getByTestId("duplicate-name-abandoned")).toBeVisible();
@@ -1313,10 +1488,15 @@ test("collects the date of birth and nationality, and sends both", async ({
   // Typed LOWER CASE on purpose: the column's CHECK is `^[A-Z]{2}$`, so a
   // lower-case code is a 400 from the api — the field has to upper-case it, or
   // the form sends something it knows will be refused.
-  await page.getByLabel("Nationality").fill("jo");
-  await page
-    .getByRole("button", { name: "Create customer & start KYC" })
-    .click();
+  /*
+   * ⚠️ PICKED, NOT TYPED, SINCE MESSAGE 74 ROW 7f. Keyed on the TEST ID rather than the label:
+   * the option group and its search box both carry «Nationality» as an accessible name.
+   */
+  const nationality3 = page.getByTestId("cust-nationality-picker");
+  await nationality3.locator("[data-pick-search]").fill("Jordan");
+  await nationality3.locator("[data-pick-option]").first().click();
+  await walkToReview(page);
+  await page.getByTestId("wizard-finish").click();
 
   await expect.poll(() => posted.length).toBe(1);
   expect(posted[0]).toMatchObject({
@@ -1427,7 +1607,14 @@ test("records an identifier correction, with the reason floor enforced before th
   // arrive IN THE CLEAR (unlike the masked contact fields), so a prefill would be honest; what it
   // would also be is a form that can be submitted unchanged, which the server refuses with a 422.
   await expect(page.getByTestId("correct-date-of-birth")).toHaveValue("");
-  await expect(page.getByTestId("correct-nationality")).toHaveValue("");
+  /*
+   * ⚠️ A PICKER SINCE MESSAGE 74 ROW 7f, so «opens empty» is «no option chosen» rather than an
+   * empty string. ⛔ THE CLAIM IS UNCHANGED — the panel must open with nothing filled in, because
+   * a pre-filled correction form is one that can be submitted unchanged.
+   */
+  const nationalityPicker = page.getByTestId("correct-nationality");
+  await expect(nationalityPicker).toBeVisible();
+  await expect(nationalityPicker.locator('[aria-checked="true"]')).toHaveCount(0);
   await expect(
     page.getByTestId("customer-correct-identifiers-submit"),
   ).toBeDisabled();
@@ -1451,10 +1638,19 @@ test("records an identifier correction, with the reason floor enforced before th
   ).toBeDisabled();
 
   await page.getByTestId("correct-date-of-birth").fill("1979-11-02");
-  // Typed in lower case and upper-cased as it goes in: the server takes ISO 3166-1 alpha-2 in upper
-  // case and nothing else.
-  await page.getByTestId("correct-nationality").fill("sy");
-  await expect(page.getByTestId("correct-nationality")).toHaveValue("SY");
+  /*
+   * ⚠️ PICKED SINCE MESSAGE 74 ROW 7f. The upper-casing this used to prove went with the typing
+   * it protected: the VALUE is the code now, so «sy» cannot be entered and there is nothing to
+   * correct. ⛔ THE CLAIM IS MOVED RATHER THAN DROPPED — what mattered was that the api receives
+   * `SY`, which `expect(sent.nationality).toBe("SY")` below asserts on the request body, where
+   * it belongs.
+   */
+  const correctNationality = page.getByTestId("correct-nationality");
+  await correctNationality.locator("[data-pick-search]").fill("Syria");
+  await correctNationality.locator("[data-pick-option]").first().click();
+  await expect(correctNationality.locator('[aria-checked="true"]')).toHaveCount(
+    1,
+  );
 
   await page.getByTestId("customer-correct-identifiers-submit").click();
   await expect(
@@ -1691,22 +1887,43 @@ test("decision 172 — a refused field on the onboarding wizard shows her senten
       route.fulfill({ status: 200, json: { canonicalKey: "k", matches: [] } }),
   );
 
+  await mockOnboardingDraft(page);
   await page.goto("/customers/new");
   await page.getByRole("button", { name: "فرد" }).click();
   await page.getByLabel("الاسم الأول").fill("أحمد");
   await page.getByLabel("اسم العائلة").fill("الزعبي");
   await page.getByLabel("الرقم الوطني").fill("12");
   /*
-   * ⚠️ BOTH OF THESE ARE `required` IN THE MARKUP, and leaving them empty made the first version of
-   * these tests fail with no error on the page at all: the browser's own constraint validation
-   * refuses the submit silently, so nothing was ever POSTed and the field sentence could not appear.
-   * Which reads exactly like the screen not rendering her sentence.
+   * ⚠️ THEY WERE FILLED BECAUSE THE BROWSER USED TO REFUSE THE SUBMIT SILENTLY — the first version
+   * of these tests left them empty and failed with no error on the page at all, which reads exactly
+   * like the screen not rendering her sentence.
+   *
+   * ⟶ MESSAGE 74 ROW 1 REMOVED THAT CAUSE: the profile form carries `noValidate` now, so the
+   *   browser raises nothing and an empty field no longer blocks the walk. They stay filled anyway,
+   *   and deliberately: this test is about ONE refused field, and an empty required field would
+   *   bring back a SECOND refusal from the server — turning a decision-172 test into a decision-176
+   *   one without saying so.
    */
   await page.getByLabel("تاريخ الميلاد").fill("1986-01-22");
-  await page.getByLabel("الجنسية").fill("JO");
+  /*
+   * ⚠️ PICKED, NOT TYPED, SINCE MESSAGE 74 ROW 7f — keyed on the TEST ID, which is LANGUAGE-FREE.
+   * This test runs in Arabic and `getByLabel('الجنسية')` resolved to the option GROUP (a
+   * `<div>`), failing with «Element is not an <input>» rather than with anything about a picker.
+   */
+  const arNationality = page.getByTestId("cust-nationality-picker");
+  await arNationality.locator("[data-pick-search]").fill("الأردن");
+  await arNationality.locator("[data-pick-option]").first().click();
   await page.getByLabel("رقم الهاتف").fill("0790000000");
   await page.getByLabel("البريد الإلكتروني").fill("a@b.test");
-  await page.getByRole("button", { name: "إنشاء العميل وبدء اعرف عميلك" }).click();
+  /*
+   * ⚠️ THE REFUSAL IS READ ON THE PROFILE STEP, AND THE WIZARD IS WHAT PUTS THE READER BACK THERE.
+   * The create is the LAST button now, so a 400 naming `nationalId` arrives while the review step
+   * is on screen — and a marked control the reader cannot see is this wizard's own recorded defect
+   * (it carries three copies of the field maps to avoid exactly that). `finishOnboarding` returns
+   * to the step that holds the fields it marked, which is what these assertions then read.
+   */
+  await walkToReview(page);
+  await page.getByTestId("wizard-finish").click();
 
   /*
    * HER SENTENCE #17, byte for byte, UNDER the field that is wrong — and «{الخانة}» is filled with
@@ -1777,23 +1994,44 @@ test("decision 176 — two refused fields on the wizard: the line, both sentence
       route.fulfill({ status: 200, json: { canonicalKey: "k", matches: [] } }),
   );
 
+  await mockOnboardingDraft(page);
   await page.goto("/customers/new");
   await page.getByRole("button", { name: "فرد" }).click();
   await page.getByLabel("الاسم الأول").fill("أحمد");
   await page.getByLabel("اسم العائلة").fill("الزعبي");
   await page.getByLabel("الرقم الوطني").fill("12");
   /*
-   * ⚠️ BOTH OF THESE ARE `required` IN THE MARKUP, and leaving them empty made the first version of
-   * these tests fail with no error on the page at all: the browser's own constraint validation
-   * refuses the submit silently, so nothing was ever POSTed and the field sentence could not appear.
-   * Which reads exactly like the screen not rendering her sentence.
+   * ⚠️ THEY WERE FILLED BECAUSE THE BROWSER USED TO REFUSE THE SUBMIT SILENTLY — the first version
+   * of these tests left them empty and failed with no error on the page at all, which reads exactly
+   * like the screen not rendering her sentence.
+   *
+   * ⟶ MESSAGE 74 ROW 1 REMOVED THAT CAUSE: the profile form carries `noValidate` now, so the
+   *   browser raises nothing and an empty field no longer blocks the walk. They stay filled anyway,
+   *   and deliberately: this test is about ONE refused field, and an empty required field would
+   *   bring back a SECOND refusal from the server — turning a decision-172 test into a decision-176
+   *   one without saying so.
    */
   await page.getByLabel("تاريخ الميلاد").fill("1986-01-22");
-  await page.getByLabel("الجنسية").fill("jo");
+  /*
+   * ⚠️ PICKED, NOT TYPED, SINCE MESSAGE 74 ROW 7f — keyed on the TEST ID, which is LANGUAGE-FREE.
+   * This test runs in Arabic and `getByLabel('الجنسية')` resolved to the option GROUP (a
+   * `<div>`), failing with «Element is not an <input>» rather than with anything about a picker.
+   */
+  const arNationality1 = page.getByTestId("cust-nationality-picker");
+  await arNationality1.locator("[data-pick-search]").fill("الأردن");
+  await arNationality1.locator("[data-pick-option]").first().click();
   await page.getByLabel("رقم الهاتف").fill("0790000000");
   // ⛔ A VALID email: the browser refuses an invalid one before the server ever sees the form.
   await page.getByLabel("البريد الإلكتروني").fill("a@b.test");
-  await page.getByRole("button", { name: "إنشاء العميل وبدء اعرف عميلك" }).click();
+  /*
+   * ⚠️ THE REFUSAL IS READ ON THE PROFILE STEP, AND THE WIZARD IS WHAT PUTS THE READER BACK THERE.
+   * The create is the LAST button now, so a 400 naming `nationalId` arrives while the review step
+   * is on screen — and a marked control the reader cannot see is this wizard's own recorded defect
+   * (it carries three copies of the field maps to avoid exactly that). `finishOnboarding` returns
+   * to the step that holds the fields it marked, which is what these assertions then read.
+   */
+  await walkToReview(page);
+  await page.getByTestId("wizard-finish").click();
 
   // 1 — HER LINE, above the form.
   await expect(page.getByText("بعض الخانات تحتاج تصحيحاً.")).toBeVisible();
@@ -1810,7 +2048,21 @@ test("decision 176 — two refused fields on the wizard: the line, both sentence
 
   // 3 — AND BOTH ARE MARKED, while a field the server did not name is NOT.
   await expect(page.locator("#cust-national-id")).toHaveAttribute("aria-invalid", "true");
-  await expect(page.locator("#cust-nationality")).toHaveAttribute("aria-invalid", "true");
+  /*
+   * ⚠️ THE NATIONALITY IS A PICKER SINCE MESSAGE 74 ROW 7f, so the mark is on its OPTION GROUP
+   * rather than on an `<input>` — `#cust-nationality` is the visible label now.
+   * ⛔ THE CLAIM IS UNCHANGED and this is the stronger half of this test: the conversion DROPPED
+   * `aria-invalid` and `aria-describedby`, and this assertion is what found it. `PickList` takes
+   * `invalid`/`describedBy` for exactly this.
+   */
+  const nationalityControl = page.locator(
+    '[data-testid="cust-nationality-picker"] [role="radiogroup"]',
+  );
+  await expect(nationalityControl).toHaveAttribute("aria-invalid", "true");
+  await expect(nationalityControl).toHaveAttribute(
+    "aria-describedby",
+    "cust-nationality-error",
+  );
   await expect(page.locator("#cust-given-name")).toHaveAttribute("aria-invalid", "false");
 
   // 4 — AND FOCUS IS ON THE FIRST WRONG FIELD IN DOCUMENT ORDER, which is the national id.
@@ -1818,4 +2070,192 @@ test("decision 176 — two refused fields on the wizard: the line, both sentence
 
   await expectNone(page.getByText("ISO country code", { exact: false }), natError);
   await expectNone(page.getByText("nationality", { exact: false }), natError);
+});
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * MESSAGE 74 ROW 1 — THE ACCEPTANCE CRITERION, VERBATIM.
+ *
+ * *«a test goes forward, back, jumps to step 4, reloads the page and finds every step's entries
+ * still there; only the last button creates the customer.»*
+ *
+ * 🔴 WHY THIS IS ONE TEST AND NOT FIVE. Every one of those five clauses passes on an implementation
+ * that gets another wrong, and the combination is the claim: a wizard that saves on «التالي» but
+ * not on a step-list jump saves «as she goes» for one of the two ways she moves; one that restores
+ * the profile but not the typed UBO rows loses the step that takes longest; and one that creates on
+ * the way through satisfies every navigation clause while being the defect the row exists to fix.
+ *
+ * ⚠️ THE DRAFT IS A REAL ROUND TRIP HERE, NOT A `null` STUB. `mockOnboardingDraft` answers «no
+ * draft» for every other test on purpose — but this test IS the draft, so the stub keeps what the
+ * PUT sent and hands it back to the GET. A fixture that echoed nothing would let a wizard which
+ * never saved anything pass the reload, which is the one thing this cannot be allowed to do.
+ */
+test("the wizard goes forward, back, jumps a step, survives a reload, and creates only at the last button", async ({
+  page,
+}) => {
+  await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
+
+  let createCalls = 0;
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url() === "http://localhost:4000/customers")
+      createCalls += 1;
+  });
+
+  await page.route("http://localhost:4000/customers", (route) => {
+    if (route.request().method() !== "POST") {
+      return route.fulfill({ status: 200, json: paged([CUSTOMER]) });
+    }
+    return route.fulfill({ status: 201, json: CUSTOMER });
+  });
+  await page.route("http://localhost:4000/customers/cust-1", (route) =>
+    route.fulfill({ status: 200, json: CUSTOMER }),
+  );
+  await page.route("http://localhost:4000/customers/cust-1/kyc", (route) =>
+    route.fulfill({ status: 201, json: KYC_RECORD }),
+  );
+  await page.route("http://localhost:4000/customers/cust-1/ubos", (route) =>
+    route.fulfill({ status: 201, json: { id: "ubo-1" } }),
+  );
+  await page.route("http://localhost:4000/customers/cust-1/documents", (route) =>
+    route.fulfill({ status: 201, json: { id: "doc-1" } }),
+  );
+  await page.route("http://localhost:4000/kyc-records/kyc-1/submit", (route) =>
+    route.fulfill({ status: 201, json: { ...KYC_RECORD, status: "SUBMITTED" } }),
+  );
+  await page.route(
+    "http://localhost:4000/customers/duplicate-name-check**",
+    (route) =>
+      route.fulfill({ status: 200, json: { canonicalKey: "k", matches: [] } }),
+  );
+
+  /*
+   * THE DRAFT, KEPT IN THE FIXTURE. The PUT's body becomes what the next GET answers — which makes
+   * the reload below a real test of the save rather than of the stub.
+   */
+  let stored: Record<string, unknown> | null = null;
+  let puts = 0;
+  await page.route(
+    "http://localhost:4000/customers/onboarding-draft",
+    (route) => {
+      const method = route.request().method();
+      if (method === "GET") {
+        return route.fulfill({ status: 200, json: stored });
+      }
+      if (method === "DELETE") {
+        stored = null;
+        return route.fulfill({ status: 200, json: { discarded: true } });
+      }
+      puts += 1;
+      stored = {
+        ...(route.request().postDataJSON() as Record<string, unknown>),
+        updatedAt: "2026-12-15T09:00:00.000Z",
+      };
+      return route.fulfill({ status: 200, json: stored });
+    },
+  );
+
+  await page.goto("/customers/new");
+
+  // ── 1. FORWARD ───────────────────────────────────────────────────────────────────────────
+  await page.getByRole("button", { name: "Corporate" }).click();
+  await page.getByLabel("Legal (registered) name").fill("Al-Noor Trading LLC");
+  await page.getByLabel("Commercial registration number").fill("CR-99001");
+  await page.getByLabel("Contact phone").fill("+962-7-9000-0000");
+  await page.getByLabel("Contact email").fill("ops@alnoor.test");
+  await page.getByTestId("wizard-next").click();
+  await expect(
+    page.getByRole("heading", { name: "Ultimate Beneficial Owners" }),
+  ).toBeVisible();
+
+  // ── 2. BACK, and what was typed is still on screen ───────────────────────────────────────
+  await page.getByTestId("wizard-previous").click();
+  await expect(page.getByLabel("Legal (registered) name")).toHaveValue(
+    "Al-Noor Trading LLC",
+  );
+
+  /*
+   * ── 3. A JUMP, BY CLICKING THE STEP LIST ───────────────────────────────────────────────────
+   *
+   * ⚠️ TO STEP 4 BY NAME, which for a CORPORATE customer is «Supporting documents» — the row's own
+   * words are «jumps to step 4», and a corporate walk is the one with five steps, so step 4 is a
+   * real jump of two rather than an ordinary «next».
+   *
+   * ⛔ Pressed on the STRIP, not through a nav button: those are two different mechanisms and only
+   * one of them is «a step list she can click in any order». The strip used to be `<span>`s.
+   */
+  await page.locator('nav [data-step="documents"]').click();
+  await expect(
+    page.getByRole("heading", { name: "Supporting documents" }),
+  ).toBeVisible();
+
+  /*
+   * ── 4. A RELOAD WITH NOTHING BUT NAVIGATION BEHIND IT ─────────────────────────────────────
+   *
+   * 🔴 THIS RELOAD COMES BEFORE THE DOCUMENT IS TYPED, AND A FAILED PLANT IS WHY.
+   *
+   * The first version of this test added a document row FIRST and reloaded after — and removing the
+   * draft save from `goTo` entirely did not fail it. The reason is that `handleAddDocument` saves
+   * the WHOLE draft (`saveDraftWith` sends `draftBody`, profile and all), so attaching one document
+   * silently persisted every field the navigation was supposed to have saved. ⟶ The test was
+   * passing on a product where moving between steps saved NOTHING, which is precisely the clause it
+   * exists to prove: «each step saved as she goes».
+   *
+   * ⚠️ «A plant that cannot fire is not a plant» — so the order is reversed: nothing has been
+   * attached yet, and the ONLY thing that can have written this draft is the step moves above.
+   */
+  expect(createCalls).toBe(0);
+  await expect.poll(() => puts).toBeGreaterThan(0);
+  await page.reload();
+
+  /*
+   * ⚠️ THE STEP IS RESTORED TOO, which is what «finds every step's entries still there» means for a
+   * reader: landing on step 1 with the values intact would still make her hunt for where she was.
+   */
+  await expect(
+    page.locator('nav [data-step="documents"]'),
+  ).toHaveAttribute("aria-current", "step");
+
+  await page.locator('nav [data-step="profile"]').click();
+  await expect(page.getByLabel("Legal (registered) name")).toHaveValue(
+    "Al-Noor Trading LLC",
+  );
+  await expect(page.getByLabel("Commercial registration number")).toHaveValue(
+    "CR-99001",
+  );
+  await expect(page.getByLabel("Contact email")).toHaveValue("ops@alnoor.test");
+
+  /*
+   * ── 4b. AND A TYPED ROW SURVIVES ITS OWN RELOAD ───────────────────────────────────────────
+   * The UBO and document rows take a different save path from the fields — they are written from
+   * the value the handler just computed rather than from state, because `setDocuments(next)` has
+   * not landed yet when the save fires. That stale-closure shape is the one where a row appears on
+   * screen and is gone after a reload, so it gets its own round trip.
+   */
+  await page.locator('nav [data-step="documents"]').click();
+  await page.getByLabel("File name / reference").fill("trade-licence.pdf");
+  await page.getByLabel("Storage reference").fill("ref-99");
+  await page.getByRole("button", { name: "Attach document" }).click();
+  await expect(page.getByText("trade-licence.pdf")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText("trade-licence.pdf")).toBeVisible();
+
+  /*
+   * ── 5. ONLY THE LAST BUTTON CREATES ───────────────────────────────────────────────────────
+   *
+   * 🔴 THE COUNTER IS THE ASSERTION, AND IT HAS BEEN ZERO THROUGH FOUR STEPS, A BACK, A JUMP AND A
+   * RELOAD. The old wizard would have created at step 2 — before the back, before the jump, before
+   * the document was even typed.
+   */
+  expect(createCalls).toBe(0);
+  await page.locator('nav [data-step="review"]').click();
+  await expect(page.getByTestId("wizard-finish")).toBeVisible();
+  expect(createCalls).toBe(0);
+
+  await page.getByTestId("wizard-finish").click();
+  await expect(page).toHaveURL("/customers/cust-1");
+  expect(createCalls).toBe(1);
+
+  // And the draft is gone, so the next customer does not resume this one.
+  expect(stored).toBeNull();
 });

@@ -39,11 +39,16 @@ export class ReferenceDataService {
    * between renders and the provider's own ordering (JOD first in the currency list, Jordan first in
    * the countries) survives to the screen.
    *
-   * THERE IS NO `isActive` ON THESE TABLES, which the compiler is what told me: the first version of
-   * this file carried a paragraph explaining how retired rows are handled, and no such column exists.
-   * Retiring a reference row is therefore not expressible today — recorded in
-   * `docs/deferred-register.md` rather than invented here, because the question it raises (what
-   * happens to an office whose stored legal form is retired) is a decision, not a column.
+   * 🔴 `isActive` IS FILTERED, AND IT IS NEW — message 74 row 7b gave all nine tables the
+   * column and row 7e put the filter in every route that feeds a picker, this one included. This
+   * paragraph said «THERE IS NO `isActive` ON THESE TABLES» until 2026-12-15 and pointed at
+   * `docs/deferred-register.md` row 13, which is the row row 7b closed.
+   *
+   * ⚠️ AND BOTH CALLERS ARE REGISTRATION FORMS — `/provider-register-office` and
+   * `/provider-register-insurer` — so every list here is OFFERED rather than read back. A retired
+   * row stays on every record already carrying it and simply stops being offered; nothing resolves
+   * a stored value's name through this route, so filtering it cannot blank an existing record. The
+   * day something does, it reads the TABLE rather than the picker route.
    */
   /**
    * 🔴 THE BANKS ALONE -- owner decision 197 ruling 4, message 71 item 8.
@@ -76,14 +81,192 @@ export class ReferenceDataService {
    */
   async banks() {
     const rows = await this.prisma.client.bank.findMany({
+      // Every route here is a PICKER route, and a picker offers the active rows and nothing else.
+      where: { isActive: true },
       orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
       select: { id: true, code: true, nameEn: true, nameAr: true },
     });
     return rows;
   }
 
+  /**
+   * 🔴 THE CURRENCIES, FOR THE PANEL THAT CAPTURES A QUOTATION — message 74 row 7e.
+   *
+   * The `banks()` shape and the same argument: `/rfqs/[id]`'s quotation panel asks which currency a
+   * premium is quoted in, and that field was a free three-letter box because the nine-list route
+   * carries a PROVIDER code a broker does not hold. Decision 170 ruling 1.
+   *
+   * ⚠️ AND THE VALUE IS THE CODE, WHICH IS WHY THIS PICKER SHOWS BOTH HALVES. The api stores a
+   * three-letter ISO 4217 code and `QuotationTermsDto` matches `^[A-Za-z]{3}$` — so the option's
+   * VALUE is «JOD» where the size bands' and the governorates' is the name. A picker showing the
+   * code alone would be the typed box with fewer keystrokes; one showing the name alone could not
+   * fill the field. Both, and the code is what travels.
+   *
+   * ⛔ NO `descriptionAr`. Each currency row carries a long sentence about which legal limits may
+   * be measured in it — that belongs on the screen explaining the vocabulary, and ruling 3 bounds
+   * this route to what the picker displays: three options beside a premium box.
+   */
+  /**
+   * 🔴 THE COUNTRIES, FOR EVERY SCREEN THAT ASKS A NATIONALITY — message 74 row 7f.
+   *
+   * This table held ONE row (Jordan) until row 7f, so the customer wizard and the
+   * identifier-correction panel both asked a reader to TYPE a two-letter code they had to know —
+   * the definition of a known value nobody can recall. It holds ISO 3166-1's 249 now, named in
+   * Arabic from CLDR.
+   *
+   * ⚠️ IT IS THE LONGEST PICKER IN THE PRODUCT, and that is the argument for the narrow
+   * route rather than against it: `all()` answers with nine vocabularies, and this caller needs
+   * the one with 249 rows in it. Decision 170 ruling 3 bounds a widened route to what the picker
+   * DISPLAYS.
+   *
+   * ⛔ NO `descriptionAr`. Every row but Jordan's carries the same disclaiming sentence, so
+   * sending it would be 248 copies of one line down the wire to render under 248 options that do
+   * not differ.
+   */
+  async countries() {
+    return this.prisma.client.country.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
+      select: { id: true, code: true, nameEn: true, nameAr: true },
+    });
+  }
+
+  /**
+   * 🔴 THE LOSS CAUSES, FOR THE FORM THAT NOTIFIES A CLAIM — message 74 row 7g.
+   *
+   * ⛔ IT CARRIES `descriptionAr`, like the size bands and unlike the banks. Each row's
+   * description is where it says the category is for REPORTING and decides no coverage question —
+   * which on a claim form is the one thing a reader could get wrong about it, and decision 170
+   * ruling 3 bounds this route to what the picker displays. The picker displays it.
+   */
+  async lossCauses() {
+    return this.prisma.client.lossCause.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
+      select: {
+        id: true,
+        code: true,
+        nameEn: true,
+        nameAr: true,
+        descriptionAr: true,
+      },
+    });
+  }
+
+  /**
+   * 🔴 THE DECLINE REASONS — message 74 row 7h.
+   *
+   * ⛔ IT CARRIES `descriptionAr`, like the loss causes and unlike the banks: each row's sentence
+   * says the reason is recorded for reporting and binds nobody, which on a screen that records
+   * why a NAMED COMPANY refused is the thing a reader could most easily take for a judgement.
+   */
+  async declineReasons() {
+    return this.prisma.client.declineReason.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
+      select: {
+        id: true,
+        code: true,
+        nameEn: true,
+        nameAr: true,
+        descriptionAr: true,
+      },
+    });
+  }
+
+  /**
+   * 🔴 THE RATING AGENCIES **WITH** THEIR SCALES — message 74 row 7i.
+   *
+   * ⛔ ONE ROUTE AND NOT TWO, which ruling 3 decides rather than convenience: the insurer edit
+   * panel draws TWO pickers that are one question — «whose scale, and which grade on it» — and a
+   * grade list without its agency is the exact defect this row exists to fix. Two routes would
+   * let a screen read one and not the other.
+   *
+   * ⚠️ AND THE GRADES ARE NESTED UNDER THEIR AGENCY rather than sent flat with a key. A flat
+   * list makes the screen do the grouping, and a screen that groups wrongly shows S&P's scale
+   * under AM Best's name — which is this row's own defect arriving from the other side.
+   */
+  async ratingScales() {
+    const [agencies, grades] = await Promise.all([
+      this.prisma.client.ratingAgency.findMany({
+        where: { isActive: true },
+        orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
+        select: { id: true, code: true, nameEn: true, nameAr: true },
+      }),
+      this.prisma.client.financialRating.findMany({
+        where: { isActive: true },
+        orderBy: [
+          { agencyCode: 'asc' as const },
+          { displayOrder: 'asc' as const },
+        ],
+        select: { code: true, agencyCode: true, symbol: true },
+      }),
+    ]);
+    return agencies.map((agency) => ({
+      ...agency,
+      grades: grades
+        .filter((g) => g.agencyCode === agency.code)
+        .map((g) => ({ code: g.code, symbol: g.symbol })),
+    }));
+  }
+
+  async currencies() {
+    return this.prisma.client.currency.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
+      select: { id: true, code: true, nameEn: true, nameAr: true },
+    });
+  }
+
+  /**
+   * 🔴 THE SIZE BANDS ALONE, FOR A BROKER — message 74 row 7b, the `banks()` shape above.
+   *
+   * `/prospects/new` asks which size band a prospect is, and that field was FREE TEXT because the
+   * eight-list route carries a PROVIDER code a broker does not hold. Decision 170 ruling 1: the
+   * screen's own permission opens the list the screen needs, and ruling 3 bounds the widened route
+   * to what the picker DISPLAYS — one vocabulary, not nine.
+   *
+   * ⚠️ `isActive` IS FILTERED IN EVERY PICKER ROUTE — `banks()`, `cities()` and `currencies()`
+   * too, since message 74 row 7e. It was in this one alone for two rows, which made row 7b's
+   * «a reference row is RETIRED, never deleted» true of one of the nine lists: retiring a merged
+   * bank or a withdrawn currency went on offering it. A retired row stays on every record already
+   * classified under it and simply stops being OFFERED, so the filter belongs in the route the
+   * PICKER reads rather than in the table — a report that counts prospects by band still sees
+   * them all.
+   */
+  async businessSizes() {
+    return this.prisma.client.businessSize.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
+      select: {
+        id: true,
+        code: true,
+        nameEn: true,
+        nameAr: true,
+        descriptionAr: true,
+      },
+    });
+  }
+
+  /**
+   * 🔴 THE GOVERNORATES ALONE, FOR A BROKER — message 74 row 7c, the `banks()` shape.
+   *
+   * ⚠️ TWELVE, AND THAT IS THE WHOLE ARGUMENT. Row 7c: *«a closed governorate list would drop
+   * العبدلي» was your reason for leaving it free text»* — and العبدلي is an AREA of Amman, so the
+   * objection was to the wrong LEVEL of a two-level answer. Jordan has twelve governorates, `City`
+   * has held all twelve since it was seeded, and the area beside it stays typed.
+   */
+  async cities() {
+    return this.prisma.client.city.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
+      select: { id: true, code: true, nameEn: true, nameAr: true },
+    });
+  }
+
   async all() {
     const order = {
+      where: { isActive: true },
       orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
     };
     const [

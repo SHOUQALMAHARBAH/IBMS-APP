@@ -107,6 +107,19 @@ PROSE = "prose"
 #
 # The expression is the dotted path immediately before `.join(`, exactly as the source writes it.
 DECLARED: dict[str, dict[str, tuple[str, str]]] = {
+    os.path.join("components", "prospect", "ProspectConversionForm.tsx"): {
+        "next": (
+            VOCABULARY,
+            "MESSAGE 74 ROW 7l — the insurance LINES a prospect is interested in, joined for "
+            "storage. ⚠️ The elements are catalogue NAMES from "
+            "`GET /insurance-lines` — the 32-line standard vocabulary plus whatever this "
+            "office added — and the reader PICKED them from that same list a moment "
+            "earlier, so nothing crosses the wire that was not already on screen. "
+            "⛔ And the join is for the COLUMN rather than for a sentence: "
+            "`Prospect.productsOfInterest` is `String[]` and "
+            "`parseProductsOfInterest` splits this back on the comma it is joined with.",
+        ),
+    },
     os.path.join("app", "(app)", "page.tsx"): {
         "home.figures": (
             VOCABULARY,

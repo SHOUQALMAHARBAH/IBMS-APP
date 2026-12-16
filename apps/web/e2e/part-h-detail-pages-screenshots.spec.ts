@@ -117,7 +117,19 @@ test.describe('Part H — Detail Pages (Bilingual Verification)', () => {
     await page.waitForLoadState('networkidle');
 
     // Verify page loaded with English text
-    await expect(page.locator('h1')).toContainText('Lead Details', { timeout: 5000 });
+    /*
+     * ⚠️ RE-POINTED BY MESSAGE 74 ROW 9c. The heading read «Lead Details — {name}»; on
+     * `RecordPage` a ملف سجل is headed by the RECORD, so the screen's own name left the `<h1>`
+     * and the lead's name is what stands there.
+     *
+     * 🔴 AND THE CLAIM SURVIVES IN BOTH LANGUAGES WITH ONE CONSTANT. The two halves of this
+     * test used to assert two different TRANSLATIONS of the same screen title — which is what let
+     * message 28's defect hide in the Arabic half for so long — and a person's name is the same
+     * string in either, so the assertion can no longer disagree with itself across a language.
+     */
+    await expect(page.locator('h1')).toContainText('Ali Mohammed Al-Hashimi', {
+      timeout: 5000,
+    });
 
     // Take screenshot
     await page.screenshot({
@@ -154,7 +166,9 @@ test.describe('Part H — Detail Pages (Bilingual Verification)', () => {
      * place the pair crossed -- and the only test that read it asserted the crossed form, which is
      * what a test pinning a defect looks like from the inside.
      */
-    await expect(page.locator('h1')).toContainText('تفاصيل العميل المحتمل', { timeout: 5000 });
+    await expect(page.locator('h1')).toContainText('Ali Mohammed Al-Hashimi', {
+      timeout: 5000,
+    });
 
     // Take screenshot
     await page.screenshot({

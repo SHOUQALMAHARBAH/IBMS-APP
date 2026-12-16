@@ -13,14 +13,18 @@ import {
 } from '../../../../lib/management-reporting/employee-performance-api';
 import { ApiError } from '../../../../lib/auth/api-client';
 import {
+  Button,
   Card,
   ErrorState,
-  PageHeader,
+  Field,
   Table,
   Td,
   Th,
+  TextInput,
   Tr,
 } from '../../../../components/ui';
+import { DashboardPage } from '../../../../components/templates';
+import { dashControlRow } from '../../../../components/templates/templates.styles';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatMoney } from '../../../../lib/i18n/format';
@@ -127,116 +131,156 @@ export default function InsurerEmployeePerformanceDashboardPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      <DashboardPage
         title={t('diepHeading')}
         description={t('diepIntro')}
-      />
-
-      <form
-        onSubmit={applyFilters}
-        style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.75rem 0' }}
+        /*
+         * ⚠️ THE PERIOD IS A TYPED LABEL RATHER THAN `PeriodPicker`, AND THAT IS THE DATA'S DOING.
+         * `InsurerPerformanceScore.periodLabel` is a free STRING the scoring run stamps, so the
+         * screen can only echo back what was written — a segmented «this month · quarter · year»
+         * would offer three periods no score carries.
+         *
+         * ⛔ Which is also why the control keeps its placeholder: it is the only thing on screen
+         * saying what shape the stored label has.
+         */
+        periodControl={
+          <Field label={t('dashPeriodLabel')} name="periodLabel">
+            {(p) => (
+              <TextInput
+                {...p}
+                name="periodLabel"
+                dir="auto"
+                placeholder={t('dashPeriodLabelPlaceholder')}
+                value={periodLabel}
+                onChange={(e) => setPeriodLabel(e.target.value)}
+              />
+            )}
+          </Field>
+        }
+        filters={
+          /*
+           * ⚠️ THE TWO PICKERS AND THE APPLY BUTTON ON ONE GRID LINE — 195/2's «filters on one
+           * grid line at one level». They were a wrapping `<form>` with a bare `<label>` and a
+           * raw `<input>` beside two `EntitySearch`es, margined off the page.
+           */
+          <form onSubmit={applyFilters} style={dashControlRow}>
+            <EntitySearch
+              kind="insurer"
+              value={insurerId}
+              onChange={setInsurerId}
+              label={t('diepInsurerIdScopedLabel')}
+            />
+            <EntitySearch
+              kind="branch"
+              value={branchId}
+              onChange={setBranchId}
+              label={t('dashBranchEmployeeSelfLabel')}
+            />
+            <Button type="submit">{t('dashApplyFilters')}</Button>
+          </form>
+        }
+        /*
+         * ⛔ NO KPI TILE, AND THE REASON IS THIS SCREEN'S SUBJECT. It reports two populations —
+         * every insurer's four service scores and every colleague's five rates — and a figure
+         * standing above them would have to be an average across insurers or across colleagues,
+         * which is a number nobody asked for and which no payload carries.
+         */
+        kpis={null}
       >
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-          {t('dashPeriodLabel')}
-          <input
-            aria-label={t('dashPeriodLabel')}
-            placeholder={t('dashPeriodLabelPlaceholder')}
-            value={periodLabel}
-            onChange={(e) => setPeriodLabel(e.target.value)}
-          />
-        </label>
-        <EntitySearch
-          kind="insurer"
-          value={insurerId}
-          onChange={setInsurerId}
-          label={t('diepInsurerIdScopedLabel')}
-        />
-        <EntitySearch
-          kind="branch"
-          value={branchId}
-          onChange={setBranchId}
-          label={t('dashBranchEmployeeSelfLabel')}
-        />
-        <button type="submit">{t('dashApplyFilters')}</button>
-      </form>
+        {loadError ? <ErrorState title={loadError} /> : null}
 
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      <section style={sectionStyle}>
-        <h2>{t('diepInsurerSection')}</h2>
-        {insurerScores === null ? null : insurerScores.length === 0 ? (
-          <p>{t('diepNoInsurerScores')}</p>
-        ) : (
-          <Card padded={false}>
+        <Card
+          title={t('diepInsurerSection')}
+          padded={insurerScores !== null && insurerScores.length === 0}
+        >
+          {insurerScores === null ? null : insurerScores.length === 0 ? (
+            <p>{t('diepNoInsurerScores')}</p>
+          ) : (
             <Table>
-            <thead>
-              <tr>
-                <Th>{t('diepColInsurer')}</Th>
-                <Th>{t('diepQuoteResponse')}</Th>
-                <Th>{t('diepClaimsService')}</Th>
-                <Th>{t('diepPrice')}</Th>
-                <Th>{t('diepServiceQuality')}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {insurerScores.map((row) => (
-                <Tr key={row.id}>
-                  {/* ITEM 1 — the company's name, resolved by the api. An em dash where the
-                      insurer row is gone: "we hold no name" and "the name is this uuid" are
-                      different claims and only the first one is true. */}
-                  <Td>
-                    {row.insurerName ? <bdi>{row.insurerName}</bdi> : t('commonNameNotResolved')}
-                  </Td>
-                  <Td>{row.quoteResponseScore}</Td>
-                  <Td>{row.claimsServiceScore}</Td>
-                  <Td>{row.priceScore}</Td>
-                  <Td>{row.serviceQualityScore}</Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-          </Card>
-        )}
-      </section>
+              <thead>
+                <tr>
+                  <Th>{t('diepColInsurer')}</Th>
+                  <Th>{t('diepQuoteResponse')}</Th>
+                  <Th>{t('diepClaimsService')}</Th>
+                  <Th>{t('diepPrice')}</Th>
+                  <Th>{t('diepServiceQuality')}</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {insurerScores.map((row) => (
+                  <Tr key={row.id}>
+                    {/*
+                      ITEM 1 — the company's name, resolved by the api. An em dash where the
+                      insurer row is gone: «we hold no name» and «the name is this uuid» are
+                      different claims and only the first one is true.
+                    */}
+                    <Td>
+                      {row.insurerName ? (
+                        <bdi>{row.insurerName}</bdi>
+                      ) : (
+                        t('commonNameNotResolved')
+                      )}
+                    </Td>
+                    <Td>{row.quoteResponseScore}</Td>
+                    <Td>{row.claimsServiceScore}</Td>
+                    <Td>{row.priceScore}</Td>
+                    <Td>{row.serviceQualityScore}</Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </Card>
 
-      <section style={sectionStyle}>
-        <h2>{t('diepEmployeeSection')}</h2>
-        {employeeRecords === null ? null : employeeRecords.length === 0 ? (
-          <p>{t('diepNoEmployeeRecords')}</p>
-        ) : (
-          <Card padded={false}>
+        <Card
+          title={t('diepEmployeeSection')}
+          padded={employeeRecords !== null && employeeRecords.length === 0}
+        >
+          {employeeRecords === null ? null : employeeRecords.length === 0 ? (
+            <p>{t('diepNoEmployeeRecords')}</p>
+          ) : (
             <Table>
-            <thead>
-              <tr>
-                <Th>{t('diepColEmployee')}</Th>
-                <Th>{t('diepNewClients')}</Th>
-                <Th>{t('diepPremiumWritten')}</Th>
-                <Th>{t('diepCommissionEarned')}</Th>
-                <Th>{t('diepRenewalRate')}</Th>
-                <Th>{t('diepCrossSellRate')}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {employeeRecords.map((row) => (
-                <Tr key={row.id}>
-                  {/* ITEM 1 — the colleague's name from their HR record, resolved by the api. */}
-                  <Td>
-                    {row.employeeName ? <bdi>{row.employeeName}</bdi> : t('commonNameNotResolved')}
-                  </Td>
-                  <Td>{displayOrDash(row.newClients)}</Td>
-                  <Td>{formatMoney(row.premiumWrittenJod, language)}</Td>
-                  <Td>{formatMoney(row.commissionEarnedJod, language)}</Td>
-                  <Td>{row.renewalRatePercent === null ? '—' : `${row.renewalRatePercent}%`}</Td>
-                  <Td>{row.crossSellRatePercent === null ? '—' : `${row.crossSellRatePercent}%`}</Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-          </Card>
-        )}
-      </section>
+              <thead>
+                <tr>
+                  <Th>{t('diepColEmployee')}</Th>
+                  <Th>{t('diepNewClients')}</Th>
+                  <Th>{t('diepPremiumWritten')}</Th>
+                  <Th>{t('diepCommissionEarned')}</Th>
+                  <Th>{t('diepRenewalRate')}</Th>
+                  <Th>{t('diepCrossSellRate')}</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {employeeRecords.map((row) => (
+                  <Tr key={row.id}>
+                    {/* ITEM 1 — the colleague's name from their HR record, resolved by the api. */}
+                    <Td>
+                      {row.employeeName ? (
+                        <bdi>{row.employeeName}</bdi>
+                      ) : (
+                        t('commonNameNotResolved')
+                      )}
+                    </Td>
+                    <Td>{displayOrDash(row.newClients)}</Td>
+                    <Td>{formatMoney(row.premiumWrittenJod, language)}</Td>
+                    <Td>{formatMoney(row.commissionEarnedJod, language)}</Td>
+                    <Td>
+                      {row.renewalRatePercent === null
+                        ? '—'
+                        : `${row.renewalRatePercent}%`}
+                    </Td>
+                    <Td>
+                      {row.crossSellRatePercent === null
+                        ? '—'
+                        : `${row.crossSellRatePercent}%`}
+                    </Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </Card>
+      </DashboardPage>
     </main>
   );
 }

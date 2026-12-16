@@ -86,6 +86,8 @@ export interface Claim {
   lossDate: string;
   lossLocation: string | null;
   causeOfLoss: string | null;
+  /** Row 7g — the reporting category, or null. */
+  causeOfLossCode: string | null;
   estimatedLoss: string;
   isThirdPartyInvolved: boolean;
   isLargeClaim: boolean;
@@ -202,6 +204,8 @@ export interface NotifyClaimInput {
   policyId: string;
   lossDate: string;
   causeOfLoss: string;
+  /** Row 7g — optional: the narrative is what carries a cause nobody listed. */
+  causeOfLossCode?: string;
   lossLocation?: string;
   estimatedLoss: string;
   isThirdPartyInvolved?: boolean;

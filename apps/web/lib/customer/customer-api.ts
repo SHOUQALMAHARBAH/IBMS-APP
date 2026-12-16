@@ -3,7 +3,13 @@
 // prospect-api.ts's conventions (thin typed wrappers over apiGet/apiPost).
 
 import type { Paginated } from '../api/paginated';
-import { apiGet, apiPatch, apiPost } from '../auth/api-client';
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  apiPut,
+} from '../auth/api-client';
 
 export type CustomerType = 'INDIVIDUAL' | 'CORPORATE';
 export type CustomerStatus = 'PENDING_KYC' | 'ACTIVE' | 'SUSPENDED' | 'CLOSED';
@@ -441,3 +447,87 @@ export function hasAnIdentifierToCorrect(
   );
 }
 
+
+/*
+ * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * MESSAGE 74 ROW 1 — THE ONBOARDING WIZARD'S DRAFT. «each step saved as she goes».
+ *
+ * 🔴 WHY THE DRAFT IS ON THE SERVER AND NOT IN `localStorage`. This form collects `nationalId`, the
+ * contact pair and every UBO's national ID — Highly Confidential by name in
+ * `ibms-brain/meta/lex/sensitive-data-handling.md`, whose rationale refuses «an unencrypted,
+ * wide-retention, wide-access channel». Browser storage is all three at once.
+ *
+ * ⛔ AND `sessionStorage` WOULD HAVE PASSED THE RELOAD TEST AND FAILED THE SENTENCE THAT ASKED FOR
+ * IT. Her walk says «بعدها ع رواق بعبي الملف الشخصي» — later, at leisure — which is across sessions
+ * and across machines. A store that dies with the tab cannot serve that.
+ */
+
+/** Every field is a string because a draft holds what was TYPED, including a half-typed date. */
+export interface OnboardingDraftProfile {
+  legalName?: string;
+  givenName?: string;
+  fatherName?: string;
+  grandfatherName?: string;
+  familyName?: string;
+  nationalId?: string;
+  dateOfBirth?: string;
+  nationality?: string;
+  registrationNumber?: string;
+  taxRegistrationNumber?: string;
+  registeredAddress?: string;
+  natureOfBusiness?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  languagePreference?: string;
+}
+
+export interface OnboardingDraftUbo {
+  givenName?: string;
+  fatherName?: string;
+  grandfatherName?: string;
+  familyName?: string;
+  nationalId?: string;
+  dateOfBirth?: string;
+  nationality?: string;
+  ownershipPercent?: string;
+  isPep?: boolean;
+}
+
+export interface OnboardingDraftDocument {
+  fileName?: string;
+  storageRef?: string;
+  classification?: DocumentClassification;
+}
+
+export interface OnboardingDraftBody {
+  customerType?: CustomerType | null;
+  step?: string;
+  profile?: OnboardingDraftProfile;
+  ubos?: OnboardingDraftUbo[];
+  documents?: OnboardingDraftDocument[];
+}
+
+export interface OnboardingDraft {
+  customerType: CustomerType | null;
+  step: string | null;
+  profile: OnboardingDraftProfile;
+  ubos: OnboardingDraftUbo[];
+  documents: OnboardingDraftDocument[];
+  updatedAt: string;
+}
+
+/** `null` when there is no draft — a different answer from an empty one, which is a form she
+ *  opened and cleared. */
+export function readOnboardingDraft(): Promise<OnboardingDraft | null> {
+  return apiGet<OnboardingDraft | null>('/customers/onboarding-draft');
+}
+
+export function saveOnboardingDraft(
+  body: OnboardingDraftBody,
+): Promise<OnboardingDraft> {
+  return apiPut<OnboardingDraft>('/customers/onboarding-draft', body);
+}
+
+export function discardOnboardingDraft(): Promise<{ discarded: boolean }> {
+  return apiDelete<{ discarded: boolean }>('/customers/onboarding-draft');
+}

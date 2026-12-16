@@ -12,6 +12,7 @@ export interface CreateProspectInput {
   employeeCount?: number;
   businessSize?: string;
   location?: string;
+  locationArea?: string;
   contactPerson?: string;
   productsOfInterest?: string[];
   expectedPremium?: Prisma.Decimal;

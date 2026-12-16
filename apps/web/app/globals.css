@@ -1234,6 +1234,38 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
  * because a destructive act whose button does not respond reads as not pressable, which is the
  * complaint this whole layer exists for.
  */
+/*
+ * ## 🔴 «شغلي اليوم» — THE WORK CARD'S HOVER AND FOCUS, AT THE OWNER'S REQUEST (16 DECEMBER)
+ *
+ * «بدي تصميم مميز الها … بس اشي يفتح النفس مش اشي هبل». A card a reader is meant to pick up has to
+ * answer the pointer, and the old row answered it with a background change alone.
+ *
+ * ⚠️ THE SAME MECHANISM AS `--btn-fill`, FOR THE SAME REASON. `WorkQueue` sets its ground and its
+ * shadow INLINE — it has to, because the rail colour is per-row and the whole card is one
+ * declaration — and an inline declaration beats a stylesheet rule. So the inline value is a
+ * `var()` and these rules move what it resolves: no `!important`, no caller changed, and
+ * `expectBaseShapedPrimitive`'s reading of the component is untouched.
+ *
+ * ⛔ AND THE LIFT IS A SHADOW AND A BORDER, NOT A `transform`. A `translateY` on a link inside a
+ * scrolling list drags the row out from under the pointer on slow hardware, and this product's own
+ * reduced-motion block would then have to undo it; a shadow needs no exception.
+ *
+ * ⚠️ `:focus-visible` GETS THE SAME TREATMENT AS `:hover`. A keyboard reader walking the queue is
+ * doing exactly what a pointer reader is doing, and a card that responds to one and not the other
+ * tells them the list is not for them.
+ */
+.ws-queue-row {
+  --queue-ground: var(--surface-card);
+  --queue-shadow: var(--shadow-sm);
+}
+
+.ws-queue-row:hover,
+.ws-queue-row:focus-visible {
+  --queue-ground: var(--surface-hover);
+  --queue-shadow: var(--shadow-md);
+  border-color: var(--border-default);
+}
+
 .ws-btn-primary {
   --btn-fill: var(--brand-600);
   --btn-border: var(--brand-600);

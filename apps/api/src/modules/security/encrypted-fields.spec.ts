@@ -41,6 +41,20 @@ describe('ENCRYPTED_FIELDS — the exact Part 10.2 field map', () => {
       Customer: ['nationalIdEnc', 'contactPhoneEnc', 'contactEmailEnc'],
       CustomerIdentifierCorrection: ['beforeValueEnc', 'afterValueEnc'],
       UltimateBeneficialOwner: ['nationalIdEnc'],
+      /*
+       * MESSAGE 74 ROW 1 — the onboarding wizard's half-filled form, so «each step saved as she
+       * goes» does not mean an unencrypted copy of everything the two rows above keep encrypted.
+       *
+       * ⚠️ ONE COLUMN FOR THE WHOLE PAYLOAD, which is stronger here than mirroring `Customer`'s
+       * three: this register encrypts COLUMNS, and a draft's nested UBO array is not one — so the
+       * mirrored shape would leave every beneficial owner's national ID in the clear INSIDE the
+       * Json beside the three that were encrypted.
+       *
+       * ⚠️ AND THIS PIN IS WHAT CAUGHT IT. The addition was made in `encrypted-fields.ts` and this
+       * exact-equality assertion refused the branch until it was declared here too, which is the
+       * reviewed-change property the comment above promises.
+       */
+      CustomerOnboardingDraft: ['payloadEnc'],
       // Module 0-ب item (d). The office's own IBAN, encrypted for the same reason a national
       // ID is: an account identifier in the clear is directly actionable by anyone who reads
       // the row or a backup of it. This spec pins the map by EXACT EQUALITY on purpose, so a

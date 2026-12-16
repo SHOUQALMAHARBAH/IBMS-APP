@@ -223,11 +223,36 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # ⚠️ 269 → 267 ON 2026-12-15 (message 73-b row 21). `SlaHolidayCalendar` left the product with its
 # two raw controls: row 11 had already built `/settings/working-calendar` over the SAME `SlaHoliday`
 # table, so the durations screen was drawing a second holiday interface over one table.
-SCREEN_BUDGET = 267
+# ⚠️ 267 → 263 ON 2026-12-15 (message 74 row 1). FIVE raw controls left
+# `CustomerOnboardingWizard.tsx` for the `Button` primitive and ONE arrived (the step strip's
+# pills, which were `<span>`s and had to become pressable). ⟶ Net four.
+# 🔴 AND THE CAPTURE IS WHAT FORCED IT, not this gate. Row 1's proof shot came back with three
+# FULL-WIDTH BLUE BARS across the foot of the panel — `buttonStyle` is the sign-in form's style and
+# carries `width: 100%`, right for the one control on a login card and wrong for a row of three.
+# Decision 199 working: thirty-five tests were green and the screen was not.
+# ⚠️ 263 → 260 ON 2026-12-15 (message 74 row 3). The narrow employee-reveal search moved out of
+# `/employees/reveal` — a destination of its own — and into `EmployeeRevealSearch`, rendered by
+# `/employees` for the one reader who may reveal and may not read the register. 🔴 ROW 3's CAPTURE
+# IS WHAT EARNED THE FALL: that screen had never had a design pass (it is one of the routes the
+# coordinator measured as wearing no template), so it shipped a bare `<input>`, two bare `<button>`s
+# and a hand-rolled `<label>` pair. Decision 195 ruling 6 — met on the way, fixed on the way.
+# ⚠️ 260 → 255 ON 2026-12-15 (message 74 row 6). `/settings/email` carried THIRTEEN raw controls —
+# two `<button>`s to manage a connected mailbox, a `<select>` and a `<button>` to begin, three
+# `<label>`/`<input>` pairs to finish, and two more buttons — which is her walk's «الشاشة مش مرتبة و
+# مش واضحة» said in markup. The five `<button>`s became `Button`s and the rest `Field`/`TextInput`/
+# `Select`; row 6's own build, not a sweep.
+SCREEN_BUDGET = 216
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.
-UI_BUDGET = 13
+# 🔴 13 -> 14 ON 2026-12-15 (message 74 row 5): `OpenableCard.tsx`. A RISE, and the second one this
+# gate has taken — declared here for the same reason as `Tiles.tsx`'s: the site did not exist to be
+# declared, and it exists BECAUSE this gate refused the alternative. Row 5 wrote a bare `<button>`
+# on `/insurer-directory` to make a company card open its detail panel (195/2: «every card is
+# pressable»), the SCREEN budget read 261 against 260, and the honest answer to «a control a screen
+# improvised» is a primitive rather than a bigger screen budget. ⟶ The shape moved into
+# `components/ui/`, where the next of the ~36 untemplated routes can use the same one.
+UI_BUDGET = 14
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button
 # appearing in a new primitive fails by name even if another primitive lost one the same day.
@@ -245,6 +270,16 @@ UI_SITES: dict[str, str] = {
     ),
     "apps/web/components/ui/EntitySearch.tsx": "each result row is a button that picks it",
     "apps/web/components/ui/Pagination.tsx": "previous and next",
+    "apps/web/components/ui/OpenableCard.tsx": (
+        "a CARD THAT IS ONE CONTROL -- owner decision 195 ruling 2's «every stage and every card "
+        "is pressable». ⛔ `Button` owns its fill, padding, height and radius and a card already "
+        "has its own surface from the screen, so every one of those would have to be overridden; "
+        "⛔ and `Tile` is the FIGURE tile (icon, value, label, meta), so a company card would mean "
+        "passing a whole card body as `value`. ⚠️ It arrived because `check:raw-controls` refused "
+        "the bare `<button>` message 74 row 5 wrote on `/insurer-directory` -- a control "
+        "improvised on a screen is how a product ends up with eleven slightly different pressable "
+        "cards"
+    ),
     "apps/web/components/ui/SentenceWithLink.tsx": (
         "the one inline control inside a ratified sentence, which cannot carry a Button's "
         "padding without breaking the line"

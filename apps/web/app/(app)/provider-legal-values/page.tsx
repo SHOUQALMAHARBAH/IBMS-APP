@@ -208,7 +208,9 @@ export default function ProviderLegalValuesPage() {
     setValue('');
     setInstrument(row.sourceInstrument ?? '');
     setArticle(row.sourceArticle ?? '');
-    setPage(row.sourcePrintedPage === null ? '' : String(row.sourcePrintedPage));
+    setPage(
+      row.sourcePrintedPage === null ? '' : String(row.sourcePrintedPage),
+    );
     setNote('');
   }
 
@@ -268,17 +270,17 @@ export default function ProviderLegalValuesPage() {
   return (
     <main style={pageStackStyle}>
       {/*
-        * `ListPage` — owner decision 195 ruling 1.
-        *
-        * ⚠️ AND THE WORKLIST'S TEMPLATE COLUMN IS CORRECTED, the same measurement as its sibling
-        * `/office-legal-values`: `SettingsPage` is a TAB STRIP over several panels, and this screen
-        * is ONE register of the instrument's figures with a side panel that adds or corrects one.
-        *
-        * ⛔ AND THE TWO ROUTES ARE NOT MERGED INTO ONE SETTINGS SCREEN WITH TWO TABS, which is the
-        * `/settings/users` call: they have DIFFERENT AUDIENCES. This register is the provider's and
-        * the sibling is the office's own three figures, so one screen would show each audience the
-        * other's work.
-        */}
+       * `ListPage` — owner decision 195 ruling 1.
+       *
+       * ⚠️ AND THE WORKLIST'S TEMPLATE COLUMN IS CORRECTED, the same measurement as its sibling
+       * `/office-legal-values`: `SettingsPage` is a TAB STRIP over several panels, and this screen
+       * is ONE register of the instrument's figures with a side panel that adds or corrects one.
+       *
+       * ⛔ AND THE TWO ROUTES ARE NOT MERGED INTO ONE SETTINGS SCREEN WITH TWO TABS, which is the
+       * `/settings/users` call: they have DIFFERENT AUDIENCES. This register is the provider's and
+       * the sibling is the office's own three figures, so one screen would show each audience the
+       * other's work.
+       */}
       <ListPage
         title={t('legalValuesHeading')}
         description={t('legalValuesIntro')}
@@ -316,16 +318,16 @@ export default function ProviderLegalValuesPage() {
             t('legalValuesColEffectiveTo'),
           ],
           rows:
-          /*
-           * 🔴 `null`, NOT `[]` — AND THAT WAS A FOUR-STATES DEFECT IN EVERY CONVERSION
-           * THIS MESSAGE MADE. `Pipeline` renders `labels.busy` while `rows` is `null` and
-           * the empty sentence when it is an empty ARRAY, so passing `[]` for a list that
-           * has not arrived told the reader THERE ARE NONE — a false claim, and the
-           * loading state the frontend directive requires, gone.
-           *
-           * ⚠️ Found by eslint naming `SkeletonList` as an unused import on `/complaints`:
-           * the old render had a loading branch, the new one had quietly dropped it.
-           */
+            /*
+             * 🔴 `null`, NOT `[]` — AND THAT WAS A FOUR-STATES DEFECT IN EVERY CONVERSION
+             * THIS MESSAGE MADE. `Pipeline` renders `labels.busy` while `rows` is `null` and
+             * the empty sentence when it is an empty ARRAY, so passing `[]` for a list that
+             * has not arrived told the reader THERE ARE NONE — a false claim, and the
+             * loading state the frontend directive requires, gone.
+             *
+             * ⚠️ Found by eslint naming `SkeletonList` as an unused import on `/complaints`:
+             * the old render had a loading branch, the new one had quietly dropped it.
+             */
             rows === null
               ? null
               : rows.map((row) => ({
@@ -559,14 +561,25 @@ export default function ProviderLegalValuesPage() {
                 }
                 required
               >
-                {(props) => (
-                  <TextInput
-                    {...props}
-                    type={(correcting?.kind ?? kind) === 'DATE' ? 'date' : 'text'}
-                    value={value}
-                    onChange={(e) => setValue(e.target.value)}
-                  />
-                )}
+                {/* 🔴 A COMPUTED `type` IS STILL A NATIVE DATE INPUT — message 74 row 7j.
+                    See `office-legal-values`' twin: a budget-ZERO gate matching a LITERAL
+                    `type="date"` is blind to an expression, and four screens shipped the
+                    browser's `mm/dd/yyyy` on an Arabic page while it reported nothing. */}
+                {(props) =>
+                  (correcting?.kind ?? kind) === 'DATE' ? (
+                    <DateInput
+                      {...props}
+                      value={value}
+                      onChange={(e) => setValue(e.target.value)}
+                    />
+                  ) : (
+                    <TextInput
+                      {...props}
+                      value={value}
+                      onChange={(e) => setValue(e.target.value)}
+                    />
+                  )
+                }
               </Field>
             </FormCell>
             <FormCell span={6}>

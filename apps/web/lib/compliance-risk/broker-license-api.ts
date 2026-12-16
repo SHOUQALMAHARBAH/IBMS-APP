@@ -161,6 +161,19 @@ export interface BrokerLicenseSeries {
       /** The CBJ decision reference, so a screen can cite rather than assert. */
       decisionRef: string;
     }[];
+    /**
+     * 🔴 ART. 21/b/6 — the OFFICE branches stopped. Message 74 row 9b.
+     *
+     * ⚠️ ONE `name`, not a pair: `Branch.name` is a single column where an insurance
+     * branch carries its catalogue's `nameAr`/`nameEn`.
+     */
+    geographicBranches: {
+      key: string;
+      name: string;
+      since: string;
+      kind: 'SUSPENSION' | 'CANCELLATION';
+      decisionRef: string;
+    }[];
   };
 }
 

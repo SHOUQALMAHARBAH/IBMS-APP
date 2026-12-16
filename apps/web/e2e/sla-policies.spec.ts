@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { shot, shotAuth, SHOTS_DIR_73 } from './support/shot';
+import { shotAuth } from './support/shot';
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { expectAbsentWithin, expectNone } from "./support/anchored";
@@ -861,7 +861,22 @@ test('@shot the durations screen', async ({ page }) => {
   await expect(
     page.locator('[data-duration-locked="false"]').first(),
   ).toBeVisible();
-  await shot(page, 'row-15-durations', SHOTS_DIR_73);
+      /*
+       * ⛔ THE CAPTURE THAT STOOD HERE WAS REMOVED IN MESSAGE 74 ROW 4, AND THE REASON IS A DEFECT
+       * IT WAS CAUSING EVERY RUN.
+       *
+       * It wrote into `docs/message-73-shots/`, which is a CLOSED message's evidence — read and
+       * accepted by the coordinator at those exact bytes. So every run of this spec silently
+       * rewrote a picture nobody had asked to re-take, and `git status` came back dirty after a
+       * test run. Found exactly that way, while staging row 4.
+       *
+       * ⚠️ The call was correct when it was written: the natural place to photograph a screen is
+       * the spec that already drives it. What makes it wrong is that the message CLOSED — a
+       * one-time artefact left behind as a standing side effect.
+       *
+       * ⛔ The assertions above are untouched. They are what lives on; the picture was evidence for
+       * one row, and it is still on disk, unchanged.
+       */
 });
 
 test('@shot the durations screen, filtered', async ({ page }) => {
@@ -885,5 +900,4 @@ test('@shot the durations screen, filtered', async ({ page }) => {
     strip.getByRole('tab', { name: 'الكل' }),
   ).toHaveAttribute('aria-selected', 'true');
 
-  await shot(page, 'row-21-durations-filtered', SHOTS_DIR_73);
 });

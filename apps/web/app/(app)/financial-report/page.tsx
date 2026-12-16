@@ -2,16 +2,19 @@
 
 import {
   Card,
-  DateInput,
+  DateField,
   EmptyState,
   ErrorState,
-  PageHeader,
+  KpiTile,
   SkeletonList,
   Table,
   Td,
   Th,
   Tr,
 } from '../../../components/ui';
+import { todayForDateInput } from '../../../components/ui/Field';
+import { DashboardPage } from '../../../components/templates';
+import { dashHalfRow } from '../../../components/templates/templates.styles';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -50,6 +53,13 @@ function Figure({ label, value }: { label: string; value: string }) {
   );
 }
 
+/*
+ * 🔴 §5 — THIS SCREEN IS A لوحة, AND BEFORE MESSAGE 74 ROW 9c IT WORE NO BOARD AT ALL.
+ *
+ * ⚠️ AND NOTHING WENT RED ABOUT IT. `check:section-5-worklist` carried a DECLARED list of 76
+ * routes that did not include this one, so «76 of 76» was true while thirty-five screens wore no
+ * board and were absent from the list that would have said so. That gate reads the FILESYSTEM now.
+ */
 export default function FinancialReportPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
@@ -87,162 +97,225 @@ export default function FinancialReportPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      <DashboardPage
         title={t('frHeading')}
         description={t('frIntro')}
-      />
-
-      <div
-        style={{ display: 'inline-flex', gap: '0.5rem', margin: '0.75rem 0', alignItems: 'baseline' }}
+        periodControl={
+          /*
+           * ⚠️ THE AS-OF DATE IS THE BOARD'S PERIOD CONTROL — it was an `inline-flex` div with a
+           * bare `<label>` beside the control, margined off the page above everything.
+           *
+           * ⛔ AND `todayForDateInput()` RATHER THAN `new Date().toISOString().slice(0, 10)`,
+           * which is the UTC day: east of Greenwich after midnight local that names YESTERDAY, so
+           * the reader could not ask for today's position on the office's own money.
+           */
+          <DateField
+            label={t('frAsOf')}
+            name="asOf"
+            value={asOf}
+            max={todayForDateInput()}
+            onChange={setAsOf}
+          />
+        }
+        filters={null}
+        /*
+         * 🔴 THE THREE FIGURES THE SCREEN IS ABOUT, AT THE TOP — WHICH IS HER NOTE.
+         * «لازم انزل لتحتتتتت عشان اكتشف ايش بهاي الشاشة» was written about the dashboard next
+         * door and is true of this one: four stacked cards, each opening with its own figures, so
+         * what the office is owed and what it owes were both below the fold.
+         *
+         * ⚠️ `'peers'` RATHER THAN THE DEFAULT HERO. These three are what the office owes, what
+         * it is owed and what it has earned — no one of them is the screen's subject, and under
+         * `'hero'` the first would be rendered 40% wider than the others, asserting an importance
+         * nobody decided. That slot's own docblock argues exactly this case.
+         *
+         * ⛔ AND NO FIGURE IS COMPUTED HERE. Each is read straight off the payload the cards
+         * below already render, so the tile and the card can never disagree.
+         */
+        kpiLayout="peers"
+        kpis={
+          data ? (
+            <>
+              <KpiTile
+                label={t('frOutstandingTotal')}
+                value={formatMoney(data.receivables.outstandingTotal, language)}
+                data-kpi-receivables=""
+              />
+              <KpiTile
+                label={t('frOutstandingCollectedNotRemitted')}
+                value={formatMoney(data.payables.outstandingAmount, language)}
+                data-kpi-payables=""
+              />
+              <KpiTile
+                label={t('frNetEarnedAfterClawbacks')}
+                value={formatMoney(data.commission.netEarned, language)}
+                data-kpi-commission=""
+              />
+            </>
+          ) : null
+        }
       >
-        <label htmlFor="fr-as-of">{t('frAsOf')}</label>
-        <DateInput
-          id="fr-as-of"
-          value={asOf}
-          max={new Date().toISOString().slice(0, 10)}
-          onChange={(ev) => setAsOf(ev.target.value)}
-        />
-      </div>
+        {loadError ? <ErrorState title={loadError} /> : null}
 
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
+        {!data ? (
+          loadError ? null : (
+            <SkeletonList rows={4} label={t('frLoading')} />
+          )
+        ) : (
+          <>
+            {/*
+              ⚠️ TWO CARDS TO A ROW RATHER THAN FOUR STACKED. `dashHalfRow` is the approved
+              board's own track pair; the receivables and payables answer the same question from
+              the two sides, so they belong beside each other.
+            */}
+            <div style={dashHalfRow}>
+              <Card title={t('frClientReceivables')}>
+                {/*
+                  ⛔ THE OUTSTANDING TOTAL IS NOT REPEATED HERE — IT IS THE TILE ABOVE.
+                  Decision 153 ruling 1 forbids two copies of one fact in a viewport, and the
+                  first draft of this board drew all three headline figures twice: once as a
+                  `KpiTile` and again as the first `Figure` of its own card. ⚠️ Playwright is
+                  what said so, by name — «strict mode violation: getByText('JOD 1,750.000')
+                  resolved to 2 elements» — which is a spec catching a LAYOUT defect, and the
+                  reason the tiles read figures straight off the payload the cards render.
+                */}
+                <Figure label={t('frCurrent')} value={data.receivables.current} />
+                <Figure label={t('frAgeing1To30')} value={data.receivables.d1_30} />
+                <Figure label={t('frAgeing31To60')} value={data.receivables.d31_60} />
+                <Figure label={t('frAgeing61To90')} value={data.receivables.d61_90} />
+                <Figure label={t('frAgeing90Plus')} value={data.receivables.d90_plus} />
+                <p style={frCardNoteStyle}>
+                  {t('frInvoicesAcrossCustomers', {
+                    invoices: tPlural('frInvoiceCount', data.receivables.invoiceCount),
+                    customers: tPlural(
+                      'frCustomerCount',
+                      data.receivables.customerCount,
+                    ),
+                  })}
+                </p>
+              </Card>
 
-      {!data ? (
-        loadError ? null : (
-          <SkeletonList rows={4} label={t('frLoading')} />
-        )
-      ) : (
-        <>
-          <Card title={t('frClientReceivables')}>
-            <Figure
-              label={t('frOutstandingTotal')}
-              value={data.receivables.outstandingTotal}
-            />
-            <Figure label={t('frCurrent')} value={data.receivables.current} />
-            <Figure label={t('frAgeing1To30')} value={data.receivables.d1_30} />
-            <Figure label={t('frAgeing31To60')} value={data.receivables.d31_60} />
-            <Figure label={t('frAgeing61To90')} value={data.receivables.d61_90} />
-            <Figure label={t('frAgeing90Plus')} value={data.receivables.d90_plus} />
-            <p style={{ color: 'var(--ink-secondary)', fontSize: '0.9rem' }}>
-              {t('frInvoicesAcrossCustomers', {
-                invoices: tPlural('frInvoiceCount', data.receivables.invoiceCount),
-                customers: tPlural('frCustomerCount', data.receivables.customerCount),
-              })}
-            </p>
-          </Card>
+              <Card title={t('frInsurerPayables')}>
+                {/* ⛔ The outstanding payable is the tile above — see the receivables card. */}
+                <Figure
+                  label={t('frRemittedToDate')}
+                  value={data.payables.remittedAmount}
+                />
+                <p style={frCardNoteStyle}>
+                  {t('frAcrossInsurers', {
+                    insurers: tPlural('frInsurerCount', data.payables.insurerCount),
+                  })}
+                </p>
+              </Card>
+            </div>
 
-          <Card title={t('frInsurerPayables')}>
-            <Figure
-              label={t('frOutstandingCollectedNotRemitted')}
-              value={data.payables.outstandingAmount}
-            />
-            <Figure
-              label={t('frRemittedToDate')}
-              value={data.payables.remittedAmount}
-            />
-            <p style={{ color: 'var(--ink-secondary)', fontSize: '0.9rem' }}>
-              {t('frAcrossInsurers', {
-                insurers: tPlural('frInsurerCount', data.payables.insurerCount),
-              })}
-            </p>
-          </Card>
+            <Card title={t('frCommissionIncome')}>
+              <Figure label={t('frEarnedGross')} value={data.commission.earned} />
+              <Figure label={t('frVat')} value={data.commission.vat} />
+              <Figure label={t('frGrossInclVat')} value={data.commission.gross} />
+              <Figure
+                label={t('frReversedClawedBack')}
+                value={data.commission.reversed}
+              />
+              {/* ⛔ Net earned is the third tile above — see the receivables card. */}
+              <Figure label={t('frPaidReconciled')} value={data.commission.paid} />
+              <Figure
+                label={t('frOutstandingStillToCollect')}
+                value={data.commission.outstanding}
+              />
+              {data.commission.byInsurer.length > 0 ? (
+                <div style={frScrollerStyle}>
+                  <Table>
+                    <thead>
+                      <tr>
+                        <Th>{t('frColInsurer')}</Th>
+                        <Th>{t('frEarned')}</Th>
+                        <Th>{t('frPaid')}</Th>
+                        <Th>{t('frOutstanding')}</Th>
+                        <Th>{t('frReversed')}</Th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.commission.byInsurer.map((r) => (
+                        <Tr key={r.insurerId}>
+                          <Td>
+                            {/*
+                              Contents §أ row ١١ — the insurer in the reader's language. This
+                              printed «Middle East Insurance Company (demo)» to an Arabic reader.
+                              `insurerNameAr` comes from `resolveInsurerNamePair`, so it is the
+                              SAME source the Latin name came from.
+                            */}
+                            <bdi>
+                              {insurerDisplayName(
+                                { name: r.insurerName, nameAr: r.insurerNameAr },
+                                language,
+                              )}
+                            </bdi>
+                          </Td>
+                          <Td>{formatMoney(r.earned, language)}</Td>
+                          <Td>{formatMoney(r.paid, language)}</Td>
+                          <Td>{formatMoney(r.outstanding, language)}</Td>
+                          <Td>{formatMoney(r.reversed, language)}</Td>
+                        </Tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </div>
+              ) : null}
+            </Card>
 
-          <Card title={t('frCommissionIncome')}>
-            <Figure label={t('frEarnedGross')} value={data.commission.earned} />
-            <Figure label={t('frVat')} value={data.commission.vat} />
-            <Figure label={t('frGrossInclVat')} value={data.commission.gross} />
-            <Figure label={t('frReversedClawedBack')} value={data.commission.reversed} />
-            <Figure
-              label={t('frNetEarnedAfterClawbacks')}
-              value={data.commission.netEarned}
-            />
-            <Figure label={t('frPaidReconciled')} value={data.commission.paid} />
-            <Figure
-              label={t('frOutstandingStillToCollect')}
-              value={data.commission.outstanding}
-            />
-            {data.commission.byInsurer.length > 0 ? (
-              <div style={{ overflowX: 'auto', marginTop: '0.75rem' }}>
-                <table
-                  style={{ borderCollapse: 'collapse', minWidth: '40rem' }}
-                >
-                  <thead>
-                    <tr>
-                      <Th>{t('frColInsurer')}</Th>
-                      <Th>{t('frEarned')}</Th>
-                      <Th>{t('frPaid')}</Th>
-                      <Th>{t('frOutstanding')}</Th>
-                      <Th>{t('frReversed')}</Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.commission.byInsurer.map((r) => (
-                      <Tr key={r.insurerId}>
-                        <Td>
-                          {/* Contents §أ row ١١ — the insurer in the reader's language. This
-                              printed «Middle East Insurance Company (demo)» to an Arabic
-                              reader. `insurerNameAr` comes from `resolveInsurerNamePair`, so
-                              it is the SAME source the Latin name came from. */}
-                          <bdi>
-                            {insurerDisplayName(
-                              { name: r.insurerName, nameAr: r.insurerNameAr },
-                              language,
-                            )}
-                          </bdi>
-                        </Td>
-                        <Td>{formatMoney(r.earned, language)}</Td>
-                        <Td>{formatMoney(r.paid, language)}</Td>
-                        <Td>{formatMoney(r.outstanding, language)}</Td>
-                        <Td>{formatMoney(r.reversed, language)}</Td>
-                      </Tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : null}
-          </Card>
-
-          <Card title={t('frBookResultByLine')}>
-            <p style={{ color: 'var(--ink-secondary)', fontSize: '0.9rem', maxWidth: '44rem' }}>
-              {t('frNetPositionNote')}
-            </p>
-            <ProfitTable rows={data.profitability.byLine} />
-            <h2 style={{ marginTop: '1.25rem' }}>{t('frBookResultBySegment')}</h2>
-            {/* 🔴 THE FINAL WALK §ب-٨ — THE SEGMENT COLUMN PRINTED «CORPORATE» / «INDIVIDUAL».
+            <Card title={t('frBookResultByLine')}>
+              <p style={frNoteStyle}>{t('frNetPositionNote')}</p>
+              <ProfitTable rows={data.profitability.byLine} />
+              <h2 style={frSubHeadingStyle}>{t('frBookResultBySegment')}</h2>
+              {/*
+                🔴 THE FINAL WALK §ب-٨ — THE SEGMENT COLUMN PRINTED «CORPORATE» / «INDIVIDUAL».
                 The row's `label` is the stored `CustomerType` member, and this table renders it
                 as text. `ENUM_LABEL.CustomerType` already ships both words — the onboarding
                 wizard has rendered them since it was built — so this cost no Arabic.
 
                 ⛔ `byLine` ABOVE IS STILL NOT GIVEN A MAP, AND THE REASON HAS CHANGED.
-                It used to be that the payload sent no `insuranceLineAr`, so a map would have
-                had nothing to map — the `LINE_DECLARED` api debt of message 47 §3. That debt
-                is PAID (contents §أ row ١١): the line's Arabic name travels with the group
-                now, from the line FK. So `byLine` takes `labelAr` inside `ProfitTable` rather
-                than a map here, because the name is DATA and not a vocabulary — which is the
-                whole difference between the two tables. */}
-            <ProfitTable
-              rows={data.profitability.bySegment}
-              labelOf={(key) =>
-                key in ENUM_LABEL.CustomerType
-                  ? t(
-                      ENUM_LABEL.CustomerType[
-                        key as keyof typeof ENUM_LABEL.CustomerType
-                      ],
-                    )
-                  : /* OWNER DECISION 49 — a value with no label renders AS STORED, never
-                       blank. `CustomerType` has exactly two members and the compiler proves
-                       the map covers both, so this branch is unreachable today; it stays
-                       because the alternative when a third member lands is an empty cell. */
-                    key
-              }
-            />
-          </Card>
-        </>
-      )}
+                It used to be that the payload sent no `insuranceLineAr`, so a map would have had
+                nothing to map — the `LINE_DECLARED` api debt of message 47 §3. That debt is PAID
+                (contents §أ row ١١): the line's Arabic name travels with the group now, from the
+                line FK. So `byLine` takes `labelAr` inside `ProfitTable` rather than a map here,
+                because the name is DATA and not a vocabulary — which is the whole difference
+                between the two tables.
+              */}
+              <ProfitTable
+                rows={data.profitability.bySegment}
+                labelOf={(key) =>
+                  key in ENUM_LABEL.CustomerType
+                    ? t(
+                        ENUM_LABEL.CustomerType[
+                          key as keyof typeof ENUM_LABEL.CustomerType
+                        ],
+                      )
+                    : /*
+                        OWNER DECISION 49 — a value with no label renders AS STORED, never blank.
+                        `CustomerType` has exactly two members and the compiler proves the map
+                        covers both, so this branch is unreachable today; it stays because the
+                        alternative when a third member lands is an empty cell.
+                      */
+                      key
+                }
+              />
+            </Card>
+          </>
+        )}
+      </DashboardPage>
     </main>
   );
 }
+
+/** The card notes' own colours and the one scroller — four private declarations before row 9c. */
+const frCardNoteStyle = {
+  color: 'var(--ink-secondary)',
+  fontSize: 'var(--text-sm)',
+} as const;
+const frNoteStyle = { ...frCardNoteStyle, maxWidth: '44rem' } as const;
+const frScrollerStyle = { overflowX: 'auto', marginTop: 'var(--space-3)' } as const;
+const frSubHeadingStyle = { marginTop: 'var(--space-5)' } as const;
 
 function ProfitTable({
   rows,

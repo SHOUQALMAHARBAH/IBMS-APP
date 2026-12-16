@@ -96,6 +96,23 @@ export interface PickListProps extends DataAttributes {
   /** Rows shown before the box scrolls. */
   visibleRows?: number;
   testId?: string;
+  /**
+   * 🔴 THE SERVER REFUSED THIS FIELD — OWNER DECISION 176, ADDED 2026-12-15 (message 74 row 7f).
+   *
+   * A `<Field>`/`<input>` pair carries `aria-invalid` and `aria-describedby` so a refused field is
+   * MARKED and points at the sentence under it. Converting such a field to a picker dropped both,
+   * silently: the sentence still rendered and the control was no longer marked, so a screen reader
+   * reached a refused field with nothing saying so.
+   *
+   * ⚠️ It is caught by `customers.spec.ts`'s decision-176 test and by nothing else — a
+   * conversion that happened to land on a field no refusal names would have shipped unmarked.
+   *
+   * ⛔ THE MARK GOES ON THE OPTION GROUP, not on the outer box: `aria-invalid` on a plain `<div>`
+   * is announced by nothing, and the `radiogroup`/`group` is this component's control.
+   */
+  invalid?: boolean;
+  /** The id of the sentence that says what is wrong — decision 176's other half. */
+  describedBy?: string;
 }
 
 export function PickList({
@@ -110,6 +127,8 @@ export function PickList({
   selectionSummary,
   visibleRows = 7,
   testId = 'pick-list',
+  invalid,
+  describedBy,
   ...dataAttributes
 }: PickListProps) {
   const [query, setQuery] = useState('');
@@ -168,6 +187,8 @@ export function PickList({
         ref={listRef}
         role={multiple ? 'group' : 'radiogroup'}
         aria-label={label}
+        aria-invalid={invalid === undefined ? undefined : invalid}
+        aria-describedby={describedBy}
         style={pickScroll(visibleRows)}
       >
         {matches.length === 0 ? (

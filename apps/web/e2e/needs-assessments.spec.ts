@@ -143,11 +143,17 @@ test('renders the needs assessments list and opens a detail on click', async ({
   await expect(
     page.getByRole('heading', { name: 'Needs assessments' }),
   ).toBeVisible();
-  await page
-    .getByRole('button', {
-      name: 'View the needs assessment recorded on 01/02/2026',
-    })
-    .click();
+  /*
+   * ⚠️ RE-POINTED BY MESSAGE 74 ROW 9c, WITH THE CLAIM INTACT. The row used to be a
+   * `<button aria-label="View the needs assessment recorded on …">` whose VISIBLE text was the
+   * status; on `ListPage` it is a LINK named by the customer, which is both what a reader looks
+   * for and what `PipelineRow` documents: «`href` → a link, because it navigates».
+   *
+   * 🔴 AND THAT IS A BETTER ANCHOR, NOT JUST A DIFFERENT ONE. The old accessible name carried
+   * a DATE formatted by the test's own locale — `01/02/2026` — so the assertion was one locale
+   * change away from failing for a reason that had nothing to do with opening a record.
+   */
+  await page.getByRole('link', { name: 'Acme Trading Co' }).click();
 
   await expect(page).toHaveURL('/needs-assessments/na-1');
   await expect(page.getByText('Property All Risks (Fire)')).toBeVisible();
@@ -281,7 +287,11 @@ test('needs assessment list and detail screens have no serious/critical accessib
   );
 
   await page.goto('/needs-assessments');
-  await expect(page.getByText('Status: DRAFT')).toBeVisible();
+  // ⚠️ RE-POINTED BY MESSAGE 74 ROW 9c, WITH THE CLAIM INTACT. The list is on `ListPage` now, so
+  // the status is the ROW's stage badge rather than a bold «Status: DRAFT» line above a muted
+  // customer name. The assertion that matters is unchanged — the list has rendered and the status
+  // is on it — and the anchor is stronger: the stage column is where a reader looks for it.
+  await expect(page.getByRole('cell', { name: 'Draft', exact: true })).toBeVisible();
   const listResults = await new AxeBuilder({ page }).analyze();
   expect(
     listResults.violations.filter(

@@ -5,6 +5,7 @@ import { RegulatoryActionRepository } from '../../repositories/regulatory-action
 import { pickCurrentTerm } from './broker-license.config';
 import {
   blockedInsuranceBranchKeys,
+  blockedGeographicBranchKeys,
   deriveLicenseStanding,
   insuranceBranchKey,
   type DerivedLicenseStanding,
@@ -196,6 +197,15 @@ export class LicenseGateService {
      * implementation of the fold.
      */
     branchNames: ReadonlyMap<string, { nameAr: string; nameEn: string }>;
+    /**
+     * 🔴 ART. 21/b/6's names, keyed by `Branch.id` — message 74 row 9b.
+     *
+     * ⚠️ A SECOND MAP RATHER THAN MORE KEYS IN THE FIRST. `branchNames` is keyed by
+     * `insuranceBranchKey`'s `std:`/`off:` strings and this one by a bare `Branch.id`; merging
+     * them would mean one map whose keys mean two things, and a lookup could silently answer
+     * from the wrong sanction.
+     */
+    geographicBranchNames: ReadonlyMap<string, string>;
   }> {
     // THREE READS, ONE ROUND TRIP, ONE INSTANT. The legal figures join the terms and the acts
     // rather than being fetched inside the derivation: OWNER DECISION 123 made art. 11's span and
@@ -274,11 +284,33 @@ export class LicenseGateService {
       }
     }
 
+    /*
+     * 🔴 THE GEOGRAPHIC BRANCH NAMES — message 74 row 9b, from the SAME read as the acts.
+     *
+     * ⚠️ A SECOND READ FOR A NAME WOULD ASK AT A SECOND INSTANT, which is the ordering this
+     * method's own header argues for; and the recoveries from a branch with no name are to print
+     * the id (decision 182 forbids it) or to drop the clause, which makes a specific refusal
+     * generic at the one moment it matters.
+     *
+     * ⚠️ AND `name` IS NULLABLE ON `Branch`, so a branch with none is simply absent from the map
+     * and the refusal falls back to its clause-free sentence — ⛔ never to the id.
+     */
+    const geographicBranchNames = new Map<string, string>();
+    for (const act of acts) {
+      for (const scope of act.scopeBranches ?? []) {
+        const named = scope.branch?.name;
+        if (named != null && named !== '') {
+          geographicBranchNames.set(scope.branchId, named);
+        }
+      }
+    }
+
     return {
       standing,
       currentTermId: current?.id ?? null,
       currentLicenseNumber: current?.licenseNumber ?? null,
       branchNames,
+      geographicBranchNames,
     };
   }
 
@@ -305,8 +337,27 @@ export class LicenseGateService {
       kind: 'SUSPENSION' | 'CANCELLATION';
       decisionRef: string;
     }[];
+    /**
+     * 🔴 ART. 21/b/6 — the OFFICE branches the CBJ has stopped. Message 74 row 9b.
+     *
+     * ⚠️ A SECOND LIST RATHER THAN MORE ROWS IN THE FIRST, which is the same argument the two
+     * sanctions have needed at every layer: a reader meeting one list cannot tell «motor is
+     * stopped everywhere» from «Irbid is shut», and those are different instructions to the
+     * office. ⛔ The screen prints them under their own sentence.
+     *
+     * ⚠️ AND IT CARRIES ONE NAME, not a pair: `Branch.name` is a single nullable column, where
+     * an insurance branch carries `nameAr`/`nameEn` from its catalogue.
+     */
+    geographicBranches: {
+      key: string;
+      name: string;
+      since: Date;
+      kind: 'SUSPENSION' | 'CANCELLATION';
+      decisionRef: string;
+    }[];
   }> {
-    const { standing, branchNames } = await this.standingWithTerm(now);
+    const { standing, branchNames, geographicBranchNames } =
+      await this.standingWithTerm(now);
     const branches = standing.blockedInsuranceBranches.map((b) => {
       const named = branchNames.get(b.key);
       if (named == null) {
@@ -325,7 +376,34 @@ export class LicenseGateService {
         decisionRef: b.decisionRef,
       };
     });
-    return { standing, branches };
+    /*
+     * 🔴 THE SAME REFUSAL-RATHER-THAN-GUESS RULE AS THE LINES ABOVE. A blocked branch with
+     * no name cannot be printed (decision 182 forbids the id) and cannot be dropped — dropping it
+     * reports «لا إيقاف على مكتبك» to an office the CBJ has stopped.
+     *
+     * ⚠️ AND IT IS REACHABLE HERE WHERE ITS SIBLING IS NOT, which is worth saying plainly:
+     * `Branch.name` is NULLABLE, so an office that never named a branch produces exactly this.
+     * ⛔ The answer is still to fail rather than to invent a name or hide the suspension — and
+     * the message says which branch id, because this is a developer's error and not a screen.
+     */
+    const geographicBranches = standing.blockedGeographicBranches.map((b) => {
+      const name = geographicBranchNames.get(b.key);
+      if (name == null) {
+        throw new Error(
+          `A blocked office branch has no name: ${b.key}. \`Branch.name\` is nullable, so an ` +
+            `office that never named this branch reaches here. Reporting the office as ` +
+            `unsuspended, or printing the raw id, would both be worse than failing.`,
+        );
+      }
+      return {
+        key: b.key,
+        name,
+        since: b.since,
+        kind: b.kind,
+        decisionRef: b.decisionRef,
+      };
+    });
+    return { standing, branches, geographicBranches };
   }
 
   /**
@@ -348,9 +426,32 @@ export class LicenseGateService {
     act: LicenceGatedAct,
     branch: InsuranceBranchSource,
     now: Date = new Date(),
+    /**
+     * 🔴 ART. 21/b/6 — WHICH GEOGRAPHIC BRANCH THIS ACT WAS ISSUED FROM. Message 74 row 9b.
+     *
+     * ⚠️ OPTIONAL, AND THAT IS NOT A WEAKENING. `blockedGeographicBranches` is empty for every
+     * office with no art. 21/b/6 act — which is every office today — so a caller that passes
+     * nothing is unaffected. The moment such an act EXISTS, a caller that still passes nothing
+     * is REFUSED by name rather than permitted: the gate says so rather than guessing.
+     *
+     * ⛔ A SEPARATE PARAMETER FROM `branch`, which is the insurance branch. Two sanctions, two
+     * questions; one parameter answering both would make a motor suspension read as closing a
+     * city.
+     *
+     * ⚠️ AND IT GOES **AFTER** `now`, which `tsc` is what decided: placed before it, every
+     * existing caller passing `(act, branch, now)` positionally handed a `Date` to this
+     * parameter — seventeen spec errors, and on a signature where the wrong argument would have
+     * been a licence check reading a date as a branch id.
+     */
+    branchOfIssue?: string | null | (() => Promise<string | null>),
   ): Promise<IssuanceStamp> {
-    const { standing, currentTermId, currentLicenseNumber, branchNames } =
-      await this.standingWithTerm(now);
+    const {
+      standing,
+      currentTermId,
+      currentLicenseNumber,
+      branchNames,
+      geographicBranchNames,
+    } = await this.standingWithTerm(now);
     if (!standing.mayPractise) {
       /*
        * 🔴 MESSAGE 67-B §3 — THE REFUSAL CARRIES A CODE NOW, AND THAT IS A REPAIR RATHER THAN A
@@ -469,6 +570,69 @@ export class LicenseGateService {
           named === undefined ? undefined : { branch: named.nameAr },
         ),
       );
+    }
+
+    /*
+     * 🔴 ART. 21/b/6 — AND THE GEOGRAPHIC BRANCH, WHICH IS A SECOND QUESTION. Message 74 row 9b.
+     *
+     * The instrument carries BOTH partial sanctions and they are not alternatives: «6- وقف أو
+     * إلغاء ترخيص وسيط التأمين في فرع أو أكثر داخل المملكة أو خارجها». An office stopped in motor
+     * may write nothing in motor anywhere; an office stopped in Irbid may write every branch it is
+     * licensed for, from Amman. ⛔ Asking one question for both would make a motor suspension read
+     * as closing a city.
+     *
+     * ⚠️ AND IT IS ASKED **AFTER** THE INSURANCE BRANCH, which is not arbitrary: an act stopped
+     * for BOTH reasons should say the stronger-sounding thing first, and «the CBJ has stopped this
+     * office's licence in this insurance branch» is the one that travels with the business rather
+     * than with the address.
+     *
+     * ⚠️ IT COSTS NOTHING UNTIL A BRANCH-SCOPED ACT EXISTS: `blockedGeographicBranches` is empty
+     * for every office with no art. 21/b/6 act, so this is one length check on the common path.
+     */
+    const blockedBranchIds = blockedGeographicBranchKeys(standing);
+    if (blockedBranchIds.length > 0) {
+      const issuedFrom =
+        typeof branchOfIssue === 'function'
+          ? await branchOfIssue()
+          : branchOfIssue;
+      if (issuedFrom === null || issuedFrom === undefined) {
+        /*
+         * ⛔ REFUSED RATHER THAN PERMITTED, the same argument the insurance-branch gate makes one
+         * block up: a caller that cannot say WHICH geographic branch its act belongs to leaves
+         * the gate unable to tell a permitted act from a forbidden one. Permitting would make a
+         * recorded CBJ suspension block nothing while the screen shows it in force — a
+         * suspension that exists in the register and not in the product, and nobody finds out.
+         */
+        throw new UnprocessableEntityException(
+          codedRefusal(
+            'LICENCE_GEOGRAPHIC_BRANCH_UNRESOLVED',
+            `${LICENCE_GATED_ACTS[act]} is blocked — the CBJ has limited this office's licence to ` +
+              `some of its branches (art. 21/b/6), and this request does not say which branch it ` +
+              `was issued from, so the limit cannot be applied to it. This is a gap in the request ` +
+              `rather than a decision about the office.`,
+          ),
+        );
+      }
+      if (blockedBranchIds.includes(issuedFrom)) {
+        /*
+         * 🔴 AND THE REFUSAL NAMES THE BRANCH — owner decision 126 criterion 4, the same rule the
+         * insurance-branch refusal follows. ⛔ The fallback is the clause-free sentence rather
+         * than a raw id: an id cannot appear in a sentence a broker reads (decision 182).
+         */
+        const namedBranch = geographicBranchNames.get(issuedFrom);
+        throw new UnprocessableEntityException(
+          codedRefusal(
+            'LICENCE_BLOCKED_IN_THIS_GEOGRAPHIC_BRANCH',
+            `${capitalise(LICENCE_GATED_ACTS[act])} is blocked — the CBJ has suspended or ` +
+              `cancelled this office's licence in the branch this request was issued from, while ` +
+              `leaving the rest of the licence in force (CBJ Instructions No. 9 of 2026, ` +
+              `art. 21/b/6). Business issued from the office's other branches is not affected, and ` +
+              `neither is work on existing business from this one — collection, claims, ` +
+              `cancellations, reporting and compliance.`,
+            namedBranch === undefined ? undefined : { branch: namedBranch },
+          ),
+        );
+      }
     }
     return stamp;
   }

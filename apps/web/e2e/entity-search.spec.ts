@@ -164,6 +164,41 @@ async function openDsr(page: Page) {
   await page.getByTestId("dsr-new").click();
 }
 
+/**
+ * The customer picker INSIDE the DSR form.
+ *
+ * 🔴 SCOPED, BECAUSE THERE ARE TWO OF THEM ON THIS SCREEN NOW. Message 74 row 2 gave `/dsr` a
+ * customer FILTER above its register — a second `EntitySearch kind="customer"` — so every bare
+ * `[data-entity-search-term="customer"]` in this file became a strict-mode violation naming both.
+ *
+ * ⚠️ AND ROW 2 CLOSED WITHOUT RUNNING THIS FILE, which is the lesson worth keeping: this spec is
+ * named after the PRIMITIVE and drives `/dsr` only as a host, so running «the spec named after the
+ * screen» said nothing about it. The same trap this helper's own docblock records one level up —
+ * `grep -rln` over `e2e/`, or the full suite, is what finds these.
+ *
+ * ⛔ And the FILTER is not the subject: these tests are about the picker a reader fills in to
+ * RAISE a request, which is the one in the form.
+ */
+function dsrCustomerPicker(page: Page) {
+  return page
+    .getByTestId("dsr-form")
+    .locator('[data-entity-search-term="customer"]');
+}
+
+/** Its status line — scoped for the same reason. */
+function dsrCustomerStatus(page: Page) {
+  return page
+    .getByTestId("dsr-form")
+    .locator('[data-entity-search-status="customer"]');
+}
+
+/** Its results list — scoped for the same reason the field above is. */
+function dsrCustomerList(page: Page) {
+  return page
+    .getByTestId("dsr-form")
+    .locator('[data-entity-search-list="customer"]');
+}
+
 test("sends NOTHING before three characters, and nothing at all on an empty query", async ({
   page,
 }) => {
@@ -175,7 +210,7 @@ test("sends NOTHING before three characters, and nothing at all on an empty quer
   const { searches, listCalls } = await mockCustomerSearch(page);
   await openDsr(page);
 
-  const field = page.locator('[data-entity-search-term="customer"]');
+  const field = dsrCustomerPicker(page);
   await expect(field).toBeVisible();
   // Nothing on mount: no search, and no browse of the list either.
   expect(searches, "nothing may be searched before anybody types").toEqual([]);
@@ -192,7 +227,7 @@ test("sends NOTHING before three characters, and nothing at all on an empty quer
 
   // Back below the floor: the list goes away rather than lingering.
   await field.fill("A");
-  await expect(page.locator('[data-entity-search-list="customer"]')).toBeHidden();
+  await expect(dsrCustomerList(page)).toBeHidden();
   expect(listCalls).toEqual([]);
 });
 
@@ -215,11 +250,11 @@ test("is driveable by KEYBOARD alone — type, arrow, Enter — and Enter does n
   await mockCustomerSearch(page, { all: true });
   await openDsr(page);
 
-  const field = page.locator('[data-entity-search-term="customer"]');
+  const field = dsrCustomerPicker(page);
   await field.focus();
   await page.keyboard.type("Ahm");
 
-  const list = page.locator('[data-entity-search-list="customer"]');
+  const list = dsrCustomerList(page);
   await expect(list).toBeVisible();
   await expect(field).toHaveAttribute("aria-expanded", "true");
 
@@ -270,7 +305,7 @@ test("finds a company by its REGISTRATION NUMBER, and still shows the name once 
   const { searches } = await mockCustomerSearch(page);
   await openDsr(page);
 
-  const field = page.locator('[data-entity-search-term="customer"]');
+  const field = dsrCustomerPicker(page);
   await field.fill("REG-2");
   await expect.poll(() => searches).toContain("REG-2");
 
@@ -296,7 +331,7 @@ test("localises the disambiguation line in the READER's language, not the langua
   await mockCustomerSearch(page);
   await openDsr(page);
 
-  await page.locator('[data-entity-search-term="customer"]').fill("REG-2");
+  await dsrCustomerPicker(page).fill("REG-2");
   const option = page.locator('[data-entity-search-option="cus-2"]');
   await expect(option).toBeVisible();
   await expect(option).toContainText("Active");
@@ -308,10 +343,10 @@ test("says nobody matches, rather than showing an empty list", async ({ page }) 
   await mockCustomerSearch(page, { empty: true });
   await openDsr(page);
 
-  await page.locator('[data-entity-search-term="customer"]').fill("Nobody");
+  await dsrCustomerPicker(page).fill("Nobody");
   // An empty list and a failed search look identical without this sentence.
   await expect(
-    page.locator('[data-entity-search-status="customer"]'),
+    dsrCustomerStatus(page),
   ).toContainText("No customer matches");
 });
 
@@ -320,13 +355,13 @@ test("says the search FAILED, rather than reading as nobody matching", async ({ 
   await mockCustomerSearch(page, { fail: true });
   await openDsr(page);
 
-  await page.locator('[data-entity-search-term="customer"]').fill("Ahm");
+  await dsrCustomerPicker(page).fill("Ahm");
   const alert = page.locator('[data-entity-search-error="customer"]');
   await expect(alert).toContainText("could not run");
   // The two states are different claims and must not collapse into one another: anchored on the error
   // above, so this cannot pass on a field that rendered neither.
   await expectNone(
-    page.locator('[data-entity-search-status="customer"]').getByText("No customer matches"),
+    dsrCustomerStatus(page).getByText("No customer matches"),
     alert,
   );
 });
@@ -344,7 +379,7 @@ test("clearing the field clears the SELECTION, not just the text", async ({ page
   });
   await openDsr(page);
 
-  const field = page.locator('[data-entity-search-term="customer"]');
+  const field = dsrCustomerPicker(page);
   await field.fill("Ahm");
   await page.locator('[data-entity-search-option="cus-1"]').click();
   await expect(field).toHaveValue("Ahmad Al-Test");
@@ -466,11 +501,14 @@ test("a stray Enter BEFORE any result lands must not submit the form", async ({
    */
   await page.getByTestId("tm-new").click();
 
+  // ⚠️ NOT `dsrCustomerPicker` — this test drives `/transaction-monitoring`, which has ONE
+  // customer picker. Scoping it to the DSR form was a blanket replace reaching a test about
+  // another screen, and the suite named it by timing out on a field that is not there.
   const field = page.locator('[data-entity-search-term="customer"]');
   await field.focus();
   await page.keyboard.type("Ahm");
   await expect(
-    page.locator('[data-entity-search-list="customer"]'),
+    dsrCustomerList(page),
   ).toBeHidden();
   await page.keyboard.press("Enter");
 

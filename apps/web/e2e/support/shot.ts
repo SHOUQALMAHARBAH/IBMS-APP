@@ -66,6 +66,34 @@ const SHOTS_DIR = '../../docs/message-72-shots';
 export const SHOTS_DIR_73 = '../../docs/message-73-shots';
 
 /**
+ * Message 74's own directory.
+ *
+ * ⚠️ A THIRD CONSTANT, FOR THE REASON THE SECOND ONE CARRIES: messages 72 and 73 have 23 and 19
+ * pictures between them and both gates still read them, so re-pointing an existing constant would
+ * make one message's specs overwrite another message's evidence the next time the suite ran.
+ */
+export const SHOTS_DIR_74 = '../../docs/message-74-shots';
+
+/**
+ * 🔴 A CLOSED MESSAGE'S EVIDENCE IS FROZEN, AND `shot()` REFUSES TO REWRITE IT.
+ *
+ * Message 73 closed with 23 rows, each naming a picture the coordinator opened and accepted AT
+ * THOSE BYTES. Seven `shot(..., SHOTS_DIR_73)` calls were still standing in three LIVING specs
+ * — `insurers`, `sla-policies`, `working-calendar` — so every suite run silently re-photographed
+ * a closed message's proof. Found while staging message 74 row 4: `git status` came back dirty
+ * after a test run, with `row-10-insurer-week.png` changed by 77 bytes.
+ *
+ * ⚠️ THOSE CALLS WERE CORRECT WHEN WRITTEN. The natural place to photograph a screen is the spec
+ * that already drives it. What makes one wrong is the message CLOSING — a one-time artefact left
+ * behind as a standing side effect, which nothing in the suite could report.
+ *
+ * ⟶ The seven are removed, and this list is what stops the eighth. ⛔ It REFUSES rather than
+ *   skipping: a capture that silently does nothing is the same class of defect one layer down, and
+ *   message 72's whole premise is that evidence nobody checks is evidence nobody has.
+ */
+const CLOSED_SHOT_DIRS: readonly string[] = [SHOTS_DIR, SHOTS_DIR_73];
+
+/**
  * The sentences that mean «the data did not arrive», in both languages.
  *
  * 🔴 WHY A LIST OF SENTENCES AND NOT A SELECTOR. There is no single element that means «this
@@ -146,6 +174,19 @@ const ROLE_DISPLAY_NAMES: Record<string, { ar: string; en: string }> = {
 export function shotUser(
   roles: readonly string[],
   language: 'AR' | 'EN' = 'AR',
+  /**
+   * 🔴 CODES THE OFFICE GRID CANNOT SUPPLY — message 74 row 7j.
+   *
+   * `permissionsForRoles` is generated from the seeded OFFICE roles, and a PLATFORM-scoped code
+   * is held by none of them: `provider.office.register` reaches `PLATFORM_OPERATOR` in the
+   * PROVIDER organisation, which that fixture does not describe and cannot, an office-scoped
+   * grid being unable to express it.
+   *
+   * ⟶ So a decision-199 capture of a platform screen takes its codes by name. ⛔ This is NOT a
+   *   way to hand a role a code it does not hold: the roles argument still decides everything
+   *   else on the screen, and a capture using this must say which platform reader it is of.
+   */
+  extraCodes: readonly string[] = [],
 ) {
   return {
     id: 'user-1',
@@ -183,7 +224,7 @@ export function shotUser(
      * map» rather than quietly inventing Arabic for a role nobody has named.
      */
     roleNames: roles.map((r) => ROLE_DISPLAY_NAMES[r] ?? { ar: r, en: r }),
-    permissions: permissionsForRoles(roles),
+    permissions: [...permissionsForRoles(roles), ...extraCodes],
     mfaEnabled: true,
     mfaPolicySatisfied: true,
     accessValidUntil: null,
@@ -208,6 +249,8 @@ export async function shotAuth(
   page: Page,
   roles: readonly string[],
   language: 'AR' | 'EN' = 'AR',
+  /** See `shotUser` — PLATFORM-scoped codes, which the office-role fixture cannot supply. */
+  extraCodes: readonly string[] = [],
 ): Promise<void> {
   await page.setViewportSize({ width: SHOT_WIDTH, height: SHOT_HEIGHT });
   await page.emulateMedia({ colorScheme: 'light' });
@@ -223,7 +266,10 @@ export async function shotAuth(
     route.fulfill({ status: 200, json: { accessToken: 'fake-access-token' } }),
   );
   await page.route('**/auth/me', (route) =>
-    route.fulfill({ status: 200, json: shotUser(roles, language) }),
+    route.fulfill({
+      status: 200,
+      json: shotUser(roles, language, extraCodes),
+    }),
   );
 }
 
@@ -241,6 +287,15 @@ export async function shot(
   name: string,
   dir: string = SHOTS_DIR,
 ): Promise<void> {
+  if (CLOSED_SHOT_DIRS.includes(dir)) {
+    throw new Error(
+      `shot("${name}") writes into ${dir}, which belongs to a CLOSED message. Its pictures were ` +
+        'read and accepted at the bytes on disk, and re-taking one rewrites evidence nobody asked ' +
+        'to change. Point this capture at the directory of the CURRENT message, or delete ' +
+        'it: the ' +
+        'assertions around it are what live on.',
+    );
+  }
   await settle(page);
   await refuseLoadError(page, name);
   await page.screenshot({ path: `${dir}/${name}.png` });

@@ -43,6 +43,9 @@ export function licensedOffice(): LicenseGateService {
     // reimplemented "is this branch blocked" would be the second answer to the question the gate
     // exists to answer once.
     blockedInsuranceBranches: [],
+    // MESSAGE 74 ROW 9b — art. 21/b/6. ⚠️ EMPTY on a licensed office, like its sibling: a
+    // double that carried a branch block would make every spec using it test a suspension.
+    blockedGeographicBranches: [],
   };
   return {
     // Resolved promises, not bare values: the real engine is async, and a synchronous double would
@@ -90,8 +93,19 @@ export function unlicensedOffice(
     // Empty, and NOT overridable into something meaningful: a branch block is only reported while
     // the licence as a whole permits practice, so an office that may not practise at all has no
     // branch list. `deriveLicenseStanding` enforces the same thing.
-    blockedInsuranceBranches: [],
     ...over,
+    /*
+     * ⚠️ AFTER THE SPREAD, WHICH MAKES THE COMMENT ABOVE TRUE RATHER THAN ASPIRATIONAL. It said
+     * «NOT overridable into something meaningful» while sitting BEFORE `...over`, so a spec
+     * could set either list and the double would carry it — and `tsc` named it the moment the
+     * second field arrived (`Partial<T>` makes every spread property possibly-undefined).
+     *
+     * ⛔ A branch block is only reported while the licence as a whole permits practice, so an
+     * office that may not practise at all has no branch list. `deriveLicenseStanding` enforces
+     * the same thing, and this double must not be able to describe a state it cannot produce.
+     */
+    blockedInsuranceBranches: [],
+    blockedGeographicBranches: [],
   };
   return {
     standing: () => Promise.resolve(standing),

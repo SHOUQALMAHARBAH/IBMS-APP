@@ -93,6 +93,13 @@ export const NAV = {
     navProfitabilityAnalysis: 'تحليل الربحية',
     navPlanningExport: 'مدخلات التخطيط الاستراتيجي',
     navEmployees: 'الموظفون',
+    /*
+     * ⚠️ UNRENDERED SINCE MESSAGE 74 ROW 3, AND KEPT ON PURPOSE. The national-ID reveal stopped
+     * being a sidebar destination — it is an action inside the employee file, and a narrow search
+     * `/employees` renders for the reader who cannot open that file. ⛔ Her Arabic is not deleted
+     * because a layout changed: this is the `oppListCustomerLabel` precedent, and a ratified string
+     * removed is one that has to be re-ratified if the shape ever comes back.
+     */
     navEmployeeReveal: 'كشف رقم وطني لموظف',
     navInsurers: 'شركات التأمين',
     navInsurerDirectory: 'دليل شركات التأمين',

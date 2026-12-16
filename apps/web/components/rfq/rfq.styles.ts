@@ -256,3 +256,23 @@ export const paneIntroStyle: CSSProperties = {
   color: 'var(--ink-secondary)',
   margin: '0.25rem 0 0',
 };
+
+/**
+ * MESSAGE 74 ROW 7h — the decline reason read back under the status badge.
+ *
+ * ⚠️ ONE SHARED DECLARATION, not two inline copies. The reason and the note render under the
+ * same badge and must look like one block; two private objects is the `Stat` class this product
+ * closed over six screens in one message.
+ */
+export const rfqDeclineReadbackStyle: CSSProperties = {
+  marginBlockStart: 'var(--space-1)',
+  fontSize: 'var(--text-sm)',
+  color: 'var(--ink-secondary)',
+};
+
+/** MESSAGE 74 ROW 7h — the reason block inside the decline panel. ⚠️ Here rather than inline on
+ *  the page: `check:inline-styles` read 713 against a SCREEN budget of 712, and that ratchet may
+ *  only FALL. */
+export const rfqDeclineFieldStyle: CSSProperties = {
+  marginBlockEnd: 'var(--space-4)',
+};

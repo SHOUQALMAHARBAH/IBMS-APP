@@ -108,6 +108,24 @@ export interface BrokerLicenseSeriesView {
  */
 export interface SuspensionStateView {
   branches: BlockedBranchView[];
+  /**
+   * 🔴 ART. 21/b/6 — the OFFICE branches stopped, beside the insurance branches above. Row 9b.
+   *
+   * ⚠️ A SECOND LIST, because a reader meeting one cannot tell «motor is stopped everywhere»
+   * from «Irbid is shut», and those are different instructions to the office.
+   */
+  geographicBranches: BlockedGeographicBranchView[];
+}
+
+/** One office branch the CBJ has stopped. ⚠️ ONE name, not a pair: `Branch.name` is a single
+ *  column where an insurance branch carries its catalogue's `nameAr`/`nameEn`. */
+export interface BlockedGeographicBranchView {
+  key: string;
+  name: string;
+  /** A calendar DAY, for the same reason the sibling's is. */
+  since: string;
+  kind: 'SUSPENSION' | 'CANCELLATION';
+  decisionRef: string;
 }
 
 /** One stopped branch, as her row 19 prints it. */
@@ -395,7 +413,7 @@ export class BrokerLicenseService {
      * `standing()` and a second read for the branch names would read the acts at two instants; the
      * gate's own `standingAndSuspensionState` answers both from one. See its header.
      */
-    const { standing, branches } =
+    const { standing, branches, geographicBranches } =
       await this.licenseGate.standingAndSuspensionState(now);
     return {
       current: current ? deriveBrokerLicenseView(current, now, figures) : null,
@@ -428,6 +446,14 @@ export class BrokerLicenseService {
           key: b.key,
           nameAr: b.nameAr,
           nameEn: b.nameEn,
+          since: b.since.toISOString().slice(0, 10),
+          kind: b.kind,
+          decisionRef: b.decisionRef,
+        })),
+        // ART. 21/b/6 — message 74 row 9b. Same date treatment, same reason.
+        geographicBranches: geographicBranches.map((b) => ({
+          key: b.key,
+          name: b.name,
           since: b.since.toISOString().slice(0, 10),
           kind: b.kind,
           decisionRef: b.decisionRef,

@@ -21,6 +21,8 @@ import {
   buttonStyle,
 } from '../../../../components/auth/auth-form.styles';
 import { hasPermission } from '../../../../lib/auth/permissions';
+import { Button } from '../../../../components/ui';
+import { RecordPage } from '../../../../components/templates';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatMoney } from '../../../../lib/i18n/format';
 import {
@@ -39,6 +41,28 @@ import { lineDisplayName } from '../../../../lib/i18n/names';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { refusalSentence } from '../../../../lib/i18n/field-error';
 
+/**
+ * The two letters the board draws in the record's own circle.
+ *
+ * ⚠️ FROM THE SITE OR THE CUSTOMER, NEVER FROM THE PROGRAM'S STATUS — either name can be absent on
+ * a row with no risk profile, which is the same four-branch problem decision 163 ruling 1's heading
+ * already solves; this falls back to the heading word rather than to two blank characters.
+ */
+function programMonogram(
+  ctx: { siteLabel?: string | null; customerLegalName?: string | null },
+  t: (key: 'iprogdHeading') => string,
+): string {
+  const source = ctx.siteLabel ?? ctx.customerLegalName ?? t('iprogdHeading');
+  return source.trim().slice(0, 2);
+}
+
+/*
+ * 🔴 §5 — THIS SCREEN IS A ملف سجل, AND BEFORE MESSAGE 74 ROW 9c IT WORE NO BOARD AT ALL.
+ *
+ * ⚠️ AND NOTHING WENT RED ABOUT IT. `check:section-5-worklist` carried a DECLARED list of 76
+ * routes that did not include this one, so «76 of 76» was true while thirty-five screens wore no
+ * board and were absent from the list that would have said so. That gate reads the FILESYSTEM now.
+ */
 export default function InsuranceProgramDetailPage() {
   const { language, t } = useLanguage();
   const router = useRouter();
@@ -125,117 +149,162 @@ export default function InsuranceProgramDetailPage() {
 
   return (
     <main style={pageStackStyle}>
-      <button
-        type="button"
-        onClick={() =>
-          router.push(
-            ctx?.customerId
-              ? `/insurance-programs?customerId=${ctx.customerId}`
-              : '/insurance-programs',
-          )
-        }
-        style={{ cursor: 'pointer' }}
-      >
-        {t('iprogdBackToList')}
-      </button>
-
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
+      {loadError ? <ErrorState title={loadError} /> : null}
       {program && ctx ? (
-        <>
-          {/* 🔴 OWNER DECISION 163 RULING 1 — «برنامج التأمين — {اسم البرنامج} — {اسم العميل}».
-              Four branches rather than two because either name can be absent on a row with no
-              risk profile, and a title reading «برنامج التأمين —  — » would be worse than the
-              shorter one. */}
-          <h1>
-            {ctx.siteLabel && ctx.customerLegalName
-              ? t('iprogdHeadingWithSiteAndCustomer', {
-                  site: ctx.siteLabel,
-                  customer: ctx.customerLegalName,
+      <RecordPage
+        monogram={programMonogram(ctx, t)}
+        name={
+          ctx.siteLabel && ctx.customerLegalName
+                ? t('iprogdHeadingWithSiteAndCustomer', {
+                    site: ctx.siteLabel,
+                    customer: ctx.customerLegalName,
+                  })
+                : ctx.siteLabel
+                  ? t('iprogdHeadingWithSite', { site: ctx.siteLabel })
+                  : ctx.customerLegalName
+                    ? t('iprogdHeadingWithCustomer', {
+                        customer: ctx.customerLegalName,
+                      })
+            : t('iprogdHeading')
+        }
+        /*
+         * ⚠️ THE STATUS IS THE RECORD'S BADGE. It was a `<p style={{ opacity: 0.8 }}>`
+         * under the heading — the one fact saying where this program has got to, made the
+         * least legible thing on the screen, which is `check:opacity-muting`'s own subject.
+         */
+        status={{
+          label: t(ENUM_LABEL.InsuranceProgramStatus[program.status]),
+          tone: 'neutral',
+        }}
+        /*
+         * 🔴 TWO `<div>`-OF-`<div>`s BECAME TWO FACTS. They were a flex row of hand-built
+         * label/value couples, one of them holding a `<button>` styled to look like a link
+         * with seven inline declarations on it.
+         */
+        facts={[
+          {
+            label: t('iprogdSourceNeedsAssessment'),
+            value: ctx.needsAssessmentId ? (
+              /*
+               * DECISION 157 table ج row ٨ — «تقييم الاحتياجات ({status})».
+               * ⛔ NO part of the internal id, not even eight characters of it: decision 153 §٦
+               * criterion 4. The control still opens the assessment; what it is named no longer
+               * leaks the number.
+               *
+               * ⚠️ AND IT IS A `Button` NOW, NOT A `<button>` PAINTED TO LOOK LIKE A LINK. It
+               * carried seven inline declarations — `textDecoration`, `cursor`, `background`,
+               * `border`, `padding`, `font`, `color` — whose whole purpose was to undo the
+               * browser's button and imitate the primitive this product already has.
+               */
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  router.push(`/needs-assessments/${ctx.needsAssessmentId}`)
+                }
+              >
+                {t('iprogdNeedsAssessmentLabel', {
+                  // The two fields are independently nullable on the wire even though they come
+                  // off one row, so the status is guarded rather than assumed.
+                  status: ctx.needsAssessmentStatus
+                    ? t(ENUM_LABEL.NeedsAssessmentStatus[ctx.needsAssessmentStatus])
+                    : '—',
+                })}
+              </Button>
+            ) : (
+              '—'
+            ),
+          },
+          {
+            label: t('iprogdAssetSurvey'),
+            /*
+             * DECISION 157 table ج row ٧ — «عدد الأصول: {count}». Her text counts rather than
+             * pluralises, so there is no plural rule to write.
+             */
+            value: ctx.surveyComplete
+              ? t('iprogdAssetCountLabel', {
+                  count: String(ctx.sumInsured.assetCount),
                 })
-              : ctx.siteLabel
-                ? t('iprogdHeadingWithSite', { site: ctx.siteLabel })
-                : ctx.customerLegalName
-                  ? t('iprogdHeadingWithCustomer', {
-                      customer: ctx.customerLegalName,
-                    })
-                  : t('iprogdHeading')}
-          </h1>
-          <p style={{ margin: '0 0 1rem' }}>
-            <WorkflowHistoryLink entityType='InsuranceProgram' entityId={program.id} />
-          </p>
-          <p style={{ opacity: 0.8 }}>
-            {t('iprogdStatus', {
-              status: t(ENUM_LABEL.InsuranceProgramStatus[program.status]),
-            })}
-          </p>
-
-          <div
-            style={{
-              display: 'flex',
-              gap: '2rem',
-              flexWrap: 'wrap',
-              marginTop: '1rem',
-            }}
-          >
-            <div>
-              <div style={profileFieldLabelStyle}>
-                {t('iprogdSourceNeedsAssessment')}
-              </div>
-              <div style={profileFieldValueStyle}>
-                {ctx.needsAssessmentId ? (
-                  <button
-                    type="button"
-                    style={{
-                      textDecoration: 'underline',
-                      cursor: 'pointer',
-                      background: 'none',
-                      border: 'none',
-                      padding: 0,
-                      font: 'inherit',
-                      color: 'inherit',
-                    }}
-                    onClick={() =>
-                      router.push(`/needs-assessments/${ctx.needsAssessmentId}`)
-                    }
-                  >
-                    {/* DECISION 157 table ج row ٨ — «تقييم الاحتياجات ({status})».
-                        ⛔ NO part of the internal id, not even eight characters of it:
-                        decision 153 §٦ criterion 4. The control still opens the
-                        assessment; what it is named no longer leaks the number. */}
-                    {t('iprogdNeedsAssessmentLabel', {
-                      // The two fields are independently nullable on the wire even though
-                      // they come off one row, so the status is guarded rather than assumed.
-                      status: ctx.needsAssessmentStatus
-                        ? t(
-                            ENUM_LABEL.NeedsAssessmentStatus[
-                              ctx.needsAssessmentStatus
-                            ],
-                          )
-                        : '—',
-                    })}
-                  </button>
-                ) : (
-                  '—'
-                )}
-              </div>
-            </div>
-            <div>
-              <div style={profileFieldLabelStyle}>{t('iprogdAssetSurvey')}</div>
-              <div style={profileFieldValueStyle}>
-                {/* DECISION 157 table ج row ٧ — «عدد الأصول: {count}». Her text counts
-                    rather than pluralises, so there is no plural rule to write. */}
-                {ctx.surveyComplete
-                  ? t('iprogdAssetCountLabel', {
-                      count: String(ctx.sumInsured.assetCount),
-                    })
-                  : t('iprogdNotStarted')}
-              </div>
-            </div>
-          </div>
-
+              : t('iprogdNotStarted'),
+          },
+        ]}
+        primaryAction={
+          isPlacement ? (
+            <>
+                  <div style={programActionsStyle}>
+                    {program.status === 'DRAFT' ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          style={buttonStyle}
+                          onClick={() =>
+                            void runAction(
+                              finalizeInsuranceProgram,
+                              t('iprogdFinalizeError'),
+                            )
+                          }
+                        >
+                          {busy ? t('iprogdWorking') : t('iprogdFinalizeButton')}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          style={{ ...buttonStyle, width: 'auto' }}
+                          onClick={() =>
+                            void runAction(
+                              reassembleInsuranceProgram,
+                              t('iprogdReassembleError'),
+                            )
+                          }
+                        >
+                          {t('iprogdReassembleButton')}
+                        </button>
+                      </>
+                    ) : null}
+                    {program.status === 'FINALIZED' ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          style={buttonStyle}
+                          onClick={() => void takeToMarket()}
+                        >
+                          {busy ? t('commonWorking') : t('iprogdToMarketButton')}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          style={{ ...buttonStyle, width: 'auto' }}
+                          onClick={() =>
+                            void runAction(
+                              reopenInsuranceProgram,
+                              t('iprogdReopenError'),
+                            )
+                          }
+                        >
+                          {t('iprogdReopenButton')}
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
+            </>
+          ) : null
+        }
+        moreActions={null}
+        alerts={actionError ? <ErrorState title={actionError} /> : null}
+        journey={[]}
+        journeyLabels={null}
+        tabs={[]}
+        activeTab={null}
+        onSelectTab={() => undefined}
+        tabStripLabel={ctx.siteLabel ?? t('iprogdHeading')}
+      >
+        <p>
+          <WorkflowHistoryLink
+            entityType="InsuranceProgram"
+            entityId={program.id}
+          />
+        </p>
           <div style={programPanelStyle}>
             <strong>{t('iprogdDerivedSi')}</strong>
             <p
@@ -277,8 +346,7 @@ export default function InsuranceProgramDetailPage() {
               </span>
             </div>
           </div>
-
-          <h2 style={{ marginTop: '2rem' }}>{t('iprogdLines')}</h2>
+        <h2>{t('iprogdLines')}</h2>
           {program.lines.length === 0 ? (
             <p style={{ color: 'var(--ink-secondary)' }}>
               {t('iprogdNoLines')}
@@ -306,71 +374,19 @@ export default function InsuranceProgramDetailPage() {
               </tbody>
             </table>
           )}
-
-          {isPlacement ? (
-            <div style={programActionsStyle}>
-              {program.status === 'DRAFT' ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    style={buttonStyle}
-                    onClick={() =>
-                      void runAction(
-                        finalizeInsuranceProgram,
-                        t('iprogdFinalizeError'),
-                      )
-                    }
-                  >
-                    {busy ? t('iprogdWorking') : t('iprogdFinalizeButton')}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    style={{ ...buttonStyle, width: 'auto' }}
-                    onClick={() =>
-                      void runAction(
-                        reassembleInsuranceProgram,
-                        t('iprogdReassembleError'),
-                      )
-                    }
-                  >
-                    {t('iprogdReassembleButton')}
-                  </button>
-                </>
-              ) : null}
-              {program.status === 'FINALIZED' ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    style={buttonStyle}
-                    onClick={() => void takeToMarket()}
-                  >
-                    {busy ? t('commonWorking') : t('iprogdToMarketButton')}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    style={{ ...buttonStyle, width: 'auto' }}
-                    onClick={() =>
-                      void runAction(
-                        reopenInsuranceProgram,
-                        t('iprogdReopenError'),
-                      )
-                    }
-                  >
-                    {t('iprogdReopenButton')}
-                  </button>
-                </>
-              ) : null}
-            </div>
-          ) : null}
-
-          {actionError ? (
-            <ErrorState title={actionError} />
-          ) : null}
-        </>
+        <Button
+          variant="secondary"
+          onClick={() =>
+            router.push(
+              ctx.customerId
+                ? `/insurance-programs?customerId=${ctx.customerId}`
+                : '/insurance-programs',
+            )
+          }
+        >
+          {t('iprogdBackToList')}
+        </Button>
+      </RecordPage>
       ) : null}
     </main>
   );

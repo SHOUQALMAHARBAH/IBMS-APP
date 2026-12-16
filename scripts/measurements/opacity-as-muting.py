@@ -146,7 +146,11 @@ ROOTS = ("apps/web/app", "apps/web/components")
 # ⚠️ 59 → 58 ON 2026-12-15 (message 73-b row 21). `SlaHolidayCalendar` left the product, taking its
 # one opacity-muted line with it — row 11 had already built the same subject on
 # `/settings/working-calendar` over the SAME `SlaHoliday` table.
-BUDGET = 58
+# ⚠️ 58 → 57 ON 2026-12-15 (message 74 row 1). The onboarding wizard's review step opened with
+# `<p style={{ opacity: 0.8 }}>` over the one sentence saying what the last button is about to do —
+# a sentence a reader meets at the exact moment she decides to create a customer, rendered as the
+# least legible thing on the step. Lowered in the commit that earned it.
+BUDGET = 50
 
 OPACITY = re.compile(r"opacity:\s*0\.\d+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

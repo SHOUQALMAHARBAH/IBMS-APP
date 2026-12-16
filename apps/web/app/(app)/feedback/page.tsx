@@ -13,16 +13,15 @@ import {
 } from '../../../lib/customer-service/feedback-api';
 import { ApiError } from '../../../lib/auth/api-client';
 import {
-  Card,
-  EmptyState,
+  Button,
   ErrorState,
-  PageHeader,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
+  Field,
+  Select,
+  TextInput,
 } from '../../../components/ui';
+import { CONTROL } from '../../../components/ui/Field';
+import { PIPELINE_ALL_OPEN } from '../../../components/ui/Pipeline';
+import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -38,7 +37,22 @@ const CONTEXT_LABEL_KEY: Record<string, TranslationKey> = {
   post_renewal: 'fbContextPostRenewal',
 };
 
-
+/*
+ * 🔴 §5 — THIS SCREEN IS A قائمة, AND BEFORE MESSAGE 74 ROW 9c IT WAS ON NO BOARD AT ALL.
+ *
+ * It opened on a bare `<form>` of four raw `<label>`/`<select>`/`<input>` pairs, inline-styled to
+ * a 30rem column, with the feedback it exists to show BELOW it — the exact shape decision 195
+ * ruling 2 rules out: the data comes first and the create form opens in a side panel.
+ *
+ * ⚠️ AND NOTHING WENT RED ABOUT IT. `check:section-5-worklist` carried a DECLARED list of 76
+ * routes and this was not one of them, so «76 of 76» was true while thirty-five screens — this one
+ * among them — wore no board and were not on the list that would have said so. That gate reads the
+ * FILESYSTEM now, which is what makes this conversion findable rather than remembered.
+ *
+ * ⛔ NO STAGE STRIP. A piece of feedback is an event that already happened, not a record moving
+ * through a path, so `stages` is empty and the stage/days columns are switched off by their labels
+ * being absent — `Pipeline`'s own mechanism, and the call `/vendors` and `/prospects` record.
+ */
 export default function FeedbackPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
@@ -49,6 +63,7 @@ export default function FeedbackPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const [customerId, setCustomerId] = useState('');
   const [context, setContext] = useState<string>(FEEDBACK_CONTEXTS[0]);
@@ -93,11 +108,10 @@ export default function FeedbackPage() {
       setCustomerId('');
       setScore('');
       setComments('');
+      setPanelOpen(false);
       await load();
     } catch (err) {
-      setActionError(
-        actionErrorText(err, t, 'fbSubmitError'),
-      );
+      setActionError(actionErrorText(err, t, 'fbSubmitError'));
     } finally {
       setBusy(false);
     }
@@ -107,119 +121,140 @@ export default function FeedbackPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      <ListPage
         title={t('fbHeading')}
         description={t('fbIntro')}
+        createAction={
+          /*
+           * ⛔ `null` WHERE THE READER MAY NOT LOG ONE — the frontend directive's rule that a
+           * control a role cannot use does not exist on their screen. The old form was wrapped in
+           * the same test and this keeps it.
+           */
+          canLog ? (
+            <Button onClick={() => setPanelOpen(true)} data-new-feedback="">
+              {t('fbLogButton')}
+            </Button>
+          ) : null
+        }
+        above={
+          /*
+           * ⚠️ THE ACT'S OWN FAILURE, WHICH IS NOT THE LOAD FAILING. `list.loadError` says «the
+           * feedback could not be read»; this says «what you just submitted was refused», and the
+           * list below it is still good. The `/leads` and `/incidents` precedent.
+           */
+          actionError ? <ErrorState title={actionError} /> : null
+        }
+        list={{
+          stages: [],
+          selected: PIPELINE_ALL_OPEN,
+          onSelectStage: () => undefined,
+          columns: [
+            t('fbColContext'),
+            t('fbColScore'),
+            t('fbColComments'),
+            t('fbColSubmitted'),
+          ],
+          rows:
+            rows?.map((r) => ({
+              id: r.id,
+              /* RULE 2 — the name, never the id. */
+              name: r.customerName,
+              cells: [
+                CONTEXT_LABEL_KEY[r.context]
+                  ? t(CONTEXT_LABEL_KEY[r.context])
+                  : r.context,
+                r.score ?? '—',
+                r.comments ?? '—',
+                formatDate(r.submittedAt, language),
+              ],
+            })) ?? null,
+          loadError,
+          page: 0,
+          pageSize: rows?.length ?? 0,
+          total: rows?.length ?? 0,
+          onPageChange: () => undefined,
+          labels: {
+            name: t('fbColCustomer'),
+            empty: t('fbNone'),
+            stripLabel: t('fbHeading'),
+            terminalStripLabel: t('fbHeading'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('fbLoading'),
+          },
+          panel: {
+            open: panelOpen,
+            heading: t('fbLogButton'),
+            closeLabel: t('commonClose'),
+            onClose: () => setPanelOpen(false),
+            children: (
+              <form onSubmit={submit} style={feedbackFormStyle}>
+                <EntitySearch
+                  kind="customer"
+                  value={customerId}
+                  onChange={setCustomerId}
+                  label={t('fbCustomerIdLabel')}
+                  required
+                />
+                <Field label={t('fbContextLabel')} name="context">
+                  {(p) => (
+                    <Select
+                      {...p}
+                      name="context"
+                      value={context}
+                      onChange={(e) => setContext(e.target.value)}
+                    >
+                      {FEEDBACK_CONTEXTS.map((c) => (
+                        <option key={c} value={c}>
+                          {t(ENUM_LABEL.FeedbackContext[c])}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+                <Field label={t('fbScoreLabel')} name="score">
+                  {(p) => (
+                    <TextInput
+                      {...p}
+                      name="score"
+                      type="number"
+                      min={1}
+                      max={5}
+                      value={score}
+                      onChange={(e) => setScore(e.target.value)}
+                    />
+                  )}
+                </Field>
+                <Field label={t('fbCommentsLabel')} name="comments">
+                  {(p) => (
+                    <textarea
+                      {...p}
+                      name="comments"
+                      style={CONTROL}
+                      value={comments}
+                      onChange={(e) => setComments(e.target.value)}
+                      rows={3}
+                    />
+                  )}
+                </Field>
+                <Button type="submit" disabled={busy}>
+                  {busy ? t('fbSavingButton') : t('fbLogButton')}
+                </Button>
+              </form>
+            ),
+          },
+          testId: 'feedback',
+        }}
       />
-
-      {canLog ? (
-        <form
-          onSubmit={submit}
-          style={{
-            margin: '1rem 0',
-            display: 'grid',
-            gap: 'var(--space-2)',
-            maxWidth: '30rem',
-          }}
-        >
-          <EntitySearch
-            kind="customer"
-            value={customerId}
-            onChange={setCustomerId}
-            label={t('fbCustomerIdLabel')}
-            required
-          />
-          <label
-            style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}
-          >
-            {t('fbContextLabel')}
-            <select
-              aria-label={t('fbContextLabel')}
-              value={context}
-              onChange={(e) => setContext(e.target.value)}
-            >
-              {FEEDBACK_CONTEXTS.map((c) => (
-                <option key={c} value={c}>
-                  {t(ENUM_LABEL.FeedbackContext[c])}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label
-            style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}
-          >
-            {t('fbScoreLabel')}
-            <input
-              type="number"
-              min={1}
-              max={5}
-              value={score}
-              onChange={(e) => setScore(e.target.value)}
-            />
-          </label>
-          <label
-            style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}
-          >
-            {t('fbCommentsLabel')}
-            <textarea
-              value={comments}
-              onChange={(e) => setComments(e.target.value)}
-              rows={3}
-            />
-          </label>
-          <button type="submit" disabled={busy} style={{ marginTop: '0.3rem' }}>
-            {busy ? t('fbSavingButton') : t('fbLogButton')}
-          </button>
-        </form>
-      ) : null}
-
-      {actionError ? (
-        <ErrorState title={actionError} />
-      ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
-
-      {rows ? (
-        rows.length === 0 ? (
-          <EmptyState title={t('fbNone')} />
-        ) : (
-          <Card padded={false}>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t('fbColCustomer')}</Th>
-                  <Th>{t('fbColContext')}</Th>
-                  <Th>{t('fbColScore')}</Th>
-                  <Th>{t('fbColComments')}</Th>
-                  <Th>{t('fbColSubmitted')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <Tr key={r.id}>
-                    {/* RULE 2 — the name, never the id. */}
-                    <Td>
-                      <bdi>{r.customerName}</bdi>
-                    </Td>
-                    <Td>
-                      {CONTEXT_LABEL_KEY[r.context] ? t(CONTEXT_LABEL_KEY[r.context]) : r.context}
-                    </Td>
-                    <Td>{r.score ?? '—'}</Td>
-                    <Td>{r.comments ?? '—'}</Td>
-                    <Td>{formatDate(r.submittedAt, language)}</Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card>
-        )
-      ) : loadError ? null : (
-        // Loading only when nothing has failed — otherwise the error and a
-        // "Loading…" line render together, which is the state-conflation
-        // directive §2 is about. Same guard the complaints page uses.
-        <SkeletonList rows={4} label={t('fbLoading')} />
-      )}
     </main>
   );
 }
+
+/** The panel's own column. One declaration, where the old screen had four. */
+const feedbackFormStyle = {
+  display: 'grid',
+  gap: 'var(--space-3)',
+} as const;

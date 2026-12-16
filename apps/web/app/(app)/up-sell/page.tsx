@@ -31,6 +31,9 @@ import {
   upSellFigureRowStyle,
   upSellPanelStyle,
 } from '../../../components/up-sell/up-sell.styles';
+import { Button, Field, TextInput } from '../../../components/ui';
+import { ListPage } from '../../../components/templates';
+import { PIPELINE_ALL_OPEN } from '../../../components/ui/Pipeline';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate, formatMoney } from '../../../lib/i18n/format';
 import { hasPermission } from '../../../lib/auth/permissions';
@@ -38,34 +41,37 @@ import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { refusalSentence } from '../../../lib/i18n/field-error';
 
-function RecommendationRow({
+/*
+ * ⚠️ WHAT WAS A CARD IS NOW THE ROW'S ACTION, AND ONLY THAT. The flagged sentence, the status, the
+ * designed sum insured, the asset value and the flagged date all moved into the row itself, where
+ * the list draws them under their own headings.
+ *
+ * ⛔ ITS OWN `busy` AND `error` STAY LOCAL — converting one recommendation must not grey out every
+ * other row's button, and a refusal belongs beside the row that was refused.
+ */
+function RecommendationActions({
   recommendation,
   canConvert,
   onChanged,
+  onDismissRequested,
 }: {
   recommendation: UpSellRecommendation;
   canConvert: boolean;
   onChanged: (updated: UpSellRecommendation) => void;
+  onDismissRequested: () => void;
 }) {
-  const { language, t } = useLanguage();
+  const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
-  const [dismissing, setDismissing] = useState(false);
-  const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  async function run(
-    fn: () => Promise<UpSellRecommendation>,
-    fallback: string,
-  ) {
+  if (recommendation.status !== 'OPEN' || !canConvert) return null;
+
+  async function run(fn: () => Promise<UpSellRecommendation>, fallback: string) {
     setError(null);
     setBusy(true);
     try {
       onChanged(await fn());
     } catch (err) {
-      /*
-       * OWNER DECISION 172. `fallback` is a RESOLVED STRING (each caller passes its own sentence), so
-       * `actionErrorText` cannot take it — it wants a `TranslationKey`. Same ordering.
-       */
       setError(refusalSentence(err, t) ?? fallback);
     } finally {
       setBusy(false);
@@ -73,117 +79,24 @@ function RecommendationRow({
   }
 
   return (
-    <div style={upSellCardStyle}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          gap: 'var(--space-4)',
-          flexWrap: 'wrap',
-        }}
+    <>
+      <Button
+        variant="ghost"
+        disabled={busy}
+        onClick={() =>
+          void run(
+            () => convertUpSellRecommendation(recommendation.id),
+            t('upsConvertError'),
+          )
+        }
       >
-        <strong>{t('upsUnderInsuranceFlagged')}</strong>
-        <span style={upSellBadgeStyle}>
-          {t(ENUM_LABEL.UpSellStatus[recommendation.status])}
-        </span>
-      </div>
-      <div style={upSellFigureRowStyle}>
-        {/*
-          The currency is on the VALUE, not in the label. Translating "(JOD)" would make a money figure
-          assert its own currency in prose — fine today, a FALSE STATEMENT the moment currency becomes
-          configurable. `formatMoney` already prefixes it and already defaults to JOD, so the assumption
-          lives in one tested place instead of five label strings. The up-sell payload carries no
-          currency field; that is on the wake-up list rather than assumed away here.
-        */}
-        <span>
-          {t('upsDesignedSi')}:{' '}
-          {formatMoney(recommendation.currentSumInsured, language)}
-        </span>
-        <span>
-          {t('upsAssetValue')}:{' '}
-          {formatMoney(recommendation.currentAssetValue, language)}
-        </span>
-      </div>
-      <div style={cardMetaStyle}>
-        {t('upsFlaggedOn', {
-          at: formatDate(recommendation.detectedAt, language),
-        })}
-      </div>
-      {recommendation.status === 'DISMISSED' && recommendation.dismissReason ? (
-        <div style={cardMetaStyle}>{t('commonReasonLabel')} {recommendation.dismissReason}</div>
-      ) : null}
-
-      {recommendation.status === 'OPEN' && canConvert ? (
-        <div style={upSellActionsStyle}>
-          <button
-            type="button"
-            disabled={busy}
-            style={{ ...buttonStyle, width: 'auto' }}
-            onClick={() =>
-              void run(
-                () => convertUpSellRecommendation(recommendation.id),
-                t('upsConvertError'),
-              )
-            }
-          >
-            {busy ? t('upsWorking') : t('upsConvertButton')}
-          </button>
-          {dismissing ? (
-            <>
-              <label
-                htmlFor={`reason-${recommendation.id}`}
-                style={cardMetaStyle}
-              >
-                {t('upsWhyNotPursued')}
-              </label>
-              <input
-                id={`reason-${recommendation.id}`}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder={t('upsDismissPlaceholder')}
-                style={{ minWidth: '18rem' }}
-              />
-              <button
-                type="button"
-                disabled={busy || reason.trim().length < 3}
-                style={{ ...buttonStyle, width: 'auto' }}
-                onClick={() =>
-                  void run(
-                    () =>
-                      dismissUpSellRecommendation(
-                        recommendation.id,
-                        reason.trim(),
-                      ),
-                    t('upsDismissError'),
-                  )
-                }
-              >
-                {t('upsConfirmDismiss')}
-              </button>
-              <button
-                type="button"
-                style={{ ...buttonStyle, width: 'auto' }}
-                onClick={() => setDismissing(false)}
-              >
-                {t('commonCancel')}
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              style={{ ...buttonStyle, width: 'auto' }}
-              onClick={() => setDismissing(true)}
-            >
-              Dismiss…
-            </button>
-          )}
-        </div>
-      ) : null}
-
-      {error ? (
-        <ErrorState title={error} />
-      ) : null}
-    </div>
+        {busy ? t('upsWorking') : t('upsConvertButton')}
+      </Button>
+      <Button variant="ghost" disabled={busy} onClick={onDismissRequested}>
+        {t('upsdDismissReason')}
+      </Button>
+      {error ? <ErrorState title={error} /> : null}
+    </>
   );
 }
 
@@ -200,6 +113,29 @@ function UpSellForCustomer({ customerId }: { customerId: string }) {
   const [scan, setScan] = useState<UpSellDetectionResult | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
+
+  /*
+   * ⚠️ LIFTED OUT OF THE CARD. The dismiss reason used to be the card's own state, so a panel
+   * owned by the LIST could not know which row it was collecting a reason for.
+   */
+  const [dismissId, setDismissId] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  const [dismissBusy, setDismissBusy] = useState(false);
+  const [dismissError, setDismissError] = useState<string | null>(null);
+
+  async function confirmDismiss(id: string) {
+    setDismissError(null);
+    setDismissBusy(true);
+    try {
+      applyUpdate(await dismissUpSellRecommendation(id, reason.trim()));
+      setDismissId(null);
+      setReason('');
+    } catch (err) {
+      setDismissError(refusalSentence(err, t) ?? t('upsDismissError'));
+    } finally {
+      setDismissBusy(false);
+    }
+  }
 
   const load = useCallback(async () => {
     try {
@@ -252,71 +188,146 @@ function UpSellForCustomer({ customerId }: { customerId: string }) {
   }
   if (!recommendations) return <SkeletonList rows={4} label={t('upsLoading')} />;
 
+  const dismissing =
+    dismissId === null
+      ? null
+      : (recommendations?.find((r) => r.id === dismissId) ?? null);
+
   return (
-    <div style={{ marginTop: '1rem' }}>
-      {canScan ? (
-        <button
-          type="button"
-          disabled={scanning}
-          style={{ ...buttonStyle, width: 'auto' }}
-          onClick={() => void runScan()}
-        >
-          {scanning ? t('upsScanning') : t('upsScanButton')}
-        </button>
-      ) : null}
-      {scanError ? (
-        <ErrorState title={scanError} />
-      ) : null}
-
-      {scan ? (
-        <div style={upSellPanelStyle}>
-          <strong>{t('upsLastScan')}</strong>
-          <div style={upSellFigureRowStyle}>
-            <span>
-              {t('upsDesignedSi')}:{' '}
-              {formatMoney(scan.currentSumInsured, language)}
-            </span>
-            <span>
-              {t('upsAssetValue')}:{' '}
-              {formatMoney(scan.currentAssetValue, language)}
-            </span>
-            <span>
-              {t('upsShortfall')}: {formatMoney(scan.shortfall, language)}
-            </span>
-          </div>
-          <div style={cardMetaStyle}>
-            {scan.currentSumInsured === '0.000'
-              ? t('upsNoDesignedSi')
-              : scan.isUnderinsured
-                ? scan.flagged
-                  ? t('upsUnderinsuredRaised', {
-                      percent: scan.thresholdPercent,
-                    })
-                  : scan.suppressedByPriorResolution
-                    ? t('upsAlreadyActioned')
-                    : t('upsAlreadyOpen')
-                : t('upsAdequate', { percent: scan.thresholdPercent })}
-          </div>
-        </div>
-      ) : null}
-
-      {recommendations.length === 0 ? (
-        <p style={{ color: 'var(--ink-secondary)', marginTop: '1rem' }}>
-          {t('upsEmptyForCustomer')}
-        </p>
-      ) : (
-        <div style={{ marginTop: '1rem' }}>
-          {recommendations.map((recommendation) => (
-            <RecommendationRow
-              key={recommendation.id}
-              recommendation={recommendation}
-              canConvert={canConvert}
-              onChanged={applyUpdate}
-            />
-          ))}
-        </div>
-      )}
-    </div>
+    <ListPage
+      title={t('upsHeading')}
+      description={t('upsIntro')}
+      /*
+       * ⛔ NO CREATE CONTROL. Nothing here is written by hand — a recommendation is FLAGGED by the
+       * scan when a survey outgrows its designed sum insured, which is why the scan is a control
+       * over the list rather than a named create button.
+       */
+      createAction={null}
+      above={
+        <>
+          {scanError ? <ErrorState title={scanError} /> : null}
+          {scan ? (
+            <div style={upSellPanelStyle}>
+              <strong>{t('upsLastScan')}</strong>
+              <div style={upSellFigureRowStyle}>
+                <span>
+                  {t('upsDesignedSi')}:{' '}
+                  {formatMoney(scan.currentSumInsured, language)}
+                </span>
+                <span>
+                  {t('upsAssetValue')}:{' '}
+                  {formatMoney(scan.currentAssetValue, language)}
+                </span>
+                <span>
+                  {t('upsShortfall')}: {formatMoney(scan.shortfall, language)}
+                </span>
+              </div>
+              <div style={cardMetaStyle}>
+                {scan.currentSumInsured === '0.000'
+                  ? t('upsNoDesignedSi')
+                  : scan.isUnderinsured
+                    ? scan.flagged
+                      ? t('upsUnderinsuredRaised', {
+                          percent: scan.thresholdPercent,
+                        })
+                      : scan.suppressedByPriorResolution
+                        ? t('upsAlreadyActioned')
+                        : t('upsAlreadyOpen')
+                    : t('upsAdequate', { percent: scan.thresholdPercent })}
+              </div>
+            </div>
+          ) : null}
+        </>
+      }
+      list={{
+        stages: [],
+        selected: PIPELINE_ALL_OPEN,
+        onSelectStage: () => undefined,
+        columns: [
+          t('upsDesignedSi'),
+          t('upsAssetValue'),
+          t('upsdFlagged'),
+          t('upsdDismissReason'),
+        ],
+        rows:
+          recommendations?.map((r) => ({
+            id: r.id,
+            name: t('upsUnderInsuranceFlagged'),
+            stage: t(ENUM_LABEL.UpSellStatus[r.status]),
+            cells: [
+              formatMoney(r.currentSumInsured, language),
+              formatMoney(r.currentAssetValue, language),
+              formatDate(r.detectedAt, language),
+              r.status === 'DISMISSED' && r.dismissReason ? r.dismissReason : '—',
+            ],
+            action: (
+              <RecommendationActions
+                recommendation={r}
+                canConvert={canConvert}
+                onChanged={applyUpdate}
+                onDismissRequested={() => {
+                  setDismissId(r.id);
+                  setReason('');
+                }}
+              />
+            ),
+          })) ?? null,
+        loadError,
+        page: 0,
+        pageSize: recommendations?.length ?? 0,
+        total: recommendations?.length ?? 0,
+        onPageChange: () => undefined,
+        filters: canScan ? (
+          <Button variant="ghost" disabled={scanning} onClick={() => void runScan()}>
+            {scanning ? t('upsScanning') : t('upsScanButton')}
+          </Button>
+        ) : undefined,
+        labels: {
+          name: t('upsdHeading'),
+          stage: t('commonStatusLabel'),
+          action: t('commonActions'),
+          empty: t('upsEmptyForCustomer'),
+          stripLabel: t('upsHeading'),
+          terminalStripLabel: t('upsHeading'),
+          stageStates: {
+            done: t('commonStageDone'),
+            current: t('commonStageCurrent'),
+            todo: t('commonStageTodo'),
+          },
+          busy: t('upsLoading'),
+        },
+        panel: {
+          open: dismissing !== null,
+          heading: t('upsdDismissReason'),
+          closeLabel: t('commonClose'),
+          onClose: () => setDismissId(null),
+          children: dismissing ? (
+            <div style={upSellDismissFormStyle}>
+              <Field label={t('upsWhyNotPursued')} name="reason" required>
+                {(p) => (
+                  <TextInput
+                    {...p}
+                    name="reason"
+                    dir="auto"
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    placeholder={t('upsDismissPlaceholder')}
+                  />
+                )}
+              </Field>
+              {dismissError ? <ErrorState title={dismissError} /> : null}
+              <Button
+                disabled={dismissBusy || reason.trim().length < 3}
+                onClick={() => void confirmDismiss(dismissing.id)}
+              >
+                {dismissBusy ? t('upsWorking') : t('upsConfirmDismiss')}
+              </Button>
+            </div>
+          ) : null,
+        },
+        testId: 'up-sell',
+      }}
+    />
   );
 }
 
@@ -328,19 +339,29 @@ function UpSellFlow() {
 
   if (!customerId) {
     return (
-      <p role="alert" style={errorStyle}>
+      <>
+        <PageHeader title={t('upsHeading')} description={t('upsIntro')} />
+        <p role="alert" style={errorStyle}>
         <SentenceWithLink
           sentence={t('upsNoCustomerSelected')}
           linkLabel={t('navCustomers')}
-          onLinkClick={() => router.push('/customers')}
-        />
-      </p>
+            onLinkClick={() => router.push('/customers')}
+          />
+        </p>
+      </>
     );
   }
 
   return <UpSellForCustomer customerId={customerId} />;
 }
 
+/*
+ * 🔴 §5 — THIS SCREEN IS A قائمة, AND BEFORE MESSAGE 74 ROW 9c IT WORE NO BOARD AT ALL.
+ *
+ * ⚠️ AND NOTHING WENT RED ABOUT IT. `check:section-5-worklist` carried a DECLARED list of 76
+ * routes that did not include this one, so «76 of 76» was true while thirty-five screens wore no
+ * board and were absent from the list that would have said so. That gate reads the FILESYSTEM now.
+ */
 export default function UpSellPage() {
   const { t } = useLanguage();
   const router = useRouter();
@@ -354,13 +375,20 @@ export default function UpSellPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
-        title={t('upsHeading')}
-        description={t('upsIntro')}
-      />
+      {/*
+        ⚠️ NO `PageHeader` HERE ANY MORE — `ListPage` draws the screen's name and sentence itself,
+        and drawing both put two headings in one viewport (153/1). The «choose a customer first»
+        state keeps one, because no list exists to head it.
+      */}
       <Suspense fallback={null}>
         <UpSellFlow />
       </Suspense>
     </main>
   );
 }
+
+/** The dismiss panel's own column. */
+const upSellDismissFormStyle = {
+  display: 'grid',
+  gap: 'var(--space-3)',
+} as const;

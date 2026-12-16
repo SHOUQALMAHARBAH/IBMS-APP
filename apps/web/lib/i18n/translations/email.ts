@@ -27,6 +27,25 @@ export const EMAIL = {
     emailLastSucceeded: 'آخر إرسال ناجح:',
     emailNeverSent: 'لم يُرسل شيء بعد',
     emailLastError: 'آخر رفض من المزوّد: {detail}',
+    /*
+     * MESSAGE 74 ROW 6 — the THIRD state, which the screen had the facts for and never named.
+     *
+     * ⚠️ DECISION 180 RULING 1 — an error sentence, written per site from what the failure actually
+     * is. Registered in `docs/arabic-written-by-engineer.md`.
+     *
+     * 🔴 THE SCREEN KNEW IT WAS FAILING AND SAID SO AS A FOOTNOTE. `status === 'ERROR'` means the
+     * provider rejected the stored credential — consent withdrawn, the mailbox deleted, or the
+     * token invalidated at their end — and the screen printed the provider's complaint UNDER the
+     * connected address, so it read as «connected, with a note». ⟶ Not connected, failing and
+     * connected are three STATES, and a mailbox that cannot send is not a connected one.
+     *
+     * ⛔ AND IT NAMES THE TWO ACTS IN ORDER rather than «try again»: verify first, because a
+     * transient rejection clears without anybody re-granting consent; and only if that still fails
+     * does the office disconnect and walk the provider's consent screen again — the act this
+     * screen cannot undo, so it is not the first thing offered.
+     */
+    emailFailingState:
+      'الصندوق مربوط ولا يُرسل: رفض المزوّد بيانات الاعتماد المحفوظة. افحص الاتصال أولاً؛ فإن بقي الرفض فافصل الصندوق واربطه من جديد، وستحتاج موافقة المزوّد مرة أخرى.',
     emailEmptyWithAction:
       'لم يُربط أي صندوق بريد. اربط صندوق مكتبك ليتمكن النظام من الإرسال منه؛ ' +
       'قبل ذلك لا تُرسل أي رسالة.',
@@ -88,6 +107,8 @@ export const EMAIL = {
     emailLastSucceeded: 'Last successful send:',
     emailNeverSent: 'nothing sent yet',
     emailLastError: "The provider's last refusal: {detail}",
+    emailFailingState:
+      "The mailbox is connected and cannot send: the provider rejected the stored credential. Verify the connection first; if it is still rejected, disconnect the mailbox and connect it again, which needs the provider's consent a second time.",
     emailEmptyWithAction:
       'No mailbox is connected, so the system sends nothing. Connect your office mailbox to ' +
       'let it send.',

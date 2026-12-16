@@ -150,6 +150,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/customers': {
     labelKey: 'navCustomers',
     codes: [
+      'consent.manage',
       'cross-sell.read',
       'customer.360-view.read',
       'customer.all-owners.read',
@@ -157,6 +158,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'customer.national-id.reveal',
       'customer.owner.transfer',
       'customer.read',
+      'dsr.log',
       'kyc.approve',
       'kyc.capture',
       'needs-assessment.create',
@@ -272,12 +274,6 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'user.manage',
     ],
   },
-  '/employees/reveal': {
-    labelKey: 'navEmployeeReveal',
-    codes: [
-      'employee.national-id.reveal',
-    ],
-  },
   '/feedback': {
     labelKey: 'navFeedback',
     codes: [
@@ -323,6 +319,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/insurer-directory': {
     labelKey: 'navInsurerDirectory',
     codes: [
+      'insurer.create',
       'insurer.directory.read',
     ],
   },

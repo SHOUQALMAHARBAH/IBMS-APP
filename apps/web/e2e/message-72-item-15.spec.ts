@@ -102,7 +102,15 @@ test.describe('item 15 — the four empty screens, with data', () => {
       ),
     ).toHaveCount(1);
 
-    await shot(page, 'item-15-information-assets');
+  /*
+   * ⛔ THE CAPTURE IS GONE AND THE ASSERTIONS ABOVE ARE WHAT LIVE ON.
+   *
+   * `shot()` refuses to write into a CLOSED message's directory (message 74's own guard): those
+   * pictures were read and accepted at the bytes on disk, and re-taking one rewrites evidence
+   * nobody asked to change. ⚠️ The guard's own sentence offers two ways out — re-point the
+   * capture at the current message, or delete it — and re-pointing would mint a picture for a row
+   * of a message that is finished, which `check:message-74` neither expects nor reads.
+   */
   });
 
   test('the BCP/DR chain reads as five plans on file rather than five absences', async ({
@@ -167,7 +175,6 @@ test.describe('item 15 — the four empty screens, with data', () => {
       page.getByTestId('bcp-scenario-system_outage'),
     );
 
-    await shot(page, 'item-15-bcp-dr-plans');
   });
 
   test('the knowledge base renders Arabic titles, not the English fallback', async ({
@@ -217,7 +224,6 @@ test.describe('item 15 — the four empty screens, with data', () => {
       page.getByText('التأمين الشامل على المركبات: ما الذي تغطّيه الوثيقة'),
     );
 
-    await shot(page, 'item-15-knowledge-base');
   });
 });
 
@@ -301,7 +307,6 @@ test.describe('item 16 — decision 198: the overdue column fills with time', ()
      */
     await expect(page.getByText('4,550.000').first()).toBeVisible();
 
-    await shot(page, 'item-16-ageing-fills');
   });
 });
 
@@ -340,6 +345,5 @@ test.describe('item 17 — the MFA tab does not open onto one word', () => {
       page.getByTestId('security-mfa'),
     );
 
-    await shot(page, 'item-17-mfa-tab');
   });
 });

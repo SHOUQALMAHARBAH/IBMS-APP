@@ -320,7 +320,53 @@ export const CUSTOMERS = {
       "تعذر التحقق من وجود عميل بالاسم نفسه — تابع بحذر وراجع القائمة يدوياً.",
     customerWizardUboError: "تعذرت إضافة هذا المستفيد الحقيقي — حاول مرة أخرى.",
     customerWizardDocError: "تعذر إرفاق هذا المستند — حاول مرة أخرى.",
-    customerWizardKycError: "تعذر إرسال ملف اعرف عميلك — حاول مرة أخرى.",
+    /*
+     * MESSAGE 74 ROW 1 — the draft autosave.
+     *
+     * ⚠️ DECISION 180 RULING 1 — an ERROR sentence, so the engineer writes it, per site, from what
+     * the refusal actually is. Registered in `docs/arabic-written-by-engineer.md`.
+     *
+     * ⛔ NOT «تعذر الحفظ — حاول مرة أخرى» like its four siblings above, and the difference is the
+     * point: there is no button she pressed and nothing to retry. The save is a BACKGROUND write,
+     * so the three things she needs are that her typing is still on the screen, that the next step
+     * will try again, and what to do if it keeps failing — which is to finish rather than to close.
+     */
+    customerWizardDraftSaveError:
+      "تعذّر حفظ المسوّدة الآن. ما أُدخِل ما زال ظاهراً على الشاشة، ويُعاد الحفظ مع كل خطوة؛ وإن تكرّر التعذّر فأتمّ التسجيل قبل إغلاق الصفحة.",
+    /* ⛔ NO NEW ARABIC: «آخر تحديث» is already shipping on four screens. A draft's own word for
+       «saved» would be a fifth way of saying something the product already says. */
+    customerWizardDraftSavedLabel: "آخر تحديث",
+    /* ⛔ NO NEW ARABIC: «إزالة» already ships as four screen-scoped keys with this exact
+       value (`rcScopeRemove`, `cbjApprovalRemoveBranch`, `rsRemoveAssetButton`,
+       `policyQcRemoveItem`). A fifth key with the same word is this repository's convention —
+       a key belongs to its screen — where reusing another screen's key is not. */
+    customerWizardRemoveRowButton: "إزالة",
+    /*
+     * MESSAGE 74 ROW 1 — the last button did part of its work and stopped.
+     *
+     * ⚠️ DECISION 180 RULING 1 — an ERROR sentence, written per site. Registered in
+     * `docs/arabic-written-by-engineer.md`.
+     *
+     * 🔴 IT EXISTS BECAUSE «تعذر إنشاء العميل — حاول مرة أخرى» WOULD BE FALSE HERE, AND DANGEROUS.
+     * The last button creates, attaches the owners, attaches the documents, starts the file and
+     * submits it — five routes with no transaction across them. A failure after the first leaves a
+     * REAL customer, so the create sentence would be untrue, and the retry it invites is exactly
+     * what makes the duplicate that layer 1 on this same screen exists to prevent.
+     *
+     * ⟶ So it says the three things she can act on: the customer EXISTS, not everything was
+     *   attached, and the customer's own file is where the rest is completed.
+     */
+    customerWizardPartlyAttachedError:
+      "أُنشئ العميل، ولم يكتمل إرفاق كل ما أُدخِل أو إرسال ملف اعرف عميلك. ⛔ لا تُعِد الإنشاء — سيُنشئ سجلاً ثانياً لنفس العميل. افتح ملف العميل من قائمة العملاء وأكمل ما نقص من هناك.",
+    /*
+     * ⛔ NO INVENTED PHRASE: «ملف العميل» is already shipping — `operations.ts`'s own
+     * «ابدأ تقييماً من ملف العميل» — and «افتح» is the imperative the sentence directly above this
+     * one uses for the same destination. This is a SPAN of text the product already says, which is
+     * the whole of the no-new-Arabic rule; the first draft of this comment claimed a
+     * `customerFileHeading` family that does not exist, and a justification nobody checked is how a
+     * rule quietly stops being followed.
+     */
+    customerWizardOpenCreatedButton: "افتح ملف العميل",
     customerWizardTypeQuestion: "هل هذا العميل فرد أم شركة؟",
     customerWizardProfileHeadingCorporate: "الملف الشخصي للشركة",
     customerWizardProfileHeadingIndividual: "الملف الشخصي للفرد",
@@ -338,7 +384,6 @@ export const CUSTOMERS = {
     customerWizardOwnershipPercentLabel: "نسبة الملكية %",
     customerWizardPepCheckboxLabel: "شخص سياسي معرض للمخاطر (PEP)",
     customerWizardAddOwnerButton: "إضافة مالك",
-    customerWizardContinueButton: "متابعة",
     customerWizardDocumentsHeading: "المستندات الداعمة",
     customerWizardDocumentsIntroPrefix:
       "مستندات الطلب/العرض لملف اعرف عميلك الخاص بـ",
@@ -357,8 +402,6 @@ export const CUSTOMERS = {
     customerWizardReviewSubmitIntro:
       "الإرسال يحيل ملف اعرف عميلك إلى الالتزام لفحص العقوبات/غسل الأموال " +
       'والاعتماد — يبقى العميل بحالة "بانتظار اعرف عميلك" حتى يُعتمد.',
-    customerWizardSubmittingButton: "جارٍ الإرسال…",
-    customerWizardSubmitButton: "إرسال للمراجعة من الالتزام",
 
     // customers/new/page.tsx
     customerNewHeading: "تهيئة عميل",
@@ -638,7 +681,13 @@ export const CUSTOMERS = {
       "Could not check for a customer with the same name — carry on with care and check the list yourself.",
     customerWizardUboError: "Could not add this beneficial owner — try again.",
     customerWizardDocError: "Could not attach this document — try again.",
-    customerWizardKycError: "Could not submit this KYC file — try again.",
+    customerWizardDraftSaveError:
+      "Could not save the draft just now. What you entered is still on screen and the save is retried at every step; if it keeps failing, finish the registration before closing the page.",
+    customerWizardDraftSavedLabel: "Last updated",
+    customerWizardRemoveRowButton: "Remove",
+    customerWizardPartlyAttachedError:
+      "The customer was created, but not everything you entered was attached and the KYC file may not have been submitted. Do not create again — it would make a second record for the same customer. Open the customer's file from the customer list and finish from there.",
+    customerWizardOpenCreatedButton: "Open the customer's file",
     customerWizardTypeQuestion: "Is this an individual or corporate customer?",
     customerWizardProfileHeadingCorporate: "Corporate profile",
     customerWizardProfileHeadingIndividual: "Individual profile",
@@ -657,7 +706,6 @@ export const CUSTOMERS = {
     customerWizardOwnershipPercentLabel: "Ownership %",
     customerWizardPepCheckboxLabel: "Politically Exposed Person (PEP)",
     customerWizardAddOwnerButton: "Add owner",
-    customerWizardContinueButton: "Continue",
     customerWizardDocumentsHeading: "Supporting documents",
     customerWizardDocumentsIntroPrefix: "Application/proposal documents for",
     customerWizardDocumentsIntroSuffix:
@@ -675,8 +723,6 @@ export const CUSTOMERS = {
     customerWizardReviewSubmitIntro:
       "Submitting hands this KYC file to Compliance for sanctions/AML screening and " +
       "approval — the Customer stays PENDING_KYC until it's approved.",
-    customerWizardSubmittingButton: "Submitting…",
-    customerWizardSubmitButton: "Submit for compliance review",
 
     // customers/new/page.tsx
     customerNewHeading: "Onboard a customer",

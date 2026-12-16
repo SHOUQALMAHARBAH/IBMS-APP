@@ -136,6 +136,8 @@ function standing(
     standingActDecisionRef: null,
     deemedCancelledUnderArticle14C: false,
     blockedInsuranceBranches: [],
+    // Message 74 row 9b — art. 21/b/6's geographic scope.
+    blockedGeographicBranches: [],
     renewalUnderStudy: { state: 'NOT_PAST_EXPIRY' as const },
     ...over,
   };

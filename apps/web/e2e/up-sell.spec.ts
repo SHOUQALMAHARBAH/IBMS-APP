@@ -127,11 +127,17 @@ test("lists a customer's up-sell recommendations and converts one", async ({
   await page.goto('/up-sell?customerId=cust-1');
   await expect(page.getByRole('heading', { name: 'Up-sell' })).toBeVisible();
   await expect(page.getByText('Under-insurance flagged')).toBeVisible();
-  // The currency moved OFF the label and onto the value (item 5, rule 6), so it now comes from
-  // `formatMoney` — which also GROUPS the digits, where the raw interpolated string did not. Both
-  // changes are visible in this assertion, and the grouping is the incidental improvement.
+  /*
+   * The currency moved OFF the label and onto the value (item 5, rule 6), so it comes from
+   * `formatMoney` — which also GROUPS the digits, where the raw interpolated string did not.
+   *
+   * ⚠️ RE-POINTED BY MESSAGE 74 ROW 9c, WITH THE CLAIM INTACT. The card drew «Current asset
+   * value: JOD 140,000.000» as one run of text; on `ListPage` the figure is a CELL under its own
+   * column heading, which is where the label now lives. The money assertion is unchanged — it is
+   * the same formatted value, read in the place a reader looks for it.
+   */
   await expect(
-    page.getByText('Current asset value: JOD 140,000.000'),
+    page.getByRole('cell', { name: 'JOD 140,000.000' }),
   ).toBeVisible();
 
   await page.getByRole('button', { name: 'Convert' }).click();

@@ -1,9 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
   applyDsrExtension,
@@ -27,6 +27,7 @@ import {
   Button,
   ErrorState,
   Field,
+  FilterBar,
   Form,
   Select,
   TextArea,
@@ -68,6 +69,28 @@ export default function DsrPage() {
   const [declarations, setDeclarations] = useState<Record<string, string>>({});
 
   const [customerId, setCustomerId] = useState('');
+
+  /*
+   * ═══════════════════════════════════════════════════════════════════════════════════════════
+   * 🔴 MESSAGE 74 ROW 2 — THE QUEUE COULD NOT BE NARROWED TO ONE DATA SUBJECT.
+   *
+   * `GET /dsr` has taken a `customerId` filter since M04 and this screen never sent one: `load()`
+   * listed the whole office, every time. So «what has this customer asked of us» was a question
+   * the statutory register could not answer without reading every row — on the one screen where
+   * the answer is per-person by definition.
+   *
+   * ⚠️ `customerId` ABOVE IS THE CREATE PANEL'S, not a filter: it names the subject of a request
+   * being LOGGED. Two different questions that happen to share a column, which is why this is a
+   * second piece of state rather than a reuse of the first.
+   *
+   * ⟶ Read ONCE from `?customerId=` as the initial value — `/customers/[id]`'s `?pane=` precedent
+   *   — so the customer file's DSR pane can link here and arrive narrowed.
+   * ⛔ NOT a controlled URL: writing it back would put a history entry behind each keystroke.
+   */
+  const searchParams = useSearchParams();
+  const arriving = searchParams.get('customerId') ?? '';
+  const arrivingCustomerId = useRef(arriving);
+  const [filterCustomerId, setFilterCustomerId] = useState(arriving);
   const [requestText, setRequestText] = useState('');
   // Defaults to the channel a request most often arrives through here. Not blank: a blank first
   // option in a REQUIRED select is a field somebody submits without reading.
@@ -77,9 +100,9 @@ export default function DsrPage() {
   const [reference, setReference] = useState<Record<string, string>>({});
   const [confirmNoHold, setConfirmNoHold] = useState<Record<string, boolean>>({});
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (forCustomerId?: string) => {
     try {
-      setRows(await listDsrs());
+      setRows(await listDsrs(forCustomerId ? { customerId: forCustomerId } : {}));
       setLoadError(null);
     } catch (err) {
       setRows(null);
@@ -97,9 +120,15 @@ export default function DsrPage() {
   useEffect(() => {
     if (!user) return;
     void (async () => {
-      await load();
+      /* The FIRST read takes the arriving id, or a link into this screen would show the whole
+         office for one paint and stay that way until somebody pressed the filter themselves. */
+      await load(arrivingCustomerId.current.trim() || undefined);
     })();
   }, [user, load, t]);
+
+  async function onFilter() {
+    await load(filterCustomerId.trim() || undefined);
+  }
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -257,6 +286,41 @@ export default function DsrPage() {
           pageSize: rows?.length ?? 0,
           total: rows?.length ?? 0,
           onPageChange: () => undefined,
+          /*
+            ⛔ NO NEW ARABIC. The field is labelled `dsrCustomerIdLabel` («العميل»), which this
+            screen already ships for the same column, and the button takes «تصفية» — the ratified
+            word `consFilterButton` carries — under this screen's own key, which is this
+            repository's convention (a key belongs to its screen; reusing another screen's is not).
+          */
+          filters: (
+            <Form
+              labels={{ filterDsrCustomerId: t('dsrCustomerIdLabel') }}
+              onValidSubmit={() => void onFilter()}
+            >
+              <FilterBar
+                actions={
+                  <Button type="submit" variant="primary">
+                    {t('dsrFilterButton')}
+                  </Button>
+                }
+              >
+                {/*
+                  🔴 `EntitySearch`, NOT A TYPED BOX — `check:typed-identifiers` refused the first
+                  version of this filter and was right to. Nobody knows a uuid, and an optional
+                  identifier box makes the FILTER unusable rather than the screen, which is the
+                  quieter half of the same defect. The create panel below has used the picker for
+                  this exact field all along; the filter simply had not been written yet.
+                */}
+                <EntitySearch
+                  kind="customer"
+                  name="filterDsrCustomerId"
+                  value={filterCustomerId}
+                  onChange={setFilterCustomerId}
+                  label={t('dsrCustomerIdLabel')}
+                />
+              </FilterBar>
+            </Form>
+          ),
           panel: {
             open: panelOpen,
             heading: t('dsrLogButton'),

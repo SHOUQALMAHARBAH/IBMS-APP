@@ -3,13 +3,16 @@ import {
   BANKS,
   BUSINESS_MODELS,
   CITIES,
-  COUNTRIES,
+  BUSINESS_SIZES,
   CURRENCIES,
+  DECLINE_REASONS,
+  LOSS_CAUSES,
   LEGAL_FORMS,
   LICENSING_AUTHORITIES,
   RATING_AGENCIES,
   type ReferenceSeed,
 } from "./reference-tables";
+import { ISO_COUNTRIES } from "./countries.generated";
 
 /**
  * MODULE 0-ب ITEM (c) — the properties the eight reference lists must hold.
@@ -21,7 +24,23 @@ import {
  */
 
 const LISTS: [string, ReferenceSeed[]][] = [
-  ["COUNTRIES", COUNTRIES],
+  // Row 7f: the countries are generated from ISO 3166-1 — see `countries.generated.ts`.
+  ["COUNTRIES", ISO_COUNTRIES],
+  // Message 74 row 7g — the tenth list, under exactly the same rules as the nine.
+  /*
+   * 🔴 THE NINTH LIST WAS NEVER UNDER THESE RULES. Message 74 row 7b added `BusinessSize`
+   * to the seed and to the schema and did NOT add it here, so for two rows the longest-standing
+   * guard over this data — both scripts on every row, the Arabic really Arabic, no placeholder,
+   * SCREAMING_SNAKE codes, a description where a value carries a rule — was silent about one of
+   * the nine. Added 2026-12-16 with the tenth, and it passes.
+   *
+   * ⚠️ That is the SECOND list this message has found outside its own spec: row 7f found
+   * `COUNTRIES` the other way round, under test and no longer seeded.
+   */
+  ["BUSINESS_SIZES", BUSINESS_SIZES],
+  ["LOSS_CAUSES", LOSS_CAUSES],
+  // Message 74 row 7h — the eleventh, under the same rules.
+  ["DECLINE_REASONS", DECLINE_REASONS],
   ["CITIES", CITIES],
   ["BANKS", BANKS],
   ["CURRENCIES", CURRENCIES],
@@ -35,11 +54,11 @@ const LISTS: [string, ReferenceSeed[]][] = [
  *  copied across, which is the way a bilingual field fails without anybody noticing. */
 const ARABIC = /[؀-ۿ]/;
 
-describe("the eight provider-maintained reference lists", () => {
-  it("is EIGHT lists, and none of them is empty", () => {
+describe("the eleven provider-maintained reference lists", () => {
+  it("is ELEVEN lists, and none of them is empty", () => {
     // Non-vacuity first: every per-list assertion below passes trivially on an empty array, and a
     // list that silently became empty would reach an administrator as a picker with no options.
-    expect(LISTS).toHaveLength(8);
+    expect(LISTS).toHaveLength(11);
     for (const [name, rows] of LISTS) {
       expect(rows.length, `${name} is empty`).toBeGreaterThan(0);
     }
@@ -95,11 +114,28 @@ describe("the eight provider-maintained reference lists", () => {
         "MISC",
         "NONE",
       ];
+      /*
+       * 🔴 A PLACEHOLDER IS A CODE **AND** A NAME, WHICH `NA` IS WHAT TAUGHT THIS GUARD.
+       *
+       * The code alone was the test until 2026-12-15, and message 74 row 7f replaced the one-row
+       * countries list with ISO 3166-1's 249 — where **`NA` is NAMIBIA**. A guard written to stop
+       * an «N/A» row was refusing a real country: the sentinel and the country share two letters
+       * and nothing else.
+       *
+       * ⛔ NARROWED STRUCTURALLY, NOT BY EXEMPTING A LIST. A row is a placeholder when its CODE is
+       * one of these AND its English NAME also reads as one — `{ code: 'NA', nameEn: 'Namibia' }`
+       * names a place, `{ code: 'NA', nameEn: 'N/A' }` names nothing. An exemption for COUNTRIES
+       * would have switched the guard off for the longest list in the product, which is exactly
+       * where an administrator is most likely to reach for «other».
+       */
+      const PLACEHOLDER_NAME =
+        /^(other|unknown|tbd|n\/?a|not applicable|misc(ellaneous)?|none)$/i;
       for (const row of rows) {
+        if (!FORBIDDEN.includes(row.code)) continue;
         expect(
-          FORBIDDEN,
-          `${name} carries the placeholder row ${row.code}`,
-        ).not.toContain(row.code);
+          PLACEHOLDER_NAME.test(row.nameEn.trim()),
+          `${name} carries the placeholder row ${row.code} (${row.nameEn})`,
+        ).toBe(false);
       }
     });
   });
@@ -160,6 +196,12 @@ describe("the eight provider-maintained reference lists", () => {
       ["LICENSING_AUTHORITIES", LICENSING_AUTHORITIES],
       ["RATING_AGENCIES", RATING_AGENCIES],
       ["CURRENCIES", CURRENCIES],
+      /*
+       * MESSAGE 74 ROW 7b — a size band's description is where it says that its THRESHOLD is
+       * Central Bank circular 2513/3/28's and not ours. That is a rule the NAME does not convey,
+       * which is exactly this bucket's test.
+       */
+      ["BUSINESS_SIZES", BUSINESS_SIZES],
     ];
     /** The three whose values carry NOTHING, and whose descriptions must SAY so. */
     const NO_CONSEQUENCE = LISTS.filter(
@@ -169,7 +211,7 @@ describe("the eight provider-maintained reference lists", () => {
      *  disclaimer rather than a restatement of the name. */
     const DISCLAIMS = "\u0644\u0627 \u064a\u062a\u0631\u062a\u0651\u0628";
 
-    it("is FIVE lists and THREE — redrawn 2026-10-15, was two and six", () => {
+    it("is SIX lists and FIVE — redrawn 2026-10-15 (was two and six) and 2026-12-16", () => {
       /*
        * MEASURED, and it corrects the brief. The owner named four rule-bearing vocabularies —
        * legal form, business model, brokerage kind, integration method — but the last two are
@@ -178,8 +220,17 @@ describe("the eight provider-maintained reference lists", () => {
        *
        * Pinned so that moving a table across is a deliberate edit here rather than a quiet one.
        */
-      expect(RULE_BEARING).toHaveLength(5);
-      expect(NO_CONSEQUENCE).toHaveLength(3);
+      /*
+       * ⚠️ SIX AND FOUR SINCE 2026-12-16. `BUSINESS_SIZES` (row 7b) carries a rule — whose the
+       * threshold is — and `LOSS_CAUSES` (row 7g) carries none and says so: its description is
+       * where each category states that nothing follows from it, which on a CLAIM form is the
+       * one thing a reader could get wrong about it.
+       */
+      expect(RULE_BEARING).toHaveLength(6);
+      // ⚠️ FIVE since row 7h: a decline reason carries nothing either, and its description says
+      // so — which matters more there than anywhere, because a reason recorded against a named
+      // company is the kind of value somebody could read as a judgement about that company.
+      expect(NO_CONSEQUENCE).toHaveLength(5);
     });
 
     describe.each(RULE_BEARING)("%s carries one on every row", (name, rows) => {

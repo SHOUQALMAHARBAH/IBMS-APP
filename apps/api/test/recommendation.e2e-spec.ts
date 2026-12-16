@@ -54,13 +54,23 @@ interface RecommendationBody {
   conflictOfInterestDisclosure: { id: string } | null;
 }
 
+/*
+ * 🔴 SIX READY REASONS, NOT SIX SENTENCES — owner decision 167 ruling 12, built in message 74
+ * row 7k. The obligation to address all six is unchanged; what changed is HOW each is answered.
+ *
+ * ⚠️ THE CODE IS CHECKED PER FACTOR: «LOWEST_OFFERED» is the DEDUCTIBLE's reason and is refused
+ * under `coverage`, deliberately — a single union over all six would accept it there.
+ *
+ * ⛔ No `note`: the optional one is optional, and a fixture that always sent one would stop this
+ * suite from exercising the shape a broker who picks a reason and says nothing more produces.
+ */
 const FACTORS = {
-  coverage: 'Matches every requested peril plus the two extensions.',
-  price: 'Second lowest premium; 4% above the cheapest quote.',
-  financialStrength: 'A- rated carrier, adequate for this exposure.',
-  claimsService: 'Local adjuster panel, ten-day average settlement.',
-  deductible: 'JOD 1,000, in line with the market for this class.',
-  policyConditions: 'No unusual warranties; standard subrogation clause.',
+  coverage: { code: 'WIDER_COVER' },
+  price: { code: 'LOWEST_COMPARABLE' },
+  financialStrength: { code: 'RATED_STRONGEST' },
+  claimsService: { code: 'SETTLES_PROMPTLY' },
+  deductible: { code: 'LOWEST_OFFERED' },
+  policyConditions: { code: 'FEWER_WARRANTIES' },
 };
 
 let sharedApp: INestApplication<App> | undefined;

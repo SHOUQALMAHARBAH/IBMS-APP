@@ -250,6 +250,28 @@ export const ERRORS = {
      * the other branches are unaffected is what stops a partial suspension reading as a
      * total one.
      */
+    /*
+     * 🔴 ART. 21/b/6 — THE GEOGRAPHIC BRANCH, WHICH IS NOT THE INSURANCE BRANCH BESIDE IT.
+     * Message 74 row 9b, written under decision 180 ruling 1 and registered in §٤٧.
+     *
+     * ⚠️ «الفرع» IS THE SAME WORD FOR BOTH SANCTIONS AND THEY ARE NOT THE SAME THING, which is
+     * exactly why the sentence names what KIND of branch it means: art. 21/b/5 stops «فرع
+     * التأمين» and 21/b/6 stops «فرع المكتب». A reader who sees «أوقف … في الفرع» alone cannot
+     * tell whether their motor business is stopped everywhere or their Irbid office is shut.
+     *
+     * ⛔ AND IT SAYS WHAT IS **NOT** STOPPED, like its sibling: the instrument's sanction is
+     * partial by design («في فرع أو أكثر»), and a sentence that named only the refusal would
+     * read as the whole licence going.
+     */
+    drLicenceBlockedInGeographicBranch:
+      'أوقف البنك المركزي ترخيص مكتبك في فرع المكتب «{الفرع}»، فلا يمكن إصدار عمل جديد منه. وبقية فروع مكتبك تعمل كالمعتاد، والعمل على ما هو قائم من هذا الفرع لا يتأثّر: التحصيل والمطالبات والإلغاء والتقارير والالتزام.',
+    /*
+     * ⚠️ A SEPARATE SENTENCE, and it says the OPPOSITE thing about the office: the limit may not
+     * reach this act at all — what is missing is the BRANCH on the request. ⛔ Never folded into
+     * the one above, which would tell an office it is suspended when nobody said so.
+     */
+    drLicenceGeographicBranchUnresolved:
+      'ترخيصُ مكتبك موقوفٌ في فرعٍ أو أكثر من فروع المكتب، وهذا الطلب لا يذكر من أيِّ فرعٍ صدر، فلا يمكن تطبيق القيد عليه. أكمل فرعَ المكتب على الطلب وأعد المحاولة.',
     drLicenceBlockedInBranch:
       'أوقف البنك المركزي ترخيص مكتبك في فرع التأمين «{الفرع}»، فلا يمكن إصدار عمل جديد فيه. وبقية فروع تأمين مكتبك تعمل كالمعتاد، والعمل على ما هو قائم في هذا الفرع لا يتأثّر: التحصيل والمطالبات والإلغاء والتقارير والالتزام.',
     /*
@@ -970,8 +992,20 @@ export const ERRORS = {
       'مبرّر التوصية يعالج كل عامل من عوامله، لا السعر وحده. اكتب ملاحظة لكل عامل على النموذج.',
     drRationaleFactorsUnknown:
       'في عوامل المبرّر عوامل ليست من عوامله. أعِد تحميل الصفحة واكتبها من النموذج.',
-    drRationaleFactorTooShort:
-      'ملاحظةُ هذا العامل تكون {الأدنى} أحرف على الأقل — التوصية تعالجه لا السعر وحده.',
+    /*
+     * 🔴 OWNER DECISION 167 RULING 12 CHANGED WHAT THESE TWO REFUSE — message 74 row 7k. The
+     * factors were six free notes and are a ready list each now, so «the note is too short» is
+     * about a control that no longer exists. ⛔ The sentence is REPLACED rather than reworded:
+     * it named a length a reader can no longer do anything about.
+     *
+     * ⚠️ AND THE OBLIGATION IT GUARDED IS THE SAME ONE — Part 3.3's «never price alone» — so
+     * both sentences keep its second clause verbatim. Written under decision 180 ruling 1,
+     * registered in `docs/arabic-written-by-engineer.md` §٤٥.
+     */
+    drRationaleFactorReasonMissing:
+      'اختر سببَ هذا العامل من قائمته — التوصية تعالجه لا السعر وحده.',
+    drRationaleFactorReasonUnknown:
+      'هذا السببُ ليس من أسباب هذا العامل. لكلِّ عاملٍ قائمتُه، واختر من قائمة «{العامل}».',
     drRationaleTooShort:
       'مبرّر التوصية يكون {الأدنى} أحرف على الأقل. اكتب لماذا هذه الشركة وهذا العرض.',
     drRecommendationBelowThreshold:
@@ -1020,7 +1054,8 @@ export const ERRORS = {
     drHolidayAlreadyOfficial:
       'هذا اليوم عطلة رسمية لكل المكاتب أصلاً، ولا يُحتسب مرتين. عطل مكتبك هي المناسبات المتحرّكة وإغلاقاتك الخاصة.',
     drHolidayNotFound: 'هذه العطلة ليست في تقويم مكتبك.',
-    drHolidayAlreadyEnded: 'هذه العطلة مُنهاة من قبل، والمُهَل المحسوبة قبل إنهائها تبقى كما هي.',
+    drHolidayAlreadyEnded:
+      'هذه العطلة مُنهاة من قبل، والمُهَل المحسوبة قبل إنهائها تبقى كما هي.',
     drHolidayNameMustBeArabic:
       'اكتب اسم المناسبة بالعربية. هذا الاسم يظهر بجانب كل موعد امتدّ بهذه العطلة، فيقرؤه من يسأل عن التاريخ.',
     drRegulatorySlaNeedsInstrument:
@@ -1088,6 +1123,16 @@ export const ERRORS = {
     drShortlistedInsurersMissing:
       'بعض الشركات التي اخترتها غير موجودة. اختر من قائمة شركات مكتبك.',
     drShortlistIsEmpty: 'اختر شركة تأمين واحدة على الأقل للقائمة القصيرة.',
+    /*
+     * 🔴 MODULE 2 QUALITY CRITERION 5 — «ولا رقمَ مهلةٍ في الكود». Message 74 row 9, written
+     * under decision 180 ruling 1 and registered in `docs/arabic-written-by-engineer.md` §٤٦.
+     *
+     * ⛔ It names the NEXT STEP rather than only the fault, which is ruling 1's own requirement:
+     * the reader of this sentence is an officer whose act was refused, and «run the seed» is
+     * not their job — «راجع مسؤول النظام» is.
+     */
+    drSlaPolicyNotInForce:
+      'لا توجد سياسةُ مدّةٍ سارية لهذا المسار، فلا مدّةَ تُحسب منها المهلة. ولا يستعيض النظامُ عن ذلك برقمٍ في برمجته. راجع مسؤولَ النظام في مكتبك.',
     drSlaSourceChangeNeedsPermission:
       'تغييرُ مصدرِ المهلة أو سندِها يحتاج صلاحية لا تحملها — الدعوى بأن مهلةً مطلوبةٌ قانوناً قرارٌ غير تغييرِ مدّتها، ويُضبَط وحده. راجع من يدير الصلاحيات في مكتبك.',
     drStatementBatchTooLarge:
@@ -1247,6 +1292,10 @@ export const ERRORS = {
     drRegistrationBranchNotLicensed:
       '“{الفرع}” is not one of this office’s licensed branches. Choose from the branches it is ' +
       'licensed for.',
+    drLicenceBlockedInGeographicBranch:
+      'The Central Bank has suspended your office’s licence in the «{الفرع}» office branch, so new business cannot be issued from it. Your office’s other branches are unaffected, and so is work on existing business from this one: collection, claims, cancellations, reporting and compliance.',
+    drLicenceGeographicBranchUnresolved:
+      'Your office’s licence is suspended in one or more of its branches, and this request does not say which branch it was issued from, so the limit cannot be applied to it. Complete the office branch on the request and try again.',
     drLicenceBlockedInBranch:
       'The Central Bank has suspended your office’s licence in the «{الفرع}» insurance branch, so new business cannot be issued in it. Your office’s other insurance branches are unaffected, and so is work on existing business in this one: collection, claims, cancellations, reporting and compliance.',
     drLicenceBranchUnresolved:
@@ -1935,8 +1984,10 @@ export const ERRORS = {
       'The rationale addresses each of its factors, not price alone. Write a note for each one on the form.',
     drRationaleFactorsUnknown:
       'The rationale factors name factors that are not its own. Reload the page and enter them from the form.',
-    drRationaleFactorTooShort:
-      "This factor's note has to be at least {الأدنى} characters — the recommendation addresses it, not price alone.",
+    drRationaleFactorReasonMissing:
+      "Choose this factor's reason from its list — the recommendation addresses it, not price alone.",
+    drRationaleFactorReasonUnknown:
+      "That reason is not one of this factor's. Each factor has its own list — choose from «{العامل}»'s.",
     drRationaleTooShort:
       "The recommendation's rationale has to be at least {الأدنى} characters. Say why this insurer and this quote.",
     drRecommendationBelowThreshold:
@@ -2047,6 +2098,8 @@ export const ERRORS = {
     drShortlistedInsurersMissing:
       "Some of the insurers chosen do not exist. Pick from your office's own insurers list.",
     drShortlistIsEmpty: 'Choose at least one insurer for the shortlist.',
+    drSlaPolicyNotInForce:
+      'No SLA policy is in force for this workflow, so there is no duration to count the deadline from. This system does not substitute a figure from its own code. Ask whoever administers the system in your office.',
     drSlaSourceChangeNeedsPermission:
       "Changing a deadline's source or citation needs a permission you do not hold — asserting that a deadline is legally required is a different decision from changing its duration, and is controlled separately. Ask whoever manages permissions in your office.",
     drStatementBatchTooLarge:

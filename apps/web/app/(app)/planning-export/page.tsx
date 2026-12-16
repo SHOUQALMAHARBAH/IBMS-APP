@@ -18,13 +18,14 @@ import {
   Field,
   Form,
   MonthInput,
-  PageHeader,
   SkeletonList,
   Table,
   Td,
   Th,
   Tr,
 } from '../../../components/ui';
+import { DashboardPage } from '../../../components/templates';
+import { dashHalfRow } from '../../../components/templates/templates.styles';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { quietLineStyle } from '../../../components/ui/design-system.styles';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
@@ -111,6 +112,13 @@ function BreakdownTable({
   );
 }
 
+/*
+ * 🔴 §5 — THIS SCREEN IS A لوحة, AND BEFORE MESSAGE 74 ROW 9c IT WORE NO BOARD AT ALL.
+ *
+ * ⚠️ AND NOTHING WENT RED ABOUT IT. `check:section-5-worklist` carried a DECLARED list of 76
+ * routes that did not include this one, so «76 of 76» was true while thirty-five screens wore no
+ * board and were absent from the list that would have said so. That gate reads the FILESYSTEM now.
+ */
 export default function PlanningExportPage() {
   const { t } = useLanguage();
   const router = useRouter();
@@ -147,119 +155,152 @@ export default function PlanningExportPage() {
 
   return (
     <main style={pageStackStyle}>
-      <PageHeader
+      <DashboardPage
         title={t('pexHeading')}
         description={t('pexIntro')}
-      />
-
-      {/*
-        🔴 THE MONTH BOX WAS A BARE `<input>` A READER TYPED `YYYY-MM` INTO, AND
-        `check:native-date-inputs` IS WHAT FOUND IT — on its first run after the gate learned to
-        resolve a placeholder's KEY against the dictionary rather than matching the literal.
-        `dashMonthPlaceholder` is «سنة-شهر», so the screen asked for a shape and offered no picker,
-        no ceiling and no echo.
-
-        ⛔ AND IT IS `MonthInput`, NOT `DateInput`: the api behind this field takes a MONTH, so a
-        day control would make the screen ask for a precision the figure does not have.
-
-        ⚠️ AND THE NOTE UNDER IT WAS FADED WITH `opacity: 0.7` — the one sentence saying what the
-        period means on an export screen, made the least legible thing on it. `--ink-secondary` is
-        the declared way to say «quieter», and `check:opacity-muting` is the gate that says so.
-      */}
-      <Form
-        labels={{ periodLabel: t('pexMarketPeriodLabel') }}
-        onValidSubmit={onGenerate}
-        style={formStyle}
-      >
-        <Field label={t('pexMarketPeriodLabel')} name="periodLabel">
-          {(fieldProps) => (
-            <MonthInput
-              {...fieldProps}
-              name="periodLabel"
-              value={periodLabel}
-              onChange={(e) => setPeriodLabel(e.target.value)}
+        /*
+         * ⚠️ THE PERIOD AND THE GENERATE BUTTON ARE THE BOARD'S CONTROL ROW. They were a `Form`
+         * standing above the whole report, so the reader met a form first and the five
+         * breakdowns it produces only after submitting — the shape 195/2 rules out even for a
+         * screen whose «create» is really a «generate».
+         *
+         * 🔴 THE MONTH BOX WAS A BARE `<input>` A READER TYPED `YYYY-MM` INTO, AND
+         * `check:native-date-inputs` IS WHAT FOUND IT — on its first run after the gate learned
+         * to resolve a placeholder's KEY against the dictionary rather than matching the literal.
+         * `dashMonthPlaceholder` is «سنة-شهر», so the screen asked for a shape and offered no
+         * picker, no ceiling and no echo.
+         *
+         * ⛔ AND IT IS `MonthInput`, NOT `DateInput`: the api behind this field takes a MONTH, so
+         * a day control would make the screen ask for a precision the figure does not have.
+         */
+        periodControl={
+          <Form
+            labels={{ periodLabel: t('pexMarketPeriodLabel') }}
+            onValidSubmit={onGenerate}
+            style={pexControlFormStyle}
+          >
+            <Field label={t('pexMarketPeriodLabel')} name="periodLabel">
+              {(fieldProps) => (
+                <MonthInput
+                  {...fieldProps}
+                  name="periodLabel"
+                  value={periodLabel}
+                  onChange={(e) => setPeriodLabel(e.target.value)}
+                />
+              )}
+            </Field>
+            <Button type="submit" variant="primary" loading={isGenerating}>
+              {isGenerating ? t('pexGeneratingButton') : t('pexGenerateButton')}
+            </Button>
+          </Form>
+        }
+        filters={
+          /*
+           * ⚠️ THE NOTE SAYING WHAT THE PERIOD MEANS STAYS BESIDE THE CONTROL IT IS ABOUT, on the
+           * same grid line — it was faded with `opacity: 0.7` before message 73, the one sentence
+           * explaining an export screen's period made the least legible thing on it.
+           */
+          <p style={quietLineStyle}>{t('pexPeriodNote')}</p>
+        }
+        /*
+         * ⛔ NO KPI TILE. Every figure on this screen belongs to one of the five breakdowns; a
+         * hero would have to be invented by picking one and calling it the answer.
+         */
+        kpis={null}
+        provenance={
+          summary ? (
+            <ReportProvenance
+              kind="generatedAtWithPeriod"
+              at={summary.generatedAt}
+              periodLabel={summary.periodLabel}
             />
-          )}
-        </Field>
-        <p style={quietLineStyle}>{t('pexPeriodNote')}</p>
-        <Button type="submit" variant="primary" loading={isGenerating}>
-          {isGenerating ? t('pexGeneratingButton') : t('pexGenerateButton')}
-        </Button>
-      </Form>
+          ) : null
+        }
+      >
+        {error ? <ErrorState title={error} /> : null}
 
-      {error ? (
-        <ErrorState title={error} />
-      ) : null}
+        {summary ? (
+          <>
+            {/*
+              ⚠️ FIVE `<section>`s WITH `<h2>`s BECAME FOUR CARDS IN TWO ROWS PLUS THE MARKET
+              TABLE. Each breakdown was stacked under the last, so reading the geography split
+              meant scrolling past three others — and `dashHalfRow` is the approved board's own
+              track pair rather than a grid declared here.
+            */}
+            <div style={dashHalfRow}>
+              <Card title={t('pexPortfolioByLine')} padded={false}>
+                <BreakdownTable rows={summary.portfolio.byLine} keyKind="name" />
+              </Card>
+              <Card title={t('pexPortfolioByInsurer')} padded={false}>
+                <BreakdownTable rows={summary.portfolio.byInsurer} keyKind="name" />
+              </Card>
+            </div>
+            <div style={dashHalfRow}>
+              <Card title={t('pexPortfolioBySegment')} padded={false}>
+                <BreakdownTable
+                  rows={summary.portfolio.byClientSegment}
+                  keyKind="segment"
+                />
+              </Card>
+              <Card title={t('pexPortfolioByGeography')} padded={false}>
+                <BreakdownTable rows={summary.portfolio.byGeography} keyKind="name" />
+              </Card>
+            </div>
 
-      {summary ? (
-        <>
-          <ReportProvenance
-            kind="generatedAtWithPeriod"
-            at={summary.generatedAt}
-            periodLabel={summary.periodLabel}
-          />
-
-          <section style={sectionStyle}>
-            <h2>{t('pexPortfolioByLine')}</h2>
-            <BreakdownTable rows={summary.portfolio.byLine} keyKind="name" />
-          </section>
-
-          <section style={sectionStyle}>
-            <h2>{t('pexPortfolioByInsurer')}</h2>
-            <BreakdownTable rows={summary.portfolio.byInsurer} keyKind="name" />
-          </section>
-
-          <section style={sectionStyle}>
-            <h2>{t('pexPortfolioBySegment')}</h2>
-            <BreakdownTable rows={summary.portfolio.byClientSegment} keyKind="segment" />
-          </section>
-
-          <section style={sectionStyle}>
-            <h2>{t('pexPortfolioByGeography')}</h2>
-            <BreakdownTable rows={summary.portfolio.byGeography} keyKind="name" />
-          </section>
-
-          <section style={sectionStyle}>
-            <h2>{t('pexMarketHeading', { period: summary.periodLabel })}</h2>
-            {summary.market.length === 0 ? (
-              <p style={{ color: 'var(--ink-secondary)' }}>
-                {t('pexNoInsurerScores')}
-              </p>
-            ) : (
-              <Card padded={false}>
-            <Table>
-                <thead>
-                  <tr>
-                    <Th>{t('diepColInsurer')}</Th>
-                    <Th>{t('diepQuoteResponse')}</Th>
-                    <Th>{t('diepClaimsService')}</Th>
-                    <Th>{t('diepPrice')}</Th>
-                    <Th>{t('diepServiceQuality')}</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {summary.market.map((row) => (
-                    <Tr key={row.id}>
-                      {/* ITEM 1 — the company's name. This export's portfolio section beside it
-                          already resolved one; the market section rendered a uuid. */}
-                      <Td>
-                        {row.insurerName ? <bdi>{row.insurerName}</bdi> : t('commonNameNotResolved')}
-                      </Td>
-                      <Td>{row.quoteResponseScore}</Td>
-                      <Td>{row.claimsServiceScore}</Td>
-                      <Td>{row.priceScore}</Td>
-                      <Td>{row.serviceQualityScore}</Td>
-                    </Tr>
-                  ))}
-                </tbody>
-              </Table>
-          </Card>
-            )}
-          </section>
-        </>
-      ) : error ? null : (
-        <SkeletonList rows={4} label={t('pexLoading')} />
-      )}
+            <Card
+              title={t('pexMarketHeading', { period: summary.periodLabel })}
+              padded={summary.market.length === 0}
+            >
+              {summary.market.length === 0 ? (
+                <p style={quietLineStyle}>{t('pexNoInsurerScores')}</p>
+              ) : (
+                <Table>
+                  <thead>
+                    <tr>
+                      <Th>{t('diepColInsurer')}</Th>
+                      <Th>{t('diepQuoteResponse')}</Th>
+                      <Th>{t('diepClaimsService')}</Th>
+                      <Th>{t('diepPrice')}</Th>
+                      <Th>{t('diepServiceQuality')}</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {summary.market.map((row) => (
+                      <Tr key={row.id}>
+                        {/*
+                          ITEM 1 — the company's name. This export's portfolio section beside it
+                          already resolved one; the market section rendered a uuid.
+                        */}
+                        <Td>
+                          {row.insurerName ? (
+                            <bdi>{row.insurerName}</bdi>
+                          ) : (
+                            t('commonNameNotResolved')
+                          )}
+                        </Td>
+                        <Td>{row.quoteResponseScore}</Td>
+                        <Td>{row.claimsServiceScore}</Td>
+                        <Td>{row.priceScore}</Td>
+                        <Td>{row.serviceQualityScore}</Td>
+                      </Tr>
+                    ))}
+                  </tbody>
+                </Table>
+              )}
+            </Card>
+          </>
+        ) : error ? null : (
+          <SkeletonList rows={4} label={t('pexLoading')} />
+        )}
+      </DashboardPage>
     </main>
   );
 }
+
+/** The control row's own form — the generate button sits beside the month it reads. */
+const pexControlFormStyle: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 'var(--space-3)',
+  alignItems: 'flex-end',
+};

@@ -72,3 +72,4 @@ export { Icon, IconBadge, IconLabel, type IconName } from './Icon';
 export { IconField } from './IconField';
 export { DetailPanel, DetailSection, FilterBar, KeyValue, Note, TimelineLog } from './Panels';
 export { Tile, Tiles } from './Tiles';
+export { OpenableCard } from './OpenableCard';

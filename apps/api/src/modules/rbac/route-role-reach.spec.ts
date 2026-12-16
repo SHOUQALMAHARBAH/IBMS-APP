@@ -374,6 +374,129 @@ const DECIDED: {
     roles: ['FINANCE_COLLECTIONS_OFFICER'],
   },
   {
+    route: 'GET /reference-data/business-sizes',
+    why:
+      'MESSAGE 74 ROW 7b, 2026-12-15 — the `GET /reference-data/banks` shape above, and these ' +
+      'three rows exist because that one did not have company. Rows 7b, 7c and 7e each added a ' +
+      'narrow picker route and NONE of them was pinned here, while the banks route below has ' +
+      'been pinned since message 71 and its own controller docblock says in so many words that ' +
+      '«`route-role-reach.spec.ts` pins the admitted set BY NAME, because who can read the ' +
+      'office\u2019s bank register is the kind of answer a count cannot hold». The same is true ' +
+      'of the size bands, the governorates and the currencies; the sentence was written once ' +
+      'and then not applied three times. ⟶ All three pinned together, measured 2026-12-15. ' +
+      '⛔ NO CODE WAS MINTED AND NO ROLE GRANTED ANYTHING: the route is gated on ' +
+      '`/prospects/new`\u2019s OWN two codes as an any-of (decision 170 ruling 1), and ruling 3 ' +
+      'is what makes it a second narrow route rather than a wider gate on `all()`, which ' +
+      'answers with nine vocabularies where this picker shows one.',
+    roles: [
+      'BRANCH_DEPARTMENT_MANAGER',
+      'EXECUTIVE_MANAGEMENT',
+      'SALES_RELATIONSHIP_OFFICER',
+    ],
+  },
+  {
+    route: 'GET /reference-data/cities',
+    why:
+      'MESSAGE 74 ROW 7c, 2026-12-15 — the twelve governorates, for the same screen and therefore ' +
+      'gated on the same two codes, so the admitted set is IDENTICAL to the size bands\u2019 by ' +
+      'construction. ⚠️ AND IT IS PINNED SEPARATELY ANYWAY rather than noted as «the same as ' +
+      'the row above»: the two routes are two decorators, and the day somebody widens one of ' +
+      'them the shared row would move for both and this spec would say nothing about which. A ' +
+      'set written once for two routes is a count wearing a set\u2019s clothes.',
+    roles: [
+      'BRANCH_DEPARTMENT_MANAGER',
+      'EXECUTIVE_MANAGEMENT',
+      'SALES_RELATIONSHIP_OFFICER',
+    ],
+  },
+  {
+    route: 'GET /insurance-lines',
+    why:
+      'MESSAGE 74 ROW 7l, 2026-12-16 — `prospect.create` joined this any-of so the prospect ' +
+      'conversion form can offer the office’s own insurance lines instead of a free box. ' +
+      '⛔ A WIDENING RATHER THAN A SIXTH NARROW ROUTE, the opposite of what rows 7b, 7c, ' +
+      '7e, 7g and 7h did and right for the same reason they were: ruling 3 bounds a widened ' +
+      'route to what the picker DISPLAYS, and this one already answers with exactly ONE ' +
+      'vocabulary where `/reference-data` answers with eleven. ' +
+      '🔴 AND MEASURED, IT ADMITS NOBODY NEW — eleven roles before and the same ' +
+      'eleven after, because `SALES_RELATIONSHIP_OFFICER` already reached this route. That is ' +
+      'the finding rather than a formality: the picker was being withheld from a reader who ' +
+      'could already read the list behind it, which is decision 170’s own defect and the ' +
+      'same one message 71 item 6 measured on the policy picker.',
+    roles: [
+      'BRANCH_DEPARTMENT_MANAGER',
+      'COMPLIANCE_OFFICER',
+      'EXECUTIVE_MANAGEMENT',
+      'EXTERNAL_AUDITOR',
+      'FINANCE_COLLECTIONS_OFFICER',
+      'INSURANCE_COMPANY_ADMINISTRATOR',
+      'OFFICE_ADMINISTRATOR',
+      'PLACEMENT_TECHNICAL_OFFICER',
+      'PLATFORM_OPERATOR',
+      'SALES_RELATIONSHIP_OFFICER',
+      'SYSTEM_SECURITY_ADMINISTRATOR',
+    ],
+  },
+  {
+    route: 'GET /reference-data/rating-scales',
+    why:
+      'MESSAGE 74 ROW 7i, 2026-12-16 — the four rating agencies WITH their own scales, for ' +
+      'the insurer edit panel. ⛔ `insurer.update` ALONE: the two pickers are on that ' +
+      'panel, which only a holder of the code is shown, and `insurer.read` would admit every ' +
+      'reader of the DIRECTORY to a list nothing on their screen asks for. ' +
+      '⚠️ MEASURED, ONE ROLE — `OFFICE_ADMINISTRATOR`, which is the whole ' +
+      'reach of `insurer.update` in the seeded grid. That is worth pinning precisely because it ' +
+      'is NARROW: the three sibling picker routes in this message admit one, two and three ' +
+      'roles respectively over gates that look alike, and a count would have said nothing about ' +
+      'which of them this is.',
+    roles: ['OFFICE_ADMINISTRATOR'],
+  },
+  {
+    route: 'GET /reference-data/decline-reasons',
+    why:
+      'MESSAGE 74 ROW 7h, 2026-12-16 — why an insurer declined, for the submissions pane on ' +
+      '`/rfqs/:id`. ⛔ `rfq.insurer.update` ALONE, the `claim.notify` call one row up: ' +
+      'recording what an insurer did is that code’s act and the field exists on no other ' +
+      'screen, so a reader who may only LOOK at a quote request never meets it. ' +
+      '⚠️ MEASURED, ONE ROLE — and the contrast with the loss causes is the ' +
+      'reason to read both rows together: that gate also names a single code and admits TWO, ' +
+      'because a broker takes the call when a customer rings about a loss. Same shape, different ' +
+      'answer, and only the SET says which.',
+    roles: ['PLACEMENT_TECHNICAL_OFFICER'],
+  },
+  {
+    route: 'GET /reference-data/loss-causes',
+    why:
+      'MESSAGE 74 ROW 7g, 2026-12-16 — the categories a loss is registered under, for the ' +
+      'claim notification form. ⛔ GATED ON `claim.notify` ALONE, which is NARROWER than ' +
+      'every sibling picker route and deliberately so: the field is on that form and nowhere ' +
+      'else, so there is no reader of this list who does not hold the act. Decision 170 ruling 1 ' +
+      'opens the list the SCREEN needs — it does not open it to everybody who can read a ' +
+      'claim, and `claim.read` would have admitted exactly that. ' +
+      '⚠️ MEASURED, IT ADMITS TWO ROLES, AND THE SECOND IS THE REASON THIS ROW IS ' +
+      'WORTH READING: `SALES_RELATIONSHIP_OFFICER` holds `claim.notify` because a broker takes ' +
+      'the call when a customer rings about a loss. A single-code gate is not the same thing as ' +
+      'a single-role gate, and only the SET says which this is.',
+    roles: ['CLAIMS_OFFICER', 'SALES_RELATIONSHIP_OFFICER'],
+  },
+  {
+    route: 'GET /reference-data/currencies',
+    why:
+      'MESSAGE 74 ROW 7e, 2026-12-15 — the currencies a premium may be quoted in, for the capture ' +
+      'panel on `/rfqs/:id`. \u26d4 GATED ON THE PANEL\u2019S TWO ACTS AND NOT ON ' +
+      '`quotation.read`, and the measurement is what makes that reviewable: the field exists ' +
+      'only INSIDE the capture/revise form, which is drawn for a holder of `quotation.capture` ' +
+      'or `quotation.negotiate` — so a reader who may only LOOK at quotations never meets the ' +
+      'box, and admitting them would widen the route past anything that reads it. ' +
+      '\ud83d\udd34 MEASURED, THAT ADMITS EXACTLY ONE SEEDED ROLE, which is also the thing ' +
+      'this row is here to make visible: `QuotationsSection`\u2019s own header has recorded ' +
+      'since 2026-11-06 that `quotation.capture` and `quotation.negotiate` are granted to ' +
+      '[PLACEMENT] alone, so no seeded role can tell the two codes apart and the any-of neither ' +
+      'adds nor removes anybody TODAY. An office that defines a role holding one and not the ' +
+      'other is what the any-of is for, and this set is what will move when it does.',
+    roles: ['PLACEMENT_TECHNICAL_OFFICER'],
+  },
+  {
     route: 'GET /policies/search',
     why:
       'OWNER DECISION 197, 2026-12-12 (message 71 item 6) \u2014 and this row exists because the ' +

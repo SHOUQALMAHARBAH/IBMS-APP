@@ -36,6 +36,41 @@ import type { SlaDuration } from '../../common/business-days.util';
  * source of truth").
  */
 
+/**
+ * 🔴 WHAT THESE NUMBERS ARE FOR NOW — MODULE 2 QUALITY CRITERION 5, «ولا رقمَ مهلةٍ في
+ * الكود». Message 74 row 9, and this paragraph is the row's own answer.
+ *
+ * ## THE ROLE, SAID EXACTLY
+ *
+ * **This file is the SEED's baseline and nothing else.** `SLA_POLICY_SEEDS` is built from it
+ * once, by `buildSlaPolicySeed`, and the `SlaPolicy` ROWS are what every live deadline is
+ * computed from. ⛔ Nothing here is consulted to decide when a thing is due.
+ *
+ * ## ⚠️ AND THAT WAS **NOT** TRUE UNTIL THIS ROW
+ *
+ * `resolveDueAt` fell back to `computeDueAtFromRegistry` whenever no `SlaPolicy` row was in
+ * force — so a deadline WAS evaluated from a number in this file, which is exactly what
+ * criterion 5 names. ⟶ It refuses now, by name (`SLA_POLICY_NOT_IN_FORCE`).
+ *
+ * ⚠️ AND THE REFUSAL IS SAFE BECAUSE IT WAS MEASURED FIRST: **20 workflows in this registry,
+ * 20 in `SLA_POLICY_SEEDS`, and not one registry entry without a seeded policy** (measured
+ * 2026-12-16). The fallback was unreachable on any seeded database and reachable on an unseeded
+ * one — where silently computing a statutory deadline from a compile-time constant is the worse
+ * of the two outcomes, because nothing on any screen would say so.
+ *
+ * ## ⚠️ WHAT STILL READS THESE NUMBERS, AND WHY THAT IS NOT THE SAME THING
+ *
+ * Two sites read a duration to DISPLAY it, and `check:sla-numbers-in-code` declares both with
+ * their reasons rather than counting them:
+ *
+ *   * `sla-dashboard.config.ts` — a timer's `configuredDuration`, and **a policy takes
+ *     precedence** where one exists; the registry answers only for a timer that has none.
+ *   * `home.service.ts` — the denominator of a limit bar, which is a figure a reader SEES and
+ *     not a date anything is measured against.
+ *
+ * ⛔ Neither computes a due date. The distinction is the whole of criterion 5: «رقمَ مهلةٍ في
+ * الكود» is a number a DEADLINE is evaluated from, and a number drawn beside a bar is a label.
+ */
 export interface SlaEscalationStage {
   offset: SlaDuration;
   escalateTo: string | null;

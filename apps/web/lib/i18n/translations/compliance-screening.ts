@@ -263,6 +263,16 @@ export const COMPLIANCE_SCREENING = {
     slapDuration: 'المدة',
     slapSource: 'المصدر',
     slapCalendar: 'التقويم',
+    /*
+     * MESSAGE 74 ROW 8 — module 2 §٤.٥'s four deadlines, above the office's own durations.
+     *
+     * ⛔ NO NEW WORD INVENTED: «مُهَل» against «مُدَد» is the distinction message 73 already made
+     * on this very screen — «a «مهلة» is one record's own window … what an office SETS is the
+     * duration the window is cut from» — and «يضعها مكتبك» is this screen's own subtitle, negated.
+     */
+    slapStatutoryIntro:
+      'مُهَلٌ ينصّ عليها القانون، لا يضعها مكتبك. تُدخَل من شاشة المزوّد مع مادتها، وتظهر هنا للقراءة.',
+    slapStatutoryNotEnteredYet: 'لم تُدخَل بعد',
     slapStatus: 'الحالة',
     slapAction: 'إجراء',
     slapNotALegalRequirement: 'ليست إلزاماً قانونياً',
@@ -729,6 +739,9 @@ export const COMPLIANCE_SCREENING = {
     slapDuration: 'Duration',
     slapSource: 'Source',
     slapCalendar: 'Calendar',
+    slapStatutoryIntro:
+      'Deadlines the law states, not ones your office sets. They are entered on the provider screen with their article and shown here read-only.',
+    slapStatutoryNotEnteredYet: 'Not entered yet',
     slapStatus: 'Status',
     slapAction: 'Action',
     slapNotALegalRequirement: 'Not a legal requirement',
