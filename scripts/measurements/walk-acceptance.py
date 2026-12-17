@@ -289,6 +289,44 @@ def findings(text: str) -> list[str]:
     return out
 
 
+def doc_findings(data: list[tuple[int, str, str, str]]) -> list[str]:
+    """🔴 THE COMMITTED FILE IS CHECKED AGAINST WHAT THE SCRIPT WOULD WRITE.
+
+    Message 75 row 0b, and it is a defect this gate had: on PR #114 `docs/walk-acceptance.md`
+    said **18 open / 58 done** while the script in the same commit said **3 / 66**. Every finding
+    `findings()` makes is about the DECISION TABLE, which lives in this file — so the generated
+    document could go stale by any amount and `--check` stayed green, and the document is the
+    half a reader opens.
+
+    ⚠️ A GENERATED FILE THAT NOTHING COMPARES IS A SECOND HOME FOR ONE FACT. The counts a
+    reader quotes came out of the stale copy, which is how a report claimed eighteen open rows
+    that had been closed.
+    """
+    out: list[str] = []
+    want = render(data, markdown=True) + '\n'
+    if not DOC.exists():
+        out.append(
+            '%s is not on disk. Run `--write`: the generated table is what a reader opens.' % DOC
+        )
+        return out
+    got = io.open(DOC, encoding='utf-8', newline='').read()
+    if got != want:
+        # ⚠️ NAME THE FIRST LINE THAT DIFFERS, because «the file differs» over a 181-line
+        #   table tells a reader nothing about whether a count moved or one row's note was edited.
+        gl, wl = got.split('\n'), want.split('\n')
+        where = 'length %d against %d' % (len(gl), len(wl))
+        for n, (a, b) in enumerate(zip(gl, wl), start=1):
+            if a != b:
+                where = 'line %d: committed %r, generated %r' % (n, a[:90], b[:90])
+                break
+        out.append(
+            '%s is STALE — %s. Run `python scripts/measurements/walk-acceptance.py --write` '
+            'and commit it: a generated document nothing compares is a second home for one fact.'
+            % (DOC, where)
+        )
+    return out
+
+
 def render(data: list[tuple[int, str, str, str]], markdown: bool) -> str:
     counts = {s: 0 for s in STATES}
     for _, _, state, _ in data:
@@ -349,7 +387,41 @@ def _self_test() -> int:
     ok = len(sentences(io.open(WALK, encoding='utf-8').read())) == EXPECTED_SENTENCES
     failures += 0 if ok else 1
     say(f'  {"ok  " if ok else "FAIL"} her real walk still splits into {EXPECTED_SENTENCES}')
-    say(f'self-test: {len(cases) + 1 - failures}/{len(cases) + 1}')
+
+    # 🔴 AND THE STALE-DOCUMENT HALF, PLANTED IN BOTH DIRECTIONS (message 75 row 0b).
+    global DOC
+    saved_doc = DOC
+    tmp = pathlib.Path('docs') / '.walk-acceptance.self-test.md'
+    data = [(1, 'جملة', DONE, 'x' * 30)]
+    extra = 0
+    try:
+        DOC = tmp
+        io.open(tmp, 'w', encoding='utf-8', newline='\n').write(render(data, markdown=True) + '\n')
+        ok = not doc_findings(data)
+        failures += 0 if ok else 1
+        extra += 1
+        say(f'  {"ok  " if ok else "FAIL"} a document equal to the render passes')
+
+        io.open(tmp, 'w', encoding='utf-8', newline='\n').write('# edited by hand\n')
+        got = doc_findings(data)
+        ok = any('STALE' in g for g in got)
+        failures += 0 if ok else 1
+        extra += 1
+        say(f'  {"ok  " if ok else "FAIL"} an edited document is refused by name -- {len(got)} finding(s)')
+
+        tmp.unlink()
+        got = doc_findings(data)
+        ok = any('not on disk' in g for g in got)
+        failures += 0 if ok else 1
+        extra += 1
+        say(f'  {"ok  " if ok else "FAIL"} a missing document is refused')
+    finally:
+        DOC = saved_doc
+        if tmp.exists():
+            tmp.unlink()
+
+    total = len(cases) + 1 + extra
+    say(f'self-test: {total - failures}/{total}')
     return 1 if failures else 0
 
 
@@ -358,8 +430,8 @@ def main() -> int:
         return _self_test()
     text = io.open(WALK, encoding='utf-8').read()
     if '--check' in sys.argv:
-        bad = findings(text)
         data = rows(text)
+        bad = findings(text) + doc_findings(data)
         say(render(data, markdown=False))
         if bad:
             say(f'REFUSED -- {len(bad)} finding(s):')
