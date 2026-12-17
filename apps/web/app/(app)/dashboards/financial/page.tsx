@@ -26,6 +26,12 @@ import {
   Tr,
 } from '../../../../components/ui';
 import { DashboardPage } from '../../../../components/templates';
+import {
+  ChartFrame,
+  ColumnPlot,
+  DonutPlot,
+  StackedPlot,
+} from '../../../../components/charts';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { groupLabelDisplayName } from '../../../../lib/i18n/names';
@@ -257,6 +263,172 @@ export default function FinancialDashboardPage() {
       {summary ? (
         <>
           <ReportProvenance kind="asOf" at={summary.asOf} />
+
+          {/*
+            🔴 OWNER DECISION 204 RULING 3 — «اللوحات بدي رسمات و تحليلات وأعمدة بتوضح كلشي».
+            AGEING IS THE ONE CASE THE BRIEF NAMES A FORM FOR: «ageing = stacked buckets».
+
+            ⚠️ ONE STACKED BAR, NOT FIVE COLUMNS. The five buckets are parts of ONE total, and
+            columns side by side answer «which bucket is biggest» while the question a finance
+            reader actually has is «how much of what I am owed is old». A stack shows the whole
+            and the split in one mark.
+
+            ⛔ And the five amounts are MONEY, so the bar is sized from `Number()` and every
+            figure a reader reads comes from `formatMoney` in the table underneath.
+          */}
+          <ChartFrame
+            testId="dfin-chart-ageing"
+            title={t('dfinChartAgeingQuestion')}
+            caption={t('dfinReceivables')}
+            state={
+              Number(summary.receivables.totals.outstandingTotal) > 0
+                ? 'data'
+                : 'empty'
+            }
+            emptyText={t('dfinChartNothingOwed')}
+            series={[
+              { name: t('commonCurrentLabel'), slot: 2 },
+              { name: t('frAgeing1To30'), slot: 1 },
+              { name: t('frAgeing31To60'), slot: 3 },
+              { name: t('frAgeing61To90'), slot: 4 },
+              { name: t('frAgeing90Plus'), slot: 4 },
+            ]}
+            table={{
+              columns: [t('dashColKey'), t('dfinReceivables')],
+              rows: [
+                [
+                  t('commonCurrentLabel'),
+                  formatMoney(summary.receivables.totals.current, language),
+                ],
+                [
+                  t('frAgeing1To30'),
+                  formatMoney(summary.receivables.totals.d1_30, language),
+                ],
+                [
+                  t('frAgeing31To60'),
+                  formatMoney(summary.receivables.totals.d31_60, language),
+                ],
+                [
+                  t('frAgeing61To90'),
+                  formatMoney(summary.receivables.totals.d61_90, language),
+                ],
+                [
+                  t('frAgeing90Plus'),
+                  formatMoney(summary.receivables.totals.d90_plus, language),
+                ],
+              ],
+            }}
+          >
+            <StackedPlot
+              points={[
+                {
+                  label: t('dfinReceivables'),
+                  values: [
+                    Number(summary.receivables.totals.current) || 0,
+                    Number(summary.receivables.totals.d1_30) || 0,
+                    Number(summary.receivables.totals.d31_60) || 0,
+                    Number(summary.receivables.totals.d61_90) || 0,
+                    Number(summary.receivables.totals.d90_plus) || 0,
+                  ],
+                },
+              ]}
+              slots={[2, 1, 3, 4]}
+              rtl={language === 'AR'}
+            />
+          </ChartFrame>
+
+          {/*
+            ⚠️ WHAT THE OFFICE IS OWED AGAINST WHAT IT OWES — one chart, because both are money
+            on one scale and the comparison IS the question. ⛔ The invoice and remittance COUNTS
+            stay in the table: a count and a JOD figure on one axis is the dual-scale mistake.
+          */}
+          <ChartFrame
+            testId="dfin-chart-owed-vs-owing"
+            title={t('dfinChartOwedVsOwingQuestion')}
+            state={'data'}
+            emptyText={t('dfinChartNothingOwed')}
+            series={[
+              { name: t('dfinReceivables'), slot: 1 },
+              { name: t('dfinPayables'), slot: 4 },
+            ]}
+            table={{
+              columns: [t('dashColKey'), t('dfinReceivables')],
+              rows: [
+                [
+                  t('dfinReceivables'),
+                  formatMoney(
+                    summary.receivables.totals.outstandingTotal,
+                    language,
+                  ),
+                ],
+                [
+                  t('dfinPayables'),
+                  formatMoney(
+                    summary.payables.totals.outstandingAmount,
+                    language,
+                  ),
+                ],
+              ],
+            }}
+          >
+            <DonutPlot
+              points={[
+                {
+                  label: t('dfinReceivables'),
+                  values: [
+                    Number(summary.receivables.totals.outstandingTotal) || 0,
+                  ],
+                },
+                {
+                  label: t('dfinPayables'),
+                  values: [
+                    Number(summary.payables.totals.outstandingAmount) || 0,
+                  ],
+                },
+              ]}
+              slots={[1, 4]}
+            />
+          </ChartFrame>
+
+          {/*
+            ⚠️ COMMISSION EARNED AGAINST COLLECTED — the gap between them is the one figure a
+            broker's finance reader chases, and two numbers in two boxes never showed it.
+          */}
+          <ChartFrame
+            testId="dfin-chart-commission"
+            title={t('dfinChartCommissionQuestion')}
+            caption={t('dfinCommissionIncome')}
+            state={'data'}
+            emptyText={t('dfinChartNoCommission')}
+            series={[
+              { name: t('dfinEarned'), slot: 1 },
+              { name: t('dfinOutstanding'), slot: 2 },
+            ]}
+            table={{
+              columns: [t('dashColKey'), t('dfinCommissionIncome')],
+              rows: [
+                [t('dfinEarned'), formatMoney(summary.commission.earned, language)],
+                [
+                  t('dfinOutstanding'),
+                  formatMoney(summary.commission.outstanding, language),
+                ],
+              ],
+            }}
+          >
+            <ColumnPlot
+              points={[
+                {
+                  label: t('dfinCommissionIncome'),
+                  values: [
+                    Number(summary.commission.earned) || 0,
+                    Number(summary.commission.outstanding) || 0,
+                  ],
+                },
+              ]}
+              slots={[1, 2]}
+              rtl={language === 'AR'}
+            />
+          </ChartFrame>
 
           <Card title={t('dfinReceivables')}>
             <div style={statStyle}>
