@@ -1189,17 +1189,21 @@ const ROW5_SCREENS: readonly {
   roles: readonly string[];
   extraCodes?: readonly string[];
   /**
-   * Answer every unrouted api read with `[]`.
+   * The screens that read an OBJECT: api path fragment → the payload it answers with.
    *
-   * 🔴 DECLARED PER ROW, NOT ON BY DEFAULT, AND THE MEASUREMENT IS WHY. Turning it on for all
-   * fifteen killed THREE — `/declared-acts`, `/dashboards/sales` and `/dashboards/financial` read
-   * an OBJECT, so `[]` is not a smaller payload but a DIFFERENT one and the render threw. That is
-   * message 74 row 7i's own finding arriving from the other side.
+   * 🔴 CI IS WHAT PROVED THIS WAS NEEDED, AND THE FINDING IS BIGGER THAN THE FIX. Every capture
+   * here passed locally and SIX FAILED IN CI with «تعذّر الاتصال بالنظام» — because these reads
+   * were never routed at all, and a dev api happens to be listening on :4000 on this machine.
+   * ⟶ The pictures were being drawn against a REAL LOCAL DATABASE without anybody saying so,
+   * which is the one thing the head of `docs/message-75-checklist.md` promises they are not.
    *
-   * ⟶ So it is on only where a pane was drawing a loading skeleton for ever, which is the state
-   *   it exists to resolve.
+   * ⚠️ `[]` ANSWERS EVERY OTHER READ, and that is not a shortcut: it resolves each list into its
+   * own EMPTY STATE, a sentence the screen wrote. ⛔ But a dashboard summary is an OBJECT, and
+   * `summary.leads.newLeadsCount` over an array throws before a chart can draw — a thin fixture
+   * is a DIFFERENT payload, not a smaller one. Row 3's own loop records the same lesson four
+   * hundred lines above this one.
    */
-  emptyUnrouted?: boolean;
+  payloads?: Record<string, unknown>;
 }[] = [
   { row: '003-settings-email', route: '/settings/email', roles: ADMIN },
   { row: '018-information-assets', route: '/information-assets', roles: ADMIN },
@@ -1210,7 +1214,12 @@ const ROW5_SCREENS: readonly {
   },
   { row: '034-crm', route: '/crm', roles: ['SALES_RELATIONSHIP_OFFICER'] },
   { row: '035-cross-sell', route: '/cross-sell', roles: ['SALES_RELATIONSHIP_OFFICER'] },
-  { row: '048-dashboards-sales', route: '/dashboards/sales', roles: ['EXECUTIVE_MANAGEMENT'] },
+  {
+    row: '048-dashboards-sales',
+    route: '/dashboards/sales',
+    roles: ['EXECUTIVE_MANAGEMENT'],
+    payloads: { '/dashboards/sales': P.SALES_DASHBOARD },
+  },
   { row: '052-dsr', route: '/dsr', roles: ['DATA_PROTECTION_OFFICER'] },
   { row: '062-knowledge-base', route: '/knowledge-base', roles: ADMIN },
   {
@@ -1220,25 +1229,29 @@ const ROW5_SCREENS: readonly {
   },
   { row: '086-commission', route: '/commission', roles: ['FINANCE_OFFICER'] },
   { row: '087-payment-channels', route: '/payment-channels', roles: ['FINANCE_OFFICER'] },
-  { row: '105-declared-acts', route: '/declared-acts', roles: ADMIN },
+  {
+    row: '105-declared-acts',
+    route: '/declared-acts',
+    roles: ADMIN,
+    /* ⚠️ A PAGE, NOT AN ARRAY — `{ rows, total }`, which is why `[]` threw here. */
+    payloads: { '/declared-acts': { rows: [], total: 0 } },
+  },
   {
     row: '127-retention-disposal',
     route: '/retention-disposal',
     roles: ['DATA_PROTECTION_OFFICER'],
-    /* 🔴 READ IN ITS OWN CAPTURE: the schedule pane drew three grey placeholder rows and never
-       stopped, because nothing routed `GET /retention-schedule` and `null` means «still loading»
-       to the list primitives. A picture of a skeleton is not evidence of a screen. */
-    emptyUnrouted: true,
   },
   {
     row: '134-dashboards-financial',
     route: '/dashboards/financial',
     roles: ['EXECUTIVE_MANAGEMENT'],
+    payloads: { '/dashboards/financial': P.FINANCIAL_DASHBOARD },
   },
   {
     row: '138-dashboards-executive',
     route: '/dashboards/executive',
     roles: ['EXECUTIVE_MANAGEMENT'],
+    payloads: { '/dashboards/executive': P.EXECUTIVE_DASHBOARD },
   },
 ];
 
@@ -1262,9 +1275,12 @@ for (const item of ROW5_SCREENS) {
      * board, the columns, the Arabic, the empty sentence. The data proof is the coordinator's
      * walk on the owner's own database — see the head of `docs/message-75-checklist.md`.
      */
-    if (item.emptyUnrouted) {
-      await page.route('http://localhost:4000/**', (route) =>
-        route.fulfill({ status: 200, json: [] }),
+    await page.route('http://localhost:4000/**', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    for (const [fragment, json] of Object.entries(item.payloads ?? {})) {
+      await page.route(`http://localhost:4000${fragment}**`, (route) =>
+        route.fulfill({ status: 200, json: json as object }),
       );
     }
     await shotAuth(page, item.roles, 'AR', item.extraCodes ?? []);
