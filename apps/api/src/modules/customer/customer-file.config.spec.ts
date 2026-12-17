@@ -194,7 +194,10 @@ describe('the journey — a stage answers for ITSELF', () => {
   it('🔴 a customer that CAME from a lead has the lead stage done', () => {
     // Owner decision 204 ruling 4. ⚠️ Nothing is skipped here, which is the half that tells
     // «the chain starts at the lead» from «the lead is always greyed».
-    const journey = buildJourney({ ...none, lead: true, customer: true }, hrefAll);
+    const journey = buildJourney(
+      { ...none, lead: true, customer: true },
+      hrefAll,
+    );
     const byStage = Object.fromEntries(journey.map((s) => [s.stage, s.state]));
     expect(byStage.lead).toBe('done');
     expect(byStage.customer).toBe('done');

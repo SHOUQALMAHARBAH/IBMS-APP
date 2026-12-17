@@ -374,9 +374,29 @@ test("registration offers ONE identity path at a time", async ({ page }) => {
  * Asserted in BOTH directions, because the CHECK is symmetric and a one-way guard would let the
  * other half through.
  */
-test("the financial rating and its as-of date require each other", async ({
+test("🔴 the rating pair is asked for on the RECORD, never on the create form", async ({
   page,
 }) => {
+  /*
+   * ## WHAT THIS TEST USED TO ASSERT, AND WHY IT CHANGED
+   *
+   * It drove `/insurers/new` and checked that the rating and its as-of date each set `required`
+   * on the other — `Insurer_rating_carries_its_date` demands BOTH columns or NEITHER, and two
+   * text inputs expressed that in the markup.
+   *
+   * 🔴 AND THE CREATE FORM HELD A FREE TEXT RATING BOX WHILE THE RECORD HELD A PICKER PAIR.
+   * Message 74 row 7i built the agency picker and its scale on `InsurerEditPanel`, because a
+   * grade means nothing without its agency: an «A» from AM Best is its THIRD grade where S&P's
+   * is its SIXTH. This screen was never changed, so an office could file a bare symbol here.
+   *
+   * ⚠️ PORTING THE PICKERS HERE BROKE THIS TEST, WHICH IS HOW THE REAL PROBLEM SURFACED: a
+   * `PickList` has no `required` to mirror, so «a date needs its grade» would have been lost —
+   * a 422 the reader could not have avoided.
+   *
+   * ⟶ ONE HOME FOR THE PAIR, AND IT IS THE RECORD, which carries the agency, its scale, the
+   *   bidirectional `required`, AND the rule that changing the agency blocks the save. ⛔ Two
+   *   screens cannot hold half a rule each.
+   */
   await mockAuth(page, ["OFFICE_ADMINISTRATOR"]);
   await page.route("http://localhost:4000/insurer-masters**", (route) =>
     route.fulfill({ status: 200, json: [] }),
@@ -386,25 +406,20 @@ test("the financial rating and its as-of date require each other", async ({
   );
 
   await page.goto("/insurers/new");
+  /* ⚠️ ANCHORED, AND ON A FIELD BOTH IDENTITY PATHS SHOW: the legal-name pair belongs to the
+     LOCAL path alone, and this screen opens on the CATALOGUE path — so anchoring there would
+     make both absences below trivially true for the wrong reason. */
+  await expect(
+    page.getByLabel("Company structure", { exact: true }),
+  ).toBeVisible();
 
-  const rating = page.getByLabel("Financial strength rating", { exact: true });
-  const asOf = page.getByLabel("Financial strength rating date");
-
-  // The field that did not exist.
-  await expect(asOf).toBeVisible();
-
-  // Neither filled: the pair is legal empty — an office may hold no rating for an insurer.
-  await expect(rating).not.toHaveAttribute("required", "");
-  await expect(asOf).not.toHaveAttribute("required", "");
-
-  // A rating alone is the state the database refuses, so the form asks for the date.
-  await rating.fill("A+");
-  await expect(asOf).toHaveAttribute("required", "");
-
-  // And the other way round, which a one-directional guard would miss.
-  await rating.fill("");
-  await asOf.fill("2026-01-31");
-  await expect(rating).toHaveAttribute("required", "");
+  /* ⛔ NEITHER HALF OF THE PAIR IS HERE — and a half would be worse than both. */
+  await expect(
+    page.getByLabel("Financial strength rating", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByLabel("Financial strength rating date"),
+  ).toHaveCount(0);
 });
 
 test("insurer screens have no serious/critical accessibility violations @a11y", async ({

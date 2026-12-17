@@ -105,6 +105,24 @@ async function mockSummary(page: Page, opts: { status?: number } = {}) {
   });
 }
 
+
+/**
+ * Open a chart's own numbers table and return it.
+ *
+ * 🔴 ROW 3 REPLACED THIS SCREEN'S TABLES WITH CHARTS, and `ChartFrame` keeps every figure in a
+ * collapsed `<details>` — the accessible alternative, which is what makes a drawing readable to
+ * somebody who cannot see it. ⟶ A test that asserted a CELL now has to open the disclosure, which
+ * is exactly what a reader wanting the number does.
+ *
+ * ⛔ Not a page-wide `.first()`: the cells are HIDDEN until the summary is clicked, so that shape
+ * fails «Received: hidden» and reads as a missing figure rather than a closed disclosure.
+ */
+async function openChartNumbers(page: Page, testId: string) {
+  const table = page.getByTestId(`${testId}-table`);
+  await table.getByRole("group").or(table.locator("summary")).first().click();
+  return table;
+}
+
 test("renders both breakdowns", async ({ page }) => {
   await mockAuth(page, ["EXECUTIVE_MANAGEMENT"]);
   await mockSummary(page);
@@ -124,25 +142,46 @@ test("renders both breakdowns", async ({ page }) => {
   // ⚠️ THIS TEST RUNS IN ENGLISH, so the LINE table correctly shows the stored English on both
   // rows — `lineDisplayName` prefers the Arabic only for an Arabic reader. Item 9's own change
   // is asserted in the Arabic test below; what is asserted HERE is item 28.
-  await expect(page.getByRole("cell", { name: "Motor" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Property" })).toBeVisible();
-  // The SEGMENT table: the mapped label, never the token.
-  await expect(page.getByRole("cell", { name: "Corporate" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Individual" })).toBeVisible();
+  /*
+   * ⚠️ INSIDE THE CHART'S OWN NUMBERS TABLE. Row 3 made this screen DRAW (decision 204 ruling 3),
+   * and `ChartFrame` keeps every figure in a collapsed `<details>` — the accessible alternative.
+   * ⛔ So a page-wide cell query finds a HIDDEN `<td>` and fails «Received: hidden», which reads
+   * as a missing figure rather than a closed disclosure. The claims below are unchanged.
+   */
+  const lineNumbers = await openChartNumbers(page, "pra-chart-income-cost");
+  await expect(
+    lineNumbers.getByRole("cell", { name: "Motor", exact: true }),
+  ).toBeVisible();
+  await expect(
+    lineNumbers.getByRole("cell", { name: "Property", exact: true }),
+  ).toBeVisible();
+  // The SEGMENT table: the mapped label, never the token. ⚠️ In the segment CHART's own numbers
+  // table, for the same reason as the line table above.
+  const segmentNumbers = await openChartNumbers(page, "pra-chart-segment");
+  await expect(
+    segmentNumbers.getByRole("cell", { name: "Corporate" }),
+  ).toBeVisible();
+  await expect(
+    segmentNumbers.getByRole("cell", { name: "Individual" }),
+  ).toBeVisible();
   // And the raw tokens are GONE — the half an updated expectation alone would not prove.
   // ⚠️ `exact: true` IS LOAD-BEARING ON EVERY ONE OF THESE ABSENCES. Playwright's role `name`
   // is case-INSENSITIVE and substring-matching by default, so `{ name: "CORPORATE" }` matches
   // the mapped label «Corporate» — and these assertions failed on their first run for exactly
   // that reason. Without it they would report the raw token absent while it was on screen.
-  await expect(page.getByRole("cell", { name: "CORPORATE", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("cell", { name: "INDIVIDUAL", exact: true })).toHaveCount(0);
+  await expect(
+    segmentNumbers.getByRole("cell", { name: "CORPORATE", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    segmentNumbers.getByRole("cell", { name: "INDIVIDUAL", exact: true }),
+  ).toHaveCount(0);
   // RE-POINTED 2026-11-06 (module 0-c batch 6), and the reversal is the point: this asserted the
   // RAW api string "-4000.000", so it was pinning unformatted money as correct on the screen that
   // says whether a book makes money. All three money columns go through `formatMoney` now — the
   // same house function `/claims-analytics` already uses for the same kind of table — so the cell
   // carries its currency and its thousands separator.
   await expect(
-    page.getByRole("cell", { name: "JOD -4,000.000" }),
+    lineNumbers.getByRole("cell", { name: "JOD -4,000.000" }),
   ).toBeVisible();
   // And the raw form is GONE, which is the half an updated expectation alone would not prove.
   await expect(page.getByRole("cell", { name: "-4000.000" })).toHaveCount(0);
@@ -179,18 +218,29 @@ test("an Arabic reader sees the line's Arabic name, and the English where there 
   await page.goto("/profitability-analysis");
 
   // The catalogue HAS an Arabic name for this one.
-  await expect(page.getByRole("cell", { name: "تأمين المركبات" })).toBeVisible();
-  // NON-VACUOUS: the stored English for that same row is gone, so this is a substitution
-  // rather than an addition.
+  const lineNumbersAr = await openChartNumbers(page, "pra-chart-income-cost");
   await expect(
-    page.getByRole("cell", { name: "Motor", exact: true }),
+    lineNumbersAr.getByRole("cell", { name: "تأمين المركبات" }),
+  ).toBeVisible();
+  // NON-VACUOUS: the stored English for that same row is gone, so this is a substitution
+  // rather than an addition. ⚠️ Scoped to the same table, so «absent» cannot be satisfied by a
+  // closed disclosure somewhere else on the screen.
+  await expect(
+    lineNumbersAr.getByRole("cell", { name: "Motor", exact: true }),
   ).toHaveCount(0);
   // And the row with no Arabic name keeps its stored English rather than going blank.
-  await expect(page.getByRole("cell", { name: "Property" })).toBeVisible();
+  await expect(
+    lineNumbersAr.getByRole("cell", { name: "Property", exact: true }),
+  ).toBeVisible();
   // The segment labels are the Arabic ones here, and never the tokens.
-  await expect(page.getByRole("cell", { name: "شركة" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "فرد" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "CORPORATE", exact: true })).toHaveCount(0);
+  const segmentNumbersAr = await openChartNumbers(page, "pra-chart-segment");
+  await expect(
+    segmentNumbersAr.getByRole("cell", { name: "شركة" }),
+  ).toBeVisible();
+  await expect(segmentNumbersAr.getByRole("cell", { name: "فرد" })).toBeVisible();
+  await expect(
+    segmentNumbersAr.getByRole("cell", { name: "CORPORATE", exact: true }),
+  ).toHaveCount(0);
 });
 
 test("a user without the permission sees a friendly message", async ({
@@ -214,7 +264,10 @@ test("profitability analysis screen has no serious/critical accessibility violat
   await mockSummary(page);
 
   await page.goto("/profitability-analysis");
-  await expect(page.getByRole("cell", { name: "Motor" })).toBeVisible();
+  /* ⚠️ `.first()` — row 3's chart kit gives every chart a COLLAPSED TABLE carrying the same
+     figures, which is the accessible alternative. So a figure the tile shows now occurs twice
+     in the DOM. ⛔ The needle is unchanged: the assertion is that the figure is on the screen. */
+  await expect((await openChartNumbers(page, "pra-chart-income-cost")).getByRole("cell", { name: "Motor" }).first()).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(
     results.violations.filter(

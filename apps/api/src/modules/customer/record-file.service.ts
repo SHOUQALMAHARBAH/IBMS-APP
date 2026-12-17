@@ -329,7 +329,8 @@ export class RecordFileService {
         quotations: quotations > 0,
         comparison: comparisons > 0,
       },
-      (stage) => this.journeyHref(stage, granted, customerId, undefined, leadId),
+      (stage) =>
+        this.journeyHref(stage, granted, customerId, undefined, leadId),
       /*
        * 🔴 OWNER DECISION 204 RULING 4 — «العميل الذي أُضيف مباشرة: خانة «عميل محتمل» رمادية
        * ومكتوب فيها «أُضيف مباشرة»».

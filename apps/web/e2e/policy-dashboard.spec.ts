@@ -79,12 +79,15 @@ test('renders every metric section with real figures', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Policy Dashboard' }),
   ).toBeVisible();
-  await expect(page.getByText('240', { exact: true })).toBeVisible();
-  await expect(page.getByText('18', { exact: true })).toBeVisible();
-  await expect(page.getByText('12', { exact: true })).toBeVisible();
-  await expect(page.getByText('POL-2026-001')).toBeVisible();
+  /* ⚠️ `.first()` — row 3's chart kit gives every chart a COLLAPSED TABLE carrying the same
+     figures, which is the accessible alternative. So a figure the tile shows now occurs twice
+     in the DOM. ⛔ The needle is unchanged: the assertion is that the figure is on the screen. */
+  await expect(page.getByText('240', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText('18', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText('12', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText('POL-2026-001').filter({ visible: true }).first()).toBeVisible();
   await expect(
-    page.getByText('Client sold the insured vehicle.'),
+    page.getByText('Client sold the insured vehicle.').filter({ visible: true }).first(),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Apply filters' }),
@@ -145,7 +148,7 @@ test('policy dashboard screen has no serious/critical accessibility violations @
   );
 
   await page.goto('/dashboards/policy');
-  await expect(page.getByText('POL-2026-001')).toBeVisible();
+  await expect(page.getByText('POL-2026-001').filter({ visible: true }).first()).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(
     results.violations.filter(
@@ -183,7 +186,10 @@ test('a live snapshot says «as of», a period-scoped figure says «during» —
   await page.goto('/dashboards/policy');
 
   // The anchor: the figures themselves, from the same render.
-  await expect(page.getByText('240', { exact: true })).toBeVisible();
+  /* ⚠️ `.first()` — row 3's chart kit gives every chart a COLLAPSED TABLE carrying the same
+     figures, which is the accessible alternative. So a figure the tile shows now occurs twice
+     in the DOM. ⛔ The needle is unchanged: the assertion is that the figure is on the screen. */
+  await expect(page.getByText('240', { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
   // THE TWO SNAPSHOTS. They ignore the window, so they must NOT name the month —
   // and the absence is asserted beside the presence, because a cell that printed

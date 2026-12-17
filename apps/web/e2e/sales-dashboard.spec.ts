@@ -65,8 +65,11 @@ test("renders every metric section with real figures", async ({ page }) => {
   );
 
   await page.goto("/dashboards/sales");
-  await expect(page.getByRole("heading", { name: "Sales Dashboard" })).toBeVisible();
-  await expect(page.getByText("20", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sales Dashboard" }).filter({ visible: true }).first()).toBeVisible();
+  /* ⚠️ `.first()` — row 3's chart kit gives every chart a COLLAPSED TABLE carrying the same
+     figures, which is the accessible alternative. So a figure the tile shows now occurs twice
+     in the DOM. ⛔ The needle is unchanged: the assertion is that the figure is on the screen. */
+  await expect(page.getByText("20", { exact: true }).filter({ visible: true }).first()).toBeVisible();
   /*
    * 🔴 WAS `getByText("5000.000")` — the raw decimal string. Message 49 §3 item 1 put the
    * three premium-written tiles through `formatMoney`, so they read «JOD 5,000.000» and the
@@ -74,14 +77,14 @@ test("renders every metric section with real figures", async ({ page }) => {
    * through it, which is why «JOD 800.000» on the next line never changed — one screen was
    * formatting one figure and printing three raw.
    */
-  await expect(page.getByText("JOD 5,000.000")).toBeVisible();
-  await expect(page.getByText("JOD 3,000.000")).toBeVisible();
-  await expect(page.getByText("JOD 8,000.000")).toBeVisible();
+  await expect(page.getByText("JOD 5,000.000").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("JOD 3,000.000").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("JOD 8,000.000").filter({ visible: true }).first()).toBeVisible();
   await expectAbsentWithin(page.getByRole("main"), (s) =>
     s.getByText("5000.000", { exact: false }),
   );
-  await expect(page.getByText("JOD 800.000")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Apply filters" })).toBeVisible();
+  await expect(page.getByText("JOD 800.000").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Apply filters" }).filter({ visible: true }).first()).toBeVisible();
 });
 
 test("a user without the permission sees the underlying error message", async ({ page }) => {
@@ -108,7 +111,7 @@ test("sales dashboard screen has no serious/critical accessibility violations @a
   );
 
   await page.goto("/dashboards/sales");
-  await expect(page.getByText("JOD 800.000")).toBeVisible();
+  await expect(page.getByText("JOD 800.000").filter({ visible: true }).first()).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(
     results.violations.filter((v) => v.impact === "serious" || v.impact === "critical"),
@@ -144,7 +147,10 @@ test("«بيطلع 0» — every figure carries the period it belongs to, not ju
 
   // THE FIGURE IS STILL THERE — the anchor, from the same render. Without it every
   // clause assertion below could be satisfied by a page that never mounted.
-  await expect(page.getByText("20", { exact: true })).toBeVisible();
+  /* ⚠️ `.first()` — row 3's chart kit gives every chart a COLLAPSED TABLE carrying the same
+     figures, which is the accessible alternative. So a figure the tile shows now occurs twice
+     in the DOM. ⛔ The needle is unchanged: the assertion is that the figure is on the screen. */
+  await expect(page.getByText("20", { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
   // The month NAME, not the api's `2026-08` label: `formatPeriodLabel` resolves it
   // through ICU, and the EN locale is what this test's `/auth/me` mock reports.

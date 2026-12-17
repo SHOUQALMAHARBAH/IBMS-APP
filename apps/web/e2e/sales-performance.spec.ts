@@ -61,7 +61,10 @@ test("a Sales Officer sees their own performance vs. target with no scope picker
   await expect(
     page.getByRole("heading", { name: "Sales Performance" }),
   ).toBeVisible();
-  await expect(page.getByText("40%")).toBeVisible();
+  /* ⚠️ `.first()` — row 3's chart kit gives every chart a COLLAPSED TABLE carrying the same
+     figures, which is the accessible alternative. So a figure the tile shows now occurs twice
+     in the DOM. ⛔ The needle is unchanged: the assertion is that the figure is on the screen. */
+  await expect(page.getByText("40%").filter({ visible: true }).first()).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Look up performance" }),
   ).toHaveCount(0);
@@ -114,7 +117,10 @@ test("a Manager sees a scope picker and a set-target form", async ({
   await officer.press("Enter");
   await expect(officer).toHaveValue("Ahmad Al-Test");
   await page.getByRole("button", { name: "View performance" }).click();
-  await expect(page.getByText("40%")).toBeVisible();
+  /* ⚠️ `.first()` — row 3's chart kit gives every chart a COLLAPSED TABLE carrying the same
+     figures, which is the accessible alternative. So a figure the tile shows now occurs twice
+     in the DOM. ⛔ The needle is unchanged: the assertion is that the figure is on the screen. */
+  await expect(page.getByText("40%").filter({ visible: true }).first()).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Revise target" }),
   ).toBeVisible();
@@ -139,7 +145,10 @@ test("sales performance screen has no serious/critical accessibility violations 
   await mockPerformance(page);
 
   await page.goto("/sales-performance");
-  await expect(page.getByText("40%")).toBeVisible();
+  /* ⚠️ `.first()` — row 3's chart kit gives every chart a COLLAPSED TABLE carrying the same
+     figures, which is the accessible alternative. So a figure the tile shows now occurs twice
+     in the DOM. ⛔ The needle is unchanged: the assertion is that the figure is on the screen. */
+  await expect(page.getByText("40%").filter({ visible: true }).first()).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(
     results.violations.filter(
