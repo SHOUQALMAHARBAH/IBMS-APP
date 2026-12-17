@@ -552,10 +552,19 @@ test('WALK 127 — a reader without `legal-hold.manage` is not told a list faile
    * load» — so the test passed against the PRE-FIX screen and proved nothing. A needle that is
    * not in the haystack reads exactly like a fixed bug.
    */
-  await expect(
-    page.getByText('Some lists did not load', { exact: false }),
-  ).toHaveCount(0);
-  await expect(page.getByText('تعذّر تحميل بعض القوائم', { exact: false })).toHaveCount(0);
+  /*
+   * ⚠️ SCOPED TO `<main>`, NOT PAGE-WIDE — `check:absence` bans the page-wide `getByText` shape
+   * because it can match an element the test is not about, and `expectAbsentWithin` asserts the
+   * scope VISIBLE first: a bare `toHaveCount(0)` passes on its first poll against a tree that has
+   * not rendered. ⛔ The needle is unchanged, which is the half the plant forced.
+   */
+  const shell = page.locator('main');
+  await expectAbsentWithin(shell, (scope) =>
+    scope.getByText('Some lists did not load', { exact: false }),
+  );
+  await expectAbsentWithin(shell, (scope) =>
+    scope.getByText('تعذّر تحميل بعض القوائم', { exact: false }),
+  );
 
   /* ⛔ And no tab onto a list this reader may not read — a tab onto a refusal is still a tab. */
   await expect(

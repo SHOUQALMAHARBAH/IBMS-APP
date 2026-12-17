@@ -380,17 +380,27 @@ _free(
     "stored in a readable form. ⛔ A pick-list of passwords is the one thing this census must "
     "never ask for",
     "newPassword", "confirmPassword", "currentPassword", "password",
+    # ⚠️ THE SAME FIELD UNDER A SECOND IDENTITY, and the reason is this census's own rule: a
+    # control inside a `Field` is identified by its LABEL KEY, and a bare `<input name=…>` by its
+    # name. Walk 22's capture turned the provisioning panel's five hand-drawn stacks into
+    # `Field`s, so three of them arrived here under their label keys. ⛔ Not a duplicate decision:
+    # the decision is the same and the identity is what moved.
+    "usrPasswordMin12CharsWith",
 )
 _free(
     "an e-mail address — the office types the mailbox it actually uses, and no register of this "
     "product's contains the set of addresses a person may own",
     "email",
+    # ⚠️ `usrEmail` is `email` seen through its `Field` — see the password block.
+    "usrEmail",
 )
 _free(
     "a person's own name, which is the thing a register exists to record and no list contains "
     "(the same reading as the twenty name fields declared above)",
     "fullName", "lead-full-name", "ubo-given-name", "ubo-family-name",
     "prospect-company-name",
+    # ⚠️ `usrFullName` is `fullName` seen through its `Field` — see the password block above.
+    "usrFullName",
 )
 _free(
     "a national identity number — an identifier issued to one person, not a value chosen from a "

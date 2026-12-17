@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 455 |
-| distinct fields | 292 |
-| decided `pick-list ✓` (done) | 71 |
+| text controls on screens | 457 |
+| distinct fields | 297 |
+| decided `pick-list ✓` (done) | 73 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 219 |
+| decided `free text` | 222 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -118,7 +118,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `dsrTextPlaceholder` | free text | components/pdpl/DsrRowActions | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `dsrTypeLabel` | pick-list ✓ | /dsr | already a pick-list, fed from data |
 | `dutyModeReasonLabel` | free text | components/admin/DutySegregationScreen | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
-| `email` | free text | /forgot-password · /provider-offices · /signup · components/admin/UserAdminScreen | an e-mail address — the office types the mailbox it actually uses, and no register of this product's contains the set of addresses a person may own |
+| `email` | free text | /forgot-password · /provider-offices · /signup | an e-mail address — the office types the mailbox it actually uses, and no register of this product's contains the set of addresses a person may own |
 | `emailMailboxLabel` | free text | /settings/email | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `emailProviderLabel` | pick-list ✓ | /settings/email | already a pick-list, fed from data |
 | `emailRedirectLabel` | free text | /settings/email | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -147,7 +147,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `fbCommentsLabel` | free text | /feedback | what the customer actually said — the whole content of a feedback record, and the one field on that screen no list could contain |
 | `fbContextLabel` | pick-list ✓ | /feedback | already a pick-list, fed from data |
 | `fbScoreLabel` | free text | /feedback | a 1-5 score, bounded by the control's own `min` and `max` rather than by a vocabulary. ⛔ Not a pick-list: five radio-shaped options for a figure a reader types in one keystroke is more furniture than the field is worth, and the bound is already enforced by the api |
-| `fullName` | free text | /provider-offices · /signup · components/admin/UserAdminScreen | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
+| `fullName` | free text | /provider-offices · /signup | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
 | `iafAuditPeriodFieldLabel` | free text | components/compliance/AuditFindingControls | a PERIOD, which `MonthInput`/`DateField` own — `check:native-date-inputs` is that field's gate, at budget zero, and a second answer here would be a second rule for one control |
 | `iafFindingLabel` | free text | components/compliance/AuditFindingControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `iafRemediationActionLabel` | free text | components/compliance/AuditFindingControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
@@ -215,7 +215,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `opRiskDescriptionLabel` | free text | /operational-pi-risk | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `opRiskTypeLabel` | pick-list ✓ | /operational-pi-risk | already a pick-list, fed from data |
 | `ownerId` | free text | /consent | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
-| `password` | free text | /signup · components/admin/UserAdminScreen | a password, which is typed by the person it belongs to and is never shown, offered or stored in a readable form. ⛔ A pick-list of passwords is the one thing this census must never ask for |
+| `password` | free text | /signup | a password, which is typed by the person it belongs to and is never shown, offered or stored in a readable form. ⛔ A pick-list of passwords is the one thing this census must never ask for |
 | `pcAccountLabel` | free text | /payment-channels | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `pcBankNameLabel` | pick-list ✓ | /payment-channels | the office's own bank reference table, read from the api (`GET /reference-data/banks`, message 71 item 8) |
 | `pcChannelTypeLabel` | pick-list ✓ | /payment-channels | already a pick-list, fed from data |
@@ -306,6 +306,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `ubo-national-id` | free text | components/customer/CustomerOnboardingWizard | a national identity number — an identifier issued to one person, not a value chosen from a set. ⚠️ Its FORMAT is checked; its contents cannot be offered |
 | `upsWhyNotPursued` | free text | /up-sell | why a flagged opportunity is not being pursued — a judgement in the broker's own words, recorded so somebody can read it later. ⛔ A list of reasons here would be the `DeclineReason` register's shape applied to a decision nobody has codified, and row 7h's register is about an INSURER declining a quote request, which is a different act by a different party |
 | `upsdWhyNotPursued` | free text | /up-sell/[id] | why a flagged opportunity is not being pursued — a judgement in the broker's own words, recorded so somebody can read it later. ⛔ A list of reasons here would be the `DeclineReason` register's shape applied to a decision nobody has codified, and row 7h's register is about an INSURER declining a quote request, which is a different act by a different party |
+| `usrBranch` | pick-list ✓ | components/admin/UserAdminScreen | already a pick-list, fed from data |
+| `usrDepartment` | pick-list ✓ | components/admin/UserAdminScreen | already a pick-list, fed from data |
+| `usrEmail` | free text | components/admin/UserAdminScreen | an e-mail address — the office types the mailbox it actually uses, and no register of this product's contains the set of addresses a person may own |
+| `usrFullName` | free text | components/admin/UserAdminScreen | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
+| `usrPasswordMin12CharsWith` | free text | components/admin/UserAdminScreen | a password, which is typed by the person it belongs to and is never shown, offered or stored in a readable form. ⛔ A pick-list of passwords is the one thing this census must never ask for |
 | `usrRoleToGrant` | pick-list ✓ | components/admin/UserAdminScreen | already a pick-list, fed from data |
 | `venColName` | free text | /vendors | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `venColType` | pick-list ✓ | /vendors | already a pick-list, fed from data |

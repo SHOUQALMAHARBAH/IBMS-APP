@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectAbsentWithin } from './support/anchored';
 import {
   assertLoadedCleanly,
   shot,
@@ -1156,8 +1157,15 @@ test.describe('walk 37 — an empty required field refuses in Arabic, not in the
     await expect(
       page.getByText('البريد الإلكتروني مطلوبة.', { exact: false }).first(),
     ).toBeVisible();
-    /* ⛔ And the browser's own English is nowhere on the page. */
-    await expect(page.getByText('Please fill out this field')).toHaveCount(0);
+    /*
+     * ⛔ AND THE BROWSER'S OWN ENGLISH IS NOWHERE IN THE FORM — scoped, because a page-wide text
+     * absence can match an element the test is not about, and `expectAbsentWithin` asserts the
+     * SCOPE visible first: a `toHaveCount(0)` passes on its first poll against a tree that has
+     * not rendered yet.
+     */
+    await expectAbsentWithin(page.locator('form'), (scope) =>
+      scope.getByText('Please fill out this field'),
+    );
 
     await shot(page, 'row-05-037-the-refusal-is-in-arabic', SHOTS_DIR_75);
   });
