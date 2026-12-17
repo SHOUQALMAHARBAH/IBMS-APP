@@ -113,7 +113,14 @@ describe('every code a record file names is a code the seed declares', () => {
 
 describe('the journey — a stage answers for ITSELF', () => {
   const hrefAll = (stage: JourneyStage) => `/x/${stage}`;
+  /*
+   * 🔴 OWNER DECISION 204 RULING 4 — a customer entered straight into the book. The lead stage
+   * did not happen and CANNOT, so it is SKIPPED rather than `todo`: with `lead` first in the
+   * chain, `todo` would make «find the lead» the next step of every directly added customer.
+   */
+  const DIRECT = new Set<JourneyStage>(['lead']);
   const none = {
+    lead: false,
     customer: false,
     needs_assessment: false,
     opportunity: false,
@@ -123,8 +130,10 @@ describe('the journey — a stage answers for ITSELF', () => {
   } as const;
 
   it('a brand-new customer is done at `customer` and current at the next stage', () => {
-    const journey = buildJourney({ ...none, customer: true }, hrefAll);
+    const journey = buildJourney({ ...none, customer: true }, hrefAll, DIRECT);
     expect(journey.map((s) => s.state)).toEqual([
+      // ⛔ The lead is SKIPPED, not `todo` — this fixture is a customer added directly.
+      'skipped',
       'done',
       'current',
       'todo',
@@ -147,6 +156,7 @@ describe('the journey — a stage answers for ITSELF', () => {
     const journey = buildJourney(
       { ...none, customer: true, opportunity: true },
       hrefAll,
+      DIRECT,
     );
     const byStage = Object.fromEntries(journey.map((s) => [s.stage, s.state]));
     expect(byStage.needs_assessment).toBe('current');
@@ -171,18 +181,59 @@ describe('the journey — a stage answers for ITSELF', () => {
      * is what produces a `<span>` — and this asserts the null reaches it rather than an empty
      * string, which is present and would make the stage a link to nowhere.
      */
-    const journey = buildJourney({ ...none, customer: true }, (stage) =>
-      stage === 'rfq' ? null : `/x/${stage}`,
+    const journey = buildJourney(
+      { ...none, customer: true },
+      (stage) => (stage === 'rfq' ? null : `/x/${stage}`),
+      DIRECT,
     );
     const rfq = journey.find((s) => s.stage === 'rfq');
     expect(rfq?.href).toBeNull();
     expect(rfq?.href).not.toBe('');
   });
 
+  it('🔴 a customer that CAME from a lead has the lead stage done', () => {
+    // Owner decision 204 ruling 4. ⚠️ Nothing is skipped here, which is the half that tells
+    // «the chain starts at the lead» from «the lead is always greyed».
+    const journey = buildJourney({ ...none, lead: true, customer: true }, hrefAll);
+    const byStage = Object.fromEntries(journey.map((s) => [s.stage, s.state]));
+    expect(byStage.lead).toBe('done');
+    expect(byStage.customer).toBe('done');
+    expect(byStage.needs_assessment).toBe('current');
+  });
+
+  it('🔴 a customer added DIRECTLY has the lead skipped, and it is never current', () => {
+    /*
+     * ⛔ THE ASSERTION THAT MATTERS IS THE SECOND ONE. `lead` is the FIRST stage and it is
+     * empty, so the obvious implementation makes it `current` — and «your next step is: find the
+     * lead» is the one step a directly added customer can never take. A test that only checked
+     * `state === 'skipped'` would pass against an implementation that also called it current.
+     */
+    const journey = buildJourney({ ...none, customer: true }, hrefAll, DIRECT);
+    const byStage = Object.fromEntries(journey.map((s) => [s.stage, s.state]));
+    expect(byStage.lead).toBe('skipped');
+    expect(journey.filter((s) => s.state === 'current')).toHaveLength(1);
+    expect(byStage.needs_assessment).toBe('current');
+  });
+
+  it('⛔ and a skipped stage is not done either, however complete the rest is', () => {
+    // A directly added customer who has been all the way to a comparison still has no lead.
+    const all = Object.fromEntries(
+      JOURNEY_STAGES.map((s) => [s, true]),
+    ) as Record<JourneyStage, boolean>;
+    const journey = buildJourney({ ...all, lead: false }, hrefAll, DIRECT);
+    const byStage = Object.fromEntries(journey.map((s) => [s.stage, s.state]));
+    expect(byStage.lead).toBe('skipped');
+    expect(byStage.lead).not.toBe('done');
+    expect(journey.filter((s) => s.state === 'current')).toHaveLength(0);
+  });
+
   it('⚠️ and the stages are in HER order', () => {
-    // Owner decision 182 ruling 4 lists them: «عميل ← تقييم احتياج ← فرصة ← طلب عروض ← عروض ←
-    // مقارنة». A reordering here would redraw a bar she approved.
+    // Owner decision 182 ruling 4 listed them «عميل ← تقييم احتياج ← فرصة ← طلب عروض ← عروض ←
+    // مقارنة», and owner decision 204 ruling 4 AMENDS it to start at the lead: «السلسلة: عميل
+    // محتمل ← عميل ← تقييم ← … كما هي بعد ذلك». ⛔ The five behind it are untouched — an
+    // amendment that reordered them would be a new ruling wearing an amendment's clothes.
     expect([...JOURNEY_STAGES]).toEqual([
+      'lead',
       'customer',
       'needs_assessment',
       'opportunity',
@@ -195,7 +246,14 @@ describe('the journey — a stage answers for ITSELF', () => {
 
 describe('the ONE next step — owner decision 182 ruling 5', () => {
   const hrefAll = (stage: JourneyStage) => `/x/${stage}`;
+  /*
+   * 🔴 OWNER DECISION 204 RULING 4 — a customer entered straight into the book. The lead stage
+   * did not happen and CANNOT, so it is SKIPPED rather than `todo`: with `lead` first in the
+   * chain, `todo` would make «find the lead» the next step of every directly added customer.
+   */
+  const DIRECT = new Set<JourneyStage>(['lead']);
   const none = {
+    lead: false,
     customer: false,
     needs_assessment: false,
     opportunity: false,
@@ -205,7 +263,7 @@ describe('the ONE next step — owner decision 182 ruling 5', () => {
   } as const;
 
   it('is the first stage that has not happened', () => {
-    const journey = buildJourney({ ...none, customer: true }, hrefAll);
+    const journey = buildJourney({ ...none, customer: true }, hrefAll, DIRECT);
     expect(nextStep(journey, () => true)).toBe('needs_assessment');
   });
 
@@ -215,7 +273,7 @@ describe('the ONE next step — owner decision 182 ruling 5', () => {
      * control over a list its holder cannot read, and owner message 65 §5 says it in as many
      * words: *«If no next step applies or the user lacks its permission, no primary button»*.
      */
-    const journey = buildJourney({ ...none, customer: true }, hrefAll);
+    const journey = buildJourney({ ...none, customer: true }, hrefAll, DIRECT);
     expect(nextStep(journey, () => false)).toBeNull();
   });
 
@@ -232,6 +290,7 @@ describe('the ONE next step — owner decision 182 ruling 5', () => {
     const journey = buildJourney(
       { ...none, customer: true, opportunity: true },
       hrefAll,
+      DIRECT,
     );
     expect(nextStep(journey, () => true)).toBe('needs_assessment');
   });

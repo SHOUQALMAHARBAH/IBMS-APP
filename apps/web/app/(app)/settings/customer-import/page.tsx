@@ -402,6 +402,7 @@ export default function CustomerImportPage() {
             },
           ]}
           stateLabels={{
+            skipped: t('commonStageSkipped'),
             done: t('commonStageDone'),
             current: t('commonStageCurrent'),
             todo: t('commonStageTodo'),

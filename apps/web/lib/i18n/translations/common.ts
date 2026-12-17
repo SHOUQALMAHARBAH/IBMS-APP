@@ -265,6 +265,10 @@ export const COMMON = {
     commonStageDone: 'تمّت',
     commonStageCurrent: 'الحالية',
     commonStageTodo: 'لم تبدأ',
+    /* MESSAGE 75 ROW 4 — owner decision 204 ruling 4. ⛔ «أُضيف مباشرة» is HER wording, in the
+       box; `commonStageSkipped` is the state a screen reader hears, which a grey box cannot say. */
+    commonStageSkipped: 'لم تحدث ولا تحدث',
+    journeyAddedDirectly: 'أُضيف مباشرة',
     // The delta chip's direction, announced beside the arrow.
     commonRose: 'ارتفع',
     commonFell: 'انخفض',
@@ -653,6 +657,9 @@ export const COMMON = {
     commonStageDone: 'done',
     commonStageCurrent: 'current',
     commonStageTodo: 'not started',
+    /* MESSAGE 75 ROW 4 — owner decision 204 ruling 4. */
+    commonStageSkipped: 'did not happen, and will not',
+    journeyAddedDirectly: 'added directly',
     commonRose: 'rose',
     commonFell: 'fell',
     commonSessionEndingHeading: 'Your session is about to end',

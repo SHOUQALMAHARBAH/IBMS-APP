@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 
 import { Badge, type BadgeTone } from '../ui/Badge';
-import { Stepper, type Step, type StepState } from '../ui/Stepper';
+import { Stepper, type Step, type StepState, type StepStateLabels } from '../ui/Stepper';
 import { Tabs, type TabItem } from '../ui/Tabs';
 import type { DataAttributes } from '../ui/data-attributes';
 import {
@@ -104,7 +104,7 @@ export interface RecordPageProps extends DataAttributes {
    */
   journey: readonly Step[];
   /** The three `Stepper` state words, and the bar's own accessible name. */
-  journeyLabels: { pathLabel: string; stageStates: Record<StepState, string> } | null;
+  journeyLabels: { pathLabel: string; stageStates: StepStateLabels } | null;
   /**
    * A banner that belongs to the WHOLE record rather than to one pane — rendered between the head
    * and the tab strip, so it is on screen whichever pane is open.

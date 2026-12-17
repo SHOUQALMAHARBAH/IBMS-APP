@@ -345,3 +345,167 @@ test.describe("row 2 — the insurer's form for a line, entered from its record"
     });
   }
 });
+
+// ───────────────────────────── row 4 — decision 204 ruling 4 ─────────────────────────────
+
+test.describe('row 4 — the journey chain starts at «عميل محتمل»', () => {
+  const CUSTOMER_ID = 'cust-1';
+
+  /*
+   * ⚠️ THE CUSTOMER PAYLOAD IS COPIED FROM `record-file.spec.ts`, NOT INVENTED — a thin fixture is
+   * a DIFFERENT payload and not a smaller one (message 74 row 7i). The first draft of this test
+   * sent five fields and the journey bar never rendered: `[data-record-journey]` was «element(s)
+   * not found», which reads exactly like a missing feature.
+   *
+   * ⛔ AND EVERY ROUTE IS SCOPED TO THE api ORIGIN. A glob-prefixed customer path matches the api
+   * call at :4000 AND the page navigation at :3000, and Playwright then serves the JSON as the
+   * document — that file's own header records twelve tests failing that way.
+   */
+  const API = 'http://localhost:4000';
+  const CUSTOMER = {
+    id: CUSTOMER_ID,
+    customerType: 'CORPORATE',
+    legalName: 'شركة النور',
+    givenName: null,
+    fatherName: null,
+    grandfatherName: null,
+    familyName: null,
+    registrationNumber: 'CR-1',
+    dateOfBirth: null,
+    nationality: 'JO',
+    taxRegistrationNumber: null,
+    registeredAddress: 'Amman',
+    natureOfBusiness: 'Trade',
+    languagePreference: 'AR',
+    preferredContactChannel: 'EMAIL',
+    status: 'ACTIVE',
+    source: 'INTAKE',
+    classification: 'STANDARD',
+    ownerUserId: 'user-1',
+    ownerName: 'سامر الخطيب',
+    prospectId: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+
+  async function openCustomerFile(page: Page, journey: unknown[]) {
+    await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
+    await page.route('**/notifications', (route) =>
+      route.fulfill({ status: 200, json: { items: [], total: 0 } }),
+    );
+    await page.route(`${API}/customers/${CUSTOMER_ID}/file`, (route) =>
+      route.fulfill({
+        status: 200,
+        json: { ownerName: 'سامر الخطيب', tabs: [], journey, nextStep: null },
+      }),
+    );
+    await page.route(`${API}/customers/${CUSTOMER_ID}`, (route) =>
+      route.fulfill({ status: 200, json: CUSTOMER }),
+    );
+    await page.route(`${API}/customers/*/ubos`, (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    for (const path of [
+      'documents',
+      'kyc-records',
+      'consent-records',
+      'privacy-notices',
+    ]) {
+      await page.route(`${API}/${path}**`, (route) =>
+        route.fulfill({ status: 200, json: [] }),
+      );
+    }
+    await page.goto(`/customers/${CUSTOMER_ID}`);
+    /*
+     * ⚠️ THE ANCHOR IS A HEADING, NOT A TEXT MATCH. A bare text match passes against a page whose
+     * whole body is the mocked JSON — the defect `record-file.spec.ts`'s own header records.
+     */
+    await expect(page.getByRole('heading', { name: /شركة النور/ })).toBeVisible();
+  }
+
+  const DIRECT = [
+    { stage: 'lead', state: 'skipped', href: null },
+    { stage: 'customer', state: 'done', href: `/customers/${CUSTOMER_ID}` },
+    { stage: 'needs_assessment', state: 'current', href: null },
+    { stage: 'opportunity', state: 'todo', href: null },
+    { stage: 'rfq', state: 'todo', href: null },
+    { stage: 'quotations', state: 'todo', href: null },
+    { stage: 'comparison', state: 'todo', href: null },
+  ];
+
+  const FROM_LEAD = [
+    { stage: 'lead', state: 'done', href: '/leads/lead-1' },
+    { stage: 'customer', state: 'done', href: `/customers/${CUSTOMER_ID}` },
+    { stage: 'needs_assessment', state: 'current', href: null },
+    { stage: 'opportunity', state: 'todo', href: null },
+    { stage: 'rfq', state: 'todo', href: null },
+    { stage: 'quotations', state: 'todo', href: null },
+    { stage: 'comparison', state: 'todo', href: null },
+  ];
+
+  test('a customer added directly shows «أُضيف مباشرة» in the lead box', async ({
+    page,
+  }) => {
+    await openCustomerFile(page, DIRECT);
+
+    const journey = page.locator('[data-record-journey]');
+    await expect(journey).toBeVisible();
+
+    /*
+     * 🔴 THE CHAIN STARTS AT THE LEAD — owner decision 204 ruling 4, amending 182/4. The stage
+     * is FIRST, which is the half walk sentence 36 asked for.
+     */
+    const lead = journey.locator('[data-testid="journey-lead"]');
+    await expect(lead).toHaveCount(1);
+    await expect(lead).toContainText('العملاء المحتملون');
+
+    // ⛔ «ومكتوب فيها «أُضيف مباشرة»» — in the box, not in a tooltip.
+    await expect(lead).toContainText('أُضيف مباشرة');
+
+    /*
+     * ⛔ AND IT IS NOT A CONTROL. There is no lead to open, so a link here would send a reader
+     * looking for a row that does not exist — 182 ruling 6's own shape.
+     */
+    await expect(
+      journey.locator('a[data-testid="journey-lead"]'),
+    ).toHaveCount(0);
+
+    /*
+     * 🔴 AND THE NUMBERS COUNT THE PATH, NOT THE ARRAY — found by READING the capture.
+     * With the skipped lead at index 0 and no number on it, `i + 1` made the rest read
+     * «2, 4, 5, 6, 7»: a chain that appears to start at two. Every string was correct and the
+     * sequence was nonsense, which is why only a picture could say so.
+     *
+     * ⚠️ The CURRENT stage shows the amber hub instead of a number, so the visible
+     * ordinals here are 1 (customer), then 3, 4, 5 for the three after it.
+     */
+    await expect(
+      journey.locator('[data-testid="journey-customer"]'),
+    ).toContainText('1');
+    await expect(
+      journey.locator('[data-testid="journey-opportunity"]'),
+    ).toContainText('3');
+
+    await shot(page, 'row-04-journey-starts-at-the-lead', SHOTS_DIR_75);
+  });
+
+  test('a customer that CAME from a lead opens it, and says nothing about «أُضيف مباشرة»', async ({
+    page,
+  }) => {
+    /*
+     * ⚠️ THE SECOND DIRECTION, and it is what tells «the chain starts at the lead» from «the lead
+     * box always says added directly». A screen that printed her sentence unconditionally would
+     * pass the test above and be wrong about every converted lead.
+     */
+    await openCustomerFile(page, FROM_LEAD);
+
+    const journey = page.locator('[data-record-journey]');
+    const lead = journey.locator('[data-testid="journey-lead"]');
+    await expect(lead).toHaveCount(1);
+    await expect(lead).not.toContainText('أُضيف مباشرة');
+    // It opens the lead it came from.
+    await expect(
+      journey.locator('a[data-testid="journey-lead"]'),
+    ).toHaveAttribute('href', '/leads/lead-1');
+  });
+});

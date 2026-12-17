@@ -6,6 +6,7 @@ import { VISUALLY_HIDDEN } from './a11y.styles';
 import type { DataAttributes } from './data-attributes';
 import {
   stepCell,
+  stepNote,
   stepControl,
   stepCount,
   stepHub,
@@ -51,7 +52,18 @@ import {
  * `onSelect` renders as a `<span>` — the same rule, on a path instead of a name.
  */
 
-export type StepState = 'done' | 'current' | 'todo';
+export type StepState = 'done' | 'current' | 'todo' | 'skipped';
+
+/**
+ * The word a screen reader hears for each state.
+ *
+ * Exported so `Pipeline` and `RecordPage` pass it THROUGH rather than each restating
+ * `Record<StepState, string>` — which is what made adding a fourth state a change in three files
+ * that must agree and cannot read each other.
+ */
+export type StepStateLabels = Record<Exclude<StepState, 'skipped'>, string> & {
+  skipped?: string;
+};
 
 export interface Step {
   /** The stage's own word, from the dictionary. ⛔ Never written in this file. */
@@ -63,6 +75,14 @@ export interface Step {
   href?: string;
   /** Selecting the stage as a filter, instead of navigating. */
   onSelect?: () => void;
+  /**
+   * A short word INSIDE the box, under its label — owner decision 204 ruling 4's «ومكتوب فيها
+   * «أُضيف مباشرة»».
+   *
+   * ⚠️ A PROP RATHER THAN A SENTENCE WRITTEN HERE: `Stepper` is the primitive and the words are
+   * the caller's, which is the same rule its `label` already follows.
+   */
+  note?: string;
   /** Hook for a test to find this step. */
   testId?: string;
 }
@@ -74,7 +94,21 @@ export interface StepperProps extends DataAttributes {
    * in words — ⛔ a filled circle and a hollow one are the same circle to a reader who cannot see
    * them, and `aria-current` alone does not distinguish «done» from «not started».
    */
-  stateLabels: Record<StepState, string>;
+  /*
+   * ⚠️ `skipped` IS OPTIONAL AND THE OTHER THREE ARE NOT, which is the honest shape rather than a
+   * convenience.
+   *
+   * `Stepper` is used two ways: as a JOURNEY bar, where owner decision 204 ruling 4 can mark a
+   * stage that did not happen and cannot, and as a PIPELINE stage bar over a list, where every
+   * stage is reachable by definition — a lead is either in «جديد» or it is not. ⛔ Requiring the
+   * fourth key everywhere would make about thirty list screens declare a word for a state their
+   * bar can never be in, which is a declaration that teaches the next reader something false.
+   *
+   * ⟶ Required where it can happen, absent where it cannot. A caller that DOES produce a skipped
+   *   step and omits the word falls back to that step's own `note`, which carries «أُضيف مباشرة»
+   *   — a real sentence rather than silence for a screen reader.
+   */
+  stateLabels: StepStateLabels;
   /** Names the whole path, e.g. «مسار الفرصة». */
   pathLabel: string;
   style?: CSSProperties;
@@ -91,6 +125,21 @@ export function Stepper({ steps, stateLabels, pathLabel, style, ...dataAttribute
     <ol aria-label={pathLabel} style={list} {...dataAttributes}>
       {steps.map((step, i) => {
         const reached = step.state === 'done' || step.state === 'current';
+        /*
+         * 🔴 THE ORDINAL COUNTS THE PATH, NOT THE ARRAY — FOUND BY READING MESSAGE 75 ROW 4's
+         * CAPTURE, and nothing in a test could have said it.
+         *
+         * It was `i + 1`. With owner decision 204 ruling 4's skipped lead sitting at index 0 and
+         * showing no number, the rest read **2, 4, 5, 6, 7**: a chain that appears to start at
+         * two and lose a number on the way (the gap is the current step, which shows the amber
+         * hub instead of its ordinal). Every string on that screen was correct and the sequence
+         * was nonsense.
+         *
+         * ⟶ A skipped stage is not IN the path, so it does not take a number and does not
+         *   advance the count. The first stage a reader can actually walk is 1.
+         */
+        const ordinal =
+          steps.slice(0, i + 1).filter((x) => x.state !== 'skipped').length;
         const inner: ReactNode = (
           <>
             {/* The join to the NEXT step, drawn from this one's node outward. */}
@@ -132,12 +181,25 @@ export function Stepper({ steps, stateLabels, pathLabel, style, ...dataAttribute
                 /* The current step shows the amber hub instead of a number — the ONE looping
                    animation in the system, named as the single exception in the principles. */
                 <span aria-hidden="true" style={stepHub} />
+              ) : step.state === 'skipped' ? (
+                /* ⛔ NO ORDINAL ON A SKIPPED STAGE. The number is its position in a path that was
+                   not walked, and printing «1» on a box reading «أُضيف مباشرة» says the reader is
+                   at step one of something. */
+                <span aria-hidden="true" />
               ) : (
-                <b aria-hidden="true">{i + 1}</b>
+                <b aria-hidden="true">{ordinal}</b>
               )}
             </span>
             <span style={stepLabel(reached)}>{step.label}</span>
-            <span style={VISUALLY_HIDDEN}>{stateLabels[step.state]}</span>
+            {/* ⛔ VISIBLE, not a title attribute: «ومكتوب فيها» means written in the box. */}
+            {step.note ? (
+              <span style={stepNote} data-step-note="">
+                {step.note}
+              </span>
+            ) : null}
+            <span style={VISUALLY_HIDDEN}>
+              {stateLabels[step.state] ?? step.note ?? ''}
+            </span>
           </>
         );
 

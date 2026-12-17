@@ -41,6 +41,25 @@ export class RecordFileRepository {
     });
   }
 
+  /**
+   * The lead this customer came from, or `null` when it came from none.
+   *
+   * 🔴 OWNER DECISION 204 RULING 4. The path is `Customer.prospectId -> Prospect.leadId`,
+   * and BOTH hops are optional: a customer may have no prospect, and the chain exists because a
+   * customer can also be entered directly. ⟶ `null` is a real answer, not a missing one.
+   *
+   * ⚠️ ONE QUERY RATHER THAN TWO, through the relation — two reads would leave a window
+   * where the prospect is found and the lead is not, and the difference between «no lead» and
+   * «a lead I failed to read» is exactly what this answer must not blur.
+   */
+  async leadIdForCustomer(customerId: string): Promise<string | null> {
+    const row = await this.prisma.client.customer.findUnique({
+      where: { id: customerId },
+      select: { prospect: { select: { leadId: true } } },
+    });
+    return row?.prospect?.leadId ?? null;
+  }
+
   countRfqsForCustomer(customerId: string): Promise<number> {
     return this.prisma.client.rFQ.count({
       where: { opportunity: { customerId } },

@@ -8,7 +8,7 @@ import { Pagination } from './Pagination';
 import { FilterBar } from './Panels';
 import { SidePanel } from './SidePanel';
 import { Spinner } from './Spinner';
-import { Stepper, type Step, type StepState } from './Stepper';
+import { Stepper, type Step, type StepState, type StepStateLabels } from './Stepper';
 import { SkeletonList } from './Skeleton';
 import { Table, Td, Th, Tr } from './Table';
 import type { DataAttributes } from './data-attributes';
@@ -241,7 +241,7 @@ export interface PipelineLabels {
   /** Names the terminal half of the strip. */
   terminalStripLabel: string;
   /** The three `Stepper` states, in words. */
-  stageStates: Record<StepState, string>;
+  stageStates: StepStateLabels;
   /** Announced while a page is in flight. */
   busy: string;
 }
