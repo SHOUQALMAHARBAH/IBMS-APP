@@ -13,7 +13,7 @@ import {
   labelStyle,
   successStyle,
 } from '../../../components/auth/auth-form.styles';
-import { AuthFrame } from '../../../components/ui';
+import { AuthFrame, Form } from '../../../components/ui';
 
 export default function ForgotPasswordPage() {
   const { t } = useLanguage();
@@ -63,12 +63,20 @@ export default function ForgotPasswordPage() {
             ) : null}
           </>
         ) : (
-          <form onSubmit={(e) => void handleSubmit(e)}>
+          /* WALK 37 — a bare `<form>` with a `required` control hands an Arabic reader the
+             browser's own «Please fill out this field». `Form` is the mechanism decision 172 #3 is
+             rendered through: `noValidate`, `checkValidity()`, then her sentence. ⚠️ And the
+             control needs its `name` — that is what the sentence is keyed on. */
+          <Form
+            labels={{ email: t('authEmailLabel') }}
+            onValidSubmit={(e) => void handleSubmit(e)}
+          >
             <label htmlFor="email" style={labelStyle}>
               {t('authEmailLabel')}
             </label>
             <input
               id="email"
+              name="email"
               type="email"
               autoComplete="username"
               autoFocus
@@ -85,7 +93,7 @@ export default function ForgotPasswordPage() {
             <button type="submit" disabled={isSubmitting} style={buttonStyle}>
               {isSubmitting ? t('authSending') : t('authSendResetLinkButton')}
             </button>
-          </form>
+          </Form>
         )}
         <p style={helperLinkStyle}>
           <Link href="/login">{t('authBackToSignIn')}</Link>

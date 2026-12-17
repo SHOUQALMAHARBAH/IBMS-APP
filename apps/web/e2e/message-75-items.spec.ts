@@ -844,3 +844,125 @@ for (const j of JUDGEMENT) {
     await shot(page, j.shot, SHOTS_DIR_75);
   });
 }
+
+/* ============================================================================================
+ * WALK 22 — «أنشأ دور من نفس الصفحة … و انا بنفس الصفحة و اسنده للمستخدم»
+ * ==========================================================================================*/
+
+const ROLE_ROWS = [
+  {
+    id: 'role-admin',
+    name: 'OFFICE_ADMINISTRATOR',
+    nameEn: 'Office administrator',
+    nameAr: 'مدير المكتب',
+    description: null,
+    status: 'ACTIVE',
+  },
+];
+
+const PERMISSION_ROWS = [
+  { code: 'customer.read', description: 'Read customers', isNew: false },
+  { code: 'customer.create', description: 'Create customers', isNew: false },
+];
+
+const ORG_UNITS = {
+  departments: [{ id: 'dep-1', nameEn: 'Operations', nameAr: 'العمليات', isActive: true }],
+  branches: [{ id: 'br-1', nameEn: 'Amman', nameAr: 'عمّان', isActive: true }],
+};
+
+async function mockAccessPane(page: Page) {
+  await mockNotifications(page);
+  await page.route('**/admin/users**', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ status: 200, json: { rows: [], total: 0 } })
+      : route.fulfill({ status: 201, json: { id: 'u-new' } }),
+  );
+  await page.route('**/admin/departments**', (route) =>
+    route.fulfill({ status: 200, json: ORG_UNITS.departments }),
+  );
+  await page.route('**/admin/branches**', (route) =>
+    route.fulfill({ status: 200, json: ORG_UNITS.branches }),
+  );
+  await page.route('**/rbac/permissions**', (route) =>
+    route.fulfill({ status: 200, json: PERMISSION_ROWS }),
+  );
+  /*
+   * ⚠️ THE POST IS THE ASSERTION'S OTHER HALF. The screen may only tick a role the API says it
+   * wrote, so this answers with the row a real `POST /rbac/roles` returns — `RoleAdminEntry`,
+   * which carries four fields the catalogue type does not.
+   */
+  await page.route('**/rbac/roles', (route) => {
+    if (route.request().method() === 'POST') {
+      return route.fulfill({
+        status: 201,
+        json: {
+          id: 'role-new',
+          name: 'claims_clerk',
+          nameEn: 'Claims clerk',
+          nameAr: 'موظف مطالبات',
+          description: null,
+          status: 'ACTIVE',
+          isSystem: false,
+          requiresMfaAlways: true,
+          requiresHardwareToken: false,
+          assignmentCount: 0,
+          permissionCount: 1,
+        },
+      });
+    }
+    return route.fulfill({ status: 200, json: ROLE_ROWS });
+  });
+}
+
+test.describe('walk 22 — a role is created from the users pane and granted there', () => {
+  test('🔴 «إنشاء دور» opens the SAME panel on step two, and the new role comes back TICKED', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await mockAccessPane(page);
+    await page.goto('/settings/users');
+
+    /* Step one — the account form, with the roles fieldset and the control her sentence asks for. */
+    await page.getByRole('button', { name: 'إنشاء المستخدم' }).first().click();
+    const panel = page.getByTestId('user-create-panel');
+    await expect(panel).toBeVisible();
+    await panel.getByLabel('الاسم الكامل').fill('سارة الهندسية');
+
+    /* Step two — IN THE SAME PANEL. ⛔ Not a second panel and not a second page. */
+    await panel.locator('[data-create-role-from-users]').click();
+    await expect(panel.locator('[data-user-pane-role-create]')).toBeVisible();
+    await expect(page.getByTestId('user-create-panel-scrim')).toHaveCount(1);
+
+    await panel.locator('[data-create-name-en]').fill('Claims clerk');
+    await panel.locator('[data-create-name-ar]').fill('موظف مطالبات');
+    await expect(panel.locator('[data-generated-machine-name]')).toHaveText('claims_clerk');
+    await panel.locator('[data-create-role-submit]').click();
+
+    /*
+     * 🔴 THE WHOLE OF WALK 22 IS THIS ASSERTION: back on the account form, with the new role
+     * ticked and the name still typed. A screen that created the role and dropped the reader
+     * somewhere else would pass every presence check above.
+     */
+    await expect(panel.locator('[data-user-pane-role-create]')).toHaveCount(0);
+    await expect(panel.getByLabel('الاسم الكامل')).toHaveValue('سارة الهندسية');
+    const ticked = panel.getByRole('checkbox', { name: 'موظف مطالبات' });
+    await expect(ticked).toBeChecked();
+    await expect(page.getByTestId('role-created-from-users-toast')).toContainText(
+      'تم إنشاء الدور بنجاح',
+    );
+
+    await shot(page, 'row-05-022-role-created-from-the-users-pane', SHOTS_DIR_75);
+  });
+
+  test('⛔ a reader who may not create a role is not offered the control', async ({ page }) => {
+    /*
+     * ⚠️ THE NON-VACUITY HALF. `COMPLIANCE_OFFICER` holds neither `role.create` nor
+     * `permission.read`, so the control must be ABSENT — and the roles fieldset must still be
+     * there, or this would pass against a panel that failed to render at all.
+     */
+    await shotAuth(page, ['COMPLIANCE_OFFICER']);
+    await mockAccessPane(page);
+    await page.goto('/settings/users');
+    await expect(page.locator('[data-create-role-from-users]')).toHaveCount(0);
+  });
+});

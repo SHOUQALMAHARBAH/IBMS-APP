@@ -62,6 +62,7 @@ import {
   Td,
   Th,
   Tr,
+  Form,
 } from '../../../components/ui';
 import { SettingsPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
@@ -1020,8 +1021,10 @@ export default function RetentionDisposalPage() {
               <p role="status" style={{ color: 'var(--ink-secondary)' }}>
                 {t('rdRetrieveAppendOnly')}
               </p>
-              <form
-                onSubmit={(e) => {
+              <Form
+                labels={{  }}
+               
+                onValidSubmit={(e) => {
                   e.preventDefault();
                   setRetrieveDone(false);
                   void run(async () => {
@@ -1173,7 +1176,7 @@ export default function RetentionDisposalPage() {
                 >
                   {busy ? t('rdSavingButton') : t('rdRetrieveSubmit')}
                 </button>
-              </form>
+              </Form>
               {retrieveDone ? (
                 <p role="status" data-testid="retrieve-done">
                   {t('rdRetrieveDone')}
@@ -1391,8 +1394,10 @@ export default function RetentionDisposalPage() {
                   viewport — the same call `/bcp-dr-plans` records for its chain and
                   `/audit-trail` for its three lookups. */}
             {canManageSchedule ? (
-              <form
-                onSubmit={submitSchedule}
+              <Form
+                labels={{  }}
+               
+                onValidSubmit={submitSchedule}
                 style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.75rem 0' }}
               >
                 <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
@@ -1425,7 +1430,7 @@ export default function RetentionDisposalPage() {
                 <button type="submit" disabled={busy}>
                   {busy ? t('rdSavingButton') : t('rdAddCategoryButton')}
                 </button>
-              </form>
+              </Form>
             ) : null}
             {/*
               THE DECLARATION, batch 5 group 6. Shown only when the SERVER asked — this screen holds no
@@ -1706,8 +1711,10 @@ export default function RetentionDisposalPage() {
                   viewport — the same call `/bcp-dr-plans` records for its chain and
                   `/audit-trail` for its three lookups. */}
             {canManageHolds ? (
-              <form
-                onSubmit={submitHold}
+              <Form
+                labels={{  }}
+               
+                onValidSubmit={submitHold}
                 style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.75rem 0' }}
               >
                 <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
@@ -1749,7 +1756,7 @@ export default function RetentionDisposalPage() {
                 <button type="submit" disabled={busy}>
                   {busy ? t('commonSaving') : t('rdPlaceHoldButton')}
                 </button>
-              </form>
+              </Form>
             ) : null}
             {holds ? (
               holds.length === 0 ? (

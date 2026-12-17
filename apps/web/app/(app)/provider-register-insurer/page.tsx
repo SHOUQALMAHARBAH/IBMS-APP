@@ -6,7 +6,7 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
-import { ErrorState, PageHeader, PickList } from '../../../components/ui';
+import { ErrorState, Form, PageHeader, PickList } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import {
   getReferenceData,
@@ -86,9 +86,12 @@ const noteStyle: CSSProperties = {
   margin: '0.25rem 0 0.75rem',
 };
 
-type Form = Record<string, string>;
+/* ⚠️ RENAMED FROM `Form` in walk 37: this screen now renders the shared `Form`
+ * primitive, and a local type of the same name shadowed it. The TYPE moved, not the
+ * component — the component is spelled `Form` on every other screen. */
+type FormValues = Record<string, string>;
 
-const EMPTY: Form = {
+const EMPTY: FormValues = {
   code: '',
   legalNameAr: '',
   legalName: '',
@@ -129,7 +132,7 @@ export default function RegisterInsuranceCompanyPage() {
   const { language, t } = useLanguage();
   const [reference, setReference] = useState<ReferenceData | null>(null);
   const [lines, setLines] = useState<InsuranceLineOption[]>([]);
-  const [form, setForm] = useState<Form>(EMPTY);
+  const [form, setForm] = useState<FormValues>(EMPTY);
   const [selectedLines, setSelectedLines] = useState<string[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -385,7 +388,9 @@ export default function RegisterInsuranceCompanyPage() {
         <ErrorState title={loadError} data-testid="reference-load-error" />
       )}
 
-      <form onSubmit={onSubmit}>
+      <Form
+        labels={{  }}
+        onValidSubmit={onSubmit}>
         <fieldset style={sectionStyle}>
           <legend style={legendStyle}>{t('regInsSectionIdentity')}</legend>
           <div style={fieldRow}>
@@ -576,7 +581,7 @@ export default function RegisterInsuranceCompanyPage() {
         <button type="submit" disabled={submitting}>
           {submitting ? t('regInsSubmitting') : t('regInsSubmit')}
         </button>
-      </form>
+      </Form>
     </main>
   );
 }

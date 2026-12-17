@@ -14,6 +14,7 @@ import {
 import { Button, Card, Field, Spinner, TextInput } from '../ui';
 import { FieldError } from '../ui/Field';
 import { successStyle } from '../auth/auth-form.styles';
+import { Form } from '../../components/ui';
 
 /**
  * 🔴 OWNER DECISION 167/15 — «حدّ "راكد" في مسار العملاء إعداد للمكتب، الافتراضي ١٠ أيام».
@@ -127,8 +128,11 @@ export function LeadStaleThresholdSection({
           {loadError}
         </p>
       ) : (
-        <form onSubmit={(e) => void submit(e)}>
-          <Field label={t('leadsStaleSettingLabel')} error={errors.fieldError('days')}>
+        <Form
+          labels={{ days: t('leadsStaleSettingLabel') }}
+          onValidSubmit={(e) => void submit(e)}>
+          <Field
+ name="days" label={t('leadsStaleSettingLabel')} error={errors.fieldError('days')}>
             {(props) => (
               <TextInput
                 {...props}
@@ -156,7 +160,7 @@ export function LeadStaleThresholdSection({
             </p>
           ) : null}
           {errors.banner ? <p role="alert">{errors.banner}</p> : null}
-        </form>
+        </Form>
       )}
     </Card>
   );

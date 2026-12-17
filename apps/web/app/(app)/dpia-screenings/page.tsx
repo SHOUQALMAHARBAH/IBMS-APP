@@ -18,6 +18,7 @@ import {
   ErrorState,
   Field,
   TextInput,
+  Form,
 } from '../../../components/ui';
 import { PIPELINE_ALL_OPEN } from '../../../components/ui/Pipeline';
 import { ListPage } from '../../../components/templates';
@@ -230,7 +231,9 @@ export default function DpiaScreeningsPage() {
             closeLabel: t('commonClose'),
             onClose: () => setPanelOpen(false),
             children: (
-              <form onSubmit={(ev) => void submit(ev)} style={panelFormStyle}>
+              <Form
+                labels={{ subjectDescription: t('dpiaSubjectLabel') }}
+                onValidSubmit={(ev) => void submit(ev)} style={panelFormStyle}>
                 <Field label={t('dpiaSubjectLabel')} name="subjectDescription" required>
                   {(p) => (
                     <TextInput
@@ -258,7 +261,7 @@ export default function DpiaScreeningsPage() {
                 <Button type="submit" disabled={busy}>
                   {busy ? t('dpiaSavingButton') : t('dpiaSubmitButton')}
                 </Button>
-              </form>
+              </Form>
             ),
           },
           testId: 'dpia-screenings',

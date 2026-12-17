@@ -18,7 +18,7 @@ import {
   sectionStyle,
 } from "./access-recertification.styles";
 import { actionErrorText } from "../../lib/i18n/action-error";
-import { DateInput } from '../../components/ui';
+import { DateInput, Form } from '../../components/ui';
 
 interface StartCyclePanelProps {
   onCycleStarted: () => void;
@@ -76,7 +76,10 @@ export function StartCyclePanel({ onCycleStarted }: StartCyclePanelProps) {
       <p style={{ opacity: 0.8, fontSize: "0.9rem" }}>
         {t("acrQuarterlyNote")}
       </p>
-      <form onSubmit={(e) => void handleSubmit(e)}>
+      <Form
+        labels={{ 'cycle-label': t("acrCycleLabel") }}
+        onValidSubmit={(e) => void handleSubmit(e)}
+      >
         <div style={formRowStyle}>
           <div style={fieldStyle}>
             <label htmlFor="cycle-label" style={labelStyle}>
@@ -84,6 +87,7 @@ export function StartCyclePanel({ onCycleStarted }: StartCyclePanelProps) {
             </label>
             <input
               id="cycle-label"
+              name="cycle-label"
               required
               value={cycleLabel}
               onChange={(e) => setCycleLabel(e.target.value)}
@@ -124,7 +128,7 @@ export function StartCyclePanel({ onCycleStarted }: StartCyclePanelProps) {
             {error}
           </p>
         ) : null}
-      </form>
+      </Form>
     </section>
   );
 }

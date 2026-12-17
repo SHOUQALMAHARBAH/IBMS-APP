@@ -359,6 +359,66 @@ _free(
 # written — which is the second time that guard has earned its keep, the first being row 7b's own
 # `prosnBusinessSize`.
 
+
+# ══════════════════════════════════════════════════════════════════════════════════════════
+# 🔴 WALK 37's CONVERSION MADE SIXTEEN MORE FIELDS VISIBLE — THE SECOND TIME THIS HAS HAPPENED.
+#
+# Message 74 row 9c recorded seventeen fields this census could not see «because they were
+# hand-rolled `<label>`+`<input>` pairs on screens wearing no board». ⟶ Walk 37 gave every
+# required control a `name`, because `Form` keys her «{الخانة} مطلوبة.» on it — and a `name` is
+# exactly what this census identifies a field BY. So sixteen more arrived, all at once, on the
+# commit that converted the forms.
+#
+# ⚠️ AND NOT ONE OF THEM IS A PICK-LIST, which is worth saying rather than assuming: they are
+# passwords, a person's own name, an e-mail address, a free-written reason and two file
+# references. ⛔ A census that reported «16 owed» here would be promising a vocabulary for things
+# that have none.
+# ══════════════════════════════════════════════════════════════════════════════════════════
+
+_free(
+    "a password, which is typed by the person it belongs to and is never shown, offered or "
+    "stored in a readable form. ⛔ A pick-list of passwords is the one thing this census must "
+    "never ask for",
+    "newPassword", "confirmPassword", "currentPassword", "password",
+)
+_free(
+    "an e-mail address — the office types the mailbox it actually uses, and no register of this "
+    "product's contains the set of addresses a person may own",
+    "email",
+)
+_free(
+    "a person's own name, which is the thing a register exists to record and no list contains "
+    "(the same reading as the twenty name fields declared above)",
+    "fullName", "lead-full-name", "ubo-given-name", "ubo-family-name",
+    "prospect-company-name",
+)
+_free(
+    "a national identity number — an identifier issued to one person, not a value chosen from a "
+    "set. ⚠️ Its FORMAT is checked; its contents cannot be offered",
+    "ubo-national-id",
+)
+_free(
+    "why this office is being invited onto the platform, in the provider's own words, read by a "
+    "person before the invitation is sent. ⛔ A list of reasons would turn an account of a "
+    "decision into a tick box",
+    "reason",
+)
+_free(
+    "the file's own name and where it is stored — a reference to one document, which is the "
+    "opposite of a value drawn from a vocabulary",
+    "doc-file-name", "doc-storage-ref",
+)
+_free(
+    "the version of the consent text that was SHOWN to this lead — decision 189 makes every edit "
+    "a new immutable version, so the value is the office's own publication history rather than a "
+    "register anybody maintains. ⚠️ It is written by the screen, not chosen by the reader",
+    "lead-consent-text-version",
+)
+# ⚠️ `financialStrengthRating` IS NOT DECLARED HERE. Message 74 row 7i made it a PAIR of pickers
+# — the agency, then that agency's own scale — and the census sees the one text box left on
+# `/insurers/new`, which is the pre-row-7i screen for a LOCAL insurer. It is declared below with
+# the rest of the rating work rather than twice.
+
 # ── names, which are never a known set ─────────────────────────────────────────────────────
 _free(
     "a person's or a company's own name — the thing a register exists to record, and no list "
@@ -472,6 +532,12 @@ _done(
     "nothing saying whose scale it is, and an «A» from AM Best is its THIRD grade where S&P's is "
     "its SIXTH. ⛔ The grade picker is empty until an agency is chosen",
     "insDetailRatingLabel", "insDetailRatingAgencyLabel",
+    # 🔴 `/insurers/new` HELD A FREE TEXT RATING BOX UNTIL WALK 37, and only this census could see
+    # it: converting the form gave the control a `name`, which is what a field is identified BY
+    # here. `insurer-api.ts` had recorded the gap in its own words — «`ratingAgencyId` is
+    # DELIBERATELY still absent … Counted, not built» — and row 7i's picker is what expired that
+    # reason. ⛔ Two screens cannot disagree about whether a grade needs its scale.
+    "financialStrengthRating",
 )
 _pick("7j — the legal forms a Jordanian company may take", "legalForm")
 _done(

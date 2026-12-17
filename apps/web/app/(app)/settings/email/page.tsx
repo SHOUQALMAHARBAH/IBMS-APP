@@ -53,6 +53,7 @@ import {
   PageHeader,
   Select,
   TextInput,
+  Form,
 } from '../../../../components/ui';
 import { pageStackStyle, sectionStyle } from '../../../../components/lead/lead.styles';
 import { SettingsPage } from '../../../../components/templates';
@@ -530,8 +531,10 @@ export default function EmailIntegrationPage() {
               </Button>
             </form>
           ) : (
-            <form
-              onSubmit={(event) => {
+            <Form
+              labels={{ tenant: t('emailTenantLabel'), mailbox: t('emailMailboxLabel'), redirect: t('emailRedirectLabel') }}
+             
+              onValidSubmit={(event) => {
                 event.preventDefault();
                 void finishConnect();
               }}
@@ -614,7 +617,7 @@ export default function EmailIntegrationPage() {
                   {t('emailCancelButton')}
                 </Button>
               </div>
-            </form>
+            </Form>
           )}
         </section>
       )}

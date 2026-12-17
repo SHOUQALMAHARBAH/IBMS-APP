@@ -16,6 +16,7 @@ import { fieldStyle, formRowStyle, sectionStyle } from '../lead/lead.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { PickList } from '../ui';
 import { ISIC_SECTIONS } from '../../lib/reference/isic-sections';
+import { Form } from '../../components/ui';
 
 interface ProspectConversionFormProps {
   leadId: string;
@@ -138,12 +139,15 @@ export function ProspectConversionForm({
   return (
     <section style={sectionStyle}>
       <h2 style={{ marginTop: 0 }}>{t('prosnQualificationHeading')}</h2>
-      <form onSubmit={(e) => void handleSubmit(e)}>
+      <Form
+        labels={{ 'prospect-company-name': t('prosnCompanyName') }}
+        onValidSubmit={(e) => void handleSubmit(e)}>
         <div style={formRowStyle}>
           <div style={fieldStyle}>
             <label htmlFor="prospect-company-name" style={labelStyle}>{t('prosnCompanyName')}</label>
             <input
               id="prospect-company-name"
+              name="prospect-company-name"
               required
               dir="auto"
               value={companyName}
@@ -403,7 +407,7 @@ export function ProspectConversionForm({
             {error}
           </p>
         ) : null}
-      </form>
+      </Form>
     </section>
   );
 }

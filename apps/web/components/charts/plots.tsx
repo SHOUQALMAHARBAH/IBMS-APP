@@ -211,7 +211,19 @@ export function DonutPlot({
   const r = size / 2 - 18;
   const c = 2 * Math.PI * r;
   const total = points.reduce((sum, p) => sum + (p.values[0] ?? 0), 0) || 1;
-  let offset = 0;
+  /*
+   * ⚠️ THE OFFSETS ARE COMPUTED BEFORE THE RENDER, NOT ACCUMULATED DURING IT.
+   *
+   * A `let offset` mutated inside `points.map` is a variable reassigned after render completes —
+   * `react-hooks/immutability` names it, and it is right to: under a re-render that resumes a
+   * partially-rendered tree the running total would start from wherever it was left, and the
+   * ring would be drawn with its segments rotated. ⟶ A prefix sum, which is the same arithmetic
+   * with no state.
+   */
+  const offsets = points.reduce<number[]>((acc, p, i) => {
+    acc.push((acc[i - 1] ?? 0) + ((p.values[0] ?? 0) / total) * c);
+    return acc;
+  }, []);
   return (
     <svg
       viewBox={`0 0 ${size} ${size}`}
@@ -233,10 +245,9 @@ export function DonutPlot({
               stroke={slot(slots[i % slots.length] ?? 1)}
               strokeWidth={18}
               strokeDasharray={dash}
-              strokeDashoffset={-offset}
+              strokeDashoffset={-(offsets[i - 1] ?? 0)}
             />
           );
-          offset += len;
           return el;
         })}
       </g>

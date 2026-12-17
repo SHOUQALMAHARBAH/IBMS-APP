@@ -30,9 +30,16 @@ import {
   Th,
   Tr,
 } from '../ui';
-import { Button, Field, Select, SidePanel } from '../ui';
+import { Button, Field, Select, SidePanel, Toast } from '../ui';
+import { RoleCreateForm } from './RoleCreateForm';
+import {
+  listPermissionCatalogue,
+  type PermissionCatalogueEntry,
+  type RoleAdminEntry,
+} from '../../lib/admin/role-admin-api';
 import {
   heldRoleRowStyle,
+  userCreateFormStyle,
   managePanelActionsStyle,
   managePanelBodyStyle,
   managePanelSubtitleStyle,
@@ -46,6 +53,7 @@ import {
 } from '../../lib/load-independently';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { orgUnitDisplayName } from '../../lib/i18n/names';
+import { Form } from '../../components/ui';
 
 /** The keys `ENUM_LABEL.RoleName` actually has — the eleven seeded names. A role
  *  an office defines is deliberately NOT one of these. */
@@ -111,6 +119,17 @@ export function UserAdminScreen({
   const isArabic = language === 'AR';
   const isAdmin = hasPermission(user, 'user.manage');
   const canReadRoles = hasPermission(user, 'role.read');
+  /*
+   * 🔴 WALK 22 — «أنشأ دور من نفس الصفحة … و اسنده للمستخدم».
+   *
+   * ⛔ TWO CODES AND NOT ONE, because creating a role here is the SAME act as creating one on
+   * the roles pane and must be gated the same way: `role.create` writes it, `permission.read`
+   * is what makes the grant matrix readable. A holder of `user.manage` alone sees no such
+   * control — the frontend directive's rule that a control a role cannot use does not exist
+   * on their screen, and here it is also the honest one: the POST would 403.
+   */
+  const canCreateRole =
+    hasPermission(user, 'role.create') && hasPermission(user, 'permission.read');
 
   /**
    * How a role is named on screen.
@@ -164,6 +183,24 @@ export function UserAdminScreen({
   const [grantChoice, setGrantChoice] = useState<Record<string, string>>({});
   /* Which row's panel is open. ⛔ The ID, not the row: see `managed` below. */
   const [managing, setManaging] = useState<string | null>(null);
+  /*
+   * WALK 22's SECOND STEP, INSIDE THE SAME PANEL.
+   *
+   * ⛔ NOT A SECOND `SidePanel` STACKED OVER THIS ONE. Two open panels both listen for Escape
+   * on `document` and both draw a scrim, so one keystroke would close both and the reader
+   * would lose the account they had half-typed. ⛔ And NOT a nested `<form>` either: the HTML
+   * parser drops an inner form outright, so the server-rendered pass and the client pass
+   * would disagree about what is on the page.
+   *
+   * ⟶ ONE PANEL, TWO STEPS. The user form's state lives in this component, so it is all still
+   *   there when the reader comes back — which is what «و انا بنفس الصفحة» asks for.
+   */
+  const [creatingRole, setCreatingRole] = useState(false);
+  const [permissionCatalogue, setPermissionCatalogue] = useState<
+    PermissionCatalogueEntry[]
+  >([]);
+  const [roleToast, setRoleToast] = useState<string | null>(null);
+  const [roleToastToken, setRoleToastToken] = useState(0);
   // The office's OWN catalogue, fetched rather than hard-coded — a custom role
   // has to be offerable here or Phase 3 could create one this screen cannot
   // grant.
@@ -278,6 +315,25 @@ export function UserAdminScreen({
     })();
   }, [user, isAdmin, canReadRoles, t]);
 
+  /*
+   * THE PERMISSION CATALOGUE, LOADED WHEN THE ROLE FORM IS ASKED FOR AND NOT BEFORE.
+   *
+   * ⚠️ 234 rows arrive with it, and the users pane exists to list people. Fetching it on every
+   * visit would make the common case pay for the rare one. ⛔ And the failure is not silent: the
+   * form itself renders `roleMatrixNeedsCatalogue` when the list is empty, which is the sentence
+   * the roles pane already shows for exactly this state.
+   */
+  useEffect(() => {
+    if (!creatingRole || !canCreateRole || permissionCatalogue.length > 0) return;
+    void (async () => {
+      try {
+        setPermissionCatalogue(await listPermissionCatalogue());
+      } catch {
+        setPermissionCatalogue([]);
+      }
+    })();
+  }, [creatingRole, canCreateRole, permissionCatalogue.length]);
+
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
     setActionError(null);
@@ -315,6 +371,44 @@ export function UserAdminScreen({
     });
   }
 
+  /*
+   * 🔴 WALK 22's POINT, IN ONE FUNCTION: the role that has just been created is TICKED for the
+   * account being provisioned.
+   *
+   * ⚠️ IT IS ADDED TO THE CATALOGUE FROM THE RESPONSE rather than re-fetched. `listRoles` needs
+   * `role.read`, which a holder of `user.manage` + `role.create` need not have — and a reader who
+   * could create a role and then could not see it in the list would be looking at a screen that
+   * had thrown their work away. The POST's own answer is the authority on what was written.
+   *
+   * ⛔ AND IT IS TICKED, NOT SELECTED ALONE. The reader may have ticked others before opening this
+   * form, and replacing their choice would be the screen deciding for them.
+   */
+  function onRoleCreated(role: RoleAdminEntry) {
+    setRoleCatalogue((current) =>
+      current.some((entry) => entry.id === role.id)
+        ? current
+        : [
+            ...current,
+            {
+              id: role.id,
+              name: role.name,
+              nameEn: role.nameEn,
+              nameAr: role.nameAr,
+              description: role.description,
+              status: role.status,
+            },
+          ],
+    );
+    setRoleIds((current) =>
+      current.includes(role.id) ? current : [...current, role.id],
+    );
+    setCreatingRole(false);
+    /* ⛔ NO NEW ARABIC. «تم إنشاء الدور بنجاح» is owner decision 164 ruling 1's own sentence and
+     * it already ships — the roles pane shows the same one for the same act. */
+    setRoleToast(t('roleCreatedToast'));
+    setRoleToastToken((n) => n + 1);
+  }
+
   function toggleRole(roleId: string) {
     setRoleIds((current) =>
       current.includes(roleId)
@@ -338,22 +432,48 @@ export function UserAdminScreen({
       {isAdmin && creating ? (
         <SidePanel
           open
-          onClose={() => onCloseCreate?.()}
-          heading={t('usrProvisionUser')}
-          closeLabel={t('commonClose')}
+          /* ⚠️ CLOSING FROM THE ROLE STEP GOES BACK, IT DOES NOT THROW THE ACCOUNT AWAY. Escape
+             and the scrim both land here, and a reader who opened the role form by mistake must
+             not lose the name, the e-mail and the password they have already typed. */
+          onClose={() => (creatingRole ? setCreatingRole(false) : onCloseCreate?.())}
+          heading={creatingRole ? t('roleCreateHeading') : t('usrProvisionUser')}
+          closeLabel={creatingRole ? t('commonBack') : t('commonClose')}
           testId="user-create-panel"
         >
-        <form
-          onSubmit={submit}
-          style={{
-            display: 'grid',
-            gap: 'var(--space-2)',
+        {creatingRole ? (
+          /*
+           * STEP TWO — THE SAME FORM THE ROLES PANE RENDERS, in the same panel the account is
+           * being typed into. ⛔ Not a copy of it: see `RoleCreateForm`.
+           */
+          <div data-user-pane-role-create="">
+            <RoleCreateForm
+              catalogue={permissionCatalogue}
+              onCreated={onRoleCreated}
+              onError={setActionError}
+            />
+          </div>
+        ) : (
+        /*
+         * WALK 37 — `Form`, not `<form>`: a bare form with a `required` control hands the reader
+         * the browser's own «Please fill out this field» before `submit` ever runs. ⚠️ Each
+         * control carries its `name`, which is what the sentence is keyed on.
+         */
+        <Form
+          labels={{
+            fullName: t('usrFullName'),
+            email: t('usrEmail'),
+            password: t('usrPasswordMin12CharsWith'),
+            departmentId: t('usrDepartment'),
+            branchId: t('usrBranch'),
           }}
+          onValidSubmit={submit}
+          style={userCreateFormStyle}
         >
           <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
             {t('usrFullName')}
             <input
               aria-label={t('usrFullName')}
+              name="fullName"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               required
@@ -363,6 +483,7 @@ export function UserAdminScreen({
             {t('usrEmail')}
             <input
               aria-label={t('usrEmail')}
+              name="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -373,6 +494,7 @@ export function UserAdminScreen({
             {t('usrPasswordMin12CharsWith')}
             <input
               type="password"
+              name="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               minLength={12}
@@ -383,6 +505,7 @@ export function UserAdminScreen({
             {t('usrDepartment')}
             <select
               aria-label={t('usrDepartment')}
+              name="departmentId"
               value={departmentId}
               onChange={(e) => setDepartmentId(e.target.value)}
               required
@@ -414,6 +537,7 @@ export function UserAdminScreen({
             {t('usrBranch')}
             <select
               aria-label={t('usrBranch')}
+              name="branchId"
               value={branchId}
               onChange={(e) => setBranchId(e.target.value)}
               required
@@ -447,6 +571,28 @@ export function UserAdminScreen({
                 {roleLabel(entry)}
               </label>
             ))}
+            {/*
+              🔴 WALK 22 — «أنشأ دور من نفس الصفحة اضغط انشاء جديد ع الادوار و انشأه و انا بنفس
+              الصفحة و اسنده للمستخدم». The control sits INSIDE the roles fieldset, beside the
+              list it extends, rather than in the panel head: the head already carries one
+              create action and it creates the USER.
+
+              ⛔ `type="button"`, because it is inside the account form and a bare button in a
+              form submits it.
+
+              ⛔ AND IT IS ABSENT, NOT DISABLED, where the reader may not create a role.
+            */}
+            {canCreateRole ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setCreatingRole(true)}
+                data-create-role-from-users=""
+              >
+                {t('roleCreateHeading')}
+              </Button>
+            ) : null}
           </fieldset>
           {orgUnitsReady ? null : (
             // Not a silent disable: the refusal names the way forward and links to it — the
@@ -470,9 +616,17 @@ export function UserAdminScreen({
               {t('usrPickAtLeastOneRole')}
             </p>
           ) : null}
-        </form>
+        </Form>
+        )}
         </SidePanel>
       ) : null}
+      {/* Owner decision 164 ruling 1's sentence, for the same act in its second home. */}
+      <Toast
+        message={roleToast}
+        token={roleToastToken}
+        onDismiss={() => setRoleToast(null)}
+        testId="role-created-from-users-toast"
+      />
 
       {actionError ? (
         <ErrorState title={actionError} />

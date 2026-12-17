@@ -36,7 +36,7 @@ import {
   PasswordRequirements,
   meetsPasswordPolicy,
 } from '../../../../components/auth/PasswordRequirements';
-import { CodeInput, ConfirmButton } from '../../../../components/ui';
+import { CodeInput, ConfirmButton, Form } from '../../../../components/ui';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { securityFormPaneStyle } from '../../../../components/security/security.styles';
 import { SettingsPage } from '../../../../components/templates';
@@ -402,7 +402,9 @@ export default function SecuritySettingsPage() {
                 </span>
               </p>
             ) : null}
-            <form onSubmit={(e) => void handleVerify(e)}>
+            <Form
+              labels={{  }}
+              onValidSubmit={(e) => void handleVerify(e)}>
               <label htmlFor="code" style={labelStyle}>
                 {t('secAuthCodeLabel')}
               </label>
@@ -425,7 +427,7 @@ export default function SecuritySettingsPage() {
               <button type="submit" disabled={isBusy} style={buttonStyle}>
                 {isBusy ? t('secVerifyingButton') : t('secVerifyButton')}
               </button>
-            </form>
+            </Form>
           </div>
         ) : (
           <button
@@ -443,12 +445,15 @@ export default function SecuritySettingsPage() {
         {tab === 'password' ? (
           <div data-testid="security-password" style={securityFormPaneStyle}>
         <p>{t('secPasswordIntro')}</p>
-        <form onSubmit={(e) => void handleChangePassword(e)}>
+        <Form
+          labels={{ currentPassword: t('secCurrentPasswordLabel'), newPassword: t('authNewPasswordLabel'), confirmPassword: t('authConfirmPasswordLabel') }}
+          onValidSubmit={(e) => void handleChangePassword(e)}>
           <label htmlFor="currentPassword" style={labelStyle}>
             {t('secCurrentPasswordLabel')}
           </label>
           <input
             id="currentPassword"
+            name="currentPassword"
             type="password"
             autoComplete="current-password"
             required
@@ -462,6 +467,7 @@ export default function SecuritySettingsPage() {
           </label>
           <input
             id="newPassword"
+            name="newPassword"
             type="password"
             autoComplete="new-password"
             required
@@ -478,6 +484,7 @@ export default function SecuritySettingsPage() {
           </label>
           <input
             id="confirmPassword"
+            name="confirmPassword"
             type="password"
             autoComplete="new-password"
             required
@@ -506,7 +513,7 @@ export default function SecuritySettingsPage() {
               ? t('secChangingPasswordButton')
               : t('secChangePasswordButton')}
           </button>
-        </form>
+        </Form>
           </div>
         ) : null}
 

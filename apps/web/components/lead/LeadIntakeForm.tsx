@@ -17,6 +17,7 @@ import { FieldError } from '../ui/Field';
 import { Button, FormCell, FormGrid } from '../ui';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { hasPermission } from '../../lib/auth/permissions';
+import { Form } from '../../components/ui';
 
 const SOURCE_LABEL_KEY: Record<LeadSource, TranslationKey> = {
   referral: 'leadSourceReferral',
@@ -146,7 +147,9 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
         touchpoint="lead_capture"
         canRead={hasPermission(user, 'privacy-notice.read')}
       />
-      <form onSubmit={(e) => void handleSubmit(e)}>
+      <Form
+        labels={{ 'lead-full-name': t('leadsFullNameLabel'), 'lead-consent-text-version': t('leadsConsentTextVersionLabel') }}
+        onValidSubmit={(e) => void handleSubmit(e)}>
         {/*
           OWNER MESSAGE 66 §9 — the create form sits on the design system's twelve-column grid
           rather than on this component's own two-column flex rows. `FormCell span={6}` is the
@@ -162,6 +165,7 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
             <input
               {...errors.fieldProps('fullName', 'lead-full-name-error')}
               id="lead-full-name"
+              name="lead-full-name"
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
@@ -242,6 +246,7 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
           </label>
           <input
             id="lead-consent-text-version"
+            name="lead-consent-text-version"
             required
             value={consentTextVersion}
             onChange={(e) => setConsentTextVersion(e.target.value)}
@@ -266,7 +271,7 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
             {error ?? errors.banner}
           </p>
         ) : null}
-      </form>
+      </Form>
     </>
   );
 

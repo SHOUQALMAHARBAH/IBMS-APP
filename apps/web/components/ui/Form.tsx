@@ -18,6 +18,7 @@ import {
   type FieldLabels,
 } from '../../lib/i18n/field-error';
 import { Note } from './Panels';
+import { orphanListStyle } from './form.styles';
 import { FormErrors, type FormErrorState } from './form-errors';
 import type { DataAttributes } from './data-attributes';
 
@@ -114,6 +115,15 @@ export function Form({
   const { t } = useLanguage();
   const ref = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
+  /*
+   * 🔴 WHICH FIELDS HAVE SOMEWHERE TO PUT THEIR SENTENCE — see `form-errors.ts`.
+   *
+   * A `Set` in a ref, written by `useFieldError` on mount. ⛔ Not state: a mounting `Field`
+   * must not re-render the form it is mounting into.
+   */
+  const claimed = useRef<Set<string>>(new Set());
+  /** The sentences no `Field` will show. Computed at submit, when the set is complete. */
+  const [orphans, setOrphans] = useState<readonly string[]>([]);
 
   const clear = useCallback((name: string) => {
     setErrors((prev) => {
@@ -124,9 +134,16 @@ export function Form({
     });
   }, []);
 
+  const register = useCallback((name: string) => {
+    claimed.current.add(name);
+    return () => {
+      claimed.current.delete(name);
+    };
+  }, []);
+
   const value = useMemo<FormErrorState>(
-    () => ({ errors, serverError, clear }),
-    [errors, serverError, clear],
+    () => ({ errors, serverError, clear, register }),
+    [errors, serverError, clear, register],
   );
 
   const submit = (event: FormEvent<HTMLFormElement>): void => {
@@ -168,6 +185,15 @@ export function Form({
       const next = nativeFieldErrors(form, t, labels);
       setErrors(next);
       /*
+       * ⚠️ READ HERE AND NOT IN A RENDER, because this is the moment the set is complete: every
+       * `Field` that is going to mount has mounted, and the reader has just pressed submit.
+       */
+      setOrphans(
+        Object.entries(next)
+          .filter(([name]) => !claimed.current.has(name))
+          .map(([, sentence]) => sentence),
+      );
+      /*
        * ⚠️ THE FOCUS MOVE IS DEFERRED BY A FRAME, and it has to be: `focusFirstInvalidField` keys
        * on `aria-invalid="true"`, which React only writes once this state change has rendered.
        * Calling it synchronously would search the PREVIOUS DOM and find nothing — a silent
@@ -179,6 +205,7 @@ export function Form({
       return;
     }
     setErrors({});
+    setOrphans([]);
     onValidSubmit(event);
   };
 
@@ -205,6 +232,22 @@ export function Form({
         {summary ? (
           <Note tone="warning" role="alert" data-form-summary="">
             {summary}
+          </Note>
+        ) : null}
+        {/*
+          🔴 THE SENTENCES NOTHING ELSE SHOWS. A form whose controls are plain `<label><input>`
+          pairs has no `Field` to render them under, and a collected sentence nobody can read is
+          a submit button that silently does nothing — the state walk 37's conversion must not
+          create. ⛔ Empty when every failing field has its own `Field`, so no screen shows the
+          same sentence twice (decision 153 ruling 1).
+        */}
+        {orphans.length > 0 ? (
+          <Note tone="warning" role="alert" data-form-orphan-errors="">
+            <ul style={orphanListStyle}>
+              {orphans.map((sentence) => (
+                <li key={sentence}>{sentence}</li>
+              ))}
+            </ul>
           </Note>
         ) : null}
         {children}

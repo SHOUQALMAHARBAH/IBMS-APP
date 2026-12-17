@@ -18,7 +18,7 @@ import {
   inputStyle,
   labelStyle,
 } from '../../../components/auth/auth-form.styles';
-import { AuthFrame } from '../../../components/ui';
+import { AuthFrame, Form } from '../../../components/ui';
 import { authErrorText } from '../../../lib/i18n/action-error';
 
 /*
@@ -93,7 +93,9 @@ function ChangePasswordForm() {
   }
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)}>
+    <Form
+      labels={{ newPassword: t('authNewPasswordLabel'), confirmPassword: t('authConfirmPasswordLabel') }}
+      onValidSubmit={(e) => void handleSubmit(e)}>
       <p>{t('authChangeIntro')}</p>
 
       <label htmlFor="newPassword" style={labelStyle}>
@@ -101,6 +103,7 @@ function ChangePasswordForm() {
       </label>
       <input
         id="newPassword"
+        name="newPassword"
         type="password"
         autoComplete="new-password"
         autoFocus
@@ -118,6 +121,7 @@ function ChangePasswordForm() {
       </label>
       <input
         id="confirmPassword"
+        name="confirmPassword"
         type="password"
         autoComplete="new-password"
         required
@@ -142,7 +146,7 @@ function ChangePasswordForm() {
       <button type="submit" disabled={!canSubmit} style={canSubmit ? buttonStyle : buttonDisabledStyle}>
         {isSubmitting ? t('authChangingButton') : t('authChangeSubmit')}
       </button>
-    </form>
+    </Form>
   );
 }
 

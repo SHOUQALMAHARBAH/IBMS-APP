@@ -43,6 +43,7 @@ import {
   Td,
   Th,
   Tr,
+  Form,
 } from '../../../../components/ui';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { RecordPage } from '../../../../components/templates';
@@ -474,7 +475,9 @@ export default function EmployeeDetailPage() {
             />
 
             {canRevealNationalId ? (
-              <form onSubmit={onReveal} style={formStyle}>
+              <Form
+                labels={{  }}
+                onValidSubmit={onReveal} style={formStyle}>
                 <h3>{t('empdRevealNationalId')}</h3>
                 <label style={labelStyle}>
                   {t('empdRevealReason')}
@@ -490,7 +493,7 @@ export default function EmployeeDetailPage() {
                     {t('empdFullValue')} {revealedValue}
                   </p>
                 ) : null}
-              </form>
+              </Form>
             ) : null}
 
             {/*
@@ -549,7 +552,9 @@ export default function EmployeeDetailPage() {
                 </button>
               </>
             ) : (
-              <form onSubmit={onCreateLogin} style={formStyle}>
+              <Form
+                labels={{  }}
+                onValidSubmit={onCreateLogin} style={formStyle}>
                 <label style={labelStyle}>
                   {t('empAccountEmail')}
                   <input
@@ -645,7 +650,7 @@ export default function EmployeeDetailPage() {
                 <button type="submit" disabled={busy} data-submit-login>
                   {t('empdLoginSubmit')}
                 </button>
-              </form>
+              </Form>
             )}
             {loginMessage ? (
               <p role="status" style={successStyle}>
@@ -658,7 +663,9 @@ export default function EmployeeDetailPage() {
           {activeTab === 'training' ? (
             <div data-testid="employee-training">
             <h2>{t('empdTrainingHeading')}</h2>
-            <form onSubmit={onRecordTraining} style={formStyle}>
+            <Form
+              labels={{  }}
+              onValidSubmit={onRecordTraining} style={formStyle}>
               <h3>{t('empdAssignTrainingHeading')}</h3>
               <label style={labelStyle}>
                 {t('empdTrainingName')}
@@ -676,7 +683,7 @@ export default function EmployeeDetailPage() {
                 />
               </label>
               <button type="submit">{t('empdAssignButton')}</button>
-            </form>
+            </Form>
 
             {employee.trainings.length === 0 ? (
               <p style={{ color: 'var(--ink-secondary)' }}>

@@ -326,3 +326,29 @@ export const heldRoleRowStyle: CSSProperties = {
   gap: 'var(--space-2)',
   fontSize: '0.85rem',
 };
+
+/*
+ * THE ROLE-CREATE FORM, now shared by the roles pane and the users pane (owner walk 22).
+ *
+ * ⚠️ MOVED HERE RATHER THAN COPIED. Both were module-level constants inside `RoleAdminScreen`;
+ * the form that reads them is a component now, so its styles move with it — a second copy in
+ * the new file is the thing `check:inline-styles` and every duplicate-declaration finding in
+ * this repository is about.
+ */
+export const roleCreateFormStyle: CSSProperties = {
+  margin: '1rem 0',
+  display: 'grid',
+  gap: 'var(--space-2)',
+  maxWidth: '30rem',
+};
+
+export const roleCreateLabelStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-1)',
+};
+
+/* The provisioning form's own grid — moved out of the call site in walk 37's conversion. */
+export const userCreateFormStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-2)',
+};

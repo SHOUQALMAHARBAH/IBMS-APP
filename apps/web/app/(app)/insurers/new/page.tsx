@@ -21,8 +21,14 @@ import {
 import {
   DateInput,
   ErrorState,
+  Form,
   PageHeader,
+  PickList,
 } from '../../../../components/ui';
+import {
+  listRatingScales,
+  type RatingScale,
+} from '../../../../lib/provider/office-registration-api';
 import {
   fieldStyle,
   formRowStyle,
@@ -104,6 +110,17 @@ export default function RegisterInsurerPage() {
   const [lineIds, setLineIds] = useState<string[]>([]);
   const [creditTermsDays, setCreditTermsDays] = useState('');
   const [financialStrengthRating, setFinancialStrengthRating] = useState('');
+  /*
+   * 🔴 THE AGENCY, WHICH THIS SCREEN DID NOT ASK FOR — found by walk 37's own conversion.
+   *
+   * Message 74 row 7i built the pair on the EDIT panel and `insurer-api.ts` recorded why the
+   * create half was left: «`ratingAgencyId` is DELIBERATELY still absent … no picker, no list of
+   * agencies … Counted, not built.» ⟶ The picker exists now, so the reason has expired: a record
+   * created here carried a bare symbol, and «A» from AM Best is its THIRD grade where S&P's is
+   * its SIXTH. ⛔ Two screens cannot disagree about whether a grade needs its scale.
+   */
+  const [ratingAgencyId, setRatingAgencyId] = useState('');
+  const [scales, setScales] = useState<RatingScale[] | null>(null);
   const [financialStrengthRatingAsOf, setFinancialStrengthRatingAsOf] = useState('');
   const [rfqContactName, setRfqContactName] = useState('');
   const [rfqContactEmail, setRfqContactEmail] = useState('');
@@ -114,14 +131,19 @@ export default function RegisterInsurerPage() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const [ms, ls] = await Promise.all([
+    const [ms, ls, rs] = await Promise.all([
       // `null` distinguishes "not allowed to see the catalogue" from "the catalogue is empty" —
       // the first disables the path and explains why, the second is just a short list.
       listInsurerMasters().catch(() => null),
       listInsuranceLines().catch(() => [] as InsuranceLine[]),
+      /* ⚠️ `null` on a failure, not `[]`: the block renders only when the agencies arrived, the
+         same reading the edit panel makes — a grade picker with no agencies behind it is the
+         bare symbol this change exists to stop. */
+      listRatingScales().catch(() => null),
     ]);
     setMasters(ms);
     setLines(ls);
+    setScales(rs);
     if (ms === null) setPath('LOCAL');
   }, []);
 
@@ -167,6 +189,7 @@ export default function RegisterInsurerPage() {
         ...(financialStrengthRating.trim()
           ? { financialStrengthRating: financialStrengthRating.trim() }
           : {}),
+        ...(ratingAgencyId ? { ratingAgencyId } : {}),
         ...(financialStrengthRatingAsOf
           ? { financialStrengthRatingAsOf }
           : {}),
@@ -209,7 +232,9 @@ export default function RegisterInsurerPage() {
         description={t('insNewIntro')}
       />
 
-      <form onSubmit={submit}>
+      <Form
+        labels={{ financialStrengthRating: t('insNewRatingLabel') }}
+        onValidSubmit={submit}>
         <fieldset style={sectionStyle}>
           <legend>{t('insNewPathLabel')}</legend>
           <label style={{ marginInlineEnd: '1rem' }}>
@@ -388,21 +413,64 @@ export default function RegisterInsurerPage() {
                 inputMode="numeric"
               />
             </label>
-            <label style={fieldStyle}>
-              {t('insNewRatingLabel')}
-              <input
-                aria-label={t('insNewRatingLabel')}
-                value={financialStrengthRating}
-                /* EACH HALF IS REQUIRED ONLY WHEN THE OTHER IS FILLED, which is the api's rule
-                   stated in the form rather than discovered from a 422: `assertRatingCarriesItsDate`
-                   and the `Insurer_rating_carries_its_date` CHECK both demand BOTH fields or
-                   NEITHER. Expressing it this way needs no new error string — the user agent says
-                   the field is needed, at the field — and leaving the pair wholly blank stays
-                   legal, because an office may genuinely hold no rating for an insurer. */
-                required={financialStrengthRatingAsOf !== ''}
-                onChange={(e) => setFinancialStrengthRating(e.target.value)}
-              />
-            </label>
+            {/*
+              🔴 THE AGENCY AND THEN ITS OWN SCALE — message 74 row 7i's pair, which this screen
+              did not have. ⛔ A free text box here let an office file «A» with nothing saying
+              whose «A» it is, while the edit panel refused exactly that.
+
+              ⚠️ RENDERED ONLY WHEN THE AGENCIES ARRIVED. `null` is «the list did not load», and
+              a grade picker with no agency above it is the defect, not a smaller version of the
+              feature.
+            */}
+            {scales !== null && scales.length > 0 ? (
+              <>
+                <PickList
+                  label={t('insDetailRatingAgencyLabel')}
+                  searchLabel={t('commonSearch')}
+                  noMatchesLabel={t('commonNoMatches')}
+                  options={scales.map((a) => ({
+                    value: a.id,
+                    label: language === 'AR' ? a.nameAr : a.nameEn,
+                  }))}
+                  selected={ratingAgencyId ? [ratingAgencyId] : []}
+                  onChange={(next) => {
+                    const agencyId = next[0] ?? '';
+                    setRatingAgencyId(agencyId);
+                    /* ⛔ CHANGING THE AGENCY CLEARS THE GRADE — a symbol kept across a change of
+                       agency is a grade on a scale that does not contain it. */
+                    if (
+                      financialStrengthRating &&
+                      !scales
+                        .find((a) => a.id === agencyId)
+                        ?.grades.some((g) => g.symbol === financialStrengthRating)
+                    ) {
+                      setFinancialStrengthRating('');
+                    }
+                  }}
+                  visibleRows={4}
+                  testId="insurer-new-rating-agency"
+                />
+                <PickList
+                  label={t('insDetailRatingLabel')}
+                  searchLabel={t('commonSearch')}
+                  noMatchesLabel={t('commonNoMatches')}
+                  options={(
+                    scales.find((a) => a.id === ratingAgencyId)?.grades ?? []
+                  ).map((g) => ({
+                    value: g.symbol,
+                    /* 🔴 A DIRECTIONAL ISOLATE: on an Arabic screen «A++» renders as «++A».
+                       U+2066 LRI … U+2069 PDI, the same as the edit panel. */
+                    label: `⁦${g.symbol}⁩`,
+                  }))}
+                  selected={
+                    financialStrengthRating ? [financialStrengthRating] : []
+                  }
+                  onChange={(next) => setFinancialStrengthRating(next[0] ?? '')}
+                  visibleRows={5}
+                  testId="insurer-new-rating"
+                />
+              </>
+            ) : null}
             <label style={fieldStyle}>
               {t('insNewRatingAsOfLabel')}
               <DateInput
@@ -460,7 +528,7 @@ export default function RegisterInsurerPage() {
         <button type="submit" disabled={busy}>
           {busy ? t('insNewSavingButton') : t('insNewSubmitButton')}
         </button>
-      </form>
+      </Form>
     </main>
   );
 }

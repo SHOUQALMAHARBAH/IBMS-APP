@@ -32,9 +32,32 @@ it was never asked for.
 
 ## the captures
 
-One per row under `docs/message-75-shots/` — light theme, 1400x900, Arabic, signed in on the
-seeded demo database. **A capture showing a load error is refused**, and so is one capture doing
-duty for two rows.
+One per row under `docs/message-75-shots/` — light theme, 1400x900, Arabic, signed in.
+**A capture showing a load error is refused**, and so is one capture doing duty for two rows.
+
+### 🔴 AND THEY ARE DRAWN ON FIXTURE PAYLOADS, NOT ON THE SEEDED DATABASE — SAY SO FIRST
+
+Every picture in `docs/message-75-shots/` is taken by Playwright against **routed fixtures**:
+`shotAuth` answers `/auth/me` from the generated role grid, and each row's spec answers that
+screen's own reads with a payload written in `apps/web/e2e/fixtures/`. ⛔ No capture here opened
+a browser onto a running api with the demo database behind it.
+
+⟶ **SO A CAPTURE PROVES SHAPE AND NEVER DATA.** It is evidence that the board is drawn, that the
+columns, the labels, the empty state and the Arabic are right, and that nothing threw. It is NOT
+evidence that an office's own rows exist, that the seed reaches both offices, or that a figure a
+reader sees is the figure the database holds.
+
+⚠️ **AND THE DATA PROOF IS A DIFFERENT ACT, BY A DIFFERENT PERSON.** It is the coordinator's walk
+on the owner's own database, with `docs/owner-steps-after-75.md` in hand. ⛔ Nothing in this file
+can stand in for it, and no row here claims to.
+
+🔴 **AND FOUR SCREENS CARRY NO FIXTURE AT ALL**, deliberately: `/claims`, `/service-requests`,
+`/feedback` and `/insurance-programs` had one written and it was **dropped**, because the invented
+row shapes did not match the real nested types and a fixture that merely happens to render is
+worse than an empty capture (message 74 row 7i's own finding, repeated here with `INACTIVE` —
+a status that is not a `CustomerStatus` — rendering a blank cell that looked like a product
+defect). ⟶ Those four are proven the other way instead: **on a database built from nothing**,
+counted per office. See the «from-empty» row at the foot of this table.
 
 | # | item | state | commit | capture | proof |
 |---|---|---|---|---|---|

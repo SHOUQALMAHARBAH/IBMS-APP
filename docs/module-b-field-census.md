@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 453 |
-| distinct fields | 287 |
+| text controls on screens | 455 |
+| distinct fields | 292 |
 | decided `pick-list ✓` (done) | 71 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 214 |
+| decided `free text` | 219 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -26,11 +26,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `atDocumentIdLabel` | free text | /audit-trail | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `atEntityTypeLabel` | pick-list ✓ | /audit-trail | already a pick-list, fed from data |
 | `atWorkflowEntityTypeLabel` | pick-list ✓ | /audit-trail | already a pick-list, fed from data |
-| `authConfirmPasswordLabel` | free text | /change-password · /settings/security | a credential the reader chooses or types — the one field in this product whose value must NOT come from any list |
-| `authEmailLabel` | free text | /forgot-password · /signup | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
-| `authFullNameLabel` | free text | /signup | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
-| `authNewPasswordLabel` | free text | /change-password · /reset-password · /settings/security | a credential the reader chooses or types — the one field in this product whose value must NOT come from any list |
-| `authPasswordLabel` | free text | /signup · components/auth/IdleLockOverlay | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
+| `authPasswordLabel` | free text | components/auth/IdleLockOverlay | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `bcpRpoHours` | free text | /bcp-dr-plans | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `bcpRtoHours` | free text | /bcp-dr-plans | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `brResolutionNoteAria` | free text | components/finance/ReconciliationControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
@@ -66,6 +62,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `complaintsEscalationReasonLabel` | free text | /complaints | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `complaintsIssueLabel` | free text | /complaints | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `complaintsResolutionLabel` | free text | /complaints | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
+| `confirmPassword` | free text | /change-password · /settings/security | a password, which is typed by the person it belongs to and is never shown, offered or stored in a readable form. ⛔ A pick-list of passwords is the one thing this census must never ask for |
 | `consDataSubjectKindLabel` | pick-list ✓ | /consent | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `consDecisionLabel` | pick-list ✓ | /consent | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `consPurposeLabel` | pick-list ✓ | /consent | already a pick-list, fed from data |
@@ -84,6 +81,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `crmChannelLabel` | pick-list ✓ | /crm | already a pick-list, fed from data |
 | `crmWhatHappened` | free text | /crm | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `crmWhenOptional` | free text | /crm | a MOMENT, typed into a `datetime-local` control rather than chosen from a vocabulary; the set of valid values is every instant, and the control already constrains the shape |
+| `currentPassword` | free text | /settings/security | a password, which is typed by the person it belongs to and is never shown, offered or stored in a readable form. ⛔ A pick-list of passwords is the one thing this census must never ask for |
 | `cust-nationality-text` | free text | components/customer/CustomerOnboardingWizard | 7f's free-text FALLBACK for a nationality, kept for an empty register — the `bankName` call. ⛔ It keeps `maxLength={2}`, the pattern and the upper-casing, because on this branch it IS the old box |
 | `customerFieldContactEmail` | free text | components/customer/CustomerOnboardingWizard | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `customerFieldContactPhone` | free text | components/customer/CustomerOnboardingWizard | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
@@ -93,17 +91,17 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `customerFieldNatureOfBusiness` | free text | components/customer/CustomerOnboardingWizard | a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that ask for one, and an address field that forced a governorate would lose the rest of it |
 | `customerFieldRegisteredAddress` | free text | components/customer/CustomerOnboardingWizard | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `customerWizardFatherNameOptionalLabel` | free text | components/customer/CustomerOnboardingWizard | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
-| `customerWizardFileNameLabel` | free text | components/customer/CustomerOnboardingWizard | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `customerWizardGrandfatherNameOptionalLabel` | free text | components/customer/CustomerOnboardingWizard | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `customerWizardLegalNameLabel` | free text | components/customer/CustomerOnboardingWizard | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `customerWizardRegistrationNumberLabel` | free text | components/customer/CustomerOnboardingWizard | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
-| `customerWizardStorageRefLabel` | free text | components/customer/CustomerOnboardingWizard | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `customerWizardTaxRegLabel` | free text | components/customer/CustomerOnboardingWizard | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `customersSearchLabel` | free text | /customers | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
 | `cycle-label` | free text | components/access-recertification/StartCyclePanel | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `dashInsuranceLineLabel` | pick-list ✓ | /dashboards/claims · /dashboards/financial · /dashboards/policy · /dashboards/sales | the office's own insurance lines, read from `OfficeInsuranceLine` — a `Select` already |
 | `dashPeriodLabel` | free text | /dashboards/insurer-employee-performance · /dashboards/policy · /dashboards/sales | a PERIOD, which `MonthInput`/`DateField` own — `check:native-date-inputs` is that field's gate, at budget zero, and a second answer here would be a second rule for one control |
 | `declaredActsFilterArticle` | pick-list ✓ | /declared-acts | already a pick-list, fed from data |
+| `doc-file-name` | free text | components/customer/CustomerOnboardingWizard | the file's own name and where it is stored — a reference to one document, which is the opposite of a value drawn from a vocabulary |
+| `doc-storage-ref` | free text | components/customer/CustomerOnboardingWizard | the file's own name and where it is stored — a reference to one document, which is the opposite of a value drawn from a vocabulary |
 | `docColClassification` | pick-list ✓ | /documents | already a pick-list, fed from data |
 | `docFileName` | free text | /documents | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `docStorageReference` | free text | /documents | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -120,6 +118,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `dsrTextPlaceholder` | free text | components/pdpl/DsrRowActions | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `dsrTypeLabel` | pick-list ✓ | /dsr | already a pick-list, fed from data |
 | `dutyModeReasonLabel` | free text | components/admin/DutySegregationScreen | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
+| `email` | free text | /forgot-password · /provider-offices · /signup · components/admin/UserAdminScreen | an e-mail address — the office types the mailbox it actually uses, and no register of this product's contains the set of addresses a person may own |
 | `emailMailboxLabel` | free text | /settings/email | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `emailProviderLabel` | pick-list ✓ | /settings/email | already a pick-list, fed from data |
 | `emailRedirectLabel` | free text | /settings/email | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -148,6 +147,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `fbCommentsLabel` | free text | /feedback | what the customer actually said — the whole content of a feedback record, and the one field on that screen no list could contain |
 | `fbContextLabel` | pick-list ✓ | /feedback | already a pick-list, fed from data |
 | `fbScoreLabel` | free text | /feedback | a 1-5 score, bounded by the control's own `min` and `max` rather than by a vocabulary. ⛔ Not a pick-list: five radio-shaped options for a figure a reader types in one keystroke is more furniture than the field is worth, and the bound is already enforced by the api |
+| `fullName` | free text | /provider-offices · /signup · components/admin/UserAdminScreen | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
 | `iafAuditPeriodFieldLabel` | free text | components/compliance/AuditFindingControls | a PERIOD, which `MonthInput`/`DateField` own — `check:native-date-inputs` is that field's gate, at budget zero, and a second answer here would be a second rule for one control |
 | `iafFindingLabel` | free text | components/compliance/AuditFindingControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `iafRemediationActionLabel` | free text | components/compliance/AuditFindingControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
@@ -162,8 +162,8 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `incRootCauseAria` | free text | /incidents | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `incSubjectsEstimateLabel` | free text | /incidents | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `incTitleLabel` | free text | /incidents | a person's or a company's own name — the thing a register exists to record, and no list contains it |
-| `insDetailRatingAgencyLabel` | pick-list ✓ | components/insurer/InsurerEditPanel | 7i — the AGENCY and then that agency's own scale, read from `GET /reference-data/rating-scales`. 🔴 And the sharper half: `Insurer.ratingAgencyId` existed, the update DTO accepted it and NO SCREEN rendered a control for it (measured 2026-12-16) — so every rating was a bare symbol with nothing saying whose scale it is, and an «A» from AM Best is its THIRD grade where S&P's is its SIXTH. ⛔ The grade picker is empty until an agency is chosen |
-| `insDetailRatingLabel` | pick-list ✓ | components/insurer/InsurerEditPanel | 7i — the AGENCY and then that agency's own scale, read from `GET /reference-data/rating-scales`. 🔴 And the sharper half: `Insurer.ratingAgencyId` existed, the update DTO accepted it and NO SCREEN rendered a control for it (measured 2026-12-16) — so every rating was a bare symbol with nothing saying whose scale it is, and an «A» from AM Best is its THIRD grade where S&P's is its SIXTH. ⛔ The grade picker is empty until an agency is chosen |
+| `insDetailRatingAgencyLabel` | pick-list ✓ | /insurers/new · components/insurer/InsurerEditPanel | 7i — the AGENCY and then that agency's own scale, read from `GET /reference-data/rating-scales`. 🔴 And the sharper half: `Insurer.ratingAgencyId` existed, the update DTO accepted it and NO SCREEN rendered a control for it (measured 2026-12-16) — so every rating was a bare symbol with nothing saying whose scale it is, and an «A» from AM Best is its THIRD grade where S&P's is its SIXTH. ⛔ The grade picker is empty until an agency is chosen |
+| `insDetailRatingLabel` | pick-list ✓ | /insurers/new · components/insurer/InsurerEditPanel | 7i — the AGENCY and then that agency's own scale, read from `GET /reference-data/rating-scales`. 🔴 And the sharper half: `Insurer.ratingAgencyId` existed, the update DTO accepted it and NO SCREEN rendered a control for it (measured 2026-12-16) — so every rating was a bare symbol with nothing saying whose scale it is, and an «A» from AM Best is its THIRD grade where S&P's is its SIXTH. ⛔ The grade picker is empty until an agency is chosen |
 | `insDetailStructureLabel` | pick-list ✓ | components/insurer/InsurerEditPanel | already a pick-list, fed from data |
 | `insDirLineLabel` | pick-list ✓ | /insurer-directory | already a pick-list, fed from data |
 | `insDirSearchLabel` | free text | /insurer-directory | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
@@ -181,11 +181,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `kbColCategory` | pick-list ✓ | /knowledge-base | already a pick-list, fed from data |
 | `kbTitleAr` | free text | /knowledge-base | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `kbTitleEn` | free text | /knowledge-base | a person's or a company's own name — the thing a register exists to record, and no list contains it |
+| `lead-consent-text-version` | free text | components/lead/LeadIntakeForm | the version of the consent text that was SHOWN to this lead — decision 189 makes every edit a new immutable version, so the value is the office's own publication history rather than a register anybody maintains. ⚠️ It is written by the screen, not chosen by the reader |
+| `lead-full-name` | free text | components/lead/LeadIntakeForm | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
 | `leadsColSource` | pick-list ✓ | /leads | already a pick-list, fed from data |
-| `leadsConsentTextVersionLabel` | free text | components/lead/LeadIntakeForm | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `leadsEmailLabel` | free text | components/lead/LeadIntakeForm | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `leadsExclusionReasonLabel` | pick-list ✓ | /leads | already a pick-list, fed from data |
-| `leadsFullNameLabel` | free text | components/lead/LeadIntakeForm | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `leadsPhoneLabel` | free text | components/lead/LeadIntakeForm | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `leadsStaleSettingLabel` | free text | components/admin/LeadStaleThresholdSection | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `legalValuesCode` | free text | /provider-legal-values | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -202,6 +202,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `nadReviewReasonLabel` | free text | components/needs-assessment/NeedsAssessmentReviewPanel | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `nanNewProfileSite` | free text | /needs-assessments/new | a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that ask for one, and an address field that forced a governorate would lose the rest of it |
 | `nanPriorClaims` | free text | /needs-assessments/new | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
+| `newPassword` | free text | /change-password · /reset-password · /settings/security | a password, which is typed by the person it belongs to and is never shown, offered or stored in a readable form. ⛔ A pick-list of passwords is the one thing this census must never ask for |
 | `officeValuesNote` | free text | /office-legal-values | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `officeValuesReference` | free text | /office-legal-values | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `officeValuesValue` | free text | /office-legal-values | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -214,6 +215,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `opRiskDescriptionLabel` | free text | /operational-pi-risk | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `opRiskTypeLabel` | pick-list ✓ | /operational-pi-risk | already a pick-list, fed from data |
 | `ownerId` | free text | /consent | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
+| `password` | free text | /signup · components/admin/UserAdminScreen | a password, which is typed by the person it belongs to and is never shown, offered or stored in a readable form. ⛔ A pick-list of passwords is the one thing this census must never ask for |
 | `pcAccountLabel` | free text | /payment-channels | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `pcBankNameLabel` | pick-list ✓ | /payment-channels | the office's own bank reference table, read from the api (`GET /reference-data/banks`, message 71 item 8) |
 | `pcChannelTypeLabel` | pick-list ✓ | /payment-channels | already a pick-list, fed from data |
@@ -235,7 +237,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `policySumsInsuredLabel` | free text | components/policy/PolicySection | a term of THIS contract, copied from the policy the insurer issued. ⚠️ Recorded for module 6 rather than picked: decision 175 puts the sums insured, the perils and the extensions on the QUOTE so policy checking can compare them, and «الأخطار والتوسعات قوائم» is that module's own note — a list invented here would be a second vocabulary for the same terms |
 | `prosnActivity` | free text | components/prospect/ProspectConversionForm | the company's own description of what it does — the sector beside it is the classification |
 | `prosnBusinessSize` | pick-list ✓ | components/prospect/ProspectConversionForm | 7b — the four size bands, read from `GET /reference-data/business-sizes`, which is gated on this screen's own two codes (170/1). ⛔ Their THRESHOLDS are not ours: the products instruction art. 2/ب defers the definition of «المتناهية الصغر» and «الصغيرة» to Central Bank circular 2513/3/28 of 3/2/2026, which is not in this repository — so each band's DESCRIPTION carries that sentence and is shown as the option's detail line, and no headcount is invented. ⚠️ Falls back to free text on an empty register (the `bankName` call), and the stored value stays the NAME because the column holds free text on existing rows |
-| `prosnCompanyName` | free text | components/prospect/ProspectConversionForm | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `prosnContactPerson` | free text | components/prospect/ProspectConversionForm | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `prosnExpectedPremium` | free text | components/prospect/ProspectConversionForm | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `prosnLocation` | pick-list ✓ | components/prospect/ProspectConversionForm | 7c — the twelve GOVERNORATES, read from `GET /reference-data/cities`. 🔴 The reason recorded for leaving this free was «a closed governorate list would drop العبدلي» — and العبدلي is an AREA of Amman, so the objection was to the wrong LEVEL of a two-level answer. ⟶ The governorate is picked and `prosnLocationArea` beside it stays typed. ⛔ Nothing is migrated: rows written before this hold a whole address here |
@@ -243,6 +244,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `prosnProductsOfInterest` | pick-list ✓ | components/prospect/ProspectConversionForm | 7l — the office's own insurance lines, picked (MULTIPLE), from `GET /insurance-lines` with `prospect.create` added to its any-of. It was a free box with examples, so one prospect read «تأمين مركبات» and the next «مركبات شامل» and nothing could count either. ⛔ The stored value stays a STRING — `Prospect.productsOfInterest` is prose today, and joining the chosen names keeps every row already written readable exactly as it is |
 | `prosnSector` | pick-list ✓ | components/prospect/ProspectConversionForm | 7a — ISIC Rev.4 sections A-U, shipped before message 74 |
 | `prospect-business-size-text` | pick-list ✓ | components/prospect/ProspectConversionForm | 7b — the four size bands, read from `GET /reference-data/business-sizes`. ⛔ Their THRESHOLDS are not ours: the products instruction art. 2/ب defers them to Central Bank circular 2513/3/28, so each band's description says so and no headcount is invented. ⚠️ This id is the FREE-TEXT FALLBACK the field keeps for an empty register — the `bankName` call, where a closed list over a register nobody populated is a field a reader cannot fill at all |
+| `prospect-company-name` | free text | components/prospect/ProspectConversionForm | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
 | `prospect-location-text` | free text | components/prospect/ProspectConversionForm | 7c's free-text FALLBACK for the governorate, kept for an empty register — the `bankName` call, where a closed list over a register nobody populated is a field a reader cannot fill at all |
 | `prospect-products-text` | free text | components/prospect/ProspectConversionForm | 7l's free-text FALLBACK for the lines, kept for an empty catalogue — the `bankName` call |
 | `quoteBiPeriodLabel` | free text | components/quotation/QuotationsSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -254,6 +256,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `quoteLiabilityLimitLabel` | free text | components/quotation/QuotationsSection | a term of THIS contract, copied from the policy the insurer issued. ⚠️ Recorded for module 6 rather than picked: decision 175 puts the sums insured, the perils and the extensions on the QUOTE so policy checking can compare them, and «الأخطار والتوسعات قوائم» is that module's own note — a list invented here would be a second vocabulary for the same terms |
 | `quoteNegotiationNotesLabel` | free text | components/quotation/QuotationsSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `quotePremiumLabel` | free text | components/quotation/QuotationsSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
+| `reason` | free text | /provider-offices | why this office is being invited onto the platform, in the provider's own words, read by a person before the invitation is sent. ⛔ A list of reasons would turn an account of a decision into a tick box |
 | `rec-coi` | free text | components/recommendation/RecommendationSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `rec-rationale` | free text | components/recommendation/RecommendationSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `rec-threshold` | free text | components/recommendation/RecommendationSection | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -277,7 +280,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `rpDeclaredValue` | free text | components/risk-profile/RiskSurvey | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `rpPriorClaimsField` | free text | /risk-profiles | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `rpSiteLabelField` | free text | /risk-profiles | a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that ask for one, and an address field that forced a governorate would lose the rest of it |
-| `secCurrentPasswordLabel` | free text | /settings/security | a credential the reader chooses or types — the one field in this product whose value must NOT come from any list |
 | `slapCreateCalendar` | pick-list ✓ | components/sla/NewSlaPolicyForm | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `slapCreateCode` | free text | components/sla/NewSlaPolicyForm | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `slapCreateDescription` | free text | components/sla/NewSlaPolicyForm | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
@@ -299,6 +301,9 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `srTypeLabel` | pick-list ✓ | /service-requests | already a pick-list, fed from data |
 | `tmDetailLabel` | free text | components/compliance/AlertControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `tmPatternLabel` | pick-list ✓ | components/compliance/AlertControls | already a pick-list, fed from data |
+| `ubo-family-name` | free text | components/customer/CustomerOnboardingWizard | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
+| `ubo-given-name` | free text | components/customer/CustomerOnboardingWizard | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
+| `ubo-national-id` | free text | components/customer/CustomerOnboardingWizard | a national identity number — an identifier issued to one person, not a value chosen from a set. ⚠️ Its FORMAT is checked; its contents cannot be offered |
 | `upsWhyNotPursued` | free text | /up-sell | why a flagged opportunity is not being pursued — a judgement in the broker's own words, recorded so somebody can read it later. ⛔ A list of reasons here would be the `DeclineReason` register's shape applied to a decision nobody has codified, and row 7h's register is about an INSURER declining a quote request, which is a different act by a different party |
 | `upsdWhyNotPursued` | free text | /up-sell/[id] | why a flagged opportunity is not being pursued — a judgement in the broker's own words, recorded so somebody can read it later. ⛔ A list of reasons here would be the `DeclineReason` register's shape applied to a decision nobody has codified, and row 7h's register is about an INSURER declining a quote request, which is a different act by a different party |
 | `usrRoleToGrant` | pick-list ✓ | components/admin/UserAdminScreen | already a pick-list, fed from data |

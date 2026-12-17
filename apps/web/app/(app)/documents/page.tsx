@@ -37,6 +37,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionMayBeMissing, permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
+import { NotifyClaimForm } from '../../../components/claim/NotifyClaimForm';
 import { refusalSentence } from '../../../lib/i18n/field-error';
 
 export default function DocumentsPage() {
@@ -64,6 +65,28 @@ export default function DocumentsPage() {
   const [summaryBusy, setSummaryBusy] = useState(false);
 
   const canOverrideDeletion = hasPermission(user, 'document.delete-override');
+  /*
+   * 🔴 WALK 41 — «اشعار بمطالبة لي ما نخليه مثل العملاء هيك زر و تنفتح شاشة من ع الجنب».
+   *
+   * ⛔ THE CONTROL IS ABSENT, NOT DISABLED, WITHOUT `claim.notify`. The documents list is read by
+   * `document.read` and notifying a claim is a different act with a different holder — the
+   * frontend directive's rule that a control a role cannot use does not exist on their screen.
+   */
+  const canNotifyClaim = hasPermission(user, 'claim.notify');
+  /*
+   * ⚠️ ONE PANEL SLOT, TWO SUBJECTS. `ListPage` takes a single `panel`, and a second one rendered
+   * beside it would be two scrims and two Escape listeners over one screen — the stacking defect
+   * the users pane records. ⟶ A mode, so only one can ever be open.
+   */
+  const [claimPanel, setClaimPanel] = useState(false);
+  /*
+   * THE POLICY THE CLAIM IS AGAINST. ⛔ Deliberately NOT the list's filter value: the filter is
+   * «which policy's documents am I reading», and silently notifying a claim against whatever was
+   * last looked up is how a claim lands on the wrong policy. It STARTS from the filter, because
+   * that is almost always the right answer and retyping it is the complaint this row is about,
+   * and the reader can change it before recording anything.
+   */
+  const [claimPolicyId, setClaimPolicyId] = useState('');
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -208,7 +231,23 @@ export default function DocumentsPage() {
         /* ⛔ NO CREATE CONTROL: a document is written by the act that produces it — a policy
            issuance, an endorsement, a certificate — and never typed in here. A disabled «+ new»
            would say «you may not» to a reader who simply starts elsewhere. */
-        createAction={null}
+        createAction={
+          /* ⛔ «+ إشعار بمطالبة» names its object — owner decision 195 ruling 2 — and the
+             string already ships as this screen's own heading for the act. */
+          canNotifyClaim ? (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setClaimPolicyId(policyId);
+                setVersioningId(null);
+                setClaimPanel(true);
+              }}
+              data-notify-claim-open=""
+            >
+              {t('claimNotifyButton')}
+            </Button>
+          ) : null
+        }
         above={actionError ? <ErrorState title={actionError} /> : null}
         list={{
           testId: 'documents',
@@ -312,12 +351,52 @@ export default function DocumentsPage() {
             </Form>
           ),
           panel: {
-            open: versioningId !== null,
-            heading: t('docVersionHeading'),
+            open: versioningId !== null || claimPanel,
+            heading: claimPanel ? t('claimNotifyButton') : t('docVersionHeading'),
             closeLabel: t('commonClose'),
-            onClose: () => setVersioningId(null),
-            children:
-              versioningId === null ? null : (
+            onClose: () => {
+              setVersioningId(null);
+              setClaimPanel(false);
+            },
+            children: claimPanel ? (
+              <div data-notify-claim-panel="">
+                {/*
+                  🔴 THE POLICY IS CHOSEN HERE, AND THAT IS THE DIFFERENCE BETWEEN THIS MOUNT AND
+                  THE OTHER TWO. `NotifyClaimForm` is already mounted on `/opportunities/[id]` and
+                  `/policies/[id]`, where the policy IS the page. On a documents list there is no
+                  policy in hand, so the panel asks for one first — and the form below it is the
+                  same component, not a third copy of the eight fields.
+                */}
+                <EntitySearch
+                  kind="policy"
+                  name="claimPolicyId"
+                  value={claimPolicyId}
+                  onChange={setClaimPolicyId}
+                  label={t('docPolicyIdLabel')}
+                  required
+                />
+                {/* ⛔ NO NEW ARABIC FOR «pick a policy first». The panel opens on ONE required
+                    field carrying its own label, which says what to do without a sentence —
+                    and decision 180 ruling 1's amendment covers refusals and errors, not a hint
+                    a labelled field already gives. */}
+                {claimPolicyId ? (
+                  <NotifyClaimForm
+                    /*
+                     * ⚠️ `issuanceComplete` IS TRUE BY NECESSITY AND THE API IS WHAT DECIDES.
+                     * This screen holds no policy record — it holds an id the reader picked — so
+                     * it cannot know. ⛔ Passing `false` would hide the form behind a claim this
+                     * screen is not entitled to make; the server refuses an unissued policy by
+                     * code, and `refusalSentence` is what turns that into her Arabic.
+                     */
+                    policy={{ id: claimPolicyId, issuanceComplete: true }}
+                    canNotify={canNotifyClaim}
+                    onDone={async () => {
+                      setClaimPanel(false);
+                    }}
+                  />
+                ) : null}
+              </div>
+            ) : versioningId === null ? null : (
                 <Form
                   labels={{
                     fileName: t('docFileName'),

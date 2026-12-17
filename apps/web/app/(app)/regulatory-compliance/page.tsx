@@ -9,6 +9,7 @@ import {
   Td,
   Th,
   Tr,
+  Form,
 } from '../../../components/ui';
 import { SettingsPage } from '../../../components/templates';
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
@@ -1185,7 +1186,9 @@ export default function RegulatoryCompliancePage() {
           ) : null}
 
           {canManage ? (
-            <form onSubmit={submitLicense} style={formStyle}>
+            <Form
+              labels={{  }}
+              onValidSubmit={submitLicense} style={formStyle}>
               <label style={labelStyle}>
                 {t('rcLicenseNumber')}
                 <input
@@ -1239,7 +1242,7 @@ export default function RegulatoryCompliancePage() {
                     ? t('rcRenewButton')
                     : t('rcCreateButton')}
               </button>
-            </form>
+            </Form>
           ) : null}
 
           </>
@@ -1547,7 +1550,9 @@ export default function RegulatoryCompliancePage() {
           ) : null}
 
           {canManage ? (
-            <form onSubmit={submitItem} style={formStyle}>
+            <Form
+              labels={{  }}
+              onValidSubmit={submitItem} style={formStyle}>
               <label style={labelStyle}>
                 {t('rcObligationLabel')}
                 <input
@@ -1575,7 +1580,7 @@ export default function RegulatoryCompliancePage() {
               <button type="submit" disabled={busy} style={{ marginTop: '0.3rem' }}>
                 {busy ? t('rcSavingButton') : t('rcAddObligationButton')}
               </button>
-            </form>
+            </Form>
           ) : null}
 
           {actionError ? <ErrorState title={actionError} /> : null}

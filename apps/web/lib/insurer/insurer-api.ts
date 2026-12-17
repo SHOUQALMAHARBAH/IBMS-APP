@@ -187,10 +187,16 @@ export type UpdateInsurerInput = Partial<{
    * batch 1; the update half was not, because nothing called `updateInsurer` at all, so no
    * typechecking error and no test could point at it.
    *
-   * `ratingAgencyId` is DELIBERATELY still absent. The DTO accepts it, and `apps/web` references it
-   * NOWHERE — no picker, no list of agencies, no label in either language — so adding a bare uuid
-   * field would be a control nobody can fill in. Counted, not built.
+   * ✅ `ratingAgencyId` IS HERE NOW, and the paragraph that said otherwise has expired. It read
+   * «DELIBERATELY still absent … `apps/web` references it NOWHERE — no picker, no list of
+   * agencies, no label in either language — so adding a bare uuid field would be a control
+   * nobody can fill in. Counted, not built.» That was true until message 74 row 7i built the
+   * agency picker on the edit panel; `/insurers/new` kept a free text box until walk 37's own
+   * conversion made the module B census able to SEE that field and report it undecided.
+   *
+   * ⛔ Kept rather than deleted, because it records why the gap existed and what closed it.
    */
+  ratingAgencyId: string;
   financialStrengthRatingAsOf: string;
 }>;
 

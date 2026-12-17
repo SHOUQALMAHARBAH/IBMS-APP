@@ -12,7 +12,7 @@ import {
   inputStyle,
   labelStyle,
 } from '../../../components/auth/auth-form.styles';
-import { AuthFrame } from '../../../components/ui';
+import { AuthFrame, Form } from '../../../components/ui';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /**
@@ -105,12 +105,15 @@ export default function SignupPage() {
         alone. No new words, and the frame renders its own `<main>`.
       */}
         <h1 style={{ marginTop: 0 }}>{t('authCreateAccountHeading')}</h1>
-        <form onSubmit={(e) => void handleSubmit(e)}>
+        <Form
+          labels={{ fullName: t('authFullNameLabel'), email: t('authEmailLabel'), password: t('authPasswordLabel') }}
+          onValidSubmit={(e) => void handleSubmit(e)}>
           <label htmlFor="fullName" style={labelStyle}>
             {t('authFullNameLabel')}
           </label>
           <input
             id="fullName"
+            name="fullName"
             required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
@@ -121,6 +124,7 @@ export default function SignupPage() {
           </label>
           <input
             id="email"
+            name="email"
             type="email"
             autoComplete="username"
             required
@@ -133,6 +137,7 @@ export default function SignupPage() {
           </label>
           <input
             id="password"
+            name="password"
             type="password"
             autoComplete="new-password"
             required
@@ -155,7 +160,7 @@ export default function SignupPage() {
           <p style={helperLinkStyle}>
             {t('authAlreadyHaveAccount')} <Link href="/login">{t('authSignInButton')}</Link>
           </p>
-        </form>
+        </Form>
     </AuthFrame>
   );
 }

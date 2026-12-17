@@ -285,7 +285,7 @@ NO_PERMISSION_REFUSAL_BUDGET = 9
 # remove findings, never add one. `/settings/users` and `/settings/duty-segregation` left this class
 # with it; what remains is `insurers/new`, a create FORM, which is the one shape that genuinely has
 # no list to be empty.
-NO_EMPTY_STATE_BUDGET = 1
+NO_EMPTY_STATE_BUDGET = 0
 
 # Blank is not zero. A screen root that moves takes all three counts to zero, and a report of three
 # zeroes is indistinguishable from a finished job.

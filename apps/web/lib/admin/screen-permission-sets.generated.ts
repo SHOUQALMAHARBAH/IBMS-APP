@@ -234,6 +234,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/documents': {
     labelKey: 'navDocuments',
     codes: [
+      'claim.notify',
       'document.delete-override',
       'document.read',
     ],

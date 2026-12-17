@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 
 /*
  * THE FIELD-ERROR CONTEXT, IN ITS OWN MODULE — read by `Form.tsx` and by `Field.tsx`.
@@ -29,6 +29,21 @@ export interface FormErrorState {
   serverError?: (field: string) => string | undefined;
   /** Clears one field's sentence as soon as the reader edits it — a stale error is a lie. */
   clear: (name: string) => void;
+  /**
+   * 🔴 «SOMETHING ON THIS SCREEN IS SHOWING THIS FIELD'S SENTENCE» — walk 37's quiet half.
+   *
+   * `Form` collects a sentence per failing control, and `Field` is what renders it. A form whose
+   * controls are plain `<label><input name=…>` pairs renders NONE of them, and the summary line
+   * only appears from the SECOND failing field (decision 176) — so one empty required box under
+   * the old shape produced an English bubble, and under a naive conversion would produce
+   * **nothing at all**: a submit button that does not work and says nothing. That is worse than
+   * the defect, which is why the gate's own docblock warns against `noValidate` on its own.
+   *
+   * ⟶ Every `Field` carrying a `name` registers it while it is mounted, and `Form` renders the
+   *   sentences nobody claimed. ⛔ A ref, not state: registration happens during mount and must
+   *   not re-render the form that is registering.
+   */
+  register: (name: string) => () => void;
 }
 
 export const FormErrors = createContext<FormErrorState | null>(null);
@@ -46,6 +61,15 @@ function noop(): void {
  */
 export function useFieldError(name: string | undefined): string | undefined {
   const ctx = useContext(FormErrors);
+  /*
+   * ⚠️ THE EFFECT IS UNCONDITIONAL and the guard is inside it — a hook called behind an `if`
+   * is the rules-of-hooks violation that would make a field with no name change the hook order.
+   */
+  const register = ctx?.register;
+  useEffect(() => {
+    if (!name || !register) return;
+    return register(name);
+  }, [name, register]);
   if (!name || !ctx) return undefined;
   /*
    * ⚠️ THE SERVER'S SENTENCE WINS, and the order is the whole of this function.
