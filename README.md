@@ -2007,6 +2007,21 @@ Field-level encryption, TLS enforcement, and key management live in
   (decision 167 ruling 12) and ten e2e fixtures still sent the old shape — 57 of 60 failures
   in one suite, found by CI because that suite needs db-test and a session that cannot run
   it cannot see them. ⛔ Change a request body's shape and `grep -rln` over `apps/api/test`.
+- **🔴 Unlocking a locked session handles FOUR refusals, not one** (walk finding 1).
+  `IdleLockOverlay` carries a declared set — `SESSION_IDLE_TIMEOUT`, `SESSION_REVOKED`,
+  `ACCESS_WINDOW_EXPIRED`, `ORGANIZATION_NOT_ACTIVE` — because expiry REVOKES the row, so
+  only the FIRST attempt gets the idle code and every one after it gets `SESSION_REVOKED`.
+  ⛔ Never a `SESSION_*` prefix, and ⛔ a wrong code is not in the set: that reader stays and
+  tries again. `e2e/idle-lock-escape.spec.ts` drives both directions.
+- **✅ `docs/design-system/DESIGN.md` is the design system in nine sections** — the format the
+  owner's link (`VoltAgent/awesome-design-md`) collects, filled from this product's OWN CSS and
+  gates. ⛔ No other brand's look was taken: decision 195 ruling 1's four boards and sampled
+  palette are hers. It carries the two things our README lacked — the TWO breakpoints (64rem,
+  720px) and an Agent Prompt Guide to paste when asking for a screen.
+- **🔴 A figure quoted in PROSE goes stale and no gate sees it.** The design system's own
+  adoption numbers were wrong by roughly 2× — and `PageHeader` falling 26→20 of 111 was the
+  board conversion WORKING, which the old paragraph would have had a reader read as regression.
+  Date every number you write into prose.
 - **🔴 `bash scripts/from-empty.sh` RUNS LOCALLY and is the gate a migration owes** (row 10).
   It needs only the docker postgres: 209 migrations from nothing, then the seed, then 28 pins.
   ⛔ `db:validate` and `db:divergence` cannot answer what it answers, by construction — both

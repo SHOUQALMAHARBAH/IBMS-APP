@@ -423,8 +423,42 @@ def write_section() -> int:
     return len(rows)
 
 
+def _parts_the_generator_cannot_read() -> list[str]:
+    """Parts in scope that `write_section` does not read, so rebuilding would DISCARD their rows.
+
+    🔴 THE GENERATOR READS TWO FILES AND THE GATE READS FOUR. `write_section` rebuilds §٢٦ from
+    `seed-demo-part-c.ts` and `seed-demo-part-d.ts` by name, with a hand-written reason per
+    constant -- so a rebuild silently removes every row belonging to part E (four holiday and
+    working-week sentences, 2026-12-14) and part F (nine target and legal-hold sentences,
+    2026-12-16), which were both registered by hand.
+
+    ⚠️ AND THE DAMAGE WOULD NOT HAVE BEEN SILENT FOR LONG -- the next `main()` would report
+    thirteen unregistered sentences -- but it would be thirteen rows of the owner's register
+    deleted by a tool she was told keeps them. ⛔ So the rebuild REFUSES instead of being made
+    cleverer: teaching the generator to read a fifth part means inventing a reason sentence for
+    every constant in it, and a wrong reason attributed to a correct sentence is the exact fault
+    the catch-all at the end of `write_section` already caused once.
+    """
+    known = {
+        "apps/api/scripts/" + SRC.name,
+        "apps/api/scripts/" + SRC_D.name,
+    }
+    return [rel for rel in IN_SCOPE if rel not in known]
+
+
 if __name__ == "__main__":
     if "--write-section" in sys.argv:
+        unread = _parts_the_generator_cannot_read()
+        if unread:
+            say(
+                "REFUSED: --write-section rebuilds section 26 from %s and %s alone, and these\n"
+                "parts are in scope but not read by it:\n  - %s\n"
+                "Rebuilding would DELETE their hand-registered rows from the owner's register.\n"
+                "Add the rows by hand, as parts E and F were, or teach this generator to read\n"
+                "them WITH a reason sentence per constant -- never by widening `src`."
+                % (SRC.name, SRC_D.name, "\n  - ".join(unread))
+            )
+            sys.exit(1)
         n = write_section()
         say("register section 26 rebuilt from the seeder: %d rows, one per sentence" % n)
         sys.exit(0)

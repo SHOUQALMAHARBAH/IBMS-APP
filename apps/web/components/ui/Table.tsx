@@ -135,7 +135,22 @@ export function Td({
         textAlign: numeric ? 'end' : 'start',
         borderBottom: '1px solid var(--border-subtle)',
         color: 'var(--ink-primary)',
-        verticalAlign: 'top',
+        /*
+         * 🔴 HER WALK SENTENCES 53/132 — «تكون المسافات موحدة ع مستوى واحد مش اشي طالع و اشي
+         * نازل». This was `top`, so in any row carrying a control the TEXT sat at the top of the
+         * cell and the control sat lower — one thing up and one thing down, in her words, on
+         * every table in the product.
+         *
+         * ⚠️ MEASURED on `/privacy-notices` before the change: a row with no action was 46px and
+         * the row beside it with one button was 55px, every cell `vertical-align: top`.
+         *
+         * ⛔ AND THE ROWS ARE NOT FORCED TO ONE HEIGHT, which was the other candidate fix. A
+         * button's minimum is 2.25rem against a 22px text line, so a shared minimum would make
+         * EVERY table row in the product about a third taller — and «the page is too long to
+         * find anything in» is her sentence 130 and 124. ⟶ The cheaper half of the complaint is
+         * the one that costs nothing: the content of a row lines up.
+         */
+        verticalAlign: 'middle',
         ...style,
       }}
     >

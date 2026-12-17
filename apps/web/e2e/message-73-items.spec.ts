@@ -470,11 +470,9 @@ test.describe('row 1 — /audit-trail asks for no identifier', () => {
      * vouching for the other.
      */
     await shotAuth(page, COMPLIANCE);
+    const ENTITY_TYPES = ['Policy', 'Customer', 'DisposalBatch', 'PaymentChannel'];
     await page.route('http://localhost:4000/audit-trail/entity-types', (route) =>
-      route.fulfill({
-        status: 200,
-        json: ['Policy', 'Customer', 'DisposalBatch', 'PaymentChannel'],
-      }),
+      route.fulfill({ status: 200, json: ENTITY_TYPES }),
     );
     await page.route('http://localhost:4000/audit-trail?**', (route) =>
       route.fulfill({
@@ -512,8 +510,16 @@ test.describe('row 1 — /audit-trail asks for no identifier', () => {
      * the array would make the NEGATIVE assertion below vacuous — `not.toContain('Policy')` passes
      * on the first empty poll — so the list is settled first and both assertions then read one
      * non-empty value.
+     *
+     * 🔴 AND `not.toHaveCount(0)` WAS A VACUOUS GUARD, WHICH IS WHY THIS TEST FLAKED AGAIN
+     * ON 2026-12-16 — the SAME sentence, over the array `[«كل الأنواع»]`. The placeholder
+     * `<option value="">` is written by the SCREEN rather than by the fetch, so it is on the page
+     * from the first paint: the count is 1 before a byte of the response has arrived and a «not
+     * zero» wait returns at once. ⚠️ A wait on a control that fills in STAGES has to name how
+     * full is full — the count is the placeholder PLUS this test's own fixture, so it moves with
+     * the fixture and cannot drift from it.
      */
-    await expect(entityType.locator('option')).not.toHaveCount(0);
+    await expect(entityType.locator('option')).toHaveCount(ENTITY_TYPES.length + 1);
     const options = (
       await anchoredTexts(entityType.locator('option'), entityType)
     ).map((s) => s.trim());

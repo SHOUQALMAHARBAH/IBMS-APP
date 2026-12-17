@@ -295,6 +295,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'incident.notify-regulator',
       'incident.report',
       'incident.senior-management.notify',
+      'workflow-history.read',
     ],
   },
   '/information-assets': {

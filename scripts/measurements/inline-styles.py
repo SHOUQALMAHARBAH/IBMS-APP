@@ -321,7 +321,10 @@ SITE = re.compile(r"style=\{\{")
 # ⚠️ 712 → 710 in message 74 row 7j: routing the two registration screens' date fields
 #    through `DateInput` replaced three `style={{ width: '100%' }}` literals on the
 #    insurer screen with one declaration. Lowered in the commit that earned it.
-SCREEN_BUDGET = 609
+# 609 -> 608 on 2026-12-16: the two inline `style={{ display: 'flex', ... }}` wrappers that laid
+# out `/operational-pi-risk`'s in-row edit form went with the form itself -- see `raw-controls.py`'s
+# own note for her sentence and the reason.
+SCREEN_BUDGET = 608
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

@@ -920,3 +920,30 @@ Whether the act creates ordinary `Invoice` rows with a past `dueDate` (one model
 query, and the guard bypassed only on this path) or a separate opening-balance model that the
 ageing query unions in. That is a module 7 design question and inventing an answer now would be
 the deferral pretending to be a specification.
+
+---
+
+## `docs/message-74-shots/` should be CLOSED once this branch merges
+
+**Deferred on 2026-12-16, with the drift already measured.** `CLOSED_SHOT_DIRS` in
+`apps/web/e2e/support/shot.ts` holds the base directory and `SHOTS_DIR_73`. `SHOTS_DIR_74` is NOT
+in it, so a full Playwright run still WRITES into message 74's accepted evidence — and on
+2026-12-16 it did: four captures (`row-02-customer-file-consents-and-dsr`, `row-07d-bank-picker`,
+`row-07h-decline-reason-panel`, `row-07k-six-ready-lists`) changed on disk because `Td`'s
+`vertical-align` moved from `top` to `middle` product-wide.
+
+⚠️ **Those four are kept rather than reverted**, because they are now TRUE of the product and the
+guard permits writing to an open directory. The problem is that nothing said so — a merged
+message's pictures moved with no row anywhere recording it.
+
+### Why it is not closed in the same commit
+
+Closing it is not one line. **24 `shot(...)` call sites across three specs** —
+`message-74-items.spec.ts`, `home-three-layers.spec.ts` and `rfq.spec.ts` — point at that
+directory, and `shot()` THROWS on a closed one. The recorded fix for the last directory to close
+was «the `shot()` calls removed, every assertion kept», which is a change that should be made
+deliberately rather than bolted onto a table-alignment commit at the end of a branch.
+
+⛔ **And it must not be done by widening the guard.** A directory that is written to after its
+message merges is exactly the silent-evidence-drift this mechanism exists to prevent.
+

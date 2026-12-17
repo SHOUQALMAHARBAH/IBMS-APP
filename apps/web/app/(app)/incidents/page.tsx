@@ -50,7 +50,10 @@ import {
 import { formatDateTime, formatNumber } from '../../../lib/i18n/format';
 import { ApiError } from '../../../lib/auth/api-client';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
-import { hasAnyPermission } from '../../../lib/auth/permissions';
+import {
+  hasAnyPermission,
+  hasPermission,
+} from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
@@ -162,6 +165,25 @@ export default function IncidentsPage() {
   const canCoSign = hasAnyPermission(user, CO_SIGN_ROLES);
   const canNotifySenior = hasAnyPermission(user, NOTIFY_SENIOR_ROLES);
   const canNotifyRegulators = hasAnyPermission(user, NOTIFY_REGULATOR_ROLES);
+  /*
+   * 🔴 HER WALK SENTENCE 12 — «جدول الاجراءات مش واضح بتحسه معجق و فش اشي»: THE ACTION COLUMN HAD
+   * A HEADER AND NOTHING UNDER IT, ON EVERY ROW, FOR THE ONE ROLE THIS SCREEN IS FOR.
+   *
+   * The only thing this table's `action` cell renders is `WorkflowHistoryLink`, and that component
+   * returns `null` without `workflow-history.read`. Measured against the seeded grid on
+   * 2026-12-16, that code is held by COMPLIANCE and AUDITOR — ⛔ and NOT by the Data Protection
+   * Officer, who is the only role holding `incident.classify`. So the officer whose screen this is
+   * met an «الإجراء» column that was empty in every row and always would be.
+   *
+   * ⟶ `labels.action` is now conditional, and omitting it switches the COLUMN off — which is
+   * `Pipeline`'s documented behaviour and the frontend directive's own rule: a control a role
+   * cannot use does not exist on their screen. ⚠️ It is the SAME condition the cell uses, read
+   * once here, because two homes for one gate disagree.
+   *
+   * ⚠️ FOUND BY LOOKING AT THE SCREENSHOT, which is decision 199. Nothing could fail: both the
+   * header and the empty cells rendered exactly as the code said, and every assertion passed.
+   */
+  const canSeeRowAction = hasPermission(user, 'workflow-history.read');
 
   const [incidents, setIncidents] = useState<IncidentReport[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -1103,14 +1125,19 @@ export default function IncidentsPage() {
                      in its own. */
                   name: inc.title,
                   cells: INCIDENT_CELLS(inc),
-                  action: (
-                    /* Owner decision 41 — this incident's state history, without a pasted uuid.
-                       Renders nothing without `workflow-history.read`. */
-                    <WorkflowHistoryLink
-                      entityType="IncidentReport"
-                      entityId={inc.id}
-                    />
-                  ),
+                  /* Owner decision 41 — this incident's state history, without a pasted uuid.
+                     ⛔ Omitted entirely for a reader who cannot read one, so the COLUMN goes with
+                     it; see `canSeeRowAction`. */
+                  ...(canSeeRowAction
+                    ? {
+                        action: (
+                          <WorkflowHistoryLink
+                            entityType="IncidentReport"
+                            entityId={inc.id}
+                          />
+                        ),
+                      }
+                    : {}),
                   onOpen: () => {
                     setReportOpen(false);
                     setSelectedId(inc.id);
@@ -1192,7 +1219,7 @@ export default function IncidentsPage() {
             /* ⛔ NO `stage` AND NO `daysInStage`: an incident's `status` is where the DPO has
                walked it to, and the register has no stage-entry timestamp anywhere — a
                days-in-stage column could only have been invented. */
-            action: t('incColAction'),
+            ...(canSeeRowAction ? { action: t('incColAction') } : {}),
             empty: t('incNone'),
             stripLabel: t('incHeading'),
             terminalStripLabel: t('incHeading'),
