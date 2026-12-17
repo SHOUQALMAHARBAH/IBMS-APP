@@ -22,11 +22,22 @@ import {
 } from '../../../components/ui';
 import { DashboardPage } from '../../../components/templates';
 import { dashHalfRow } from '../../../components/templates/templates.styles';
+import {
+  ChartFrame,
+  ColumnPlot,
+  DonutPlot,
+  type ChartTable,
+  type PlotPoint,
+} from '../../../components/charts';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
-import { formatMoney } from '../../../lib/i18n/format';
+import { formatMoney, formatNumber } from '../../../lib/i18n/format';
 import { lineDisplayName } from '../../../lib/i18n/names';
-import { lookupOptional } from '../../../lib/i18n/translations';
+import {
+  lookupOptional,
+  type Language,
+  type TranslationKey,
+} from '../../../lib/i18n/translations';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
@@ -115,8 +126,98 @@ function BreakdownTable({
   );
 }
 
+
+type PraKeyKind = 'line' | 'segment';
+
+/** One row's visible key. ⛔ Two kinds of thing, so the caller says which — as it already did. */
+function praKeyText(
+  row: ProfitabilityBreakdownRow,
+  keyKind: PraKeyKind,
+  language: Language,
+): string {
+  return keyKind === 'line'
+    ? lineDisplayName(
+        { insuranceLine: row.key, insuranceLineAr: row.keyAr },
+        language,
+      )
+    : (lookupOptional(
+        language,
+        ENUM_LABEL.CustomerType[
+          row.key as keyof typeof ENUM_LABEL.CustomerType
+        ],
+      ) ?? row.key);
+}
+
+/**
+ * COMMISSION AND COST ON ONE CHART, which is legitimate HERE and is not elsewhere.
+ *
+ * 🔴 The rule is one y-axis, never two — and these two series share a unit (JOD) and a scale, so
+ * one axis carries both honestly. ⛔ What may NOT share a chart is a JOD figure and a COUNT,
+ * which is why the policy and claim counts stay in the table and are not a third bar.
+ */
+function praIncomeVsCost(
+  rows: readonly ProfitabilityBreakdownRow[],
+  keyKind: PraKeyKind,
+  language: Language,
+): PlotPoint[] {
+  return rows.map((row) => ({
+    label: praKeyText(row, keyKind, language),
+    values: [
+      Number(row.commissionIncomeJod) || 0,
+      Number(row.costToServeJod) || 0,
+    ],
+  }));
+}
+
+/**
+ * NET PROFITABILITY AS A SHARE.
+ *
+ * ⚠️ NEGATIVE ROWS ARE DROPPED, and the chart says so through its caption rather than drawing
+ * them. A donut encodes a share of a whole, and a negative slice has no length — plotting
+ * `Math.abs` would show a loss-making line as a CONTRIBUTION, which is the opposite of what it
+ * is. ⛔ The table underneath still carries every row with its sign.
+ */
+function praNetShare(
+  rows: readonly ProfitabilityBreakdownRow[],
+  keyKind: PraKeyKind,
+  language: Language,
+): PlotPoint[] {
+  return rows
+    .map((row) => ({
+      label: praKeyText(row, keyKind, language),
+      values: [Number(row.netProfitabilityJod) || 0],
+    }))
+    .filter((p) => (p.values[0] ?? 0) > 0);
+}
+
+function praTable(
+  rows: readonly ProfitabilityBreakdownRow[],
+  keyKind: PraKeyKind,
+  t: (key: TranslationKey) => string,
+  language: Language,
+): ChartTable {
+  return {
+    columns: [
+      t('dashColKey'),
+      t('praColCommissionIncome'),
+      t('praColCostToServe'),
+      t('praColNetProfitability'),
+      t('dashColPolicies'),
+      t('praColClaims'),
+    ],
+    rows: rows.map((row) => [
+      praKeyText(row, keyKind, language),
+      formatMoney(row.commissionIncomeJod, language),
+      formatMoney(row.costToServeJod, language),
+      formatMoney(row.netProfitabilityJod, language),
+      formatNumber(row.policyCount, language),
+      formatNumber(row.claimCount, language),
+    ]),
+  };
+}
+
 export default function ProfitabilityAnalysisPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const { user, isLoading } = useAuth();
 
@@ -181,14 +282,71 @@ export default function ProfitabilityAnalysisPage() {
            * meant scrolling past the first -- and `dashHalfRow` is the approved board's own
            * track pair rather than a grid declared here, which is the same call the sibling made.
            */
+          /*
+           * 🔴 OWNER DECISION 204 RULING 3 — two tables become three charts, each titled with
+           * the question it answers, each keeping its own six-column table underneath.
+           *
+           * ⚠️ A FRAGMENT, because the two rows are SIBLINGS now where one `<div>` stood before.
+           */
+          <>
           <div style={dashHalfRow}>
-            <Card title={t('praByLine')} padded={false}>
-              <BreakdownTable rows={summary.byLine} keyKind="line" />
-            </Card>
-            <Card title={t('praByClientSegment')} padded={false}>
-              <BreakdownTable rows={summary.bySegment} keyKind="segment" />
-            </Card>
+            <ChartFrame
+              testId="pra-chart-income-cost"
+              title={t('praChartIncomeCostQuestion')}
+              caption={t('praByLine')}
+              state={summary.byLine.length === 0 ? 'empty' : 'data'}
+              emptyText={t('praChartNoRows')}
+              series={[
+                { name: t('praColCommissionIncome'), slot: 1 },
+                { name: t('praColCostToServe'), slot: 4 },
+              ]}
+              table={praTable(summary.byLine, 'line', t, language)}
+            >
+              <ColumnPlot
+                points={praIncomeVsCost(summary.byLine, 'line', language)}
+                slots={[1, 4]}
+                rtl={language === 'AR'}
+              />
+            </ChartFrame>
+            <ChartFrame
+              testId="pra-chart-net-share"
+              title={t('praChartNetShareQuestion')}
+              caption={t('praChartNetShareCaption')}
+              state={
+                praNetShare(summary.byLine, 'line', language).length === 0
+                  ? 'empty'
+                  : 'data'
+              }
+              emptyText={t('praChartNoProfitableLine')}
+              table={praTable(summary.byLine, 'line', t, language)}
+            >
+              <DonutPlot
+                points={praNetShare(summary.byLine, 'line', language)}
+                slots={[1, 2, 3, 4]}
+              />
+            </ChartFrame>
           </div>
+          <div style={dashHalfRow}>
+            <ChartFrame
+              testId="pra-chart-segment"
+              title={t('praChartSegmentQuestion')}
+              caption={t('praByClientSegment')}
+              state={summary.bySegment.length === 0 ? 'empty' : 'data'}
+              emptyText={t('praChartNoRows')}
+              series={[
+                { name: t('praColCommissionIncome'), slot: 1 },
+                { name: t('praColCostToServe'), slot: 4 },
+              ]}
+              table={praTable(summary.bySegment, 'segment', t, language)}
+            >
+              <ColumnPlot
+                points={praIncomeVsCost(summary.bySegment, 'segment', language)}
+                slots={[1, 4]}
+                rtl={language === 'AR'}
+              />
+            </ChartFrame>
+          </div>
+          </>
         ) : loadError ? null : (
           <SkeletonList rows={4} label={t('dashLoading')} />
         )}

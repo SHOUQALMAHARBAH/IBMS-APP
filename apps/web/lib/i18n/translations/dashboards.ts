@@ -349,6 +349,13 @@ export const DASHBOARDS = {
     praIntro:
       'إيرادات العمولة مقابل تكلفة الخدمة (مدفوعات تسوية المطالبات، وهي أقرب مؤشر متاح لتكلفة الخدمة) حسب فرع التأمين وشريحة العملاء.',
     praNone: 'لا توجد وثائق مكتتبة بعد.',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. A chart's title is the QUESTION. */
+    praChartIncomeCostQuestion: 'هل عمولة كلّ فرع تغطّي كلفة خدمته؟',
+    praChartNetShareQuestion: 'من أين يأتي صافي ربحك؟',
+    praChartNetShareCaption: 'الفروع الرابحة وحدها. الخاسرة في الجدول أدناه بإشارتها.',
+    praChartSegmentQuestion: 'أيّ شريحة عملاء أفضل تغطيةً لكلفتها؟',
+    praChartNoRows: 'لا صفوف في هذا التقسيم بعد. تظهر هنا فور تسجيل أوّل عمولة.',
+    praChartNoProfitableLine: 'لا فرع رابح بعد. الجدول أدناه يعرض كلّ الفروع بإشارتها.',
     praByLine: 'حسب فرع التأمين',
     praByClientSegment: 'حسب شريحة العملاء',
     praColClaims: 'المطالبات',
@@ -695,6 +702,14 @@ export const DASHBOARDS = {
     praIntro:
       'Commission income vs. cost-to-serve (claims settlement payouts, the closest existing signal for servicing cost) by line and by client segment.',
     praNone: 'No written policies yet.',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    praChartIncomeCostQuestion: "Does each line's commission cover what it costs to serve?",
+    praChartNetShareQuestion: 'Where does your net profit come from?',
+    praChartNetShareCaption:
+      'Profitable lines only. Loss-making ones are in the table below, with their sign.',
+    praChartSegmentQuestion: 'Which client segment best covers its cost?',
+    praChartNoRows: 'No rows in this breakdown yet. They appear once the first commission is recorded.',
+    praChartNoProfitableLine: 'No profitable line yet. The table below shows every line with its sign.',
     praByLine: 'By line',
     praByClientSegment: 'By client segment',
     praColClaims: 'Claims',
