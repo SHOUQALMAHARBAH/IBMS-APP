@@ -132,6 +132,24 @@ export interface RecordPageProps extends DataAttributes {
   children?: ReactNode;
 }
 
+/**
+ * The label without the colon it already carries.
+ *
+ * 🔴 MOVED HERE FROM `/crm` — WALK 17's CAPTURE IS WHAT ASKED FOR IT. Message 74 row 9c found
+ * «Interactions:: 1» on `/crm` and fixed it THERE, with a local helper. The vendor file then
+ * rendered «النوع:: processor» for the same reason: `vendTypeLabel` is «النوع:» and this
+ * template writes its own «label: ». ⟶ A per-site fix leaves the next caller, which is exactly
+ * what happened; the chokepoint is where the colon is written.
+ *
+ * ⛔ THE DICTIONARY IS NOT EDITED. Those strings are in the shipped Arabic register and changing
+ * one would be writing a label, which decision 180 ruling 1 does not authorise — it covers
+ * refusals and errors. ⚠️ And the trim is on the VALUE rather than per key, so a label added
+ * later cannot reintroduce the doubled colon by being forgotten.
+ */
+function withoutTrailingColon(label: string): string {
+  return label.replace(/[:؛：]\s*$/u, '');
+}
+
 export function RecordPage({
   monogram,
   name,
@@ -171,7 +189,7 @@ export function RecordPage({
             <div style={recordFacts} data-record-facts>
               {facts.map((fact, i) => (
                 <span key={fact.label ?? `fact-${String(i)}`}>
-                  {fact.label ? `${fact.label}: ` : null}
+                  {fact.label ? `${withoutTrailingColon(fact.label)}: ` : null}
                   <span style={recordFactValue}>
                     <bdi>{fact.value}</bdi>
                   </span>

@@ -30,7 +30,7 @@ import {
   Th,
   Tr,
 } from '../ui';
-import { Button, Field, Select, SidePanel, Toast } from '../ui';
+import { Button, Field, Select, SidePanel, TextInput, Toast } from '../ui';
 import { RoleCreateForm } from './RoleCreateForm';
 import {
   listPermissionCatalogue,
@@ -39,6 +39,10 @@ import {
 } from '../../lib/admin/role-admin-api';
 import {
   heldRoleRowStyle,
+  roleChoiceStyle,
+  roleCreateOpenStyle,
+  roleFieldsetStyle,
+  roleLegendStyle,
   userCreateFormStyle,
   managePanelActionsStyle,
   managePanelBodyStyle,
@@ -469,55 +473,71 @@ export function UserAdminScreen({
           onValidSubmit={submit}
           style={userCreateFormStyle}
         >
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('usrFullName')}
-            <input
-              aria-label={t('usrFullName')}
-              name="fullName"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-            />
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('usrEmail')}
-            <input
-              aria-label={t('usrEmail')}
-              name="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('usrPasswordMin12CharsWith')}
-            <input
-              type="password"
-              name="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={12}
-              required
-            />
-          </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('usrDepartment')}
-            <select
-              aria-label={t('usrDepartment')}
-              name="departmentId"
-              value={departmentId}
-              onChange={(e) => setDepartmentId(e.target.value)}
-              required
-            >
-              <option value="">{t('usrSelect')}</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {orgUnitDisplayName(d, language) ?? t('commonNameNotResolved')}
-                </option>
-              ))}
-            </select>
-          </label>
+          {/*
+            🔴 `Field` + THE PRIMITIVES, AND THE CAPTURE IS WHAT ASKED FOR IT. Walk 22's own
+            picture shows this panel beside a converted shell: five hand-drawn `<label>` stacks
+            with browser-default boxes, square-cornered and full-bleed, on a screen whose every
+            other control is the design system's. ⛔ Nothing about the form's BEHAVIOUR changes.
+
+            ⚠️ AND IT IS NOT COSMETIC EITHER: `Field` with a `name` renders the sentence `Form`
+            collected for that control UNDER the box. Without it, walk 37's conversion would put
+            «الاسم الكامل مطلوبة.» in the form's catch-all note instead of beside the field it is
+            about — which is decision 172 question أ.1's own answer أ.
+          */}
+          <Field label={t('usrFullName')} name="fullName" required>
+            {(fp) => (
+              <TextInput
+                {...fp}
+                name="fullName"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+              />
+            )}
+          </Field>
+          <Field label={t('usrEmail')} name="email" required>
+            {(fp) => (
+              <TextInput
+                {...fp}
+                name="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            )}
+          </Field>
+          <Field label={t('usrPasswordMin12CharsWith')} name="password" required>
+            {(fp) => (
+              <TextInput
+                {...fp}
+                type="password"
+                name="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                minLength={12}
+                required
+              />
+            )}
+          </Field>
+          <Field label={t('usrDepartment')} name="departmentId" required>
+            {(fp) => (
+              <Select
+                {...fp}
+                name="departmentId"
+                value={departmentId}
+                onChange={(e) => setDepartmentId(e.target.value)}
+                required
+              >
+                <option value="">{t('usrSelect')}</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {orgUnitDisplayName(d, language) ?? t('commonNameNotResolved')}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
           {/*
             THE EMPLOYEE PICKER IS GONE, DELIBERATELY.
 
@@ -533,36 +553,30 @@ export function UserAdminScreen({
             What is left here is the account with NO person behind it — the external auditor — which is
             the only case this screen was ever the right place for.
           */}
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            {t('usrBranch')}
-            <select
-              aria-label={t('usrBranch')}
-              name="branchId"
-              value={branchId}
-              onChange={(e) => setBranchId(e.target.value)}
-              required
-            >
-              <option value="">{t('usrSelect2')}</option>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {orgUnitDisplayName(b, language) ?? t('commonNameNotResolved')}
-                </option>
-              ))}
-            </select>
-          </label>
-          <fieldset style={{ border: '1px solid var(--border-subtle)', padding: '0.5rem' }}>
-            <legend>{t('usrRoles')}</legend>
+          <Field label={t('usrBranch')} name="branchId" required>
+            {(fp) => (
+              <Select
+                {...fp}
+                name="branchId"
+                value={branchId}
+                onChange={(e) => setBranchId(e.target.value)}
+                required
+              >
+                <option value="">{t('usrSelect2')}</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {orgUnitDisplayName(b, language) ?? t('commonNameNotResolved')}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <fieldset style={roleFieldsetStyle}>
+            <legend style={roleLegendStyle}>{t('usrRoles')}</legend>
             {/* ACTIVE only here too: provisioning a new account with a retired role would create a
                 person whose access is empty on their first sign-in. */}
             {grantableRoles.map((entry) => (
-              <label
-                key={entry.id}
-                style={{
-                  display: 'block',
-                  fontWeight: 400,
-                  fontSize: '0.9rem',
-                }}
-              >
+              <label key={entry.id} style={roleChoiceStyle}>
                 <input
                   type="checkbox"
                   checked={roleIds.includes(entry.id)}
@@ -588,6 +602,7 @@ export function UserAdminScreen({
                 variant="secondary"
                 size="sm"
                 onClick={() => setCreatingRole(true)}
+                style={roleCreateOpenStyle}
                 data-create-role-from-users=""
               >
                 {t('roleCreateHeading')}
@@ -602,15 +617,14 @@ export function UserAdminScreen({
               <Link href="/settings/org-units">{t('empOrgUnitsLink')}</Link>
             </p>
           )}
-          <button
+          <Button
             type="submit"
+            variant="primary"
+            loading={busy}
             disabled={busy || roleIds.length === 0 || !departmentId || !branchId}
-            style={{ marginTop: '0.3rem' }}
           >
-            {busy
-              ? t('usrSaving')
-              : t('usrProvisionUser')}
-          </button>
+            {busy ? t('usrSaving') : t('usrProvisionUser')}
+          </Button>
           {roleIds.length === 0 ? (
             <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}>
               {t('usrPickAtLeastOneRole')}

@@ -123,6 +123,40 @@ ROW_5_ALSO_OPEN: tuple[int, ...] = (27, 28, 140)
 # ⚠️ AND IT IS CHECKED IN BOTH DIRECTIONS: a declared row that NAMES a capture fails too, because
 # that means it does have a screen and the declaration is stale.
 NOT_A_SCREEN: dict[str, str] = {
+    # ── ROW 5: THE SENTENCES WHOSE PROOF IS NOT A PICTURE ────────────────────────────────────
+    #
+    # 🔴 SEVEN OF HER SENTENCES ASK FOR ROWS TO LOOK AT («بدها بيانات», «حطلي فيها بيانات»), and
+    # the answer to those is a COUNT PER OFFICE on her own database — not a capture. Every
+    # picture in `docs/message-75-shots/` is drawn on ROUTED FIXTURES, so a capture of a seeded
+    # list would be a photograph of a payload this repository wrote, filed as evidence that her
+    # database holds rows. ⛔ That is the shape this gate exists to refuse, one level in.
+    #
+    # ⟶ Their proof is the measured count, stated per office in the walk's own row, and the data
+    #   walk itself is the coordinator's on the owner's database (`docs/owner-steps-after-75.md`).
+    "5-043": "a DATA sentence — «حطلي فيها بيانات» — answered by a per-office count on her own "
+             "database, which a fixture capture cannot show",
+    "5-053": "a DATA sentence — as 5-043",
+    "5-084": "a DATA sentence — as 5-043; the remitted column is office A only for one measured "
+             "cause (a remittance hangs off an invoice, and office B had no policy to invoice)",
+    "5-085": "a DATA sentence plus a REACHABILITY measurement — `GET /client-accounting/ageing` "
+             "exists and the screen reads it; what was missing was rows, not a route",
+    "5-088": "a DATA sentence — as 5-043",
+    "5-124": "a DATA sentence — as 5-043; the BCP/DR chain landed the evening of her walk and the "
+             "seeder is wired, which is a call site and a count rather than a screen",
+    "5-153": "a DATA sentence whose DESIGN half is row 152's own capture — ⛔ and one capture may "
+             "not do duty for two rows, so this one rests on the counts",
+    #
+    # ⚠️ AND FOUR MORE WHOSE DELIVERABLE IS A MEASUREMENT OF THE REPOSITORY, not a screen.
+    "5-130": "a MEASUREMENT — the six panes measure 1.15 · 1.01 · 0.61 · 0.73 · 0.73 · 1.21 "
+             "screens against decision 195 ruling 2's bound; a picture shows one pane at a time "
+             "and cannot carry the figure the row is about",
+    "5-160": "a WIRING measurement — which seeders `seed:demo:topup` calls, and the one remaining "
+             "action being hers and written down",
+    "5-161": "a GATE — `check:section-5-worklist` reading the FILESYSTEM: 111 routes · 100 on a "
+             "board · 11 declared, which is a claim about every screen rather than about one",
+    "5-167": "a MEASUREMENT of `globals.css` — a global «تقليل الحركة» block collapsing every "
+             "transition to 0.01ms. ⛔ A still picture cannot show motion, and cannot show its "
+             "absence either, which is the half that matters here",
     "0a": "a MERGE — PR #114 at 6/6 by name, CLEAN, 0 flaky, and `main`'s own run read by name; "
           "the evidence is the run ids, which a picture of a browser cannot carry",
     "0b": "a GATE — `check:walk-acceptance --check` refusing a stale `docs/walk-acceptance.md`, "

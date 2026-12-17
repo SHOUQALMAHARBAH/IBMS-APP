@@ -273,8 +273,10 @@ export default function DocumentsPage() {
            * ⚠️ Found by eslint naming `SkeletonList` as an unused import on `/complaints`:
            * the old render had a loading branch, the new one had quietly dropped it.
            */
+            /* ⛔ `null` IS «still loading» TO `Pipeline`, and before a lookup nothing is
+               loading — so the untouched screen gets an EMPTY list with its own sentence. */
             documents === null
-              ? null
+              ? (policyId ? null : [])
               : documents.map((doc) => ({
                   id: doc.id,
                   name: doc.fileName,
@@ -458,7 +460,10 @@ export default function DocumentsPage() {
             /* `commonActions` — a shipped, ratified heading (180/1 says to USE one before
                  writing a second). */
             action: t('commonActions'),
-            empty: t('docNone'),
+            /* 🔴 TWO EMPTY STATES, NOT ONE — see `docChoosePolicyFirst`. «Nothing is recorded
+               for this policy» is false before a policy is chosen, and the screen used to say
+               neither: it drew skeleton rows for ever. */
+            empty: policyId && documents !== null ? t('docNone') : t('docChoosePolicyFirst'),
             stripLabel: t('docHeading'),
             terminalStripLabel: t('docHeading'),
             stageStates: {

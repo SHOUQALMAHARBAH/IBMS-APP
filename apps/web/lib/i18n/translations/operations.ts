@@ -215,6 +215,13 @@ export const OPERATIONS = {
      */
     docDownloadStoredButton: 'تنزيل الملف',
     docNone: 'لا توجد مستندات مسجّلة لهذه الوثيقة.',
+    /* 🔴 THE STATE BEFORE ANY LOOKUP — walk 41's own capture is what found it. The list
+       held `null` until a policy was looked up, so `/documents` drew SKELETON ROWS from
+       the first paint and never stopped: a reader met a screen that looked permanently
+       busy, which is her «بتحسها بيسك فش فيها تصميم واضح» for this very screen.
+       ⛔ `docNone` cannot say it — «لا توجد مستندات مسجّلة لهذه الوثيقة» names a policy
+       that has not been chosen, which is a false statement, not a shorter one. */
+    docChoosePolicyFirst: 'اختر وثيقةً من الأعلى لعرض مستنداتها.',
     docColFile: 'الملف',
     docColCategory: 'الفئة',
     docColClassification: 'التصنيف',
@@ -1219,6 +1226,7 @@ export const OPERATIONS = {
     docLookUp: 'Look up documents',
     docDownloadStoredButton: 'Download the file',
     docNone: 'No documents recorded for this policy.',
+    docChoosePolicyFirst: 'Choose a policy above to see its documents.',
     docColFile: 'File',
     docColCategory: 'Category',
     docColClassification: 'Classification',

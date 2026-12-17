@@ -548,6 +548,14 @@ test.describe('row 4 — the journey chain starts at «عميل محتمل»', (
     await expect(
       journey.locator('a[data-testid="journey-lead"]'),
     ).toHaveAttribute('href', '/leads/lead-1');
+
+    /*
+     * 🔴 WALK 36's OWN CAPTURE — «اول شي عميل محتمل بيمش بكل مراحله … بعده بينتقل للمرحلة
+     * الثانية مع البيانات السابقة». This is the chain with NOTHING skipped, which is the state
+     * her sentence describes; row 4's picture is the other one (a customer added straight into
+     * the book), and ⛔ one capture may not do duty for two rows.
+     */
+    await shot(page, 'row-05-036-the-chain-from-the-lead', SHOTS_DIR_75);
   });
 });
 
@@ -897,7 +905,7 @@ async function mockAccessPane(page: Page) {
         status: 201,
         json: {
           id: 'role-new',
-          name: 'claims_clerk',
+          name: 'CLAIMS_CLERK',
           nameEn: 'Claims clerk',
           nameAr: 'موظف مطالبات',
           description: null,
@@ -935,7 +943,10 @@ test.describe('walk 22 — a role is created from the users pane and granted the
 
     await panel.locator('[data-create-name-en]').fill('Claims clerk');
     await panel.locator('[data-create-name-ar]').fill('موظف مطالبات');
-    await expect(panel.locator('[data-generated-machine-name]')).toHaveText('claims_clerk');
+    /* ⚠️ UPPER CASE — `toMachineName` is what decides, and this test asserted a guess.
+       The generated identifier is what lands in every audit row, so it is read off the screen
+       rather than predicted. */
+    await expect(panel.locator('[data-generated-machine-name]')).toHaveText('CLAIMS_CLERK');
     await panel.locator('[data-create-role-submit]').click();
 
     /*
@@ -966,3 +977,257 @@ test.describe('walk 22 — a role is created from the users pane and granted the
     await expect(page.locator('[data-create-role-from-users]')).toHaveCount(0);
   });
 });
+
+/* ============================================================================================
+ * WALK 41 — «اشعار بمطالبة … زر و تنفتح شاشة من ع الجنب»
+ * ==========================================================================================*/
+
+test.describe('walk 41 — a claim is notified from /documents, in a side panel', () => {
+  test('🔴 the panel opens, asks for the policy FIRST, and then draws the form', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN, 'AR', ['claim.notify']);
+    await mockNotifications(page);
+    await page.route('http://localhost:4000/documents**', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    /* The policy search the panel opens on. ⚠️ Answered so the picker can resolve a choice —
+       an `EntitySearch` with no results would make «the form never appeared» ambiguous. */
+    await page.route('http://localhost:4000/policies/search**', (route) =>
+      route.fulfill({
+        status: 200,
+        json: [{ id: 'pol-1', label: 'POL-2026-0001', secondary: 'شركة الأمل' }],
+      }),
+    );
+
+    await page.goto('/documents');
+    await page.locator('[data-notify-claim-open]').click();
+
+    const panel = page.locator('[data-notify-claim-panel]');
+    await expect(panel).toBeVisible();
+    /*
+     * 🔴 THE ORDER IS THE ASSERTION. A documents list has no policy in hand, so the panel must
+     * ask for one BEFORE it draws a claim form — a form posting against whichever policy the
+     * list happened to be filtered by is a claim on the wrong policy.
+     */
+    await expect(panel.getByLabel('معرّف الوثيقة')).toBeVisible();
+    await expect(panel.locator('form, [data-testid="notify-claim-form"]')).toHaveCount(0);
+
+    await shot(page, 'row-05-041-notify-a-claim-from-documents', SHOTS_DIR_75);
+  });
+
+  test('⛔ a reader without `claim.notify` is not offered the control', async ({ page }) => {
+    /* ⚠️ NON-VACUITY: the documents screen must still be there. A `toHaveCount(0)` against a
+       page that failed to render would pass for the wrong reason. */
+    await shotAuth(page, ['COMPLIANCE_OFFICER']);
+    await mockNotifications(page);
+    await page.route('http://localhost:4000/documents**', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    await page.goto('/documents');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('[data-notify-claim-open]')).toHaveCount(0);
+  });
+});
+
+/* ============================================================================================
+ * WALK 17 — «بيطلعلك التسجيل ناقص … و انا مش عارفة اني لازم اعبيها»
+ * ==========================================================================================*/
+
+const VENDOR = {
+  id: 'ven-1',
+  name: 'شركة الحوسبة السحابية',
+  /*
+   * ⚠️ A REAL `VendorType` MEMBER. The first draft wrote `processor`, which is not one — and the
+   * capture showed «النوع: processor» in English on an Arabic screen, which reads as a product
+   * defect and is not: `vendorTypeWord` falls back to the raw value for a member it has no word
+   * for, correctly. ⛔ Third time this class has bitten in message 75; read the enum before
+   * writing a fixture value (message 74 row 7i).
+   */
+  vendorType: 'it_cloud',
+  riskTier: null,
+  annualReviewDueAt: null,
+  terminationDataReturnConfirmedAt: null,
+  accessRevokedAt: null,
+};
+
+test.describe('walk 17 — the vendor file names what is missing and the tab that fills it', () => {
+  test('🔴 the readiness is read ON ARRIVAL, and each reason carries its own way there', async ({
+    page,
+  }) => {
+    await shotAuth(page, ADMIN);
+    await mockNotifications(page);
+    await page.route('http://localhost:4000/vendors/ven-1/data-share-readiness', (route) =>
+      route.fulfill({
+        status: 200,
+        json: {
+          ready: false,
+          reasons: ['RISK_TIER_NOT_ASSIGNED', 'NO_SIGNED_DPA'],
+        },
+      }),
+    );
+    await page.route('http://localhost:4000/vendors/ven-1/dpas**', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    await page.route('http://localhost:4000/vendors/ven-1', (route) =>
+      route.fulfill({ status: 200, json: VENDOR }),
+    );
+
+    await page.goto('/vendors/ven-1');
+
+    /*
+     * 🔴 WITHOUT PRESSING ANYTHING. The three sentences were already in her Arabic — behind
+     * «فحص الجاهزية», which a reader who does not know the registration is incomplete has no
+     * cause to press. That is the whole of this row.
+     */
+    const missing = page.locator('[data-vendor-missing]');
+    await expect(missing).toBeVisible();
+    await expect(missing).toContainText('لم يُحدَّد تصنيف خطر هذا المورّد بعد');
+    await expect(missing).toContainText('لا توجد اتفاقية معالجة بيانات موقّعة');
+
+    /* ⟶ AND THE WAY THERE, which is «where do I fill it». */
+    await expect(missing.locator('[data-vendor-missing-goto="tiering"]')).toBeVisible();
+    await expect(missing.locator('[data-vendor-missing-goto="dpa"]')).toBeVisible();
+    await missing.locator('[data-vendor-missing-goto="tiering"]').click();
+    await expect(page.getByTestId('vendor-tiering')).toBeVisible();
+
+    await shot(page, 'row-05-017-what-the-vendor-registration-is-missing', SHOTS_DIR_75);
+  });
+
+  test('⛔ a READY vendor gets no banner — it is absent, not green', async ({ page }) => {
+    await shotAuth(page, ADMIN);
+    await mockNotifications(page);
+    await page.route('http://localhost:4000/vendors/ven-1/data-share-readiness', (route) =>
+      route.fulfill({ status: 200, json: { ready: true, reasons: [] } }),
+    );
+    await page.route('http://localhost:4000/vendors/ven-1/dpas**', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    await page.route('http://localhost:4000/vendors/ven-1', (route) =>
+      route.fulfill({ status: 200, json: { ...VENDOR, riskTier: 'low' } }),
+    );
+    await page.goto('/vendors/ven-1');
+    /* ⚠️ ANCHORED: the record must be ON SCREEN for the absence to mean anything. */
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(VENDOR.name);
+    await expect(page.locator('[data-vendor-missing]')).toHaveCount(0);
+  });
+});
+
+/* ============================================================================================
+ * WALK 37 — «و لسا بتطلع رسالة please fill out this field»
+ * ==========================================================================================*/
+
+test.describe('walk 37 — an empty required field refuses in Arabic, not in the browser', () => {
+  test('🔴 submitting the sign-up form empty shows HER sentence under the box', async ({
+    page,
+  }) => {
+    /*
+     * ⚠️ `/forgot-password` RATHER THAN A SIGNED-IN SCREEN, deliberately: it is one of the
+     * forms this walk row converted, it needs no fixtures at all, and it is the shape the gate
+     * measures — a `required` control in what was a bare `<form>`.
+     *
+     * ⛔ AND NOT `/signup`, WHICH WAS THE FIRST DRAFT AND REDIRECTS TO `/login` — the capture
+     * showed the sign-in screen, which would have been a picture of the wrong form passing for
+     * this row's evidence.
+     *
+     * 🔴 AND THE ASSERTION IS THE ARABIC, NOT «the handler did not run». A form that silently
+     * did nothing would pass every «no request was sent» check and be the worse defect.
+     */
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.emulateMedia({ colorScheme: 'light' });
+    /*
+     * ⚠️ THE LANGUAGE IS SET IN STORAGE, because this screen renders BEFORE there is a
+     * `/auth/me` to read a preference from — `shotAuth`'s Arabic default cannot reach it, and
+     * `SSR_LANGUAGE` is English. A capture of an English refusal would prove nothing about the
+     * sentence this row is for.
+     */
+    await page.addInitScript(() => {
+      try {
+        window.localStorage.setItem('ibms.languagePreference', 'AR');
+        window.localStorage.setItem('ibms.theme', 'light');
+      } catch {
+        // a context with no storage still gets the emulated scheme
+      }
+    });
+    await page.goto('/forgot-password');
+    await page.getByRole('button', { name: 'إرسال رابط إعادة التعيين' }).click();
+
+    /* Decision 172 #3's ratified sentence, rendered per field. */
+    await expect(
+      page.getByText('البريد الإلكتروني مطلوبة.', { exact: false }).first(),
+    ).toBeVisible();
+    /* ⛔ And the browser's own English is nowhere on the page. */
+    await expect(page.getByText('Please fill out this field')).toHaveCount(0);
+
+    await shot(page, 'row-05-037-the-refusal-is-in-arabic', SHOTS_DIR_75);
+  });
+});
+
+/* ============================================================================================
+ * THE REMAINING ROW-5 CAPTURES — decision 199: a row is done when the screen was OPENED.
+ *
+ * ⚠️ ONE PER ROW, each on the screen her sentence is about. The work itself landed in earlier
+ * commits (messages 70-74 and this message's own rows); what was missing was the picture, and
+ * decision 199 is explicit that a row without one is not done.
+ *
+ * ⛔ AND THE DATA ROWS ARE NOT HERE. Seven of her sentences ask for ROWS to look at, and their
+ * proof is a count per office on her own database — a fixture capture would answer a different
+ * question. They are declared in `check:message-75` by number, with that reason.
+ * ==========================================================================================*/
+
+const ROW5_SCREENS: readonly {
+  row: string;
+  route: string;
+  roles: readonly string[];
+  extraCodes?: readonly string[];
+}[] = [
+  { row: '003-settings-email', route: '/settings/email', roles: ADMIN },
+  { row: '018-information-assets', route: '/information-assets', roles: ADMIN },
+  {
+    row: '020-access-recertification',
+    route: '/access-recertification',
+    roles: ADMIN,
+  },
+  { row: '034-crm', route: '/crm', roles: ['SALES_RELATIONSHIP_OFFICER'] },
+  { row: '035-cross-sell', route: '/cross-sell', roles: ['SALES_RELATIONSHIP_OFFICER'] },
+  { row: '048-dashboards-sales', route: '/dashboards/sales', roles: ['EXECUTIVE_MANAGEMENT'] },
+  { row: '052-dsr', route: '/dsr', roles: ['DATA_PROTECTION_OFFICER'] },
+  { row: '062-knowledge-base', route: '/knowledge-base', roles: ADMIN },
+  {
+    row: '063-data-sharing-approvals',
+    route: '/data-sharing-approvals',
+    roles: ['DATA_PROTECTION_OFFICER'],
+  },
+  { row: '086-commission', route: '/commission', roles: ['FINANCE_OFFICER'] },
+  { row: '087-payment-channels', route: '/payment-channels', roles: ['FINANCE_OFFICER'] },
+  { row: '105-declared-acts', route: '/declared-acts', roles: ADMIN },
+  {
+    row: '127-retention-disposal',
+    route: '/retention-disposal',
+    roles: ['DATA_PROTECTION_OFFICER'],
+  },
+  {
+    row: '134-dashboards-financial',
+    route: '/dashboards/financial',
+    roles: ['EXECUTIVE_MANAGEMENT'],
+  },
+  {
+    row: '138-dashboards-executive',
+    route: '/dashboards/executive',
+    roles: ['EXECUTIVE_MANAGEMENT'],
+  },
+];
+
+for (const item of ROW5_SCREENS) {
+  test(`row 5 capture — ${item.route}`, async ({ page }) => {
+    await shotAuth(page, item.roles, 'AR', item.extraCodes ?? []);
+    await mockNotifications(page);
+    await page.goto(item.route);
+    /*
+     * ⛔ `shot()` REFUSES A SCREEN WHOSE DATA NEVER ARRIVED, which is what makes an empty
+     * capture evidence rather than a photograph of a broken page: a load-error sentence on
+     * screen throws here by name.
+     */
+    await shot(page, `row-05-${item.row}`, SHOTS_DIR_75);
+  });
+}

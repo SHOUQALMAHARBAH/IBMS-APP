@@ -107,6 +107,28 @@ PROSE = "prose"
 #
 # The expression is the dotted path immediately before `.join(`, exactly as the source writes it.
 DECLARED: dict[str, dict[str, tuple[str, str]]] = {
+    os.path.join("components", "charts", "ChartFrame.tsx"): {
+        "table.columns": (
+            VOCABULARY,
+            "MESSAGE 75 ROW 3 — the collapsed TABLE under every chart, which is the chart's "
+            "accessible alternative. The elements are the chart's own COLUMN HEADINGS, and "
+            "they do not come from a server at all: each one is written at the call site as "
+            "`t('…')` and handed to the frame. ⛔ Nothing the api composed is joined here; the "
+            "matcher sees a `.join` on an array field and cannot tell where the array was "
+            "built, which is why this is a declaration rather than a widening.",
+        ),
+    },
+    os.path.join("components", "insurer", "InsurerFormTemplatesPane.tsx"): {
+        "form.fields": (
+            VOCABULARY,
+            "MESSAGE 75 ROW 2 (decision 204 ruling 2) — the FIELD NAMES an insurer's form "
+            "carries for one insurance line, read back from `OfficeInsurerFormTemplate`. ⚠️ "
+            "They are the office's OWN words: an office administrator typed them when mapping "
+            "the insurer's paper form, and this pane is where that same office reads them back. "
+            "⛔ Not a sentence the server composed, and ⛔ not ours to translate — renaming an "
+            "office's field would change what an already-submitted form meant.",
+        ),
+    },
     os.path.join("components", "prospect", "ProspectConversionForm.tsx"): {
         "next": (
             VOCABULARY,
