@@ -1,6 +1,7 @@
 'use client';
 
 import { ErrorState, Table, Td, Th, Tr } from '../../../components/ui';
+import { organisationInitials } from '../../../lib/i18n/initials';
 import { RecordPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
@@ -211,7 +212,7 @@ export default function CompanyRecordPage() {
         * registration, so a primary action here would be a control with nothing behind it.
         */}
       <RecordPage
-        monogram={displayName.trim().slice(0, 2)}
+        monogram={organisationInitials(displayName)}
         name={<bdi>{displayName}</bdi>}
         status={status}
         facts={[

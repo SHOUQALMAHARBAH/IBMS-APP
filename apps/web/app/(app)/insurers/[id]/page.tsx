@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { organisationInitials } from '../../../../lib/i18n/initials';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import {
@@ -211,7 +212,7 @@ export default function InsurerDetailPage() {
   return (
     <main style={pageStackStyle}>
       <RecordPage
-        monogram={insurerDisplayName(insurer, language).trim().slice(0, 2)}
+        monogram={organisationInitials(insurerDisplayName(insurer, language))}
         name={
           <>
             <bdi>{insurerDisplayName(insurer, language)}</bdi>

@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
+import { organisationInitials } from '../../../lib/i18n/initials';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import type { TimelineEvent } from '../../../lib/crm/crm-api';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
@@ -233,7 +234,7 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
 
   return (
     <RecordPage
-      monogram={(view?.customer.legalName ?? '—').trim().slice(0, 2)}
+      monogram={organisationInitials(view?.customer.legalName ?? '—')}
       name={<bdi>{view?.customer.legalName ?? t('commonNameNotResolved')}</bdi>}
       status={
         view

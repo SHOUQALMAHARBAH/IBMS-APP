@@ -28,3 +28,87 @@ export function initialsFrom(fullName: string): string {
   const last = Array.from(tokens[tokens.length - 1])[0] ?? '';
   return `${first}${last}`;
 }
+
+/**
+ * 🔴 THE GENERIC WORDS A COMPANY NAME OPENS AND CLOSES WITH.
+ *
+ * Found by READING message 75 row 2's capture: `/insurers/[id]` drew its monogram as the first
+ * two CHARACTERS of «شركة اليرموك للتأمين» — «شر». ⚠️ Two things wrong with that, and the second
+ * is the one that matters:
+ *
+ *  1. «شر» is a word in its own right, and not a pleasant one to stamp on a company's record.
+ *  2. **Every company named «شركة …» gets the same monogram.** A mark whose whole job is to tell
+ *     records apart told none of them apart — measured across the seeded directory.
+ *
+ * ⛔ AND `initialsFrom` WAS NOT WIDENED TO COVER THIS. It is the navbar's, where first-token +
+ * last-token is exactly right for a PERSON: «أحمد الهاشمي» → «أا». For a company both ends are
+ * usually generic — «شركة … للتأمين» → «شل» — so the distinguishing word is precisely the one
+ * that gets skipped. Two different questions, two functions.
+ *
+ * ⚠️ THE LIST IS SHORT AND ONLY STRIPS WHAT IS UNAMBIGUOUSLY GENERIC. A longer list starts
+ * eating real names: an office genuinely called «الوطنية» must keep it.
+ */
+const GENERIC_ORG_WORDS = new Set([
+  'شركة',
+  'الشركة',
+  'مؤسسة',
+  'المؤسسة',
+  'مكتب',
+  'المكتب',
+  'مجموعة',
+  'المجموعة',
+  'للتأمين',
+  'التأمين',
+  'company',
+  'co',
+  'co.',
+  'corp',
+  'corp.',
+  'inc',
+  'inc.',
+  'ltd',
+  'ltd.',
+  'llc',
+  'plc',
+  'the',
+  'insurance',
+  'group',
+]);
+
+/**
+ * One or two letters for an ORGANISATION's avatar, taken from the words that distinguish it.
+ *
+ * ⚠️ IT FALLS BACK TO `initialsFrom` RATHER THAN TO NOTHING. A company called exactly «شركة
+ * التأمين» is all generic words, and an empty monogram is a blank circle — worse than a
+ * repeated one. ⛔ The fallback is the whole name, so the result is never empty for a non-empty
+ * name.
+ */
+/**
+ * 🔴 «ال» IS NOT A DISTINGUISHING LETTER — found by reading the capture AGAIN after the
+ * first fix.
+ *
+ * Stripping the generic words turned «شركة اليرموك للتأمين» into «اليرموك» and the monogram into
+ * «ال» — better than «شر» and still shared by «الشرق», «الأهلية», «الوطنية» and most Arabic
+ * company names, because the definite article is how they are written. ⟶ The article comes off
+ * before the letters are taken, so «اليرموك» gives «ير».
+ *
+ * ⛔ ONLY WHEN SOMETHING IS LEFT. A word that IS «ال» keeps itself rather than becoming empty.
+ */
+function stripArticle(word: string): string {
+  return word.startsWith('ال') && word.length > 2 ? word.slice(2) : word;
+}
+
+export function organisationInitials(name: string): string {
+  const tokens = name.trim().split(SPLIT).filter(Boolean);
+  const distinguishing = tokens.filter(
+    (tok) => !GENERIC_ORG_WORDS.has(tok.toLocaleLowerCase()),
+  );
+  if (distinguishing.length === 0) return initialsFrom(name);
+  if (distinguishing.length === 1) {
+    /* ⚠️ TWO LETTERS FROM ONE WORD, because a single letter in a circle is barely a mark. */
+    return Array.from(stripArticle(distinguishing[0])).slice(0, 2).join('');
+  }
+  const first = Array.from(stripArticle(distinguishing[0]))[0] ?? '';
+  const second = Array.from(stripArticle(distinguishing[1]))[0] ?? '';
+  return `${first}${second}`;
+}

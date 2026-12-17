@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { organisationInitials } from '../../../../lib/i18n/initials';
 import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
@@ -130,7 +131,7 @@ export default function ProspectProfilePage() {
          * precisely so a thin record is expressible without claiming a stage it has not reached.
          */
         <RecordPage
-          monogram={prospect.companyName.trim().slice(0, 2)}
+          monogram={organisationInitials(prospect.companyName)}
           name={<bdi>{prospect.companyName}</bdi>}
           status={
             statusKey
