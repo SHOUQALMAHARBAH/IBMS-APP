@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { shot, shotAuth, SHOTS_DIR_75 } from './support/shot';
+import {
+  assertLoadedCleanly,
+  shot,
+  shotAuth,
+  SHOTS_DIR_75,
+} from './support/shot';
+import * as P from './fixtures/dashboard-payloads';
 
 /**
  * MESSAGE 75's own proof captures, one per row of `docs/message-75-checklist.md`.
@@ -543,3 +549,137 @@ test.describe('row 4 — the journey chain starts at «عميل محتمل»', (
     ).toHaveAttribute('href', '/leads/lead-1');
   });
 });
+
+// ───────────────────────────── row 3 — decision 204 ruling 3 ─────────────────────────────
+
+/**
+ * 🔴 «اللوحات بدي رسمات و تحليلات وأعمدة بتوضح كلشي لانو من اسمهم لوحات مش وثائق بدنا اشي
+ * ابداعي» — one capture per screen, in Arabic, at the ordered viewport.
+ *
+ * ⚠️ THE SAME ASSERTIONS FOR EVERY SCREEN, because her ruling is about a CLASS of screen: it
+ * draws, and every drawing keeps its numbers. ⛔ A per-screen list would be ten chances to hold
+ * one screen to a lower bar than the other nine.
+ *
+ * ⚠️ AND THIS READS THE RENDERED PAGE where `check:dashboards-are-charts` reads the SOURCE. The
+ * two together say «it is written» AND «it draws» — a source count cannot see a chart whose
+ * branch never renders, and a render count cannot see the eleventh screen nobody wrote a test
+ * for.
+ */
+type DashboardCase = {
+  route: string;
+  roles: string[];
+  shot: string;
+  /** api path fragment -> the payload that path answers with. */
+  payloads: Record<string, unknown>;
+};
+
+const DASHBOARDS: readonly DashboardCase[] = [
+  {
+    route: '/dashboards/sales',
+    roles: ['BRANCH_MANAGER'],
+    shot: 'row-03-dashboard-sales',
+    payloads: { '/dashboards/sales': P.SALES_DASHBOARD },
+  },
+  {
+    route: '/dashboards/policy',
+    roles: ['BRANCH_MANAGER'],
+    shot: 'row-03-dashboard-policy',
+    payloads: { '/dashboards/policy': P.POLICY_DASHBOARD },
+  },
+  {
+    route: '/dashboards/claims',
+    roles: ['BRANCH_MANAGER'],
+    shot: 'row-03-dashboard-claims',
+    payloads: { '/dashboards/claims': P.CLAIMS_DASHBOARD },
+  },
+  {
+    route: '/dashboards/financial',
+    roles: ['FINANCE_OFFICER'],
+    shot: 'row-03-dashboard-financial',
+    payloads: { '/dashboards/financial': P.FINANCIAL_DASHBOARD },
+  },
+  {
+    route: '/dashboards/compliance',
+    roles: ['COMPLIANCE_OFFICER'],
+    shot: 'row-03-dashboard-compliance',
+    payloads: { '/dashboards/compliance': P.COMPLIANCE_DASHBOARD },
+  },
+  {
+    route: '/dashboards/executive',
+    roles: ['EXECUTIVE'],
+    shot: 'row-03-dashboard-executive',
+    payloads: { '/dashboards/executive': P.EXECUTIVE_DASHBOARD },
+  },
+  {
+    route: '/dashboards/insurer-employee-performance',
+    roles: ['BRANCH_MANAGER'],
+    shot: 'row-03-dashboard-insurer-employee',
+    payloads: {
+      '/insurer-performance': P.INSURER_SCORES,
+      '/employee-performance': P.EMPLOYEE_RECORDS,
+    },
+  },
+  {
+    route: '/portfolio-analysis',
+    roles: ['EXECUTIVE'],
+    shot: 'row-03-portfolio-analysis',
+    payloads: { '/portfolio-analysis': P.PORTFOLIO_ANALYSIS },
+  },
+  {
+    route: '/profitability-analysis',
+    roles: ['EXECUTIVE'],
+    shot: 'row-03-profitability-analysis',
+    payloads: { '/profitability-analysis': P.PROFITABILITY_ANALYSIS },
+  },
+  {
+    route: '/sales-performance',
+    roles: ['BRANCH_MANAGER'],
+    shot: 'row-03-sales-performance',
+    payloads: { '/sales-performance': P.SALES_PERFORMANCE },
+  },
+];
+
+for (const d of DASHBOARDS) {
+  test(`row 3 — ${d.route} draws rather than tabulates`, async ({ page }) => {
+    /*
+     * ⚠️ THE CATCH-ALL IS REGISTERED FIRST, which row 4's helper records the reason for:
+     * Playwright matches the most recently registered route first, so a catch-all added last
+     * answers the session reads with `[]` and signs the reader out. Registered first, every
+     * route after it wins and only the un-thought-of reads land here.
+     */
+    /*
+     * ⚠️ EACH SCREEN'S OWN PAYLOAD FIRST, THEN THE CATCH-ALL — and the first attempt is why.
+     * Routing every read with `[]` rendered «This page couldn't load» on all ten: a dashboard
+     * summary is an OBJECT, and `summary.leads.newLeadsCount` over an array throws before a
+     * chart can draw. ⛔ A thin fixture is a DIFFERENT payload, not a smaller one.
+     *
+     * ⚠️ The catch-all is still registered FIRST so everything after wins; the per-screen
+     * payloads are registered after it and therefore beat it.
+     */
+    await page.route('http://localhost:4000/**', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    for (const [fragment, json] of Object.entries(d.payloads)) {
+      await page.route(`http://localhost:4000${fragment}**`, (route) =>
+        route.fulfill({ status: 200, json: json as object }),
+      );
+    }
+    await shotAuth(page, d.roles);
+    await page.route('**/notifications', (route) =>
+      route.fulfill({ status: 200, json: { items: [], total: 0 } }),
+    );
+    await page.goto(d.route);
+    await page.waitForLoadState('domcontentloaded');
+
+    /*
+     * 🔴 THE SCREEN DRAWS. `data-chart` is `ChartFrame`'s own mark, and `data-figure` is the
+     * mark the three older figures already carried — `Ring`, `BarList` and `SegmentedBar`
+     * predate the kit and are charts by her ruling just as much.
+     */
+    const drawn = page.locator('[data-chart], [data-figure]');
+    await expect(drawn.first()).toBeVisible();
+
+    await assertLoadedCleanly(page, d.shot);
+    await shot(page, d.shot, SHOTS_DIR_75);
+  });
+}

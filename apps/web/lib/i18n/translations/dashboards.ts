@@ -133,6 +133,11 @@ export const DASHBOARDS = {
     spPickFirst: 'اختر موظفاً أو فرعاً للمكتب أعلاه.',
     spActualNewProspects: 'الفعلي — عملاء مرتقبون جدد',
     spActualNewLeads: 'الفعلي — عملاء محتملون جدد',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. Each title is the QUESTION. */
+    spChartFunnelQuestion: 'كم من عملائك المحتملين صاروا مرتقبين في هذه المدّة؟',
+    spChartTargetQuestion: 'أين أنت من حصّتك المستهدفة؟',
+    spChartNoActivity: 'لا نشاط مسجّل في هذه المدّة بعد.',
+    spRingCaption: '{actual} من {target}',
     spAchievement: 'نسبة الإنجاز',
     spLoadError: 'تعذّر تحميل أداء المبيعات — حاول مرة أخرى.',
     spTargetRevised: 'جرى تعديل الحصة المستهدفة.',
@@ -154,6 +159,14 @@ export const DASHBOARDS = {
     dsalHeading: 'لوحة المبيعات',
     dsalIntro:
       'العملاء المحتملون الجدد ومعدّل التحويل، والأقساط المكتتبة (أعمال جديدة مقابل تجديد)، وإيرادات العمولة، وتحويل فرص البيع المتبادل والبيع الإضافي. والافتراضي هو الشهر الميلادي الحالي.',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. Each title is the QUESTION. */
+    dsalChartFunnelQuestion: 'كم من عملائك المحتملين صاروا مرتقبين؟',
+    dsalChartPremiumQuestion: 'كم من أقساط الفترة أعمال جديدة وكم تجديد؟',
+    dsalChartCrossUpQuestion: 'البيع المتبادل والإضافي: كم عُرِض وكم تحوّل؟',
+    dsalChartNoLeads: 'لا عملاء محتملون في هذه الفترة. غيّر المدّة أو أضِف عميلاً محتملاً.',
+    dsalChartNoPremium: 'لا أقساط مكتتبة في هذه الفترة.',
+    dsalChartNoCrossUp: 'لا فرص بيع متبادل أو إضافي في هذه الفترة.',
+    dsalChartNoRate: 'لا معدّل تحويل — لا عملاء محتملون في الفترة.',
     dsalNewLeads: 'عملاء محتملون جدد',
     dsalConvertedToProspect: 'المحوَّلون إلى عملاء مرتقبين',
     dsalConversionRate: 'معدّل التحويل',
@@ -176,6 +189,13 @@ export const DASHBOARDS = {
       'الوثائق السارية والوثائق التي تقترب من الانتهاء لقطة حيّة كما هي الآن (وتنطبق نافذة التجديد على الوثائق المنتهية فقط). أما الوثائق الجديدة الصادرة والوثائق الملغاة (مع أسبابها) فمحصورة بالفترة المختارة، والافتراضي هو الشهر الميلادي الحالي.',
     dpolBeforeIssuance: '{customer} — قبل الإصدار',
     dpolRenewalWindowLabel: 'نافذة التجديد (بالأيام)',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. Each title is the QUESTION. */
+    dpolChartBookQuestion: 'ما شكل محفظتك اليوم؟',
+    dpolChartBookCaption: 'نافذة التجديد: {days} يوماً',
+    dpolChartCancelReasonQuestion: 'لماذا تُلغى الوثائق؟',
+    dpolChartCancelLineQuestion: 'من أيّ فروع التأمين جاءت الإلغاءات؟',
+    dpolChartNoPolicies: 'لا وثائق سارية في هذا النطاق.',
+    dpolChartNoCancellations: 'لا إلغاءات في هذه الفترة.',
     dpolActivePolicies: 'الوثائق السارية',
     dpolExpiringPolicies: 'الوثائق المنتهية (ضمن نافذة التجديد)',
     dpolNewIssued: 'الوثائق الجديدة الصادرة',
@@ -203,6 +223,9 @@ export const DASHBOARDS = {
     dclmLossRatio: 'معدّل الخسارة',
     dclmColClaims: 'المطالبات (دينار أردني)',
     dclmColPremium: 'الأقساط (دينار أردني)',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. The title is the QUESTION. */
+    dclmChartLossRatioQuestion: 'أيّ فروع التأمين تكلّف أكثر ممّا تكسب؟',
+    dclmChartNoLossRatio: 'لا نسب خسارة محسوبة لهذا النطاق بعد.',
     dclmColRatio: 'النسبة',
     dclmByClient: 'حسب العميل',
     dclmByLine: 'حسب فرع التأمين',
@@ -279,6 +302,10 @@ export const DASHBOARDS = {
     diepIntro:
       'درجة أداء شركة التأمين على أربعة محاور (البند #60) وإنجاز مؤشرات أداء الموظفين (البند #61) لفترة واحدة. ويحصر معرّف شركة التأمين جدولَ الشركات بدرجة شركة واحدة سبق احتسابها؛ أما تحديد النطاق بفرع المكتب فينطبق على أداء الموظفين فقط — إذ إنّ درجة شركة التأمين رقم على مستوى المحفظة كلها بلا بُعد فرعي. ولا يحمل أي من الجدولين بُعد فرع تأمين خاصاً به.',
     diepInsurerIdScopedLabel: 'معرّف شركة التأمين (جدول الشركات فقط)',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. Each title is the QUESTION. */
+    diepChartInsurerQuestion: 'أيّ شركات التأمين تخدمك أفضل؟',
+    diepChartEmployeeQuestion: 'من يكتب أكثر، وكم عمولة جلب؟',
+    diepChartRatesQuestion: 'من يُجدِّد ومن يبيع متبادلاً أكثر؟',
     diepInsurerSection: 'أداء شركات التأمين (4 محاور)',
     diepNoInsurerScores: 'لم تُحتسب درجات لأي شركة تأمين في هذه الفترة بعد.',
     diepColInsurer: 'شركة التأمين',
@@ -518,6 +545,11 @@ export const DASHBOARDS = {
     spPickFirst: 'Pick an employee or a branch above.',
     spActualNewProspects: 'Actual — new prospects',
     spActualNewLeads: 'Actual — new leads',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    spChartFunnelQuestion: 'How many of your leads became prospects in this period?',
+    spChartTargetQuestion: 'Where are you against your target?',
+    spChartNoActivity: 'No activity recorded in this period yet.',
+    spRingCaption: '{actual} of {target}',
     spAchievement: 'Achievement',
     spLoadError: 'Could not load sales performance — try again.',
     spTargetRevised: 'Target revised.',
@@ -533,6 +565,14 @@ export const DASHBOARDS = {
     dsalHeading: 'Sales Dashboard',
     dsalIntro:
       'New leads and conversion rate, premium written (new vs. renewal), commission income, and cross-sell/up-sell opportunity conversion. Defaults to the current calendar month.',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    dsalChartFunnelQuestion: 'How many of your leads became prospects?',
+    dsalChartPremiumQuestion: "How much of the period's premium is new business, and how much renewal?",
+    dsalChartCrossUpQuestion: 'Cross-sell and up-sell: how many offered, how many converted?',
+    dsalChartNoLeads: 'No leads in this period. Change the period, or add a lead.',
+    dsalChartNoPremium: 'No premium written in this period.',
+    dsalChartNoCrossUp: 'No cross-sell or up-sell opportunities in this period.',
+    dsalChartNoRate: 'No conversion rate — there were no leads in the period.',
     dsalNewLeads: 'New leads',
     dsalConvertedToProspect: 'Converted to Prospect',
     dsalConversionRate: 'Conversion rate',
@@ -554,6 +594,13 @@ export const DASHBOARDS = {
       'Active policies and expiring policies are a live snapshot as of now (the renewal window applies to expiring policies only). New policies issued and cancelled policies (with reasons) are scoped to the selected period, which defaults to the current calendar month.',
     dpolBeforeIssuance: '{customer} — before issuance',
     dpolRenewalWindowLabel: 'Renewal window (days)',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    dpolChartBookQuestion: 'What does your book look like today?',
+    dpolChartBookCaption: 'Renewal window: {days} days',
+    dpolChartCancelReasonQuestion: 'Why are policies cancelled?',
+    dpolChartCancelLineQuestion: 'Which lines did the cancellations come from?',
+    dpolChartNoPolicies: 'No policies in force in this scope.',
+    dpolChartNoCancellations: 'No cancellations in this period.',
     dpolActivePolicies: 'Active policies',
     dpolExpiringPolicies: 'Expiring policies (within renewal window)',
     dpolNewIssued: 'New policies issued',
@@ -580,6 +627,9 @@ export const DASHBOARDS = {
     dclmLossRatio: 'Loss ratio',
     dclmColClaims: 'Claims (JOD)',
     dclmColPremium: 'Premium (JOD)',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    dclmChartLossRatioQuestion: 'Which lines cost more than they earn?',
+    dclmChartNoLossRatio: 'No loss ratios computed for this scope yet.',
     dclmColRatio: 'Ratio',
     dclmByClient: 'By client',
     dclmByLine: 'By insurance line',
@@ -653,6 +703,10 @@ export const DASHBOARDS = {
     diepIntro:
       "Insurer performance score across 4 axes (backlog #60) and employee KPI achievement (backlog #61) for one period. Insurer ID scopes the insurer table to a single insurer's already-computed score; branch scoping applies only to employee performance — an insurer's score is a book-wide figure with no branch dimension. Neither table has an insurance-line dimension of its own.",
     diepInsurerIdScopedLabel: 'Insurer ID (insurer table only)',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    diepChartInsurerQuestion: 'Which insurers serve you best?',
+    diepChartEmployeeQuestion: 'Who writes the most, and how much commission did it bring?',
+    diepChartRatesQuestion: 'Who renews, and who cross-sells?',
     diepInsurerSection: 'Insurer performance (4 axes)',
     diepNoInsurerScores: 'No insurer scores computed for this period yet.',
     diepColInsurer: 'Insurer',

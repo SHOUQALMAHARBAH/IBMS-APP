@@ -18,6 +18,12 @@ import {
   Tr,
 } from '../../../../components/ui';
 import { DashboardPage } from '../../../../components/templates';
+import {
+  ChartFrame,
+  ColumnPlot,
+  DonutPlot,
+  FunnelPlot,
+} from '../../../../components/charts';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import {
   formatDate,
@@ -30,6 +36,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import {
   getPolicyDashboard,
+  type CancelledPolicyRow,
   type PolicyDashboardSummary,
 } from '../../../../lib/management-reporting/policy-dashboard-api';
 import { ApiError } from '../../../../lib/auth/api-client';
@@ -38,6 +45,36 @@ import { useLanguage } from '../../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../../components/ui/EntitySearch';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
+
+
+/**
+ * HOW MANY CANCELLATIONS PER REASON, and per line.
+ *
+ * ⚠️ COUNTED IN THE SCREEN because the api sends ROWS and not a breakdown — and the alternative
+ * is a reader counting by eye down a table, which is the work this chart exists to do. ⛔ It is a
+ * count of what the wire actually carries, never a derived figure: no total is invented and no
+ * row is dropped, so the chart and the table underneath cannot disagree.
+ *
+ * ⚠️ SORTED BY COUNT, because the question is «which reason dominates» and an unsorted bar chart
+ * makes a reader scan for the tallest.
+ */
+function tally(values: readonly string[]): [string, number][] {
+  const counts = new Map<string, number>();
+  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+function cancelCounts(
+  rows: readonly CancelledPolicyRow[],
+): [string, number][] {
+  return tally(rows.map((r) => r.reason));
+}
+
+function cancelByLine(
+  rows: readonly CancelledPolicyRow[],
+): [string, number][] {
+  return tally(rows.map((r) => r.insuranceLine));
+}
 
 export default function PolicyDashboardPage() {
   const { language, t, tPlural } = useLanguage();
@@ -314,6 +351,127 @@ export default function PolicyDashboardPage() {
 
         {summary ? (
           <>
+          {/*
+            🔴 OWNER DECISION 204 RULING 3 — «اللوحات بدي رسمات و تحليلات وأعمدة بتوضح كلشي لانو
+            من اسمهم لوحات مش وثائق بدنا اشي ابداعي».
+
+            ⚠️ THE THREE COUNTS ARE A FUNNEL, not three columns, because each is a SUBSET of the
+            one before it in the life of a book: what is in force, what of that expires inside
+            the renewal window, and what was issued new in the period. ⛔ Columns side by side
+            would read as three unrelated piles.
+          */}
+          <ChartFrame
+            testId="dpol-chart-book"
+            title={t('dpolChartBookQuestion')}
+            caption={t('dpolChartBookCaption', {
+              days: summary.renewalWindowDays,
+            })}
+            state={summary.activePoliciesCount === 0 ? 'empty' : 'data'}
+            emptyText={t('dpolChartNoPolicies')}
+            series={[
+              { name: t('dpolActivePolicies'), slot: 1 },
+              { name: t('dpolExpiringPolicies'), slot: 3 },
+              { name: t('dpolNewIssued'), slot: 2 },
+            ]}
+            table={{
+              columns: [t('dashColKey'), t('dcmpChartCountColumn')],
+              rows: [
+                [
+                  t('dpolActivePolicies'),
+                  formatNumber(summary.activePoliciesCount, language),
+                ],
+                [
+                  t('dpolExpiringPolicies'),
+                  formatNumber(summary.expiringPoliciesCount, language),
+                ],
+                [
+                  t('dpolNewIssued'),
+                  formatNumber(summary.newPoliciesIssuedCount, language),
+                ],
+              ],
+            }}
+          >
+            <FunnelPlot
+              points={[
+                {
+                  label: t('dpolActivePolicies'),
+                  values: [summary.activePoliciesCount],
+                },
+                {
+                  label: t('dpolExpiringPolicies'),
+                  values: [summary.expiringPoliciesCount],
+                },
+                {
+                  label: t('dpolNewIssued'),
+                  values: [summary.newPoliciesIssuedCount],
+                },
+              ]}
+              slots={[1, 3, 2]}
+              rtl={language === 'AR'}
+            />
+          </ChartFrame>
+
+          {/*
+            ⚠️ WHY POLICIES LEAVE, which is the one question the cancellation TABLE could not
+            answer: it lists rows, and a reader counting reasons by eye down thirty of them is
+            doing the chart's work. ⛔ The rows stay — they are the table under this chart.
+          */}
+          <ChartFrame
+            testId="dpol-chart-cancel-reason"
+            title={t('dpolChartCancelReasonQuestion')}
+            caption={t('dpolCancelled')}
+            state={summary.cancelledPolicies.length === 0 ? 'empty' : 'data'}
+            emptyText={t('dpolChartNoCancellations')}
+            table={{
+              columns: [t('dashColKey'), t('dcmpChartCountColumn')],
+              rows: cancelCounts(summary.cancelledPolicies).map(([reason, n]) => [
+                reason,
+                formatNumber(n, language),
+              ]),
+            }}
+          >
+            <ColumnPlot
+              points={cancelCounts(summary.cancelledPolicies).map(
+                ([reason, n]) => ({ label: reason, values: [n] }),
+              )}
+              slots={[4]}
+              rtl={language === 'AR'}
+            />
+          </ChartFrame>
+
+          {/*
+            ⚠️ AND WHICH LINES THOSE CANCELLATIONS CAME FROM — a different question from «why»,
+            and a share rather than a comparison: a reader is asking how concentrated the loss
+            is, not which line is biggest in the book.
+          */}
+          <ChartFrame
+            testId="dpol-chart-cancel-line"
+            title={t('dpolChartCancelLineQuestion')}
+            caption={t('dpolCancelled')}
+            state={summary.cancelledPolicies.length === 0 ? 'empty' : 'data'}
+            emptyText={t('dpolChartNoCancellations')}
+            series={cancelByLine(summary.cancelledPolicies)
+              .slice(0, 4)
+              .map(([line], i) => ({
+                name: line,
+                slot: ((i % 4) + 1) as 1 | 2 | 3 | 4,
+              }))}
+            table={{
+              columns: [t('dashColKey'), t('dcmpChartCountColumn')],
+              rows: cancelByLine(summary.cancelledPolicies).map(([line, n]) => [
+                line,
+                formatNumber(n, language),
+              ]),
+            }}
+          >
+            <DonutPlot
+              points={cancelByLine(summary.cancelledPolicies).map(
+                ([line, n]) => ({ label: line, values: [n] }),
+              )}
+              slots={[1, 2, 3, 4]}
+            />
+          </ChartFrame>
+
           <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}>
             {t('dpolPeriodRange', {
               label: formatPeriodLabel(summary.periodLabel, language),

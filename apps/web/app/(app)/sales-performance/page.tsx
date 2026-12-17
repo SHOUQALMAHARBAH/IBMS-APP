@@ -26,13 +26,19 @@ import {
   TextInput,
 } from '../../../components/ui';
 import { DashboardPage } from '../../../components/templates';
+import {
+  ChartFrame,
+  ColumnPlot,
+  FunnelPlot,
+} from '../../../components/charts';
+import { Ring } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { actionErrorText } from '../../../lib/i18n/action-error';
-import { formatDate } from '../../../lib/i18n/format';
+import { formatDate, formatNumber } from '../../../lib/i18n/format';
 
 /*
  * 🔴 `Stat` IS GONE — THE SIXTH AND LAST PRIVATE COPY REACHED IN THIS PASS.
@@ -260,6 +266,137 @@ export default function SalesPerformancePage() {
 
         {performance ? (
           <>
+            {/*
+              🔴 OWNER DECISION 204 RULING 3 — «اللوحات بدي رسمات و تحليلات وأعمدة بتوضح كلشي
+              لانو من اسمهم لوحات مش وثائق بدنا اشي ابداعي». Four tiles answered «what are the
+              numbers»; these three answer «am I going to make it».
+
+              ⚠️ THE RING IS ONE PROPORTION OF ONE WHOLE and its CAPTION carries the denominator,
+              which is the whole reason that component requires one: «٨٦٪» of what is a figure
+              nobody can check.
+              ⛔ IT RENDERS ONLY WHERE THERE IS A TARGET. A ring against a null target would draw
+              a circle of nothing and read as zero achievement, which is a different claim from
+              «nobody set a target».
+            */}
+            {performance.target && performance.actual ? (
+              <Ring
+                value={performance.actual.newProspects}
+                total={performance.target.targetNewProspects}
+                percentText={
+                  performance.achievementPercent === null
+                    ? '—'
+                    : `${performance.achievementPercent}%`
+                }
+                label={t('spAchievement')}
+                /* ⛔ REQUIRED BY `Ring`, and the compiler is what said so: a circle with a
+                   percentage in it is a shape to a reader who cannot see it, so the whole figure
+                   has to be sayable in one string. */
+                ariaLabel={t('spChartTargetQuestion')}
+                caption={t('spRingCaption', {
+                  actual: formatNumber(performance.actual.newProspects, language),
+                  target: formatNumber(
+                    performance.target.targetNewProspects,
+                    language,
+                  ),
+                })}
+              />
+            ) : null}
+
+            {/*
+              ⚠️ A FUNNEL, BECAUSE A PROSPECT WAS A LEAD FIRST. The two counts are not two piles:
+              the second is a subset of the first, which is what a funnel says and two columns
+              do not.
+            */}
+            <ChartFrame
+              testId="sp-chart-funnel"
+              title={t('spChartFunnelQuestion')}
+              state={
+                performance.actual && performance.actual.newLeads > 0
+                  ? 'data'
+                  : 'empty'
+              }
+              emptyText={t('spChartNoActivity')}
+              series={[
+                { name: t('spActualNewLeads'), slot: 1 },
+                { name: t('spActualNewProspects'), slot: 2 },
+              ]}
+              table={{
+                columns: [t('dashColKey'), t('dcmpChartCountColumn')],
+                rows: [
+                  [
+                    t('spActualNewLeads'),
+                    formatNumber(performance.actual?.newLeads ?? 0, language),
+                  ],
+                  [
+                    t('spActualNewProspects'),
+                    formatNumber(performance.actual?.newProspects ?? 0, language),
+                  ],
+                ],
+              }}
+            >
+              <FunnelPlot
+                points={[
+                  {
+                    label: t('spActualNewLeads'),
+                    values: [performance.actual?.newLeads ?? 0],
+                  },
+                  {
+                    label: t('spActualNewProspects'),
+                    values: [performance.actual?.newProspects ?? 0],
+                  },
+                ]}
+                slots={[1, 2]}
+                rtl={language === 'AR'}
+              />
+            </ChartFrame>
+
+            {/*
+              ⚠️ TARGET AGAINST ACTUAL — both are counts of the same thing on one scale, which is
+              the one case two bars side by side say more than two numbers.
+              ⛔ The empty state is «no target», not «no data»: the difference is the whole
+              sentence a reader needs.
+            */}
+            <ChartFrame
+              testId="sp-chart-target"
+              title={t('spChartTargetQuestion')}
+              state={performance.target ? 'data' : 'empty'}
+              emptyText={t('spNoTarget')}
+              series={[
+                { name: t('spTargetNewProspects'), slot: 3 },
+                { name: t('spActualNewProspects'), slot: 2 },
+              ]}
+              table={{
+                columns: [t('dashColKey'), t('dcmpChartCountColumn')],
+                rows: [
+                  [
+                    t('spTargetNewProspects'),
+                    formatNumber(
+                      performance.target?.targetNewProspects ?? 0,
+                      language,
+                    ),
+                  ],
+                  [
+                    t('spActualNewProspects'),
+                    formatNumber(performance.actual?.newProspects ?? 0, language),
+                  ],
+                ],
+              }}
+            >
+              <ColumnPlot
+                points={[
+                  {
+                    label: performance.target?.periodLabel ?? '',
+                    values: [
+                      performance.target?.targetNewProspects ?? 0,
+                      performance.actual?.newProspects ?? 0,
+                    ],
+                  },
+                ]}
+                slots={[3, 2]}
+                rtl={language === 'AR'}
+              />
+            </ChartFrame>
+
             {isManager ? (
               <Card title={performance.target ? t('spReviseButton') : t('spSetButton')}>
                 <Form labels={labels} onValidSubmit={onSetTarget} data-sp-target="">

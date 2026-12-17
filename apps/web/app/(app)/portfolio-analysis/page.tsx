@@ -139,12 +139,21 @@ function countPoints(
  */
 function seriesFor(
   rows: readonly PortfolioBreakdownRow[],
+  /*
+   * 🔴 THE KIND, AND ITS ABSENCE WAS A DEFECT FOUND BY READING THE CAPTURE.
+   *
+   * This hard-coded `'name'`, so the client-segment legend printed the STORED ENUM —
+   * «INDIVIDUAL» and «CORPORATE» — at an Arabic reader, four lines from the table that words
+   * the identical two values. ⚠️ The table was right and the legend was wrong, which is why
+   * nothing failed: both rendered, and only one of them was readable.
+   */
+  keyKind: KeyKind,
   language: Language,
 ): { name: string; slot: 1 | 2 | 3 | 4 }[] {
   return rows
     .slice(0, 4)
     .map((row, i) => ({
-      name: keyText(row, 'name', language),
+      name: keyText(row, keyKind, language),
       slot: ((i % 4) + 1) as 1 | 2 | 3 | 4,
     }));
 }
@@ -266,7 +275,7 @@ export default function PortfolioAnalysisPage() {
                 caption={t('paByLine')}
                 state={summary.byLine.length === 0 ? 'empty' : 'data'}
                 emptyText={t('paChartNoPolicies')}
-                series={seriesFor(summary.byLine, language)}
+                series={seriesFor(summary.byLine, 'name', language)}
                 table={breakdownTable(summary.byLine, 'name', t, language)}
               >
                 <DonutPlot
@@ -298,7 +307,7 @@ export default function PortfolioAnalysisPage() {
                   summary.byClientSegment.length === 0 ? 'empty' : 'data'
                 }
                 emptyText={t('paChartNoPolicies')}
-                series={seriesFor(summary.byClientSegment, language)}
+                series={seriesFor(summary.byClientSegment, 'segment', language)}
                 table={breakdownTable(
                   summary.byClientSegment,
                   'segment',

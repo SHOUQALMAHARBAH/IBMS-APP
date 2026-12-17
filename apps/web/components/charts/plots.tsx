@@ -313,10 +313,24 @@ export function FunnelPlot({
   rtl,
 }: Omit<PlotProps, 'formatted' | 'height'>) {
   const width = 640;
-  const rowHeight = 34;
+  /*
+   * 🔴 EACH ROW CARRIES ITS NAME AND ITS NUMBER — FOUND BY READING ROW 3's
+   * `/dashboards/sales` CAPTURE, and nothing in a test could have said it.
+   *
+   * The first version drew bars and nothing else: two coloured blocks a reader had to decode
+   * through the legend, on a chart whose whole job is to say «this many became that many». ⛔ A
+   * mark a reader cannot name is decoration.
+   *
+   * ⚠️ AND THE ROW IS TALLER NOW, not shorter — 44px rather than 34 — because the label and the
+   * figure sit ABOVE the bar. The bar itself is thinner (10px), which is the «thin marks» rule:
+   * the ink belongs to the reading, not to the block.
+   */
+  const rowHeight = 44;
   const height = points.length * rowHeight + 8;
   const max = Math.max(1, ...points.map((p) => p.values[0] ?? 0));
   const usable = width - PAD.left - PAD.right;
+  const textX = rtl ? width - PAD.left : PAD.left;
+  const valueX = rtl ? PAD.left : width - PAD.right;
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
@@ -328,16 +342,44 @@ export function FunnelPlot({
         const value = p.values[0] ?? 0;
         const len = (value / max) * usable;
         const x = rtl ? width - PAD.left - len : PAD.left;
+        const top = i * rowHeight + 4;
         return (
-          <rect
-            key={p.label}
-            x={x}
-            y={i * rowHeight + 4}
-            width={Math.max(2, len)}
-            height={rowHeight - 10}
-            rx={4}
-            fill={slot(slots[i % slots.length] ?? 1)}
-          />
+          <g key={p.label}>
+            {/*
+              ⚠️ `start` IN BOTH DIRECTIONS, and the first attempt is why. In SVG, `text-anchor`
+              is about the TEXT's own inline direction, not the page's: an Arabic string's START
+              edge is its RIGHT one, so `end` at the right margin grew the label off the canvas
+              and «عملاء محتملون جدد» rendered as «علون جدد». ⛔ Found by reading the capture —
+              the string was complete in the DOM and only the DRAWING was wrong, which is the
+              same class as message 74 row 7i's «A++» rendering as «++A».
+            */}
+            <text
+              x={textX}
+              y={top + 12}
+              textAnchor="start"
+              style={chartAxisTextStyle}
+            >
+              {p.label}
+            </text>
+            {/* ⚠️ THE FIGURE AT THE FAR END, so the eye reads name → bar → number along one line
+                rather than hunting for it. */}
+            <text
+              x={valueX}
+              y={top + 12}
+              textAnchor={rtl ? 'start' : 'end'}
+              style={chartAxisTextStyle}
+            >
+              {value}
+            </text>
+            <rect
+              x={x}
+              y={top + 20}
+              width={Math.max(2, len)}
+              height={10}
+              rx={4}
+              fill={slot(slots[i % slots.length] ?? 1)}
+            />
+          </g>
         );
       })}
     </svg>
@@ -378,6 +420,25 @@ function CategoryLabels({
   rtl: boolean;
 }) {
   const every = points.length > 8 ? 2 : 1;
+  /*
+   * 🔴 A LONG NAME IS SHORTENED RATHER THAN CLIPPED — found by reading row 3's
+   * `/portfolio-analysis` capture, where «شركة البحر الأبيض» ran off the left edge of the
+   * canvas and read as a different company.
+   *
+   * ⚠️ AN SVG DOES NOT WRAP OR ELLIPSIS ITS OWN TEXT: a `<text>` longer than the space simply
+   * draws past the viewBox, so the browser gives no sign and the capture is the only place it
+   * shows. ⛔ And a clipped name is worse than a shortened one — «شركة البحر» tells a reader
+   * the name continues; a hard cut at the canvas edge tells them nothing.
+   *
+   * ⚠️ The budget is the per-category width in characters, and the FULL name is always in the
+   * table the frame opens underneath, so nothing is lost.
+   */
+  const perLabel = Math.max(
+    6,
+    Math.floor((width - PAD.left - PAD.right) / Math.max(1, points.length) / 7),
+  );
+  const short = (text: string) =>
+    text.length <= perLabel ? text : `${text.slice(0, perLabel - 1)}…`;
   return (
     <g>
       {points.map((p, i) =>
@@ -389,7 +450,7 @@ function CategoryLabels({
             textAnchor="middle"
             style={chartAxisTextStyle}
           >
-            {p.label}
+            {short(p.label)}
           </text>
         ) : null,
       )}

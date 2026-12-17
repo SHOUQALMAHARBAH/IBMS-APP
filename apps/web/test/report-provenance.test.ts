@@ -208,10 +208,40 @@ describe('the per-figure period clause is one component (owner decision 58)', ()
      * `apps/web` cannot import it. A seventh required field needs its own line here.
      */
     const e2e = path.join(__dirname, '..', 'e2e');
+    /*
+     * 🔴 A SPEC'S FIXTURE FILES COUNT AS PART OF IT — MESSAGE 75 ROW 3, AND THIS GUARD IS WHAT
+     * ASKED.
+     *
+     * It read ONE file, so `message-75-items.spec.ts` failed the moment its ten dashboard
+     * payloads moved into `e2e/fixtures/dashboard-payloads.ts` — the mock was in the spec and
+     * the field was in the fixture. ⚠️ The guard was RIGHT to fire: as written, any spec could
+     * evade it by extracting its fixtures, which is the «population shorter than the thing it
+     * describes» failure message 74 was built for.
+     *
+     * ⟶ A spec is read TOGETHER WITH the fixture modules it imports. ⛔ One level and relative
+     *   imports only: this is a text guard, not a module resolver, and a transitive graph is a
+     *   different instrument.
+     */
+    const withImports = (file: string): string => {
+      const src = fs.readFileSync(path.join(e2e, file), 'utf8');
+      let all = src;
+      for (const m of src.matchAll(/from '(\.\/[^']+)'/g)) {
+        const rel = m[1].replace(/^\.\//, '');
+        for (const candidate of [rel, `${rel}.ts`]) {
+          const full = path.join(e2e, candidate);
+          if (fs.existsSync(full) && fs.statSync(full).isFile()) {
+            all += fs.readFileSync(full, 'utf8');
+            break;
+          }
+        }
+      }
+      return all;
+    };
+
     const mocking = fs
       .readdirSync(e2e)
       .filter((f) => f.endsWith('.spec.ts'))
-      .map((f) => ({ file: f, src: fs.readFileSync(path.join(e2e, f), 'utf8') }))
+      .map((f) => ({ file: f, src: withImports(f) }))
       .filter(
         ({ src }) =>
           src.includes('dashboards/policy') || src.includes('dashboards/sales'),
