@@ -329,6 +329,14 @@ export const DASHBOARDS = {
     paIntro:
       'المحفظة الصادرة، موزَّعة حسب فرع التأمين وشركة التأمين وشريحة العملاء والتوزيع الجغرافي (فرع المكتب).',
     paNone: 'لا توجد وثائق صادرة بعد.',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. ⛔ A chart's title says what it
+       ANSWERS, not what it plots: «حسب فرع التأمين» names the column, and a reader
+       who opened a dashboard came with a question. */
+    paChartLineQuestion: 'أين تتركّز محفظتك بين فروع التأمين؟',
+    paChartInsurerQuestion: 'أيّ شركات التأمين تحمل أكبر قسط؟',
+    paChartSegmentQuestion: 'كم من محفظتك شركات وكم أفراد؟',
+    paChartGeographyQuestion: 'أين وثائقك على الخريطة؟',
+    paChartNoPolicies: 'لا وثائق في هذا التقسيم بعد. تظهر هنا فور إصدار أول وثيقة.',
     paByLine: 'حسب فرع التأمين',
     paByInsurer: 'حسب شركة التأمين',
     paByClientSegment: 'حسب شريحة العملاء',
@@ -669,6 +677,13 @@ export const DASHBOARDS = {
     paIntro:
       'The issued book, broken down by line, insurer, client segment, and geography (branch).',
     paNone: 'No issued policies yet.',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    paChartLineQuestion: 'Where is your book concentrated across lines?',
+    paChartInsurerQuestion: 'Which insurers carry the largest premium?',
+    paChartSegmentQuestion: 'How much of your book is corporate, and how much individual?',
+    paChartGeographyQuestion: 'Where are your policies?',
+    paChartNoPolicies:
+      'No policies in this breakdown yet. They appear here as soon as the first one is issued.',
     paByLine: 'By line',
     paByInsurer: 'By insurer',
     paByClientSegment: 'By client segment',

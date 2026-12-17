@@ -21,10 +21,22 @@ import {
   Tr,
 } from '../../../components/ui';
 import { DashboardPage } from '../../../components/templates';
+import {
+  ChartFrame,
+  ColumnPlot,
+  DonutPlot,
+  type PlotPoint,
+  type ChartTable,
+} from '../../../components/charts';
 import { dashHalfRow } from '../../../components/templates/templates.styles';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
-import { lookupOptional } from '../../../lib/i18n/translations';
+import {
+  lookupOptional,
+  type Language,
+  type TranslationKey,
+} from '../../../lib/i18n/translations';
+import { formatMoney, formatNumber } from '../../../lib/i18n/format';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
@@ -56,54 +68,106 @@ import { actionErrorText } from '../../../lib/i18n/action-error';
  *     api sending an English WORD as data. The fix is the api sending absence and the web wording
  *     it, not the web matching an English sentinel.
  */
-function BreakdownTable({
-  rows,
-  keyKind,
-}: {
-  rows: PortfolioBreakdownRow[];
-  /** `'segment'` is a closed enum the screen words; `'name'` is a proper name, shown as entered. */
-  keyKind: 'segment' | 'name';
-}) {
-  const { language, t } = useLanguage();
-  const keyText = (row: PortfolioBreakdownRow): string =>
-    keyKind === 'name'
-      ? row.key
-      : // A MISSING label renders NOTHING (`translate()` returns undefined), which is worse than a
-        // raw token — so the stored value is the fallback, never an empty cell.
-        (lookupOptional(language, ENUM_LABEL.CustomerType[
+type KeyKind = 'segment' | 'name';
+/** The page's own `t`, narrowed to what these helpers use. ⛔ `(key: string)` would
+ *  accept a key that does not exist and render the key itself at a reader. */
+type Tr8 = (key: TranslationKey) => string;
+
+/**
+ * ONE breakdown row's visible key.
+ *
+ * ⛔ The four partitions put four DIFFERENT kinds of thing in `key` — the header above records
+ * all four — so the caller SAYS which, exactly as `/profitability-analysis` does. A single
+ * mechanism would be wrong in whichever direction it picked.
+ */
+function keyText(
+  row: PortfolioBreakdownRow,
+  keyKind: KeyKind,
+  language: Language,
+): string {
+  return keyKind === 'name'
+    ? row.key
+    : // A MISSING label renders NOTHING (`translate()` returns undefined), which is worse than a
+      // raw token — so the stored value is the fallback, never an empty cell.
+      (lookupOptional(
+        language,
+        ENUM_LABEL.CustomerType[
           row.key as keyof typeof ENUM_LABEL.CustomerType
-        ]) ?? row.key);
-  if (rows.length === 0) {
-    return <EmptyState title={t('paNone')} />;
-  }
-  return (
-    <Card padded={false}>
-            <Table>
-      <thead>
-        <tr>
-          <Th>{t('dashColKey')}</Th>
-          <Th>{t('dashColPolicies')}</Th>
-          <Th>{t('dashTotalIssuedPremium')}</Th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <Tr key={row.key}>
-            <Td>
-              <bdi>{keyText(row)}</bdi>
-            </Td>
-            <Td>{row.policyCount}</Td>
-            <Td>{row.totalIssuedPremiumJod}</Td>
-          </Tr>
-        ))}
-      </tbody>
-    </Table>
-          </Card>
-  );
+        ],
+      ) ?? row.key);
+}
+
+/**
+ * The PREMIUM points.
+ *
+ * ⚠️ `Number(...)` ON A DECIMAL STRING, and only for the GEOMETRY. The api sends a `Decimal` as
+ * text because a JOD figure must not go through a float — `money-decimal-jod` is a standing rule
+ * — and this number decides a bar's HEIGHT, never a displayed amount. ⛔ Every figure a reader
+ * actually reads comes from `formatMoney` over the original string, in the table below the chart.
+ */
+function premiumPoints(
+  rows: readonly PortfolioBreakdownRow[],
+  keyKind: KeyKind,
+  _t: Tr8,
+  language: Language,
+): PlotPoint[] {
+  return rows.map((row) => ({
+    label: keyText(row, keyKind, language),
+    values: [Number(row.totalIssuedPremiumJod) || 0],
+  }));
+}
+
+/** The policy-COUNT points, for the partition where «how many» is the question. */
+function countPoints(
+  rows: readonly PortfolioBreakdownRow[],
+  keyKind: KeyKind,
+  _t: Tr8,
+  language: Language,
+): PlotPoint[] {
+  return rows.map((row) => ({
+    label: keyText(row, keyKind, language),
+    values: [row.policyCount],
+  }));
+}
+
+/**
+ * The legend for a SHARE chart.
+ *
+ * ⚠️ Only the first four rows carry a slot, because the palette is four and is never cycled. A
+ * fifth slice reuses a hue and the legend would then name two things one colour — which is worse
+ * than no legend. ⛔ The table under the chart still carries every row, so nothing is lost.
+ */
+function seriesFor(
+  rows: readonly PortfolioBreakdownRow[],
+  language: Language,
+): { name: string; slot: 1 | 2 | 3 | 4 }[] {
+  return rows
+    .slice(0, 4)
+    .map((row, i) => ({
+      name: keyText(row, 'name', language),
+      slot: ((i % 4) + 1) as 1 | 2 | 3 | 4,
+    }));
+}
+
+/** The exact numbers, which the frame opens under the chart. */
+function breakdownTable(
+  rows: readonly PortfolioBreakdownRow[],
+  keyKind: KeyKind,
+  t: Tr8,
+  language: Language,
+): ChartTable {
+  return {
+    columns: [t('dashColKey'), t('dashColPolicies'), t('dashTotalIssuedPremium')],
+    rows: rows.map((row) => [
+      keyText(row, keyKind, language),
+      formatNumber(row.policyCount, language),
+      formatMoney(row.totalIssuedPremiumJod, language),
+    ]),
+  };
 }
 
 export default function PortfolioAnalysisPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const { user, isLoading } = useAuth();
 
@@ -178,22 +242,94 @@ export default function PortfolioAnalysisPage() {
            * the heading is what tells a reader which partition they are looking at, and four
            * tables of identical columns with no headings would be unreadable.
            */
+          /*
+           * 🔴 OWNER DECISION 204 RULING 3 — «اللوحات بدي رسمات و تحليلات وأعمدة بتوضح كلشي لانو
+           * من اسمهم لوحات مش وثائق».
+           *
+           * The four breakdowns were four TABLES. They are four charts now, each titled with the
+           * question it answers rather than with the column it plots, and ⛔ each table is kept
+           * under its own chart, collapsed — «والجدول يبقى تحت الرسم لمن يريد الرقم».
+           *
+           * ⚠️ THE FORM COMES FROM THE DATA, and the two measures are never on one chart: a
+           * policy COUNT and a premium in JOD have different scales, so plotting them together
+           * would need a second y-axis — the one chart mistake that lets the author choose where
+           * the lines cross.
+           *
+           *   share of one book  -> donut      (by line, by client segment)
+           *   comparison across named things -> columns  (by insurer, by geography)
+           */
           <>
             <div style={dashHalfRow}>
-              <Card title={t('paByLine')} padded={false}>
-                <BreakdownTable rows={summary.byLine} keyKind="name" />
-              </Card>
-              <Card title={t('paByInsurer')} padded={false}>
-                <BreakdownTable rows={summary.byInsurer} keyKind="name" />
-              </Card>
+              <ChartFrame
+                testId="pa-chart-line"
+                title={t('paChartLineQuestion')}
+                caption={t('paByLine')}
+                state={summary.byLine.length === 0 ? 'empty' : 'data'}
+                emptyText={t('paChartNoPolicies')}
+                series={seriesFor(summary.byLine, language)}
+                table={breakdownTable(summary.byLine, 'name', t, language)}
+              >
+                <DonutPlot
+                  points={premiumPoints(summary.byLine, 'name', t, language)}
+                  slots={[1, 2, 3, 4]}
+                />
+              </ChartFrame>
+              <ChartFrame
+                testId="pa-chart-insurer"
+                title={t('paChartInsurerQuestion')}
+                caption={t('paByInsurer')}
+                state={summary.byInsurer.length === 0 ? 'empty' : 'data'}
+                emptyText={t('paChartNoPolicies')}
+                table={breakdownTable(summary.byInsurer, 'name', t, language)}
+              >
+                <ColumnPlot
+                  points={premiumPoints(summary.byInsurer, 'name', t, language)}
+                  slots={[2]}
+                  rtl={language === 'AR'}
+                />
+              </ChartFrame>
             </div>
             <div style={dashHalfRow}>
-              <Card title={t('paByClientSegment')} padded={false}>
-                <BreakdownTable rows={summary.byClientSegment} keyKind="segment" />
-              </Card>
-              <Card title={t('paByGeography')} padded={false}>
-                <BreakdownTable rows={summary.byGeography} keyKind="name" />
-              </Card>
+              <ChartFrame
+                testId="pa-chart-segment"
+                title={t('paChartSegmentQuestion')}
+                caption={t('paByClientSegment')}
+                state={
+                  summary.byClientSegment.length === 0 ? 'empty' : 'data'
+                }
+                emptyText={t('paChartNoPolicies')}
+                series={seriesFor(summary.byClientSegment, language)}
+                table={breakdownTable(
+                  summary.byClientSegment,
+                  'segment',
+                  t,
+                  language,
+                )}
+              >
+                <DonutPlot
+                  points={premiumPoints(
+                    summary.byClientSegment,
+                    'segment',
+                    t,
+                    language,
+                  )}
+                  slots={[3, 1, 4, 2]}
+                />
+              </ChartFrame>
+              <ChartFrame
+                testId="pa-chart-geography"
+                title={t('paChartGeographyQuestion')}
+                caption={t('paByGeography')}
+                state={summary.byGeography.length === 0 ? 'empty' : 'data'}
+                emptyText={t('paChartNoPolicies')}
+                table={breakdownTable(summary.byGeography, 'name', t, language)}
+              >
+                <ColumnPlot
+                  points={countPoints(summary.byGeography, 'name', t, language)}
+                  slots={[4]}
+                  rtl={language === 'AR'}
+                />
+              </ChartFrame>
             </div>
           </>
         ) : loadError ? null : (

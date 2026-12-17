@@ -389,6 +389,26 @@ test.describe('row 4 — the journey chain starts at «عميل محتمل»', (
   };
 
   async function openCustomerFile(page: Page, journey: unknown[]) {
+    /*
+     * 🔴 A CATCH-ALL, REGISTERED FIRST, AND CI IS WHAT ASKED FOR IT. This test passed
+     * locally and failed in CI at the `shot()` line — `refuseLoadError` found the load-failure
+     * sentence behind the picture, from a section of `/customers/[id]` this helper never routed.
+     *
+     * ⚠️ IT WAS A TIMING DIFFERENCE AND NOT A DIFFERENT SCREEN: an unrouted read fails
+     * the same way on both machines, and locally the capture was taken before the failing
+     * section had rendered its sentence. ⛔ So «it passes here» was never evidence — the
+     * screen was already broken in the picture, which is exactly what `refuseLoadError` exists
+     * to catch.
+     *
+     * ⛔ AND FIRST, NOT LAST, WHICH COST TWO ATTEMPTS. Playwright matches the MOST RECENTLY
+     * registered route first, so a catch-all added last shadows every specific route before it:
+     * the session reads answered `[]`, the reader was signed out, and the failure read as «the
+     * heading is missing» rather than «the catch-all ate the session». Registered FIRST, every
+     * route below wins over it and only the un-thought-of reads land here.
+     */
+    await page.route(`${API}/**`, (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
     await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
     await page.route('**/notifications', (route) =>
       route.fulfill({ status: 200, json: { items: [], total: 0 } }),
@@ -415,6 +435,20 @@ test.describe('row 4 — the journey chain starts at «عميل محتمل»', (
         route.fulfill({ status: 200, json: [] }),
       );
     }
+    /*
+     * 🔴 A CATCH-ALL, REGISTERED LAST, AND CI IS WHAT ASKED FOR IT. This test passed locally and
+     * failed in CI at the `shot()` line — `refuseLoadError` found «تعذّر تحميل» behind the
+     * picture, from a section of `/customers/[id]` this helper never routed.
+     *
+     * ⚠️ IT WAS A TIMING DIFFERENCE AND NOT A DIFFERENT SCREEN: an unrouted read fails the same
+     * way on both machines, and locally the capture was taken before the failing section had
+     * rendered its sentence. ⛔ So «it passes here» was never evidence — the screen was already
+     * broken in the picture, which is exactly what `refuseLoadError` exists to catch.
+     *
+     * ⛔ AND LAST, NOT FIRST. Playwright matches routes in REGISTRATION order and the first match
+     * wins, so a catch-all registered first shadows every specific route after it — which is what
+     * the first attempt did: the customer read answered `[]` and the heading never rendered.
+     */
     await page.goto(`/customers/${CUSTOMER_ID}`);
     /*
      * ⚠️ THE ANCHOR IS A HEADING, NOT A TEXT MATCH. A bare text match passes against a page whose
