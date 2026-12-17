@@ -284,9 +284,36 @@ test("a standard line cannot be corrected here, and the row says why", async ({
   await expect(page.getByTestId("line-locked-line-std")).toBeAttached();
   await expect(page.getByTestId("line-locked-line-std")).toHaveText("");
   await expect(page.getByTestId("line-admin-standard-note")).toHaveCount(1);
+  /*
+   * 🔴 HER SENTENCE, NOT A PARAPHRASE — OWNER DECISION 204 RULING 1, answering walk
+   * sentence 27. The assertion was `toContainText("Standard line")`, which is the ENGLISH half
+   * of a two-word fragment: it passed against the old sentence, it passes against the new one,
+   * and it would pass against almost any sentence opening with those words. A pin that cannot
+   * tell the shipped sentence from the one it replaced is not pinning the ruling.
+   *
+   * ⚠️ AND THE ENGLISH IS PINNED *HERE*, because this spec renders English — it sets no
+   * language and `SSR_LANGUAGE` is English, which is why the assertion it replaces was an
+   * English fragment. ⛔ Asserting the Arabic in this file would fail against a correct screen,
+   * and the first draft of this change did exactly that. Her ARABIC sentence is pinned in
+   * `message-75-items.spec.ts`, which drives this screen in Arabic and takes row 1's capture.
+   *
+   * ⛔ The old sentence named no OWNER — «فرع تأمين قياسي — لا يُصحَّح من هنا» is true and
+   * answers the half she was not asking; her question was where a correction DOES come from,
+   * and the answer is the clause «managed by the system provider».
+   */
   await expect(page.getByTestId("line-admin-standard-note")).toContainText(
-    "Standard line",
+    "This is a standard line, managed by the system provider; it is not edited by the office.",
   );
+
+  /*
+   * ⛔ AND NO «tell the provider» BUTTON — her ruling records it for the support module and does
+   * NOT build it now, so this is a state KEPT rather than a thing removed. ⚠️ Asserted in the
+   * same render as the note above, which is the anchor: an absence read off a page that never
+   * rendered is vacuous.
+   */
+  await expect(
+    page.getByRole("button", { name: /provider/i }),
+  ).toHaveCount(0);
 });
 
 test("a collision shows her #29, and never the server's English", async ({

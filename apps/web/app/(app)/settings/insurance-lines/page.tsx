@@ -196,6 +196,19 @@ export default function InsuranceLinesPage() {
               * actions column repeats «فرع تأمين قياسي — لا تُصحَّح من هنا» on every row: say it
               * once above the table, and leave the cell empty for standard lines.»
               *
+              * 🔴 AND THE SENTENCE IS HERS NOW — OWNER DECISION 204 RULING 1, which answers walk
+              * sentence 27 («from where IS an insurance line corrected?»). The shipped sentence
+              * said «فرع تأمين قياسي — لا يُصحَّح من هنا»: true, and it answered the half she was
+              * not asking. It named no owner, so a reader who met it learned the row was locked
+              * and still had nowhere to go — which is why the question was asked at all.
+              *
+              * ⟶ «هذا فرع قياسي يديره مزوّد النظام، ولا يُعدَّل من المكتب», her words, which name
+              * WHO holds the row and therefore where a correction would have to come from.
+              *
+              * ⛔ AND NO «بلّغ المزوّد» BUTTON. Her ruling says it is not built now and is
+              * recorded for the support module — measured 2026-12-17, zero such control exists
+              * anywhere in `apps/web`, so this is a state kept rather than a thing removed.
+              *
               * It was rendered per ROW by `LineRowActions`, so a catalogue of thirty-two standard
               * lines carried the same sentence thirty-two times down the action column — which is
               * decision 153 ruling 1's two copies in one viewport, thirty times over.

@@ -39,7 +39,7 @@ export const INSURERS = {
     lineAdminEdit: 'تصحيح',
     lineAdminSave: 'حفظ',
     lineAdminCancel: 'إلغاء',
-    lineAdminStandardLocked: 'فرع تأمين قياسي — لا يُصحَّح من هنا',
+    lineAdminStandardLocked: 'هذا فرع قياسي يديره مزوّد النظام، ولا يُعدَّل من المكتب',
     lineAdminAddError: 'تعذّرت إضافة فرع التأمين.',
     lineAdminSaveError: 'تعذّر حفظ التصحيح.',
     lineAdminLoadError: 'تعذّر تحميل فروع التأمين — حاول مرة أخرى.',
@@ -257,7 +257,8 @@ export const INSURERS = {
     lineAdminEdit: 'Correct',
     lineAdminSave: 'Save',
     lineAdminCancel: 'Cancel',
-    lineAdminStandardLocked: 'Standard line — not corrected here',
+    lineAdminStandardLocked:
+      'This is a standard line, managed by the system provider; it is not edited by the office.',
     lineAdminAddError: 'Could not add that line.',
     lineAdminSaveError: 'Could not save the correction.',
     lineAdminLoadError: 'Could not load the lines of business — try again.',

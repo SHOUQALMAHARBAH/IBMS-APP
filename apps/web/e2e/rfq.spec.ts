@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { shot, shotAuth, SHOTS_DIR_74 } from './support/shot';
+import { assertLoadedCleanly, shotAuth } from './support/shot';
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { anchoredCount, expectAbsentWithin, expectNone } from "./support/anchored";
@@ -5034,5 +5034,5 @@ test("message 74 row 7k — each factor is a ready list of its OWN reasons, with
   await expect(coverage).toContainText("التغطية أوسع من البدائل المعروضة");
   await expect(coverage).not.toContainText("أقل تحمُّل معروض");
 
-  await shot(page, "row-07k-six-ready-lists", SHOTS_DIR_74);
+  await assertLoadedCleanly(page, "row-07k-six-ready-lists");
 });

@@ -75,6 +75,16 @@ export const SHOTS_DIR_73 = '../../docs/message-73-shots';
 export const SHOTS_DIR_74 = '../../docs/message-74-shots';
 
 /**
+ * Message 75's own directory.
+ *
+ * ⚠️ A FOURTH CONSTANT, for the reason the second and third carry — and message 74's is now a
+ * CLOSED one: its twenty-two pictures were read and accepted at the bytes on disk, so a
+ * `shot(..., SHOTS_DIR_74)` left standing in a living spec would re-photograph accepted evidence
+ * on every suite run. That is the defect found while staging message 74 row 4, one message on.
+ */
+export const SHOTS_DIR_75 = '../../docs/message-75-shots';
+
+/**
  * 🔴 A CLOSED MESSAGE'S EVIDENCE IS FROZEN, AND `shot()` REFUSES TO REWRITE IT.
  *
  * Message 73 closed with 23 rows, each naming a picture the coordinator opened and accepted AT
@@ -91,7 +101,14 @@ export const SHOTS_DIR_74 = '../../docs/message-74-shots';
  *   skipping: a capture that silently does nothing is the same class of defect one layer down, and
  *   message 72's whole premise is that evidence nobody checks is evidence nobody has.
  */
-const CLOSED_SHOT_DIRS: readonly string[] = [SHOTS_DIR, SHOTS_DIR_73];
+const CLOSED_SHOT_DIRS: readonly string[] = [
+  SHOTS_DIR,
+  SHOTS_DIR_73,
+  // ⚠️ MESSAGE 74 CLOSED with its twenty-six rows accepted on 2026-12-16, so its
+  //    directory joins the frozen list in the message that follows it rather than
+  //    in some later one — which is the only moment anybody is looking.
+  SHOTS_DIR_74,
+];
 
 /**
  * The sentences that mean «the data did not arrive», in both languages.
@@ -282,6 +299,23 @@ export async function shotAuth(
  * cannot do and why «لازم انزل كثيررر» is a complaint. A viewport capture is 1400x900 exactly,
  * which is also what makes the gate's size check meaningful.
  */
+/**
+ * 🔴 THE GUARD WITHOUT THE PICTURE — what a CLOSED message's spec keeps.
+ *
+ * When a message closes, its `shot()` calls have to go: `CLOSED_SHOT_DIRS` refuses them, because
+ * re-photographing accepted evidence on every suite run is the recorded defect. ⚠️ But
+ * `refuseLoadError` is an ASSERTION, not a side effect — it is the one layer that can see a
+ * screen whose data never arrived, and two of message 72's nineteen proof shots needed it.
+ *
+ * ⛔ So deleting the `shot()` line deletes a real check along with the write, which is the quiet
+ * half of «the assertions around it are what live on». This is that assertion, callable on its
+ * own: the closed message's spec still refuses to pass over a broken screen, and writes nothing.
+ */
+export async function assertLoadedCleanly(page: Page, name: string): Promise<void> {
+  await settle(page);
+  await refuseLoadError(page, name);
+}
+
 export async function shot(
   page: Page,
   name: string,
@@ -315,7 +349,7 @@ export async function shot(
  * ⛔ AND IT NAMES THE SHOT. A bare «expected 0, got 1» in a run that writes forty pictures tells
  * the author nothing about which fixture is missing.
  */
-async function refuseLoadError(page: Page, name: string): Promise<void> {
+export async function refuseLoadError(page: Page, name: string): Promise<void> {
   /*
    * ⚠️ SCOPED TO `main`, WHICH `check:absence` ASKED FOR AND WHICH LOSES NOTHING HERE.
    *
