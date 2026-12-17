@@ -948,3 +948,27 @@ deliberately rather than bolted onto a table-alignment commit at the end of a br
 ⛔ **And it must not be done by widening the guard.** A directory that is written to after its
 message merges is exactly the silent-evidence-drift this mechanism exists to prevent.
 
+## Re-measured 2026-12-17 — message 75 row 6
+
+**⛔ A DEFERRAL IS TRUE WHEN WRITTEN AND NOBODY REVISITS IT.** That is
+`meta/lex/definition-of-done.md`'s own sentence about doc rot, and this section is the
+revisit: every one of the eight items message 75 row 6 names was looked for **in the code**
+on 2026-12-17, and each is recorded as BUILT, as STALE, or as still waiting with the blocker
+**named as it is today** rather than as it was when the row was written.
+
+| # | item | measured 2026-12-17 | state |
+|---|---|---|---|
+| 6a | the warned-act mechanism and the issuance gate on it | `declared-act.config.ts` ships, `LicenseGateService` ships and `broker-license.service.ts` imports it, `article-15-d.service.ts` reads the declared acts | **BUILT — the register row was stale** |
+| 6b | the legal-values table | `model LegalValue` is in `schema.prisma` with the provider/office split (`organizationId` NULL = provider-owned, `onDelete: Restrict` declared), `legal-value.service.ts` ships, and `/office-legal-values` + `/provider-legal-values` are both screens | **BUILT — the register row was stale** |
+| 6c | the agreement's remittance period READ from the legal-values table, never seeded at 30 days | measured: there is **no broker–insurer agreement model with a remittance-period column** — `grep` over `schema.prisma` finds `CommissionAgreement`, `DataProcessingAgreement` and `InsurerSlaAgreement`, none carrying one. ⟶ The thing the figure would be read INTO does not exist yet | **still waiting — on module 8 (التحصيل والتوريد) for the act and module 14 for the ledger. ⛔ Not on module 1, which has arrived** |
+| 6d | «تفضية الخانة = امسح» — clearing a field means delete | the NARROW exit still ships (`DELETE /insurers/:id/financial-strength-rating`, which clears the rating and its as-of date in one write because `Insurer_rating_carries_its_date` pairs them). The GENERAL convention — an explicit `null` clears, absent means no change, an empty string is refused — is **still unbuilt**, and ⛔ inventing it for one field would be a third way of saying «remove a value» in a codebase that already has two | **still waiting — on an api-wide pass over every optional column, which is not a module and has no owner** |
+| 6e | `@nestjs/cli` 12 | 🔴 **ONE OF ITS TWO BLOCKERS HAS GONE AND THE OTHER HAS NOT.** Message 55 recorded it as unreachable because it pins `typescript ~6.0.2` AND a schematics whose engine is **Node ≥ 22.22.3** — and `.nvmrc` has been **22.23.5** since 2026-11-30, so the Node half expired. Measured today, `npm view @nestjs/cli@12 dependencies` still reads `typescript: ~6.0.2`, against `^5.7.3` in `apps/api` and `^5` in `apps/web` | **still waiting — on a TypeScript 5 → 6 major across three workspaces, which is its own piece of work and not a line in this row** |
+| 6f | the date-range picker | measured: **five** screens carry a from/to date pair — `/dashboards/policy`, `/dashboards/sales`, `/employee-performance`, `/insurer-performance`, `/sales-performance` — and every one of them is a **form field pair** (`dashPeriodStart` / `dashPeriodEnd`), already `DateInput` with its Arabic calendar, not a native control. ⟶ There is no screen on which a reader is handed a bare range to filter by | **still waiting — on WHICH screen needs a range control, which is a product choice and not a missing primitive** |
+| 6g | global search | measured: the rail carries a **section** search (`navSearchLabel` «البحث في الأقسام»), and entity search is per-kind through `EntitySearch` over ten declared sources. A search across ENTITIES does not exist | **still waiting — on a disclosure decision: one route searching every entity has to decide, per reader, which entities they may DISCOVER, and that is the same question `/orgs/resolve` answers «no route lists offices» for** |
+| 6h | the four professional items | ⚠️ **measured and not found under that name**: no row of this register, of `docs/findings-register.md` or of `IMPROVEMENTS.md` carries «four professional items», and nothing in `apps/` answers to it. ⛔ Recorded as unlocated rather than guessed at — filling it from a near-match would put four invented items into a register whose whole value is that its rows are measured | **still waiting — on the owner naming which four, in one line** |
+
+⚠️ **AND TWO ROWS ABOVE ARE NOW STALE AND STAY, MARKED.** 6a and 6b are built, and
+`deferred-still-waiting.py` reported them as «no reason left to wait» — which is the gate
+working: it says nobody is waiting, and the revisit says they arrived. ⛔ Their rows are not
+deleted, because the reasoning in them is why the work was sequenced that way.
+

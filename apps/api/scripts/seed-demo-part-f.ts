@@ -5,6 +5,7 @@ import { prisma as rawPrisma } from '@ibms/db';
 import {
   attempt,
   postAs,
+  maybeClaimPolicy,
   runFullPipeline,
   stepUpActor,
   type Actors,
@@ -277,6 +278,177 @@ export async function seedLegalHolds(
         scope: hold.scope,
         reason: hold.reason,
         ...target,
+      }),
+    );
+    if (ok) created += 1;
+  }
+  return created;
+}
+
+
+
+/* ──────────────────── and a FLOOR under `/claims`, because 0.4 is a coin ─────────────── */
+
+/**
+ * 🔴 `/claims` CAN BE EMPTY BY LUCK, AND THE OWNER ASKED FOR SCREENS THAT ARE NOT.
+ *
+ * `runFullPipeline` raises a claim on each issued policy with probability **0.4**, which is
+ * right for a demo that must show open and settled files in realistic proportion — and it means
+ * an office with two policies has a **36% chance of showing an empty claims screen**. Measured
+ * on her database on 2026-12-17: `claim` **7 / 0** — office B had none, and its own cause was
+ * the stranded chain rather than the draw.
+ *
+ * ⟶ A FLOOR, not a replacement: if the office has no claim at all after the pipeline has run,
+ *   ONE is raised on an issued policy. ⛔ The 0.4 draw is untouched, because the proportion is
+ *   what makes the dashboards honest.
+ *
+ * ⚠️ AND IT READS THE COUNT FIRST, so a second run writes nothing — the same contract every
+ * other seeder in this file keeps.
+ */
+export async function ensureOneClaim(
+  app: INestApplication<App>,
+  actors: Actors,
+  orgId: string,
+  tally: Tally,
+): Promise<number> {
+  const already = await rawPrisma.claim.count({ where: { organizationId: orgId } });
+  if (already > 0) return 0;
+
+  /*
+   * ⚠️ AN ISSUED POLICY, AND ITS OWN INCEPTION. `maybeClaimPolicy` draws the loss date from the
+   * inception — the adjuster-progress-dates fix — so passing a guess would let a loss predate
+   * the cover it is claimed against.
+   */
+  /*
+   * ⚠️ `status` AND `inceptionDate`, NOT an `issuanceComplete` flag — that column is on the
+   * ISSUANCE record, not on the policy, and `tsc` is what said so. A policy with no inception
+   * date cannot carry a loss date derived from it, so it is excluded here rather than
+   * defaulted: a guessed inception is a loss that may predate its own cover.
+   */
+  const policy = await rawPrisma.policy.findFirst({
+    where: {
+      organizationId: orgId,
+      status: { in: ['ISSUED', 'VERIFIED', 'DELIVERED', 'ACTIVE'] },
+      inceptionDate: { not: null },
+    },
+    select: { id: true, inceptionDate: true, insuranceLine: true },
+    orderBy: { createdAt: 'asc' },
+  });
+  if (!policy || !policy.inceptionDate) {
+    tally.errors.push(
+      '[claim] this office has no issued policy, so no claim can be raised against one. ' +
+        '⛔ Not written around: a claim with no policy is the row the API refuses by design',
+    );
+    return 0;
+  }
+
+  const inceptionDaysAgo = Math.max(
+    2,
+    Math.round((Date.now() - policy.inceptionDate.getTime()) / 86_400_000),
+  );
+  const claim = await maybeClaimPolicy(
+    app,
+    actors,
+    policy.id,
+    inceptionDaysAgo,
+    policy.insuranceLine,
+    tally,
+  );
+  return claim ? 1 : 0;
+}
+
+/* ──────────────────── a FIFTH table no seeder had ever written (message 75) ─────────────── */
+
+/**
+ * 🔴 `/feedback` WAS EMPTY IN BOTH OFFICES, AND NOTHING SAID SO.
+ *
+ * Measured on her database on 2026-12-17, per office: `customerFeedback` **0 / 0**. The screen
+ * is built, its route is built, `feedback.log` is granted — and no seeder had ever POSTed one,
+ * which is the same shape part F opened with for `salesTarget`, `legalHold` and `disposalBatch`.
+ *
+ * ⚠️ IT WAS FOUND BY COUNTING, NOT BY LOOKING. A capture of `/feedback` shows an empty list and
+ * an empty list is a legitimate state, so the picture could not tell «nothing has happened yet»
+ * from «no seeder writes this». ⟶ The owner's own instruction is the test: «I would like these
+ * screens to be populated with data so I can see how they look».
+ *
+ * ## ⚠️ THREE CONTEXTS AND THREE SHAPES, DELIBERATELY
+ *
+ * `FEEDBACK_CONTEXTS` is a closed set of three and the screen filters on it, so three rows all
+ * reading `post_issuance` would demonstrate nothing the filter does. And the SHAPES differ:
+ *
+ *   · a high score WITH words           — the ordinary good case
+ *   · a low score WITH words            — the one a retention officer acts on
+ *   · a score with NO comment at all    — ⚠️ `comments` is optional, and a screen that only ever
+ *                                         meets filled rows hides what the cell does when empty
+ *
+ * ⛔ AND THE WORDS ARE THE OFFICE'S, NOT A TRANSLATION. They are what a Jordanian broker's
+ * customer would actually write, and they carry ⛔/⚠️ nowhere near them —
+ * `check:seeded-arabic-markers` holds that at budget zero.
+ */
+const FEEDBACK_ROWS = [
+  {
+    context: 'post_issuance',
+    score: 5,
+    comments: 'وصلتني الوثيقة بسرعة والشرح كان واضحاً.',
+  },
+  {
+    context: 'post_claim',
+    score: 2,
+    comments: 'المطالبة تأخرت أكثر مما توقّعت، وتابعت بنفسي مرّتين.',
+  },
+  /* ⚠️ NO `comments` — the optional column, so the screen is seen with the cell empty. */
+  { context: 'post_renewal', score: 4 },
+] as const;
+
+export async function seedCustomerFeedback(
+  app: INestApplication<App>,
+  actors: Actors,
+  orgId: string,
+  tally: Tally,
+): Promise<number> {
+  const sales = actors.sales;
+  if (!sales) {
+    tally.errors.push(
+      '[customerFeedback] no sales actor — `feedback.log` is the sales relationship ' +
+        "officer's (measured against the seeded grid), so no other account can write one",
+    );
+    return 0;
+  }
+
+  const already = await rawPrisma.customerFeedback.count({
+    where: { organizationId: orgId },
+  });
+  if (already >= FEEDBACK_ROWS.length) return 0;
+
+  /*
+   * ⚠️ REAL CUSTOMERS, ONE PER ROW WHERE THERE ARE ENOUGH. Feedback about the same customer
+   * three times reads as one unhappy file rather than as three survey responses, and the
+   * screen's customer filter would then have nothing to tell apart.
+   */
+  const customers = await rawPrisma.customer.findMany({
+    where: { organizationId: orgId },
+    select: { id: true },
+    orderBy: { createdAt: 'asc' },
+    take: FEEDBACK_ROWS.length,
+  });
+  if (customers.length === 0) {
+    tally.errors.push(
+      '[customerFeedback] this office has no customer, and feedback about nobody is a row ' +
+        'with no subject',
+    );
+    return 0;
+  }
+
+  let created = 0;
+  for (let i = already; i < FEEDBACK_ROWS.length; i += 1) {
+    const row = FEEDBACK_ROWS[i];
+    const customer = customers[i % customers.length];
+    const ok = await attempt(tally, 'customerFeedback', () =>
+      postAs(app, sales.token, '/feedback', {
+        customerId: customer.id,
+        context: row.context,
+        score: row.score,
+        ...('comments' in row ? { comments: row.comments } : {}),
       }),
     );
     if (ok) created += 1;

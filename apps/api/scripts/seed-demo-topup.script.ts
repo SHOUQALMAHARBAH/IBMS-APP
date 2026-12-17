@@ -29,6 +29,8 @@ import {
 } from './seed-demo-part-e';
 import {
   resumeStrandedOpportunities,
+  ensureOneClaim,
+  seedCustomerFeedback,
   seedDisposalBatches,
   seedLegalHolds,
   seedSalesTargets,
@@ -937,6 +939,14 @@ it(
         const targets = await seedSalesTargets(app, actors, orgId, tally);
         const holds = await seedLegalHolds(app, actors, orgId, tally);
         const disposal = await seedDisposalBatches(app, actors, orgId, tally);
+        /* MESSAGE 75 — a FIFTH table no seeder had ever written; see part F's own header. */
+        const feedback = await seedCustomerFeedback(app, actors, orgId, tally);
+        /* ⚠️ AND A FLOOR UNDER `/claims`: the pipeline's 0.4 draw can leave it empty by luck. */
+        const claimFloor = await ensureOneClaim(app, actors, orgId, tally);
+        console.log(
+          `- ${orgSlug}: customer feedback ${feedback} · claims floor ${claimFloor} ` +
+            '(0 means this office already had one)',
+        );
         console.log(
           `- ${orgSlug}: sales targets ${targets} · legal holds ${holds} · ` +
             `disposal batches nominated ${disposal.nominated} ` +

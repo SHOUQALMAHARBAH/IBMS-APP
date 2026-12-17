@@ -246,7 +246,7 @@ UI_DIR = pathlib.Path("apps/web/components/ui")
 # cell -- a permanently-expanded edit form inside the table, beside a column already showing the
 # value it edited. Decision 195 ruling 2: the row opens its detail BESIDE it, so one named control
 # per row opens the side panel the screen already had. Read in a capture (199), not in the source.
-SCREEN_BUDGET = 214
+SCREEN_BUDGET = 213
 # 🔴 12 -> 13 on 2026-12-10 (§3 finding 3): `Tiles.tsx`. A RISE, and it is the one direction
 # this gate normally refuses -- declared here because the site did not exist to be declared: `Tile`
 # drew no control at all, which is the defect. See its row in `UI_SITES`.
