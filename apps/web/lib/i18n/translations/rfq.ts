@@ -71,6 +71,11 @@ export const RFQ = {
     oppClaimsConsentLabel: 'موافقة المطالبات',
 
     // rfqs/page.tsx
+    /* MESSAGE 75 ROW 5 — her walk sentences 3, 87 and 88 ask every screen to say what it
+       is for. ⚠️ Written by the engineer and registered in
+       `docs/arabic-written-by-engineer.md` for her walk. */
+    rfqListIntro:
+      'طلباتُ عروضِ الأسعار التي أرسلها مكتبُك إلى شركاتِ التأمين — طلبٌ واحدٌ لكلِّ فرعِ تأمين، ومعه ردُّ كلِّ شركةٍ ومتى وصل.',
     rfqListHeading: 'طلبات عروض الأسعار',
     rfqListRefusalAct: 'عرض طلبات عروض الأسعار',
     rfqListParentNotFound:
@@ -587,6 +592,9 @@ export const RFQ = {
     oppClaimsConsentLabel: 'Claims consent',
 
     // rfqs/page.tsx
+    /* MESSAGE 75 ROW 5 — her walk sentences 3, 87 and 88. */
+    rfqListIntro:
+      "The quote requests your office has sent to insurers — one per insurance line, with each company's answer and when it arrived.",
     rfqListHeading: 'RFQs',
     rfqListRefusalAct: 'view requests for quotation',
     rfqListParentNotFound:
