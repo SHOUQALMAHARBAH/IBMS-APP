@@ -122,6 +122,15 @@ const EXTEND_ROLES = ['retention.extend'];
  */
 const ARCHIVE_RETRIEVE_ROLES = ['retention.archive.retrieve'];
 
+/* WALK 127 — ⚠️ `LEGAL_HOLD_ROLES` ALREADY EXISTED above and is reused rather than redeclared:
+   the codes a screen reads are one fact, and `tsc` is what said so. The disposal pair needs its
+   own name because the existing two are the NOMINATE and APPROVE halves separately, where the
+   READ is satisfied by either. */
+const DISPOSE_READ_ROLES = [
+  'retention.dispose.nominate',
+  'retention.dispose.approve',
+];
+
 const DISPOSE_APPROVE_ROLES = [
   'retention.dispose.approve',
 ];
@@ -281,13 +290,22 @@ const TABS: readonly {
     | 'rdHoldsHeading'
     | 'rdBatchesHeading';
   /** ⚠️ The card's OWN condition, passed in rather than re-read: two homes for one gate disagree. */
-  may: (canSeeNotices: boolean, canRetrieve: boolean) => boolean;
+  /* WALK 127 — two more flags, because a tab onto a list the reader may not read is a tab
+     onto an empty panel with a refusal in it. */
+  may: (
+    canSeeNotices: boolean,
+    canRetrieve: boolean,
+    canSeeHolds: boolean,
+    canSeeBatches: boolean,
+  ) => boolean;
 }[] = [
   { key: 'schedule', labelKey: 'rdScheduleHeading', may: () => true },
   { key: 'notices', labelKey: 'rdNoticeHeading', may: (notices) => notices },
   { key: 'extensions', labelKey: 'rdExtRegisterHeading', may: (notices) => notices },
-  { key: 'holds', labelKey: 'rdHoldsHeading', may: () => true },
-  { key: 'batches', labelKey: 'rdBatchesHeading', may: () => true },
+  /* WALK 127 — a tab whose list the reader may not read is a tab onto an empty panel with a
+     refusal in it. It follows the same permission as the read. */
+  { key: 'holds', labelKey: 'rdHoldsHeading', may: (_n, _r, holds) => holds },
+  { key: 'batches', labelKey: 'rdBatchesHeading', may: (_n, _r, _h, batches) => batches },
   { key: 'retrieve', labelKey: 'rdRetrieveHeading', may: (_n, retrieve) => retrieve },
 ];
 
@@ -303,6 +321,31 @@ export default function RetentionDisposalPage() {
   const canSeeNotices = hasAnyPermission(user, NOTICE_ROLES);
   const canExtend = hasAnyPermission(user, EXTEND_ROLES);
   const canRetrieve = hasAnyPermission(user, ARCHIVE_RETRIEVE_ROLES);
+  /*
+   * 🔴 WALK 127 — «الحجوزات القانونية ودفعات الإتلاف: تعذّر تحميلهما».
+   *
+   * ⚠️ NOT REPRODUCED IN A TEST, AND THAT IS SAID RATHER THAN GLOSSED. The plant — restoring the
+   * unconditional read — did NOT make the «some lists did not load» sentence appear for this
+   * reader, so the exact path from her screen to that message is not demonstrated here. What IS
+   * demonstrated is the SHAPE below, and the fix stands on that rather than on a reproduction.
+   *
+   * THE SHAPE: these two lists were loaded UNCONDITIONALLY while their routes are gated —
+   * `GET /legal-holds` on `legal-hold.manage` and `GET /disposal-batches` on
+   * `retention.dispose.nominate`/`approve`, both of which are the DATA PROTECTION OFFICER's and
+   * which most readers of this screen do not hold. ⟶ Two 403s, `failures.length === 2`, which is
+   * fewer than the all-refused threshold, so the screen fell to «تعذّر تحميل …» and NAMED them.
+   *
+   * ⛔ AND THAT SENTENCE WAS A FALSE CLAIM, not merely noise: the lists did not fail, the reader
+   * is not permitted them. The frontend directive's own rule — a control a role cannot use does
+   * not exist on their screen — and the retrievals block four lines below already had exactly
+   * this treatment, with a comment predicting this case in as many words.
+   *
+   * ⚠️ AND THE ALL-REFUSED THRESHOLD MOVES WITH THEM, which is the half a careless fix drops:
+   * it counts the panels that were actually REQUESTED, so a reader holding none of the codes
+   * still gets the one all-of refusal rather than a list of names.
+   */
+  const canSeeHolds = hasAnyPermission(user, LEGAL_HOLD_ROLES);
+  const canSeeBatches = hasAnyPermission(user, DISPOSE_READ_ROLES);
 
   /*
    * ⚠️ THE SCHEDULE OPENS, AND IT IS THE ONE TAB EVERY READER HOLDS. It is also the subject the
@@ -397,8 +440,15 @@ export default function RetentionDisposalPage() {
         label: t('rdListSchedule'),
         load: listRetentionSchedule,
       },
-      { key: 'holds', label: t('rdListHolds'), load: listLegalHolds },
-      { key: 'batches', label: t('rdListBatches'), load: listDisposalBatches },
+      /* WALK 127 — conditional now, for the reason the flags carry: an unconditional read of a
+         route the reader may not open 403s every time and the screen then NAMES it as a list
+         that «did not load», which is a false claim about a permission. */
+      ...(canSeeHolds
+        ? [{ key: 'holds', label: t('rdListHolds'), load: listLegalHolds }]
+        : []),
+      ...(canSeeBatches
+        ? [{ key: 'batches', label: t('rdListBatches'), load: listDisposalBatches }]
+        : []),
       // A FOURTH INDEPENDENT PANEL, never added to a `Promise.all`: a reader refused the notice
       // must still see the schedule, which is the defect this screen was named for.
       { key: 'notices', label: t('rdNoticeHeading'), load: listRetentionNotices },
@@ -475,8 +525,16 @@ export default function RetentionDisposalPage() {
       // code), so a reader holding none of the codes fails four and a reader holding all of them
       // fails seven — and a literal would make the all-of sentence unreachable for all but one
       // kind of reader. This is the second time that comment has had to be honoured.
+      /* ⚠️ WALK 127 MOVED THIS AGAIN, which the comment above predicted it would. The base was
+         FOUR unconditional panels; two of them are conditional now, so the count has to follow
+         or a reader holding none of the codes meets a list of names instead of the one all-of
+         refusal. The schedule and the retention notice are what remain unconditional. */
       failures.length ===
-        4 + (canRetrieve ? 2 : 0) + (canSeeNotices ? 1 : 0) &&
+        2 +
+          (canSeeHolds ? 1 : 0) +
+          (canSeeBatches ? 1 : 0) +
+          (canRetrieve ? 2 : 0) +
+          (canSeeNotices ? 1 : 0) &&
       failures.every((f) => f.error instanceof ApiError && f.error.status === 403);
     setLoadError(
       failures.length === 0
@@ -698,7 +756,9 @@ export default function RetentionDisposalPage() {
       <SettingsPage
         title={t('rdHeading')}
         description={t('rdIntro')}
-        tabs={TABS.filter((entry) => entry.may(canSeeNotices, canRetrieve)).map(
+        tabs={TABS.filter((entry) =>
+          entry.may(canSeeNotices, canRetrieve, canSeeHolds, canSeeBatches),
+        ).map(
           (entry) => ({ key: entry.key, label: t(entry.labelKey), count: null }),
         )}
         activeTab={tab}

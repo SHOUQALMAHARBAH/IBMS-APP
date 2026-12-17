@@ -516,6 +516,69 @@ test("shows a Legal Hold's named subject and lets a DPO place a new hold naming 
   });
 });
 
+/**
+ * 🔴 WALK 127 — «الحجوزات القانونية ودفعات الإتلاف: تعذّر تحميلهما».
+ *
+ * ⚠️ FIXED, NOT REPRODUCED — and the plant is why that distinction is written here. Restoring
+ * the unconditional read did NOT make the «Some lists did not load» sentence appear for this
+ * reader, so these tests do not prove her exact path. They prove the PROPERTY: a reader who may
+ * not read a list is neither asked for it nor told it failed.
+ *
+ * `BRANCH_DEPARTMENT_MANAGER` holds `retention-schedule.read` and
+ * `retention.dispose.nominate` and NOT `legal-hold.manage` — so the holds read 403'd, one failure
+ * is fewer than the all-refused threshold, and the screen fell through to «تعذّر تحميل …» NAMING
+ * the holds list. ⛔ A false claim: the list did not fail, the reader is not permitted it.
+ *
+ * ⚠️ BOTH DIRECTIONS, because «hide it» alone would pass the first assertion and be a different
+ * bug: the reader who DOES hold the code must still get the list.
+ */
+test('WALK 127 — a reader without `legal-hold.manage` is not told a list failed to load', async ({
+  page,
+}) => {
+  await mockAuth(page, ['BRANCH_DEPARTMENT_MANAGER']);
+  /* ⚠️ The holds route still answers 403 — the point is that the screen never ASKS. */
+  await mockRegister(page, { holdsStatus: 403 });
+
+  await page.goto('/retention-disposal');
+
+  /* The anchor: the screen rendered and its own heading is there. */
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+  /*
+   * ⛔ NO «did not load» SENTENCE, IN EITHER LANGUAGE.
+   *
+   * ⚠️ THE EXACT SHIPPED WORDS, and the plant is what forced them: the first version asserted
+   * «could not be loaded», which `commonListsMissing` does not say — it says «Some lists did not
+   * load» — so the test passed against the PRE-FIX screen and proved nothing. A needle that is
+   * not in the haystack reads exactly like a fixed bug.
+   */
+  await expect(
+    page.getByText('Some lists did not load', { exact: false }),
+  ).toHaveCount(0);
+  await expect(page.getByText('تعذّر تحميل بعض القوائم', { exact: false })).toHaveCount(0);
+
+  /* ⛔ And no tab onto a list this reader may not read — a tab onto a refusal is still a tab. */
+  await expect(
+    page.getByRole('tab', { name: /Legal hold|الحجوزات/ }),
+  ).toHaveCount(0);
+});
+
+test('WALK 127 — and a reader WHO holds it still gets the holds list', async ({
+  page,
+}) => {
+  /*
+   * ⚠️ THE OTHER DIRECTION. Without this, «stop asking for it» passes the test above and removes
+   * the section from everybody — which is the fix being worse than the defect.
+   */
+  await mockAuth(page, ['DATA_PROTECTION_OFFICER']);
+  await mockRegister(page, {});
+
+  await page.goto('/retention-disposal');
+  await expect(
+    page.getByRole('tab', { name: /Legal hold|الحجوزات/ }),
+  ).toHaveCount(1);
+});
+
 test('a user holding NONE of the three permissions sees the translated 403 message', async ({
   page,
 }) => {

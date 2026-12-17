@@ -720,6 +720,17 @@ const JUDGEMENT: readonly { route: string; roles: string[]; shot: string }[] = [
     shot: 'row-05-103-operational-pi-risk',
   },
   { route: '/', roles: ['OFFICE_ADMINISTRATOR'], shot: 'row-05-156-shell' },
+  /*
+   * ⚠️ 95 AND 99 ARE NOT JUDGEMENT ROWS — «بطلع في عواميد انجليزي» is a FACT a picture settles.
+   * `check:rendered-stored-values` reports zero undeclared raw renders across the tree; these two
+   * captures are the half a gate cannot do, which is looking at the screens she named.
+   */
+  { route: '/sla-dashboard', roles: ['COMPLIANCE_OFFICER'], shot: 'row-05-095-sla-dashboard' },
+  {
+    route: '/screening-matches',
+    roles: ['COMPLIANCE_OFFICER'],
+    shot: 'row-05-099-screening-matches',
+  },
 ];
 
 for (const j of JUDGEMENT) {
@@ -736,6 +747,31 @@ for (const j of JUDGEMENT) {
      * URLs that reached the catch-all rather than by guessing a third time.
      */
     /* ⚠️ THE HOME SCREEN'S OWN SHAPE — four named arrays, not a list. */
+    /* ⚠️ `/sla-dashboard/summary` IS AN OBJECT WITH THREE NESTED BLOCKS — the catch-all's `[]`
+       threw during render, which `shot()` reports as «the page has no <main>». */
+    await page.route('http://localhost:4000/sla-dashboard/summary**', (route) =>
+      route.fulfill({
+        status: 200,
+        json: {
+          generatedAt: '2026-12-17T09:00:00.000Z',
+          dueSoonWindow: { value: 3, unit: 'DAY' },
+          totals: {
+            total: 0,
+            onTrack: 0,
+            dueSoon: 0,
+            breached: 0,
+            escalated: 0,
+            paused: 0,
+            resolvedOnTime: 0,
+            resolvedLate: 0,
+            breachRate: '0.0000',
+          },
+          byWorkflow: [],
+          byEntityType: [],
+          byEscalationTarget: [],
+        },
+      }),
+    );
     await page.route('http://localhost:4000/home', (route) =>
       route.fulfill({
         status: 200,
