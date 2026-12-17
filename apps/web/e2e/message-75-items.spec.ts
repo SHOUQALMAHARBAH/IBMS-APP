@@ -1188,6 +1188,18 @@ const ROW5_SCREENS: readonly {
   route: string;
   roles: readonly string[];
   extraCodes?: readonly string[];
+  /**
+   * Answer every unrouted api read with `[]`.
+   *
+   * 🔴 DECLARED PER ROW, NOT ON BY DEFAULT, AND THE MEASUREMENT IS WHY. Turning it on for all
+   * fifteen killed THREE — `/declared-acts`, `/dashboards/sales` and `/dashboards/financial` read
+   * an OBJECT, so `[]` is not a smaller payload but a DIFFERENT one and the render threw. That is
+   * message 74 row 7i's own finding arriving from the other side.
+   *
+   * ⟶ So it is on only where a pane was drawing a loading skeleton for ever, which is the state
+   *   it exists to resolve.
+   */
+  emptyUnrouted?: boolean;
 }[] = [
   { row: '003-settings-email', route: '/settings/email', roles: ADMIN },
   { row: '018-information-assets', route: '/information-assets', roles: ADMIN },
@@ -1213,6 +1225,10 @@ const ROW5_SCREENS: readonly {
     row: '127-retention-disposal',
     route: '/retention-disposal',
     roles: ['DATA_PROTECTION_OFFICER'],
+    /* 🔴 READ IN ITS OWN CAPTURE: the schedule pane drew three grey placeholder rows and never
+       stopped, because nothing routed `GET /retention-schedule` and `null` means «still loading»
+       to the list primitives. A picture of a skeleton is not evidence of a screen. */
+    emptyUnrouted: true,
   },
   {
     row: '134-dashboards-financial',
@@ -1228,6 +1244,29 @@ const ROW5_SCREENS: readonly {
 
 for (const item of ROW5_SCREENS) {
   test(`row 5 capture — ${item.route}`, async ({ page }) => {
+    /*
+     * 🔴 A LIST THAT NEVER ANSWERS DRAWS A SKELETON FOR EVER, AND A PICTURE OF THAT IS NOT
+     * EVIDENCE. Read in walk 127's own capture: `/retention-disposal`'s schedule pane showed
+     * three grey placeholder rows, because nothing routed `GET /retention-schedule` and `null`
+     * means «still loading» to the list primitives.
+     *
+     * ⟶ Every unrouted api read answers `[]`, so each pane resolves into its OWN EMPTY STATE —
+     *   a sentence the screen wrote, which is a true rendering of «this office has none».
+     *
+     * 🔴 AND IT IS REGISTERED **FIRST**, WHICH COST ONE RUN TO RELEARN. Playwright matches the
+     * MOST RECENTLY registered route, so a catch-all added last shadows everything after it:
+     * `/auth/me` answered `[]`, the shell could not resolve a reader, and fifteen captures died
+     * with «the page has no <main>». Registered first, every specific route below wins.
+     *
+     * ⛔ AND THIS IS NOT THE DATA PROOF AND DOES NOT PRETEND TO BE. It proves the SHAPE: the
+     * board, the columns, the Arabic, the empty sentence. The data proof is the coordinator's
+     * walk on the owner's own database — see the head of `docs/message-75-checklist.md`.
+     */
+    if (item.emptyUnrouted) {
+      await page.route('http://localhost:4000/**', (route) =>
+        route.fulfill({ status: 200, json: [] }),
+      );
+    }
     await shotAuth(page, item.roles, 'AR', item.extraCodes ?? []);
     await mockNotifications(page);
     await page.goto(item.route);
