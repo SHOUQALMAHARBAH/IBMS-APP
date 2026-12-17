@@ -6,6 +6,7 @@ import {
   SHOTS_DIR_75,
 } from './support/shot';
 import * as P from './fixtures/dashboard-payloads';
+import * as R from './fixtures/populated-screens';
 
 /**
  * MESSAGE 75's own proof captures, one per row of `docs/message-75-checklist.md`.
@@ -698,26 +699,64 @@ for (const d of DASHBOARDS) {
  * answer from; the only thing asserted is that the screen RENDERED, because a question attached
  * to a broken screen asks the wrong thing.
  */
-const JUDGEMENT: readonly { route: string; roles: string[]; shot: string }[] = [
-  { route: '/employees', roles: ['OFFICE_ADMINISTRATOR'], shot: 'row-05-016-employees' },
+/**
+ * 🔴 EACH ONE CARRIES ROWS — THE OWNER'S OWN INSTRUCTION, 17 December: *«many screens currently
+ * display "None…" … I would like these screens to be populated with data so I can see how they
+ * look, rather than having them appear empty.»*
+ *
+ * ⚠️ AND AN EMPTY CAPTURE IS NOT A NEUTRAL ONE. A screen with no rows hides exactly what she is
+ * judging — column widths at real string lengths, how a long Arabic company name wraps, whether
+ * the action column crowds. Message 74 row 12 and message 75 row 2 were both found in cells no
+ * reader had ever seen BECAUSE the section held zero rows.
+ */
+const JUDGEMENT: readonly {
+  route: string;
+  roles: string[];
+  shot: string;
+  payloads?: Record<string, unknown>;
+}[] = [
   {
+    route: '/employees',
+    roles: ['OFFICE_ADMINISTRATOR'],
+    shot: 'row-05-016-employees',
+  },
+{
     route: '/insurance-programs',
     roles: ['SALES_RELATIONSHIP_OFFICER'],
     shot: 'row-05-039-insurance-programs',
   },
-  { route: '/rfqs', roles: ['PLACEMENT_OFFICER'], shot: 'row-05-040-rfqs' },
-  { route: '/claims', roles: ['CLAIMS_OFFICER'], shot: 'row-05-042-claims' },
   {
+    route: '/rfqs',
+    roles: ['PLACEMENT_OFFICER'],
+    shot: 'row-05-040-rfqs',
+    payloads: { '/rfqs': R.paged(R.RFQS) },
+  },
+  {
+    route: '/claims',
+    roles: ['CLAIMS_OFFICER'],
+    shot: 'row-05-042-claims',
+  },
+{
     route: '/service-requests',
     roles: ['CUSTOMER_SERVICE_OFFICER'],
     shot: 'row-05-044-service-requests',
   },
-  { route: '/feedback', roles: ['CUSTOMER_SERVICE_OFFICER'], shot: 'row-05-047-feedback' },
-  { route: '/customers', roles: ['SALES_RELATIONSHIP_OFFICER'], shot: 'row-05-058-customers' },
   {
+    route: '/feedback',
+    roles: ['CUSTOMER_SERVICE_OFFICER'],
+    shot: 'row-05-047-feedback',
+  },
+  {
+    route: '/customers',
+    roles: ['SALES_RELATIONSHIP_OFFICER'],
+    shot: 'row-05-058-customers',
+    payloads: { '/customers': R.paged(R.CUSTOMERS) },
+  },
+{
     route: '/operational-pi-risk',
     roles: ['COMPLIANCE_OFFICER'],
     shot: 'row-05-103-operational-pi-risk',
+    payloads: { '/risk-register': R.RISK_REGISTER },
   },
   { route: '/', roles: ['OFFICE_ADMINISTRATOR'], shot: 'row-05-156-shell' },
   /*
@@ -784,6 +823,11 @@ for (const j of JUDGEMENT) {
           status: 200,
           json: { items: [], total: 0, page: 0, pageSize: 25 },
         }),
+      );
+    }
+    for (const [fragment, json] of Object.entries(j.payloads ?? {})) {
+      await page.route(`http://localhost:4000${fragment}**`, (route) =>
+        route.fulfill({ status: 200, json: json as object }),
       );
     }
     await shotAuth(page, j.roles);
