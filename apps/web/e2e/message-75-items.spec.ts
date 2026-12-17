@@ -683,3 +683,84 @@ for (const d of DASHBOARDS) {
     await shot(page, d.shot, SHOTS_DIR_75);
   });
 }
+
+// ───────────────────────────── row 5 — the judgement rows ─────────────────────────────
+
+/**
+ * 🔴 A SENTENCE OF HERS THAT ASKS FOR A DIFFERENT SHAPE AND DOES NOT SAY WHICH SHAPE.
+ *
+ * Nine of her forty-two are «شكلها مش حلو» / «بدي أعيد تصميمها» with no description of the
+ * replacement. ⛔ Guessing one is how a screen gets rebuilt twice. ⟶ Each is CAPTURED, the
+ * picture is read, anything the reading finds is fixed, and what is left — her taste — goes to
+ * her as one answerable question in `docs/questions-for-owner-after-75.md`.
+ *
+ * ⚠️ THE CAPTURE IS THE POINT, not the assertion. These tests exist to produce a picture she can
+ * answer from; the only thing asserted is that the screen RENDERED, because a question attached
+ * to a broken screen asks the wrong thing.
+ */
+const JUDGEMENT: readonly { route: string; roles: string[]; shot: string }[] = [
+  { route: '/employees', roles: ['OFFICE_ADMINISTRATOR'], shot: 'row-05-016-employees' },
+  {
+    route: '/insurance-programs',
+    roles: ['SALES_RELATIONSHIP_OFFICER'],
+    shot: 'row-05-039-insurance-programs',
+  },
+  { route: '/rfqs', roles: ['PLACEMENT_OFFICER'], shot: 'row-05-040-rfqs' },
+  { route: '/claims', roles: ['CLAIMS_OFFICER'], shot: 'row-05-042-claims' },
+  {
+    route: '/service-requests',
+    roles: ['CUSTOMER_SERVICE_OFFICER'],
+    shot: 'row-05-044-service-requests',
+  },
+  { route: '/feedback', roles: ['CUSTOMER_SERVICE_OFFICER'], shot: 'row-05-047-feedback' },
+  { route: '/customers', roles: ['SALES_RELATIONSHIP_OFFICER'], shot: 'row-05-058-customers' },
+  {
+    route: '/operational-pi-risk',
+    roles: ['COMPLIANCE_OFFICER'],
+    shot: 'row-05-103-operational-pi-risk',
+  },
+  { route: '/', roles: ['OFFICE_ADMINISTRATOR'], shot: 'row-05-156-shell' },
+];
+
+for (const j of JUDGEMENT) {
+  test(`row 5 — ${j.route} is captured for her judgement`, async ({ page }) => {
+    /* The catch-all FIRST, so every un-thought-of read answers rather than failing — row 4's
+       helper records why it may not go last. */
+    await page.route('http://localhost:4000/**', (route) =>
+      route.fulfill({ status: 200, json: [] }),
+    );
+    /*
+     * ⚠️ A PAGED LIST IS AN OBJECT, NOT AN ARRAY — and the catch-all's `[]` is what proved it:
+     * `/customers`, `/claims` and `/insurance-programs` each threw during render, so `shot()`
+     * refused with «the page has no <main>». ⛔ The failing screens were found by LOGGING the
+     * URLs that reached the catch-all rather than by guessing a third time.
+     */
+    /* ⚠️ THE HOME SCREEN'S OWN SHAPE — four named arrays, not a list. */
+    await page.route('http://localhost:4000/home', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { work: [], figures: [], create: [], bookWide: [] },
+      }),
+    );
+    for (const path of ['/customers', '/claims', '/insurance-programs']) {
+      await page.route(`http://localhost:4000${path}**`, (route) =>
+        route.fulfill({
+          status: 200,
+          json: { items: [], total: 0, page: 0, pageSize: 25 },
+        }),
+      );
+    }
+    await shotAuth(page, j.roles);
+    await page.route('**/notifications', (route) =>
+      route.fulfill({ status: 200, json: { items: [], total: 0 } }),
+    );
+    await page.goto(j.route);
+    await page.waitForLoadState('domcontentloaded');
+
+    /* ⛔ THE SHELL RENDERED. `assertLoadedCleanly` refuses a load-failure sentence, which is the
+       one thing that would make the question meaningless. */
+    await expect(page.locator('main')).toBeAttached();
+    await assertLoadedCleanly(page, j.shot);
+    await shot(page, j.shot, SHOTS_DIR_75);
+  });
+}
