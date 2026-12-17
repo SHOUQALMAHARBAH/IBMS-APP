@@ -153,6 +153,8 @@ export const COMMON = {
     commonActions: 'الإجراءات',
     commonStatus: 'الحالة',
     commonTryAgain: 'تعذر تحميل البيانات — حاول مرة أخرى.',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3: «والجدول يبقى تحت الرسم لمن يريد الرقم». */
+    chartShowNumbers: 'اعرض الأرقام',
 
     /* ITEM 8 — the sentence a screen shows when SOME of its lists did not arrive, and the
      * names of the lists that recur across screens. One home: thirteen screens say this.
@@ -621,6 +623,8 @@ export const COMMON = {
     commonActions: 'Actions',
     commonStatus: 'Status',
     commonTryAgain: 'Could not load this — try again.',
+    /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
+    chartShowNumbers: 'Show the numbers',
 
     /* ITEM 8 — see the Arabic above, including §3 finding 7's way forward. */
     commonListsMissing:
